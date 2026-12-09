@@ -1303,6 +1303,10 @@ msgstr "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异�
 msgid "{running, plural, other {# 个在运行}}，没有异常"
 msgstr "{running, plural, other {# 个在运行}}，没有异常"
 
+#: src/ui/FreshnessBadge.tsx
+msgid "{said}，点一下重新取数"
+msgstr "{said}，点一下重新取数"
+
 #: src/connections/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
@@ -1320,6 +1324,10 @@ msgstr "{source} 不提供{capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "{status}：{reading}"
+msgstr "{status}：{reading}"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -5428,6 +5436,10 @@ msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；
 msgid "停在 {time} · {reason}"
 msgstr "停在 {time} · {reason}"
 
+#: src/connections/freshness.ts
+msgid "停更"
+msgstr "停更"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
@@ -6051,6 +6063,10 @@ msgstr "最近使用 {0}"
 msgid "最近处理的"
 msgstr "最近处理的"
 
+#: src/analysis/RawDataView.tsx
+msgid "最近成功"
+msgstr "最近成功"
+
 #: src/analysis/tools.ts
 msgid "最近收盘"
 msgstr "最近收盘"
@@ -6063,6 +6079,10 @@ msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 #: src/shell/TemplateLibraryDialog.tsx
 msgid "最近用过"
 msgstr "最近用过"
+
+#: src/analysis/RawDataView.tsx
+msgid "最近错误"
+msgstr "最近错误"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -6546,6 +6566,10 @@ msgstr "到期"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.expiryPast"
 msgstr "到期时间要在现在之后"
+
+#: src/analysis/RawDataView.tsx
+msgid "刷新周期"
+msgstr "刷新周期"
 
 #: src/analysis/katana-catalog.tsx
 msgid "刻度线"
@@ -7047,6 +7071,10 @@ msgstr "取数失败，下次再判：{reason}"
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
+#: src/analysis/RawDataView.tsx
+msgid "取数状况"
+msgstr "取数状况"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/AlertDialog.tsx
 #: src/shell/BuiltinCredentials.tsx
@@ -7201,6 +7229,10 @@ msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+
+#: src/analysis/RawDataView.tsx
+msgid "只取一次"
+msgstr "只取一次"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
@@ -8555,6 +8587,7 @@ msgstr "定时任务出错：{detail}"
 msgid "execution.engine.stateBlocked"
 msgstr "实例{state}，只放行减仓单，这张单会加仓"
 
+#: src/connections/freshness.ts
 #: src/shell/CapabilityTable.tsx
 msgid "实时"
 msgstr "实时"
@@ -9742,6 +9775,7 @@ msgstr "应收账款"
 msgid "应用"
 msgstr "应用"
 
+#: src/connections/freshness.ts
 #: src/shell/Gate.tsx
 msgid "延迟"
 msgstr "延迟"
@@ -11205,6 +11239,10 @@ msgstr "收盘后写下明天要验证的条件，第二天收盘后对着真实
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 
+#: src/connections/freshness.ts
+msgid "收盘数据"
+msgstr "收盘数据"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.tightenApplied"
@@ -11371,6 +11409,7 @@ msgstr "政府"
 msgid "数值"
 msgstr "数值"
 
+#: src/analysis/RawDataView.tsx
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
@@ -11683,6 +11722,10 @@ msgstr "新闻"
 #: src/shell/SymbolSearch.tsx
 msgid "新面板"
 msgstr "新面板"
+
+#: src/analysis/RawDataView.tsx
+msgid "新鲜度"
+msgstr "新鲜度"
 
 #: src/analysis/ashare-tools.ts
 #: src/ledger/csv.ts
@@ -12579,6 +12622,10 @@ msgstr "板块排行"
 msgid "板块排行、行业与概念云图、板块热度与板块成分"
 msgstr "板块排行、行业与概念云图、板块热度与板块成分"
 
+#: src/analysis/brief/judge.ts
+msgid "板块条件要写 params.type（concept 概念 / industry 行业）"
+msgstr "板块条件要写 params.type（concept 概念 / industry 行业）"
+
 #: src/analysis/board.ts
 msgid "板块涨跌"
 msgstr "板块涨跌"
@@ -13215,6 +13262,11 @@ msgstr "此刻没有炸板"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
 
+#. placeholder {0}: Math.round(source.periodMs / 1000)
+#: src/analysis/RawDataView.tsx
+msgid "每 {0} 秒"
+msgstr "每 {0} 秒"
+
 #. placeholder {0}: item.poll
 #: src/shell/ImportPreview.tsx
 msgid "每 {0} 秒轮询"
@@ -13307,6 +13359,46 @@ msgstr "比值"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "比率看差额（百分点），不算变化率"
 msgstr "比率看差额（百分点），不算变化率"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount}"
+msgstr "比阈值低 {amount}"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount} 个百分点"
+msgstr "比阈值低 {amount} 个百分点"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount} 点"
+msgstr "比阈值低 {amount} 点"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值多 {amount} 家"
+msgstr "比阈值多 {amount} 家"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值少 {amount} 家"
+msgstr "比阈值少 {amount} 家"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值靠前 {places} 名"
+msgstr "比阈值靠前 {places} 名"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值靠后 {places} 名"
+msgstr "比阈值靠后 {places} 名"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount}"
+msgstr "比阈值高 {amount}"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount} 个百分点"
+msgstr "比阈值高 {amount} 个百分点"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount} 点"
+msgstr "比阈值高 {amount} 点"
 
 #: src/analysis/financials-model.ts
 msgid "毛利率"
@@ -13907,6 +13999,10 @@ msgstr "没有连接提供数据集 {dataset}"
 msgid "没有连接提供这只票的 K 线"
 msgstr "没有连接提供这只票的 K 线"
 
+#: src/analysis/brief/book.ts
+msgid "没有那天的数：{reason}"
+msgstr "没有那天的数：{reason}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
 msgid "service.chat.notConfigured"
@@ -14487,6 +14583,10 @@ msgstr "点一下就连"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "点一下重新取数"
+msgstr "点一下重新取数"
 
 #: src/analysis/ashare-tools.ts
 msgid "点位"
@@ -15261,6 +15361,10 @@ msgstr "等于现价"
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "等引擎"
+
+#: src/connections/freshness.ts
+msgid "等待数据"
+msgstr "等待数据"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -17160,6 +17264,10 @@ msgstr "跟左边的格子合并"
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
 
+#: src/analysis/brief/display.ts
+msgid "跟阈值持平"
+msgstr "跟阈值持平"
+
 #: src/time/zone.ts
 msgid "跟随全局"
 msgstr "跟随全局"
@@ -18659,6 +18767,10 @@ msgstr "那天没有 {key} 这一行"
 #: src/analysis/brief/judge.ts
 msgid "那天的表不止一行，条件没写 key"
 msgstr "那天的表不止一行，条件没写 key"
+
+#: src/analysis/brief/judge.ts
+msgid "那天这一格没有数"
+msgstr "那天这一格没有数"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"

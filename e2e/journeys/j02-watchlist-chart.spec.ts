@@ -369,3 +369,63 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
     await expect(details.getByRole('button', { name: '联动组 A' })).toBeVisible()
   })
 })
+
+test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane }) => {
+  void lane
+  test.setTimeout(90_000)
+  const watchlist = page.getByRole('region', { name: /^自选/ })
+  const details = page.getByRole('region', { name: /^品种详情/ })
+  const code = details.locator('.kc-sd-code b')
+  const nav = details.getByRole('navigation', { name: /里切换品种$/ })
+  /** 自选此刻从上到下显示的品种名（跟详情品种头上的名字同一种写法）。 */
+  const shown = () => watchlist.locator('.kc-wl-pair-text').allTextContents()
+
+  await test.step('1. 连上模拟行情，点自选的第一行：详情是它，写「第 1 / N 只」，上一只禁用', async () => {
+    await openAndConnect(page)
+    await expect(watchlist.locator('.kc-wl-pair-text').nth(2)).toBeVisible()
+    const order = await shown()
+    await watchlist.getByRole('row').filter({ hasText: order[0] }).first().click()
+    await expect(code).toHaveText(order[0])
+    await expect(nav).toContainText(`第 1 / ${order.length} 只`)
+    await expect(nav.getByRole('button', { name: '上一只' })).toBeDisabled()
+  })
+
+  await test.step('2. 焦点在详情里按 ]：换到自选的下一行；按 [ 回来；同组的自选也跟着选中', async () => {
+    const order = await shown()
+    await details.locator('.kc-sd-quote').click()
+    await page.keyboard.press(']')
+    await expect(code).toHaveText(order[1])
+    await expect(nav).toContainText(`第 2 / ${order.length} 只`)
+    await expect(watchlist.getByRole('row').filter({ hasText: order[1] }).first()).toHaveClass(/is-opened/)
+    await page.keyboard.press('[')
+    await expect(code).toHaveText(order[0])
+  })
+
+  await test.step('3. 自选按「品种」列排序：顺序跟着变，] 走的是排序后的下一只', async () => {
+    const before = await shown()
+    await watchlist.getByRole('columnheader', { name: '品种' }).click()
+    await expect.poll(shown).not.toEqual(before)
+    const sorted = await shown()
+    const at = sorted.indexOf(before[0])
+    await expect(nav).toContainText(`第 ${at + 1} / ${sorted.length} 只`)
+    expect(at).toBeLessThan(sorted.length - 1)
+    await details.locator('.kc-sd-quote').click()
+    await page.keyboard.press(']')
+    await expect(code).toHaveText(sorted[at + 1])
+  })
+
+  await test.step('4. 走到最后一只：下一只禁用，再按 ] 停住不循环', async () => {
+    const sorted = await shown()
+    await watchlist
+      .getByRole('row')
+      .filter({ hasText: sorted.at(-1)! })
+      .first()
+      .click()
+    await expect(code).toHaveText(sorted.at(-1)!)
+    await expect(nav.getByRole('button', { name: '下一只' })).toBeDisabled()
+    await details.locator('.kc-sd-quote').click()
+    await page.keyboard.press(']')
+    await expect(nav).toContainText(`第 ${sorted.length} / ${sorted.length} 只`)
+    await expect(code).toHaveText(sorted.at(-1)!)
+  })
+})

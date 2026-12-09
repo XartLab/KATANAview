@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { withBrief, type ChatMessage } from '../../connections/chat-backend'
-import { chatItems, rowsOf, summarizeInput } from './chat-items'
+import { chatItems, datasetBasis, rowsOf, summarizeInput, type ChatBlock } from './chat-items'
 
 const user = (text: string): ChatMessage => ({ role: 'user', content: text })
 
@@ -49,6 +49,7 @@ describe('对话条目', () => {
         failed: false,
         durationMs: null,
         rows: null,
+        lookup: null,
       },
       { kind: 'text', text: '**主力**里有 4 个' },
     ])
@@ -175,5 +176,86 @@ describe('对话条目', () => {
     // 自带助手与 MCP 的工具参数：位置参数放在 args 里，读数据集的第一个就是数据集编号。
     expect(summarizeInput({ args: ['cn.ladder', { date: '2026-11-26' }] })).toBe('cn.ladder')
     expect(summarizeInput({ args: [{ kind: 'accounts' }] })).toBeNull()
+  })
+})
+
+// 回答尾注的「数据口径」（#2773，TSP H07）：由这一轮的调用记录生成，不靠模型。
+// 「功能不在就会失败」：把 datasetBasis 换成返回空数组，下面头三条红；把 DATASET_TOOL 只认 datasets_read，lookup 那条红。
+describe('数据口径：由调用记录生成', () => {
+  const ASOF = Date.parse('2026-11-27T15:00:00+08:00')
+  const call = (name: string, args: unknown[], result: unknown): ChatBlock => ({
+    kind: 'tool',
+    id: name,
+    name,
+    summary: null,
+    input: JSON.stringify({ args }),
+    result: result === null ? null : typeof result === 'string' ? result : JSON.stringify(result),
+    failed: false,
+    durationMs: null,
+    rows: null,
+    lookup: null,
+  })
+  const read = (dataset: string, provider = 'eastmoney', asOf: number | undefined = ASOF) =>
+    call('datasets_read', [dataset], { ok: true, dataset, source: { provider, fallback: false }, asOf, rows: [] })
+
+  it('读过的数据集一项一个：编号、来源、数据时刻；同一份读两次只写一次', () => {
+    expect(datasetBasis([read('cn.ladder'), read('cn.limitUp', 'sim'), read('cn.ladder')])).toEqual([
+      { dataset: 'cn.ladder', provider: 'eastmoney', asOf: ASOF, missing: null },
+      { dataset: 'cn.limitUp', provider: 'sim', asOf: ASOF, missing: null },
+    ])
+  })
+
+  it('按品种查遍：有这只票的每张表一项；MCP 那头带服务器名的工具名也认', () => {
+    const lookup = call('mcp__katana__datasets_lookup', ['600519'], {
+      ok: true,
+      symbol: '600519.XSHG',
+      tables: [
+        { dataset: 'cn.limitUp', source: { provider: 'eastmoney' }, asOf: ASOF },
+        { dataset: 'cn.dragonTiger', source: { provider: 'eastmoney' }, asOf: ASOF + 1 },
+      ],
+      skipped: [{ dataset: 'cn.news', why: 'external' }],
+    })
+    expect(datasetBasis([lookup]).map((entry) => entry.dataset)).toEqual(['cn.limitUp', 'cn.dragonTiger'])
+  })
+
+  it('取不到时刻的写明：读失败是 failed，结果被截断读不出是 unreadable（编号取自参数）', () => {
+    expect(
+      datasetBasis([
+        call('datasets_read', ['cn.boards', { type: 'concept' }], { ok: false, message: '上游 502' }),
+        call('datasets_read', ['cn.rps'], '{"ok":true,"dataset":"cn.rps","rows":[…[truncated]'),
+      ]),
+    ).toEqual([
+      { dataset: 'cn.boards', provider: null, asOf: null, missing: 'failed' },
+      { dataset: 'cn.rps', provider: null, asOf: null, missing: 'unreadable' },
+    ])
+  })
+
+  it('没调用数据集工具、还没回结果、别的工具：没有口径行', () => {
+    expect(datasetBasis([])).toEqual([])
+    expect(datasetBasis([call('datasets_read', ['cn.ladder'], null)])).toEqual([])
+    expect(datasetBasis([call('datasets_list', [], []), call('datasets_health', [], { datasets: [] })])).toEqual([])
+    expect(datasetBasis([{ kind: 'text', text: '据 cn.ladder（eastmoney）……' }])).toEqual([])
+  })
+
+  it('足迹卡：lookup 的结果数出几张表有这只票、几张没扫', () => {
+    const items = chatItems(
+      [
+        user('茅台今天在哪些表里'),
+        {
+          role: 'assistant',
+          content: [{ type: 'toolCall', id: 'l1', name: 'datasets_lookup', arguments: { args: ['600519'] } }],
+        },
+        {
+          role: 'toolResult',
+          toolCallId: 'l1',
+          toolName: 'datasets_lookup',
+          content: JSON.stringify({ ok: true, tables: [{}, {}], skipped: [{}, {}, {}] }),
+          isError: false,
+        },
+      ],
+      null,
+    )
+    const turn = items.find((item) => item.kind === 'assistant')
+    expect(turn?.kind === 'assistant' && turn.blocks[0]).toMatchObject({ lookup: { tables: 2, skipped: 3 } })
   })
 })

@@ -7,10 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/alice-session/DataBasis.tsx
 #: src/panels/alice-session/ToolCard.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgctxt "分组的分隔符"
+msgid "；"
+msgstr "；"
 
 #. placeholder {0}: progress.n
 #. placeholder {1}: progress.total
@@ -18,11 +24,29 @@ msgstr "、"
 msgid "· 第 {0} 题，共 {1} 题"
 msgstr "· 第 {0} 题，共 {1} 题"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "（{name}，{when}）"
+msgstr "（{name}，{when}）"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "（{when}）"
+msgstr "（{when}）"
+
 #. placeholder {0}: rows.shown
 #. placeholder {1}: rows.total
 #: src/panels/alice-session/ToolStep.tsx
 msgid "{0} / {1} 行"
 msgstr "{0} / {1} 行"
+
+#. placeholder {0}: lookup.skipped
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 张没扫"
+msgstr "{0} 张没扫"
+
+#. placeholder {0}: lookup.tables
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 张表有"
+msgstr "{0} 张表有"
 
 #. placeholder {0}: rows.shown
 #: src/panels/alice-session/ToolStep.tsx
@@ -275,6 +299,10 @@ msgstr "按 {0}–{1} 选，{2} 回答"
 msgid "接着问 {name}"
 msgstr "接着问 {name}"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "收起"
+msgstr "收起"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "放到工作区"
@@ -290,6 +318,14 @@ msgstr "放进看板"
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "数据"
 msgstr "数据"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "数据口径"
+msgstr "数据口径"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "数据时刻读不出"
+msgstr "数据时刻读不出"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 #: src/panels/alice-session/spec.tsx
@@ -339,6 +375,10 @@ msgstr "正在打开会话…"
 msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 msgstr "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "没取到，无数据时刻"
+msgstr "没取到，无数据时刻"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "没有连 Agent"
 msgstr "没有连 Agent"
@@ -354,6 +394,10 @@ msgstr "点「放进看板」才作为草稿落进那一格；不点就只留在
 #: src/panels/alice-session/BriefCard.tsx
 msgid "稿认不出，放不进看板"
 msgstr "稿认不出，放不进看板"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "等 {more} 个"
+msgstr "等 {more} 个"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"

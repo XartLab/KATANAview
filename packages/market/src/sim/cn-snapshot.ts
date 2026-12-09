@@ -4,6 +4,7 @@ import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { CN_INDICES, CN_SNAPSHOT } from '../wire/cn/market'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import { isTradingDay } from '../rules'
 
 // 模拟 A 股的全市场快照（cn.snapshot，#464）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/market.ts）；模拟 A 股品种各一行，行情取模拟行情的最新一天（simQuote），同一时刻取两次逐项相等。
@@ -11,6 +12,8 @@ import { WireError } from '../wire/protocol'
 // 品种是「代码.场所」（600519.XSHG 这样的，跟模拟的涨停池一样），点它能在模拟的图上打开。
 // 主要指数（cn.indices）也在这里：九只，点位是固定的基准，涨跌幅按交易日与指数算一个 ±2% 以内的固定值，同一天取两次逐项相等。
 // 模拟行情里没有指数品种，所以这几行点了打不开图（真实源的指数能打开）。
+// 写了交易日（date）是那天的日 K（#2755，明日验证判指数用）：同一天的固定值就是那天的收盘，往日随时取得到（日 K 不用存档）；
+// 没到的日子回 not_ready、不是交易日回 non_trading_day，同真实源。
 
 const PROVIDER = 'sim'
 
@@ -53,6 +56,31 @@ export function simCnIndexRows(now: number): DatasetRow[] {
   })
 }
 
+/** 取不到那天日 K 的原因：文字一份，同时放在消息和原因里（同 cn-boards.ts 的涨跌分布）。 */
+class IndexDayUnavailableError extends WireError {
+  constructor(code: 'not_ready' | 'non_trading_day', text: string) {
+    super('source_error', text, { code, text })
+  }
+}
+
+/** 那天北京时间 15:00 收盘的毫秒 epoch。 */
+const closeOf = (date: string) => Date.parse(`${date}T15:00:00+08:00`)
+
+/** 模拟指数某一天的日 K 读数（收盘点位、涨跌幅、成交额）：跟不写日期时那一天给的行同一个算法。 */
+function simIndexDay(now: number, date: string): DatasetTable {
+  const today = new Date(now + BEIJING).toISOString().slice(0, 10)
+  if (date > today) throw new IndexDayUnavailableError('not_ready', `${date} 的日 K 还没出`)
+  if (!isTradingDay(date, 'cn')) throw new IndexDayUnavailableError('non_trading_day', `${date} 不是交易日`)
+  const asOf = Math.min(now, closeOf(date))
+  return {
+    dataset: CN_INDICES.id,
+    asOf,
+    availableAt: asOf,
+    source: { provider: PROVIDER, fallback: false },
+    rows: simCnIndexRows(closeOf(date)),
+  }
+}
+
 /** 取模拟快照；参数不对抛 invalid_request。venue 只留那个交易所的模拟 A 股。 */
 export async function querySimCnSnapshot(
   clock: Pick<SimClock, 'now'>,
@@ -63,6 +91,8 @@ export async function querySimCnSnapshot(
   if (dataset === CN_INDICES.id) {
     const checked = CN_INDICES.params.safeParse(params)
     if (!checked.success) throw new WireError('invalid_request', `参数不对：${checked.error.issues[0]?.message ?? ''}`)
+    const { date } = checked.data
+    if (date !== undefined) return simIndexDay(now, date)
     return {
       dataset,
       asOf: now,
