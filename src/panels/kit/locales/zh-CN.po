@@ -339,6 +339,10 @@ msgstr "不联动：这个面板自己换品种，不带动别的面板；点开
 msgid "不认识的旗标颜色"
 msgstr "不认识的旗标颜色"
 
+#: src/panels/kit/provider-name.ts
+msgid "东方财富"
+msgstr "东方财富"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "丢弃并应用"
 msgstr "丢弃并应用"
@@ -539,6 +543,14 @@ msgstr "最近"
 msgid "最近品种"
 msgstr "最近品种"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近成功"
+msgstr "最近成功"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近错误"
+msgstr "最近错误"
+
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
@@ -635,6 +647,10 @@ msgstr "删除：{name}"
 msgid "删除「{name}」？不可撤销。"
 msgstr "删除「{name}」？不可撤销。"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "刷新周期"
+msgstr "刷新周期"
+
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "加载中"
@@ -730,6 +746,10 @@ msgstr "取消新建默认：{name}"
 msgid "另存为新模板…"
 msgstr "另存为新模板…"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "只取一次（不定时刷新）"
+msgstr "只取一次（不定时刷新）"
+
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -754,6 +774,10 @@ msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "同一联动组的图表一起改（工作区同步开关里的「周期」）"
+
+#: src/panels/kit/provider-name.ts
+msgid "同花顺"
+msgstr "同花顺"
 
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
@@ -1347,6 +1371,10 @@ msgstr "改名：{name}"
 msgid "数值不对"
 msgstr "数值不对"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据"
+msgstr "数据"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "数据源"
@@ -1363,6 +1391,10 @@ msgstr "数据源没连上。"
 #: src/panels/kit/sound-events.ts
 msgid "数据源连上"
 msgstr "数据源连上"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据集"
+msgstr "数据集"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
@@ -1435,11 +1467,16 @@ msgstr "新建默认"
 msgid "新模板名字"
 msgstr "新模板名字"
 
+#: src/panels/kit/provider-name.ts
+msgid "新浪"
+msgstr "新浪"
+
 #: src/panels/kit/watchlists.ts
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "旗标列表的名字跟着颜色，不能改"
 
 #: src/panels/kit/ask-text.ts
+#: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
 msgstr "无"
 
@@ -1510,6 +1547,10 @@ msgstr "未实装"
 msgid "未激活"
 msgstr "未激活"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "未知"
+msgstr "未知"
+
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "未连接"
 msgstr "未连接"
@@ -1548,6 +1589,7 @@ msgctxt "order"
 msgid "条件"
 msgstr "条件"
 
+#: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "来源"
@@ -1583,6 +1625,10 @@ msgstr "模型调用"
 #: src/panels/kit/targets.ts
 msgid "模式不对"
 msgstr "模式不对"
+
+#: src/panels/kit/provider-name.ts
+msgid "模拟行情"
+msgstr "模拟行情"
 
 #: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
@@ -1627,6 +1673,11 @@ msgstr "正在载入分析组件"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "步骤"
+
+#. placeholder {0}: Math.round(source.periodMs / 1000)
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "每 {0} 秒"
+msgstr "每 {0} 秒"
 
 #: src/panels/kit/alerts.ts
 msgid "每分钟"
@@ -1940,6 +1991,10 @@ msgstr "背景"
 msgid "config.scriptTooLong"
 msgstr "脚本太长（最多 {max} 个字）"
 
+#: src/panels/kit/provider-name.ts
+msgid "腾讯"
+msgstr "腾讯"
+
 #: src/panels/kit/GroupingTool.tsx
 #: src/panels/kit/SettingsContent.tsx
 #: src/panels/kit/table-appearance.ts
@@ -2086,6 +2141,10 @@ msgstr "输出"
 msgid "运行时间线"
 msgstr "运行时间线"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "还没取到"
+msgstr "还没取到"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板"
 msgstr "还没有模板"
@@ -2093,6 +2152,10 @@ msgstr "还没有模板"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板。填个名字，把当前设置存成第一个。"
 msgstr "还没有模板。填个名字，把当前设置存成第一个。"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "这一格共 {datasets} 个，徽标写最不新鲜的一个"
+msgstr "这一格共 {datasets} 个，徽标写最不新鲜的一个"
 
 #. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
 #: src/panels/kit/analysis-body/AnalysisBody.tsx

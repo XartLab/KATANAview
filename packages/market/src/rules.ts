@@ -48,6 +48,8 @@ export type RuleLayer = {
     boards?: readonly Board[]
     flags?: readonly InstrumentFlag[]
     kinds?: readonly SecurityKind[]
+    /** 上市日早于这个日期（'YYYY-MM-DD'）才匹配；品种没有 listedOn 时不匹配。用来按注册制改革的日期分层。 */
+    listedBefore?: string
   }
   from?: string
   until?: string
@@ -111,6 +113,7 @@ const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolea
   if (when.boards && (!instrument.board || !when.boards.includes(instrument.board))) return false
   if (when.flags && !when.flags.some((flag) => instrument.flags?.includes(flag))) return false
   if (when.kinds && !when.kinds.includes(instrument.kind ?? 'stock')) return false
+  if (when.listedBefore && !(instrument.listedOn && instrument.listedOn < when.listedBefore)) return false
   if (layer.from && date < layer.from) return false
   if (layer.until && date >= layer.until) return false
   return true

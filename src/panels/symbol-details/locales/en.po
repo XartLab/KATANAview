@@ -99,6 +99,22 @@ msgstr "Keltner short"
 msgid "Keltner 长期"
 msgstr "Keltner long"
 
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "上一只"
+msgstr "Previous symbol"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "上一只（[）"
+msgstr "Previous symbol ([)"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "下一只"
+msgstr "Next symbol"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "下一只（]）"
+msgstr "Next symbol (])"
+
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "买{0}"
@@ -176,6 +192,10 @@ msgstr "Symbol details shows no numbers"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "在 {price} 建价格提醒"
 msgstr "Create a price alert at {price}"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "在「{name}」里切换品种"
+msgstr "Switch symbols in “{name}”"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
@@ -354,6 +374,10 @@ msgstr "The order book is not live: this comes from the last book received befor
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
 msgstr "Note"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "第 {at} / {total} 只"
+msgstr "{at} of {total}"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"

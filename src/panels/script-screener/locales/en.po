@@ -115,7 +115,7 @@ msgstr "Less than"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "全市场"
-msgstr ""
+msgstr "Whole market "
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "删掉 {title} 的条件"

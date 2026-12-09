@@ -99,6 +99,22 @@ msgstr "Keltner 短期"
 msgid "Keltner 长期"
 msgstr "Keltner 长期"
 
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "上一只"
+msgstr "上一只"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "上一只（[）"
+msgstr "上一只（[）"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "下一只"
+msgstr "下一只"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "下一只（]）"
+msgstr "下一只（]）"
+
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "买{0}"
@@ -176,6 +192,10 @@ msgstr "品种详情不显示任何数字"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "在 {price} 建价格提醒"
 msgstr "在 {price} 建价格提醒"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "在「{name}」里切换品种"
+msgstr "在「{name}」里切换品种"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
@@ -354,6 +374,10 @@ msgstr "盘口没在实时推送：这是断开前最后一次收到的盘口算
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
 msgstr "笔记"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "第 {at} / {total} 只"
+msgstr "第 {at} / {total} 只"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"
