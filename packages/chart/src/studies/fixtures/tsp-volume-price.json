@@ -1,6 +1,6 @@
 {
   "source": "shy3130/tick-stock-panel@51f0929 backend/app/indicators/pipeline.py compute_indicators(needed={amplitude, vol_ma5, vol_ma10, vol_ratio_5d})",
-  "generator": "KatanaConsole #2709 一次性脚本（.scratchpad/tsp_golden.py，不进仓库）；polars 2.2.0",
+  "generator": "packages/chart/scripts/tsp_volume_price_reference.py --tsp <tick-stock-panel 检出>（polars 2.2.0；@51f0929 跑出，2026-12-09 在 @ef7a9c9 上重跑逐位一致）",
   "units": "amplitude 是比值（TSP 原样，0.05 = 5%），图上 ×100 写成百分数；volRatio 是倍数；volMa5 / volMa10 是股数",
   "nonFinite": "TSP 算出 inf / NaN（分母为 0）的格在 expected 里写 null，原值记在 nonFinite；我们的实现在这些格给 null（不画）",
   "cases": [
