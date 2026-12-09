@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://x18n.dev/schema/config.json
+# x18n 适配 Lingui 目录（zh-CN 源语言、en 译文）：消息 id 是源文，目录按面板拆在 src/panels/<面板>/locales。
+# 出处：x18n 文档「Configuration」「Concepts」，2026-11-15 读自 x18n-dev/x18n。
+sourceLocale: zh-CN
+locales: [zh-CN, en]
+presets: [lingui]
+# 各面板目录彼此独立（同一源文在不同面板可有不同译文），代码里 t / msg 又不带命名空间，
+# 所以不按目录分命名空间，全部合在默认命名空间里，并关掉 key-conflict。
+resources:
+  - pattern: 'src/panels/*/locales/{locale}.po'
+  - pattern: 'src/i18n/locales/{locale}.po'
+usage:
+  regex:
+    # preset 的 {key} 只认 ASCII，中文源文匹配不上，所以这里用带捕获组的正则（第一组是 key）。
+    # 带 ${…} 插值的模板串不在内：那些 key 会被报成未使用。
+    - extensions: [ts, tsx]
+      patterns:
+        - '\bt`([^`$\\]+)`'
+        - '\bmsg`([^`$\\]+)`'
+        - '<Trans>\s*([^<>{}]+?)\s*</Trans>'
+  exclude: ['**/*.test.ts', '**/*.test.tsx', 'e2e/**']
+checks:
+  # 同一条文案在多个面板各有一份是设计内的；译文是否一致由 scripts/check-i18n-catalogs.mjs 查。
+  key-conflict: off
+  # 上面的正则认不出 ${…} 插值、plural、msgctxt 与包里的描述符，开着有两千多条误报。找没用的文案走 lingui check sync --clean。
+  unused-key: off

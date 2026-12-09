@@ -31,8 +31,12 @@ export type BarsOptions = {
   idleMs?: number
 }
 
+/** 一次取柱的结果与来源：fallback 是腾讯没取到、转用了东方财富。 */
+export type BarsFrom = { bars: Bar[]; provider: 'tencent' | 'eastmoney'; fallback: boolean }
+
 export type AshareBars = {
   getBars(request: BarsRequest): Promise<Bar[]>
+  getBarsFrom(request: BarsRequest): Promise<BarsFrom>
   subscribeBars(
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
@@ -111,17 +115,31 @@ export function createBars(options: BarsOptions): AshareBars {
   }
 
   async function getBars(request: BarsRequest): Promise<Bar[]> {
+    return (await getBarsFrom(request)).bars
+  }
+
+  /** 同 getBars，另带回柱是哪家给的：北交所只有东方财富（primary），沪深是腾讯，腾讯失败转东方财富（fallback）。 */
+  async function getBarsFrom(request: BarsRequest): Promise<BarsFrom> {
     const symbol = parseRef(request.symbol)
     if (!symbol) throw new Error(`不是 A 股的品种：${request.symbol}`)
     const period = periodOf(request.interval)
     if (!period) throw new Error(`A 股公开数据不提供这个周期：${request.interval}`)
-    if (symbol.venue === 'BJSE') return clip(await fromEastmoney(symbol, period, request), request)
+    if (symbol.venue === 'BJSE')
+      return {
+        bars: clip(await fromEastmoney(symbol, period, request), request),
+        provider: 'eastmoney',
+        fallback: false,
+      }
     try {
-      return clip(await fromTencent(symbol, period, request), request)
+      return { bars: clip(await fromTencent(symbol, period, request), request), provider: 'tencent', fallback: false }
     } catch (first) {
       if (request.signal.aborted || !(first instanceof UpstreamError)) throw first
       try {
-        return clip(await fromEastmoney(symbol, period, request), request)
+        return {
+          bars: clip(await fromEastmoney(symbol, period, request), request),
+          provider: 'eastmoney',
+          fallback: true,
+        }
       } catch (second) {
         if (request.signal.aborted) throw second
         throw new UpstreamError(`${message(first)}；备源也没取到：${message(second)}`)
@@ -167,5 +185,5 @@ export function createBars(options: BarsOptions): AshareBars {
     }
   }
 
-  return { getBars, subscribeBars }
+  return { getBars, getBarsFrom, subscribeBars }
 }

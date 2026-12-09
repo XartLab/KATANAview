@@ -28,7 +28,8 @@ const sharedQuery = createSharedQuery<DatasetTable>()
 
 type Loaded = { key: string; rows: readonly Record<string, unknown>[] } | { key: string; error: string }
 
-function reasonText(error: unknown): string {
+/** 取数失败时给人看的原因：服务给的原因文字，没有就是错误信息（品种详情的「财务」也用它）。 */
+export function reasonText(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
     const reason = (error as { reason?: { text?: unknown } }).reason
     if (typeof reason?.text === 'string' && reason.text) return reason.text

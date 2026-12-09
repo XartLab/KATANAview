@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { StickyNote } from 'lucide-react'
+import { Bell, StickyNote } from 'lucide-react'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { pricePrecision, tickSizeOf } from '@katanaview/market/rules'
@@ -33,9 +33,19 @@ import { missingReason } from '../kit/missing-reason'
 import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
 import type { DataSource } from '../../connections/source-types'
-import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
+import { levelGroupName, levelName } from './key-level-names'
+import {
+  ASHARE_VENUES,
+  isAshareStock,
+  keyLevelsAround,
+  sealOf,
+  type Book,
+  type NearbyDetailLevel,
+} from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
+import { SequenceNav } from './SequenceNav'
+import { useSequencePosition } from '../kit/symbol-sequence'
 import {
   PERIODS,
   performanceOf,
@@ -46,6 +56,8 @@ import {
   type VolumeBar,
 } from './symbol-details-model'
 import { useDailyBars, type DailyBars } from './use-daily-bars'
+import { useFinancials } from './use-financials'
+import { FinancialsView } from '../../analysis/adapters/FinancialsView'
 
 // 品种详情（#1730）：自选下方的一块，联动组里当前品种的行情摘要。内容和次序照 TradingView 的 Watchlist 下方详情区
 // （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
@@ -59,16 +71,36 @@ const tone = (value: number | null | undefined) =>
 export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
-  if (resolved.state !== 'ready')
-    return (
-      <SymbolState
-        ctx={ctx}
-        resolved={resolved}
-        idle={t`选择一个品种看它的行情摘要`}
-        offline={t`品种详情不显示任何数字`}
-      />
-    )
-  return <Details ctx={ctx} resolved={resolved} />
+  // 上一只 / 下一只（#2720）：在同一联动组的来源列表（自选）里按它此刻显示的顺序切；换品种走面板动作，同组的面板跟着换。
+  // 放在就绪判断外面：切到没连接、已下架的品种（空态）时导航与 [ ] 还在，能接着往下切或退回去（#2722 审查）。
+  const position = useSequencePosition(ctx.instance.group, ctx.instance.symbol)
+  const go = (next: string | null) => {
+    if (next !== null) ctx.dispatch({ type: 'symbol', symbol: next })
+  }
+  // [ 与 ] 只在焦点在这一格里时接（tabIndex=-1 让点到详情里也能拿到焦点）；在输入框里、带修饰键时不接。
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!position || event.altKey || event.ctrlKey || event.metaKey) return
+    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
+    if (event.key === '[' || event.key === ']') {
+      event.preventDefault()
+      go(event.key === '[' ? position.previous : position.next)
+    }
+  }
+  return (
+    <div className="kc-sd-frame" tabIndex={-1} onKeyDown={onKeyDown}>
+      {position && <SequenceNav position={position} onGo={go} />}
+      {resolved.state !== 'ready' ? (
+        <SymbolState
+          ctx={ctx}
+          resolved={resolved}
+          idle={t`选择一个品种看它的行情摘要`}
+          offline={t`品种详情不显示任何数字`}
+        />
+      ) : (
+        <Details ctx={ctx} resolved={resolved} />
+      )}
+    </div>
+  )
 }
 
 function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<ResolvedSymbol, { state: 'ready' }> }) {
@@ -114,6 +146,14 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
       )}
       <VolumeSection daily={daily} />
       <RangeSection daily={daily} last={quote?.last} precision={pricePrecision(instrument)} />
+      <KeyLevelsSection
+        ctx={ctx}
+        daily={daily}
+        symbol={symbol}
+        last={quote?.last}
+        limit={ashare ? limitOf(instrument, quote, source.now()) : undefined}
+        precision={pricePrecision(instrument)}
+      />
       {stock && <LimitUpSection info={limitUp} />}
       {ashare && (
         <DepthSection
@@ -143,15 +183,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           </p>
         </section>
       )}
-      {stock && (
-        <section className="kc-sd-section is-inline" aria-label={t`财务`} data-testid="sd-financials">
-          <h4>{t`财务`}</h4>
-          <p className="kc-sd-empty">
-            <span className="kc-sd-tag">{t`未接数据源`}</span>
-            {t`财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日`}
-          </p>
-        </section>
-      )}
+      {stock && <FinancialsSection symbol={symbol} source={source} />}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
     </div>
   )
@@ -276,6 +308,79 @@ function RangeSection({ daily, last, precision }: { daily: DailyBars; last: numb
         <p className="kc-sd-empty" data-state={daily.state}>
           {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
         </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * 关键价位（#2572，TSP 的关键价位组）：现价两侧最近的各 3 条支撑与阻力，每条写价、离现价的百分比、名字与来源组；
+ * A 股另有今天的涨停价、跌停价一组。点一条用它的价建告警（打开现有的告警窗，价已填好）。
+ * 算法是图表包的 computeKeyLevels（照 TSP 的 levels.py）；没有日 K 写原因，不画假价位。
+ */
+function KeyLevelsSection({
+  ctx,
+  daily,
+  symbol,
+  last,
+  limit,
+  precision,
+}: {
+  ctx: PanelContext
+  daily: DailyBars
+  symbol: string
+  last: number | undefined
+  limit: { up: number; down: number } | undefined
+  precision: number
+}) {
+  const { t } = useLingui()
+  const around = daily.state === 'ready' ? keyLevelsAround(daily.bars, last, limit, precision) : null
+  const heading = <h4>{t`关键价位`}</h4>
+  if (!around)
+    return (
+      <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state={daily.state}>
+        {heading}
+        <p className="kc-sd-empty">{daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}</p>
+      </section>
+    )
+  const row = (level: NearbyDetailLevel) => {
+    const price = formatPrice(level.value, Math.max(2, precision))
+    const group = levelGroupName(level.group)
+    const name = levelName(level)
+    return (
+      <li key={`${level.group}-${level.id}-${level.value}`}>
+        <button
+          type="button"
+          className={`kc-sd-level ${level.distance > 0 ? 'is-up' : 'is-down'}`}
+          data-group={level.group}
+          data-side={level.distance > 0 ? 'above' : 'below'}
+          aria-label={t`${name} ${price}（${group}）：建提醒`}
+          title={t`在 ${price} 建价格提醒`}
+          onClick={() => ctx.openDialog({ type: 'alert', symbol, price: level.value })}
+        >
+          <span className="kc-sd-level-price">{price}</span>
+          <span className="kc-sd-level-distance">{formatChange(level.distance)}</span>
+          <span className="kc-sd-level-name">{name}</span>
+          <span className="kc-sd-level-group">{group}</span>
+          <Bell aria-hidden size={12} />
+        </button>
+      </li>
+    )
+  }
+  const current = formatPrice(around.price, Math.max(2, precision))
+  return (
+    <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state="ready">
+      {heading}
+      {around.above.length + around.below.length === 0 ? (
+        <p className="kc-sd-empty">{t`现价附近没有价位`}</p>
+      ) : (
+        <ul className="kc-sd-levels">
+          {[...around.above].reverse().map(row)}
+          <li className="kc-sd-level-now" aria-label={t`现价 ${current}`}>
+            {current}
+          </li>
+          {around.below.map(row)}
+        </ul>
       )}
     </section>
   )
@@ -511,5 +616,17 @@ function BookRow({
         {formatCompact(level.amount, 'base')}
       </span>
     </div>
+  )
+}
+
+/** 财务（#2756）：核心指标卡、三表与报告期对比，按数据源时钟那天的公告日对齐；视图同看板的「财务分析」。 */
+function FinancialsSection({ symbol, source }: { symbol: string; source: DataSource }) {
+  const { t } = useLingui()
+  const data = useFinancials(symbol, source.now)
+  return (
+    <section className="kc-sd-section is-financials" aria-label={t`财务`} data-testid="sd-financials">
+      <h4>{t`财务`}</h4>
+      <FinancialsView rows={data.rows} reason={data.reason} date={data.date} replay={source.replay} bounded />
+    </section>
   )
 }

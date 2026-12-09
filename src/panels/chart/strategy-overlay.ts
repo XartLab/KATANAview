@@ -2,6 +2,7 @@
 import type { ChartApi, SeriesMarker } from '@katanaview/chart'
 import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../analysis/script/definition'
 import type { BacktestResult } from '../../connections/research'
+import { parseFrame } from '@katanaview/market/frames'
 import type { Layer } from '../kit/types'
 
 // 图上脚本策略（StrategyOverlay）的纯逻辑：哪些图层是策略、成交怎么画成序列标记。
@@ -16,6 +17,13 @@ export const tickText = (tick: number): string => {
   if (!(tick > 0)) return '0'
   const text = tick.toFixed(12).replace(/0+$/, '').replace(/\.$/, '')
   return text === '' ? '0' : text
+}
+
+/** 图表周期的粗细：周、月（及更粗）没有日频收益；日线是 daily；其余（分钟、小时、非时间柱）按日内。 */
+export function intervalCadence(timeFrame: string | null): 'intraday' | 'daily' | 'coarse' {
+  const frame = timeFrame === null ? null : parseFrame(timeFrame)
+  if (!frame) return 'intraday'
+  return frame.unit === 'W' || frame.unit === 'MN' ? 'coarse' : frame.unit === 'D' ? 'daily' : 'intraday'
 }
 
 /** 没隐藏、声明里写了 strategy 的脚本图层。 */
