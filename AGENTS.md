@@ -115,7 +115,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   本地改一点跑一个 spec 时设 `E2E_DEV=1` 连开发服务器，免得先打包（#1678）。
   不比截图基线（2026-10-28 用户定）。`e2e/` 的冒烟集只管流程走不走得通，不读画布像素；样子变没变交给 pixelgate（视觉回归，试点 #2130；2026-11-17 用户定）。
 
-开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
+开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对主干 main（远端按地址认 `XartLab/KATANAview`，#2294）的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
 不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `pnpm test` 留给整批合并前的 `pnpm merge:batch`，CI 也跑全量。
 相关单测有预算（#2232）：先只列不跑，相关测试文件超过 `QUICK_TEST_FILE_BUDGET`（100）个的改动文件（经总出口导出的枢纽文件，如 `packages/market/src/wire/dataset.ts`，`vitest related` 会找出约 340 个）只跑它同目录与同名的测试，
 汇总里标「部分（超预算）」而不是「通过」；其余改动文件照旧跑各自的全部相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 表示不设预算（全跑）。「部分」不等于跑全了，枢纽文件的全量留给 `pnpm merge:batch` 与 CI。
