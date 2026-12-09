@@ -76,6 +76,7 @@ import {
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 import { BOARD_NAME } from '../kit/cn-columns'
 import { watchlistName } from '../kit/watchlist-name'
+import { publishSequence, retractSequence, touchSequence } from '../kit/symbol-sequence'
 import { symbolTip } from '../kit/symbol-identity'
 import { flagName } from '../kit/watchlist-name'
 
@@ -354,7 +355,19 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     if (cursor !== null) scrollTo(cursor)
   }, [cursor, cursorAt])
 
+  // 品种详情的上一只 / 下一只（#2720）：把此刻显示的顺序（排序、折叠、筛选之后）报给 kit/symbol-sequence.ts；合并行时一行不是一只品种，不报。
+  const panelId = ctx.instance.id
+  const group = ctx.instance.group
+  const sequenceName = watchlistName(list)
+  const sequenceKey = aggregated ? '' : order.join('\n')
+  useEffect(() => {
+    if (sequenceKey === '') retractSequence(panelId)
+    else publishSequence(panelId, group, sequenceName, sequenceKey.split('\n'))
+  }, [panelId, group, sequenceName, sequenceKey])
+  useEffect(() => () => retractSequence(panelId), [panelId])
+
   const open = (ref: string) => {
+    touchSequence(panelId)
     if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
   }
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */

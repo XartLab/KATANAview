@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { describeSourceCard, sourceShortName, type Tone } from './connection-view'
 import type { FeedTrafficEntry } from './feed-traffic'
+import { freshnessOf, STALLED_PERIODS, type Freshness } from './freshness'
 import type { LocalServiceState } from './local-service'
 import { SILENCE_MS, type ServiceLinkState } from './service-link'
 import { SERVICE_PREFIX } from './service-sources'
@@ -21,6 +22,12 @@ export type FeedState = 'connected' | 'connecting' | 'reconnecting' | 'down'
  */
 export const FEED_STALE_MS = SILENCE_MS
 
+/**
+ * 推送行情没有刷新周期，按静默线推导一个给新鲜度（freshness.ts）用：停更的那条线正好落在 FEED_STALE_MS 上（25 秒 / 5 = 5 秒一个周期），
+ * 「没在更新」跟以前同一条线；延迟（2 个周期，10 秒）跟着这个推导走，同样待测量（#2721）。
+ */
+export const FEED_PERIOD_MS = FEED_STALE_MS / STALLED_PERIODS
+
 export type FeedRow = {
   /** 数据源 id（service:<服务里的 id>）。 */
   id: string
@@ -34,7 +41,9 @@ export type FeedRow = {
   subscriptions: number
   /** 最近一帧数据到的时刻；这个数据源上没有订阅、或还没收到过是 null。 */
   lastDataAt: number | null
-  /** 订阅在、已连接，却超过 FEED_STALE_MS 没收到数据（从订阅开始或最近一帧数据算起）。 */
+  /** 新鲜度（freshness.ts）：订阅在、已连接时才算，别的情况（断开、没有订阅）是 null。 */
+  freshness: Freshness | null
+  /** 订阅在、已连接，却超过 FEED_STALE_MS 没收到数据（从订阅开始或最近一帧数据算起）：就是新鲜度是停更。 */
   stale: boolean
 }
 
@@ -71,7 +80,17 @@ export function feedRows({ sources, opened, service, link, traffic, now }: FeedH
       const subscriptions = seen?.subscriptions ?? 0
       const lastDataAt = subscriptions > 0 ? (seen?.lastDataAt ?? null) : null
       // 订阅以前到的数据不算：从订阅开始的时刻与最近一帧里取晚的那个量静默。
-      const since = Math.max(seen?.since ?? 0, lastDataAt ?? 0)
+      const since = state === 'connected' && subscriptions > 0 ? (seen?.since ?? null) : null
+      const freshness =
+        since !== null
+          ? freshnessOf({
+              lastSuccessAt: lastDataAt !== null && lastDataAt >= since ? lastDataAt : null,
+              since,
+              periodMs: FEED_PERIOD_MS,
+              now,
+              trading: true,
+            })
+          : null
       return {
         id: source.id,
         rawId,
@@ -81,7 +100,8 @@ export function feedRows({ sources, opened, service, link, traffic, now }: FeedH
         detail: card.status,
         subscriptions,
         lastDataAt,
-        stale: state === 'connected' && subscriptions > 0 && seen?.since != null && now - since > FEED_STALE_MS,
+        freshness,
+        stale: freshness === 'stalled',
       }
     })
 }
@@ -102,6 +122,7 @@ export function holdRows(previous: readonly FeedRow[], rows: readonly FeedRow[],
         state: 'down',
         tone: 'warn',
         detail: t`已开启，本机服务没连上`,
+        freshness: null,
         stale: false,
       })),
   ]

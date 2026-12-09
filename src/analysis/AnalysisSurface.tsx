@@ -213,7 +213,9 @@ export function AnalysisSurface({
           <A2uiSurface surface={current.surface} />
         </div>
       )}
-      {current?.surface && mode === 'raw' && <RawDataView log={current.log} definition={definition} />}
+      {current?.surface && mode === 'raw' && (
+        <RawDataView log={current.log} definition={definition} queries={summary?.queries} />
+      )}
       {errors.length > 0 && (
         <ul className="kc-an-errors" role="status">
           {errors.map((error) => {

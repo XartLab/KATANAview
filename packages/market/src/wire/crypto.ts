@@ -23,7 +23,7 @@ export const CRYPTO_TICKERS = {
     { name: 'changePercent', label: 'Change 24h', type: 'number', unit: '%', role: 'percent' },
     { name: 'high', label: 'High 24h', type: 'number', unit: 'USDT', role: 'value' },
     { name: 'low', label: 'Low 24h', type: 'number', unit: 'USDT', role: 'value' },
-    { name: 'quoteVolume', label: 'Volume 24h', type: 'number', unit: 'USDT', role: 'value' },
+    { name: 'quoteVolume', label: 'Volume 24h', type: 'number', unit: 'USDT', role: 'value', additive: true },
     { name: 'fundingRate', label: 'Funding rate', type: 'number', unit: '%', role: 'percent' },
   ],
 } as const satisfies DatasetDefinition

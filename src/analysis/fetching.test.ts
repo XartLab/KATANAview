@@ -27,7 +27,15 @@ describe('createFetchRegistry', () => {
   it('summary 汇总取数状况：在取、最早开始的时刻、取完过几个数据集、行数、没取到行时的出错原因、各数据集的 asOf', () => {
     let clock = 1000
     const registry = createFetchRegistry(() => clock)
-    expect(registry.summary()).toEqual({ fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {} })
+    expect(registry.summary()).toEqual({
+      fetching: false,
+      since: null,
+      settled: 0,
+      rows: 0,
+      error: null,
+      asOf: {},
+      queries: [],
+    })
     const limitUp = {}
     const doneA = registry.begin({ name: '涨停池', source: null }, { key: limitUp, dataset: 'cn.limitUp' })
     clock = 2000
@@ -37,7 +45,7 @@ describe('createFetchRegistry', () => {
     expect(registry.summary()).toMatchObject({ fetching: true, since: 2000, settled: 1, rows: 0, error: null })
     const reason = { id: 'x', message: '超时' }
     doneB({ rows: 0, error: reason })
-    expect(registry.summary()).toEqual({
+    expect(registry.summary()).toMatchObject({
       fetching: false,
       since: null,
       settled: 2,
@@ -69,5 +77,37 @@ describe('createFetchRegistry', () => {
     const registry = createFetchRegistry()
     registry.begin({ name: 'x', source: null })()
     expect(registry.summary()).toMatchObject({ fetching: false, settled: 0 })
+  })
+  it('queries 记各查询的新鲜度读数：周期、最近成功、最近出错与原因（成功后旧错误留着，时刻比成功早）；销毁就撤掉（#2720）', () => {
+    let clock = 1000
+    const registry = createFetchRegistry(() => clock)
+    const key = {}
+    const query = { key, dataset: 'cn.limitUp', periodMs: 60_000 }
+    const done = registry.begin({ name: '涨停池', source: '本机服务' }, query)
+    expect(registry.summary().queries).toEqual([
+      {
+        name: '涨停池',
+        dataset: 'cn.limitUp',
+        source: '本机服务',
+        periodMs: 60_000,
+        lastSuccessAt: null,
+        lastErrorAt: null,
+        lastError: null,
+        since: 1000,
+        session: 'cn',
+      },
+    ])
+    clock = 1500
+    done({ rows: 3 })
+    expect(registry.summary().queries[0]).toMatchObject({ lastSuccessAt: 1500, lastErrorAt: null })
+    clock = 61_500
+    const reason = { id: 'x', message: '超时' }
+    registry.begin({ name: '涨停池', source: '本机服务' }, query)({ rows: 3, error: reason })
+    expect(registry.summary().queries[0]).toMatchObject({ lastSuccessAt: 1500, lastErrorAt: 61_500, lastError: reason })
+    clock = 121_500
+    registry.begin({ name: '涨停池', source: '本机服务' }, query)({ rows: 4 })
+    expect(registry.summary().queries[0]).toMatchObject({ lastSuccessAt: 121_500, lastErrorAt: 61_500, since: 1000 })
+    registry.forget(key)
+    expect(registry.summary().queries).toEqual([])
   })
 })

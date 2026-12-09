@@ -148,6 +148,14 @@ const BUTTON_MODES = [
   ['hidden', msg`隐藏`],
 ] as const
 
+const INTRADAY_DAY_OPTIONS = [
+  ['1', msg`1 日`],
+  ['3', msg`3 日`],
+  ['5', msg`5 日`],
+  ['10', msg`10 日`],
+  ['20', msg`20 日`],
+] as const
+
 const fields: FieldSpec[] = [
   {
     key: 'barType',
@@ -387,6 +395,26 @@ const fields: FieldSpec[] = [
   },
 
   { key: 'chartType', label: msg`图表类型`, tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  // 分时看几个交易日（K16，#2671）：只在分时模式下起作用，在底栏的「1日 / 3日 / 5日」里改，设置页里不列。
+  {
+    key: 'intradayDays',
+    label: msg`分时天数`,
+    tab: 'interval',
+    type: 'enum',
+    default: '1',
+    options: INTRADAY_DAY_OPTIONS,
+  },
+  // 看哪一个交易日（YYYY-MM-DD，空串是最近一个交易日）：日线图上点一根 K 线写它，分时图转到那一天；
+  // 走 tradeDate 同步通道，同一联动组的图表跟着换（跟 A 股看板的交易日是同一个通道，各按自己的种类同步）。
+  {
+    key: 'tradeDate',
+    label: msg`交易日`,
+    tab: 'interval',
+    type: 'text',
+    default: '',
+    maxLength: 10,
+    sync: 'tradeDate',
+  },
   {
     key: 'favoriteChartTypes',
     label: msg`收藏的图表类型`,

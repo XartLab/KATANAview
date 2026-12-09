@@ -30,6 +30,8 @@ export type AgentDataset = {
   trust: Trust
   fields: DatasetSpec['fields']
   params: DatasetSpec['params']
+  /** 刷新方式：推送、定时几秒、只取一次。 */
+  refresh: DatasetSpec['refresh']
   /** 来源：提供方、是不是官方接口、一句说明。Agent 回答时引用它。 */
   origin: DatasetSpec['origin']
   /** 一行代表什么（决策记录 0058），没写的当 table。 */
@@ -50,6 +52,7 @@ export function listDatasets(): AgentDataset[] {
           trust: datasetTrust(spec.id),
           fields: spec.fields,
           params: spec.params,
+          refresh: spec.refresh,
           origin: spec.origin,
           shape: shapeOfSpec(spec),
           views: viewsFor(shapeOfSpec(spec)),

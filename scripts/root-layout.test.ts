@@ -26,6 +26,8 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',
   '.git-blame-ignore-revs': 'git blame 忽略的格式化提交',
+  '.automerge.toml':
+    '合并机器人（automerge）的配置：门禁步骤、入队标签、信任的账号；机器人只读默认分支根目录的这个文件名（#2696）',
   '.githooks': '随仓库带的 git 钩子（prepare-commit-msg 自动补 DCO 签名，#2234；pnpm install 的 prepare 装上）',
   '.gitattributes': 'git 属性（换行、二进制）',
   '.gitignore': 'git 忽略规则',
@@ -41,6 +43,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'knip.json': '死代码检查配置',
   'renovate.json': '依赖自动更新（Renovate）配置',
   'lingui.config.ts': '国际化提取配置',
+  'x18n.config.yml': 'x18n 文案体检配置（不在门禁里，#2070）',
   'happo.config.ts': 'Happo 视觉回归配置（试用，#1905；凭据只从环境读）',
   'playwright.config.ts': 'Playwright 端到端配置',
   'vite.config.ts': 'Vite / Vite+ 构建、格式与代码检查配置',
