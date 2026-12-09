@@ -4,8 +4,8 @@
 import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { BoardElement } from '../kit/whiteboard-model'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { isNodeLink, type BoardElement } from '../kit/whiteboard-model'
 import { createDebouncedWriter } from './debounced-writer'
 import { isSuggestionId, sceneKey, viewportCenter } from './whiteboard-scene'
 
@@ -38,6 +38,7 @@ export default function WhiteboardCanvas({
   onElements,
   langCode,
   controlRef,
+  renderNode,
 }: {
   scene: readonly BoardElement[]
   accepted: readonly BoardElement[]
@@ -45,6 +46,8 @@ export default function WhiteboardCanvas({
   langCode: string
   /** 父级用：接受建议前 flush（把还没写的画布改动先写进存档）；撤销到上次已保存前 cancel（丢掉写不进去的待写内容）；贴便签前取视口中心、贴后选中。 */
   controlRef: RefObject<CanvasControl>
+  /** 白板节点（#2402，embeddable）画什么；画布只嵌本应用的节点地址，别的链接一律不嵌（不出 iframe）。 */
+  renderNode: (element: BoardElement) => ReactNode
 }) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null)
   const [initial] = useState(scene)
@@ -114,6 +117,12 @@ export default function WhiteboardCanvas({
       }}
       theme="dark"
       langCode={langCode}
+      validateEmbeddable={(link) => isNodeLink(link)}
+      renderEmbeddable={(element) => <>{renderNode(element as unknown as BoardElement)}</>}
+      // 节点的链接是保留域名（katana.invalid），不是给人点开的地址：库在节点角上画的外链小钮点了什么也不做。
+      onLinkOpen={(element, event) => {
+        if (isNodeLink(element.link)) event.preventDefault()
+      }}
       // 图片要文件表（存档不带），所以关掉图片工具；内嵌网页不在工具栏里，存档校验也不收（whiteboard-model 的 BOARD_TYPES）。
       UIOptions={{
         canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false },

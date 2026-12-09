@@ -47,18 +47,73 @@ export type BacktestFill = {
 }
 
 /** 没下单或没成交完的意图（形状同执行包的 StrategyResult.skipped）：量一直不够（数据源没给成交量）时是 unfilled。 */
-export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' }
+export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' }
+
+/** A 股约束拦下的出场（这一根没卖成、留到下一根）：跌停卖不掉、T+1 当天不能卖。 */
+export type BacktestBlock = { bar: number; reason: 'limit-down' | 't1' }
+
+/** 手续费的三个部分：佣金、印花税、过户费（没开 A 股约束时只有佣金）。 */
+export type BacktestCosts = { commission: number; stamp: number; transfer: number }
+
+/** 日线基准对齐到每根 K 线的收盘（closes 与 K 线等长，起点之前没有是 null）；取不到时是 error 加原因。 */
+export type BacktestBenchmark =
+  | { symbol: string; closes: (number | null)[]; mode: 'same-day' | 'previous-close' }
+  | { symbol: string; error: string; message?: string }
+
+export type BacktestFees = { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
 
 export type BacktestResult = {
   trades: BacktestTrade[]
   fills: BacktestFill[]
   equity: number[]
   skipped: BacktestSkip[]
+  /** Pine 路径（引擎在外部）没有：A 股约束只在脚本策略里。 */
+  blocks?: BacktestBlock[]
+  costs?: BacktestCosts
+  /** 这次用的费率（服务取模拟盘默认值）。 */
+  fees?: BacktestFees
+  benchmark?: BacktestBenchmark
+}
+
+/** 请求里的 A 股约束：规则从规则表（market/rules）取、费率从模拟盘默认值取，服务只照着算（router 头注释）。 */
+export type AshareConstraints = {
+  settlement: 'T+0' | 'T+1'
+  priceLimitPercent: number | null
+  /** 涨跌幅随日期变化的分段（规则表按日期分层）：from（毫秒）起适用 percent；第一段之前用 priceLimitPercent。 */
+  limitSchedule: { from: number; percent: number | null }[]
+  lot: { min: number; step: number; max?: number }
+  /** 卖出收不收印花税（只对股票收）；费率服务端取模拟盘默认值，随结果交回 `fees`。 */
+  stampDuty: boolean
+}
+
+/** 最后一根的行情：前收是交易所口径（存档给的）或上一根的收盘；成交额数据源没给是 null。 */
+export type ScanLast = {
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  prevClose: number | null
+  amount: number | null
 }
 
 export type ScanRow =
-  | { symbol: string; time: number; values: (number | null)[]; previous: (number | null)[] }
-  | { symbol: string; error: string }
+  | {
+      symbol: string
+      name: string | null
+      time: number
+      values: (number | null)[]
+      previous: (number | null)[]
+      last: ScanLast
+      /** 窗口里缺了几天（存档没存，或那天没行情）。 */
+      gaps?: number
+    }
+  | { symbol: string; name: string | null; error: string; message?: string }
+
+/** 一个品种集合的名单：涨停池或全市场（股票或 ETF），看哪个交易日；取不到写原因。 */
+export type UniverseReply =
+  | { ok: true; members: { symbol: string; name: string | null }[]; asOf: string | null; note?: string }
+  | { ok: false; error: string; message: string }
 
 /** absent：没连上本机服务；network：请求没发出去或断了（都该等链路恢复再试）；script：脚本编译不过或超时；failed：服务回了错（4xx / 5xx、形状不对）。 */
 export type ResearchReply<T> =
@@ -72,7 +127,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const isNumOrNull = (value: unknown) => value === null || isNum(value)
 
-const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled']
+const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short']
+const BLOCK_REASONS: readonly string[] = ['limit-down', 't1']
 const isSkip = (value: unknown): value is BacktestSkip =>
   isRecord(value) && isNum(value.bar) && typeof value.reason === 'string' && SKIP_REASONS.includes(value.reason)
 
@@ -106,38 +162,119 @@ function isFill(value: unknown): value is BacktestFill {
   )
 }
 
+const isBlock = (value: unknown): value is BacktestBlock =>
+  isRecord(value) && isNum(value.bar) && typeof value.reason === 'string' && BLOCK_REASONS.includes(value.reason)
+
+function parseBenchmark(value: unknown): BacktestBenchmark | null {
+  if (!isRecord(value) || typeof value.symbol !== 'string') return null
+  if (typeof value.error === 'string')
+    return {
+      symbol: value.symbol,
+      error: value.error,
+      ...(typeof value.message === 'string' ? { message: value.message } : {}),
+    }
+  if (!Array.isArray(value.closes) || !value.closes.every(isNumOrNull)) return null
+  if (value.mode !== 'same-day' && value.mode !== 'previous-close') return null
+  return { symbol: value.symbol, closes: value.closes as (number | null)[], mode: value.mode }
+}
+
 export function parseBacktest(value: unknown): BacktestResult | null {
   if (!isRecord(value)) return null
-  const { trades, fills, equity, skipped } = value
+  const { trades, fills, equity, skipped, blocks, costs, fees, benchmark } = value
   if (!Array.isArray(trades) || !trades.every(isTrade)) return null
   if (!Array.isArray(fills) || !fills.every(isFill)) return null
   if (!Array.isArray(equity) || !equity.every(isNum)) return null
   if (!Array.isArray(skipped) || !skipped.every(isSkip)) return null
-  return { trades, fills, equity, skipped }
+  if (blocks !== undefined && (!Array.isArray(blocks) || !blocks.every(isBlock))) return null
+  if (
+    costs !== undefined &&
+    !(isRecord(costs) && isNum(costs.commission) && isNum(costs.stamp) && isNum(costs.transfer))
+  )
+    return null
+  if (
+    fees !== undefined &&
+    !(
+      isRecord(fees) &&
+      isNum(fees.commissionRate) &&
+      isNum(fees.commissionMin) &&
+      isNum(fees.stampRate) &&
+      isNum(fees.transferRate)
+    )
+  )
+    return null
+  const parsedBenchmark = benchmark === undefined ? undefined : parseBenchmark(benchmark)
+  if (parsedBenchmark === null) return null
+  return {
+    trades,
+    fills,
+    equity,
+    skipped,
+    ...(blocks ? { blocks } : {}),
+    ...(costs ? { costs: costs as BacktestCosts } : {}),
+    ...(fees ? { fees: fees as BacktestFees } : {}),
+    ...(parsedBenchmark ? { benchmark: parsedBenchmark } : {}),
+  }
 }
+
+const isLast = (value: unknown): value is ScanLast =>
+  isRecord(value) &&
+  ['open', 'high', 'low', 'close', 'volume'].every((key) => isNum(value[key])) &&
+  isNumOrNull(value.prevClose) &&
+  isNumOrNull(value.amount)
 
 export function parseScan(value: unknown): ScanRow[] | null {
   if (!isRecord(value) || !Array.isArray(value.rows)) return null
   const rows: ScanRow[] = []
   for (const row of value.rows) {
     if (!isRecord(row) || typeof row.symbol !== 'string') return null
-    if (typeof row.error === 'string') rows.push({ symbol: row.symbol, error: row.error })
+    const name = typeof row.name === 'string' ? row.name : null
+    if (typeof row.error === 'string')
+      rows.push({
+        symbol: row.symbol,
+        name,
+        error: row.error,
+        ...(typeof row.message === 'string' ? { message: row.message } : {}),
+      })
     else if (
       isNum(row.time) &&
       Array.isArray(row.values) &&
       row.values.every(isNumOrNull) &&
       Array.isArray(row.previous) &&
-      row.previous.every(isNumOrNull)
+      row.previous.every(isNumOrNull) &&
+      isLast(row.last)
     )
       rows.push({
         symbol: row.symbol,
+        name,
         time: row.time,
         values: row.values as (number | null)[],
         previous: row.previous as (number | null)[],
+        last: row.last,
+        ...(isNum(row.gaps) ? { gaps: row.gaps } : {}),
       })
     else return null
   }
   return rows
+}
+
+export function parseUniverse(value: unknown): UniverseReply | null {
+  if (!isRecord(value)) return null
+  if (value.ok === false)
+    return typeof value.error === 'string'
+      ? { ok: false, error: value.error, message: typeof value.message === 'string' ? value.message : '' }
+      : null
+  if (value.ok !== true || !Array.isArray(value.members)) return null
+  const members: { symbol: string; name: string | null }[] = []
+  for (const member of value.members) {
+    if (!isRecord(member) || typeof member.symbol !== 'string') return null
+    members.push({ symbol: member.symbol, name: typeof member.name === 'string' ? member.name : null })
+  }
+  return {
+    ok: true,
+    members,
+    asOf: typeof value.asOf === 'string' ? value.asOf : null,
+    ...(typeof value.note === 'string' ? { note: value.note } : {}),
+  }
 }
 
 export function createResearchClient(
@@ -176,6 +313,10 @@ export function createResearchClient(
         strategy: StrategySettingsIn
         tickSize: string
         qtyStep: string
+        /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
+        ashare?: AshareConstraints
+        /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
+        benchmark?: { source: string; symbol: string; interval: string | null }
       },
       signal?: AbortSignal,
     ): Promise<ResearchReply<BacktestResult>> {
@@ -187,18 +328,30 @@ export function createResearchClient(
         signal,
       )
     },
-    /** 服务按品种自己取 K 线跑同一份脚本，交回最后两根每个输出的值。 */
+    /** 服务按品种自己取 K 线跑同一份脚本，交回最后两根每个输出的值与最后一根的行情；asOf 是看哪个交易日（只配日线）。 */
     scan(
       request: {
         source: string
         slots: number
         inputs: number[]
         interval: string
-        symbols: { source: string; symbol: string }[]
+        asOf?: string
+        symbols: { source: string; symbol: string; name?: string | null; asset?: 'stock' | 'fund' }[]
       },
       signal?: AbortSignal,
     ): Promise<ResearchReply<ScanRow[]>> {
       return post('/research/scan', request, parseScan, signal)
+    },
+    /** 一个品种集合的名单（涨停池、全市场的股票或 ETF）；dataSource 是数据源 id（不带 service: 前缀）。 */
+    universe(
+      request: {
+        dataSource: string
+        universe: { kind: 'limitUp' | 'all'; asset: 'stock' | 'fund' }
+        asOf?: string
+      },
+      signal?: AbortSignal,
+    ): Promise<ResearchReply<UniverseReply>> {
+      return post('/research/universe', request, parseUniverse, signal)
     },
   }
 }

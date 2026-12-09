@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Key Levels study.** A new Key Levels indicator draws support and resistance in groups you can switch on and off one by one: volume nodes, prior highs and lows and pivot points (on by default), Bollinger bands, short, mid and long Keltner channels, ATR bands, gaps, Fibonacci levels and round numbers. Lines that fall on the same price are merged into one labelled line, stronger levels are drawn solid and weaker ones dashed or dotted, and the band groups also show their latest value on the price axis. Right-click a line to set an alert at its price."
+time: 2026-12-02T15:30:00Z

@@ -4,10 +4,10 @@ import { msg } from '@lingui/core/macro'
 import { datasetName } from '../../connections/dataset-names'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import type { CitedSource } from '../cite-source'
-import { unavailable } from '../format'
+import { cnAmountText, formatValue, unavailable } from '../format'
 import { headlineSegments, type HeadlineSegment } from '../headline'
 import { PLACEHOLDER, type Slot } from './doc'
-import { slotValue, type FrozenCite } from './resolve'
+import { slotValue, type FrozenCite, type StoredCheck } from './resolve'
 
 // 稿件怎么画（规格 #1802）：一句 = 句式里的字 + 槽位里平台填的数，跟结论句（Headline，#1029）同一套分段与格式；
 // 句末的来源角标（Cite，#1069）指向冻结的那一行。纯函数。
@@ -42,6 +42,11 @@ export function sentenceSegments(
         ? thresholdPercent
         : 'column' in slot && (cites[slot.cite]?.percent.includes(slot.column) ?? false)
     const value = typeof raw === 'number' && format === 'percent' && percentField ? raw / 100 : raw
+    // 金额阈值（#2755）：写成「2,000亿」，不写「2,000.00亿」，跟实际数、差多少同一个写法（cnAmountShort）。
+    if ('threshold' in slot && format === 'cnAmount' && typeof value === 'number') {
+      parts.push({ value: cnAmountShort(value), format: 'text' })
+      continue
+    }
     parts.push({
       value: isProblem(value) ? unavailable(value) : value,
       format: format ?? (typeof value === 'number' ? 'number' : 'text'),
@@ -91,3 +96,46 @@ export const sentenceSources = (
   names: readonly string[],
   cites: Readonly<Record<string, FrozenCite>>,
 ): CitedSource[] => names.flatMap((name) => (cites[name] ? [citedSource(i18n, cites[name])] : []))
+
+type ValueCheck = Pick<StoredCheck, 'percent' | 'unit' | 'subject'>
+
+/** 家数类的列（涨跌分布、板块的涨跌家数、涨停四池的家数）：差多少写「家」。 */
+const COUNT_COLUMNS = new Set(['rising', 'falling', 'unchanged', 'flat', 'limitUp', 'limitDown', 'broken'])
+/** 点位类的列（指数收盘、板块指数）：差多少写「点」。 */
+const POINT_COLUMNS = new Set(['last', 'price'])
+
+/**
+ * 明日验证里的金额（#2755）：照 cnAmountText 的万 / 亿，整数亿不带「.00」（3,000亿），有小数照旧两位（1,234.56亿）。
+ * 只用在条件的阈值、实际数与差多少；别处的金额照旧。
+ */
+export const cnAmountShort = (value: number): string => cnAmountText(value).replace(/\.00(?=\D*$)/, '')
+
+/** 实际数怎么写（#2755）：% 列写百分比（两位，负数带减号）、金额写万 / 亿、整数照整数、别的两位。 */
+export function checkValueText(value: number, check: Pick<StoredCheck, 'percent' | 'unit'>): string {
+  if (check.percent) return formatValue(value / 100, 'percent', { digits: 2, signed: false }).text
+  if (check.unit === 'CNY') return cnAmountShort(value)
+  return formatValue(value, 'number', { digits: Number.isInteger(value) ? 0 : 2, signed: false }).text
+}
+
+/**
+ * 差多少（实际减阈值，#2755）：% 列是百分点，金额写万 / 亿，排名写「靠前 / 靠后几名」（排名小是靠前），家数「家」、点位「点」。
+ * 持平写「跟阈值持平」。只写差，不写对错（对错有判定标记）。
+ */
+export function diffText(diff: number, check: ValueCheck): Problem {
+  const column = check.subject.column ?? ''
+  const size = Math.abs(diff)
+  if (diff === 0) return msg`跟阈值持平`
+  if (column === 'rank') {
+    const places = formatValue(size, 'number', { digits: Number.isInteger(size) ? 0 : 2, signed: false }).text
+    return diff < 0 ? msg`比阈值靠前 ${places} 名` : msg`比阈值靠后 ${places} 名`
+  }
+  const amount = check.percent
+    ? formatValue(size, 'number', { digits: 2, signed: false }).text
+    : check.unit === 'CNY'
+      ? cnAmountShort(size)
+      : formatValue(size, 'number', { digits: Number.isInteger(size) ? 0 : 2, signed: false }).text
+  if (check.percent) return diff > 0 ? msg`比阈值高 ${amount} 个百分点` : msg`比阈值低 ${amount} 个百分点`
+  if (COUNT_COLUMNS.has(column)) return diff > 0 ? msg`比阈值多 ${amount} 家` : msg`比阈值少 ${amount} 家`
+  if (POINT_COLUMNS.has(column)) return diff > 0 ? msg`比阈值高 ${amount} 点` : msg`比阈值低 ${amount} 点`
+  return diff > 0 ? msg`比阈值高 ${amount}` : msg`比阈值低 ${amount}`
+}
