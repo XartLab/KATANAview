@@ -28,12 +28,12 @@ export const CN_SNAPSHOT = {
     { name: 'board', label: 'Board', type: 'text', role: 'category' },
     { name: 'last', label: 'Last', type: 'number', unit: 'CNY', role: 'value' },
     { name: 'changePercent', label: 'Change', type: 'number', unit: '%', role: 'percent' },
-    { name: 'amount', label: 'Turnover', type: 'number', unit: 'CNY', role: 'value' },
-    { name: 'volume', label: 'Volume', type: 'number', unit: 'shares', role: 'value' },
+    { name: 'amount', label: 'Turnover', type: 'number', unit: 'CNY', role: 'value', additive: true },
+    { name: 'volume', label: 'Volume', type: 'number', unit: 'shares', role: 'value', additive: true },
     { name: 'turnoverRate', label: 'Turnover rate', type: 'number', unit: '%', role: 'percent' },
     { name: 'volumeRatio', label: 'Volume ratio', type: 'number', role: 'value' },
-    { name: 'marketCap', label: 'Market cap', type: 'number', unit: 'CNY', role: 'value' },
-    { name: 'floatMarketCap', label: 'Float market cap', type: 'number', unit: 'CNY', role: 'value' },
+    { name: 'marketCap', label: 'Market cap', type: 'number', unit: 'CNY', role: 'value', additive: true },
+    { name: 'floatMarketCap', label: 'Float market cap', type: 'number', unit: 'CNY', role: 'value', additive: true },
   ],
 } as const satisfies DatasetDefinition
 

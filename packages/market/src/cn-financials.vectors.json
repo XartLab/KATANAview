@@ -1,0 +1,3903 @@
+{
+  "generator": "packages/market/scripts/cn_financials_reference.py",
+  "symbol": "000000.XSHE",
+  "reports": [
+    {
+      "periodEnd": "2023-12-31",
+      "announceDate": "2024-03-28",
+      "revised": false,
+      "values": {
+        "revenue": 400,
+        "operatingCost": 240,
+        "netIncome": 40,
+        "netIncomeParent": 38,
+        "operatingCashFlow": 50,
+        "totalAssets": 1000,
+        "totalLiabilities": 600,
+        "equityParent": 380,
+        "totalShares": 100,
+        "inventory": 30,
+        "eps": 0.38,
+        "bps": null,
+        "roe": 10.5
+      }
+    },
+    {
+      "periodEnd": "2024-03-31",
+      "announceDate": "2024-04-25",
+      "revised": false,
+      "values": {
+        "revenue": 110,
+        "operatingCost": 70,
+        "netIncome": 12,
+        "netIncomeParent": 11,
+        "operatingCashFlow": 5,
+        "totalAssets": 1050,
+        "totalLiabilities": 640,
+        "equityParent": 392,
+        "totalShares": 100,
+        "inventory": 31,
+        "eps": 0.11,
+        "bps": 3.92,
+        "roe": null
+      }
+    },
+    {
+      "periodEnd": "2024-06-30",
+      "announceDate": "2024-08-20",
+      "revised": false,
+      "values": {
+        "revenue": 230,
+        "operatingCost": 150,
+        "netIncome": 20,
+        "netIncomeParent": 19,
+        "operatingCashFlow": 18,
+        "totalAssets": 1080,
+        "totalLiabilities": 660,
+        "equityParent": 399,
+        "totalShares": 100,
+        "inventory": null,
+        "eps": 0.19,
+        "bps": 3.99,
+        "roe": 4.8
+      }
+    },
+    {
+      "periodEnd": "2024-09-30",
+      "announceDate": "2024-10-28",
+      "revised": false,
+      "values": {
+        "revenue": 300,
+        "operatingCost": 200,
+        "netIncome": -6,
+        "netIncomeParent": -8,
+        "operatingCashFlow": 9,
+        "totalAssets": 1070,
+        "totalLiabilities": 680,
+        "equityParent": 372,
+        "totalShares": 100,
+        "inventory": 35,
+        "eps": -0.08,
+        "bps": 3.72,
+        "roe": -2.1
+      }
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "announceDate": "2025-03-30",
+      "revised": false,
+      "values": {
+        "revenue": 420,
+        "operatingCost": 290,
+        "netIncome": -20,
+        "netIncomeParent": -22,
+        "operatingCashFlow": 30,
+        "totalAssets": 1060,
+        "totalLiabilities": 690,
+        "equityParent": 358,
+        "totalShares": 100,
+        "inventory": 33,
+        "eps": -0.22,
+        "bps": 3.58,
+        "roe": -5.9
+      }
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "announceDate": "2025-05-10",
+      "revised": true,
+      "values": {
+        "revenue": 415,
+        "operatingCost": 290,
+        "netIncome": -25,
+        "netIncomeParent": -27,
+        "operatingCashFlow": 30,
+        "totalAssets": 1055,
+        "totalLiabilities": 690,
+        "equityParent": 353,
+        "totalShares": 100,
+        "inventory": 33,
+        "eps": -0.27,
+        "bps": 3.53,
+        "roe": -7.3
+      }
+    },
+    {
+      "periodEnd": "2025-03-31",
+      "announceDate": "2025-04-28",
+      "revised": false,
+      "values": {
+        "revenue": 120,
+        "operatingCost": 75,
+        "netIncome": 9,
+        "netIncomeParent": 7,
+        "operatingCashFlow": 6,
+        "totalAssets": 1065,
+        "totalLiabilities": 700,
+        "equityParent": 360,
+        "totalShares": 100,
+        "inventory": 34,
+        "eps": 0.07,
+        "bps": 3.6,
+        "roe": 1.9
+      }
+    },
+    {
+      "periodEnd": "2025-06-30",
+      "announceDate": "2025-08-25",
+      "revised": false,
+      "values": {
+        "revenue": 250,
+        "operatingCost": 150,
+        "netIncome": 17,
+        "netIncomeParent": 15,
+        "operatingCashFlow": 20,
+        "totalAssets": 1090,
+        "totalLiabilities": 715,
+        "equityParent": 368,
+        "totalShares": 100,
+        "inventory": 36,
+        "eps": 0.15,
+        "bps": 3.68,
+        "roe": 4.1
+      }
+    },
+    {
+      "periodEnd": "2025-12-31",
+      "announceDate": "2026-03-25",
+      "revised": false,
+      "values": {
+        "revenue": 500,
+        "operatingCost": 300,
+        "netIncome": 7,
+        "netIncomeParent": 5,
+        "operatingCashFlow": 44,
+        "totalAssets": 1100,
+        "totalLiabilities": 720,
+        "equityParent": 358,
+        "totalShares": 120,
+        "inventory": 37,
+        "eps": 0.05,
+        "bps": null,
+        "roe": null
+      }
+    },
+    {
+      "periodEnd": "2026-03-31",
+      "announceDate": "2026-04-20",
+      "revised": false,
+      "values": {
+        "revenue": 120,
+        "operatingCost": 80,
+        "netIncome": 0,
+        "netIncomeParent": 0,
+        "operatingCashFlow": -3,
+        "totalAssets": 1110,
+        "totalLiabilities": 730,
+        "equityParent": 0,
+        "totalShares": 0,
+        "inventory": 38,
+        "eps": null,
+        "bps": null,
+        "roe": null
+      }
+    }
+  ],
+  "cases": [
+    {
+      "date": "2024-03-28",
+      "visible": [],
+      "quarter": {},
+      "yoy": {},
+      "metrics": {}
+    },
+    {
+      "date": "2024-03-29",
+      "visible": [
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": "2025-03-30",
+      "visible": [
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": "2025-03-31",
+      "visible": [
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-03-30",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2024-12-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 90,
+            "netIncome": -14,
+            "netIncomeParent": -14,
+            "operatingCashFlow": 21,
+            "totalAssets": 1060,
+            "totalLiabilities": 690,
+            "equityParent": 358,
+            "totalShares": 100,
+            "inventory": 33,
+            "eps": -0.14,
+            "bps": 3.58,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2024-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.05
+            },
+            "netIncomeParent": {
+              "value": -1.5789473684210527
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2024-12-31": {
+          "eps": {
+            "value": -0.22
+          },
+          "bps": {
+            "value": 3.58
+          },
+          "roe": {
+            "value": -0.059000000000000004
+          },
+          "grossMargin": {
+            "value": 0.30952380952380953
+          },
+          "netMargin": {
+            "value": -0.047619047619047616
+          },
+          "revenueYoy": {
+            "value": 0.05
+          },
+          "netIncomeParentYoy": {
+            "value": -1.5789473684210527
+          },
+          "debtRatio": {
+            "value": 0.6509433962264151
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": "2025-05-10",
+      "visible": [
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-03-30",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2025-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 75,
+            "netIncome": 9,
+            "netIncomeParent": 7,
+            "operatingCashFlow": 6,
+            "totalAssets": 1065,
+            "totalLiabilities": 700,
+            "equityParent": 360,
+            "totalShares": 100,
+            "inventory": 34,
+            "eps": 0.07,
+            "bps": 3.6,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-12-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 90,
+            "netIncome": -14,
+            "netIncomeParent": -14,
+            "operatingCashFlow": 21,
+            "totalAssets": 1060,
+            "totalLiabilities": 690,
+            "equityParent": 358,
+            "totalShares": 100,
+            "inventory": 33,
+            "eps": -0.14,
+            "bps": 3.58,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2025-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          }
+        },
+        "2024-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.05
+            },
+            "netIncomeParent": {
+              "value": -1.5789473684210527
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2025-03-31": {
+          "eps": {
+            "value": 0.07
+          },
+          "bps": {
+            "value": 3.6
+          },
+          "roe": {
+            "value": 0.019
+          },
+          "grossMargin": {
+            "value": 0.375
+          },
+          "netMargin": {
+            "value": 0.075
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091
+          },
+          "netIncomeParentYoy": {
+            "value": -0.36363636363636365
+          },
+          "debtRatio": {
+            "value": 0.6572769953051644
+          },
+          "cashToProfit": {
+            "value": 0.6666666666666666
+          }
+        },
+        "2024-12-31": {
+          "eps": {
+            "value": -0.22
+          },
+          "bps": {
+            "value": 3.58
+          },
+          "roe": {
+            "value": -0.059000000000000004
+          },
+          "grossMargin": {
+            "value": 0.30952380952380953
+          },
+          "netMargin": {
+            "value": -0.047619047619047616
+          },
+          "revenueYoy": {
+            "value": 0.05
+          },
+          "netIncomeParentYoy": {
+            "value": -1.5789473684210527
+          },
+          "debtRatio": {
+            "value": 0.6509433962264151
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": "2025-05-11",
+      "visible": [
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-05-10",
+          "revised": true
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2025-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 75,
+            "netIncome": 9,
+            "netIncomeParent": 7,
+            "operatingCashFlow": 6,
+            "totalAssets": 1065,
+            "totalLiabilities": 700,
+            "equityParent": 360,
+            "totalShares": 100,
+            "inventory": 34,
+            "eps": 0.07,
+            "bps": 3.6,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-12-31": {
+          "values": {
+            "revenue": 115,
+            "operatingCost": 90,
+            "netIncome": -19,
+            "netIncomeParent": -19,
+            "operatingCashFlow": 21,
+            "totalAssets": 1055,
+            "totalLiabilities": 690,
+            "equityParent": 353,
+            "totalShares": 100,
+            "inventory": 33,
+            "eps": -0.19,
+            "bps": 3.53,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2025-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          }
+        },
+        "2024-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.0375
+            },
+            "netIncomeParent": {
+              "value": -1.7105263157894737
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2025-03-31": {
+          "eps": {
+            "value": 0.07
+          },
+          "bps": {
+            "value": 3.6
+          },
+          "roe": {
+            "value": 0.019
+          },
+          "grossMargin": {
+            "value": 0.375
+          },
+          "netMargin": {
+            "value": 0.075
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091
+          },
+          "netIncomeParentYoy": {
+            "value": -0.36363636363636365
+          },
+          "debtRatio": {
+            "value": 0.6572769953051644
+          },
+          "cashToProfit": {
+            "value": 0.6666666666666666
+          }
+        },
+        "2024-12-31": {
+          "eps": {
+            "value": -0.27
+          },
+          "bps": {
+            "value": 3.53
+          },
+          "roe": {
+            "value": -0.073
+          },
+          "grossMargin": {
+            "value": 0.30120481927710846
+          },
+          "netMargin": {
+            "value": -0.060240963855421686
+          },
+          "revenueYoy": {
+            "value": 0.0375
+          },
+          "netIncomeParentYoy": {
+            "value": -1.7105263157894737
+          },
+          "debtRatio": {
+            "value": 0.6540284360189573
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-04-20",
+      "visible": [
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-03-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-05-10",
+          "revised": true
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2025-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1100,
+            "totalLiabilities": 720,
+            "equityParent": 358,
+            "totalShares": 120,
+            "inventory": 37,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        },
+        "2025-06-30": {
+          "values": {
+            "revenue": 130,
+            "operatingCost": 75,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 14,
+            "totalAssets": 1090,
+            "totalLiabilities": 715,
+            "equityParent": 368,
+            "totalShares": 100,
+            "inventory": 36,
+            "eps": 0.07999999999999999,
+            "bps": 3.68,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2025-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 75,
+            "netIncome": 9,
+            "netIncomeParent": 7,
+            "operatingCashFlow": 6,
+            "totalAssets": 1065,
+            "totalLiabilities": 700,
+            "equityParent": 360,
+            "totalShares": 100,
+            "inventory": 34,
+            "eps": 0.07,
+            "bps": 3.6,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-12-31": {
+          "values": {
+            "revenue": 115,
+            "operatingCost": 90,
+            "netIncome": -19,
+            "netIncomeParent": -19,
+            "operatingCashFlow": 21,
+            "totalAssets": 1055,
+            "totalLiabilities": 690,
+            "equityParent": 353,
+            "totalShares": 100,
+            "inventory": 33,
+            "eps": -0.19,
+            "bps": 3.53,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2025-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.20481927710843373
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "negativeBase"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2025-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.08695652173913043
+            },
+            "netIncomeParent": {
+              "value": -0.21052631578947367
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.08333333333333333
+            },
+            "netIncomeParent": {
+              "value": 0.0
+            }
+          }
+        },
+        "2025-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          }
+        },
+        "2024-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.0375
+            },
+            "netIncomeParent": {
+              "value": -1.7105263157894737
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2025-12-31": {
+          "eps": {
+            "value": 0.05
+          },
+          "bps": {
+            "value": 2.9833333333333334,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.013966480446927373,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.014
+          },
+          "revenueYoy": {
+            "value": 0.20481927710843373
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "negativeBase"
+          },
+          "debtRatio": {
+            "value": 0.6545454545454545
+          },
+          "cashToProfit": {
+            "value": 6.285714285714286
+          }
+        },
+        "2025-06-30": {
+          "eps": {
+            "value": 0.15
+          },
+          "bps": {
+            "value": 3.68
+          },
+          "roe": {
+            "value": 0.040999999999999995
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.068
+          },
+          "revenueYoy": {
+            "value": 0.08695652173913043
+          },
+          "netIncomeParentYoy": {
+            "value": -0.21052631578947367
+          },
+          "debtRatio": {
+            "value": 0.6559633027522935
+          },
+          "cashToProfit": {
+            "value": 1.1764705882352942
+          }
+        },
+        "2025-03-31": {
+          "eps": {
+            "value": 0.07
+          },
+          "bps": {
+            "value": 3.6
+          },
+          "roe": {
+            "value": 0.019
+          },
+          "grossMargin": {
+            "value": 0.375
+          },
+          "netMargin": {
+            "value": 0.075
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091
+          },
+          "netIncomeParentYoy": {
+            "value": -0.36363636363636365
+          },
+          "debtRatio": {
+            "value": 0.6572769953051644
+          },
+          "cashToProfit": {
+            "value": 0.6666666666666666
+          }
+        },
+        "2024-12-31": {
+          "eps": {
+            "value": -0.27
+          },
+          "bps": {
+            "value": 3.53
+          },
+          "roe": {
+            "value": -0.073
+          },
+          "grossMargin": {
+            "value": 0.30120481927710846
+          },
+          "netMargin": {
+            "value": -0.060240963855421686
+          },
+          "revenueYoy": {
+            "value": 0.0375
+          },
+          "netIncomeParentYoy": {
+            "value": -1.7105263157894737
+          },
+          "debtRatio": {
+            "value": 0.6540284360189573
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-04-21",
+      "visible": [
+        {
+          "periodEnd": "2026-03-31",
+          "announceDate": "2026-04-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-03-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-05-10",
+          "revised": true
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2026-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 0,
+            "netIncomeParent": 0,
+            "operatingCashFlow": -3,
+            "totalAssets": 1110,
+            "totalLiabilities": 730,
+            "equityParent": 0,
+            "totalShares": 0,
+            "inventory": 38,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2025-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1100,
+            "totalLiabilities": 720,
+            "equityParent": 358,
+            "totalShares": 120,
+            "inventory": 37,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        },
+        "2025-06-30": {
+          "values": {
+            "revenue": 130,
+            "operatingCost": 75,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 14,
+            "totalAssets": 1090,
+            "totalLiabilities": 715,
+            "equityParent": 368,
+            "totalShares": 100,
+            "inventory": 36,
+            "eps": 0.07999999999999999,
+            "bps": 3.68,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2025-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 75,
+            "netIncome": 9,
+            "netIncomeParent": 7,
+            "operatingCashFlow": 6,
+            "totalAssets": 1065,
+            "totalLiabilities": 700,
+            "equityParent": 360,
+            "totalShares": 100,
+            "inventory": 34,
+            "eps": 0.07,
+            "bps": 3.6,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-12-31": {
+          "values": {
+            "revenue": 115,
+            "operatingCost": 90,
+            "netIncome": -19,
+            "netIncomeParent": -19,
+            "operatingCashFlow": 21,
+            "totalAssets": 1055,
+            "totalLiabilities": 690,
+            "equityParent": 353,
+            "totalShares": 100,
+            "inventory": 33,
+            "eps": -0.19,
+            "bps": 3.53,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2026-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.0
+            },
+            "netIncomeParent": {
+              "value": -1.0
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.0
+            },
+            "netIncomeParent": {
+              "value": -1.0
+            }
+          }
+        },
+        "2025-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.20481927710843373
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "negativeBase"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2025-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.08695652173913043
+            },
+            "netIncomeParent": {
+              "value": -0.21052631578947367
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.08333333333333333
+            },
+            "netIncomeParent": {
+              "value": 0.0
+            }
+          }
+        },
+        "2025-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          }
+        },
+        "2024-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.0375
+            },
+            "netIncomeParent": {
+              "value": -1.7105263157894737
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2026-03-31": {
+          "eps": {
+            "value": null,
+            "reason": "zeroBase"
+          },
+          "bps": {
+            "value": null,
+            "reason": "zeroBase"
+          },
+          "roe": {
+            "value": null,
+            "reason": "zeroBase"
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": 0.0
+          },
+          "revenueYoy": {
+            "value": 0.0
+          },
+          "netIncomeParentYoy": {
+            "value": -1.0
+          },
+          "debtRatio": {
+            "value": 0.6576576576576577
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "zeroBase"
+          }
+        },
+        "2025-12-31": {
+          "eps": {
+            "value": 0.05
+          },
+          "bps": {
+            "value": 2.9833333333333334,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.013966480446927373,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.014
+          },
+          "revenueYoy": {
+            "value": 0.20481927710843373
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "negativeBase"
+          },
+          "debtRatio": {
+            "value": 0.6545454545454545
+          },
+          "cashToProfit": {
+            "value": 6.285714285714286
+          }
+        },
+        "2025-06-30": {
+          "eps": {
+            "value": 0.15
+          },
+          "bps": {
+            "value": 3.68
+          },
+          "roe": {
+            "value": 0.040999999999999995
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.068
+          },
+          "revenueYoy": {
+            "value": 0.08695652173913043
+          },
+          "netIncomeParentYoy": {
+            "value": -0.21052631578947367
+          },
+          "debtRatio": {
+            "value": 0.6559633027522935
+          },
+          "cashToProfit": {
+            "value": 1.1764705882352942
+          }
+        },
+        "2025-03-31": {
+          "eps": {
+            "value": 0.07
+          },
+          "bps": {
+            "value": 3.6
+          },
+          "roe": {
+            "value": 0.019
+          },
+          "grossMargin": {
+            "value": 0.375
+          },
+          "netMargin": {
+            "value": 0.075
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091
+          },
+          "netIncomeParentYoy": {
+            "value": -0.36363636363636365
+          },
+          "debtRatio": {
+            "value": 0.6572769953051644
+          },
+          "cashToProfit": {
+            "value": 0.6666666666666666
+          }
+        },
+        "2024-12-31": {
+          "eps": {
+            "value": -0.27
+          },
+          "bps": {
+            "value": 3.53
+          },
+          "roe": {
+            "value": -0.073
+          },
+          "grossMargin": {
+            "value": 0.30120481927710846
+          },
+          "netMargin": {
+            "value": -0.060240963855421686
+          },
+          "revenueYoy": {
+            "value": 0.0375
+          },
+          "netIncomeParentYoy": {
+            "value": -1.7105263157894737
+          },
+          "debtRatio": {
+            "value": 0.6540284360189573
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    },
+    {
+      "date": null,
+      "visible": [
+        {
+          "periodEnd": "2026-03-31",
+          "announceDate": "2026-04-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-03-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-05-10",
+          "revised": true
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-28",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-20",
+          "revised": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-25",
+          "revised": false
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false
+        }
+      ],
+      "quarter": {
+        "2026-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 0,
+            "netIncomeParent": 0,
+            "operatingCashFlow": -3,
+            "totalAssets": 1110,
+            "totalLiabilities": 730,
+            "equityParent": 0,
+            "totalShares": 0,
+            "inventory": 38,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2025-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1100,
+            "totalLiabilities": 720,
+            "equityParent": 358,
+            "totalShares": 120,
+            "inventory": 37,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        },
+        "2025-06-30": {
+          "values": {
+            "revenue": 130,
+            "operatingCost": 75,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 14,
+            "totalAssets": 1090,
+            "totalLiabilities": 715,
+            "equityParent": 368,
+            "totalShares": 100,
+            "inventory": 36,
+            "eps": 0.07999999999999999,
+            "bps": 3.68,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2025-03-31": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 75,
+            "netIncome": 9,
+            "netIncomeParent": 7,
+            "operatingCashFlow": 6,
+            "totalAssets": 1065,
+            "totalLiabilities": 700,
+            "equityParent": 360,
+            "totalShares": 100,
+            "inventory": 34,
+            "eps": 0.07,
+            "bps": 3.6,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-12-31": {
+          "values": {
+            "revenue": 115,
+            "operatingCost": 90,
+            "netIncome": -19,
+            "netIncomeParent": -19,
+            "operatingCashFlow": 21,
+            "totalAssets": 1055,
+            "totalLiabilities": 690,
+            "equityParent": 353,
+            "totalShares": 100,
+            "inventory": 33,
+            "eps": -0.19,
+            "bps": 3.53,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-09-30": {
+          "values": {
+            "revenue": 70,
+            "operatingCost": 50,
+            "netIncome": -26,
+            "netIncomeParent": -27,
+            "operatingCashFlow": -9,
+            "totalAssets": 1070,
+            "totalLiabilities": 680,
+            "equityParent": 372,
+            "totalShares": 100,
+            "inventory": 35,
+            "eps": -0.27,
+            "bps": 3.72,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-06-30": {
+          "values": {
+            "revenue": 120,
+            "operatingCost": 80,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "operatingCashFlow": 13,
+            "totalAssets": 1080,
+            "totalLiabilities": 660,
+            "equityParent": 399,
+            "totalShares": 100,
+            "inventory": null,
+            "eps": 0.08,
+            "bps": 3.99,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2024-03-31": {
+          "values": {
+            "revenue": 110,
+            "operatingCost": 70,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "operatingCashFlow": 5,
+            "totalAssets": 1050,
+            "totalLiabilities": 640,
+            "equityParent": 392,
+            "totalShares": 100,
+            "inventory": 31,
+            "eps": 0.11,
+            "bps": 3.92,
+            "roe": null
+          },
+          "missingPrevious": false
+        },
+        "2023-12-31": {
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": null,
+            "netIncomeParent": null,
+            "operatingCashFlow": null,
+            "totalAssets": 1000,
+            "totalLiabilities": 600,
+            "equityParent": 380,
+            "totalShares": 100,
+            "inventory": 30,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          },
+          "missingPrevious": true
+        }
+      },
+      "yoy": {
+        "2026-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.0
+            },
+            "netIncomeParent": {
+              "value": -1.0
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.0
+            },
+            "netIncomeParent": {
+              "value": -1.0
+            }
+          }
+        },
+        "2025-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.20481927710843373
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "negativeBase"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2025-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.08695652173913043
+            },
+            "netIncomeParent": {
+              "value": -0.21052631578947367
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.08333333333333333
+            },
+            "netIncomeParent": {
+              "value": 0.0
+            }
+          }
+        },
+        "2025-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": 0.09090909090909091
+            },
+            "netIncomeParent": {
+              "value": -0.36363636363636365
+            }
+          }
+        },
+        "2024-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": 0.0375
+            },
+            "netIncomeParent": {
+              "value": -1.7105263157894737
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-09-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-06-30": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2024-03-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        },
+        "2023-12-31": {
+          "cumulative": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          },
+          "quarter": {
+            "revenue": {
+              "value": null,
+              "reason": "missing"
+            },
+            "netIncomeParent": {
+              "value": null,
+              "reason": "missing"
+            }
+          }
+        }
+      },
+      "metrics": {
+        "2026-03-31": {
+          "eps": {
+            "value": null,
+            "reason": "zeroBase"
+          },
+          "bps": {
+            "value": null,
+            "reason": "zeroBase"
+          },
+          "roe": {
+            "value": null,
+            "reason": "zeroBase"
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": 0.0
+          },
+          "revenueYoy": {
+            "value": 0.0
+          },
+          "netIncomeParentYoy": {
+            "value": -1.0
+          },
+          "debtRatio": {
+            "value": 0.6576576576576577
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "zeroBase"
+          }
+        },
+        "2025-12-31": {
+          "eps": {
+            "value": 0.05
+          },
+          "bps": {
+            "value": 2.9833333333333334,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.013966480446927373,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.014
+          },
+          "revenueYoy": {
+            "value": 0.20481927710843373
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "negativeBase"
+          },
+          "debtRatio": {
+            "value": 0.6545454545454545
+          },
+          "cashToProfit": {
+            "value": 6.285714285714286
+          }
+        },
+        "2025-06-30": {
+          "eps": {
+            "value": 0.15
+          },
+          "bps": {
+            "value": 3.68
+          },
+          "roe": {
+            "value": 0.040999999999999995
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.068
+          },
+          "revenueYoy": {
+            "value": 0.08695652173913043
+          },
+          "netIncomeParentYoy": {
+            "value": -0.21052631578947367
+          },
+          "debtRatio": {
+            "value": 0.6559633027522935
+          },
+          "cashToProfit": {
+            "value": 1.1764705882352942
+          }
+        },
+        "2025-03-31": {
+          "eps": {
+            "value": 0.07
+          },
+          "bps": {
+            "value": 3.6
+          },
+          "roe": {
+            "value": 0.019
+          },
+          "grossMargin": {
+            "value": 0.375
+          },
+          "netMargin": {
+            "value": 0.075
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091
+          },
+          "netIncomeParentYoy": {
+            "value": -0.36363636363636365
+          },
+          "debtRatio": {
+            "value": 0.6572769953051644
+          },
+          "cashToProfit": {
+            "value": 0.6666666666666666
+          }
+        },
+        "2024-12-31": {
+          "eps": {
+            "value": -0.27
+          },
+          "bps": {
+            "value": 3.53
+          },
+          "roe": {
+            "value": -0.073
+          },
+          "grossMargin": {
+            "value": 0.30120481927710846
+          },
+          "netMargin": {
+            "value": -0.060240963855421686
+          },
+          "revenueYoy": {
+            "value": 0.0375
+          },
+          "netIncomeParentYoy": {
+            "value": -1.7105263157894737
+          },
+          "debtRatio": {
+            "value": 0.6540284360189573
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-09-30": {
+          "eps": {
+            "value": -0.08
+          },
+          "bps": {
+            "value": 3.72
+          },
+          "roe": {
+            "value": -0.021
+          },
+          "grossMargin": {
+            "value": 0.3333333333333333
+          },
+          "netMargin": {
+            "value": -0.02
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6355140186915887
+          },
+          "cashToProfit": {
+            "value": null,
+            "reason": "negativeBase"
+          }
+        },
+        "2024-06-30": {
+          "eps": {
+            "value": 0.19
+          },
+          "bps": {
+            "value": 3.99
+          },
+          "roe": {
+            "value": 0.048
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173
+          },
+          "netMargin": {
+            "value": 0.08695652173913043
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6111111111111112
+          },
+          "cashToProfit": {
+            "value": 0.9
+          }
+        },
+        "2024-03-31": {
+          "eps": {
+            "value": 0.11
+          },
+          "bps": {
+            "value": 3.92
+          },
+          "roe": {
+            "value": 0.02806122448979592,
+            "derived": true
+          },
+          "grossMargin": {
+            "value": 0.36363636363636365
+          },
+          "netMargin": {
+            "value": 0.10909090909090909
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6095238095238096
+          },
+          "cashToProfit": {
+            "value": 0.4166666666666667
+          }
+        },
+        "2023-12-31": {
+          "eps": {
+            "value": 0.38
+          },
+          "bps": {
+            "value": 3.8,
+            "derived": true
+          },
+          "roe": {
+            "value": 0.105
+          },
+          "grossMargin": {
+            "value": 0.4
+          },
+          "netMargin": {
+            "value": 0.1
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing"
+          },
+          "debtRatio": {
+            "value": 0.6
+          },
+          "cashToProfit": {
+            "value": 1.25
+          }
+        }
+      }
+    }
+  ]
+}

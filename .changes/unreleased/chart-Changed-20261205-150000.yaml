@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: "**Lighter baseline fill and no clipped time labels.** The baseline chart now fills with a soft gradient that is strongest far from the base line and fades out next to it, instead of one solid tint, so the price line stays the focus when the price moves far from the base. Time axis labels that would stick out past the left or right edge of the plot are no longer drawn half-cut."
+time: 2026-12-05T15:00:00Z

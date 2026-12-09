@@ -23,6 +23,7 @@ import { DYNAMIC_LEVELS } from './dynamic-levels'
 import { DYNAMIC_LEVELS_CHANNEL } from './dynamic-levels-channel'
 import { ICHIMOKU } from './ichimoku'
 import { INITIAL_BALANCE } from './initial-balance'
+import { KEY_LEVELS } from './key-level-studies'
 import { MACD } from './macd'
 import { MFI } from './mfi'
 import { MOVING_AVERAGE_STUDIES } from './moving-average-studies'
@@ -71,6 +72,7 @@ export const STUDIES: readonly StudyDef[] = [
   DYNAMIC_LEVELS_CHANNEL,
   ICHIMOKU,
   INITIAL_BALANCE,
+  KEY_LEVELS,
   MACD,
   MFI,
   ...MOVING_AVERAGE_STUDIES,

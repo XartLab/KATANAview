@@ -206,6 +206,13 @@ import {
   withFirstScreen,
   WORKSPACE_TEMPLATES,
 } from './templates'
+import {
+  decodeTemplateFavorites,
+  decodeTemplateRecents,
+  forgetTemplate,
+  recordTemplateUse,
+  toggleTemplateFavorite,
+} from './template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
@@ -299,6 +306,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     symbolNotes: {},
     screens: [],
     workspaceTemplates: [],
+    templateFavorites: [],
+    templateRecents: {},
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -342,6 +351,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
       workspaceTemplates: decodeMyTemplates(value.workspaceTemplates),
+      templateFavorites: decodeTemplateFavorites(value.templateFavorites),
+      templateRecents: decodeTemplateRecents(value.templateRecents),
     }
   } catch {
     return empty
@@ -1664,7 +1675,23 @@ export function createConsoleController(
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: createFromTemplate,
+    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
+      const made = createFromTemplate(id, templateId)
+      // 模板库的「最近用过」（#2723）：只记人从菜单或模板库选的；新标签的默认首屏也走 createFromTemplate，不算。
+      if (made) {
+        const prefs = freshPrefs()
+        commitPrefs({
+          ...prefs,
+          templateRecents: recordTemplateUse(prefs.templateRecents ?? {}, templateId, Date.now()),
+        })
+      }
+      return made
+    },
+    /** 模板库里收藏 / 取消收藏一份模板（#2723），存进个人偏好（跟我的模板同一份）。 */
+    toggleTemplateFavorite: (templateId: string) => {
+      const prefs = freshPrefs()
+      commitPrefs({ ...prefs, templateFavorites: toggleTemplateFavorite(prefs.templateFavorites ?? [], templateId) })
+    },
     /** 把工作区存成我的模板（#2279，工作区标签右键「存为模板…」）：存进个人偏好，「从模板新建」的「我的模板」里列出来。 */
     saveWorkspaceTemplate: (workspaceId: string, name: string): ActionResult => {
       const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
@@ -1683,7 +1710,18 @@ export function createConsoleController(
     removeWorkspaceTemplate: (templateId: string) => {
       const prefs = freshPrefs()
       const result = applyMyTemplateAction(prefs.workspaceTemplates ?? [], { type: 'remove', id: templateId }, () => '')
-      if (result.ok) commitPrefs({ ...prefs, workspaceTemplates: result.list })
+      if (!result.ok) return
+      // 删掉的模板也从模板库的收藏与最近用过里去掉（#2723）。
+      const memory = forgetTemplate(
+        { favorites: prefs.templateFavorites ?? [], recents: prefs.templateRecents ?? {} },
+        templateId,
+      )
+      commitPrefs({
+        ...prefs,
+        workspaceTemplates: result.list,
+        templateFavorites: memory.favorites,
+        templateRecents: memory.recents,
+      })
     },
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
