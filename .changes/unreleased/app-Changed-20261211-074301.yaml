@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Breaking: models without a price are refused.** The built-in assistant and unattended tasks only call a model that has a price in Settings › AI usage. Current Anthropic models ship with their official prices and local Ollama models cost nothing; for OpenAI, OpenRouter or a custom endpoint, enter the model''s price per million tokens there first (enter 0 for a free local server).'
+time: 2026-12-11T07:43:01.64884312+08:00

@@ -621,6 +621,18 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 
 地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/McpTokens.tsx`，调用在 `src/connections/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
 
+## AI 调用的计量与预算（#2820，决策记录 [0062](adr/0062-ai-call-metering-and-budgets.md)）
+
+自带对话与无人值守任务的每一次模型调用都先占后结（`packages/service/src/billing/`）：`metered-adapter.ts` 包住 TanStack AI 的适配器，调上游前 `begin`、流结束后 `settle` 或 `release`；
+`meter.ts` 是宿主（存事件、启动重放、每分钟对账、设置）；内核是 `@katanaview/billing`（katana-billing 的 WebAssembly，`packages/billing/`）。规矩见 0062 与 `packages/billing/upstream/README.md`。
+
+- **调用方**：界面的对话与界面里建的任务是 `ui`；`cli:<令牌名>` 认、能设预算，现在还没有路径会以它调模型（0062 第 3 节）。
+- **被拒**：不调上游。对话快照里加一条 `{role: 'notice', code: 'billing', billing: 原因}`（原因带价目表的键 `model`）；任务运行以 `{status: 'failed', stop: {code: 'billing', detail: 原因}}` 收场。页面按原因写话（`src/connections/billing.ts`）。
+- **回执**：结算了的调用把 `{input, output, cacheRead, cacheWrite, cost}` 挂在它说的那条 assistant 消息的 `receipt` 上（微美元）；页面按一轮合计，写在回答下面。
+- **存储**：数据目录的 `billing/events.jsonl`（只追加）与 `billing/settings.json`（预算与改过的价，原子替换）。事件读不回来就停用计量、所有调用都拒，不从空账开始。
+- **接口**（只给 ui 角色）：`GET /billing`、`PUT /billing/budgets`、`PUT` / `DELETE /billing/prices/<供应商>/<模型>`，形状见 `billing/route.ts` 的文件头。界面在「设置 › AI 用量」。
+- **价目表**：内置价在 `billing/prices.ts`（只放核对过官方价格页的，出处与日期写在代码旁），本机 Ollama 记 0；开发与测试入口给夹具模型加一条价（`dev/fake-chat-model.ts` 的 `FIXTURE_PRICE`）。没定价的模型被拒。
+
 ## 监管
 
 主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：

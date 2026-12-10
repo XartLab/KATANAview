@@ -36,6 +36,34 @@ k.describe()
   `describe()` 与 `widget()` 里面板的 `origin`、`verified`（人做的是 `null`）和图层上的同名两项读得到。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
 
+## 用 Apache Magpie 隔离命令行 Agent
+
+KATANA 不带 Magpie 的代码，下面只是配置的写法（外层兼容 Magpie、里层自己计量，决策记录 [0062](../architecture/adr/0062-ai-call-metering-and-budgets.md)，用户尚未确认）。
+依据是 2026-12-11 读的 Magpie 文档：`magpie.apache.org/docs/setup/secure-agent-setup`、`docs/tools/egress-gateway/readme`、`docs/tools/agent-isolation/readme`。
+`secret-prompt` 与 `permission-audit` 两页这次没读到，凡是用到它们的地方都标了「待核对」。
+
+**MCP 令牌只交给那一条 Agent 命令。** 令牌在「连接 › Agent › MCP 令牌」里发，明文只显示一次。别写进项目里的 `.mcp.json` 或 `.env`：
+
+- Magpie 的干净环境启动器 `agent-iso.sh` 会剥掉长得像凭据的环境变量，要放行的变量写在 `AGENT_ISO_ALLOW` 里，只对这一次启动生效：
+  `AGENT_ISO_ALLOW=KATANA_MCP_TOKEN agent-iso claude`。变量本身要在启动它的那个 shell 里已经有值，名字写进 `AGENT_ISO_ALLOW` 不会帮你取到令牌。
+- 登记 MCP 时，请求头里写变量名，不写令牌：Claude Code 会展开 `.mcp.json` 与 `~/.claude.json` 的 `headers` 里的 `${VAR}`（code.claude.com/docs/en/mcp；v2.1.119 修好了 HTTP 请求头里的展开）。
+  例如 `"headers": { "Authorization": "Bearer ${KATANA_MCP_TOKEN}" }`。
+- 用 Magpie 的 `secret-prompt` 在运行时输入令牌、只注入给这一条命令：做法与参数**待核对**（这次没读到它的文档页）。
+- 令牌泄露了就在同一处作废，作废后再调回 401；同名再发就换新，旧的立刻作废。
+
+**本机服务的地址要能出网。** Magpie 的 `egress-gateway`（默认听 `127.0.0.1:8899`）只放行白名单里的主机，回环地址（`localhost`、`127.0.0.1`、`::1`）始终放行，所以 `http://127.0.0.1:<端口>/mcp` 经它也通。
+还要注意两处：
+
+- 沙箱里的进程要连到网关本身，`sandbox.network.allowedDomains` 里得有 `localhost` 和 `127.0.0.1`；同时设 `NO_PROXY=localhost,127.0.0.1`，让到本机服务的请求不经代理直连。
+- 本机服务自己调模型（自带助手、无人值守任务）不在 Agent 的沙箱里，不受这个白名单管；Agent 自己调模型的主机（如 `api.anthropic.com`）照 Magpie 的默认表或 `EGRESS_ALLOW_EXTRA` 加。
+
+**操作日志的字段。** KATANA 的 Agent 操作日志（`history()` 返回的，`src/agent/ops.ts` 的 `AgentLogEntry`）一条记：`at`（ISO 时刻）、`agent`（授权键，MCP 来的是 `cli:<令牌名>`）、
+动作（`op`、`action.type`）、对象（面板、工作区、自选、台账……）、结果（`result.ok`，被拒时 `denied` 与原因，进待确认时 `queued` 与编号，试穿时 `trial`）。
+Magpie 那边的留痕（`permission-audit`）字段**待核对**；对齐时以「谁（令牌名 = Magpie 里那条命令的身份）、什么时刻、做了什么、结果」四项为准，令牌名请跟 Magpie 里给这个 Agent 起的名字一致。
+
+**花费不归 Magpie 管。** 本机服务发起的模型调用（自带助手、任务运行）由 KATANA 计量，在「设置 › AI 用量」设预算、看账单；调用方是界面（`ui`）或 MCP 令牌（`cli:<令牌名>`）。
+Agent 自己（Claude Code、Codex 本身）调模型的花费不经本机服务，计不到。
+
 ## 读
 
 | 接口 | 返回 |
