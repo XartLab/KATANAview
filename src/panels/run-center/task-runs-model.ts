@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
+import { denialText, isDenial } from '../../connections/billing'
 import type { Run, Task, TaskCaps, TaskInput, TaskTrigger } from '../../connections/tasks'
 
 // 运行中心里「无人值守任务」那一块不碰 React 的事：触发方式与结束原因的说法、表单的校验。
@@ -45,6 +46,8 @@ export function stopText(run: Run): string | null {
       return t`服务重启时被打断`
     case 'error':
       return said ? t`出错：${said}` : t`出错`
+    case 'billing':
+      return isDenial(detail) ? denialText(detail) : t`没有调用模型：被 AI 用量的预算拦下`
   }
 }
 

@@ -4,6 +4,8 @@
 // 快照与消息的形状照 OpenAlice 的 Web 对话接口定下来的（alice.ts 的文件头写了出处），别的后端交同样形状的快照。
 // 不碰 React 与 DOM。
 
+import type { Receipt } from './billing'
+
 export type ChatContentPart =
   | { type: 'text'; text: string }
   | { type: 'thinking'; thinking: string }
@@ -12,7 +14,8 @@ export type ChatContentPart =
 
 export type ChatMessage =
   | { role: 'user'; content: readonly ChatContentPart[] | string; timestamp?: number }
-  | { role: 'assistant'; content: readonly ChatContentPart[]; timestamp?: number }
+  /** receipt：自带后端有计量时，说这条话的那次模型调用的 token 与花费（#2820）。 */
+  | { role: 'assistant'; content: readonly ChatContentPart[]; timestamp?: number; receipt?: Receipt }
   | {
       role: 'toolResult'
       toolCallId: string

@@ -8,6 +8,7 @@ import {
 } from '@assistant-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { splitReply } from '../../analysis/reply-tools'
+import { receiptText } from '../../connections/billing'
 import type { AssistantCustom } from './chat-messages'
 import { ReplyText } from './ReplyText'
 import { BriefCard } from './BriefCard'
@@ -26,7 +27,7 @@ export function ChatTurn() {
   const { t } = useLingui()
   const streaming = useAuiState((state) => state.message.status?.type === 'running')
   const custom = useAuiState((state) => state.message.metadata.custom as Partial<AssistantCustom>)
-  const { trace, basis } = custom
+  const { trace, basis, receipt } = custom
   const answered = useAuiState((state) =>
     state.message.content.some((part) => part.type === 'text' && part.text !== ''),
   )
@@ -44,6 +45,12 @@ export function ChatTurn() {
           {/* 数据口径（TSP H07，#2773）：按这一轮的调用记录写，没调用数据集工具就没有这一行。 */}
           {basis && <DataBasis entries={basis} />}
         </>
+      )}
+      {/* 计量回执（#2820）：这一轮几次模型调用合计的 token 与花费，自带后端有计量才有；写完才出，同合规提示。 */}
+      {receipt && !streaming && !trace?.running && (
+        <p className="kc-chat-receipt" aria-label={t`这一轮的用量`}>
+          {receiptText(receipt)}
+        </p>
       )}
     </MessagePrimitive.Root>
   )

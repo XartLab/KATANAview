@@ -4,6 +4,7 @@ import '../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../i18n/translate-message'
 import { log } from '../logging/log'
+import { denialText, isDenial } from './billing'
 import { ChatMissing, type ChatBackend, type ChatMessage, type ChatSession, type ChatSnapshot } from './chat-backend'
 import { localService, type ServiceEndpoint } from './local-service'
 
@@ -44,7 +45,15 @@ export const setBuiltinToolHost = (host: BuiltinToolHost | null) => {
 const WS_ID = 'builtin'
 
 type PendingTool = { id: string; name: string; arguments: unknown }
-type WireMessage = ChatMessage | { role: 'notice'; text: string; code?: string; timestamp?: number }
+type WireMessage = ChatMessage | { role: 'notice'; text: string; code?: string; billing?: unknown; timestamp?: number }
+
+/** 服务的 notice 只带代码（服务不写界面文字）：按代码写成当前语言；认不出的代码原样给文字。 */
+function noticeText(message: Extract<WireMessage, { role: 'notice' }>): string {
+  if ('code' in message && message.code === 'aborted') return t`这一轮被你停下了。`
+  // 计量拒了这一次调用（#2820）：写明哪个预算、差多少，或模型没定价。
+  if ('code' in message && message.code === 'billing' && isDenial(message.billing)) return denialText(message.billing)
+  return message.text
+}
 type WireSnapshot = Omit<ChatSnapshot, 'messages'> & { messages: readonly WireMessage[]; pendingTools?: PendingTool[] }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
@@ -137,10 +146,10 @@ export function createBuiltinChat(
     const snapshot: ChatSnapshot = {
       ...rest,
       messages: messages.map((message) =>
-        message.role === 'notice' && 'code' in message && message.code === 'aborted'
+        message.role === 'notice' && 'code' in message
           ? {
               role: 'notice',
-              text: t`这一轮被你停下了。`,
+              text: noticeText(message),
               ...(message.timestamp ? { timestamp: message.timestamp } : {}),
             }
           : (message as ChatMessage),

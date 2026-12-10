@@ -166,6 +166,13 @@
   color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
+/* 计量回执（#2820）：合规行同一档的一行小字，数字等宽对齐，改了数不跳。 */
+.kc-chat-receipt {
+  margin: 2px 0 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
 /* 数据口径（H07，#2773）：合规行下面一行小字，同一个前景色与字档；标签一列，后面的清单折行时对齐在标签右边（悬挂缩进）。
    数据集编号用等宽、不断开；组与组之间可以折行。 */
 .kc-chat-basis {

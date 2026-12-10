@@ -439,6 +439,10 @@ msgstr "这一轮"
 msgid "这一轮的时间线"
 msgstr "这一轮的时间线"
 
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "这一轮的用量"
+msgstr "这一轮的用量"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "这个会话在 {name} 里找不到了"
 msgstr "这个会话在 {name} 里找不到了"

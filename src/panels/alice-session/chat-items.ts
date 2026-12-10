@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Receipt } from '../../connections/billing'
 import { withoutBrief, type ChatContentPart, type ChatMessage } from '../../connections/chat-backend'
 import { spansFromMessages } from '../kit/trace/trace-spans'
 
@@ -39,7 +40,8 @@ export type ChatTrace = {
 
 export type ChatItem =
   | { kind: 'user'; key: string; text: string }
-  | { kind: 'assistant'; key: string; blocks: ChatBlock[]; streaming: boolean; trace: ChatTrace }
+  /** receipt：这一轮几次模型调用的回执合计（自带后端有计量时才有，#2820）。 */
+  | { kind: 'assistant'; key: string; blocks: ChatBlock[]; streaming: boolean; trace: ChatTrace; receipt?: Receipt }
   | { kind: 'notice'; key: string; text: string }
   | { kind: 'unknown'; key: string; json: string }
 
@@ -214,6 +216,17 @@ function measureTools(turn: Extract<ChatItem, { kind: 'assistant' }>) {
   }
 }
 
+const addReceipt = (a: Receipt | undefined, b: Receipt): Receipt =>
+  a
+    ? {
+        input: a.input + b.input,
+        output: a.output + b.output,
+        cacheRead: a.cacheRead + b.cacheRead,
+        cacheWrite: a.cacheWrite + b.cacheWrite,
+        cost: a.cost + b.cost,
+      }
+    : b
+
 export type ChatItemsOptions = {
   /** Agent 在忙（快照的 phase）：最后一轮才算没结束。 */
   busy?: boolean
@@ -247,6 +260,7 @@ export function chatItems(
       turn.trace.messages.push(message)
       if (message.role === 'assistant') {
         turn.blocks.push(...blocksOf(message.content))
+        if (message.receipt) turn.receipt = addReceipt(turn.receipt, message.receipt)
         if (live) {
           turn.streaming = true
           turn.trace.streaming = true

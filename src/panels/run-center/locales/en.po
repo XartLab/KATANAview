@@ -1321,6 +1321,10 @@ msgstr ""
 msgid "没有符合的提醒"
 msgstr ""
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "没有调用模型：被 AI 用量的预算拦下"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"

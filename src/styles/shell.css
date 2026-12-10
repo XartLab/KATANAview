@@ -2385,3 +2385,44 @@ html.is-pane-dragging * {
     display: none;
   }
 }
+/* 「设置 › AI 用量」（#2820）：几段各自一个小标题与说明，表格用连接详情能力表的皮（kc-custom-caps）；没定价的行用警示色写原因。颜色都是 token。 */
+.kc-billing {
+  gap: var(--space-3);
+}
+.kc-billing-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-billing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-billing-add {
+  justify-content: flex-start;
+}
+.kc-billing-add .k-in {
+  flex: none;
+  width: 140px;
+}
+.kc-billing-tag {
+  margin-left: var(--space-1);
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-billing-unpriced {
+  color: var(--signal-amber);
+}
+.kc-billing .kc-custom-caps td {
+  font-variant-numeric: tabular-nums;
+}
+.kc-billing-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}

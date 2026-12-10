@@ -1321,6 +1321,10 @@ msgstr "没有渠道投递"
 msgid "没有符合的提醒"
 msgstr "没有符合的提醒"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "没有调用模型：被 AI 用量的预算拦下"
+msgstr "没有调用模型：被 AI 用量的预算拦下"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"

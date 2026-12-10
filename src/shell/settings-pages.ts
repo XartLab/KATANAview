@@ -2,6 +2,7 @@
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { sourceText } from '../i18n/names'
+import { AiUsageSettingsPage } from './AiUsageSettingsPage'
 import { AlertSettingsPage } from './AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
@@ -16,7 +17,7 @@ import type { SettingsPage } from './settings-types'
 import type { SearchItem, SettingsSearchable } from './settings-search'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「网络」「快捷键」；没有内容的页不放入口（#155）。
+// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「网络」「AI 用量」「快捷键」；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'general',
@@ -249,6 +250,39 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: NetworkSettingsPage,
+  },
+  {
+    id: 'aiUsage',
+    title: msg`AI 用量`,
+    items: [
+      {
+        id: 'budgets',
+        title: msg`预算`,
+        description: msg({
+          message:
+            '自带助手与无人值守任务调模型的花费上限：按调用方（界面、每个 MCP 令牌）或所有人合计，每日或每月；看本期已用与在途，超了就不调',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'prices',
+        title: msg`价目表`,
+        description: msg({
+          message: '每个模型每百万 token 的价：内置官方价，本机模型记 0；没定价的模型标出来、调用会被拒，能自己填',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'statement',
+        title: msg`账单`,
+        description: msg({
+          message: '最近 62 天的调用次数、token 与花费，按日、调用方或模型合计',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: AiUsageSettingsPage,
+    wide: true,
   },
   {
     id: 'hotkeys',

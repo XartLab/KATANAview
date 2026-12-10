@@ -34,7 +34,8 @@ export type TaskInput = {
 
 export type Task = TaskInput & { id: string; createdAt: number }
 
-export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart'
+/** billing：计量拒了这次运行里的一次模型调用（#2820），detail 是服务给的原因。 */
+export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart' | 'billing'
 
 export type RunStep = {
   callId: string

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ThreadMessageLike } from '@assistant-ui/react'
+import type { Receipt } from '../../connections/billing'
 import { datasetBasis, type BasisEntry, type ChatBlock, type ChatItem, type ChatTrace } from './chat-items'
 
 // 对话条目交给 assistant-ui 画（#181 换成 assistant-ui，MIT）：会话的状态仍在我们这边（快照轮询），assistant-ui 只拿来画、管输入框与滚动，
@@ -13,8 +14,8 @@ export type ToolArtifact = Pick<Extract<ChatBlock, { kind: 'tool' }>, 'durationM
   summary: string | null
 }
 
-/** assistant 消息的 metadata.custom：这一轮的时间线原料与数据口径（ChatTurn 读）。 */
-export type AssistantCustom = { trace: ChatTrace; basis: BasisEntry[] }
+/** assistant 消息的 metadata.custom：这一轮的时间线原料、数据口径与计量回执（ChatTurn 读）。 */
+export type AssistantCustom = { trace: ChatTrace; basis: BasisEntry[]; receipt?: Receipt }
 
 export function toThreadMessage(item: ChatItem): ThreadMessageLike {
   if (item.kind === 'user') return { id: item.key, role: 'user', content: [{ type: 'text', text: item.text }] }
@@ -29,7 +30,13 @@ export function toThreadMessage(item: ChatItem): ThreadMessageLike {
     id: item.key,
     role: 'assistant',
     status: item.streaming ? { type: 'running' } : { type: 'complete', reason: 'stop' },
-    metadata: { custom: { trace: item.trace, basis: datasetBasis(item.blocks) } satisfies AssistantCustom },
+    metadata: {
+      custom: {
+        trace: item.trace,
+        basis: datasetBasis(item.blocks),
+        ...(item.receipt ? { receipt: item.receipt } : {}),
+      } satisfies AssistantCustom,
+    },
     content: item.blocks.map((block) => {
       if (block.kind === 'text') return { type: 'text', text: block.text }
       if (block.kind === 'thinking') return { type: 'reasoning', text: block.text }
