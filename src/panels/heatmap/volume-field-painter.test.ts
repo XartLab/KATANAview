@@ -168,8 +168,6 @@ describe('热力图的成交量场', () => {
   it('按 K 线周期取一页 K 线，每根一列写进格子；不画挂单才有的东西，叠 POC 与价值区，时间轴标那根的时刻', async () => {
     const { painter, statuses, requests } = setup()
     await flush()
-    // 价格轴上滚轮把每档压到 10 像素，POC 与价值区上下沿都在画面里。
-    painter.input({ type: 'wheel', deltaY: 3000, x: 790, y: 100 })
     expect(requests[0]).toMatchObject({ symbol: 'X', interval: 'M5', limit: 1000 })
     expect(statuses.at(-1)).toMatchObject({ ready: true, live: true, history: 'ready' })
     painter.draw()
@@ -180,6 +178,12 @@ describe('热力图的成交量场', () => {
     // 最后一根是第 999 列（第一次取到的最早那根是 0）；列里的量加起来是这根的量。
     expect(grid.latest).toBe(999)
     expect(columnAmounts(grid, 999).reduce((a, b) => a + b, 0)).toBeCloseTo(barAt(199).volume, 3)
+    // 价格方向按画面里那些根的高低铺开：第一次画时它们的最高、最低都在画面里，铺满约八成半。
+    const shown = range(199 - 101, 200)
+    const [low, high] = [Math.min(...shown.map((b) => b.low)) / 0.5, Math.max(...shown.map((b) => b.high)) / 0.5]
+    expect(scene.bottom).toBeLessThan(low)
+    expect(scene.top).toBeGreaterThan(high)
+    expect((high - low) / (scene.top - scene.bottom)).toBeCloseTo(0.85, 2)
     expect(scene.extend).toBeNull()
     expect(scene.bubbles).toHaveLength(0)
     // 跟随实时：画面右边是最后一根右边再留一成半。

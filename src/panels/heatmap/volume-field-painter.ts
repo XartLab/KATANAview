@@ -15,7 +15,15 @@ import {
   type HeatmapStatus,
   type HeatmapView,
 } from './heatmap-view'
-import { followPrice, visibleWindow } from './heatmap-viewport'
+import {
+  MAX_PX_PER_LEVEL,
+  MIN_PX_PER_LEVEL,
+  NOW_AT,
+  clamp,
+  followPrice,
+  visibleWindow,
+  type Viewport,
+} from './heatmap-viewport'
 import { paletteById } from './palettes'
 import { BAR_UNITS, FieldSeries, profileSteps, writeColumn, type FieldParams } from './volume-field-data'
 
@@ -104,6 +112,34 @@ export function barVolumes(
   return bars
 }
 
+/** 第一次有数据时价格方向铺多满：看得见的那些根的最高到最低占画面高度的这么多，上下各留一点。 */
+const FIT_SHARE = 0.85
+
+/**
+ * 第一次有数据时的价格范围：跟随实时时画面里那些根（最后 span × NOW_AT 那一段）的最低到最高铺满画面的 FIT_SHARE，中间对准它们的中点。
+ * 挂单的默认每档 40 像素是看盘口用的，一根 K 线跨几十档，照它画只看得见一小截。没有有限的高低时原样交回。
+ */
+export function fitPrice(viewport: Viewport, series: FieldSeries, levelPrice: number, height: number): Viewport {
+  const last = series.lastIndex
+  if (last === null || height <= 0) return viewport
+  const count = Math.max(1, Math.round((viewport.span / BAR_UNITS) * NOW_AT))
+  let low = Infinity
+  let high = -Infinity
+  for (let index = last - count + 1; index <= last; index += 1) {
+    const bar = series.at(index)?.bar
+    if (!bar || !Number.isFinite(bar.low) || !Number.isFinite(bar.high)) continue
+    low = Math.min(low, bar.low, bar.high)
+    high = Math.max(high, bar.low, bar.high)
+  }
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return viewport
+  const levels = Math.max(1, (high - low) / levelPrice)
+  return {
+    ...viewport,
+    center: (low + high) / 2 / levelPrice,
+    pxPerLevel: clamp((height * FIT_SHARE) / levels, MIN_PX_PER_LEVEL, MAX_PX_PER_LEVEL),
+  }
+}
+
 export function createVolumeFieldPainter(
   env: PainterEnv,
   initial: HeatmapView,
@@ -129,6 +165,8 @@ export function createVolumeFieldPainter(
   }
   const nav = new HeatNavigator(now)
   let plot = { width: 0, height: 0, axis: 0 }
+  /** 价格方向按数据铺过没有（第一次取到数据、重取之后各铺一次；之后用户怎么缩放就是怎么样）。 */
+  let fitted = false
   let lastDraw = 0
   let legendKey = ''
   let legendAt = -Infinity
@@ -187,6 +225,7 @@ export function createVolumeFieldPainter(
       series?.dispose()
       series = new FieldSeries(module, paramsOf(view))
       series.reset(bars)
+      fitted = false
       const pending = queued ?? []
       queued = null
       for (const bar of pending) series.update(bar)
@@ -297,6 +336,10 @@ export function createVolumeFieldPainter(
         width: snap(size.width - axisWidth),
         height: snap(size.height - (deep ? 0 : TIME_AXIS_HEIGHT)),
         axis: axisWidth,
+      }
+      if (!fitted && series && newest && plot.height > 0) {
+        nav.viewport = fitPrice(nav.viewport, series, levelPrice, plot.height)
+        fitted = true
       }
       if (closeLevel !== null && Number.isFinite(closeLevel)) {
         const next = followPrice(nav.viewport, closeLevel, plot.height, dt)
