@@ -24,7 +24,8 @@ export const GPL_ID = 'GPL-3.0-only'
 // MIT 的包不许依赖 AGPL 的包：.dependency-cruiser.cjs 的 ui-standalone 守着。
 // pine-wasm 整个是搬来的 GPL-3.0-only 代码（degenview 的 Pine 引擎，#2151）：GPL-3.0 第 13 条允许与 AGPL-3.0 合并使用，包自己按 GPL-3.0-only 写；
 // 它的 LICENSE 是上游的全文，这里不比对内容（只查有没有、开头是不是 GPL 第 3 版）。
-export const PACKAGE_LICENSES = { ui: MIT_ID, 'widget-sdk': MIT_ID, 'pine-wasm': GPL_ID }
+// volume-field 是我们自己的 Rust 库 katana-volume-field（MIT）的快照与加载器（#2819），整包 MIT。
+export const PACKAGE_LICENSES = { ui: MIT_ID, 'widget-sdk': MIT_ID, 'pine-wasm': GPL_ID, 'volume-field': MIT_ID }
 const MIT_TEXT = `MIT License
 
 Copyright (c) 2026 Curry
