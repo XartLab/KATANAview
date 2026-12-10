@@ -97,6 +97,16 @@ export function fakeChatAdapter(options: { stepMs?: number } = {}): AnyTextAdapt
   return adapter as unknown as AnyTextAdapter
 }
 
+/** 夹具模型在计量里的价（#2820）：随便取一个看得出数的价（同 Claude Sonnet 4.6 的 $3 / $15），最大输出 4096，被拒的提示用极小的预算就能看到。 */
+export const FIXTURE_PRICE = {
+  input: 3_000_000,
+  output: 15_000_000,
+  cacheRead: 300_000,
+  cacheWrite: 3_750_000,
+  cacheWrite1h: 6_000_000,
+  maxOutput: 4096,
+}
+
 export const fakeChatModel = (options: { stepMs?: number } = {}): ChatModel => ({
   provider: 'fixture',
   model: 'fixture-1',

@@ -36,6 +36,8 @@ import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
+import { createMeter } from './billing/meter.ts'
+import type { BillingService } from './billing/route.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
@@ -86,6 +88,8 @@ export type ProductionSources = {
   network: Network
   /** 自带对话（#1915）：模型只看服务进程的环境变量，没配就报不可用。 */
   chat: ChatService
+  /** AI 调用的计量与预算（#2820，决策记录 0062）：账存在数据目录的 billing/ 下；挂在 /billing。 */
+  billing: BillingService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
   inbox: InboxService
   /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」。 */
@@ -235,7 +239,8 @@ export function createProductionSources({
     closeSources()
   }
   const account = sources.account
-  const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
+  const meter = createMeter({ ...(dataDir ? { dir: join(dataDir, 'billing') } : {}), log })
+  const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault), meter })
   const pageCalls = createPageCallsService()
   tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
@@ -291,6 +296,24 @@ export function createProductionSources({
     dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
+    billing: {
+      meter,
+      inUse: () => {
+        const env = chat.resolve(null)
+        const stored = chat.credentials?.list() ?? []
+        return [
+          ...(env.ok ? [{ provider: env.model.provider, model: env.model.model }] : []),
+          ...stored.flatMap((row) => (row.state === 'ok' ? [{ provider: row.preset, model: row.model }] : [])),
+        ]
+      },
+      callers: () => [
+        'ui',
+        ...mcp
+          .of(MAIN_PRINCIPAL)
+          .tokens.list()
+          .map((token) => `cli:${token.name}`),
+      ],
+    },
     inbox,
     dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
     tasks,

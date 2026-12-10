@@ -28,6 +28,7 @@ import { routeConnections, routeCredentials, type ConnectionAdmin, type Credenti
 import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
+import { routeBilling, type BillingService } from './billing/route.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
@@ -77,6 +78,8 @@ export type ServiceOptions = {
   network?: NetworkAdmin
   /** 自带对话（#1915），挂在 /chat；不给就没有这一族路由。 */
   chat?: ChatService
+  /** AI 用量（#2820，决策记录 0062），挂在 /billing；不给就没有这一族路由。 */
+  billing?: BillingService
   /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
   inbox?: InboxService
   /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」，挂在 /data-status；不给就没有这一族路由。 */
@@ -262,6 +265,7 @@ export function createService(options: ServiceOptions): Service {
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
+    if (await routeBilling(options.billing, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
       return

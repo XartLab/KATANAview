@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Message } from '@katanaview/market/wire/message'
 import type { Role } from '@katanaview/market/wire/trading'
 import { BodyError, readJson } from '../credential-admin.ts'
+import type { Meter } from '../billing/meter.ts'
 import { VaultError } from '../secrets/vault.ts'
 import { chatModelFromCredential, type ChatModelChoice } from './config.ts'
 import { CREDENTIAL_SLUG, parseCredential, type CredentialStore } from './credentials.ts'
@@ -42,6 +43,8 @@ export type ChatService = {
   resolve(credential?: string | null): ChatModelChoice
   engine: ChatEngine
   credentials: CredentialStore | null
+  /** AI 调用的计量（#2820）：对话与任务的每一次模型调用都过它；没给就不计量（只有测试不给）。 */
+  meter: Meter | null
 }
 
 export type ChatServiceOptions = {
@@ -50,6 +53,7 @@ export type ChatServiceOptions = {
   credentials?: CredentialStore
   /** 只给测试注入：凭据换成的适配器用它发请求。 */
   fetch?: typeof fetch
+  meter?: Meter
 }
 
 /** env：环境变量那一条（#1959）；它永远是后备凭据：页面没选凭据就用它。 */
@@ -90,8 +94,12 @@ export function createChatService(env: ChatModelChoice, options: ChatServiceOpti
         : { available: false, reason: choice.reason }
     },
     resolve,
-    engine: createChatEngine(options.now ? { now: options.now } : {}),
+    engine: createChatEngine({
+      ...(options.now ? { now: options.now } : {}),
+      ...(options.meter ? { meter: options.meter } : {}),
+    }),
     credentials,
+    meter: options.meter ?? null,
   }
 }
 

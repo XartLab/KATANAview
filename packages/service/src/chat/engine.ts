@@ -5,9 +5,13 @@
 // execute 停下等页面把结果交回来（toolResult），页面那头每一次调用都过 0018 的 guard。
 // 快照的形状跟页面的 ChatSnapshot（connections/chat-backend.ts）一样，另带 pendingTools：等页面执行的工具调用。
 // 会话只在内存里：服务重启就没了（页面读到 404，开新对话）；落盘等第三刀有写操作与待确认时再定。
+// 计量（#2820，决策记录 0062）：给了 meter 就每一次调模型都过它（billing/metered-adapter.ts），调用方是 ui。结算的回执挂在那次调用说的那条话上；
+// 被拒就不调上游，对话里出一条 notice（code billing，带内核给的原因：哪个预算、差多少，或模型没定价），这一轮停下但不算失败。
 
 import { randomUUID } from 'node:crypto'
 import { chat, toolDefinition, type AnyTextAdapter, type ModelMessage } from '@tanstack/ai'
+import type { BillingDenial, Meter, Receipt } from '../billing/meter.ts'
+import { meteredAdapter } from '../billing/metered-adapter.ts'
 import { CITE_DATASETS, STATE_NOT_ORDERS } from './guardrails.ts'
 
 export type ChatToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }
@@ -26,7 +30,8 @@ export type ChatPart =
 
 export type ChatMessage =
   | { role: 'user'; content: string; timestamp: number }
-  | { role: 'assistant'; content: readonly ChatPart[]; timestamp: number }
+  /** receipt：说这条话的那次模型调用结算后的 token 与花费（有计量时）。 */
+  | { role: 'assistant'; content: readonly ChatPart[]; timestamp: number; receipt?: Receipt }
   | {
       role: 'toolResult'
       toolCallId: string
@@ -37,6 +42,7 @@ export type ChatMessage =
     }
   // 服务不写界面文字：notice 只带代码，页面按代码翻成当前语言。
   | { role: 'notice'; text: string; code: 'aborted'; timestamp: number }
+  | { role: 'notice'; text: string; code: 'billing'; billing: BillingDenial; timestamp: number }
 
 export type PendingTool = { id: string; name: string; arguments: unknown }
 
@@ -82,6 +88,10 @@ type Session = {
   abort: AbortController | null
   listeners: Set<(snapshot: ChatSnapshot) => void>
   notifying: boolean
+  /** 结算了、还没挂到消息上的回执（一次调用结算在它说的话收进列表之前）。 */
+  receipt: Receipt | null
+  /** 这一轮被计量拒了：原因。 */
+  denied: BillingDenial | null
 }
 
 export type ChatEngine = {
@@ -96,10 +106,26 @@ export type ChatEngine = {
   watch(id: string, listener: (snapshot: ChatSnapshot) => void): (() => void) | null
 }
 
-/** model：create 没给模型时用的那个。 */
-export type EngineOptions = { model?: ChatModel; now?: () => number; newId?: () => string }
+/** model：create 没给模型时用的那个。meter：给了就每一次调模型都过计量（调用方 ui）。 */
+export type EngineOptions = { model?: ChatModel; now?: () => number; newId?: () => string; meter?: Meter }
 
-export function createChatEngine({ model: fallback, now = Date.now, newId = randomUUID }: EngineOptions): ChatEngine {
+const addReceipt = (a: Receipt | null | undefined, b: Receipt): Receipt =>
+  a
+    ? {
+        input: a.input + b.input,
+        output: a.output + b.output,
+        cacheRead: a.cacheRead + b.cacheRead,
+        cacheWrite: a.cacheWrite + b.cacheWrite,
+        cost: a.cost + b.cost,
+      }
+    : b
+
+export function createChatEngine({
+  model: fallback,
+  now = Date.now,
+  newId = randomUUID,
+  meter,
+}: EngineOptions): ChatEngine {
   const sessions = new Map<string, Session>()
 
   const snapshotOf = (s: Session): ChatSnapshot => ({
@@ -128,9 +154,43 @@ export function createChatEngine({ model: fallback, now = Date.now, newId = rand
   /** 正在写的那一条收进消息列表。 */
   const settle = (s: Session) => {
     if (s.parts.length === 0) return
-    s.messages.push({ role: 'assistant', content: s.parts, timestamp: now() })
+    s.messages.push({
+      role: 'assistant',
+      content: s.parts,
+      timestamp: now(),
+      ...(s.receipt ? { receipt: s.receipt } : {}),
+    })
     s.parts = []
+    s.receipt = null
   }
+
+  /** 一次调用结算了却没说出话（没有文字也没有工具调用）：回执并进这一轮最后一条话；这一轮一条话都没有就不显示（账里照记）。 */
+  const flushReceipt = (s: Session) => {
+    if (!s.receipt) return
+    const at = s.messages.findLastIndex((message) => message.role === 'assistant' || message.role === 'user')
+    const last = s.messages[at]
+    if (last?.role === 'assistant') s.messages[at] = { ...last, receipt: addReceipt(last.receipt, s.receipt) }
+    s.receipt = null
+  }
+
+  const adapterOf = (s: Session, live: () => boolean) =>
+    meter
+      ? meteredAdapter(s.model.adapter, {
+          meter,
+          caller: 'ui',
+          provider: s.model.provider,
+          model: s.model.model,
+          hooks: {
+            onReceipt: (receipt) => {
+              if (!live()) return
+              s.receipt = addReceipt(s.receipt, receipt)
+            },
+            onDenied: (denial) => {
+              if (live()) s.denied = denial
+            },
+          },
+        })
+      : s.model.adapter
 
   const appendText = (s: Session, kind: 'text' | 'thinking', delta: string) => {
     const last = s.parts.at(-1)
@@ -161,11 +221,21 @@ export function createChatEngine({ model: fallback, now = Date.now, newId = rand
     s.abort = controller
     s.phase = 'working'
     s.error = null
+    s.denied = null
     touch(s)
     const live = () => s.run === mine
+    /** 被计量拒了：不算出错，对话里出一条带原因的提示。 */
+    const denied = () => {
+      if (!s.denied) return false
+      s.messages.push({ role: 'notice', text: 'billing', code: 'billing', billing: s.denied, timestamp: now() })
+      s.denied = null
+      s.error = null
+      s.phase = 'idle'
+      return true
+    }
     try {
       const stream = chat({
-        adapter: s.model.adapter,
+        adapter: adapterOf(s, live),
         messages: s.history,
         systemPrompts: [SYSTEM_PROMPT],
         tools: toolsOf(s),
@@ -205,13 +275,17 @@ export function createChatEngine({ model: fallback, now = Date.now, newId = rand
       }
       if (!live()) return
       settle(s)
+      flushReceipt(s)
       if (answer) s.history.push({ role: 'assistant', content: answer })
-      s.phase = s.error ? 'failed' : 'idle'
+      if (!denied()) s.phase = s.error ? 'failed' : 'idle'
     } catch (cause) {
       if (!live()) return
       settle(s)
-      s.error = redact(cause instanceof Error ? cause.message : String(cause), s.model.secrets)
-      s.phase = 'failed'
+      flushReceipt(s)
+      if (!denied()) {
+        s.error = redact(cause instanceof Error ? cause.message : String(cause), s.model.secrets)
+        s.phase = 'failed'
+      }
     } finally {
       if (live()) {
         s.abort = null
@@ -258,6 +332,8 @@ export function createChatEngine({ model: fallback, now = Date.now, newId = rand
         abort: null,
         listeners: new Set(),
         notifying: false,
+        receipt: null,
+        denied: null,
       }
       sessions.set(s.id, s)
       while (sessions.size > MAX_SESSIONS) {

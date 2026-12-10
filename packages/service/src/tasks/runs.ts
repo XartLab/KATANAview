@@ -6,12 +6,15 @@
 // 工具：跟对话是同一张表、同一道 0018 的 guard，在页面里执行（服务不认识具体工具，见 chat/engine.ts）：模型调工具时 execute 停下，调用放进页面待执行队列
 // （page-calls/queue.ts，与 MCP 共用），页面经 /page-calls 取走、执行、把结果交回。没有页面开着时工具调用会一直等到时长上限把这次运行停下。
 // 写操作在页面那头被压成「待确认」，运行结束前不生效。
+// 计量（#2820，决策记录 0062）：每一次调模型都过 chat 服务的 meter（调用方 ui：任务只能在界面里建）；被拒就不调上游，这次运行以 billing 失败收场，原因写在 stop.detail。
 
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
 import { chat, toolDefinition, type ModelMessage } from '@tanstack/ai'
+import type { BillingDenial } from '../billing/meter.ts'
+import { meteredAdapter } from '../billing/metered-adapter.ts'
 import { STATE_NOT_ORDERS } from '../chat/guardrails.ts'
 import type { ChatService } from '../chat/route.ts'
 import type { InboxStore } from '../inbox/store.ts'
@@ -21,7 +24,8 @@ import type { Task, TaskCaps } from './task.ts'
 /** 收件箱里这类条目的来源 id（界面按它筛选、写名字）。 */
 export const TASKS_SOURCE = 'tasks'
 
-export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart'
+/** billing：计量拒了这一次模型调用（detail 是内核给的原因，billing/meter.ts 的 BillingDenial）。 */
+export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart' | 'billing'
 export type RunVia = 'schedule' | 'manual' | 'event' | 'rerun'
 
 export type RunStep = {
@@ -43,7 +47,7 @@ export type Run = {
   via: RunVia
   status: 'running' | 'done' | 'stopped' | 'failed'
   /** stopped 与 failed 的原因；detail 是原因里的细节（模型错误的原话，或没配模型的消息描述符）。 */
-  stop: { code: StopCode; detail?: string | Message } | null
+  stop: { code: StopCode; detail?: string | Message | BillingDenial } | null
   startedAt: number
   endedAt: number | null
   /** 用的模型身份 <供应商>/<模型>；没解析出模型是 null。 */
@@ -207,9 +211,24 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     const history: ModelMessage[] = [{ role: 'user', content: task.prompt }]
     let text = ''
     let failure: string | null = null
+    let denied: BillingDenial | null = null
+    const meter = chatService.meter
+    const adapter = meter
+      ? meteredAdapter(model.adapter, {
+          meter,
+          caller: 'ui',
+          provider: model.provider,
+          model: model.model,
+          hooks: {
+            onDenied: (denial) => {
+              denied = denial
+            },
+          },
+        })
+      : model.adapter
     try {
       const stream = chat({
-        adapter: model.adapter,
+        adapter,
         messages: history,
         systemPrompts: [SYSTEM_PROMPT],
         tools,
@@ -245,6 +264,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
       if (!run.stop) failure = cause instanceof Error ? cause.message : String(cause)
     }
     if (run.stop) return finish(run, 'stopped', run.stop)
+    if (denied) return finish(run, 'failed', { code: 'billing', detail: denied })
     const secrets = model.secrets ?? []
     const clean = (value: string) =>
       secrets.reduce((out, secret) => (secret ? out.split(secret).join('***') : out), value)

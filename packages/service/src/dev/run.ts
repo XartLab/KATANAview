@@ -40,7 +40,8 @@ import { createPageCallsService } from '../page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
 import { createCredentialStore } from '../chat/credentials.ts'
-import { fakeChatModel } from './fake-chat-model.ts'
+import { FIXTURE_PRICE, fakeChatModel } from './fake-chat-model.ts'
+import { createMeter } from '../billing/meter.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market/history-cache'
 import { createConnectionList } from '../connection-list.ts'
@@ -379,8 +380,15 @@ async function main() {
   })
   // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
   // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
+  // 计量（#2820）：同产品入口；夹具模型加一条价，测试入口的对话才调得动。
+  const meter = createMeter({
+    ...(dataDir ? { dir: join(dataDir, 'billing') } : {}),
+    prices: { 'fixture/fixture-1': FIXTURE_PRICE },
+    log: (message, error) => console.error(`[billing] ${message}`, error ?? ''),
+  })
   const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
     credentials: createCredentialStore(createMemoryVault()),
+    meter,
   })
   const pageCalls = createPageCallsService()
   const mcpService = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
@@ -460,6 +468,25 @@ async function main() {
     dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
+    billing: {
+      meter,
+      inUse: () => {
+        const env = chat.resolve(null)
+        return [
+          ...(env.ok ? [{ provider: env.model.provider, model: env.model.model }] : []),
+          ...(chat.credentials?.list() ?? []).flatMap((row) =>
+            row.state === 'ok' ? [{ provider: row.preset, model: row.model }] : [],
+          ),
+        ]
+      },
+      callers: () => [
+        'ui',
+        ...mcpService
+          .of(MAIN_PRINCIPAL)
+          .tokens.list()
+          .map((token) => `cli:${token.name}`),
+      ],
+    },
     inbox,
     dataStatus: createMainDataStatus({
       warehouse: history.warehouse,
