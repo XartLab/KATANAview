@@ -3123,6 +3123,23 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-key[data-tone='sell'] i {
   background: var(--pnl-down-area);
 }
+/* 成交量场的两种线（#2819）：色样画成短横线，颜色跟画家读的同一个变量（HeatmapBody 的 readColors）。 */
+.kc-heatmap-legend-key[data-tone='poc'] i,
+.kc-heatmap-legend-key[data-tone='value'] i {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+}
+.kc-heatmap-legend-key[data-tone='poc'] i {
+  background: var(--signal-amber);
+}
+.kc-heatmap-legend-key[data-tone='value'] i {
+  background: var(--ink-200);
+}
+.kc-heatmap-legend-note {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
 .kc-heatmap-legend-sample {
   display: inline-flex;
   align-items: center;

@@ -66,10 +66,14 @@ const colors = {
   buy: '#0f0',
   sell: '#f00',
   now: '#ff0',
+  poc: '#fa0',
+  valueArea: '#ddd',
   crosshair: '#ccc',
   labelText: '#000',
 }
 const VIEW: HeatmapView = {
+  source: 'book',
+  field: { interval: 'M1', wickWeight: 0.5, window: 120, valueArea: 0.7 },
   tick: 1,
   step: 1,
   decimals: 0,
@@ -92,6 +96,7 @@ const VIEW: HeatmapView = {
   mode: '2d',
   legend: false,
   names: { last: '最新', bid: '买一', ask: '卖一' },
+  fieldNames: { poc: 'POC', valueHigh: 'VAH', valueLow: 'VAL' },
   colors,
   font: '11px sans-serif',
 }

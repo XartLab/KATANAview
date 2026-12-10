@@ -13,7 +13,7 @@ import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { HeatmapLegend } from './HeatmapLegend'
 import { amountUnitOf } from './heatmap-legend'
-import { heatmapSummary } from './heatmap-summary'
+import { heatmapSummary, volumeFieldSummary } from './heatmap-summary'
 import {
   HEATMAP_LIVE,
   HEATMAP_PAINTER,
@@ -63,6 +63,8 @@ function readColors(element: Element): HeatmapColors {
     buy: css(style, '--pnl-up-area'),
     sell: css(style, '--pnl-down-area'),
     now: css(style, '--ink-300'),
+    poc: css(style, '--signal-amber'),
+    valueArea: css(style, '--ink-200'),
     crosshair: css(style, '--ink-200'),
     labelText: css(style, '--bg-000'),
   }
@@ -81,7 +83,8 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   const { feed, source, symbol, instrument, quote } = resolved
-  if (!feed.subscribeDepth) {
+  // 成交量场只要 K 线（每个数据源都有）；挂单要实时订单簿。
+  if (ctx.settings.source !== 'volumeField' && !feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
       <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿`}>
@@ -130,7 +133,15 @@ function HeatmapPlot({
   const code = parseSymbolRef(symbol).code
   const gpuError = status.gpuError ?? ''
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
+  const field = settings.source === 'volumeField'
   const view = (element: HTMLElement): HeatmapView => ({
+    source: field ? 'volumeField' : 'book',
+    field: {
+      interval: String(settings.barInterval),
+      wickWeight: Number(settings.wickWeight),
+      window: Number(settings.profileBars),
+      valueArea: Number(settings.valueArea) / 100,
+    },
     tick: grouping.tick,
     step: grouping.step,
     decimals: priceDecimals(tick, precision, grouping.step),
@@ -155,6 +166,7 @@ function HeatmapPlot({
     mode: settings.mode === '3d' ? '3d' : '2d',
     legend: settings.legend === true,
     names: { last: t`最新`, bid: t`买一`, ask: t`卖一` },
+    fieldNames: { poc: t`POC`, valueHigh: t`VAH`, valueLow: t`VAL` },
     colors: readColors(element),
     font: canvasFont(element, 'caption', 'mono'),
   })
@@ -198,21 +210,28 @@ function HeatmapPlot({
         }}
         className="kc-heatmap-plot"
         canvasClassName="kc-heatmap-canvas"
-        label={t`${code} 订单簿热力图`}
-        description={heatmapSummary(status, price, precision)}
+        label={field ? t`${code} 成交量场` : t`${code} 订单簿热力图`}
+        description={field ? volumeFieldSummary(status, price, precision) : heatmapSummary(status, price, precision)}
         describeEvery={HEATMAP_SUMMARY_MS}
-        title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
+        title={
+          status.live
+            ? undefined
+            : field
+              ? t({ message: '实时 K 线未连上', context: 'tooltip' })
+              : t({ message: '实时订单簿未连上', context: 'tooltip' })
+        }
       >
         {settings.legend === true && status.ready && status.gpuError === null && (
           <HeatmapLegend
+            source={field ? 'volumeField' : 'book'}
             palette={String(settings.palette)}
             lowerCutoff={Number(settings.lowerCutoff)}
             upperCutoff={Math.max(Number(settings.upperCutoff), Number(settings.lowerCutoff))}
             heatmap={settings.heatmap === true}
-            depth={settings.depth === true}
-            bubbles={settings.bubbles === true}
+            depth={!field && settings.depth === true}
+            bubbles={!field && settings.bubbles === true}
             volume={settings.volume === true}
-            cvd={settings.cvd === true}
+            cvd={!field && settings.cvd === true}
             bubbleCalc={settings.bubbleCalc === 'volume' ? 'volume' : 'delta'}
             mode={settings.mode === '3d' ? '3d' : '2d'}
             legend={status.legend}
@@ -226,8 +245,12 @@ function HeatmapPlot({
           <PanelState tag={t`不支持`} title={t`这个浏览器画不了热力图`}>
             <p>{t`热力图要 WebGL2：${gpuError}`}</p>
           </PanelState>
+        ) : field && status.history === 'error' && !status.ready ? (
+          <PanelState tag={t`出错`} title={t`取不到 K 线`}>
+            <p>{t`成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。`}</p>
+          </PanelState>
         ) : (
-          !status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
+          !status.ready && <PanelState tag={t`加载中`} title={field ? t`正在取 K 线` : t`正在等订单簿`} />
         )}
       </PaintSurface>
     </div>

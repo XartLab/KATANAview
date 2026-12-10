@@ -19,9 +19,12 @@ import {
 } from './heatmap-view'
 import { followPrice, visibleWindow } from './heatmap-viewport'
 import { paletteById } from './palettes'
+import { createVolumeFieldPainter, type FieldModuleLoader } from './volume-field-painter'
+import { loadFieldModule } from './volume-field-wasm'
 
-// 热力图在画图 Worker 里的那一半（ATAS Heatmap 的 2D 模式）：订盘口与逐笔、补历史、记视图状态，
-// 视图与操作在 heatmap-navigation.ts，阶梯线、时间网格与颜色上下限在 heatmap-lines.ts（数据源以后不止盘口一种时共用）。
+// 热力图在画图 Worker 里的那一半。数据源「挂单」在这个文件（下面），「成交量场」在 volume-field-painter.ts（#2819），
+// 两者共用 GPU 层、视图与操作（heatmap-navigation.ts）、阶梯线与颜色上下限（heatmap-lines.ts）。
+// 挂单（ATAS Heatmap 的 2D 模式）：订盘口与逐笔、补历史、记视图状态，
 // 热力、时间网格、买一卖一线、气泡是自己的 GPU 层（Worker 里的 GPU 画完拷进这块画布的画面那一块），坐标轴、盘口条、成交量、
 // 「现在」线、十字线接着画在同一块画布上。
 // - 实时 100ms 一列（细格子，留约 5 分钟）；同时每秒并一列、每档取最大量（粗格子，留约 34 分钟），打开时补的 15 分钟历史
@@ -54,8 +57,48 @@ const LIVE_COLUMNS_PER_PIXEL = 4
 const ASK = 0
 const BID = 1
 
-export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
+/**
+ * 热力图的画家：按数据源建挂单或成交量场（#2819）的那一个。换了数据源、成交量场换了 K 线周期或档位（格子按档算），
+ * 旧的放掉、建新的（重新订阅、重新取历史）；别的设置交给它自己。load 是取成交量场 wasm 的办法（测试里换成读文件）。
+ */
+export function createHeatmapPainter(
+  env: PainterEnv,
+  initial: unknown,
+  initialSize: PaintSize,
+  load: FieldModuleLoader = loadFieldModule,
+): Painter {
   let view = initial as HeatmapView
+  let size = initialSize
+  const make = () =>
+    view.source === 'volumeField' ? createVolumeFieldPainter(env, view, size, load) : createBookPainter(env, view, size)
+  let current = make()
+  return {
+    view(next) {
+      const before = view
+      view = next as HeatmapView
+      const rebuild =
+        view.source !== before.source ||
+        (view.source === 'volumeField' &&
+          (view.field.interval !== before.field.interval || view.tick !== before.tick || view.step !== before.step))
+      if (rebuild) {
+        current.dispose()
+        current = make()
+        env.invalidate()
+      } else current.view(view)
+    },
+    resize(next) {
+      size = next
+      current.resize(next)
+    },
+    input: (input) => current.input(input),
+    draw: () => current.draw(),
+    dispose: () => current.dispose(),
+  }
+}
+
+/** 挂单（盘口热力）的画家。 */
+function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: PaintSize): Painter {
+  let view = initial
   let size = initialSize
   const nav = new HeatNavigator(() => env.now())
   let palette = view.palette
@@ -92,6 +135,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     Object.assign(status, patch)
     env.report({ ...status })
   }
+  // 一建好就报一次整份状态：切换数据源时主线程手上还是上一个画家的状态。
+  env.report({ ...status })
 
   const stopDepth = env.feed.subscribeDepth!(
     { symbol: env.symbol },

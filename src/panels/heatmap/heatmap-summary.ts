@@ -25,3 +25,16 @@ export function heatmapSummary(status: HeatmapStatus, last: number | null, preci
   parts.push(t`滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时`)
   return joinClauses(parts)
 }
+
+/** 成交量场（#2819）的读屏摘要：先说明这是由 K 线估算的成交量分布，再给现价与操作。 */
+export function volumeFieldSummary(status: HeatmapStatus, last: number | null, precision: number): string {
+  const kind = t`这是由 K 线估算的各价位成交量，不是逐笔，不分主动买卖`
+  if (!status.ready) return joinClauses([kind, status.history === 'error' ? t`取不到 K 线` : t`正在取 K 线`])
+  const parts = [kind]
+  if (last !== null) {
+    const now = last.toFixed(precision)
+    parts.push(t`现价 ${now}`)
+  }
+  parts.push(t`滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时`)
+  return joinClauses(parts)
+}

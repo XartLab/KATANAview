@@ -15,6 +15,8 @@ import { DEFAULT_PALETTE, PALETTES, PALETTE_OPTIONS, paletteGradient } from './p
 // 设置项与默认值照 ATAS Web（2026-10-07 实测：新开部件读站点存档 atasweb.workspace，见 #32 的对照记录），
 // 按它的分组分三页：热力、气泡、叠加。存档里另有 breakpointPercent / upperCutOff / lowerCutOff / invertPalette / splitMode，
 // 界面上没有、含义没公开，不做。价位合并跟市场深度同一套档位（ATAS Web 的 Scale by lower level 含义没公开，没做）。
+// 数据源（#2819）：挂单（上面这些）或成交量场（由 K 线估算的价位 × 时间 × 成交量），共用色板、截断、价位合并、2D / 3D；
+// 成交量场用不上的（气泡、买一卖一、盘口条、按 Delta 着色、CVD）在成交量场下灰掉。
 // 跟 ATAS Web 不一样的默认值（2026-10-08，用户嫌太刺、气泡太大太密，照 ATAS X 桌面版的感觉调）：色板、气泡大小 25 → 20。
 
 const MODES = [
@@ -22,9 +24,84 @@ const MODES = [
   ['3d', '3D'],
 ] as const
 
+/** 成交量场的 K 线周期预设（周期写法同图表与脚本扫描）。 */
+const BAR_INTERVALS = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D'] as const
+
+const field = (settings: Readonly<Record<string, unknown>>) => settings.source === 'volumeField'
+const book = (settings: Readonly<Record<string, unknown>>) => !field(settings)
+
 const SWATCHES = Object.fromEntries(PALETTES.map((palette) => [palette.id, paletteGradient(palette)]))
 
 const fields: FieldSpec[] = [
+  {
+    key: 'source',
+    label: msg`数据源`,
+    tab: 'heat',
+    type: 'enum',
+    default: 'book',
+    options: [
+      ['book', msg({ message: '挂单', context: '数据源' })],
+      ['volumeField', msg`成交量场`],
+    ],
+    tip: msg({
+      message:
+        '挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'barInterval',
+    label: msg`K 线周期`,
+    tab: 'heat',
+    type: 'enum',
+    // 默认 5 分钟：视图默认看 120 根 = 10 小时，一个交易时段的结构在一屏里。
+    default: 'M5',
+    options: BAR_INTERVALS.map((value) => [value, value] as const),
+    tip: msg({ message: '成交量场每一列是这个周期的一根 K 线', context: 'tooltip' }),
+  },
+  {
+    key: 'wickWeight',
+    label: msg`影线权重`,
+    tab: 'heat',
+    type: 'number',
+    // 0.5：假设成交更多发生在开收之间（实体密度 1），是假设不是测量，所以做成设置（katana-volume-field 的说明）。
+    default: 0.5,
+    min: 0,
+    max: 1,
+    step: 0.05,
+    disabledWhen: book,
+    tip: msg({
+      message: '一根 K 线的量按实体密度 1、影线密度这个数摊到价位上；0 是只摊在实体上，1 是整根均匀',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'profileBars',
+    label: msg`剖面根数`,
+    tab: 'heat',
+    type: 'number',
+    // 120：跟视图默认看的根数一样，默认的剖面就是一屏的量。
+    default: 120,
+    min: 5,
+    max: 1000,
+    step: 1,
+    disabledWhen: book,
+    tip: msg({ message: 'POC 与价值区按最近这么多根 K 线的量算，每一根都往前滚', context: 'tooltip' }),
+  },
+  {
+    key: 'valueArea',
+    label: msg`价值区比例`,
+    tab: 'heat',
+    type: 'number',
+    // 70%：市场剖面（Market Profile）的通行取法。
+    default: 70,
+    min: 10,
+    max: 100,
+    step: 1,
+    unit: '%',
+    disabledWhen: book,
+    tip: msg({ message: '价值区从 POC 起往上下扩，直到占剖面总量的这个比例', context: 'tooltip' }),
+  },
   {
     key: 'mode',
     label: msg`视图（View）`,
@@ -94,13 +171,21 @@ const fields: FieldSpec[] = [
       context: 'tooltip',
     }),
   },
-  { key: 'bubbles', label: msg`显示气泡（Bubbles）`, tab: 'bubbles', type: 'bool', default: true },
+  {
+    key: 'bubbles',
+    label: msg`显示气泡（Bubbles）`,
+    tab: 'bubbles',
+    type: 'bool',
+    default: true,
+    disabledWhen: field,
+  },
   {
     key: 'bubbleSize',
     label: msg`大小（Size）`,
     tab: 'bubbles',
     type: 'number',
     default: 20,
+    disabledWhen: field,
     min: 5,
     max: 60,
     step: 1,
@@ -113,6 +198,7 @@ const fields: FieldSpec[] = [
     tab: 'bubbles',
     type: 'number',
     default: 3,
+    disabledWhen: field,
     min: 0.5,
     max: 10,
     step: 0.1,
@@ -146,12 +232,20 @@ const fields: FieldSpec[] = [
     tab: 'overlays',
     type: 'bool',
     default: true,
+    disabledWhen: field,
     tip: msg({
       message: '买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」',
       context: 'tooltip',
     }),
   },
-  { key: 'depth', label: msg`市场深度条（Depth of Market）`, tab: 'overlays', type: 'bool', default: true },
+  {
+    key: 'depth',
+    label: msg`市场深度条（Depth of Market）`,
+    tab: 'overlays',
+    type: 'bool',
+    default: true,
+    disabledWhen: field,
+  },
   { key: 'volume', label: msg`成交量（Volume）`, tab: 'overlays', type: 'bool', default: true },
   {
     key: 'volumeMode',
@@ -173,6 +267,7 @@ const fields: FieldSpec[] = [
     tab: 'overlays',
     type: 'bool',
     default: false,
+    disabledWhen: field,
     tip: msg({ message: '总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响', context: 'tooltip' }),
   },
   {
@@ -189,6 +284,7 @@ const fields: FieldSpec[] = [
     tab: 'overlays',
     type: 'bool',
     default: false,
+    disabledWhen: field,
     tip: msg({
       message: '累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面',
       context: 'tooltip',

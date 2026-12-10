@@ -5,6 +5,22 @@ export const HEATMAP_PAINTER = 'heatmap'
 /** 命令：回到实时（工具条按钮）。 */
 export const HEATMAP_LIVE = 'live'
 
+/** 数据源：挂单（盘口热力，默认）或成交量场（由 K 线估算的价位 × 时间 × 成交量，#2819）。 */
+export const HEATMAP_SOURCES = ['book', 'volumeField'] as const
+export type HeatmapSource = (typeof HEATMAP_SOURCES)[number]
+
+/** 成交量场的参数（设置里的「K 线周期」「影线权重」「剖面根数」「价值区比例」）。 */
+export type VolumeFieldParams = {
+  /** K 线周期（数据源的周期写法，如 M5）。 */
+  interval: string
+  /** 影线的密度（实体是 1），0–1。 */
+  wickWeight: number
+  /** 滚动剖面算最近几根。 */
+  window: number
+  /** 价值区占剖面总量的比例，0–1（设置里是百分数，主线程换好）。 */
+  valueArea: number
+}
+
 /** 底部量柱的模式：总量 / 买卖分开 / 只看主动买 / 只看主动卖 / 笔数。 */
 export const VOLUME_MODES = ['total', 'split', 'buys', 'sells', 'ticks'] as const
 export type VolumeMode = (typeof VOLUME_MODES)[number]
@@ -26,6 +42,10 @@ export type HeatmapColors = {
   sell: string
   /** 「现在」线。 */
   now: string
+  /** 成交量场的 POC 线与标签。 */
+  poc: string
+  /** 成交量场的价值区上下沿。 */
+  valueArea: string
   crosshair: string
   /** 价格轴上彩色标签里的字。 */
   labelText: string
@@ -33,9 +53,14 @@ export type HeatmapColors = {
 
 /** 价格线的短名：最新成交价线、买一线、卖一线；画在价格轴标签旁。 */
 export type LineNames = { last: string; bid: string; ask: string }
+/** 成交量场的价格线短名：POC、价值区上沿、下沿。 */
+export type FieldNames = { poc: string; valueHigh: string; valueLow: string }
 
 /** 主线程算好的画法参数：档位已按品种解析，设置已解析成值，颜色与字体已从 CSS 变量读出。 */
 export type HeatmapView = {
+  source: HeatmapSource
+  /** 成交量场的参数；挂单模式不看。 */
+  field: VolumeFieldParams
   tick: number
   /** 合并档位（最小变动价位的倍数）。 */
   step: number
@@ -68,6 +93,8 @@ export type HeatmapView = {
   legend: boolean
   /** 价格线标签上的短名（主线程翻译好交过来，Worker 里没有翻译）。 */
   names: LineNames
+  /** 成交量场的价格线短名（同上，主线程翻译好）。 */
+  fieldNames: FieldNames
   colors: HeatmapColors
   /** 坐标轴的字（等宽，照 ATAS Web）。 */
   font: string
@@ -113,7 +140,7 @@ export const HEATMAP_LEGEND_MS = 500
 
 /** 回报给主线程。 */
 export type HeatmapStatus = {
-  /** 盘口到了没有。 */
+  /** 盘口（成交量场：K 线）到了没有。 */
   ready: boolean
   /** 实时订阅连着没有。 */
   live: boolean
@@ -122,7 +149,7 @@ export type HeatmapStatus = {
   /** 画面宽度对应多少毫秒、每档多少像素（主体把它们写在元素的 data 属性上，浏览器测试读得到）。 */
   span: number
   pxPerLevel: number
-  /** 打开时补的 15 分钟盘口历史。 */
+  /** 打开时补的 15 分钟盘口历史（成交量场：K 线历史）。 */
   history: 'loading' | 'ready' | 'none' | 'error'
   /** GPU 画不了时的原因。 */
   gpuError: string | null
