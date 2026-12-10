@@ -1,0 +1,26 @@
+[package]
+name = "katana-billing"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Metering and budget kernel for LLM calls: integer micro-USD, reserve-then-settle, event-sourced"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,26 @@
+{
+  "name": "@katanaview/billing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "大模型调用的计量与预算内核（katana-billing，MIT 的 Rust 库）编成的 WebAssembly 与它的类型化加载器：先占后结、按调用方的预算、事件交回宿主存。不碰网络、文件、时钟与 Node 内置。",
+  "license": "MIT",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "wasm",
+    "upstream",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./katana_billing.wasm": "./wasm/katana_billing.wasm"
+  },
+  "scripts": {
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

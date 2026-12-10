@@ -179,6 +179,21 @@ module.exports = {
       to: { path: '^(src|packages/(?!pine-wasm/))' },
     },
     {
+      name: 'billing-standalone',
+      severity: 'error',
+      comment:
+        '计量内核包（packages/billing，MIT，#2820）：不依赖应用和任何别的 @katanaview 包（MIT 的包不能引 AGPL 的代码），也不引 Node 内置模块，浏览器与服务加载同一份。测试文件可以引 Node 内置。',
+      from: { path: '^packages/billing/' },
+      to: { path: '^(src|packages/(?!billing/))' },
+    },
+    {
+      name: 'billing-no-node-builtins',
+      severity: 'error',
+      comment: '计量内核的加载器不引 Node 内置模块（node:*）：宿主把 .wasm 的字节交进来。测试文件可以。',
+      from: { path: '^packages/billing/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'data-engine-standalone',
       severity: 'error',
       comment:
