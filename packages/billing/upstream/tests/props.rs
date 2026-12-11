@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use katana_billing::{bucket_cost, Admission, Budget, Call, CallState, Catalog, Denial, Engine, Event, FORMAT_VERSION, ModelEntry, Period, Price, Usage};
+use katana_billing::{bucket_cost, Admission, Budget, Call, CallState, Catalog, Denial, Engine, Event, FORMAT_VERSION, ModelEntry, Period, Price, Query, Usage};
 use proptest::array::{uniform4, uniform5};
 use proptest::prelude::*;
 
@@ -204,15 +204,45 @@ proptest! {
         let now = *run.times.last().unwrap() + 1;
         run.engine.set_budgets(free_of_budgets, tz).unwrap();
         for (index, model) in ["ghost", "unpriced"].into_iter().enumerate() {
-            let before = run.engine.budget_status(now);
+            let (before, in_flight, calls) = (run.engine.budget_status(now), run.engine.in_flight_total(), run.engine.calls().count());
             let key = format!("fresh-{index}");
             let Admission::Granted(call) = run.engine.begin(&key, who, model, input_bound, 10, now).unwrap().value else { panic!("{model} must pass") };
-            assert_eq!((call.price, call.reserved), (None, 0));
+            assert_eq!((call.price, call.reserved, call.state.clone()), (None, 0, CallState::InFlight));
+            assert_eq!((run.engine.in_flight_total(), run.engine.calls().count()), (in_flight, calls + 1));
             assert_eq!(run.engine.budget_status(now), before);
             let settled = run.engine.settle(&key, &Usage { input: tokens, output: tokens, ..Usage::default() }, now).unwrap().value;
             assert!(matches!(settled.state, CallState::SettledUnpriced { usage, .. } if usage.input == tokens));
             assert_eq!((settled.charged(), settled.released()), (0, 0));
             assert_eq!(run.engine.budget_status(now), before);
+        }
+    }
+
+    #[test]
+    fn unpriced_calls_are_marked_unpriced_in_the_statement_however_they_end((catalog, budgets, tz, ops) in scenario(), principal in 0..3usize, input_bound in 0..=1_000_000i64, tokens in 0..=1_000_000i64) {
+        let mut run = drive(&catalog, &budgets, tz, &ops, |_| {});
+        let who = PRINCIPALS[principal];
+        let now = *run.times.last().unwrap() + 1;
+        run.engine.set_budgets(vec![], tz).unwrap();
+        run.engine.reconcile(now, 0).unwrap();
+        let totals = |engine: &Engine, model: &str| {
+            engine.statement(&Query::default()).iter().filter(|r| r.principal == who && r.model == model).fold((0, 0, 0, 0), |a, r| (a.0 + r.calls, a.1 + r.unknown, a.2 + r.unpriced, a.3 + r.cost))
+        };
+        for model in ["ghost", "unpriced"] {
+            for ending in 0..4 {
+                let key = format!("end-{model}-{ending}");
+                let before = totals(&run.engine, model);
+                assert!(matches!(run.engine.begin(&key, who, model, input_bound, 10, now).unwrap().value, Admission::Granted(_)));
+                match ending {
+                    0 => { run.engine.settle(&key, &Usage { input: tokens, ..Usage::default() }, now).unwrap(); }
+                    1 => { run.engine.abandon(&key, now).unwrap(); }
+                    2 => { run.engine.reconcile(now + 10, 5).unwrap(); }
+                    _ => { run.engine.release(&key, now).unwrap(); }
+                }
+                let after = totals(&run.engine, model);
+                let counted = u64::from(ending != 3);
+                let unknown = u64::from(ending == 1 || ending == 2);
+                assert_eq!((after.0 - before.0, after.1 - before.1, after.2 - before.2, after.3 - before.3), (counted, unknown, counted, 0));
+            }
         }
     }
 

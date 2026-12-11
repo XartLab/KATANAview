@@ -28,7 +28,7 @@ pub struct Row {
     pub calls: u64,
     pub unknown: u64,
     pub rejected: u64,
-    /// 没有价的已结算调用数；它们的 token 计入，费用不计（不是 0 元）。
+    /// 没有价的调用数（结算过的，和被停下、超时记成 unknown 的）；费用不计（不是 0 元）。
     pub unpriced: u64,
     pub input: i64,
     pub output: i64,
@@ -45,7 +45,7 @@ impl Engine {
             let (usage, unknown, unpriced) = match &call.state {
                 CallState::Settled { usage, .. } => (*usage, 0, 0),
                 CallState::SettledUnpriced { usage, .. } => (*usage, 0, 1),
-                CallState::Unknown { .. } => (Default::default(), 1, 0),
+                CallState::Unknown { .. } => (Default::default(), 1, u64::from(call.price.is_none())),
                 CallState::InFlight | CallState::Released { .. } => continue,
             };
             let day = local_day(call.started_at, self.tz_offset_min);

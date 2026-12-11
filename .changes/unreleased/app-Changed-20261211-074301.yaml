@@ -1,4 +1,0 @@
-project: app
-kind: Changed
-body: 'Models without a price are only refused when a budget covers the call. With no budget set, the built-in assistant and tasks still call any model, record the tokens and show the cost as "Unpriced"; once you set a budget that applies, enter the model''s price per million tokens in Settings › AI usage (enter 0 for a free local server) to use it again.'
-time: 2026-12-11T07:43:01.64884312+08:00
