@@ -136,8 +136,7 @@ function Unavailable({
       </p>
       {unavailable.files.map((file) => (
         <p className="k-help" key={file}>
-          {t`文件：`}
-          <code>{file}</code>
+          {t`文件：`} <code>{file}</code>
         </p>
       ))}
       {billing.dir && unavailable.files.length === 0 && (
@@ -375,7 +374,7 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
               <tr key={row.key} data-unpriced={row.priced ? undefined : 'true'}>
                 <th scope="row">
                   {row.key}
-                  {row.inUse && <small className="kc-billing-tag">{t`在用`}</small>}
+                  {row.inUse && <small className="kc-billing-tag kc-billing-tag-after">{t`在用`}</small>}
                 </th>
                 {PRICE_FIELDS.map((field) => (
                   <td key={field} className="kc-num">

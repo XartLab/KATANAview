@@ -2412,6 +2412,10 @@ html.is-pane-dragging * {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+.kc-billing-tag-after {
+  margin-right: 0;
+  margin-left: var(--space-2);
+}
 .kc-billing-unpriced {
   color: var(--signal-amber);
 }
