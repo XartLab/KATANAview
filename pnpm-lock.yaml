@@ -407,6 +407,8 @@ importers:
 
   packages/attention: {}
 
+  packages/billing: {}
+
   packages/chart:
     dependencies:
       '@ixjb94/indicators':
@@ -533,6 +535,9 @@ importers:
       '@katanaview/attention':
         specifier: workspace:*
         version: link:../attention
+      '@katanaview/billing':
+        specifier: workspace:*
+        version: link:../billing
       '@katanaview/execution':
         specifier: workspace:*
         version: link:../execution
