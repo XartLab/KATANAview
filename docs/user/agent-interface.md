@@ -38,9 +38,9 @@ k.describe()
 
 ## 用 Apache Magpie 隔离命令行 Agent
 
-KATANA 不带 Magpie 的代码，下面只是配置的写法（外层兼容 Magpie、里层自己计量，决策记录 [0062](../architecture/adr/0062-ai-call-metering-and-budgets.md)，用户尚未确认）。
+KATANA 不带 Magpie 的代码，下面只是配置的写法（外层兼容 Magpie、里层自己计量，决策记录 [0062](../architecture/adr/0062-ai-call-metering-and-budgets.md)，状态「提议」，用户尚未确认）。
 依据是 2026-12-11 读的 Magpie 文档：`magpie.apache.org/docs/setup/secure-agent-setup`、`docs/tools/egress-gateway/readme`、`docs/tools/agent-isolation/readme`。
-`secret-prompt` 与 `permission-audit` 两页这次没读到，凡是用到它们的地方都标了「待核对」。
+`secret-prompt` 与 `permission-audit` 两页这次没读到，凡是用到它们的地方都标了「待核对」。下面的 `agent-iso.sh`、`AGENT_ISO_ALLOW`、egress-gateway 的默认地址 `127.0.0.1:8899` 这几个名字，独立审查时没能在文档里查到出处，同样**待核对**，照着配之前先对一遍 Magpie 的页面。
 
 **MCP 令牌只交给那一条 Agent 命令。** 令牌在「连接 › Agent › MCP 令牌」里发，明文只显示一次。别写进项目里的 `.mcp.json` 或 `.env`：
 
@@ -61,7 +61,10 @@ KATANA 不带 Magpie 的代码，下面只是配置的写法（外层兼容 Magp
 动作（`op`、`action.type`）、对象（面板、工作区、自选、台账……）、结果（`result.ok`，被拒时 `denied` 与原因，进待确认时 `queued` 与编号，试穿时 `trial`）。
 Magpie 那边的留痕（`permission-audit`）字段**待核对**；对齐时以「谁（令牌名 = Magpie 里那条命令的身份）、什么时刻、做了什么、结果」四项为准，令牌名请跟 Magpie 里给这个 Agent 起的名字一致。
 
-**花费不归 Magpie 管。** 本机服务发起的模型调用（自带助手、任务运行）由 KATANA 计量，在「设置 › AI 用量」设预算、看账单；调用方是界面（`ui`）或 MCP 令牌（`cli:<令牌名>`）。
+**数据目录不能在 Agent 沙箱的可写范围里。** KATANA 的数据目录（账本 `billing/events.jsonl`、`billing/settings.json`、令牌与凭据库）都是本机上的普通文件：能写它的进程删一个文件就能把账清零、改一个数就能把预算抬高，本机方案防不了有写权限的人。
+所以隔离的前提是 Agent 的沙箱把数据目录放在可写范围之外（只读或根本不挂载）：用 Magpie 时别把数据目录所在的路径写进可写白名单（具体的配置项**待核对**，这次没读到）；Agent 要读写 KATANA 只走 MCP 接口，那里没有改预算、改价、清账的工具。
+
+**花费不归 Magpie 管。** 本机服务发起的模型调用（自带助手、任务运行）由 KATANA 计量，在「设置 › AI 用量」设预算、看账单；调用方是界面对话（`ui`）、任务的运行（`task`，预算可单独设，跑飞的任务吃不到对话的预算）或 MCP 令牌（`cli:<令牌名>`）。
 Agent 自己（Claude Code、Codex 本身）调模型的花费不经本机服务，计不到。
 
 ## 读
