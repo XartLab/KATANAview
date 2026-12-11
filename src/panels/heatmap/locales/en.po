@@ -505,7 +505,7 @@ msgstr "A dashed line across the heat area; the price axis has a label at the sa
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在取 K 线"
-msgstr "Loading candles"
+msgstr "Loading bars"
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx

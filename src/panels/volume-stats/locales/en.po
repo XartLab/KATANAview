@@ -54,7 +54,7 @@ msgstr "Volume stats shows no numbers"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "正在取 K 线"
-msgstr "Loading candles"
+msgstr "Loading bars"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "没取到 K 线，过一会儿再取"
