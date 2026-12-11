@@ -62,7 +62,7 @@ unsafe fn run(handle: *mut Handle, op: Op, input: *const u8, len: u32) -> u32 {
             0
         }
         Err(error) => {
-            handle.out = serde_json::to_vec(&serde_json::json!({ "error": error })).unwrap_or_default();
+            handle.out = serde_json::to_vec(&serde_json::json!({ "error": error.message, "kind": error.kind })).unwrap_or_default();
             1
         }
     }
@@ -86,4 +86,6 @@ export!(kb_begin, Op::Begin);
 export!(kb_settle, Op::Settle);
 export!(kb_release, Op::Release);
 export!(kb_reconcile, Op::Reconcile);
+export!(kb_abandon, Op::Abandon);
+export!(kb_budget_status, Op::BudgetStatus);
 export!(kb_statement, Op::Statement);

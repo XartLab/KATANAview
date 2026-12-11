@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use katana_billing::{bucket_cost, Admission, Budget, Call, CallState, Catalog, Denial, Engine, Event, ModelEntry, Period, Price, Usage};
+use katana_billing::{bucket_cost, Admission, Budget, Call, CallState, Catalog, Denial, Engine, Event, FORMAT_VERSION, ModelEntry, Period, Price, Usage};
 use proptest::array::{uniform4, uniform5};
 use proptest::prelude::*;
 
@@ -44,6 +44,7 @@ enum Op {
     Begin { key: usize, principal: usize, model: usize, input_bound: i64, max_output: i64 },
     Settle { key: usize, fractions: [i64; 4] },
     Release { key: usize },
+    Abandon { key: usize },
     Reconcile { ttl_ms: i64 },
 }
 
@@ -53,8 +54,9 @@ fn op() -> impl Strategy<Value = (i64, Op)> {
         .prop_map(|(key, principal, model, input_bound, max_output)| Op::Begin { key, principal, model, input_bound, max_output });
     let settle = (0..6usize, uniform4(0..=1000i64)).prop_map(|(key, fractions)| Op::Settle { key, fractions });
     let release = (0..6usize).prop_map(|key| Op::Release { key });
+    let abandon = (0..6usize).prop_map(|key| Op::Abandon { key });
     let reconcile = (0..=200_000_000i64).prop_map(|ttl_ms| Op::Reconcile { ttl_ms });
-    (dt, prop_oneof![5 => begin, 5 => settle, 1 => release, 1 => reconcile])
+    (dt, prop_oneof![5 => begin, 5 => settle, 1 => release, 1 => abandon, 1 => reconcile])
 }
 
 fn scenario() -> impl Strategy<Value = (Catalog, Vec<Budget>, i32, Vec<(i64, Op)>)> {
@@ -81,7 +83,8 @@ struct Run {
 
 fn setup(catalog: &Catalog, budgets: &[Budget], tz: i32) -> Run {
     let mut engine = Engine::new();
-    let mut events = engine.load_catalog(catalog.clone()).unwrap().events;
+    let mut events = vec![Event::Ledger { version: FORMAT_VERSION }];
+    events.extend(engine.load_catalog(catalog.clone()).unwrap().events);
     events.extend(engine.set_budgets(budgets.to_vec(), tz).unwrap().events);
     Run { engine, events, times: vec![] }
 }
@@ -102,6 +105,10 @@ fn step(run: &mut Run, now: i64, op: &Op) {
         },
         Op::Release { key: k } => match engine.call(&key(*k)) {
             Some(_) => engine.release(&key(*k), now).unwrap().events,
+            None => vec![],
+        },
+        Op::Abandon { key: k } => match engine.call(&key(*k)) {
+            Some(_) => engine.abandon(&key(*k), now).unwrap().events,
             None => vec![],
         },
         Op::Reconcile { ttl_ms } => engine.reconcile(now, *ttl_ms).unwrap().events,
@@ -190,17 +197,82 @@ proptest! {
     }
 
     #[test]
-    fn unlisted_or_unpriced_model_is_denied_without_reservation((catalog, budgets, tz, ops) in scenario(), principal in 0..3usize, input_bound in 0..=1_000_000i64) {
+    fn without_a_governing_budget_unpriced_models_pass_and_cost_nothing((catalog, budgets, tz, ops) in scenario(), principal in 0..3usize, input_bound in 0..=1_000_000i64, tokens in 0..=1_000_000i64) {
+        let mut run = drive(&catalog, &budgets, tz, &ops, |_| {});
+        let who = PRINCIPALS[principal];
+        let free_of_budgets: Vec<Budget> = budgets.iter().filter(|b| b.principal != "*" && b.principal != who).cloned().collect();
+        let now = *run.times.last().unwrap() + 1;
+        run.engine.set_budgets(free_of_budgets, tz).unwrap();
+        for (index, model) in ["ghost", "unpriced"].into_iter().enumerate() {
+            let before = run.engine.budget_status(now);
+            let key = format!("fresh-{index}");
+            let Admission::Granted(call) = run.engine.begin(&key, who, model, input_bound, 10, now).unwrap().value else { panic!("{model} must pass") };
+            assert_eq!((call.price, call.reserved), (None, 0));
+            assert_eq!(run.engine.budget_status(now), before);
+            let settled = run.engine.settle(&key, &Usage { input: tokens, output: tokens, ..Usage::default() }, now).unwrap().value;
+            assert!(matches!(settled.state, CallState::SettledUnpriced { usage, .. } if usage.input == tokens));
+            assert_eq!((settled.charged(), settled.released()), (0, 0));
+            assert_eq!(run.engine.budget_status(now), before);
+        }
+    }
+
+    #[test]
+    fn with_a_governing_budget_unpriced_models_are_denied_without_reservation((catalog, budgets, tz, ops) in scenario(), principal in 0..3usize, input_bound in 0..=1_000_000i64, scope_all in any::<bool>(), limit in 0..=1_000_000i64) {
         let mut run = drive(&catalog, &budgets, tz, &ops, |_| {});
         let now = *run.times.last().unwrap() + 1;
+        let who = PRINCIPALS[principal];
+        let mut governed = budgets.clone();
+        governed.push(Budget { principal: if scope_all { "*".into() } else { who.into() }, period: Period::Day, limit });
+        run.engine.set_budgets(governed, tz).unwrap();
         for (model, expected) in [("ghost", Denial::UnknownModel), ("unpriced", Denial::Unpriced)] {
             let (calls, in_flight, status) = (run.engine.calls().count(), run.engine.in_flight_total(), run.engine.budget_status(now));
-            let outcome = run.engine.begin("fresh", PRINCIPALS[principal], model, input_bound, 10, now).unwrap();
+            let outcome = run.engine.begin("fresh", who, model, input_bound, 10, now).unwrap();
             assert_eq!(outcome.value, Admission::Denied(expected));
             assert_eq!(outcome.events.len(), 1);
             assert!(run.engine.call("fresh").is_none());
             assert_eq!((run.engine.calls().count(), run.engine.in_flight_total(), run.engine.budget_status(now)), (calls, in_flight, status));
         }
+    }
+
+    #[test]
+    fn priced_models_are_reserved_and_judged_as_before((catalog, budgets, tz, ops) in scenario(), principal in 0..3usize, input_bound in 0..=1_000_000i64, max_output in 0..=400_000i64) {
+        let mut run = drive(&catalog, &budgets, tz, &ops, |_| {});
+        let now = *run.times.last().unwrap() + 1;
+        let who = PRINCIPALS[principal];
+        for (index, model) in ["m0", "m1", "m2"].into_iter().enumerate() {
+            let entry = &catalog.models[model];
+            let Some(price) = entry.price() else { continue };
+            let wanted = max_output.min(entry.max_output);
+            let reserved = price.upper_bound(input_bound, wanted).unwrap();
+            let status = run.engine.budget_status(now);
+            let exceeded = status.iter().any(|s| (s.principal == "*" || s.principal == who) && s.settled + s.in_flight + reserved > s.limit);
+            match run.engine.begin(&format!("priced-{index}"), who, model, input_bound, max_output, now).unwrap().value {
+                Admission::Granted(call) => {
+                    assert!(!exceeded);
+                    assert_eq!((call.price, call.reserved, call.max_output), (Some(price), reserved, wanted));
+                }
+                Admission::Denied(reason) => {
+                    assert!(exceeded);
+                    assert!(matches!(reason, Denial::BudgetExceeded { requested, .. } if requested == reserved));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn abandoned_calls_are_charged_in_full_and_replay_the_same((catalog, budgets, tz, ops) in scenario()) {
+        let mut run = drive(&catalog, &budgets, tz, &ops, |_| {});
+        let now = *run.times.last().unwrap() + 1;
+        let open: Vec<String> = run.engine.calls().filter(|c| c.is_in_flight()).map(|c| c.key.clone()).collect();
+        for key in &open {
+            let reserved = run.engine.call(key).unwrap().reserved;
+            let outcome = run.engine.abandon(key, now).unwrap();
+            run.events.extend(outcome.events);
+            assert_eq!((outcome.value.charged(), outcome.value.released()), (reserved, 0));
+            assert!(run.engine.abandon(key, now + 1).unwrap().events.is_empty());
+        }
+        assert_eq!(run.engine.in_flight_total(), 0);
+        assert_eq!(Engine::replay(&run.events).unwrap(), run.engine);
     }
 }
 

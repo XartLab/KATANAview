@@ -28,6 +28,8 @@ pub struct Row {
     pub calls: u64,
     pub unknown: u64,
     pub rejected: u64,
+    /// 没有价的已结算调用数；它们的 token 计入，费用不计（不是 0 元）。
+    pub unpriced: u64,
     pub input: i64,
     pub output: i64,
     pub cache_read: i64,
@@ -40,15 +42,17 @@ impl Engine {
     pub fn statement(&self, query: &Query) -> Vec<Row> {
         let mut rows: BTreeMap<(i64, &str, &str), Row> = BTreeMap::new();
         for call in self.calls.values().filter(|call| query.contains(call.started_at)) {
-            let (usage, unknown) = match &call.state {
-                CallState::Settled { usage, .. } => (*usage, 0),
-                CallState::Unknown { .. } => (Default::default(), 1),
+            let (usage, unknown, unpriced) = match &call.state {
+                CallState::Settled { usage, .. } => (*usage, 0, 0),
+                CallState::SettledUnpriced { usage, .. } => (*usage, 0, 1),
+                CallState::Unknown { .. } => (Default::default(), 1, 0),
                 CallState::InFlight | CallState::Released { .. } => continue,
             };
             let day = local_day(call.started_at, self.tz_offset_min);
             let entry = rows.entry((day, &call.principal, &call.model)).or_default();
             entry.calls += 1;
             entry.unknown += unknown;
+            entry.unpriced += unpriced;
             entry.input = entry.input.saturating_add(usage.input);
             entry.output = entry.output.saturating_add(usage.output);
             entry.cache_read = entry.cache_read.saturating_add(usage.cache_read);

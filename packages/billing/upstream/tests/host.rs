@@ -8,7 +8,7 @@ fn run(host: &mut Host, op: Op, input: Value) -> Value {
 #[test]
 fn json_round_trip_begin_settle_statement_replay() {
     let mut host = Host::new();
-    let mut events = vec![];
+    let mut events = vec![json!({ "type": "ledger", "version": 1 })];
     let mut keep = |out: &Value| events.extend(out["events"].as_array().unwrap().clone());
 
     keep(&run(&mut host, Op::LoadCatalog, json!({
@@ -47,6 +47,35 @@ fn errors_come_back_as_text() {
     let both = json!({ "key": "k", "usage": {}, "raw_usage": {}, "now": 0 }).to_string();
     assert!(host.call(Op::Settle, both.as_bytes()).is_err());
     let unknown = json!({ "key": "k", "raw_usage": { "prompt_tokens": 1 }, "now": 0 }).to_string();
-    assert!(host.call(Op::Settle, unknown.as_bytes()).unwrap_err().contains("unknown call"));
+    assert!(host.call(Op::Settle, unknown.as_bytes()).unwrap_err().message.contains("unknown call"));
     assert!(host.call(Op::Statement, b"").is_ok());
+}
+
+#[test]
+fn replay_failures_say_whether_the_version_or_the_content_is_wrong() {
+    let mut host = Host::new();
+    let failure = |host: &mut Host, events: Value| host.call(Op::Replay, events.to_string().as_bytes()).unwrap_err();
+    assert_eq!(run(&mut host, Op::Replay, json!([]))["version"], 1);
+    assert_eq!(failure(&mut host, json!([{ "type": "ledger", "version": 2 }, { "type": "from_the_future" }])).kind, "unsupported_version");
+    assert_eq!(failure(&mut host, json!([{ "type": "ledger", "version": 1 }, { "type": "from_the_future" }])).kind, "corrupt");
+    assert_eq!(failure(&mut host, json!([{ "type": "ledger", "version": 1 }, { "type": "released", "key": "ghost", "at": 0 }])).kind, "corrupt");
+    assert_eq!(failure(&mut host, json!([{ "type": "released", "key": "ghost", "at": 0 }])).kind, "corrupt");
+    assert_eq!(host.call(Op::Begin, b"{").unwrap_err().kind, "invalid");
+}
+
+#[test]
+fn budget_status_and_abandon_are_exposed() {
+    let mut host = Host::new();
+    run(&mut host, Op::LoadCatalog, json!({ "revision": 1, "models": { "m": { "input": 1000000, "output": 1000000, "max_output": 1000 } } }));
+    run(&mut host, Op::SetBudgets, json!({ "budgets": [{ "principal": "ui", "period": "Day", "limit": 5000000 }], "tz_offset_min": 0 }));
+    let begun = run(&mut host, Op::Begin, json!({ "key": "k", "principal": "ui", "model": "m", "input_bound": 1000, "max_output": 1000, "now": 1800000000000i64 }));
+    let reserved = begun["value"]["reserved"].as_i64().unwrap();
+    let status = run(&mut host, Op::BudgetStatus, json!({ "now": 1800000000000i64 }));
+    assert_eq!((status["budgets"][0]["in_flight"].as_i64().unwrap(), status["budgets"][0]["settled"].as_i64().unwrap()), (reserved, 0));
+    assert_eq!(status["in_flight_total"].as_i64().unwrap(), reserved);
+    let abandoned = run(&mut host, Op::Abandon, json!({ "key": "k", "now": 1800000001000i64 }));
+    assert_eq!(abandoned["value"]["state"]["status"], "unknown");
+    assert_eq!(abandoned["events"][0]["type"], "abandoned");
+    let status = run(&mut host, Op::BudgetStatus, json!({ "now": 1800000000000i64 }));
+    assert_eq!((status["budgets"][0]["in_flight"].as_i64().unwrap(), status["budgets"][0]["settled"].as_i64().unwrap()), (0, reserved));
 }

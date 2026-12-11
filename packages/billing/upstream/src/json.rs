@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{Budget, Catalog, Engine, Event, Query, Usage};
+use crate::{Budget, Catalog, Engine, Error, Event, FORMAT_VERSION, Query, Usage};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Op {
@@ -12,6 +12,8 @@ pub enum Op {
     Settle,
     Release,
     Reconcile,
+    Abandon,
+    BudgetStatus,
     Statement,
 }
 
@@ -47,6 +49,30 @@ struct ReleaseIn {
 }
 
 #[derive(Deserialize)]
+struct NowIn {
+    now: i64,
+}
+
+/// 失败的种类：invalid 是这次调用的参数不对，corrupt 是账本内容坏了，unsupported_version 是账本版本不认识。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failure {
+    pub kind: &'static str,
+    pub message: String,
+}
+
+impl Failure {
+    fn invalid(message: impl ToString) -> Self {
+        Failure { kind: "invalid", message: message.to_string() }
+    }
+}
+
+impl From<Error> for Failure {
+    fn from(error: Error) -> Self {
+        Failure { kind: error.kind(), message: error.to_string() }
+    }
+}
+
+#[derive(Deserialize)]
 struct ReconcileIn {
     now: i64,
     ttl: i64,
@@ -67,7 +93,7 @@ impl Host {
         &self.engine
     }
 
-    pub fn call(&mut self, op: Op, input: &[u8]) -> Result<Vec<u8>, String> {
+    pub fn call(&mut self, op: Op, input: &[u8]) -> Result<Vec<u8>, Failure> {
         let out = match op {
             Op::LoadCatalog => {
                 let catalog: Catalog = parse(input)?;
@@ -78,9 +104,21 @@ impl Host {
                 to_value(self.engine.set_budgets(req.budgets, req.tz_offset_min))?
             }
             Op::Replay => {
-                let events: Vec<Event> = parse(input)?;
-                self.engine = Engine::replay(&events).map_err(|e| e.to_string())?;
-                json!({ "calls": self.engine.calls().count() })
+                let raw: Vec<Value> = serde_json::from_slice(input).map_err(|e| Failure { kind: "corrupt", message: e.to_string() })?;
+                if let Some(version) = raw.first().filter(|first| first["type"] == "ledger").map(|first| first["version"].as_u64()) {
+                    match version {
+                        Some(version) if version != FORMAT_VERSION => return Err(Error::UnsupportedVersion(version).into()),
+                        None => return Err(Error::Replay("ledger header has no version").into()),
+                        _ => {}
+                    }
+                }
+                let events = raw
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, value)| serde_json::from_value::<Event>(value).map_err(|e| Failure { kind: "corrupt", message: format!("event {index}: {e}") }))
+                    .collect::<Result<Vec<_>, _>>()?;
+                self.engine = Engine::replay(&events)?;
+                json!({ "calls": self.engine.calls().count(), "version": FORMAT_VERSION })
             }
             Op::Begin => {
                 let req: BeginIn = parse(input)?;
@@ -90,8 +128,8 @@ impl Host {
                 let req: SettleIn = parse(input)?;
                 let usage = match (req.usage, req.raw_usage) {
                     (Some(usage), None) => usage,
-                    (None, Some(raw)) => Usage::from_value(&raw).map_err(|e| e.to_string())?,
-                    _ => return Err("settle needs exactly one of usage and raw_usage".into()),
+                    (None, Some(raw)) => Usage::from_value(&raw)?,
+                    _ => return Err(Failure::invalid("settle needs exactly one of usage and raw_usage")),
                 };
                 to_value(self.engine.settle(&req.key, &usage, req.now))?
             }
@@ -103,19 +141,27 @@ impl Host {
                 let req: ReconcileIn = parse(input)?;
                 to_value(self.engine.reconcile(req.now, req.ttl))?
             }
+            Op::Abandon => {
+                let req: ReleaseIn = parse(input)?;
+                to_value(self.engine.abandon(&req.key, req.now))?
+            }
+            Op::BudgetStatus => {
+                let req: NowIn = parse(input)?;
+                json!({ "budgets": self.engine.budget_status(req.now), "in_flight_total": self.engine.in_flight_total() })
+            }
             Op::Statement => {
                 let query: Query = if input.is_empty() { Query::default() } else { parse(input)? };
                 json!({ "rows": self.engine.statement(&query) })
             }
         };
-        serde_json::to_vec(&out).map_err(|e| e.to_string())
+        serde_json::to_vec(&out).map_err(Failure::invalid)
     }
 }
 
-fn parse<'a, T: Deserialize<'a>>(input: &'a [u8]) -> Result<T, String> {
-    serde_json::from_slice(input).map_err(|e| e.to_string())
+fn parse<'a, T: Deserialize<'a>>(input: &'a [u8]) -> Result<T, Failure> {
+    serde_json::from_slice(input).map_err(Failure::invalid)
 }
 
-fn to_value<T: serde::Serialize>(result: Result<T, crate::Error>) -> Result<Value, String> {
-    serde_json::to_value(result.map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+fn to_value<T: serde::Serialize>(result: Result<T, Error>) -> Result<Value, Failure> {
+    serde_json::to_value(result?).map_err(Failure::invalid)
 }

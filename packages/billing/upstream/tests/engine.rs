@@ -1,4 +1,4 @@
-use katana_billing::{Admission, Budget, CallState, Catalog, Denial, Engine, Error, Event, ModelEntry, Period, Query, Usage};
+use katana_billing::{Admission, Budget, CallState, Catalog, Denial, Engine, Error, Event, FORMAT_VERSION, ModelEntry, Period, Query, Usage};
 
 const T0: i64 = 1_800_000_000_000;
 const HOUR: i64 = 3_600_000;
@@ -39,7 +39,7 @@ fn reservation_uses_the_highest_input_side_price() {
     let Admission::Granted(call) = engine.begin("a", "ui", "claude", 1_000_000, 100_000, T0).unwrap().value else { panic!() };
     // 输入 1M × 1h 写单价 6.0 = 6_000_000，输出封顶到模型 max_output 8000 × 15 = 120_000，再加 3 个输入桶的取整余量 3
     assert_eq!(call.max_output, 8000);
-    assert_eq!(call.price.cache_write_1h, 6_000_000);
+    assert_eq!(call.price.unwrap().cache_write_1h, 6_000_000);
     assert_eq!(call.reserved, 6_000_000 + 120_000 + 3);
     assert_eq!(call.catalog_revision, 7);
 }
@@ -48,8 +48,10 @@ fn reservation_uses_the_highest_input_side_price() {
 fn missing_cache_prices_fall_back_to_provider_upper_bounds() {
     let mut engine = engine(vec![], 0);
     let Admission::Granted(call) = engine.begin("a", "ui", "sparse", 10, 10, T0).unwrap().value else { panic!() };
-    assert_eq!((call.price.cache_read, call.price.cache_write, call.price.cache_write_1h), (2_000_000, 2_500_000, 4_000_000));
-    assert_eq!(engine.begin("b", "ui", "no-output", 10, 10, T0).unwrap().value, Admission::Denied(Denial::Unpriced));
+    assert_eq!({ let price = call.price.unwrap(); (price.cache_read, price.cache_write, price.cache_write_1h) }, (2_000_000, 2_500_000, 4_000_000));
+    let mut governed = engine;
+    governed.set_budgets(vec![budget("ui", Period::Day, 1_000_000)], 0).unwrap();
+    assert_eq!(governed.begin("b", "ui", "no-output", 10, 10, T0).unwrap().value, Admission::Denied(Denial::Unpriced));
 }
 
 #[test]
@@ -165,7 +167,8 @@ fn days_and_months_follow_the_timezone_offset() {
 #[test]
 fn changing_the_offset_regroups_existing_calls() {
     let mut engine = Engine::new();
-    let mut events = engine.load_catalog(catalog()).unwrap().events;
+    let mut events = vec![Event::Ledger { version: FORMAT_VERSION }];
+    events.extend(engine.load_catalog(catalog()).unwrap().events);
     events.extend(engine.set_budgets(vec![budget("ui", Period::Day, 10_000_000)], 0).unwrap().events);
     events.extend(engine.begin("a", "ui", "claude", 1000, 10, T0).unwrap().events);
     let before = engine.budget_status(T0)[0].in_flight;
@@ -185,7 +188,7 @@ fn price_snapshot_survives_a_catalog_change() {
     let settled = engine.settle("a", &Usage { input: 1_000_000, ..Usage::default() }, T0).unwrap().value;
     assert_eq!((settled.charged(), settled.catalog_revision), (3_000_000, 7));
     let Admission::Granted(next) = engine.begin("b", "ui", "claude", 1000, 10, T0).unwrap().value else { panic!() };
-    assert_eq!((next.price.input, next.catalog_revision), (30_000_000, 8));
+    assert_eq!((next.price.unwrap().input, next.catalog_revision), (30_000_000, 8));
 }
 
 #[test]
@@ -225,4 +228,57 @@ fn invalid_arguments_are_errors_and_leave_no_trace() {
 fn replay_rejects_inconsistent_logs() {
     let events = vec![Event::Released { key: "ghost".into(), at: 0 }];
     assert!(Engine::replay(&events).is_err());
+}
+
+#[test]
+fn unpriced_is_admitted_without_a_governing_budget_and_logged_as_unpriced() {
+    let mut engine = engine(vec![budget("agent", Period::Day, 1)], 0);
+    for (key, model) in [("a", "nope"), ("b", "nothing"), ("c", "no-output")] {
+        let Admission::Granted(call) = engine.begin(key, "ui", model, 1_000_000, 500, T0).unwrap().value else { panic!("{model}") };
+        assert_eq!((call.price, call.reserved), (None, 0));
+        let settled = engine.settle(key, &Usage { input: 7, output: 3, ..Usage::default() }, T0 + 1).unwrap();
+        assert!(matches!(settled.value.state, CallState::SettledUnpriced { .. }));
+        assert_eq!((settled.value.charged(), settled.value.released()), (0, 0));
+        assert!(matches!(settled.events.as_slice(), [Event::SettledUnpriced { .. }]));
+    }
+    assert_eq!(engine.budget_status(T0)[0].settled, 0);
+    let rows = engine.statement(&Query::default());
+    assert_eq!(rows.iter().map(|r| (r.model.as_str(), r.calls, r.unpriced, r.input, r.output, r.cost)).collect::<Vec<_>>(), vec![("no-output", 1, 1, 7, 3, 0), ("nope", 1, 1, 7, 3, 0), ("nothing", 1, 1, 7, 3, 0)]);
+    assert!(engine.settle("a", &Usage { input: 99, ..Usage::default() }, T0 + 2).unwrap().events.is_empty());
+}
+
+#[test]
+fn a_governing_budget_arriving_later_does_not_charge_earlier_unpriced_calls() {
+    let mut engine = engine(vec![], 0);
+    engine.begin("a", "ui", "nothing", 10, 10, T0).unwrap();
+    engine.set_budgets(vec![budget("*", Period::Day, 100)], 0).unwrap();
+    engine.settle("a", &Usage { input: 10, ..Usage::default() }, T0).unwrap();
+    assert_eq!(engine.budget_status(T0)[0].settled, 0);
+    assert_eq!(engine.begin("b", "ui", "nothing", 10, 10, T0).unwrap().value, Admission::Denied(Denial::Unpriced));
+    assert_eq!(engine.begin("c", "ui", "nope", 10, 10, T0).unwrap().value, Admission::Denied(Denial::UnknownModel));
+}
+
+#[test]
+fn abandon_charges_the_reservation_at_once_and_is_idempotent() {
+    let mut engine = engine(vec![budget("ui", Period::Day, 10_000_000)], 0);
+    engine.begin("a", "ui", "claude", 100_000, 100, T0).unwrap();
+    let outcome = engine.abandon("a", T0 + 1).unwrap();
+    assert!(matches!(outcome.value.state, CallState::Unknown { .. }));
+    assert_eq!(outcome.value.charged(), outcome.value.reserved);
+    let status = &engine.budget_status(T0)[0];
+    assert_eq!((status.in_flight, status.settled), (0, outcome.value.reserved));
+    assert!(engine.abandon("a", T0 + 2).unwrap().events.is_empty());
+    assert!(engine.settle("a", &Usage { input: 1, ..Usage::default() }, T0 + 3).unwrap().events.is_empty());
+    assert_eq!(engine.abandon("zzz", T0), Err(Error::UnknownCall("zzz".into())));
+    assert_eq!(engine.statement(&Query::default())[0].unknown, 1);
+}
+
+#[test]
+fn replay_demands_a_known_ledger_version_first() {
+    let header = Event::Ledger { version: FORMAT_VERSION };
+    assert_eq!(Engine::replay(&[]).unwrap(), Engine::new());
+    assert_eq!(Engine::replay(std::slice::from_ref(&header)).unwrap(), Engine::new());
+    assert_eq!(Engine::replay(&[Event::Ledger { version: FORMAT_VERSION + 1 }]), Err(Error::UnsupportedVersion(FORMAT_VERSION + 1)));
+    assert_eq!(Engine::replay(&[Event::Released { key: "a".into(), at: 0 }]), Err(Error::Replay("ledger header missing")));
+    assert_eq!(Engine::replay(&[header.clone(), header]), Err(Error::Replay("ledger header out of place")));
 }

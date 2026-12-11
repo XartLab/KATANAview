@@ -9,6 +9,18 @@ pub enum Error {
     Catalog(String),
     Usage(String),
     Replay(&'static str),
+    UnsupportedVersion(u64),
+}
+
+impl Error {
+    /// 宿主按它分流：账本版本不认识、账本内容坏了、其余是这次调用的参数不对。
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Error::UnsupportedVersion(_) => "unsupported_version",
+            Error::Replay(_) => "corrupt",
+            _ => "invalid",
+        }
+    }
 }
 
 impl fmt::Display for Error {
@@ -21,6 +33,7 @@ impl fmt::Display for Error {
             Error::Catalog(what) => write!(f, "bad catalog: {what}"),
             Error::Usage(what) => write!(f, "bad usage: {what}"),
             Error::Replay(what) => write!(f, "cannot replay event: {what}"),
+            Error::UnsupportedVersion(version) => write!(f, "unsupported ledger version: {version}"),
         }
     }
 }

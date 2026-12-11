@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::budget::Period;
-use crate::{Budget, Catalog, Denial, Error, Event, Price, Usage};
+use crate::{Budget, Catalog, Denial, Error, Event, FORMAT_VERSION, Price, Usage};
 
 const ALL: &str = "*";
 const MAX_TZ_MIN: i32 = 24 * 60;
@@ -13,6 +13,8 @@ const MAX_TZ_MIN: i32 = 24 * 60;
 pub enum CallState {
     InFlight,
     Settled { usage: Usage, cost: i64, at: i64 },
+    /// 没有价：用量记下，费用不是 0 元而是没算。
+    SettledUnpriced { usage: Usage, at: i64 },
     Released { at: i64 },
     /// 超时没结算，按占用额记成已花费。
     Unknown { at: i64 },
@@ -24,7 +26,7 @@ pub struct Call {
     pub principal: String,
     pub model: String,
     pub catalog_revision: u64,
-    pub price: Price,
+    pub price: Option<Price>,
     pub input_bound: i64,
     pub max_output: i64,
     pub reserved: i64,
@@ -38,7 +40,7 @@ impl Call {
         match self.state {
             CallState::Settled { cost, .. } => cost,
             CallState::Unknown { .. } => self.reserved,
-            CallState::InFlight | CallState::Released { .. } => 0,
+            CallState::SettledUnpriced { .. } | CallState::InFlight | CallState::Released { .. } => 0,
         }
     }
 
@@ -46,7 +48,7 @@ impl Call {
     pub fn released(&self) -> i64 {
         match self.state {
             CallState::Settled { cost, .. } => (self.reserved - cost).max(0),
-            CallState::Released { .. } => self.reserved,
+            CallState::Released { .. } | CallState::SettledUnpriced { .. } => self.reserved,
             CallState::InFlight | CallState::Unknown { .. } => 0,
         }
     }
@@ -111,9 +113,17 @@ impl Engine {
         Self::default()
     }
 
+    /// 账本第一条必须是 Ledger { version }，版本不是 FORMAT_VERSION 报 UnsupportedVersion；空账本得到空引擎。
     pub fn replay(events: &[Event]) -> Result<Engine, Error> {
         let mut engine = Engine::new();
-        events.iter().try_for_each(|event| engine.apply(event))?;
+        match events.split_first() {
+            None => {}
+            Some((Event::Ledger { version }, rest)) if *version == FORMAT_VERSION => {
+                rest.iter().try_for_each(|event| engine.apply(event))?;
+            }
+            Some((Event::Ledger { version }, _)) => return Err(Error::UnsupportedVersion(*version)),
+            Some(_) => return Err(Error::Replay("ledger header missing")),
+        }
         Ok(engine)
     }
 
@@ -204,7 +214,10 @@ impl Engine {
         if !call.is_in_flight() {
             return Ok(Outcome { value: call.clone(), events: vec![] });
         }
-        let cost = call.price.cost(usage)?;
+        let Some(price) = call.price else {
+            return self.commit_call(key, vec![Event::SettledUnpriced { key: key.into(), usage: *usage, at: now }]);
+        };
+        let cost = price.cost(usage)?;
         let mut events = vec![Event::Settled { key: key.into(), usage: *usage, cost, at: now }];
         if cost > call.reserved {
             events.push(Event::Overrun { key: key.into(), reserved: call.reserved, cost, at: now });
@@ -215,6 +228,13 @@ impl Engine {
     pub fn release(&mut self, key: &str, now: i64) -> Result<Outcome<Call>, Error> {
         let call = self.calls.get(key).ok_or_else(|| Error::UnknownCall(key.into()))?;
         let events = if call.is_in_flight() { vec![Event::Released { key: key.into(), at: now }] } else { vec![] };
+        self.commit_call(key, events)
+    }
+
+    /// 宿主知道这次调用已经结束却拿不到最终用量：立刻按占用额记成已花费、标 unknown，不等 reconcile。
+    pub fn abandon(&mut self, key: &str, now: i64) -> Result<Outcome<Call>, Error> {
+        let call = self.calls.get(key).ok_or_else(|| Error::UnknownCall(key.into()))?;
+        let events = if call.is_in_flight() { vec![Event::Abandoned { key: key.into(), at: now }] } else { vec![] };
         self.commit_call(key, events)
     }
 
@@ -242,6 +262,7 @@ impl Engine {
 
     pub fn apply(&mut self, event: &Event) -> Result<(), Error> {
         match event {
+            Event::Ledger { .. } => return Err(Error::Replay("ledger header out of place")),
             Event::CatalogLoaded { catalog } => self.catalog = catalog.clone(),
             Event::BudgetsSet { budgets, tz_offset_min } => {
                 self.budgets = budgets.clone();
@@ -272,8 +293,9 @@ impl Engine {
             Event::Settled { key, usage, cost, at } => {
                 self.close(key, CallState::Settled { usage: *usage, cost: *cost, at: *at })?;
             }
+            Event::SettledUnpriced { key, usage, at } => self.close(key, CallState::SettledUnpriced { usage: *usage, at: *at })?,
             Event::Released { key, at } => self.close(key, CallState::Released { at: *at })?,
-            Event::Reconciled { key, at } => self.close(key, CallState::Unknown { at: *at })?,
+            Event::Reconciled { key, at } | Event::Abandoned { key, at } => self.close(key, CallState::Unknown { at: *at })?,
             // overrun 由 Settled 的 cost 和占用推得出，这条只是交给宿主的记录。
             Event::Overrun { .. } => {}
             Event::Rejected { principal, model, at, .. } => {
@@ -307,16 +329,31 @@ impl Engine {
 
     fn plan_begin(&self, key: &str, principal: &str, model: &str, input_bound: i64, max_output: i64, now: i64) -> Result<Event, Error> {
         let reject = |reason| Event::Rejected { key: key.into(), principal: principal.into(), model: model.into(), reason, at: now };
-        let Some(entry) = self.catalog.models.get(model) else { return Ok(reject(Denial::UnknownModel)) };
-        let Some(price) = entry.price() else { return Ok(reject(Denial::Unpriced)) };
-        let max_output = max_output.min(entry.max_output);
+        let governing: Vec<(usize, &Budget)> =
+            self.budgets.iter().enumerate().filter(|(_, budget)| budget.principal == ALL || budget.principal == principal).collect();
+        let entry = self.catalog.models.get(model);
+        let begun = |price, max_output, reserved| Event::Begun {
+            key: key.into(),
+            principal: principal.into(),
+            model: model.into(),
+            catalog_revision: self.catalog.revision,
+            price,
+            input_bound,
+            max_output,
+            reserved,
+            at: now,
+        };
+        let Some(price) = entry.and_then(|entry| entry.price()) else {
+            if !governing.is_empty() {
+                return Ok(reject(if entry.is_some() { Denial::Unpriced } else { Denial::UnknownModel }));
+            }
+            return Ok(begun(None, entry.map_or(max_output, |entry| max_output.min(entry.max_output)), 0));
+        };
+        let max_output = max_output.min(entry.map_or(max_output, |entry| entry.max_output));
         let reserved = price.upper_bound(input_bound, max_output)?;
 
-        let worst = self
-            .budgets
-            .iter()
-            .enumerate()
-            .filter(|(_, budget)| budget.principal == ALL || budget.principal == principal)
+        let worst = governing
+            .into_iter()
             .filter_map(|(index, budget)| {
                 let totals = self.window_totals(&budget.principal, budget.period, now);
                 let needed = totals.settled.saturating_add(totals.in_flight).saturating_add(reserved);
@@ -338,17 +375,7 @@ impl Engine {
         if let Some(reason) = worst {
             return Ok(reject(reason));
         }
-        Ok(Event::Begun {
-            key: key.into(),
-            principal: principal.into(),
-            model: model.into(),
-            catalog_revision: self.catalog.revision,
-            price,
-            input_bound,
-            max_output,
-            reserved,
-            at: now,
-        })
+        Ok(begun(Some(price), max_output, reserved))
     }
 
     fn window_totals(&self, scope: &str, period: Period, at: i64) -> Totals {

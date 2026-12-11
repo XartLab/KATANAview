@@ -26,7 +26,7 @@ describe('billing kernel loader', () => {
 
   it('begin → settle → statement，事件重放得到同样的账', () => {
     const kernel = createBilling()
-    const events: KernelEvent[] = []
+    const events: KernelEvent[] = [{ type: 'ledger', version: 1 }]
     events.push(...kernel.loadCatalog(CATALOG).events)
     events.push(...kernel.setBudgets([{ principal: '*', period: 'Day', limit: 5_000_000 }], 480).events)
     const begun = kernel.begin({
@@ -69,7 +69,7 @@ describe('billing kernel loader', () => {
     events.push(...denied.events)
 
     const again = createBilling()
-    expect(again.replay(JSON.parse(JSON.stringify(events)) as KernelEvent[])).toEqual({ calls: 1 })
+    expect(again.replay(JSON.parse(JSON.stringify(events)) as KernelEvent[])).toEqual({ calls: 1, version: 1 })
     expect(again.statement()).toEqual(kernel.statement())
     kernel.dispose()
     again.dispose()
@@ -94,5 +94,50 @@ describe('billing kernel loader', () => {
     expect(kernel.statement()).toEqual([])
     kernel.dispose()
     expect(() => kernel.statement()).toThrow(BillingError)
+  })
+
+  it('没有预算管到时没定价的模型放行、记 token 不计费；有预算管到才拒', () => {
+    const kernel = createBilling()
+    kernel.loadCatalog({ revision: 1, models: { bare: { input: null, output: null, max_output: 1000 } } })
+    const free = kernel.begin({ key: 'a', principal: 'ui', model: 'bare', input_bound: 10, max_output: 10, now: NOW })
+    expect(free.value).toMatchObject({ status: 'granted', price: null, reserved: 0 })
+    const settled = kernel.settle({ key: 'a', raw_usage: { prompt_eval_count: 5, eval_count: 7 }, now: NOW })
+    expect(settled.value.state).toMatchObject({ status: 'settled_unpriced', usage: { input: 5, output: 7 } })
+    expect(kernel.statement()).toMatchObject([{ calls: 1, unpriced: 1, input: 5, output: 7, cost: 0 }])
+    kernel.setBudgets([{ principal: '*', period: 'Day', limit: 1_000_000 }], 0)
+    expect(kernel.begin({ key: 'b', principal: 'ui', model: 'bare', input_bound: 1, max_output: 1, now: NOW }).value).toMatchObject({
+      status: 'denied',
+      reason: 'unpriced',
+    })
+    kernel.dispose()
+  })
+
+  it('abandon 立刻按占用记 unknown，budgetStatus 给出内核算的已用与在途', () => {
+    const kernel = createBilling()
+    kernel.loadCatalog(CATALOG)
+    kernel.setBudgets([{ principal: 'ui', period: 'Day', limit: 5_000_000 }], 0)
+    const begun = kernel.begin({ key: 'k', principal: 'ui', model: 'claude-x', input_bound: 1000, max_output: 1000, now: NOW })
+    const reserved = (begun.value as { reserved: number }).reserved
+    expect(kernel.budgetStatus(NOW)).toMatchObject({ budgets: [{ index: 0, settled: 0, in_flight: reserved }], inFlightTotal: reserved })
+    expect(kernel.abandon('k', NOW + 1).value.state).toMatchObject({ status: 'unknown' })
+    expect(kernel.budgetStatus(NOW)).toMatchObject({ budgets: [{ settled: reserved, in_flight: 0 }], inFlightTotal: 0 })
+    kernel.dispose()
+  })
+
+  it('账本版本不认识或内容坏了，BillingError 的 kind 说清楚', () => {
+    const kernel = createBilling()
+    const kindOf = (events: KernelEvent[]) => {
+      try {
+        kernel.replay(events)
+      } catch (error) {
+        return (error as BillingError).kind
+      }
+      return null
+    }
+    expect(kindOf([{ type: 'ledger', version: 99 }, { type: 'later' }])).toBe('unsupported_version')
+    expect(kindOf([{ type: 'ledger', version: 1 }, { type: 'nonsense' }])).toBe('corrupt')
+    expect(kindOf([{ type: 'released', key: 'x', at: 0 }])).toBe('corrupt')
+    expect(kindOf([])).toBeNull()
+    kernel.dispose()
   })
 })
