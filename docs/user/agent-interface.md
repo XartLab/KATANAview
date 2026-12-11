@@ -38,7 +38,7 @@ k.describe()
 
 ## 用 Apache Magpie 隔离命令行 Agent
 
-KATANA 不带 Magpie 的代码，下面只是配置的写法（外层兼容 Magpie、里层自己计量，决策记录 [0062](../architecture/adr/0062-ai-call-metering-and-budgets.md)，状态「提议」，用户尚未确认）。
+KATANA 不带 Magpie 的代码，下面只是配置的写法（外层兼容 Magpie、里层自己计量，决策记录 [0062](../architecture/adr/0062-ai-call-metering-and-budgets.md)）。
 依据是 2026-12-11 读的 Magpie 文档：`magpie.apache.org/docs/setup/secure-agent-setup`、`docs/tools/egress-gateway/readme`、`docs/tools/agent-isolation/readme`。
 `secret-prompt` 与 `permission-audit` 两页这次没读到，凡是用到它们的地方都标了「待核对」。下面的 `agent-iso.sh`、`AGENT_ISO_ALLOW`、egress-gateway 的默认地址 `127.0.0.1:8899` 这几个名字，独立审查时没能在文档里查到出处，同样**待核对**，照着配之前先对一遍 Magpie 的页面。
 
