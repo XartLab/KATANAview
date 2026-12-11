@@ -212,7 +212,10 @@ export function createBilling(bytes: Uint8Array = inlineWasm()): BillingKernel {
     release: (key, now) => call('kb_release', { key, now }),
     abandon: (key, now) => call('kb_abandon', { key, now }),
     budgetStatus(now) {
-      const { budgets, in_flight_total } = call<{ budgets: BudgetStatus[]; in_flight_total: number }>('kb_budget_status', { now })
+      const { budgets, in_flight_total } = call<{ budgets: BudgetStatus[]; in_flight_total: number }>(
+        'kb_budget_status',
+        { now },
+      )
       return { budgets, inFlightTotal: in_flight_total }
     },
     reconcile: (now, ttlMs) => call('kb_reconcile', { now, ttl: ttlMs }),

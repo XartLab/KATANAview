@@ -105,7 +105,9 @@ describe('billing kernel loader', () => {
     expect(settled.value.state).toMatchObject({ status: 'settled_unpriced', usage: { input: 5, output: 7 } })
     expect(kernel.statement()).toMatchObject([{ calls: 1, unpriced: 1, input: 5, output: 7, cost: 0 }])
     kernel.setBudgets([{ principal: '*', period: 'Day', limit: 1_000_000 }], 0)
-    expect(kernel.begin({ key: 'b', principal: 'ui', model: 'bare', input_bound: 1, max_output: 1, now: NOW }).value).toMatchObject({
+    expect(
+      kernel.begin({ key: 'b', principal: 'ui', model: 'bare', input_bound: 1, max_output: 1, now: NOW }).value,
+    ).toMatchObject({
       status: 'denied',
       reason: 'unpriced',
     })
@@ -116,9 +118,19 @@ describe('billing kernel loader', () => {
     const kernel = createBilling()
     kernel.loadCatalog(CATALOG)
     kernel.setBudgets([{ principal: 'ui', period: 'Day', limit: 5_000_000 }], 0)
-    const begun = kernel.begin({ key: 'k', principal: 'ui', model: 'claude-x', input_bound: 1000, max_output: 1000, now: NOW })
+    const begun = kernel.begin({
+      key: 'k',
+      principal: 'ui',
+      model: 'claude-x',
+      input_bound: 1000,
+      max_output: 1000,
+      now: NOW,
+    })
     const reserved = (begun.value as { reserved: number }).reserved
-    expect(kernel.budgetStatus(NOW)).toMatchObject({ budgets: [{ index: 0, settled: 0, in_flight: reserved }], inFlightTotal: reserved })
+    expect(kernel.budgetStatus(NOW)).toMatchObject({
+      budgets: [{ index: 0, settled: 0, in_flight: reserved }],
+      inFlightTotal: reserved,
+    })
     expect(kernel.abandon('k', NOW + 1).value.state).toMatchObject({ status: 'unknown' })
     expect(kernel.budgetStatus(NOW)).toMatchObject({ budgets: [{ settled: reserved, in_flight: 0 }], inFlightTotal: 0 })
     kernel.dispose()
