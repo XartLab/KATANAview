@@ -287,7 +287,7 @@ msgstr "{0} unpriced"
 #. placeholder {0}: row.unknown
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "{0} 次未知用量"
-msgstr "{0} of unknown usage"
+msgstr "{0} unknown"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -1983,8 +1983,12 @@ msgid "「+」新建：新面板加进选中的格子，也能开新标签、从
 msgstr "+ (New): New panel adds a panel to the selected pane; the same menu has New tab and New from template. In an empty pane, click Choose a panel."
 
 #: src/shell/AiUsageSettingsPage.tsx
-msgid "「挪开坏文件、从头记」：把上面的文件改名保留（加 .broken-时间，不删），再从头记账。已有的账和预算会清零，要的话从改名后的文件里找回。"
-msgstr "\"Move aside the broken files and start a new ledger\" renames the files above (adds .broken-<time>, nothing is deleted) and then starts recording from scratch. The existing ledger and budgets reset; recover anything you need from the renamed files."
+msgid "「挪开坏文件、从头记」：把上面的设置文件改名保留（加 .broken-时间，不删）。账本留着；预算、自填价、输出上限回到默认（没有预算）。要的话从改名后的文件里找回。"
+msgstr "\"Move aside broken files and start over\" renames the settings file above (adds .broken-<time>, nothing is deleted). The ledger is kept; budgets, your own prices and the output limit go back to defaults (no budgets). Recover anything you need from the renamed file."
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "「挪开坏文件、从头记」：把上面的账本文件改名保留（加 .broken-时间，不删），再从头记账。预算、自填价、输出上限留着，但本期已用归零，这一期的预算等于又能再花一遍；旧账要的话从改名后的文件里找回。"
+msgstr "\"Move aside broken files and start over\" renames the ledger file above (adds .broken-<time>, nothing is deleted) and starts recording from scratch. Budgets, your own prices and the output limit are kept, but this period's spending resets to zero, so this period's budget can be spent again; recover the old ledger from the renamed file if you need it."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -6111,8 +6115,8 @@ msgstr "Last {n}"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgctxt "tooltip"
-msgid "最近 62 天、按本机时区的日子切。超时没结算的调用按占用记成已花费，标「未知用量」；没有价的模型记 token、费用不算，标「未定价」；被拒的调用没花钱，只记次数。"
-msgstr "Last 62 days, split by local-time day. Calls that never settled are charged at their reservation and marked \"unknown usage\"; models without a price record tokens but no cost and are marked \"unpriced\"; refused calls cost nothing and are only counted."
+msgid "最近 62 天、按本机时区的日子切。停下、出错或超时没结算的调用按占用记成已花费，标「未知用量」；没有价的模型记 token、费用不算，标「未定价」；被拒的调用没花钱，只记次数。"
+msgstr "Last 62 days, split by local-time day. Calls that were stopped, failed or never settled are charged at their reservation and marked \"unknown usage\"; models without a price record tokens but no cost and are marked \"unpriced\"; refused calls cost nothing and are only counted."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -8787,13 +8791,13 @@ msgstr "Vs one hour ago"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgctxt "tooltip"
-msgid "对话每次调模型最多输出多少 token：请求里发的就是这个数，预算占用也按这个数算，所以不会花得比占的多。任务沿用任务自己的上限。16384 是起步值，待按真实用量测量；被截断的回答可以在这里调大。"
-msgstr "The most tokens a chat call may output: this is the number sent in the request and the number reserved against budgets, so spending cannot exceed what was reserved. Tasks use their own limit. 16384 is a starting value, still to be measured against real usage; raise it here if answers get cut off."
+msgid "对话每次调模型最多输出多少 token：请求里发的就是这个数，预算占用也按这个数算，所以不会花得比占的多。任务每次调用取它与本次运行剩余额度中较小的。16384 是起步值，待按真实用量测量；被截断的回答可以在这里调大。"
+msgstr "The most tokens a chat call may output: this is the number sent in the request and the number reserved against budgets, so spending cannot exceed what was reserved. Each task call uses the smaller of this and what is left of the run's token limit. 16384 is a starting value, still to be measured against real usage; raise it here if answers get cut off."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
-msgid "对话每次调模型最多输出多少 token：请求里发这个数，预算占用也按这个数；任务沿用任务自己的上限"
-msgstr "The most tokens a chat call may output: sent in the request and reserved against budgets; tasks use their own limit"
+msgid "对话每次调模型最多输出多少 token：请求里发这个数，预算占用也按这个数；任务取它与本次运行剩余额度中较小的"
+msgstr "The most tokens a chat call may output: sent in the request and reserved against budgets; each task call uses the smaller of this and what is left of the run's token limit"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "对话每次调用的输出上限（token）"
@@ -16819,6 +16823,10 @@ msgstr "Quote currency: {label}"
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "计量停用了"
 msgstr "Metering is stopped"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "计量停用了：账单暂时看不了，修好之后才有。"
+msgstr "Metering is off: the statement is unavailable until it is fixed."
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "计量内核没能加载。重启本机服务；还不行就看服务的日志。"

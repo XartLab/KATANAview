@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import {
   callerName,
   count,
@@ -24,7 +24,7 @@ import type { SettingsPageProps } from './settings-types'
 // 账在本机服务里（先占后结：调用前按价目表占住费用上界，调完按实际用量结算）；这里只读写设置。金额照服务给的整数微美元收发，界面按美元写。
 // 预算按调用方（界面、每个 MCP 令牌）或「所有人合计」，周期日或月；超了就不调模型，对话里写哪个预算差多少。
 // 价目表：内置的是核对过官方价格页的（出处在 packages/service/src/billing/prices.ts），本机模型记 0；没定价的模型：有预算管到时调用被拒，没有预算管到就放行、记 token、费用写「未定价」，这里标出来、能填。
-// 输出上限：服务每次调用都在请求里写输出上限，占用按同一个数；这里设对话的（任务沿用任务自己的上限）。计量停用（账本或设置读不回来、被别的服务进程占着）时这里写原因、文件路径和恢复办法。
+// 输出上限：服务每次调用都在请求里写输出上限，占用按同一个数；这里设对话的（任务每次调用取它与本次运行剩余额度中较小的）。计量停用（账本或设置读不回来、被别的服务进程占着）时这里写原因、文件路径和恢复办法。
 // 结构照「设置 › 网络」：服务没连上时写原因；表格照连接详情的能力表（kc-custom-caps 的皮）。设置项的 id 在 settings-pages.ts 的登记表里。
 
 /** 美元的输入框：空是没填（null），填了要是非负的数。 */
@@ -42,6 +42,7 @@ export function AiUsageSettingsPage({ show }: SettingsPageProps) {
   const service = useLocalService()
   const connected = service.status === 'connected'
   const [billing, setBilling] = useState<Billing | null | 'failed'>(null)
+  const [moved, setMoved] = useState<string[] | null>(null)
 
   useEffect(() => {
     if (!connected) return
@@ -83,7 +84,26 @@ export function AiUsageSettingsPage({ show }: SettingsPageProps) {
   return (
     <div className="kc-settings-rows kc-billing">
       {!billing.persistent && <p className="k-help">{t`本机服务没有数据目录：账与设置只在这次运行里有效。`}</p>}
-      {billing.unavailable && <Unavailable billing={billing} unavailable={billing.unavailable} onRecovered={update} />}
+      {moved && moved.length > 0 && (
+        <p className="k-help" role="status">
+          {t`已挪到：`}{' '}
+          {moved.map((file) => (
+            <Fragment key={file}>
+              <code>{file}</code>{' '}
+            </Fragment>
+          ))}
+        </p>
+      )}
+      {billing.unavailable && (
+        <Unavailable
+          billing={billing}
+          unavailable={billing.unavailable}
+          onRecovered={(next, files) => {
+            setMoved(files)
+            update(next)
+          }}
+        />
+      )}
       {usable && billing.dir && (
         <p className="k-help">
           {t`账与设置存在`} <code>{billing.dir}</code>
@@ -92,7 +112,7 @@ export function AiUsageSettingsPage({ show }: SettingsPageProps) {
       {show('budgets') && usable && <Budgets billing={billing} onSaved={update} />}
       {show('limits') && usable && <Limits billing={billing} onSaved={update} />}
       {show('prices') && usable && <Prices billing={billing} onSaved={update} />}
-      {show('statement') && <Statement rows={billing.statement} />}
+      {show('statement') && <Statement rows={billing.statement} disabled={!usable} />}
     </div>
   )
 }
@@ -104,10 +124,9 @@ function Unavailable({
 }: {
   billing: Billing
   unavailable: NonNullable<Billing['unavailable']>
-  onRecovered: (next: Billing | null) => void
+  onRecovered: (next: Billing | null, moved: string[]) => void
 }) {
   const { t } = useLingui()
-  const [moved, setMoved] = useState<string[] | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const why =
     unavailable.reason === 'locked'
@@ -121,12 +140,15 @@ function Unavailable({
             : unavailable.kind === 'unsupported_version'
               ? t`账本的版本这个服务不认识（可能是更新版本写的）。`
               : t`账本中间有一行读不回来，或内容对不上。不会从空账开始，那样预算就被清零了。`
+  const effect =
+    unavailable.reason === 'settings'
+      ? t`「挪开坏文件、从头记」：把上面的设置文件改名保留（加 .broken-时间，不删）。账本留着；预算、自填价、输出上限回到默认（没有预算）。要的话从改名后的文件里找回。`
+      : t`「挪开坏文件、从头记」：把上面的账本文件改名保留（加 .broken-时间，不删），再从头记账。预算、自填价、输出上限留着，但本期已用归零，这一期的预算等于又能再花一遍；旧账要的话从改名后的文件里找回。`
   const recover = async () => {
     const done = await billingClient.recover()
     if (!done) return setProblem(t`没有挪成：本机服务没有答复，或现在没有可挪的文件。`)
     setProblem(null)
-    setMoved(done.moved)
-    onRecovered(done.billing)
+    onRecovered(done.billing, done.moved)
   }
   return (
     <section className="kc-billing-section" aria-label={t`计量停用了`}>
@@ -141,29 +163,18 @@ function Unavailable({
       ))}
       {billing.dir && unavailable.files.length === 0 && (
         <p className="k-help">
-          {t`数据目录：`}
-          <code>{billing.dir}</code>
+          {t`数据目录：`} <code>{billing.dir}</code>
         </p>
       )}
       {unavailable.recoverable && (
         <>
-          <p className="k-help">
-            {t`「挪开坏文件、从头记」：把上面的文件改名保留（加 .broken-时间，不删），再从头记账。已有的账和预算会清零，要的话从改名后的文件里找回。`}
-          </p>
+          <p className="k-help">{effect}</p>
           <div className="kc-alert-actions">
             <Button size="sm" onClick={() => void recover()}>
               {t`挪开坏文件、从头记`}
             </Button>
           </div>
         </>
-      )}
-      {moved && moved.length > 0 && (
-        <p className="k-help" role="status">
-          {t`已挪到：`}
-          {moved.map((file) => (
-            <code key={file}>{file}</code>
-          ))}
-        </p>
       )}
       {problem && (
         <p className="k-help" role="alert">
@@ -186,7 +197,7 @@ function Limits({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
       <p className="k-help">
         {t({
           message:
-            '对话每次调模型最多输出多少 token：请求里发的就是这个数，预算占用也按这个数算，所以不会花得比占的多。任务沿用任务自己的上限。16384 是起步值，待按真实用量测量；被截断的回答可以在这里调大。',
+            '对话每次调模型最多输出多少 token：请求里发的就是这个数，预算占用也按这个数算，所以不会花得比占的多。任务每次调用取它与本次运行剩余额度中较小的。16384 是起步值，待按真实用量测量；被截断的回答可以在这里调大。',
           context: 'tooltip',
         })}
       </p>
@@ -530,7 +541,7 @@ function groupStatement(rows: readonly StatementRow[], by: Group): (StatementRow
   return [...out.values()]
 }
 
-function Statement({ rows }: { rows: readonly StatementRow[] }) {
+function Statement({ rows, disabled }: { rows: readonly StatementRow[]; disabled: boolean }) {
   const { t } = useLingui()
   const [by, setBy] = useState<Group>('day')
   const grouped = groupStatement(rows, by)
@@ -554,12 +565,12 @@ function Statement({ rows }: { rows: readonly StatementRow[] }) {
       <p className="k-help">
         {t({
           message:
-            '最近 62 天、按本机时区的日子切。超时没结算的调用按占用记成已花费，标「未知用量」；没有价的模型记 token、费用不算，标「未定价」；被拒的调用没花钱，只记次数。',
+            '最近 62 天、按本机时区的日子切。停下、出错或超时没结算的调用按占用记成已花费，标「未知用量」；没有价的模型记 token、费用不算，标「未定价」；被拒的调用没花钱，只记次数。',
           context: 'tooltip',
         })}
       </p>
       {grouped.length === 0 ? (
-        <p className="k-help">{t`还没有调用记录。`}</p>
+        <p className="k-help">{disabled ? t`计量停用了：账单暂时看不了，修好之后才有。` : t`还没有调用记录。`}</p>
       ) : (
         <div className="kc-custom-caps">
           <table aria-label={t`账单`}>

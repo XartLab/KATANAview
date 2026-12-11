@@ -268,7 +268,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'limits',
         title: msg`输出上限`,
         description: msg({
-          message: '对话每次调模型最多输出多少 token：请求里发这个数，预算占用也按这个数；任务沿用任务自己的上限',
+          message:
+            '对话每次调模型最多输出多少 token：请求里发这个数，预算占用也按这个数；任务取它与本次运行剩余额度中较小的',
           context: 'tooltip',
         }),
       },
