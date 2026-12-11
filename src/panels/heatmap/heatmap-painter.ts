@@ -1,29 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
-import { HeatmapLayer, groundProjector, type GroundProjector, type HeatCamera } from '@katanaview/chart/gpu'
+import { HeatmapLayer } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { TIME_AXIS_HEIGHT } from './heatmap-view'
 import { TradeLog, bookColumn, clusterWithStats, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
-import { drawOverlay, drawTicks3d, priceAxisWidth, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
-import { Cutoffs, gridRects, stepPaths, stepRects, type LevelStep } from './heatmap-lines'
+import { drawOverlay, drawTicks3d, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
+import { Cutoffs, FrameClock, GroundCache, HeatmapReporter, VOLUME_BIN_PX, beginFrame } from './heatmap-frame'
+import { gridRects, stepPaths, stepRects, type LevelStep } from './heatmap-lines'
 import { bubbleScale } from './heatmap-camera'
 import { HeatNavigator } from './heatmap-navigation'
-import {
-  HEATMAP_LEGEND_MS,
-  HEATMAP_LIVE,
-  HEATMAP_SUMMARY_MS,
-  type HeatmapLegend,
-  type HeatmapStatus,
-  type HeatmapSummary,
-  type HeatmapView,
-} from './heatmap-view'
+import { HEATMAP_LIVE, HEATMAP_SUMMARY_MS, type HeatmapSummary, type HeatmapView } from './heatmap-view'
 import { followPrice, visibleWindow } from './heatmap-viewport'
 import { paletteById } from './palettes'
 import { createVolumeFieldPainter, type FieldModuleLoader } from './volume-field-painter'
 import { loadFieldModule } from './volume-field-wasm'
 
 // 热力图在画图 Worker 里的那一半。数据源「挂单」在这个文件（下面），「成交量场」在 volume-field-painter.ts（#2819），
-// 两者共用 GPU 层、视图与操作（heatmap-navigation.ts）、阶梯线与颜色上下限（heatmap-lines.ts）。
+// 两者共用 GPU 层、视图与操作（heatmap-navigation.ts）、阶梯线（heatmap-lines.ts）、状态回报与每帧开头（heatmap-frame.ts）。
 // 挂单（ATAS Heatmap 的 2D 模式）：订盘口与逐笔、补历史、记视图状态，
 // 热力、时间网格、买一卖一线、气泡是自己的 GPU 层（Worker 里的 GPU 画完拷进这块画布的画面那一块），坐标轴、盘口条、成交量、
 // 「现在」线、十字线接着画在同一块画布上。
@@ -47,8 +39,6 @@ const HISTORY_MS = 15 * 60_000
 const HISTORY_DEPTH = 128
 const HISTORY_TRADES = 50_000
 const TRADE_CAPACITY = 200_000
-/** 成交量一桶至少几像素。 */
-const VOLUME_BIN_PX = 3
 /** 气泡聚合窗：Clustering 每 1.0 是 10 像素宽的时间。 */
 const CLUSTER_PX = 10
 /** 一个像素最多盖住几列细格子还画细格子（GPU 那边一个像素最多看 4 列）。 */
@@ -112,31 +102,12 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
   /** 最近一次采样的那一本（按档位归并过）：盘口条与价格跟随用。 */
   let latest: ReturnType<typeof bookColumn> | null = null
   const cut = new Cutoffs()
-  let lastDraw = 0
-  /** 3D 刻度用的投影：镜头（整个换掉才算变）或画面大小变了才重做。 */
-  let projector: { camera: HeatCamera; width: number; height: number; value: GroundProjector } | null = null
+  const clock = new FrameClock()
+  const ground = new GroundCache()
   let plot = { width: 0, height: 0, axis: 0 }
-  let legendKey = ''
-  let legendAt = -Infinity
-
-  const status: HeatmapStatus = {
-    ready: false,
-    live: false,
-    following: true,
-    span: nav.viewport.span,
-    pxPerLevel: nav.viewport.pxPerLevel,
-    history: 'loading',
-    gpuError: null,
-    legend: null,
-    summary: null,
-  }
-  const report = (patch: Partial<HeatmapStatus>) => {
-    if (Object.entries(patch).every(([key, value]) => status[key as keyof HeatmapStatus] === value)) return
-    Object.assign(status, patch)
-    env.report({ ...status })
-  }
-  // 一建好就报一次整份状态：切换数据源时主线程手上还是上一个画家的状态。
-  env.report({ ...status })
+  const reporter = new HeatmapReporter(env, nav.viewport)
+  const { status } = reporter
+  const report = reporter.report.bind(reporter)
 
   const stopDepth = env.feed.subscribeDepth!(
     { symbol: env.symbol },
@@ -261,22 +232,13 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
     draw() {
       if (size.width === 0 || size.height === 0) return
       const time = now()
-      const dt = lastDraw ? time - lastDraw : 0
-      lastDraw = time
+      const dt = clock.tick(time)
       report({ gpuError: env.gpu.error() })
-      const g = env.canvas.getContext('2d')!
-      g.setTransform(1, 0, 0, 1, 0, 0)
-      g.clearRect(0, 0, env.canvas.width, env.canvas.height)
-      g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const levelPrice = view.tick * view.step
       const middle = nav.viewport.center ?? midOf(latest?.bid ?? null, latest?.ask ?? null) ?? 0
-      // 画面那一块按设备像素对齐：GPU 那层正好铺满整数个物理像素，坐标轴从下一个像素起画，中间不留半个像素的缝
-      // （175% 时 1 个 CSS 像素是 1.75 个物理像素，不对齐的话宽度一变，交界那一列一会儿是热力、一会儿是底色）。
-      const snap = (css: number) => Math.max(0, Math.floor(css * size.ratio) / size.ratio)
-      // 3D 铺满整块画布：2D 的坐标轴在 3D 里不对，刻度另外投影着画（#63）。
-      const deep = view.mode === '3d'
-      const axis = deep ? 0 : priceAxisWidth(g, view.font, (Math.abs(middle) * levelPrice * 10).toFixed(view.decimals))
-      plot = { width: snap(size.width - axis), height: snap(size.height - (deep ? 0 : TIME_AXIS_HEIGHT)), axis }
+      const frame = beginFrame(env, size, view, middle * levelPrice)
+      const { g, deep } = frame
+      plot = frame.plot
 
       const mid = latest ? midOf(latest.bid, latest.ask) : null
       if (mid !== null) {
@@ -308,7 +270,7 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
             fill: view.bubbleFill,
           })
         : { bubbles: [], stats: null }
-      reportLegend(time, {
+      reporter.legend(view, time, {
         heat: view.heatmap && cut.seeded ? { lower: cut.lower, upper: cut.upper } : null,
         bubbles: stats,
       })
@@ -352,15 +314,8 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (view3d) {
         // 3D：刻度与买一卖一标签投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。
-        if (projector?.camera !== view3d || projector.width !== plot.width || projector.height !== plot.height) {
-          projector = {
-            camera: view3d,
-            width: plot.width,
-            height: plot.height,
-            value: groundProjector(view3d, plot.width, plot.height),
-          }
-        }
         drawTicks3d(g, {
+          ...ground.get(view3d, plot),
           width: plot.width,
           height: plot.height,
           window,
@@ -369,9 +324,6 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
           colors: view.colors,
           font: view.font,
           now: status.ready ? time : null,
-          project: projector.value.project,
-          eye: projector.value.eye,
-          target: { x: view3d.target.x * plot.width, z: -view3d.target.z * plot.height },
           labels: last ? { bid: last.levels[BID], ask: last.levels[ASK] } : null,
           names: view.names,
           ratio: size.ratio,
@@ -410,25 +362,6 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
       stopTrades()
       layer.dispose()
     },
-  }
-
-  /**
-   * 图例的读数回报：关着图例就清空；开着时读数按 3 位有效数字取整后没变就不报，变了也至少隔 HEATMAP_LEGEND_MS 才报
-   * （颜色上限在平滑过程中每帧都在微动，不限频会让主线程每帧重渲染图例）。
-   */
-  function reportLegend(time: number, next: HeatmapLegend) {
-    if (!view.legend) {
-      legendKey = ''
-      if (status.legend !== null) report({ legend: null })
-      return
-    }
-    const key = JSON.stringify(next, (_key, value) =>
-      typeof value === 'number' ? Number(value.toPrecision(3)) : value,
-    )
-    if (key === legendKey || time - legendAt < HEATMAP_LEGEND_MS) return
-    legendKey = key
-    legendAt = time
-    report({ legend: next })
   }
 }
 

@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { HeatGrid } from '@katanaview/chart'
 import type { HeatPath, HeatRect } from '@katanaview/chart/gpu'
 import { lineWidth, snapTo } from './heatmap-draw'
 import type { VisibleWindow } from './heatmap-viewport'
 
-// 两种数据源（挂单、成交量场）的画家共用的：交给 GPU 层的阶梯线（买一卖一；POC 与价值区上下沿）、时间网格，
-// 与颜色上下限（可见格子的百分位，按时间平滑）。
+// 两种数据源（挂单、成交量场）的画家共用的：交给 GPU 层的阶梯线（买一卖一；POC 与价值区上下沿）与时间网格。
 
 /** 阶梯线一段：[from, to) 这段视图时间里每条线在哪一档（null 是这一段没有）。 */
 export type LevelStep = { from: number; to: number; levels: readonly (number | null)[] }
@@ -131,57 +129,4 @@ export function stepPaths(steps: readonly LevelStep[], colors: readonly string[]
       })
   })
   return paths
-}
-
-/** 颜色上下限多久重算一次、平滑的时间常数（约 0.5 秒到位）。 */
-const CUTOFF_EVERY_MS = 250
-const CUTOFF_TAU = 170
-
-/**
- * 颜色上下限：可见区域里非空格子的百分位（Cut-off Lower / Upper %），每 250ms 重算一次、按时间平滑约 0.5 秒（免得画面闪）；
- * 平滑只在本来就要画的帧上推进，不为它另外要帧。top 没有可见的量时看 below（挂单模式的粗格子）。
- */
-export class Cutoffs {
-  lower = 0
-  upper = 1
-  seeded = false
-  private targetLower = 0
-  private targetUpper = 1
-  private at = -Infinity
-
-  reset(): void {
-    this.seeded = false
-  }
-
-  update(
-    top: HeatGrid,
-    below: HeatGrid | null,
-    window: VisibleWindow,
-    right: number,
-    ranks: readonly [number, number],
-    time: number,
-    dt: number,
-  ): void {
-    if (time - this.at >= CUTOFF_EVERY_MS) {
-      this.at = time
-      const levels: [number, number] = [Math.floor(window.bottom), Math.ceil(window.top)]
-      const found =
-        top.percentiles(top.columnOf(window.left), top.columnOf(right), ...levels, ranks) ??
-        (below === null || below === top
-          ? null
-          : below.percentiles(below.columnOf(window.left), below.columnOf(right), ...levels, ranks))
-      if (found) {
-        this.targetLower = found[0]
-        this.targetUpper = found[1]
-        if (!this.seeded) {
-          this.lower = found[0]
-          this.upper = found[1]
-          this.seeded = true
-        }
-      }
-    }
-    const k = 1 - Math.exp(-Math.max(0, dt) / CUTOFF_TAU)
-    this.lower += (this.targetLower - this.lower) * k
-    this.upper += (this.targetUpper - this.upper) * k
-  }
 }

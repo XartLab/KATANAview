@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { HeatGrid, heatLut, type Bar } from '@katanaview/chart'
-import { HeatmapLayer, groundProjector, type GroundProjector, type HeatCamera } from '@katanaview/chart/gpu'
+import { HeatmapLayer } from '@katanaview/chart/gpu'
 import type { VolumeFieldModule } from '@katanaview/volume-field'
 import { formatDate, formatDateTime, formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { drawOverlay, drawTicks3d, priceAxisWidth, type AxisMark, type TimeAxis, type VolumeBar } from './heatmap-draw'
-import { Cutoffs, gridRects, stepPaths, stepRects } from './heatmap-lines'
+import { drawOverlay, drawTicks3d, type AxisMark, type TimeAxis, type VolumeBar } from './heatmap-draw'
+import { Cutoffs, FrameClock, GroundCache, HeatmapReporter, VOLUME_BIN_PX, beginFrame } from './heatmap-frame'
+import { gridRects, stepPaths, stepRects } from './heatmap-lines'
 import { HeatNavigator } from './heatmap-navigation'
-import {
-  HEATMAP_LEGEND_MS,
-  HEATMAP_LIVE,
-  TIME_AXIS_HEIGHT,
-  type HeatmapLegend,
-  type HeatmapStatus,
-  type HeatmapView,
-} from './heatmap-view'
+import { HEATMAP_LIVE, type HeatmapView } from './heatmap-view'
 import {
   MAX_PX_PER_LEVEL,
   MIN_PX_PER_LEVEL,
@@ -43,8 +37,6 @@ const PAGE_BARS = 1000
  */
 const MAX_BARS = 4096
 const MAX_SPANS = MAX_BARS / 128
-/** 成交量一根柱至少几像素：根太细时几根并一根（跟挂单的成交量条一样）。 */
-const VOLUME_BIN_PX = 3
 /** 时间刻度至少隔多少像素：根的时刻是 HH:MM 或 MM-DD HH:MM，比挂单带毫秒的标签短。 */
 const BAR_TICK_GAP = 80
 const BAR_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
@@ -167,29 +159,10 @@ export function createVolumeFieldPainter(
   let plot = { width: 0, height: 0, axis: 0 }
   /** 价格方向按数据铺过没有（第一次取到数据、重取之后各铺一次；之后用户怎么缩放就是怎么样）。 */
   let fitted = false
-  let lastDraw = 0
-  let legendKey = ''
-  let legendAt = -Infinity
-  let projector: { camera: HeatCamera; width: number; height: number; value: GroundProjector } | null = null
-
-  const status: HeatmapStatus = {
-    ready: false,
-    live: false,
-    following: true,
-    span: nav.viewport.span,
-    pxPerLevel: nav.viewport.pxPerLevel,
-    history: 'loading',
-    gpuError: null,
-    legend: null,
-    summary: null,
-  }
-  const report = (patch: Partial<HeatmapStatus>) => {
-    if (Object.entries(patch).every(([key, value]) => status[key as keyof HeatmapStatus] === value)) return
-    Object.assign(status, patch)
-    env.report({ ...status })
-  }
-  // 一建好就报一次整份状态：切换数据源时主线程手上还是上一个画家的状态。
-  env.report({ ...status })
+  const clock = new FrameClock()
+  const ground = new GroundCache()
+  const reporter = new HeatmapReporter(env, nav.viewport)
+  const report = reporter.report.bind(reporter)
 
   /** 整串重画进格子（第一次取到、补了历史、改了算法参数）。 */
   const rewrite = () => {
@@ -270,21 +243,6 @@ export function createVolumeFieldPainter(
     )
   }
 
-  function reportLegend(time: number, next: HeatmapLegend) {
-    if (!view.legend) {
-      legendKey = ''
-      if (status.legend !== null) report({ legend: null })
-      return
-    }
-    const key = JSON.stringify(next, (_key, value) =>
-      typeof value === 'number' ? Number(value.toPrecision(3)) : value,
-    )
-    if (key === legendKey || time - legendAt < HEATMAP_LEGEND_MS) return
-    legendKey = key
-    legendAt = time
-    report({ legend: next })
-  }
-
   return {
     view(next) {
       const before = view
@@ -315,28 +273,16 @@ export function createVolumeFieldPainter(
     draw() {
       if (size.width === 0 || size.height === 0) return
       const time = env.now()
-      const dt = lastDraw ? time - lastDraw : 0
-      lastDraw = time
+      const dt = clock.tick(time)
       report({ gpuError: env.gpu.error() })
-      const g = env.canvas.getContext('2d')!
-      g.setTransform(1, 0, 0, 1, 0, 0)
-      g.clearRect(0, 0, env.canvas.width, env.canvas.height)
-      g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const levelPrice = view.tick * view.step
       const last = series?.lastIndex ?? null
       const newest = last === null ? undefined : series!.at(last)
       const closeLevel = newest ? newest.bar.close / levelPrice : null
       const middle = nav.viewport.center ?? closeLevel ?? 0
-      const snap = (css: number) => Math.max(0, Math.floor(css * size.ratio) / size.ratio)
-      const deep = view.mode === '3d'
-      const axisWidth = deep
-        ? 0
-        : priceAxisWidth(g, view.font, (Math.abs(middle) * levelPrice * 10).toFixed(view.decimals))
-      plot = {
-        width: snap(size.width - axisWidth),
-        height: snap(size.height - (deep ? 0 : TIME_AXIS_HEIGHT)),
-        axis: axisWidth,
-      }
+      const frame = beginFrame(env, size, view, middle * levelPrice)
+      const { g, deep } = frame
+      plot = frame.plot
       if (!fitted && series && newest && plot.height > 0) {
         nav.viewport = fitPrice(nav.viewport, series, levelPrice, plot.height)
         fitted = true
@@ -362,7 +308,7 @@ export function createVolumeFieldPainter(
         time,
         dt,
       )
-      reportLegend(time, {
+      reporter.legend(view, time, {
         heat: view.heatmap && cut.seeded ? { lower: cut.lower, upper: cut.upper } : null,
         bubbles: null,
       })
@@ -396,15 +342,8 @@ export function createVolumeFieldPainter(
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (view3d) {
-        if (projector?.camera !== view3d || projector.width !== plot.width || projector.height !== plot.height) {
-          projector = {
-            camera: view3d,
-            width: plot.width,
-            height: plot.height,
-            value: groundProjector(view3d, plot.width, plot.height),
-          }
-        }
         drawTicks3d(g, {
+          ...ground.get(view3d, plot),
           width: plot.width,
           height: plot.height,
           window,
@@ -413,9 +352,6 @@ export function createVolumeFieldPainter(
           colors: view.colors,
           font: view.font,
           now: right,
-          project: projector.value.project,
-          eye: projector.value.eye,
-          target: { x: view3d.target.x * plot.width, z: -view3d.target.z * plot.height },
           labels: null,
           names: view.names,
           ratio: size.ratio,
