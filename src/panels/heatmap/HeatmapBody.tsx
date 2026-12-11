@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { priceDecimals, resolveGrouping } from '../kit/grouping'
+import { FIELD_GROUPING_SHARE, GROUPING_SHARE, priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
@@ -136,8 +136,13 @@ function HeatmapPlot({
   const [legendFolded, setLegendFolded] = useState(false)
   const code = parseSymbolRef(symbol).code
   const gpuError = status.gpuError ?? ''
-  const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const field = settings.source === 'volumeField'
+  const grouping = resolveGrouping(
+    tick,
+    price,
+    Number(settings.grouping),
+    field ? FIELD_GROUPING_SHARE : GROUPING_SHARE,
+  )
   const autoGrouping = !grouping.options.includes(Number(settings.grouping))
   // 成交量场自动时档位由画家按 K 线挑（报价变了不跟着变）；价格的小数位跟着它在用的那一档。
   const fieldStep = field && autoGrouping ? status.step : null
@@ -278,13 +283,13 @@ function HeatmapPlot({
   )
 }
 
-/** 成交量场画着的时候要知道的事：重取失败（画的是之前的）、有根比一列能画的宽。 */
-function FieldNotes({ status }: { status: HeatmapStatus }) {
+/** 成交量场画着的时候要知道的事：重取失败（画的是之前的）、有根没画全。 */
+export function FieldNotes({ status }: { status: HeatmapStatus }) {
   const notes: string[] = []
   if (status.history === 'error') notes.push(t`K 线重取失败：画的是之前取到的，实时照常更新`)
   if (status.clipped > 0) {
     const count = status.clipped
-    notes.push(t`${count} 根 K 线比一列能画的宽，两头没画；价位合并调粗些或用自动`)
+    notes.push(t`有 ${count} 根没画全；价位合并调粗些或用自动可画全`)
   }
   if (notes.length === 0) return null
   return (

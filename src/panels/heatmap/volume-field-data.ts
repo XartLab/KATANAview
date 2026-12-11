@@ -216,11 +216,6 @@ export class FieldSeries {
     return this.columns.map((column) => column.bar)
   }
 
-  /** 跨的档数超过一列能存的（两头画不全，或上游整根不收）有几根。 */
-  get clipped(): number {
-    return this.columns.reduce((count, column) => count + (column.levels > COLUMN_LEVELS ? 1 : 0), 0)
-  }
-
   at(index: number): FieldColumn | undefined {
     return this.columns[index - this.origin]
   }
@@ -319,16 +314,18 @@ export class FieldSeries {
 
 /**
  * 把一根的分摊写进格子的第 index 列（整列换）：先清掉这一列上一次写的（实时那根换了价位时不留残影），
- * 空根只清不写（不建瓦片、不占瓦片名额）；跨得比一列宽的两头画不出来（FieldSeries.clipped 计数）。
+ * 空根只清不写（不建瓦片、不占瓦片名额）。返回这一根有没有画全：比一列宽的两头画不出、上游整根拒收、
+ * 一段走太远超出瓦片的，都是没画全（按写完以后格子里实际有没有量判断）；本来就没有量的根算画全。
  */
-export function writeColumn(grid: HeatGrid, index: number, column: FieldColumn): void {
+export function writeColumn(grid: HeatGrid, index: number, column: FieldColumn): boolean {
   if (column.masses.length === 0 || grid.has(index)) grid.blank(index)
-  if (column.masses.length === 0) return
+  if (column.masses.length === 0) return column.levels === 0
   const levels: [number, number][] = []
   column.masses.forEach((mass, offset) => {
     if (mass > 0) levels.push([column.first + offset, mass])
   })
   grid.write(index, levels, null, null, column.first + (column.masses.length - 1) / 2)
+  return levels.every(([level, mass]) => Math.fround(mass) === 0 || grid.amount(index, level) > 0)
 }
 
 /** 一串里能看见的那几根的剖面阶梯：每段的 levels 是 [POC, 价值区上沿, 下沿]（档），相邻相同的并成一段。 */

@@ -15,10 +15,6 @@ msgstr "{code} 成交量场"
 msgid "{code} 订单簿热力图"
 msgstr "{code} 订单簿热力图"
 
-#: src/panels/heatmap/HeatmapBody.tsx
-msgid "{count} 根 K 线比一列能画的宽，两头没画；价位合并调粗些或用自动"
-msgstr "{count} 根 K 线比一列能画的宽，两头没画；价位合并调粗些或用自动"
-
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
 msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
@@ -499,6 +495,10 @@ msgstr "显示气泡（Bubbles）"
 #: src/panels/heatmap/spec.tsx
 msgid "显示热力（Heatmap）"
 msgstr "显示热力（Heatmap）"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "有 {count} 根没画全；价位合并调粗些或用自动可画全"
+msgstr "有 {count} 根没画全；价位合并调粗些或用自动可画全"
 
 #: src/panels/heatmap/spec.tsx
 msgid "未命名"

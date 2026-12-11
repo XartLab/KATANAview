@@ -161,6 +161,6 @@ export type HeatmapStatus = {
   summary: HeatmapSummary | null
   /** 成交量场在用的合并档位（最小变动价位的倍数，自动时是按 K 线挑的）；挂单与还没数据时是 null。 */
   step: number | null
-  /** 成交量场里跨的档数超过一列能画的 K 线有几根（手选的档太细时两头画不出来）。 */
+  /** 成交量场里没画全的 K 线有几根（手选的档太细：比一列宽、上游拒收、一段走太远超出瓦片）。 */
   clipped: number
 }

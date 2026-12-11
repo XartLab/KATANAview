@@ -245,7 +245,7 @@ function accept(bars: Bar[], tick: number, height: number, span: number) {
   const series = new FieldSeries(module, { ...PARAMS, levelPrice })
   series.reset(bars)
   const grid = new HeatGrid(BAR_UNITS, Math.ceil(bars.length / HEAT_TILE_COLUMNS) + 1)
-  series.columns.forEach((column, index) => writeColumn(grid, index, column))
+  const unfinished = series.columns.filter((column, index) => !writeColumn(grid, index, column)).length
   let blank = 0
   series.columns.forEach((column, index) => {
     const { volume } = column.bar
@@ -257,7 +257,7 @@ function accept(bars: Bar[], tick: number, height: number, span: number) {
     expect(Math.abs(drawn - volume) / volume).toBeLessThan(1e-5)
   })
   expect(blank).toBe(0)
-  expect(series.clipped).toBe(0)
+  expect(unfinished).toBe(0)
   const viewport = fitPrice({ ...initialViewport(), span: span * BAR_UNITS }, series, levelPrice, height)
   const shown = bars.slice(-count).filter((bar) => levelSpan(bar, levelPrice) !== null)
   if (shown.length === 0) return step
@@ -360,6 +360,144 @@ describe('成交量场：按 K 线挑档（性质）', () => {
     expect(pickStep(bars, 0, 0.1, null, free * 5)).toBe(free * 5)
     expect(pickStep([], 0, 0.1, null)).toBe(1)
     expect(pickStep([{ ...bars[0], volume: 0 }], 0, 0.1, null)).toBe(1)
+  })
+})
+
+/** 只用前两条下界（不带铺开）挑档、起点（根序号）随机，写进格子：每根的量都逐档加回来，writeColumn 都说画全了。 */
+function placed(bars: Bar[], origin: number, tick: number) {
+  const levelPrice = tick * pickStep(bars, origin, tick, null)
+  const series = new FieldSeries(module, { ...PARAMS, levelPrice })
+  series.reset(bars)
+  const grid = new HeatGrid(BAR_UNITS, Math.ceil(bars.length / HEAT_TILE_COLUMNS) + 2)
+  const results = series.columns.map((column, index) => writeColumn(grid, origin + index, column))
+  series.columns.forEach((column, index) => {
+    if (column.masses.length === 0) return
+    let drawn = 0
+    for (let offset = 0; offset < column.masses.length; offset += 1)
+      drawn += grid.amount(origin + index, column.first + offset)
+    expect(Math.abs(drawn - column.bar.volume) / column.bar.volume).toBeLessThan(1e-5)
+  })
+  expect(results.every(Boolean)).toBe(true)
+  series.dispose()
+}
+
+describe('成交量场：挑档的前两条下界单独起作用（不带铺开）', () => {
+  it('任意形状、根序号起点在 ±2000 里随机：量都画上', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            low: fc.double({ min: 1, max: 1e5, noNaN: true }),
+            width: fc.double({ min: 0, max: 5e4, noNaN: true }),
+            volume: fc.double({ min: 1e-3, max: 1e9, noNaN: true }),
+          }),
+          { minLength: 1, maxLength: 400 },
+        ),
+        fc.integer({ min: -2000, max: 2000 }),
+        (shapes, origin) => {
+          const bars = shapes.map(({ low, width, volume }, time) => ({
+            time,
+            low,
+            high: low + width,
+            open: low,
+            close: low + width,
+            volume,
+          }))
+          placed(bars, origin, 0.01)
+        },
+      ),
+      { numRuns: 60 },
+    )
+  })
+
+  it('单边走、每根都窄（第 2 条起决定作用），起点随机：量都画上', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 2 ** 31 }),
+        fc.integer({ min: -2000, max: 2000 }),
+        fc.integer({ min: 129, max: 600 }),
+        (seed, origin, count) => {
+          const random = lcg(seed)
+          let close = 1000
+          const bars: Bar[] = Array.from({ length: count }, (_, time) => {
+            const open = close
+            close = open * (1 + 0.004 + (random() - 0.5) * 0.002)
+            return {
+              time,
+              open,
+              close,
+              high: Math.max(open, close) * 1.0002,
+              low: Math.min(open, close) * 0.9998,
+              volume: 1 + random(),
+            }
+          })
+          placed(bars, origin, 0.01)
+        },
+      ),
+      { numRuns: 60 },
+    )
+  })
+
+  it('一列正好 256 档（偶数、奇数的首格，正负）：一档不丢', () => {
+    for (const first of [-3, -2, 0, 1, 2, 999, 1000]) {
+      const grid = new HeatGrid(BAR_UNITS, 2)
+      const column = {
+        bar: btc(0.004, 1)[0],
+        first,
+        masses: new Float64Array(COLUMN_LEVELS).fill(1),
+        levels: COLUMN_LEVELS,
+      }
+      expect(writeColumn(grid, 0, { ...column, poc: null, valueArea: null })).toBe(true)
+      let drawn = 0
+      for (let level = first; level < first + COLUMN_LEVELS; level += 1) drawn += grid.amount(0, level)
+      expect(drawn).toBe(COLUMN_LEVELS)
+    }
+  })
+})
+
+describe('成交量场：writeColumn 说的「画全了」跟格子里实际的一致', () => {
+  /** 独立核对：逐根把格子里的量加起来跟这一根的量比，不到九成九九的就是没画全。 */
+  function audit(bars: Bar[], levelPrice: number) {
+    const series = new FieldSeries(module, { ...PARAMS, levelPrice })
+    series.reset(bars)
+    const grid = new HeatGrid(BAR_UNITS, Math.ceil(bars.length / HEAT_TILE_COLUMNS) + 2)
+    const said = series.columns.reduce((count, column, index) => count + (writeColumn(grid, index, column) ? 0 : 1), 0)
+    let actual = 0
+    series.columns.forEach((column, index) => {
+      if (column.levels === 0) return
+      const span = levelSpan(column.bar, levelPrice)!
+      let drawn = 0
+      for (let level = span[0]; level <= span[1]; level += 1) drawn += grid.amount(index, level)
+      if (drawn < column.bar.volume * 0.999) actual += 1
+    })
+    series.dispose()
+    return { said, actual }
+  }
+
+  it('手选 1 美元、M1 单边走：一段 128 根走过 1536 档，超出瓦片的根也数上', () => {
+    const bars: Bar[] = Array.from({ length: 600 }, (_, k) => {
+      const open = 98_000 + k * 15
+      return { time: k, open, close: open + 15, high: open + 18, low: open - 3, volume: 100 }
+    })
+    const { said, actual } = audit(bars, 1)
+    expect(fits(bars, 0, 1)).toBe(false)
+    expect(actual).toBeGreaterThan(0)
+    expect(said).toBe(actual)
+  })
+
+  it('手选 1 美元的 D：比一列宽的、上游整根拒收的、走太远的都数上', () => {
+    const bars = btc(0.04, 1000)
+    const { said, actual } = audit(bars, 1)
+    expect(actual).toBeGreaterThan(500)
+    expect(said).toBe(actual)
+  })
+
+  it('自动挑的档一根都不缺', () => {
+    for (const share of [0.004, 0.04]) {
+      const bars = btc(share, 600)
+      const { said, actual } = audit(bars, 0.1 * pickStep(bars, 0, 0.1, null))
+      expect([said, actual]).toEqual([0, 0])
+    }
   })
 })
 

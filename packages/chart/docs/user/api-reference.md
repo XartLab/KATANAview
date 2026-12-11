@@ -267,7 +267,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 
 | 接口 | 说明 |
 |---|---|
-| `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。 |
+| `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。`blank(column)` 写一列空的：已有瓦片里这一列回到没写过，记成写过，不建新瓦片；整列换写（`merge` 为假）之前先调它，才能清掉上一次落在别的瓦片里的那部分。`amount(column, level)` 取某列某档的量，`has(column)` 问写过没有。它会给这一段所有已有瓦片的版本号加一，GPU 那边这些瓦片要重传。 |
 | `heatColor(value, lower, upper, stops)` / `heatPosition` / `paletteColor` / `heatLut` | 挂单量 → 色板位置 → 颜色；`heatLut` 生成 GPU 用的 256 档颜色表。 |
 | `new GpuStage(onReady, onError)`（`/gpu`） | 唯一的渲染器（画在一块不显示的画布上）：`draw(layer, target, width, height, ratio)` 画一层并拷进 `target`（2D 上下文）左上角那块，没初始化好返回 `false`。 |
 | `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`，返回是不是还在动（宿主下一帧接着画）（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、线与网格的矩形、气泡、颜色、时钟 `clock`；给了 `camera` 就画成 3D 地形、气泡浮在地形上；3D 另外画 `paths`（贴着地形顶面走的线，给时间与档）与 `now`（「现在」那一刻的竖直平面））。 |

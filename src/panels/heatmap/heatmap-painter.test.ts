@@ -983,6 +983,54 @@ describe('热力图的成交量场（#2819）', () => {
     }
   })
 
+  /** 独立核对：逐根把格子里的量加起来，不到这一根的量的就是没画全。 */
+  function undrawn(grid: HeatGrid, bars: Bar[], levelPrice: number) {
+    return bars.filter((bar, column) => {
+      let drawn = 0
+      for (let level = Math.floor(bar.low / levelPrice) - 1; level <= Math.ceil(bar.high / levelPrice) + 1; level += 1)
+        drawn += grid.amount(column, level)
+      return drawn < bar.volume * 0.999
+    }).length
+  }
+
+  it('手选的档太细：没画全的根数（比一列宽的、上游拒收的、一段走太远超出瓦片的）跟格子里实际没画全的一致', async () => {
+    const fine = { ...FIELD_VIEW, tick: 0.1, field: { ...FIELD_VIEW.field, grouping: 10, interval: 'M1' } }
+    // 手选 1 美元、M1 单边走：每根窄，一段 128 根走过 1900 档，超出 8 块瓦片。
+    const trending: Bar[] = Array.from({ length: 600 }, (_, k) => {
+      const open = 98_000 + k * 15
+      return { time: T0 + k * 60_000, open, close: open + 15, high: open + 18, low: open - 3, volume: 100 }
+    })
+    // 手选 1 美元的 D：几乎每根都比一列宽，一部分超过上游的 4096 格而整根拒收。
+    const daily = btcBars(0.04)
+    for (const all of [trending, daily]) {
+      const { painter, statuses } = setupField({ view: fine, all })
+      await flush()
+      painter.draw()
+      const expected = undrawn(gridOf(scenes.at(-1)!), all, 1)
+      expect(expected).toBeGreaterThan(0)
+      expect(statuses.at(-1)!.clipped).toBe(expected)
+      painter.dispose()
+    }
+  })
+
+  it('没画全的数跟着实时更新：换成比一列宽的加一，换回来减一；切到自动档清零', async () => {
+    const { painter, statuses, bar } = setupField()
+    await flush()
+    painter.draw()
+    expect(statuses.at(-1)!.clipped).toBe(0)
+    const last = barAt(199)
+    bar({ ...last, low: 20, high: 220 })
+    expect(statuses.at(-1)!.clipped).toBe(1)
+    bar({ ...barAt(200), low: 20, high: 220 })
+    expect(statuses.at(-1)!.clipped).toBe(2)
+    bar(barAt(200))
+    expect(statuses.at(-1)!.clipped).toBe(1)
+    painter.view({ ...FIELD_VIEW, field: { ...FIELD_VIEW.field, grouping: null } })
+    painter.draw()
+    expect(statuses.at(-1)!.clipped).toBe(0)
+    painter.dispose()
+  })
+
   it('重取：期间到的实时根排着，取完按顺序进来', async () => {
     let pending: ReturnType<typeof deferred> | null = null
     const { painter, requests, bar, reset, statuses } = setupField({ getBars: () => pending?.promise })

@@ -29,6 +29,7 @@ import {
   profileSteps,
   visibleBars,
   writeColumn,
+  type FieldColumn,
   type FieldParams,
 } from './volume-field-data'
 
@@ -128,6 +129,12 @@ export function createVolumeFieldPainter(
     const last = series?.lastIndex
     return last === null || last === undefined ? 0 : (last + 1) * BAR_UNITS
   }
+  /** 没画全的那几列（写进格子以后量没全进去）；提示的根数就是它的个数。 */
+  const unfinished = new Set<number>()
+  const put = (index: number, column: FieldColumn) => {
+    if (writeColumn(grid, index, column)) unfinished.delete(index)
+    else unfinished.add(index)
+  }
   const nav = new HeatNavigator(now)
   let plot = { width: 0, height: 0, axis: 0 }
   /** 价格方向按数据铺过没有（取到数据、重取、切回自动档之后各铺一次；之后用户怎么缩放就是怎么样）。 */
@@ -150,10 +157,11 @@ export function createVolumeFieldPainter(
   const rewrite = () => {
     grid.clear()
     cut.reset()
+    unfinished.clear()
     if (!series) return
-    series.columns.forEach((column, offset) => writeColumn(grid, series!.origin + offset, column))
+    series.columns.forEach((column, offset) => put(series!.origin + offset, column))
     const ready = series.lastIndex !== null
-    report({ ready, step: ready ? step : null, clipped: series.clipped })
+    report({ ready, step: ready ? step : null, clipped: unfinished.size })
     env.invalidate()
   }
 
@@ -187,10 +195,13 @@ export function createVolumeFieldPainter(
       const index = series.update(bar)
       if (index === null) return
       // 到了 MAX_BARS 丢掉的最老那几根，格子里也清掉。
-      for (let dropped = origin; dropped < series.origin; dropped += 1) grid.blank(dropped)
-      if (!ensureFits()) writeColumn(grid, index, series.at(index)!)
+      for (let dropped = origin; dropped < series.origin; dropped += 1) {
+        grid.blank(dropped)
+        unfinished.delete(dropped)
+      }
+      if (!ensureFits()) put(index, series.at(index)!)
       cut.touch()
-      report({ ready: true, step, clipped: series.clipped })
+      report({ ready: true, step, clipped: unfinished.size })
       env.invalidate()
     } catch {
       report({ history: 'error' })
