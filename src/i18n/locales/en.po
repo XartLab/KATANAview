@@ -279,10 +279,15 @@ msgstr "{0} not connected"
 msgid "{0} 格：{1}{2}"
 msgstr "{0} panes: {1}{2}"
 
+#. placeholder {0}: row.unpriced
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "{0} 次未定价"
+msgstr "{0} unpriced"
+
 #. placeholder {0}: row.unknown
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "{0} 次未知用量"
-msgstr ""
+msgstr "{0} of unknown usage"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -390,7 +395,7 @@ msgstr "{0}: {1}. Open settings"
 #. placeholder {0}: row.key
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "{0}：每百万 token 多少美元，空着是没给。输入、输出两项都要填才能调。"
-msgstr ""
+msgstr "{0}: dollars per million tokens; leave a field empty if there is no price. Input and output are both needed to compute a cost."
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
@@ -1923,7 +1928,7 @@ msgstr "{where}.width must be a number from 1 to {MAX_OBJECT_WIDTH} (default 1)"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "{who} · {when} {cap}"
-msgstr ""
+msgstr "{who} · {when} {cap}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/stream.ts
@@ -1976,6 +1981,10 @@ msgstr "The panes and panels of \"{shown}\" go back to how they were when it was
 #: src/shell/workspace-tour.ts
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
 msgstr "+ (New): New panel adds a panel to the selected pane; the same menu has New tab and New from template. In an empty pane, click Choose a panel."
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "「挪开坏文件、从头记」：把上面的文件改名保留（加 .broken-时间，不删），再从头记账。已有的账和预算会清零，要的话从改名后的文件里找回。"
+msgstr "\"Move aside the broken files and start a new ledger\" renames the files above (adds .broken-<time>, nothing is deleted) and then starts recording from scratch. The existing ledger and budgets reset; recover anything you need from the renamed files."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -2508,14 +2517,9 @@ msgstr "agent, approvedBy and approvedAt belong to assistant_approved only"
 msgid "Agent：{0}"
 msgstr "Agent: {0}"
 
-#: src/shell/AiUsageSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "AI 用量"
-msgstr ""
-
-#: src/shell/AiUsageSettingsPage.tsx
-msgid "AI 用量的账本读不回来，计量停了，模型调用一律不发。看本机服务的日志。"
-msgstr ""
+msgstr "AI usage"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3319,7 +3323,7 @@ msgstr ""
 #. placeholder {0}: caller.slice(4)
 #: src/connections/billing.ts
 msgid "MCP 令牌 {0}"
-msgstr ""
+msgstr "MCP token {0}"
 
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
@@ -3990,10 +3994,6 @@ msgstr "At most {MAX_ROWS} records at a time"
 msgid "ledger.import.tooManyTrades"
 msgstr "At most {MAX_ROWS} trades at a time"
 
-#: src/shell/AiUsageSettingsPage.tsx
-msgid "一次最多输出多少 token，占用按它算"
-msgstr ""
-
 #: src/shell/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "Stays until you click × or Close all"
@@ -4203,6 +4203,10 @@ msgstr "Not provided; derived as net income attributable to parent ÷ period-end
 msgid "上游没给，按 归母所有者权益 ÷ 总股本 推算"
 msgstr "Not provided; derived as parent equity ÷ total shares"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "上界：请求发的输出上限被它截，占用与请求发的是同一个数"
+msgstr "Upper bound: the output limit sent with a request is capped by it, and the reservation uses the same number as the request"
+
 #: src/analysis/ashare-tools.ts
 msgid "上证"
 msgstr "SSE"
@@ -4234,7 +4238,7 @@ msgstr "Above"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "上限（美元）"
-msgstr ""
+msgstr "Limit (USD)"
 
 #: src/analysis/board.ts
 msgid "上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队"
@@ -5282,7 +5286,11 @@ msgstr "Price scale: percentage"
 #: src/shell/AiUsageSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "价目表"
-msgstr ""
+msgstr "Price list"
+
+#: src/connections/billing.ts
+msgid "任务"
+msgstr "Tasks"
 
 #: src/shell/SymbolSearch.tsx
 msgid "任意交易所"
@@ -5299,6 +5307,10 @@ msgstr "Business"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "This deletes all history stored on this machine and cannot be undone; viewing it again means downloading it from the exchange again. It only happens when you press \"Confirm clear\" a second time."
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "会花钱的模型调用一律不发（本机模型不花钱，照常能用）。"
+msgstr "Model calls that cost money are all refused (local models are free and still work)."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6056,7 +6068,7 @@ msgstr "Max trades"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "最大输出"
-msgstr ""
+msgstr "Max output"
 
 #: src/analysis/ashare-tools.ts
 msgid "最强题材"
@@ -6099,13 +6111,13 @@ msgstr "Last {n}"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgctxt "tooltip"
-msgid "最近 62 天、按本机时区的日子切。超时没结算的调用按占用记成已花费，标「未知用量」；被拒的调用没花钱，只记次数。"
-msgstr ""
+msgid "最近 62 天、按本机时区的日子切。超时没结算的调用按占用记成已花费，标「未知用量」；没有价的模型记 token、费用不算，标「未定价」；被拒的调用没花钱，只记次数。"
+msgstr "Last 62 days, split by local-time day. Calls that never settled are charged at their reservation and marked \"unknown usage\"; models without a price record tokens but no cost and are marked \"unpriced\"; refused calls cost nothing and are only counted."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "最近 62 天的调用次数、token 与花费，按日、调用方或模型合计"
-msgstr ""
+msgstr "Calls, tokens and cost for the last 62 days, totalled by day, caller or model"
 
 #: src/analysis/ashare-tools.ts
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
@@ -6526,6 +6538,10 @@ msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "Remove its record: if it connects again it starts fresh, read-only"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "删掉自填价（回到内置价，没有就是没定价）"
+msgstr "Delete my price (back to the built-in price, or unpriced if there is none)"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.deleteUiOnly"
@@ -6616,6 +6632,18 @@ msgstr "Income statement"
 msgid "到"
 msgstr "to"
 
+#: src/connections/billing.ts
+msgid "到「设置 › AI 用量」看原因与恢复办法"
+msgstr "See the cause and how to recover in \"Settings › AI usage\""
+
+#: src/connections/billing.ts
+msgid "到「设置 › AI 用量」给它填价（本机模型填 0）"
+msgstr "Set its price in \"Settings › AI usage\" (0 for local models)"
+
+#: src/connections/billing.ts
+msgid "到「设置 › AI 用量」调预算"
+msgstr "Adjust the budget in \"Settings › AI usage\""
+
 #: src/shell/AlertDialog.tsx
 msgid "到期"
 msgstr "Expiry"
@@ -6673,7 +6701,7 @@ msgstr "A playbook needs a name (1 to 64 characters)"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "加一条预算"
-msgstr ""
+msgstr "Add a budget"
 
 #: src/shell/SymbolSearch.tsx
 msgid "加入 / 去掉"
@@ -7251,6 +7279,10 @@ msgstr "{hiddenCount} more unlabeled"
 msgid "service.trading.store.busy"
 msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "另一个服务进程占着这个数据目录，这个进程不计量（也就不放行会花钱的调用）。关掉另一个进程再重启这个。"
+msgstr "Another service process holds this data directory, so this one does not meter (and refuses calls that cost money). Stop the other process and restart this one."
+
 #. placeholder {0}: shown.length - visible.length
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "另有 {0} 只没显示；复制与导出含全部"
@@ -7727,9 +7759,13 @@ msgstr "Weeks"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/tools.ts
-#: src/shell/AiUsageSettingsPage.tsx
 msgid "周期"
 msgstr "Interval"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgctxt "budget period"
+msgid "周期"
+msgstr "Period"
 
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
@@ -8163,7 +8199,7 @@ msgstr "Add alert at current price"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "在用"
-msgstr ""
+msgstr "In use"
 
 #: src/shell/Gate.tsx
 msgid "在终端里运行："
@@ -8749,6 +8785,20 @@ msgstr "Vs {rankWindow} min ago (under an hour since the open)"
 msgid "对照 1 小时前"
 msgstr "Vs one hour ago"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgctxt "tooltip"
+msgid "对话每次调模型最多输出多少 token：请求里发的就是这个数，预算占用也按这个数算，所以不会花得比占的多。任务沿用任务自己的上限。16384 是起步值，待按真实用量测量；被截断的回答可以在这里调大。"
+msgstr "The most tokens a chat call may output: this is the number sent in the request and the number reserved against budgets, so spending cannot exceed what was reserved. Tasks use their own limit. 16384 is a starting value, still to be measured against real usage; raise it here if answers get cut off."
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "对话每次调模型最多输出多少 token：请求里发这个数，预算占用也按这个数；任务沿用任务自己的上限"
+msgstr "The most tokens a chat call may output: sent in the request and reserved against budgets; tasks use their own limit"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "对话每次调用的输出上限（token）"
+msgstr "Output limit per chat call (tokens)"
+
 #: src/shell/AgentsPane.tsx
 #: src/shell/ChatAgents.tsx
 msgid "对话面板的 Agent"
@@ -9331,6 +9381,10 @@ msgstr "Rejected"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已按模板新建 {0}"
 msgstr "Created {0} from the template"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "已挪到："
+msgstr "Moved to:"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10133,6 +10187,10 @@ msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to se
 msgid "当日"
 msgstr "Day 0"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "往账本里写不进去（磁盘满了或没有权限）。修好后重启本机服务。"
+msgstr "Cannot write to the ledger (disk full or no permission). Fix it and restart the local service."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.pendingCancelled"
@@ -10469,7 +10527,7 @@ msgstr "Income tax"
 
 #: src/connections/billing.ts
 msgid "所有人合计"
-msgstr ""
+msgstr "Everyone combined"
 
 #: src/analysis/financials-model.ts
 msgid "所有者权益合计"
@@ -10853,7 +10911,7 @@ msgstr "Picked by product group, not by popularity"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "按什么合计"
-msgstr ""
+msgstr "Total by"
 
 #: src/analysis/history-tools.ts
 msgid "按什么找"
@@ -10900,7 +10958,7 @@ msgstr "Market data replayed at the replay time (via the local service), not liv
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "按日"
-msgstr ""
+msgstr "By day"
 
 #: src/shell/TemplateLibraryDialog.tsx
 msgid "按标签筛选"
@@ -10908,7 +10966,7 @@ msgstr "Filter by tag"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "按模型"
-msgstr ""
+msgstr "By model"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -10926,7 +10984,7 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "按调用方"
-msgstr ""
+msgstr "By caller"
 
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
@@ -10947,6 +11005,10 @@ msgstr "From a config"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
 msgstr "Lines without room are not labeled; hover a line or read the crosshair"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "挪开坏文件、从头记"
+msgstr "Move aside broken files and start over"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
@@ -11383,7 +11445,7 @@ msgstr "Hide not built ({count})"
 #. placeholder {0}: row.key
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "改 {0} 的价"
-msgstr ""
+msgstr "Edit the price of {0}"
 
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
@@ -11391,7 +11453,7 @@ msgstr "Change to all workspaces"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "改价"
-msgstr ""
+msgstr "Edit price"
 
 #: src/agent/ops.ts
 msgid "改列 {id}"
@@ -11558,6 +11620,10 @@ msgstr "No data source connected. Checked once one is connected"
 msgid "数据源里没有这个品种：{ref}"
 msgstr "No such instrument in the data source: {ref}"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "数据目录："
+msgstr "Data directory:"
+
 #: src/analysis/tables.ts
 msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
@@ -11625,6 +11691,10 @@ msgstr ""
 #: src/shell/ConnectionForm.tsx
 msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
 msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and Secret"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "文件："
+msgstr "File:"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -12250,6 +12320,11 @@ msgstr "Futures gains"
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "Futures change"
 
+#: src/connections/billing.ts
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "未定价"
+msgstr "Unpriced"
+
 #: src/panels/CatalogItems.tsx
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
@@ -12351,7 +12426,7 @@ msgstr "This month"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "本期已用 {used} · 在途 {flying}"
-msgstr ""
+msgstr "Used this period {used} · in flight {flying}"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -12459,7 +12534,7 @@ msgstr "The local service has no data directory, so history is kept in memory on
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "本机服务没有数据目录：账与设置只在这次运行里有效。"
-msgstr ""
+msgstr "The local service has no data directory: the ledger and settings only last for this run."
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
@@ -12510,7 +12585,7 @@ msgstr "Local service not connected: the trade lock lives in the service and can
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改 AI 用量。"
-msgstr ""
+msgstr "The local service is not connected: connect it to view and change AI usage."
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改网络设置。"
@@ -12557,7 +12632,7 @@ msgstr "The local service restarted; the page's credentials have expired"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "本机模型"
-msgstr ""
+msgstr "Local model"
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
@@ -13404,8 +13479,8 @@ msgstr "One row per trading day, stored by the local service itself: limit-ups, 
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
-msgid "每个模型每百万 token 的价：内置官方价，本机模型记 0；没定价的模型标出来、调用会被拒，能自己填"
-msgstr ""
+msgid "每个模型每百万 token 的价：内置官方价，本机模型记 0；没定价的模型标出来，有预算管到时调用会被拒，能自己填"
+msgstr "Price per million tokens for each model: built-in official prices, 0 for local models; unpriced models are flagged, calls to them are refused when a budget covers them, and you can fill in a price"
 
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
@@ -13417,7 +13492,7 @@ msgstr "Daily"
 
 #: src/connections/billing.ts
 msgid "每月"
-msgstr ""
+msgstr "Monthly"
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -13444,7 +13519,7 @@ msgstr "Fires each time the condition goes from not met to met"
 #: src/shell/AiUsageSettingsPage.tsx
 msgctxt "tooltip"
 msgid "每次调模型前按价目表占住这次最多会花的钱，「已用 + 在途 + 这次」超过哪一个预算就不调。在途是还没结算的占用，调完按实际用量结算、多占的还回来。"
-msgstr ""
+msgstr "Before each model call the most it could cost is reserved from the price list; if \"used + in flight + this call\" exceeds any budget the call is not made. In flight means reserved but not yet settled; after the call it is settled at actual usage and the excess is returned."
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -13458,8 +13533,8 @@ msgstr "Fires every time, at most once a minute"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgctxt "tooltip"
-msgid "每百万 token 多少美元。内置的是官方价格页上的价；没定价的模型调用会被拒（不知道会花多少），填上价才能用。缓存价空着时按各家都不会超过的上界算。"
-msgstr ""
+msgid "每百万 token 多少美元。内置的是官方价格页上的价；没定价的模型：没有预算管到它时照常调用、只记 token（费用写「未定价」），有预算管到时调用会被拒（不知道会花多少），填上价就能算。缓存价空着时按各家都不会超过的上界算。"
+msgstr "Dollars per million tokens. Built-in prices come from the official pricing pages. Unpriced models: with no budget covering them calls go through and only tokens are recorded (cost shows \"Unpriced\"); when a budget covers them the call is refused because the cost is unknown. Fill in a price to compute costs. Empty cache prices use an upper bound no provider exceeds."
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
@@ -13632,11 +13707,11 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "没定价"
-msgstr ""
+msgstr "Unpriced"
 
 #: src/shell/AiUsageSettingsPage.tsx
-msgid "没定价，调用会被拒"
-msgstr ""
+msgid "没定价：有预算管到时会被拒"
+msgstr "Unpriced: refused when a budget covers it"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
@@ -13766,11 +13841,15 @@ msgstr "No changes are being previewed"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "没有存上：本机服务没有答复，或价不对。"
-msgstr ""
+msgstr "Not saved: the local service did not answer, or the price is invalid."
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "没有存上：本机服务没有答复，或数不对。"
+msgstr "Not saved: the local service did not answer, or the number is invalid."
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "没有存上：本机服务没有答复，或金额不对。"
-msgstr ""
+msgstr "Not saved: the local service did not answer, or the amount is invalid."
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "没有安装"
@@ -13839,6 +13918,10 @@ msgstr "No records specified to update"
 #: src/workspace/store.ts
 msgid "没有指标模板「{name}」"
 msgstr "No indicator template \"{name}\""
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "没有挪成：本机服务没有答复，或现在没有可挪的文件。"
+msgstr "Not moved: the local service did not answer, or there is nothing to move."
 
 #: src/shell/QuickSearch.tsx
 msgid "没有改成：格子或标签满了，或那一边没有格子"
@@ -13940,16 +14023,16 @@ msgid "没有读数"
 msgstr "No reading"
 
 #: src/connections/billing.ts
-msgid "没有调用模型：{model} 没有定价，不知道会花多少。到「设置 › AI 用量」给它填价（本机模型填 0）。"
-msgstr ""
+msgid "没有调用模型：{model} 没有定价，而现在有预算管着这次调用，不知道会花多少就不放行。"
+msgstr "No model call was made: {model} has no price and a budget covers this call, so it is not allowed when the cost is unknown."
 
 #: src/connections/billing.ts
-msgid "没有调用模型：{who}的{period}预算 {limit}，已用 {used}、在途 {flying}，这次最多要 {asked}，还差 {short}。到「设置 › AI 用量」调预算。"
-msgstr ""
+msgid "没有调用模型：{who}的{period}预算 {limit}，已用 {used}、在途 {flying}，这次最多要 {asked}，还差 {short}。"
+msgstr "No model call was made: the {who} {period} budget is {limit}, used {used}, in flight {flying}; this call needs up to {asked}, which is {short} over."
 
 #: src/connections/billing.ts
-msgid "没有调用模型：AI 用量的账本读不回来，计量停了，调用一律不发。看本机服务的日志。"
-msgstr ""
+msgid "没有调用模型：AI 用量的计量停了（账本或设置读不回来，或另一个服务进程占着），调用一律不发。"
+msgstr "No model call was made: AI usage metering is stopped (the ledger or settings cannot be read, or another service process holds them), so calls are refused."
 
 #: src/analysis/adapters/KpiTile.tsx
 msgid "没有走势数据"
@@ -14902,7 +14985,7 @@ msgstr "Outside trading hours, orders are not accepted: trading days 09:15-11:30
 #. placeholder {0}: usd(billing.inFlight)
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "现在所有在途的占用合计 {0}。"
-msgstr ""
+msgstr "All reservations in flight add up to {0}."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -14999,7 +15082,7 @@ msgstr "Drawing tool"
 
 #: src/connections/billing.ts
 msgid "界面"
-msgstr ""
+msgstr "Interface"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -15900,29 +15983,29 @@ msgstr "Buffered event U={first} u={last} does not connect to snapshot {snapshot
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "缓存写"
-msgstr ""
+msgstr "Cache write"
 
 #. placeholder {0}: count(receipt.cacheWrite)
 #: src/connections/billing.ts
 msgid "缓存写 {0}"
-msgstr ""
+msgstr "Cache write {0}"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "缓存写（1 小时）"
-msgstr ""
+msgstr "Cache write (1 hour)"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "缓存写（5 分钟）"
-msgstr ""
+msgstr "Cache write (5 minutes)"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "缓存读"
-msgstr ""
+msgstr "Cache read"
 
 #. placeholder {0}: count(receipt.cacheRead)
 #: src/connections/billing.ts
 msgid "缓存读 {0}"
-msgstr ""
+msgstr "Cache read {0}"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "编辑"
@@ -16265,7 +16348,7 @@ msgstr "Customize toolbar…"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "自己填的"
-msgstr ""
+msgstr "Entered by you"
 
 #: src/connections/agent-permissions.ts
 #: src/shell/ChatAgents.tsx
@@ -16274,8 +16357,8 @@ msgstr ""
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
-msgid "自带助手与无人值守任务调模型的花费上限：按调用方（界面、每个 MCP 令牌）或所有人合计，每日或每月；看本期已用与在途，超了就不调"
-msgstr ""
+msgid "自带助手与无人值守任务调模型的花费上限：按调用方（界面、任务、每个 MCP 令牌）或所有人合计，每日或每月；看本期已用与在途，超了就不调"
+msgstr "Spending limits for the built-in assistant and unattended tasks: per caller (interface, tasks, each MCP token) or everyone combined, daily or monthly; shows what is used and in flight this period, and calls stop once a limit would be exceeded"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "自带助手的模型凭据"
@@ -16373,7 +16456,7 @@ msgstr "CME Group"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "花费"
-msgstr ""
+msgstr "Cost"
 
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -16617,7 +16700,7 @@ msgstr "Expression function {name} is not on the allow list (only math, string, 
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "被拒"
-msgstr ""
+msgstr "Refused"
 
 #: src/connections/connection-view.ts
 msgid "被本机服务拒绝"
@@ -16733,6 +16816,14 @@ msgstr "Quote currency"
 msgid "计价货币：{label}"
 msgstr "Quote currency: {label}"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "计量停用了"
+msgstr "Metering is stopped"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "计量内核没能加载。重启本机服务；还不行就看服务的日志。"
+msgstr "The metering kernel failed to load. Restart the local service; if that does not help, check the service log."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orders.title"
@@ -16827,6 +16918,10 @@ msgstr "Record schema {0} (local file)"
 msgid "ledger.delete.accountMissing"
 msgstr "The account of the record does not exist"
 
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "设对话的输出上限"
+msgstr "Set the chat output limit"
+
 #: src/shell/AppSettingsDialog.tsx
 #: src/shell/QuickSearch.tsx
 msgid "设置"
@@ -16858,6 +16953,10 @@ msgstr "Settings…"
 #: src/workspace/PaneFrame.tsx
 msgid "设置您的工作区"
 msgstr "Set up your workspace"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "设置文件读不出来：不会按「没有预算」继续，那样预算就悄悄没了。"
+msgstr "The settings file cannot be read. Metering does not carry on as if there were no budgets, because that would silently drop them."
 
 #: src/workspace/store.ts
 msgid "设置栏没开着，没有可撤销的修改"
@@ -16991,7 +17090,7 @@ msgstr "Cannot be read (master key changed or bad format): delete and re-enter"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "读不到 AI 用量（本机服务不是这一版，或没有答复）。"
-msgstr ""
+msgstr "Cannot read AI usage (the local service is not this version, or did not answer)."
 
 #: src/shell/handover-model.ts
 msgid "读不到（{failedBecause}）"
@@ -17074,11 +17173,11 @@ msgstr "Resize left/right divider"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "调用"
-msgstr ""
+msgstr "Calls"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "调用方"
-msgstr ""
+msgstr "Caller"
 
 #: src/logging/log.ts
 msgid "调试"
@@ -17133,9 +17232,13 @@ msgid "财经快讯"
 msgstr "Market news"
 
 #: src/shell/AiUsageSettingsPage.tsx
+msgid "账与设置存在"
+msgstr "Ledger and settings are stored in"
+
+#: src/shell/AiUsageSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "账单"
-msgstr ""
+msgstr "Statement"
 
 #: src/connections/connection-list.ts
 #: src/shell/handover-model.ts
@@ -17282,6 +17385,14 @@ msgstr "The account channel is not open yet: click \"Connect\" in the connection
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.hasRecords"
 msgstr "The account still has records; to delete them together, pass withRecords: true"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "账本中间有一行读不回来，或内容对不上。不会从空账开始，那样预算就被清零了。"
+msgstr "A line in the middle of the ledger cannot be read, or its content does not add up. Metering does not start from an empty ledger, because that would reset the budgets."
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgid "账本的版本这个服务不认识（可能是更新版本写的）。"
+msgstr "This service does not recognize the ledger version (it may have been written by a newer version)."
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "货币"
@@ -17599,13 +17710,19 @@ msgid "较晚一半"
 msgstr "Newer half"
 
 #: src/shell/AiUsageSettingsPage.tsx
+msgctxt "price column"
 msgid "输入"
-msgstr "Inputs"
+msgstr "Input"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgctxt "statement column"
+msgid "输入"
+msgstr "Input"
 
 #. placeholder {0}: count(receipt.input)
 #: src/connections/billing.ts
 msgid "输入 {0}"
-msgstr ""
+msgstr "Input {0}"
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"
@@ -17616,13 +17733,19 @@ msgid "输入不是表：要来自返回表、一列对象或一列数的平台�
 msgstr "Input is not a table: must come from a platform function that returns a table, a column of objects, or a column of numbers"
 
 #: src/shell/AiUsageSettingsPage.tsx
+msgctxt "price column"
+msgid "输出"
+msgstr "Output"
+
+#: src/shell/AiUsageSettingsPage.tsx
+msgctxt "statement column"
 msgid "输出"
 msgstr "Output"
 
 #. placeholder {0}: count(receipt.output)
 #: src/connections/billing.ts
 msgid "输出 {0}"
-msgstr ""
+msgstr "Output {0}"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -17699,6 +17822,11 @@ msgstr "Output {index}: color_by needs colors (the palette) too"
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 msgstr "Output {index}: colors needs color_by (which output to read) too"
+
+#: src/shell/AiUsageSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "输出上限"
+msgstr "Output limit"
 
 #. placeholder {0}: tile.x + tile.w
 #: src/analysis/board.ts
@@ -17831,10 +17959,6 @@ msgstr "Revert"
 msgid "还原为内置"
 msgstr "Revert to built-in"
 
-#: src/shell/AiUsageSettingsPage.tsx
-msgid "还原内置"
-msgstr ""
-
 #: src/agent/ops.ts
 msgid "还原工作区「{workspace}」的最大化"
 msgstr "Restore the maximized pane in workspace \"{workspace}\""
@@ -17935,11 +18059,11 @@ msgstr "No demo-trading connection yet"
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "还没有设预算：调用不受限制，照样记账。"
-msgstr ""
+msgstr "No budget is set: calls are not limited, and usage is still recorded."
 
 #: src/shell/AiUsageSettingsPage.tsx
 msgid "还没有调用记录。"
-msgstr ""
+msgstr "No calls recorded yet."
 
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"
@@ -19373,7 +19497,7 @@ msgstr "Forecast"
 #: src/shell/AiUsageSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "预算"
-msgstr ""
+msgstr "Budgets"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/tools.ts

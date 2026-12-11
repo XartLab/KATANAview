@@ -8,7 +8,8 @@ import {
   type AppendMessage,
 } from '@assistant-ui/react'
 import { Trans } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
+import { createContext, use, type ReactNode } from 'react'
+import { Button } from '../../ui/Button'
 import type { ChatItem } from './chat-items'
 import { toThreadMessage, type SystemKind } from './chat-messages'
 import { ChatComposer } from './ChatComposer'
@@ -17,6 +18,9 @@ import { ChatTurn } from './ChatTurn'
 // 对话（#181）：用 assistant-ui（MIT）的外部存储运行时与原件画对话、管输入框和滚动；会话的状态在我们这边，这里只把它接上去。
 // 用户的话原样写、保留换行（不当 Markdown，照 OpenAlice）。滚动交给 assistant-ui 的视口：人在底部才跟着滚，往上翻着看的不打断。
 // 底部从上到下：状态、错误、回答卡（由 dock 传进来）、输入框。还没有话、给了 welcome 的，先画欢迎页。
+
+/** 提示末尾那句能点的话（计量拒绝时指向「设置 › AI 用量」）点了做什么：打开设置窗口的某一页。 */
+const OpenPageContext = createContext<(page: string) => void>(() => {})
 
 const textOf = (message: AppendMessage): string =>
   message.content
@@ -35,6 +39,7 @@ export function ChatThread({
   dock,
   onSend,
   onStop,
+  onOpenPage,
 }: {
   items: readonly ChatItem[]
   busy: boolean
@@ -49,6 +54,7 @@ export function ChatThread({
   dock?: ReactNode
   onSend: (text: string) => Promise<void>
   onStop: () => Promise<void>
+  onOpenPage?: (page: string) => void
 }) {
   const runtime = useExternalStoreRuntime({
     messages: items,
@@ -62,23 +68,25 @@ export function ChatThread({
     onCancel: () => onStop().catch(() => {}),
   })
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <ThreadPrimitive.Root className="kc-chat">
-        {welcome && items.length === 0 ? (
-          welcome
-        ) : (
-          <ThreadPrimitive.Viewport className="kc-chat-scroll">
-            <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={busy}>
-              <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage: ChatTurn, SystemMessage }} />
-            </div>
-          </ThreadPrimitive.Viewport>
-        )}
-        <div className="kc-chat-dock">
-          {dock}
-          <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} panelId={panelId} />
-        </div>
-      </ThreadPrimitive.Root>
-    </AssistantRuntimeProvider>
+    <OpenPageContext value={onOpenPage ?? (() => {})}>
+      <AssistantRuntimeProvider runtime={runtime}>
+        <ThreadPrimitive.Root className="kc-chat">
+          {welcome && items.length === 0 ? (
+            welcome
+          ) : (
+            <ThreadPrimitive.Viewport className="kc-chat-scroll">
+              <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={busy}>
+                <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage: ChatTurn, SystemMessage }} />
+              </div>
+            </ThreadPrimitive.Viewport>
+          )}
+          <div className="kc-chat-dock">
+            {dock}
+            <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} panelId={panelId} />
+          </div>
+        </ThreadPrimitive.Root>
+      </AssistantRuntimeProvider>
+    </OpenPageContext>
   )
 }
 
@@ -94,10 +102,27 @@ function UserMessage() {
 
 function SystemMessage() {
   const kind = useAuiState((state) => state.message.metadata.custom.kind as SystemKind)
+  const link = useAuiState((state) => state.message.metadata.custom.link as { label: string; page: string } | undefined)
+  const openPage = use(OpenPageContext)
   const text = useAuiState((state) =>
     state.message.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n'),
   )
-  if (kind === 'notice') return <p className="kc-chat-notice">{text}</p>
+  if (kind === 'notice')
+    return (
+      <p className="kc-chat-notice">
+        <span>
+          {text}
+          {link && (
+            <>
+              {' '}
+              <Button variant="link" size="sm" onClick={() => openPage(link.page)}>
+                {link.label}
+              </Button>
+            </>
+          )}
+        </span>
+      </p>
+    )
   return (
     <details className="kc-chat-step">
       <summary>

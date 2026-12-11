@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { denialText, isDenial, parseBilling, receiptText, usd } from './billing'
+import { AI_USAGE_PAGE, denialParts, denialText, isDenial, parseBilling, receiptText, usd } from './billing'
 
 // AI 用量（#2820）页面这一侧的说法：服务只交原因与数，话由这里写。
 describe('AI 用量的说法', () => {
@@ -38,10 +38,37 @@ describe('AI 用量的说法', () => {
     expect(usd(0)).toBe('$0.00')
   })
 
+  // 关掉：receiptText 里 cost 为 null 时仍走 usd()，这条红（null 会写成 $0.00）。
+  it('回执：没有价的调用写「未定价」，不写 $0', () => {
+    expect(receiptText({ input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cost: null })).toBe(
+      '输入 10 · 输出 5 · 未定价',
+    )
+    expect(receiptText({ input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cost: 0 })).toBe('输入 10 · 输出 5 · $0.00')
+  })
+
+  it('被拒提示分成说明与能点的一句，指向「设置 › AI 用量」那一页', () => {
+    for (const reason of ['unknown_model', 'unpriced', 'unavailable'] as const) {
+      const { text, link } = denialParts({ reason, model: 'a/b' })
+      expect(text).not.toContain('设置 › AI 用量')
+      expect(link).toContain('「设置 › AI 用量」')
+    }
+    expect(AI_USAGE_PAGE).toBe('aiUsage')
+  })
+
   it('服务的回答形状不对就是 null', () => {
     expect(parseBilling({ available: true })).toBeNull()
     expect(
       parseBilling({ available: true, budgets: [], models: [], statement: [], callers: ['ui'], inFlight: 0 }),
-    ).toMatchObject({ available: true, callers: ['ui'], persistent: false })
+    ).toMatchObject({ available: true, callers: ['ui'], persistent: false, unavailable: null, chatMaxOutput: 16_384 })
+    expect(
+      parseBilling({
+        available: false,
+        budgets: [],
+        models: [],
+        statement: [],
+        callers: [],
+        unavailable: { reason: 'ledger', kind: 'corrupt', detail: 'x', files: ['/d/events.jsonl'], recoverable: true },
+      })?.unavailable,
+    ).toMatchObject({ reason: 'ledger', kind: 'corrupt', files: ['/d/events.jsonl'], recoverable: true })
   })
 })

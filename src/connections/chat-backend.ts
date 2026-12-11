@@ -24,7 +24,8 @@ export type ChatMessage =
       isError: boolean
       timestamp?: number
     }
-  | { role: 'notice'; text: string; timestamp?: number }
+  /** link：提示末尾能点的一句，点了打开设置窗口的 page 页（计量拒绝时指向「AI 用量」）。 */
+  | { role: 'notice'; text: string; link?: { label: string; page: string }; timestamp?: number }
   | { role: 'unknown'; value: unknown; timestamp?: number }
 
 export type ChatRequestOption = { id: string; label: string; tone: 'allow' | 'deny' | 'neutral' }

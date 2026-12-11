@@ -2408,15 +2408,24 @@ html.is-pane-dragging * {
   width: 140px;
 }
 .kc-billing-tag {
-  margin-left: var(--space-1);
+  margin-right: var(--space-1);
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
 .kc-billing-unpriced {
   color: var(--signal-amber);
 }
-.kc-billing .kc-custom-caps td {
+.kc-billing .kc-custom-caps td,
+.kc-billing .kc-custom-caps th.kc-num {
   font-variant-numeric: tabular-nums;
+}
+.kc-billing .kc-custom-caps .kc-num {
+  text-align: right;
+}
+.kc-billing code {
+  overflow-wrap: anywhere;
+  margin-right: var(--space-1);
+  font-family: var(--font-mono);
 }
 .kc-billing-price {
   display: flex;

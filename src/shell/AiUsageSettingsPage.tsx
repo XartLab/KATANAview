@@ -23,7 +23,8 @@ import type { SettingsPageProps } from './settings-types'
 // 「设置 › AI 用量」（#2820，决策记录 0062）：本机服务发起的大模型调用（自带对话、任务运行）的预算、本期已用与在途、价目表、账单。
 // 账在本机服务里（先占后结：调用前按价目表占住费用上界，调完按实际用量结算）；这里只读写设置。金额照服务给的整数微美元收发，界面按美元写。
 // 预算按调用方（界面、每个 MCP 令牌）或「所有人合计」，周期日或月；超了就不调模型，对话里写哪个预算差多少。
-// 价目表：内置的是核对过官方价格页的（出处在 packages/service/src/billing/prices.ts），本机模型记 0；没定价的模型调用会被拒，这里标出来、能填。
+// 价目表：内置的是核对过官方价格页的（出处在 packages/service/src/billing/prices.ts），本机模型记 0；没定价的模型：有预算管到时调用被拒，没有预算管到就放行、记 token、费用写「未定价」，这里标出来、能填。
+// 输出上限：服务每次调用都在请求里写输出上限，占用按同一个数；这里设对话的（任务沿用任务自己的上限）。计量停用（账本或设置读不回来、被别的服务进程占着）时这里写原因、文件路径和恢复办法。
 // 结构照「设置 › 网络」：服务没连上时写原因；表格照连接详情的能力表（kc-custom-caps 的皮）。设置项的 id 在 settings-pages.ts 的登记表里。
 
 /** 美元的输入框：空是没填（null），填了要是非负的数。 */
@@ -61,14 +62,12 @@ export function AiUsageSettingsPage({ show }: SettingsPageProps) {
       ? t`正在读…`
       : billing === 'failed'
         ? t`读不到 AI 用量（本机服务不是这一版，或没有答复）。`
-        : !billing.available
-          ? t`AI 用量的账本读不回来，计量停了，模型调用一律不发。看本机服务的日志。`
-          : null
+        : null
   if (note !== null || billing === null || billing === 'failed') {
-    const titles = { budgets: t`预算`, prices: t`价目表`, statement: t`账单` }
+    const titles = { budgets: t`预算`, limits: t`输出上限`, prices: t`价目表`, statement: t`账单` }
     return (
       <div className="kc-settings-rows">
-        {(['budgets', 'prices', 'statement'] as const).filter(show).map((id) => (
+        {(['budgets', 'limits', 'prices', 'statement'] as const).filter(show).map((id) => (
           <div className="kc-alert-row" key={id}>
             <span className="kc-alert-label">
               {titles[id]}
@@ -80,13 +79,148 @@ export function AiUsageSettingsPage({ show }: SettingsPageProps) {
     )
   }
   const update = (next: Billing | null) => setBilling(next ?? 'failed')
+  const usable = billing.unavailable === null
   return (
     <div className="kc-settings-rows kc-billing">
       {!billing.persistent && <p className="k-help">{t`本机服务没有数据目录：账与设置只在这次运行里有效。`}</p>}
-      {show('budgets') && <Budgets billing={billing} onSaved={update} />}
-      {show('prices') && <Prices billing={billing} onSaved={update} />}
+      {billing.unavailable && <Unavailable billing={billing} unavailable={billing.unavailable} onRecovered={update} />}
+      {usable && billing.dir && (
+        <p className="k-help">
+          {t`账与设置存在`} <code>{billing.dir}</code>
+        </p>
+      )}
+      {show('budgets') && usable && <Budgets billing={billing} onSaved={update} />}
+      {show('limits') && usable && <Limits billing={billing} onSaved={update} />}
+      {show('prices') && usable && <Prices billing={billing} onSaved={update} />}
       {show('statement') && <Statement rows={billing.statement} />}
     </div>
+  )
+}
+
+function Unavailable({
+  billing,
+  unavailable,
+  onRecovered,
+}: {
+  billing: Billing
+  unavailable: NonNullable<Billing['unavailable']>
+  onRecovered: (next: Billing | null) => void
+}) {
+  const { t } = useLingui()
+  const [moved, setMoved] = useState<string[] | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const why =
+    unavailable.reason === 'locked'
+      ? t`另一个服务进程占着这个数据目录，这个进程不计量（也就不放行会花钱的调用）。关掉另一个进程再重启这个。`
+      : unavailable.reason === 'write'
+        ? t`往账本里写不进去（磁盘满了或没有权限）。修好后重启本机服务。`
+        : unavailable.reason === 'kernel'
+          ? t`计量内核没能加载。重启本机服务；还不行就看服务的日志。`
+          : unavailable.reason === 'settings'
+            ? t`设置文件读不出来：不会按「没有预算」继续，那样预算就悄悄没了。`
+            : unavailable.kind === 'unsupported_version'
+              ? t`账本的版本这个服务不认识（可能是更新版本写的）。`
+              : t`账本中间有一行读不回来，或内容对不上。不会从空账开始，那样预算就被清零了。`
+  const recover = async () => {
+    const done = await billingClient.recover()
+    if (!done) return setProblem(t`没有挪成：本机服务没有答复，或现在没有可挪的文件。`)
+    setProblem(null)
+    setMoved(done.moved)
+    onRecovered(done.billing)
+  }
+  return (
+    <section className="kc-billing-section" aria-label={t`计量停用了`}>
+      <h4 className="k-label">{t`计量停用了`}</h4>
+      <p className="k-help" role="status">
+        {t`会花钱的模型调用一律不发（本机模型不花钱，照常能用）。`} {why}
+      </p>
+      {unavailable.files.map((file) => (
+        <p className="k-help" key={file}>
+          {t`文件：`}
+          <code>{file}</code>
+        </p>
+      ))}
+      {billing.dir && unavailable.files.length === 0 && (
+        <p className="k-help">
+          {t`数据目录：`}
+          <code>{billing.dir}</code>
+        </p>
+      )}
+      {unavailable.recoverable && (
+        <>
+          <p className="k-help">
+            {t`「挪开坏文件、从头记」：把上面的文件改名保留（加 .broken-时间，不删），再从头记账。已有的账和预算会清零，要的话从改名后的文件里找回。`}
+          </p>
+          <div className="kc-alert-actions">
+            <Button size="sm" onClick={() => void recover()}>
+              {t`挪开坏文件、从头记`}
+            </Button>
+          </div>
+        </>
+      )}
+      {moved && moved.length > 0 && (
+        <p className="k-help" role="status">
+          {t`已挪到：`}
+          {moved.map((file) => (
+            <code key={file}>{file}</code>
+          ))}
+        </p>
+      )}
+      {problem && (
+        <p className="k-help" role="alert">
+          {problem}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function Limits({ billing, onSaved }: { billing: Billing; onSaved: (next: Billing | null) => void }) {
+  const { t } = useLingui()
+  const [value, setValue] = useState(String(billing.chatMaxOutput))
+  const [problem, setProblem] = useState<string | null>(null)
+  const parsed = Number(value)
+  const valid = Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 1_000_000
+  return (
+    <section className="kc-billing-section" aria-label={t`输出上限`}>
+      <h4 className="k-label">{t`输出上限`}</h4>
+      <p className="k-help">
+        {t({
+          message:
+            '对话每次调模型最多输出多少 token：请求里发的就是这个数，预算占用也按这个数算，所以不会花得比占的多。任务沿用任务自己的上限。16384 是起步值，待按真实用量测量；被截断的回答可以在这里调大。',
+          context: 'tooltip',
+        })}
+      </p>
+      <form
+        className="kc-alert-row kc-billing-add"
+        aria-label={t`设对话的输出上限`}
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!valid) return
+          void billingClient.setChatMaxOutput(parsed).then((next) => {
+            setProblem(next ? null : t`没有存上：本机服务没有答复，或数不对。`)
+            if (next) onSaved(next)
+          })
+        }}
+      >
+        <TextInput
+          size="sm"
+          aria-label={t`对话每次调用的输出上限（token）`}
+          inputMode="numeric"
+          value={value}
+          aria-invalid={!valid}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <Button size="sm" type="submit" disabled={!valid || parsed === billing.chatMaxOutput}>
+          {t`保存`}
+        </Button>
+      </form>
+      {problem && (
+        <p className="k-help" role="alert">
+          {problem}
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -101,6 +235,7 @@ function Budgets({ billing, onSaved }: { billing: Billing; onSaved: (next: Billi
     const next = await billingClient.setBudgets(budgets.map(({ caller, period, limit }) => ({ caller, period, limit })))
     setProblem(next ? null : t`没有存上：本机服务没有答复，或金额不对。`)
     if (next) onSaved(next)
+    return next !== null
   }
   const callers = ['*', ...billing.callers]
   return (
@@ -128,7 +263,11 @@ function Budgets({ billing, onSaved }: { billing: Billing; onSaved: (next: Billi
                 {t`${who} · ${when} ${cap}`}
                 <small>{t`本期已用 ${used} · 在途 ${flying}`}</small>
               </span>
-              <Button size="sm" onClick={() => void save(billing.budgets.filter((_, at) => at !== index))}>
+              <Button
+                size="sm"
+                variant="link"
+                onClick={() => void save(billing.budgets.filter((_, at) => at !== index))}
+              >
                 {t`删除`}
               </Button>
             </div>
@@ -141,8 +280,8 @@ function Budgets({ billing, onSaved }: { billing: Billing; onSaved: (next: Billi
         onSubmit={(event) => {
           event.preventDefault()
           if (typeof amount !== 'number') return
-          void save([...billing.budgets, { caller, period, limit: amount, settled: 0, inFlight: 0 }]).then(() =>
-            setLimit(''),
+          void save([...billing.budgets, { caller, period, limit: amount, settled: 0, inFlight: 0 }]).then(
+            (saved) => saved && setLimit(''),
           )
         }}
       >
@@ -155,7 +294,7 @@ function Budgets({ billing, onSaved }: { billing: Billing; onSaved: (next: Billi
         />
         <Segmented
           size="sm"
-          label={t`周期`}
+          label={t({ message: '周期', context: 'budget period' })}
           value={period}
           options={[
             ['day', periodName('day')],
@@ -200,8 +339,8 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
           : t`没定价`
   const perM = (value: number | null | undefined) => (value === null || value === undefined ? '—' : usd(value))
   const labels: Record<(typeof PRICE_FIELDS)[number], string> = {
-    input: t`输入`,
-    output: t`输出`,
+    input: t({ message: '输入', context: 'price column' }),
+    output: t({ message: '输出', context: 'price column' }),
     cacheRead: t`缓存读`,
     cacheWrite: t`缓存写（5 分钟）`,
     cacheWrite1h: t`缓存写（1 小时）`,
@@ -213,7 +352,7 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
       <p className="k-help">
         {t({
           message:
-            '每百万 token 多少美元。内置的是官方价格页上的价；没定价的模型调用会被拒（不知道会花多少），填上价才能用。缓存价空着时按各家都不会超过的上界算。',
+            '每百万 token 多少美元。内置的是官方价格页上的价；没定价的模型：没有预算管到它时照常调用、只记 token（费用写「未定价」），有预算管到时调用会被拒（不知道会花多少），填上价就能算。缓存价空着时按各家都不会超过的上界算。',
           context: 'tooltip',
         })}
       </p>
@@ -223,7 +362,7 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
             <tr>
               <th scope="col">{t`模型`}</th>
               {PRICE_FIELDS.map((field) => (
-                <th scope="col" key={field}>
+                <th scope="col" key={field} className="kc-num">
                   {labels[field]}
                 </th>
               ))}
@@ -239,13 +378,20 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
                   {row.inUse && <small className="kc-billing-tag">{t`在用`}</small>}
                 </th>
                 {PRICE_FIELDS.map((field) => (
-                  <td key={field}>{perM(row.price?.[field])}</td>
+                  <td key={field} className="kc-num">
+                    {perM(row.price?.[field])}
+                  </td>
                 ))}
                 <td className={row.priced ? undefined : 'kc-billing-unpriced'}>
-                  {row.priced ? sourceName(row) : t`没定价，调用会被拒`}
+                  {row.priced ? sourceName(row) : t`没定价：有预算管到时会被拒`}
                 </td>
                 <td>
-                  <Button size="sm" onClick={() => setEditing(row.key)}>
+                  <Button
+                    size="sm"
+                    variant="link"
+                    aria-label={t`改 ${row.key} 的价`}
+                    onClick={() => setEditing(row.key)}
+                  >
                     {t`改价`}
                   </Button>
                 </td>
@@ -259,6 +405,7 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
           key={target.key}
           row={target}
           labels={labels}
+          defaultMaxOutput={billing.chatMaxOutput}
           onDone={(next) => {
             if (next) onSaved(next)
             setEditing(null)
@@ -272,17 +419,19 @@ function Prices({ billing, onSaved }: { billing: Billing; onSaved: (next: Billin
 function PriceForm({
   row,
   labels,
+  defaultMaxOutput,
   onDone,
 }: {
   row: ModelRow
   labels: Record<(typeof PRICE_FIELDS)[number], string>
+  defaultMaxOutput: number
   onDone: (next: Billing | null) => void
 }) {
   const { t } = useLingui()
   const [draft, setDraft] = useState(() =>
     Object.fromEntries(PRICE_FIELDS.map((field) => [field, dollarText(row.price?.[field] ?? null)])),
   )
-  const [maxOutput, setMaxOutput] = useState(String(row.price?.maxOutput ?? 64_000))
+  const [maxOutput, setMaxOutput] = useState(String(row.price?.maxOutput ?? defaultMaxOutput))
   const [problem, setProblem] = useState<string | null>(null)
   const parsed = PRICE_FIELDS.map((field) => dollarsOf(draft[field] ?? ''))
   const max = Number(maxOutput)
@@ -327,7 +476,7 @@ function PriceForm({
       <label className="kc-alert-row kc-net-field">
         <span className="kc-alert-label">
           {t`最大输出`}
-          <small>{t`一次最多输出多少 token，占用按它算`}</small>
+          <small>{t`上界：请求发的输出上限被它截，占用与请求发的是同一个数`}</small>
         </span>
         <TextInput
           size="sm"
@@ -344,7 +493,7 @@ function PriceForm({
       <div className="kc-alert-actions">
         {row.source === 'custom' && (
           <Button size="sm" onClick={() => void billingClient.resetPrice(row.key).then(onDone)}>
-            {t`还原内置`}
+            {t`删掉自填价（回到内置价，没有就是没定价）`}
           </Button>
         )}
         <Button size="sm" onClick={() => onDone(null)}>
@@ -369,6 +518,7 @@ function groupStatement(rows: readonly StatementRow[], by: Group): (StatementRow
       for (const field of [
         'calls',
         'unknown',
+        'unpriced',
         'rejected',
         'input',
         'output',
@@ -405,7 +555,7 @@ function Statement({ rows }: { rows: readonly StatementRow[] }) {
       <p className="k-help">
         {t({
           message:
-            '最近 62 天、按本机时区的日子切。超时没结算的调用按占用记成已花费，标「未知用量」；被拒的调用没花钱，只记次数。',
+            '最近 62 天、按本机时区的日子切。超时没结算的调用按占用记成已花费，标「未知用量」；没有价的模型记 token、费用不算，标「未定价」；被拒的调用没花钱，只记次数。',
           context: 'tooltip',
         })}
       </p>
@@ -417,29 +567,36 @@ function Statement({ rows }: { rows: readonly StatementRow[] }) {
             <thead>
               <tr>
                 <th scope="col">{head}</th>
-                <th scope="col">{t`调用`}</th>
-                <th scope="col">{t`被拒`}</th>
-                <th scope="col">{t`输入`}</th>
-                <th scope="col">{t`输出`}</th>
-                <th scope="col">{t`缓存读`}</th>
-                <th scope="col">{t`缓存写`}</th>
-                <th scope="col">{t`花费`}</th>
+                <th scope="col" className="kc-num">{t`调用`}</th>
+                <th scope="col" className="kc-num">{t`被拒`}</th>
+                <th scope="col" className="kc-num">
+                  {t({ message: '输入', context: 'statement column' })}
+                </th>
+                <th scope="col" className="kc-num">
+                  {t({ message: '输出', context: 'statement column' })}
+                </th>
+                <th scope="col" className="kc-num">{t`缓存读`}</th>
+                <th scope="col" className="kc-num">{t`缓存写`}</th>
+                <th scope="col" className="kc-num">{t`花费`}</th>
               </tr>
             </thead>
             <tbody>
               {grouped.map((row) => (
                 <tr key={row.key}>
                   <th scope="row">{by === 'caller' ? callerName(row.key) : row.key}</th>
-                  <td>
-                    {count(row.calls)}
+                  <td className="kc-num">
                     {row.unknown > 0 && <small className="kc-billing-tag">{t`${row.unknown} 次未知用量`}</small>}
+                    {row.unpriced > 0 && <small className="kc-billing-tag">{t`${row.unpriced} 次未定价`}</small>}
+                    {count(row.calls)}
                   </td>
-                  <td>{count(row.rejected)}</td>
-                  <td>{count(row.input)}</td>
-                  <td>{count(row.output)}</td>
-                  <td>{count(row.cacheRead)}</td>
-                  <td>{count(row.cacheWrite)}</td>
-                  <td>{usd(row.cost)}</td>
+                  <td className="kc-num">{count(row.rejected)}</td>
+                  <td className="kc-num">{count(row.input)}</td>
+                  <td className="kc-num">{count(row.output)}</td>
+                  <td className="kc-num">{count(row.cacheRead)}</td>
+                  <td className="kc-num">{count(row.cacheWrite)}</td>
+                  <td className="kc-num">
+                    {row.unpriced > 0 && row.unpriced === row.calls ? t`未定价` : usd(row.cost)}
+                  </td>
                 </tr>
               ))}
             </tbody>

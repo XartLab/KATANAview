@@ -82,6 +82,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
         opening={opening?.key === key ? opening.text : null}
         onStart={start}
         onNew={() => ctx.dispatch({ type: 'set', key: 'session', value: '' })}
+        onOpenPage={(page) => ctx.openDialog({ type: 'settings', page })}
       />
     </PlaceToolContext>
   )
@@ -95,6 +96,7 @@ function LiveChat({
   opening,
   onStart,
   onNew,
+  onOpenPage,
 }: {
   client: ChatBackend
   session: ChatSession | null
@@ -104,6 +106,7 @@ function LiveChat({
   /** 没有会话时，第一句话由它开出会话。 */
   onStart: (text: string) => Promise<void>
   onNew: () => void
+  onOpenPage: (page: string) => void
 }) {
   const { t } = useLingui()
   const live = useAliceSession(client, session)
@@ -152,6 +155,7 @@ function LiveChat({
       busy={live.busy}
       conversation={`${session.wsId}/${session.sessionId}`}
       panelId={panelId}
+      onOpenPage={onOpenPage}
       waiting={!snapshot}
       placeholder={live.busy ? t`${name} 在回话…` : t`接着问 ${name}`}
       dock={

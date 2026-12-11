@@ -42,7 +42,7 @@ export type ChatItem =
   | { kind: 'user'; key: string; text: string }
   /** receipt：这一轮几次模型调用的回执合计（自带后端有计量时才有，#2820）。 */
   | { kind: 'assistant'; key: string; blocks: ChatBlock[]; streaming: boolean; trace: ChatTrace; receipt?: Receipt }
-  | { kind: 'notice'; key: string; text: string }
+  | { kind: 'notice'; key: string; text: string; link?: { label: string; page: string } }
   | { kind: 'unknown'; key: string; json: string }
 
 const json = (value: unknown): string => JSON.stringify(value, null, 2) ?? ''
@@ -223,7 +223,7 @@ const addReceipt = (a: Receipt | undefined, b: Receipt): Receipt =>
         output: a.output + b.output,
         cacheRead: a.cacheRead + b.cacheRead,
         cacheWrite: a.cacheWrite + b.cacheWrite,
-        cost: a.cost + b.cost,
+        cost: a.cost === null || b.cost === null ? null : a.cost + b.cost,
       }
     : b
 
@@ -291,7 +291,8 @@ export function chatItems(
     }
     turn = null
     if (message.role === 'user') items.push({ kind: 'user', key, text: withoutBrief(plain(message.content)) })
-    else if (message.role === 'notice') items.push({ kind: 'notice', key, text: message.text })
+    else if (message.role === 'notice')
+      items.push({ kind: 'notice', key, text: message.text, ...(message.link ? { link: message.link } : {}) })
     else items.push({ kind: 'unknown', key, json: json(message.value) })
   })
   const last = items.at(-1)

@@ -78,6 +78,9 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+.kc-chat-notice > span {
+  text-align: center;
+}
 .kc-chat-notice::before,
 .kc-chat-notice::after {
   content: '';

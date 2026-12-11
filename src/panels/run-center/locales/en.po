@@ -232,7 +232,7 @@ msgstr ""
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
-msgstr ""
+msgstr "Tasks"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "任务名称"
@@ -1323,7 +1323,7 @@ msgstr ""
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "没有调用模型：被 AI 用量的预算拦下"
-msgstr ""
+msgstr "No model call was made: blocked by an AI usage budget"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"

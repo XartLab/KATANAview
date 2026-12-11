@@ -260,7 +260,15 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         title: msg`预算`,
         description: msg({
           message:
-            '自带助手与无人值守任务调模型的花费上限：按调用方（界面、每个 MCP 令牌）或所有人合计，每日或每月；看本期已用与在途，超了就不调',
+            '自带助手与无人值守任务调模型的花费上限：按调用方（界面、任务、每个 MCP 令牌）或所有人合计，每日或每月；看本期已用与在途，超了就不调',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'limits',
+        title: msg`输出上限`,
+        description: msg({
+          message: '对话每次调模型最多输出多少 token：请求里发这个数，预算占用也按这个数；任务沿用任务自己的上限',
           context: 'tooltip',
         }),
       },
@@ -268,7 +276,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'prices',
         title: msg`价目表`,
         description: msg({
-          message: '每个模型每百万 token 的价：内置官方价，本机模型记 0；没定价的模型标出来、调用会被拒，能自己填',
+          message:
+            '每个模型每百万 token 的价：内置官方价，本机模型记 0；没定价的模型标出来，有预算管到时调用会被拒，能自己填',
           context: 'tooltip',
         }),
       },

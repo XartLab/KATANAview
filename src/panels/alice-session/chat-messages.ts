@@ -24,7 +24,12 @@ export function toThreadMessage(item: ChatItem): ThreadMessageLike {
       id: item.key,
       role: 'system',
       content: [{ type: 'text', text: item.kind === 'notice' ? item.text : item.json }],
-      metadata: { custom: { kind: item.kind satisfies SystemKind } },
+      metadata: {
+        custom: {
+          kind: item.kind satisfies SystemKind,
+          ...(item.kind === 'notice' && item.link ? { link: item.link } : {}),
+        },
+      },
     }
   return {
     id: item.key,

@@ -441,7 +441,7 @@ msgstr "Timeline for this turn"
 
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "这一轮的用量"
-msgstr ""
+msgstr "Usage this turn"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "这个会话在 {name} 里找不到了"
