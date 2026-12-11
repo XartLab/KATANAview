@@ -109,6 +109,7 @@ export const FIXTURE_PRICE = {
 
 export const fakeChatModel = (options: { stepMs?: number } = {}): ChatModel => ({
   provider: 'fixture',
+  wire: 'fixture',
   model: 'fixture-1',
   adapter: fakeChatAdapter(options),
 })

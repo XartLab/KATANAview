@@ -308,6 +308,7 @@ export function createProductionSources({
       },
       callers: () => [
         'ui',
+        'task',
         ...mcp
           .of(MAIN_PRINCIPAL)
           .tokens.list()

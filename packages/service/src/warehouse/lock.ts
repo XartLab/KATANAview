@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
-import { readFileSync, unlinkSync } from 'node:fs'
+import { closeSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, unlinkSync, writeSync } from 'node:fs'
 import { open, readFile, rename, rm } from 'node:fs/promises'
 import { hostname } from 'node:os'
 
@@ -90,6 +90,73 @@ export async function acquireLock(path: string, log?: (message: string) => void)
       process.removeListener('exit', dropSync)
       const held = parse(await readFile(path, 'utf8').catch(() => ''))
       if (held?.pid === process.pid) await rm(path, { force: true })
+    },
+  }
+}
+
+/**
+ * 同一把锁的同步版（给启动时必须同步建好的东西用，如 billing/meter.ts）：规矩与已知的缝都与上面一样，拿不到返回 null。
+ */
+export function acquireLockSync(path: string, log?: (message: string) => void): { release(): void } | null {
+  const createSync = (): boolean => {
+    const body: LockBody = { pid: process.pid, host: hostname(), startedAt: Date.now() }
+    try {
+      const fd = openSync(path, 'wx', 0o600)
+      try {
+        writeSync(fd, JSON.stringify(body))
+        fsyncSync(fd)
+      } finally {
+        closeSync(fd)
+      }
+      return true
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
+      throw error
+    }
+  }
+  const readText = (file: string) => {
+    try {
+      return readFileSync(file, 'utf8')
+    } catch {
+      return null
+    }
+  }
+  if (!createSync()) {
+    const text = readText(path) ?? ''
+    const held = parse(text)
+    const stale = held === null || (held.host === hostname() && !alive(held.pid))
+    if (!stale) return null
+    log?.(`写入锁是上次留下的（pid ${held?.pid ?? '不明'}），接管：${path}`)
+    const moved = `${path}.stale-${randomBytes(4).toString('hex')}`
+    try {
+      renameSync(path, moved)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    const movedText = readText(moved)
+    if (movedText !== null && movedText !== text) {
+      try {
+        renameSync(moved, path)
+      } catch {
+        // 放不回去就算了：对方的锁已经没了
+      }
+      return null
+    }
+    rmSync(moved, { force: true })
+    if (!createSync()) return null
+  }
+  const dropSync = () => {
+    try {
+      if (parse(readFileSync(path, 'utf8'))?.pid === process.pid) unlinkSync(path)
+    } catch {
+      // 已经没了
+    }
+  }
+  process.once('exit', dropSync)
+  return {
+    release() {
+      process.removeListener('exit', dropSync)
+      dropSync()
     },
   }
 }

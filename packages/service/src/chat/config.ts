@@ -45,6 +45,7 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
         provider,
         model: name,
         adapter: createAnthropicChat(name as typeof DEFAULT_ANTHROPIC_MODEL, key),
+        wire: 'anthropic',
         secrets: [key],
       },
     }
@@ -60,7 +61,12 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
       }
     return {
       ok: true,
-      model: { provider, model, adapter: createOllamaChat(model, nonEmpty(env.OLLAMA_HOST) ?? DEFAULT_OLLAMA_HOST) },
+      model: {
+        provider,
+        model,
+        adapter: createOllamaChat(model, nonEmpty(env.OLLAMA_HOST) ?? DEFAULT_OLLAMA_HOST),
+        wire: 'ollama',
+      },
     }
   }
   if (provider !== undefined)
@@ -93,7 +99,13 @@ export function chatModelFromCredential(
   // 不要 key 的本机服务（Custom 可以不填）：SDK 要有个值，随便一个占位。
   const key = apiKey || 'keyless'
   const secrets = [...new Set([apiKey, ...(options.secrets ?? [])].filter(Boolean))]
-  const make = (adapter: ChatModel['adapter']): ChatModel => ({ provider: record.preset, model, adapter, secrets })
+  const make = (adapter: ChatModel['adapter']): ChatModel => ({
+    provider: record.preset,
+    model,
+    adapter,
+    wire,
+    secrets,
+  })
   switch (wire) {
     case 'anthropic':
       return make(createAnthropicChat(model as typeof DEFAULT_ANTHROPIC_MODEL, key, net))

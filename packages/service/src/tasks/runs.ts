@@ -6,7 +6,7 @@
 // 工具：跟对话是同一张表、同一道 0018 的 guard，在页面里执行（服务不认识具体工具，见 chat/engine.ts）：模型调工具时 execute 停下，调用放进页面待执行队列
 // （page-calls/queue.ts，与 MCP 共用），页面经 /page-calls 取走、执行、把结果交回。没有页面开着时工具调用会一直等到时长上限把这次运行停下。
 // 写操作在页面那头被压成「待确认」，运行结束前不生效。
-// 计量（#2820，决策记录 0062）：每一次调模型都过 chat 服务的 meter（调用方 ui：任务只能在界面里建）；被拒就不调上游，这次运行以 billing 失败收场，原因写在 stop.detail。
+// 计量（#2820，决策记录 0062）：每一次调模型都过 chat 服务的 meter（调用方 task，预算可单独设：跑飞的任务吃不到对话的预算；每次调用的输出上限沿用任务自己的 maxTokens）；被拒就不调上游，这次运行以 billing 失败收场，原因写在 stop.detail。
 
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -216,9 +216,11 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     const adapter = meter
       ? meteredAdapter(model.adapter, {
           meter,
-          caller: 'ui',
+          caller: 'task',
           provider: model.provider,
           model: model.model,
+          wire: model.wire,
+          maxOutput: () => task.caps.maxTokens,
           hooks: {
             onDenied: (denial) => {
               denied = denial

@@ -11,14 +11,21 @@
 import { randomUUID } from 'node:crypto'
 import { chat, toolDefinition, type AnyTextAdapter, type ModelMessage } from '@tanstack/ai'
 import type { BillingDenial, Meter, Receipt } from '../billing/meter.ts'
-import { meteredAdapter } from '../billing/metered-adapter.ts'
+import { meteredAdapter, type ChatWire } from '../billing/metered-adapter.ts'
 import { CITE_DATASETS, STATE_NOT_ORDERS } from './guardrails.ts'
 
 export type ChatToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }
 
 /** 这个服务配的模型：供应商、模型名（身份 builtin:<供应商>/<模型> 用）和 TanStack AI 的适配器。 */
 /** secrets：配置里的密钥；上游报错带出来时先抹掉再写进快照（快照经 SSE 发给页面）。 */
-export type ChatModel = { provider: string; model: string; adapter: AnyTextAdapter; secrets?: readonly string[] }
+/** wire：线协议，计量按它把输出上限写进请求（billing/metered-adapter.ts）。 */
+export type ChatModel = {
+  provider: string
+  model: string
+  adapter: AnyTextAdapter
+  wire?: ChatWire
+  secrets?: readonly string[]
+}
 
 const redact = (text: string, secrets: readonly string[] = []) =>
   secrets.reduce((out, secret) => (secret ? out.split(secret).join('***') : out), text)
@@ -116,7 +123,7 @@ const addReceipt = (a: Receipt | null | undefined, b: Receipt): Receipt =>
         output: a.output + b.output,
         cacheRead: a.cacheRead + b.cacheRead,
         cacheWrite: a.cacheWrite + b.cacheWrite,
-        cost: a.cost + b.cost,
+        cost: a.cost === null || b.cost === null ? null : a.cost + b.cost,
       }
     : b
 
@@ -180,6 +187,8 @@ export function createChatEngine({
           caller: 'ui',
           provider: s.model.provider,
           model: s.model.model,
+          wire: s.model.wire,
+          maxOutput: () => meter.settings().chatMaxOutput,
           hooks: {
             onReceipt: (receipt) => {
               if (!live()) return

@@ -481,6 +481,7 @@ async function main() {
       },
       callers: () => [
         'ui',
+        'task',
         ...mcpService
           .of(MAIN_PRINCIPAL)
           .tokens.list()
