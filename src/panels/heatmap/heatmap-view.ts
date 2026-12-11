@@ -13,6 +13,8 @@ export type HeatmapSource = (typeof HEATMAP_SOURCES)[number]
 export type VolumeFieldParams = {
   /** K 线周期（数据源的周期写法，如 M5）。 */
   interval: string
+  /** 手选的合并档位（最小变动价位的倍数）；自动是 null，由画家按 K 线挑。 */
+  grouping: number | null
   /** 影线的密度（实体是 1），0–1。 */
   wickWeight: number
   /** 滚动剖面算最近几根。 */
@@ -149,7 +151,7 @@ export type HeatmapStatus = {
   /** 画面宽度对应多少毫秒、每档多少像素（主体把它们写在元素的 data 属性上，浏览器测试读得到）。 */
   span: number
   pxPerLevel: number
-  /** 打开时补的 15 分钟盘口历史（成交量场：K 线历史）。 */
+  /** 打开时补的 15 分钟盘口历史（成交量场：K 线历史；重取失败时是 error，画面留着之前的、实时照常）。 */
   history: 'loading' | 'ready' | 'none' | 'error'
   /** GPU 画不了时的原因。 */
   gpuError: string | null
@@ -157,4 +159,8 @@ export type HeatmapStatus = {
   legend: HeatmapLegend | null
   /** 最大挂单所在的价位（读屏摘要；没有盘口时是 null；每 HEATMAP_SUMMARY_MS 最多报一次，没变不报）。 */
   summary: HeatmapSummary | null
+  /** 成交量场在用的合并档位（最小变动价位的倍数，自动时是按 K 线挑的）；挂单与还没数据时是 null。 */
+  step: number | null
+  /** 成交量场里跨的档数超过一列能画的 K 线有几根（手选的档太细时两头画不出来）。 */
+  clipped: number
 }

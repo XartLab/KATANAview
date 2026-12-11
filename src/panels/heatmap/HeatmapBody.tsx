@@ -45,6 +45,8 @@ const INITIAL: HeatmapStatus = {
   gpuError: null,
   legend: null,
   summary: null,
+  step: null,
+  clipped: 0,
 }
 
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
@@ -134,17 +136,23 @@ function HeatmapPlot({
   const gpuError = status.gpuError ?? ''
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const field = settings.source === 'volumeField'
+  const autoGrouping = !grouping.options.includes(Number(settings.grouping))
+  // 成交量场自动时档位由画家按 K 线挑（报价变了不跟着变）；价格的小数位跟着它在用的那一档。
+  const fieldStep = field && autoGrouping ? status.step : null
+  const step = fieldStep ?? grouping.step
+  const interval = String(settings.barInterval)
   const view = (element: HTMLElement): HeatmapView => ({
     source: field ? 'volumeField' : 'book',
     field: {
-      interval: String(settings.barInterval),
+      grouping: autoGrouping ? null : grouping.step,
+      interval,
       wickWeight: Number(settings.wickWeight),
       window: Number(settings.profileBars),
       valueArea: Number(settings.valueArea) / 100,
     },
     tick: grouping.tick,
     step: grouping.step,
-    decimals: priceDecimals(tick, precision, grouping.step),
+    decimals: priceDecimals(tick, precision, step),
     palette: String(settings.palette),
     lowerPercentile: Number(settings.lowerCutoff),
     upperPercentile: Math.max(Number(settings.upperCutoff), Number(settings.lowerCutoff)),

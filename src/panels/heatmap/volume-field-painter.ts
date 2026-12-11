@@ -1,54 +1,51 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { HeatGrid, heatLut, type Bar } from '@katanaview/chart'
+import { HEAT_TILE_COLUMNS, HeatGrid, heatLut, type Bar } from '@katanaview/chart'
 import { HeatmapLayer } from '@katanaview/chart/gpu'
 import type { VolumeFieldModule } from '@katanaview/volume-field'
 import { formatDate, formatDateTime, formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { drawOverlay, drawTicks3d, type AxisMark, type TimeAxis, type VolumeBar } from './heatmap-draw'
-import { Cutoffs, FrameClock, GroundCache, HeatmapReporter, VOLUME_BIN_PX, beginFrame } from './heatmap-frame'
+import {
+  Cutoffs,
+  FrameClock,
+  GroundCache,
+  HeatmapReporter,
+  VOLUME_BIN_PX,
+  beginFrame,
+  plotHeight,
+} from './heatmap-frame'
 import { gridRects, stepPaths, stepRects } from './heatmap-lines'
 import { HeatNavigator } from './heatmap-navigation'
 import { HEATMAP_LIVE, type HeatmapView } from './heatmap-view'
-import {
-  MAX_PX_PER_LEVEL,
-  MIN_PX_PER_LEVEL,
-  NOW_AT,
-  clamp,
-  followPrice,
-  visibleWindow,
-  type Viewport,
-} from './heatmap-viewport'
+import { MAX_PX_PER_LEVEL, MIN_PX_PER_LEVEL, clamp, followPrice, visibleWindow } from './heatmap-viewport'
 import { paletteById } from './palettes'
-import { BAR_UNITS, FieldSeries, profileSteps, writeColumn, type FieldParams } from './volume-field-data'
+import {
+  BAR_UNITS,
+  FieldSeries,
+  ascending,
+  fitPrice,
+  fits,
+  pickStep,
+  profileSteps,
+  visibleBars,
+  writeColumn,
+  type FieldParams,
+} from './volume-field-data'
 
-// 热力图的「成交量场」数据源在画图 Worker 里的那一半（#2819）：面板的品种按「K 线周期」取 K 线（getBars 取历史、subscribeBars 接实时），
-// 逐根交给 katana-volume-field（wasm，在这个 Worker 里加载）分摊成一列，写进跟挂单同一种 HeatGrid，交给同一个 HeatmapLayer 画
-// 2D / 3D 地形。叠加滚动剖面的 POC 线、价值区上下沿、最新价线，底部是每根的总量；挂单才有的买一卖一线、盘口条、气泡、CVD 不画。
-// - 时间轴按根排、不留休市空档（照 TradingView），刻度标那一根的真实时间（见 volume-field-data.ts 的 BAR_UNITS）。
-// - 实时那根在变时只换最后一列（库的 replace），不整张重算、不轮询；有新的一根才加一列。
-// - 看到最早一根左边时往前补一页历史（整串重算，已算的列不变）。
-// 不学参照（QuantDinger 的 Dinger chart）的：格宽随可见区变、最后一根每跳一次整张重建、定时轮询。
+// 热力图「成交量场」数据源在画图 Worker 里的那一半（#2819）：按「K 线周期」取 K 线、逐根算成列，2D / 3D 共用挂单的地形。
+// 怎么算、怎么挑档、为什么这样，见 packages/volume-field/README.md。
 
 /** 第一次取几根、往前一页补几根：跟图表的 loadUntil 一页一样（packages/chart/src/data/datafeed.ts 的 HISTORY_PAGE）。 */
 const PAGE_BARS = 1000
-/**
- * 最多留几根：格子一段 128 列，32 段正好 4096 根；一段最多 8 块 128 KB 的瓦片，K 线一般只占一两块，
- * 4096 根约 4–8 MB 显存。比视图最多看 3600 根（heatmap-viewport 的 MAX_SPAN）多一点。
- */
+/** 最多留几根（往前补与实时追加都管）：比视图最多看的 3600 根（heatmap-viewport 的 MAX_SPAN）多一点。 */
 const MAX_BARS = 4096
-const MAX_SPANS = MAX_BARS / 128
+/** 根序号不按段对齐，4096 根最多横跨 33 段。 */
+const MAX_SPANS = Math.ceil(MAX_BARS / HEAT_TILE_COLUMNS) + 1
 /** 时间刻度至少隔多少像素：根的时刻是 HH:MM 或 MM-DD HH:MM，比挂单带毫秒的标签短。 */
 const BAR_TICK_GAP = 80
 const BAR_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
 export type FieldModuleLoader = () => Promise<VolumeFieldModule>
-
-const paramsOf = (view: HeatmapView): FieldParams => ({
-  levelPrice: view.tick * view.step,
-  wickWeight: view.field.wickWeight,
-  window: view.field.window,
-  valueArea: view.field.valueArea,
-})
 
 /** 周期是不是日内（秒、分、时；写法见 @katanaview/market 的 frames.ts）：日内的刻度标时分，日线以上标日期。 */
 const intraday = (interval: string) => /^[SMH]\d+$/.test(interval)
@@ -104,39 +101,13 @@ export function barVolumes(
   return bars
 }
 
-/** 第一次有数据时价格方向铺多满：看得见的那些根的最高到最低占画面高度的这么多，上下各留一点。 */
-const FIT_SHARE = 0.85
-
-/**
- * 第一次有数据时的价格范围：跟随实时时画面里那些根（最后 span × NOW_AT 那一段）的最低到最高铺满画面的 FIT_SHARE，中间对准它们的中点。
- * 挂单的默认每档 40 像素是看盘口用的，一根 K 线跨几十档，照它画只看得见一小截。没有有限的高低时原样交回。
- */
-export function fitPrice(viewport: Viewport, series: FieldSeries, levelPrice: number, height: number): Viewport {
-  const last = series.lastIndex
-  if (last === null || height <= 0) return viewport
-  const count = Math.max(1, Math.round((viewport.span / BAR_UNITS) * NOW_AT))
-  let low = Infinity
-  let high = -Infinity
-  for (let index = last - count + 1; index <= last; index += 1) {
-    const bar = series.at(index)?.bar
-    if (!bar || !Number.isFinite(bar.low) || !Number.isFinite(bar.high)) continue
-    low = Math.min(low, bar.low, bar.high)
-    high = Math.max(high, bar.low, bar.high)
-  }
-  if (!Number.isFinite(low) || !Number.isFinite(high)) return viewport
-  const levels = Math.max(1, (high - low) / levelPrice)
-  return {
-    ...viewport,
-    center: (low + high) / 2 / levelPrice,
-    pxPerLevel: clamp((height * FIT_SHARE) / levels, MIN_PX_PER_LEVEL, MAX_PX_PER_LEVEL),
-  }
-}
-
 export function createVolumeFieldPainter(
   env: PainterEnv,
   initial: HeatmapView,
   initialSize: PaintSize,
   load: FieldModuleLoader,
+  // 动画（颜色上下限的平滑、价格跟随）用墙上时间：回放暂停时数据的时钟不走，画面也得停稳。
+  clock: () => number = () => performance.now(),
 ): Painter {
   let view = initial
   let size = initialSize
@@ -146,6 +117,8 @@ export function createVolumeFieldPainter(
   const grid = new HeatGrid(BAR_UNITS, MAX_SPANS)
   const cut = new Cutoffs()
   let series: FieldSeries | null = null
+  /** 在用的合并档位（最小变动价位的倍数）：手选的，或自动时按 K 线挑的。 */
+  let step = view.field.grouping ?? 1
   /** 取历史期间到的实时根先排着，历史回来后按顺序进来。 */
   let queued: Bar[] | null = []
   /** 往前补历史：正在补、数据源没有更早的了。 */
@@ -157,30 +130,71 @@ export function createVolumeFieldPainter(
   }
   const nav = new HeatNavigator(now)
   let plot = { width: 0, height: 0, axis: 0 }
-  /** 价格方向按数据铺过没有（第一次取到数据、重取之后各铺一次；之后用户怎么缩放就是怎么样）。 */
+  /** 价格方向按数据铺过没有（取到数据、重取、切回自动档之后各铺一次；之后用户怎么缩放就是怎么样）。 */
   let fitted = false
-  const clock = new FrameClock()
+  const frames = new FrameClock()
   const ground = new GroundCache()
   const reporter = new HeatmapReporter(env, nav.viewport)
   const report = reporter.report.bind(reporter)
 
-  /** 整串重画进格子（第一次取到、补了历史、改了算法参数）。 */
+  const auto = () => view.field.grouping === null
+  const levelPrice = () => view.tick * step
+  const paramsOf = (): FieldParams => ({
+    levelPrice: levelPrice(),
+    wickWeight: view.field.wickWeight,
+    window: view.field.window,
+    valueArea: view.field.valueArea,
+  })
+
+  /** 整串重画进格子（取到、补了历史、换了档或算法参数）。 */
   const rewrite = () => {
     grid.clear()
     cut.reset()
     if (!series) return
     series.columns.forEach((column, offset) => writeColumn(grid, series!.origin + offset, column))
-    report({ ready: series.lastIndex !== null })
+    const ready = series.lastIndex !== null
+    report({ ready, step: ready ? step : null, clipped: series.clipped })
     env.invalidate()
   }
 
+  /** 换档，只重算不重取；画面的价格范围不变（中心与每档像素按新旧档价换算）。真换了返回 true（已整串重画）。 */
+  const restep = (next: number): boolean => {
+    step = next
+    if (!series || series.levelPrice === levelPrice()) return false
+    const ratio = series.levelPrice / levelPrice()
+    const { center, pxPerLevel } = nav.viewport
+    nav.viewport = {
+      ...nav.viewport,
+      center: center === null ? null : center * ratio,
+      pxPerLevel: clamp(pxPerLevel / ratio, MIN_PX_PER_LEVEL, MAX_PX_PER_LEVEL),
+    }
+    series.configure(paramsOf())
+    rewrite()
+    return true
+  }
+
+  /** 自动档时新来的根（补的历史、实时）放不进现在这一档：往粗里换。 */
+  const ensureFits = () =>
+    series !== null &&
+    auto() &&
+    !fits(series.bars, series.origin, levelPrice()) &&
+    restep(pickStep(series.bars, series.origin, view.tick, null, step))
+
   const apply = (bar: Bar) => {
     if (!series) return
-    const index = series.update(bar)
-    if (index === null) return
-    writeColumn(grid, index, series.at(index)!)
-    report({ ready: true })
-    env.invalidate()
+    try {
+      const origin = series.origin
+      const index = series.update(bar)
+      if (index === null) return
+      // 到了 MAX_BARS 丢掉的最老那几根，格子里也清掉。
+      for (let dropped = origin; dropped < series.origin; dropped += 1) grid.blank(dropped)
+      if (!ensureFits()) writeColumn(grid, index, series.at(index)!)
+      cut.touch()
+      report({ ready: true, step, clipped: series.clipped })
+      env.invalidate()
+    } catch {
+      report({ history: 'error' })
+    }
   }
 
   const request = () => ({ symbol: env.symbol, interval: view.field.interval })
@@ -193,19 +207,31 @@ export function createVolumeFieldPainter(
     older.exhausted = false
     report({ history: 'loading' })
     try {
-      const [module, bars] = await Promise.all([load(), env.feed.getBars({ ...request(), limit: PAGE_BARS, signal })])
+      const [module, fetched] = await Promise.all([
+        load(),
+        env.feed.getBars({ ...request(), limit: PAGE_BARS, signal }),
+      ])
       if (signal.aborted) return
+      const bars = ascending(fetched).slice(-MAX_BARS)
+      step = auto()
+        ? pickStep(bars, 0, view.tick, { count: visibleBars(nav.viewport.span), height: plotHeight(size, view) })
+        : view.field.grouping!
       series?.dispose()
-      series = new FieldSeries(module, paramsOf(view))
+      series = new FieldSeries(module, paramsOf(), MAX_BARS)
       series.reset(bars)
       fitted = false
       const pending = queued ?? []
       queued = null
       for (const bar of pending) series.update(bar)
-      rewrite()
+      if (!ensureFits()) rewrite()
       report({ history: 'ready' })
     } catch {
-      if (!signal.aborted) report({ history: 'error' })
+      if (signal.aborted) return
+      // 照图表包 datafeed.ts 的 resetData：排着的实时根交给现有的场（有的话），不再排；状态报错，主体显示出来。
+      const pending = queued ?? []
+      queued = null
+      for (const bar of pending) apply(bar)
+      report({ history: 'error' })
     }
   }
 
@@ -234,11 +260,12 @@ export function createVolumeFieldPainter(
         older.busy = false
         if (signal.aborted || !series) return
         if (series.prepend(bars) === 0) older.exhausted = true
-        else rewrite()
+        else if (!ensureFits()) rewrite()
       },
       () => {
         older.busy = false
-        older.exhausted = true
+        // 被重取中止的不算数据源没有了。
+        if (!signal.aborted) older.exhausted = true
       },
     )
   }
@@ -252,10 +279,15 @@ export function createVolumeFieldPainter(
         palette = view.palette
         layer.setPalette(heatLut(paletteById(palette).stops))
       }
-      const { wickWeight, window, valueArea } = view.field
+      const { grouping, wickWeight, window, valueArea } = view.field
       const was = before.field
+      if (grouping === null && (was.grouping !== null || view.tick !== before.tick)) {
+        // 切回自动、换了最小价位：下一帧按 K 线重挑、重新铺开。
+        fitted = false
+        env.invalidate()
+      } else if (grouping !== null && (grouping !== was.grouping || view.tick !== before.tick)) restep(grouping)
       if (series && (wickWeight !== was.wickWeight || window !== was.window || valueArea !== was.valueArea)) {
-        series.configure(paramsOf(view))
+        series.configure(paramsOf())
         rewrite()
       }
     },
@@ -272,21 +304,26 @@ export function createVolumeFieldPainter(
     },
     draw() {
       if (size.width === 0 || size.height === 0) return
-      const time = env.now()
-      const dt = clock.tick(time)
+      const time = clock()
+      const dt = frames.tick(time)
       report({ gpuError: env.gpu.error() })
-      const levelPrice = view.tick * view.step
       const last = series?.lastIndex ?? null
       const newest = last === null ? undefined : series!.at(last)
-      const closeLevel = newest ? newest.bar.close / levelPrice : null
-      const middle = nav.viewport.center ?? closeLevel ?? 0
-      const frame = beginFrame(env, size, view, middle * levelPrice)
+      const middle = nav.viewport.center === null ? (newest?.bar.close ?? 0) : nav.viewport.center * levelPrice()
+      const frame = beginFrame(env, size, view, middle)
       const { g, deep } = frame
       plot = frame.plot
       if (!fitted && series && newest && plot.height > 0) {
-        nav.viewport = fitPrice(nav.viewport, series, levelPrice, plot.height)
+        if (auto()) {
+          const fit = { count: visibleBars(nav.viewport.span), height: plot.height }
+          restep(pickStep(series.bars, series.origin, view.tick, fit))
+        }
+        nav.viewport = fitPrice(nav.viewport, series, levelPrice(), plot.height)
+        report({ pxPerLevel: nav.viewport.pxPerLevel })
         fitted = true
       }
+      const price = levelPrice()
+      const closeLevel = newest ? newest.bar.close / price : null
       if (closeLevel !== null && Number.isFinite(closeLevel)) {
         const next = followPrice(nav.viewport, closeLevel, plot.height, dt)
         if (next !== nav.viewport) {
@@ -299,15 +336,8 @@ export function createVolumeFieldPainter(
       const window = visibleWindow(nav.viewport, right, plot.height)
       const unitsPerPx = nav.viewport.span / plot.width
       loadOlder(window.left)
-      cut.update(
-        grid,
-        null,
-        window,
-        Math.min(window.right, right),
-        [view.lowerPercentile, view.upperPercentile],
-        time,
-        dt,
-      )
+      const ranks = [view.lowerPercentile, view.upperPercentile] as const
+      if (!cut.update(grid, null, window, Math.min(window.right, right), ranks, time, dt)) env.invalidate()
       reporter.legend(view, time, {
         heat: view.heatmap && cut.seeded ? { lower: cut.lower, upper: cut.upper } : null,
         bubbles: null,
@@ -347,7 +377,7 @@ export function createVolumeFieldPainter(
           width: plot.width,
           height: plot.height,
           window,
-          levelPrice,
+          levelPrice: price,
           decimals: view.decimals,
           colors: view.colors,
           font: view.font,
@@ -371,7 +401,7 @@ export function createVolumeFieldPainter(
         plotWidth: plot.width,
         plotHeight: plot.height,
         window,
-        levelPrice,
+        levelPrice: price,
         decimals: view.decimals,
         colors: view.colors,
         font: view.font,
@@ -395,6 +425,7 @@ export function createVolumeFieldPainter(
       stopBars()
       series?.dispose()
       series = null
+      reporter.dispose()
       layer.dispose()
     },
   }

@@ -48,8 +48,8 @@ const ASK = 0
 const BID = 1
 
 /**
- * 热力图的画家：按数据源建挂单或成交量场（#2819）的那一个。换了数据源、成交量场换了 K 线周期或档位（格子按档算），
- * 旧的放掉、建新的（重新订阅、重新取历史）；别的设置交给它自己。load 是取成交量场 wasm 的办法（测试里换成读文件）。
+ * 热力图的画家：按数据源建挂单或成交量场（#2819）的那一个。换了数据源、成交量场换了 K 线周期，旧的放掉、建新的
+ * （重新订阅、重新取历史）；别的设置（含档位：成交量场换档只重算）交给它自己。load 是取 wasm 的办法（测试里换成读文件）。
  */
 export function createHeatmapPainter(
   env: PainterEnv,
@@ -68,8 +68,7 @@ export function createHeatmapPainter(
       view = next as HeatmapView
       const rebuild =
         view.source !== before.source ||
-        (view.source === 'volumeField' &&
-          (view.field.interval !== before.field.interval || view.tick !== before.tick || view.step !== before.step))
+        (view.source === 'volumeField' && view.field.interval !== before.field.interval)
       if (rebuild) {
         current.dispose()
         current = make()
@@ -360,6 +359,7 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
       loading.abort()
       stopDepth()
       stopTrades()
+      reporter.dispose()
       layer.dispose()
     },
   }

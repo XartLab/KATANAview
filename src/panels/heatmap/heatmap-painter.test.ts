@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import type { Bar, BarsRequest, Datafeed, DepthSnapshot, DepthUpdate, HeatGrid, Trade } from '@katanaview/chart'
 import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
-import { loadVolumeField, type VolumeFieldModule } from '@katanaview/volume-field'
+import { loadVolumeField, type VolumeFieldBar, type VolumeFieldModule } from '@katanaview/volume-field'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
 import { TIME_AXIS_HEIGHT } from './heatmap-view'
@@ -76,7 +76,7 @@ const colors = {
 }
 const VIEW: HeatmapView = {
   source: 'book',
-  field: { interval: 'M1', wickWeight: 0.5, window: 120, valueArea: 0.7 },
+  field: { grouping: null, interval: 'M1', wickWeight: 0.5, window: 120, valueArea: 0.7 },
   tick: 1,
   step: 1,
   decimals: 0,
@@ -604,7 +604,7 @@ beforeAll(async () => {
 
 const FIELD_VIEW: HeatmapView = {
   source: 'volumeField',
-  field: { interval: 'M5', wickWeight: 0.5, window: 20, valueArea: 0.7 },
+  field: { grouping: 1, interval: 'M5', wickWeight: 0.5, window: 20, valueArea: 0.7 },
   tick: 0.5,
   step: 1,
   decimals: 1,
@@ -663,27 +663,87 @@ const barAt = (index: number, volume = 100 + (((index % 50) + 50) % 50)): Bar =>
   }
 }
 const range = (from: number, to: number) => Array.from({ length: to - from }, (_, k) => barAt(from + k))
+/** 审查的 BTC 用例：价 98000 起随机游走，每根振幅按周期取（M5 0.4%、H4 2%、D 4%），1000 根。 */
+function btcBars(share: number): Bar[] {
+  let state = 7
+  const random = () => (state = (state * 1664525 + 1013904223) >>> 0) / 4294967296
+  let close = 98_000
+  return Array.from({ length: 1000 }, (_, index) => {
+    const open = close
+    close = open * (1 + (random() - 0.5) * share)
+    const high = Math.max(open, close) * (1 + (random() * share) / 4)
+    const low = Math.min(open, close) * (1 - (random() * share) / 4)
+    return { time: T0 + index * FIVE_MINUTES, open, high, low, close, volume: 1 + random() * 1000 }
+  })
+}
 
-/** 数据源夹具：K 线从第 -3000 根到第 count-1 根，getBars 照接口取 [start, end] 里最近的 limit 根。 */
-function setupField(view: HeatmapView = FIELD_VIEW, count = 200) {
-  const all = range(-3000, count)
+/** 记下建过、放掉过几个 wasm 场（看句柄有没有漏）；push 时 fail 为真的根抛 wasm 的错。 */
+function trackedModule(fail: (bar: VolumeFieldBar) => boolean = () => false) {
+  const engines = { created: 0, disposed: 0 }
+  const module: VolumeFieldModule = {
+    create(options) {
+      const engine = fieldModule.create(options)
+      if (!engine) return null
+      engines.created += 1
+      let alive = true
+      return {
+        push(bar, replace) {
+          if (fail(bar)) throw new WebAssembly.RuntimeError('unreachable')
+          return engine.push(bar, replace)
+        },
+        dispose() {
+          if (alive) engines.disposed += 1
+          alive = false
+          engine.dispose()
+        },
+      }
+    },
+  }
+  return { module, engines }
+}
+
+type FieldOptions = {
+  view?: HeatmapView
+  /** 数据源有的 K 线（升序）。 */
+  all?: Bar[]
+  /** 换掉 getBars：返回 undefined 时照 all 取。 */
+  getBars?: (request: BarsRequest) => Promise<Bar[]> | undefined
+  module?: VolumeFieldModule
+  height?: number
+}
+
+/** 数据源夹具：默认 K 线从第 -3000 根到第 199 根，getBars 照接口取 [start, end] 里最近的 limit 根。 */
+function setupField(options: FieldOptions = {}) {
+  const { view = FIELD_VIEW, all = range(-3000, 200), module = fieldModule, height = 450 } = options
   const requests: BarsRequest[] = []
+  const subscriptions: { interval: string }[] = []
   let onBar: (bar: Bar) => void = () => {}
+  let onReset: () => void = () => {}
   const feed = {
     getBars: (request: BarsRequest) => {
       requests.push(request)
+      const custom = options.getBars?.(request)
+      if (custom) return custom
       const inside = all.filter(
         (bar) => bar.time <= (request.end ?? Infinity) && bar.time >= (request.start ?? -Infinity),
       )
       return Promise.resolve(inside.slice(-request.limit))
     },
-    subscribeBars: (_request: unknown, callback: (bar: Bar) => void, onStatus?: (live: boolean) => void) => {
+    subscribeBars: (
+      request: { interval: string },
+      callback: (bar: Bar) => void,
+      onStatus?: (live: boolean) => void,
+      reset?: () => void,
+    ) => {
+      subscriptions.push(request)
       onBar = callback
+      onReset = reset ?? (() => {})
       onStatus?.(true)
       return () => {}
     },
   } as unknown as Datafeed
   const statuses: HeatmapStatus[] = []
+  let invalidations = 0
   const gpu: PaintGpu = { draw: () => true, error: () => null }
   const canvas = { width: 1600, height: 900, getContext: () => fakeContext([]) } as unknown as OffscreenCanvas
   const env: PainterEnv = {
@@ -691,14 +751,32 @@ function setupField(view: HeatmapView = FIELD_VIEW, count = 200) {
     feed,
     now: () => Date.now(),
     symbol: 'X',
-    invalidate: () => {},
+    invalidate: () => (invalidations += 1),
     report: (status) => statuses.push(status as HeatmapStatus),
     gpu,
   }
-  const painter = createHeatmapPainter(env, view, { width: 800, height: 450, ratio: 1 }, () =>
-    Promise.resolve(fieldModule),
-  )
-  return { painter, feed, statuses, requests, bar: (bar: Bar) => onBar(bar) }
+  const painter = createHeatmapPainter(env, view, { width: 800, height, ratio: 1 }, () => Promise.resolve(module))
+  return {
+    painter,
+    feed,
+    statuses,
+    requests,
+    subscriptions,
+    bar: (bar: Bar) => onBar(bar),
+    reset: () => onReset(),
+    invalidations: () => invalidations,
+  }
+}
+
+/** 手里攥着的一次 getBars：resolve / reject 由测试决定什么时候。 */
+function deferred() {
+  let resolve: (bars: Bar[]) => void = () => {}
+  let reject: (error: Error) => void = () => {}
+  const promise = new Promise<Bar[]>((ok, fail) => {
+    resolve = ok
+    reject = fail
+  })
+  return { promise, resolve, reject }
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -802,5 +880,258 @@ describe('热力图的成交量场（#2819）', () => {
     painter.view({ ...FIELD_VIEW, source: 'book' })
     expect(subscribeDepth).toHaveBeenCalledTimes(1)
     painter.dispose()
+  })
+
+  it('换 K 线周期：重新订阅、按新周期取，旧场的 wasm 句柄放掉', async () => {
+    const { module, engines } = trackedModule()
+    const { painter, requests, subscriptions } = setupField({ module })
+    await flush()
+    painter.view({ ...FIELD_VIEW, field: { ...FIELD_VIEW.field, interval: 'H4' } })
+    await flush()
+    expect(subscriptions.map((request) => request.interval)).toEqual(['M5', 'H4'])
+    expect(requests.map((request) => request.interval)).toEqual(['M5', 'H4'])
+    expect(engines.created - engines.disposed).toBe(1)
+    painter.dispose()
+    expect(engines.disposed).toBe(engines.created)
+  })
+
+  it('换档位、换最小价位：只重算、不重取，画面的价格范围不变', async () => {
+    const { painter, requests } = setupField()
+    await flush()
+    painter.draw()
+    const priced = (levelPrice: number) => {
+      const scene = scenes.at(-1)!
+      return [scene.bottom * levelPrice, scene.top * levelPrice]
+    }
+    const before = priced(0.5)
+    painter.view({ ...FIELD_VIEW, field: { ...FIELD_VIEW.field, grouping: 2 } })
+    painter.draw()
+    expect(requests).toHaveLength(1)
+    priced(1).forEach((price, k) => expect(price).toBeCloseTo(before[k], 6))
+    const last = barAt(199)
+    expect(gridOf(scenes.at(-1)!).amount(999, Math.round((last.open + last.close) / 2))).toBeGreaterThan(0)
+    painter.view({ ...FIELD_VIEW, tick: 0.25, field: { ...FIELD_VIEW.field, grouping: 2 } })
+    painter.draw()
+    expect(requests).toHaveLength(1)
+    priced(0.5).forEach((price, k) => expect(price).toBeCloseTo(before[k], 6))
+  })
+
+  it('自动档：按 K 线挑、回报出来；报价一变（主线程的默认档变了）不重取、不重算', async () => {
+    const auto = { ...FIELD_VIEW, field: { ...FIELD_VIEW.field, grouping: null } }
+    const { module, engines } = trackedModule()
+    const { painter, requests, statuses } = setupField({ view: auto, module })
+    await flush()
+    painter.draw()
+    const { step } = statuses.at(-1)!
+    expect(String(step)).toMatch(/^[125]0*$/)
+    const created = engines.created
+    painter.view({ ...auto, step: 100 })
+    painter.draw()
+    expect(requests).toHaveLength(1)
+    expect(engines.created).toBe(created)
+    expect(statuses.at(-1)!.step).toBe(step)
+  })
+
+  it('自动档：实时来了一根放不进现在这一档的宽根，往粗里换一档，只重算不重取，这一根整根画上', async () => {
+    const auto = { ...FIELD_VIEW, field: { ...FIELD_VIEW.field, grouping: null } }
+    const { painter, requests, statuses, bar } = setupField({ view: auto })
+    await flush()
+    painter.draw()
+    const before = statuses.at(-1)!.step!
+    const wide = { ...barAt(200), low: 20, high: 220, volume: 500 }
+    bar(wide)
+    const after = statuses.at(-1)!
+    expect(after.step).toBeGreaterThan(before)
+    expect(after.clipped).toBe(0)
+    expect(requests).toHaveLength(1)
+    painter.draw()
+    const levelPrice = 0.5 * after.step!
+    const grid = gridOf(scenes.at(-1)!)
+    let drawn = 0
+    for (let level = Math.floor(20 / levelPrice) - 1; level <= Math.ceil(220 / levelPrice) + 1; level += 1)
+      drawn += grid.amount(1000, level)
+    expect(drawn).toBeCloseTo(500, 3)
+  })
+
+  it('自动档在 M5 / H4 / D 下都铺满（审查的 BTC 用例，面板 400 高）：看得见的根整根在画面里、每档至少 2 像素、每列的量都画上', async () => {
+    for (const share of [0.004, 0.02, 0.04]) {
+      scenes.length = 0
+      const all = btcBars(share)
+      const view = { ...FIELD_VIEW, tick: 0.1, field: { ...FIELD_VIEW.field, grouping: null } }
+      const { painter, statuses } = setupField({ view, all, height: 400 })
+      await flush()
+      painter.draw()
+      const scene = scenes.at(-1)!
+      const status = statuses.at(-1)!
+      const levelPrice = 0.1 * status.step!
+      expect(status.pxPerLevel).toBeGreaterThanOrEqual(2)
+      expect(status.clipped).toBe(0)
+      const grid = gridOf(scene)
+      all.slice(-102).forEach((bar, k) => {
+        expect(bar.low / levelPrice).toBeGreaterThanOrEqual(scene.bottom)
+        expect(bar.high / levelPrice).toBeLessThanOrEqual(scene.top)
+        let drawn = 0
+        for (
+          let level = Math.floor(bar.low / levelPrice) - 1;
+          level <= Math.ceil(bar.high / levelPrice) + 1;
+          level += 1
+        )
+          drawn += grid.amount(898 + k, level)
+        expect(drawn / bar.volume).toBeCloseTo(1, 5)
+      })
+      painter.dispose()
+    }
+  })
+
+  it('重取：期间到的实时根排着，取完按顺序进来', async () => {
+    let pending: ReturnType<typeof deferred> | null = null
+    const { painter, requests, bar, reset, statuses } = setupField({ getBars: () => pending?.promise })
+    await flush()
+    pending = deferred()
+    reset()
+    bar(barAt(200))
+    painter.draw()
+    expect(gridOf(scenes.at(-1)!).latest).toBe(999)
+    pending.resolve(range(-800, 200))
+    await flush()
+    painter.draw()
+    expect(gridOf(scenes.at(-1)!).latest).toBe(1000)
+    expect(requests).toHaveLength(2)
+    expect(statuses.at(-1)).toMatchObject({ history: 'ready', ready: true })
+  })
+
+  it('重取失败：排着的实时根放出来、之后照常更新，状态报错，画面留着之前的', async () => {
+    let pending: ReturnType<typeof deferred> | null = null
+    const { painter, bar, reset, statuses } = setupField({ getBars: () => pending?.promise })
+    await flush()
+    pending = deferred()
+    reset()
+    bar(barAt(200))
+    pending.reject(new Error('feed down'))
+    await flush()
+    painter.draw()
+    const grid = gridOf(scenes.at(-1)!)
+    expect(grid.latest).toBe(1000)
+    expect(statuses.at(-1)).toMatchObject({ history: 'error', ready: true })
+    bar(barAt(201))
+    expect(grid.latest).toBe(1001)
+  })
+
+  it('第一次就取不到：报错、不排队；重取成功后恢复', async () => {
+    let fail = true
+    const { painter, bar, reset, statuses } = setupField({
+      getBars: () => (fail ? Promise.reject(new Error('feed down')) : undefined),
+    })
+    await flush()
+    expect(statuses.at(-1)).toMatchObject({ history: 'error', ready: false })
+    expect(() => bar(barAt(200))).not.toThrow()
+    fail = false
+    reset()
+    await flush()
+    expect(statuses.at(-1)).toMatchObject({ history: 'ready', ready: true })
+    painter.draw()
+    expect(gridOf(scenes.at(-1)!).latest).toBe(999)
+  })
+
+  it('历史回来之前到的实时根排着；同一根变了留后来的', async () => {
+    const first = deferred()
+    let calls = 0
+    const { painter, bar } = setupField({ getBars: () => (calls++ === 0 ? first.promise : undefined) })
+    bar(barAt(200, 10))
+    bar(barAt(200, 30))
+    first.resolve(range(-800, 200))
+    await flush()
+    painter.draw()
+    const grid = gridOf(scenes.at(-1)!)
+    expect(grid.latest).toBe(1000)
+    expect(columnAmounts(grid, 1000).reduce((a, b) => a + b, 0)).toBeCloseTo(30, 3)
+  })
+
+  it('dispose 以后建过的 wasm 场都放掉（含换参数、换档重算过的）', async () => {
+    const { module, engines } = trackedModule()
+    const { painter } = setupField({ module })
+    await flush()
+    painter.view({ ...FIELD_VIEW, field: { ...FIELD_VIEW.field, wickWeight: 0.2 } })
+    painter.view({ ...FIELD_VIEW, field: { ...FIELD_VIEW.field, wickWeight: 0.2, grouping: 2 } })
+    expect(engines.created).toBeGreaterThanOrEqual(3)
+    painter.dispose()
+    expect(engines.disposed).toBe(engines.created)
+  })
+
+  it('空历史：取完了、还没就绪（主体显示空态）；来了实时根就画', async () => {
+    const { painter, bar, statuses } = setupField({ all: [] })
+    await flush()
+    expect(statuses.at(-1)).toMatchObject({ history: 'ready', ready: false, step: null })
+    bar(barAt(0))
+    expect(statuses.at(-1)).toMatchObject({ ready: true })
+    painter.draw()
+    expect(gridOf(scenes.at(-1)!).latest).toBe(0)
+  })
+
+  it('wasm 出错不从实时订阅的回调里抛出去，后面的根照常画', async () => {
+    const bad = barAt(200).time
+    const { module } = trackedModule((bar) => bar.time === bad && bar.volume > 0)
+    const { painter, bar } = setupField({ module })
+    await flush()
+    expect(() => bar(barAt(200))).not.toThrow()
+    expect(() => bar(barAt(201))).not.toThrow()
+    painter.draw()
+    expect(gridOf(scenes.at(-1)!).latest).toBe(1001)
+  })
+
+  it('铺开以后连画多帧，价格跟随不把铺开的范围挤出画面（一路涨，最新价在区间顶上）', async () => {
+    let now = 1_000
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+    try {
+      const all = Array.from({ length: 300 }, (_, k) => {
+        const open = 100 + k * 0.1
+        const close = open + 0.1
+        return { time: T0 + k * FIVE_MINUTES, open, close, high: close + 0.05, low: open - 0.05, volume: 100 }
+      })
+      const { painter } = setupField({ all })
+      await flush()
+      for (let frame = 0; frame < 60; frame += 1) {
+        painter.draw()
+        now += 16
+      }
+      const scene = scenes.at(-1)!
+      for (const bar of all.slice(-102)) {
+        expect(bar.low / 0.5).toBeGreaterThanOrEqual(scene.bottom)
+        expect(bar.high / 0.5).toBeLessThanOrEqual(scene.top)
+      }
+      painter.dispose()
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it('颜色上下限：停下来以后接着要帧直到到位，到位后不再要', async () => {
+    let now = 1_000
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+    try {
+      const { painter, invalidations } = setupField()
+      await flush()
+      const settle = () => {
+        for (let frames = 1; frames < 1000; frames += 1) {
+          const before = invalidations()
+          painter.draw()
+          now += 16
+          if (invalidations() === before) return frames
+        }
+        return Infinity
+      }
+      settle()
+      painter.input({ type: 'wheel', deltaY: 900, x: 100, y: 100 })
+      const frames = settle()
+      expect(frames).toBeGreaterThan(5)
+      expect(frames).toBeLessThan(200)
+      // 到位以后再画一帧：不再要帧，上下限一动不动。
+      expect(settle()).toBe(1)
+      const [a, b] = scenes.slice(-2)
+      expect([b.lower, b.upper]).toEqual([a.lower, a.upper])
+      painter.dispose()
+    } finally {
+      clock.mockRestore()
+    }
   })
 })
