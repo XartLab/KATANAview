@@ -220,7 +220,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
           provider: model.provider,
           model: model.model,
           wire: model.wire,
-          maxOutput: () => task.caps.maxTokens,
+          maxOutput: () => Math.max(1, Math.min(task.caps.maxTokens - run.tokens, meter.settings().chatMaxOutput)),
           hooks: {
             onDenied: (denial) => {
               denied = denial

@@ -211,7 +211,7 @@ describe('一次运行', () => {
   const chatService = () =>
     createChatService({
       ok: true,
-      model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }) },
+      model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }), wire: 'fixture' },
     })
   const setup = () => {
     const inbox = createInboxStore({ now: () => THURSDAY })
@@ -331,7 +331,7 @@ describe('HTTP 接口', () => {
   async function boot() {
     const chat = createChatService({
       ok: true,
-      model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }) },
+      model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }), wire: 'fixture' },
     })
     const inbox = createInboxService()
     const pageCalls = createPageCallsService()

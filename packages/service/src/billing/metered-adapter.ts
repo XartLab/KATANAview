@@ -53,7 +53,7 @@ export function inputBound(options: {
 export type ChatWire = 'anthropic' | 'openai-chat' | 'openai-responses' | 'ollama' | 'fixture'
 
 /** 把输出上限写进这次请求的 modelOptions（Anthropic max_tokens，OpenAI Chat max_completion_tokens，Responses max_output_tokens，Ollama options.num_predict）。 */
-export function withOutputCap(modelOptions: unknown, wire: ChatWire | undefined, cap: number): unknown {
+export function withOutputCap(modelOptions: unknown, wire: ChatWire, cap: number): unknown {
   const base =
     typeof modelOptions === 'object' && modelOptions !== null ? (modelOptions as Record<string, unknown>) : {}
   switch (wire) {
@@ -65,7 +65,7 @@ export function withOutputCap(modelOptions: unknown, wire: ChatWire | undefined,
       return { ...base, max_output_tokens: cap }
     case 'ollama':
       return { ...base, options: { ...(base.options as Record<string, unknown> | undefined), num_predict: cap } }
-    default:
+    case 'fixture':
       return modelOptions
   }
 }
@@ -94,7 +94,7 @@ export function meteredAdapter(
     caller: Caller
     provider: string
     model: string
-    wire?: ChatWire | undefined
+    wire: ChatWire
     /** 每次调用的输出上限（想要的）；每次发请求时才读，设置里改了下一次就生效。真正发的是被价目表最大输出截过的那个。 */
     maxOutput: () => number
     hooks?: MeterHooks

@@ -106,7 +106,9 @@ describe('引擎', () => {
           yield await Promise.reject(new Error('boom'))
         })(),
     }
-    const engine = createChatEngine({ model: { provider: 'x', model: 'y', adapter: broken as typeof adapter } })
+    const engine = createChatEngine({
+      model: { provider: 'x', model: 'y', adapter: broken as typeof adapter, wire: 'fixture' },
+    })
     const { id } = engine.create('hi', [])
     const failed = await waitFor(engine, id, (s) => s.phase === 'failed')
     expect(failed.error).toContain('boom')
@@ -124,7 +126,13 @@ describe('引擎', () => {
     })
     for (const where of ['throw', 'chunk'] as const) {
       const engine = createChatEngine({
-        model: { provider: 'x', model: 'y', adapter: leaky(where) as typeof adapter, secrets: ['sk-secret-1'] },
+        model: {
+          provider: 'x',
+          model: 'y',
+          adapter: leaky(where) as typeof adapter,
+          secrets: ['sk-secret-1'],
+          wire: 'fixture',
+        },
       })
       const { id } = engine.create('hi', [])
       const failed = await waitFor(engine, id, (s) => s.phase === 'failed')

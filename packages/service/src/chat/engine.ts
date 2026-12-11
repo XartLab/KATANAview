@@ -23,7 +23,7 @@ export type ChatModel = {
   provider: string
   model: string
   adapter: AnyTextAdapter
-  wire?: ChatWire
+  wire: ChatWire
   secrets?: readonly string[]
 }
 

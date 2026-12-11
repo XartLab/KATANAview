@@ -246,7 +246,7 @@ describe('重启重放后账一致', () => {
 })
 
 const FIXTURE = { meter: undefined as never, caller: 'ui', provider: 'fixture', model: 'fixture-1' }
-const metered = (adapter: AnyTextAdapter, meter: Meter, cap = 4096, wire?: ChatWire) =>
+const metered = (adapter: AnyTextAdapter, meter: Meter, cap = 4096, wire: ChatWire = 'fixture') =>
   meteredAdapter(adapter, { ...FIXTURE, meter, maxOutput: () => cap, wire })
 
 const USAGE = { promptTokens: 200, completionTokens: 70, totalTokens: 270 }
@@ -348,10 +348,35 @@ describe('流怎么收尾，账就怎么记', () => {
     const expected = 6 * inputBound(options) + 3 + 15 * 1000
     expect(statementOf(meter)).toMatchObject([{ unknown: 1, cost: expected }])
   })
+
+  // 关掉：内核 statement.rs 的 Unknown 分支不看 price，没价的调用被停下后 unpriced 是 0，账单写成 $0.00，这条红。
+  it('没定价的模型被停下或出错：账单里也是未定价，不是 $0', async () => {
+    const meter = meterAt(clock())
+    const adapter = meteredAdapter(scripted([started, text], { throwAfter: true }), {
+      ...FIXTURE,
+      model: 'unpriced',
+      meter,
+      maxOutput: () => 1000,
+      wire: 'fixture',
+    })
+    await drain(adapter)
+    await drain(
+      meteredAdapter(scripted([started, text, { type: 'RUN_FINISHED', usage: USAGE }]), {
+        ...FIXTURE,
+        model: 'unpriced',
+        meter,
+        maxOutput: () => 1000,
+        wire: 'fixture',
+      }),
+    )
+    expect(statementOf(meter)).toMatchObject([
+      { model: 'fixture/unpriced', calls: 2, unknown: 1, unpriced: 2, cost: 0 },
+    ])
+  })
 })
 
 describe('发什么占什么', () => {
-  const seen = (cap: number, wire: ChatWire | undefined, meter: Meter, base?: unknown) => {
+  const seen = (cap: number, wire: ChatWire, meter: Meter, base?: unknown) => {
     const sent: { modelOptions?: unknown; inFlight?: number }[] = []
     const probe = {
       ...scripted([started, { type: 'RUN_FINISHED', usage: USAGE }]),
@@ -515,6 +540,61 @@ describe('计量停用时失败即关', () => {
     expect(meter.recover()).toBeNull()
     expect(files(dir)).toEqual(before)
     expect(meterAt(clock()).recover()).toBeNull()
+  })
+
+  // 关掉：meter.ts 停用时只看供应商是不是本机（不看价），填了价的 Ollama 在设置坏、锁被占时照放，这条红。
+  it('停用时只放价目表里记 0 的模型：账本坏、设置坏、锁被占三种状态一样，填了价的 Ollama 也拒', () => {
+    const paid = {
+      input: 1_000_000,
+      output: 2_000_000,
+      cacheRead: null,
+      cacheWrite: null,
+      cacheWrite1h: null,
+      maxOutput: 8192,
+    }
+    const zero = { ...paid, input: 0, output: 0 }
+    const seed = () => {
+      const dir = mkdtempSync(join(tmpdir(), 'billing-'))
+      const first = meterAt(clock(), dir)
+      first.setPrice('ollama/paid', paid)
+      first.setPrice('ollama/zero', zero)
+      first.close()
+      return dir
+    }
+    const verdicts = (meter: Meter) =>
+      Object.fromEntries(
+        [
+          ['ollama', 'plain'],
+          ['ollama', 'paid'],
+          ['ollama', 'zero'],
+          ['fixture', 'fixture-1'],
+        ].map(([provider, model]) => [`${provider}/${model}`, begin(meter, provider, model).ok]),
+      )
+    const open = { 'ollama/plain': true, 'ollama/paid': false, 'ollama/zero': true, 'fixture/fixture-1': false }
+
+    const ledger = seed()
+    appendFileSync(join(ledger, 'events.jsonl'), 'garbage\n{"type":"released","key":"x","at":0}\n')
+    const ledgerBad = meterAt(clock(), ledger)
+    expect(ledgerBad.view([]).unavailable?.reason).toBe('ledger')
+    expect(verdicts(ledgerBad)).toEqual(open)
+
+    const settings = seed()
+    writeFileSync(join(settings, 'settings.json'), '{not json')
+    const settingsBad = meterAt(clock(), settings)
+    expect(settingsBad.view([]).unavailable?.reason).toBe('settings')
+    expect(verdicts(settingsBad)).toEqual({
+      'ollama/plain': false,
+      'ollama/paid': false,
+      'ollama/zero': false,
+      'fixture/fixture-1': false,
+    })
+
+    const locked = seed()
+    const holder = meterAt(clock(), locked)
+    const second = meterAt(clock(), locked)
+    expect(second.view([]).unavailable?.reason).toBe('locked')
+    expect(verdicts(second)).toEqual(open)
+    for (const meter of [ledgerBad, settingsBad, second, holder]) meter.close()
   })
 
   it('新账本第一行是版本头', () => {

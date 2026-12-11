@@ -7,7 +7,7 @@
 // settings.json 原子替换（写临时文件再改名）；.lock 是进程锁（同 warehouse/lock.ts：一个数据目录只有一个进程在计量）。
 // 账本读不回来（文件坏了、版本不认）、settings.json 读不出、或拿不到进程锁时，不从空账开始（那样预算就被清零了）：计量记成不可用，
 // 所有会花钱的调用都拒（失败即关），设置页写原因与文件路径。账本与设置坏了的出路是 recover()：只有 ui 能调，把坏的文件改名保留（不删）后从头记。
-// 本机模型的价是 0，预算守不住也没损失，不可用时照放。
+// 价目表里记 0 的模型（本机模型默认如此）预算守不住也没损失，不可用时照放；其余一律拒。
 
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -35,13 +35,14 @@ export const RECONCILE_EVERY_MS = 60_000
 /** 账单表回看多久：本月与上个月都能看全（62 天 ≥ 任意两个相邻月的天数）。 */
 const STATEMENT_DAYS = 62
 const DAY_MS = 86_400_000
-/** 预算个数与金额的上限：挡明显写错的数（起步值，待定）。一亿美元。 */
+/** 预算个数与金额的上限：挡明显写错的数（起步值，待测量，#2821）。一亿美元。 */
 export const MAX_BUDGETS = 32
 export const MAX_LIMIT = 100_000_000 * 1_000_000
+/** 单价上限：每百万 token 一百万美元，挡明显写错的数（起步值，待测量，#2821）。 */
 const MAX_PRICE = 1_000_000 * 1_000_000
-/** 对话每次调用的输出上限（token）的起步值，待测量：账本里每次调用的输出 token 取 p99 再定（决策记录 0062）。任务不用它，沿用任务自己的上限。 */
+/** 对话每次调用的输出上限（token）的起步值，待测量（#2821）：账本里每次调用的输出 token 取 p99 再定（决策记录 0062）。任务取它与本次运行剩余额度的较小者；没价的模型也按它截。 */
 export const DEFAULT_CHAT_MAX_OUTPUT = 16_384
-/** 输出上限能设到多大（起步值，待定）：挡明显写错的数；实际还要被价目表里这个模型的最大输出截。 */
+/** 输出上限能设到多大（起步值，待测量，#2821）：挡明显写错的数；实际还要被价目表里这个模型的最大输出截。 */
 export const MAX_OUTPUT_CAP = 1_000_000
 
 export type Period = 'day' | 'month'
@@ -68,7 +69,7 @@ export type Receipt = {
 /** 被拒的原因（内核给的，加上 unavailable：计量停用了）；model 是价目表的键 <供应商>/<模型>，提示里写是哪个模型。 */
 export type BillingDenial = (Denial | { reason: 'unavailable' }) & { model: string }
 
-/** key 为 null：计量不可用时放行的本机模型，不记账。maxOutput：请求里要发的输出上限，占用也是这个数。 */
+/** key 为 null：计量不可用时放行的记 0 的模型，不记账。maxOutput：请求里要发的输出上限，占用也是这个数。 */
 export type Admission = { ok: true; key: string | null; maxOutput: number } | { ok: false; denial: BillingDenial }
 
 /**
@@ -150,6 +151,10 @@ export const isCaller = (value: unknown, allowAll = false): value is Caller =>
 const isPeriod = (value: unknown): value is Period => value === 'day' || value === 'month'
 const amount = (value: unknown, max: number): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= max
+
+/** 这个价每次调用都记 0：输入、输出单价是 0，缓存单价没填或是 0。 */
+const isFree = (price: PriceSetting) =>
+  price.input === 0 && price.output === 0 && !price.cacheRead && !price.cacheWrite && !price.cacheWrite1h
 
 export const isOutputCap = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= MAX_OUTPUT_CAP
@@ -264,6 +269,7 @@ export function createMeter(options: MeterOptions = {}): Meter {
   let kernel: BillingKernel | null = null
   let unavailable: Unavailable | null = null
   let lock: { release(): void } | null = null
+  let settingsKnown = true
 
   /** 价目表：内置 → 设置里改过的 → 用到的本机模型补 0。版本号只在内容变了时加（重放时接着上一次的版本号）。 */
   const localKeys = new Set<string>()
@@ -334,14 +340,28 @@ export function createMeter(options: MeterOptions = {}): Meter {
     kernel?.dispose()
     kernel = null
     settings = { budgets: [], prices: {}, chatMaxOutput: DEFAULT_CHAT_MAX_OUTPUT }
+    settingsKnown = true
     localKeys.clear()
     revision = 0
     lastCatalog = ''
+
+    /** 读 settings.json（不需要锁）：读得出才算知道价目表里谁记 0；读不出时 settings 留默认。 */
+    const loadSettings = (): boolean => {
+      if (!settingsFile || !existsSync(settingsFile)) return true
+      try {
+        const parsed = parseSettings(readFileSync(settingsFile, 'utf8'))
+        if (parsed) settings = parsed
+        return parsed !== null
+      } catch {
+        return false
+      }
+    }
 
     if (dir && !lock) {
       mkdirSync(dir, { recursive: true })
       lock = acquireLockSync(lockFile!, log)
       if (!lock) {
+        settingsKnown = loadSettings()
         fail({
           reason: 'locked',
           detail: `another service process holds the data directory (${lockFile})`,
@@ -352,17 +372,14 @@ export function createMeter(options: MeterOptions = {}): Meter {
       }
     }
 
-    if (settingsFile && existsSync(settingsFile)) {
-      const parsed = parseSettings(readFileSync(settingsFile, 'utf8'))
-      if (parsed) settings = parsed
-      else
-        fail({
-          reason: 'settings',
-          detail: `settings file cannot be read (${settingsFile})`,
-          files: [settingsFile],
-          recoverable: true,
-        })
-    }
+    settingsKnown = loadSettings()
+    if (!settingsKnown)
+      fail({
+        reason: 'settings',
+        detail: `settings file cannot be read (${settingsFile})`,
+        files: [settingsFile!],
+        recoverable: true,
+      })
 
     try {
       kernel = (options.kernel ?? createBilling)()
@@ -455,8 +472,11 @@ export function createMeter(options: MeterOptions = {}): Meter {
       const local = LOCAL_PROVIDERS.has(provider) && !settings.prices[key]
       const deny = (): Admission => ({ ok: false, denial: { reason: 'unavailable', model: key } })
       if (!kernel || unavailable) {
-        // 本机模型不花钱：预算守不住也没损失，计量停用时照放（不记账）。
-        return local ? { ok: true, key: null, maxOutput: Math.min(maxOutput, LOCAL_PRICE.maxOutput) } : deny()
+        // 停用时只放价目表里记 0 的模型（花不了钱，预算守不住也没损失），不记账；价目表读不出时一个也不放。
+        const price = settings.prices[key] ?? builtin[key] ?? (local ? LOCAL_PRICE : undefined)
+        return settingsKnown && price && isFree(price)
+          ? { ok: true, key: null, maxOutput: Math.min(maxOutput, price.maxOutput) }
+          : deny()
       }
       if (local && !localKeys.has(key)) {
         localKeys.add(key)
@@ -480,7 +500,12 @@ export function createMeter(options: MeterOptions = {}): Meter {
         const { status: _status, ...denial } = admission
         return { ok: false, denial: { ...denial, model: key } }
       }
-      return { ok: true, key: callKey, maxOutput: admission.max_output }
+      // 没价的模型内核不知道它的最大输出，不截；这里按起步值再截一次，免得发出上游认不了的数。
+      return {
+        ok: true,
+        key: callKey,
+        maxOutput: admission.price ? admission.max_output : Math.min(admission.max_output, DEFAULT_CHAT_MAX_OUTPUT),
+      }
     },
     settle(key, rawUsage) {
       if (!kernel || key === null) return null

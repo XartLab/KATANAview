@@ -17,7 +17,7 @@ import { BodyError, readJson } from '../credential-admin.ts'
 import { isOutputCap, parseBudgets, parsePrice, type BillingView, type Meter } from './meter.ts'
 
 export const BILLING_PATH = '/billing'
-/** 请求体上限：最多 32 条预算或一个价，16 KiB 绰绰有余（起步值，待定）。 */
+/** 请求体上限：最多 32 条预算或一个价，16 KiB 绰绰有余（起步值，待测量，#2821）。 */
 const MAX_BODY = 16 * 1024
 /** 价目表的键：供应商 id（小写）/ 模型名（用户填的，可见字符，最长 128，同凭据的 MAX_MODEL）。 */
 const PRICE_KEY = /^[a-z][a-z0-9-]{0,31}\/[\x21-\x7e]{1,128}$/
