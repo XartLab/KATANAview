@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
-// 成交量场（wasm/volume_field.wasm，katana-volume-field 编的，来历见 README.md）的加载器。宿主把 .wasm 的字节交进来
-// （Worker 里 fetch、Node 读文件，这里不碰 DOM 与 Node 内置），拿回能建场的模块。wasm 不向宿主要任何函数。
-// 格子按绝对价位划：第 k 格是 [k·step, (k+1)·step)。量都是 f64，从 wasm 的内存里拷出来交回，下一次 push 之后仍然有效。
+// 成交量场 wasm 的加载器：宿主交进 .wasm 的字节（不碰 DOM 与 Node 内置），拿回能建场的模块。来历与原理见 README.md。
 
 /** 一根 K 线：开盘时间（毫秒）、开、高、低、收、量。 */
 export type VolumeFieldBar = {
