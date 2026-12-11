@@ -2,7 +2,7 @@
 import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
-import { GroupingTool } from '../kit/GroupingTool'
+import { HeatmapGroupingTool } from './HeatmapGroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
@@ -57,6 +57,7 @@ const fields: FieldSpec[] = [
     // 默认 5 分钟：视图默认看 120 根 = 10 小时，一个交易时段的结构在一屏里。
     default: 'M5',
     options: BAR_INTERVALS.map((value) => [value, value] as const),
+    disabledWhen: book,
     tip: msg({ message: '成交量场每一列是这个周期的一根 K 线', context: 'tooltip' }),
   },
   {
@@ -167,7 +168,8 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      message:
+        '最小变动价位的倍数；自动（最小值）= 挂单按价格选一档，成交量场按 K 线的振幅选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
       context: 'tooltip',
     }),
   },
@@ -208,6 +210,7 @@ const fields: FieldSpec[] = [
     key: 'bubbleCalc',
     label: msg`大小按（Calc）`,
     tab: 'bubbles',
+    disabledWhen: field,
     type: 'enum',
     default: 'delta',
     options: [
@@ -219,6 +222,7 @@ const fields: FieldSpec[] = [
     key: 'bubbleFill',
     label: msg`填色（Fill）`,
     tab: 'bubbles',
+    disabledWhen: field,
     type: 'enum',
     default: 'pie',
     options: [
@@ -251,6 +255,7 @@ const fields: FieldSpec[] = [
     key: 'volumeMode',
     label: msg`成交量显示（Volume mode）`,
     tab: 'overlays',
+    disabledWhen: field,
     type: 'enum',
     default: 'split',
     options: [
@@ -299,7 +304,7 @@ const tools: ToolSpec[] = [
     id: 'grouping',
     label: msg`价位合并`,
     side: 'left',
-    render: (ctx) => <GroupingTool ctx={ctx} />,
+    render: (ctx) => <HeatmapGroupingTool ctx={ctx} />,
     menu: (ctx) => ({ type: 'item', label: t`价位合并…`, onSelect: () => ctx.openSettings('heat') }),
   },
   segmentTool('mode', msg`视图`, MODES),

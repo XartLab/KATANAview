@@ -29,8 +29,17 @@ export function heatmapSummary(status: HeatmapStatus, last: number | null, preci
 /** 成交量场（#2819）的读屏摘要：先说明这是由 K 线估算的成交量分布，再给现价与操作。 */
 export function volumeFieldSummary(status: HeatmapStatus, last: number | null, precision: number): string {
   const kind = t`这是由 K 线估算的各价位成交量，不是逐笔，不分主动买卖`
-  if (!status.ready) return joinClauses([kind, status.history === 'error' ? t`取不到 K 线` : t`正在取 K 线`])
+  if (!status.ready)
+    return joinClauses([
+      kind,
+      status.history === 'error'
+        ? t`取不到 K 线`
+        : status.history === 'ready'
+          ? t`这个周期还没有 K 线`
+          : t`正在取 K 线`,
+    ])
   const parts = [kind]
+  if (status.history === 'error') parts.push(t`K 线重取失败，画的是之前取到的`)
   if (last !== null) {
     const now = last.toFixed(precision)
     parts.push(t`现价 ${now}`)

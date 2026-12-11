@@ -34,6 +34,8 @@ import { canvasFont } from '../kit/canvas-font'
 export const heatmapViews = new Map<string, { live(): void }>()
 /** 各个热力图是不是正跟着实时走：工具条按它决定「回到实时」能不能点。 */
 export const heatmapFollowing = createStore<Record<string, boolean>>({})
+/** 成交量场自动档按 K 线挑出的档位（最小价位的倍数）：工具条的价位合并显示它。 */
+export const heatmapSteps = createStore<Record<string, number>>({})
 
 const INITIAL: HeatmapStatus = {
   ready: false,
@@ -183,6 +185,12 @@ function HeatmapPlot({
     heatmapFollowing.setState((state) => ({ ...state, [instance.id]: status.following }))
   }, [instance.id, status.following])
   useEffect(() => () => heatmapFollowing.setState(({ [instance.id]: _gone, ...rest }) => rest), [instance.id])
+  useEffect(() => {
+    heatmapSteps.setState(({ [instance.id]: _old, ...rest }) =>
+      fieldStep === null ? rest : { ...rest, [instance.id]: fieldStep },
+    )
+  }, [instance.id, fieldStep])
+  useEffect(() => () => heatmapSteps.setState(({ [instance.id]: _gone, ...rest }) => rest), [instance.id])
 
   // 面板有焦点时的热键（键在快捷键表里）；改设置走 dispatch，跟工具条、设置窗口同一条路。
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -257,10 +265,31 @@ function HeatmapPlot({
           <PanelState tag={t`出错`} title={t`取不到 K 线`}>
             <p>{t`成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。`}</p>
           </PanelState>
+        ) : field && status.history === 'ready' && !status.ready ? (
+          <PanelState tag={t`没有 K 线`} title={t`这个周期还没有 K 线`}>
+            <p>{t`数据源没有 ${code} 的 ${interval} K 线；有新的一根时自动画出来，也可以换个 K 线周期。`}</p>
+          </PanelState>
         ) : (
           !status.ready && <PanelState tag={t`加载中`} title={field ? t`正在取 K 线` : t`正在等订单簿`} />
         )}
+        {field && status.ready && <FieldNotes status={status} />}
       </PaintSurface>
+    </div>
+  )
+}
+
+/** 成交量场画着的时候要知道的事：重取失败（画的是之前的）、有根比一列能画的宽。 */
+function FieldNotes({ status }: { status: HeatmapStatus }) {
+  const notes: string[] = []
+  if (status.history === 'error') notes.push(t`K 线重取失败：画的是之前取到的，实时照常更新`)
+  if (status.clipped > 0) {
+    const count = status.clipped
+    notes.push(t`${count} 根 K 线比一列能画的宽，两头没画；价位合并调粗些或用自动`)
+  }
+  if (notes.length === 0) return null
+  return (
+    <div className="kc-heatmap-note" role="status">
+      {notes.join(' · ')}
     </div>
   )
 }

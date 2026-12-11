@@ -15,6 +15,10 @@ msgstr "{code} volume field"
 msgid "{code} 订单簿热力图"
 msgstr "{code} order book heatmap"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "{count} 根 K 线比一列能画的宽，两头没画；价位合并调粗些或用自动"
+msgstr "{count} bars are taller than one column can draw and are cut at both ends; use a coarser price grouping or Auto"
+
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
 msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
@@ -28,6 +32,14 @@ msgstr "In 3D, height is the same quantity on the same scale as the color bar, r
 #: src/panels/heatmap/spec.tsx
 msgid "K 线周期"
 msgstr "Bar interval"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "K 线重取失败，画的是之前取到的"
+msgstr "Reloading bars failed; showing the bars loaded earlier"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "K 线重取失败：画的是之前取到的，实时照常更新"
+msgstr "Reloading bars failed: showing the bars loaded earlier, live updates continue"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 #: src/panels/heatmap/HeatmapLegend.tsx
@@ -137,8 +149,8 @@ msgstr "Radius of the largest bubble; bubbles under 3 px are not drawn"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
-msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
+msgid "最小变动价位的倍数；自动（最小值）= 挂单按价格选一档，成交量场按 K 线的振幅选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "A multiple of the tick size; Auto (minimum) picks a step by price for the order book and by bar ranges for the volume field, and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "最新"
@@ -472,6 +484,10 @@ msgstr "Collapse legend"
 msgid "数据源"
 msgstr "Data source"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "数据源没有 {code} 的 {interval} K 线；有新的一根时自动画出来，也可以换个 K 线周期。"
+msgstr "The data source has no {interval} bars for {code}. They appear as soon as a new bar arrives, or try another bar interval."
+
 #: src/panels/heatmap/spec.tsx
 msgid "显示图例"
 msgstr "Show legend"
@@ -515,6 +531,10 @@ msgstr "Waiting for the order book"
 #: src/panels/heatmap/spec.tsx
 msgid "气泡"
 msgstr "Bubbles"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "没有 K 线"
+msgstr "No bars"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgctxt "tooltip"
@@ -591,6 +611,11 @@ msgstr "Settings"
 #: src/panels/heatmap/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
+
+#: src/panels/heatmap/heatmap-summary.ts
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个周期还没有 K 线"
+msgstr "No bars for this interval yet"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个数据源不提供订单簿"

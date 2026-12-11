@@ -395,13 +395,13 @@ msgstr "Remove from chart"
 msgid "代码、拼音首字母或名称…"
 msgstr "Code, pinyin initials or name…"
 
-#. placeholder {0}: label(step)
+#. placeholder {0}: label(shown)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
 msgid "价位合并：{0}"
 msgstr "Price grouping: {0}"
 
-#. placeholder {0}: label(step)
+#. placeholder {0}: label(shown)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
 msgid "价位合并：{0}（自动）"
