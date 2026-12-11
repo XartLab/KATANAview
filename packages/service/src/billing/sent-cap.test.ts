@@ -123,11 +123,19 @@ describe('真实适配器发出的上限就是占用的数，且不超过模型�
     ['anthropic', 'anthropic', 'claude-haiku-5-5'],
     ['openai', 'openai-chat', 'gpt-y'],
     ['openai', 'openai-responses', 'gpt-y'],
-  ] as const)('没定价的 %s / %s：上限再按起步值截一次，不原样发几百万', async (preset, wire, model) => {
+  ] as const)('没定价的 %s / %s：上限按对话上限截，不原样发几百万', async (preset, wire, model) => {
     const meter = createMeter({ timer: false })
     const { sent, reserved } = await sentAndReserved(meter, preset, wire, model, 20_000_000)
     expect(sent).toBe(DEFAULT_CHAT_MAX_OUTPUT)
     expect(reserved).toBe(DEFAULT_CHAT_MAX_OUTPUT)
+  })
+
+  it('没定价的模型跟着用户调大的对话上限走，不卡在起步值', async () => {
+    const meter = createMeter({ timer: false })
+    meter.setChatMaxOutput(32_768)
+    const { sent, reserved } = await sentAndReserved(meter, 'anthropic', 'anthropic', 'claude-haiku-5-5', 20_000_000)
+    expect(sent).toBe(32_768)
+    expect(reserved).toBe(32_768)
   })
 })
 

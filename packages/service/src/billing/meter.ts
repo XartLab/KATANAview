@@ -500,11 +500,11 @@ export function createMeter(options: MeterOptions = {}): Meter {
         const { status: _status, ...denial } = admission
         return { ok: false, denial: { ...denial, model: key } }
       }
-      // 没价的模型内核不知道它的最大输出，不截；这里按起步值再截一次，免得发出上游认不了的数。
+      // 没价的模型内核不知道它的最大输出，按用户设的对话上限截。
       return {
         ok: true,
         key: callKey,
-        maxOutput: admission.price ? admission.max_output : Math.min(admission.max_output, DEFAULT_CHAT_MAX_OUTPUT),
+        maxOutput: admission.price ? admission.max_output : Math.min(admission.max_output, settings.chatMaxOutput),
       }
     },
     settle(key, rawUsage) {
