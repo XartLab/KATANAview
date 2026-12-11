@@ -58,4 +58,14 @@ describe('成交量场的加载器（wasm）', () => {
     field.dispose()
     expect(() => field.push(bar(1, 1, 1, 1, 1))).toThrow()
   })
+
+  it('一根跨过 4096 格整根不收、不撑内存；之后照常', async () => {
+    const field = (await loadVolumeField(wasm)).create({ ...OPTIONS, step: 0.5 })!
+    for (const high of [100.1 + 0.5 * 4096, 1e7, 1e9, 1e300]) {
+      const { column } = field.push(bar(100, high, 100, 100, 10))
+      expect(column.masses).toHaveLength(0)
+    }
+    expect(field.push(bar(100, 100.1 + 0.5 * 4095, 100, 100, 10)).column.masses).toHaveLength(4096)
+    expect(field.push(bar(100, 101, 99, 100.5, 10), true).column.masses).toHaveLength(4)
+  })
 })

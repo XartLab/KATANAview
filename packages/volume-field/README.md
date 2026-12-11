@@ -7,7 +7,7 @@
 
 ## 来历与许可证
 
-算法是我们自己的 Rust 库 katana-volume-field（XartLab，`MIT`），取自提交 `570ae65`（2026-12-11）。整个包是 `MIT`（[LICENSE](LICENSE)）。
+算法是我们自己的 Rust 库 katana-volume-field（XartLab，`MIT`），取自提交 `ab34d77`（2026-12-11）。整个包是 `MIT`（[LICENSE](LICENSE)）。
 
 `upstream/` 是那个库的源码原样，没有本地改动：
 
@@ -51,5 +51,5 @@ rustup target add wasm32-unknown-unknown   # 一次
 pnpm --filter @katanaview/volume-field build:wasm
 ```
 
-2026-12-11 用 rustc 1.97.0（`2d8144b78`）编：52,040 字节，SHA-256 `07b36241a492a743b3cd9b60210c0025bcc5593f5a82654e7a4e50dae3156df4`，
+2026-12-11 用 rustc 1.97.0（`2d8144b78`）编：52,189 字节，SHA-256 `9a426eff3426561138d0579f91b650f925e00ba0cb6c62dafd659e932370fcef`，
 跟在上游仓库里 `cargo build --profile wasm --target wasm32-unknown-unknown` 编出来的逐字节相同。换了 rustc 版本产物会变。

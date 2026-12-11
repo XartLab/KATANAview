@@ -11,8 +11,17 @@
 //! - **滚动剖面**：最近 `window` 根的分摊逐格相加，按根的先后加（结果可复现）；每一根都从这 `window` 根重算，不做增减，免得误差累积。
 //! - **POC 与价值区**：POC 是量最大的格（并列取价低的）；价值区从 POC 起，每次并入上下两侧相邻格里量大的那一格（并列取上面），
 //!   直到不少于总量的 `value_area` 比例（默认 0.7，市场剖面的通行取法）。
+//! - **上限**：一根跨过 [`MAX_BINS`] 格、或价位换成格子序号后超出 2^53 的，整根当空根（拒绝，不截断：截断会把量挪到它没成交过的价位）；
+//!   窗口里的根跨过 [`MAX_PROFILE_BINS`] 格时，这一根的剖面是空的。坏价、量纲错的一根因此不会撑爆内存。
 
 use std::collections::VecDeque;
+
+/// 一根最多摊到几格。热力一列能画 256 档，这是它的 16 倍；剖面窗口 1000 根时最坏 1000 × 4096 × 8 字节 = 32 MB。
+pub const MAX_BINS: i64 = 4096;
+/// 滚动剖面最多跨几格：2^20 格的剖面是 8 MB。
+pub const MAX_PROFILE_BINS: i64 = 1 << 20;
+/// f64 能精确表示的最大整数：格子序号超过它就算不准。
+const EXACT_INDEX: f64 = 9_007_199_254_740_992.0;
 
 #[cfg(target_arch = "wasm32")]
 mod wasm;
@@ -78,6 +87,9 @@ pub fn spread(bar: &Bar, grid: &Grid, wick_weight: f64) -> Slice {
     let wick = if wick_weight.is_finite() { wick_weight.clamp(0.0, 1.0) } else { 0.5 };
     // 数据不自洽（开收落在高低之外）时以高低为准。
     let (low, high) = (bar.low.min(bar.high), bar.low.max(bar.high));
+    if (low / grid.step).abs() >= EXACT_INDEX || (high / grid.step).abs() >= EXACT_INDEX {
+        return Slice::default();
+    }
     if high <= low {
         return Slice { first: grid.bin(bar.close.clamp(low, high)), masses: vec![bar.volume] };
     }
@@ -95,6 +107,9 @@ pub fn spread(bar: &Bar, grid: &Grid, wick_weight: f64) -> Slice {
     let mut last = grid.bin(high);
     if last > first && grid.lower(last) >= high {
         last -= 1; // high 正好落在格子下沿：那一格的交叠长度是 0，不占位。
+    }
+    if last - first >= MAX_BINS {
+        return Slice::default();
     }
     let masses = (first..=last)
         .map(|bin| {
@@ -202,6 +217,9 @@ impl Field {
         else {
             return Profile::default();
         };
+        if last - first >= MAX_PROFILE_BINS {
+            return Profile::default();
+        }
         let mut masses = vec![0.0; (last - first + 1) as usize];
         for slice in filled {
             for (offset, mass) in slice.masses.iter().enumerate() {
@@ -251,8 +269,10 @@ mod tests {
             let grid = Grid::new(step).unwrap_or(Grid { step: 1.0 });
             for bar in bars(400, 7) {
                 let slice = spread(&bar, &grid, wick);
-                if bar.volume > 0.0 {
+                if bar.volume > 0.0 && grid.bin(bar.high) - grid.bin(bar.low) < MAX_BINS {
                     assert!(close_enough(slice.total(), bar.volume), "step {step} wick {wick}: {} ≠ {}", slice.total(), bar.volume);
+                } else if bar.volume > 0.0 {
+                    assert!(slice.is_empty() || slice.masses.len() as i64 == MAX_BINS, "超上限的整根不收");
                 } else {
                     assert!(slice.is_empty(), "零量不该有分摊");
                 }
@@ -353,5 +373,53 @@ mod tests {
         let odd = Bar { time: 0.0, open: 3.0, high: 2.0, low: 1.0, close: 0.5, volume: 9.0 };
         assert!(close_enough(spread(&odd, &grid, 0.5).total(), 9.0));
         assert!(Grid::new(0.0).is_none() && Grid::new(f64::NAN).is_none());
+    }
+
+    #[test]
+    fn a_bar_wider_than_max_bins_is_rejected_whole() {
+        let grid = Grid { step: 1.0 };
+        let fits = Bar { time: 0.0, open: 10.0, high: 10.0 + MAX_BINS as f64 - 0.5, low: 10.0, close: 11.0, volume: 7.0 };
+        let slice = spread(&fits, &grid, 0.5);
+        assert_eq!(slice.masses.len() as i64, MAX_BINS);
+        assert!(close_enough(slice.total(), 7.0));
+        let wide = Bar { high: fits.high + 1.0, ..fits };
+        assert!(spread(&wide, &grid, 0.5).is_empty());
+        for high in [1e7, 1e9, 1e12, 1e300, f64::MAX] {
+            assert!(spread(&Bar { high, ..fits }, &Grid { step: 0.5 }, 0.5).is_empty(), "high {high}");
+        }
+        let far = Bar { open: 1e300, high: 1e300, low: 1e300, close: 1e300, ..fits };
+        assert!(spread(&far, &Grid { step: 0.5 }, 0.5).is_empty());
+    }
+
+    #[test]
+    fn a_rejected_bar_keeps_the_window_aligned() {
+        let grid = Grid { step: 0.5 };
+        let all = bars(60, 13);
+        let mut streamed = Field::new(grid, 0.5, 10, 0.7);
+        let mut direct = Field::new(grid, 0.5, 10, 0.7);
+        for (index, bar) in all.iter().enumerate() {
+            let wild = Bar { high: 1e9, ..*bar };
+            if index % 7 == 3 {
+                streamed.push(&wild);
+                direct.push(&Bar { volume: 0.0, ..*bar });
+                continue;
+            }
+            streamed.push(&wild);
+            assert_eq!(streamed.replace(bar), direct.push(bar), "第 {index} 根");
+        }
+    }
+
+    #[test]
+    fn a_window_spread_too_far_has_no_profile() {
+        let grid = Grid { step: 0.5 };
+        let mut field = Field::new(grid, 0.5, 2, 0.7);
+        let near = Bar { time: 0.0, open: 100.0, high: 101.0, low: 99.0, close: 100.5, volume: 10.0 };
+        let far = Bar { open: 1e7, high: 1e7, low: 1e7, close: 1e7, ..near };
+        assert!(field.push(&near).poc.is_some());
+        let profile = field.push(&far);
+        assert_eq!(profile, Profile::default());
+        assert_eq!(field.last().map(Slice::total), Some(10.0));
+        field.push(&near);
+        assert!(field.push(&near).poc.is_some());
     }
 }
