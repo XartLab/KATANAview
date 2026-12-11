@@ -233,10 +233,6 @@ const entryOf = (price: PriceSetting): ModelEntry => ({
 const sorted = <T>(record: Record<string, T>): Record<string, T> =>
   Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 
-/** 本地日的标签（同内核：按时区偏移把毫秒换成 YYYY-MM-DD）。 */
-export const dayLabel = (at: number, tzOffsetMin: number) =>
-  new Date(at + tzOffsetMin * 60_000).toISOString().slice(0, 10)
-
 /** 这台机器现在的时区偏移（分钟，东正西负，内核的口径）。夏令时切换时跟着变，变了就是一条 budgets_set 事件。 */
 export const localOffset = (at: number) => -new Date(at).getTimezoneOffset()
 
