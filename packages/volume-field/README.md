@@ -7,7 +7,7 @@
 
 ## 来历与许可证
 
-算法是我们自己的 Rust 库 katana-volume-field（XartLab，`MIT`），取自提交 `ab34d77`（2026-12-11）。整个包是 `MIT`（[LICENSE](LICENSE)）。
+算法是我们自己的 Rust 库 katana-volume-field（XartLab，`MIT`），取自提交 `ab34d77`（2026-12-11）。整个包是 `MIT`，[LICENSE](LICENSE) 是上游的原文（跟 `upstream/LICENSE` 逐字节相同，照 pine-wasm 的先例）。
 
 `upstream/` 是那个库的源码原样，没有本地改动：
 

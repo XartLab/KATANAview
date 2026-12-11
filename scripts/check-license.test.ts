@@ -207,4 +207,17 @@ describe('check：package.json 的 license 与每个包的 LICENSE', () => {
     const problems = check(repo('MIT', mit, 'MIT'))
     expect(problems.some((line) => line.includes('packages/chart/package.json'))).toBe(true)
   })
+
+  it('volume-field 的 LICENSE 是上游的 MIT 原文：跟 upstream/LICENSE 逐字节相同才过', () => {
+    const root = repo('MIT', mit)
+    const dir = join(root, 'packages', 'volume-field')
+    mkdirSync(join(dir, 'upstream'), { recursive: true })
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ license: 'MIT' }))
+    const upstream = 'MIT License\n\nCopyright (c) 2026 XartLab\n'
+    writeFileSync(join(dir, 'upstream', 'LICENSE'), upstream)
+    writeFileSync(join(dir, 'LICENSE'), upstream)
+    expect(check(root)).toEqual([])
+    writeFileSync(join(dir, 'LICENSE'), mit)
+    expect(check(root).some((line) => line.includes('packages/volume-field/LICENSE'))).toBe(true)
+  })
 })
