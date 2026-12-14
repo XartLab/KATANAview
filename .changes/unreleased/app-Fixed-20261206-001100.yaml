@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**ETF prices show three decimals everywhere.** Prices now follow the exchange's minimum price step: ETFs and LOFs show three decimals and stocks two in the watchlist, hot lists, symbol details, the chart's price axis and legend, the intraday grid, alerts, search, and limit-up and limit-down prices. Hot lists used to cut ETF prices to two decimals, and a data source that reported the wrong precision for an ETF could do the same elsewhere."
+time: 2026-12-06T00:11:00Z

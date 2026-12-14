@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { translateText } from '../../i18n/translate-message'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
@@ -50,7 +51,7 @@ export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
       symbol={symbol}
       base={instrument.base}
       quote={instrument.quote}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={resolved.quote?.last ?? null}
     />

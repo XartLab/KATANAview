@@ -12,6 +12,7 @@ import type { PanelContext } from '../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
 import { adjustBlocked, adjustSetting, toggledAdjust } from './adjust-mode'
+import { useFactorDate, type FactorDate } from './use-factor-date'
 import { IntradayBar } from './IntradayBar'
 import { isIntradayMode } from './intraday-view'
 
@@ -22,6 +23,7 @@ import { isIntradayMode } from './intraday-view'
 // （多图布局下它是整个布局共用一条底栏，2026-10-10 读自其博客），这里照一般的溢出收纳做法。
 // 最右边的 ADJ 照 TradingView 底栏的「调整股息」开关（adj，#460）：只在数据源声明能复权时出；开着时字是强调色。
 // 点它在不复权与前复权之间切（toggledAdjust）；选后复权在设置 › 来源的「复权」里。改动走 ctx.dispatch（跟设置、Agent 同一条通道）。
+// 开着时 ADJ 左边写当前方式与最近一次因子的日期（「前复权 · 因子 2026-08-17」，#2693），窄得放不下时只留在 ADJ 的提示里。
 
 const NAMES: Record<RangeId, MessageDescriptor> = {
   '1D': msg`最近 1 天`,
@@ -35,6 +37,11 @@ const NAMES: Record<RangeId, MessageDescriptor> = {
   All: msg`全部历史`,
 }
 
+const ADJUST_NAMES = {
+  forward: msg({ message: '前复权', context: 'adjust' }),
+  backward: msg({ message: '后复权', context: 'adjust' }),
+} as const
+
 const ADJUST_TITLES = {
   none: msg({ message: '复权：关（不复权）。点一下开前复权', context: 'tooltip' }),
   forward: msg({ message: '复权：前复权。点一下关', context: 'tooltip' }),
@@ -44,8 +51,16 @@ const ADJUST_TITLES = {
 export const rangeOptions = () =>
   RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${translateText(frameLabel(preset.timeframe))}`] as const)
 
-/** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。 */
-export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: boolean }) {
+/** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。source：图上 K 线的数据源编号，复权标注的因子日期从它取。 */
+export function RangeBar({
+  ctx,
+  adjustable,
+  source = null,
+}: {
+  ctx: PanelContext
+  adjustable: boolean
+  source?: string | null
+}) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
   // 订阅语言：下拉的选项每次渲染现翻，换语言要重渲染。
   const { t } = useLingui()
@@ -102,27 +117,46 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
         <CalendarDays />
         <Trans>转到</Trans>
       </button>
-      {adjustable && <AdjustToggle ctx={ctx} />}
+      {adjustable && <AdjustToggle ctx={ctx} source={source} />}
     </div>
   )
 }
 
-function AdjustToggle({ ctx }: { ctx: PanelContext }) {
+function AdjustToggle({ ctx, source }: { ctx: PanelContext; source: string | null }) {
   const { t } = useLingui()
   const adjust = adjustSetting(ctx.settings)
   // 柱从逐笔建（非时间柱、Order Flow、日内足迹、要逐笔的指标）时没有复权，灰着写原因。
   const blocked = adjustBlocked(ctx.settings, ctx.instance.config.layers)
+  const on = blocked === null && adjust !== 'none'
+  const factor = useFactorDate(ctx.instance.symbol, source, on ? adjust : 'none')
+  // 因子日期那一截：取到了写日期，没有除权写「无除权」，取不到写「因子日期未知」。
+  const factorText = (date: FactorDate): string => {
+    if (date.state === 'loading') return '…'
+    if (date.state === 'unknown') return t`因子日期未知`
+    if (date.time === null) return t`无除权`
+    const day = new Date(date.time).toISOString().slice(0, 10)
+    return t`因子 ${day}`
+  }
+  const title = t(ADJUST_TITLES[adjust])
+  const note = adjust === 'none' || !on ? null : `${t(ADJUST_NAMES[adjust])} · ${factorText(factor)}`
   return (
-    <button
-      type="button"
-      className="kc-range-btn kc-range-adj"
-      aria-pressed={blocked === null && adjust !== 'none'}
-      aria-label={t`复权`}
-      title={blocked ?? t(ADJUST_TITLES[adjust])}
-      disabled={blocked !== null}
-      onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}
-    >
-      ADJ
-    </button>
+    <>
+      {note && (
+        <span className="kc-range-adj-note" data-testid="chart-adjust-note">
+          {note}
+        </span>
+      )}
+      <button
+        type="button"
+        className="kc-range-btn kc-range-adj"
+        aria-pressed={blocked === null && adjust !== 'none'}
+        aria-label={t`复权`}
+        title={blocked ?? (note ? t`${title}（${note}）` : title)}
+        disabled={blocked !== null}
+        onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}
+      >
+        ADJ
+      </button>
+    </>
   )
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { priceDecimals, resolveGrouping } from './grouping'
 import { DropdownTool } from './MenuEntries'
 import { useResolvedSymbol } from './resolve-symbol'
@@ -30,7 +31,7 @@ export function GroupingTool({ ctx }: { ctx: PanelContext }) {
     quote?.last ?? null,
     Number(ctx.settings.grouping),
   )
-  const label = (value: number) => (value * tick).toFixed(priceDecimals(tick, instrument.precision, value))
+  const label = (value: number) => (value * tick).toFixed(priceDecimals(tick, pricePrecision(instrument), value))
   // 存的不是可选档位（0、或换品种后失效的）就是在用自动档，设置窗里也写「自动」。
   const auto = !options.includes(Number(ctx.settings.grouping))
   const entries: MenuEntry[] = [

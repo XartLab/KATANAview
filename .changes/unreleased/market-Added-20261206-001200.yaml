@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Adjustment conversions, point-in-time factors, fund factors and one price-precision rule.** `convertBars` converts bars between unadjusted, forward- and backward-adjusted prices, and `adjustRatio` and `factorsAsOf` take an `asOf` time so only factors effective by then are used. `fundFactors` builds proportional factors for funds from dividend and split records plus unadjusted closes. `pricePrecision` and `tickSizeOf` give the decimals and tick size from the trading rules, so ETFs get three decimals even when a data source lists two. `cn.adjustFactors` from the A-share public data source now covers ETFs and LOFs."
+time: 2026-12-06T00:12:00Z

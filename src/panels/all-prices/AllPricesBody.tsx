@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
+import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -86,7 +87,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
       symbols={{ base: instrument.base, quote: instrument.quote }}

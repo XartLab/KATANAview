@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { pricePrecision } from '@katanaview/market/rules'
+import { openSourceIds } from '../../connections/connection'
+import { useDirectory } from '../../connections/data-sources'
+import { usePanelHost } from '../kit/host'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -17,6 +22,14 @@ export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: 
   const { t, i18n } = useLingui()
   useDisplayZone()
   const data = useHotData(selection)
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const directory = useDirectory(connections)
+  // 价格小数位按品种目录走同一个 pricePrecision（ETF 3 位、股票 2 位，#2693）；目录里还没有的 A 股按股票 2 位，加密按有效数字。
+  const precisionOf = (ref: string) => {
+    const instrument = directory?.byRef.get(ref)
+    return instrument ? pricePrecision(instrument) : selection.market === 'cn' ? 2 : null
+  }
   const def = hotListById(selection.list)
   const listName = def ? i18n._(def.name) : selection.list
   const ranked = useMemo(
@@ -81,7 +94,7 @@ export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: 
         ctx={ctx}
         rows={ranked.rows}
         metricLabel={first ? i18n._(first.label) : listName}
-        precision={selection.market === 'cn' ? 2 : null}
+        precisionOf={precisionOf}
         listName={listName}
       />
     )

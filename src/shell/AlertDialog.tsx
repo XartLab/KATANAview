@@ -15,7 +15,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
-import { CONDITIONS, REPEATS, WINDOWS } from '../panels/kit/alerts'
+import { CONDITIONS, REPEATS, WINDOWS, alertPrecision } from '../panels/kit/alerts'
 import { textOf, textOptions } from '../i18n/text'
 import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
@@ -84,7 +84,7 @@ export function AlertDialog({
       ? (live.get(symbol)?.last ?? (replay ? null : directory?.quotes.get(symbol)?.last) ?? null)
       : null
   const instrument = symbol ? (directory?.byRef.get(symbol) ?? null) : null
-  const precision = instrument?.precision ?? null
+  const precision = alertPrecision(instrument)
 
   if (!shown || !draft || !symbol) return null
   const editing = editingId !== null

@@ -107,6 +107,20 @@ const ashareInstrument = (
   sim,
 })
 
+/**
+ * 模拟 ETF（#2693）：基金类，最小价位 0.001、显示 3 位（交易规则的类别层，rules-cn.ts），给价格精度与 ETF 复权看。
+ * 代码取沪市基金 58x 段末尾，没逐个核对是否已被使用（同上面股票的说明）。
+ */
+const ashareFund = (symbol: string, name: string, sim: SimSpec): SimInstrument => ({
+  ...ashareInstrument('XSHG', symbol, name, sim),
+  precision: 3,
+  tickSize: 0.001,
+  kind: 'fund',
+})
+
+/** 模拟 ETF 的拆分与派现日（#2693）：1 拆 2 同时每份派 0.02 元，一个普通的周一交易日，在模拟股票那次除权之后。 */
+export const SIM_FUND_SPLIT_DATE = '2026-08-17'
+
 /** 模拟深主板（004998）的除权除息日（#460）：一个普通的周一交易日，早于浏览器测试常用的时刻（2026-10），日线图默认就看得到它前后。 */
 export const SIM_EX_RIGHTS_DATE = '2026-06-15'
 
@@ -166,6 +180,15 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     volume: 60_000,
     trades: 5,
     seed: 0x51b6,
+  }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareFund('589990', '模拟ETF', {
+    price: 1.236,
+    volatility: 0.3,
+    volume: 400_000,
+    trades: 8,
+    seed: 0x51b7,
+    exRights: { date: SIM_FUND_SPLIT_DATE, bonus: 1, cash: 0.02 },
   }),
 ]
 

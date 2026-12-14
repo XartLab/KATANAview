@@ -1606,7 +1606,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenuContent>
           </ContextMenu>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
+          {live && grid && (
+            <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} source={ready?.source.id ?? null} />
+          )}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />

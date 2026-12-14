@@ -44,6 +44,7 @@ import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
 import { priceScaleOptions, syncAutoScale } from './price-scale'
 import {
+  axisPrecision,
   crosshairOptions,
   effectiveChartType,
   footprintOptions,
@@ -199,10 +200,7 @@ export function chartOptions(
   return {
     localization: chartLocalization(),
     seriesType: isNativeSeries(chartType) ? chartType : 'candles',
-    precision:
-      settings.precision === 'auto' || settings.precision === undefined
-        ? (grid?.precision ?? null)
-        : Number(settings.precision),
+    precision: axisPrecision(settings, grid),
     colors: {
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),

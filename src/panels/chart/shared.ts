@@ -15,7 +15,7 @@ import {
 } from '@katanaview/chart'
 import { chartZoneSettings } from '../../time/zone'
 import { frameMs } from '@katanaview/market/frames'
-import { type Instrument } from '@katanaview/market/instruments'
+import { pricePrecision, tickSizeOf, type PricedInstrument } from '@katanaview/market/rules'
 import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -172,8 +172,8 @@ export const PRICE_MERGE = [
   ['100', msg`100 个`],
 ] as const
 
-/** 图上要用的品种信息：价格精度（显示几位）与最小价位（品种目录的 tickSize）。 */
-export type PriceGrid = Pick<Instrument, 'precision' | 'tickSize'>
+/** 图上要用的品种信息：价格精度与最小价位都按交易规则取（市场包 rules.ts 的 pricePrecision、tickSizeOf，#2693）。 */
+export type PriceGrid = PricedInstrument
 
 /**
  * 这张图的价格步长：品种的最小价位乘价位合并（照 ATAS 在加密币上放大最小价位）。逐笔建柱按它汇总价位明细、
@@ -182,7 +182,13 @@ export type PriceGrid = Pick<Instrument, 'precision' | 'tickSize'>
 export function priceStep(settings: Record<string, unknown>, grid: PriceGrid | null): number | null {
   if (grid === null) return null
   const merge = Math.max(1, Math.round(Number(settings.priceMerge) || 1))
-  return Number((grid.tickSize * merge).toFixed(grid.precision))
+  return Number((tickSizeOf(grid) * merge).toFixed(pricePrecision(grid)))
+}
+
+/** 价格轴与图上价格的小数位：设置里「精度」选了自动就按品种（pricePrecision），选了几位就几位；品种还不知道时 null（引擎按柱推）。 */
+export function axisPrecision(settings: Record<string, unknown>, grid: PriceGrid | null): number | null {
+  if (settings.precision !== 'auto' && settings.precision !== undefined) return Number(settings.precision)
+  return grid ? pricePrecision(grid) : null
 }
 
 export const TPO_PERIODS = [

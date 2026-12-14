@@ -326,6 +326,10 @@ msgstr "{start} 开（{tag}）"
 msgid "{title} 的线"
 msgstr "{title} 的线"
 
+#: src/panels/chart/RangeBar.tsx
+msgid "{title}（{note}）"
+msgstr "{title}（{note}）"
+
 #. placeholder {0}: timeframeLabel(ctx)
 #: src/panels/chart/ChartBody.tsx
 msgid "{trades}要逐笔，只到日线（{0} 的柱跨天）；先按 K 线算"
@@ -3286,6 +3290,11 @@ msgstr "前几天的均量"
 msgid "前复权"
 msgstr "前复权"
 
+#: src/panels/chart/RangeBar.tsx
+msgctxt "adjust"
+msgid "前复权"
+msgstr "前复权"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "前复权：最新价不变；后复权：最早的价不变"
@@ -4077,6 +4086,11 @@ msgstr "后一个交易日"
 msgid "后复权"
 msgstr "后复权"
 
+#: src/panels/chart/RangeBar.tsx
+msgctxt "adjust"
+msgid "后复权"
+msgstr "后复权"
+
 #: src/panels/chart/adjust-mode.ts
 msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
 msgstr "后复权时图上的价不是成交价，切回不复权或前复权再下单"
@@ -4474,6 +4488,14 @@ msgstr "回看深度（Depth）"
 #: src/panels/chart/IntervalInputDialog.tsx
 msgid "回车切到 {0}"
 msgstr "回车切到 {0}"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "因子 {day}"
+msgstr "因子 {day}"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "因子日期未知"
+msgstr "因子日期未知"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -7429,6 +7451,10 @@ msgstr "无"
 #: src/panels/chart/ChartBody.tsx
 msgid "无此品种"
 msgstr "无此品种"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "无除权"
+msgstr "无除权"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/interval-input.ts
