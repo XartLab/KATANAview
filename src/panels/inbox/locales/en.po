@@ -41,7 +41,7 @@ msgstr "Download brief .md"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "价格告警"
-msgstr ""
+msgstr "Price alert"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "全部"

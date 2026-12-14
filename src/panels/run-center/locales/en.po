@@ -216,7 +216,7 @@ msgstr "Price"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格告警"
-msgstr ""
+msgstr "Price alert"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "价格提醒"
