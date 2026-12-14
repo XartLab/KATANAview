@@ -1967,7 +1967,7 @@
 }
 .kc-ss-lists-btn:hover,
 .kc-ss-lists-btn[data-state='open'] {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-ss-lists-btn.is-in {
