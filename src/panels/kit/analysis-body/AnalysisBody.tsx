@@ -13,7 +13,13 @@ import { usePackTools } from '../../../analysis/pack-tools'
 import { activeTool } from '../../../analysis/tools'
 import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/data-sources'
-import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../../connections/sources'
+import {
+  datasetCandidates,
+  datasetProvider,
+  knownDataset,
+  sourceFor,
+  type DatasetChoices,
+} from '../../../connections/sources'
 import { Button } from '../../../ui/Button'
 import { LoadingBoundary } from '../../../ui/LoadingBoundary'
 import { usePanelHost } from '../host'
@@ -32,6 +38,12 @@ import { watchlistName } from '../watchlist-name'
 // 工具要的数据没有时停在空态，不画样本数据（决策记录 0005）：要品种或自选列表的看有没有行情连接，
 // 取数据集的（query）看有没有连接提供那个数据集（#442），缺哪个写哪个。
 
+/** 两份「数据集用哪个来源」的选择是不是一样（键与值都一样）。 */
+const sameChoices = (a: DatasetChoices, b: DatasetChoices): boolean => {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+
 const AnalysisSurface = lazy(() =>
   import('../../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
 )
@@ -49,7 +61,9 @@ export function AnalysisBody({
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
-  const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
+  // 按内容比：改任何个人偏好（换品种会记「最近的品种」）都从存储里现读一整份（store.ts 的 freshPrefs），这一项每次都是新对象；
+  // 按引用比的话 env 跟着变，看板每一格的 surface 整块重建、重新取数（#2843 里量到：点一行，四格各重建一次）。
+  const choices = useSelector(host.store, (state) => state.prefs.datasetSources, { compare: sameChoices })
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
   // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
