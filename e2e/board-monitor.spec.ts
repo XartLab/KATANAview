@@ -17,8 +17,9 @@ const BOARD = JSON.stringify({
 /** 经车道的本机服务往收件箱放一条价格告警触发（页面里的找服务给的地址与 token，跟前端发的是同一个接口）。 */
 const publishAlert = (page: Page, at: number) =>
   page.evaluate(async (ts) => {
-    const endpoint = await (window as unknown as { katanaDiscover: () => Promise<{ url: string; token: string }> })
-      .katanaDiscover()
+    const endpoint = await (
+      window as unknown as { katanaDiscover: () => Promise<{ url: string; token: string }> }
+    ).katanaDiscover()
     const res = await fetch(`${endpoint.url}/inbox`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${endpoint.token}`, 'Content-Type': 'application/json' },
@@ -41,7 +42,9 @@ const publishAlert = (page: Page, at: number) =>
     return res.status
   }, at)
 
-test('监控通知格：加格、空态、拨时钟出涨停炸板回封、告警一行、点行联动品种并标已读、去收件箱', async ({ page }, testInfo) => {
+test('监控通知格：加格、空态、拨时钟出涨停炸板回封、告警一行、点行联动品种并标已读、去收件箱', async ({
+  page,
+}, testInfo) => {
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
