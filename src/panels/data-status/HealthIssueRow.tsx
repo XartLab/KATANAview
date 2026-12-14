@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useId } from 'react'
 import type { HealthIssue } from '../../connections/data-health'
 import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { FIELDS, KIND_TONE, badFields, canRefetch, outcomeOf, type BatchState, type Field } from './data-health-model'
@@ -45,6 +46,7 @@ export function HealthIssueRow({
   precision: number
 }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   const text = useHealthText()
   const detailId = useId()
   const schema = issue.schema === 'ohlcv-1d' ? t`日 K` : t`分钟`
@@ -149,7 +151,7 @@ export function HealthIssueRow({
                 </li>
               ))}
               {issue.kind === 'snapshot' && issue.fetchedAt !== undefined && (
-                <li>{t`写入时刻 ${formatDateTime(issue.fetchedAt)}，早于这一天北京时间 15:30 的定版线（盘中快照）`}</li>
+                <li>{t`写入时刻 ${formatDateTime(issue.fetchedAt, zone)}，早于这一天北京时间 15:30 的定版线（盘中快照）`}</li>
               )}
               {issue.kind === 'minute-gap' && issue.minute && (
                 <li>
