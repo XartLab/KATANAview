@@ -145,6 +145,10 @@ msgstr "下单前拦：超额的单进不了网关"
 msgid "下穿"
 msgstr "下穿"
 
+#: src/panels/run-center/PushPreviewList.tsx
+msgid "下面是发出去的原文。Discord 认 Markdown：## 开头的行显示成标题，**…** 显示成粗体。"
+msgstr "下面是发出去的原文。Discord 认 Markdown：## 开头的行显示成标题，**…** 显示成粗体。"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "不在可选项里"
@@ -190,6 +194,10 @@ msgstr "交易锁"
 #: src/panels/run-center/InstancesView.tsx
 msgid "交易锁锁着"
 msgstr "交易锁锁着"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "人点的推送不看静默期。"
+msgstr "人点的推送不看静默期。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
@@ -237,6 +245,10 @@ msgstr "任务"
 #: src/panels/run-center/TaskForm.tsx
 msgid "任务名称"
 msgstr "任务名称"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "任务报告"
+msgstr "任务报告"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "任务提示词"
@@ -318,6 +330,10 @@ msgstr "全部停止"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部恢复"
 msgstr "全部恢复"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "关"
+msgstr "关"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "关掉"
@@ -482,6 +498,10 @@ msgstr "参数 {0}"
 msgid "参数已保存"
 msgstr "参数已保存"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "发出 {sent}"
+msgstr "发出 {sent}"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "发测试消息"
 msgstr "发测试消息"
@@ -491,6 +511,7 @@ msgstr "发测试消息"
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "取消"
 msgstr "取消"
@@ -609,8 +630,21 @@ msgid "失败"
 msgstr "失败"
 
 #: src/panels/run-center/task-runs-model.ts
+msgid "失败 {failed}"
+msgstr "失败 {failed}"
+
+#: src/panels/run-center/task-runs-model.ts
 msgid "完成"
 msgstr "完成"
+
+#. placeholder {0}: task.push.channels.map(channelName).join('、')
+#: src/panels/run-center/TaskRuns.tsx
+msgid "完成后推到 {0}"
+msgstr "完成后推到 {0}"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "完成后推送"
+msgstr "完成后推送"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "定时"
@@ -721,9 +755,17 @@ msgstr "已停止 — 已触发"
 msgid "已停止 — 手动"
 msgstr "已停止 — 手动"
 
+#: src/panels/run-center/PushChannelPicker.tsx
+msgid "已停用，不会发"
+msgstr "已停用，不会发"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
 msgstr "已升级（已升级通知）"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "已发出"
+msgstr "已发出"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "已发撤单待确认"
@@ -920,6 +962,14 @@ msgstr "打开"
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
 
+#: src/panels/run-center/RunPushes.tsx
+msgid "报告推送"
+msgstr "报告推送"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "报告进了收件箱再推；静默期里不推；推送失败不影响报告，原因记在那次运行上。"
+msgstr "报告进了收件箱再推；静默期里不推；推送失败不影响报告，原因记在那次运行上。"
+
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "拦在"
 msgstr "拦在"
@@ -952,6 +1002,37 @@ msgstr "按时间"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按状态"
 msgstr "按状态"
+
+#: src/panels/run-center/RunPushes.tsx
+#: src/panels/run-center/TaskForm.tsx
+msgid "推到哪些渠道"
+msgstr "推到哪些渠道"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "推送"
+msgstr "推送"
+
+#. placeholder {0}: parts.join(' · ')
+#: src/panels/run-center/task-runs-model.ts
+msgid "推送：{0}"
+msgstr "推送：{0}"
+
+#. placeholder {0}: selected.length
+#: src/panels/run-center/RunPushes.tsx
+msgid "推送到选的 {0} 个渠道"
+msgstr "推送到选的 {0} 个渠道"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "推送方式"
+msgstr "推送方式"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "推送结果"
+msgstr "推送结果"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "推送这份报告"
+msgstr "推送这份报告"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
@@ -1022,6 +1103,14 @@ msgid "收紧限额"
 msgstr "收紧限额"
 
 #: src/panels/run-center/TaskRuns.tsx
+msgid "收起"
+msgstr "收起"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "收起这次运行的详情"
+msgstr "收起这次运行的详情"
+
+#: src/panels/run-center/TaskRuns.tsx
 msgid "改"
 msgstr "改"
 
@@ -1087,6 +1176,10 @@ msgstr "断了"
 #: src/panels/run-center/MonitorView.tsx
 msgid "断线"
 msgstr "断线"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "新任务还没有报告：存下来跑一次，再回来预览和测试发送"
+msgstr "新任务还没有报告：存下来跑一次，再回来预览和测试发送"
 
 #: src/panels/run-center/TaskForm.tsx
 #: src/panels/run-center/TaskRuns.tsx
@@ -1164,6 +1257,11 @@ msgstr "服务不收这个任务（{0}）"
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务没开、错过了一次"
 msgstr "服务没开、错过了一次"
+
+#. placeholder {0}: result.field ?? result.status
+#: src/panels/run-center/RunPushes.tsx
+msgid "服务没推（{0}）"
+msgstr "服务没推（{0}）"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务环境变量里的模型"
@@ -1247,9 +1345,21 @@ msgstr "正在停"
 msgid "正在停…"
 msgstr "正在停…"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "正在发送"
+msgstr "正在发送"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "正在启动"
 msgstr "正在启动"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "正在排版"
+msgstr "正在排版"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "正在推送"
+msgstr "正在推送"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "正在读任务"
@@ -1270,6 +1380,10 @@ msgstr "正常"
 #: src/panels/run-center/TaskForm.tsx
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "没发 {held}"
+msgstr "没发 {held}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
@@ -1321,6 +1435,7 @@ msgstr "没有渠道投递"
 msgid "没有符合的提醒"
 msgstr "没有符合的提醒"
 
+#: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
@@ -1337,6 +1452,24 @@ msgstr "没有连上本机服务：监控与告警跑在本机服务里"
 msgid "没有静默"
 msgstr "没有静默"
 
+#. placeholder {0}: result.field ?? result.status
+#: src/panels/run-center/TaskForm.tsx
+msgid "没能测试发送（{0}）"
+msgstr "没能测试发送（{0}）"
+
+#. placeholder {0}: result.field ?? result.status
+#: src/panels/run-center/TaskForm.tsx
+msgid "没能预览（{0}）"
+msgstr "没能预览（{0}）"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "测试"
+msgstr "测试"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "测试发送结果"
+msgstr "测试发送结果"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "测试消息已发出"
 msgstr "测试消息已发出"
@@ -1344,6 +1477,14 @@ msgstr "测试消息已发出"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
+
+#: src/panels/run-center/PushPreviewList.tsx
+msgid "消息预览"
+msgstr "消息预览"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "消息预览（只排版，不发送）"
+msgstr "消息预览（只排版，不发送）"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
@@ -1364,6 +1505,15 @@ msgstr "渠道地址"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "渠道已保存"
 msgstr "渠道已保存"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "渠道已停用"
+msgstr "渠道已停用"
+
+#: src/panels/run-center/PushChannelPicker.tsx
+#: src/panels/run-center/task-runs-model.ts
+msgid "渠道已删除"
+msgstr "渠道已删除"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "渠道类型"
@@ -1386,6 +1536,10 @@ msgstr "生效"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效 — 静默中"
 msgstr "生效 — 静默中"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "用上一份报告测试发送"
+msgstr "用上一份报告测试发送"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
@@ -1491,6 +1645,18 @@ msgstr "结果"
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "耗时"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "自动"
+msgstr "自动"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "自动推到通知渠道"
+msgstr "自动推到通知渠道"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "自动推至少勾一个渠道"
+msgstr "自动推至少勾一个渠道"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -1618,6 +1784,13 @@ msgstr "超过时长上限（{0} 秒），已停下。页面没开着时工具�
 msgid "超过步数上限（{0} 步），已停下"
 msgstr "超过步数上限（{0} 步），已停下"
 
+#. placeholder {0}: cut.limit
+#. placeholder {1}: cut.total
+#. placeholder {2}: cut.kept
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字，末尾写明「全文见 KATANAview」"
+msgstr "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字，末尾写明「全文见 KATANAview」"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"
 msgstr "跳过"
@@ -1705,6 +1878,10 @@ msgstr "还没有规则"
 msgid "还没有触发过"
 msgstr "还没有触发过"
 
+#: src/panels/run-center/PushChannelPicker.tsx
+msgid "还没有通知渠道：先到「监控」页的「通知渠道」加一个（飞书、Discord、Telegram 或通用 JSON）。"
+msgstr "还没有通知渠道：先到「监控」页的「通知渠道」加一个（飞书、Discord、Telegram 或通用 JSON）。"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"
 msgstr "这一轮 token"
@@ -1713,17 +1890,43 @@ msgstr "这一轮 token"
 msgid "这一项还没填对"
 msgstr "这一项还没填对"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "这个任务还没有写出过报告：跑完一次才能预览和测试发送"
+msgstr "这个任务还没有写出过报告：跑完一次才能预览和测试发送"
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
 msgstr "这个实例对应的策略库条目没有参数说明，改不了参数。"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "这个服务没有通知渠道（测试车道），存了也不会推"
+msgstr "这个服务没有通知渠道（测试车道），存了也不会推"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "这个服务没有通知渠道（测试车道），推不了"
+msgstr "这个服务没有通知渠道（测试车道），推不了"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
 msgstr "这个策略没有这项参数"
 
+#: src/panels/run-center/RunPushes.tsx
+msgid "这份报告还没推过"
+msgstr "这份报告还没推过"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
+
+#. placeholder {0}: live.taskName
+#. placeholder {1}: formatDateTime(live.startedAt)
+#: src/panels/run-center/TaskRuns.tsx
+msgid "这次运行：{0} · {1}"
+msgstr "这次运行：{0} · {1}"
+
+#: src/panels/run-center/RunPushes.tsx
+msgid "这次运行没有写出报告，没有可推的"
+msgstr "这次运行没有写出报告，没有可推的"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
@@ -1760,6 +1963,14 @@ msgstr "连接的六个方面"
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "退役"
+
+#: src/panels/run-center/PushPreviewList.tsx
+msgid "选的渠道都不在了，没有可预览的消息"
+msgstr "选的渠道都不在了，没有可预览的消息"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "通用 JSON"
+msgstr "通用 JSON"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "通知渠道"
@@ -1812,6 +2023,10 @@ msgstr "降级"
 msgid "静默"
 msgstr "静默"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "静默中，没发"
+msgstr "静默中，没发"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "静默分钟数"
 msgstr "静默分钟数"
@@ -1827,6 +2042,10 @@ msgstr "静默已设：这段时间内不推送，通知中心照常记录"
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "面板"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "预览消息"
+msgstr "预览消息"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "额度"
@@ -1853,6 +2072,7 @@ msgid "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
 msgstr "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/task-runs-model.ts
 msgid "飞书"
 msgstr "飞书"
 

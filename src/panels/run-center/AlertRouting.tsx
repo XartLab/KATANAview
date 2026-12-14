@@ -531,6 +531,7 @@ function Deliveries({ view }: { view: MonitorView }) {
             <li key={`${item.at}|${item.destination}|${index}`} data-ok={item.ok}>
               <time>{formatDateTime(item.at)}</time>
               <strong>{item.destination}</strong>
+              {item.code === 'task.report' && <span>{t`任务报告`}</span>}
               <span>{item.ok ? t`已发送` : t`失败`}</span>
               {item.reason && <span className="kc-mon-bad">{item.reason}</span>}
               {item.count > 1 && <span>{t`合并了 ${item.count} 条`}</span>}

@@ -25,7 +25,7 @@ import { servesBars } from '@katanaview/market/wire/protocol'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
-import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
+import { createRouter, type Delivery, type DirectMessage, type DirectOutcome, type Router } from '../alerts/router.ts'
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
@@ -71,9 +71,16 @@ export type MonitorService = {
   destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
   /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
   test(id: string): Promise<SendResult | null>
+  /** 任务报告推送（#2774）走的通知渠道：列出可选的渠道（不含地址），点名发送经路由（静默、隔离、重试、投递记录）。 */
+  reports: ReportChannels
   /** 等路由里在飞的发送完（测试用）。 */
   settled(): Promise<void>
   close(): void
+}
+
+export type ReportChannels = {
+  list(): DestinationView[]
+  push(message: DirectMessage): Promise<DirectOutcome[]>
 }
 
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
@@ -322,6 +329,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         options.sendOptions,
       )
     },
+    reports: { list: () => store.destinations(), push: (message) => router.push(message) },
     settled: () => router.settled(),
     close() {
       for (const stop of stops.splice(0)) stop()

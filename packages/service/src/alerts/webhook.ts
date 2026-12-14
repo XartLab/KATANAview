@@ -192,10 +192,22 @@ export function sendWebhook(
 }
 
 /** 推一句话（加通用 JSON 预设里附带的字段）：监控事件、合并通知走这个。失败语义同 sendWebhook。 */
-export async function sendWebhookText(
+export function sendWebhookText(
   destination: WebhookDestination,
   text: string,
   data: Record<string, unknown>,
+  options: SendOptions = {},
+): Promise<SendResult> {
+  // 先查目的地再排版：Telegram 没填 chatId 时 buildTextBody 会抛错，这里要回失败原因。
+  const problem = checkDestination(destination)
+  if (problem) return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：${problem}` })
+  return sendWebhookBody(destination, buildTextBody(destination, text, data), options)
+}
+
+/** 推一个排好的请求体（任务报告的飞书卡片等，#2774）：超时、重试、失败语义同 sendWebhookText。 */
+export async function sendWebhookBody(
+  destination: WebhookDestination,
+  body: unknown,
   options: SendOptions = {},
 ): Promise<SendResult> {
   const {
@@ -207,7 +219,7 @@ export async function sendWebhookText(
   } = options
   const problem = checkDestination(destination)
   if (problem) return { ok: false, attempts: 0, reason: `${destination.name}：${problem}` }
-  const payload = JSON.stringify(buildTextBody(destination, text, data))
+  const payload = JSON.stringify(body)
   let last = ''
   for (let attempts = 1; attempts <= retries + 1; attempts++) {
     const result = await attempt(destination, payload, doFetch, timeoutMs)

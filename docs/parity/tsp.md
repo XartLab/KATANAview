@@ -304,8 +304,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | R02 | 市场摘要条 | 复盘页顶上一行大盘摘要，作报告上下文 | 有 | 内置工具「市场状态」（`cn-market-strip`：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪，#2149）放在「盘前盘中盘后」（各页）与「A 股复盘」（原「A 股盘面」）看板顶上。真实数据源未验证（#2149 的 PR 正文：东方财富、同花顺、新浪在沙箱连不上，浏览器测试只用测试车道的模拟数据） | — | `custom/review/extension.tsx` |
 | R03 | 关注方向与历史归档 | 生成前可填特别关注的方向；报告按日归档、可回看 | 部分 | 稿按交易日存在 IndexedDB 里可回看，收件箱按来源、按时间留着报告历史；没有专门的「特别关注的方向」输入框（请求放进对话输入框，自己可以改） | [#2165] | `操作说明书.md:766-775`；`custom/review/extension.tsx` |
 | R04 | 复制与下载 Markdown | 复制全文、下载为 .md，历史报告也可 | 有 | 稿件格与收件箱里的稿件块都有「复制 Markdown」「下载 .md」，脚注写数据集、参数、数据时点与来源（`src/panels/analysis/BriefBody.tsx`、`src/panels/inbox/InboxBody.tsx`）；历史报告在收件箱里也能复制与下载 | — | `custom/review/extension.tsx` |
-| R05 | 定时复盘 | 每日定时自动生成并归档 | 部分 | 无人值守任务（`packages/service/src/tasks/`，#1980）：cron（带时区）、收盘后、回补完成后触发，cron 任务可勾「只在 A 股交易日跑」，新建任务有「盘前早报（08:30）」「收盘后复盘（15:30）」两个预设（#2165）；「收盘后」触发是 A 股交易日 15:05 上海，休市日不跑（沪深休市日历到 2027 年，2027 年按国办发明电〔2026〕10号预排、待交易所公告核对，#2791；2028 年起只排除周末）；错过的按任务策略补一次或跳过；工具要页面开着才执行，页面没开时停在等工具 | [#2165] | `custom/review/extension.tsx`；`操作说明书.md:776-781` |
-| R06 | 复盘推送 | 复盘完成后推送到飞书、企业微信 | 没有 | 同 M17 | [#2165] | `custom/review/extension.tsx`；`screenshots/推送飞书-自动复盘.png` |
+| R05 | 定时复盘 | 每日定时自动生成并归档 | 部分 | 无人值守任务（`packages/service/src/tasks/`，#1980）：cron（带时区）、收盘后、回补完成后触发，cron 任务可勾「只在 A 股交易日跑」，新建任务有「盘前早报（08:30）」「收盘后复盘（15:30）」两个预设（#2165）；「收盘后」触发是 A 股交易日 15:05 上海，休市日不跑（沪深休市日历到 2027 年，2027 年按国办发明电〔2026〕10号预排、待交易所公告核对，#2791；2028 年起只排除周末）；错过的按任务策略补一次或跳过；工具要页面开着才执行，页面没开时停在等工具；报告归档在收件箱，写完可按任务设置推到通知渠道（见 R06） | [#2165] | `custom/review/extension.tsx`；`操作说明书.md:776-781` |
+| R06 | 复盘推送 | 复盘完成后推送到飞书、企业微信 | 部分 | 无人值守任务每个任务设「完成后推送」：关或自动推到勾的通知渠道（#2774，`packages/service/src/tasks/report-push.ts`），报告先进收件箱再推，经通知路由发（静默期不推、渠道隔离、超时 5 秒重试 2 次）；飞书发卡片（标题写任务名与 A 股交易日，注脚是来源与「AI 生成，仅供参考，不构成投资建议」），通用 JSON 发带版本号的信封，Discord、Telegram 发纯文本，超长按渠道上限截并写明「全文见 KATANAview」（`tasks/report-message.ts`）；每个渠道的结果记在那次运行上，运行详情能看、能对一份报告手动再推，任务表单里能预览消息、拿上一份报告测试发送。没有企业微信预设（#2399 在做，合进来自动可选）。真实飞书投递未验证，只对本机假收件端跑过 | [#2774] | `custom/review/extension.tsx`；`screenshots/推送飞书-自动复盘.png`；`backend/app/jobs/daily_pipeline.py:1097-1300`（读自 ef7a9c9） |
 | R07 | 龙虎榜卡片 | 当期净买、机构、游资 Top5；展开看席位明细，可排序；跟复盘日联动 | 部分 | 内置工具「龙虎榜」（日榜按净买入排：买卖额、净买占成交、换手、上榜原因，能选交易日）与「龙虎榜席位」（联动品种的买入前五、卖出前五）；没有机构、游资 Top5 的汇总卡，席位不标游资 | [#448] | `custom/review/extension.tsx`；`docs/features.md:179` |
 | R08 | 盘前风向标对照 | 复盘里注入竞价对照 | 部分 | 竞价数据集已有（见 A01）；复盘里注入竞价对照没做 | [#2166] | `docs/features.md:179` |
 
@@ -441,6 +441,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2733]: https://github.com/XartLab/KATANAview/issues/2733
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
+[#2774]: https://github.com/XartLab/KATANAview/issues/2774
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370
