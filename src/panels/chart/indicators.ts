@@ -27,7 +27,7 @@ export type IndicatorDef = {
   readonly aliases: readonly string[]
   category: IndicatorCategory
   placement: Placement
-  /** TSP：tick-stock-panel（MIT）的 A 股量价口径（振幅、量比，#2709）。 */
+  /** TSP：tick-stock-panel（MIT）的 A 股口径（振幅、量比，#2709；涨跌停标记与连板，#2842）。 */
   source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView' | 'Pine' | 'TSP'
   /** 一句话说明与较长的说明（现读当前界面语言）：只有自带的 Pine 指标写了，列表里显示、悬停看全文。 */
   readonly summary?: string
@@ -101,6 +101,7 @@ const SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'order-flow': ['订单流'],
   amplitude: ['振幅', 'ZF', 'Amplitude'],
   'volume-ratio': ['量比', 'LB', 'Volume Ratio'],
+  'limit-board': ['涨跌停', '涨停', '跌停', '连板', '炸板', '地天板', '天地板', 'ZT', 'LB', 'ZTB', 'Limit up'],
 }
 // oxlint-enable katana-i18n/no-cjk-literal
 
@@ -478,6 +479,13 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('adl', () => i18n._({ id: 'study.adl.title', message: '累积/派发线 A/D' }), 'technical', 'pane', 'OpenMarket'),
   def('amplitude', () => i18n._({ id: 'study.amplitude.title', message: '振幅' }), 'technical', 'pane', 'TSP'),
   def('volume-ratio', () => i18n._({ id: 'study.volume-ratio.title', message: '量比' }), 'technical', 'pane', 'TSP'),
+  def(
+    'limit-board',
+    () => i18n._({ id: 'study.limit-board.title', message: '涨跌停标记与连板' }),
+    'technical',
+    'marker',
+    'TSP',
+  ),
   def(
     'adx',
     () => i18n._({ id: 'study.adx.title', message: '平均趋向指数 ADX' }),
