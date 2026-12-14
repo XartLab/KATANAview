@@ -144,6 +144,42 @@ describe('交易时段（深 2.3.2、3.3.1、3.6.x）', () => {
     expect(previousTradingDay('2026-10-08', 'cn')).toBe('2026-09-30')
     expect(previousTradingDay('2026-10-26', 'cn')).toBe('2026-10-23')
   })
+
+  // 国办发明电〔2026〕10号（2026-11-05）的放假安排换算成休市的工作日（#2791）；交易所公告出来后以公告为准。
+  it('2027 年：法定节假日的工作日休市，调休上班的周末不开市', () => {
+    const closedWeekdays: string[] = []
+    for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 86_400_000) {
+      const date = new Date(t).toISOString().slice(0, 10)
+      const weekday = new Date(t).getUTCDay()
+      if (weekday !== 0 && weekday !== 6 && !isTradingDay(date, 'cn')) closedWeekdays.push(date)
+    }
+    expect(closedWeekdays).toEqual([
+      '2027-01-01',
+      '2027-02-05',
+      '2027-02-08',
+      '2027-02-09',
+      '2027-02-10',
+      '2027-02-11',
+      '2027-02-12',
+      '2027-04-05',
+      '2027-05-03',
+      '2027-05-04',
+      '2027-05-05',
+      '2027-06-09',
+      '2027-09-15',
+      '2027-10-01',
+      '2027-10-04',
+      '2027-10-05',
+      '2027-10-06',
+      '2027-10-07',
+    ])
+    for (const makeUpWorkday of ['2027-01-31', '2027-02-14', '2027-05-08', '2027-09-26', '2027-10-09']) {
+      expect(isTradingDay(makeUpWorkday, 'cn')).toBe(false)
+    }
+    expect(previousTradingDay('2027-02-15', 'cn')).toBe('2027-02-04')
+    expect(previousTradingDay('2027-10-08', 'cn')).toBe('2027-09-30')
+    expect(previousTradingDay('2027-01-04', 'cn')).toBe('2026-12-31')
+  })
 })
 
 const plain = (list: ReturnType<typeof badgesOf>) =>

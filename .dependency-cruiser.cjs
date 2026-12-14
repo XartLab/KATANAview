@@ -179,6 +179,14 @@ module.exports = {
       to: { path: '^(src|packages/(?!pine-wasm/))' },
     },
     {
+      name: 'volume-field-standalone',
+      severity: 'error',
+      comment:
+        '成交量场包（packages/volume-field，MIT，#2819）：katana-volume-field 的 wasm 与加载器，不依赖应用和任何别的 @katanaview 包（MIT 的包不许依赖 AGPL 的代码）。应用引用它可以。',
+      from: { path: '^packages/volume-field/' },
+      to: { path: '^(src|packages/(?!volume-field/))' },
+    },
+    {
       name: 'data-engine-standalone',
       severity: 'error',
       comment:
@@ -660,11 +668,16 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       comment:
-        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
+        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）；@katanaview/volume-field/volume_field.wasm?url 同理（画图 Worker 里的成交量场，#2819）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
       from: {},
       to: {
         couldNotResolve: true,
-        pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$', '^@katanaview/pine-wasm/pine\\.wasm\\?url$'],
+        pathNot: [
+          '^virtual:',
+          '^@excalidraw/excalidraw/index\\.css$',
+          '^@katanaview/pine-wasm/pine\\.wasm\\?url$',
+          '^@katanaview/volume-field/volume_field\\.wasm\\?url$',
+        ],
       },
     },
   ],

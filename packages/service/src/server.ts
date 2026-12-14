@@ -30,6 +30,7 @@ import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
+import { routeDataHealth } from './data-status/health-route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
@@ -263,6 +264,9 @@ export function createService(options: ServiceOptions): Service {
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    // 体检（#2787）在 /data-status 下面，要排在 routeDataStatus 之前（它认整族路径）
+    if (await routeDataHealth(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
+      return
     if (await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
       return
     if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))

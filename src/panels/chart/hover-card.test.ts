@@ -34,6 +34,7 @@ const readout: StudyReadout = {
   pane: 'main',
   missing: null,
   hud: null,
+  note: null,
   values: [
     { key: 'upper', title: '上轨', color: '#3c86d8', text: '110.00' },
     { key: 'basis', title: '中轨', color: '#f08c2e', text: '100.00' },

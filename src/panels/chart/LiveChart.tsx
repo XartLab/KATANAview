@@ -484,6 +484,12 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, studies, onLegend])
 
+  // 跟着时钟走的指标（量比的盘中折算）到了整分引擎自己重算：图例跟着重读，不然值和「折算中 · 已过 N 分钟」停在旧时刻（#2715 评审）。
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeStudyClock(() => onLegend(readLegend(api, hovered.current, series.current)))
+  }, [api, onLegend])
+
   // 指标脚本在 Worker 里算（决策记录 0036）：算完让图重算一次、图例跟着刷新。
   useEffect(() => {
     if (!api || !studies.some((spec) => spec.def)) return
