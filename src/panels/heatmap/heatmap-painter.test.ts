@@ -644,6 +644,7 @@ const FIELD_VIEW: HeatmapView = {
     valueArea: '#ddd',
     crosshair: '#ccc',
     labelText: '#000',
+    plot: { text: '#fff', muted: '#888', grid: '#222', now: '#ff0', crosshair: '#ccc', background: '#000' },
   },
   font: '11px monospace',
 }
