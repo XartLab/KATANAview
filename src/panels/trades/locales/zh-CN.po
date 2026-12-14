@@ -7,9 +7,17 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "{name}（{count, plural, other {# 笔}}）"
+msgstr "{name}（{count, plural, other {# 笔}}）"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 笔成交。}}"
 msgstr "{TABLE_LIMIT, plural, other {只显示最新的 # 笔成交。}}"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "下载 CSV"
+msgstr "下载 CSV"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "交易表"
@@ -19,6 +27,23 @@ msgstr "交易表"
 msgid "先联动"
 msgstr "先联动"
 
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "北京时间；留空不限"
+msgstr "北京时间；留空不限"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "区间"
+msgstr "区间"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgctxt "tooltip"
+msgid "区间含起止两天。列与交易表一致：账户、品种、方向、数量、价格、时间、手续费（币种单列）、备注。数值不带千分位，时间是北京时间。要能导回台账的完整格式，用「台账 › 整库导出」。"
+msgstr "区间含起止两天。列与交易表一致：账户、品种、方向、数量、价格、时间、手续费（币种单列）、备注。数值不带千分位，时间是北京时间。要能导回台账的完整格式，用「台账 › 整库导出」。"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "取消"
+msgstr "取消"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "在图上打开"
 msgstr "在图上打开"
@@ -27,6 +52,52 @@ msgstr "在图上打开"
 msgid "导入 CSV…"
 msgstr "导入 CSV…"
 
+#: src/panels/trades/spec.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
+#: src/panels/trades/spec.tsx
+msgctxt "tooltip"
+msgid "导出 CSV：按账户导出台账里的全部成交"
+msgstr "导出 CSV：按账户导出台账里的全部成交"
+
+#: src/panels/trades/spec.tsx
+msgid "导出 CSV…"
+msgstr "导出 CSV…"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "导出成交 CSV"
+msgstr "导出成交 CSV"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "将导出 <0>{count}</0> 行，区间 <1>{shownFrom} – {shownTo}</1>"
+msgstr "将导出 <0>{count}</0> 行，区间 <1>{shownFrom} – {shownTo}</1>"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "成交台账"
+msgstr "成交台账"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "截止"
+msgstr "截止"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "手续费币种"
+msgstr "手续费币种"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgctxt "tooltip"
+msgid "按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。"
+msgstr "按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "时间（北京时间）"
+msgstr "时间（北京时间）"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "每个账户导出一个文件"
+msgstr "每个账户导出一个文件"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "没有委托"
 msgstr "没有委托"
@@ -34,6 +105,10 @@ msgstr "没有委托"
 #: src/panels/trades/TradesBody.tsx
 msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "清空区间"
+msgstr "清空区间"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "补录成交…"
@@ -47,9 +122,29 @@ msgstr "补录或导入的成交会出现在这里，最新的在最上面。"
 msgid "表格"
 msgstr "表格"
 
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "账户"
+msgstr "账户"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "起始"
+msgstr "起始"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "起始晚于截止：这段区间里没有成交"
+msgstr "起始晚于截止：这段区间里没有成交"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "还没有成交"
 msgstr "还没有成交"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "还没有账户"
+msgstr "还没有账户"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "这个账户在这段区间里没有成交"
+msgstr "这个账户在这段区间里没有成交"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "追踪这笔单…"

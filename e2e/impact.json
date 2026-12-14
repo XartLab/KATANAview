@@ -13,6 +13,7 @@
     "e2e/feed-health.spec.ts",
     "e2e/gate.spec.ts",
     "e2e/import-preview.spec.ts",
+    "e2e/ledger-t1-export.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",
     "e2e/journeys/j03-indicators-drawings.spec.ts",

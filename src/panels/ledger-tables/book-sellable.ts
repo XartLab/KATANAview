@@ -1,41 +1,48 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BookInput, Ledger, Trade } from '@katanaview/ledger'
-import { sellableQty } from '@katanaview/market/rules'
+import { canon, dec, sellableOfTrades, type BookInput, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import { settlementBasis } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
 
-// 仓位簿「可卖」列的来源（#461）：T+1 的规则在市场包（sellableQty），这里只把台账成交与品种目录接上去，面板不认市场（决策记录 0019）。
+// 仓位簿「仓位 / 可卖」格的来源（#461、#2788）：可卖由台账包的 sellableOfTrades 算（成交按买入交易日记批次、卖出 FIFO、挂卖占用），
+// 模拟盘下单校验读的是同一个函数（service/src/trading/paper.ts）。交收口径与交易日历在市场包（settlementBasis），这里只把台账的成交、
+// 挂单与品种目录接上去，面板不认市场（决策记录 0019）。
 
-const DAY = 86_400_000
 const SEP = '\u0000'
 
-/** 近一天里已生效的买入成交。「今天」按交易所当地日期认，当地今天开始离现在不超过一天，更早的一定不是今天。 */
-export const readRecentBuys = (ledger: Ledger, now: number): Trade[] =>
-  (ledger.queryAll({ kind: 'trades', from: now - DAY }) as Trade[]).filter(
-    (trade) => trade.kind === 'fill' && trade.side === 'buy',
-  )
+/** 台账里已生效的全部成交，最旧的在前（可卖要从头按批次记账，跨日现算，不读物化值）。 */
+export const readFills = (ledger: Ledger): Trade[] => ledger.queryAll({ kind: 'trades' }) as Trade[]
 
-/** 按（账户，品种）算可卖量；品种目录里没有这个品种、或交易所没有交收规则时返回 null，可卖等于持仓。 */
+/** 按（账户，品种）算可卖分解；品种目录里没有这个品种、或交易所没有交收规则时返回 null，可卖等于持仓。 */
 export function sellableOf(
-  buys: readonly Trade[],
+  fills: readonly Trade[],
+  liveOrders: readonly Order[],
   instrumentOf: (ref: string) => Instrument | undefined,
   now: number,
 ): NonNullable<BookInput['sellable']> {
-  const byPosition = new Map<string, { qty: number; time: number }[]>()
-  for (const trade of buys) {
+  const byPosition = new Map<string, Trade[]>()
+  for (const trade of fills) {
     const key = trade.accountId + SEP + trade.instrument
     const list = byPosition.get(key) ?? []
-    list.push({ qty: Number(trade.qty), time: trade.time })
+    list.push(trade)
     byPosition.set(key, list)
+  }
+  const sells = new Map<string, string[]>()
+  for (const order of liveOrders) {
+    if (order.side !== 'sell') continue
+    const key = order.accountId + SEP + order.instrument
+    sells.set(key, [...(sells.get(key) ?? []), canon(dec(order.qty).minus(dec(order.filledQty)))])
   }
   return (position) => {
     const instrument = instrumentOf(position.instrument)
-    if (!instrument) return null
-    const qty = sellableQty(
-      instrument,
-      now,
-      Number(position.qty),
-      byPosition.get(position.accountId + SEP + position.instrument) ?? [],
-    )
-    return qty === null ? null : String(qty)
+    const basis = instrument ? settlementBasis(instrument, now) : null
+    if (!basis) return null
+    const key = position.accountId + SEP + position.instrument
+    const trades = (byPosition.get(key) ?? []).map((trade) => ({
+      side: trade.side,
+      qty: trade.qty,
+      time: trade.time,
+      opening: trade.kind === 'opening',
+    }))
+    return sellableOfTrades(trades, sells.get(key) ?? [], basis)
   }
 }

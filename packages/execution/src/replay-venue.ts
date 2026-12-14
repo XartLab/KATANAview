@@ -381,7 +381,8 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
         ashare: (account: Account, instrument: string) => {
           if (account.paper?.market !== 'ashare') return { ok: true as const, context: null }
           const now = port.current()?.time ?? Date.now()
-          const reserved = [...slots.values()]
+          // 挂着的卖单占可卖（#2788）：可卖由服务按台账包的 sellableOfTrades 算，跟仓位表同一个函数
+          const pendingSells = [...slots.values()]
             .filter(
               (slot) =>
                 slot.accountId === account.id &&
@@ -389,13 +390,13 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
                 isLive(slot) &&
                 slot.order.side === 'sell',
             )
-            .reduce((sum, slot) => sum + Number(canon(remaining(slot.order))), 0)
+            .map((slot) => canon(remaining(slot.order)))
           const verdict = paper.rules.ashare({
             instrument,
             now,
             held: Math.max(0, Number(paper.lookup.net(account.id, instrument))),
-            buys: paper.lookup.buys(account.id, instrument),
-            reserved,
+            fills: paper.lookup.fills(account.id, instrument),
+            pendingSells,
           })
           return verdict.ok ? { ok: true as const, context: { ...verdict.context, localOrders: true } } : verdict
         },
