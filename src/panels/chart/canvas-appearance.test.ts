@@ -25,13 +25,13 @@ describe('画布设置 → 引擎选项', () => {
   it('默认设置换成的选项，跟加这些设置之前图上画的一样（以前写死在 LiveChart 里的值）', () => {
     expect(canvasOptions(defaults, theme, 'SIM1, M5')).toEqual({
       colors: {
-        grid: 'rgba(255,255,255,0.045)',
+        grid: 'rgba(237,230,214,0.045)',
         crosshair: 'rgba(237,230,214,0.4)',
         crosshairAxisLabel: null,
         crosshairAxisLabelText: null,
-        axisLine: 'rgba(255,255,255,0.08)',
+        axisLine: 'rgba(237,230,214,0.08)',
         axisText: null,
-        paneSeparator: 'rgba(255,255,255,0.08)',
+        paneSeparator: 'rgba(237,230,214,0.08)',
         watermark: 'rgba(237,230,214,0.1)',
         axisBackground: null,
       },
@@ -63,22 +63,22 @@ describe('画布设置 → 引擎选项', () => {
     expect(options({ crosshairOpacity: 'abc' }).colors.crosshair).toBe('rgba(237,230,214,0.4)')
   })
 
-  it('网格：留空是白色，默认 4.5% 透明度（以前写死的 rgba(255,255,255,0.045)）；颜色与透明度写进同一个颜色', () => {
+  it('网格：留空用主题正文色，默认 4.5% 透明度（Graphite 的正文色是白，就是以前写死的 rgba(255,255,255,0.045)）；颜色与透明度写进同一个颜色', () => {
     const grid = (settings: Record<string, unknown>) =>
       canvasOptions({ ...defaults, ...settings }, theme, '').colors.grid
-    expect(grid({})).toBe('rgba(255,255,255,0.045)')
+    expect(grid({})).toBe('rgba(237,230,214,0.045)')
     expect(grid({ gridColor: '#336699' })).toBe('rgba(51,102,153,0.045)')
-    expect(grid({ gridOpacity: 20 })).toBe('rgba(255,255,255,0.2)')
+    expect(grid({ gridOpacity: 20 })).toBe('rgba(237,230,214,0.2)')
     expect(grid({ gridColor: '#ff8000', gridOpacity: 12.5 })).toBe('rgba(255,128,0,0.125)')
     // 越界夹回 0–100，不是数就回到默认。
-    expect(grid({ gridOpacity: 300 })).toBe('rgba(255,255,255,1)')
-    expect(grid({ gridOpacity: -1 })).toBe('rgba(255,255,255,0)')
-    expect(grid({ gridOpacity: 'abc' })).toBe('rgba(255,255,255,0.045)')
+    expect(grid({ gridOpacity: 300 })).toBe('rgba(237,230,214,1)')
+    expect(grid({ gridOpacity: -1 })).toBe('rgba(237,230,214,0)')
+    expect(grid({ gridOpacity: 'abc' })).toBe('rgba(237,230,214,0.045)')
     // 网格的颜色不碰十字线、分隔线、坐标轴线。
     const { colors } = canvasOptions({ ...defaults, gridColor: '#336699', gridOpacity: 50 }, theme, '')
     expect(colors.crosshair).toBe('rgba(237,230,214,0.4)')
-    expect(colors.paneSeparator).toBe('rgba(255,255,255,0.08)')
-    expect(colors.axisLine).toBe('rgba(255,255,255,0.08)')
+    expect(colors.paneSeparator).toBe('rgba(237,230,214,0.08)')
+    expect(colors.axisLine).toBe('rgba(237,230,214,0.08)')
   })
 
   it('十字线标签：背景与文字色留空是 null（引擎里跟主题的标签色），设了原样给引擎；两个各管各的，不碰十字线的线色', () => {
@@ -97,12 +97,12 @@ describe('画布设置 → 引擎选项', () => {
     )
   })
 
-  it('窗格分隔线：留空是白色，颜色与透明度只管分隔线，不动坐标轴线', () => {
+  it('窗格分隔线：留空用主题正文色，颜色与透明度只管分隔线，不动坐标轴线', () => {
     const { colors } = canvasOptions({ ...defaults, separatorColor: '#00ff00', separatorOpacity: 50 }, theme, '')
     expect(colors.paneSeparator).toBe('rgba(0,255,0,0.5)')
-    expect(colors.axisLine).toBe('rgba(255,255,255,0.08)')
+    expect(colors.axisLine).toBe('rgba(237,230,214,0.08)')
     expect(canvasOptions({ ...defaults, separatorOpacity: 30 }, theme, '').colors.paneSeparator).toBe(
-      'rgba(255,255,255,0.3)',
+      'rgba(237,230,214,0.3)',
     )
   })
 

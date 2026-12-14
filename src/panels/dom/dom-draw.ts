@@ -96,7 +96,7 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
     text: css(style, '--ink-100'),
     price: css(style, '--ink-200'),
     muted: css(style, '--ink-300'),
-    background: css(style, '--bg-100'),
+    background: css(style, '--kc-surface'),
     bestLine: css(style, '--ink-200'),
     // 持仓用图上持仓线同一个色（--signal-blue），盈亏用涨跌色（不是买卖色）
     position: css(style, '--signal-blue'),
@@ -111,7 +111,10 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
       sells: css(style, '--pnl-down'),
       bidRamp: ramp,
       askRamp: ramp,
-      barAlpha: 0.8,
+      // 浅色主题（Paper，#2734）：viridis 最热那端是 #fde725 的亮黄，八成不透明铺在近白的底上刺眼；压到 40%，
+      // 色阶的先后不变（还是紫 → 绿 → 黄），亮黄成了奶黄。40% 是对着 Paper 的内容底 #fbfaf6 调的：55% 时最热格是 #fcf083，
+      // 截图里仍是最扎眼的一块；40% 时是 #fcf2a2，格里的深色数字（ink-100）对比度 > 15:1。深色主题照旧 0.8。
+      barAlpha: style.colorScheme === 'light' ? 0.4 : 0.8,
     }
   }
   return {

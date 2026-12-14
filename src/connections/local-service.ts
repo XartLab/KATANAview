@@ -38,6 +38,8 @@ export type DesktopBridge = {
   service(): Promise<ServiceEndpoint | null>
   /** 外壳重启了服务（地址和 token 都变了）：回调里重新找。返回取消订阅函数。 */
   onServiceChanged(listener: () => void): () => void
+  /** 界面换了主题：系统标题栏跟着深浅走，窗口底色换成地面色（styles/appearance.ts 调；旧版外壳没有这个口子）。 */
+  setAppearance?(value: { scheme: 'light' | 'dark'; background: string }): void
 }
 
 declare global {

@@ -29,6 +29,63 @@ export type HeatmapColors = {
   crosshair: string
   /** 价格轴上彩色标签里的字。 */
   labelText: string
+  /**
+   * 浅色主题（Paper，#2734）：热力的画面铺色板最冷的那一档当底，整块是深色的数据岛，跟 LCD 窗一样。
+   * 色板两端多是深色（palettes.ts），铺在浅色的面板底上，没挂单的空格露出浅底，一格深一格浅，看着像没画完。深色主题照旧用面板底色。
+   */
+  light?: boolean
+  /** 画在热力区里面（压在热力上）的线与字：最新价线、「现在」线、十字线、量柱、CVD、3D 刻度。外面的坐标轴用上面那几个。 */
+  plot: PlotColors
+}
+
+/** 热力区里面用的颜色（plotColors 算出来）。 */
+export type PlotColors = {
+  text: string
+  muted: string
+  grid: string
+  now: string
+  crosshair: string
+  background: string
+}
+
+/**
+ * 热力区里面的颜色：深色主题跟坐标轴同一套（都在深底上）；浅色主题的热力区是深色岛，坐标轴在浅底上，
+ * 岛里的线与字改用 LCD 窗那一对 token（--lcd-fg 字压在 --lcd-bg 底上，Paper 里也是深色岛）。
+ * 弱一档的颜色按比例混进岛的底色，算成不透明的 #rrggbb（GPU 层的 three.js 不认 rgba / color-mix）；比例照深色主题里
+ * ink-300 / ink-200 / 线色相对正文色的明暗（推导：Graphite 的 ink-300 约是正文色的 55%，ink-200 约 80%，分隔线约 15%）。
+ */
+export function plotColors(
+  outer: Pick<HeatmapColors, 'text' | 'muted' | 'grid' | 'now' | 'crosshair' | 'background'>,
+  island: { fg: string; bg: string } | null,
+): PlotColors {
+  if (!island) return { ...outer }
+  const mix = (share: number) => mixHex(island.fg, island.bg, share)
+  return {
+    text: island.fg,
+    muted: mix(0.6),
+    grid: mix(0.15),
+    now: mix(0.55),
+    crosshair: mix(0.8),
+    background: island.bg,
+  }
+}
+
+/** a 占 share、b 占其余，按 sRGB 通道混成 #rrggbb；有一个不是 #rrggbb 就原样给 a。 */
+function mixHex(a: string, b: string, share: number): string {
+  const parse = (hex: string) =>
+    /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i
+      .exec(hex.trim())
+      ?.slice(1)
+      .map((c) => parseInt(c, 16))
+  const [x, y] = [parse(a), parse(b)]
+  if (!x || !y) return a
+  return `#${x
+    .map((c, i) =>
+      Math.round(c * share + y[i]! * (1 - share))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
 }
 
 /** 价格线的短名：最新成交价线、买一线、卖一线；画在价格轴标签旁。 */

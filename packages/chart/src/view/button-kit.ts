@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { withAlpha } from '../render/canvas'
+import { readableOn, withAlpha } from '../render/canvas'
 import type { ChartColors } from '../model/types'
 
 // 图上按钮的共用部分（导航按钮、窗格按钮）：线条图标、按钮与成组的底的样子。颜色都来自 ChartColors，跟着图表的主题走。
@@ -51,6 +51,13 @@ export function setLabel(button: HTMLButtonElement, label: string) {
   button.setAttribute('aria-label', label)
 }
 
+/**
+ * 浮动按钮底板的影子：深底上 0 2px 8px 35% 黑（原来的值）；亮底（浅色主题，按底色的明度判断，跟 readableOn 同一条线）上收成 0 1px 4px 12% 黑，
+ * 浅底上 35% 的黑影是一圈脏边（KATANAview #2734 对照 TradingView 浅色图表：浮动工具条只有一层很淡的影子）。
+ */
+export const floatShadow = (background: string): string =>
+  readableOn(background) === '#ffffff' ? '0 2px 8px rgba(0,0,0,.35)' : '0 1px 4px rgba(0,0,0,.12)'
+
 /** 成组的底：圆角底板，一排按钮。放哪、显不显示由外面定（absolute，可见时淡入）。 */
 export function createGroup(label: string): HTMLDivElement {
   const group = document.createElement('div')
@@ -64,7 +71,7 @@ export function createGroup(label: string): HTMLDivElement {
 export function paintGroup(group: HTMLElement, colors: ChartColors) {
   group.style.background = colors.crosshairLabel
   group.style.border = `1px solid ${colors.axisLine}`
-  group.style.boxShadow = '0 2px 8px rgba(0,0,0,.35)'
+  group.style.boxShadow = floatShadow(colors.background)
   const hover = withAlpha(colors.crosshairLabelText, 0.1)
   for (const button of group.querySelectorAll('button')) {
     button.style.color = colors.text

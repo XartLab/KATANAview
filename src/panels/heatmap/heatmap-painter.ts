@@ -388,12 +388,12 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
               ...quoteRects(steps, window, plot, size.ratio, view.colors, xOf),
             ],
         bubbles,
-        background: view.colors.background,
+        background: view.colors.light ? paletteById(palette).stops[0][1] : view.colors.background,
         buy: view.colors.buy,
         sell: view.colors.sell,
         camera: view3d,
         paths: deep ? quotePaths(steps, window, view.colors) : [],
-        now: deep && status.ready ? { time, color: view.colors.now } : null,
+        now: deep && status.ready ? { time, color: view.colors.plot.now } : null,
         clock: time,
       })
       // 当前盘口的墙还在升降（3D），下一帧接着画。
@@ -606,7 +606,10 @@ function quoteSteps(
 
 type Plot = { width: number; height: number }
 
-/** 时间网格：每个时间刻度一条一个物理像素宽的淡白竖线（跟时间轴的刻度一样隔），画在热力上、线和气泡下。 */
+/**
+ * 时间网格：每个时间刻度一条一个物理像素宽的淡白竖线（跟时间轴的刻度一样隔），画在热力上、线和气泡下。
+ * 白色不随界面主题换：它压在热力色板上（色板是数据配色，两端多是深色，见 palettes.ts），不压在面板底色上。
+ */
 function gridRects(
   window: ReturnType<typeof visibleWindow>,
   plot: Plot,

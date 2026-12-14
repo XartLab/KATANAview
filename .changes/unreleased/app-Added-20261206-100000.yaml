@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A light theme: Paper.** Settings › Appearance now offers Paper next to Graphite and Console: a warm paper-white workspace for daytime trading and review, with the same layout as Graphite. Panels, menus, dialogs, boards, charts (grid, crosshair, axis lines and labels), journal charts, scrollbars and the desktop window's title bar all switch together, and both up/down colour conventions stay readable. Graphite remains the default."
+time: 2026-12-06T10:00:00Z
