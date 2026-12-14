@@ -81,7 +81,7 @@
   gap: var(--space-2);
 }
 .kc-sscan-range-group-name {
-  padding-top: 9px;
+  padding-top: 8px;
   color: var(--ink-300);
 }
 .kc-sscan-range-fields {
@@ -94,7 +94,7 @@
   border-color: var(--line-100);
 }
 .kc-sscan-chip-unit {
-  margin-left: 3px;
+  margin-left: 2px;
   color: var(--ink-300);
 }
 .kc-sscan-chip .k-input input,
