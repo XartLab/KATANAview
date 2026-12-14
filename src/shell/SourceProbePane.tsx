@@ -16,6 +16,12 @@ import { elapsedOf, ProbeMatrix } from './ProbeMatrix'
 // 照 TSP 设置页的「重新检测」按钮（shy3130/tick-stock-panel，MIT，ef7a9c9c 的 frontend/src/pages/settings/Keys.tsx：保存并检测、检测中提示），
 // 不照它的地方：TSP 检测完只刷新能力表，不留记录；这里每项留结果与耗时，日志可翻到最近 200 条。
 
+/**
+ * 检测还在跑时隔多久再取一次结果：检测按配置的 rpm 逐数据集排队真取，一次要几秒到几十秒；取结果是对本机服务的一次 GET，很便宜。
+ * 2 秒让检测跑完后最多 2 秒出结果，跟检测本身的时长比不显得慢。
+ */
+const PROBE_POLL_MS = 2_000
+
 /** 日志先画几条：一次检测最多 7 行，20 条约是最近三次；更多的点开（写出另有几条，不悄悄截断）。 */
 const LOG_PREVIEW = 20
 
@@ -56,13 +62,21 @@ export function SourceProbePane({
   useEffect(() => {
     if (current === null) return
     let live = true
-    void client.report(current).then((result) => {
-      if (!live) return
-      setNow(Date.now())
-      if (result.ok) setReport(result.value)
-    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // 打开时服务里的检测还没跑完（关了设置页再开、另一个窗口点的）：隔一会儿再取，直到跑完，结果与日志才出得来、按钮才放开（#2836 审查）。
+    // 不用再发一次 run 接上：GET 与 POST 之间检测刚好跑完的话，会多起一次用户没点的检测。
+    const load = () =>
+      void client.report(current).then((result) => {
+        if (!live) return
+        setNow(Date.now())
+        if (!result.ok) return
+        setReport(result.value)
+        if (result.value.running) timer = setTimeout(load, PROBE_POLL_MS)
+      })
+    load()
     return () => {
       live = false
+      clearTimeout(timer)
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 只认 key，见上
   }, [key, current])
