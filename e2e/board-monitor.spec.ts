@@ -97,6 +97,8 @@ test('监控通知格：加格、空态、拨时钟出涨停炸板回封、告�
       .evaluate((node) => getComputedStyle(node).color)
   expect(await color(2)).not.toBe(await color(1))
   expect(await color(2)).toBe(await color(0))
+  const upColor = await color(0)
+  const downColor = await color(1)
 
   // 价格告警触发：放进收件箱，格子里多一行（徽记写价格告警，要点写条件与成交价）。
   expect(await publishAlert(page, beijing('10:47'))).toBe(200)
@@ -104,6 +106,15 @@ test('监控通知格：加格、空态、拨时钟出涨停炸板回封、告�
   const alert = rows.filter({ has: page.locator('.kc-mfeed-badge', { hasText: '价格告警' }) })
   await expect(alert.locator('.kc-mfeed-main')).toHaveText('上穿 101')
   await expect(alert).toHaveAttribute('aria-label', /价格告警 SIM1USDT .*上穿 101 成交 101\.50/)
+  // 告警的徽记不染涨跌色（读不出是告警），方向只在要点文字上：徽记的字色跟涨停、炸板都不一样，要点「上穿」是涨色。
+  const alertColor = await alert.locator('.kc-mfeed-badge').evaluate((node) => getComputedStyle(node).color)
+  expect(alertColor).not.toBe(upColor)
+  expect(alertColor).not.toBe(downColor)
+  expect(await alert.locator('.kc-mfeed-main').evaluate((node) => getComputedStyle(node).color)).toBe(upColor)
+  // 筛选胶囊单独一行，不跟未读数、收件箱按钮挤在一行：整行在按钮下面。
+  const chipRow = (await tile.locator('.kc-mfeed-chiprow').boundingBox())!
+  const inboxButton = (await tile.getByRole('button', { name: '收件箱', exact: true }).boundingBox())!
+  expect(chipRow.y).toBeGreaterThanOrEqual(inboxButton.y + inboxButton.height)
 
   // 按类型筛：只看炸板。再点一次回到全部。
   const chips = tile.getByRole('group', { name: '按类型筛选' })
