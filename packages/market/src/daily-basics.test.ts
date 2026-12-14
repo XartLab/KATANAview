@@ -56,6 +56,17 @@ describe('缺了不当 0', () => {
     expect(out[35]).toBeCloseTo(out[14] as number, 12)
   })
 
+  it('除权前后同一走势的 RSI 一样：平滑状态跟着换到同一尺度（#2848 Codex 评审的例子）', () => {
+    // 复权后的收盘按 10、10.5、11 循环 20 根。
+    const adjusted = Array.from({ length: 20 }, (_, i) => [10, 10.5, 11][i % 3]!)
+    const plain = rsiSeries(adjusted)[19] as number
+    expect(plain).toBeCloseTo(51.0077, 4)
+    // 同一走势：前 19 根价格是两倍（除权前），最后一根 10 送 10，交易所给的参考价是前一根的一半。
+    const raw = adjusted.map((close, i) => (i < 19 ? close * 2 : close))
+    const prev = raw.map((_, i) => (i === 19 ? adjusted[18]! : null))
+    expect(rsiSeries(raw, 14, prev)[19]).toBeCloseTo(plain, 9)
+  })
+
   it('价格不大于 0 当没有行情', () => {
     expect(momentumSeries([10, 0, 11], 1)).toEqual([null, null, null])
   })

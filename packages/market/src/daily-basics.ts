@@ -102,6 +102,11 @@ const RSI_FLOOR = 1e-12
  * RSI = 100 − 100 ÷ (1 + 平均涨幅 ÷ 平均跌幅)。一段连续行情的第一根没有涨跌，记 0 当种子（照 TSP）。
  * 遇到 null（那天没有行情）重新起算；一段里不到 period + 1 根时是 null。
  * 整段一动不动（涨跌都是 0）时 TSP 给 0，这里照样（读数是 0 不是「超卖」，界面不另作解释）。
+ *
+ * 涨跌在复权序列上算：每段从第一根收盘起，逐日乘「收 ÷ 前收」，跟 N 日涨幅同一口径。
+ * 只把除权当天的涨跌按前收算是不够的：平滑里已经攒下的平均涨跌还是除权前的价格尺度，跟除权后的涨跌混在一起，
+ * 同一走势除权后 RSI 会变（#2848 Codex 评审实测 51.0077 → 49.1940）。RSI 只看涨跌的比，整段乘同一个数不变，
+ * 所以锚在段首还是段尾都一样。没给前收时复权序列就是收盘本身（连乘约掉，浮点误差 1e-15 量级），跟 TSP 一致。
  */
 export function rsiSeries(
   closes: readonly (number | null)[],
@@ -113,18 +118,23 @@ export function rsiSeries(
   let gain = 0
   let loss = 0
   let length = 0
+  let level = 0
   for (let i = 0; i < closes.length; i += 1) {
     if (!valid(closes[i])) {
       length = 0
       out.push(null)
       continue
     }
+    const close = closes[i] as number
     const ref = length === 0 ? null : refAt(closes, prevCloses, i)
-    const delta = ref === null ? 0 : (closes[i] as number) - ref
-    if (length === 0) {
+    if (length === 0 || ref === null) {
+      level = close
       gain = 0
       loss = 0
     } else {
+      const next = (level * close) / ref
+      const delta = next - level
+      level = next
       gain = gain * (1 - alpha) + Math.max(delta, 0) * alpha
       loss = loss * (1 - alpha) + Math.max(-delta, 0) * alpha
     }
