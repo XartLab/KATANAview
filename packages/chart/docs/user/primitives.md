@@ -38,6 +38,17 @@ detach()
 - `column(index)`：第 index 根 K 线中线的设备像素横坐标，要跟 K 线影线对齐的点和线用它。
 - `bars`、`visible`、`barSpacing`、`options`、`precision`、`format`、`now`（动画时钟）。
 - `legend`：宿主的图例盖在这一格上的矩形（`{ left, top, right, bottom }`，窗格内的 CSS 像素；选项 `legendBox` 给的），没盖到是 `null`；往图上写字的标注别压在它上面。
+- `studyShapes()`、`studyBadges()`：主图上可见指标的形状标注（这一帧的外框）与 K 线徽标（`StudyMarks.badges`，文字已换成当前语言），别的格是空数组。
+
+## 内置的 K 线徽标
+
+指标给的 `marks.badges`（第一个用它的是涨跌停标记 `limit-board`）由内置可画层 bar-badges 画，参照 tick-stock-panel 的日 K 涨停 / 炸板标签：
+
+- 每枚徽标贴在第 `index` 根的高点之上（`above`）或低点之下（`below`），离 4px；`rank` 大的先占位置。
+- 同一边的文字框横向不相交（隔 3px）才写字，否则退成 6px 的点（柱距更窄时缩到柱距减 1，最小 3px）；`solid` 实底、字用图的底色，`outline` 描边、底用图的底色。
+- 文字框比柱宽时会横跨邻根，竖向贴在被横跨的那几根里最靠外的高低点（邻根带点的再让出点）之外，不压影线；离开了自己那根时画一根一像素的引线连回去，被顶出 3 个框高以外就退成点。
+- 压到现价线就挪到线外；跟图例、极值标注、指标的形状标注或窗格边相撞时退成点。
+- 文字框与点往外 3px 能命中（`mark:badge:<指标 id>:<徽标 id>`，光标变手指），悬停在上层画一块说明牌（`tooltip` 的几行）。
 
 ## 规矩
 
