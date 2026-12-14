@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { defaultGrouping, groupSide, groupingOptions, priceDecimals, resolveGrouping } from './grouping'
+import {
+  FIELD_GROUPING_SHARE,
+  defaultGrouping,
+  groupSide,
+  groupingOptions,
+  priceDecimals,
+  resolveGrouping,
+} from './grouping'
 
 describe('价位合并', () => {
   it('可选档位是最小变动价位的 1、2、5 倍数，到价格的 1% 为止；默认取最接近万分之一价格的那一档', () => {
@@ -69,5 +76,15 @@ describe('价位合并', () => {
       'ask',
     )
     expect([...asks].sort((a, b) => a[0] - b[0])).toEqual([[9387, 7]])
+  })
+
+  it('成交量场自动时挑得比默认的粗：放宽后下拉里选得到，手选也不被当成自动', () => {
+    // 审查的 A 股日线：价 24、最小价位 0.01，面板 150 高时自动挑 0.50（50 档），默认的可选档最粗只到 0.20。
+    expect(Math.max(...groupingOptions(0.01, 24))).toBe(20)
+    const wide = groupingOptions(0.01, 24, FIELD_GROUPING_SHARE)
+    expect(wide).toContain(50)
+    expect(wide.slice(0, groupingOptions(0.01, 24).length)).toEqual(groupingOptions(0.01, 24))
+    expect(resolveGrouping(0.01, 24, 50, FIELD_GROUPING_SHARE).step).toBe(50)
+    expect(resolveGrouping(0.01, 24, 50).options).not.toContain(50)
   })
 })

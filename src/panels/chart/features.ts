@@ -11,6 +11,7 @@ import { useReplayClock } from './use-replay-clock'
 import { useReplayLine } from './use-replay-line'
 import { useSettingsOnDoubleClick } from './use-settings-on-double-click'
 import { useShowRange } from './use-show-range'
+import { useStudyMarket } from './use-study-market'
 import { useTradeDayPick } from './use-trade-day-pick'
 
 /**
@@ -30,5 +31,6 @@ export function useChartFeatures(env: ChartFeatureEnv) {
   useReplayLine(env)
   useSettingsOnDoubleClick(env)
   useShowRange(env)
+  useStudyMarket(env)
   useTradeDayPick(env)
 }

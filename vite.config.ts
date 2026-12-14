@@ -92,6 +92,10 @@ export default defineConfig({
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
+    // 默认 5000ms 对整仓扫描类单测不够：2026-12-09 run 48338744336 里 check-typography 17.3 s、market-wire-purity 11.3 s、
+    // shared-mock-leak 6.5 s，12-06 起 12 个失败的门禁运行里有 19 处 5000ms 超时。30 s 留够余量，仍能拦住真卡死的用例。
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
   // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
   // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。

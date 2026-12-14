@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: "**A-share trading calendar now covers 2027.** Shanghai, Shenzhen and Beijing closures for 2027 (New Year, Spring Festival, Qingming, Labour Day, Dragon Boat, Mid-Autumn and National Day) are known in advance, so after-close tasks, missing-day checks, scheduled daily fetches and the market status no longer treat those holidays as trading days. Weekend make-up workdays stay closed, as the exchanges always do. The 2027 dates follow the State Council holiday schedule and will be checked against the exchanges' own notice once it is published."
+time: 2026-12-08T12:00:00Z

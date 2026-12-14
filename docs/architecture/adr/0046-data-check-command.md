@@ -32,6 +32,10 @@
 8. **样本清单是一个 JSON 文件**（`data-check/samples.json`，`--samples` 换），报告是终端里一张表加一份 JSON（`--json`，默认当前目录的 `data-check-report.json`）。取多少根、至少几根是配置，不是阈值；窗口终点用仓库的结算余量（`DEFAULT_SETTLE_MS`，依据在 0045）。
 9. **CI 草稿不进仓库。** 工作流只由基础设施线程改（`AGENTS.md`），草稿写在 #1627 的 PR 正文里。
 
+10. **界面里的 A 股体检（2026-12-08，#2787）：** 「数据」面板的「体检」页由本机服务的 `GET /data-status/health` 给（`data-status/health.ts`），判据是 `packages/market/src/data-health.ts` 的纯函数（日 K 行判据、停牌、盘中快照、分钟缺口，
+    口径照 tick-stock-panel，金样例由它的实现跑出来）。同样只读；「批量重取」是一条一个 `POST /data-status/health/refetch`，按序列原来的来源重取那一天（0045 第 12 条），只认体检这一刻还报着的问题，停牌不能重取。
+    仍然不做手工改值与版本管理：重取拿到的就是源给的，源给的还是坏的照实回「源给的还是这样」。
+
 ## 后果与取舍
 
 - 体检里的源是转换层，不是连接器的原生接口，所以没有跑能力声明审计（`auditCapabilities`）；等连接器迁到新接口再接。

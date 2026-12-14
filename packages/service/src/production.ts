@@ -12,6 +12,9 @@ import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './creden
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
+import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from './exchanges/ashare/probe-admin.ts'
+import { createAshareProbe } from './exchanges/ashare/probe.ts'
+import { customProbeTargets } from './exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -302,7 +305,18 @@ export function createProductionSources({
       },
       log,
     }),
-    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
+    dataSources: firstAdmin(
+      createDataSourceAdmin(custom, tokens, { venues }),
+      createAshareProbeAdmin(
+        createAshareProbe({
+          providers: customProbeTargets(custom, systemClock),
+          clock: systemClock,
+          ...(dataDir ? { dataDir } : {}),
+          file: join('data-sources', 'probe.json'),
+        }),
+        CUSTOM_PROBE_PATH,
+      ),
+    ),
     network,
     chat,
     inbox,
@@ -319,6 +333,10 @@ export function createProductionSources({
     },
     packs: mainOnlyPacks(packAdmin),
     closePacks: () => packAdmin.close(),
-    ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),
+    ashareRouting: firstAdmin(
+      createAshareRoutingAdmin(ashare.routing),
+      createTdxLocalAdmin(tdxLocal, tdxSettings),
+      createAshareProbeAdmin(ashare.probe),
+    ),
   }
 }

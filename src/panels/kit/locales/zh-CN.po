@@ -339,6 +339,10 @@ msgstr "不联动：这个面板自己换品种，不带动别的面板；点开
 msgid "不认识的旗标颜色"
 msgstr "不认识的旗标颜色"
 
+#: src/panels/kit/watchlists.ts
+msgid "不认识的颜色"
+msgstr "不认识的颜色"
+
 #: src/panels/kit/provider-name.ts
 msgid "东方财富"
 msgstr "东方财富"
@@ -395,13 +399,13 @@ msgstr "从图上移除"
 msgid "代码、拼音首字母或名称…"
 msgstr "代码、拼音首字母或名称…"
 
-#. placeholder {0}: label(step)
+#. placeholder {0}: label(shown)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
 msgid "价位合并：{0}"
 msgstr "价位合并：{0}"
 
-#. placeholder {0}: label(step)
+#. placeholder {0}: label(shown)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
 msgid "价位合并：{0}（自动）"
@@ -494,6 +498,11 @@ msgid "先选中或新建一个模板"
 msgstr "先选中或新建一个模板"
 
 #: src/panels/kit/CnSegmentNav.tsx
+msgid "全部"
+msgstr "全部"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "自选视图"
 msgid "全部"
 msgstr "全部"
 
@@ -1039,6 +1048,10 @@ msgstr "左组"
 msgid "已不存在的账户"
 msgstr "已不存在的账户"
 
+#: src/panels/kit/watchlists.ts
+msgid "已从 {touched, plural, other {# 个列表}}去掉"
+msgstr "已从 {touched, plural, other {# 个列表}}去掉"
+
 #. placeholder {0}: watchlistName(list)
 #: src/panels/kit/watchlists.ts
 msgid "已从「{0}」去掉 {ref}"
@@ -1475,6 +1488,10 @@ msgstr "新浪"
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "旗标列表的名字跟着颜色，不能改"
 
+#: src/panels/kit/watchlists.ts
+msgid "旗标列表的颜色跟着旗，不能改"
+msgstr "旗标列表的颜色跟着旗，不能改"
+
 #: src/panels/kit/ask-text.ts
 #: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
@@ -1538,6 +1555,11 @@ msgstr "有账户不在台账里"
 #: src/panels/kit/missing-reason.ts
 msgid "服务说：{0}"
 msgstr "服务说：{0}"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "自选视图"
+msgid "未分组"
+msgstr "未分组"
 
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
@@ -1634,6 +1656,11 @@ msgstr "模拟行情"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "模板"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "橙"
+msgstr "橙"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1899,9 +1926,19 @@ msgid "管理模板…"
 msgstr "管理模板…"
 
 #: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "粉"
+msgstr "粉"
+
+#: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "粉旗"
 msgstr "粉旗"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "红"
+msgstr "红"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1911,6 +1948,11 @@ msgstr "红旗"
 #: src/panels/kit/sound-events.ts
 msgid "紧急警告"
 msgstr "紧急警告"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "紫"
+msgstr "紫"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1937,6 +1979,11 @@ msgstr "绘图"
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "绿"
+msgstr "绿"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -2035,6 +2082,11 @@ msgstr "至少比字号高 {ROW_GAP}px"
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"
 msgstr "至少要选一个账户"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "蓝"
+msgstr "蓝"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -2328,6 +2380,11 @@ msgstr "隔行背景"
 #: src/panels/kit/market-status.ts
 msgid "集合竞价"
 msgstr "集合竞价"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "青"
+msgstr "青"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
