@@ -54,6 +54,7 @@ function scope(): { scope: PrimitiveScope; fills: () => number; texts: string[] 
       overlayValues: () => [],
       legend: null,
       studyShapes: () => [],
+      studyBadges: () => [],
     },
   }
 }

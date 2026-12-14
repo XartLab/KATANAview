@@ -51,32 +51,66 @@ export function placeLabel(
 
 const fontFamily = (font: string) => font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')
 
+/** 这一帧要标的极值点与写的字；不标（关着、隐藏图型）是空。 */
+function maximaPoints(scope: PrimitiveScope): { index: number; price: number; text: string }[] {
+  const mode = scope.options.maxima
+  // 隐藏图型不画主图的价格，极值也是价格标注（见 render/series.ts 的 hidden）。
+  if (mode === 'off' || scope.options.seriesType === 'hidden') return []
+  const points =
+    mode === 'basic'
+      ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)
+      : swingPoints(scope.bars, scope.visible.from, scope.visible.to)
+  return points.map((point, index) => {
+    const price = point.price.toFixed(scope.precision)
+    const change =
+      point.change === null
+        ? ''
+        : index === 0
+          ? ' (0.0%)'
+          : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
+    return { index: point.index, price: point.price, text: price + change }
+  })
+}
+
+const maximaFont = (scope: PrimitiveScope) =>
+  `${MAXIMA.weight} ${MAXIMA.font * scope.dpr}px ${fontFamily(scope.options.font)}`
+
+/**
+ * 极值标注占的地方（窗格内的 CSS 像素）：从极值点经引线到价格框，按默认位置（不算为图例、形状标注挪开之后的）。
+ * 别的可画层（K 线徽标，bar-badges.ts）拿它来躲开，不跟极值标注叠在一起。
+ */
+export function maximaBoxes(scope: PrimitiveScope): Rect[] {
+  const points = maximaPoints(scope)
+  if (points.length === 0) return []
+  const { ctx, dpr } = scope
+  ctx.save()
+  ctx.font = maximaFont(scope)
+  const boxes = points.map(({ index, price, text }) => {
+    const x = scope.x(index)
+    const y = scope.y(price)
+    const width = ctx.measureText(text).width / dpr + 2 * MAXIMA.padding
+    const height = MAXIMA.height + MAXIMA.padding
+    const toRight = x < MAXIMA.flip
+    const left = toRight ? x - MAXIMA.dot : x - MAXIMA.leader - width
+    const right = toRight ? x + MAXIMA.leader + width : x + MAXIMA.dot
+    return { left, right, top: y - height / 2, bottom: y + height / 2 }
+  })
+  ctx.restore()
+  return boxes
+}
+
 export function maximaPrimitive(): ChartPrimitive {
   return {
     draw(scope) {
-      const mode = scope.options.maxima
-      // 隐藏图型不画主图的价格，极值也是价格标注（见 render/series.ts 的 hidden）。
-      if (mode === 'off' || scope.options.seriesType === 'hidden') return
-      const points =
-        mode === 'basic'
-          ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)
-          : swingPoints(scope.bars, scope.visible.from, scope.visible.to)
-      const { ctx, dpr } = scope
-      ctx.font = `${MAXIMA.weight} ${MAXIMA.font * dpr}px ${fontFamily(scope.options.font)}`
+      const points = maximaPoints(scope)
+      if (points.length === 0) return
+      const { ctx } = scope
+      ctx.font = maximaFont(scope)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       // 指标的形状标注（脚本的 marker 输出）是按时间定位的数据点，不让位；最高价标注绕开它们的外框。
       const blocks = scope.studyShapes().map((item) => item.box)
-      points.forEach((point, index) => {
-        const price = point.price.toFixed(scope.precision)
-        const change =
-          point.change === null
-            ? ''
-            : index === 0
-              ? ' (0.0%)'
-              : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
-        maximaLabel(scope, point.index, scope.y(point.price), price + change, blocks)
-      })
+      for (const point of points) maximaLabel(scope, point.index, scope.y(point.price), point.text, blocks)
     },
   }
 }

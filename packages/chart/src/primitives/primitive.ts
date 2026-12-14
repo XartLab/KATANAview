@@ -7,6 +7,7 @@
 // scope.x / y 给的是 CSS 像素，画的时候乘 dpr。
 
 import type { Bar, ChartOptions, MarkInfo } from '../model/types'
+import type { MarkBadge } from '../studies/types'
 
 export type PrimitiveLayer = 'bottom' | 'normal' | 'top'
 
@@ -45,7 +46,15 @@ export type PrimitiveScope = {
    * 命中测试与悬停提示（primitives/study-mark-hits.ts）用它，指标自己的画法仍在 render/study-marks.ts。
    */
   studyShapes(): readonly StudyShapeBox[]
+  /**
+   * 可见指标的 K 线徽标（StudyMarks.badges，文字已换成当前语言），只含可见范围前后各一根以内的；只有主图这一格有值。
+   * owner 是指标 id。徽标由内置可画层 bar-badges 排布与画（primitives/bar-badges.ts）。
+   */
+  studyBadges(): readonly StudyBadge[]
 }
+
+/** 一枚 K 线徽标与它所属的指标（id）。 */
+export type StudyBadge = { owner: string; badge: MarkBadge }
 
 /** 一个形状标注的外框与它带的悬停说明（见 MarkShape.id、tooltip、value）。 */
 export type StudyShapeBox = {

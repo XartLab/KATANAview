@@ -60,6 +60,7 @@ function scope(): { scope: PrimitiveScope; calls: { op: string; args: unknown[] 
       overlayValues: () => [],
       legend: null,
       studyShapes: () => [],
+      studyBadges: () => [],
     },
   }
 }

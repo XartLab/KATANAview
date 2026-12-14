@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { barBadgesPrimitives } from './bar-badges'
 import { highLowPrimitive } from './high-low'
 import { maximaPrimitive } from './maxima-labels'
 import { momentumPrimitive } from './momentum'
@@ -19,5 +20,6 @@ export const builtinPrimitives = (): ChartPrimitive[] => [
   sessionBreaksPrimitive(),
   momentumPrimitive(),
   pulsePrimitive(),
+  ...barBadgesPrimitives(),
   ...studyMarkHitsPrimitives(),
 ]

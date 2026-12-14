@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope, StudyShapeBox } from '../primitives/primitive'
+import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope, StudyBadge, StudyShapeBox } from '../primitives/primitive'
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
@@ -56,6 +56,19 @@ function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
   return out
 }
 
+/** 主图上可见指标的 K 线徽标（可见范围前后各一根以内）；指标的标注不管指标在哪一格都画在主图上。 */
+function studyBadges(frame: Frame, pane: PaneView): StudyBadge[] {
+  if (!pane.main) return []
+  const { from, to } = frame.time.visibleRange()
+  const out: StudyBadge[] = []
+  for (const study of (frame.panes ?? [pane]).flatMap((one) => one.studies)) {
+    if (!study.visible) continue
+    for (const badge of study.output.marks?.badges ?? [])
+      if (badge.index >= from - 1 && badge.index <= to + 1) out.push({ owner: study.id, badge })
+  }
+  return out
+}
+
 /** 可画层画的时候拿到的视图：坐标都相对这一格。 */
 export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): PrimitiveScope {
   const { dpr } = frame.layout
@@ -88,6 +101,7 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
     overlayValues: (index) => overlayValues(pane, index),
     legend: legend && legend.bottom > 0 && legend.top < pane.height ? legend : null,
     studyShapes: () => studyShapes(ctx, frame, pane),
+    studyBadges: () => studyBadges(frame, pane),
   }
 }
 

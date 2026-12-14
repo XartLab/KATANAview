@@ -70,6 +70,7 @@ function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
     overlayValues: () => overlay,
     legend: null,
     studyShapes: () => [],
+    studyBadges: () => [],
   }
 }
 
