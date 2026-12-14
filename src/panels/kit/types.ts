@@ -300,6 +300,8 @@ export type MenuEntry =
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
+      /** 点了不关菜单（TradingView 自选「⋮」里的勾选与单选，连着改几项）。 */
+      keepOpen?: boolean
       hint?: string
       keys?: string
       favorite?: MenuFavorite
@@ -314,6 +316,15 @@ export type MenuEntry =
       checked?: boolean
       keys?: string
       favorite?: MenuFavorite
+    }
+  /** 平铺的一节：小号灰字标题加下面的几项，不开子菜单（照 TradingView 自选「⋮」的 GROUP BY / 自定义列 / 商品显示）。 */
+  | { type: 'section'; label: string; entries: MenuEntry[] }
+  /** 一行标题加一排圆色点（照 TradingView 自选右键「标记/取消标记」下面的七色点）：点一个就选它，已选的有环。 */
+  | {
+      type: 'swatches'
+      label: string
+      keys?: string
+      swatches: { label: string; className: string; active: boolean; onSelect: () => void }[]
     }
   | { type: 'separator' }
 

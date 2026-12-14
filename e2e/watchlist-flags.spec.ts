@@ -32,8 +32,7 @@ async function switchTo(page: Page, name: string) {
 test('watchlist-flag-favorite', async ({ page }) => {
   await open(page)
   await rows(page).filter({ hasText: 'SIM1' }).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '旗标' }).click()
-  await page.getByRole('menuitemcheckbox', { name: '红旗' }).click()
+  await page.getByRole('menuitem', { name: '红旗' }).click()
   await expect(rows(page).filter({ hasText: 'SIM1' }).locator('.kc-wl-flag.is-flag-red')).toBeVisible()
   await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(1)
 
@@ -50,8 +49,7 @@ test('watchlist-flag-favorite', async ({ page }) => {
   // 改成蓝旗：红旗列表空了，蓝旗里有它
   await switchTo(page, '主力')
   await rows(page).filter({ hasText: 'SIM1' }).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '旗标' }).click()
-  await page.getByRole('menuitemcheckbox', { name: '蓝旗' }).click()
+  await page.getByRole('menuitem', { name: '蓝旗' }).click()
   await expect(rows(page).filter({ hasText: 'SIM1' }).locator('.kc-wl-flag.is-flag-blue')).toBeVisible()
   await switchTo(page, '红旗')
   await expect(rows(page)).toHaveCount(0)

@@ -6,7 +6,7 @@ import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { Bell, Flag, StickyNote } from 'lucide-react'
+import { Bell, Flag, StickyNote, X } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
@@ -22,7 +22,6 @@ import {
 } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
-import { VenueLogo } from '../../ui/VenueLogo'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
@@ -40,7 +39,6 @@ import {
 import {
   EMPTY_SELECTION,
   dropPlace,
-  MARKET_LETTER,
   clickSelection,
   cursorAfterRemove,
   formatAmount,
@@ -203,6 +201,10 @@ type Props = {
   onMessage: (message: string, bad: boolean) => void
   /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
   filtered: boolean
+  /** 分组依据不是「自定义分组」：标题行是算出来的（或没有），不能拖放、改名、删，列表里的顺序也看不出来。 */
+  regrouped: boolean
+  /** 折叠 / 展开一个自动分出来的组（不存进列表，由面板记）。 */
+  onToggleAuto: (section: string) => void
 }
 
 /**
@@ -213,8 +215,21 @@ const COLUMN_MIN: Partial<Record<string, number>> = { symbol: 112, price: 76, ch
 
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
+/** 拖分组标题行（整组一起挪，#1062）的 MIME。 */
+const SECTION_DRAG_TYPE = 'application/x-katana-watchlist-section'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
+export function WatchlistTable({
+  ctx,
+  list,
+  lists,
+  groups,
+  tableRef,
+  onAdd,
+  onMessage,
+  filtered,
+  regrouped,
+  onToggleAuto,
+}: Props) {
   useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
@@ -234,6 +249,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   /** 拖动中的品种与指针所在的落点（画横线用）。 */
   const [dragging, setDragging] = useState<string[] | null>(null)
   const [over, setOver] = useState<DropOver | null>(null)
+  /** 拖动中的分组与指针所在的分组（横线画在它的上边或下边）。 */
+  const [draggingSection, setDraggingSection] = useState<string | null>(null)
+  const [overSection, setOverSection] = useState<{ section: string; after: boolean } | null>(null)
   const { flashes, done } = usePriceFlash(rows)
   const minute = useMinute()
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
@@ -253,6 +271,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   // 标准行（照 TradingView）：不带列头，一行只写品种、价格、涨跌。
   const standard = ctx.settings.layout === 'standard'
   const showLogo = ctx.settings.logo !== false
+  const showName = ctx.settings.symbolText === 'name'
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
     (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
   )
@@ -269,8 +288,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
   const aggregated = ctx.settings.rowMode === 'aggregated'
-  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated })
-  const canDrag = !filtered && !aggregated
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated, regrouped })
+  const canDrag = !filtered && !aggregated && !regrouped
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -411,7 +430,34 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const edge = 'section' in target ? box.height / 4 : box.height / 2
     return { ...target, after: event.clientY > box.top + edge }
   }
+  /** 拖起一个分组：整组（标题加组内品种）一起挪。 */
+  const onSectionDragStart = (event: DragEvent<HTMLElement>, section: string) => {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(SECTION_DRAG_TYPE, section)
+    setDraggingSection(section)
+  }
+  const endSectionDrag = () => {
+    setDraggingSection(null)
+    setOverSection(null)
+  }
+  /** 拖分组落在哪个分组前面：指针在标题行上半是它前面，下半是它后面（下一个分组前面，最后一个是列表末尾）。 */
+  const sectionBefore = (target: string, after: boolean): string | undefined => {
+    if (!after) return target
+    const all = sections.map((section) => section.id)
+    return all[all.indexOf(target) + 1]
+  }
+  const moveSectionTo = (section: string, before: string | undefined) =>
+    act({ type: 'moveSection', list: list.id, section, ...(before === undefined ? {} : { before }) })
   const onDragOver = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
+    if (draggingSection !== null && 'section' in target && event.dataTransfer.types.includes(SECTION_DRAG_TYPE)) {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      const box = event.currentTarget.getBoundingClientRect()
+      const after = event.clientY > box.top + box.height / 2
+      if (overSection?.section !== target.section || overSection.after !== after)
+        setOverSection({ section: target.section, after })
+      return
+    }
     if (dragging === null || !event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
@@ -424,6 +470,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       setOver(next)
   }
   const onDrop = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
+    if (event.dataTransfer.types.includes(SECTION_DRAG_TYPE)) {
+      event.preventDefault()
+      const moving = draggingSection ?? event.dataTransfer.getData(SECTION_DRAG_TYPE)
+      const mark = overSection
+      endSectionDrag()
+      if ('section' in target && moving && mark) moveSectionTo(moving, sectionBefore(target.section, mark.after))
+      return
+    }
     if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
     const refs = dragging ?? (JSON.parse(event.dataTransfer.getData(DRAG_TYPE)) as string[])
@@ -433,6 +487,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   }
   /** 横线画在哪一行：落点在某行下半时画在它的下边。 */
   const dropMark = (target: { ref: string } | { section: string }): 'before' | 'after' | null => {
+    if (overSection !== null && 'section' in target)
+      return overSection.section === target.section ? (overSection.after ? 'after' : 'before') : null
     if (over === null) return null
     // 按列排序时落在行上只是进那一组（dropPlace），横线画在那一组的标题行下边，不画在行与行之间。
     if (list.sort && 'ref' in over) {
@@ -454,10 +510,28 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
       return
     }
+    // Shift+W 打开列表（TradingView 列表菜单里写的键）：打开管理列表窗，点一行就在这个面板里显示它。
+    if (action === 'watchlist.open') {
+      event.preventDefault()
+      ctx.openPanelDialog('lists')
+      return
+    }
+    if (action === 'watchlist.flag') {
+      event.preventDefault()
+      const refs = targets()
+      if (refs.length === 0) return
+      // 已经全是同一种旗就摘掉，否则标成第一种颜色（TradingView 的 Alt+Enter 同样一键切换）。
+      flag(refs, flagged(refs) !== null ? null : FLAG_COLORS[0])
+      return
+    }
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
-      event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
-    ]
+    // 空格同下箭头：看下一个品种（TradingView 自选的 Space）。
+    const step =
+      action === 'watchlist.next'
+        ? 'down'
+        : ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
+            event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
+          ]
     if (step) {
       event.preventDefault()
       const next = moveCursor(order, cursor, step)
@@ -542,7 +616,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
     if (!result.ok) onMessage(result.message, true)
   }
-  const rowEntries = (refs: readonly string[]): MenuEntry[] => [
+  const extraRowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
       label: t`在图上打开`,
@@ -551,17 +625,6 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       onSelect: () => open(refs[0]),
     },
     { type: 'separator' },
-    {
-      type: 'submenu',
-      label: t`复制到列表`,
-      entries: others.length
-        ? others.map((item): MenuEntry => ({
-            type: 'item',
-            label: item.name,
-            onSelect: () => moveTo(item, true, refs),
-          }))
-        : [{ type: 'item', label: t`没有别的列表`, disabled: true, onSelect: () => {} }],
-    },
     {
       type: 'submenu',
       label: t`移到列表`,
@@ -573,29 +636,28 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           }))
         : [{ type: 'item', label: t`没有别的列表`, disabled: true, onSelect: () => {} }],
     },
-    {
-      type: 'submenu',
-      label: t`移到分组`,
-      entries: [
-        {
-          type: 'item',
-          label: t({ message: '不分组', context: '分组' }),
-          onSelect: () => placeInto(null, refs, t({ message: '不分组', context: '分组' })),
-        },
-        ...(sections.length ? [{ type: 'separator' } as const] : []),
-        ...sections.map((section): MenuEntry => ({
-          type: 'item',
-          label: watchlistName(section),
-          onSelect: () => placeInto(section.id, refs, watchlistName(section)),
-        })),
-      ],
-    },
-    {
-      type: 'item',
-      label: t`在上面加分组`,
-      disabled: refs.length !== 1,
-      onSelect: () => addSection(expand(refs)[0]),
-    },
+    // 自动分组或不分组时没有「自己的分组」可移、可加。
+    ...(regrouped
+      ? []
+      : ([
+          {
+            type: 'submenu',
+            label: t`移到分组`,
+            entries: [
+              {
+                type: 'item',
+                label: t({ message: '不分组', context: '分组' }),
+                onSelect: () => placeInto(null, refs, t({ message: '不分组', context: '分组' })),
+              },
+              ...(sections.length ? [{ type: 'separator' } as const] : []),
+              ...sections.map((section): MenuEntry => ({
+                type: 'item',
+                label: watchlistName(section),
+                onSelect: () => placeInto(section.id, refs, watchlistName(section)),
+              })),
+            ],
+          },
+        ] as MenuEntry[])),
     // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
     {
       type: 'item',
@@ -617,34 +679,6 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
     },
-    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
-    {
-      type: 'submenu',
-      label: t`旗标`,
-      entries: [
-        ...FLAG_COLORS.map((color): MenuEntry => ({
-          type: 'item',
-          label: flagName(color),
-          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
-          checked: flagged(refs) === color,
-          onSelect: () => flag(refs, color),
-        })),
-        { type: 'separator' },
-        {
-          type: 'item',
-          label: t`摘掉旗标`,
-          disabled: refs.every((ref) => flagOf(lists, ref) === null),
-          onSelect: () => flag(refs, null),
-        },
-      ],
-    },
-    {
-      type: 'item',
-      label: t`笔记…`,
-      disabled: refs.length !== 1,
-      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
-    },
-    { type: 'separator' },
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
     {
       type: 'item',
@@ -653,8 +687,67 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
     },
   ]
+  const rowEntries = (refs: readonly string[]): MenuEntry[] => {
+    const target = refs.length === 1 ? (rows.find((row) => row.ref === refs[0])?.code ?? refs[0]) : null
+    const subject = target ?? plural(refs.length, { other: '# 个品种' })
+    const current = flagged(refs)
+    return [
+      // 照 TradingView 自选右键（2026-11-11 读自 cn.tradingview.com）：标记/取消标记（Alt+↵）加七色点、添加到自选表 ▸、添加进行比较、
+      // 添加笔记，分隔线，添加板块、添加商品代码；下面一道线之后是我们多出来的行操作。「添加进行比较」要图表侧的入口，待做（#1735）。
+      {
+        type: 'swatches',
+        label: t`标记/取消标记 ${subject}`,
+        keys: hotkeyKeys('watchlist.flag'),
+        swatches: FLAG_COLORS.map((color) => ({
+          label: flagName(color),
+          className: `is-flag-${color}`,
+          active: current === color,
+          onSelect: () => flag(refs, current === color ? null : color),
+        })),
+      },
+      {
+        type: 'submenu',
+        label: t`添加 ${subject} 到其他列表`,
+        entries: others.length
+          ? others.map((item): MenuEntry => ({
+              type: 'item',
+              label: item.name,
+              onSelect: () => moveTo(item, true, refs),
+            }))
+          : [{ type: 'item', label: t`没有别的列表`, disabled: true, onSelect: () => {} }],
+      },
+      {
+        type: 'item',
+        label: t`为 ${subject} 添加笔记`,
+        disabled: refs.length !== 1,
+        onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
+      },
+      { type: 'separator' },
+      ...(regrouped
+        ? []
+        : ([
+            {
+              type: 'item',
+              label: t`添加板块`,
+              disabled: refs.length !== 1,
+              onSelect: () => addSection(expand(refs)[0]),
+            },
+          ] as MenuEntry[])),
+      {
+        type: 'item',
+        label: t`添加商品代码`,
+        onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id }),
+      },
+      { type: 'separator' },
+      ...extraRowEntries(refs),
+    ]
+  }
   const sectionEntries = (sectionId: string): MenuEntry[] => {
     const group = groups.find((item) => item.section?.id === sectionId)
+    if (group?.auto && group.section) {
+      const auto = group.section
+      return [{ type: 'item', label: auto.collapsed ? t`展开` : t`折叠`, onSelect: () => onToggleAuto(auto.id) }]
+    }
     const section = sections.find((item) => item.id === sectionId)
     if (!section) return panelEntries
     const count = group?.total ?? 0
@@ -667,6 +760,21 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           act({ type: 'collapseSection', list: list.id, section: section.id, collapsed: !section.collapsed }),
       },
       { type: 'item', label: t`改名`, onSelect: () => setEditing(section.id) },
+      // 不靠拖也能挪分组（WCAG 2.5.7）：整组（标题加品种）一起挪一格。
+      {
+        type: 'item',
+        label: t`上移分组`,
+        disabled: sections[0]?.id === section.id,
+        onSelect: () =>
+          moveSectionTo(section.id, sections[sections.findIndex((item) => item.id === section.id) - 1]?.id),
+      },
+      {
+        type: 'item',
+        label: t`下移分组`,
+        disabled: sections[sections.length - 1]?.id === section.id,
+        onSelect: () =>
+          moveSectionTo(section.id, sections[sections.findIndex((item) => item.id === section.id) + 2]?.id),
+      },
       { type: 'separator' },
       {
         type: 'item',
@@ -679,16 +787,13 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         label: count ? t`删除分组和其中 ${plural(count, { other: '# 个品种' })}` : t`删除分组和其中品种`,
         disabled: count === 0,
         onSelect: () =>
-          act(
-            { type: 'removeSection', list: list.id, section: section.id, withSymbols: true },
-            t`已删分组「${sectionName}」和其中 ${plural(count, { other: '# 个品种' })}`,
-          ),
+          ctx.openPanelDialog('sectionDelete', { list: list.id, section: section.id, name: sectionName, count }),
       },
     ]
   }
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: t`添加品种…`, onSelect: onAdd },
-    { type: 'item', label: t`添加分组`, onSelect: () => addSection() },
+    ...(regrouped ? [] : [{ type: 'item', label: t`添加分组`, onSelect: () => addSection() } as MenuEntry]),
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
@@ -727,6 +832,25 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const bells = armed.get(row.ref) ?? 0
     const rowFlag = flagOf(lists, row.ref)
     const badges = rowBadges(row, minute)
+    // 悬停行尾的「×」一键移除（照 TradingView 自选的悬停删除钮，2026-11-10 量到悬停行尾出现 removeButton）；
+    // 不进 Tab 顺序（键盘走 Delete），放在最后一个单元格里，行的结构仍是行 > 单元格。
+    const removeButton = (
+      <button
+        type="button"
+        tabIndex={-1}
+        className="kc-wl-remove"
+        aria-label={t`从列表移除 ${row.code}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          remove([row.ref])
+        }}
+        onDoubleClick={(event) => event.stopPropagation()}
+        draggable={false}
+      >
+        <X aria-hidden="true" />
+      </button>
+    )
+    const lastColumn = columns[columns.length - 1]?.id
     return (
       <div
         key={row.ref}
@@ -759,21 +883,18 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {row.base ? (
-                      <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                      <AssetIcon base={row.base} size={comfortable ? 18 : 16} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
-                    )}
-                    {venue && (
-                      <span className="kc-wl-venue-mark">
-                        <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
-                      </span>
                     )}
                   </span>
                 )}
                 <span className="kc-wl-name">
                   <span className="kc-wl-pair">
                     <span className="kc-wl-pair-text">
-                      {row.base && row.quote ? (
+                      {showName && row.instrument?.name ? (
+                        <b>{row.instrument.name}</b>
+                      ) : row.base && row.quote ? (
                         <>
                           <b>{row.base}</b>
                           {row.quote}
@@ -809,14 +930,6 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         <span className="kc-visually-hidden">{badges.status.title}</span>
                       </span>
                     )}
-                    {row.product && (
-                      <>
-                        <i className="kc-wl-type" aria-hidden="true">
-                          {MARKET_LETTER[row.product]}
-                        </i>
-                        <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
-                      </>
-                    )}
                     {rowFlag && (
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
@@ -841,6 +954,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                     )}
                   </span>
                 </span>
+                {lastColumn === column.id && removeButton}
               </div>
             )
           }
@@ -862,6 +976,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                   text
                 )}
               </span>
+              {lastColumn === column.id && removeButton}
             </div>
           )
         })}
@@ -933,16 +1048,18 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               columns={columns.map((column) => column.id)}
               editing={editing === group.section.id}
               drop={dropMark({ section: group.section.id })}
-              onToggle={() =>
-                group.section &&
-                act({
-                  type: 'collapseSection',
-                  list: list.id,
-                  section: group.section.id,
-                  collapsed: !group.section.collapsed,
-                })
-              }
-              onStartEdit={() => group.section && setEditing(group.section.id)}
+              onToggle={() => {
+                if (!group.section) return
+                if (group.auto) onToggleAuto(group.section.id)
+                else
+                  act({
+                    type: 'collapseSection',
+                    list: list.id,
+                    section: group.section.id,
+                    collapsed: !group.section.collapsed,
+                  })
+              }}
+              onStartEdit={() => group.section && !group.auto && setEditing(group.section.id)}
               onRename={(name) => {
                 if (!group.section) return false
                 const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
@@ -953,6 +1070,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 return ok
               }}
               onCancelEdit={() => setEditing(null)}
+              onDragStart={
+                canDrag && !group.auto && group.section
+                  ? (event) => group.section && onSectionDragStart(event, group.section.id)
+                  : undefined
+              }
+              onDragEnd={endSectionDrag}
               onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
               onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
             />

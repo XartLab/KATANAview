@@ -6,8 +6,10 @@ import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
 import { Flame, Plus } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
+import { resolveColumns } from '../kit/config'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { SectionDeleteDialog } from './SectionDeleteDialog'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { HotListsDialog } from './HotListsDialog'
 import { ListsDialog } from './ListsDialog'
@@ -64,6 +66,36 @@ const fields: FieldSpec[] = [
     tip: msg({ message: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加', context: 'tooltip' }),
   },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
+  {
+    key: 'symbolText',
+    label: msg`品种文字`,
+    tab: 'table',
+    type: 'enum',
+    default: 'code',
+    options: [
+      ['code', msg`代码`],
+      ['name', msg`名称`],
+    ],
+    tip: msg({ message: '品种列写代码还是中文简称；没有简称的品种照写代码', context: 'tooltip' }),
+  },
+  {
+    key: 'groupBy',
+    label: msg`分组`,
+    tab: 'table',
+    type: 'enum',
+    default: 'custom',
+    options: [
+      ['custom', msg`自定义分组`],
+      ['none', msg`不分组`],
+      ['currency', msg`币种`],
+      ['type', msg`品种类型`],
+      ['exchange', msg`交易所`],
+    ],
+    tip: msg({
+      message: '自定义分组用列表里自己加的分组；币种、品种类型、交易所按品种目录里的属性自动分，目录里没有的归「其他」',
+      context: 'tooltip',
+    }),
+  },
   {
     key: 'summary',
     label: msg`汇总行`,
@@ -141,7 +173,8 @@ const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
   // ⋮ 菜单里没法读列表，交易所列全部。
   menu: (ctx) => ({
     type: 'submenu',
-    label: textOf(label),
+    // 带「筛选：」前缀，免得跟下面分组一节里的「交易所」「币种」同名对不上。
+    label: t`筛选：${textOf(label)}`,
     entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null),
   }),
 })
@@ -196,6 +229,112 @@ const tools: ToolSpec[] = [
   filterTool('venue', msg`交易所`),
   filterTool('product', msg`市场类型`),
   {
+    // 照 TradingView 自选「⋮」菜单顶上的「表格视图」开关：开是带列头的表格，关是标准行。
+    id: 'tableView',
+    label: msg`表格视图`,
+    side: 'left',
+    menuOnly: true,
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'item',
+      label: t`表格视图`,
+      checked: ctx.settings.layout !== 'standard',
+      keepOpen: true,
+      onSelect: () =>
+        ctx.dispatch({ type: 'set', key: 'layout', value: ctx.settings.layout === 'standard' ? 'table' : 'standard' }),
+    }),
+  },
+  {
+    // 照 TradingView 自选「⋮」菜单的 GROUP BY：不分组、自定义分组、币种、品种类型、交易所（没有板块，数据来源未定 #839）；平铺成一节，单选。
+    id: 'groupBy',
+    label: msg`分组`,
+    side: 'left',
+    menuOnly: true,
+    render: () => null,
+    menu: (ctx): MenuEntry => {
+      const by = ctx.settings.groupBy ?? 'custom'
+      const pick = (label: string, value: string): MenuEntry => ({
+        type: 'item',
+        label,
+        checked: by === value,
+        keepOpen: true,
+        onSelect: () => ctx.dispatch({ type: 'set', key: 'groupBy', value }),
+      })
+      return {
+        type: 'section',
+        label: t`分组`,
+        entries: [
+          pick(t`不分组`, 'none'),
+          pick(t`自定义分组`, 'custom'),
+          pick(t`币种`, 'currency'),
+          pick(t`品种类型`, 'type'),
+          pick(t`交易所`, 'exchange'),
+        ],
+      }
+    },
+  },
+  {
+    // 照 TradingView 自选「⋮」菜单的「自定义列」：每个可开关的列一个勾（品种列固定，不进来）。
+    id: 'columns',
+    label: msg`自定义列`,
+    side: 'left',
+    menuOnly: true,
+    available: (ctx) => !showingHot(ctx) && ctx.settings.layout !== 'standard',
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'section',
+      label: t`自定义列`,
+      entries: resolveColumns(ctx.spec.columns, ctx.instance.config.columns).flatMap((column): MenuEntry[] => {
+        const spec = ctx.spec.columns?.find((item) => item.id === column.id)
+        if (!spec || spec.fixed) return []
+        return [
+          {
+            type: 'item',
+            label: textOf(spec.label),
+            checked: column.visible,
+            keepOpen: true,
+            onSelect: () => ctx.dispatch({ type: 'column', id: column.id, visible: !column.visible }),
+          },
+        ]
+      }),
+    }),
+  },
+  {
+    // 照 TradingView 自选「⋮」菜单的「商品显示」：Logo 勾选、代码 / 名称单选；平铺成一节。
+    id: 'symbolDisplay',
+    label: msg`商品显示`,
+    side: 'left',
+    menuOnly: true,
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'section',
+      label: t`商品显示`,
+      entries: [
+        {
+          type: 'item',
+          label: t`显示图标`,
+          checked: ctx.settings.logo !== false,
+          keepOpen: true,
+          onSelect: () => ctx.dispatch({ type: 'set', key: 'logo', value: ctx.settings.logo === false }),
+        },
+        {
+          type: 'item',
+          label: t`代码`,
+          checked: ctx.settings.symbolText !== 'name',
+          keepOpen: true,
+          onSelect: () => ctx.dispatch({ type: 'set', key: 'symbolText', value: 'code' }),
+        },
+        {
+          type: 'item',
+          label: t`名称`,
+          checked: ctx.settings.symbolText === 'name',
+          keepOpen: true,
+          onSelect: () => ctx.dispatch({ type: 'set', key: 'symbolText', value: 'name' }),
+        },
+      ],
+    }),
+  },
+  {
     id: 'add',
     label: msg`添加品种`,
     side: 'right',
@@ -220,7 +359,12 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
-  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
+  dialogs: {
+    lists: ListsDialog,
+    symbolNote: SymbolNoteDialog,
+    hot: HotListsDialog,
+    sectionDelete: SectionDeleteDialog,
+  },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',

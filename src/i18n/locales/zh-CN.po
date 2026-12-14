@@ -6669,6 +6669,11 @@ msgstr "打开「{0}」"
 msgid "打开最近的工作区"
 msgstr "打开最近的工作区"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.open.name"
+msgstr "打开列表"
+
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "打开原表"
@@ -7943,6 +7948,11 @@ msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.flag.name"
+msgstr "标记 / 取消标记所选"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "校验和不符"
@@ -9113,6 +9123,11 @@ msgstr "直连"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "相同百分比坐标轴"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.next.name"
+msgstr "看下一个品种"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"

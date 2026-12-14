@@ -14,6 +14,33 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
     <>
       {entries.map((entry, index) => {
         if (entry.type === 'separator') return <Menu.Separator key={index} className="k-pop-sep" />
+        if (entry.type === 'section')
+          return (
+            <Menu.Group key={index} className="k-pop-section">
+              <Menu.GroupLabel className="k-pop-group">{entry.label}</Menu.GroupLabel>
+              <MenuEntries entries={entry.entries} />
+            </Menu.Group>
+          )
+        if (entry.type === 'swatches')
+          return (
+            <Menu.Group key={index} className="k-pop-swatches">
+              <Menu.GroupLabel className="k-pop-swatches-label">
+                <span>{entry.label}</span>
+                {entry.keys && <Keys combo={entry.keys} />}
+              </Menu.GroupLabel>
+              <div className="k-pop-swatch-row">
+                {entry.swatches.map((swatch) => (
+                  <Menu.Item
+                    key={swatch.label}
+                    className={`k-pop-swatch ${swatch.className}${swatch.active ? ' is-active' : ''}`}
+                    aria-label={swatch.label}
+                    aria-current={swatch.active || undefined}
+                    onClick={swatch.onSelect}
+                  />
+                ))}
+              </div>
+            </Menu.Group>
+          )
         // 带收藏星的行：行本身照常画（去掉星再走一遍），右边加一颗星；点星不选这一行、不关菜单。
         if (entry.favorite) {
           const { favorite, ...row } = entry
@@ -61,7 +88,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               key={index}
               className="k-pop-item"
               checked={entry.checked}
-              closeOnClick
+              closeOnClick={!entry.keepOpen}
               disabled={entry.disabled}
               onCheckedChange={() => entry.onSelect()}
             >

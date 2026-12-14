@@ -619,6 +619,30 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Shift+F10', 'ContextMenu'],
   },
+  // 标记 / 取消标记（照 TradingView 自选右键菜单「标记/取消标记」的 Alt + ↵，2026-11-10 读自 cn.tradingview.com）。
+  {
+    id: 'watchlist.flag',
+    title: () => i18n._({ id: 'hotkey.watchlist.flag.name', message: '标记 / 取消标记所选' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Alt+Enter'],
+  },
+  // 打开列表（照 TradingView 自选列表菜单「打开列表…」旁写的 Shift + W，2026-11-10 读自 cn.tradingview.com）。
+  {
+    id: 'watchlist.open',
+    title: () => i18n._({ id: 'hotkey.watchlist.open.name', message: '打开列表' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Shift+W'],
+  },
+  // 空格看下一个品种（照 TradingView 自选的 Space，#884）：键盘所在的行往下挪一行并在图上打开，同上下键。
+  {
+    id: 'watchlist.next',
+    title: () => i18n._({ id: 'hotkey.watchlist.next.name', message: '看下一个品种' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Space'],
+  },
   // 手动排顺序（#704）：照 OpenMarket 自选的 Alt+Up / Alt+Down 与 WAI-ARIA APG 的 Rearrangeable Listbox（2026-10-26 读）。
   {
     id: 'watchlist.moveUp',

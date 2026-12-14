@@ -3164,8 +3164,12 @@ button.kc-object-name:hover {
   align-content: start;
   min-height: 100%;
   outline: none;
-  /* 行高 30（照 TradingView 自选，2026-11-10 量：行 30、内容 27、数值格上下各 3）；一行只写一个品种，交易所名在悬停提示里。 */
-  --wl-row: 30px;
+  /* 照 TradingView 自选（2026-11-10 在 cn.tradingview.com 读 getComputedStyle）：行 31（含 1px 底边）、列头 28、分组行 36、正文 14px / 400、圆标 18；
+     一行只写一个品种，交易所名在悬停提示里。 */
+  --wl-row: 31px;
+  --wl-head: 28px;
+  --wl-section: 36px;
+  --wl-text: 400 14px/18px var(--font-sans);
 }
 .kc-wl-grid.is-compact {
   --wl-row: 26px;
@@ -3181,7 +3185,7 @@ button.kc-object-name:hover {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 26px;
+  height: var(--wl-head);
   border-bottom: 1px solid var(--line-100);
   background: var(--bg-100);
 }
@@ -3193,7 +3197,7 @@ button.kc-object-name:hover {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  height: 26px;
+  height: var(--wl-head);
   border-top: 1px solid var(--line-100);
   background: var(--bg-100);
   cursor: default;
@@ -3202,7 +3206,7 @@ button.kc-object-name:hover {
   border: 0;
   background: none;
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
+  font: var(--wl-text);
   cursor: pointer;
 }
 .kc-wl-sum-stat:hover {
@@ -3229,7 +3233,7 @@ button.kc-object-name:hover {
   border: 0;
   background: none;
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
+  font: var(--wl-text);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -3260,10 +3264,41 @@ button.kc-object-name:hover {
   height: var(--wl-row);
   cursor: pointer;
   box-shadow: inset 2px 0 0 transparent;
-  scroll-margin-top: 27px;
+  scroll-margin-top: 29px;
 }
 .kc-wl-row:hover {
   background: rgba(255, 255, 255, 0.035);
+}
+/* 悬停行尾的「×」：盖在最后一格右端，只在指针停在行上时出现。 */
+.kc-wl-row {
+  position: relative;
+}
+.kc-wl-remove {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-100);
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-wl-remove svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-wl-remove:hover {
+  color: var(--ink-100);
+}
+.kc-wl-row:hover .kc-wl-remove {
+  display: inline-flex;
 }
 .kc-wl-row.is-selected {
   background: rgba(255, 255, 255, 0.075);
@@ -3273,12 +3308,21 @@ button.kc-object-name:hover {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  height: var(--row-base);
+  height: var(--wl-section);
   cursor: pointer;
   user-select: none;
+  /* 吸顶（照 TradingView 自选：滚动时分组标题行停在顶上）；盖在下面滚过的行上，所以要实底。 */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-300);
+}
+/* 列头在时标题行停在列头下面（列头高 --wl-head）。 */
+.kc-wl-head:not([hidden]) ~ .kc-wl-section {
+  top: var(--wl-head);
 }
 .kc-wl-section:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), var(--bg-300);
 }
 .kc-wl-section-cell,
 .kc-wl-section-num {
@@ -3383,14 +3427,6 @@ button.kc-object-name:hover {
   border-radius: 50%;
   background: var(--bg-400);
 }
-.kc-wl-venue-mark {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  display: inline-flex;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--bg-100);
-}
 .kc-wl-name {
   display: flex;
   flex-direction: column;
@@ -3402,7 +3438,7 @@ button.kc-object-name:hover {
   align-items: center;
   min-width: 0;
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
+  font: var(--wl-text);
   white-space: nowrap;
 }
 .kc-wl-pair-text {
@@ -3414,18 +3450,6 @@ button.kc-object-name:hover {
   color: var(--ink-100);
   font-weight: 600;
 }
-.kc-wl-type {
-  flex: none;
-  margin-left: 6px;
-  padding: 0 4px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-mono);
-  font-weight: 500;
-  line-height: 14px;
-  font-style: normal;
-}
 .kc-wl-num {
   display: flex;
   align-items: center;
@@ -3434,7 +3458,7 @@ button.kc-object-name:hover {
   /* 数值格内边距照 TradingView 自选的 3px 8px 3px 0（右对齐，左边不留）。 */
   padding: 3px var(--space-2) 3px 0;
   color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
+  font: var(--wl-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -4173,7 +4197,7 @@ button.kc-object-name:hover {
   color: var(--ink-100);
   cursor: pointer;
   box-shadow: inset 2px 0 0 transparent;
-  scroll-margin-top: 27px;
+  scroll-margin-top: 29px;
   --dt-tint: transparent;
 }
 .kc-dt-row:hover {

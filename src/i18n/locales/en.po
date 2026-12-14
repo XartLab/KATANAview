@@ -6669,6 +6669,11 @@ msgstr "Open \"{0}\""
 msgid "打开最近的工作区"
 msgstr "Open the most recent workspace"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.open.name"
+msgstr "Open list"
+
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "Open source table"
@@ -7943,6 +7948,11 @@ msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.flag.name"
+msgstr "Flag or unflag selected"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"
@@ -9113,6 +9123,11 @@ msgstr "Direct"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.next.name"
+msgstr "Next symbol"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"

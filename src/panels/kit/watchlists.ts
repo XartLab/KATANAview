@@ -73,6 +73,8 @@ export type WatchlistAction =
   /** 删分组：withSymbols 为 true 时连它下面的品种一起删（TradingView 的删法）；否则只删标题行，品种归到上一个分组。 */
   | { type: 'removeSection'; list: string; section: string; withSymbols?: boolean }
   | { type: 'collapseSection'; list: string; section: string; collapsed: boolean }
+  /** 挪分组（#1062）：整组（标题行加组内品种）挪到 before 这个分组前面；before 不给是挪到最后。只能落在分组之间，不能落进别的组中间。 */
+  | { type: 'moveSection'; list: string; section: string; before?: string }
   /**
    * 拖动品种：挪进 section 这个分组（null 是不属于任何分组的那一段，在列表最上面），插在 before 这个品种前面；
    * before 不给或不在那个分组里就放在分组末尾。几个品种按列表里原来的先后一起挪。
@@ -484,6 +486,29 @@ export function applyWatchlistAction(
         ? [...list.items.slice(0, index), ...list.items.slice(end)]
         : list.items.filter((_, at) => at !== index)
       return replace(list.id, { ...list, items })
+    }
+    case 'moveSection': {
+      const list = find(action.list)
+      if (!list) return same(fail(t`列表不存在`))
+      const at = list.items.findIndex((item) => item.type === 'section' && item.id === action.section)
+      if (at < 0) return same(fail(t`分组不存在`))
+      if (action.before === action.section) return same(ok())
+      if (
+        action.before !== undefined &&
+        !list.items.some((item) => item.type === 'section' && item.id === action.before)
+      )
+        return same(fail(t`分组不存在`))
+      const nextAt = list.items.findIndex((item, index) => index > at && item.type === 'section')
+      const end = nextAt < 0 ? list.items.length : nextAt
+      const block = list.items.slice(at, end)
+      const rest = [...list.items.slice(0, at), ...list.items.slice(end)]
+      const target =
+        action.before === undefined
+          ? rest.length
+          : rest.findIndex((item) => item.type === 'section' && item.id === action.before)
+      if (target < 0) return same(fail(t`分组不存在`))
+      const items = [...rest.slice(0, target), ...block, ...rest.slice(target)]
+      return sameItems(items, list.items) ? same(ok()) : replace(list.id, { ...list, items })
     }
     case 'place': {
       const list = find(action.list)

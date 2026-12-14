@@ -42,7 +42,7 @@ test.describe('面板测试台', () => {
         window.panelHarness.watchlists()[0].items.map((item) => (item.type === 'section' ? '|' : item.ref)),
       ),
     ).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
-    // 拖到最后一行的下半：放到最后。行高 30px，下半是 15–30，取 26 留在行内。
+    // 拖到最后一行的下半：放到最后。行高 31px，下半是 16–31，取 26 留在行内。
     await rows(page)
       .nth(0)
       .dragTo(rows(page).nth(3), { targetPosition: { x: 40, y: 26 } })

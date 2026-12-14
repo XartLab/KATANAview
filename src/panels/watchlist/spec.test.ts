@@ -47,6 +47,8 @@ describe('自选的面板契约', () => {
       layout: 'table',
       rowMode: 'normal',
       logo: true,
+      symbolText: 'code',
+      groupBy: 'custom',
       summary: true,
       summaryStat: 'avg',
       list: '',
@@ -79,6 +81,10 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'tableView',
+      'groupBy',
+      'columns',
+      'symbolDisplay',
       'add',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.menuOnly).map((tool) => tool.id)).toEqual([
@@ -87,6 +93,10 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'tableView',
+      'groupBy',
+      'columns',
+      'symbolDisplay',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
   })
@@ -136,7 +146,7 @@ describe('自选的面板契约', () => {
     >
     entry.onSelect()
     expect(opened).toEqual(['hot'])
-    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot'])
+    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot', 'sectionDelete'])
     const available = (id: string, settings: Record<string, string>) =>
       watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
     for (const id of ['assetClass', 'venue', 'product', 'add']) {
