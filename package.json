@@ -44,6 +44,7 @@
     "bump:katanaui": "node scripts/bump-katanaui.mjs",
     "logos:sync": "katana-logos sync --out public/logos",
     "prepare": "node scripts/install-git-hooks.mjs",
+    "ci:health": "node scripts/ci/health.mjs",
     "merge:main": "node scripts/merge/merge-main.mjs",
     "merge:batch": "node scripts/merge/merge-batch.mjs",
     "codemod:market-subpaths": "node scripts/codemod/market-subpaths.mjs",

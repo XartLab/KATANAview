@@ -74,12 +74,12 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
   - 阈值、限额、超时、比例这类数字要有依据（实测、出处、推导、用户配置，或「待定」加开着的测量票），写在注释或票的实现决定里；「要有这道闸」的出处不算数字的出处。缺依据的，独立审判需修改（2026-11-01 用户定，细则见 Agentskills `katana-tickets` 2.1 第 8 条）。
-  - 门禁没全过不合。CI 跑不了时按本地门禁合，并在 PR 里写明。
+  - 门禁没全过不合。门禁以本机为准（2026-12-14 用户定）：PR 里贴本机门禁回执，CI 排队或红灯不拦合并，见 [本地 CI](docs/contributing/local-ci.md)。
   - 用户确认的决定记进 `decisions.md`；架构上的决定加一条决策记录。
 
 ## 门禁
 
-完成的判据是这几项一起过，CI 跑同样的几项：
+完成的判据是这几项一起过，在本机跑（[本地 CI](docs/contributing/local-ci.md)）；CI 跑同样的几项，当参考：
 
 - `pnpm test`：格式与代码检查（`vp check`）、结构检查（命名、组件文件、依赖方向；失败是真的设计违规）、文档链接、死代码（knip）、浏览器测试写法检查、全部单测。
 - `pnpm typecheck`、`pnpm build`。
@@ -141,7 +141,7 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
   领到设计没定的票，在 issue 上留言退回，不自己定方向。
 - **枢纽文件串行（2026-11-21 用户定，《人月神话》Brooks 定律）。** 枢纽文件：`packages/market/src/wire/` 的总出口与它导出的契约、`src/analysis/definition.ts`、`src/analysis/katana-catalog.tsx`、`src/analysis/board.ts`、`src/panels/kit/types.ts`、`src/workspace/model.ts`；判据是 `pnpm test:quick` 说它超了预算（#2232）。同一时间只有一张在做的票改它们：派活前查开着的 PR 碰没碰（`gh api` 列 PR 的文件），碰了就在 issue 上挂 blocked by，排队。
 - **不叠 PR（同日定）。** 依赖的 PR 先合，再从最新 main 切分支。真要并行，就从依赖的分支切、PR 的 base 写 `main` 并注明叠在哪个上；依赖合了以后用 `pnpm merge:main` 把 main 合进来（不 rebase、不强推）。来由：2026-11-21 #2228 叠在 #2227 上，#2227 squash 合并后冲突 4 个文件，手工解。
-- **限制在做的 PR 数（2026-12-08 用户定）。** 开着的 PR（不算 renovate / dependabot）超过 20 个时，不派新功能，不开新功能 PR：先合，再写。派活前用 `gh api 'repos/XartLab/KATANAview/pulls?state=open&per_page=100' --jq length` 数一下。修 main、修 CI、解别的 PR 冲突的活不受限。工厂与别的派活线程同样照这条。来由：2026-12-08 开着 138 个 PR，12-01 起只合进 2 个；main 红着 6 天，每天还在新开十几个。
+- **不限制在做的 PR 数（2026-12-14 用户定，撤销 2026-12-08 的「超过 20 个不派新功能」）。** 积压要靠 CI 产能和按批合解决，少开 PR 不解决问题。CI 红先量根因：`pnpm ci:health`（通过率、排队、跑重活的 runner 数、卡住的运行），再修，不靠限流。
 - **积压按批合（同日定）。** 一批 PR 合成一个草稿 PR，CI 只在这一批上跑一次；门禁绿了就 squash 合进 main，把批内的 PR 逐个关掉并注明合在哪一批。每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查批次分支里没有冲突标记。做法与命令见 [工作流程 · 积压按批合](docs/contributing/workflow.md#积压按批合的做法2026-12-08-用户定)。
 
 ## Agent skills

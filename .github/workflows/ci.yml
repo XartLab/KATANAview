@@ -118,7 +118,7 @@ jobs:
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
-      - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+      - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
@@ -171,7 +171,7 @@ jobs:
           node-version: 22
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
-      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
@@ -215,7 +215,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
