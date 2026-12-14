@@ -3277,6 +3277,11 @@ msgstr "Color of the previous day close line and its price scale label; leave em
 msgid "前一天收盘颜色"
 msgstr "Previous day close color"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.input.length"
+msgstr "Average of previous days"
+
 #: src/panels/chart/spec.tsx
 msgid "前复权"
 msgstr "Forward adjusted"
@@ -3817,6 +3822,11 @@ msgstr "Another chart is in replay"
 #: src/panels/chart/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "Only {shown} days available: {why}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.text.dailyOnly"
+msgstr "Daily bars only"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -4856,6 +4866,11 @@ msgstr "MA length (0 = off)"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume.plot.ma"
 msgstr "Volume MA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.ma2"
+msgstr "Volume MA 2"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -6602,6 +6617,11 @@ msgid "chart.pane.collapse"
 msgstr "Collapse pane"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.text.projected"
+msgstr "Projected · {n} min elapsed"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.polyline.title"
 msgstr "Polyline"
@@ -6809,6 +6829,21 @@ msgstr "By row count"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-visible.input.layout.option.rows"
 msgstr "By row count"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.amplitude"
+msgstr "Amplitude"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.short"
+msgstr "Amp"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.amplitude.title"
+msgstr "Amplitude"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "换个周期试试。"
@@ -9832,6 +9867,11 @@ msgstr "First line"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.volume.input.ma2"
+msgstr "MA 2 length (0 = off)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.plot.mid2"
 msgstr "Second line"
 
@@ -11312,6 +11352,11 @@ msgstr "Footprint settings"
 msgid "跌停"
 msgstr "Limit down"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.input.limitLine"
+msgstr "Limit-to-limit line"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "Distance"
@@ -11830,6 +11875,21 @@ msgstr "Ask/Bid bars"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-spike.short"
 msgstr "Vol Spike"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.plot.ratio"
+msgstr "Volume ratio"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.short"
+msgstr "Vol ratio"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-ratio.title"
+msgstr "Volume Ratio"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

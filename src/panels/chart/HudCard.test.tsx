@@ -38,6 +38,7 @@ const readout = (id: string, hud: StudyHud | null): StudyReadout => ({
   values: [],
   missing: null,
   hud,
+  note: null,
 })
 
 const pane: PaneInfo = {
