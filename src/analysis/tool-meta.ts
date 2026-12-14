@@ -23,7 +23,8 @@ export const TOOL_CATEGORIES: readonly { id: ToolCategory; name: () => string }[
   { id: 'screen', name: () => t`选股与回顾` },
 ]
 
-type Meta = { category: ToolCategory; size?: { w: number; h: number } }
+/** category 不写：不归 A 股的哪一类（组件库收在「通用」），只登记默认大小。 */
+type Meta = { category?: ToolCategory; size?: { w: number; h: number } }
 
 const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category, ...(size ? { size } : {}) })
 
@@ -99,6 +100,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-new-high': meta('screen'),
   // 20 × 24：卡片三组加合并表要一屏的高；单独加进别的看板时也取半屏宽、整屏高（同 RPS 强度在「选股分析」里的那一格）。
   'cn-formula-screen': meta('screen', { w: 20, h: 24 }),
+  // 网页格（#2746）20 × 12：半宽、24 行网格的一半高，网页的标题与几屏正文看得清；看板默认的 8 × 6 只放得下地址条。没实测，照这个推。
+  'web-page': { size: { w: 20, h: 12 } },
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

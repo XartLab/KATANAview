@@ -4,9 +4,13 @@
 
 const STEPS = [1, 2, 5]
 
-/** 可选的合并档位（以最小变动价位为单位）：1、2、5、10、20、50…，到价格的 1% 为止。 */
-export function groupingOptions(tick: number, price: number): number[] {
-  const limit = Math.max(1, (price * 0.01) / tick)
+/** 可选档位默认最粗到价格的 1%；热力图的成交量场自动时按 K 线挑档，会比这粗，它放宽到 FIELD_GROUPING_SHARE。 */
+export const GROUPING_SHARE = 0.01
+export const FIELD_GROUPING_SHARE = 0.1
+
+/** 可选的合并档位（以最小变动价位为单位）：1、2、5、10、20、50…，到价格的 share 为止。 */
+export function groupingOptions(tick: number, price: number, share = GROUPING_SHARE): number[] {
+  const limit = Math.max(1, (price * share) / tick)
   const out: number[] = []
   for (let scale = 1; scale <= limit; scale *= 10) {
     for (const step of STEPS) if (step * scale <= limit) out.push(step * scale)
@@ -34,8 +38,9 @@ export function resolveGrouping(
   tick: number,
   price: number | null,
   setting: number,
+  share = GROUPING_SHARE,
 ): { tick: number; options: number[]; step: number } {
-  const options = price && price > 0 ? groupingOptions(tick, price) : [1]
+  const options = price && price > 0 ? groupingOptions(tick, price, share) : [1]
   const step = options.includes(setting) ? setting : price && price > 0 ? defaultGrouping(options, tick, price) : 1
   return { tick, options, step }
 }

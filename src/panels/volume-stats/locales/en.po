@@ -54,11 +54,11 @@ msgstr "Volume stats shows no numbers"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "正在取 K 线"
-msgstr "Loading candles"
+msgstr "Loading bars"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "没取到 K 线，过一会儿再取"
-msgstr "Could not get candles; retrying shortly"
+msgstr "Could not get bars; retrying shortly"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "没有成交"
@@ -66,7 +66,7 @@ msgstr "No executions"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "这个数据源的 K 线没有主动买量"
-msgstr "Candles from this data source carry no aggressive buy volume"
+msgstr "Bars from this data source carry no aggressive buy volume"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "选择一个品种看它 24 小时的成交"

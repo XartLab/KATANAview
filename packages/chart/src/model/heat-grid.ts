@@ -117,6 +117,25 @@ export class HeatGrid {
     if (this.latest === null || column > this.latest) this.latest = column
   }
 
+  /**
+   * 写一列空的（这一刻什么都没有）：已有瓦片里这一列回到 HEAT_UNWRITTEN，记成写过，不建新瓦片、不占瓦片名额。
+   * 整列换写之前先调它，能把上一次落在别的瓦片里的那部分也清掉。
+   */
+  blank(column: number): void {
+    const index = Math.floor(column / HEAT_TILE_COLUMNS)
+    const span = this.spanFor(index)
+    if (!span) return
+    const col = column - index * HEAT_TILE_COLUMNS
+    for (const tile of span.bands.values()) {
+      for (let row = 0; row < HEAT_ROWS; row += 1) tile.data[row * HEAT_TILE_COLUMNS + col] = HEAT_UNWRITTEN
+      tile.version += 1
+    }
+    span.bid[col] = Number.NaN
+    span.ask[col] = Number.NaN
+    span.written[col] = 1
+    if (this.latest === null || column > this.latest) this.latest = column
+  }
+
   /** 某列某档的量；没记就是 0。 */
   amount(column: number, level: number): number {
     const index = Math.floor(column / HEAT_TILE_COLUMNS)

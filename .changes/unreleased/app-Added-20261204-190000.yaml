@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Watchlist: All and Ungrouped views, list colors, multi-board filter and multi-list picking.** The list menu now starts with All (every list combined, without duplicates) and Ungrouped (instruments not placed in a section in any list); they can be sorted, and removing a row there removes it from every list. Lists can be given a color, shown as a dot in the list menu and on rows that also belong to another colored list. The board filter can select several of Main board, ChiNext, STAR, BSE and ETF at once. In symbol search, each result has a lists button to tick it into or out of several lists without closing the menu."
+time: 2026-12-04T19:00:00Z
