@@ -735,6 +735,10 @@ msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 msgid "service.ashare.note.route"
 msgstr "{capability} ← {source}"
 
+#: src/analysis/trade-advice.ts
+msgid "{category}：{why}"
+msgstr "{category}: {why}"
+
 #: src/shell/SymbolListsMenu.tsx
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
@@ -2103,6 +2107,26 @@ msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in US
 #: src/shell/ResetLayoutDialog.tsx
 msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
 msgstr "The panes and panels of \"{shown}\" go back to how they were when it was created. The current panels, with their settings, indicators and drawings, are replaced. You can take this back with Undo layout."
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」前面有「{cue}」，是在劝人这样操作"
+msgstr "“{term}” follows “{cue}”, which tells the reader to act"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」后面跟着「{cue}」，是在劝人这样操作"
+msgstr "“{term}” is followed by “{cue}”, which tells the reader to act"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」在句首单独成句，是祈使"
+msgstr "“{term}” stands alone at the start of a sentence, as a command"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」是在承诺收益，行情没有稳赚的事"
+msgstr "“{term}” promises a return; no trade is a sure win"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」本身就是在给价位或仓位"
+msgstr "“{term}” itself gives a price level or position size"
 
 #: src/shell/workspace-tour.ts
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
@@ -5797,6 +5821,18 @@ msgstr "Stop using"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "健康"
 msgstr "Health"
+
+#: src/analysis/trade-advice.ts
+msgid "像价位或仓位指令"
+msgstr "Reads like a price or position instruction"
+
+#: src/analysis/trade-advice.ts
+msgid "像操作指令"
+msgstr "Reads like a trade instruction"
+
+#: src/analysis/trade-advice.ts
+msgid "像收益承诺"
+msgstr "Reads like a promised return"
 
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
@@ -15465,6 +15501,10 @@ msgstr "Click Add and pick a provider to connect."
 msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
 msgstr "Click Check again: the local service fetches every dataset in this connection’s configuration once (queued by the configured rpm) and records the row count, time taken and raw error."
 
+#: src/ui/MarkCounter.tsx
+msgid "点一下到下一处，按住 Shift 点到上一处"
+msgstr "Click for the next one, Shift-click for the previous one"
+
 #: src/shell/ProviderCards.tsx
 msgid "点一下就连"
 msgstr "One click to connect"
@@ -16263,6 +16303,10 @@ msgstr "Record {n}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.tradeNo"
 msgstr "Trade {n}"
+
+#: src/ui/MarkCounter.tsx
+msgid "第 {nth} / {count} 处"
+msgstr "{nth} of {count}"
 
 #: src/shell/WorkspaceTourCard.tsx
 msgid "第 {position} 步，共 {count} 步"
@@ -20595,47 +20639,3 @@ msgstr ""
 #: src/connections/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr ""
-
-#: src/analysis/trade-advice.ts
-msgid "{category}：{why}"
-msgstr "{category}: {why}"
-
-#: src/analysis/trade-advice.ts
-msgid "「{term}」前面有「{cue}」，是在劝人这样操作"
-msgstr "“{term}” follows “{cue}”, which tells the reader to act"
-
-#: src/analysis/trade-advice.ts
-msgid "「{term}」后面跟着「{cue}」，是在劝人这样操作"
-msgstr "“{term}” is followed by “{cue}”, which tells the reader to act"
-
-#: src/analysis/trade-advice.ts
-msgid "「{term}」在句首单独成句，是祈使"
-msgstr "“{term}” stands alone at the start of a sentence, as a command"
-
-#: src/analysis/trade-advice.ts
-msgid "「{term}」是在承诺收益，行情没有稳赚的事"
-msgstr "“{term}” promises a return; no trade is a sure win"
-
-#: src/analysis/trade-advice.ts
-msgid "「{term}」本身就是在给价位或仓位"
-msgstr "“{term}” itself gives a price level or position size"
-
-#: src/analysis/trade-advice.ts
-msgid "像价位或仓位指令"
-msgstr "Reads like a price or position instruction"
-
-#: src/analysis/trade-advice.ts
-msgid "像操作指令"
-msgstr "Reads like a trade instruction"
-
-#: src/analysis/trade-advice.ts
-msgid "像收益承诺"
-msgstr "Reads like a promised return"
-
-#: src/ui/MarkCounter.tsx
-msgid "点一下到下一处，按住 Shift 点到上一处"
-msgstr "Click for the next one, Shift-click for the previous one"
-
-#: src/ui/MarkCounter.tsx
-msgid "第 {nth} / {count} 处"
-msgstr "{nth} of {count}"
