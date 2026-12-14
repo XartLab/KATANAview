@@ -1644,7 +1644,7 @@ msgstr "Results"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
-msgstr ""
+msgstr "Took"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "自动"

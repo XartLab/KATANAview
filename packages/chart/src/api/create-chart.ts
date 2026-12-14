@@ -128,6 +128,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.studiesChanged()
     },
     subscribeStudyInputs: view.subscribeStudyInputs,
+    subscribeStudyClock: view.subscribeStudyClock,
     panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
     paneLayout: view.paneLayout,

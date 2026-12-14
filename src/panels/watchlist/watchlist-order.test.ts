@@ -91,6 +91,9 @@ describe('挡住手动排顺序', () => {
     expect(orderBlock({ sorted: false, filtered: true, aggregated: true })).toBe('aggregated')
     expect(orderBlock({ sorted: false, filtered: true, aggregated: false })).toBe('filtered')
     expect(orderBlock({ sorted: false, filtered: false, aggregated: false })).toBeNull()
+    // 「全部」「未分组」（W12）压过别的原因：切到列表里才排得了
+    expect(orderBlock({ sorted: true, filtered: false, aggregated: false, virtual: true })).toBe('virtual')
+    expect(orderBlockText('virtual')).toContain('切到一个列表里排')
   })
 
   it('每种原因都写明为什么、怎么恢复', () => {

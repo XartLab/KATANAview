@@ -62,6 +62,13 @@ export async function seedDataStatus(page: Page, fixture: Parameters<LaneClient[
   await lanes.seedDataStatus(lane, fixture)
 }
 
+/** 往这个页面那条车道的本地仓库写一段模拟 A 股、改坏几天（数据体检的用例，#2787）。 */
+export async function seedDataHealth(page: Page, fixture: Parameters<LaneClient['seedDataHealth']>[1]) {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面还没有车道：先 openPanel')
+  await lanes.seedDataHealth(lane, fixture)
+}
+
 type Open = {
   kind: string
   symbol?: string | null

@@ -7,6 +7,7 @@ import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
+import { MenuSettingsPage } from './MenuSettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
@@ -280,6 +281,29 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'menu',
+    title: msg`菜单`,
+    items: [
+      {
+        id: 'order',
+        title: msg`顶栏菜单项`,
+        description: msg({
+          message: '顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'badges',
+        title: msg`数字徽标`,
+        description: msg({
+          message: '收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: MenuSettingsPage,
   },
 ]
 

@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartLabels, StudyLabelId } from '../model/types'
-import { SOURCES, type Plot, type Source, type StudyDef, type StudyInput, type StudyOutput } from './types'
+import {
+  SOURCES,
+  type Plot,
+  type Source,
+  type StudyDef,
+  type StudyInput,
+  type StudyNote,
+  type StudyOutput,
+} from './types'
 
 // 指标里给人看的文字（输入标签、下拉选项、线的名字、图例短名）在指标定义里只有英文默认。宿主经 `localization.labels` 按 id 给当前语言的文字
 // （图表包不带翻译表，同 #1468 的做法）；id 用指标 id 加稳定的键，所以改默认的英文不会让宿主的翻译对不上。
@@ -21,6 +29,16 @@ export const studyShortName = (labels: ChartLabels | null | undefined, def: Stud
 export function studyPlotTitle(labels: ChartLabels | null | undefined, study: string, plot: Plot): string {
   const text = labels?.(studyLabelId.plot(study, plot.key), plot.titleValues)
   return text ?? plot.title
+}
+
+/** 读数旁的说明（StudyNote）：宿主给了 `study.<指标>.text.<key>` 就用当前语言（values 填占位符），没给用英文默认。 */
+export function studyNoteText(
+  labels: ChartLabels | null | undefined,
+  study: string,
+  note: StudyNote | null | undefined,
+): string | null {
+  if (!note) return null
+  return labels?.(studyLabelId.text(study, note.key), note.values) ?? note.text
 }
 
 /** 指标的输入表，标签与下拉选项的文字换成宿主给的当前语言；没给的留英文默认。 */
