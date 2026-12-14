@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Monitor feed on dashboards.** A new "Monitor feed" tile lists today''s price alert triggers and China A-share moves (limit up, broken limit, resealed, rocket, sector surge) from the inbox. Each row shows a colour-coded kind badge that follows your up/down colour setting, the stock name and code, the key figure and how long ago it happened (hover for the exact time); repeats of the same kind on the same stock are merged with a count. Filter by kind, click a row to switch the linked symbol and mark it read (read state is shared with the inbox), or jump to the inbox to see everything.'
+time: 2026-12-15T07:00:03.314734153+08:00
