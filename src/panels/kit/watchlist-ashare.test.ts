@@ -3,12 +3,14 @@ import { tickSizeOf } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  boardsValue,
   encodeRanges,
   filterActive,
   filterRows,
   gapToLimitUp,
   groupRows,
   groupStats,
+  parseBoards,
   parseRanges,
   rowBoard,
   sinceAdded,
@@ -65,6 +67,15 @@ describe('自选的 A 股筛选', () => {
     expect(filterRows(rows, { ...all, board: 'chinext' }).map((item) => item.code)).toEqual(['300001'])
     expect(filterRows(rows, { ...all, board: 'etf' }).map((item) => item.code)).toEqual(['159001'])
     expect(filterRows(rows, { ...all, board: 'all' })).toHaveLength(4)
+  })
+  it('板块多选（W10）：逗号隔开的几个板块都留下；认不出的丢掉，全认不出就是不限', () => {
+    expect(filterRows(rows, { ...all, board: 'chinext,star' }).map((item) => item.code)).toEqual(['300001', '688001'])
+    expect(filterRows(rows, { ...all, board: 'etf,main' }).map((item) => item.code)).toEqual(['000001', '159001'])
+    expect(parseBoards('star,bogus,chinext,star')).toEqual(['chinext', 'star'])
+    expect(parseBoards('bogus')).toEqual([])
+    expect(filterActive({ ...all, board: 'bogus' })).toBe(false)
+    expect(boardsValue(['star', 'main'])).toBe('main,star')
+    expect(boardsValue([])).toBe('all')
   })
   it('数值范围筛选：涨幅、换手、量比；没有这一列数的行不算符合', () => {
     const turnover = parseRanges('turnover:5:')
