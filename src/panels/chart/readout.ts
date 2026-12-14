@@ -78,13 +78,14 @@ export function layerTitle(layer: Layer, show: { name: boolean; args: boolean } 
  * - note：写原因（还不能算、数据源没有主动买卖）；
  * - hidden：图层被隐藏，不写值；
  * - empty：没连接或这一根上还没有值，写「—」；
- * - values：各条线的值（文字已按这格的格式排好，带线的颜色）。
+ * - values：各条线的值（文字已按这格的格式排好，带线的颜色）；note 是指标给这一根的说明（量比盘中「折算中 · 已过 N 分钟」），没有是 null。
+ *   指标这一根只有说明、没有线（量比在非日 K 上）时是 note。
  */
 export type LayerValues =
   | { kind: 'note'; text: string }
   | { kind: 'hidden' }
   | { kind: 'empty' }
-  | { kind: 'values'; values: StudyReadout['values'] }
+  | { kind: 'values'; values: StudyReadout['values']; note: string | null }
 
 export function layerValues(layer: Layer, readout: StudyReadout | undefined, live: boolean): LayerValues {
   const note = scriptNote(layer)
@@ -93,5 +94,6 @@ export function layerValues(layer: Layer, readout: StudyReadout | undefined, liv
   if (layer.hidden) return { kind: 'hidden' }
   if (readout?.missing === 'trades') return { kind: 'note', text: t`数据源没有主动买卖` }
   if (!live || !readout) return { kind: 'empty' }
-  return { kind: 'values', values: readout.values }
+  if (readout.note && readout.values.length === 0) return { kind: 'note', text: readout.note }
+  return { kind: 'values', values: readout.values, note: readout.note }
 }
