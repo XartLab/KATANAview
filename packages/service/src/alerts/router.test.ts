@@ -157,6 +157,21 @@ describe('通知路由', () => {
     expect(inbox).toHaveLength(1)
   })
 
+  it('事件带结构化要点（#2849）就原样写进收件箱，不带的条目没有这一项', () => {
+    const { router, inbox, event } = rig()
+    const facts = {
+      kind: 'alert.price',
+      subject: 'BTCUSDT.OKX',
+      price: 110,
+      detail: '上穿 100',
+      direction: 'up' as const,
+    }
+    router.handle(event({ facts }))
+    router.handle(event({ tier: 'notice', needsAction: false }))
+    expect(inbox[0]?.facts).toEqual(facts)
+    expect(inbox[1]).not.toHaveProperty('facts')
+  })
+
   it('一个渠道失败：写明原因，别的渠道照发', async () => {
     const { router, advance, sent, failures, event } = rig({ fail: ['feishu-a'] })
     router.handle(event())

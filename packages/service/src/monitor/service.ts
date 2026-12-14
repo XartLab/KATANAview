@@ -19,6 +19,7 @@ import {
   type Tick,
   type Watch,
 } from '@katanaview/alerts'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { servesBars } from '@katanaview/market/wire/protocol'
@@ -27,7 +28,14 @@ import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
 import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
-import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
+import {
+  conditionDirection,
+  conditionText,
+  noticeText,
+  sendWebhookText,
+  type SendOptions,
+  type SendResult,
+} from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
@@ -168,6 +176,19 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     for (const item of fresh) announce(item)
   }
 
+  /** 收件箱条目的结构化要点（#2849），形状同前端 src/shell/alert-inbox.ts 发的那条：事件码、品种、成交价、条件与方向。 */
+  const alertFacts = (trigger: AlertTrigger) => {
+    const direction = conditionDirection(trigger.condition)
+    return {
+      kind: 'alert.price',
+      subject: trigger.symbol,
+      name: parseSymbolRef(trigger.symbol).code,
+      price: trigger.last,
+      detail: conditionText(trigger),
+      ...(direction ? { direction } : {}),
+    }
+  }
+
   const announce = (trigger: AlertTrigger) =>
     events.append({
       tier: 'action',
@@ -186,6 +207,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         at: trigger.at,
       }),
       at: trigger.at,
+      facts: alertFacts(trigger),
     })
 
   const syncWatches = () => {

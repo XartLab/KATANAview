@@ -48,11 +48,26 @@ const CONDITION_LABELS: Record<string, string> = {
 const DISCORD_MAX = 2000
 const TELEGRAM_MAX = 4096
 
-/** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
-export function noticeText(notice: AlertNotice): string {
+/** 条件的一句话：「上穿 100」「进入通道 90 到 110」。 */
+export function conditionText(notice: Pick<AlertNotice, 'condition' | 'price' | 'upper'>): string {
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
   const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
-  return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
+  return `${label} ${level}`
+}
+
+/**
+ * 条件的方向（收件箱条目的要点，看板「监控通知」格给要点文字上色，#2849）：往上的是 up，往下的是 down；穿越与通道两边都可能，没有。
+ * 同前端 src/shell/alert-inbox.ts 的口径。
+ */
+export function conditionDirection(condition: string): 'up' | 'down' | undefined {
+  if (['above', 'greater', 'up', 'upPct'].includes(condition)) return 'up'
+  if (['below', 'less', 'down', 'downPct'].includes(condition)) return 'down'
+  return undefined
+}
+
+/** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
+export function noticeText(notice: AlertNotice): string {
+  return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${conditionText(notice)}），${new Date(notice.at).toISOString()}`
 }
 
 /** 预设的请求体（通用的一句话加附带的字段）。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦下）。 */

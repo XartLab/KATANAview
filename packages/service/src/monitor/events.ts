@@ -4,6 +4,8 @@
 // 只有 action 推到手机（alerts/router.ts）；三级都进通知中心与事件流。排序：没解除的 action 在最前（「异常排在最前」），再是 notice，最后 record，同级新的在前。
 // 文字不在这里写：事件带 code 与参数，界面按语言翻；推送正文由路由用同一份 code 拼（服务端只有中文一版，同 webhook.ts 的说明）。
 
+import type { InboxFacts } from '../inbox/store.ts'
+
 export const TIERS = ['action', 'notice', 'record'] as const
 export type Tier = (typeof TIERS)[number]
 
@@ -28,6 +30,8 @@ export type MonitorEvent = {
   ref?: string
   /** 状况解除的时刻（恢复了、同步上了）；null 是还在。record 级没有这一项。 */
   resolvedAt: number | null
+  /** 结构化要点（#2849）：写进收件箱时原样带上，看板「监控通知」格按它认类型、联动品种。只有价格告警写。 */
+  facts?: InboxFacts
 }
 
 export type EventInput = Omit<MonitorEvent, 'id' | 'at' | 'needsAction' | 'resolvedAt'> & { at?: number }

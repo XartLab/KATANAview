@@ -195,6 +195,8 @@ export function createRouter(options: RouterOptions): Router {
         ].join('\n'),
         key: event.id,
         ts: event.at,
+        // 结构化要点（#2849）：价格告警的事件带着，原样写进收件箱，看板「监控通知」格才认得出。
+        ...(event.facts ? { facts: event.facts } : {}),
       })
       if (event.tier !== 'action' || quiet) return
       const existing = groups.get(event.code)

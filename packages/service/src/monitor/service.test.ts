@@ -7,6 +7,7 @@ import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { bridgeFrame } from '../dev/fake-engine.ts'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { createInboxStore } from '../inbox/store.ts'
 import type { SourceScope } from '../sources.ts'
 import { createMonitorService, type MonitorService } from './service.ts'
@@ -188,6 +189,24 @@ describe('服务端判定告警', () => {
     expect(hook.received).toHaveLength(1)
     expect(hook.received[0]?.body.count).toBe(5)
     expect(service.view().events.filter((event) => event.code === 'alert.price')).toHaveLength(5)
+  })
+
+  it('触发写进收件箱的条目带结构化要点（#2849）：看板「监控通知」格认得出价格告警、联动得到品种', async () => {
+    const { service, trade, advance, inbox } = await build()
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    const entry = inbox.read().entries.find((item) => item.source === 'alerts')
+    expect(entry?.facts).toEqual({
+      kind: 'alert.price',
+      subject: SYMBOL,
+      name: parseSymbolRef(SYMBOL).code,
+      price: 110,
+      detail: '上穿 100',
+      direction: 'up',
+    })
   })
 
   it('静默窗口内触发：没推送，通知中心与事件流有记录', async () => {
