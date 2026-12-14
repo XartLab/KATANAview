@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { ChipGroup } from '@katana-ui/react'
 import { Inbox } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ageOf,
   filterRows,
@@ -21,13 +21,15 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useMonitorFeed } from './use-monitor-feed'
+import { useOverflowEdges } from './use-overflow-edges'
 import '../../styles/monitor-feed.css'
 
 // 看板的「监控通知」格（#2847，TSP D12）：今天的价格告警触发与 A 股异动排成一列，最近的在上。纯逻辑（认类型、合并、排序、筛）在
 // analysis/monitor-feed.ts，出处与比 TSP 多的几处写在那里；取数在 use-monitor-feed.ts（只读收件箱，不另开数据源）。
 // 一行：类型徽记（按类型上色，涨跌读 --pnl-up / --pnl-down，跟着用户的涨跌配色设置）、简称与代码、同票同类合并的次数、要点数值、相对时间（悬停看绝对时刻）。
 // 点行：换联动品种（ctx.dispatch 的 symbol，同组的面板跟着换，走 controller.panelAction），并把合进这一行的未读条目标已读（收件箱同一份已读状态）。
-// 顶上一条：按类型筛（ChipGroup 单选）、未读数、「收件箱」一键开收件箱面板看全部。高频刷新的面不加装饰动效，新行只有一次极轻的底色提示。
+// 顶上两行：第一行是今天几次、未读数与「收件箱」（一键开收件箱面板看全部）；第二行单独是按类型筛（ChipGroup 单选），占满宽度，
+// 放不下时横着滚、被截的一侧渐隐，窄格里折行（#2849 设计评审：不许被未读数与按钮压住、截成半个字）。高频刷新的面不加装饰动效，新行只有一次极轻的底色提示。
 // 事件行与类型徽记是通用件，应搬到 KatanaUI（PR 列了：可以并进 MoveFeed，补合并计次、相对时间、未读点）。
 
 /** 相对时间多久重算一次：15 秒，「刚刚」变「1 分钟前」最多晚 15 秒；比这更勤只是白重画。 */
@@ -109,6 +111,8 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
     }
   }
 
+  const chipRow = useRef<HTMLDivElement>(null)
+  const edges = useOverflowEdges(chipRow)
   const unread = rows.reduce((sum, row) => sum + row.unread.length, 0)
   const openInbox = () => host.showPanel('inbox')
   const pick = (row: MonitorRow) => {
@@ -117,21 +121,10 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
       void Promise.all(row.unread.map((id) => inboxClient.markRead(id))).then(() => feed.refresh())
   }
 
+  const events = counts.reduce((sum, item) => sum + item.count, 0)
   const bar = (
     <div className="kc-mfeed-bar">
-      {counts.length > 0 ? (
-        <ChipGroup
-          className="kc-mfeed-chips"
-          label={t`按类型筛选`}
-          selection="single"
-          items={counts.map((item) => ({ value: item.kind, label: kindName(item.kind), count: item.count }))}
-          value={kind === null ? [] : [kind]}
-          onValueChange={(next) => setChosen((next[0] as MonitorKind | undefined) ?? null)}
-          labels={{ clear: t`看全部类型` }}
-        />
-      ) : (
-        <span className="kc-mfeed-chips" />
-      )}
+      <span className="kc-mfeed-total">{events > 0 ? t`今天 ${events} 次` : ''}</span>
       {unread > 0 ? <span className="kc-mfeed-unread">{t`未读 ${unread}`}</span> : null}
       <Button
         size="sm"
@@ -145,6 +138,25 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
       </Button>
     </div>
   )
+  const filter =
+    counts.length > 0 ? (
+      <div
+        ref={chipRow}
+        className="kc-mfeed-chiprow"
+        data-fade-start={edges.start || undefined}
+        data-fade-end={edges.end || undefined}
+      >
+        <ChipGroup
+          className="kc-mfeed-chips"
+          label={t`按类型筛选`}
+          selection="single"
+          items={counts.map((item) => ({ value: item.kind, label: kindName(item.kind), count: item.count }))}
+          value={kind === null ? [] : [kind]}
+          onValueChange={(next) => setChosen((next[0] as MonitorKind | undefined) ?? null)}
+          labels={{ clear: t`看全部类型` }}
+        />
+      </div>
+    ) : null
 
   if (feed.entries === null)
     return (
@@ -163,6 +175,7 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
   return (
     <div className="kc-mfeed">
       {bar}
+      {filter}
       {feed.failed && feed.updatedAt !== null ? (
         <p className="kc-mfeed-note" role="alert">
           {t`读不到本机服务。列表停在 ${formatDateTime(feed.updatedAt)}`}
@@ -195,7 +208,7 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
                   title={row.linkable ? when : t`${when}。板块异动不换联动品种`}
                   onClick={() => pick(row)}
                 >
-                  <span className="kc-mfeed-badge" data-tone={row.tone}>
+                  <span className="kc-mfeed-badge" data-tone={row.tone} title={kindLabel}>
                     {kindLabel}
                   </span>
                   <span className="kc-mfeed-who">
@@ -204,16 +217,7 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
                     {row.code && row.code !== row.name ? <span className="kc-mfeed-code">{row.code}</span> : null}
                     {row.count > 1 ? <span className="kc-mfeed-count">×{row.count}</span> : null}
                   </span>
-                  <span
-                    className="kc-mfeed-value"
-                    data-direction={
-                      row.kind === 'alert' || row.changePercent === undefined || row.changePercent === 0
-                        ? undefined
-                        : row.changePercent > 0
-                          ? 'up'
-                          : 'down'
-                    }
-                  >
+                  <span className="kc-mfeed-value" data-direction={row.direction}>
                     <span className="kc-mfeed-main">{value.main}</span>
                     {value.extra ? <span className="kc-mfeed-extra">{value.extra}</span> : null}
                   </span>

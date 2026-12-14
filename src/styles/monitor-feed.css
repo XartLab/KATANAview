@@ -23,16 +23,49 @@
   padding: 2px 4px 2px 8px;
   border-bottom: 1px solid var(--line-100);
 }
-/* 筛选条在窄格里横着滚，不折行把列表挤下去（压过 ChipGroup 自己的折行）。 */
-.kc-mfeed-chips,
-.kc-mfeed-chips.k-chips {
+/* 头一行左边：今天一共几次（筛选条下移成单独一行后，这里撑开，把未读数与按钮推到右边）。 */
+.kc-mfeed-total {
   flex: 1 1 auto;
-  flex-wrap: nowrap;
   min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 类型筛选单独一行、占满宽度（#2849 设计评审）：放不下时横着滚，被截的那一侧渐隐（data-fade-start / data-fade-end 由
+   use-overflow-edges 量出来），提示还能往那边滚；窄格里改成折行，一个胶囊都不截。 */
+.kc-mfeed-chiprow {
+  --kc-mfeed-fade: 24px;
+  flex: none;
+  padding: 4px 8px;
   overflow-x: auto;
+  border-bottom: 1px solid var(--line-100);
   scrollbar-width: none;
-  /* 右端淡出一点：看得出后面还有筛选项可以横着滚。 */
-  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+.kc-mfeed-chiprow::-webkit-scrollbar {
+  display: none;
+}
+.kc-mfeed-chiprow[data-fade-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--kc-mfeed-fade)), transparent);
+}
+.kc-mfeed-chiprow[data-fade-start] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--kc-mfeed-fade));
+}
+.kc-mfeed-chiprow[data-fade-start][data-fade-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--kc-mfeed-fade),
+    #000 calc(100% - var(--kc-mfeed-fade)),
+    transparent
+  );
+}
+.kc-mfeed-chips.k-chips {
+  flex-wrap: nowrap;
+  width: max-content;
 }
 .kc-mfeed-chips .k-chip {
   flex: none;
@@ -116,8 +149,12 @@
   padding: 0 4px;
   border: 1px solid currentColor;
   border-radius: 3px;
+  /* 英文的类型名更长（Price alert、Resealed）：最宽 7em，再长截断，全名在 title 里。 */
+  max-width: 7em;
+  overflow: hidden;
   font: var(--text-caption);
   text-align: center;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kc-mfeed-badge[data-tone='up'] {
@@ -128,9 +165,10 @@
   color: var(--pnl-down);
   background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
 }
-.kc-mfeed-badge[data-tone='neutral'] {
-  color: var(--ink-200);
-  background: var(--k-selectable-background-hover);
+/* 价格告警不是方向事件：用状态语气的 info 色，不染涨跌（方向只在要点文字上）。 */
+.kc-mfeed-badge[data-tone='alert'] {
+  color: var(--k-status-info-foreground);
+  background: var(--k-status-info-background);
 }
 
 .kc-mfeed-who {
@@ -247,9 +285,23 @@
     justify-content: flex-start;
   }
   .kc-mfeed-code,
-  .kc-mfeed-unread,
+  .kc-mfeed-total,
   .kc-mfeed-inbox-text {
     display: none;
+  }
+  .kc-mfeed-bar {
+    justify-content: flex-end;
+  }
+  /* 窄格里筛选折行：几个胶囊都完整，不横着滚、不截半个字。 */
+  .kc-mfeed-chiprow,
+  .kc-mfeed-chiprow[data-fade-start],
+  .kc-mfeed-chiprow[data-fade-end] {
+    overflow-x: visible;
+    mask-image: none;
+  }
+  .kc-mfeed-chips.k-chips {
+    flex-wrap: wrap;
+    width: auto;
   }
   .kc-mfeed-age {
     min-width: 0;

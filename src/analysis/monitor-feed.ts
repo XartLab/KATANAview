@@ -28,13 +28,13 @@ const KIND_OF_CODE: Readonly<Record<string, MonitorKind>> = {
   [FACT_ALERT_PRICE]: 'alert',
 }
 
-/** 一行的色调：涨、跌（读 --pnl-up / --pnl-down，跟着用户的涨跌配色设置换）或中性。 */
-export type MonitorTone = 'up' | 'down' | 'neutral'
-
 /**
- * 类型的色调：涨停、回封、快速拉升、板块异动（只认上涨，cn-watch.ts 的 BOARD_SURGE_PERCENT）是涨色；炸板是封单被打开、往下走，是跌色。
- * 价格告警看条件的方向（facts.direction，src/shell/alert-inbox.ts 定），穿越与通道是中性。
+ * 徽记的色调：涨、跌（读 --pnl-up / --pnl-down，跟着用户的涨跌配色设置换）或告警（读状态语气的 info token）。
+ * 价格告警不染涨跌色（#2849 设计评审）：跟涨停、炸板这类方向事件混在一起读不出它是告警；方向只在要点文字的颜色上（direction）。
  */
+export type MonitorTone = 'up' | 'down' | 'alert'
+
+/** 类型的色调：涨停、回封、快速拉升、板块异动（只认上涨，cn-watch.ts 的 BOARD_SURGE_PERCENT）是涨色；炸板是封单被打开、往下走，是跌色。 */
 const KIND_TONE: Readonly<Record<Exclude<MonitorKind, 'alert'>, MonitorTone>> = {
   limit_up: 'up',
   limit_broken: 'down',
@@ -55,6 +55,8 @@ export type MonitorRow = {
   /** 代码（A 股品种引用去掉场所；板块是板块代码）；价格告警是空串（名字就是代码，告警发的时候取的 parseSymbolRef 的 code）。 */
   code: string
   tone: MonitorTone
+  /** 要点的方向：异动按涨跌幅的正负，价格告警按条件（facts.direction，src/shell/alert-inbox.ts 定；穿越与通道没有）。 */
+  direction?: 'up' | 'down'
   /** 今天发生了几次。 */
   count: number
   /** 最近一次与最早一次的时刻（毫秒）。 */
@@ -98,7 +100,10 @@ export function monitorRows(entries: readonly InboxEntry[], today: (time: number
       found.unread = [...found.unread, ...unread]
       if (entry.ts < found.at) continue
     }
-    const tone = kind === 'alert' ? (facts.direction ?? 'neutral') : KIND_TONE[kind]
+    const tone = kind === 'alert' ? 'alert' : KIND_TONE[kind]
+    const change = facts.changePercent
+    const direction =
+      kind === 'alert' ? facts.direction : change === undefined || change === 0 ? undefined : change > 0 ? 'up' : 'down'
     rows.set(id, {
       id,
       kind,
@@ -106,6 +111,7 @@ export function monitorRows(entries: readonly InboxEntry[], today: (time: number
       name: facts.name ?? codeOf(facts.subject),
       code: kind === 'alert' ? '' : codeOf(facts.subject),
       tone,
+      ...(direction ? { direction } : {}),
       count: found?.count ?? 1,
       at: entry.ts,
       first: found?.first ?? entry.ts,

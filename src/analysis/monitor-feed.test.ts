@@ -48,11 +48,19 @@ describe('合并与排序', () => {
       ['rocket', '309790.XSHE', 1],
     ])
     const [top] = rows
-    expect(top).toMatchObject({ at: 40 * MIN, first: 10 * MIN, changePercent: 9.98, price: 10.99, code: '605990' })
+    expect(top).toMatchObject({
+      at: 40 * MIN,
+      first: 10 * MIN,
+      changePercent: 9.98,
+      price: 10.99,
+      code: '605990',
+      direction: 'up',
+    })
+    expect(rows[1]?.direction).toBe('up')
     expect(top!.unread).toHaveLength(2)
   })
 
-  it('只留今天的；同一刻按类型的次序；色调：炸板跌色，其余异动涨色，告警看方向、没有方向是中性', () => {
+  it('只留今天的；同一刻按类型的次序；色调：炸板跌色，其余异动涨色，告警一律是告警色、方向只记在 direction', () => {
     const rows = monitorRows(
       [
         entry('alerts', 5 * MIN, { kind: 'alert.price', subject: 'SIM1', detail: '上穿 1', direction: 'up' }),
@@ -64,12 +72,12 @@ describe('合并与排序', () => {
       ],
       (time) => time >= 0,
     )
-    expect(rows.map((row) => [row.kind, row.tone])).toEqual([
-      ['limit_up', 'up'],
-      ['limit_broken', 'down'],
-      ['board', 'up'],
-      ['alert', 'up'],
-      ['alert', 'neutral'],
+    expect(rows.map((row) => [row.kind, row.tone, row.direction])).toEqual([
+      ['limit_up', 'up', undefined],
+      ['limit_broken', 'down', undefined],
+      ['board', 'up', undefined],
+      ['alert', 'alert', 'up'],
+      ['alert', 'alert', undefined],
     ])
     // 板块异动不换联动品种；告警的名字缺了用代码，不另写代码（名字就是代码）。
     expect(rows.find((row) => row.kind === 'board')).toMatchObject({ linkable: false, name: '半导体' })

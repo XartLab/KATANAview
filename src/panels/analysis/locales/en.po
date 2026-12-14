@@ -224,6 +224,10 @@ msgid "亿"
 msgstr "×100M"
 
 #: src/panels/analysis/MonitorTile.tsx
+msgid "今天 {events} 次"
+msgstr "{events} today"
+
+#: src/panels/analysis/MonitorTile.tsx
 msgid "今天的通知太多，只列最近的；更早的在收件箱里往下翻。"
 msgstr "Too many notifications today; only the latest are listed. Scroll down in the inbox for earlier ones."
 
