@@ -83,6 +83,17 @@ export type CnFields = {
 
 /** 板块筛选与板块列用的编号：四个板块加 ETF；认不出的（加密、指数……）是 null。 */
 export type BoardKey = Board | 'etf'
+/** 自选板块筛选的五类（TSP W10）：主板、创业板、科创板、北交所、ETF，菜单照这个顺序。 */
+export const BOARD_KEYS: readonly BoardKey[] = ['main', 'chinext', 'star', 'bse', 'etf']
+/** 板块筛选的设置值（W10 多选）：'all' 或逗号隔开的几个板块；旧的单个板块照读。认不出的丢掉，空数组是不限。 */
+export function parseBoards(value: unknown): BoardKey[] {
+  if (typeof value !== 'string' || value === 'all') return []
+  const picked = new Set(value.split(','))
+  return BOARD_KEYS.filter((key) => picked.has(key))
+}
+/** 写回设置：一个都不选是 'all'。 */
+export const boardsValue = (boards: readonly BoardKey[]): string =>
+  boards.length ? BOARD_KEYS.filter((key) => boards.includes(key)).join(',') : 'all'
 export const rowBoard = (row: Pick<WatchRow, 'board' | 'kind'>): BoardKey | null =>
   row.board ?? (row.kind === 'fund' ? 'etf' : null)
 
@@ -199,7 +210,7 @@ const inRange = (value: number | null, range: Range) =>
 
 /**
  * 筛选：名字里含的字（不分大小写），与资产类、交易所、市场类型（'all' 是不限）；
- * board 是板块（BoardKey，'all' 不限），ranges 是涨幅、换手、量比的范围。
+ * board 是板块（parseBoards 认的设置值：'all' 不限，或逗号隔开的几个，W10 多选），ranges 是涨幅、换手、量比的范围。
  */
 export type RowFilter = {
   text: string
@@ -214,7 +225,8 @@ export type RowFilter = {
 export function filterActive(filter: RowFilter): boolean {
   return (
     filter.text.trim() !== '' ||
-    [filter.assetClass, filter.venue, filter.product, filter.board ?? 'all'].some((value) => value !== 'all') ||
+    [filter.assetClass, filter.venue, filter.product].some((value) => value !== 'all') ||
+    parseBoards(filter.board).length > 0 ||
     Object.keys(filter.ranges ?? {}).length > 0
   )
 }
@@ -222,13 +234,14 @@ export function filterActive(filter: RowFilter): boolean {
 export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchRow[] {
   const text = filter.text.trim().toUpperCase()
   const ranges = Object.entries(filter.ranges ?? {}) as [RangeKey, Range][]
+  const boards = parseBoards(filter.board)
   return rows.filter(
     (row) =>
       (!text || row.code.toUpperCase().includes(text) || (row.base?.toUpperCase().includes(text) ?? false)) &&
       (filter.assetClass === 'all' || row.category === filter.assetClass) &&
       (filter.venue === 'all' || row.venue === filter.venue) &&
       (filter.product === 'all' || row.product === filter.product) &&
-      (!filter.board || filter.board === 'all' || rowBoard(row) === filter.board) &&
+      (boards.length === 0 || boards.includes(rowBoard(row) as BoardKey)) &&
       ranges.every(([key, range]) => inRange(rangeValue(row, key), range)),
   )
 }

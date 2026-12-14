@@ -470,6 +470,17 @@ export type Localization = {
   labels: ChartLabels | null
 }
 
+/**
+ * 指标要的品种交易规则（决策记录 0019：规则跟着品种走）。引擎不知道品种，由宿主从市场包的规则算好给（图表包不依赖市场包）：
+ * priceLimitPercent 是这一刻的涨跌幅百分数（10 = ±10%，null 不设涨跌幅，如新股前几天）；tradingSessions 是一天里算「已交易分钟」的几段
+ * （交易所当地的 'HH:MM'，含起点不含终点：连续竞价与收盘集合竞价，不含开盘集合竞价与午休），timeZone 是交易所的 IANA 时区。
+ */
+export type StudyMarket = {
+  priceLimitPercent: number | null
+  timeZone: string
+  tradingSessions: readonly { from: string; to: string }[]
+}
+
 export type ChartOptions = {
   seriesType: SeriesType
   localization: Localization
@@ -632,6 +643,8 @@ export type ChartOptions = {
   footprint: FootprintOptions
   tpo: TpoOptions
   orderFlow: OrderFlowOptions
+  /** 品种的交易规则（振幅的涨跌停参考线、量比的盘中折算用）；null 是没有这些规则（加密货币等），默认 null。 */
+  market: StudyMarket | null
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -735,6 +748,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,
   orderFlow: DEFAULT_ORDER_FLOW,
+  market: null,
 }
 
 /** 图表里的一个矩形：左上角与宽高（CSS 像素）。 */

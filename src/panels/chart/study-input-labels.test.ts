@@ -37,6 +37,7 @@ describe('指标输入标签', () => {
     }
     for (const def of OWN.filter((item) => done.has(item.id))) {
       need(`study.${def.id}.short`, def.short)
+      for (const [key, text] of def.notes ?? []) need(`study.${def.id}.text.${key}`, text)
       for (const input of def.inputs) {
         need(`study.${def.id}.input.${input.key}`, input.label)
         if (input.type === 'enum')
@@ -58,6 +59,8 @@ describe('指标输入标签', () => {
       if (rest === 'short' || rest.startsWith('plot.')) return false
       // 线上写的字（text.<时段>）：与同一个下拉的选项对得上，最大价位线上的时段字。
       if (rest.startsWith('text.')) {
+        // 读数旁的说明（StudyDef.notes）。
+        if (def.notes?.some(([key]) => rest === `text.${key}`)) return false
         const period = def.inputs.find((item) => item.key === 'period')
         return !(period?.type === 'enum' && period.options.some(([option]) => option === rest.slice('text.'.length)))
       }

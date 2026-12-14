@@ -3,6 +3,9 @@
 **状态：** 已采纳 · **来源：** 用户 2026-10-23 提（「TradingView 的 widget 是现成的，能直接用就直接用」），#727 的实现决定。
 编号：#727 写的是 0038，那时 0038、0039 已被占用，取下一个空号 0040。
 
+> 2026-12-06 修订（#2746，TSP D13）：看板多了「网页」格，嵌任意 https 网页，同样只做参考；它读联动品种来填网址（第 3 条的例外），
+> 应用与桌面壳的 CSP 不用放宽（三处都没有 CSP）。见文末「修订」。
+
 ## 背景
 
 「看看市场」的参考类东西（热力图、筛选器、经济日历、新闻、品种的基本面）TradingView 都有现成的官方小组件：免费、带 TradingView 标识，
@@ -44,3 +47,24 @@
 - TradingView 的脚本与资源不进仓库，只在运行时加载。
 - 外部小组件的数不进数据集、告警、纪律规则与 Agent 的读取接口；面板没有联动组工具。
 - 连不上时是空态，不是空白。
+
+## 修订
+
+### 2026-12-06：看板的「网页」格（#2746）
+
+TSP 的看板能嵌任意网址（`frontend/src/components/dashboard/ExternalLinkWidget.tsx`，提交 51f09291 读），我们的外部小组件只能嵌 TradingView。
+看板的组件库里加「网页」格（工具编号 `web-page`，`src/analysis/web-page.ts` 与 `src/panels/analysis/WebPageTile.tsx`），照本记录「只做参考」：
+
+1. **只做参考不变。** 这一格没有数据集，告警、纪律规则与 Agent 的数据接口都读不到它（别家 iframe 里的东西本来也读不到）；
+   格子的地址条常驻域名与「只做参考」，相当于面板头的来源行。格子的增删改与网址照旧走 `controller.panelAction`，Agent 能摆它、改网址。
+2. **第 3 条的例外：读联动品种，只用来填网址。** 网址里可写 `{code}`、`{exchange}`、`{EXCHANGE}`，换成看板所在联动组的品种
+   （A 股拼得出 sh600519、SH600519、600519.SH 三种写法）；格子不往联动组发任何东西，网页里点了什么也不回到工作台。
+3. **只收 https。** 开发构建另收 `http://localhost` / `127.0.0.1` / `[::1]`；不收别的协议、带账号密码的、跟本应用同源的网址
+   （同源页面配 `allow-same-origin` 等于没有 sandbox，照 TSP 的 `sanitizeExtUrl`）。不能嵌的写中文原因。
+4. **sandbox 与头。** iframe 给 `allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox`，不给
+   `allow-top-navigation`、`allow-modals`、`allow-downloads`；`referrerpolicy="no-referrer"`、`loading="lazy"`。对方的 X-Frame-Options 与
+   CSP 的 frame-ancestors 照原样生效，不剥，桌面壳里也不绕（`scripts/frame-src-policy.test.ts` 查桌面壳不改写响应头）。
+5. **拒嵌读不出来，出路常驻。** 对方拒嵌时浏览器照样触发 load，格子里是空白或错误页，读不到原因：地址条常驻带字的「在浏览器打开」；
+   载入 10 秒（看板格子统一的超时，`tile-status.ts`）还没完给提示与重试；已知拒嵌的预设（上交所，2026-12-06 读到 frame-ancestors）直接给出路，不放 iframe。
+6. **CSP。** 本记录写的时候查了页面（`index.html`）、网页版（`packages/service/src/site.ts`）、桌面壳（`packages/desktop/src/main.ts`）：三处都没有 CSP，
+   frame-src 不设就是全放，所以不用「为这格放宽到 https:」。以后加 CSP，管框架的指令要收 `https:`（同一个测试查）；给应用加 CSP 要连本机服务的部件页一起想，另开票。

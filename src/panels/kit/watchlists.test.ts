@@ -3,7 +3,16 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { watchlistName } from './watchlist-name'
 import {
+  ALL_VIEW,
   DEFAULT_WATCHLISTS,
+  UNGROUPED_VIEW,
+  colorsOf,
+  encodeViewSort,
+  homeList,
+  listColor,
+  parseViewSort,
+  resolveView,
+  virtualWatchlist,
   MAX_WATCHLISTS,
   MAX_WATCHLIST_SECTIONS,
   MAX_WATCHLIST_SYMBOLS,
@@ -425,5 +434,67 @@ describe('自选自动名（newdata，照工作区）', () => {
     const reloaded = decodeWatchlists(JSON.parse(JSON.stringify(lists))).find((item) => item.flag === 'red')!
     expect(reloaded.autoName).toEqual({ kind: 'flag', color: 'red' })
     expect(watchlistName(reloaded)).toBe('Red flag')
+  })
+})
+
+describe('全部 / 未分组视图与列表颜色（W12）', () => {
+  const section = (id: string): WatchlistItem => ({ type: 'section', id, name: id, collapsed: false })
+  const sym = (ref: string, addedAt?: number): WatchlistItem => ({
+    type: 'symbol',
+    ref,
+    ...(addedAt ? { addedAt } : {}),
+  })
+  const lists: Watchlist[] = [
+    { id: 'a', name: 'A', items: [sym('X', 1), sym('Y'), section('g'), sym('Z')], sort: null },
+    { id: 'b', name: 'B', items: [sym('Y', 9), sym('Z'), sym('W', 2)], sort: null, color: 'blue' },
+    { id: 'f', name: 'F', items: [sym('X')], sort: null, flag: 'red' },
+  ]
+  it('全部：所有列表按顺序去重合并，加入信息取最先出现的那条；没有分组标题', () => {
+    const all = virtualWatchlist(lists, ALL_VIEW, null)
+    expect(watchlistSymbols(all)).toEqual(['X', 'Y', 'Z', 'W'])
+    expect(all.items[0]).toEqual({ type: 'symbol', ref: 'X', addedAt: 1 })
+    expect(all.items.some((item) => item.type === 'section')).toBe(false)
+    expect(watchlistName(all)).toBe('全部')
+  })
+  it('未分组：在任何列表里都没归进分组标题下的（Z 在 A 的分组 g 里，B 里没分组也不算）', () => {
+    const ungrouped = virtualWatchlist(lists, UNGROUPED_VIEW, { column: 'price', descending: true })
+    expect(watchlistSymbols(ungrouped)).toEqual(['X', 'Y', 'W'])
+    expect(ungrouped.sort).toEqual({ column: 'price', descending: true })
+    expect(watchlistName(ungrouped)).toBe('未分组')
+  })
+  it('resolveView 认两个虚拟 id 与面板记的排序，别的照 resolveWatchlist', () => {
+    expect(resolveView(lists, '@all', 'change:a').sort).toEqual({ column: 'change', descending: false })
+    expect(resolveView(lists, 'b').id).toBe('b')
+    expect(resolveView(lists, 'nope').id).toBe('a')
+    expect(parseViewSort('bad value')).toBe(null)
+    expect(encodeViewSort({ column: 'volume', descending: true })).toBe('volume:d')
+    expect(encodeViewSort(null)).toBe('')
+  })
+  it('在虚拟视图里移除：从所有列表去掉，说去掉了几个列表', () => {
+    const { lists: next, result } = applyWatchlistAction(
+      lists,
+      { type: 'remove', list: ALL_VIEW, symbols: ['X', 'Y'] },
+      newId,
+    )
+    expect(next.map(watchlistSymbols)).toEqual([['Z'], ['Z', 'W'], []])
+    expect(result).toEqual({ ok: true, message: '已从 3 个列表去掉' })
+  })
+  it('设颜色、去颜色；旗标列表不能设；存档往返；旗标列表存档里的 color 不认', () => {
+    const set = applyWatchlistAction(lists, { type: 'color', list: 'a', color: 'green' }, newId)
+    expect(set.lists[0].color).toBe('green')
+    expect(listColor(set.lists[0])).toBe('green')
+    expect(listColor(lists[2])).toBe('red')
+    const cleared = applyWatchlistAction(set.lists, { type: 'color', list: 'a', color: null }, newId)
+    expect('color' in cleared.lists[0]).toBe(false)
+    expect(applyWatchlistAction(lists, { type: 'color', list: 'f', color: 'blue' }, newId).result.ok).toBe(false)
+    expect(decodeWatchlists(JSON.parse(JSON.stringify(set.lists)))[0].color).toBe('green')
+    expect(decodeWatchlists([{ ...lists[2], color: 'blue' }])[0].color).toBeUndefined()
+    expect(decodeWatchlists([{ ...lists[0], color: 'beige' }])[0].color).toBeUndefined()
+  })
+  it('行上的颜色点：品种在哪些别的有颜色列表里，旗标列表不算', () => {
+    expect(colorsOf(lists, 'Y', 'a').map((item) => item.color)).toEqual(['blue'])
+    expect(colorsOf(lists, 'Y', 'b')).toEqual([])
+    expect(colorsOf(lists, 'X')).toEqual([])
+    expect(homeList([lists[2], lists[0]]).id).toBe('a')
   })
 })

@@ -55,6 +55,7 @@ import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
 import { effectiveFilter, providerForView, visibleViews } from './saved-views'
 import { SavedViewOption } from './SavedViewOption'
+import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -82,6 +83,7 @@ export function SymbolSearch({
   lists,
   listId,
   onList,
+  membership,
   favorites,
   canCompare,
   onOpenChange,
@@ -103,6 +105,12 @@ export function SymbolSearch({
   lists?: readonly (readonly [string, string])[]
   listId?: string
   onList?: (id: string) => void
+  /** 往自选里加时：每行能勾进 / 勾出几个列表（TSP W09）。of 是这个品种在哪些列表里，toggle 返回一句话（显示在列表下面）。 */
+  membership?: {
+    lists: readonly SymbolListsOption[]
+    of: (ref: string) => ReadonlySet<string>
+    toggle: (ref: string, list: string) => string
+  }
   /** 收藏的资产（跟账户走）；点星经 onFavorite 收藏 / 取消。 */
   favorites: readonly string[]
   onFavorite: (base: string) => void
@@ -389,6 +397,12 @@ export function SymbolSearch({
                 rows={rows}
                 active={Math.min(active, rows.length - 1)}
                 picked={picked}
+                membership={
+                  membership && {
+                    ...membership,
+                    toggle: (ref, list) => setNote(membership.toggle(ref, list)),
+                  }
+                }
                 favorites={favorites}
                 favoritesOnly={favoritesOnly}
                 onFavorite={onFavorite}
@@ -596,6 +610,7 @@ function AssetList({
   rows,
   active,
   picked,
+  membership,
   favorites,
   favoritesOnly,
   onFavorite,
@@ -608,6 +623,11 @@ function AssetList({
   rows: AssetRow[]
   active: number
   picked?: ReadonlySet<string>
+  membership?: {
+    lists: readonly SymbolListsOption[]
+    of: (ref: string) => ReadonlySet<string>
+    toggle: (ref: string, list: string) => void
+  }
   favorites: readonly string[]
   favoritesOnly: boolean
   onFavorite: (base: string) => void
@@ -725,6 +745,16 @@ function AssetList({
                 </span>
               )}
             </span>
+            {membership && (
+              <span role="gridcell" className="kc-ss-lists-cell">
+                <SymbolListsMenu
+                  code={row.base}
+                  lists={membership.lists}
+                  member={membership.of(lead.instrument.ref)}
+                  onToggle={(list) => membership.toggle(lead.instrument.ref, list)}
+                />
+              </span>
+            )}
           </div>
         )
       })}
