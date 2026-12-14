@@ -236,6 +236,30 @@ export type MarkShape = {
   value?: number
 }
 /**
+ * 一句给人看的字：text 是英文默认；id（`study.<指标>.text.<键>`）给了时，宿主的 labels 有这个 id 就换成当前语言，values 填进占位符
+ * （同 MarkEdge.textId、StudyNote 的做法；在视图里每帧换一次，见 study-labels 的 localizeOutput）。
+ */
+export type MarkText = { text: string; id?: StudyLabelId; values?: Readonly<Record<string, string | number>> }
+/**
+ * K 线徽标（涨跌停标记这类「这一根发生了什么」的短标签，#2842）：贴在第 index 根的高点之上（above）或低点之下（below），
+ * 由内置可画层 bar-badges 排布与画（primitives/bar-badges.ts），不归 render/study-marks.ts 画。
+ * 排布：文字放得下（不跟别的徽标、指标形状标注、现价线、图例相撞，也不压到被它横跨的邻根影线）就画成带底色的小标签，
+ * 放不下就退成一个小圆点；rank 大的先占位置。solid 是实底、字用图的底色；outline 是描边、字用 color。
+ * tooltip 是悬停时的说明（几行），value 是右键挂告警用的价。
+ */
+export type MarkBadge = {
+  index: number
+  position: 'above' | 'below'
+  text: MarkText
+  color: string
+  style: 'solid' | 'outline'
+  rank: number
+  /** 指标内唯一；悬停与命中要它。 */
+  id: string
+  tooltip?: readonly MarkText[]
+  value?: number
+}
+/**
  * 区间框（照 Pine 的 box.new；OpenMarket wrun 的 box()）：从第 from 根的左沿到第 to 根的右沿（to 是 null 时到图的右边）、
  * 价格 top 到 bottom 的矩形。fill 填色、border 描边（borderWidth 是 CSS 像素，默认 1；dashed 画虚线），都没给就只写字。
  * text 写在框里、竖直居中，textAlign 默认居中（左右对齐时离框边 4px）；放不下时缩小字，小到 6px 还放不下就不写。
@@ -282,6 +306,8 @@ export type StudyMarks = {
   dots?: MarkDot[]
   bubbles?: MarkBubble[]
   shapes?: MarkShape[]
+  /** K 线徽标：由内置可画层 bar-badges 画（文字放不下退成点），见 MarkBadge。 */
+  badges?: MarkBadge[]
   profiles?: MarkProfile[]
   barColors?: (string | null)[]
 }

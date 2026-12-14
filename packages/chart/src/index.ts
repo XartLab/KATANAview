@@ -85,6 +85,7 @@ export {
   type ChartMouseEvent,
   type ChartOptions,
   type StudyMarket,
+  type PriceLimitSpan,
   type LegendBox,
   type ChartRegion,
   type FillMarker,
@@ -222,6 +223,7 @@ export {
   type KeyLevelStrength,
   type NearbyLevel,
 } from './studies/key-levels'
+export { limitDays, type LimitDay, type LimitKind } from './studies/limit-board'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'
@@ -230,7 +232,9 @@ export {
   type HudAnchor,
   type HudColor,
   type HudTile,
+  type MarkBadge,
   type MarkRect,
+  type MarkText,
   type MarkSegment,
   type Source,
   type StudyData,

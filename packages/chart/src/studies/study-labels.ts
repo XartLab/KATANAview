@@ -3,6 +3,7 @@ import type { ChartLabels, StudyLabelId } from '../model/types'
 import {
   SOURCES,
   type Plot,
+  type MarkText,
   type Source,
   type StudyDef,
   type StudyInput,
@@ -58,15 +59,35 @@ export function studyInputList(labels: ChartLabels | null | undefined, def: Stud
 export const sourceOptions = (labels: ChartLabels | null | undefined): readonly (readonly [Source, string])[] =>
   SOURCES.map(([value, text]) => [value, labels?.(`study.source.${value}`) ?? text] as const)
 
-/** 指标图上写的字（最大价位线上的时段等）：带 textId 的边，宿主给了 labels 就换成当前语言的字，没给留英文 text。在视图里每帧做一次。 */
+/** 一句 MarkText 换成当前语言：给了 id 且宿主有这条翻译就用它（values 填占位符），否则留英文默认。 */
+const localText = (labels: ChartLabels, text: MarkText): MarkText =>
+  text.id ? { ...text, text: labels(text.id, text.values) ?? text.text } : text
+
+/**
+ * 指标图上写的字：带 textId 的边（最大价位线上的时段等）、K 线徽标的字与悬停说明，宿主给了 labels 就换成当前语言的字，没给留英文 text。
+ * 在视图里每帧做一次。
+ */
 export function localizeOutput(labels: ChartLabels | null | undefined, output: StudyOutput): StudyOutput {
   const edges = output.marks?.edges
-  if (!labels || !edges?.some((edge) => edge.textId)) return output
+  const badges = output.marks?.badges
+  const edgesNeed = edges?.some((edge) => edge.textId) ?? false
+  if (!labels || (!edgesNeed && !badges?.length)) return output
   return {
     ...output,
     marks: {
       ...output.marks,
-      edges: edges.map((edge) => (edge.textId ? { ...edge, text: labels(edge.textId) ?? edge.text } : edge)),
+      ...(edges && edgesNeed
+        ? { edges: edges.map((edge) => (edge.textId ? { ...edge, text: labels(edge.textId) ?? edge.text } : edge)) }
+        : {}),
+      ...(badges?.length
+        ? {
+            badges: badges.map((badge) => ({
+              ...badge,
+              text: localText(labels, badge.text),
+              ...(badge.tooltip ? { tooltip: badge.tooltip.map((line) => localText(labels, line)) } : {}),
+            })),
+          }
+        : {}),
     },
   }
 }

@@ -138,6 +138,51 @@ export function rulesFor(instrument: Instrument, time: number): TradingRules | n
   return rules
 }
 
+/** 交易所当地某一天（'YYYY-MM-DD'）适用的规则：取那天的 UTC 正午，各市场的时区（±11 小时以内）里都还是同一天。 */
+const rulesOn = (instrument: Instrument, date: string) => rulesFor(instrument, Date.parse(`${date}T12:00:00Z`))
+
+const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + DAY).toISOString().slice(0, 10)
+
+/**
+ * 涨跌幅按日期生效的沿革（图表的涨跌停标记逐根取用，#2842）：按 from 升序的几段，每段管到下一段的 from 之前，第一段 from 是 null。
+ * 跟 rulesFor 同一套规则，只在规则可能变的那几天取样：各分层的 from / until（创业板 2020-08-24 改制、主板 ST 2026-07-06 等）、
+ * 上市日与上市初期窗口过后的第一个交易日（按休市日历数交易日，同 rulesFor）；相邻同值的并成一段。
+ * 风险警示标记是品种现在的（数据源只给当下的简称），历史上戴帽摘帽的日子不知道，跟 TSP 按当前简称判一样。
+ * 交易所没有规则时是 null。
+ */
+export function priceLimitSchedule(instrument: Instrument): { from: string | null; percent: number | null }[] | null {
+  const first = venueById(instrument.venue)?.rules
+  if (!first) return null
+  const dates = new Set<string>()
+  for (const layer of RULE_LAYERS) {
+    if (layer.from) dates.add(layer.from)
+    if (layer.until) dates.add(layer.until)
+  }
+  const listed = instrument.listedOn
+  if (listed) {
+    dates.add(listed)
+    const days = rulesOn(instrument, listed)?.noLimitListingDays ?? 0
+    // 窗口是上市日起数满 days 个交易日（含上市日）；第 days + 1 个交易日起恢复涨跌幅。
+    let date = listed
+    let count = isTradingDay(date, first.calendar) ? 1 : 0
+    while (days > 0 && count <= days) {
+      date = nextDay(date)
+      if (isTradingDay(date, first.calendar)) count += 1
+    }
+    if (days > 0) dates.add(date)
+  }
+  const sorted = [...dates].sort()
+  const before = new Date(Date.parse(`${sorted[0]}T00:00:00Z`) - DAY).toISOString().slice(0, 10)
+  const spans: { from: string | null; percent: number | null }[] = [
+    { from: null, percent: rulesOn(instrument, before)?.priceLimitPercent ?? null },
+  ]
+  for (const date of sorted) {
+    const percent = rulesOn(instrument, date)?.priceLimitPercent ?? null
+    if (percent !== spans[spans.length - 1].percent) spans.push({ from: date, percent })
+  }
+  return spans
+}
+
 const decimals = (step: number) => {
   const text = String(step)
   const dot = text.indexOf('.')
