@@ -39,3 +39,8 @@
 - 诊断、复盘写在票里，PR 里只放结论和票号。
 - 关闭或合并别的 PR 时注明去向：合在哪个提交、被哪个 PR 取代。
 - 机器人和定时任务的评论同样遵守：重复的旧评论由发它的任务自己删，不留着堆。
+
+## 合并前的两条补充
+
+- **锁文件会各自绿、合起来坏。** 改 `pnpm-lock.yaml` 或 `pnpm-workspace.yaml` 的 PR（依赖机器人的更新、升版本）不单独合，进批合；批合完在合出来的结果上跑 `pnpm install --frozen-lockfile`。来由：2026-12-14 #2608 的门禁在旧基线上是绿的，合进 main 后装依赖直接报 `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`，用 #2838 还原。
+- **一口气合很多个，合完立刻验。** 每合几个，在最新 main 上跑 `pnpm install --frozen-lockfile` 和 `vp check`；合并过程中 `mergeable_state` 会变，先等它不是 `unknown` 再合。
