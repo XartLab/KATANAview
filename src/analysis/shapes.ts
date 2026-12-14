@@ -55,6 +55,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   FearGreedBoard: ['series'],
   // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
   BoardRotation: ['series'],
+  // 选股公式（#2733）：命中表与命中数两张一起画，只认 cn.formulaHits / cn.formulaCounts 的列，同上不进「换个画法」的候选。
+  FormulaScreen: ['table'],
   // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。
   Financials: ['table'],
 }

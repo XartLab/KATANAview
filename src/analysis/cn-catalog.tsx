@@ -26,6 +26,7 @@ import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
+import { createFormulaComponents } from './formula-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
@@ -448,6 +449,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
+    // 选股公式（FormulaScreen）：登记与实现在 formula-catalog.tsx。
+    ...createFormulaComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
   ]

@@ -97,6 +97,8 @@ const META: Readonly<Record<string, Meta>> = {
   // 20 × 14：指标卡三排加一张六七期的表放得下；窄到 380px 的格件自己降级（financials.css 的容器查询）。
   'cn-financials': meta('screen', { w: 20, h: 14 }),
   'cn-new-high': meta('screen'),
+  // 20 × 24：卡片三组加合并表要一屏的高；单独加进别的看板时也取半屏宽、整屏高（同 RPS 强度在「选股分析」里的那一格）。
+  'cn-formula-screen': meta('screen', { w: 20, h: 24 }),
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

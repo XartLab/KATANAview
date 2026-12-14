@@ -17,6 +17,7 @@ import {
   CN_RPS_PRESETS,
   type CnRpsPreset,
 } from '@katanaview/market/wire/cn/history'
+import { CN_FORMULA_COUNTS, CN_FORMULA_HITS } from '@katanaview/market/wire/cn/formulas'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
@@ -35,6 +36,7 @@ export type Series = {
   low: Float64Array
   close: Float64Array
   prev: Float64Array
+  /** 量（股）：选股公式（#2733）的量比、OBV 用。 */
   volume: Float64Array
   amount: Float64Array
 }
@@ -483,12 +485,12 @@ const ORIGIN = {
 }
 
 export const dayBarsSpecs = (): DatasetSpec[] =>
-  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH].map((definition) =>
+  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_FORMULA_HITS, CN_FORMULA_COUNTS].map((definition) =>
     describeDataset(definition, { refresh: { kind: 'once' }, origin: ORIGIN }),
   )
 
 /** 代码.交易所 → 板块（main、chinext、star、bse 等，同 cn.snapshot 的 board 列）。 */
-function boardOfRef(ref: string): string | null {
+export function boardOfRef(ref: string): string | null {
   const [code, venue] = ref.split('.')
   return boardOf(venue as 'XSHG' | 'XSHE' | 'BJSE', code) ?? null
 }

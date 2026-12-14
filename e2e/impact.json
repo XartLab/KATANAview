@@ -6,6 +6,7 @@
     "e2e/ashare-financials.spec.ts",
     "e2e/ashare-first-screen.spec.ts",
     "e2e/ashare-routing.spec.ts",
+    "e2e/ashare-tools-formula-screen.spec.ts",
     "e2e/ashare-tools.spec.ts",
     "e2e/ashare-watch.spec.ts",
     "e2e/connect-from-empty.spec.ts",
@@ -36,6 +37,8 @@
     "e2e/template-library.spec.ts",
     "e2e/trade-advice.spec.ts"
   ],
+  "src/analysis/**/*ormula*": ["e2e/ashare-tools-formula-screen.spec.ts"],
+  "packages/market/src/**/*formula*": ["e2e/ashare-tools-formula-screen.spec.ts"],
   "src/**": ["*smoke*"],
   "packages/**": ["*smoke*"],
   "e2e/**": ["*smoke*"],

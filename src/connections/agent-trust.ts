@@ -70,6 +70,9 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 选股公式（#2733）：本机服务对全市场日线存档跑公式出的两张表。
+  'cn.formulaHits': { trust: 'platform', name: msg`选股公式命中` },
+  'cn.formulaCounts': { trust: 'platform', name: msg`选股公式命中数` },
   // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
   'cn.financials': { trust: 'platform', name: msg`财务报表` },
 } as const satisfies Record<string, DatasetTrust>

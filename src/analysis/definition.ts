@@ -88,6 +88,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'RpsBoard',
   'FearGreedBoard',
   'BoardRotation',
+  'FormulaScreen',
   'Financials',
 ]
 
@@ -131,6 +132,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
   BoardRotation: ['lines', 'rotation', 'rank'],
+  FormulaScreen: ['hits', 'counts'],
   Financials: ['table'],
 }
 
