@@ -26,7 +26,7 @@ import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
 import type { MyWorkspaceTemplate } from '../panels/kit/host'
 import type { ShellDialog } from '../panels/kit/types'
-import { MENU_CATALOG, panelName } from '../panels/registry'
+import { MENU_CATALOG } from '../panels/registry'
 import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
@@ -48,6 +48,7 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { WorkspaceTour } from './WorkspaceTour'
 import { InspectContextMenu } from './InspectContextMenu'
+import { PinnedTools } from './PinnedTools'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
@@ -529,29 +530,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
-        {workspace.pinned.length > 0 && (
-          <nav className="kc-pinned-tools" aria-label={t`固定的面板`}>
-            {workspace.pinned.map((kind) => (
-              <ContextMenu key={kind}>
-                <ContextMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="kc-pinned-tool"
-                    title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
-                    onClick={() => void openPanel(controller, workspaceId, focusedPane, kind)}
-                  >
-                    {panelName(kind)}
-                  </button>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => controller.togglePinned(workspaceId, kind)}>
-                    {t`取消固定`}
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            ))}
-          </nav>
-        )}
+        <PinnedTools
+          pinned={workspace.pinned}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+          onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
+        />
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus
           summary={connectionSummary}

@@ -287,7 +287,7 @@ msgstr ""
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "没有 K 线"
-msgstr ""
+msgstr "No bars"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "没有自选列表"

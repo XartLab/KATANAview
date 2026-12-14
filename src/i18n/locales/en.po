@@ -338,6 +338,13 @@ msgstr "{0} color"
 msgid "{0} 秒后收起"
 msgstr "Closes after {0} seconds"
 
+#. placeholder {0}: nameOf(moved)
+#. placeholder {1}: next.indexOf(moved) + 1
+#. placeholder {2}: next.length
+#: src/shell/SortableList.tsx
+msgid "{0} 移到第 {1} 位，共 {2} 项"
+msgstr "{0} moved to position {1} of {2}"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 能碰的工作区"
@@ -468,6 +475,11 @@ msgstr "{0} (dashed)"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0} (not set up yet)"
+
+#. placeholder {0}: row.limits.rpm
+#: src/shell/ProbeMatrix.tsx
+msgid "{0}/分"
+msgstr "{0}/min"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -699,6 +711,10 @@ msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 msgid "service.ashare.note.route"
 msgstr "{capability} ← {source}"
 
+#: src/shell/SymbolListsMenu.tsx
+msgid "{code} 加进哪些列表（在 {count} 个里）"
+msgstr "Lists for {code} (in {count})"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -725,9 +741,34 @@ msgstr "{count, plural, one {# panel} other {# panels}}"
 msgid "{count} 件"
 msgstr "{count} events"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.directory"
+msgstr "{count} instruments"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.quotes"
+msgstr "Snapshot for {count}"
+
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} charts"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.factors"
+msgstr "{count} factors"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.bars"
+msgstr "{count} {interval} bars"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.depth"
+msgstr "{count} levels"
 
 #: src/workspace/tab-attention.ts
 msgid "{count} 次告警"
@@ -741,6 +782,12 @@ msgstr "{count} fills"
 #: src/workspace/backup/backup-entries.ts
 msgid "{count} 笔成交 · {0}"
 msgstr "{count, plural, one {# trade} other {# trades}} · {0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+#: packages/service/src/exchanges/custom/probe-targets.ts
+msgid "service.ashare.probe.detail.rows"
+msgstr "{count} rows"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{date} 的分时取不到"
@@ -1048,6 +1095,10 @@ msgctxt "newdata"
 msgid "{name} 模拟盘"
 msgstr "{name} Paper"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "{name} 的数字徽标"
+msgstr "Count badge for {name}"
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"
@@ -1056,6 +1107,10 @@ msgstr "{name} must be a list of at most {max} items, each an object"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{name} 近 {0} 根日 K"
 msgstr ""
+
+#: src/shell/PinnedTools.tsx
+msgid "{name}，{count} 条"
+msgstr "{name}, {count}"
 
 #. placeholder {0}: values.length
 #. placeholder {1}: formatValue(first, 'price').text
@@ -1084,6 +1139,10 @@ msgstr "{name}: no data"
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}: price limit {0}%"
+
+#: src/shell/SortableList.tsx
+msgid "{name}：空格拿起，方向键移动，再按空格放下"
+msgstr "{name}: Space to pick up, arrow keys to move, Space to drop"
 
 #: src/workspace/PaneFrame.tsx
 msgid "{name}（{news}）"
@@ -1340,6 +1399,11 @@ msgstr "{refs} has no last price yet, so the margin needed after changing levera
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} has no last price yet, so the margin this order needs cannot be computed: wait for the replay to print a trade, or give a limit price"
 
+#. placeholder {0}: row.limits.batch
+#: src/shell/ProbeMatrix.tsx
+msgid "{rpm} · {0} 只"
+msgstr "{rpm} · {0}/call"
+
 #. placeholder {0}: abnormal.length
 #: src/shell/handover-model.ts
 msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
@@ -1360,6 +1424,11 @@ msgstr "{seconds}s ago"
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.notDeclared"
+msgstr "{source} does not provide {capability}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -4137,6 +4206,10 @@ msgstr "Shanghai"
 msgid "market.venue.sse.name"
 msgstr "Shanghai Stock Exchange"
 
+#: src/analysis/web-page.ts
+msgid "上交所 · 公司公告"
+msgstr ""
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "上市公司公告"
@@ -4178,6 +4251,15 @@ msgstr ""
 #: src/connections/dataset-names.ts
 msgid "上榜后十日涨幅"
 msgstr ""
+
+#: src/shell/ProbeMatrix.tsx
+msgid "上次成功"
+msgstr "Last success"
+
+#. placeholder {0}: formatDateTime(shown.checkedAt)
+#: src/shell/SourceProbePane.tsx
+msgid "上次检测 {0}"
+msgstr "Last checked {0}"
 
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
@@ -4222,9 +4304,19 @@ msgstr "Rising share"
 msgid "上涨比例（%）"
 msgstr "Rising share (%)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.blocked"
+msgstr "The upstream refused this computer: try another network or set a proxy in Settings › Network"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.timeout"
+msgstr "The upstream did not answer in time: check again later; if it keeps timing out, look at the proxy in Settings › Network"
 
 #: src/analysis/financials-model.ts
 msgid "上游没给"
@@ -4241,6 +4333,11 @@ msgstr "Not provided; derived as net income attributable to parent ÷ period-end
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "上游没给，按 归母所有者权益 ÷ 总股本 推算"
 msgstr "Not provided; derived as parent equity ÷ total shares"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.upstream"
+msgstr "The upstream failed on its side (5xx): usually temporary, check again in a few minutes"
 
 #: src/analysis/ashare-tools.ts
 msgid "上证"
@@ -4379,9 +4476,17 @@ msgstr ""
 msgid "不填就不更换"
 msgstr "Leave blank to keep the current one"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "不带徽标"
+msgstr "No badge"
+
 #: src/shell/SymbolSearch.tsx
 msgid "不按当前品种"
 msgstr "Clear current instrument"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "不提供"
+msgstr "Not provided"
 
 #: src/i18n/translation-rows.ts
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
@@ -4423,6 +4528,10 @@ msgstr "Not valid JSON"
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
 msgstr "Not valid JSON: {0}"
+
+#: src/analysis/web-page.ts
+msgid "不是完整的网址：要以 https:// 开头"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/trades.ts
@@ -4490,6 +4599,10 @@ msgstr "hard-coded data (data.values) is not allowed: data only comes from platf
 #: src/analysis/plot-spec.ts
 msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
 msgstr "datasets cannot be written in the spec: data only comes from platform functions; use the Plot data property to map data.name to a function"
+
+#: src/analysis/web-page.ts
+msgid "不能嵌本应用自己的页面：同源的页面在格子里不受隔离"
+msgstr ""
 
 #: src/analysis/plot-spec.ts
 msgid "不能用 data.graticule 生成数据"
@@ -4581,6 +4694,14 @@ msgstr "Pro (order book left)"
 #: src/time/zone.ts
 msgid "东京"
 msgstr "Tokyo"
+
+#: src/analysis/web-page.ts
+msgid "东方财富 · 个股公告"
+msgstr ""
+
+#: src/analysis/web-page.ts
+msgid "东方财富 · 个股行情"
+msgstr ""
 
 #: src/shell/ConflictRow.tsx
 #: src/shell/ImportPreviewCard.tsx
@@ -5016,6 +5137,10 @@ msgstr "Within ±20% of the day's value"
 msgid "今天的值 ±30%"
 msgstr "Within ±30% of the day's value"
 
+#: src/shell/menu-badges.ts
+msgid "今天的监控事件"
+msgstr "today's monitor events"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "今天高 {delta}"
 msgstr "{delta} higher today"
@@ -5114,6 +5239,11 @@ msgstr "New from template"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "New from template…"
+
+#: src/shell/MenuSettingsPage.tsx
+msgctxt "tooltip"
+msgid "从顶栏隐藏（仍固定着）"
+msgstr "Hide from the top bar (stays pinned)"
 
 #: src/analysis/ashare-tools.ts
 msgid "从高到低"
@@ -5806,6 +5936,10 @@ msgstr "All templates"
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "Clear all"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "全部隐藏了"
+msgstr "All hidden"
 
 #: src/analysis/premarket-tools.ts
 msgid "公司"
@@ -6789,6 +6923,11 @@ msgstr "Loading {name} · {source}"
 msgid "加载中"
 msgstr "Loading"
 
+#: src/shell/SymbolListsMenu.tsx
+msgctxt "tooltip"
+msgid "加进几个列表：勾一个不关，可以连着勾"
+msgstr "Add to several lists: the menu stays open so you can tick more than one"
+
 #. placeholder {0}: row.instrument.ref
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -7219,7 +7358,7 @@ msgstr "Fetch status"
 msgid "取消"
 msgstr "Cancel"
 
-#: src/shell/App.tsx
+#: src/shell/PinnedTools.tsx
 msgid "取消固定"
 msgstr "Unpin"
 
@@ -7373,6 +7512,14 @@ msgstr "Names only"
 msgid "只导我改过的"
 msgstr "Only my edits"
 
+#: src/analysis/web-page.ts
+msgid "只收 https 网址，不收 {scheme} 开头的"
+msgstr ""
+
+#: src/analysis/web-page.ts
+msgid "只收 https：http 是明文传输，对方的页面可能被中途改掉"
+msgstr ""
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "只数"
 msgstr "Count"
@@ -7401,6 +7548,10 @@ msgstr "Change distribution bars only: eleven buckets of stock counts from limit
 #: src/shell/settings-pages.ts
 msgid "只画生效的提醒"
 msgstr "Show only active alerts"
+
+#: src/shell/SourceProbePane.tsx
+msgid "只看最近 {LOG_PREVIEW} 条"
+msgstr "Show only the latest {LOG_PREVIEW}"
 
 #: src/shell/SymbolSearch.tsx
 msgid "只看收藏"
@@ -7460,6 +7611,11 @@ msgstr "Reduce-only"
 msgid "只读"
 msgstr "Read-only"
 
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "只验连通"
+msgstr "Connectivity only"
+
 #: src/connections/connection-state.ts
 msgid "可以下单"
 msgstr "Can trade"
@@ -7476,6 +7632,10 @@ msgstr "Can open {size}, notional {notional}, {leverage} of equity"
 #: src/ui/Cite.tsx
 msgid "可得时点"
 msgstr "Available at"
+
+#: src/shell/SortableList.tsx
+msgid "可排序项"
+msgstr "sortable item"
 
 #: src/logging/log.ts
 msgid "台账"
@@ -8048,7 +8208,7 @@ msgstr "Pin to toolbar"
 msgid "固定到工具栏：{0}"
 msgstr "Pin to toolbar: {0}"
 
-#: src/shell/App.tsx
+#: src/shell/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "Pinned panels"
 
@@ -8276,6 +8436,11 @@ msgstr "Open orders"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.inflightUnreadable"
 msgstr "In-flight records cannot be read: {detail}"
+
+#: src/shell/MenuSettingsPage.tsx
+msgctxt "tooltip"
+msgid "在顶栏显示"
+msgstr "Show in the top bar"
 
 #: src/analysis/premarket-tools.ts
 msgid "地区"
@@ -8654,6 +8819,11 @@ msgstr "Large sell"
 #: src/shell/TranslationEditor.tsx
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "Too long: at most {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}"
+
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "失败"
+msgstr "Failed"
 
 #: src/shell/MyStuff.tsx
 msgid "套到当前的图上"
@@ -9081,6 +9251,10 @@ msgstr "Expand {count} lines"
 msgid "service.trading.recoveryUnreadable"
 msgstr "Crash recovery data cannot be read: {detail}"
 
+#: src/analysis/tools.ts
+msgid "嵌一个 https 网页，只做参考：网址可带联动品种的代码，告警、纪律规则与 Agent 都不读它"
+msgstr ""
+
 #: src/logging/log.ts
 #: src/shell/App.tsx
 #: src/shell/Gate.tsx
@@ -9239,6 +9413,10 @@ msgstr "Order book and trades on the left, chart in the middle, order ticket on 
 #: src/workspace/templates.ts
 msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
 msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+
+#: src/analysis/web-page.ts
+msgid "巨潮资讯 · 个股公告"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9736,6 +9914,10 @@ msgstr "Local service connected"
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "已隐藏"
+msgstr "Hidden"
+
 #: src/connections/connection.ts
 msgid "币安"
 msgstr "Binance"
@@ -10044,6 +10226,10 @@ msgstr "Could not create the account"
 #: src/shell/ConnectionForm.tsx
 msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
 msgstr "Paste the whole apikey = … secretkey = … block shown after creation into the Paste API info box above, then enter the Passphrase."
+
+#: src/shell/ProbeMatrix.tsx
+msgid "建议"
+msgstr "Suggestion"
 
 #: src/workspace/store.ts
 msgid "建这个工作区的那份「我的模板」已经删掉了"
@@ -10354,6 +10540,14 @@ msgstr "At most {MAX_PENDING} pending orders; handle some first"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.pendingWrite"
 msgstr "Cannot write the pending queue: {detail}"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "徽标：{what}"
+msgstr "Badge: {what}"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "徽标：静音"
+msgstr "Badge: muted"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "快捷区间"
@@ -11482,6 +11676,15 @@ msgstr "Inbox"
 msgid "panel.inbox.title"
 msgstr "Inbox"
 
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
+msgstr "Inbox, Alerts and Run Center can show a number in the top bar (unread, today's monitor events), capped at 99+, and can be muted"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
+msgstr "Inbox counts unread messages, Alerts counts unread alerts, Run Center counts today’s monitor events; the number stops at 99+ and is not shown at 0 or when it cannot be read. Muted badges keep the number in a quiet colour."
+
 #. placeholder {0}: doc.tradeDate
 #. placeholder {1}: resolved.hidden.length
 #: src/analysis/brief/book.ts
@@ -11706,6 +11909,11 @@ msgstr "Government"
 msgid "数值"
 msgstr "Value"
 
+#: src/shell/MenuSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "数字徽标"
+msgstr "Count badges"
+
 #: src/analysis/RawDataView.tsx
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
@@ -11750,6 +11958,10 @@ msgstr "Data source"
 msgid "数据源断开"
 msgstr "Data source disconnected"
 
+#: src/shell/SourceProbePane.tsx
+msgid "数据源检测"
+msgstr "Data source check"
+
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "No data source connected. Checked once one is connected"
@@ -11771,6 +11983,8 @@ msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
 
 #: src/shell/packs-model.ts
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
 msgid "数据集"
 msgstr "Datasets"
 
@@ -12166,6 +12380,7 @@ msgstr "Session statistics"
 
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/SourceProbePane.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -12277,6 +12492,16 @@ msgstr "Show / hide best bid and ask"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.heatmap.toggleHeatmap.name"
 msgstr "Show / hide heatmap"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "显示{name}"
+msgstr "Show {name}"
+
+#. placeholder {0}: log.length
+#. placeholder {1}: log.length - LOG_PREVIEW
+#: src/shell/SourceProbePane.tsx
+msgid "显示全部 {0} 条（另有 {1} 条）"
+msgstr "Show all {0} ({1} more)"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "显示哪些板块"
@@ -12496,6 +12721,10 @@ msgstr "No data source yet"
 msgid "未核对"
 msgstr "Unchecked"
 
+#: src/shell/ProbeMatrix.tsx
+msgid "未检测"
+msgstr "Not checked"
+
 #: src/shell/ChatAgents.tsx
 #: src/workspace/proposals.ts
 msgid "未知"
@@ -12509,6 +12738,14 @@ msgstr "Unknown level {level}"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "未译"
 msgstr "Untranslated"
+
+#: src/shell/menu-badges.ts
+msgid "未读消息"
+msgstr "unread messages"
+
+#: src/shell/menu-badges.ts
+msgid "未读的提醒"
+msgstr "unread alerts"
 
 #: src/connections/connection-state.ts
 #: src/connections/connection-view.ts
@@ -12805,6 +13042,10 @@ msgstr "The local service restarted; the page's credentials have expired"
 #: src/shell/ConflictRow.tsx
 msgid "本机的"
 msgstr "Yours"
+
+#: src/analysis/web-page.ts
+msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
+msgstr ""
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
@@ -13129,6 +13370,17 @@ msgstr "Check failed: this category’s file doesn’t match the SHA-256 in the 
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"
 
+#. placeholder {0}: shown.sample
+#. placeholder {1}: formatDateTime(shown.checkedAt)
+#: src/shell/SourceProbePane.tsx
+msgid "样本 {0} · 上次检测 {1}"
+msgstr "Sample {0} · last checked {1}"
+
+#. placeholder {0}: shown.sample
+#: src/shell/SourceProbePane.tsx
+msgid "样本 {0} · 还没检测过"
+msgstr "Sample {0} · not checked yet"
+
 #. placeholder {0}: part.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
@@ -13229,6 +13481,43 @@ msgstr "Inspect mode"
 #: packages/service/src/exchanges/tdx-local/index.ts
 msgid "service.tdxLocal.checkFailed"
 msgstr "Checking this folder failed; details are in the service log"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测"
+msgstr "Check"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "检测中"
+msgstr "Checking"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测中…"
+msgstr "Checking…"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "检测于"
+msgstr "Checked at"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测哪个数据源"
+msgstr "Data source to check"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测日志"
+msgstr "Check log"
+
+#. placeholder {0}: log.length
+#: src/shell/SourceProbePane.tsx
+msgid "检测日志：最近 {0} 条"
+msgstr "Check log: latest {0}"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测日志：还没有"
+msgstr "Check log: empty"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "检测结果"
+msgstr "Check results"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/ashare-tools.ts
@@ -14005,6 +14294,10 @@ msgstr "Nothing to undo"
 msgid "没有可撤销的布局改动"
 msgstr "No layout change to undo"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "没有可数的"
+msgstr "Nothing to count"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -14029,6 +14322,10 @@ msgstr "No response"
 #: src/connections/engine.ts
 msgid "没有回音"
 msgstr "No response"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "没有固定的面板"
+msgstr "No pinned panels"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -14449,6 +14746,11 @@ msgstr "No such panel action: {unknownType}"
 msgid "没有预估成交额的来源，不用今天的累计外推"
 msgstr "No source for forecast turnover; not extrapolated from today's running total"
 
+#. placeholder {0}: result.status ?? '?'
+#: src/shell/SourceProbePane.tsx
+msgid "没检测成（服务回了 {0}）"
+msgstr "Check failed (the service answered {0})"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "没涨停"
@@ -14829,6 +15131,10 @@ msgstr "Shenzhen Stock Exchange"
 msgid "深交所"
 msgstr "Shenzhen"
 
+#: src/analysis/web-page.ts
+msgid "深交所 · 公司公告"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.depthChart.title"
@@ -14848,11 +15154,10 @@ msgstr "SZSE Component"
 msgid "添加"
 msgstr "Add"
 
-#. placeholder {0}: panelName(kind)
-#: src/shell/App.tsx
+#: src/shell/PinnedTools.tsx
 msgctxt "tooltip"
-msgid "添加{0}"
-msgstr "Add {0}"
+msgid "添加{name}"
+msgstr "Add {name}"
 
 #: src/shell/QuickSearch.tsx
 msgid "添加指标"
@@ -15017,6 +15322,10 @@ msgstr "Broken limit-ups from the weakest change up, to see where money is lost"
 #: src/shell/ConnectionList.tsx
 msgid "点「添加」，选一个提供方就能连。"
 msgstr "Click Add and pick a provider to connect."
+
+#: src/shell/SourceProbePane.tsx
+msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
+msgstr "Click Check again: the local service fetches every dataset in this connection’s configuration once (queued by the configured rpm) and records the row count, time taken and raw error."
 
 #: src/shell/ProviderCards.tsx
 msgid "点一下就连"
@@ -15500,6 +15809,11 @@ msgstr "Show table"
 #: src/analysis/brief/resolve.ts
 msgid "看那一行在不在，要写 key"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.other"
+msgstr "Read the raw error; if it keeps failing, check this source’s configuration and network, or route this data to another source"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16132,6 +16446,7 @@ msgid "结束日期"
 msgstr "End date"
 
 #: src/shell/QuickSearch.tsx
+#: src/shell/SourceProbePane.tsx
 msgid "结果"
 msgstr "Results"
 
@@ -16281,6 +16596,16 @@ msgstr "The account is missing"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "The account or limit type is missing"
 
+#. placeholder {0}: raw.length
+#. placeholder {0}: template.length
+#: src/analysis/web-page.ts
+msgid "网址太长：{0} 个字，最多 {MAX_WEB_URL} 个"
+msgstr ""
+
+#: src/analysis/web-page.ts
+msgid "网址里不能带用户名或密码：嵌进来的页面会看到它们"
+msgstr ""
+
 #: src/shell/settings-pages.ts
 msgid "网络"
 msgstr "Network"
@@ -16288,6 +16613,14 @@ msgstr "Network"
 #: src/shell/PackDetail.tsx
 msgid "网络域名："
 msgstr "Network domains: "
+
+#: src/analysis/tools.ts
+msgid "网页"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "网页格只在看板里用：编辑布局，在组件库里添加「网页」。"
+msgstr ""
 
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
@@ -16365,6 +16698,11 @@ msgstr "Translation entries: up and down keys pick one"
 msgid "翻译界面"
 msgstr "Translate interface"
 
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "耗时"
+msgstr "Took"
+
 #. placeholder {0}: String(row.name)
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
@@ -16374,6 +16712,10 @@ msgstr ""
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "联动到这一行"
 msgstr "Link to this row"
+
+#: src/analysis/web-page.ts
+msgid "联动品种 {code} 不是沪深北的 A 股，网址里的交易所前缀换不了"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -16436,6 +16778,10 @@ msgstr "Shares"
 #: packages/market/src/catalog.ts
 msgid "market.category.stocks"
 msgstr "Stocks"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "能力"
+msgstr "Capability"
 
 #: src/shell/CapabilityTable.tsx
 msgid "能力与一致性检查"
@@ -16649,6 +16995,10 @@ msgstr "Range"
 msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
+
+#: src/shell/settings-pages.ts
+msgid "菜单"
+msgstr "Menu"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -16880,6 +17230,11 @@ msgstr "Table panel"
 msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
 msgstr "Expression function {name} is not on the allow list (only math, string, date, format and if are allowed)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.rate"
+msgstr "Rate-limited by the upstream: wait a minute or two before checking again"
+
 #: src/connections/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "Rejected by the local service"
@@ -17068,6 +17423,10 @@ msgstr "Cannot recognize the file format (supported: KATANA ledger, Binance USDT
 msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
 msgstr "Could not read this text: it needs both apikey and secretkey. Paste the whole text exactly as OKX shows it, or fill the fields in below."
 
+#: src/analysis/web-page.ts
+msgid "认不得的占位 {bad}：能用的是 {known}"
+msgstr ""
+
 #: src/shell/McpTokens.tsx
 msgctxt "tooltip"
 msgid "让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具：每个 Agent 一个名字，发一个令牌。工具在开着的 KATANA 窗口里执行，权限同上面的 Agent；窗口没开时它什么都做不了。"
@@ -17246,6 +17605,11 @@ msgstr "The request body is too large"
 msgid "service.admin.needJson"
 msgstr "The request body must be application/json"
 
+#: src/shell/ProbeMatrix.tsx
+msgctxt "tooltip"
+msgid "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
+msgstr "Request rate limit (calls per minute) and the most symbols per call; local sources have no limit"
+
 #: src/connections/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "Make sure the local service is running, then click \"Recheck\"."
@@ -17280,6 +17644,7 @@ msgid "读交易数据"
 msgstr "Read trading data"
 
 #: src/shell/BackupSection.tsx
+#: src/shell/SourceProbePane.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "读取中…"
 msgstr "Loading…"
@@ -18109,6 +18474,10 @@ msgstr "Today's limit prices for {ref} have not arrived yet and are being fetche
 msgid "service.okx.notConfigured"
 msgstr "No OKX demo-trading key entered yet"
 
+#: src/analysis/web-page.ts
+msgid "还没填网址"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/paper.ts
 msgid "service.paper.quoteLoading"
@@ -18183,6 +18552,10 @@ msgstr "No connections yet"
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.notConfigured"
 msgstr ""
+
+#: src/shell/SourceProbePane.tsx
+msgid "还没检测过"
+msgstr "Not checked yet"
 
 #: src/shell/McpTokens.tsx
 msgid "还没用过"
@@ -18388,6 +18761,10 @@ msgstr "This workspace was created blank or comes from an older save, so its def
 msgid "这个工作区的模板已经没有了"
 msgstr "The template this workspace was created from no longer exists"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "这个工作区还没有固定到顶栏的面板。在顶栏「新建」里打开面板目录，点面板右边的图钉固定，最多 6 个。"
+msgstr "This workspace has no panels pinned to the top bar. Open the panel catalog under New in the top bar and click the pin next to a panel, up to 6."
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
@@ -18418,6 +18795,16 @@ msgstr "This data source has no {interval} interval and cannot build it from the
 #: src/connections/ashare-routing.ts
 msgid "这个数据源现在不能用：{0}"
 msgstr "This data source is unavailable right now: {0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.unsupported"
+msgstr "This source cannot give this data for the sample instrument: route this data to another source above"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.config"
+msgstr "This source is not set up yet: fix what the raw error names (path, token, bridge address), then check again"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
@@ -18461,6 +18848,10 @@ msgstr "This browser is not registered yet: open the link printed in the termina
 #: src/workspace/store.ts
 msgid "这个窗口没有在显示工作区"
 msgstr "This window is not showing a workspace"
+
+#: src/analysis/web-page.ts
+msgid "这个网址要联动品种的代码：在同一联动组里选一个品种"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/bridge.ts
@@ -18555,9 +18946,18 @@ msgstr "This panel has changed settings, indicators or drawings. Replacing it di
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has checked it yet. Look over its definition and the numbers it computes, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#: src/shell/MenuSettingsPage.tsx
+msgctxt "tooltip"
+msgid "这个面板没有可数的东西"
+msgstr "This panel has nothing to count"
+
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "This panel has no drawing tools"
+
+#: src/analysis/web-page.ts
+msgid "这个预设只认 {allowed} 的代码，联动品种 {code} 不是"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "这些条件已经处理过了"
@@ -18914,6 +19314,10 @@ msgstr "Cannot reach the local service, so the saved path could not be removed a
 msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
 msgstr "Can't reach the local service, so the data source's config and token can't be deleted; this row stays for now."
 
+#: src/shell/SourceProbePane.tsx
+msgid "连不上本机服务，没有检测"
+msgstr "Cannot reach the local service; nothing was checked"
+
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in the desktop app."
@@ -19100,6 +19504,10 @@ msgstr "Pick a trading day to see advancers and decliners, the change distributi
 msgid "选一个提供方"
 msgstr "Pick a provider"
 
+#: src/shell/SourceProbePane.tsx
+msgid "选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。"
+msgstr "Pick a data source and click Check again: the local service fetches each kind of data once and records the result, time taken and raw error. Outside trading hours, real-time quotes are checked for connectivity only."
+
 #: src/analysis/financials-catalog.tsx
 msgid "选一只 A 股股票看它的财务"
 msgstr "Pick an A-share stock to see its financials"
@@ -19275,8 +19683,10 @@ msgid "通知渠道的地址：在监控的通知设置里重填"
 msgstr "Notification channel address: re-enter it in the monitor’s notification settings"
 
 #: src/shell/CapabilityTable.tsx
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
 msgid "通过"
-msgstr ""
+msgstr "Passed"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -19386,6 +19796,10 @@ msgstr "Reload"
 msgid "重新检查"
 msgstr "Recheck"
 
+#: src/shell/SourceProbePane.tsx
+msgid "重新检测"
+msgstr "Check again"
+
 #: src/shell/PaperAccountsPane.tsx
 msgid "重置"
 msgstr "Reset"
@@ -19475,6 +19889,11 @@ msgstr "Locked"
 msgid "错误"
 msgstr "Error"
 
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "错误原文"
+msgstr "Raw error"
+
 #: src/workspace/backup/backup-entries.ts
 msgid "错误数"
 msgstr "Errors"
@@ -19532,6 +19951,10 @@ msgstr "limit {price}"
 msgid "execution.ashare.needPrice"
 msgstr "A limit order needs a price"
 
+#: src/shell/ProbeMatrix.tsx
+msgid "限频 · 批量"
+msgstr "Rate · batch"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -19546,6 +19969,10 @@ msgstr "Limit applied"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"
 msgstr "Hide cells in {range}"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "隐藏{name}"
+msgstr "Hide {name}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -19597,6 +20024,11 @@ msgstr "Re-enter"
 msgid "震荡"
 msgstr "Range-bound"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.offHours"
+msgstr "Outside trading hours, connectivity only"
+
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "Unofficial"
@@ -19640,9 +20072,23 @@ msgstr "Panel menu"
 msgid "音量"
 msgstr "Volume"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
+msgstr "Panels pinned to the top bar: drag the handle on the left to reorder (keyboard: Space to pick up, arrow keys to move, Space to drop), and use the eye button to show or hide. Changes apply at once to every workspace."
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用"
+msgstr "Panels pinned to the top bar: reorder by dragging or with the keyboard, show or hide, with a live preview of the top bar above; shared by every workspace"
+
 #: src/shell/workspace-tour.ts
 msgid "顶栏的「布局」把图表一键排成 1–9 张图。"
 msgstr "Layout in the top bar arranges charts into 1–9 at once."
+
+#: src/shell/MenuSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "顶栏菜单项"
+msgstr "Top bar items"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx
@@ -19652,6 +20098,10 @@ msgstr "Item"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "预期"
 msgstr "Forecast"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "预览：顶栏"
+msgstr "Preview: top bar"
 
 #: src/shell/ImportPreviewCard.tsx
 msgid "预览不写任何东西；确认后这一批记进导入记录，可以整批撤回。"
@@ -19874,6 +20324,11 @@ msgstr "Dragon-tiger board"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger.title"
+msgstr "Dragon-tiger board"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.probe.dragonTiger"
 msgstr "Dragon-tiger board"
 
 #: src/connections/agent-trust.ts

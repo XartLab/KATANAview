@@ -15,6 +15,9 @@ import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
+import { createAshareProbe } from '../exchanges/ashare/probe.ts'
+import { customProbeTargets } from '../exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -457,7 +460,18 @@ async function main() {
           : null,
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
+    dataSources: firstAdmin(
+      createDataSourceAdmin(custom, tokens, { venues }),
+      createAshareProbeAdmin(
+        createAshareProbe({
+          providers: customProbeTargets(custom, systemClock),
+          clock: systemClock,
+          ...(dataDir ? { dataDir } : {}),
+          file: join('data-sources', 'probe.json'),
+        }),
+        CUSTOM_PROBE_PATH,
+      ),
+    ),
     network,
     chat,
     inbox,
@@ -475,6 +489,7 @@ async function main() {
           ashareRouting: firstAdmin(
             createAshareRoutingAdmin(ashare.routing),
             createTdxLocalAdmin(tdxLocal, tdxSettings),
+            createAshareProbeAdmin(ashare.probe),
           ),
         }
       : {}),
