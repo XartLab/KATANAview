@@ -678,6 +678,10 @@ msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 msgid "service.ashare.note.route"
 msgstr "{capability} ← {source}"
 
+#: src/shell/SymbolListsMenu.tsx
+msgid "{code} 加进哪些列表（在 {count} 个里）"
+msgstr "Lists for {code} (in {count})"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -6810,6 +6814,11 @@ msgstr "Loading {name} · {source}"
 #: src/ui/loading-texts.ts
 msgid "加载中"
 msgstr "Loading"
+
+#: src/shell/SymbolListsMenu.tsx
+msgctxt "tooltip"
+msgid "加进几个列表：勾一个不关，可以连着勾"
+msgstr "Add to several lists: the menu stays open so you can tick more than one"
 
 #. placeholder {0}: row.instrument.ref
 #: src/shell/SymbolSearch.tsx

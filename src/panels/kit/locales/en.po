@@ -339,6 +339,10 @@ msgstr "Unlinked: this panel changes symbol on its own and does not move other p
 msgid "不认识的旗标颜色"
 msgstr "Unknown flag color"
 
+#: src/panels/kit/watchlists.ts
+msgid "不认识的颜色"
+msgstr "Unknown color"
+
 #: src/panels/kit/provider-name.ts
 msgid "东方财富"
 msgstr "Eastmoney"
@@ -494,6 +498,11 @@ msgid "先选中或新建一个模板"
 msgstr "Select or create a template first"
 
 #: src/panels/kit/CnSegmentNav.tsx
+msgid "全部"
+msgstr "All"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "自选视图"
 msgid "全部"
 msgstr "All"
 
@@ -1039,6 +1048,10 @@ msgstr "Left group"
 msgid "已不存在的账户"
 msgstr "Account no longer exists"
 
+#: src/panels/kit/watchlists.ts
+msgid "已从 {touched, plural, other {# 个列表}}去掉"
+msgstr "Removed from {touched, plural, one {# list} other {# lists}}"
+
 #. placeholder {0}: watchlistName(list)
 #: src/panels/kit/watchlists.ts
 msgid "已从「{0}」去掉 {ref}"
@@ -1475,6 +1488,10 @@ msgstr "Sina"
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "Flag list names follow the color and can't be changed"
 
+#: src/panels/kit/watchlists.ts
+msgid "旗标列表的颜色跟着旗，不能改"
+msgstr "A flag list's color follows its flag and can't be changed"
+
 #: src/panels/kit/ask-text.ts
 #: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
@@ -1538,6 +1555,11 @@ msgstr "An account is not in the ledger"
 #: src/panels/kit/missing-reason.ts
 msgid "服务说：{0}"
 msgstr "The service says: {0}"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "自选视图"
+msgid "未分组"
+msgstr "Ungrouped"
 
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
@@ -1634,6 +1656,11 @@ msgstr "Simulated feed"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "Templates"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "橙"
+msgstr "Orange"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1899,9 +1926,19 @@ msgid "管理模板…"
 msgstr "Manage templates…"
 
 #: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "粉"
+msgstr "Pink"
+
+#: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "粉旗"
 msgstr "Pink flag"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "红"
+msgstr "Red"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1911,6 +1948,11 @@ msgstr "Red flag"
 #: src/panels/kit/sound-events.ts
 msgid "紧急警告"
 msgstr "Urgent warning"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "紫"
+msgstr "Purple"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1937,6 +1979,11 @@ msgstr "Drawings"
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "绿"
+msgstr "Green"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -2035,6 +2082,11 @@ msgstr "At least {ROW_GAP}px taller than the font size"
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"
 msgstr "Select at least one account"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "蓝"
+msgstr "Blue"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -2328,6 +2380,11 @@ msgstr "Alternate row background"
 #: src/panels/kit/market-status.ts
 msgid "集合竞价"
 msgstr "Auction"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "青"
+msgstr "Cyan"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
