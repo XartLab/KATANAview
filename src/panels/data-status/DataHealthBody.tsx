@@ -69,6 +69,14 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   const idBase = useId()
   const info = useInstrumentInfo()
 
+  // 关面板或切到别的页（这个件卸载）时，批量重取后面没发的就不发了（health-refetch.ts 的约定；#2836 审查）：用户已经看不到进度、也点不到「停下」。
+  useEffect(
+    () => () => {
+      stop.current = true
+    },
+    [],
+  )
+
   // 品种下拉：仓库里有的 A 股序列（读「数据集」页那一份）
   useEffect(() => {
     let stopped = false
