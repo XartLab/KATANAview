@@ -110,7 +110,7 @@ test('监控通知格：加格、空态、拨时钟出涨停炸板回封、告�
   const alertColor = await alert.locator('.kc-mfeed-badge').evaluate((node) => getComputedStyle(node).color)
   expect(alertColor).not.toBe(upColor)
   expect(alertColor).not.toBe(downColor)
-  expect(await alert.locator('.kc-mfeed-main').evaluate((node) => getComputedStyle(node).color)).toBe(upColor)
+  await expect(alert.locator('.kc-mfeed-main')).toHaveCSS('color', upColor)
   // 筛选胶囊单独一行，不跟未读数、收件箱按钮挤在一行：整行在按钮下面。
   const chipRow = (await tile.locator('.kc-mfeed-chiprow').boundingBox())!
   const inboxButton = (await tile.getByRole('button', { name: '收件箱', exact: true }).boundingBox())!
