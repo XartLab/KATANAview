@@ -214,7 +214,7 @@ msgstr "最高价小于开盘价、收盘价或最低价"
 msgid "最高价缺失或非有限"
 msgstr "最高价缺失或非有限"
 
-#. placeholder {0}: formatDateTime(issue.fetchedAt)
+#. placeholder {0}: formatDateTime(issue.fetchedAt, zone)
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 msgstr "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
