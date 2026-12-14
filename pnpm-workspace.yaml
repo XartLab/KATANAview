@@ -17,7 +17,7 @@ minimumReleaseAge: 0
 # packages/chart 要能单独成仓库，它的 package.json 里写的是明版本，升级时一起改。
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
-  vite-plus: 1.4.0
+  vite-plus: 1.5.1
 overrides:
   vite@*: 'catalog:'
   # @a2ui/markdown-it 带的 dompurify 3.4.4–3.4.16 有 critical/high 漏洞（GHSA SAFE_FOR_TEMPLATES 绕过、IN_PLACE 钩子）；a2ui 升到自带 >=3.4.17 的版本后删掉这行。2026-11-10 pnpm audit --prod。
