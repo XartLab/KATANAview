@@ -36,15 +36,16 @@ msgstr ""
 msgid "{0} 个品种送进了「{1}」"
 msgstr ""
 
-#. placeholder {0}: fieldName(id as BasicField)
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "{0} 的口径"
-msgstr "How {0} is computed"
-
 #. placeholder {0}: scopeName(scope)
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "{0}，点「扫描」才算"
 msgstr ""
+
+#. placeholder {0}: column.label
+#: src/panels/script-screener/HeadHints.tsx
+msgctxt "tooltip"
+msgid "{0}：点一下排序，再点反过来"
+msgstr "{0}: click to sort, click again to reverse"
 
 #. placeholder {0}: failureText(group.code, group.message)
 #. placeholder {1}: group.items.length

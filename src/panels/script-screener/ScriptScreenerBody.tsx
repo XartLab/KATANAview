@@ -8,7 +8,7 @@ import {
 } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { ChevronDown, ChevronRight, Info, Plus, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { parseScript, type ScriptDefinition } from '../../analysis/script/definition'
@@ -28,6 +28,7 @@ import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { HeadHints } from './HeadHints'
 import { useCnSnapshot } from '../kit/use-cn-columns'
 import { watchlistName } from '../kit/watchlist-name'
 import {
@@ -282,6 +283,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         : { status: 'pending' }
   const hits = applyRanges(matched, ranges, shares)
   const rangeCount = activeRanges(ranges).length
+  const headHints = Object.fromEntries(BASIC_FIELDS.map((field) => [field, basisText(field)]))
   const outputs = shown?.definition.outputs ?? []
   const outputKey = outputs.map((output) => output.title).join('|')
 
@@ -582,37 +584,34 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
               {t`勾选 ${pickedRefs.length} 个；右键表格也能加自选、导出 CSV、复制`}
             </span>
           </div>
-          <DataGrid
-            columns={columns}
-            layout={layout}
-            rows={hits}
-            rowId={(row) => row.symbol}
-            label={t`扫描结果`}
-            menu={menu}
-            extrasFirst
-            sort={sort}
-            onSortChange={setSort}
-            onLayoutChange={(next) => setLayoutOf({ key: outputKey, layout: next })}
-            onResize={(id, width) =>
-              setLayoutOf({
-                key: outputKey,
-                layout: layout.map((entry) => (entry.id === id ? { ...entry, width } : entry)),
-              })
-            }
-            onResetColumns={() => {
-              setLayoutOf(null)
-              setSort(null)
-            }}
-            onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
-            exportName={t`脚本扫描`}
-            onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
-            collapseColumns={false}
-            headExtra={(id) =>
-              (BASIC_FIELDS as readonly string[]).includes(id) ? (
-                <BasisMark name={t`${fieldName(id as BasicField)} 的口径`} text={basisText(id as BasicField)} />
-              ) : null
-            }
-          />
+          <HeadHints hints={headHints}>
+            <DataGrid
+              columns={columns}
+              layout={layout}
+              rows={hits}
+              rowId={(row) => row.symbol}
+              label={t`扫描结果`}
+              menu={menu}
+              extrasFirst
+              sort={sort}
+              onSortChange={setSort}
+              onLayoutChange={(next) => setLayoutOf({ key: outputKey, layout: next })}
+              onResize={(id, width) =>
+                setLayoutOf({
+                  key: outputKey,
+                  layout: layout.map((entry) => (entry.id === id ? { ...entry, width } : entry)),
+                })
+              }
+              onResetColumns={() => {
+                setLayoutOf(null)
+                setSort(null)
+              }}
+              onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
+              exportName={t`脚本扫描`}
+              onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
+              collapseColumns={false}
+            />
+          </HeadHints>
           {gapped > 0 && (
             <p className="kc-sscan-note">
               {t`有 ${gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。`}
@@ -677,7 +676,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     if (UNIT_OF[field] === 'yi') return undefined
     return unitText(UNIT_OF[field])
   }
-  /** 每个字段的口径（表头的「i」与范围框悬停时看）：复权与否、分母含不含当天、缺数据怎么办。 */
+  /** 每个字段的口径（悬停表头文字或范围框的字段名时看，带虚线下划线的就有）：复权与否、分母含不含当天、缺数据怎么办。 */
   function basisText(field: BasicField) {
     switch (field) {
       case 'close':
@@ -761,7 +760,11 @@ function RangeBox({
   const range = ranges.find((entry) => entry.column === column)
   const set = range !== undefined && (range.min !== null || range.max !== null)
   return (
-    <span className={set ? 'kc-sscan-chip is-set' : 'kc-sscan-chip'} role="group" aria-label={t`${label} 的范围`}>
+    <span
+      className={set ? 'kc-sscan-chip kc-sscan-range is-set' : 'kc-sscan-chip kc-sscan-range'}
+      role="group"
+      aria-label={t`${label} 的范围`}
+    >
       <Tooltip label={basis} side="top">
         <span className="kc-sscan-chip-name" tabIndex={0}>
           {label}
@@ -801,7 +804,7 @@ function RangeEdge({
       aria-label={label}
       placeholder={mark}
       value={draft ?? (value === null ? '' : String(value))}
-      style={{ width: 64 }}
+      style={{ width: '100%', minWidth: 0 }}
       onBlur={() => setDraft(null)}
       onChange={(event) => {
         setDraft(event.target.value)
@@ -851,20 +854,6 @@ function cellText(field: BasicField, cell: Cell): string {
     default:
       return value.toFixed(2)
   }
-}
-
-/**
- * 表头里的口径标记：悬停或键盘聚焦出口径说明。名字只写「某列 的口径」：表头的无障碍名会把它算进去，长说明放进去会让别的列名
- * （「涨跌幅」）也匹配上；说明本身在提示里（提示打开时读屏经 aria-describedby 读到）。
- */
-function BasisMark({ name, text }: { name: string; text: string }) {
-  return (
-    <Tooltip label={text}>
-      <span className="kc-sscan-basis" role="img" aria-label={name} tabIndex={0}>
-        <Info size={11} aria-hidden="true" />
-      </span>
-    </Tooltip>
-  )
 }
 
 /** 一个输出的过滤胶囊（照 Pine Screener）：名字 + 运算符 + 比较对象（数值或另一个输出）；没条件时是「+ 名字」。 */
