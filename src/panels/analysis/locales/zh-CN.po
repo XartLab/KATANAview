@@ -29,10 +29,20 @@ msgstr "（改过）"
 msgid "{0} 不让别的网站嵌它的页面"
 msgstr "{0} 不让别的网站嵌它的页面"
 
+#. placeholder {0}: age.value
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 分钟前"
+msgstr "{0} 分钟前"
+
 #. placeholder {0}: draft.hidden.length
 #: src/panels/analysis/BriefBody.tsx
 msgid "{0} 句没显示"
 msgstr "{0} 句没显示"
+
+#. placeholder {0}: age.value
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 小时前"
+msgstr "{0} 小时前"
 
 #. placeholder {0}: hidden.length
 #: src/panels/analysis/NextDayBody.tsx
@@ -45,6 +55,11 @@ msgstr "{0} 条没收"
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr "{0} 条草稿 · {1} · 未生效"
 
+#. placeholder {0}: row.count
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 次"
+msgstr "{0} 次"
+
 #. placeholder {0}: Math.min(...seconds)
 #: src/panels/analysis/tile-source.ts
 msgid "{0} 秒刷新"
@@ -54,6 +69,13 @@ msgstr "{0} 秒刷新"
 #: src/panels/analysis/WebPageFrame.tsx
 msgid "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
 msgstr "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
+
+#. placeholder {0}: formatDateTime(row.first)
+#. placeholder {1}: formatTime(row.at)
+#. placeholder {2}: row.count
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 起，最近一次 {1}，共 {2} 次"
+msgstr "{0} 起，最近一次 {1}，共 {2} 次"
 
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
@@ -90,6 +112,10 @@ msgstr "{date} 还没有验证条件"
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
 msgstr "{name}（默认）"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{when}。板块异动不换联动品种"
+msgstr "{when}。板块异动不换联动品种"
 
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
@@ -197,6 +223,10 @@ msgstr "交易日回到最近一个"
 msgid "亿"
 msgstr "亿"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "今天的通知太多，只列最近的；更早的在收件箱里往下翻。"
+msgstr "今天的通知太多，只列最近的；更早的在收件箱里往下翻。"
+
 #: src/panels/analysis/NextDayBody.tsx
 msgid "今天的验证"
 msgstr "今天的验证"
@@ -204,6 +234,10 @@ msgstr "今天的验证"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "今天的验证（前一交易日写）"
 msgstr "今天的验证（前一交易日写）"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "今天还没有触发"
+msgstr "今天还没有触发"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -213,6 +247,10 @@ msgstr "从组件库往看板里加一格"
 #: src/panels/analysis/BoardBody.tsx
 msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
 msgstr "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "价格告警"
+msgstr "价格告警"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
@@ -269,6 +307,10 @@ msgstr "写下即生效；开盘（09:15）后才写的照判、不计战绩。"
 #: src/panels/analysis/spec.tsx
 msgid "分析"
 msgstr "分析"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "刚刚"
+msgstr "刚刚"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "创业板指"
@@ -392,6 +434,10 @@ msgctxt "tooltip"
 msgid "回到视图"
 msgstr "回到视图"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "回封"
+msgstr "回封"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
 msgstr "在"
@@ -399,6 +445,10 @@ msgstr "在"
 #: src/panels/analysis/CheckForm.tsx
 msgid "在取板块榜…"
 msgstr "在取板块榜…"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "在收件箱里看全部通知"
+msgstr "在收件箱里看全部通知"
 
 #: src/panels/analysis/WebPageBar.tsx
 #: src/panels/analysis/WebPageFrame.tsx
@@ -500,6 +550,11 @@ msgstr "平盘家数"
 msgid "待核"
 msgstr "待核"
 
+#. placeholder {0}: priceText(row.price)
+#: src/panels/analysis/MonitorTile.tsx
+msgid "成交 {0}"
+msgstr "成交 {0}"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "成交额"
 msgstr "成交额"
@@ -542,9 +597,17 @@ msgstr "扩展"
 msgid "报错：{0}"
 msgstr "报错：{0}"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "拉升"
+msgstr "拉升"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "指数"
 msgstr "指数"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "按类型筛选"
+msgstr "按类型筛选"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -578,6 +641,10 @@ msgstr "搜索组件"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件名或描述"
 msgstr "搜索组件名或描述"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "收件箱"
+msgstr "收件箱"
 
 #: src/panels/analysis/NextDayBody.tsx
 msgid "收盘后写下明天要验证的条件；第二天收盘定稿（15:05）后自动对着数据逐条判，开盘后才接受的不计战绩。"
@@ -656,6 +723,14 @@ msgstr "显示"
 msgid "未接到数据"
 msgstr "未接到数据"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "未读"
+msgstr "未读"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "未读 {unread}"
+msgstr "未读 {unread}"
+
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "未连接 A 股数据源"
@@ -687,6 +762,10 @@ msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
 msgid "板块名或代码，如 半导体、BK0917"
 msgstr "板块名或代码，如 半导体、BK0917"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "板块异动"
+msgstr "板块异动"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "板块指数"
 msgstr "板块指数"
@@ -709,6 +788,10 @@ msgstr "根数"
 msgid "概念"
 msgstr "概念"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "正在读收件箱"
+msgstr "正在读收件箱"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "比较"
@@ -729,6 +812,10 @@ msgstr "没有匹配的组件"
 msgid "没有这个板块"
 msgstr "没有这个板块"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供板块数据"
 msgstr "没有连接提供板块数据"
@@ -740,6 +827,10 @@ msgstr "没有连接提供能事后核的 A 股数据集，写不了条件。"
 #: src/panels/analysis/CheckForm.tsx
 msgid "沪深 300"
 msgstr "沪深 300"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "涨停"
+msgstr "涨停"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨停家数"
@@ -773,6 +864,10 @@ msgstr "添加组件"
 msgid "清除板块"
 msgstr "清除板块"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "炸板"
+msgstr "炸板"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
 msgstr "点"
@@ -794,9 +889,21 @@ msgstr "画法"
 msgid "画法：这份工具没有别的画法"
 msgstr "画法：这份工具没有别的画法"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "监控通知"
+msgstr "监控通知"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "监控通知读的是收件箱，收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr "监控通知读的是收件箱，收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"
 msgstr "目标交易日"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "看全部类型"
+msgstr "看全部类型"
 
 #: src/panels/analysis/spec.tsx
 msgid "看原数"
@@ -956,6 +1063,11 @@ msgstr "请求放进了对话输入框 · {0}；在对话里发出，等稿回�
 msgid "请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」。"
 msgstr "请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」。"
 
+#. placeholder {0}: formatDateTime(feed.updatedAt)
+#: src/panels/analysis/MonitorTile.tsx
+msgid "读不到本机服务。列表停在 {0}"
+msgstr "读不到本机服务。列表停在 {0}"
+
 #. placeholder {0}: LOADING_TIMEOUT_MS / 1000
 #: src/panels/analysis/BoardTile.tsx
 msgid "超时：{0} 秒没有回应"
@@ -1008,6 +1120,10 @@ msgstr "这一格的组件"
 #: src/panels/analysis/WebPageTile.tsx
 msgid "这个网址嵌不了"
 msgstr "这个网址嵌不了"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "这里列今天的价格告警触发与 A 股异动（涨停、炸板、回封、快速拉升、板块异动）。A 股异动要连着 A 股数据源，交易时段由本机服务每 30 秒认一轮；价格告警在告警面板里建。"
+msgstr "这里列今天的价格告警触发与 A 股异动（涨停、炸板、回封、快速拉升、板块异动）。A 股异动要连着 A 股数据源，交易时段由本机服务每 30 秒认一轮；价格告警在告警面板里建。"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

@@ -18,9 +18,11 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { WEB_PAGE_TOOL } from '../../analysis/web-page'
+import { MONITOR_TOOL } from '../../analysis/monitor-feed'
 import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import { BriefTile } from './BriefTile'
+import { MonitorTile } from './MonitorTile'
 import { boardToolIcon } from './board-tool-icon'
 import { boardToolName } from './board-tool-name'
 import { ViewSwitch } from './ViewSwitch'
@@ -65,6 +67,8 @@ export function BoardTile({
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
   // 网页格（#2746）：画专门的格子体，不取数，没有「原数」与换画法（决策记录 0040：只做参考）。
   const web = tool === WEB_PAGE_TOOL
+  // 监控通知格（#2847）：画专门的格子体，读收件箱、不走数据集，同网页格一样没有「原数」与换画法。
+  const custom = web || tool === MONITOR_TOOL
   // 还没接数据源的占位自己写缺什么（cn-pending.ts），不再盖一层「未接到数据」。
   const pending = BUILT_IN_TOOLS.find((item) => item.id === tool)?.pending === true
   const mine = useSelector(usePanelHost().store, (state) => state.prefs.myTools)
@@ -78,19 +82,19 @@ export function BoardTile({
   // 换画法（issue #2225）：同一份数据换着画，选的存在这一格的 views 里（工具编号 → 组件名）；稿件格与占位格没有。
   const viewSource = useViewSource()
   const candidates = useMemo(
-    () => (!brief && !web && !pending && active.definition ? viewCandidates(active.definition, viewSource) : []),
-    [brief, web, pending, active, viewSource],
+    () => (!brief && !custom && !pending && active.definition ? viewCandidates(active.definition, viewSource) : []),
+    [brief, custom, pending, active, viewSource],
   )
   const chosen = tile.views?.[tool]
   const view = chosen !== undefined && candidates.includes(chosen) ? chosen : candidates[0]
   // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
   // 网页格的定义只有一句「只在看板里用」（给单放进分析组件面板的情形），在看板里不出。
-  const note = useMemo(() => (web ? '' : noteOf(active.definition)), [web, active])
+  const note = useMemo(() => (custom ? '' : noteOf(active.definition)), [custom, active])
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
   const status = useTileStatus(fetch.summary)
-  const empty = !pending && !brief && !web && !raw && status !== 'none' && status !== 'data'
+  const empty = !pending && !brief && !custom && !raw && status !== 'none' && status !== 'data'
   const reason =
     status === 'fetching'
       ? t`取数中`
@@ -198,7 +202,7 @@ export function BoardTile({
                   }
                 />
               )}
-              {!brief && !web && (
+              {!brief && !custom && (
                 <button
                   type="button"
                   className={`kc-board-ctl${raw ? ' is-on' : ''}`}
@@ -230,6 +234,8 @@ export function BoardTile({
               <BriefTile key={tool} ctx={inner} module={brief} />
             ) : web ? (
               <WebPageTile key={tool} ctx={inner} />
+            ) : custom ? (
+              <MonitorTile key={tool} ctx={inner} />
             ) : (
               <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
             )}

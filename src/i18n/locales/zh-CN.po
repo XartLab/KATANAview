@@ -5044,6 +5044,10 @@ msgstr "今天持平"
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 
+#: src/analysis/tools.ts
+msgid "今天的价格告警触发与 A 股异动（涨停、炸板、回封、拉升、板块异动），同票同类合并计次，按类型筛；点一行联动品种，一键去收件箱看全部"
+msgstr "今天的价格告警触发与 A 股异动（涨停、炸板、回封、拉升、板块异动），同票同类合并计次，按类型筛；点一行联动品种，一键去收件箱看全部"
+
 #: src/analysis/history-tools.ts
 msgid "今天的值 ±10%"
 msgstr "今天的值 ±10%"
@@ -15205,6 +15209,14 @@ msgstr "的副本"
 #: src/workspace/templates.ts
 msgid "监控"
 msgstr "监控"
+
+#: src/analysis/tools.ts
+msgid "监控通知"
+msgstr "监控通知"
+
+#: src/analysis/tools.ts
+msgid "监控通知格只在看板里用：编辑布局，在组件库里添加「监控通知」。"
+msgstr "监控通知格只在看板里用：编辑布局，在组件库里添加「监控通知」。"
 
 #: src/analysis/premarket-tools.ts
 msgid "监管 / 异常波动"
