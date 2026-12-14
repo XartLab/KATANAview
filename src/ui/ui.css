@@ -519,6 +519,8 @@
   padding-inline-start: 20px;
   color: var(--ink-300);
   overflow-wrap: anywhere;
+}
+
 /* StatStrip（一排统计格，#2787 数据体检的画像）：格与格之间一道细线，不加框（不变量清单「版式」）；数是标题档、等宽数字。
    tone 只给数上色，走状态语义色；muted 是灰（零、停牌）。应搬到 KatanaUI，这一轮先放这里。 */
 .k-stat-strip {
