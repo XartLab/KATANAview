@@ -36,7 +36,7 @@ type FieldBase = {
   pref?: 'oneTap'
   /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
   authored?: true
-  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
+  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。数字、开关、下拉认。 */
   disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
   /** 这一项只在当前品种满足条件时显示（设置里的值照样存、Agent 照样能改）：priceLimit 是品种的交易规则设了涨跌幅（A 股），加密货币等没有。 */
   requires?: 'priceLimit'
@@ -314,6 +314,8 @@ export type MenuEntry =
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
+      /** 选了菜单不关（多选的勾选项：板块筛选、搜索窗里勾进几个列表）。 */
+      keep?: boolean
       hint?: string
       keys?: string
       favorite?: MenuFavorite

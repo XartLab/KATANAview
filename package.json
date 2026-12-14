@@ -18,9 +18,9 @@
     "desktop:smoke": "pnpm --filter @katanaview/desktop smoke",
     "web:dist": "pnpm build && pnpm --filter @katanaview/service run package:web",
     "build": "tsc -p tsconfig.json && vp build",
-    "typecheck": "tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/attention/tsconfig.json && tsrs -p packages/widget-sdk/tsconfig.json && tsrs -p packages/script/tsconfig.json && tsrs -p packages/pine-wasm/tsconfig.json && tsrs -p packages/data-engine/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p packages/desktop/tsconfig.json",
+    "typecheck": "tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/attention/tsconfig.json && tsrs -p packages/widget-sdk/tsconfig.json && tsrs -p packages/script/tsconfig.json && tsrs -p packages/pine-wasm/tsconfig.json && tsrs -p packages/volume-field/tsconfig.json && tsrs -p packages/data-engine/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p packages/desktop/tsconfig.json",
     "typecheck:tsc": "tsc -p tsconfig.json && pnpm --filter @katanaview/alerts typecheck && pnpm --filter @katanaview/attention typecheck && pnpm --filter @katana/widget-sdk typecheck && pnpm --filter @katanaview/script typecheck && pnpm --filter @katanaview/ledger typecheck && pnpm --filter @katanaview/execution typecheck && pnpm --filter @katanaview/chart typecheck && pnpm --filter @katanaview/service typecheck && pnpm --filter @katanaview/desktop typecheck",
-    "typecheck:tsrs": "tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/attention/tsconfig.json && tsrs -p packages/widget-sdk/tsconfig.json && tsrs -p packages/script/tsconfig.json && tsrs -p packages/pine-wasm/tsconfig.json && tsrs -p packages/data-engine/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p packages/desktop/tsconfig.json",
+    "typecheck:tsrs": "tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/attention/tsconfig.json && tsrs -p packages/widget-sdk/tsconfig.json && tsrs -p packages/script/tsconfig.json && tsrs -p packages/pine-wasm/tsconfig.json && tsrs -p packages/volume-field/tsconfig.json && tsrs -p packages/data-engine/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p packages/desktop/tsconfig.json",
     "lint:structure": "node scripts/ls-lint.mjs && depcruise src packages --config .dependency-cruiser.cjs --ignore-known && node scripts/check-components.mjs src && node scripts/check-typography.mjs",
     "lint:docs": "node scripts/check-docs.mjs",
     "lint:dead": "knip --no-progress",
@@ -77,6 +77,7 @@
     "@katanaview/market": "workspace:*",
     "@katanaview/pine-wasm": "workspace:*",
     "@katanaview/script": "workspace:*",
+    "@katanaview/volume-field": "workspace:*",
     "@lingui/core": "6.11.0",
     "@lingui/react": "6.11.0",
     "@tanstack/hotkeys": "0.24.0",
@@ -101,7 +102,7 @@
     "vega": "6.4.0",
     "vega-interpreter": "2.3.2",
     "vega-lite": "6.5.0",
-    "zod": "3.25.76"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@lingui/cli": "6.11.0",

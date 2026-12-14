@@ -6,6 +6,21 @@ export type Endpoint = { url: string; token: string }
 /** agentToken：agent 角色的凭据（只有测试车道造得出，0029 第 3 节）。 */
 export type Lane = { lane: string; token: string; agentToken: string; endpoint: Endpoint }
 
+/** 数据体检的造数夹具（服务那头的 DataHealthFixture，形状照抄，测试进程不引服务的包）。 */
+export type DataHealthFixture = {
+  instrument: string
+  from: number
+  to: number
+  daily?: Record<string, 'high-below' | 'low-above' | 'zero-price' | 'halted'>
+  every?: 'high-below' | 'low-above' | 'zero-price' | 'halted'
+  minute?: {
+    from: number
+    to: number
+    days?: Record<string, { kind: 'thin'; keep: number } | { kind: 'halted' }>
+    every?: { kind: 'thin'; keep: number } | { kind: 'halted' }
+  }
+}
+
 export type LaneClient = {
   /** barsOnly：这条车道的模拟行情只给 K 线（没有逐笔、盘口、盘口历史，能力声明如实写缺）。 */
   create(now: number, options?: { barsOnly?: boolean }): Promise<Lane>
@@ -22,6 +37,11 @@ export type LaneClient = {
     lane: Lane,
     fixture: { instrument: string; from: number; to: number; gapFrom: number; gapTo: number },
   ): Promise<void>
+  /**
+   * 往这条车道的本地仓库写一段模拟 A 股的日 K（与分钟 K），按夹具改坏几天（#2787 的数据体检；packages/service/src/dev/lane-data-health.ts）。
+   * 区间是毫秒、UTC 日边界；改坏的日子写 'YYYY-MM-DD'。
+   */
+  seedDataHealth(lane: Lane, fixture: DataHealthFixture): Promise<void>
   remove(lane: Lane): Promise<void>
   /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
   installPack(dir: string): Promise<string>
@@ -61,6 +81,9 @@ export function laneClient(url: string, admin: string): LaneClient {
         method: 'POST',
         body: JSON.stringify({ schema: 'ohlcv-1d', ...fixture }),
       })
+    },
+    async seedDataHealth(lane, fixture) {
+      await control(`/${lane.lane}/data-health`, { method: 'POST', body: JSON.stringify(fixture) })
     },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })

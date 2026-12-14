@@ -3020,6 +3020,21 @@ button.kc-object-name:hover {
   position: absolute;
   inset: 0;
 }
+/* 成交量场画着时要知道的事（重取失败、有根画不全）：左上角一行，不接指针。 */
+.kc-heatmap-note {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  max-width: calc(100% - 96px);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-300) 86%, transparent);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
 
 /* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
    整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */
@@ -3122,6 +3137,23 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-key[data-tone='ask'] i,
 .kc-heatmap-legend-key[data-tone='sell'] i {
   background: var(--pnl-down-area);
+}
+/* 成交量场的两种线（#2819）：色样画成短横线，颜色跟画家读的同一个变量（HeatmapBody 的 readColors）。 */
+.kc-heatmap-legend-key[data-tone='poc'] i,
+.kc-heatmap-legend-key[data-tone='value'] i {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+}
+.kc-heatmap-legend-key[data-tone='poc'] i {
+  background: var(--signal-amber);
+}
+.kc-heatmap-legend-key[data-tone='value'] i {
+  background: var(--ink-200);
+}
+.kc-heatmap-legend-note {
+  color: var(--ink-300);
+  white-space: nowrap;
 }
 .kc-heatmap-legend-sample {
   display: inline-flex;
@@ -3964,6 +3996,27 @@ button.kc-object-name:hover {
 .kc-flag-icon {
   width: 11px;
   height: 11px;
+}
+/* 行上「还在哪些有颜色的列表里」（W12）：最多三个点，跟旗、笔记同一排，不占列宽。 */
+.kc-wl-colors {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+.kc-wl-colors small {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+/* 列表颜色的小圆点（W12）：切换器、行、搜索窗共用；颜色跟旗标同一套，由 is-flag-* 给 color。 */
+.kc-list-dot {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 /* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
 .is-flag-red {
@@ -5307,4 +5360,59 @@ button.kc-object-name:hover {
 .kc-tm-actions svg.is-on {
   color: var(--signal-amber);
   fill: currentColor;
+}
+/* 管理列表窗里的颜色按钮（W12）：没设颜色时画一个空心圈。 */
+.kc-tm-color.k-tool {
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+  justify-content: center;
+}
+.kc-list-dot.is-none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-300);
+}
+/* 自选行上的缺日 K 标记（W19）：跟旗、铃铛同一排的小字，不占列宽；前面一个小点、不加底色，跟板块、ST 这类徽标（有底色）分得开。
+   补齐中是中性色，待数据用琥珀提醒；不加动效（高频刷新的面）。 */
+.kc-wl-daily {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-wl-daily::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kc-wl-daily:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kc-wl-daily:disabled {
+  cursor: default;
+}
+.kc-wl-daily.is-config {
+  color: var(--ink-300);
+}
+.kc-wl-daily.is-data {
+  color: var(--signal-amber);
+}
+/* 表下面的日 K 汇总（W19）：次级小字，不上色（行上的标签已经用琥珀提醒过，汇总再上色是重复、抢眼）；要强调的只有「重试」按钮。 */
+.kc-wl-daily-foot > span {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--ink-300);
 }

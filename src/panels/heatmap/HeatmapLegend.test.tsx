@@ -27,6 +27,7 @@ const READINGS: Readings = {
 }
 
 const props = {
+  source: 'book' as const,
   palette: 'soft',
   lowerCutoff: 20,
   upperCutoff: 98,
