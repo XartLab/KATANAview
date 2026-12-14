@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../i18n/test-locale'
 import type { AlertTrigger } from '@katanaview/alerts'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { describe, expect, it } from 'vite-plus/test'
 import type { InboxInput } from '../connections/inbox'
 import { alertInbox, publishAlerts } from './alert-inbox'
@@ -24,6 +25,19 @@ describe('价格告警进收件箱', () => {
     expect(input.body).toContain('101')
     expect(input.body).toContain('看突破')
     expect(input.body.startsWith(`# ${input.title}`)).toBe(true)
+  })
+
+  it('带结构化要点（#2847）：品种、成交价、条件与方向；穿越不上色', () => {
+    expect(alertInbox(trigger).facts).toEqual({
+      kind: 'alert.price',
+      subject: 'okx:BTC-USDT',
+      name: parseSymbolRef('okx:BTC-USDT').code,
+      price: 101,
+      detail: '上穿 100',
+      direction: 'up',
+    })
+    expect(alertInbox({ ...trigger, condition: 'downPct', price: 5, window: 60_000 }).facts?.direction).toBe('down')
+    expect(alertInbox({ ...trigger, condition: 'cross' }).facts).not.toHaveProperty('direction')
   })
 
   it('每条触发各发一条，备注按告警 id 找', () => {

@@ -19,6 +19,18 @@ describe('解析', () => {
     ).toMatchObject({ files: ['a.md'], readAt: 5, origin: { kind: 'interactive', sessionId: 's' } })
   })
 
+  it('结构化要点（#2847）：kind 与 subject 缺一个就当没有；坏的字段只丢那一项', () => {
+    const good = { id: 'a', source: 'cn-watch', ts: 1, body: 'x' }
+    const facts = { kind: 'cn.limit_up', subject: '605990.XSHG', name: 'N', price: 11, changePercent: 10 }
+    expect(parseEntry({ ...good, facts })?.facts).toEqual(facts)
+    expect(parseEntry({ ...good, facts: { kind: 'cn.limit_up' } })?.facts).toBeUndefined()
+    expect(parseEntry({ ...good, facts: 'x' })).not.toHaveProperty('facts')
+    expect(
+      parseEntry({ ...good, facts: { kind: 'k', subject: 's', price: 'x', direction: 'left', detail: '上穿 1' } })
+        ?.facts,
+    ).toEqual({ kind: 'k', subject: 's', detail: '上穿 1' })
+  })
+
   it('一页：没有未读总数就不认；坏的条目跳过', () => {
     expect(parsePage({ entries: [] })).toBeNull()
     const page = parsePage({

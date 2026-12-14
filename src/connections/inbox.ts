@@ -16,6 +16,27 @@ export type InboxOrigin = {
   runId?: string
 }
 
+/**
+ * 条目的结构化要点（#2847，形状同 packages/service/src/inbox/store.ts 的 InboxFacts）：看板「监控通知」格按它认事件类型、联动品种、写要点数值，
+ * 不拆给人读的正文。kind 是来源自己的事件码（A 股异动是 cn.limit_up 这类，@katanaview/market/cn-watch 的 CN_WATCH_CODES；价格告警是 FACT_ALERT_PRICE）。
+ */
+export type InboxFacts = {
+  kind: string
+  /** 品种引用（600519.XSHG）或板块代码。 */
+  subject: string
+  name?: string
+  price?: number
+  /** 涨跌幅（%）。 */
+  changePercent?: number
+  /** 一句话的要点（价格告警写条件，如「上穿 12.30」）。 */
+  detail?: string
+  /** 方向（价格告警按条件定）；没有是中性。 */
+  direction?: 'up' | 'down'
+}
+
+/** 价格告警触发的事件码（facts.kind）。 */
+export const FACT_ALERT_PRICE = 'alert.price'
+
 export type InboxEntry = {
   id: string
   ts: number
@@ -25,6 +46,7 @@ export type InboxEntry = {
   files: readonly string[]
   readAt: number | null
   origin: InboxOrigin
+  facts?: InboxFacts
 }
 
 export type InboxInput = {
@@ -37,6 +59,7 @@ export type InboxInput = {
   key?: string
   /** 条目的时间（毫秒）；不给是现在。 */
   ts?: number
+  facts?: InboxFacts
 }
 
 export type InboxSourceCount = { source: string; count: number; unread: number }
@@ -68,6 +91,31 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const nonEmpty = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 
+const finite = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined
+
+/** 结构化要点：kind 与 subject 缺一个就当没有；别的字段形状不对的只丢那一项（服务收的时候已经校验过，这里只防旧版或别的实现）。 */
+export function parseFacts(value: unknown): InboxFacts | undefined {
+  if (!isRecord(value)) return undefined
+  const kind = nonEmpty(value.kind)
+  const subject = nonEmpty(value.subject)
+  if (!kind || !subject) return undefined
+  const name = nonEmpty(value.name)
+  const detail = nonEmpty(value.detail)
+  const price = finite(value.price)
+  const changePercent = finite(value.changePercent)
+  const direction = value.direction === 'up' || value.direction === 'down' ? value.direction : undefined
+  return {
+    kind,
+    subject,
+    ...(name ? { name } : {}),
+    ...(price === undefined ? {} : { price }),
+    ...(changePercent === undefined ? {} : { changePercent }),
+    ...(detail ? { detail } : {}),
+    ...(direction ? { direction } : {}),
+  }
+}
+
 /** 一条：id、ts、source、body 缺一个就不认（不编）。 */
 export function parseEntry(value: unknown): InboxEntry | null {
   if (!isRecord(value)) return null
@@ -80,6 +128,7 @@ export function parseEntry(value: unknown): InboxEntry | null {
   const sessionId = nonEmpty(origin.sessionId)
   const workspaceId = nonEmpty(origin.workspaceId)
   const runId = nonEmpty(origin.runId)
+  const facts = parseFacts(value.facts)
   return {
     id,
     ts: value.ts,
@@ -94,6 +143,7 @@ export function parseEntry(value: unknown): InboxEntry | null {
       ...(workspaceId ? { workspaceId } : {}),
       ...(runId ? { runId } : {}),
     },
+    ...(facts ? { facts } : {}),
   }
 }
 

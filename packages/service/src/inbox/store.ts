@@ -18,6 +18,24 @@ export type InboxOrigin = {
   runId?: string
 }
 
+/**
+ * 条目的结构化要点（#2847）：给看板「监控通知」格认事件类型、联动品种、写要点数值；正文照旧是给人读的 Markdown，两者说的是同一件事。
+ * kind 是来源自己的事件码（A 股异动用 cn.limit_up 这类，见 watch/cn-watch.ts；价格告警是 alert.price）；subject 是品种引用（600519.XSHG）或板块代码。
+ * 不认识的 kind 界面不画，不影响收件箱。
+ */
+export type InboxFacts = {
+  kind: string
+  subject: string
+  name?: string
+  price?: number
+  /** 涨跌幅（%）。 */
+  changePercent?: number
+  /** 一句话的要点（价格告警写条件，如「上穿 12.30」）。 */
+  detail?: string
+  /** 方向（价格告警按条件定）：给界面上色用，没有是中性。 */
+  direction?: 'up' | 'down'
+}
+
 export type InboxInput = {
   /** 谁发的：openalice、service（本机服务的任务）、alerts（价格告警）……；界面按它筛选。 */
   source: string
@@ -31,6 +49,7 @@ export type InboxInput = {
   key?: string
   /** 条目的时间（毫秒）；不给就是现在。镜像别处的条目时给它原来的时间。 */
   ts?: number
+  facts?: InboxFacts
 }
 
 export type InboxEntry = {
@@ -43,6 +62,7 @@ export type InboxEntry = {
   /** 读的时刻（毫秒）；null 是未读。 */
   readAt: number | null
   origin: InboxOrigin
+  facts?: InboxFacts
 }
 
 export type InboxPage = {
@@ -149,6 +169,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
         files: [...(input.files ?? [])],
         readAt: null,
         origin: input.origin ?? { kind: 'manual' },
+        ...(input.facts ? { facts: input.facts } : {}),
         ...(input.key === undefined ? {} : { key: input.key }),
       }
       insert(entry)

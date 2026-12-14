@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 收件箱的 HTTP 接口（#1915 第四刀），只给 ui 角色（agent 角色一律 403：收件箱是界面的事）：
 //   GET  /inbox?limit=&before=&source=   {entries, hasMore, unreadCount, sources: [{source, count, unread}]}；新的在前，before 是一条的 id，取它之前（更旧）的
-//   POST /inbox                          {source, title?, body, files?, origin?, key?, ts?} → {entry, created}；同 source 同 key 只收一次（created: false）
+//   POST /inbox                          {source, title?, body, files?, origin?, key?, ts?, facts?} → {entry, created}；同 source 同 key 只收一次（created: false）
 //   POST /inbox/<id>/read | /unread      标已读 / 未读，回 {ok: true}；没有这条 404
 //   POST /inbox/read-all                 {source?} → {marked}
 // 已读状态记在服务这一边，不写回任何来源（OpenAlice 的收件箱只读它的）。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
@@ -10,7 +10,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
-import { createInboxStore, MAX_BODY, type InboxInput, type InboxOrigin, type InboxStore } from './store.ts'
+import {
+  createInboxStore,
+  MAX_BODY,
+  type InboxFacts,
+  type InboxInput,
+  type InboxOrigin,
+  type InboxStore,
+} from './store.ts'
 
 export const INBOX_PATH = '/inbox'
 
@@ -57,6 +64,38 @@ function parseOrigin(value: unknown): InboxOrigin | null | undefined {
   }
 }
 
+/** 字段的长度上限：事件码、品种引用、名字、要点都是短串；起步值（待定，没有实测），比 A 股最长的简称、带场所的品种引用宽得多。 */
+const MAX_FACT_TEXT = 128
+
+const shortText = (value: unknown): string | undefined => {
+  const found = text(value)
+  return found && found.length <= MAX_FACT_TEXT ? found : undefined
+}
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+/** 结构化要点（#2847）：kind 与 subject 必须有；别的字段形状不对就整条拒（null），不猜。没给是 undefined。 */
+export function parseFacts(value: unknown): InboxFacts | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const kind = shortText(value.kind)
+  const subject = shortText(value.subject)
+  if (!kind || !subject) return null
+  const optionalText = (field: unknown) => field === undefined || shortText(field) !== undefined
+  const optionalNumber = (field: unknown) => field === undefined || finite(field)
+  if (!optionalText(value.name) || !optionalText(value.detail)) return null
+  if (!optionalNumber(value.price) || !optionalNumber(value.changePercent)) return null
+  if (value.direction !== undefined && value.direction !== 'up' && value.direction !== 'down') return null
+  return {
+    kind,
+    subject,
+    ...(value.name === undefined ? {} : { name: value.name as string }),
+    ...(value.price === undefined ? {} : { price: value.price as number }),
+    ...(value.changePercent === undefined ? {} : { changePercent: value.changePercent as number }),
+    ...(value.detail === undefined ? {} : { detail: value.detail as string }),
+    ...(value.direction === undefined ? {} : { direction: value.direction as 'up' | 'down' }),
+  }
+}
+
 export function parseInput(body: unknown): InboxInput | null {
   if (!isRecord(body)) return null
   const source = text(body.source)
@@ -64,6 +103,8 @@ export function parseInput(body: unknown): InboxInput | null {
   if (body.body.length > MAX_BODY) return null
   const origin = parseOrigin(body.origin)
   if (origin === null) return null
+  const facts = parseFacts(body.facts)
+  if (facts === null) return null
   if (body.files !== undefined && !(Array.isArray(body.files) && body.files.every((file) => typeof file === 'string')))
     return null
   if (body.ts !== undefined && !(typeof body.ts === 'number' && Number.isFinite(body.ts))) return null
@@ -77,6 +118,7 @@ export function parseInput(body: unknown): InboxInput | null {
     ...(key ? { key } : {}),
     ...(body.files ? { files: body.files as string[] } : {}),
     ...(body.ts === undefined ? {} : { ts: body.ts as number }),
+    ...(facts ? { facts } : {}),
   }
 }
 

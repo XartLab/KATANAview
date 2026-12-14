@@ -11,12 +11,13 @@ import type { ConsoleController } from '../workspace/store'
 // 浏览器的通知权限在「设置 › 告警」打开开关时要，没给就不发。
 
 /** 价格照原样的小数位，加千分位（这里不知道品种的精度，告警价是用户填的，成交价是数据源给的）。 */
-const price = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 10 })
+export const alertPrice = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 10 })
 
-export const alertTitle = (item: AlertTrigger) => `${parseSymbolRef(item.symbol).code} ${describeRule(item, price)}`
+export const alertTitle = (item: AlertTrigger) =>
+  `${parseSymbolRef(item.symbol).code} ${describeRule(item, alertPrice)}`
 export const alertText = (item: AlertTrigger, note?: string) => {
   const time = formatTime(item.at)
-  const last = price(item.last)
+  const last = alertPrice(item.last)
   return note ? t`${time} 成交 ${last} · ${note}` : t`${time} 成交 ${last}`
 }
 
