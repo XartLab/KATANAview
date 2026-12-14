@@ -69,6 +69,21 @@ export type PutInput = Series & {
   qtyDecimals?: number
   /** 暂定：最后一根可能没收完，不算覆盖，下次更新整帧换掉。from 与 to 取同一个边界。 */
   open?: boolean
+  /**
+   * 重取（#2787，数据体检的「批量重取」）：这段已经覆盖过也照样追加一个闭合帧，读的时候同一时间点后写的替换先写的。
+   * 只追加、不改已写的帧（0045 的不变量不变）；不给就是平常的「已覆盖的不再写」。
+   */
+  refresh?: boolean
+}
+
+/** 一个闭合帧的索引（#2787 体检用：哪一段是什么时候、从哪个来源取的）。 */
+export type StoredFrame = {
+  coverFrom: bigint
+  coverTo: bigint
+  rows: number
+  /** 取得时间（毫秒，墙钟）。 */
+  fetchedAt: number
+  source: string
 }
 
 export type UpdateInput = Series & {
@@ -104,6 +119,8 @@ export type Warehouse = {
   read(query: Series & { start: bigint; end: bigint }): Promise<RecordOf<OhlcvSchemaName>[]>
   /** 取过的区间（并集，升序，不含暂定帧）。 */
   coverage(series: Series): Promise<Interval[]>
+  /** 这个序列的闭合帧，按写入的先后（同一时间点读出来的是后面那帧的值）。只读索引，不解压数据。 */
+  frames(series: Series): Promise<StoredFrame[]>
   isCovered(series: Series, from: bigint, to: bigint): Promise<boolean>
   put(input: PutInput): Promise<{ written: boolean }>
   update(input: UpdateInput): Promise<UpdateResult>
@@ -364,6 +381,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       if (
         scan &&
         !input.open &&
+        !input.refresh &&
         covers(
           mergeIntervals(scan.frames.filter(isClosed).map((f) => ({ from: f.coverFrom, to: f.coverTo }))),
           from,
@@ -508,6 +526,22 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       return columnsToRecords(query.schema, query.instrument, await readColumns(query))
     },
     coverage: (series) => closedIntervals(series),
+    async frames(series) {
+      const out: StoredFrame[] = []
+      for (const name of await partitionFiles(series))
+        await withScan(join(seriesDir(series), name), async (_handle, scan) => {
+          for (const frame of scan.frames)
+            if (isClosed(frame))
+              out.push({
+                coverFrom: frame.coverFrom,
+                coverTo: frame.coverTo,
+                rows: frame.rows,
+                fetchedAt: Number(frame.fetchedAt / 1_000_000n),
+                source: frame.source,
+              })
+        })
+      return out
+    },
     async isCovered(series, from, to) {
       return covers(await closedIntervals(series, from, to), from, to)
     },

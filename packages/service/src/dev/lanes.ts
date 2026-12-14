@@ -29,6 +29,7 @@ import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
 import type { DataStatusScope } from '../data-status/route.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
+import { parseHealthFixture, seedDataHealth } from './lane-data-health.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
@@ -344,6 +345,19 @@ export function createLanes({
           return true
         }
         await laneData.seed(lane.id, fixture, feed, lane.clock.now)
+        reply(response, 200, { ok: true })
+        return true
+      }
+      // 往这条车道的本地仓库写一段模拟 A 股的日 K 与分钟 K，按夹具改坏几天（#2787 的数据体检；lane-data-health.ts）
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'data-health') {
+        const feed = simFeedOf(lane)
+        const fixture = parseHealthFixture(await readJson(request))
+        if (!fixture || !feed) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        const { warehouse } = await laneData.scopeOf(lane.id, lane.clock.now, () => feed)
+        if (warehouse) await seedDataHealth(warehouse, fixture, feed)
         reply(response, 200, { ok: true })
         return true
       }

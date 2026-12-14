@@ -10,6 +10,7 @@
     "e2e/ashare-tools.spec.ts",
     "e2e/ashare-watch.spec.ts",
     "e2e/connect-from-empty.spec.ts",
+    "e2e/data-health.spec.ts",
     "e2e/data-status.spec.ts",
     "e2e/feed-health.spec.ts",
     "e2e/gate.spec.ts",
