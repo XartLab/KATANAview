@@ -198,10 +198,7 @@ describe('runs-on 不写死 runner 名字', () => {
         expect(
           literals.filter(
             (value) =>
-              value !== 'ubuntu-latest' &&
-              value !== 'pull_request' &&
-              value !== 'true' &&
-              !value.startsWith('"'),
+              value !== 'ubuntu-latest' && value !== 'pull_request' && value !== 'true' && !value.startsWith('"'),
           ),
           line,
         ).toEqual([])
