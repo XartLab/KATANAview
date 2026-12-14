@@ -162,6 +162,21 @@ describe('A 股数据体检', () => {
     expect(groupOf(health, 'snapshot').total).toBe(0)
   })
 
+  it('分钟覆盖停在历史某天的盘中：那天不数（只有今天按已开盘分钟折算），不报少了下午的 120 根', async () => {
+    clock = NOW
+    // 只存到北京 11:30（UTC 03:30）：上午 120 根都在，下午不在覆盖里
+    await warehouse.put({
+      schema: 'ohlcv-1m',
+      instrument: INSTRUMENT,
+      source: 'sim',
+      records: minuteBars('2026-10-12', 120),
+      from: ns('2026-10-12'),
+      to: ns('2026-10-12') + 210n * 60_000n * MS,
+    })
+    const health = await readDataHealth(warehouse, () => NOW)
+    expect(groupOf(health, 'minute-gap').issues).toEqual([])
+  })
+
   it('过滤：只看一个品种、一段日子', async () => {
     await seed()
     const health = await readDataHealth(warehouse, () => NOW, {

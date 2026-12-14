@@ -174,6 +174,9 @@ async function checkDaily(
   return out
 }
 
+/** A 股收盘：北京 15:00，按 UTC 零点开日算是第 7 小时。 */
+const SESSION_CLOSE_NS = 7n * 3_600_000_000_000n
+
 /** 分钟线：覆盖里的每个 A 股交易日数一遍（覆盖了却一根都没有的日子记 0 根，TSP 只看分区里出现过的品种，这种会漏）。 */
 async function minuteDays(
   warehouse: Warehouse,
@@ -193,7 +196,9 @@ async function minuteDays(
   const days = expectedDays('cn', (start / DAY_NS) * DAY_NS, end).filter((day) => {
     const date = dateOfMs(Number(day / 1_000_000n))
     if (date > today) return false
-    const dayEnd = day + DAY_NS < lastTo ? day + DAY_NS : lastTo
+    // 历史日要覆盖到收盘（北京 15:00 = UTC 07:00）才数：覆盖停在某个历史日的盘中时，没覆盖的下午不算缺口（#2836 审查）。
+    // 只有今天按最后一个闭合帧截断，应有根数按已开盘分钟折算。
+    const dayEnd = date < today ? day + SESSION_CLOSE_NS : day + DAY_NS < lastTo ? day + DAY_NS : lastTo
     return day >= start && covers(coverage, day, dayEnd)
   })
   if (days.length === 0) return []
