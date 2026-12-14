@@ -395,6 +395,10 @@ msgstr ""
 msgid "稿认不出，放不进看板"
 msgstr ""
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "稿里有 {advice} 处像买卖指令的措辞，放进看板后逐句标出"
+msgstr "{advice, plural, one {# phrase} other {# phrases}} in this draft read like trade instructions; they are marked sentence by sentence once it is on the board"
+
 #: src/panels/alice-session/DataBasis.tsx
 msgid "等 {more} 个"
 msgstr "and {more} more"
@@ -446,6 +450,10 @@ msgstr "This session can no longer be found in {name}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
+
+#: src/panels/alice-session/TurnAdviceNote.tsx
+msgid "这条回答里有 {count} 处像买卖指令的措辞"
+msgstr "{count, plural, one {# phrase} other {# phrases}} in this answer read like trade instructions"
 
 #: src/panels/alice-session/ToolStep.tsx
 #: src/panels/alice-session/TurnTrace.tsx

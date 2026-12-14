@@ -83,7 +83,6 @@ msgstr "{name}（默认）"
 
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
-#: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
@@ -108,6 +107,10 @@ msgstr "「{name}」的说明"
 #: src/panels/analysis/ViewSwitch.tsx
 msgid "「{tool}」的画法"
 msgstr "「{tool}」的画法"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "「<0/>」：{why}"
+msgstr "「<0/>」：{why}"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
@@ -783,6 +786,14 @@ msgstr "移除「{name}」"
 #: src/panels/analysis/BriefBody.tsx
 msgid "稿的状态"
 msgstr "稿的状态"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "稿里有 {count} 处像买卖指令的措辞"
+msgstr "稿里有 {count} 处像买卖指令的措辞"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "稿里有 {count} 处像买卖指令的措辞，接受前看一眼"
+msgstr "稿里有 {count} 处像买卖指令的措辞，接受前看一眼"
 
 #: src/panels/analysis/BriefTile.tsx
 msgid "稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证。"

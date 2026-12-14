@@ -320,7 +320,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | H05 | 动作工具 | 4 个动作：生成信号策略、运行策略回测、加入自选、数据补全 | 部分 | Agent 能加自选、建告警、补录台账、提交待确认订单，`dataset(id, params)` 读 A 股表（见 H02）；生成信号策略、创建策略草稿、回测、数据补全不做（决策记录 2026-11-25「机构级对齐」：引擎不做；数据拉取是用户的事，2026-11-21）；TSP 的动作工具现在是 5 个（多了创建策略草稿） | [#2378] | `README.md`；`backend/app/custom/assistant/tools.py:1291`；`README.md:319` |
 | H06 | 会话历史 | 服务端注册表同步，跨设备；回测等任务同步接回 | 部分 | 会话保存在 OpenAlice 一侧，面板只记自己的会话；换设备能否接回待核对 | [#2378] | `README.md:337` |
 | H07 | 固定合规提示 | 每条回答完成后附风险提示与数据口径提示 | 有 | 每条回答写完，会话面板底部固定一行「AI 生成，仅供参考，不构成投资建议」（界面写的，不靠模型；#2378）；下面一行「数据口径」按这一轮实际调用过的 `datasets_read` / `datasets_lookup` 自动写数据集编号、来源、数据时刻（取不到时刻的写明，多于 3 个折叠成「等 N 个」），也是界面按调用记录写、不靠模型；没调用数据集工具就没有这一行（#2773）。TSP 的数据口径是系统提示里让模型自己交代（`prompt.py:63`）；模型在回答正文里引不引出处，我们仍只靠系统提示要求（`CITE_DATASETS`），没有程序检查 | [#2378]、[#2773] | `README.md:338`；`backend/app/custom/assistant/prompt.py:63` |
-| H08 | 不给买卖指令 | 涉及交易决策的问题，转成客观技术 / 财务状态、关键价位、风险因素与条件情景 | 部分 | 同一条边界写在产品底线（带来源的建议）；下单只走待确认队列。系统提示固定写明只描述状态与依据、不给买卖指令（自带助手、无人值守任务、MCP 的说明里都有，#2378）；是对模型的要求，没有程序去检查它的回答 | [#2378] | `README.md:344` |
+| H08 | 不给买卖指令 | 涉及交易决策的问题，转成客观技术 / 财务状态、关键价位、风险因素与条件情景 | 有 | 同一条边界写在产品底线（带来源的建议）；下单只走待确认队列。系统提示固定写明只描述状态与依据、不给买卖指令（自带助手、无人值守任务、MCP 的说明里都有，#2378）。另加程序检查（#2793）：Agent 的每条回答、无人值守任务的报告、早报与复盘稿逐句查像买卖指令的措辞（操作词落在劝告框架里、价位与仓位指令、收益承诺），在原文上标出、悬停写理由，回答底下 / 报告顶上 / 审稿条写个数、点它依次定位，收件箱列表带个数小标；不改写、不隐藏、不拦「接受」。数据名词、已发生的事实、否定（免责声明）、引号与代码、署名到指标的评级标签不标，90 条金样例守着（`packages/market/src/cn-trade-advice`）。TSP 只靠提示词（`backend/app/services/stock_analyzer.py:116`，ef7a9c9），没有程序检查 | [#2378]、[#2793] | `README.md:344` |
 
 ## 15. 模拟盘
 
@@ -449,6 +449,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2693]: https://github.com/XartLab/KATANAview/issues/2693
 [#2709]: https://github.com/XartLab/KATANAview/issues/2709
 [#2788]: https://github.com/XartLab/KATANAview/issues/2788
+[#2793]: https://github.com/XartLab/KATANAview/issues/2793
 [#2710]: https://github.com/XartLab/KATANAview/issues/2710
 [#2728]: https://github.com/XartLab/KATANAview/issues/2728
 [#2773]: https://github.com/XartLab/KATANAview/issues/2773
