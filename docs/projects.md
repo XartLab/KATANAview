@@ -59,10 +59,18 @@
 
 ## 统一规范（各仓库照这个）
 
-1. **main 只经 PR 合入**，不直推、不强推。
-2. **门禁以本机为准**，PR 贴本机门禁回执，见 [本地 CI](contributing/local-ci.md)。
-3. **提交**：中文，`feat:`/`fix:`/`docs:`/`chore:` 前缀，DCO 签名，AI 署名行与 Claude Code 脚注。
-4. **PR 正文**：写做了什么、为什么、怎么验证的。
-5. **一票一个 worktree**；积压按批合（`pnpm merge:batch`），不靠限制 PR 数。
-6. **决定写进文档**：用户定的写进 `docs/decisions.md`，工具做出来的折回各自的工具仓库。
-7. **新仓库**：有 README 一行说明、`AGENTS.md`、license；一次性或实验性仓库在名字或说明里标明，三个月没推送的进归档候选。
+通用的仓库与分支规范放在组织的 [XartLab/.github 的 docs/repo-standard.md](https://github.com/XartLab/.github/blob/main/docs/repo-standard.md)，依据 GitHub 官方的仓库最佳实践与 Rulesets 文档。核对用 `tools/repo-audit.sh owner/repo ...`。本仓库另有：
+
+1. **门禁以本机为准**，PR 贴本机门禁回执，见 [本地 CI](contributing/local-ci.md)。
+2. **提交**：中文，`feat:`/`fix:`/`docs:`/`chore:` 前缀，DCO 签名，AI 署名行与 Claude Code 脚注。
+3. **一票一个 worktree**；积压按批合（`pnpm merge:batch`），不靠限制 PR 数。
+4. **决定写进文档**：用户定的写进 `docs/decisions.md`，工具做出来的折回各自的工具仓库。
+
+## 2026-12-14 审计结果与待办
+
+| 仓库 | 合并后删分支 | 仅 squash | CODEOWNERS | 密钥扫描 | 分支数 | 开着的 PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| KATANAview | 是 | 否 | 是 | 未知 | 204 | 88 |
+| KatanaUI | 否 | 否 | 是（#459） | 关 | 71 | 3 |
+
+要在 GitHub 设置页点的（这个会话改不了仓库设置）：KatanaUI 打开「合并后自动删分支」；两个仓库只留 squash 合并；KatanaUI 是公开仓库，免费就能开密钥扫描、推送保护、Dependabot 安全更新，并可对 `main` 设 Ruleset（必须经 PR、禁止强推与删除）。私有的 KATANAview 设 Ruleset 要付费套餐，维持靠发现。
