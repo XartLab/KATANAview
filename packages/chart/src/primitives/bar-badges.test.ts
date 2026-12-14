@@ -96,6 +96,21 @@ describe('K 线徽标的排布', () => {
     expect(layoutBadges(scopeOf(bars, 40, { legend: shape }), items(badge(1, 1)), width)[0].dot).toBe(true)
   })
 
+  it('价格轴反转时徽标仍在 K 线之外（上方的贴屏幕上沿、下方的贴屏幕下沿）', () => {
+    // 反转：y = (价 − 0) × 10，高点在下。第 1 根高 60 低 50 → 占 y 500–600。
+    const bars = [bar(55, 45), bar(60, 50), bar(55, 45)]
+    const inverted = { y: (price: number) => price * 10 }
+    const up = layoutBadges(scopeOf(bars, 40, inverted), items(badge(1, 1)), width)
+    expect(up[0].dot).toBe(false)
+    expect(up[0].box.bottom).toBe(496)
+    const down = layoutBadges(scopeOf(bars, 40, inverted), items(badge(1, 1, '跌停', 'below')), width)
+    expect(down[0].box.top).toBe(604)
+    // 窄柱退成点时也在外面。
+    const dots = layoutBadges(scopeOf(bars, 8, inverted), items(badge(0, 1), badge(1, 2), badge(2, 3)), width)
+    for (const one of dots.filter((item) => item.item.badge.index === 1))
+      expect(one.box.bottom).toBeLessThanOrEqual(500)
+  })
+
   it('跌的一侧贴在低点之下；点的直径随柱距缩小，最小 3', () => {
     const bars = [bar(60, 50), bar(55, 45)]
     const placed = layoutBadges(scopeOf(bars, 40), items(badge(1, 1, '跌停', 'below')), width)

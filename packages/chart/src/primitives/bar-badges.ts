@@ -82,9 +82,16 @@ export function layoutBadges(
   const dotted = { above: new Set<number>(), below: new Set<number>() }
   for (const item of items) if (!label.has(item)) dotted[item.badge.position].add(item.badge.index)
   const outward = (position: MarkBadge['position']) => (position === 'above' ? -1 : 1)
-  /** 第 index 根在这一边的外沿（CSS 像素 y）：高点之上 / 低点之下。 */
-  const edge = (index: number, position: MarkBadge['position']) =>
-    scope.y(position === 'above' ? bars[index].high : bars[index].low)
+  /**
+   * 第 index 根在这一边的外沿（CSS 像素 y）：above 取这根在屏幕上的上沿、below 取下沿。
+   * 按屏幕取而不是按高低价取：价格轴反转（PriceScale.yOf 的 inverted）时高点在下，按高点取会把徽标放进 K 线里（#2845 Codex 评审）。
+   * 反转时涨停徽标仍在屏幕上方、贴着这根的低点之上，不压实体与影线。
+   */
+  const edge = (index: number, position: MarkBadge['position']) => {
+    const a = scope.y(bars[index].high)
+    const b = scope.y(bars[index].low)
+    return position === 'above' ? Math.min(a, b) : Math.max(a, b)
+  }
   const dotBox = (badge: MarkBadge): Box => {
     const cx = scope.x(badge.index)
     const inner = edge(badge.index, badge.position) + outward(badge.position) * GAP
