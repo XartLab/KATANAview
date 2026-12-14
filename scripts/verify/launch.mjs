@@ -26,6 +26,7 @@ import {
   waitUntil,
   writeState,
 } from './common.mjs'
+import { createLane } from './lane-session.mjs'
 
 const tail = (path, lines = 6) => {
   try {
@@ -144,12 +145,12 @@ async function launchLane(at) {
     if (at !== null) {
       // 拨时钟：建一条时间固定在 at 的车道（旅程的 laneTime 同一套，e2e/lanes.ts），再把交接文件里的 token 换成这条车道的：
       // 普通浏览器打开页面，向 /__katana/service 要到的就是这条车道（时钟在 at），不用往页面里注入任何东西。
-      const handoffs = await import('../../packages/service/src/handoff.ts')
-      const lanes = await import('../../e2e/lanes.ts')
-      const lane = await lanes.laneClient(support.SERVICE_URL, token).create(at)
-      const current = await handoffs.readHandoff(support.LANES_HANDOFF)
-      if (!current) throw new Error(`读不到车道服务的交接文件 ${support.LANES_HANDOFF}`)
-      await handoffs.writeHandoff(support.LANES_HANDOFF, { ...current, token: lane.token })
+      const { lane } = await createLane({
+        serviceUrl: support.SERVICE_URL,
+        adminToken: token,
+        at,
+        handoff: support.LANES_HANDOFF,
+      })
       state.at = new Date(at).toISOString()
       state.lane = lane.lane
       writeState(state)

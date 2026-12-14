@@ -12,6 +12,7 @@
         "e2e/journeys/*.journey.ts",
         "scripts/verify/playwright.config.ts",
         "scripts/verify/reporter.mjs",
+        "scripts/verify/walk-daemon.mjs",
         "lingui.config.ts",
         "happo.config.ts",
         "e2e/fixtures/extensions/build.mjs",
