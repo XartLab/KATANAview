@@ -50,3 +50,66 @@
 .kc-sscan-note.is-bad {
   color: var(--pnl-down);
 }
+/* 基础过滤（#2846）：按「行情 / 成交与规模 / 指标」分行，组名占一列对齐；设了值的胶囊描边亮一档。 */
+.kc-sscan-ranges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kc-sscan-ranges-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-sscan-ranges-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+/* 组名一列、字段一列：窄的时候字段在自己那一列里折行，不钻到组名底下。 */
+.kc-sscan-range-group {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.kc-sscan-range-group-name {
+  padding-top: 6px;
+  color: var(--ink-300);
+}
+.kc-sscan-range-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+}
+.kc-sscan-chip.is-set {
+  border-color: var(--line-100);
+}
+.kc-sscan-chip-unit {
+  margin-left: 3px;
+  color: var(--ink-300);
+}
+.kc-sscan-chip .k-input input,
+.kc-sscan-chip input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-sscan-basis {
+  display: inline-flex;
+  align-self: center;
+  margin-left: 2px;
+  color: var(--ink-300);
+  cursor: help;
+}
+.kc-sscan-basis:hover,
+.kc-sscan-basis:focus-visible {
+  color: var(--ink-100);
+}

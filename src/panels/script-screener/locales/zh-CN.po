@@ -60,6 +60,12 @@ msgstr "{label} 最小"
 msgid "{label} 的范围"
 msgstr "{label} 的范围"
 
+#. placeholder {0}: hits.length
+#. placeholder {1}: matched.length
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "{rangeCount} 项范围，留下 {0} / {1}"
+msgstr "{rangeCount} 项范围，留下 {0} / {1}"
+
 #: src/panels/script-screener/scan-model.ts
 msgid "{text}万"
 msgstr "{text}万"
@@ -77,8 +83,28 @@ msgid "{title} 的条件"
 msgstr "{title} 的条件"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "14 日 RSI，Wilder 平滑（alpha = 1/14），不复权价按交易所前收换算涨跌。不足 15 根日线、中间有缺日时从缺口后重算，不够就是空。"
+msgstr "14 日 RSI，Wilder 平滑（alpha = 1/14），不复权价按交易所前收换算涨跌。不足 15 根日线、中间有缺日时从缺口后重算，不够就是空。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "20日涨幅"
+msgstr "20日涨幅"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "5日涨幅"
+msgstr "5日涨幅"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "ETF"
 msgstr "ETF"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "RSI14"
+msgstr "RSI14"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "Wilder"
+msgstr "Wilder"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "上穿"
@@ -87,6 +113,10 @@ msgstr "上穿"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "下穿"
 msgstr "下穿"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "不是 A 股，没有涨跌停规则"
+msgstr "不是 A 股，没有涨跌停规则"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 #: src/panels/script-screener/spec.tsx
@@ -106,6 +136,10 @@ msgid "交易日的写法不对：要写成 2026-11-20 这样的日期。"
 msgstr "交易日的写法不对：要写成 2026-11-20 这样的日期。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "亿"
+msgstr "亿"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "代码"
 msgstr "代码"
 
@@ -114,12 +148,50 @@ msgid "低于"
 msgstr "低于"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "元"
+msgstr "元"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "全市场"
 msgstr "全市场"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "全市场快照不是这一天的"
+msgstr "全市场快照不是这一天的"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "全市场快照取不到"
+msgstr "全市场快照取不到"
+
+#. placeholder {0}: shares.reason
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "全市场快照取不到：{0}"
+msgstr "全市场快照取不到：{0}"
+
+#. placeholder {0}: shares.day
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "全市场快照是 {0} 的，换手率只对那一天"
+msgstr "全市场快照是 {0} 的，换手率只对那一天"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "全市场快照里没有这只票或这一项（ETF、指数、停牌）"
+msgstr "全市场快照里没有这只票或这一项（ETF、指数、停牌）"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "最近 20 个交易日的累计涨幅，算法同 5 日涨幅。不足 21 根日线、窗口里停牌或缺日是空。只在日线扫描有。"
+msgstr "最近 20 个交易日的累计涨幅，算法同 5 日涨幅。不足 21 根日线、窗口里停牌或缺日是空。只在日线扫描有。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "最近 5 个交易日的累计涨幅：逐日「收盘 ÷ 交易所前收」连乘 − 1，除权日不算成大跌。窗口里停牌或缺日是空，不当 0。只在日线扫描有。"
+msgstr "最近 5 个交易日的累计涨幅：逐日「收盘 ÷ 交易所前收」连乘 − 1，除权日不算成大跌。窗口里停牌或缺日是空，不当 0。只在日线扫描有。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "删掉 {title} 的条件"
 msgstr "删掉 {title} 的条件"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "到这一天为止连续收在涨停价的天数（涨停价按板块、ST 与日期的涨跌幅规则算，不足半个价位算封住）。不是 A 股是空；0 是这天没涨停。"
+msgstr "到这一天为止连续收在涨停价的天数（涨停价按板块、ST 与日期的涨跌幅规则算，不足半个价位算封住）。不是 A 股是空；0 是这天没涨停。"
 
 #. placeholder {0}: pickedRefs.length
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -155,6 +227,10 @@ msgstr "取 K 线失败"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "只在日线周期算（换成日线再扫）"
+msgstr "只在日线周期算（换成日线再扫）"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "同一联动组的图换到这个品种"
@@ -196,16 +272,28 @@ msgid "已取消。"
 msgstr "已取消。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "已设 {rangeCount} 项范围"
+msgstr "已设 {rangeCount} 项范围"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "当天成交量 ÷ 前 5 个交易日的平均成交量（分母不含当天）。当天停牌（量为 0）、前 5 天有缺日是空。"
+msgstr "当天成交量 ÷ 前 5 个交易日的平均成交量（分母不含当天）。当天停牌（量为 0）、前 5 天有缺日是空。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "总市值"
+msgstr "总市值"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "成交与规模"
+msgstr "成交与规模"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "成交量 ÷ 流通股本，取全市场快照的换手率；只对快照那一天有，看历史交易日时是空。"
+msgstr "成交量 ÷ 流通股本，取全市场快照的换手率；只对快照那一天有，看历史交易日时是空。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "成交额"
 msgstr "成交额"
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "成交额 亿"
-msgstr "成交额 亿"
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "成交额(元)"
-msgstr "成交额(元)"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgctxt "button"
@@ -236,12 +324,28 @@ msgid "扫描设置"
 msgstr "扫描设置"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "指标"
+msgstr "指标"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "按价位挂（脚本条件本身挂告警还没做）"
 msgstr "按价位挂（脚本条件本身挂告警还没做）"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "换手率"
+msgstr "换手率"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "收盘"
 msgstr "收盘"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "收盘 ÷ 前收 − 1。前收是交易所口径（除权除息日是参考价）；数据源没给前收就是空。"
+msgstr "收盘 ÷ 前收 − 1。前收是交易所口径（除权除息日是参考价）；数据源没给前收就是空。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "收盘价（元），不复权。"
+msgstr "收盘价（元），不复权。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "数值"
@@ -261,6 +365,10 @@ msgid "数据源没给成交额"
 msgstr "数据源没给成交额"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "日线不够长，或窗口里停牌、缺日"
+msgstr "日线不够长，或窗口里停牌、缺日"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "有 {gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。"
 msgstr "有 {gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。"
 
@@ -273,11 +381,23 @@ msgstr "条件"
 msgid "条件要跟一个数值比，才挂得成价位告警"
 msgstr "条件要跟一个数值比，才挂得成价位告警"
 
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "板"
+msgstr "板"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "正在取全市场快照（股本、换手率）"
+msgstr "正在取全市场快照（股本、换手率）"
+
 #. placeholder {0}: busy.done
 #. placeholder {1}: busy.total
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "正在取名单与 K 线：{0} / {1}。可以随时点「取消」。"
 msgstr "正在取名单与 K 线：{0} / {1}。可以随时点「取消」。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "比前5日"
+msgstr "比前5日"
 
 #. placeholder {0}: shown.stoppedAt
 #. placeholder {1}: shown.total
@@ -306,8 +426,21 @@ msgid "没算出来 {failedCount} 个："
 msgstr "没算出来 {failedCount} 个："
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "没设范围"
+msgstr "没设范围"
+
+#. placeholder {0}: matched.length
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "没设范围，{0} 个都留"
+msgstr "没设范围，{0} 个都留"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "没连上本机服务：扫描在本机服务里跑。"
 msgstr "没连上本机服务：扫描在本机服务里跑。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "流通市值"
+msgstr "流通市值"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "涨停池"
@@ -318,12 +451,8 @@ msgid "涨跌幅"
 msgstr "涨跌幅"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "涨跌幅 %"
-msgstr "涨跌幅 %"
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "涨跌幅(%)"
-msgstr "涨跌幅(%)"
+msgid "清空范围"
+msgstr "清空范围"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "结果操作"
@@ -362,6 +491,14 @@ msgid "范围"
 msgstr "范围"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "范围过滤后的命中数"
+msgstr "范围过滤后的命中数"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "行情"
+msgstr "行情"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "跟什么比"
 msgstr "跟什么比"
 
@@ -374,6 +511,10 @@ msgid "还没扫描"
 msgstr "还没扫描"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "这一天的成交额，范围按亿元填。数据源没给是空，不拿成交量乘价格去凑。"
+msgstr "这一天的成交额，范围按亿元填。数据源没给是空，不拿成交量乘价格去凑。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "这一天的涨停池里没有品种。"
 msgstr "这一天的涨停池里没有品种。"
 
@@ -382,8 +523,24 @@ msgid "这个交易日没有日线（停牌或还没上市）"
 msgstr "这个交易日没有日线（停牌或还没上市）"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "这根收盘 × 总股本。股本由全市场快照的总市值 ÷ 最新价推出（看历史交易日时按现在的股本算）。"
+msgstr "这根收盘 × 总股本。股本由全市场快照的总市值 ÷ 最新价推出（看历史交易日时按现在的股本算）。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "这根收盘 × 流通股本，股本的来历同总市值。"
+msgstr "这根收盘 × 流通股本，股本的来历同总市值。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "连板数"
+msgstr "连板数"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。"
 msgstr "选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "量比"
+msgstr "量比"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "高于"
