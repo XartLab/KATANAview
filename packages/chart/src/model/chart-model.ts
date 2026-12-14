@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computeStudy, hasSides, needsTrades, studyDef } from '../studies/registry'
-import { studyPlotTitle } from '../studies/study-labels'
+import { studyNoteText, studyPlotTitle } from '../studies/study-labels'
 import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { heikinAshi, inferPrecision, normalizeBars, prependBars, updateBarsInPlace, type UpdateKind } from './bars'
 import { formatValue } from './format'
@@ -118,6 +118,8 @@ export class ChartModel {
   added: AddedSeries[] = []
   /** 叠加轴：按 priceScaleId，有序列用才有（主价格轴那一边的 id 不在里面，它就是主价格轴）。 */
   readonly overlays = new Map<string, PriceScale>()
+  /** 图表的「现在」（毫秒 epoch）：指标的 StudyEnv.now 用它；视图的 setNow 换成宿主给的时钟（回放时刻）。 */
+  now: () => number = () => Date.now()
   private paneHeight = 0
   /** 锁定价格与 K 线比例时被锁的比例（见 PriceScale.ratio）；没锁、锁了还没量到时是 null，下一次 fit 量。 */
   private lockedRatio: number | null = null
@@ -457,16 +459,31 @@ export class ChartModel {
     return this.options.footprint.tickSize ?? 10 ** -this.precision
   }
 
-  /** 指标没算过、最小价位变了，或按可见范围算的指标可见范围变了（平移、缩放），就重算。 */
+  /**
+   * 指标没算过、最小价位变了、按可见范围算的指标可见范围变了（平移、缩放）、涨跌色 / 周期 / 品种规则变了，
+   * 或跟着时钟走的指标（clock: 'minute'）过了一分钟，就重算。
+   */
   ensureStudies() {
     const tick = this.tick()
     const { from, to } = this.time.visibleRange()
     const range = to >= from ? { from, to: Math.min(to, this.raw.length - 1) } : null
+    const { colors, intervalMs, dayBars, market } = this.options
+    const now = this.now()
+    const shared = JSON.stringify([colors.up, colors.down, intervalMs, dayBars, market])
     for (const state of this.studies) {
       const visible = state.def.range === 'visible' ? range : null
-      const view = visible ? `${visible.from}:${visible.to}` : ''
+      const minute = state.def.clock === 'minute' ? Math.floor(now / 60_000) : ''
+      const view = `${visible ? `${visible.from}:${visible.to}` : ''}|${minute}|${shared}`
       if (state.output !== null && state.tick === tick && state.view === view) continue
-      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick, visible })
+      state.output = computeStudy(state.def, this.raw, state.spec.inputs, {
+        tick,
+        visible,
+        colors: { up: colors.up, down: colors.down },
+        intervalMs,
+        dayBars,
+        market,
+        now,
+      })
       state.tick = tick
       state.view = view
     }
@@ -575,7 +592,7 @@ export class ChartModel {
     return state.def.precision ?? this.precision
   }
 
-  /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写。 */
+  /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写，指标给了单位（StudyDef.unit）就接在后面。 */
   paneFormat(pane: PaneState): (value: number) => string {
     const study = pane.study
     if (pane.series) {
@@ -585,9 +602,9 @@ export class ChartModel {
       )
       return (value) => value.toFixed(digits)
     }
-    return study
-      ? (value) => formatValue(value, this.studyPrecision(study))
-      : (value) => this.price.format(value, this.precision)
+    if (!study) return (value) => this.price.format(value, this.precision)
+    const unit = study.def.unit ?? ''
+    return (value) => formatValue(value, this.studyPrecision(study)) + unit
   }
 
   /**
@@ -652,6 +669,7 @@ export class ChartModel {
       if (pane.study.spec.visible !== false) {
         studyExtent(pane.study.output, from, future, own)
         for (const level of pane.study.output.levels) {
+          if (level.fit === false) continue
           own.low = Math.min(own.low, level.value)
           own.high = Math.max(own.high, level.value)
         }
@@ -718,15 +736,20 @@ export class ChartModel {
       const output = state.output!
       const digits = this.studyPrecision(state)
       // 叠加在主图的跟价格一样显示全数；副图的大数缩写。
+      const unit = state.def.unit ?? ''
       const format = state.def.overlay
         ? (value: number) => value.toFixed(digits)
-        : (value: number) => formatValue(value, digits)
+        : (value: number) => formatValue(value, digits) + unit
       return {
         id: state.spec.id,
         pane: this.studyOwnsPane(state) ? state.spec.id : 'main',
         missing:
           needsTrades(state.def, state.spec.inputs) && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
         hud: state.spec.visible === false ? null : (output.hud?.[at] ?? null),
+        note:
+          state.spec.visible === false
+            ? null
+            : studyNoteText(this.options.localization.labels, state.def.id, output.notes?.[at]),
         values: output.plots.map((plot) => {
           const k = at - (plot.offset ?? 0)
           const value = plot.values[k] ?? null

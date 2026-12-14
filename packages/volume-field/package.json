@@ -1,0 +1,25 @@
+{
+  "name": "@katanaview/volume-field",
+  "version": "0.0.0",
+  "private": true,
+  "description": "成交量场（katana-volume-field 的 Rust 实现，MIT）编成的 WebAssembly 与它的加载器：逐根把 K 线的成交量按实体与影线分摊到绝对价位格子上，给滚动剖面的 POC 与价值区。不碰 DOM、Node 内置，Worker 与 Node 加载同一份。",
+  "license": "MIT",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "wasm",
+    "upstream",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./volume_field.wasm": "./wasm/volume_field.wasm"
+  },
+  "scripts": {
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

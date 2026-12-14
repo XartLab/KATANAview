@@ -1934,3 +1934,45 @@
   gap: 6px;
   margin-right: auto;
 }
+/* 搜索结果里勾进几个列表（W09）：行尾一格，颜色点 + 小按钮；按钮跟收藏星同一个尺寸与悬停。 */
+.kc-ss-asset:has(.kc-ss-lists-cell) {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+}
+.kc-ss-lists {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-ss-list-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-ss-list-dots small {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+.kc-ss-lists-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-ss-lists-btn:hover,
+.kc-ss-lists-btn[data-state='open'] {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+}
+.kc-ss-lists-btn.is-in {
+  color: var(--ink-200);
+}
+.kc-ss-lists-btn svg {
+  width: 14px;
+  height: 14px;
+}

@@ -1,0 +1,322 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 看板的「网页」格（#2746，panels/analysis/WebPageTile）：地址条 + 画面；说明与设置占满格子。
+   这些都是通用件，应搬到 KatanaUI（PR 列了）；颜色、字、动效只用 @katana-ui/tokens。 */
+
+.kc-web {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* 地址条：一行 24px，跟格头一个高度；域名常驻（来源行），路径灰一档可截断，完整网址悬停或聚焦看。控件常驻，不像格头那样指到才出。 */
+.kc-web-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-web-address {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.kc-web-address:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.kc-web-globe {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.kc-web-host {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.kc-web-path {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-400);
+  text-overflow: ellipsis;
+}
+.kc-web-tag {
+  flex: none;
+  color: var(--ink-400);
+  font: var(--text-tag) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-web-ctls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.kc-web-ctls .kc-board-ctl:disabled {
+  background: none;
+  color: var(--ink-400);
+  cursor: default;
+  opacity: 0.5;
+}
+.kc-web-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--ink-200);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.kc-web-open svg {
+  width: 13px;
+  height: 13px;
+}
+.kc-web-open:hover,
+.kc-web-open:focus-visible {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+/* 画成按钮的链接（超时提示与拒嵌说明里的「在浏览器打开」）不要下划线。 */
+.kc-web a.k-btn {
+  text-decoration: none;
+}
+.kc-web-zoom {
+  min-width: 36px;
+  height: 20px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-web-zoom:disabled {
+  opacity: 1;
+}
+.kc-web-zoom:not(:disabled):hover {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+
+/* 窄格子：先收「只做参考」与路径，域名与控件留着（来源与出路不能没有）。 */
+@container board-tile (max-width: 360px) {
+  .kc-web-tag,
+  .kc-web-path {
+    display: none;
+  }
+}
+@container board-tile (max-width: 260px) {
+  .kc-web-zoom,
+  .kc-web-open span {
+    display: none;
+  }
+}
+
+.kc-web-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 网页按浏览器的默认样子画：浅色画布（Canvas 在 light 下是白），不跟应用的深色主题，否则没写底色的页面是深底黑字。 */
+.kc-web-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: Canvas;
+  color-scheme: light;
+  transform-origin: 0 0;
+}
+
+/* 载入中：画面顶上一条 2px 的细条匀速扫过（一直在动的进度用 linear）；周期借 --dur-enter（1200ms）。 */
+.kc-web-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kc-web-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: var(--accent);
+  animation: kc-web-sweep var(--dur-enter) linear infinite;
+}
+@keyframes kc-web-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* 超时提示：贴在画面底部，不盖住整页（对方可能只是慢，页面还在往下载）；从下面轻升进场。 */
+.kc-web-timeout {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-200);
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  transition:
+    opacity var(--dur-snappy) var(--ease-snappy),
+    transform var(--dur-snappy) var(--ease-snappy);
+}
+@starting-style {
+  .kc-web-timeout {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kc-web-timeout > span:first-child {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+.kc-web-timeout-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+/* 说明（嵌不了、没选品种、品种对不上、对方拒嵌）：跟看板「未接到数据」的铭牌一个样子，左边 2px 竖条。 */
+.kc-web-note {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  box-shadow: inset 2px 0 0 var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-web-note-title {
+  color: var(--ink-100);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.kc-web-note-reason {
+  color: var(--ink-200);
+  overflow-wrap: anywhere;
+}
+.kc-web-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.kc-web-note-actions svg {
+  width: 13px;
+  height: 13px;
+}
+.kc-web-template {
+  max-width: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* 设置：格子里直接填（格子没有自己的设置栏），一列排下来，放不下就滚。 */
+.kc-web-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 12px;
+  overflow: auto;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-web-lede {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-web-field {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.kc-web-field > span {
+  color: var(--ink-300);
+}
+.kc-web-form > .kc-web-template {
+  padding-left: calc(3em + 8px);
+}
+.kc-web-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-web-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-web-chip code {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-web-error {
+  margin: 0;
+  padding-left: 8px;
+  box-shadow: inset 2px 0 0 var(--signal-red);
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-web-preview {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-web-preview-url {
+  min-width: 0;
+  color: var(--ink-200);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.kc-web-actions {
+  display: flex;
+  gap: 6px;
+}

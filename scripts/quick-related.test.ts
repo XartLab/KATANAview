@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { QUICK_TEST_FILE_BUDGET, hubNotice, nearTests, pickQuickTests, readBudget } from './quick-related.mjs'
+import {
+  QUICK_TEST_FILE_BUDGET,
+  argChars,
+  brokenListing,
+  chunkArgs,
+  hubNotice,
+  mainRemoteRef,
+  nearTests,
+  parseRemotes,
+  pickQuickTests,
+  planRun,
+  pnpmCommand,
+  readBudget,
+  toPosix,
+} from './quick-related.mjs'
 
 const tests = (dir: string, n: number) => Array.from({ length: n }, (_, i) => `${dir}/t${i}.test.ts`)
 
@@ -70,5 +84,108 @@ describe('test:quick 相关单测预算', () => {
     expect(hubNotice({ file: 'packages/market/src/wire/dataset.ts', related: 340, kept: 3 })).toBe(
       '改动碰到枢纽文件 packages/market/src/wire/dataset.ts（相关 340 个测试文件），只跑了它近旁的 3 个；全量留给 merge:batch 与 CI',
     )
+  })
+})
+
+// CI 只有 Linux：Windows 的路径与启动方式在这里按输入覆盖（#2294）。
+describe('test:quick 在两个平台上都要真查', () => {
+  it('交给 vitest 的路径一律正斜杠（Windows 的反斜杠在它的模块图里一个都对不上）', () => {
+    expect(toPosix(String.raw`E:\repo\scripts\a.test.ts`)).toBe('E:/repo/scripts/a.test.ts')
+    expect(toPosix('/home/runner/repo/src/a.ts')).toBe('/home/runner/repo/src/a.ts')
+  })
+
+  it('列举自检：改动的测试文件没认出它自己就是坏了；e2e spec 这类 vitest 不收的不算', () => {
+    const included = (f: string) => !f.startsWith('e2e/')
+    expect(
+      brokenListing(
+        {
+          'scripts/a.test.ts': [],
+          'scripts/b.test.ts': ['scripts/b.test.ts'],
+          'src/c.ts': [],
+          'e2e/smoke.spec.ts': [],
+        },
+        included,
+      ),
+    ).toEqual(['scripts/a.test.ts'])
+  })
+
+  it('调 pnpm：只认文件名是 pnpm 的 npm_execpath，不经 shell；Windows 上拿不到就不猜', () => {
+    const node = '/usr/bin/node'
+    expect(pnpmCommand({ npm_execpath: String.raw`C:\pnpm\pnpm.exe` }, 'win32', node)).toEqual([
+      String.raw`C:\pnpm\pnpm.exe`,
+    ])
+    expect(pnpmCommand({ npm_execpath: '/x/pnpm/bin/pnpm.cjs' }, 'linux', node)).toEqual([node, '/x/pnpm/bin/pnpm.cjs'])
+    // pnpm 管理的 Node 里，npm 的路径也带 pnpm 字样：不能当成 pnpm。
+    const npm = String.raw`C:\Users\u\pnpm\nodejs\22\node_modules\npm\bin\npm-cli.js`
+    expect(pnpmCommand({ npm_execpath: npm }, 'win32', node)).toBeNull()
+    expect(pnpmCommand({ npm_execpath: npm }, 'linux', node)).toEqual(['pnpm'])
+    expect(pnpmCommand({ npm_execpath: String.raw`C:\pnpm\pnpm.cmd` }, 'win32', node)).toBeNull()
+    expect(pnpmCommand({}, 'win32', node)).toBeNull()
+    expect(pnpmCommand({}, 'darwin', node)).toEqual(['pnpm'])
+  })
+
+  it('文件参数按命令行长度分批：不丢、不重、每批不超上限；Windows 按 cmd.exe 的 8191 留余量', () => {
+    expect(argChars('win32')).toBeLessThan(8191)
+    expect(argChars('linux')).toBeGreaterThan(argChars('win32'))
+    const files = Array.from({ length: 3000 }, (_, i) => `packages/market/src/wire/some-long-file-name-${i}.ts`)
+    for (const platform of ['win32', 'linux']) {
+      const max = argChars(platform)
+      const chunks = chunkArgs(files, max)
+      expect(chunks.length).toBeGreaterThan(1)
+      expect(chunks.flat()).toEqual(files)
+      for (const chunk of chunks) expect(chunk.join(' ').length).toBeLessThanOrEqual(max)
+    }
+    expect(chunkArgs([])).toEqual([])
+  })
+
+  it('基准按主干仓库的地址认远端，不认名字；认不出退回 origin', () => {
+    const remotes = [
+      { name: 'origin', url: 'https://git.example.com/mirror/KATANAview.git' },
+      { name: 'xart', url: 'https://github.com/XartLab/KATANAview.git' },
+    ]
+    expect(mainRemoteRef(remotes)).toBe('xart/main')
+    expect(mainRemoteRef([{ name: 'up', url: 'git@github.com:XartLab/KATANAview.git' }])).toBe('up/main')
+    expect(mainRemoteRef([{ name: 'origin', url: 'https://example.com/fork.git' }])).toBe('origin/main')
+    expect(mainRemoteRef([])).toBe('origin/main')
+    expect(mainRemoteRef([{ name: 'up', url: 'https://github.com/XartLab/KATANAview/' }])).toBe('up/main')
+  })
+
+  it('git remote -v 只取拉取地址：推送地址另配时不算（<远端>/main 跟踪的是拉取那边）', () => {
+    const text = [
+      'origin\thttps://github.com/someone/KATANAview-fork.git (fetch)',
+      'origin\thttps://github.com/XartLab/KATANAview.git (push)',
+      'xart\thttps://github.com/XartLab/KATANAview.git (fetch) [blob:none]',
+      'xart\thttps://github.com/XartLab/KATANAview.git (push)',
+      '',
+    ].join('\n')
+    const remotes = parseRemotes(text)
+    expect(remotes).toEqual([
+      { name: 'origin', url: 'https://github.com/someone/KATANAview-fork.git' },
+      { name: 'xart', url: 'https://github.com/XartLab/KATANAview.git' },
+    ])
+    expect(mainRemoteRef(remotes)).toBe('xart/main')
+    expect(parseRemotes(text.replaceAll('\n', '\r\n'))).toHaveLength(2)
+  })
+
+  it('跑哪些：改动的测试文件不论预算都跑；认不出自己算坏；没单测引到的改动文件点名', () => {
+    const hub = Array.from({ length: 5 }, (_, i) => `src/far/t${i}.test.ts`)
+    const plan = planRun({
+      related: {
+        'src/wire/hub.ts': hub,
+        'scripts/a.test.ts': [],
+        'scripts/b.test.ts': ['scripts/b.test.ts'],
+        'src/lonely.ts': [],
+      },
+      testFiles: ['scripts/a.test.ts', 'scripts/b.test.ts'],
+      budget: 2,
+    })
+    expect(plan.partial).toBe(true)
+    expect(plan.files).toContain('scripts/a.test.ts')
+    expect(plan.files).toContain('scripts/b.test.ts')
+    expect(plan.files.some((f) => f.startsWith('src/far/'))).toBe(false)
+    expect(plan.broken).toEqual(['scripts/a.test.ts'])
+    expect(plan.untested).toEqual(['scripts/a.test.ts', 'src/lonely.ts'])
+    // 预算 0 = 不设预算：全跑。
+    expect(planRun({ related: { 'src/wire/hub.ts': hub }, testFiles: [], budget: 0 }).files).toEqual(hub)
   })
 })

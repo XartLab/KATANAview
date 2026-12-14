@@ -331,7 +331,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           )}
           swatches={field.swatches}
           onValue={set}
-          disabled={blocked !== null}
+          disabled={blocked !== null || field.disabledWhen?.(ctx.settings) === true}
           width={stacked ? undefined : FIELD_SELECT_WIDTH}
         />
       )

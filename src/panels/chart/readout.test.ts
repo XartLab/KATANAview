@@ -97,6 +97,7 @@ const bollinger: StudyReadout = {
   pane: 'main',
   missing: null,
   hud: null,
+  note: null,
   values: [
     { key: 'upper', title: '上轨', color: '#3c86d8', text: '110.25' },
     { key: 'basis', title: '中轨', color: '#ffc03a', text: '105.00' },
@@ -121,7 +122,20 @@ describe('指标读数', () => {
 
   it('一个指标的每条线各有标题、颜色和排好格式的值', () => {
     const shown = layerValues(layer('bollinger'), bollinger, true)
-    expect(shown).toEqual({ kind: 'values', values: bollinger.values })
+    expect(shown).toEqual({ kind: 'values', values: bollinger.values, note: null })
+  })
+
+  it('指标给这一根的说明跟在值后面（量比盘中折算）；只有说明、没有线时只写说明（量比在非日 K 上）', () => {
+    const ratio = { ...bollinger, id: 'volume-ratio', note: '折算中 · 已过 37 分钟' }
+    expect(layerValues(layer('volume-ratio'), ratio, true)).toEqual({
+      kind: 'values',
+      values: bollinger.values,
+      note: '折算中 · 已过 37 分钟',
+    })
+    expect(layerValues(layer('volume-ratio'), { ...ratio, values: [], note: '只在日 K 上算' }, true)).toEqual({
+      kind: 'note',
+      text: '只在日 K 上算',
+    })
   })
 
   it('还不能算的写原因；隐藏的不写值；没连接或这一根没有值是「—」', () => {
