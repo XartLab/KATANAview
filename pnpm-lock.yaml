@@ -239,6 +239,9 @@ importers:
       '@katanaview/script':
         specifier: workspace:*
         version: link:packages/script
+      '@katanaview/volume-field':
+        specifier: workspace:*
+        version: link:packages/volume-field
       '@lingui/core':
         specifier: 6.11.0
         version: 6.11.0(@babel/core@7.29.7(supports-color@9.4.0))
@@ -621,6 +624,8 @@ importers:
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+
+  packages/volume-field: {}
 
   packages/widget-sdk:
     dependencies:

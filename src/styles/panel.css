@@ -3020,6 +3020,21 @@ button.kc-object-name:hover {
   position: absolute;
   inset: 0;
 }
+/* 成交量场画着时要知道的事（重取失败、有根画不全）：左上角一行，不接指针。 */
+.kc-heatmap-note {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  max-width: calc(100% - 96px);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-300) 86%, transparent);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
 
 /* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
    整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */
@@ -3122,6 +3137,23 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-key[data-tone='ask'] i,
 .kc-heatmap-legend-key[data-tone='sell'] i {
   background: var(--pnl-down-area);
+}
+/* 成交量场的两种线（#2819）：色样画成短横线，颜色跟画家读的同一个变量（HeatmapBody 的 readColors）。 */
+.kc-heatmap-legend-key[data-tone='poc'] i,
+.kc-heatmap-legend-key[data-tone='value'] i {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+}
+.kc-heatmap-legend-key[data-tone='poc'] i {
+  background: var(--signal-amber);
+}
+.kc-heatmap-legend-key[data-tone='value'] i {
+  background: var(--ink-200);
+}
+.kc-heatmap-legend-note {
+  color: var(--ink-300);
+  white-space: nowrap;
 }
 .kc-heatmap-legend-sample {
   display: inline-flex;
