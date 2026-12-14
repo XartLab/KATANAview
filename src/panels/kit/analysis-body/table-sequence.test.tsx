@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { LinkGroup } from '../../../ui/Led'
+import { tableSymbols } from '../../../analysis/adapters/row-sequence'
+import { ladderOrder } from '../../../analysis/adapters/LadderBoard'
+import type { TableRow } from '../../../analysis/table-rows'
+import { retractSequence, sequencePosition, useSequencePosition, type SymbolSequence } from '../symbol-sequence'
+import { createTableSequence, tableKey } from './table-sequence'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+// 看板里的 A 股表接上详情的上一只 / 下一只（#2843，TSP W16）：表报的是屏幕上此刻的顺序，名字是工具名，最近点过的那张优先，表卸掉就撤回。
+
+function Probe({ group, symbol }: { group: LinkGroup; symbol: string }) {
+  const position = useSequencePosition(group, symbol)
+  return <i>{position ? `${position.name} ${position.index + 1}/${position.total}` : 'none'}</i>
+}
+/** 详情那边看到的：这一组、这只票在哪张表、第几只。 */
+const seen = (symbol: string, group: LinkGroup = 'A') =>
+  renderToStaticMarkup(<Probe group={group} symbol={symbol} />).replace(/^<i>|<\/i>$/g, '')
+
+const panel = (id: string, group: LinkGroup | null, name: string) => {
+  const sequence = createTableSequence(id)
+  sequence.configure(group, name)
+  return sequence
+}
+
+describe('看板表报顺序的宿主', () => {
+  const made: string[] = []
+  afterEach(() => {
+    for (const key of made.splice(0)) retractSequence(key)
+  })
+  const track = (id: string, table: string) => made.push(tableKey(id, table))
+
+  it('一张表报上去：详情写工具名与「第 n / N 只」；表卸掉就撤回', () => {
+    const board = panel('board', 'A', '涨停池')
+    track('board', 't1')
+    board.publish('t1', ['600001.SH', '000002.SZ', '300003.SZ'])
+    expect(seen('000002.SZ')).toBe('涨停池 2/3')
+    board.retract('t1')
+    expect(seen('000002.SZ')).toBe('none')
+  })
+
+  it('同组两张表都有这只：最近点过的那张优先，写的是那张表的名字', () => {
+    const pools = panel('board', 'A', '涨停池')
+    const ladder = panel('board2', 'A', '连板梯队')
+    track('board', 'pool')
+    track('board2', 'ladder')
+    pools.publish('pool', ['a', 'b', 'c'])
+    ladder.publish('ladder', ['c', 'b'])
+    expect(seen('b')).toBe('连板梯队 2/2')
+    pools.touch('pool')
+    expect(seen('b')).toBe('涨停池 2/3')
+    ladder.touch('ladder')
+    expect(seen('b')).toBe('连板梯队 2/2')
+  })
+
+  it('一个面板里几张表各记各的（看板的几格）：撤掉一张不影响另一张', () => {
+    const board = panel('board', 'A', '寻龙看盘')
+    track('board', 'x')
+    track('board', 'y')
+    board.publish('x', ['a', 'b'])
+    board.publish('y', ['b', 'c', 'd'])
+    board.retract('y')
+    expect(seen('b')).toBe('寻龙看盘 2/2')
+    expect(seen('d')).toBe('none')
+  })
+
+  it('不在联动组里不报；进了组、换了组、改了名字（切语言）整批重报', () => {
+    const board = panel('board', null, '涨停池')
+    track('board', 't1')
+    board.publish('t1', ['a', 'b'])
+    expect(seen('a')).toBe('none')
+    board.configure('B', '涨停池')
+    expect(seen('a', 'B')).toBe('涨停池 1/2')
+    expect(seen('a', 'A')).toBe('none')
+    board.configure('B', 'Limit-up pool')
+    expect(seen('b', 'B')).toBe('Limit-up pool 2/2')
+    board.configure(null, 'Limit-up pool')
+    expect(seen('b', 'B')).toBe('none')
+  })
+})
+
+describe('报的是屏幕上从上到下的顺序', () => {
+  const row = (symbol: string, extra: TableRow = {}): TableRow => ({ symbol, ...extra })
+  const symbolOf = (item: TableRow) => (typeof item.symbol === 'string' ? item.symbol : undefined)
+
+  it('分节的表：节按次序、节里照排好的行；折起来的组（空节）不算，组尾淡的一段算；取不到编号的行跳过', () => {
+    const sections = [
+      { key: '3 板', rows: [row('c3'), row('a3')] },
+      { key: '3 板:muted', rows: [row('z3')], muted: true },
+      { key: '2 板:head', rows: [] },
+      { key: '首板', rows: [row('b1'), { name: '没有编号' }, row('a1')] },
+    ]
+    expect(tableSymbols(sections, symbolOf)).toEqual(['c3', 'a3', 'z3', 'b1', 'a1'])
+  })
+
+  it('连板天梯：板位从高到低，层里照给的次序（不按代码重排）', () => {
+    const item = (code: string) => ({ code, name: code, change: 10, status: 'sealed' as const })
+    expect(
+      ladderOrder([
+        { board: 1, items: [item('b'), item('a')] },
+        { board: 4, items: [item('z')] },
+        { board: 2, items: [item('y'), item('c')] },
+      ]),
+    ).toEqual(['z', 'y', 'c', 'b', 'a'])
+  })
+
+  it('按某列排好之后报的就是排好的顺序：详情的下一只是表里的下一行，不是接口原始的次序', () => {
+    const raw = [row('a', { change: 1 }), row('b', { change: 3 }), row('c', { change: 2 })]
+    const sorted = [...raw].sort((x, y) => Number(y.change) - Number(x.change))
+    const all: SymbolSequence[] = [
+      { panel: 'p#t', group: 'A', name: '涨幅榜', symbols: tableSymbols([{ rows: sorted }], symbolOf) },
+    ]
+    expect(sequencePosition(all, 'A', 'b')).toMatchObject({ index: 0, previous: null, next: 'c' })
+    expect(sequencePosition(all, 'A', 'c')).toMatchObject({ index: 1, previous: 'b', next: 'a' })
+  })
+})

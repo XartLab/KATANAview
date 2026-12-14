@@ -9,9 +9,12 @@ import type { LinkGroup } from '../../ui/Led'
 // 思路参照 TSP 个股预览的上一只 / 下一只（tick-stock-panel，MIT，提交 51f0929，frontend/src/lib/useListNav.ts 与 components/NavPager.tsx：
 // 按所在列表的当前顺序前后切，显示「n / N」，焦点在输入框里时不切；2026-12-06 读）。TSP 首尾循环、用左右方向键，
 // 我们照 #2720 的实现决定到头停住、用 [ 与 ]（方向键在详情里留给滚动），按我们的面板与联动组重写。
+// 看板里的 A 股表（#2843）也经这里报：一张表一份，panel 写「面板 id#表的编号」（analysis-body/table-sequence.ts）；名字是工具名（「涨停池」）。
+// 同一只票在一张表里出现几次（龙虎榜一只票几条上榜理由、异动一只票几条）只留第一次：不然 ] 会在两次之间来回、走不到后面，计数也虚高。
+// 去重的思路照 TSP 的 uniqueBy（tick-stock-panel，MIT，提交 ee36b0f，frontend/src/lib/listNav.ts，2026-12-15 读：按 key 去重、保留首次出现）。
 
 export type SymbolSequence = {
-  /** 报这张列表的面板 id。 */
+  /** 报这张列表的面板 id（看板里的表是「面板 id#表的编号」）。 */
   readonly panel: string
   readonly group: LinkGroup
   /** 列表的名字（「自选」「我的 A 股」），详情上写「自选「…」第 3 / 48 只」。 */
@@ -37,6 +40,9 @@ const subscribe = (listener: () => void) => {
 const sameSymbols = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((symbol, index) => symbol === b[index])
 
+/** 去掉重复的品种，留第一次出现的位置（见文件头）。 */
+export const uniqueSymbols = (symbols: readonly string[]): string[] => [...new Set(symbols)]
+
 /** 来源列表报一声它此刻显示的顺序；不在联动组里（group 为 null）的不报（详情跟不到它）。顺序没变不通知。 */
 export function publishSequence(
   panel: string,
@@ -46,8 +52,9 @@ export function publishSequence(
 ): void {
   const before = sequences.find((item) => item.panel === panel)
   if (group === null) return retractSequence(panel)
-  if (before && before.group === group && before.name === name && sameSymbols(before.symbols, symbols)) return
-  const next: SymbolSequence = { panel, group, name, symbols: [...symbols] }
+  const unique = uniqueSymbols(symbols)
+  if (before && before.group === group && before.name === name && sameSymbols(before.symbols, unique)) return
+  const next: SymbolSequence = { panel, group, name, symbols: unique }
   sequences = before ? sequences.map((item) => (item.panel === panel ? next : item)) : [next, ...sequences]
   emit()
 }
@@ -69,6 +76,8 @@ export function touchSequence(panel: string): void {
 
 /** 详情上要的：在哪张列表里、第几只（从 0 数）、上一只与下一只（到头是 null，不循环）。 */
 export type SequencePosition = {
+  /** 详情此刻跟着走的是哪张列表（SymbolSequence.panel）：看板里那张表据此把当前这一行滚进视野。 */
+  readonly panel: string
   readonly name: string
   readonly index: number
   readonly total: number
@@ -88,6 +97,7 @@ export function sequencePosition(
     const index = sequence.symbols.indexOf(symbol)
     if (index < 0) continue
     return {
+      panel: sequence.panel,
       name: sequence.name,
       index,
       total: sequence.symbols.length,

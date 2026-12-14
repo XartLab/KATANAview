@@ -229,6 +229,12 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 
 `BarList`、`Feed`、`Treemap` 也认 `link` 加 `linkAs`：板块列表点一行换板块，就写 `"link": "name", "linkAs": "sector"`。
 
+**品种详情的上一只 / 下一只（#2843）。** 联动品种的 `Table`、`GroupedList`、`Ladder`（`link` 是品种）把此刻屏幕上从上到下的顺序
+（筛选、按组折叠、按板数分层之后；同一只出现几次只算第一次）报给同一联动组的「品种详情」：详情顶上写工具名与「第 n / N 只」，
+按钮或 `[` `]` 在这张表里前后切，到头停住；几张表都有当前品种时跟最近点过的那张。表里联动组当前的那一行左边有一道强调线，
+详情跟着这张表切换时它滚进视野。面板不在联动组里、表关掉或换了工具就不报。宿主接口在 `src/analysis/adapters/row-sequence.ts`（表格件）
+与 `src/panels/kit/analysis-body/table-sequence.ts`（面板那边），顺序记在 `src/panels/kit/symbol-sequence.ts`。`Feed`（时间流）还没接：要在枢纽文件 `katana-catalog.tsx` 里给它传行的品种编号，排在后面做。
+
 ## 来源角标
 
 `Headline` 和 `Readout` 可以写 `"cite": true`：数旁边出一枚小药丸，写这个数取自哪个数据集（`Headline` 在句末，`Readout` 在数的下面）。

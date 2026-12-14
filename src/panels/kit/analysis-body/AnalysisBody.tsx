@@ -32,6 +32,8 @@ import { useViewSource } from './view-source'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
 import { watchlistName } from '../watchlist-name'
+import { RowSequenceContext } from '../../../analysis/adapters/row-sequence'
+import { useTableSequence } from './table-sequence'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -104,6 +106,8 @@ export function AnalysisBody({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [shown, market, lingui.locale],
   )
+  // 表报给品种详情的上一只 / 下一只（#2843）：名字写工具名，跟格子标题一致。放在所有提前返回之前（hook 的次序不变）。
+  const sequence = useTableSequence(ctx.instance.id, ctx.instance.group, tool.name, ctx.instance.symbol)
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
 
@@ -264,16 +268,18 @@ export function AnalysisBody({
       fill
       onRetry={() => setAttempt((value) => value + 1)}
     >
-      <AnalysisSurface
-        key={replay?.session ?? ''}
-        definition={worded ?? tool.definition}
-        env={env}
-        data={data}
-        params={saved}
-        onParams={saveParams}
-        mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
-        onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
-      />
+      <RowSequenceContext value={sequence}>
+        <AnalysisSurface
+          key={replay?.session ?? ''}
+          definition={worded ?? tool.definition}
+          env={env}
+          data={data}
+          params={saved}
+          onParams={saveParams}
+          mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
+          onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
+        />
+      </RowSequenceContext>
     </LoadingBoundary>
   )
 }

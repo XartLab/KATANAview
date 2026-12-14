@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
+import { tableSymbols, useRowSequence } from './row-sequence'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
@@ -397,6 +398,20 @@ export function DataTable({
       .map((section) => `${section.key}:${section.rows.map((row) => (first ? String(row[first]) : '')).join(',')}`)
       .join('|'),
   )
+  // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；节按屏幕从上到下）。
+  // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
+  const { current, touch } = useRowSequence(
+    onRow && symbolOf && !headOnly ? tableSymbols(sections, symbolOf) : null,
+    wrap,
+    '.k-grid-row.is-opened',
+  )
+  const open = onRow
+    ? (row: TableRow) => {
+        touch()
+        onRow(row)
+      }
+    : undefined
+  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
   const key = JSON.stringify(columns)
   const scalesKey = columns
     .filter((column) => column.item === 'centerBar')
@@ -483,17 +498,18 @@ export function DataTable({
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                   collapseColumns={collapseColumns}
                   containerWidth={containerWidth}
-                  interactive={onRow !== undefined}
-                  onOpen={onRow ? (item) => onRow(item.row) : undefined}
+                  interactive={open !== undefined}
+                  onOpen={open ? (item) => open(item.row) : undefined}
+                  isOpened={isOpened}
                   rowProps={rowProps}
                   rowActions={
-                    onRow
+                    open
                       ? (item) => {
                           const symbol = symbolOf?.(item.row)
                           const add = actions?.addToWatchlist
                           const alert = actions?.newAlert
                           return symbolMenu({
-                            openChart: { label: t`联动到这一行`, onSelect: () => onRow(item.row) },
+                            openChart: { label: t`联动到这一行`, onSelect: () => open(item.row) },
                             ...(symbol && add
                               ? {
                                   addToWatchlist: {

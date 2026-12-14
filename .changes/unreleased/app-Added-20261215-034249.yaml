@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Previous / next in symbol details now follows board tables.** Click a row in an A-share table on a board (limit-up pool, streak ladder, dragon-tiger list, rankings, screener results) and the details panel''s previous / next buttons and the `[` `]` keys step through that table in the order you see it, showing the table name and "3 / 48"; the current row is marked and scrolled into view.'
+time: 2026-12-15T03:42:49.913963792+08:00
