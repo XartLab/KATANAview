@@ -15,7 +15,9 @@ import {
   type CustomSourceSummary,
 } from '../connections/custom-sources'
 import { Button } from '../ui/Button'
+import type { SourceProbeClient } from '../connections/source-probe'
 import { CapabilityTable } from './CapabilityTable'
+import { SourceProbePane } from './SourceProbePane'
 import { CustomVenues } from './CustomVenues'
 import { ImportPreview } from './ImportPreview'
 import { Select } from '../ui/Select'
@@ -45,6 +47,7 @@ export function CustomSourceEditor({
   onSaved,
   onChanged,
   onCancel,
+  probe,
 }: {
   client: CustomSourcesClient
   /** 改哪一个；新加是 null。 */
@@ -53,6 +56,8 @@ export function CustomSourceEditor({
   /** 改的时候清了 token：清单里这一项变了，编辑器还开着。 */
   onChanged?: (changed: CustomSourceSummary) => void
   onCancel: () => void
+  /** 「重新检测」（#2784）的客户端（按配置接的数据源那一族）；不给就不显示检测。 */
+  probe?: SourceProbeClient
 }) {
   const { t } = useLingui()
   const [text, setText] = useState(editing?.text ?? '')
@@ -260,6 +265,7 @@ export function CustomSourceEditor({
       {outcome?.kind === 'failure' && <FailureNote failure={outcome.failure} />}
       {outcome?.kind === 'preview' && <PreviewTable preview={outcome.preview} />}
       {editing && (editing.schemas?.length ?? 0) > 0 && <CapabilityTable source={editing} />}
+      {editing && probe && editing.datasets.length > 0 && <SourceProbePane client={probe} source={editing.id} />}
       <CustomVenues client={client} />
     </section>
   )

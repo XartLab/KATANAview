@@ -90,6 +90,8 @@ const colors: HeatmapColors = {
   buy: '#00aa00',
   sell: '#aa0000',
   now: '#ffcc00',
+  poc: '#ffaa00',
+  valueArea: '#dddddd',
   crosshair: '#cccccc',
   labelText: '#000001',
   plot: {

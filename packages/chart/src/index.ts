@@ -84,6 +84,7 @@ export {
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
+  type StudyMarket,
   type LegendBox,
   type ChartRegion,
   type FillMarker,

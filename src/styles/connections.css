@@ -1163,3 +1163,209 @@
   font-family: var(--font-mono);
   user-select: all;
 }
+
+/* 数据源检测（#2784）：一行工具条（样本与上次检测 · 重新检测），下面是矩阵（行 = 数据集）与检测日志。
+   颜色只用语义 token：结果用状态色（--k-status-*），不跟涨跌的红绿混用；数字等宽右对齐，文字左对齐。 */
+.kc-probe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.kc-probe-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-probe-meta {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-probe-bar .k-btn {
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-probe-bar .k-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-probe-spin {
+  animation: kc-probe-spin 0.9s linear infinite;
+}
+@keyframes kc-probe-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.kc-probe-matrix,
+.kc-probe-log table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-probe-matrix th,
+.kc-probe-matrix td,
+.kc-probe-log th,
+.kc-probe-log td {
+  overflow: hidden;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--k-separable-subtle-borderColor);
+  color: var(--k-content-primary-foreground);
+  font-weight: 400;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-probe-matrix tbody > tr:not(.kc-probe-detail) > * {
+  height: 30px;
+}
+.kc-probe-matrix thead th,
+.kc-probe-log thead th {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-probe-matrix .is-num,
+.kc-probe-log .is-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-probe-matrix thead th.is-num,
+.kc-probe-log thead th.is-num {
+  font-family: var(--font-sans);
+}
+
+/* 列宽：数据集与能力吃剩下的，数字列定宽。数据集名在英文界面里长（Adjustment factors、Level-5 order book），给到 26%。 */
+.kc-probe-matrix th:nth-child(1) {
+  width: 26%;
+}
+.kc-probe-matrix th:nth-child(3) {
+  width: 11%;
+}
+.kc-probe-matrix th:nth-child(4) {
+  width: 16%;
+}
+.kc-probe-matrix th:nth-child(5) {
+  width: 23%;
+}
+.kc-probe-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-width: 0;
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+}
+.kc-probe-cell[data-tone='none'] {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-probe-cell[data-tone='warn'] > span {
+  color: var(--k-status-warn-foreground);
+}
+button.kc-probe-cell {
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--k-status-danger-borderColor);
+  border-radius: var(--radius-sm);
+  background: var(--k-status-danger-background);
+  color: var(--k-status-danger-foreground);
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+button.kc-probe-cell:focus-visible {
+  outline: 2px solid var(--k-focused-outlineColor);
+  outline-offset: 1px;
+}
+.kc-probe-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
+  transform: rotate(90deg);
+}
+.kc-probe-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-probe-detail td {
+  padding: var(--space-2) var(--space-3);
+  background: var(--k-container-subtle-background);
+  white-space: normal;
+}
+.kc-probe-detail dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.kc-probe-detail dt {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-probe-detail dd {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+}
+.kc-probe-detail pre {
+  margin: 0;
+  color: var(--k-status-danger-foreground);
+  font: var(--text-data) var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.kc-probe-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-probe-log h5 {
+  margin: var(--space-2) 0 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 500;
+}
+.kc-probe-log-scroll {
+  overflow: auto;
+  max-height: 240px;
+}
+.kc-probe-log thead th {
+  position: sticky;
+  top: 0;
+  background: var(--k-surface-raised-background);
+}
+.kc-probe-log th:nth-child(1) {
+  width: 15%;
+}
+.kc-probe-log th:nth-child(2) {
+  width: 16%;
+}
+.kc-probe-log th:nth-child(3) {
+  width: 14%;
+}
+.kc-probe-log th:nth-child(4) {
+  width: 11%;
+}
+.kc-probe-log tr[data-outcome='failed'] .kc-probe-outcome,
+.kc-probe-log tr[data-outcome='failed'] .kc-probe-error {
+  color: var(--k-status-danger-foreground);
+}
+.kc-probe-log .kc-probe-error {
+  color: var(--k-content-tertiary-foreground);
+  font-family: var(--font-mono);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.kc-probe-cell:hover {
+    background: var(--k-status-danger-borderColor);
+  }
+}
