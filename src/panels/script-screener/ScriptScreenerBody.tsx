@@ -608,7 +608,9 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
             collapseColumns={false}
             headExtra={(id) =>
-              (BASIC_FIELDS as readonly string[]).includes(id) ? <BasisMark text={basisText(id as BasicField)} /> : null
+              (BASIC_FIELDS as readonly string[]).includes(id) ? (
+                <BasisMark name={t`${fieldName(id as BasicField)} 的口径`} text={basisText(id as BasicField)} />
+              ) : null
             }
           />
           {gapped > 0 && (
@@ -851,11 +853,14 @@ function cellText(field: BasicField, cell: Cell): string {
   }
 }
 
-/** 表头里的口径标记：悬停或键盘聚焦出口径说明。 */
-function BasisMark({ text }: { text: string }) {
+/**
+ * 表头里的口径标记：悬停或键盘聚焦出口径说明。名字只写「某列 的口径」：表头的无障碍名会把它算进去，长说明放进去会让别的列名
+ * （「涨跌幅」）也匹配上；说明本身在提示里（提示打开时读屏经 aria-describedby 读到）。
+ */
+function BasisMark({ name, text }: { name: string; text: string }) {
   return (
     <Tooltip label={text}>
-      <span className="kc-sscan-basis" role="img" aria-label={text} tabIndex={0}>
+      <span className="kc-sscan-basis" role="img" aria-label={name} tabIndex={0}>
         <Info size={11} aria-hidden="true" />
       </span>
     </Tooltip>

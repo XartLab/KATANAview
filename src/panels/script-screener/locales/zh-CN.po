@@ -36,6 +36,11 @@ msgstr "{0} 个品种，点「扫描」才算"
 msgid "{0} 个品种送进了「{1}」"
 msgstr "{0} 个品种送进了「{1}」"
 
+#. placeholder {0}: fieldName(id as BasicField)
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "{0} 的口径"
+msgstr "{0} 的口径"
+
 #. placeholder {0}: scopeName(scope)
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "{0}，点「扫描」才算"
