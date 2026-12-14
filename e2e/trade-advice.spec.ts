@@ -79,6 +79,7 @@ async function createTask(page: Page, name: string, reply: string) {
     prompt: `reply:${reply}`,
     missed: 'skip',
     caps: { maxSteps: 10, maxTokens: 10_000, maxDurationSec: 60 },
+    push: { mode: 'off', channels: [] },
     trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai' },
   })
   const status = await page.evaluate(async (payload) => {
