@@ -179,6 +179,10 @@
   min-width: 0;
   overflow-x: auto;
 }
+/* 连板天梯外面的一层（#2843）：只为找「当前那一行」滚进视野，不占版面，天梯照旧是父布局的直接子项。 */
+.kc-an-ladder-scope {
+  display: contents;
+}
 /* 云图（MarketHeatmap）：件自己是 flex 列、画布 flex: 1，要有一个 flex 的父才撑得满。这层壳以前没有样式，是个按内容高的块，
    画布只剩件里写的最小高度 240px（车道里一格 748px，占 32%）；现在跟着一格的高度走，复盘吧的「大盘云图」铺满一屏。
    带「分组」下拉时下拉在上面，云图拿剩下的高。 */
@@ -447,6 +451,14 @@
 .kc-an-grid .is-muted .kc-an-cell-bar,
 .kc-an-grid .is-muted .kc-an-cell-center {
   opacity: 0.5;
+}
+/* 品种详情按 [ ] 换了品种（#2843）：左边的强调线（is-opened）跟着走到新的一行，DataGrid 自己记的选中（点过的那一行的底色）留在原处，
+   一张表里就有两行像「当前」。打开着的那一行不在选中里时，选中的底色收掉，只留强调线；点一行时它既选中又打开，底色照常，Shift 多选也照常。
+   DataGrid 的选中是件里自己的状态、外面改不了，所以在皮上收（应搬到 KatanaUI：DataGrid 的打开行变了时让选中跟着）。 */
+.kc-an-table-wrap:has(.k-grid-row.is-opened):not(:has(.k-grid-row.is-opened.is-selected))
+  .k-grid-row.is-selected:not(:hover) {
+  --dt-tint: transparent;
+  background: transparent;
 }
 .kc-an-subgroup {
   margin: 0;
