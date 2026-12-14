@@ -74,12 +74,12 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
   - 阈值、限额、超时、比例这类数字要有依据（实测、出处、推导、用户配置，或「待定」加开着的测量票），写在注释或票的实现决定里；「要有这道闸」的出处不算数字的出处。缺依据的，独立审判需修改（2026-11-01 用户定，细则见 Agentskills `katana-tickets` 2.1 第 8 条）。
-  - 门禁没全过不合。CI 跑不了时按本地门禁合，并在 PR 里写明。
+  - 门禁没全过不合。门禁以本机为准（2026-12-14 用户定）：PR 里贴本机门禁回执，CI 排队或红灯不拦合并，见 [本地 CI](docs/contributing/local-ci.md)。
   - 用户确认的决定记进 `decisions.md`；架构上的决定加一条决策记录。
 
 ## 门禁
 
-完成的判据是这几项一起过，CI 跑同样的几项：
+完成的判据是这几项一起过，在本机跑（[本地 CI](docs/contributing/local-ci.md)）；CI 跑同样的几项，当参考：
 
 - `pnpm test`：格式与代码检查（`vp check`）、结构检查（命名、组件文件、依赖方向；失败是真的设计违规）、文档链接、死代码（knip）、浏览器测试写法检查、全部单测。
 - `pnpm typecheck`、`pnpm build`。
