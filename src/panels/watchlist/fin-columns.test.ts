@@ -89,7 +89,7 @@ describe('悬停卡', () => {
     expect(tip.name).toBe('市盈率 PE(TTM)')
     expect(rows['报告期']).toBe('2025 一季报（2025-03-31）')
     expect(rows['公告日']).toBe('2025-04-25（次一交易日起算进来）')
-    expect(rows['还用到']).toBe('2024 年报 · 公告 2025-04-25\n2024 一季报 · 公告 2024-04-26')
+    expect(rows['还用到']).toBe('公告 2025-04-25 · 2024 年报\n公告 2024-04-26 · 2024 一季报')
     expect(rows['近四季归母净利']).toBe('0.00 亿元')
     expect(rows['每股']).toBe('0.380 元')
     expect(rows['价']).toBe('10.00（自选行现价，2025-04-26）')

@@ -44,12 +44,6 @@ msgctxt "tooltip"
 msgid "{0, plural, other {合并了 # 个市场}}"
 msgstr "{0, plural, one {Merged # market} other {Merged # markets}}"
 
-#. placeholder {0}: periodShort(source.periodEnd)
-#. placeholder {1}: source.announceDate
-#: src/panels/watchlist/fin-columns.ts
-msgid "{0} · 公告 {1}"
-msgstr "{0} · announced {1}"
-
 #. placeholder {0}: boards.length
 #: src/panels/watchlist/watchlist-filters.ts
 msgctxt "交易板块"
@@ -59,7 +53,7 @@ msgstr "{0} boards"
 #. placeholder {0}: fixed(cell.ttm.netIncomeParent / 1e8, 2)
 #: src/panels/watchlist/fin-columns.ts
 msgid "{0} 亿元"
-msgstr "CNY {0} 100M"
+msgstr "{0} × CNY 100M"
 
 #. placeholder {0}: fixed(cell.ttm.perShare, 3)
 #: src/panels/watchlist/fin-columns.ts
@@ -77,12 +71,6 @@ msgstr "Started filling the past year of daily bars at {0}: runs at background p
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0}: click to sort, click again to reverse, a third time to return to the order added"
-
-#. placeholder {0}: periodShort(source.periodEnd)
-#. placeholder {1}: source.announceDate
-#: src/panels/watchlist/fin-columns.ts
-msgid "{0}（更正）· 公告 {1}"
-msgstr "{0} (revised) · announced {1}"
 
 #. placeholder {0}: latest.announceDate
 #: src/panels/watchlist/fin-columns.ts
@@ -381,6 +369,18 @@ msgstr "All types"
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部资产"
 msgstr "All assets"
+
+#. placeholder {0}: source.announceDate
+#. placeholder {1}: periodShort(source.periodEnd)
+#: src/panels/watchlist/fin-columns.ts
+msgid "公告 {0} · {1}"
+msgstr "announced {0} · {1}"
+
+#. placeholder {0}: source.announceDate
+#. placeholder {1}: periodShort(source.periodEnd)
+#: src/panels/watchlist/fin-columns.ts
+msgid "公告 {0} · {1}（更正）"
+msgstr "announced {0} · {1} (revised)"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "公告日"

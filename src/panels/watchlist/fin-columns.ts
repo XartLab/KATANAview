@@ -207,13 +207,13 @@ export function finTip(key: FinReadingKey, reading: FinReading, price: number | 
     rows.push([t`公告日`, t`${latest.announceDate}（次一交易日起算进来）`])
   }
   if (cell.sources.length > 1) {
-    // 一期一行，短写（「2025 年报 · 公告 2026-03-30」），卡宽 360 时一期一行、不断在日期中间（第一、二轮看图）。
+    // 一期一行，日子写在前（「公告 2026-03-30 · 2025 年报」）：窄卡与英文里折行只折在后面的空格处，不断在日期中间（第一到三轮看图）。
     const used = cell.sources
       .slice(1)
       .map((source) =>
         source.revised
-          ? t`${periodShort(source.periodEnd)}（更正）· 公告 ${source.announceDate}`
-          : t`${periodShort(source.periodEnd)} · 公告 ${source.announceDate}`,
+          ? t`公告 ${source.announceDate} · ${periodShort(source.periodEnd)}（更正）`
+          : t`公告 ${source.announceDate} · ${periodShort(source.periodEnd)}`,
       )
     rows.push([t`还用到`, used.join('\n')])
   }
