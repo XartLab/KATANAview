@@ -4,7 +4,9 @@ import type { BacktestTrade } from '../../connections/research'
 import type { RunConstraints } from '../kit/strategy-runs'
 import {
   ashareMarks,
+  excursionFor,
   exitSignalName,
+  showsClock,
   excursion,
   PAD_AFTER,
   PAD_BEFORE,
@@ -322,5 +324,34 @@ describe('交易时刻与出场原因的写法', () => {
     expect(exitSignalName({ signal: 0, exitSignal: 0, open: false }, signals)).toBeNull()
     expect(exitSignalName({ signal: 0, exitSignal: null, open: false }, signals)).toBeNull()
     expect(exitSignalName({ signal: 0, exitSignal: 1, open: true }, signals)).toBeNull()
+  })
+})
+
+describe('Pine 策略的偏移与没给周期时的时间（#2853 审阅）', () => {
+  // 一根里涨到 12、跌到 8：按 K 线算 MFE +20%、MAE −20%；引擎（盘中撮合、收盘成交）说只经过了 +3 元 / −1 元（100 股 × 10 元的成本）。
+  const bars = daily([
+    [10, 12, 8, 10],
+    [10, 10, 10, 10],
+  ])
+  const trade = held(bars, 0, 1, { entryPrice: 10, exitPrice: 10, quantity: 100, maxRunup: 30, maxDrawdown: -10 })
+  const span = tradeSpan(trade, bars)!
+
+  it('Pine：用引擎给的 maxRunup / maxDrawdown 除以进场成本', () => {
+    const result = excursionFor('pine', trade, span, bars)
+    expect(result.mfe).toBeCloseTo(0.03)
+    expect(result.mae).toBeCloseTo(-0.01)
+  })
+
+  it('脚本策略：照旧按 K 线算（开盘撮合，同 strategy-sim 的 S6）', () => {
+    const result = excursionFor('script', trade, span, bars)
+    expect(result.mfe).toBeCloseTo(0.2)
+    expect(result.mae).toBeCloseTo(-0.2)
+  })
+
+  it('时间写不写钟点：只有日线、更粗的不写；日内与没给周期都写', () => {
+    expect(showsClock('daily')).toBe(false)
+    expect(showsClock('coarse')).toBe(false)
+    expect(showsClock('intraday')).toBe(true)
+    expect(showsClock(undefined)).toBe(true)
   })
 })

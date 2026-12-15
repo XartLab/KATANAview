@@ -16,8 +16,9 @@ import { showTradeOnChart } from './show-trade'
 import { TradeKline, type PlotMarker, type TradeKlinePlot } from './TradeKline'
 import {
   ashareMarks,
-  excursion,
+  excursionFor,
   exitSignalName,
+  showsClock,
   tradeNav,
   tradeReturn,
   tradeShowRange,
@@ -193,7 +194,8 @@ function Body({
   const bars = run.bars ?? null
   const precision = useMemo(() => (bars && bars.length > 0 ? inferPrecision(bars) : 2), [bars])
   const price = (value: number) => value.toFixed(precision)
-  const ex: Excursion | null = trade && span && bars ? excursion(trade, span, bars) : null
+  const ex: Pick<Excursion, 'mfe' | 'mae'> | null =
+    trade && span && bars ? excursionFor(run.origin, trade, span, bars) : null
   const ashare: AshareMarks | null =
     trade && span && bars ? ashareMarks(trade, span, bars, run.constraints, run.tickSize, result.blocks) : null
   const plot = useMemo<TradeKlinePlot | null>(() => {
@@ -279,7 +281,7 @@ function Body({
   // 交易日（北京时间）的月-日；进出场时刻日线只写交易日、日内写到分（tradeTimeText）。
   const day = (time: number) => tradeTimeText(time, false, () => '').slice(5, 10)
   const when = (time: number) =>
-    tradeTimeText(time, run.cadence === 'intraday', (at) => formatDateTime(at, zone).slice(0, 16))
+    tradeTimeText(time, showsClock(run.cadence), (at) => formatDateTime(at, zone).slice(0, 16))
   const exitName = exitSignalName(trade, run.signals)
   const blockedLimit = ashare?.blocked.filter((block) => block.reason === 'limit-down').length ?? 0
   const blockedT1 = ashare?.blocked.filter((block) => block.reason === 't1').length ?? 0

@@ -117,6 +117,31 @@ export function excursion(
     : { mfe: 1 - low / entry, mae: 1 - high / entry, mfePrice: low, maePrice: high, mfeBar: lowBar, maeBar: highBar }
 }
 
+/**
+ * 弹层头部的 MFE / MAE 用哪一份（#2853 审阅）：
+ * - 脚本策略（本机服务的 strategy-sim）按开盘撮合，用上面 excursion 按 K 线算（口径同 S6）；
+ * - Pine 策略在外部引擎里撮合（可以收盘成交、盘中撮合），K 线推不出成交那一刻之后经过的价，用引擎自己给的
+ *   maxRunup / maxDrawdown（金额，toBacktest 已把 drawdown 写成 ≤ 0）除以进场成本，换成跟上面同一个口径的比例。
+ * 进场成本是 0 时引擎的数换不成比例，退回按 K 线算。
+ */
+export function excursionFor(
+  origin: 'script' | 'pine',
+  trade: Pick<BacktestTrade, 'side' | 'entryPrice' | 'exitPrice' | 'quantity' | 'maxRunup' | 'maxDrawdown'>,
+  span: Pick<TradeSpan, 'entry' | 'exit' | 'open'>,
+  bars: readonly Pick<Bar, 'high' | 'low'>[],
+): Pick<Excursion, 'mfe' | 'mae'> {
+  const cost = trade.entryPrice * trade.quantity
+  if (origin === 'pine' && cost > 0)
+    return { mfe: Math.max(0, trade.maxRunup) / cost, mae: Math.min(0, trade.maxDrawdown) / cost }
+  return excursion(trade, span, bars)
+}
+
+/**
+ * 交易时间写不写到钟点：只有明确是日线或更粗的回测才只写交易日；日内、或没给周期（不知道）都写到分，宁可多写钟点也不把日内的时刻截掉。
+ */
+export const showsClock = (cadence: 'intraday' | 'daily' | 'coarse' | undefined) =>
+  cadence !== 'daily' && cadence !== 'coarse'
+
 /** 这笔的收益率：净盈亏（已扣费用；没平的按最后一根收盘计，同 strategy-sim 的 S7）÷ 进场成本。成本是 0 时 null。 */
 export const tradeReturn = (trade: Pick<BacktestTrade, 'pnl' | 'entryPrice' | 'quantity'>): number | null => {
   const cost = trade.entryPrice * trade.quantity

@@ -10,7 +10,14 @@ import { formatSort, parseSort } from '../kit/data-table-model'
 import type { StrategyRun } from '../kit/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { TradeKlineDialog, type DialogOrigin } from './TradeKlineDialog'
-import { exitSignalName, sortTrades, tradeTimeText, type TradeColumn, type TradeSort } from './trade-kline-model'
+import {
+  exitSignalName,
+  showsClock,
+  sortTrades,
+  tradeTimeText,
+  type TradeColumn,
+  type TradeSort,
+} from './trade-kline-model'
 
 // 回测报告的「交易列表」（#2852）：原来是只读的小表，改成能点、能排序的表。点一行（或键盘移到一行按 Enter）弹出这笔交易的 K 线，
 // 弹层里的上一笔 / 下一笔跟表格现在的排序走（排好的顺序由 sortTrades 算一次，表格与弹层用同一份，所以不会对不上）。
@@ -38,7 +45,7 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
   const box = useRef<HTMLDivElement>(null)
   const signal = (index: number) => run.signals[index] ?? `#${index}`
   // 日线及更粗只写交易日（北京时间），日内写到分；信号名不占时间列（跟「方向」列重复），放在悬停提示里。
-  const intraday = run.cadence === 'intraday'
+  const intraday = showsClock(run.cadence)
   const when = (time: number) => tradeTimeText(time, intraday, (at) => formatDateTime(at, zone).slice(0, 16))
   // 价格按这段 K 线的小数位写，一列里位数对齐（4.6 与 5.36 不混写）。
   const places = useMemo(() => (run.bars && run.bars.length > 0 ? inferPrecision(run.bars) : 2), [run.bars])
