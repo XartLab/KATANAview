@@ -55,6 +55,8 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
           title,
           times: bars.map((bar) => bar.time),
           prices: { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) },
+          // 交易 K 线弹层（#2852）画的那一段；拷一份，图上实时那根原地改的不影响报告。
+          bars: bars.map((bar) => ({ ...bar })),
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
           constraints: { kind: 'off' as const, reason: 'engine' as const },
         }

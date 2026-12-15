@@ -60,7 +60,8 @@ export function StrategyOverlay({
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
   const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
-    let ok = true
+    // 有没有一份因为没连上、网络断了没跑成（各份并行跑，记在一个对象上，不重新赋值局部变量：React 编译器的 immutability 提示）。
+    const outcome = { ok: true }
     const bars = chart.mainSeries().bars()
     const times = bars.map((bar) => bar.time)
     const markers: SeriesMarker[] = []
@@ -75,6 +76,9 @@ export function StrategyOverlay({
         ? resolved.source.id.replace(SERVICE_PREFIX, '')
         : null
     const prices = { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) }
+    // 交易 K 线弹层（#2852）画的就是这一段：拷一份，图上实时那根原地改的不影响报告。
+    const snapshot = bars.map((bar) => ({ ...bar }))
+    const tickSize = Number(tick)
     await Promise.all(
       wanted.map(async ({ layer, definition }) => {
         const base: Omit<StrategyRun, 'status'> = {
@@ -91,6 +95,8 @@ export function StrategyOverlay({
           signals: definition.strategy.signals,
           times,
           prices,
+          bars: snapshot,
+          ...(tickSize > 0 ? { tickSize } : {}),
           constraints,
           ...(benchmarkSource ? { benchmarkSymbol: CSI300 } : {}),
           cadence,
@@ -114,7 +120,7 @@ export function StrategyOverlay({
         )
         if (signal.aborted) return
         if (!reply.ok) {
-          if (reply.reason === 'absent' || reply.reason === 'network') ok = false
+          if (reply.reason === 'absent' || reply.reason === 'network') outcome.ok = false
           publishStrategyRun({
             ...base,
             status: reply.reason === 'absent' ? { kind: 'absent' } : { kind: 'error', message: reply.message },
@@ -126,7 +132,7 @@ export function StrategyOverlay({
       }),
     )
     if (!signal.aborted) setStrategyMarkers(chart, 'script', markers)
-    return ok
+    return outcome.ok
   })
 
   useEffect(() => {
