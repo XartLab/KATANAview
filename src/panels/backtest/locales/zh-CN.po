@@ -7,6 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: span.days
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "{0, plural, other {# 个交易日}}"
+msgstr "{0, plural, other {# 个交易日}}"
+
+#. placeholder {0}: span.bars
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "{0, plural, other {# 根}} · {days}"
+msgstr "{0, plural, other {# 根}} · {days}"
+
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
@@ -40,13 +50,25 @@ msgstr "{0}%（买卖都收）"
 msgid "{0}%（只收卖出）"
 msgstr "{0}%（只收卖出）"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "{buy} · 涨停日"
+msgstr "{buy} · 涨停日"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{limitUp} 次"
 msgstr "{limitUp} 次"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "{sell} · 跌停日"
+msgstr "{sell} · 跌停日"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{width}（{date} 起）"
 msgstr "{width}（{date} 起）"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "A 股标注"
+msgstr "A 股标注"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
@@ -61,9 +83,26 @@ msgstr "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1�
 msgid "T+0"
 msgstr "T+0"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "T+1 当天不能卖"
+msgstr "T+1 当天不能卖"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "T+1 挡住卖出 {blockedT1} 次"
+msgstr "T+1 挡住卖出 {blockedT1} 次"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "T+1 挡住的卖出"
 msgstr "T+1 挡住的卖出"
+
+#. placeholder {0}: day(trade.entryTime)
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "T+1：{0} 买入的当天不能卖"
+msgstr "T+1：{0} 买入的当天不能卖"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "T+1：当天买入的不能卖，这一根没卖成"
+msgstr "T+1：当天买入的不能卖，这一根没卖成"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "T+1：当天买的当天不能卖"
@@ -77,6 +116,24 @@ msgstr "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；�
 msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 msgstr "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "上一笔"
+msgstr "上一笔"
+
+#. placeholder {0}: hotkeyText('tradeKline.prev')
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "上一笔（{0}）"
+msgstr "上一笔（{0}）"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "下一笔"
+msgstr "下一笔"
+
+#. placeholder {0}: hotkeyText('tradeKline.next')
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "下一笔（{0}）"
+msgstr "下一笔（{0}）"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "不收（ETF 与可转债免收）"
@@ -84,6 +141,14 @@ msgstr "不收（ETF 与可转债免收）"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "不设"
 msgstr "不设"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "不足 1 根 · {days}"
+msgstr "不足 1 根 · {days}"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "买"
+msgstr "买"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "买入持有"
@@ -102,8 +167,13 @@ msgid "交易"
 msgstr "交易"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "交易列表"
 msgstr "交易列表"
+
+#: src/panels/backtest/spec.tsx
+msgid "交易列表排序"
+msgstr "交易列表排序"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易笔数"
@@ -132,6 +202,10 @@ msgstr "佣金"
 msgid "佣金 {0}，印花税 {1}，过户费 {2}"
 msgstr "佣金 {0}，印花税 {1}，过户费 {2}"
 
+#: src/panels/backtest/show-trade.ts
+msgid "先联动：给回测面板和图表选同一个联动组（面板左上角的圆点），才能在图表里打开。"
+msgstr "先联动：给回测面板和图表选同一个联动组（面板左上角的圆点），才能在图表里打开。"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "最大亏损"
 msgstr "最大亏损"
@@ -153,14 +227,22 @@ msgid "净利润"
 msgstr "净利润"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "净盈亏"
 msgstr "净盈亏"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "出场"
 msgstr "出场"
 
+#. placeholder {0}: when(trade.exitTime)
+#. placeholder {1}: signal(trade.exitSignal)
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "出场 {0}（{1}）"
+msgstr "出场 {0}（{1}）"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "出场价"
 msgstr "出场价"
 
@@ -188,6 +270,10 @@ msgstr "区间收益"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "区间收益（权益）"
 msgstr "区间收益（权益）"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "卖"
+msgstr "卖"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "印花税"
@@ -217,6 +303,11 @@ msgstr "品种"
 msgid "哪个策略"
 msgstr "哪个策略"
 
+#. js-lingui-explicit-id
+#: src/panels/backtest/TradeKline.tsx
+msgid "chart.nav.latest"
+msgstr "回到最新"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回撤"
 msgstr "回撤"
@@ -233,6 +324,10 @@ msgstr "回测设置"
 msgid "图上是不复权价：涨跌停价按前收盘价算"
 msgstr "图上是不复权价：涨跌停价按前收盘价算"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "图上是复权价，涨跌停判定会偏"
+msgstr "图上是复权价，涨跌停判定会偏"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "图上是复权价：涨跌停价按复权价算，会偏"
 msgstr "图上是复权价：涨跌停价按复权价算，会偏"
@@ -240,6 +335,10 @@ msgstr "图上是复权价：涨跌停价按复权价算，会偏"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
 msgstr "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "在图表里打开"
+msgstr "在图表里打开"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普"
@@ -254,6 +353,8 @@ msgid "夏普、索提诺样本"
 msgstr "夏普、索提诺样本"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradeKlineDialog.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "多"
 msgstr "多"
 
@@ -273,7 +374,16 @@ msgstr "导出 CSV"
 msgid "已平交易"
 msgstr "已平交易"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "已经是最后一笔"
+msgstr "已经是最后一笔"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "已经是第一笔"
+msgstr "已经是第一笔"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "平仓"
 msgstr "平仓"
 
@@ -288,6 +398,10 @@ msgstr "年化收益"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "序号"
 msgstr "序号"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "开 → 平"
+msgstr "开 → 平"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "总亏损"
@@ -309,9 +423,29 @@ msgstr "手续费"
 msgid "报告页"
 msgstr "报告页"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "持仓期间最不利时离进场价多远（最大不利偏移）"
+msgstr "持仓期间最不利时离进场价多远（最大不利偏移）"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "持仓期间最有利时离进场价多远（最大有利偏移）"
+msgstr "持仓期间最有利时离进场价多远（最大有利偏移）"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "持有"
+msgstr "持有"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "持有（未平）"
+msgstr "持有（未平）"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "指标"
 msgstr "指标"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "收益"
+msgstr "收益"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
@@ -322,10 +456,13 @@ msgid "收益率"
 msgstr "收益率"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "数量"
 msgstr "数量"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradeKlineDialog.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "方向"
 msgstr "方向"
 
@@ -362,7 +499,8 @@ msgstr "有持仓的观测日数"
 msgid "期末权益"
 msgstr "期末权益"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradeKlineDialog.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "未平"
 msgstr "未平"
 
@@ -370,6 +508,10 @@ msgstr "未平"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平 {0}"
 msgstr "未平 {0}"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "未平，按最后一根收盘计"
+msgstr "未平，按最后一根收盘计"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平盈亏"
@@ -451,13 +593,25 @@ msgstr "沪深 300 对照：这次回测用的是周线或月线，没有对应�
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 msgstr "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "浮动收益"
+msgstr "浮动收益"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "涨停开盘买不到（撤单）"
 msgstr "涨停开盘买不到（撤单）"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "涨停日买入：买入那天收在涨停价"
+msgstr "涨停日买入：买入那天收在涨停价"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "涨跌幅"
 msgstr "涨跌幅"
+
+#: src/panels/backtest/TradesTable.tsx
+msgid "点一笔（或键盘移到那一行按 Enter）看它的 K 线：买卖点、持有区间、成交价线。"
+msgstr "点一笔（或键盘移到那一行按 Enter）看它的 K 线：买卖点、持有区间、成交价线。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "申报单位"
@@ -468,8 +622,20 @@ msgid "盈亏因子"
 msgstr "盈亏因子"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradeKlineDialog.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "空"
 msgstr "空"
+
+#. placeholder {0}: (trade?.id ?? current) + 1
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "第 {0} 笔交易"
+msgstr "第 {0} 笔交易"
+
+#. placeholder {0}: trade.id + 1
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "第 {0} 笔交易的 K 线"
+msgstr "第 {0} 笔交易的 K 线"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略"
@@ -513,9 +679,25 @@ msgstr "起买 {0} 股，之后按 {1} 股递增"
 msgid "超额收益（对沪深 300）"
 msgstr "超额收益（对沪深 300）"
 
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "跌停"
+msgstr "跌停"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "跌停卖不出，顺延 {blockedLimit} 根"
+msgstr "跌停卖不出，顺延 {blockedLimit} 根"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "跌停卖不出：这一根没卖成，顺延到下一根"
+msgstr "跌停卖不出：这一根没卖成，顺延到下一根"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "跌停开盘卖不出（顺延）"
 msgstr "跌停开盘卖不出（顺延）"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "跌停日卖出：卖出那天收在跌停价"
+msgstr "跌停日卖出：卖出那天收在跌停价"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "过户费"
@@ -533,11 +715,44 @@ msgstr "这次回测用的是周线或月线，没有日频收益；日频年化
 msgid "这次的值"
 msgstr "这次的值"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "这笔交易"
+msgstr "这笔交易"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "这笔交易不在了：回测重跑过，交易列表已经换了一份。"
+msgstr "这笔交易不在了：回测重跑过，交易列表已经换了一份。"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "这笔交易的 K 线：买卖点、持有区间与成交价线。← → 切上一笔、下一笔（跟交易列表的排序一致），Esc 关闭。"
+msgstr "这笔交易的 K 线：买卖点、持有区间与成交价线。← → 切上一笔、下一笔（跟交易列表的排序一致），Esc 关闭。"
+
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "这笔交易的 K 线对不上：图上的 K 线在回测之后变了（换了周期或品种），等图上的策略重跑完再看。"
+msgstr "这笔交易的 K 线对不上：图上的 K 线在回测之后变了（换了周期或品种），等图上的策略重跑完再看。"
+
+#. placeholder {0}: span.entry - range.from
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "这笔在回测开头附近进场，前面只有 {0} 根。"
+msgstr "这笔在回测开头附近进场，前面只有 {0} 根。"
+
+#. placeholder {0}: range.to - span.exit
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "这笔在回测末尾附近出场，后面只有 {0} 根。"
+msgstr "这笔在回测末尾附近出场，后面只有 {0} 根。"
+
+#: src/panels/backtest/TradesTable.tsx
 msgid "进场"
 msgstr "进场"
 
+#. placeholder {0}: when(trade.entryTime)
+#. placeholder {1}: signal(trade.signal)
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "进场 {0}（{1}）"
+msgstr "进场 {0}（{1}）"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/TradesTable.tsx
 msgid "进场价"
 msgstr "进场价"
 

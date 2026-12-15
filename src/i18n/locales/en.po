@@ -4117,6 +4117,11 @@ msgstr "Previous week"
 msgid "上一步"
 msgstr "Back"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.tradeKline.prev.name"
+msgstr "Previous trade"
+
 #: src/shell/TranslationEditor.tsx
 msgid "上下文"
 msgstr "Context"
@@ -4313,6 +4318,11 @@ msgstr "Next week"
 #: src/shell/WorkspaceTourCard.tsx
 msgid "下一步"
 msgstr "Next"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.tradeKline.next.name"
+msgstr "Next trade"
 
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
@@ -8024,9 +8034,19 @@ msgid "ledger.account.replayBindByAdapter"
 msgstr "The binding and progress of a replay account are changed by the adapter only"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.backtest"
+msgstr "Backtest"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.backtest.title"
 msgstr "Backtest"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.tradeKline"
+msgstr "Backtest trade chart"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
