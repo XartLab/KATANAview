@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share sector strength**: a new built-in tool ranks concept or industry sectors into Leading and Lagging lists, sorts a sector matrix by strength, change, leader, turnover or decline, and breaks each stock''s leader score into six factors. Missing data is flagged and left out of the score instead of counted as zero, and each sector shows how many of its members have quotes.'
+time: 2026-12-15T13:00:54.887272051+08:00
