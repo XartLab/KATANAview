@@ -478,6 +478,7 @@ async function main() {
     dataStatus: createMainDataStatus({
       warehouse: history.warehouse,
       sourceOf: history.sourceOf,
+      onCleared: () => history.cache.clearMemory(),
       ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
     }),
     tasks: tasksService,

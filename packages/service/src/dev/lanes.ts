@@ -28,7 +28,7 @@ import type { McpService } from '../mcp/service.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
 import type { DataStatusScope } from '../data-status/route.ts'
-import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
+import { MAX_LANE_DELAY_MS, createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { parseHealthFixture, seedDataHealth } from './lane-data-health.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
@@ -70,11 +70,18 @@ export type Lanes = DevExtension &
 
 function parseFixture(body: Record<string, unknown> | null): DataStatusFixture | null {
   if (body === null) return null
-  const { schema, instrument, from, to, gapFrom, gapTo } = body
+  const { schema, instrument, from, to, gapFrom, gapTo, delayMs, fail } = body
   const numbers = [from, to, gapFrom, gapTo]
   if (schema !== 'ohlcv-1d' || typeof instrument !== 'string' || instrument === '') return null
   if (!numbers.every((value) => typeof value === 'number' && Number.isSafeInteger(value))) return null
-  return { schema, instrument, from, to, gapFrom, gapTo } as DataStatusFixture
+  // 数据集操作的延时与失败（#2860）：可选
+  if (delayMs !== undefined && !(Number.isSafeInteger(delayMs) && (delayMs as number) >= 0)) return null
+  if (fail !== undefined && typeof fail !== 'string') return null
+  return {
+    ...({ schema, instrument, from, to, gapFrom, gapTo } as DataStatusFixture),
+    ...(delayMs === undefined ? {} : { delayMs: Math.min(delayMs as number, MAX_LANE_DELAY_MS) }),
+    ...(fail === undefined ? {} : { fail }),
+  }
 }
 
 const isReasonCode = (value: unknown): value is ReasonCode => REASON_CODES.some((code) => code === value)

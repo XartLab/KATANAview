@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Principal } from '../access.ts'
 import type { DataStatusScope } from '../data-status/route.ts'
+import type { BackfillSource } from '../warehouse/backfill.ts'
 import { fetchFeedBars, createFeedBackfillSource } from '../warehouse/bars-store.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { dailyIdle } from '../data-status/daily-prepare.ts'
@@ -27,7 +28,13 @@ export type DataStatusFixture = {
   to: number
   gapFrom: number
   gapTo: number
+  /** 之后这条车道的数据集操作向模拟行情取数时：每次先等 delayMs（看得见进行中，#2860）、或一律按这句原因失败（看得见失败）。不给就恢复正常。 */
+  delayMs?: number
+  fail?: string
 }
+
+/** 车道里取数的延时上限：浏览器测试只要能看见「进行中」，5 秒足够，再长只会拖慢测试（测试用的数，不是产品阈值）。 */
+export const MAX_LANE_DELAY_MS = 5000
 
 export type LaneDataStatus = {
   scopeOf(principal: Principal, now: () => number, feed: () => ServedFeed | undefined): Promise<DataStatusScope>
@@ -36,8 +43,26 @@ export type LaneDataStatus = {
   remove(principal: Principal): Promise<void>
 }
 
+/** 按夹具给模拟行情的取数加延时或失败（只在测试车道里）。 */
+function withFault(
+  source: BackfillSource,
+  fault: Pick<DataStatusFixture, 'delayMs' | 'fail'> | undefined,
+): BackfillSource {
+  if (!fault?.delayMs && fault?.fail === undefined) return source
+  return {
+    id: source.id,
+    async fetch(series, from, to, signal) {
+      if (fault.delayMs) await new Promise((resolve) => setTimeout(resolve, fault.delayMs))
+      signal.throwIfAborted()
+      if (fault.fail !== undefined) throw new Error(fault.fail)
+      return source.fetch(series, from, to, signal)
+    },
+  }
+}
+
 export function createLaneDataStatus(): LaneDataStatus {
   const opened = new Map<Principal, Promise<{ dir: string; warehouse: Warehouse }>>()
+  const faults = new Map<Principal, Pick<DataStatusFixture, 'delayMs' | 'fail'>>()
   const open = (principal: Principal, now: () => number) => {
     let found = opened.get(principal)
     if (!found) {
@@ -56,9 +81,11 @@ export function createLaneDataStatus(): LaneDataStatus {
         warehouse,
         sourceOf: (series) => {
           const served = feed()
-          return series.source === SIM_SOURCE_ID && served
-            ? createFeedBackfillSource(new Map([[SIM_SOURCE_ID, served]]), SIM_SOURCE_ID)
-            : undefined
+          const source =
+            series.source === SIM_SOURCE_ID && served
+              ? createFeedBackfillSource(new Map([[SIM_SOURCE_ID, served]]), SIM_SOURCE_ID)
+              : undefined
+          return source && withFault(source, faults.get(principal))
         },
         // 自选补日 K（W19）：车道里只有模拟行情一个来源
         sourceById: (source) => {
@@ -72,6 +99,7 @@ export function createLaneDataStatus(): LaneDataStatus {
     },
     async seed(principal, fixture, feed, now) {
       const warehouse = await open(principal, now)
+      faults.set(principal, { delayMs: fixture.delayMs, fail: fixture.fail })
       const series = { schema: fixture.schema, instrument: fixture.instrument }
       if (fixture.schema !== 'ohlcv-1d') throw new Error('预置只做日线')
       const interval = intervalOfOhlcvSchema(fixture.schema)
@@ -101,6 +129,7 @@ export function createLaneDataStatus(): LaneDataStatus {
       const found = opened.get(principal)
       if (!found) return
       opened.delete(principal)
+      faults.delete(principal)
       const { dir, warehouse } = await found
       // 自选的补日 K（W19）可能还在往这个车道的仓库里写：等它写完再关、再删
       await dailyIdle(warehouse)

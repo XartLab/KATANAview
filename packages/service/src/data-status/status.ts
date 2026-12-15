@@ -5,6 +5,7 @@ import { calendarOfInstrument, expectedDays, type Calendar } from '../warehouse/
 import type { FetchOutcome, FetchResult, RecordedOutcome } from '../warehouse/fetch-outcome.ts'
 import { findGaps } from '../warehouse/gaps.ts'
 import type { Interval, ListedSeries, Warehouse } from '../warehouse/warehouse.ts'
+import type { Derived } from './ops.ts'
 
 // 数据状态（#2377）：本地仓库里每个序列一行——来源、覆盖区间、缺口、最近一次取数。读的就是 `pnpm data:check` 读的那几样
 // （warehouse.coverage、findGaps、fetchOutcomes，缺口的上次取数用 gapFetchOf），命令行与界面同一份逻辑，不另算一套（决策记录 0046）。
@@ -58,6 +59,10 @@ export type DatasetStatus = {
   calendar: Calendar
   /** 已闭合的覆盖：最早与最晚的边界（毫秒）、几段；一段都没有是 null。 */
   coverage: { from: number; to: number; segments: number } | null
+  /** 存了几行（闭合帧的行数合计，读索引帧，不解压）：「清除」前写明删多少（#2860）。 */
+  rows: number
+  /** 由它算出来的派生数据（编号）；空的不给「重算」（#2860）。 */
+  derived: string[]
   gapCount: number
   /** 缺口合计缺几个交易日。 */
   gapDays: number
@@ -107,12 +112,17 @@ export function lightOf(lastFetch: OutcomeStatus | null, gapCount: number): Data
   return gapCount > 0 ? 'warn' : 'ok'
 }
 
+/** 序列的派生数据从哪问（没有就是都没有）。 */
+export type DerivedOf = (series: ListedSeries) => readonly Derived[]
+
 export async function datasetStatus(
   warehouse: Warehouse,
   series: ListedSeries,
   now: () => number,
+  derivedOf?: DerivedOf,
 ): Promise<DatasetStatus> {
   const coverage = await warehouse.coverage(series)
+  const frames = await warehouse.frames(series)
   const calendar = calendarOfInstrument(series.instrument)
   const found = await findGaps(warehouse, series, { now })
   const recorded: RecordedOutcome[] = await warehouse.fetchOutcomes(series)
@@ -138,6 +148,8 @@ export async function datasetStatus(
     source: series.source ?? null,
     calendar,
     coverage: coverage.length > 0 ? { from: ms(coverage[0].from), to: ms(last.to), segments: coverage.length } : null,
+    rows: frames.reduce((sum, frame) => sum + frame.rows, 0),
+    derived: (derivedOf?.(series) ?? []).map((item) => item.kind),
     gapCount: gaps.length,
     gapDays: gaps.reduce((sum, gap) => sum + gap.days, 0),
     gaps,
@@ -149,10 +161,14 @@ export async function datasetStatus(
 }
 
 /** 仓库里每个序列的状态（序列按来源、品种、周期排）。 */
-export async function readDataStatus(warehouse: Warehouse, now: () => number): Promise<DataStatus> {
+export async function readDataStatus(
+  warehouse: Warehouse,
+  now: () => number,
+  derivedOf?: DerivedOf,
+): Promise<DataStatus> {
   const listed = await warehouse.list()
   const datasets: DatasetStatus[] = []
-  for (const series of listed) datasets.push(await datasetStatus(warehouse, series, now))
+  for (const series of listed) datasets.push(await datasetStatus(warehouse, series, now, derivedOf))
   datasets.sort(
     (a, b) =>
       (a.source ?? '').localeCompare(b.source ?? '') ||

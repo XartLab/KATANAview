@@ -140,6 +140,11 @@ export type Warehouse = {
    * 只读时什么也不做。
    */
   clear(): Promise<void>
+  /**
+   * 只清一个序列（「数据」面板的「清除」，#2860）：删掉它的全部分区文件与取数记录，之后它不再出现在 list 里。不可恢复，再要就从来源重取。
+   * 只读时什么也不做，回 false。
+   */
+  clearSeries(series: Series): Promise<boolean>
   close(): Promise<void>
 }
 
@@ -574,6 +579,15 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       await rm(dataDir(dir), { recursive: true, force: true })
       await mkdir(dataDir(dir), { recursive: true, mode: 0o700 })
       scans.clear()
+    },
+    async clearSeries(series) {
+      if (readOnly) return false
+      const folder = seriesDir(series)
+      // 这个序列在写的文件先写完再删（同 clear 等全部）
+      await Promise.all([...tails].filter(([path]) => path.startsWith(folder)).map(([, tail]) => tail))
+      await rm(folder, { recursive: true, force: true })
+      for (const path of scans.keys()) if (path.startsWith(folder)) scans.delete(path)
+      return true
     },
     async close() {
       await Promise.all(tails.values())

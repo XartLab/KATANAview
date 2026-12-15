@@ -306,7 +306,12 @@ export function createProductionSources({
     network,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
+    dataStatus: createMainDataStatus({
+      warehouse: history.warehouse,
+      sourceOf: history.sourceOf,
+      // 清除一个数据集后丢掉图表的内存热缓存（#2860），不然图上还画着删掉的数
+      onCleared: () => history.cache.clearMemory(),
+    }),
     tasks,
     pageCalls,
     mcp,

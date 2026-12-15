@@ -21,7 +21,8 @@ import type { Interval, ListedSeries, Series, Warehouse } from './warehouse.ts'
 // 排在所有前台请求（实时行情、用户正在看的图）后面，所以不用再限制每轮取多少。
 
 const DAY_MS = 86_400_000
-const CHUNK_DAYS: Readonly<Record<OhlcvSchemaName, number>> = {
+/** 每次向来源要几天（回补、重新取、数据集操作共用）。 */
+export const CHUNK_DAYS: Readonly<Record<OhlcvSchemaName, number>> = {
   'ohlcv-1s': 1,
   'ohlcv-1m': 1,
   'ohlcv-1h': 7,
