@@ -281,11 +281,14 @@ export function createMeter(options: MeterOptions = {}): Meter {
     log(`AI 用量：计量停用（${next.detail}），会花钱的模型调用一律拒绝，直到修好`, error)
   }
 
-  const saveSettings = () => {
-    if (!settingsFile) return
-    const tmp = `${settingsFile}.tmp`
-    writeFileSync(tmp, JSON.stringify({ version: 1, ...settings }, null, 2), 'utf8')
-    renameSync(tmp, settingsFile)
+  // 先落盘、再换内存里的设置：写失败时抛出去，内存与磁盘都还是旧的，下一次 begin() 不会按没存上的预算放行（Codex 审 #2824）。
+  const commitSettings = (next: Settings) => {
+    if (settingsFile) {
+      const tmp = `${settingsFile}.tmp`
+      writeFileSync(tmp, JSON.stringify({ version: 1, ...next }, null, 2), 'utf8')
+      renameSync(tmp, settingsFile)
+    }
+    settings = next
   }
 
   const append = (events: readonly KernelEvent[]) => {
@@ -574,21 +577,18 @@ export function createMeter(options: MeterOptions = {}): Meter {
     },
     settings: () => settings,
     setBudgets(budgets) {
-      settings = { ...settings, budgets: [...budgets] }
-      saveSettings()
+      commitSettings({ ...settings, budgets: [...budgets] })
       syncBudgets(now())
     },
     setPrice(key, price) {
       const prices = { ...settings.prices }
       if (price) prices[key] = price
       else delete prices[key]
-      settings = { ...settings, prices }
-      saveSettings()
+      commitSettings({ ...settings, prices })
       syncCatalog()
     },
     setChatMaxOutput(value) {
-      settings = { ...settings, chatMaxOutput: value }
-      saveSettings()
+      commitSettings({ ...settings, chatMaxOutput: value })
     },
     recover() {
       const broken = unavailable

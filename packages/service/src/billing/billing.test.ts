@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { CONTEXT_OVERFLOW_CODE, type AnyTextAdapter, type StreamChunk } from '@tanstack/ai'
@@ -194,6 +194,26 @@ describe('结算幂等', () => {
     expect(lines[0]).toBe('{"type":"ledger","version":1}')
     meter.release(begun.key)
     expect(statementOf(meter)).toMatchObject([{ calls: 1, cost: 450 }])
+  })
+})
+
+describe('设置写不进磁盘', () => {
+  // 关掉：meter.ts 先换内存里的设置再写盘（Codex 审 #2824 之前的写法），写失败后新预算照样生效，这条红。
+  it('写失败时抛出，内存与磁盘都还是旧的：旧预算照拦，三种设置都一样', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'billing-'))
+    const meter = meterAt(clock(), dir)
+    meter.setBudgets([{ caller: '*', period: 'day', limit: 0 }])
+    meter.setChatMaxOutput(1234)
+    const saved = readFileSync(join(dir, 'settings.json'), 'utf8')
+    const before = meter.settings()
+    mkdirSync(join(dir, 'settings.json.tmp')) // 临时文件的位置是个目录：writeFileSync 报 EISDIR
+    expect(() => meter.setBudgets([])).toThrow()
+    expect(() => meter.setChatMaxOutput(99)).toThrow()
+    expect(() => meter.setPrice('fixture/fixture-1', null)).toThrow()
+    expect(meter.settings()).toEqual(before)
+    expect(readFileSync(join(dir, 'settings.json'), 'utf8')).toBe(saved)
+    const begun = meter.begin({ caller: 'ui', provider: 'fixture', model: 'fixture-1', inputBound: 10, maxOutput: 10 })
+    expect(begun.ok).toBe(false)
   })
 })
 
