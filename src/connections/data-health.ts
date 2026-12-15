@@ -225,6 +225,9 @@ export type FinancialCheck =
 
 export type TableCheck = {
   key: string
+  /** 这张表自己的参照日与公布时刻（北京时间 'HH:MM'）：龙虎榜 18:00 才出，别的存档表 15:05。 */
+  reference: string
+  publishedAt: string
   coverage: { from: string; to: string; days: number } | null
   behind: number
   stale: boolean
@@ -372,9 +375,13 @@ function parseFinancials(value: unknown): FinancialCheck | null {
 function parseTable(value: unknown): TableCheck | null {
   if (!isRecord(value) || typeof value.key !== 'string' || !num(value.behind) || !Array.isArray(value.missing))
     return null
+  if (!isDay(value.reference) || typeof value.publishedAt !== 'string' || !/^\d{2}:\d{2}$/.test(value.publishedAt))
+    return null
   const { coverage } = value
   return {
     key: value.key,
+    reference: value.reference,
+    publishedAt: value.publishedAt,
     coverage:
       isRecord(coverage) && isDay(coverage.from) && isDay(coverage.to) && num(coverage.days)
         ? { from: coverage.from, to: coverage.to, days: coverage.days }

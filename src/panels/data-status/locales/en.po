@@ -528,10 +528,11 @@ msgstr "{0} selected"
 msgid "年报"
 msgstr "Annual"
 
-#. placeholder {0}: tables!.reference
+#. placeholder {0}: table.reference
+#. placeholder {1}: table.publishedAt
 #: src/panels/data-status/CoverageSection.tsx
-msgid "应有的日子：从最早存的那天到最近一个已定的交易日（{0}，北京时间 15:05 以后存档才算定）的 A 股交易日"
-msgstr "Expected days: A-share trading days from the earliest archived day to the latest settled trading day ({0}; a day settles after 15:05 Beijing time)"
+msgid "应有的日子：从最早存的那天到最近一个已定的交易日（{0}，这张表北京时间 {1} 以后才公布、才存）的 A 股交易日"
+msgstr "Expected days: A-share trading days from the earliest archived day to the latest settled trading day ({0}; this table is published and archived after {1} Beijing time)"
 
 #: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx

@@ -19,6 +19,8 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ListedSeries, Warehouse } from '../warehouse/warehouse.ts'
+import { SETTLE_MINUTE } from '../exchanges/ashare/archive.ts'
+import { PUBLISHED_AFTER } from '../exchanges/ashare/dragon-tiger.ts'
 import { inHealthScope, type HealthRow } from './health.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import type { DataStatusScope, DataStatusService } from './route.ts'
@@ -29,11 +31,21 @@ import type { DataStatusScope, DataStatusService } from './route.ts'
 // 东方财富的请求口一次至少 1.2 秒（ashare/index.ts 的 EASTMONEY_GAP_MS），几千只要一个多小时，界面写明「选一个品种才查」。
 
 const DAY_MS = 86_400_000
+const clockOf = (minute: number) =>
+  `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 /**
- * 每日存档的定版线：北京时间 15:05 以后那天才存（exchanges/ashare/archive.ts 的 settledAt，收盘后留 5 分钟给上游落定）。
+ * 每日存档的定版线：北京时间 15:05 以后那天才存（exchanges/ashare/archive.ts 的 SETTLE_MINUTE / settledAt，收盘后留 5 分钟给上游落定）。
  * 存档的上游大约留 30 个自然日（exchanges/ashare/daily.ts 的 KEEP_DAYS，#447 调研笔记第 3 节）。
  */
-const ARCHIVE_SETTLE = '15:05'
+const ARCHIVE_SETTLE = clockOf(SETTLE_MINUTE)
+/**
+ * 比 15:05 晚才公布、晚才存的数据集（#2861 评审）：龙虎榜与全日席位北京时间 18:00 前不存档、当天的回 not_ready
+ * （exchanges/ashare/dragon-tiger.ts 的 PUBLISHED_AFTER、archiveDaily）。不按各自的时刻算，15:05–18:00 之间会把昨天的榜误报成停更。
+ */
+const ARCHIVE_PUBLISHED: Readonly<Record<string, string>> = {
+  'cn.dragonTiger': clockOf(PUBLISHED_AFTER),
+  'cn.dragonTigerDay': clockOf(PUBLISHED_AFTER),
+}
 const ARCHIVE_KEEP_DAYS = 30
 /** 存档里按交易日存的数据集：cn.xxx。集合竞价的分钟快照（cn.auction.*）、昨日涨停池的竞价快照（cn.prevLimitUp.auction）只在开盘前那几分钟存，不查。 */
 const ARCHIVE_KEY = /^cn\.[A-Za-z]+$/
@@ -115,6 +127,9 @@ export type FinancialCheck =
 
 export type TableCheck = {
   key: string
+  /** 这张表的参照日：按它自己的公布时刻（publishedAt，北京时间）算的最近一个已定的交易日。 */
+  reference: string
+  publishedAt: string
   coverage: { from: string; to: string; days: number } | null
   behind: number
   stale: boolean
@@ -141,25 +156,30 @@ export type CoverageHealth = {
 const dateOfNs = (ns: bigint) => new Date(Number(ns / 1_000_000n)).toISOString().slice(0, 10)
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** 仓库里一个日 K 序列的最后一根（从覆盖的尾巴往前，一次读 64 天，读到为止）。 */
-async function lastDaily(warehouse: Warehouse, series: ListedSeries) {
+/**
+ * 仓库里一个日 K 序列不晚于 reference（已定版的参照日）的最后一根：从参照日往前，一次读 64 天，读到为止，最早到覆盖的起点。
+ * 不按闭合覆盖的尾巴读（#2861 评审）：图表刷新走 warehouse.update，当天的日 K 按 UTC 日边界算是暂定帧，
+ * 北京 15:30 以后已经收盘定版，却还不在 coverage() 里；readColumns 读得到暂定帧，再用参照日把盘中那一根挡在外面。
+ */
+async function lastDaily(warehouse: Warehouse, series: ListedSeries, reference: string) {
   const intervals = await warehouse.coverage(series)
   const step = msToNs(64 * DAY_MS)
-  for (let i = intervals.length - 1; i >= 0; i--) {
-    for (let end = intervals[i].to; end > intervals[i].from; end -= step) {
-      const start = end - step > intervals[i].from ? end - step : intervals[i].from
-      const columns = await warehouse.readColumns({ ...series, start, end })
-      if (columns.rows === 0) continue
-      const r = columns.rows - 1
-      const row: HealthRow = {
-        open: fromFixed(columns.open[r]),
-        high: fromFixed(columns.high[r]),
-        low: fromFixed(columns.low[r]),
-        close: fromFixed(columns.close[r]),
-        volume: Number(columns.volume[r]) / 10 ** columns.qtyDecimals[r],
-      }
-      return { date: dateOfNs(columns.ts[r]), row }
+  const top = msToNs(Date.parse(`${reference}T00:00:00Z`) + DAY_MS)
+  // 下限：闭合覆盖的起点；一段闭合的都没有（只有暂定帧）就只看参照日往前一个窗口
+  const floor = intervals.length > 0 && intervals[0].from < top ? intervals[0].from : top - step
+  for (let end = top; end > floor; end -= step) {
+    const start = end - step > floor ? end - step : floor
+    const columns = await warehouse.readColumns({ ...series, start, end })
+    if (columns.rows === 0) continue
+    const r = columns.rows - 1
+    const row: HealthRow = {
+      open: fromFixed(columns.open[r]),
+      high: fromFixed(columns.high[r]),
+      low: fromFixed(columns.low[r]),
+      close: fromFixed(columns.close[r]),
+      volume: Number(columns.volume[r]) / 10 ** columns.qtyDecimals[r],
     }
+    return { date: dateOfNs(columns.ts[r]), row }
   }
   return null
 }
@@ -248,7 +268,16 @@ async function checkTables(sources: HealthSources | undefined, now: number): Pro
     .slice(0, 10)
   const items = listing
     .filter((entry) => ARCHIVE_KEY.test(entry.key))
-    .map((entry) => ({ key: entry.key, ...archiveCoverage(entry.days, { reference, keepFrom }) }))
+    .map((entry) => {
+      const publishedAt = ARCHIVE_PUBLISHED[entry.key] ?? ARCHIVE_SETTLE
+      const own = publishedAt === ARCHIVE_SETTLE ? reference : lastSettledDay(now, publishedAt)
+      return {
+        key: entry.key,
+        reference: own,
+        publishedAt,
+        ...archiveCoverage(entry.days, { reference: own, keepFrom }),
+      }
+    })
     .sort(
       (a, b) => Number(b.stale) - Number(a.stale) || b.missing.length - a.missing.length || a.key.localeCompare(b.key),
     )
@@ -272,7 +301,7 @@ export async function readCoverageHealth(
       names.set(instrument.ref, { name: instrument.name ?? null, listedOn: instrument.listedOn ?? null })
 
   const last = new Map<string, { date: string; row: HealthRow } | null>()
-  for (const series of daily) last.set(series.instrument, await lastDaily(warehouse, series))
+  for (const series of daily) last.set(series.instrument, await lastDaily(warehouse, series, reference))
   const picked = filter.instrument === undefined ? undefined : daily.find((s) => s.instrument === filter.instrument)
   const lag = filter.instrument
     ? picked

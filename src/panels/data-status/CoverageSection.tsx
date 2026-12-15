@@ -341,7 +341,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
         <Criteria
           title={t`判据`}
           items={[
-            t`应有的日子：从最早存的那天到最近一个已定的交易日（${tables!.reference}，北京时间 15:05 以后存档才算定）的 A 股交易日`,
+            t`应有的日子：从最早存的那天到最近一个已定的交易日（${table.reference}，这张表北京时间 ${table.publishedAt} 以后才公布、才存）的 A 股交易日`,
             t`停更：最晚一天落后 ≥ 1 个交易日。上游只留约 30 个自然日（${tables!.keepFrom} 以前的补不回来）；服务开着会每分钟补保留期里缺的`,
           ]}
         />
