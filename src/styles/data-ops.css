@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「数据」面板的数据集操作（#2860）：行里一格「同步」加一句状态，点开一行最上面一排操作按钮、一行状态、清除的二次确认。
+   按钮位置不随状态变：状态字在按钮右边（行里）或下面（详情里）占着固定的位置，长了截断、悬停看全文。颜色只走 token。 */
+
+.kc-dops {
+  display: grid;
+  gap: 6px;
+}
+.kc-dops-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.kc-dops-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.kc-dops-target {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 清除放在最右，和别的操作隔开：误点的代价最大 */
+.kc-dops-clear {
+  margin-left: auto;
+}
+.kc-dops-why {
+  margin: 0;
+}
+.kc-dops-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-dops-cell > button {
+  flex: none;
+}
+.kc-dops-line {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-dops-line[data-phase='running'],
+.kc-dops-line[data-phase='queued'] {
+  color: var(--ink-100);
+}
+.kc-dops-line[data-phase='done'] {
+  color: var(--signal-green);
+}
+.kc-dops-line[data-phase='failed'] {
+  color: var(--signal-red);
+}
+.kc-dops-queue {
+  font-variant-numeric: tabular-nums;
+}
+.kc-dops-queue[data-cooling] {
+  color: var(--signal-amber);
+}
+.kc-dops-cleared {
+  color: var(--ink-100);
+  font-size: var(--text-caption-size);
+}

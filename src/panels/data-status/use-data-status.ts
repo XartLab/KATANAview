@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sharedEndpoint } from '../../connections/builtin-chat'
 import { customSourcesClient, type CustomSourceSummary } from '../../connections/custom-sources'
-import { dataStatusClient, type DataStatus, type DatasetStatus } from '../../connections/data-status'
+import { dataStatusClient, type DataStatus, type DatasetStatus, type RateSnapshot } from '../../connections/data-status'
 
 // 「数据」面板的数据：开面板时读一次，之后只在用户点「刷新」、重新取完、窗口重新回到前台时再读，不定时轮询
 // （回补是事件驱动的，没有「多久变一次」的依据，定一个轮询间隔就是没有依据的数）。本机服务连不上时留着最后一次读到的，写明停在什么时候。
+// 数据集操作（#2860）的进度流里带着限频计数与做完后的那一行，随到随换，也不轮询。
 
 export type DataStatusState = {
   /** 还没读到过是 null。 */
@@ -18,6 +19,10 @@ export type DataStatusState = {
   refresh: () => void
   /** 重新取完，把服务回的这一行换进来（不必整张重读）。 */
   replace: (dataset: DatasetStatus) => void
+  /** 清除了：这一行拿掉（#2860）。 */
+  remove: (id: string) => void
+  /** 操作的进度里带回来的限频计数：换进这个来源的那一格（#2860）。 */
+  setRate: (source: string, rate: RateSnapshot) => void
 }
 
 export function useDataStatus(): DataStatusState {
@@ -63,5 +68,12 @@ export function useDataStatus(): DataStatusState {
     )
   }, [])
 
-  return { status, declared, failed, updatedAt, refresh, replace }
+  const remove = useCallback((id: string) => {
+    setStatus((prev) => (prev ? { ...prev, datasets: prev.datasets.filter((item) => item.id !== id) } : prev))
+  }, [])
+  const setRate = useCallback((source: string, rate: RateSnapshot) => {
+    setStatus((prev) => (prev ? { ...prev, rates: { ...prev.rates, [source]: rate } } : prev))
+  }, [])
+
+  return { status, declared, failed, updatedAt, refresh, replace, remove, setRate }
 }

@@ -584,6 +584,69 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 操作的就地状态行（OpStatus，#2860）：一行字加一条 2px 细进度条，空闲时也占着一行字的高度，按钮与下面的内容不跳。
+   好坏写在字里，颜色只走信号 token 当辅助。 */
+.k-opstatus {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  min-height: 18px;
+}
+.k-opstatus-text {
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-opstatus[data-tone='busy'] .k-opstatus-text {
+  color: var(--k-content-primary-foreground);
+}
+.k-opstatus[data-tone='ok'] .k-opstatus-text {
+  color: var(--signal-green);
+}
+.k-opstatus[data-tone='warn'] .k-opstatus-text {
+  color: var(--signal-amber);
+}
+.k-opstatus[data-tone='danger'] .k-opstatus-text {
+  color: var(--signal-red);
+}
+.k-opstatus-bar {
+  height: 2px;
+}
+
+/* 就地的二次确认（InlineConfirm，#2860）：按钮下面展开一块，左边一条红色细线标出「这是要删东西」，不加框（块与块靠细线与留白分开）。 */
+.k-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 6px 10px;
+  border-left: 2px solid var(--signal-red);
+}
+.k-confirm-title {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.k-confirm-items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 16px;
+  color: var(--k-content-secondary-foreground);
+}
+.k-confirm-note {
+  margin: 0;
+  color: var(--signal-amber);
+  font-size: var(--text-caption-size);
+}
+.k-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* 分格缩略图（CellThumb，#2723 模板库）：按真实分格画小矩形，格间距 2px（每格内缩 1px），细描边；格子够大时写短名，小了不写（容器查询）。
    颜色只用语义 token：格子底是凹面、描边是次级分隔线、字是三级文字。 */
 .kc-cell-thumb {

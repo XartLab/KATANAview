@@ -60,6 +60,16 @@ msgstr "{0} segments came back empty from the source; the gap stays and will be 
 msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
 msgstr "{0} segments confirmed to have no data (no trading on the calendar), recorded as covered"
 
+#. placeholder {0}: result.pending
+#: src/panels/data-status/use-op-text.ts
+msgid "{0} 盘中，收盘后定版（15:30）"
+msgstr "{0} is still trading; it is final after the close (15:30 Beijing)"
+
+#. placeholder {0}: result.pending
+#: src/panels/data-status/use-op-text.ts
+msgid "{0} 还没过完，过完再取"
+msgstr "{0} is not over yet; it is fetched once it ends"
+
 #. placeholder {0}: check(first.check)
 #: src/panels/data-status/use-health-text.ts
 msgid "{0}，另有 {more} 条判据"
@@ -69,9 +79,30 @@ msgstr "{0}, plus {more} more rules"
 msgid "{actual} / {expected} 根，缺 {missing} 根"
 msgstr "{actual} / {expected} bars, {missing} missing"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "{empty} 段来源回了空，没记覆盖，下次再试"
+msgstr "{empty} chunks came back empty from the source; not marked covered, will retry"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "{instrument} 操作进度"
+msgstr "{instrument} action progress"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "{queued} · 冷却 {left} 秒"
+msgstr "{queued} · cooling {left}s"
+
+#. placeholder {0}: opText.describe(state, dataset)
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{what}：{0}"
+msgstr "{what}: {0}"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "「—」的原因"
 msgstr "Why some cells show a dash"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "「体检」页：{instrument} 的{period} 体检没有数可查"
+msgstr "Checks page: nothing to check for {instrument} {period}"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "HTTP 历史"
@@ -92,6 +123,10 @@ msgstr "Last fetch {0}: {1}"
 msgid "不算坏数据"
 msgstr "Not bad data"
 
+#: src/panels/data-status/DatasetOps.tsx
+msgid "不能恢复，也不会自动补回；这一行会从表里消失，再要就在图表里重新看这段，按来源重新取。"
+msgstr "This cannot be undone and is not refilled automatically. The row leaves this table; to get the data back, view that range on a chart and it is fetched from the source again."
+
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "为什么算停牌"
 msgstr "Why this counts as a halt"
@@ -99,6 +134,11 @@ msgstr "Why this counts as a halt"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
 msgstr "Trading days"
+
+#. placeholder {0}: formatDate(target, 'utc')
+#: src/panels/data-status/DatasetOps.tsx
+msgid "从 {0} 起"
+msgstr "from {0}"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
@@ -123,6 +163,11 @@ msgstr "Row as stored"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库里还没有 A 股的日 K 或分钟 K"
 msgstr "No A-share daily or minute bars in the store yet"
+
+#. placeholder {0}: text.impactText(item)
+#: src/panels/data-status/DatasetOps.tsx
+msgid "会变空：{0}"
+msgstr "Goes empty: {0}"
 
 #: src/panels/data-status/spec.tsx
 msgid "体检"
@@ -219,9 +264,17 @@ msgstr "High is missing or not finite"
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 msgstr "Written at {0}, before that day’s 15:30 Beijing time settlement line (intraday snapshot)"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "冷却还剩 {left} 秒（连续失败后暂停）"
+msgstr "Cooling for {left}s more (paused after repeated failures)"
+
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "分钟"
 msgstr "Minutes"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "分钟 K"
+msgstr "1-minute bars"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "分钟整日零成交，同日日 K 也没有成交"
@@ -231,6 +284,20 @@ msgstr "No trades in any minute all day, and the daily bar has no volume either"
 msgid "分钟缺口"
 msgstr "Minute gaps"
 
+#. placeholder {0}: text.range(dataset.coverage.from, dataset.coverage.to)
+#. placeholder {1}: dataset.coverage.segments
+#: src/panels/data-status/DatasetOps.tsx
+msgid "删 {rows} 行，{0}（{1} 段），连同取数记录"
+msgstr "Deletes {rows} rows, {0} ({1} segments), and the fetch log"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "删 {rows} 行，连同取数记录"
+msgstr "Deletes {rows} rows and the fetch log"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "别的进程持有仓库的写入锁，这里只能看"
+msgstr "Another process holds the warehouse write lock; read only here"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "别的进程持有仓库的写入锁，这里只能看，不能重新取"
 msgstr "Another process holds the warehouse write lock; this view is read-only and cannot refetch"
@@ -238,6 +305,10 @@ msgstr "Another process holds the warehouse write lock; this view is read-only a
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "刷新"
 msgstr "Refresh"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "单位"
+msgstr "Unit"
 
 #. placeholder {0}: String(value)
 #: src/panels/data-status/HealthIssueRow.tsx
@@ -259,9 +330,19 @@ msgstr "The original source is not connected, cannot fetch"
 msgid "取不到：{0}"
 msgstr "Could not fetch: {0}"
 
+#. placeholder {0}: done + 1
+#. placeholder {1}: result.failed
+#: src/panels/data-status/use-op-text.ts
+msgid "取到第 {0} / {total} 段失败：{1}"
+msgstr "Failed at chunk {0} / {total}: {1}"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "取数失败"
 msgstr "Fetch failed"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "取消"
+msgstr "Cancel"
 
 #. placeholder {0}: profile.haltedDays
 #: src/panels/data-status/DataHealthBody.tsx
@@ -273,12 +354,16 @@ msgid "另有 {hidden} 条没有列出。"
 msgstr "{hidden} more not listed. "
 
 #: src/panels/data-status/DataStatusBody.tsx
-msgid "各数据源的限频器还没有对外的排队计数"
-msgstr "The rate limiters of the data sources do not expose a queue count yet"
+msgid "同步"
+msgstr "Sync"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "命中的判据"
 msgstr "Rules hit"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "图表与回放：{instrument} 的{period} 历史要重新向来源取，连不上来源时是空的"
+msgstr "Charts and replay: {instrument} {period} history is fetched from the source again, and is empty while the source is unreachable"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "在图上看"
@@ -291,6 +376,10 @@ msgstr "After the last stored segment"
 #: src/panels/data-status/use-health-text.ts
 msgid "坏行"
 msgstr "Bad rows"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "失败前已写 {days} 个交易日、{rows} 行"
+msgstr "{days} trading days, {rows} rows written before the failure"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "夹在已存的两段中间"
@@ -309,14 +398,40 @@ msgstr "Fixed {0} · source unchanged {1} · nothing fetched {2} · skipped {3}"
 msgid "好了：重取 {0} 行，体检不再报"
 msgstr "Fixed: re-fetched {0} rows, no longer reported"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "小时 K"
+msgstr "hourly bars"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "已清除 {rows} 行"
+msgstr "Cleared {rows} rows"
+
+#. placeholder {0}: range(result.from, result.to)
+#: src/panels/data-status/use-op-text.ts
+msgid "已清除 {rows} 行（{0}）"
+msgstr "Cleared {rows} rows ({0})"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "已经不报了（别处重取过或数据已变），没去取"
 msgstr "No longer reported (re-fetched elsewhere or data changed), not fetched"
+
+#. placeholder {0}: result.final ?? ''
+#: src/panels/data-status/use-op-text.ts
+msgid "已经是最新（到 {0}）"
+msgstr "Already up to date (through {0})"
 
 #. placeholder {0}: selected.size
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "已选 {0} 条"
 msgstr "{0} selected"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "年"
+msgstr "Years"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "开始…"
+msgstr "Starting…"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "开盘价"
@@ -325,6 +440,18 @@ msgstr "Open"
 #: src/panels/data-status/use-health-text.ts
 msgid "开盘价缺失或非有限"
 msgstr "Open is missing or not finite"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "往前补了 {days} 个交易日、{rows} 行（{span}）"
+msgstr "Extended back {days} trading days, {rows} rows ({span})"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "往前补几个月"
+msgstr "Months to extend back"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "往前补几年"
+msgstr "Years to extend back"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "成交量"
@@ -338,6 +465,10 @@ msgstr "Volume is missing, not finite or negative"
 msgid "成交额非有限或为负"
 msgstr "Turnover is not finite or negative"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "截至 {at}"
+msgstr "As of {at}"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
 msgstr "Open an A-share chart or add the instrument to a watchlist; the service stores its daily and minute bars locally, and then they can be checked."
@@ -345,6 +476,10 @@ msgstr "Open an A-share chart or add the instrument to a watchlist; the service 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "打开连接"
 msgstr "Open connections"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "扩展历史"
+msgstr "Extend history"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "批量重取"
@@ -366,6 +501,11 @@ msgstr "Got {rows} rows"
 msgid "按 A 股交易日历"
 msgstr "A-share trading calendar"
 
+#. placeholder {0}: dataset.derived.join('、')
+#: src/panels/data-status/DatasetOps.tsx
+msgid "按仓库里现在的数重算 {0}"
+msgstr "Recompute {0} from the data now in the warehouse"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "Data from configured sources does not go into the local warehouse, so there is no coverage or gap to compute"
@@ -374,6 +514,19 @@ msgstr "Data from configured sources does not go into the local warehouse, so th
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "排队"
 msgstr "Queued"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "排队：{queuedOps} 个操作、{waitingRequests} 个请求在等令牌"
+msgstr "Queued: {queuedOps} actions, {waitingRequests} requests waiting for a token"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "排队中：同一个来源前面还有 {ahead} 个操作"
+msgstr "Queued: {ahead} actions ahead on the same source"
+
+#: src/panels/data-status/DatasetOps.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "操作"
+msgstr "Actions"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "收盘价"
@@ -413,6 +566,7 @@ msgid "数据集"
 msgstr "Datasets"
 
 #: src/panels/data-status/HealthIssueRow.tsx
+#: src/panels/data-status/use-op-text.ts
 msgid "日 K"
 msgstr "Daily"
 
@@ -438,6 +592,10 @@ msgstr "Date is missing or invalid"
 msgid "显示了 {0} 条，共 {1} 条。"
 msgstr "Showing {0} of {1}."
 
+#: src/panels/data-status/DatasetOps.tsx
+msgid "月"
+msgstr "Months"
+
 #. placeholder {0}: issue.minute.actual
 #. placeholder {1}: issue.minute.expected
 #: src/panels/data-status/HealthIssueRow.tsx
@@ -454,6 +612,23 @@ msgid "本地文件 {0}"
 msgstr "Local file {0}"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "本机仓库里没有数据集了"
+msgstr "No datasets left in the local warehouse"
+
+#: src/panels/data-status/DatasetOps.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机最后一根之后取到最近一个已定版的交易日"
+msgstr "Fetch from the last stored bar through the latest final trading day"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "本机已经没有这个数据集了"
+msgstr "This dataset is no longer stored here"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机服务没有本地仓库"
+msgstr "The local service has no warehouse"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "本机服务没有本地仓库（没给数据目录）"
 msgstr "The local service has no warehouse (no data directory given)"
 
@@ -464,6 +639,10 @@ msgstr "The local service has no local warehouse (no data directory was given), 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "本机服务没有本地仓库（没给数据目录），没有可体检的数据。"
 msgstr "The local service has no local store (no data directory), so there is nothing to check."
+
+#: src/panels/data-status/use-op-text.ts
+msgid "本机还没有这个数据集的数据"
+msgstr "No data stored for this dataset yet"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "来源"
@@ -490,6 +669,10 @@ msgstr "Checking"
 msgid "正在体检…"
 msgstr "Checking…"
 
+#: src/panels/data-status/DatasetOps.tsx
+msgid "正在做别的操作，等它做完"
+msgstr "Another action is running; wait for it to finish"
+
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DatasetDetail.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
@@ -500,9 +683,21 @@ msgstr "Fetching…"
 msgid "正在读数据状态"
 msgstr "Reading data status"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "正在跑 {runningOps} 个操作（同一个来源一次一个）"
+msgstr "Running: {runningOps} actions (one at a time per source)"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "正常"
 msgstr "Normal"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "没做成：{reason}"
+msgstr "Did not finish: {reason}"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "没做成（{code}）"
+msgstr "Did not finish ({code})"
 
 #. placeholder {0}: reply.error
 #: src/panels/data-status/DataStatusBody.tsx
@@ -510,11 +705,16 @@ msgstr "Normal"
 msgid "没取成（{0}）"
 msgstr "Fetch did not work ({0})"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "没在冷却"
+msgstr "Not cooling"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有 A 股序列"
 msgstr "No A-share series"
 
 #: src/panels/data-status/DataStatusBody.tsx
+#: src/panels/data-status/use-op-text.ts
 msgid "没有取到新的数据"
 msgstr "No new data was fetched"
 
@@ -533,6 +733,10 @@ msgstr "No closed coverage"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有本地仓库"
 msgstr "No local store"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有来源，不经过限频"
+msgstr "No source, so no rate limit applies"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "没有缺口"
@@ -561,10 +765,23 @@ msgstr "Rows not in the warehouse: {declaredWhy}"
 msgid "没连上本机服务"
 msgstr "Not connected to the local service"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "没连上本机服务（或中途断开）"
+msgstr "Not connected to the local service (or disconnected midway)"
+
 #. placeholder {0}: group.issues.length
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "清单最多列 {0} 条，另有 {hidden} 条没有列出：重取一些再体检，会列出后面的。"
 msgstr "The list holds at most {0}; {hidden} more are not listed. Re-fetch some and check again to see the rest."
+
+#. placeholder {0}: dataset.schema
+#: src/panels/data-status/DatasetOps.tsx
+msgid "清除 {instrument} 的{period}（{0}）的本地数据？"
+msgstr "Clear the local {period} data ({0}) for {instrument}?"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "清除…"
+msgstr "Clear…"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "清除选择"
@@ -599,6 +816,28 @@ msgstr "Intraday snapshots"
 msgid "确认无数据（交易日历上这段没有交易）"
 msgstr "Confirmed no data (no trading in this span on the calendar)"
 
+#: src/panels/data-status/DatasetOps.tsx
+msgid "确认清除"
+msgstr "Clear data"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "秒 K"
+msgstr "1-second bars"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "立即同步"
+msgstr "Sync now"
+
+#. placeholder {0}: row.status.instrument
+#. placeholder {1}: row.status.schema
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "立即同步 {0} {1}"
+msgstr "Sync {0} {1} now"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "第 {done} / {total} 段 · 已写 {rows} 行"
+msgstr "Chunk {done} / {total} · {rows} rows written"
+
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
 #: src/panels/data-status/DatasetDetail.tsx
@@ -619,11 +858,19 @@ msgstr "Missing trading days by month"
 msgid "股票代码缺失"
 msgstr "Symbol is missing"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "自选：{instrument} 的近一年日 K 会显示没备齐"
+msgstr "Watchlist: {instrument} shows its past-year daily bars as incomplete"
+
 #. placeholder {0}: result.filled.segments
 #. placeholder {1}: result.filled.rows
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "补上 {0} 段、{1} 行"
 msgstr "Filled {0} segments, {1} rows"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "补了 {days} 个交易日、{rows} 行（{span}）"
+msgstr "Filled {days} trading days, {rows} rows ({span})"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "表格数据集"
@@ -647,6 +894,10 @@ msgstr "Request failed: {reason}"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "读不到本机服务。停在 {0}"
 msgstr "Cannot reach the local service. Stopped at {0}"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "近 1 分钟用了 {usedLastMinute} / {rpm} 次"
+msgstr "Last minute: {usedLastMinute} / {rpm} requests"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "还没有接数据源"
@@ -672,6 +923,10 @@ msgstr "This segment has no gap any more"
 msgid "这个品种没有可体检的数据"
 msgstr "Nothing to check for this instrument"
 
+#: src/panels/data-status/use-op-text.ts
+msgid "这个序列原来的来源现在没连上"
+msgstr "The original source of this series is not connected"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列原来的来源现在没连上，取不了"
 msgstr "The source of this series is not connected now, cannot fetch"
@@ -683,6 +938,22 @@ msgstr "This series is being refetched; wait for it to finish"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列没有取数记录"
 msgstr "This series has no fetch record"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列没有记来源，取不了"
+msgstr "This series has no recorded source, so it cannot be fetched"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "这个数据集正在做别的操作，等它做完"
+msgstr "This dataset is busy with another action; wait for it to finish"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "这个数据集没有派生数据"
+msgstr "This dataset has no derived data"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "这段时间按交易日历没有交易，记为已覆盖"
+msgstr "No trading in this range per the calendar; marked covered"
 
 #. placeholder {0}: issue.instrument
 #. placeholder {1}: issue.date
@@ -718,6 +989,14 @@ msgstr "Refetch {0}"
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "重新取全部缺口"
 msgstr "Refetch all gaps"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "重算"
+msgstr "Recompute"
+
+#: src/panels/data-status/use-op-text.ts
+msgid "重算了 {count} 项派生数据、{rows} 行"
+msgstr "Recomputed {count} derived items, {rows} rows"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队"

@@ -83,3 +83,21 @@ export function refetchSpan(gaps: readonly GapStatus[]): { from: number; to: num
   if (gaps.length === 0) return null
   return { from: Math.min(...gaps.map((gap) => gap.from)), to: Math.max(...gaps.map((gap) => gap.to)) }
 }
+
+/** 清除一个数据集之后哪些地方会空（#2860 的二次确认里逐条写出）。界面按 kind 拼句子。 */
+export type ClearImpact =
+  /** 图表与回放：这个品种这个周期的 K 线历史，再看时要重新向来源取（连不上来源就是空的）。 */
+  | { kind: 'chart'; instrument: string; schema: string }
+  /** 「体检」页：A 股日 K / 分钟 K 的体检读的就是这个序列。 */
+  | { kind: 'health'; instrument: string; schema: 'ohlcv-1d' | 'ohlcv-1m' }
+  /** 自选的「近一年日 K」齐不齐（自选补日 K 读仓库的日线）。 */
+  | { kind: 'watch-daily'; instrument: string }
+
+export function clearImpact(dataset: Pick<DatasetStatus, 'instrument' | 'schema' | 'calendar'>): ClearImpact[] {
+  const { instrument, schema } = dataset
+  const out: ClearImpact[] = [{ kind: 'chart', instrument, schema }]
+  if (dataset.calendar === 'cn' && (schema === 'ohlcv-1d' || schema === 'ohlcv-1m'))
+    out.push({ kind: 'health', instrument, schema })
+  if (schema === 'ohlcv-1d') out.push({ kind: 'watch-daily', instrument })
+  return out
+}

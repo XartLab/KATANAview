@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { CustomSourceSummary } from '../../connections/custom-sources'
 import type { DatasetStatus, GapStatus } from '../../connections/data-status'
-import { MONTH_BINS_MAX, declaredRows, gapBins, refetchSpan, totalsOf } from './data-status-model'
+import { MONTH_BINS_MAX, clearImpact, declaredRows, gapBins, refetchSpan, totalsOf } from './data-status-model'
 
 const gap = (from: number, months: { month: string; days: number }[]): GapStatus => ({
   from,
@@ -79,5 +79,19 @@ describe('总览', () => {
   it('重新取的范围是全部缺口的最早起点到最晚终点', () => {
     expect(refetchSpan([])).toBeNull()
     expect(refetchSpan([gap(100, []), gap(500, [])])).toEqual({ from: 100, to: 500 + 86_400_000 })
+  })
+})
+
+describe('清除的影响（#2860）', () => {
+  it('图表总在；A 股日 K / 分钟 K 多一条体检；日 K 多一条自选', () => {
+    expect(
+      clearImpact({ instrument: '600519.XSHG', schema: 'ohlcv-1d', calendar: 'cn' }).map((item) => item.kind),
+    ).toEqual(['chart', 'health', 'watch-daily'])
+    expect(
+      clearImpact({ instrument: '600519.XSHG', schema: 'ohlcv-1h', calendar: 'cn' }).map((item) => item.kind),
+    ).toEqual(['chart'])
+    expect(
+      clearImpact({ instrument: 'BTCUSDT.BINANCE', schema: 'ohlcv-1m', calendar: '24x7' }).map((item) => item.kind),
+    ).toEqual(['chart'])
   })
 })

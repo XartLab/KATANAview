@@ -36,7 +36,10 @@ const dataset: DatasetStatus = {
   schema: 'ohlcv-1d',
   instrument: 'X',
   source: 'sim',
+  calendar: '24x7',
   coverage: null,
+  rows: 0,
+  derived: [],
   gapCount: 3,
   gapDays: 3,
   gaps: [

@@ -32,10 +32,21 @@ export type LaneClient = {
   corruptRiskStorage(lane: Lane, text: string): Promise<void>
   /** 这条车道的收件箱收到一次仓库回补的结果（补了几段、跳过几个序列）。 */
   backfillReport(lane: Lane, report: { filled: number; skipped: number }): Promise<void>
-  /** 往这条车道的本地仓库预置一个日线序列（来源是车道的模拟行情）并留一段缺口 [gapFrom, gapTo)（毫秒，UTC 日边界）。 */
+  /**
+   * 往这条车道的本地仓库预置一个日线序列（来源是车道的模拟行情）并留一段缺口 [gapFrom, gapTo)（毫秒，UTC 日边界）。
+   * delayMs / fail：之后数据集操作向模拟行情取数时每次先等这么久、或一律按这句原因失败（#2860）；再预置一次不带就恢复。
+   */
   seedDataStatus(
     lane: Lane,
-    fixture: { instrument: string; from: number; to: number; gapFrom: number; gapTo: number },
+    fixture: {
+      instrument: string
+      from: number
+      to: number
+      gapFrom: number
+      gapTo: number
+      delayMs?: number
+      fail?: string
+    },
   ): Promise<void>
   /**
    * 往这条车道的本地仓库写一段模拟 A 股的日 K（与分钟 K），按夹具改坏几天（#2787 的数据体检；packages/service/src/dev/lane-data-health.ts）。

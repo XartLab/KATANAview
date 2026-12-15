@@ -17,14 +17,18 @@ import { Led, type LedState } from '../../ui/Led'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { DatasetDetail } from './DatasetDetail'
+import { DatasetOps, type OpsAvailability } from './DatasetOps'
 import { declaredRows, storedRows, totalsOf, type Row } from './data-status-model'
+import { isBusy, useDatasetOps } from './use-dataset-ops'
 import { useDataStatus } from './use-data-status'
+import { useOpText } from './use-op-text'
 import { useOutcomeText } from './use-outcome-text'
 
 // 「数据」面板（#2377，TSP 数据页 X14、数据健康检查 X15、数据修补 X16 里只做「重新取这一段」）：本地仓库里每个序列一行——来源、覆盖区间、缺口数、最近一次取数；
 // 点一行展开缺口与最近的取数记录，缺口旁有「重新取」。数据来自本机服务读的 data:check 同一份逻辑（决策记录 0046），不另算。
 // 按配置接的数据源（本地文件、HTTP）的数据不进本地仓库（决策记录 0044、0045），所以只列它们声明了什么，覆盖、缺口、取数写「—」并说明原因。
-// 限速排队数：各数据源的限频器还没有对外的只读计数，写「—」（另开测量票，不编数）。
+// 数据集操作（#2860，TSP X14 / X06）：每行有「立即同步」，点开一行是全部四个操作（立即同步、扩展历史、清除、重算），进度与结果就地写；
+// 「限速排队」一列是这个来源的限频闸的只读计数（排队的操作加等令牌的请求，冷却时写剩几秒），悬停写构成；没有来源的写「—」。
 
 const LIGHT: Record<DatasetLight, LedState> = { ok: 'ok', warn: 'warn', danger: 'danger' }
 
@@ -49,6 +53,19 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const [notices, setNotices] = useState<Readonly<Record<string, string>>>({})
+  const opText = useOpText()
+  /** 清除做完：那一行没了，结果写在头上一行。 */
+  const [cleared, setCleared] = useState<string | null>(null)
+  const ops = useDatasetOps({
+    onDataset: data.replace,
+    onRate: data.setRate,
+    onCleared: (dataset, state) => {
+      data.remove(dataset.id)
+      setOpen((prev) => (prev === dataset.id ? null : prev))
+      const what = `${dataset.instrument} ${dataset.schema}`
+      setCleared(t`${what}：${opText.describe(state, dataset)}`)
+    },
+  })
 
   const datasets = data.status?.datasets
   const rows = useMemo<Row[]>(
@@ -75,7 +92,8 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
     return (
       <div className="kc-data">
         <PanelState
-          title={t`还没有接数据源`}
+          // 刚把最后一个数据集清除了：不是「还没接数据源」，写清了什么（#2860）
+          title={cleared ? t`本机仓库里没有数据集了` : t`还没有接数据源`}
           actions={
             <>
               <Button variant="primary" onClick={openConnections}>
@@ -85,6 +103,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
             </>
           }
         >
+          {cleared && <p role="status">{cleared}</p>}
           {data.status.warehouse === 'none' && (
             <p>{t`本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。`}</p>
           )}
@@ -123,7 +142,27 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const dash = '—'
   const declaredWhy = t`按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算`
   const fetchText = (outcome: OutcomeStatus) => `${formatDateTime(outcome.at)} · ${outcomeText(outcome)}`
-  const queueWhy = t`各数据源的限频器还没有对外的排队计数`
+  const queueWhy = t`没有来源，不经过限频`
+  const rateOf = (row: Row) =>
+    row.kind === 'stored' && row.status.source ? (data.status?.rates[row.status.source] ?? null) : null
+  const availability = (dataset: DatasetStatus): OpsAvailability => {
+    const write =
+      data.status?.warehouse === 'read-only'
+        ? t`仓库只读：别的进程持有写入锁`
+        : data.status?.warehouse !== 'ready'
+          ? t`本机服务没有本地仓库`
+          : null
+    return { write, fetch: write ?? (dataset.source === null ? t`这个序列没有记来源，取不了` : null) }
+  }
+  const runOp = (dataset: DatasetStatus, input: Parameters<typeof ops.run>[1]) => {
+    setCleared(null)
+    ops.run(dataset, input)
+  }
+  const opLine = (row: Row) => {
+    if (row.kind !== 'stored') return ''
+    const state = ops.states[row.id]
+    return state ? opText.describe(state, row.status) : ''
+  }
   const columns: GridColumn<Row>[] = [
     {
       id: 'state',
@@ -208,17 +247,71 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
           <span title={row.kind === 'declared' ? declaredWhy : t`这个序列没有取数记录`}>{dash}</span>
         ),
     },
-    { id: 'queue', type: 'custom', text: () => dash, cell: () => <span title={queueWhy}>{dash}</span> },
+    {
+      id: 'queue',
+      type: 'custom',
+      // 单元格显示什么，复制与导出就是什么：排队合计，冷却时加剩几秒
+      text: (row) => {
+        const rate = rateOf(row)
+        return rate ? opText.rateCell(rate) : dash
+      },
+      sort: (row) => rateOf(row)?.queuedOps,
+      cell: (row) => {
+        const rate = rateOf(row)
+        return rate ? (
+          <span
+            className="kc-dops-queue"
+            title={opText.rateTitle(rate)}
+            data-queue={rate.queuedOps + rate.waitingRequests}
+            data-cooling={rate.coolingUntil > rate.at || undefined}
+          >
+            {opText.rateCell(rate)}
+          </span>
+        ) : (
+          <span title={row.kind === 'declared' ? declaredWhy : queueWhy}>{dash}</span>
+        )
+      },
+    },
+    {
+      id: 'ops',
+      type: 'custom',
+      text: opLine,
+      cell: (row) => {
+        if (row.kind !== 'stored') return <span title={declaredWhy}>{dash}</span>
+        const state = ops.states[row.id]
+        const blocked = availability(row.status).fetch
+        const running = isBusy(state)
+        return (
+          // 行内的按钮不展开这一行
+          <div className="kc-dops-cell" onClick={(event) => event.stopPropagation()}>
+            <Button
+              size="sm"
+              pending={running && state?.op === 'sync'}
+              disabled={running ? state?.op !== 'sync' : blocked !== null}
+              title={blocked ?? t`本机最后一根之后取到最近一个已定版的交易日`}
+              aria-label={t`立即同步 ${row.status.instrument} ${row.status.schema}`}
+              onClick={() => runOp(row.status, { op: 'sync' })}
+            >
+              {t`同步`}
+            </Button>
+            <span className="kc-dops-line" data-phase={state?.phase} title={opLine(row) || undefined}>
+              {opLine(row)}
+            </span>
+          </div>
+        )
+      },
+    },
   ]
-  // 各列宽度是版面取舍，合计 1000，没有实测依据，待定（#2388）。
+  // 各列宽度是版面取舍，没有实测依据，待定（#2388）。加了「操作」一列（#2860）：别的列各让出一些，合计 1200。
   const layout: GridColumnLayout[] = [
-    { id: 'state', label: t`状态`, width: 110, visible: true },
-    { id: 'dataset', label: t`数据集`, width: 220, visible: true },
-    { id: 'source', label: t`来源`, width: 100, visible: true },
-    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 190, visible: true },
-    { id: 'gaps', label: t`缺口`, width: 60, visible: true },
-    { id: 'fetch', label: t`最近一次取数`, width: 240, visible: true },
-    { id: 'queue', label: t`限速排队`, width: 80, visible: true },
+    { id: 'state', label: t`状态`, width: 100, visible: true },
+    { id: 'dataset', label: t`数据集`, width: 200, visible: true },
+    { id: 'source', label: t`来源`, width: 80, visible: true },
+    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 180, visible: true },
+    { id: 'gaps', label: t`缺口`, width: 56, visible: true },
+    { id: 'fetch', label: t`最近一次取数`, width: 220, visible: true },
+    { id: 'queue', label: t`限速排队`, width: 96, visible: true },
+    { id: 'ops', label: t`操作`, width: 268, visible: true },
   ]
   const expanded = new Set(open ? [open] : [])
 
@@ -239,6 +332,11 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         {data.status.warehouse === 'read-only' && (
           <span className="kc-data-muted">{t`仓库只读：别的进程持有写入锁`}</span>
         )}
+        {cleared && (
+          <span className="kc-dops-cleared" role="status">
+            {cleared}
+          </span>
+        )}
         <Button size="sm" onClick={data.refresh}>
           {t`刷新`}
         </Button>
@@ -252,13 +350,21 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         rowProps={(row) => ({ 'data-dataset': row.id })}
         renderSubRow={(row) =>
           row.kind === 'stored' ? (
-            <DatasetDetail
-              dataset={row.status}
-              busy={busy.has(row.id)}
-              canRefetch={writable && row.status.source !== null}
-              notice={notices[row.id] || null}
-              onRefetch={(span) => void refetch(row.status, span)}
-            />
+            <>
+              <DatasetOps
+                dataset={row.status}
+                state={ops.states[row.id]}
+                blocked={availability(row.status)}
+                onRun={(input) => runOp(row.status, input)}
+              />
+              <DatasetDetail
+                dataset={row.status}
+                busy={busy.has(row.id) || isBusy(ops.states[row.id])}
+                canRefetch={writable && row.status.source !== null}
+                notice={notices[row.id] || null}
+                onRefetch={(span) => void refetch(row.status, span)}
+              />
+            </>
           ) : (
             <p className="kc-data-muted kc-data-detail">{declaredWhy}</p>
           )
@@ -275,7 +381,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       />
       <ul className="kc-data-notes kc-data-muted" aria-label={t`「—」的原因`}>
         {rows.some((row) => row.kind === 'declared') && <li>{t`没进仓库的行：${declaredWhy}`}</li>}
-        <li>{t`限速排队：${queueWhy}`}</li>
+        {rows.some((row) => row.kind === 'stored' && rateOf(row) === null) && <li>{t`限速排队：${queueWhy}`}</li>}
       </ul>
     </div>
   )
