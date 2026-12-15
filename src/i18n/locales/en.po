@@ -5066,6 +5066,14 @@ msgstr "Not asking today; asks again from tomorrow"
 msgid "今天低 {0}"
 msgstr "{0} lower today"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "今天取到的板块都没涨"
+msgstr "None of the loaded sectors are up today"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "今天取到的板块都没跌"
+msgstr "None of the loaded sectors are down today"
+
 #: src/analysis/ashare-tools.ts
 msgid "今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板"
 msgstr "Today's sealed stocks grouped by first seal time into half-hour slots, to see when money hits the limit"
@@ -7243,10 +7251,6 @@ msgstr "Unavailable: "
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
-
-#: src/analysis/adapters/BoardStrengthView.tsx
-msgid "取到的板块都已列在领涨主线"
-msgstr "All loaded sectors are already in Leading"
 
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
@@ -15068,6 +15072,10 @@ msgstr "Click the water to feed the koi"
 msgid "点一下重新取数"
 msgstr "Click to fetch again"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "点上面一个板块看它的成分，同时写进联动组"
+msgstr "Click a sector above to see its members; it is also sent to the link group"
+
 #: src/analysis/ashare-tools.ts
 msgid "点位"
 msgstr "Level"
@@ -16481,6 +16489,10 @@ msgstr "Link group set to {group}"
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的交易日换到 {value}"
 msgstr "Linked group's trade date set to {value}"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "联动组的板块「{linkedName}」不在这一页取到的板块里；点上面一个板块看它的成分"
+msgstr "The link group's sector “{linkedName}” is not among the sectors loaded here; click a sector above to see its members"
 
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的板块换到 {value}"
@@ -18203,10 +18215,6 @@ msgstr "No bars yet"
 #: src/shell/McpTokens.tsx
 msgid "还没有发过令牌。"
 msgstr ""
-
-#: src/analysis/adapters/BoardStrengthView.tsx
-msgid "还没有取到板块"
-msgstr "No sectors loaded yet"
 
 #: src/shell/MyStuff.tsx
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
