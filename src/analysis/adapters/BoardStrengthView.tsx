@@ -33,14 +33,17 @@ import '../../styles/board-strength.css'
 // 悬停一段出小卡写每项的原值、分、权重与贡献。点板块写进联动组的板块，点股票换联动组的品种。涨跌色只用 --pnl-up / --pnl-down（跟全局的涨跌配色）。
 // 算分在市场包 cn-board-strength.ts，取数在 use-board-strength.ts。
 
-/** 龙头分各因子的颜色：KatanaUI 的分类色 --series-1 到 6，顺序同因子顺序。 */
+/**
+ * 龙头分各因子的颜色：KatanaUI 分类色里不带红、绿的几个（--series-2 蓝、--series-6 青、--series-4 紫、--series-5 赭黄）加两级灰。
+ * 不用 --series-1（橙红）、--series-3（绿）、--series-7（玫红）：A 股红涨绿跌下会被读成涨跌（#2857 审阅）。量比在我们的数据源里总是缺，给最淡的灰。
+ */
 const FACTOR_COLORS: Readonly<Record<LeaderFactor, string>> = {
-  momentum: 'var(--series-1)',
-  turnover: 'var(--series-2)',
-  amount: 'var(--series-3)',
-  cap: 'var(--series-4)',
-  volume: 'var(--series-5)',
-  boards: 'var(--series-6)',
+  momentum: 'var(--series-2)',
+  turnover: 'var(--series-6)',
+  amount: 'var(--series-4)',
+  cap: 'var(--series-5)',
+  volume: 'var(--series-other)',
+  boards: 'var(--ink-200)',
 }
 
 /** 成分表最多画几行（大板块近 400 只）。依据：TSP 的 MAX_RENDERED_STOCKS 160（Page.tsx 33 行）；多出的写「另有 N 只」。 */
@@ -89,7 +92,16 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
   const { leading, falling } = useMemo(() => pulseLists(data.stats, PULSE_SIZE), [data.stats])
   const sorted = useMemo(() => sortBoards(data.stats, props.sort), [data.stats, props.sort])
   const byName = (name: string | null) => (name === null ? undefined : data.stats.find((stat) => stat.name === name))
-  const selected = byName(picked) ?? byName(props.linked) ?? leading[0] ?? sorted[0] ?? null
+  // 选中的板块只来自两处：在这一页点过的（点的同时写进了联动组），或联动组里的板块（在这一页的板块里时）。不自己挑一个默认的：
+  // 自己挑的写不进联动组（联动只在用户点了之后写），面板头的「联动板块」就会跟下面的详情对不上（#2857 审阅）。
+  // 换概念 / 行业、或联动组的板块被别处换了，点过的作废，重新跟着联动组走。
+  const [seen, setSeen] = useState({ type: props.boardType, linked: props.linked })
+  if (seen.type !== props.boardType || seen.linked !== props.linked) {
+    setSeen({ type: props.boardType, linked: props.linked })
+    if (picked !== props.linked) setPicked(null)
+  }
+  const selected = byName(picked) ?? byName(props.linked) ?? null
+  const linkedName = props.linked
   const pick = (name: string) => {
     setPicked(name)
     props.onPickBoard?.(name)
@@ -253,6 +265,13 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
                 rowProps={(row) => ({ 'data-board': row.stat.name })}
               />
             </section>
+            {selected === null && (
+              <p className="kc-bs-empty" data-testid="bs-members-empty">
+                {linkedName
+                  ? t`联动组的板块「${linkedName}」不在这一页取到的板块里；点上面一个板块看它的成分`
+                  : t`点上面一个板块看它的成分，同时写进联动组`}
+              </p>
+            )}
             {selected && (
               <Members
                 stat={selected}
@@ -304,7 +323,7 @@ function PulseList({
     <section className={`kc-bs-list is-${tone}`} data-testid={`bs-${tone === 'up' ? 'leading' : 'falling'}`}>
       <h3>{title}</h3>
       {items.length === 0 ? (
-        <p className="kc-bs-empty">{tone === 'up' ? t`还没有取到板块` : t`取到的板块都已列在领涨主线`}</p>
+        <p className="kc-bs-empty">{tone === 'up' ? t`今天取到的板块都没涨` : t`今天取到的板块都没跌`}</p>
       ) : (
         <ol>
           {items.map((item, index) => {

@@ -75,7 +75,7 @@ describe('概念强度件', () => {
   })
 
   it('缺项与覆盖率写在上面；成分表按龙头分排，拆解条只画有值的段，停牌的写「—」', () => {
-    const html = render()
+    const html = render({ linked: '机器人' })
     expect(html).toContain('龙头分缺 量比')
     expect(html).toContain('1 个板块有成分没有行情')
     const members = html.slice(html.indexOf('data-testid="bs-members"'))
@@ -94,6 +94,21 @@ describe('概念强度件', () => {
     // 停牌那只没有分：龙头分与拆解都是「—」，不画条。
     const halted = members.slice(members.indexOf('data-symbol="D"'))
     expect(halted).not.toContain('kc-cb-seg')
+  })
+
+  it('选中的板块跟联动组走：联动组没有板块时不自己挑一个，写提示；联动组的板块不在这一页时写明', () => {
+    expect(render()).toContain('data-testid="bs-members-empty"')
+    expect(render()).not.toContain('data-testid="bs-members"')
+    expect(render({ linked: '白酒' })).toContain('data-testid="bs-members" data-board="白酒"')
+    expect(render({ linked: '军工' })).toContain('联动组的板块「军工」不在这一页取到的板块里')
+  })
+
+  it('两榜按正负分：全涨的日子领跌方向是空态，不拿上涨的板块去填', () => {
+    const up = [boards[0]!, boards[2]!]
+    const html = render({ data: { ...data, stats: up } })
+    expect(html).toContain('今天取到的板块都没跌')
+    const falling = html.slice(html.indexOf('data-testid="bs-falling"'), html.indexOf('data-testid="bs-matrix"'))
+    expect(falling).not.toContain('data-board=')
   })
 
   it('三种状态：在取名单、出错写原因、没有板块', () => {
