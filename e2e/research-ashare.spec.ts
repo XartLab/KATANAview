@@ -87,7 +87,7 @@ test('research-ashare-backtest', async ({ page }) => {
   const report = page.locator('#pane2')
   const entryRows = async () => {
     await report.getByRole('button', { name: '交易列表' }).click()
-    const table = report.getByRole('table', { name: '交易列表' })
+    const table = report.getByRole('grid', { name: '交易列表' })
     await expect(table.getByRole('row').nth(1)).toBeVisible()
     return table.getByRole('row').allTextContents()
   }
