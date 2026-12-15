@@ -25,6 +25,7 @@ const grid = (page: Page) => page.getByRole('grid')
 const row = (page: Page, code: string) => grid(page).getByRole('row').filter({ hasText: code })
 const cell = (page: Page, code: string, column: string) => row(page, code).locator(`[data-fin="${column}"]`)
 const card = (page: Page) => page.getByTestId('wl-fin-card')
+const sorted = (items: readonly (string | null)[]) => [...items].sort((a, b) => String(a).localeCompare(String(b)))
 
 test('自选财务列：按公告日对齐、亏损写字、悬停与键盘看出处、空值排最后、跟涨跌配色', async ({ page }) => {
   test.setTimeout(90_000)
@@ -110,10 +111,10 @@ test('自选财务列：按公告日对齐、亏损写字、悬停与键盘看�
       .evaluateAll((rows) => rows.map((item) => item.getAttribute('data-ref')).filter(Boolean))
   await header.click()
   const descending = await order()
-  expect(descending.slice(0, 2).sort()).toEqual(['004997.XSHE', '605990.XSHG'])
-  expect(descending.slice(2).sort()).toEqual(['689990.XSHG', '920999.BJSE', 'SIM1USDT-PERP.SIM'])
+  expect(sorted(descending.slice(0, 2))).toEqual(['004997.XSHE', '605990.XSHG'])
+  expect(sorted(descending.slice(2))).toEqual(['689990.XSHG', '920999.BJSE', 'SIM1USDT-PERP.SIM'])
   await header.click()
-  expect((await order()).slice(2).sort()).toEqual(['689990.XSHG', '920999.BJSE', 'SIM1USDT-PERP.SIM'])
+  expect(sorted((await order()).slice(2))).toEqual(['689990.XSHG', '920999.BJSE', 'SIM1USDT-PERP.SIM'])
 
   // 拨回公告当天：三季报在服务的表里，但还没生效，报告期回到中报。
   await setTime(page, at('2026-10-27T20:00:00'))
