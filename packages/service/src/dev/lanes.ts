@@ -27,9 +27,9 @@ import type { TasksService } from '../tasks/route.ts'
 import type { McpService } from '../mcp/service.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
-import type { DataStatusScope } from '../data-status/route.ts'
+import type { HealthScope } from '../data-status/health-coverage.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
-import { parseHealthFixture, seedDataHealth } from './lane-data-health.ts'
+import { createLaneHealth, parseHealthFixture, seedDataHealth, type LaneHealth } from './lane-data-health.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
@@ -65,7 +65,7 @@ export type Lanes = DevExtension &
   SourceHub & {
     count(): number
     /** 这条车道的本地仓库（#2377）：数据状态接口读它；没有这条车道是 null。 */
-    dataStatusOf(principal: Principal): Promise<DataStatusScope | null>
+    dataStatusOf(principal: Principal): Promise<HealthScope | null>
   }
 
 function parseFixture(body: Record<string, unknown> | null): DataStatusFixture | null {
@@ -140,6 +140,13 @@ export function createLanes({
   const lanes = new Map<string, Lane>()
   const laneData = createLaneDataStatus()
   const simFeedOf = (lane: Lane) => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)?.feed
+  /** 每条车道的体检来源（#2859：目录盖过简称与上市日、每日存档），删车道时一起删。 */
+  const laneHealth = new Map<string, LaneHealth>()
+  const healthOf = (lane: Lane) => {
+    let found = laneHealth.get(lane.id)
+    if (!found) laneHealth.set(lane.id, (found = createLaneHealth(SIM_SOURCE_ID)))
+    return found
+  }
   const byToken = new Map<string, { lane: Lane; role: 'ui' | 'agent' }>()
   let counter = 0
 
@@ -196,6 +203,7 @@ export function createLanes({
     tasks?.detach(lane.id)
     lane.watch?.close()
     // 删车道的仓库失败（目录删不干净之类）只记一笔，不能变成未处理的拒绝把整个测试服务带倒（#2653 浏览器测试撞过）
+    laneHealth.delete(lane.id)
     laneData.remove(lane.id).catch((error: unknown) => console.error(`[lanes] 删车道 ${lane.id} 的仓库失败`, error))
     pageCalls?.detach(lane.id)
     mcp?.detach(lane.id)
@@ -210,7 +218,9 @@ export function createLanes({
     count: () => lanes.size,
     async dataStatusOf(principal) {
       const lane = lanes.get(principal)
-      return lane ? laneData.scopeOf(lane.id, lane.clock.now, () => simFeedOf(lane)) : null
+      if (!lane) return null
+      const scope = await laneData.scopeOf(lane.id, lane.clock.now, () => simFeedOf(lane))
+      return { ...scope, health: healthOf(lane).sources(() => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)) }
     },
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
     resolveToken(token) {
@@ -357,6 +367,7 @@ export function createLanes({
           return true
         }
         const { warehouse } = await laneData.scopeOf(lane.id, lane.clock.now, () => feed)
+        healthOf(lane).record(fixture)
         if (warehouse) await seedDataHealth(warehouse, fixture, feed)
         reply(response, 200, { ok: true })
         return true

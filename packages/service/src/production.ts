@@ -42,6 +42,7 @@ import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
+import { withHealthSources } from './data-status/health-coverage.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
 import { createMcpService, type McpService } from './mcp/service.ts'
@@ -306,7 +307,11 @@ export function createProductionSources({
     network,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
+    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    dataStatus: withHealthSources(createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }), {
+      served: (id) => mainScope?.resolve(id, mainScope.clock),
+      ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+    }),
     tasks,
     pageCalls,
     mcp,
