@@ -33,6 +33,11 @@ msgstr "{0} {value}, jump to this group"
 msgid "{0} 个 A 股序列 · 体检于 {1}"
 msgstr "{0} A-share series · checked at {1}"
 
+#. placeholder {0}: lagCheck.behind
+#: src/panels/data-status/CoverageSection.tsx
+msgid "{0} 个交易日"
+msgstr "{0, plural, one {# trading day} other {# trading days}}"
+
 #. placeholder {0}: profile.tradingDays
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。"
@@ -44,6 +49,16 @@ msgstr "Daily and minute bars on all {0} trading days pass: no bad rows, intrada
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
 msgstr "{0} datasets, {1} gaps, {2} with a failed latest fetch"
+
+#. placeholder {0}: table.coverage.days
+#: src/panels/data-status/CoverageSection.tsx
+msgid "{0} 天"
+msgstr "{0} d"
+
+#. placeholder {0}: announceDate ?? '—'
+#: src/panels/data-status/use-coverage-text.ts
+msgid "{0} 才公告，晚于截止 {due}"
+msgstr "Published {0}, after the {due} deadline"
 
 #. placeholder {0}: row.status.coverage.segments
 #: src/panels/data-status/DataStatusBody.tsx
@@ -69,6 +84,10 @@ msgstr "{0}, plus {more} more rules"
 msgid "{actual} / {expected} 根，缺 {missing} 根"
 msgstr "{actual} / {expected} bars, {missing} missing"
 
+#: src/panels/data-status/use-coverage-text.ts
+msgid "{announceDate} 公告"
+msgstr "Published {announceDate}"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "「—」的原因"
 msgstr "Why some cells show a dash"
@@ -82,23 +101,83 @@ msgstr "HTTP history"
 msgid "HTTP 历史，实时每 {0} 秒轮询"
 msgstr "HTTP history, live polled every {0} s"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "一天都没存"
+msgstr "Nothing archived"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "一季报"
+msgstr "Q1"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "三季报"
+msgstr "Q3"
+
+#. placeholder {0}: listedOn ?? '—'
+#: src/panels/data-status/use-coverage-text.ts
+msgid "上市（{0}）前的报告期，在招股书里，不是定期报告"
+msgstr "Before the listing ({0}); in the prospectus, not a periodic report"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "上市前"
+msgstr "Pre-listing"
+
 #. placeholder {0}: formatDateTime(gap.lastFetch.outcome.at)
 #. placeholder {1}: outcomeText(gap.lastFetch.outcome)
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "上次取数 {0}：{1}"
 msgstr "Last fetch {0}: {1}"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "不当 0"
+msgstr "Not counted as 0"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "不是股票，没有报表"
+msgstr "Not a stock; no statements"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "不是股票（ETF、指数没有财务报表），不查"
+msgstr "Not a stock (ETFs and indices have no statements); not checked"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "不算停更"
+msgstr "Not stalled"
+
+#. placeholder {0}: coverage.excluded.length
+#: src/panels/data-status/CoverageSection.tsx
+msgid "不算停更 {0}，跳到这一组"
+msgstr "Not stalled {0}, jump to this group"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "不算坏数据"
 msgstr "Not bad data"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "为什么不算停更"
+msgstr "Why this is not stalled"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "为什么算停牌"
 msgstr "Why this counts as a halt"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "交易日，本机比来源"
+msgstr "Trading days, local vs source"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
 msgstr "Trading days"
+
+#. placeholder {0}: fin.scan.start.periodEnd
+#: src/panels/data-status/CoverageSection.tsx
+msgid "从上市后第一期（{0}）查起，按公告日与法定截止日"
+msgstr "Checked from the first period after listing ({0}), by announcement date and statutory deadline"
+
+#. placeholder {0}: fin.scan.start.periodEnd
+#: src/panels/data-status/CoverageSection.tsx
+msgid "从来源最早的一期（{0}）查起：上市日不知道，更早的该不该有不知道"
+msgstr "Checked from the source's earliest period ({0}): the listing date is unknown, so earlier periods can't be judged"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
@@ -116,9 +195,17 @@ msgstr "Store is read-only (another process holds the write lock), cannot fetch"
 msgid "仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。"
 msgstr "The warehouse keeps only the latest fetch per partition, so these are the latest records of each partition."
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "仓库里最后一根日 K"
+msgstr "Last daily bar in the warehouse"
+
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "仓库里存的这一行"
 msgstr "Row as stored"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "仓库里还没有 A 股日 K"
+msgstr "No A-share daily bars in the warehouse yet"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库里还没有 A 股的日 K 或分钟 K"
@@ -152,13 +239,49 @@ msgstr "Stop"
 msgid "停下了，没取"
 msgstr "Stopped, not fetched"
 
+#. placeholder {0}: issue.latest
+#. placeholder {0}: table.coverage.to
+#. placeholder {1}: issue.behind
+#. placeholder {1}: table.behind
+#: src/panels/data-status/CoverageSection.tsx
+#: src/panels/data-status/use-coverage-text.ts
+msgid "停在 {0}，落后 {1} 个交易日"
+msgstr "Stopped at {0}, {1, plural, one {# trading day} other {# trading days}} behind"
+
+#: src/panels/data-status/CoverageSection.tsx
+#: src/panels/data-status/use-coverage-text.ts
+msgid "停更"
+msgstr "Stalled"
+
+#. placeholder {0}: coverage.stale.length
+#: src/panels/data-status/CoverageSection.tsx
+msgid "停更 {0}，跳到这一组"
+msgstr "Stalled {0}, jump to this group"
+
+#. placeholder {0}: tables!.keepFrom
+#: src/panels/data-status/CoverageSection.tsx
+msgid "停更：最晚一天落后 ≥ 1 个交易日。上游只留约 30 个自然日（{0} 以前的补不回来）；服务开着会每分钟补保留期里缺的"
+msgstr "Stale: the latest day is ≥ 1 trading day behind. The upstream keeps about 30 calendar days (days before {0} can't be recovered); while running, the service fills missing days inside that window every minute"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "停牌"
 msgstr "Trading halt"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "停牌、退市整理"
+msgstr "Halted, delisting"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "停牌不算坏数据，单列在这里，不能重取"
 msgstr "Halts are not bad data; they are listed separately and cannot be re-fetched"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "停牌中"
+msgstr "Halted"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "停牌中、退市整理期、来源也停在这天：不是我们漏了，单列在这里"
+msgstr "Halted, in the delisting period, or the source stops on the same day: not our gap, listed separately"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "停牌零价：成交量 0，开高低都是 0"
@@ -167,6 +290,10 @@ msgstr "Halted with zero prices: volume 0, open/high/low all 0"
 #: src/panels/data-status/show-on-chart.ts
 msgid "先联动：给「数据」和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
 msgstr "Link first: put Data and a chart in the same link group (the dot at the top left of the panel) to open it on the chart."
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "全市场日 K 最新"
+msgstr "Market daily latest"
 
 #. placeholder {0}: text.kindName(group.kind)
 #: src/panels/data-status/DataHealthBody.tsx
@@ -177,11 +304,16 @@ msgstr "Select all “{0}”"
 msgid "全部 A 股序列"
 msgstr "All A-share series"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "全部列出"
+msgstr "List all"
+
 #. placeholder {0}: Math.min(PAGE_ROWS, group.issues.length - visible.length)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "再显示 {0} 条"
 msgstr "Show {0} more"
 
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "最低价"
 msgstr "Low"
@@ -194,6 +326,26 @@ msgstr "Low is above open, close or high"
 msgid "最低价缺失或非有限"
 msgstr "Low is missing or not finite"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "最后一根日 K 落后全市场最新交易日至少 1 个交易日"
+msgstr "The last daily bar is at least 1 trading day behind the market's latest"
+
+#. placeholder {0}: issue.latest
+#. placeholder {1}: issue.behind
+#: src/panels/data-status/use-coverage-text.ts
+msgid "最后一根是停牌行，停在 {0}，落后 {1} 个交易日"
+msgstr "Last bar is a halt row; stopped at {0}, {1, plural, one {# trading day} other {# trading days}} behind"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "最后一根是停牌行（零价，或零成交且开高低收相等），停牌期间不出新的日 K"
+msgstr "The last bar is a halt row (zero prices, or zero volume with equal OHLC); no new daily bars while halted"
+
+#. placeholder {0}: coverage.market.latest ?? '—'
+#. placeholder {1}: issue.behind
+#: src/panels/data-status/CoverageSection.tsx
+msgid "最后一根落后全市场最新（{0}，本机所有 A 股日 K 里最晚的一天）{1} 个交易日；按 A 股休市日历数，落后 1 个就算（口径同 TSP 的单标的覆盖）"
+msgstr "The last bar is {1, plural, one {# trading day} other {# trading days}} behind the market's latest ({0}, the latest day across all local A-share daily series), counted on the A-share holiday calendar; 1 day behind counts"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "最近一次取数"
 msgstr "Latest fetch"
@@ -202,6 +354,7 @@ msgstr "Latest fetch"
 msgid "最近取数记录"
 msgstr "Recent fetch records"
 
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "最高价"
 msgstr "High"
@@ -231,13 +384,30 @@ msgstr "No trades in any minute all day, and the daily bar has no volume either"
 msgid "分钟缺口"
 msgstr "Minute gaps"
 
+#. placeholder {0}: table.missing.length - shownCount
+#: src/panels/data-status/CoverageSection.tsx
+msgid "列了 {shownCount} 天，另有 {0} 天。"
+msgstr "Listed {shownCount} days; {0} more."
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "判据"
+msgstr "Criteria"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "别的进程持有仓库的写入锁，这里只能看，不能重新取"
 msgstr "Another process holds the warehouse write lock; this view is read-only and cannot refetch"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "到「数据集」页对这个序列点「重新取」补上"
+msgstr "Use Refetch for this series on the Datasets page"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "刷新"
 msgstr "Refresh"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "半年报"
+msgstr "Half-year"
 
 #. placeholder {0}: String(value)
 #: src/panels/data-status/HealthIssueRow.tsx
@@ -251,6 +421,10 @@ msgstr "no reason recorded"
 #: src/panels/data-status/use-health-text.ts
 msgid "原来的来源现在没连上，取不了"
 msgstr "The original source is not connected, cannot fetch"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "参照日"
+msgstr "Reference day"
 
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason
@@ -276,10 +450,26 @@ msgstr "{hidden} more not listed. "
 msgid "各数据源的限频器还没有对外的排队计数"
 msgstr "The rate limiters of the data sources do not expose a queue count yet"
 
+#. placeholder {0}: lagCheck.state === 'checked' ? lagCheck.from : '—'
+#. placeholder {1}: coverage.reference
+#: src/panels/data-status/CoverageSection.tsx
+msgid "向来源取 {0} 到现在的日 K；来源最新只认已定版的日子（不晚于 {1}），今天还在走的那根不算"
+msgstr "Daily bars from {0} until now are fetched from the source; the source's latest only counts settled days (no later than {1}), not today's live bar"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "向来源问过：来源最新也停在这一天，多半停牌或退市"
+msgstr "Asked the source: its latest is the same day, most likely halted or delisted"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "向这个序列原来的来源取本机最后一根以后的日 K，只认已定版的日子"
+msgstr "Fetches daily bars after the local last bar from this series' source; only settled days count"
+
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "命中的判据"
 msgstr "Rules hit"
 
+#: src/panels/data-status/CoverageRow.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "在图上看"
 msgstr "Show on chart"
@@ -291,6 +481,10 @@ msgstr "After the last stored segment"
 #: src/panels/data-status/use-health-text.ts
 msgid "坏行"
 msgstr "Bad rows"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "增强表（每日存档）"
+msgstr "Enhanced tables (daily archive)"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "夹在已存的两段中间"
@@ -309,6 +503,18 @@ msgstr "Fixed {0} · source unchanged {1} · nothing fetched {2} · skipped {3}"
 msgid "好了：重取 {0} 行，体检不再报"
 msgstr "Fixed: re-fetched {0} rows, no longer reported"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "存档停更"
+msgstr "Stalled archives"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "存档停更 {staleTables}，跳到这一组"
+msgstr "Stalled archives {staleTables}, jump to this group"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "存档表没有品种：联动的图表选了品种，才能在图上看那一天"
+msgstr "Archived tables have no instrument: pick an instrument on the linked chart to show that day"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "已经不报了（别处重取过或数据已变），没去取"
 msgstr "No longer reported (re-fetched elsewhere or data changed), not fetched"
@@ -318,6 +524,16 @@ msgstr "No longer reported (re-fetched elsewhere or data changed), not fetched"
 msgid "已选 {0} 条"
 msgstr "{0} selected"
 
+#: src/panels/data-status/use-coverage-text.ts
+msgid "年报"
+msgstr "Annual"
+
+#. placeholder {0}: tables!.reference
+#: src/panels/data-status/CoverageSection.tsx
+msgid "应有的日子：从最早存的那天到最近一个已定的交易日（{0}，北京时间 15:05 以后存档才算定）的 A 股交易日"
+msgstr "Expected days: A-share trading days from the earliest archived day to the latest settled trading day ({0}; a day settles after 15:05 Beijing time)"
+
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "开盘价"
 msgstr "Open"
@@ -326,6 +542,7 @@ msgstr "Open"
 msgid "开盘价缺失或非有限"
 msgstr "Open is missing or not finite"
 
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "成交量"
 msgstr "Volume"
@@ -337,6 +554,18 @@ msgstr "Volume is missing, not finite or negative"
 #: src/panels/data-status/use-health-text.ts
 msgid "成交额非有限或为负"
 msgstr "Turnover is not finite or negative"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "截止 {due} 已过，来源没有这一期"
+msgstr "Deadline {due} passed; the source has no such period"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "截止 {due}，还没到"
+msgstr "Due {due}, not yet"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "截止日：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30（《证券法》、《上市公司信息披露管理办法》）"
+msgstr "Deadlines: Q1 Apr 30, half-year Aug 31, Q3 Oct 31, annual Apr 30 of the next year (Securities Law; Measures for Information Disclosure of Listed Companies)"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
@@ -358,6 +587,10 @@ msgstr "Re-fetch finished"
 msgid "批量重取的进度"
 msgstr "Re-fetch progress"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "报告期末"
+msgstr "Period end"
+
 #: src/panels/data-status/use-outcome-text.ts
 msgid "拿到 {rows} 行"
 msgstr "Got {rows} rows"
@@ -365,6 +598,10 @@ msgstr "Got {rows} rows"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "按 A 股交易日历"
 msgstr "A-share trading calendar"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "按公告日：截止日已过（截止日当天还能公告，不算）、报告期末不早于上市日、来源里没有这一期已公开的版本，才算缺"
+msgstr "By announcement date: a period is missing only when its deadline has passed (the deadline day itself still counts as on time), it ends on or after the listing date, and the source has no published version"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
@@ -375,6 +612,7 @@ msgstr "Data from configured sources does not go into the local warehouse, so th
 msgid "排队"
 msgstr "Queued"
 
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "收盘价"
 msgstr "Close"
@@ -412,9 +650,15 @@ msgstr "Data status lives in the local service: use the desktop app, or the UI a
 msgid "数据集"
 msgstr "Datasets"
 
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "日 K"
 msgstr "Daily"
+
+#. placeholder {0}: coverage.reference
+#: src/panels/data-status/CoverageSection.tsx
+msgid "日 K 参照 {0}：最近一个已定版的交易日（北京时间 15:30）"
+msgstr "Daily reference {0}: the latest settled trading day (15:30 Beijing time)"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "日 K 的数不合判据：零价负价、高低价颠倒、缺值、不是交易日"
@@ -423,6 +667,10 @@ msgstr "Daily values that break the rules: zero or negative prices, high/low inv
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "日 K，交易所当地日"
 msgstr "Daily bars, exchange local dates"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "日子"
+msgstr "Day"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "日期与所属的那一天不符"
@@ -438,20 +686,56 @@ msgstr "Date is missing or invalid"
 msgid "显示了 {0} 条，共 {1} 条。"
 msgstr "Showing {0} of {1}."
 
+#. placeholder {0}: present.length
+#: src/panels/data-status/CoverageSection.tsx
+msgid "显示齐的 {0} 期"
+msgstr "Show {0} complete periods"
+
 #. placeholder {0}: issue.minute.actual
 #. placeholder {1}: issue.minute.expected
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "有 {0} 根，不到应有 {1} 根的 90%"
 msgstr "{0} bars, under 90% of the expected {1}"
 
+#: src/panels/data-status/use-coverage-text.ts
+msgid "有（公告日来源没给）"
+msgstr "Present (the source gave no announcement date)"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "有缺口"
 msgstr "Has gaps"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "有这一期，但首次公告晚于截止日：逾期披露，不算缺"
+msgstr "Present, but first published after the deadline: late disclosure, not missing"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "未到截止日"
+msgstr "Not due"
 
 #. placeholder {0}: row.how.format
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "本地文件 {0}"
 msgstr "Local file {0}"
+
+#. placeholder {0}: lag.local
+#. placeholder {1}: lag.sourceLatest
+#. placeholder {2}: lag.behind
+#: src/panels/data-status/use-coverage-text.ts
+msgid "本机停在 {0}，来源到 {1}，落后 {2} 个交易日"
+msgstr "Local stops at {0}, source reaches {1}: {2, plural, one {# trading day} other {# trading days}} behind"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "本机最新"
+msgstr "Local latest"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "本机按交易日存下的 cn.* 表：覆盖到哪天、缺哪几天、停更没有"
+msgstr "cn.* tables archived locally per trading day: coverage, missing days, staleness"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "本机服务没回覆盖与停更（没连上，或服务还是旧版）。上面的日 K 体检不受影响。"
+msgstr "The local service returned no coverage (not connected, or an older service). The daily-bar check above is unaffected."
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "本机服务没有本地仓库（没给数据目录）"
@@ -465,22 +749,98 @@ msgstr "The local service has no local warehouse (no data directory was given), 
 msgid "本机服务没有本地仓库（没给数据目录），没有可体检的数据。"
 msgstr "The local service has no local store (no data directory), so there is nothing to check."
 
+#: src/panels/data-status/use-coverage-text.ts
+msgid "本机没有这个品种的日 K，没法比"
+msgstr "No local daily bars for this instrument; nothing to compare"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "来源"
 msgstr "Source"
 
+#. placeholder {0}: lag.source
+#. placeholder {1}: lag.reason
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源 {0} 取不到：{1}"
+msgstr "Source {0} failed: {1}"
+
+#. placeholder {0}: lag.source
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源 {0} 现在没连上，没法问"
+msgstr "Source {0} isn't connected; can't ask"
+
 #. placeholder {0}: issue.source
+#. placeholder {0}: lagCheck.source
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "来源：{0}"
 msgstr "Source: {0}"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源：{source}"
+msgstr "Source: {source}"
+
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "来源：没记"
 msgstr "Source: not recorded"
 
+#. placeholder {0}: fin.source
+#. placeholder {1}: fin.reason
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源（{0}）取不到：{1}"
+msgstr "Source ({0}) failed: {1}"
+
+#. placeholder {0}: fin.source
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源（{0}）没有这只票的报表：来源没有，不当 0 缺"
+msgstr "The source ({0}) has no statements for this stock: not available, not 0 missing"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源也停在这天"
+msgstr "Source stops too"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源最新"
+msgstr "Source latest"
+
+#. placeholder {0}: issue.latest
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源最新也是 {0}（多半停牌或退市）"
+msgstr "The source's latest is also {0} (likely halted or delisted)"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源没有"
+msgstr "Not in source"
+
+#. placeholder {0}: lag.from
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源没有 {0} 起已定版的日 K（来源没有，不当 0）"
+msgstr "The source has no settled daily bars from {0} (not available, not 0)"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源没有这一期"
+msgstr "The source has no such period"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源没给公告日"
+msgstr "The source gave no announcement date"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源里没有可查的报告期"
+msgstr "No checkable periods in the source"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "某个交易日的分钟线不到应有根数的 90%（今天按已开盘的分钟算）"
 msgstr "Minute bars for a trading day under 90% of the expected count (today counts only minutes already traded)"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "查不了，见下面"
+msgstr "Unavailable, see below"
+
+#. placeholder {0}: present.length
+#: src/panels/data-status/CoverageSection.tsx
+msgid "查过的 {0} 期都齐。"
+msgstr "All {0} checked periods are present."
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "正在体检"
@@ -496,13 +856,33 @@ msgstr "Checking…"
 msgid "正在取…"
 msgstr "Fetching…"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "正在查…"
+msgstr "Checking…"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "正在读数据状态"
 msgstr "Reading data status"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "正在问来源…"
+msgstr "Asking the source…"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "正常"
 msgstr "Normal"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "每日存档"
+msgstr "Daily archive"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "每日存档里还没有按交易日存的 cn.* 表（服务开着、收盘 15:05 以后才存）。"
+msgstr "No cn.* tables in the daily archive yet (the running service archives after 15:05)."
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "比的几样"
+msgstr "Compared"
 
 #. placeholder {0}: reply.error
 #: src/panels/data-status/DataStatusBody.tsx
@@ -534,6 +914,14 @@ msgstr "No closed coverage"
 msgid "没有本地仓库"
 msgstr "No local store"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "没有每日存档"
+msgstr "No daily archive"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "没有每日存档（服务没给数据目录，或还没存过）：增强表的覆盖查不了。"
+msgstr "No daily archive (the service has no data directory, or hasn't archived yet): enhanced-table coverage can't be checked."
+
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "没有缺口"
 msgstr "No gaps"
@@ -548,6 +936,10 @@ msgstr "No fetch record for this segment (the latest fetch in its partition was 
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "没查成"
+msgstr "Not checked"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没进仓库"
 msgstr "Not in warehouse"
@@ -561,6 +953,10 @@ msgstr "Rows not in the warehouse: {declaredWhy}"
 msgid "没连上本机服务"
 msgstr "Not connected to the local service"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "法定截止"
+msgstr "Deadline"
+
 #. placeholder {0}: group.issues.length
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "清单最多列 {0} 条，另有 {hidden} 条没有列出：重取一些再体检，会列出后面的。"
@@ -569,6 +965,22 @@ msgstr "The list holds at most {0}; {hidden} more are not listed. Re-fetch some 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "清除选择"
 msgstr "Clear selection"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后"
+msgstr "Lag"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后，跳到这一组"
+msgstr "Lag, jump to this group"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后（本机比来源）"
+msgstr "Lag (local vs source)"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后与财务缺期要问来源，在上面选一个品种才查（全市场逐只问，来源限频要一个多小时）。"
+msgstr "Lag and financial gaps ask the source, so pick an instrument above to check them (asking for the whole market one by one takes over an hour under source rate limits)."
 
 #: src/panels/data-status/use-health-text.ts
 msgid "源回了空，没有改动"
@@ -599,12 +1011,45 @@ msgstr "Intraday snapshots"
 msgid "确认无数据（交易日历上这段没有交易）"
 msgstr "Confirmed no data (no trading in this span on the calendar)"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "空"
+msgstr "Short"
+
+#. placeholder {0}: issue.latest
+#. placeholder {1}: issue.behind
+#: src/panels/data-status/use-coverage-text.ts
+msgid "简称带「退」，停在 {0}，落后 {1} 个交易日"
+msgstr "Name carries the delisting mark; stopped at {0}, {1, plural, one {# trading day} other {# trading days}} behind"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "简称带「退」：退市整理期，交易所在收尾，不算我们漏了"
+msgstr "Name carries the delisting mark: in the delisting period, not our gap"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "类型"
+msgstr "Type"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "缺"
+msgstr "Missing"
+
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
 #: src/panels/data-status/DatasetDetail.tsx
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "缺 {0} 个交易日"
 msgstr "Missing {0} trading days"
+
+#. placeholder {0}: table.missing.length
+#: src/panels/data-status/CoverageSection.tsx
+msgid "缺 {0} 天"
+msgstr "{0, plural, one {# day missing} other {# days missing}}"
+
+#. placeholder {0}: table.missing.length
+#. placeholder {1}: lost.length
+#: src/panels/data-status/CoverageSection.tsx
+msgid "缺 {0} 天（{1} 天上游已不留）"
+msgstr "{0, plural, one {# day missing} other {# days missing}} ({1} no longer kept upstream)"
 
 #: src/panels/data-status/DatasetDetail.tsx
 #: src/panels/data-status/DataStatusBody.tsx
@@ -615,9 +1060,34 @@ msgstr "Gaps"
 msgid "缺的交易日按月分布"
 msgstr "Missing trading days by month"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "缺的日子（上游已不留，补不回来）"
+msgstr "Missing days (no longer kept upstream; can't be recovered)"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "缺的日子（还在上游保留期里，服务会补）"
+msgstr "Missing days (still kept upstream; the service will fill them)"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "股票代码缺失"
 msgstr "Symbol is missing"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "落后"
+msgstr "Behind"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "落后 ≥ 1 个交易日"
+msgstr "≥ 1 trading day behind"
+
+#. placeholder {0}: coverage.market.behind
+#: src/panels/data-status/CoverageSection.tsx
+msgid "落后参照日 {0} 个交易日"
+msgstr "{0, plural, one {# trading day} other {# trading days}} behind the reference"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "落后天数按 A 股交易日数；来源回空写「来源没有」，不当 0"
+msgstr "Days behind are A-share trading days; an empty source reply shows as not available, not 0"
 
 #. placeholder {0}: result.filled.segments
 #. placeholder {1}: result.filled.rows
@@ -633,6 +1103,18 @@ msgstr "Table dataset"
 msgid "覆盖（UTC 日）"
 msgstr "Coverage (UTC days)"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "覆盖与停更"
+msgstr "Coverage and staleness"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "覆盖与停更画像"
+msgstr "Coverage profile"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "覆盖与停更读不到"
+msgstr "Coverage unavailable"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "覆盖区间"
 msgstr "Coverage"
@@ -642,11 +1124,34 @@ msgid "请求失败：{reason}"
 msgstr "Request failed: {reason}"
 
 #. placeholder {0}: formatDateTime(data.updatedAt)
+#. placeholder {0}: formatTime(coverage.at)
 #. placeholder {0}: formatTime(health.at)
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "读不到本机服务。停在 {0}"
 msgstr "Cannot reach the local service. Stopped at {0}"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "财务缺期"
+msgstr "Financial gaps"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "财务缺期，跳到这一组"
+msgstr "Financial gaps, jump to this group"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "跟上了"
+msgstr "Up to date"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "跟上了参照日"
+msgstr "Up to the reference"
+
+#. placeholder {0}: lag.sourceLatest
+#: src/panels/data-status/use-coverage-text.ts
+msgid "跟上了来源（来源最新 {0}）"
+msgstr "Up to the source (source latest {0})"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "还没有接数据源"
@@ -664,6 +1169,10 @@ msgstr "Not an A-share trading day (exchange holiday calendar)"
 msgid "这一天正在重取"
 msgstr "This day is being re-fetched"
 
+#: src/panels/data-status/CoverageSection.tsx
+msgid "这一期"
+msgstr "This period"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这一段已经没有缺口了"
 msgstr "This segment has no gap any more"
@@ -671,6 +1180,10 @@ msgstr "This segment has no gap any more"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "这个品种没有可体检的数据"
 msgstr "Nothing to check for this instrument"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "这个品种的来源不给财务报表（cn.financials），查不了"
+msgstr "This instrument's source doesn't serve financial statements (cn.financials); can't check"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列原来的来源现在没连上，取不了"
@@ -683,6 +1196,18 @@ msgstr "This series is being refetched; wait for it to finish"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列没有取数记录"
 msgstr "This series has no fetch record"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "这个序列没记来源，没法问"
+msgstr "No source recorded for this series; can't ask"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "退市整理期"
+msgstr "Delisting"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "选一个品种才查"
+msgstr "Pick an instrument"
 
 #. placeholder {0}: issue.instrument
 #. placeholder {1}: issue.date
@@ -697,6 +1222,16 @@ msgstr "Each item re-fetches that whole day from its original source, one by one
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "逐项结果"
 msgstr "Per-item results"
+
+#. placeholder {0}: financial.late
+#. placeholder {1}: financial.notDue
+#: src/panels/data-status/CoverageSection.tsx
+msgid "逾期 {0} · 未到截止 {1}"
+msgstr "Late {0} · not due {1}"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "逾期披露"
+msgstr "Late"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "重取会按这个来源把这一天整天再取一遍，不手改值"
@@ -738,3 +1273,11 @@ msgstr "Zero or negative price on a day that is not a halt"
 #: src/panels/data-status/spec.tsx
 msgid "页"
 msgstr "View"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "首次公告"
+msgstr "First published"
+
+#: src/panels/data-status/use-coverage-text.ts
+msgid "齐"
+msgstr "Present"

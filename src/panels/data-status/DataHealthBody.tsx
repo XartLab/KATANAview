@@ -30,8 +30,10 @@ import {
   type BatchItem,
   type BatchState,
 } from './data-health-model'
+import { CoverageSection } from './CoverageSection'
 import { HealthIssueRow } from './HealthIssueRow'
 import { showDayOnChart } from './show-on-chart'
+import { useCoverageHealth } from './use-coverage-health'
 import { useDataHealth } from './use-data-health'
 import { useHealthText } from './use-health-text'
 import { useInstrumentInfo } from './use-instrument-info'
@@ -58,6 +60,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   useDisplayZone()
   const [instrument, setInstrument] = useState<string | null>(null)
   const data = useDataHealth(instrument)
+  // 覆盖与停更（#2859）跟日 K 体检同一个节拍：换品种、重新体检、批量重取完各跑一次
+  const [round, setRound] = useState(0)
+  const coverage = useCoverageHealth(instrument, round)
+  const rerun = () => {
+    data.rerun()
+    setRound((value) => value + 1)
+  }
   const [instruments, setInstruments] = useState<readonly string[]>([])
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
@@ -69,7 +78,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   const idBase = useId()
   const info = useInstrumentInfo()
 
-  // 品种下拉：仓库里有的 A 股序列（读「数据集」页那一份）
+  // 品种下拉：仓库里有的 A 股序列（读「数据集」页那一份）；重新体检时也重读（体检开着时仓库里多了序列，#2859）
   useEffect(() => {
     let stopped = false
     void dataStatusClient.get().then((status) => {
@@ -79,7 +88,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     return () => {
       stopped = true
     }
-  }, [])
+  }, [round])
 
   const health = data.health
   const groups = useMemo<HealthGroup[]>(
@@ -104,12 +113,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     const chosen = issues.filter((issue) => selected.has(issue.id))
     if (chosen.length === 0) return
     stop.current = false
-    let items: BatchItem[] = chosen.map((issue) => ({ issue, status: { state: 'queued' } }))
-    setBatch(items)
+    // 逐条的状态写进这一份本地数组，每改一条给界面一份新副本（不重新赋值局部变量：React Compiler 的 immutability 检查）
+    const items: BatchItem[] = chosen.map((issue) => ({ issue, status: { state: 'queued' } }))
+    setBatch([...items])
     setBatchRunning(true)
     const set = (index: number, status: BatchState) => {
-      items = items.map((item, at) => (at === index ? { ...item, status } : item))
-      setBatch(items)
+      items[index] = { ...items[index], status }
+      setBatch([...items])
     }
     for (let i = 0; i < items.length; i++) {
       if (stop.current) {
@@ -121,7 +131,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     }
     setBatchRunning(false)
     setSelected(new Set())
-    data.rerun()
+    rerun()
   }
 
   if (!health)
@@ -140,7 +150,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   if (health.warehouse === 'none')
     return (
       <div className="kc-data">
-        <PanelState title={t`没有本地仓库`} actions={<Button onClick={data.rerun}>{t`重新体检`}</Button>}>
+        <PanelState title={t`没有本地仓库`} actions={<Button onClick={rerun}>{t`重新体检`}</Button>}>
           <p>{t`本机服务没有本地仓库（没给数据目录），没有可体检的数据。`}</p>
         </PanelState>
       </div>
@@ -189,7 +199,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
       else next.delete(id)
       return next
     })
-  const show = (issue: HealthIssue) => {
+  const show = (issue: Pick<HealthIssue, 'instrument' | 'date'>) => {
     const done = showDayOnChart(ctx, issue)
     setNotice(done.ok ? null : done.message)
   }
@@ -225,7 +235,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
         {readOnly && <span className="kc-data-muted">{t`仓库只读：别的进程持有写入锁，只能看不能重取`}</span>}
-        <Button size="sm" onClick={data.rerun} disabled={data.running || batchRunning}>
+        <Button size="sm" onClick={rerun} disabled={data.running || batchRunning}>
           {data.running ? t`正在体检…` : t`重新体检`}
         </Button>
       </div>
@@ -397,6 +407,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                 </section>
               )
             })}
+          <CoverageSection
+            state={coverage}
+            instrument={instrument}
+            info={info}
+            onShow={show}
+            chartSymbol={ctx.instance.symbol}
+          />
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  container-type: inline-size;
 }
 .kc-health-notice {
   margin: 0;
@@ -318,4 +319,97 @@
   gap: 6px 12px;
   margin: 0;
   padding: 6px var(--inset-x) 4px;
+}
+
+/* 覆盖与停更（#2859）：日 K 体检下面另起一节，节头一行字，下面是同一套画像格与问题行（kc-health-*）。 */
+.kc-coverage {
+  border-top: 1px solid var(--line-200);
+}
+.kc-coverage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 12px var(--inset-x) 4px;
+}
+.kc-coverage-head h3 {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
+.kc-coverage-note {
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  font-size: var(--text-caption-size);
+}
+/* 报告类型、数据集名：一列定宽，后面的日子一列对齐。报告类型最长「半年报」三个字，英文 Half-year 约 9 字宽；数据集名长的截断、title 里是编号。 */
+.kc-coverage-kind {
+  flex: none;
+  width: 9ch;
+  color: var(--k-content-primary-foreground);
+}
+.kc-coverage-table {
+  flex: none;
+  width: 10em;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-coverage-raw {
+  max-width: 100%;
+}
+.kc-coverage-days h5 {
+  margin: 0 0 4px;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-coverage-days p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.kc-coverage-days span {
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--k-status-neutral-background);
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+.kc-coverage-days[data-lost] span {
+  outline: 1px dashed var(--line-200);
+  outline-offset: -1px;
+  background: none;
+  color: var(--k-content-secondary-foreground);
+}
+
+/* 窄格（#2859 截图里看到的：一行塞不下时类别小签压到「在图上看」上）：问题行折成两行，摘要独占第二行，简称一列不画（品种代码还在，title 里有全名）。
+   560px：品种 12ch、日期、小签与「在图上看」一行放得下、再加简称与摘要就放不下的宽度，按截图量的，显示取舍，待定（#2388）。 */
+.kc-health-toggle {
+  overflow: hidden;
+}
+@container (max-width: 560px) {
+  .kc-health-toggle {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    padding-block: 4px;
+  }
+  .kc-health-toggle .kc-health-name {
+    display: none;
+  }
+  .kc-health-toggle .kc-health-summary {
+    flex-basis: 100%;
+    padding-left: 16px;
+    white-space: normal;
+  }
+  .kc-health-detail {
+    padding-left: var(--inset-x);
+    overflow-x: auto;
+  }
 }

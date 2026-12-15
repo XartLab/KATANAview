@@ -179,6 +179,241 @@ function parseRefetch(value: unknown): HealthRefetchValue | null {
   }
 }
 
+// ---------------------------------------------------------------------------- 覆盖与停更（#2859）
+// GET /data-status/health/coverage?instrument=（packages/service/src/data-status/health-coverage.ts，判据在 @katanaview/market/data-coverage）。
+
+export type StaleState = 'stale' | 'delisting' | 'halted' | 'source-same'
+export type StaleIssue = {
+  id: string
+  instrument: string
+  name: string | null
+  source: string | null
+  /** 仓库里最后一根日 K 那天。 */
+  latest: string
+  behind: number
+  state: StaleState
+  row: HealthIssue['row'] | null
+}
+
+export type LagCheck =
+  | { state: 'checked'; source: string; local: string; sourceLatest: string | null; behind: number; from: string }
+  | { state: 'no-daily' }
+  | { state: 'no-source'; source: string | null }
+  | { state: 'failed'; source: string; reason: string }
+
+export type ReportKind = 'q1' | 'h1' | 'q3' | 'annual'
+export type FinancialPeriodState = 'present' | 'late' | 'missing' | 'not-due' | 'pre-listing'
+export type FinancialPeriod = {
+  periodEnd: string
+  kind: ReportKind
+  due: string
+  announceDate: string | null
+  state: FinancialPeriodState
+}
+export type FinancialScan = {
+  start: { periodEnd: string; from: 'listing' | 'source' } | null
+  periods: FinancialPeriod[]
+  latestPeriod: string | null
+  counts: Record<FinancialPeriodState, number>
+}
+export type FinancialCheck =
+  | { state: 'checked'; source: string; listedOn: string | null; scan: FinancialScan }
+  | { state: 'not-stock' }
+  | { state: 'no-source'; source: string | null }
+  | { state: 'empty'; source: string }
+  | { state: 'failed'; source: string; reason: string }
+
+export type TableCheck = {
+  key: string
+  coverage: { from: string; to: string; days: number } | null
+  behind: number
+  stale: boolean
+  missing: { date: string; recoverable: boolean }[]
+}
+
+export type CoverageHealth =
+  | { warehouse: 'none'; at: number }
+  | {
+      warehouse: 'ready' | 'read-only'
+      at: number
+      today: string
+      reference: string
+      market: { latest: string | null; behind: number; series: number }
+      stale: StaleIssue[]
+      excluded: StaleIssue[]
+      lag: LagCheck | null
+      financials: FinancialCheck | null
+      tables: { reference: string; keepFrom: string; items: TableCheck[] } | null
+    }
+
+const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/
+const isDay = (value: unknown): value is string => typeof value === 'string' && DATE_TEXT.test(value)
+const dayOrNull = (value: unknown) => (isDay(value) ? value : null)
+const STALE_STATES: ReadonlySet<string> = new Set<StaleState>(['stale', 'delisting', 'halted', 'source-same'])
+const PERIOD_STATES: ReadonlySet<string> = new Set<FinancialPeriodState>([
+  'present',
+  'late',
+  'missing',
+  'not-due',
+  'pre-listing',
+])
+const REPORT_KINDS: ReadonlySet<string> = new Set<ReportKind>(['q1', 'h1', 'q3', 'annual'])
+
+function parseRow(row: unknown): HealthIssue['row'] | null {
+  return isRecord(row) && [row.open, row.high, row.low, row.close, row.volume].every(num)
+    ? {
+        open: row.open as number,
+        high: row.high as number,
+        low: row.low as number,
+        close: row.close as number,
+        volume: row.volume as number,
+      }
+    : null
+}
+
+function parseStale(value: unknown): StaleIssue | null {
+  if (!isRecord(value)) return null
+  const { id, instrument, name, source, latest, behind, state, row } = value
+  if (typeof id !== 'string' || typeof instrument !== 'string' || !isDay(latest) || !num(behind)) return null
+  if (typeof state !== 'string' || !STALE_STATES.has(state)) return null
+  return {
+    id,
+    instrument,
+    name: textOrNull(name),
+    source: textOrNull(source),
+    latest,
+    behind,
+    state: state as StaleState,
+    row: parseRow(row),
+  }
+}
+
+function parseLag(value: unknown): LagCheck | null {
+  if (!isRecord(value)) return null
+  switch (value.state) {
+    case 'checked':
+      return typeof value.source === 'string' && isDay(value.local) && num(value.behind) && isDay(value.from)
+        ? {
+            state: 'checked',
+            source: value.source,
+            local: value.local,
+            sourceLatest: dayOrNull(value.sourceLatest),
+            behind: value.behind,
+            from: value.from,
+          }
+        : null
+    case 'no-daily':
+      return { state: 'no-daily' }
+    case 'no-source':
+      return { state: 'no-source', source: textOrNull(value.source) }
+    case 'failed':
+      return { state: 'failed', source: textOrNull(value.source) ?? '', reason: textOrNull(value.reason) ?? '' }
+    default:
+      return null
+  }
+}
+
+function parsePeriod(value: unknown): FinancialPeriod | null {
+  if (!isRecord(value)) return null
+  const { periodEnd, kind, due, announceDate, state } = value
+  if (!isDay(periodEnd) || !isDay(due) || typeof kind !== 'string' || !REPORT_KINDS.has(kind)) return null
+  if (typeof state !== 'string' || !PERIOD_STATES.has(state)) return null
+  return {
+    periodEnd,
+    kind: kind as ReportKind,
+    due,
+    announceDate: dayOrNull(announceDate),
+    state: state as FinancialPeriodState,
+  }
+}
+
+function parseFinancials(value: unknown): FinancialCheck | null {
+  if (!isRecord(value)) return null
+  const source = textOrNull(value.source)
+  switch (value.state) {
+    case 'checked': {
+      const scan = value.scan
+      if (!isRecord(scan) || !Array.isArray(scan.periods) || !isRecord(scan.counts) || source === null) return null
+      const raw = scan.counts
+      const counts = Object.fromEntries(
+        [...PERIOD_STATES].map((state) => [state, num(raw[state]) ? raw[state] : 0]),
+      ) as Record<FinancialPeriodState, number>
+      const start =
+        isRecord(scan.start) &&
+        isDay(scan.start.periodEnd) &&
+        (scan.start.from === 'listing' || scan.start.from === 'source')
+          ? { periodEnd: scan.start.periodEnd, from: scan.start.from as 'listing' | 'source' }
+          : null
+      return {
+        state: 'checked',
+        source,
+        listedOn: dayOrNull(value.listedOn),
+        scan: {
+          start,
+          periods: scan.periods.flatMap((item) => parsePeriod(item) ?? []),
+          latestPeriod: dayOrNull(scan.latestPeriod),
+          counts,
+        },
+      }
+    }
+    case 'not-stock':
+      return { state: 'not-stock' }
+    case 'no-source':
+      return { state: 'no-source', source }
+    case 'empty':
+      return source === null ? null : { state: 'empty', source }
+    case 'failed':
+      return { state: 'failed', source: source ?? '', reason: textOrNull(value.reason) ?? '' }
+    default:
+      return null
+  }
+}
+
+function parseTable(value: unknown): TableCheck | null {
+  if (!isRecord(value) || typeof value.key !== 'string' || !num(value.behind) || !Array.isArray(value.missing))
+    return null
+  const { coverage } = value
+  return {
+    key: value.key,
+    coverage:
+      isRecord(coverage) && isDay(coverage.from) && isDay(coverage.to) && num(coverage.days)
+        ? { from: coverage.from, to: coverage.to, days: coverage.days }
+        : null,
+    behind: value.behind,
+    stale: value.stale === true,
+    missing: value.missing.flatMap((item) =>
+      isRecord(item) && isDay(item.date) ? [{ date: item.date, recoverable: item.recoverable === true }] : [],
+    ),
+  }
+}
+
+export function parseCoverageHealth(value: unknown): CoverageHealth | null {
+  if (!isRecord(value) || !num(value.at)) return null
+  if (value.warehouse === 'none') return { warehouse: 'none', at: value.at }
+  if (value.warehouse !== 'ready' && value.warehouse !== 'read-only') return null
+  const { market, tables } = value
+  if (!isDay(value.today) || !isDay(value.reference) || !isRecord(market) || !num(market.behind)) return null
+  return {
+    warehouse: value.warehouse,
+    at: value.at,
+    today: value.today,
+    reference: value.reference,
+    market: { latest: dayOrNull(market.latest), behind: market.behind, series: num(market.series) ? market.series : 0 },
+    stale: Array.isArray(value.stale) ? value.stale.flatMap((item) => parseStale(item) ?? []) : [],
+    excluded: Array.isArray(value.excluded) ? value.excluded.flatMap((item) => parseStale(item) ?? []) : [],
+    lag: value.lag === null ? null : parseLag(value.lag),
+    financials: value.financials === null ? null : parseFinancials(value.financials),
+    tables:
+      isRecord(tables) && isDay(tables.reference) && isDay(tables.keepFrom) && Array.isArray(tables.items)
+        ? {
+            reference: tables.reference,
+            keepFrom: tables.keepFrom,
+            items: tables.items.flatMap((item) => parseTable(item) ?? []),
+          }
+        : null,
+  }
+}
+
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
 export function createDataHealthClient(
@@ -206,6 +441,12 @@ export function createDataHealthClient(
       const query = filter.instrument ? `?instrument=${encodeURIComponent(filter.instrument)}` : ''
       const res = await call(`/data-status/health${query}`)
       return res?.ok ? parseDataHealth(await res.json().catch(() => null)) : null
+    },
+    /** 覆盖与停更（#2859）；instrument 给了才查滞后与财务（要问来源）。读不到是 null。 */
+    async coverage(filter: { instrument?: string } = {}): Promise<CoverageHealth | null> {
+      const query = filter.instrument ? `?instrument=${encodeURIComponent(filter.instrument)}` : ''
+      const res = await call(`/data-status/health/coverage${query}`)
+      return res?.ok ? parseCoverageHealth(await res.json().catch(() => null)) : null
     },
     /** 按来源重取一条问题的那一天。 */
     async refetch(issue: Pick<HealthIssue, 'kind' | 'instrument' | 'date'>): Promise<HealthRefetchReply> {

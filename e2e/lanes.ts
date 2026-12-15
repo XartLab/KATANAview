@@ -19,6 +19,10 @@ export type DataHealthFixture = {
     days?: Record<string, { kind: 'thin'; keep: number } | { kind: 'halted' }>
     every?: { kind: 'thin'; keep: number } | { kind: 'halted' }
   }
+  /** #2859：盖过模拟目录的简称与上市日、车道的每日存档（数据集编号 → 存了的日子）。 */
+  name?: string
+  listedOn?: string
+  archive?: Record<string, string[]>
 }
 
 export type LaneClient = {
