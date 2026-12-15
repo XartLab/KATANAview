@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Data panel actions**: each dataset now has Sync now (incremental, up to the latest final trading day; A-share days are final at 15:30), Extend history, Clear (with an in-place confirmation listing rows, range and what goes empty) and Recompute (only for datasets with derived data), with progress and results shown in place. The Rate-limit queue column shows live counts.'
+time: 2026-12-15T16:03:22.408615905+08:00
