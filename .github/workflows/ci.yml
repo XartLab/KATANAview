@@ -3,7 +3,8 @@ name: CI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    # merge-queue/test/**：合并队列把一批 PR 合到这个分支上测，结果算在这批 PR 头上。
+    branches: [main, 'merge-queue/test/**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
@@ -30,13 +31,13 @@ concurrency:
 jobs:
   # DCO：PR 里每个提交都要有 Signed-off-by（CONTRIBUTING.md「Sign off your commits」）。只读 git 历史，机器人作者的提交在脚本里豁免。
   # 跑的是 PR 里的脚本，所以 fork 来的 PR 走托管的 ubuntu-latest，不碰自托管机器；本仓库分支的 PR 去自托管池时，改派给
-  # katana-light 标签的轻量 runner（DCO 约 30 秒，别和浏览器分片排同一个队，docs/contributing/ci-runner.md）。
+  # 仓库变量 RUNS_ON_LIGHT 指的轻量 runner（没设就用 RUNS_ON；DCO 约 30 秒，别和浏览器分片排同一个队，docs/contributing/ci-runner.md）。
   dco:
     name: DCO sign-off
     outputs:
       ui: ${{ steps.scopes.outputs.ui }}
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'katana-light' || 'ubuntu-latest') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -197,13 +198,13 @@ jobs:
           if-no-files-found: warn
 
   # 固定名字的汇总检查：分支保护 / ruleset 只要求这一个名字（分片任务的名字随片数变，别直接要求它们）。
-  # 任何一片没过它就不过；合并 blob 报告也在这里。不在容器里跑，只装依赖、合报告，所以和 dco 一样派给 katana-light。
+  # 任何一片没过它就不过；合并 blob 报告也在这里。不在容器里跑，只装依赖、合报告，所以和 dco 一样读 RUNS_ON_LIGHT。
   browser:
     name: Browser tests
     needs: browser-shard
     # 分片整体被跳过（PR 没改界面、草稿）时汇总也跳过，不把 skipped 当成失败。
     if: ${{ !cancelled() && needs.browser-shard.result != 'skipped' }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'katana-light' || 'ubuntu-latest') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never

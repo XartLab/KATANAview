@@ -29,7 +29,7 @@
 
 ## CI 还在的作用
 
-- DCO 与密钥扫描继续由 `katana-light` 跑，它们很轻。
+- DCO 与密钥扫描继续由仓库变量指的 runner 跑（`RUNS_ON_LIGHT`、`RUNS_ON`），它们很轻。
 - 重的作业（门禁、浏览器分片）有 runner 就跑，当参考，不当闸。
 - 想看 CI 健康度用 `pnpm ci:health`；红灯先量后修，见 [CI runner](ci-runner.md)。
 
