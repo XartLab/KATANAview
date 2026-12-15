@@ -14,7 +14,10 @@ import type { CnReportType } from './wire/cn/financials'
 // 口径照 tick-stock-panel（shy3130/tick-stock-panel@ee36b0f，MIT，2026-12-15 读），用 TypeScript 重写，没抄代码：
 // - backend/app/backtest/fundamentals.py：PB = 当日原始收盘 ÷ 最新已公告每股净资产，每股净资产 ≤ 0 为空；公告日严格早于交易日才生效；
 //   缺值为空不填 0；新一期某个数为空就是空，不拿上一期的顶（同文件 build_fundamental_matrices 的注释）。
-//   跟 TSP 的一处不同：TSP 按「公告日最新的那一行」取（join_asof），旧报告期的更正公告晚于新一期时它会拿到旧期；我们一律取报告期最新的那一期。
+//   跟 TSP 有意不同的两处（金样例里留着对不上的 3 例并写了 note，cn-fin-reading-scenario.json）：
+//   ① PB 取「这天看得到的报告期最新的那一期」的每股净资产，不取「公告日最新的那一行」。TSP 用 join_asof 按公告日取，旧报告期的更正公告
+//     晚于新一期时会拿到旧期（2024 年报 2025-06-10 更正，比 2025 一季报晚），拿旧期的净资产配今天的价不对；
+//   ② 上游没给每股净资产时我们按 归母权益 ÷ 总股本 推算（标 derived，悬停卡写出来），TSP 留空。
 // - backend/app/factors/registry.py 的 _financial 几行：ROE、毛利率、净利率、营收同比、归母净利同比、资产负债率都是「最新已公告」那一期的。
 // - frontend/src/lib/watchlist-columns.ts：财务组十列（EPS、BPS、ROE、PE(TTM)、PB、毛利率、净利率、营收增速、净利增速、负债率）。
 //   TSP 的 PE(TTM) 是外部插件给的现成数（app/plugins/fuyao/client.py），没有自己的算法；QuantDinger（OpenByteInc/QuantDinger@08da2f48，Apache-2.0）

@@ -994,6 +994,7 @@
     {
       "symbol": "000100.XSHE",
       "date": "2025-06-11",
+      "note": "Intentionally differs from TSP attach_fundamental_factors on PB: TSP takes the last-announced row (the 2024 annual correction of 2025-06-10, BPS 5.81); we take the newest report period (2025 Q1, BPS 5.95).",
       "price": 9.6,
       "reading": {
         "date": "2025-06-11",
@@ -2288,6 +2289,7 @@
     {
       "symbol": "000400.XSHE",
       "date": "2024-04-21",
+      "note": "Intentionally differs from TSP on PB: upstream gave no BPS; we derive equity / shares (flagged derived), TSP leaves PB empty.",
       "price": 2.5,
       "reading": {
         "date": "2024-04-21",
@@ -2417,6 +2419,7 @@
     {
       "symbol": "000400.XSHE",
       "date": "2025-04-23",
+      "note": "Intentionally differs from TSP on PB: upstream gave no BPS; we derive it (negative here, so PB is empty with reason negativeBase), TSP leaves PB empty without a reason.",
       "price": 2.5,
       "reading": {
         "date": "2025-04-23",
