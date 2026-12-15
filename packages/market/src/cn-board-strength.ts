@@ -28,8 +28,9 @@
 // 2. 没有涨跌幅的票算「没有行情」：不打龙头分、不进均涨幅与上涨占比，计入覆盖率的分母（coverage = 有行情的成分 ÷ 全部成分）。
 //    TSP 把它们算平盘，也拿它们当强势股占比、弱势股占比的分母。
 // 3. 板块强度与风险分同样只在有值的子项之间归一：一只有行情的成分都没有的板块，强度与风险是 null（排在最后），不按 0 排。
-// 4. 领跌方向不收已经在领涨主线里的板块：TSP 两榜各取全部板块的前 10，板块少的时候同一个板块两边都出现；我们一屏同一个数只出现一次（docs/agents/invariants.md）。
-//    板块不到两榜之和时，领涨主线只取一半，剩下的归领跌方向。
+// 4. 领涨主线只收均涨幅 > 0 的板块，领跌方向只收均涨幅 < 0 的：TSP 两榜各取全部板块按强度、按跌幅的前 10，不看正负，
+//    板块少或普涨普跌的日子，上涨的板块会出现在「领跌方向」里（反过来也一样），同一个板块还可能两边都出现。
+//    我们按正负分开，两榜自然不重叠；一边一个都没有时就是空的，由界面写空态，不拿另一边的板块去填。
 
 /** 龙头分的六个因子，顺序就是 TSP 加权求和的顺序（浮点加法照这个顺序，才逐位一致）。 */
 export const LEADER_FACTORS = ['momentum', 'turnover', 'amount', 'cap', 'volume', 'boards'] as const
@@ -366,16 +367,15 @@ export function sortBoards(stats: readonly BoardStat[], by: BoardSort): BoardSta
 }
 
 /**
- * 领涨主线与领跌方向（TSP 305–306 行：两榜各按强度、跌幅取前 size 个）。跟 TSP 不同：领跌方向不收已经在领涨主线里的板块
- * （文件头第 4 条），也不收没有行情的板块（它没有跌幅可比）；有行情的板块不到 2 × size 个时，领涨主线只取一半（向上取整），
- * 剩下的留给领跌方向，免得板块少的时候领跌方向一个都没有。
+ * 领涨主线与领跌方向（TSP 305–306 行：两榜各按强度、跌幅取前 size 个）。跟 TSP 不同（文件头第 4 条）：领涨主线只收均涨幅 > 0 的板块，
+ * 按强度排；领跌方向只收均涨幅 < 0 的，按均涨幅从低到高。平盘（均涨幅 0）与没有行情的板块两边都不进。
  */
 export function pulseLists(stats: readonly BoardStat[], size: number): { leading: BoardStat[]; falling: BoardStat[] } {
-  const scored = sortBoards(stats, 'strength').filter((stat) => stat.strength.score !== null)
-  const leading = scored.slice(0, Math.min(size, Math.ceil(scored.length / 2)))
-  const taken = new Set(leading)
+  const leading = sortBoards(stats, 'strength')
+    .filter((stat) => stat.strength.score !== null && stat.avgChange !== null && stat.avgChange > 0)
+    .slice(0, size)
   const falling = sortBoards(stats, 'drop')
-    .filter((stat) => !taken.has(stat) && stat.avgChange !== null)
+    .filter((stat) => stat.avgChange !== null && stat.avgChange < 0)
     .slice(0, size)
   return { leading, falling }
 }

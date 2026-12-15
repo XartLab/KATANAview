@@ -107,26 +107,28 @@ describe('板块强度（照 TSP 的 leaderScore、calcConceptStat、statSort）
     }
   })
 
-  it('领涨主线与TSP 同；领跌方向不收领涨主线里已有的板块', () => {
-    const stats = vectors.sorts.boards.map((name) => {
-      const board = boards.find((item) => item.name === name)!
-      return boardStat(board.name, board.members)
-    })
-    const { leading, falling } = pulseLists(stats, vectors.sorts.pulse.size)
-    expect(leading.map((stat) => stat.name)).toEqual(vectors.sorts.pulse.tsp.leading)
-    expect(falling.map((stat) => stat.name)).toEqual(vectors.sorts.pulse.ours.falling)
-    expect(falling.map((stat) => stat.name)).not.toEqual(vectors.sorts.pulse.tsp.falling)
-  })
-
-  it('板块少的时候两榜平分：领涨主线取一半（向上取整），剩下的按跌幅归领跌方向', () => {
-    const three = ['常规八只', '全跌', '单只'].map((name) => {
-      const board = boards.find((item) => item.name === name)!
-      return boardStat(board.name, board.members)
-    })
-    const { leading, falling } = pulseLists(three, 6)
-    expect(leading.map((stat) => stat.name)).toEqual(['常规八只', '单只'])
-    expect(falling.map((stat) => stat.name)).toEqual(['全跌'])
-  })
+  type PulseCase = {
+    label: string
+    boards: string[]
+    tsp: { leading: string[]; falling: string[] }
+    ours: { leading: string[]; falling: string[] }
+  }
+  it.each(vectors.pulse.cases as PulseCase[])(
+    '两榜（$label）：领涨只收均涨幅 > 0、领跌只收 < 0，跟 TSP 不看正负的取法不同',
+    ({ boards: names, tsp, ours }) => {
+      const stats = names.map((name) => {
+        const board = boards.find((item) => item.name === name)!
+        return boardStat(board.name, board.members)
+      })
+      const { leading, falling } = pulseLists(stats, vectors.pulse.size)
+      expect({ leading: leading.map((stat) => stat.name), falling: falling.map((stat) => stat.name) }).toEqual(ours)
+      for (const stat of leading) expect(stat.avgChange!).toBeGreaterThan(0)
+      for (const stat of falling) expect(stat.avgChange!).toBeLessThan(0)
+      // 每一组都至少有一榜跟 TSP 的不同（TSP 会拿上涨的板块填领跌方向，或反过来）。
+      expect(ours).not.toEqual(tsp)
+      expect(vectors.pulse.why).toBeTruthy()
+    },
+  )
 
   it('缺项写出来：缺哪几项、按几项算；各段贡献加起来是总分', () => {
     const member: BoardMemberInput = {
