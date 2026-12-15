@@ -97,6 +97,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-rps': meta('screen'),
   // 20 × 14：指标卡三排加一张六七期的表放得下；窄到 380px 的格件自己降级（financials.css 的容器查询）。
   'cn-financials': meta('screen', { w: 20, h: 14 }),
+  // 24 × 20：两榜并排（各 6 行，每行两行高）、矩阵 13 行、成分表放得下十来行；窄于 720px 的格两榜上下叠（board-strength.css 的容器查询）。没实测，照这个推。
+  'cn-board-strength': meta('theme', { w: 24, h: 20 }),
   'cn-new-high': meta('screen'),
   // 网页格（#2746）20 × 12：半宽、24 行网格的一半高，网页的标题与几屏正文看得清；看板默认的 8 × 6 只放得下地址条。没实测，照这个推。
   'web-page': { size: { w: 20, h: 12 } },

@@ -629,3 +629,59 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
+
+// 概念强度（#2856，TSP L13 / L14）：模拟源每种板块 3 个，全取到；龙头分缺量比（数据源没有）。
+// 断言用户看得见的：两榜分完取到的板块、强度是 0–100 的数、矩阵换「跌幅」排序后均涨幅从低到高、悬停拆解条出小卡写按几项算与缺量比、
+// 点榜上的板块后成分表换成它、同一联动组的「板块成分」也换成它。
+test('ashare-tools-board-strength', async ({ page }) => {
+  await open(page, 'cn-board-strength', {
+    width: 900,
+    height: 1100,
+    group: 'A',
+    peer: { settings: { tool: 'cn-board-members' } },
+    sync: { sector: true },
+  })
+  const tool = page.locator('#pane')
+  await expect(tool.getByTestId('bs-progress')).toHaveText('3 个板块')
+  const leading = tool.getByTestId('bs-leading').locator('li[data-board]')
+  const falling = tool.getByTestId('bs-falling').locator('li[data-board]')
+  await expect(leading).toHaveCount(2)
+  await expect(falling).toHaveCount(1)
+  for (const text of await tool.locator('[data-slot="strength"]').allTextContents()) {
+    expect(Number(text)).toBeGreaterThanOrEqual(0)
+    expect(Number(text)).toBeLessThanOrEqual(100)
+  }
+  await expect(tool.getByTestId('bs-notes')).toContainText('龙头分缺 量比')
+
+  // 跌幅排序：矩阵的均涨幅从低到高。
+  const matrix = tool.getByTestId('bs-matrix')
+  await matrix
+    .getByRole('radio', { name: '跌幅' })
+    .or(matrix.getByRole('button', { name: '跌幅' }))
+    .click()
+  const changes = async () =>
+    (await matrix.locator('[data-board]').evaluateAll((rows) => rows.map((row) => row.textContent ?? ''))).map((text) =>
+      Number((/([+−-]?\d+\.\d\d)%/.exec(text)?.[1] ?? 'NaN').replace('−', '-')),
+    )
+  await expect
+    .poll(async () => {
+      const list = await changes()
+      return list.length === 3 && list.every((value, i) => i === 0 || value >= list[i - 1]!)
+    })
+    .toBe(true)
+
+  // 点领跌方向的那个板块：成分表换成它，联动组里的「板块成分」也换成它的票。
+  const target = (await falling.first().getAttribute('data-board'))!
+  await falling.first().locator('.kc-bs-item-main').click()
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', target)
+  const expected = await simRows('cn.boardMembers', { board: target })
+  await expect(dataRows(page.locator('#pane2'))).toHaveCount(expected.length)
+
+  // 悬停第一只的拆解条：小卡写按几项算（缺量比；模拟成分的涨停标记按涨幅判，跟模拟涨停池对不上，涨停的票连板数也缺，所以是 4 或 5 项）。
+  const bar = tool.getByTestId('bs-members').locator('.kc-cb').first()
+  await bar.locator('.kc-cb-seg').first().hover()
+  const card = page.getByTestId('bs-card')
+  await expect(card).toContainText(/按 [45]\/6 项算/)
+  await expect(card.locator('tr[data-factor="volume"]')).toContainText('数据源没有量比')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

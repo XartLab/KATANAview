@@ -894,6 +894,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-strength.title', message: '概念强度' }),
+        'cn-board-strength',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-strength.reference',
+            message:
+              'KATANA 内置分析工具 · 概念或行业板块的领涨主线与领跌方向、按强度 / 涨幅 / 龙头 / 成交 / 跌幅排的板块矩阵、成分按龙头分拆成 6 项（照 TSP 概念分析，数据来自新浪财经与东方财富涨停池）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-financials.title', message: '财务分析' }),
         'cn-financials',
         () =>

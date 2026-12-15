@@ -24,6 +24,7 @@ import {
 } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
+import { cnBoardStrength } from './board-strength-tool'
 import { cnFinancials } from './financials-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2248,6 +2249,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`板块盘中累计净流入或涨跌幅曲线（流入、流出各前 10）叠指数，切换走势与盘中板块榜，可重放当天；点线或一行联动板块`,
     cnBoardRotation,
+  ),
+  tool(
+    'cn-board-strength',
+    () => t`概念强度`,
+    () =>
+      t`概念或行业板块的强度：领涨主线与领跌方向两榜、按强度 / 涨幅 / 龙头 / 成交 / 跌幅排的板块矩阵、成分按龙头分排并拆成 6 项；点板块或股票联动`,
+    cnBoardStrength,
   ),
   tool(
     'cn-financials',
