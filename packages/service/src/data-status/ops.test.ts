@@ -3,7 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import type { BackfillSource } from '../warehouse/backfill.ts'
+import { runBackfill, type BackfillSource } from '../warehouse/backfill.ts'
+import { createWarehouseBarStore } from '../warehouse/bars-store.ts'
+import { prepareDaily } from './daily-prepare.ts'
 import { MS, makeBars } from '../warehouse/test-support.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import {
@@ -236,5 +238,86 @@ describe('请求体', () => {
     expect(parseOp({ op: 'extend', ...base, value: 1, unit: 'week' })).toBeNull()
     expect(parseOp({ op: 'edit', ...base })).toBeNull()
     expect(parseOp({ op: 'sync', schema: 'ohlcv-5m', instrument: INSTRUMENT })).toBeNull()
+  })
+})
+
+// Codex 审阅（评论 4926159782）：清除时，自动回补、自选补日 K、图表取块这些在途的取数回来后会把刚删的序列写回去。
+// 假的慢上游：fetch 挂住，等清除做完再放行，看仓库里还有没有这个序列。
+describe('清除与在途的取数', () => {
+  /** 一个挂住的上游：started 在第一次被问时兑现，release() 之后才回数。 */
+  function slowSource() {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    let started!: () => void
+    const asked = new Promise<void>((resolve) => (started = resolve))
+    const source: BackfillSource = {
+      id: 'binance',
+      async fetch(series, from, to) {
+        started()
+        await gate
+        const out = []
+        for (let t = from; t < to; t += ONE_DAY)
+          out.push(...makeBars('ohlcv-1d', series.instrument, Number(t / MS), 1, 7))
+        return out
+      },
+    }
+    return { source, asked, release }
+  }
+  const listed = async () => (await warehouse.list()).map((item) => item.instrument)
+
+  it('自动回补正在取缺口时清除：取回来的不写回去，取数记录也不留', async () => {
+    await seed(1, 10)
+    const slow = slowSource()
+    // 缺 06-10、06-11 两天（已定版到 06-11）
+    const running = runBackfill({ warehouse, sourceOf: () => slow.source, now: () => NOW })
+    await slow.asked
+    await clearSeries(warehouse, SERIES)
+    slow.release()
+    await running
+    expect(await listed()).toEqual([])
+    expect(await warehouse.fetchOutcomes(SERIES)).toEqual([])
+  })
+
+  it('自选补日 K 正在补时清除：同样不写回去', async () => {
+    await seed(1, 10)
+    const slow = slowSource()
+    const running = prepareDaily({ warehouse, sourceById: () => slow.source, now: () => NOW }, [
+      { instrument: INSTRUMENT, source: 'binance' },
+    ])
+    await slow.asked
+    await clearSeries(warehouse, SERIES)
+    slow.release()
+    await running
+    expect(await listed()).toEqual([])
+  })
+
+  it('图表正在取一块时清除：这一块不写进仓库', async () => {
+    const store = createWarehouseBarStore({ warehouse })
+    const id = {
+      source: 'binance',
+      symbol: INSTRUMENT,
+      dataset: 'bars' as const,
+      interval: 'D',
+      start: dayMs(1),
+      end: dayMs(8),
+    }
+    await seed(1, 2)
+    // 缓存的顺序：先读（读不到）→ 向数据源取整块 → 写
+    expect(await store.read(id)).toBeNull()
+    await clearSeries(warehouse, SERIES)
+    const bars = Array.from({ length: 7 }, (_, i) => ({
+      time: dayMs(1 + i),
+      open: 1,
+      high: 2,
+      low: 1,
+      close: 2,
+      volume: 1,
+    }))
+    await store.write(id, bars)
+    expect(await listed()).toEqual([])
+    // 清除之后重新读、重新取的照常写
+    expect(await store.read(id)).toBeNull()
+    await store.write(id, bars)
+    expect(await listed()).toEqual([INSTRUMENT])
   })
 })

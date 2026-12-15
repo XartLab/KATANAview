@@ -239,11 +239,12 @@ export async function fillRange(
   const calendar = calendarOfInstrument(series.instrument)
   const result: FillResult = { ...range, chunks: chunks.length, rows: 0, days: 0, confirmed: 0, returnedEmpty: 0 }
   onProgress?.({ done: 0, total: chunks.length, rows: 0, days: 0 })
+  const generation = warehouse.generation(series)
   for (const [index, chunk] of chunks.entries()) {
     signal.throwIfAborted()
     const segment = { from: msToNs(chunk.from), to: msToNs(chunk.to) }
     try {
-      const done = await fillSegment(warehouse, source, series, segment, signal, log)
+      const done = await fillSegment(warehouse, source, series, segment, signal, log, generation)
       if (done.kind === 'filled') {
         result.rows += done.rows
         result.days += expectedDays(calendar, segment.from, segment.to).length
@@ -252,7 +253,7 @@ export async function fillRange(
     } catch (error) {
       if (signal.aborted) throw error
       const reason = error instanceof Error ? error.message : String(error)
-      await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...segment, reason })
+      await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...segment, reason }, generation)
       return { ...result, failed: reason }
     }
     onProgress?.({ done: index + 1, total: chunks.length, rows: result.rows, days: result.days })

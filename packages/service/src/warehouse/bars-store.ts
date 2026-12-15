@@ -93,12 +93,16 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
   // 同一块的 refresh 合成一个在途的（几个图表同时要最新一块）。
   const refreshing = new Map<string, Promise<readonly Bar[] | null>>()
 
+  // 缓存读不到一块时（随后向数据源取整块、再 write），记下这一刻的清除代次：取数期间这个序列被清除了（#2860），取回来的不写回去
+  const generations = new Map<string, number>()
+  const chunkKey = (id: HistoryChunkId) => `${id.source}|${id.symbol}|${id.interval}|${id.start}`
   return {
     async read(id) {
       const series = seriesOf(id)
       if (!series) return null
       const from = msToNs(id.start)
       const to = msToNs(id.end)
+      generations.set(chunkKey(id), warehouse.generation(series))
       // 整块都取过才算有（取过但没数据的天是 0 行的覆盖帧，读出来是空数组，不是 null）
       if (!(await warehouse.isCovered(series, from, to))) return null
       const columns = await warehouse.readColumns({ ...series, start: from, end: to })
@@ -107,6 +111,8 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
     },
     async write(id, rows) {
       const series = seriesOf(id)
+      const generation = generations.get(chunkKey(id))
+      generations.delete(chunkKey(id))
       if (!series || warehouse.readOnly) return
       let records: RecordOf<OhlcvSchemaName>[]
       try {
@@ -121,12 +127,11 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
         const reason = classifyEmpty(series.instrument, msToNs(id.start), msToNs(id.end))
         if (reason === 'source-returned-empty') {
           log?.(`源回了 0 行，不记覆盖（${reason}）：${id.symbol} ${id.interval}`)
-          await warehouse.recordFetch(series, {
-            source: id.source,
-            result: reason,
-            from: msToNs(id.start),
-            to: msToNs(id.end),
-          })
+          await warehouse.recordFetch(
+            series,
+            { source: id.source, result: reason, from: msToNs(id.start), to: msToNs(id.end) },
+            generation,
+          )
           return
         }
       }
@@ -136,14 +141,19 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
         records,
         from: msToNs(id.start),
         to: msToNs(id.end),
+        generation,
       })
-      await warehouse.recordFetch(series, {
-        source: id.source,
-        result: records.length === 0 ? 'confirmed-no-data' : 'rows',
-        from: msToNs(id.start),
-        to: msToNs(id.end),
-        ...(records.length === 0 ? {} : { rows: records.length }),
-      })
+      await warehouse.recordFetch(
+        series,
+        {
+          source: id.source,
+          result: records.length === 0 ? 'confirmed-no-data' : 'rows',
+          from: msToNs(id.start),
+          to: msToNs(id.end),
+          ...(records.length === 0 ? {} : { rows: records.length }),
+        },
+        generation,
+      )
     },
     async refresh(id, fetch) {
       const series = seriesOf(id)

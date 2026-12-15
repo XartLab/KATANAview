@@ -142,12 +142,14 @@ async function prepareOne(
   const series: Series = { schema: SCHEMA, instrument: item.instrument }
   // 共用的补不跟着某一个请求断开：别的面板可能还在等它
   const signal = new AbortController().signal
+  // 清除代次（#2860）：补的期间这只的日 K 被清除了，后面每一段与失败记录都不写回去
+  const generation = scope.warehouse.generation(series)
   for (const gap of first.remaining) {
     try {
-      await fillSegment(scope.warehouse, source, series, gap, signal, log)
+      await fillSegment(scope.warehouse, source, series, gap, signal, log, generation)
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-      await scope.warehouse.recordFetch(series, { source: source.id, result: 'failed', ...gap, reason })
+      await scope.warehouse.recordFetch(series, { source: source.id, result: 'failed', ...gap, reason }, generation)
       log?.(`自选补日 K ${item.instrument}：${reason}`)
       break
     }

@@ -81,32 +81,38 @@ export async function fillSegment(
   segment: Interval,
   signal: AbortSignal,
   log?: BackfillOptions['log'],
+  /**
+   * 清除代次（#2860）：一次要取好几段的调用方（回补、补日 K、重新取、数据集操作）在开始时读一次传进来，
+   * 中途这个序列被清除了，后面每一段都不写回去；不给就是取这一段之前读。
+   */
+  generation = warehouse.generation(series),
 ): Promise<SegmentResult> {
   const records = await runInBackground(() => source.fetch(series, segment.from, segment.to, signal))
   if (records.length === 0) {
     const reason = classifyEmpty(series.instrument, segment.from, segment.to)
     log?.(`回补 ${series.schema} ${series.instrument}：源回了 0 行（${reason}）`)
     if (reason === 'source-returned-empty') {
-      await warehouse.recordFetch(series, { source: source.id, result: reason, from: segment.from, to: segment.to })
+      await warehouse.recordFetch(
+        series,
+        { source: source.id, result: reason, from: segment.from, to: segment.to },
+        generation,
+      )
       return { kind: 'empty', reason }
     }
-    await warehouse.put({ ...series, source: source.id, records, from: segment.from, to: segment.to })
-    await warehouse.recordFetch(series, {
-      source: source.id,
-      result: 'confirmed-no-data',
-      from: segment.from,
-      to: segment.to,
-    })
+    await warehouse.put({ ...series, source: source.id, records, from: segment.from, to: segment.to, generation })
+    await warehouse.recordFetch(
+      series,
+      { source: source.id, result: 'confirmed-no-data', from: segment.from, to: segment.to },
+      generation,
+    )
     return { kind: 'empty', reason }
   }
-  await warehouse.put({ ...series, source: source.id, records, from: segment.from, to: segment.to })
-  await warehouse.recordFetch(series, {
-    source: source.id,
-    result: 'rows',
-    from: segment.from,
-    to: segment.to,
-    rows: records.length,
-  })
+  await warehouse.put({ ...series, source: source.id, records, from: segment.from, to: segment.to, generation })
+  await warehouse.recordFetch(
+    series,
+    { source: source.id, result: 'rows', from: segment.from, to: segment.to, rows: records.length },
+    generation,
+  )
   return { kind: 'filled', rows: records.length }
 }
 
@@ -122,12 +128,13 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRep
     if (!source) continue
     // 正在取的这一段：出错时把原因记在它名下（出错发生在 findGaps 里就没有这一段，不记）
     let current: Interval | undefined
+    const generation = warehouse.generation(series)
     try {
       const gaps = await findGaps(warehouse, series, { now: options.now, settleMs: options.settleMs })
       for (const chunk of gaps.flatMap((gap) => chunksOf(series.schema, gap))) {
         signal.throwIfAborted()
         current = chunk
-        const result = await fillSegment(warehouse, source, series, chunk, signal, log)
+        const result = await fillSegment(warehouse, source, series, chunk, signal, log, generation)
         if (result.kind === 'empty')
           report.empty.push({ series, from: chunk.from, to: chunk.to, reason: result.reason })
         if (result.kind === 'filled' || result.reason === 'confirmed-no-data')
@@ -141,7 +148,8 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRep
     } catch (error) {
       if (signal.aborted) throw error
       const reason = error instanceof Error ? error.message : String(error)
-      if (current) await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...current, reason })
+      if (current)
+        await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...current, reason }, generation)
       report.skipped.push({ series, reason })
       log?.(`回补跳过 ${series.schema} ${series.instrument}：${reason}`)
     }
@@ -171,10 +179,11 @@ export async function refetchRange(
   log?: BackfillOptions['log'],
 ): Promise<RefetchResult> {
   const result: RefetchResult = { filled: { segments: 0, rows: 0 }, empty: { confirmed: 0, returnedEmpty: 0 } }
+  const generation = warehouse.generation(series)
   for (const chunk of chunksOf(series.schema, range)) {
     signal.throwIfAborted()
     try {
-      const done = await fillSegment(warehouse, source, series, chunk, signal, log)
+      const done = await fillSegment(warehouse, source, series, chunk, signal, log, generation)
       if (done.kind === 'filled') {
         result.filled.segments++
         result.filled.rows += done.rows
@@ -183,7 +192,7 @@ export async function refetchRange(
     } catch (error) {
       if (signal.aborted) throw error
       const reason = error instanceof Error ? error.message : String(error)
-      await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...chunk, reason })
+      await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...chunk, reason }, generation)
       return { ...result, failed: reason }
     }
   }

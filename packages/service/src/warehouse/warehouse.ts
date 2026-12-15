@@ -74,6 +74,11 @@ export type PutInput = Series & {
    * 只追加、不改已写的帧（0045 的不变量不变）；不给就是平常的「已覆盖的不再写」。
    */
   refresh?: boolean
+  /**
+   * 取数开始前读到的清除代次（generation）：这个序列在取数期间被清除过，这次写就作废，免得刚删的序列被在途的取数写回来（#2860）。
+   * 不给就不比（预置、测试、整块写入）。
+   */
+  generation?: number
 }
 
 /** 一个闭合帧的索引（#2787 体检用：哪一段是什么时候、从哪个来源取的）。 */
@@ -128,7 +133,9 @@ export type Warehouse = {
    * 记下这个序列一次取数的结果（#1632）：涉及的每个分区各写一份 <分区>.fetch.json，盖掉上一份（只留最近一次）。
    * 诊断记录，尽力而为：写不进去只记日志，不影响取数；只读时什么也不做。
    */
-  recordFetch(series: Series, record: FetchRecord): Promise<void>
+  recordFetch(series: Series, record: FetchRecord, generation?: number): Promise<void>
+  /** 这个序列的清除代次：取数前读一次，写的时候（put 的 generation、recordFetch 的第三个参数）带上（#2860）。 */
+  generation(series: Series): number
   /** 这个序列各分区最近一次取数的结果（升序；读不懂的当没有）。只读打开也能读。 */
   fetchOutcomes(series: Series): Promise<RecordedOutcome[]>
   /** 仓库里有哪些序列。 */
@@ -224,6 +231,17 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     return next
   }
 
+  // 清除代次（#2860）：clearSeries 每清一次加一；在途的取数带着开始时的代次来写，对不上就不写。清除进行中的写先等清完。
+  const seriesKey = ({ schema, instrument }: Series) => `${schema}|${instrument}`
+  const generations = new Map<string, number>()
+  const clearing = new Map<string, Promise<void>>()
+  const generationOf = (series: Series) => generations.get(seriesKey(series)) ?? 0
+  /** 等这个序列的清除做完，再看这次写是不是作废了。 */
+  const stale = async (series: Series, generation: number | undefined) => {
+    await clearing.get(seriesKey(series))
+    return generation !== undefined && generation !== generationOf(series)
+  }
+
   // 索引的内存缓存：按（大小，修改时间纳秒）校验，文件变了就重扫。缓存丢了或错了只是慢，不会读错数据。
   const scans = new Map<string, { size: bigint; mtimeNs: bigint; scan: Scan }>()
   async function withScan<T>(
@@ -252,8 +270,9 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   const outcomePath = (series: Series, key: string) =>
     filePath(dir, series.schema, series.instrument, key).slice(0, -FILE_EXTENSION.length) + OUTCOME_SUFFIX
 
-  async function recordFetch(series: Series, record: FetchRecord) {
+  async function recordFetch(series: Series, record: FetchRecord, generation?: number) {
     if (readOnly || record.to <= record.from) return
+    if (await stale(series, generation)) return
     const at = now()
     for (const key of partitionsIn(series.schema, record.from, record.to)) {
       const [low, high] = partitionRange(series.schema, key)
@@ -435,6 +454,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   async function put(input: PutInput): Promise<{ written: boolean }> {
     if (readOnly) return { written: false }
     check(input)
+    if (await stale(input, input.generation)) return { written: false }
     let written = false
     const keys = partitionsIn(input.schema, input.from, input.open ? input.from + 1n : input.to)
     for (const key of keys) {
@@ -466,6 +486,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
 
   async function update(input: UpdateInput): Promise<UpdateResult> {
     const { schema, instrument } = input
+    const generation = generationOf(input)
     const closed = await closedIntervals(input)
     const last = closed.length ? closed[closed.length - 1].to : input.start
     if (last === undefined) throw new RangeError('nothing stored for this series and no start given')
@@ -479,21 +500,28 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     try {
       fetched = await input.fetch(resume, nowNs)
     } catch (error) {
-      await recordFetch(series, {
-        source: input.source,
-        result: 'failed',
-        from: resume,
-        to: nowNs,
-        reason: error instanceof Error ? error.message : String(error),
-      })
+      await recordFetch(
+        series,
+        {
+          source: input.source,
+          result: 'failed',
+          from: resume,
+          to: nowNs,
+          reason: error instanceof Error ? error.message : String(error),
+        },
+        generation,
+      )
       throw error
     }
+    // 取数期间这个序列被清除了：取到的不写回去（#2860）
+    if (await stale(series, generation))
+      return { fetched: 0, from: resume, to: resume, replacedOpen: false, settled: resume }
     // 取成功了才动文件：取失败什么都不改
     const replacedOpen = readOnly ? false : await dropOpenFrames(input)
     const byTs = new Map(fetched.map((r) => [r.hd.ts_event, r]))
     const rows = [...byTs.values()].filter((r) => r.hd.ts_event >= resume && r.hd.ts_event < nowNs)
     rows.sort((a, b) => (a.hd.ts_event < b.hd.ts_event ? -1 : 1))
-    const base = { schema, instrument, source: input.source, qtyDecimals: input.qtyDecimals }
+    const base = { schema, instrument, source: input.source, qtyDecimals: input.qtyDecimals, generation }
     // 闭合段一行都没取到：日历上该有数据的不记覆盖（下次接着从 resume 取），本来没有交易的才记成确认无数据
     const closedRows = rows.filter((r) => r.hd.ts_event < settled)
     if (
@@ -504,13 +532,17 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     const open = rows.filter((r) => r.hd.ts_event >= settled)
     const boundary = settled > resume ? settled : resume
     if (open.length) await put({ ...base, records: open, from: boundary, to: boundary, open: true })
-    await recordFetch(series, {
-      source: input.source,
-      result: rows.length > 0 ? 'rows' : classifyEmpty(instrument, resume, nowNs),
-      from: resume,
-      to: nowNs,
-      ...(rows.length > 0 ? { rows: rows.length } : {}),
-    })
+    await recordFetch(
+      series,
+      {
+        source: input.source,
+        result: rows.length > 0 ? 'rows' : classifyEmpty(instrument, resume, nowNs),
+        from: resume,
+        to: nowNs,
+        ...(rows.length > 0 ? { rows: rows.length } : {}),
+      },
+      generation,
+    )
     return { fetched: fetched.length, from: resume, to: nowNs, replacedOpen, settled: boundary }
   }
 
@@ -553,6 +585,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     put,
     update,
     recordFetch,
+    generation: generationOf,
     fetchOutcomes,
     async list() {
       const out: ListedSeries[] = []
@@ -582,11 +615,23 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     },
     async clearSeries(series) {
       if (readOnly) return false
+      const key = seriesKey(series)
       const folder = seriesDir(series)
-      // 这个序列在写的文件先写完再删（同 clear 等全部）
-      await Promise.all([...tails].filter(([path]) => path.startsWith(folder)).map(([, tail]) => tail))
-      await rm(folder, { recursive: true, force: true })
-      for (const path of scans.keys()) if (path.startsWith(folder)) scans.delete(path)
+      // 先加代次：取数开始得比这一刻早的（自动回补、自选补日 K、图表的增量更新）回来时一律不写；
+      // 清除做完之前来的写先等着（stale 里等 clearing），免得写到一半被删、或删完又冒出来（#2860）
+      generations.set(key, generationOf(series) + 1)
+      const done = (async () => {
+        // 这个序列在写的文件先写完再删（同 clear 等全部）
+        await Promise.all([...tails].filter(([path]) => path.startsWith(folder)).map(([, tail]) => tail))
+        await rm(folder, { recursive: true, force: true })
+        for (const path of scans.keys()) if (path.startsWith(folder)) scans.delete(path)
+      })()
+      clearing.set(key, done)
+      try {
+        await done
+      } finally {
+        if (clearing.get(key) === done) clearing.delete(key)
+      }
       return true
     },
     async close() {
