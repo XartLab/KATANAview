@@ -154,7 +154,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | B07 | 结果指标 | 总收益、年化、夏普、索提诺、最大回撤、胜率、盈亏比、对同期基准的超额 | 有 | 策略报告有净盈亏、总盈利、总亏损、盈亏因子、胜率、平均每笔、最大盈亏、手续费、最大回撤，加年化收益、夏普、索提诺与对沪深 300 的超额收益；口径写在绩效页（日收益、样本标准差、无风险利率默认 2%——TradingView 的默认，A 股口径待定，可改），代码在 `src/panels/backtest/risk-model.ts` | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:2399-2413, 2529-2538`；`操作说明书.md:436-451` |
 | B08 | 净值曲线 | 净值、回撤、基准叠加 | 有 | 概览页权益曲线与回撤，叠加买入持有与沪深 300 两条对照线（沪深 300 取不到时写原因，不画线）；真实数据源上沪深 300 没验过，测试车道里没有这个指数 | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:2579`；`pages/backtest/charts/StrategyNavChart.tsx` |
 | B09 | 蒙卡回撤 | 对交易收益有放回重抽样 1000 次，给回撤的中位与 95% 边界 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：蒙特卡洛；同 B01；引擎算好后用读数视图显示 | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:624-626, 2534-2536` |
-| B10 | 交易明细与分标的统计 | 每笔交易、每个标的的统计，点交易看 K 线；TSP 新版点交易看 K 线的弹窗加了分时适配与回测交易回放 | 部分 | 策略报告有「交易列表」页签，图上画成交标记；「分标的」页签列同一工作区里同一策略在各张图（各品种）上的结果，一个品种一行；点交易看 K 线没有 | [#2170] | `docs/features.md:75`；`pages/backtest/components/TradeKlineModal.tsx`；`操作说明书.md:436-451`；`frontend/src/pages/backtest/components/TradeKlineModal.tsx` |
+| B10 | 交易明细与分标的统计 | 每笔交易、每个标的的统计，点交易看 K 线；TSP 新版点交易看 K 线的弹窗加了分时适配与回测交易回放 | 有 | 策略报告有「交易列表」页签（能排序），图上画成交标记；「分标的」页签列同一工作区里同一策略在各张图（各品种）上的结果，一个品种一行；交易列表点一笔弹出它的 K 线（#2852，`src/panels/backtest/TradeKlineDialog.tsx`）：买卖点、持有区间整段底色、成交价线，头部写方向、开平价、持有根数与交易日数、收益、MFE / MAE，← → 切上一笔 / 下一笔（跟表格排序一致、到头不循环），「在图表里打开」把联动的图摆到这一段；K 线就是回测那一段，日内回测自然是分钟 K；A 股标 T+1 与涨停日买入 / 跌停日卖出；TSP 的快照回测与撮合细化（分笔卖出、成交时刻补全）不做 | [#2170] [#2852] | `docs/features.md:75`；`pages/backtest/components/TradeKlineModal.tsx`；`操作说明书.md:436-451`；`frontend/src/pages/backtest/components/TradeKlineModal.tsx` |
 | B11 | 因子归因 | 对比盈利单与亏损单入场日的因子均值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子归因；同 B01；因子不内置 | [#2170] | `docs/features.md:71`；`pages/backtest/StrategyBacktest.tsx:1082` |
 | B12 | 保存候选与载入复测 | 保存完整参数与指标快照，一键回填复测 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：保存候选与载入复测；外部引擎自己管运行记录；运行中心的设计见 #409 | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:973-1079, 2231` |
 | B13 | 导出回测结果 CSV | 概要、净值曲线、交易明细、分标的统计四段，带 BOM | 有 | 回测面板「导出 CSV」：概要、净值曲线（含买入持有与沪深 300）、交易、分标的四段，全量，带 BOM | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:1334-1378, 2384, 2384` |
@@ -451,3 +451,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2710]: https://github.com/XartLab/KATANAview/issues/2710
 [#2728]: https://github.com/XartLab/KATANAview/issues/2728
 [#2773]: https://github.com/XartLab/KATANAview/issues/2773
+[#2852]: https://github.com/XartLab/KATANAview/issues/2852
