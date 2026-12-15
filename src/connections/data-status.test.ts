@@ -51,6 +51,23 @@ describe('数据集操作的流', () => {
     expect(seen.at(-1)).toEqual({ type: 'error', error: 'offline' })
   })
 
+  it('没找到服务、请求抛错：也发 offline 事件（不然界面一直停在进行中）', async () => {
+    for (const client of [
+      createDataStatusClient(
+        async () => null,
+        async () => new Response(),
+      ),
+      createDataStatusClient(endpoint, async () => {
+        throw new TypeError('fetch failed')
+      }),
+    ]) {
+      const seen: OpEvent[] = []
+      const end = await client.run({ op: 'sync', schema: 'ohlcv-1d', instrument: 'X' }, (event) => seen.push(event))
+      expect(end).toEqual({ type: 'error', error: 'offline' })
+      expect(seen).toEqual([{ type: 'error', error: 'offline' }])
+    }
+  })
+
   it('开始前就被拒：原因码当 error 事件', async () => {
     const client = createDataStatusClient(
       endpoint,

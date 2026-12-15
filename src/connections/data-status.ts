@@ -348,7 +348,12 @@ export function createDataStatusClient(
     async run(input: OpInput, onEvent: (event: OpEvent) => void, signal?: AbortSignal): Promise<OpEvent> {
       const at = await endpoint()
       const offline: OpEvent = { type: 'error', error: 'offline' }
-      if (!at) return offline
+      // 开始前就失败也要发事件：调用方只靠 onEvent 更新状态，不发就一直停在「进行中」
+      const fail = () => {
+        onEvent(offline)
+        return offline
+      }
+      if (!at) return fail()
       let res: Response
       try {
         res = await fetchImpl(`${at.url}/data-status/ops`, {
@@ -358,7 +363,7 @@ export function createDataStatusClient(
           ...(signal ? { signal } : {}),
         })
       } catch {
-        return offline
+        return fail()
       }
       if (!res.ok || !res.body) {
         const body: unknown = await res.json().catch(() => null)
