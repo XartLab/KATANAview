@@ -588,7 +588,7 @@
    好坏写在字里，颜色只走信号 token 当辅助。 */
 .k-opstatus {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   min-height: 18px;
 }
@@ -621,7 +621,7 @@
 .k-confirm {
   display: grid;
   gap: 6px;
-  padding: 6px 0 6px 10px;
+  padding: 6px 0 6px 12px;
   border-left: 2px solid var(--signal-red);
 }
 .k-confirm-title {
