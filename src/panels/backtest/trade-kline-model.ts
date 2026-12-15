@@ -249,3 +249,24 @@ export const tradeShowRange = (span: Pick<TradeSpan, 'entry' | 'exit'>, bars: re
   from: bars[span.entry]!.time,
   to: bars[span.exit]!.time,
 })
+
+/**
+ * 交易时刻怎么写：日线及更粗的回测只写交易日（北京时间的日历日，同 tradingDay；K 线的开盘时刻换到显示时区里是 08:00 这类没意义的钟点），
+ * 日内回测写到分（按显示时区，由调用方给 minute）。
+ */
+export function tradeTimeText(time: number, intraday: boolean, minute: (time: number) => string): string {
+  if (intraday) return minute(time)
+  return new Date(time + BEIJING).toISOString().slice(0, 10)
+}
+
+/**
+ * 出场写什么原因：出场是另一个信号触发的（反手进场）写那个信号名；平的是这一笔自己的信号（strategyClose 进场信号）或全部平仓
+ * （strategyCloseAll，exitSignal 为 null）时没有另外的名字，返回 null，界面不写括号。没平的也是 null。
+ */
+export function exitSignalName(
+  trade: Pick<BacktestTrade, 'signal' | 'exitSignal' | 'open'>,
+  signals: readonly string[],
+): string | null {
+  if (trade.open || trade.exitSignal === null || trade.exitSignal === trade.signal) return null
+  return signals[trade.exitSignal] ?? `#${trade.exitSignal}`
+}

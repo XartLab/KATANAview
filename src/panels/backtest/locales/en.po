@@ -236,15 +236,23 @@ msgid "出场"
 msgstr "Exit"
 
 #. placeholder {0}: when(trade.exitTime)
-#. placeholder {1}: signal(trade.exitSignal)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "出场 {0}（{1}）"
-msgstr "Exit {0} ({1})"
+msgid "出场 {0}"
+msgstr "Exit {0}"
+
+#. placeholder {0}: when(trade.exitTime)
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "出场 {0}（{exitName}）"
+msgstr "Exit {0} ({exitName})"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "出场价"
 msgstr ""
+
+#: src/panels/backtest/TradesTable.tsx
+msgid "出场信号：{name}"
+msgstr "Exit signal: {name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "出场时间"
@@ -383,7 +391,6 @@ msgid "已经是第一笔"
 msgstr "This is the first trade"
 
 #: src/panels/backtest/TradeKlineDialog.tsx
-#: src/panels/backtest/TradesTable.tsx
 msgid "平仓"
 msgstr "Close"
 
@@ -755,6 +762,11 @@ msgstr "Entry {0} ({1})"
 #: src/panels/backtest/TradesTable.tsx
 msgid "进场价"
 msgstr ""
+
+#. placeholder {0}: signal(trade.signal)
+#: src/panels/backtest/TradesTable.tsx
+msgid "进场信号：{0}"
+msgstr "Entry signal: {0}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "进场时间"

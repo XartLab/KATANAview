@@ -17,10 +17,12 @@ import { TradeKline, type PlotMarker, type TradeKlinePlot } from './TradeKline'
 import {
   ashareMarks,
   excursion,
+  exitSignalName,
   tradeNav,
   tradeReturn,
   tradeShowRange,
   tradeSpan,
+  tradeTimeText,
   tradeWindow,
   type AshareMarks,
   type Excursion,
@@ -274,9 +276,11 @@ function Body({
   const days = plural(span.days, { other: '# 个交易日' })
   const held = span.bars === 0 ? t`不足 1 根 · ${days}` : t`${plural(span.bars, { other: '# 根' })} · ${days}`
   const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
-  const day = (time: number) => formatDateTime(time, zone).slice(5, 10)
-  // 日线及更粗的回测只写日期（K 线的开盘时刻在显示时区里是 08:00 这类没意义的钟点）；日内写到分。
-  const when = (time: number) => formatDateTime(time, zone).slice(0, run.cadence === 'intraday' ? 16 : 10)
+  // 交易日（北京时间）的月-日；进出场时刻日线只写交易日、日内写到分（tradeTimeText）。
+  const day = (time: number) => tradeTimeText(time, false, () => '').slice(5, 10)
+  const when = (time: number) =>
+    tradeTimeText(time, run.cadence === 'intraday', (at) => formatDateTime(at, zone).slice(0, 16))
+  const exitName = exitSignalName(trade, run.signals)
   const blockedLimit = ashare?.blocked.filter((block) => block.reason === 'limit-down').length ?? 0
   const blockedT1 = ashare?.blocked.filter((block) => block.reason === 't1').length ?? 0
   return (
@@ -316,7 +320,9 @@ function Body({
         {' → '}
         {span.open || trade.exitTime === null
           ? t`未平，按最后一根收盘计`
-          : t`出场 ${when(trade.exitTime)}（${signal(trade.exitSignal)}）`}
+          : exitName === null
+            ? t`出场 ${when(trade.exitTime)}`
+            : t`出场 ${when(trade.exitTime)}（${exitName}）`}
       </p>
       {ashare && (
         <ul className="kc-trade-kline-tags" aria-label={t`A 股标注`}>

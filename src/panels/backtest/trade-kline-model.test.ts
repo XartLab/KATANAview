@@ -4,6 +4,7 @@ import type { BacktestTrade } from '../../connections/research'
 import type { RunConstraints } from '../kit/strategy-runs'
 import {
   ashareMarks,
+  exitSignalName,
   excursion,
   PAD_AFTER,
   PAD_BEFORE,
@@ -11,6 +12,7 @@ import {
   tradeNav,
   tradeReturn,
   tradeShowRange,
+  tradeTimeText,
   tradeSpan,
   tradeWindow,
 } from './trade-kline-model'
@@ -302,5 +304,23 @@ describe('交易列表的顺序与上一笔 / 下一笔', () => {
   it('在图表里打开：进场那根到出场那根的开盘时刻', () => {
     const bars = daily(flat(6))
     expect(tradeShowRange({ entry: 1, exit: 4 }, bars)).toEqual({ from: bars[1]!.time, to: bars[4]!.time })
+  })
+})
+
+describe('交易时刻与出场原因的写法', () => {
+  it('日线只写北京时间的交易日，日内交给调用方写到分', () => {
+    // 2026-02-03 00:00 UTC 是北京 08:00：日线写 2026-02-03，不写钟点。
+    expect(tradeTimeText(Date.UTC(2026, 1, 3), false, () => 'x')).toBe('2026-02-03')
+    // 北京时间 2026-02-03 00:30 是 UTC 前一天 16:30：按北京算是 02-03。
+    expect(tradeTimeText(Date.UTC(2026, 1, 2, 16, 30), false, () => 'x')).toBe('2026-02-03')
+    expect(tradeTimeText(Date.UTC(2026, 1, 3, 2), true, () => '2026-02-03 10:00')).toBe('2026-02-03 10:00')
+  })
+
+  it('出场：别的信号触发的写信号名；平自己的、全部平仓、没平的不写', () => {
+    const signals = ['Long', 'Short']
+    expect(exitSignalName({ signal: 0, exitSignal: 1, open: false }, signals)).toBe('Short')
+    expect(exitSignalName({ signal: 0, exitSignal: 0, open: false }, signals)).toBeNull()
+    expect(exitSignalName({ signal: 0, exitSignal: null, open: false }, signals)).toBeNull()
+    expect(exitSignalName({ signal: 0, exitSignal: 1, open: true }, signals)).toBeNull()
   })
 })

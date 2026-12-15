@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { inferPrecision } from '@katanaview/chart'
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState } from 'react'
@@ -9,7 +10,7 @@ import { formatSort, parseSort } from '../kit/data-table-model'
 import type { StrategyRun } from '../kit/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { TradeKlineDialog, type DialogOrigin } from './TradeKlineDialog'
-import { sortTrades, type TradeColumn, type TradeSort } from './trade-kline-model'
+import { exitSignalName, sortTrades, tradeTimeText, type TradeColumn, type TradeSort } from './trade-kline-model'
 
 // 回测报告的「交易列表」（#2852）：原来是只读的小表，改成能点、能排序的表。点一行（或键盘移到一行按 Enter）弹出这笔交易的 K 线，
 // 弹层里的上一笔 / 下一笔跟表格现在的排序走（排好的顺序由 sortTrades 算一次，表格与弹层用同一份，所以不会对不上）。
@@ -35,7 +36,13 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
   // 关上弹层时重挂表格，让键盘所在的行落到最后看的那一笔上（DataGrid 的 restoreRow 只在挂上那一刻认）。
   const [mount, setMount] = useState(0)
   const box = useRef<HTMLDivElement>(null)
-  const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
+  const signal = (index: number) => run.signals[index] ?? `#${index}`
+  // 日线及更粗只写交易日（北京时间），日内写到分；信号名不占时间列（跟「方向」列重复），放在悬停提示里。
+  const intraday = run.cadence === 'intraday'
+  const when = (time: number) => tradeTimeText(time, intraday, (at) => formatDateTime(at, zone).slice(0, 16))
+  // 价格按这段 K 线的小数位写，一列里位数对齐（4.6 与 5.36 不混写）。
+  const places = useMemo(() => (run.bars && run.bars.length > 0 ? inferPrecision(run.bars) : 2), [run.bars])
+  const price = (value: number) => value.toFixed(places)
   const columns: GridColumn<BacktestTrade>[] = [
     { id: 'id', type: 'number', text: (trade) => String(trade.id + 1) },
     {
@@ -43,16 +50,23 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
       text: (trade) => (trade.side === 'long' ? t`多` : t`空`),
       tone: (trade) => (trade.side === 'long' ? 'up' : 'down'),
     },
-    { id: 'entry', text: (trade) => `${signal(trade.signal)} · ${formatDateTime(trade.entryTime, zone)}` },
-    { id: 'entryPrice', type: 'number', text: (trade) => String(trade.entryPrice) },
+    {
+      id: 'entry',
+      type: 'number',
+      text: (trade) => when(trade.entryTime),
+      title: (trade) => t`进场信号：${signal(trade.signal)}`,
+    },
+    { id: 'entryPrice', type: 'number', text: (trade) => price(trade.entryPrice) },
     {
       id: 'exit',
-      text: (trade) =>
-        trade.open || trade.exitTime === null
-          ? t`未平`
-          : `${signal(trade.exitSignal)} · ${formatDateTime(trade.exitTime, zone)}`,
+      type: 'number',
+      text: (trade) => (trade.open || trade.exitTime === null ? t`未平` : when(trade.exitTime)),
+      title: (trade) => {
+        const name = exitSignalName(trade, run.signals)
+        return name === null ? undefined : t`出场信号：${name}`
+      },
     },
-    { id: 'exitPrice', type: 'number', text: (trade) => (trade.exitPrice === null ? '—' : String(trade.exitPrice)) },
+    { id: 'exitPrice', type: 'number', text: (trade) => (trade.exitPrice === null ? '—' : price(trade.exitPrice)) },
     { id: 'quantity', type: 'number', text: (trade) => String(trade.quantity) },
     {
       id: 'pnl',
@@ -64,10 +78,11 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
   const layout: GridColumnLayout[] = [
     { id: 'id', label: '#', width: 40, visible: true, align: 'end' },
     { id: 'side', label: t`方向`, width: 60, visible: true },
-    { id: 'entry', label: t`进场`, width: 150, visible: true },
-    { id: 'entryPrice', label: t`进场价`, width: 90, visible: true, align: 'end' },
-    { id: 'exit', label: t`出场`, width: 150, visible: true },
-    { id: 'exitPrice', label: t`出场价`, width: 90, visible: true, align: 'end' },
+    // 时间列也右对齐、等宽数字：跟旁边的价格列都靠右，表头不会一个靠右一个靠左地贴在一起。
+    { id: 'entry', label: t`进场`, width: intraday ? 130 : 100, visible: true, align: 'end' },
+    { id: 'entryPrice', label: t`进场价`, width: 80, visible: true, align: 'end' },
+    { id: 'exit', label: t`出场`, width: intraday ? 130 : 100, visible: true, align: 'end' },
+    { id: 'exitPrice', label: t`出场价`, width: 80, visible: true, align: 'end' },
     { id: 'quantity', label: t`数量`, width: 70, visible: true, align: 'end' },
     { id: 'pnl', label: t`净盈亏`, width: 90, visible: true, align: 'end' },
   ]
