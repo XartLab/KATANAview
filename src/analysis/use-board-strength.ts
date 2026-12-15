@@ -7,7 +7,8 @@ import {
   MEMBER_CONCURRENCY,
   memberInputs,
   needsRound,
-  runLimited,
+  limitedQueue,
+  type LimitedQueue,
   streaksOf,
   type BoardType,
   type Candidate,
@@ -65,15 +66,38 @@ export function useBoardStrength(
     if (extra) setCandidates([...candidates, extra])
   }
 
-  /** 这一轮已经发出去的板块（effect 里读写；新一轮清空）。 */
-  const started = useRef<{ round: number; codes: Set<string>; controller: AbortController } | null>(null)
+  /** 这一轮：已经排进队列的板块、这一轮的中止信号、这一轮共用的限并发队列（effect 里读写；新一轮整份换掉）。 */
+  const started = useRef<{
+    round: number
+    codes: Set<string>
+    controller: AbortController
+    queue: LimitedQueue<Candidate>
+  } | null>(null)
   const roundId = round?.id ?? 0
 
-  // 新一轮（结果在渲染时已清空）：中止上一轮没取完的，先取涨停池（连板数）。
+  // 新一轮（结果在渲染时已清空）：中止上一轮没取完的（上一轮队列里还没发出的丢掉），建这一轮的限并发队列，先取涨停池（连板数）。
   useEffect(() => {
     if (roundId === 0) return
     const controller = new AbortController()
-    started.current = { round: roundId, codes: new Set(), controller }
+    const { signal } = controller
+    const put = (entry: BoardEntry) => {
+      if (!signal.aborted) setResults((old) => new Map(old).set(entry.candidate.code, entry))
+    }
+    const provider = env.dataset('cn.boardMembers')
+    const queue = limitedQueue<Candidate>(
+      MEMBER_CONCURRENCY,
+      async (candidate) => {
+        if (!provider) return put({ status: 'error', candidate, reason: { missing: 'cn.boardMembers' } })
+        try {
+          const table = await provider.query('cn.boardMembers', { board: candidate.code }, signal)
+          put({ status: 'ok', candidate, rows: table.rows })
+        } catch (error) {
+          put({ status: 'error', candidate, reason: reasonOf(error) })
+        }
+      },
+      signal,
+    )
+    started.current = { round: roundId, codes: new Set(), controller, queue }
     const pool = env.dataset('cn.limitUp')
     if (pool)
       pool
@@ -87,34 +111,15 @@ export function useBoardStrength(
     return () => controller.abort()
   }, [env, roundId])
 
-  // 取这一轮还没取的板块（新一轮的全部，或同一轮里追加的那一个），最多同时 MEMBER_CONCURRENCY 个。
+  // 这一轮还没排进队列的板块（新一轮的全部，或同一轮里联动组追加的那一个）排进这一轮的队列：同一轮只有一个队列，最多同时 MEMBER_CONCURRENCY 个。
   useEffect(() => {
     const current = started.current
     if (!current || current.round !== roundId) return
     const todo = candidates.filter((item) => !current.codes.has(item.code))
     if (todo.length === 0) return
     for (const item of todo) current.codes.add(item.code)
-    const { signal } = current.controller
-    const put = (entry: BoardEntry) => {
-      if (!signal.aborted) setResults((old) => new Map(old).set(entry.candidate.code, entry))
-    }
-    for (const candidate of todo) put({ status: 'loading', candidate })
-    const provider = env.dataset('cn.boardMembers')
-    void runLimited(
-      todo,
-      MEMBER_CONCURRENCY,
-      async (candidate) => {
-        if (!provider) return put({ status: 'error', candidate, reason: { missing: 'cn.boardMembers' } })
-        try {
-          const table = await provider.query('cn.boardMembers', { board: candidate.code }, signal)
-          put({ status: 'ok', candidate, rows: table.rows })
-        } catch (error) {
-          put({ status: 'error', candidate, reason: reasonOf(error) })
-        }
-      },
-      signal,
-    )
-  }, [env, roundId, candidates])
+    current.queue.push(todo)
+  }, [roundId, candidates])
 
   // 没有连接提供涨停池：不发请求，直接是「取不到」（在渲染时推出来，不在 effect 里设）。
   const pooled = env.dataset('cn.limitUp') !== null

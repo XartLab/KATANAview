@@ -107,19 +107,33 @@ export function memberInputs(
   })
 }
 
-/** 依次跑完一串活，最多同时 limit 个；中止后不再起新的。 */
-export async function runLimited<T>(
-  items: readonly T[],
-  limit: number,
-  work: (item: T) => Promise<void>,
-  signal: AbortSignal,
-): Promise<void> {
-  let next = 0
-  const lane = async () => {
-    while (next < items.length && !signal.aborted) {
-      const item = items[next++]!
-      await work(item)
+/** 一轮共用的限并发队列：push 进来的活排在一起，任何时候最多 limit 个在跑。 */
+export type LimitedQueue<T> = { push: (items: readonly T[]) => void }
+
+/**
+ * 限并发队列（#2857 审阅：同一轮里联动组追加板块时不另起一条，免得在途请求超过 limit）。
+ * work 不该抛错（抛了也只当这一个做完）；signal 中止后，还没发出去的全部丢掉，再 push 的也不收。
+ */
+export function limitedQueue<T>(limit: number, work: (item: T) => Promise<void>, signal: AbortSignal): LimitedQueue<T> {
+  const waiting: T[] = []
+  let active = 0
+  const pump = () => {
+    while (active < limit && waiting.length > 0 && !signal.aborted) {
+      const item = waiting.shift()!
+      active++
+      const done = () => {
+        active--
+        pump()
+      }
+      work(item).then(done, done)
     }
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane))
+  signal.addEventListener('abort', () => (waiting.length = 0), { once: true })
+  return {
+    push(items) {
+      if (signal.aborted) return
+      waiting.push(...items)
+      pump()
+    },
+  }
 }

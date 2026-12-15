@@ -6,7 +6,7 @@ import {
   MEMBER_REFRESH_MS,
   memberInputs,
   needsRound,
-  runLimited,
+  limitedQueue,
   streaksOf,
 } from './board-strength-model'
 
@@ -52,25 +52,44 @@ describe('概念强度取哪些板块、什么时候重取', () => {
     expect(memberInputs(rows, null).map((item) => item.streak)).toEqual([null, 0, null, null])
   })
 
-  it('限并发：同时最多 limit 个；中止后不再起新的', async () => {
+  it('同一轮共用一个限并发队列：首批还在取时又追加板块，在途的仍不超过 limit；中止后没发出的丢掉（#2857 审阅）', async () => {
     let running = 0
     let peak = 0
-    const done: number[] = []
+    const started: number[] = []
+    const release: (() => void)[] = []
     const controller = new AbortController()
-    await runLimited(
-      [1, 2, 3, 4, 5],
+    const queue = limitedQueue<number>(
       2,
-      async (item) => {
+      (item) => {
         running++
         peak = Math.max(peak, running)
-        await Promise.resolve()
-        running--
-        done.push(item)
-        if (item === 3) controller.abort()
+        started.push(item)
+        return new Promise<void>((resolve) =>
+          release.push(() => {
+            running--
+            resolve()
+          }),
+        )
       },
       controller.signal,
     )
+    queue.push([1, 2, 3])
+    // 首批两个还在取，联动组追加了一个板块：照样排队，不另起一条。
+    queue.push([4])
+    expect(started).toEqual([1, 2])
     expect(peak).toBe(2)
-    expect(done).toEqual([1, 2, 3, 4])
+    release.shift()!()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(started).toEqual([1, 2, 3])
+    expect(peak).toBe(2)
+    // 新一轮开始，这一轮作废：还没发出的（4）丢掉，再 push 也不收。
+    controller.abort()
+    queue.push([5])
+    while (release.length) release.shift()!()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(started).toEqual([1, 2, 3])
+    expect(peak).toBe(2)
   })
 })
