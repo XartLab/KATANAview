@@ -767,6 +767,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Alt+ArrowDown'],
   },
+  // 财务列的出处（#2851）：键盘所在的那一行打开财务格的悬停卡（报告期、公告日、口径），开着时 ← → 换列、Esc 关。I 取 info 的首字母，自选里没有别的裸字母键。
+  {
+    id: 'watchlist.finInfo',
+    title: () => i18n._({ id: 'hotkey.watchlist.finInfo.name', message: '看财务格的出处' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['I'],
+  },
 
   // 磁带（智能磁带、Bid/Ask Tape）
   {

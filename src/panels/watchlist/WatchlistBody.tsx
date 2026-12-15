@@ -23,6 +23,9 @@ import {
   type WatchRow,
 } from '../kit/watchlist-model'
 import { useCnColumns } from '../kit/use-cn-columns'
+import { useCnFinancials } from '../kit/use-cn-financials'
+import { FIN_READING_KEYS, finReading } from '@katanaview/market/cn-fin-reading'
+import { finIneligible } from './fin-columns'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
 import { watchlistName } from '../kit/watchlist-name'
@@ -67,6 +70,27 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         ranges.volRatio !== undefined),
     limitUp: hasAshare && shownColumns.includes('streak'),
   })
+  // 财务列（#2851）：只在这一组有列显示着时才取，只取列表里的 A 股股票（ETF、指数、别的市场不取，格里写原因）。
+  const finShown = FIN_READING_KEYS.some((id) => shownColumns.includes(id))
+  const finSymbols = finShown
+    ? refs
+        .filter((ref) => finIneligible(parseSymbolRef(ref).venue?.id ?? null, directory?.byRef.get(ref)) === null)
+        .sort()
+    : []
+  // 按这些品种的数据源的时钟对齐（回放、测试车道拨的时间也走它）；没有数据源时用本机时钟，反正也取不到。
+  const finSource = finSymbols.length ? sourceFor(finSymbols[0], connections) : null
+  const fin = useCnFinancials(finSymbols, finShown, () => finSource?.now() ?? clockNow())
+  /** 这只品种的财务读数，或为什么没有。 */
+  const finOf = (ref: string, price: number | null): Pick<WatchRow, 'fin' | 'finWhy'> => {
+    if (fin.status === 'off') return {}
+    const why = finIneligible(parseSymbolRef(ref).venue?.id ?? null, directory?.byRef.get(ref))
+    if (why) return { finWhy: why }
+    if (fin.status === 'unavailable') return { finWhy: fin.reason }
+    const table = fin.tables.get(ref)
+    if (!table) return { finWhy: t`正在取财务报表…` }
+    if ('reason' in table) return { finWhy: table.reason }
+    return { fin: finReading(table.reports, price, fin.date) }
+  }
   const added = new Map(list.items.flatMap((item) => (item.type === 'symbol' ? [[item.ref, item] as const] : [])))
   const at = clockNow()
   /** 这只品种的 A 股列为什么没数（悬停用）；有数或没要是 undefined。 */
@@ -90,7 +114,12 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     )
     const fields = cn.byRef.get(ref)
     const why = cnWhyOf(ref)
-    return { ...row, ...(fields ? { cn: fields } : {}), ...(why ? { cnWhy: why } : {}) }
+    return {
+      ...row,
+      ...(fields ? { cn: fields } : {}),
+      ...(why ? { cnWhy: why } : {}),
+      ...finOf(ref, row.data?.last ?? null),
+    }
   }
   const filter: RowFilter = {
     text,

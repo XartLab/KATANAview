@@ -7,11 +7,20 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "，{finKeys} 看财务格的出处"
+msgstr "，{finKeys} 看财务格的出处"
+
 #: src/panels/watchlist/HotListBody.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/watchlist-filters.ts
 #: src/panels/watchlist/WatchlistBody.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
+msgid "、"
+msgstr "、"
+
+#: src/panels/watchlist/fin-columns.ts
+msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
 
@@ -35,11 +44,27 @@ msgctxt "tooltip"
 msgid "{0, plural, other {合并了 # 个市场}}"
 msgstr "{0, plural, other {合并了 # 个市场}}"
 
+#. placeholder {0}: periodShort(source.periodEnd)
+#. placeholder {1}: source.announceDate
+#: src/panels/watchlist/fin-columns.ts
+msgid "{0} · 公告 {1}"
+msgstr "{0} · 公告 {1}"
+
 #. placeholder {0}: boards.length
 #: src/panels/watchlist/watchlist-filters.ts
 msgctxt "交易板块"
 msgid "{0} 个板块"
 msgstr "{0} 个板块"
+
+#. placeholder {0}: fixed(cell.ttm.netIncomeParent / 1e8, 2)
+#: src/panels/watchlist/fin-columns.ts
+msgid "{0} 亿元"
+msgstr "{0} 亿元"
+
+#. placeholder {0}: fixed(cell.ttm.perShare, 3)
+#: src/panels/watchlist/fin-columns.ts
+msgid "{0} 元"
+msgstr "{0} 元"
 
 #. placeholder {0}: clock(entry.since)
 #: src/panels/watchlist/DailyStatusTag.tsx
@@ -52,6 +77,23 @@ msgstr "{0} 开始补近一年的日 K：后台优先级，实时行情与正在
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
+
+#. placeholder {0}: periodShort(source.periodEnd)
+#. placeholder {1}: source.announceDate
+#: src/panels/watchlist/fin-columns.ts
+msgid "{0}（更正）· 公告 {1}"
+msgstr "{0}（更正）· 公告 {1}"
+
+#. placeholder {0}: latest.announceDate
+#: src/panels/watchlist/fin-columns.ts
+msgid "{0}（次一交易日起算进来）"
+msgstr "{0}（次一交易日起算进来）"
+
+#. placeholder {0}: fixed(price, 2)
+#. placeholder {1}: reading.date
+#: src/panels/watchlist/fin-columns.ts
+msgid "{0}（自选行现价，{1}）"
+msgstr "{0}（自选行现价，{1}）"
 
 #. placeholder {0}: names[key].name
 #: src/panels/watchlist/RangesDialog.tsx
@@ -80,6 +122,16 @@ msgstr "{count, plural, other {# 个品种}}"
 #: src/panels/watchlist/HotListTable.tsx
 msgid "{n} 板"
 msgstr "{n} 板"
+
+#. placeholder {0}: source.periodEnd
+#: src/panels/watchlist/fin-columns.ts
+msgid "{name}（{0}，更正版）"
+msgstr "{name}（{0}，更正版）"
+
+#. placeholder {0}: source.periodEnd
+#: src/panels/watchlist/fin-columns.ts
+msgid "{name}（{0}）"
+msgstr "{name}（{0}）"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -127,6 +179,10 @@ msgstr "「全部」「未分组」是几个列表合起来的，不能手动排
 msgid "「全部」把所有列表的品种去重合在一起看。"
 msgstr "「全部」把所有列表的品种去重合在一起看。"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "← → 换列 · ↑ ↓ 换行 · Esc 关"
+msgstr "← → 换列 · ↑ ↓ 换行 · Esc 关"
+
 #: src/panels/watchlist/spec.tsx
 msgid "24h 成交额"
 msgstr "24h 成交额"
@@ -147,6 +203,30 @@ msgstr "A 股"
 msgid "A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）"
 msgstr "A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "BPS"
+msgstr "BPS"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "EPS"
+msgstr "EPS"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "ETF 与基金没有上市公司财报"
+msgstr "ETF 与基金没有上市公司财报"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "PB"
+msgstr "PB"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "PE(TTM)"
+msgstr "PE(TTM)"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "ROE"
+msgstr "ROE"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "一个都不选是全部"
@@ -160,6 +240,10 @@ msgstr "上次补日 K 失败：{reason}"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "上涨占比"
 msgstr "上涨占比"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "上游没给，按报表推算"
+msgstr "上游没给，按报表推算"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "上移一行"
@@ -207,6 +291,10 @@ msgctxt "tooltip"
 msgid "也在：{alsoIn}"
 msgstr "也在：{alsoIn}"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "亏损"
+msgstr "亏损"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "交易所"
@@ -244,9 +332,29 @@ msgstr "从所有列表移除 {0, plural, other {# 个}}"
 msgid "代码段不认识"
 msgstr "代码段不认识"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "价"
+msgstr "价"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "价 ÷ 最新一期每股净资产"
+msgstr "价 ÷ 最新一期每股净资产"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "价 ÷ 近四个季度归母净利每股；近四季 = 最新一期累计 + 去年年报 − 去年同期累计，每股按最新一期总股本"
+msgstr "价 ÷ 近四个季度归母净利每股；近四季 = 最新一期累计 + 去年年报 − 去年同期累计，每股按最新一期总股本"
+
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
 msgstr "价格"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "倍"
+msgstr "倍"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "元 / 股"
+msgstr "元 / 股"
 
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "先切到一个列表"
@@ -274,6 +382,10 @@ msgstr "全部类型"
 msgid "全部资产"
 msgstr "全部资产"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "公告日"
+msgstr "公告日"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
 msgid "最后一个列表不能删"
@@ -298,6 +410,22 @@ msgstr "最新价"
 msgctxt "tooltip"
 msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 msgstr "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "净利同比"
+msgstr "净利同比"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "净利率"
+msgstr "净利率"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "分母为负，不算"
+msgstr "分母为负，不算"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "分母为零，不算"
+msgstr "分母为零，不算"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
@@ -403,6 +531,22 @@ msgstr "加密货币"
 msgid "北"
 msgstr "北"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "单位"
+msgstr "单位"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "去年同期为负，同比不算"
+msgstr "去年同期为负，同比不算"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "去年同期为零，同比不算"
+msgstr "去年同期为零，同比不算"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "去年同期没公告：{missing}"
+msgstr "去年同期没公告：{missing}"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "双击改名"
@@ -432,9 +576,25 @@ msgstr "取消收藏：{listName}"
 msgid "取消改名"
 msgstr "取消改名"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "口径"
+msgstr "口径"
+
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
 msgstr "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "只有 A 股股票有上市公司财报，这只不是 A 股"
+msgstr "只有 A 股股票有上市公司财报，这只不是 A 股"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "只有股票有财报：指数、基金没有"
+msgstr "只有股票有财报：指数、基金没有"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "可转债没有上市公司财报"
+msgstr "可转债没有上市公司财报"
 
 #: src/panels/watchlist/spec.tsx
 msgid "合并"
@@ -466,6 +626,10 @@ msgstr "品种目录还没取到，这里只核了写法。"
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "品种目录里没有"
 msgstr "品种目录里没有"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "品种目录里还没有这只（数据源没连，或目录还没取到），认不出是不是股票"
+msgstr "品种目录里还没有这只（数据源没连，或目录还没取到），认不出是不是股票"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -636,6 +800,10 @@ msgstr "已置顶"
 msgid "已设颜色"
 msgstr "已设颜色"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "市净率 PB"
+msgstr "市净率 PB"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "市场"
 msgstr "市场"
@@ -643,6 +811,10 @@ msgstr "市场"
 #: src/panels/watchlist/spec.tsx
 msgid "市场类型"
 msgstr "市场类型"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "市盈率 PE(TTM)"
+msgstr "市盈率 PE(TTM)"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "平均涨跌"
@@ -712,9 +884,27 @@ msgstr "折叠"
 msgid "折叠分组「{name}」"
 msgstr "折叠分组「{name}」"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "报告期"
+msgstr "报告期"
+
+#. placeholder {0}: periodShort(reading.due)
+#: src/panels/watchlist/fin-columns.ts
+msgid "报告期比最新应披露的 {0} 旧：法定截止日已过，还没看到公告"
+msgstr "报告期比最新应披露的 {0} 旧：法定截止日已过，还没看到公告"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "拼不齐近四个季度：缺 {missing}（上市不足四个季度，或那一期没公告）"
+msgstr "拼不齐近四个季度：缺 {missing}（上市不足四个季度，或那一期没公告）"
+
 #: src/panels/watchlist/spec.tsx
 msgid "持仓量"
 msgstr "持仓量"
+
+#. placeholder {0}: reading.date
+#: src/panels/watchlist/fin-columns.ts
+msgid "按 {0} 对齐：只算这天之前公告的报告，回放与拨时钟时不看后来的公告"
+msgstr "按 {0} 对齐：只算这天之前公告的报告，回放与拨时钟时不看后来的公告"
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
@@ -920,6 +1110,10 @@ msgctxt "tooltip"
 msgid "本地仓库被别的进程占着，只能读不能写，补不了日 K"
 msgstr "本地仓库被别的进程占着，只能读不能写，补不了日 K"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "本期或去年同期的报告里没有这个数"
+msgstr "本期或去年同期的报告里没有这个数"
+
 #. placeholder {0}: data.dataset
 #: src/panels/watchlist/HotListBody.tsx
 msgid "本机服务的连接里没有数据集 {0}。"
@@ -946,6 +1140,10 @@ msgstr "正在取 A 股快照…"
 msgid "正在取「{listName}」…"
 msgstr "正在取「{listName}」…"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "正在取财务报表…"
+msgstr "正在取财务报表…"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "正在补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
@@ -959,6 +1157,22 @@ msgstr "正在补近一年的日 K（后台优先级，实时行情与正在看�
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。"
 msgstr "每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "每股"
+msgstr "每股"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "每股净资产为负（资不抵债），不算市净率"
+msgstr "每股净资产为负（资不抵债），不算市净率"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "每股净资产为零，不算市净率"
+msgstr "每股净资产为零，不算市净率"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "毛利率"
+msgstr "毛利率"
 
 #: src/panels/watchlist/spec.tsx
 msgid "汇总方式"
@@ -993,6 +1207,11 @@ msgstr "没有未分组的品种"
 msgctxt "tooltip"
 msgid "没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅"
 msgstr "没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "没有这只品种的财务读数"
+msgstr "没有这只品种的财务读数"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
@@ -1237,9 +1456,10 @@ msgstr "组里还没有行情"
 msgid "置顶"
 msgstr "置顶"
 
+#. placeholder {0}: finColumns.length ? t`，${finKeys} 看财务格的出处` : ''
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
-msgstr "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
+msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
+msgstr "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选分组菜单"
@@ -1257,6 +1477,10 @@ msgstr "自选菜单"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选行菜单"
 msgstr "自选行菜单"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "营收同比"
+msgstr "营收同比"
 
 #: src/panels/watchlist/spec.tsx
 msgid "行样式"
@@ -1312,6 +1536,15 @@ msgstr "设置"
 msgid "设置…"
 msgstr "设置…"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "负债率"
+msgstr "负债率"
+
+#: src/panels/watchlist/fin-columns.ts
+msgctxt "自选列分组"
+msgid "财务"
+msgstr "财务"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
 msgstr "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
@@ -1349,6 +1582,14 @@ msgctxt "tooltip"
 msgid "近一年的日 K 缺 {days} 个交易日"
 msgstr "近一年的日 K 缺 {days} 个交易日"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "近四个季度归母净利合计 ≤ 0，亏损时不写市盈率"
+msgstr "近四个季度归母净利合计 ≤ 0，亏损时不写市盈率"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "近四季归母净利"
+msgstr "近四季归母净利"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "还没有 24 小时成交额"
@@ -1359,10 +1600,26 @@ msgctxt "tooltip"
 msgid "还没有 24 小时涨跌"
 msgstr "还没有 24 小时涨跌"
 
+#: src/panels/watchlist/fin-columns.ts
+msgid "还没有价格：数据源没连，或者还没推过来"
+msgstr "还没有价格：数据源没连，或者还没推过来"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "还没有价格：数据源没连，或者还没推过来"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "还用到"
+msgstr "还用到"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "这一天之前还没有公告过的报告（新股，或数据源里没有）"
+msgstr "这一天之前还没有公告过的报告（新股，或数据源里没有）"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "这一期的报告里没有这个数"
+msgstr "这一期的报告里没有这个数"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -1432,6 +1689,10 @@ msgstr "重试"
 #: src/panels/watchlist/spec.tsx
 msgid "量比"
 msgstr "量比"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "键盘：在行上按 {finKeys}"
+msgstr "键盘：在行上按 {finKeys}"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "颜色：{listName}"

@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
+import { columnGroupOf } from '../kit/column-groups'
 import { resolveColumns, resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
 import { filterEntries, filterLabel, filterOn } from './watchlist-filters'
@@ -47,8 +48,23 @@ describe('自选的面板契约', () => {
       ['streak', false],
       ['addedAt', false],
       ['sinceAdded', false],
+      // 财务组（#2851，TSP 的财务十列）也默认不显示，在列设置里成一组。
+      ['eps', false],
+      ['bps', false],
+      ['roe', false],
+      ['peTtm', false],
+      ['pb', false],
+      ['grossMargin', false],
+      ['netMargin', false],
+      ['revenueYoy', false],
+      ['netIncomeParentYoy', false],
+      ['debtRatio', false],
     ])
     expect(watchlistSpec.columns?.[0].fixed).toBe(true)
+    // 财务十列在列设置里是一组「财务」，别的列不分组。
+    const groups = (watchlistSpec.columns ?? []).map((column) => columnGroupOf(column))
+    expect(groups.filter(Boolean)).toHaveLength(10)
+    expect(groups.slice(-10).every((group) => group !== undefined && textOf(group) === '财务')).toBe(true)
   })
 
   it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
@@ -206,8 +222,18 @@ describe('自选切到英文', () => {
       'Streak',
       'Added',
       'Since added',
+      'EPS',
+      'BPS',
+      'ROE',
+      'P/E (TTM)',
+      'P/B',
+      'Gross margin',
+      'Net margin',
+      'Revenue YoY',
+      'Net income YoY',
+      'Debt ratio',
     ])
-    expect(columns).toHaveLength(16)
+    expect(columns).toHaveLength(26)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',

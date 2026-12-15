@@ -15351,6 +15351,11 @@ msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块
 msgid "看表"
 msgstr "看表"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.finInfo.name"
+msgstr "看财务格的出处"
+
 #: src/analysis/brief/resolve.ts
 msgid "看那一行在不在，要写 key"
 msgstr "看那一行在不在，要写 key"

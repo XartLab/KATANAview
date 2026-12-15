@@ -19,6 +19,7 @@ import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
 import { WatchlistListTool } from './WatchlistListTool'
 import { WatchlistView } from './WatchlistView'
+import { FIN_COLUMN_SPECS } from './fin-columns'
 
 // 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
 // 多个列表、增删品种、价格 / 24h 涨跌 / 24h 成交额 / 市场类型字母、持仓量与资金费率（数据源没有就是「—」）、价格闪烁、
@@ -164,6 +165,8 @@ const columns: ColumnSpec[] = [
   { id: 'streak', label: msg`连板`, width: 56, align: 'right', visible: false },
   { id: 'addedAt', label: msg`加入日`, width: 90, align: 'right', visible: false },
   { id: 'sinceAdded', label: msg`加入以来`, width: 84, align: 'right', visible: false },
+  // 财务（#2851）：一组十列，默认不显示，列设置里成一组「财务」能整组勾。
+  ...FIN_COLUMN_SPECS,
 ]
 
 /** 面板现在显示的是热门榜（只读，不能筛、不能加品种）。 */
