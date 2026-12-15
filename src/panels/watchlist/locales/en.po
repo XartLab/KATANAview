@@ -1140,7 +1140,7 @@ msgstr "Loading the A-share snapshot…"
 msgid "正在取「{listName}」…"
 msgstr "Loading \"{listName}\"…"
 
-#: src/panels/watchlist/WatchlistBody.tsx
+#: src/panels/watchlist/fin-columns.ts
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
 

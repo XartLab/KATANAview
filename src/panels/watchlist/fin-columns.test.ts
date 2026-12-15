@@ -2,7 +2,7 @@
 import { finReading, type FinReading } from '@katanaview/market/cn-fin-reading'
 import type { FinancialReport } from '@katanaview/market/cn-financials'
 import { describe, expect, it } from 'vite-plus/test'
-import { finCellText, finIneligible, finTip, finTipMissing, finValueText } from './fin-columns'
+import { finCellText, finIneligible, finRowState, finTip, finTipMissing, finValueText } from './fin-columns'
 import { sortRows, watchRow, type WatchRow } from '../kit/watchlist-model'
 
 // 自选财务列的字与悬停卡（#2851）：位数按列固定、空格写「—」或「亏损」、同比按写出来的正负上色、卡上写报告期与公告日。
@@ -135,5 +135,37 @@ describe('按财务列排序', () => {
       '000001',
       '000002',
     ])
+  })
+})
+
+describe('一行的财务状态：先判资格再看取数', () => {
+  const off = { status: 'off' as const, date: '2025-04-26', tables: new Map() }
+  const crypto = finIneligible('BINANCE', undefined)
+  it('列表里一只 A 股都没有（取数是 off）时，非 A 股照样写自己的原因（#2854 Codex 评审）', () => {
+    expect(finRowState(true, crypto, off, 'BTCUSDT.BINANCE', 1)).toEqual({ finWhy: crypto })
+    expect(finRowState(true, '目录没到', off, '600000.XSHG', 1)).toEqual({ finWhy: '目录没到' })
+  })
+  it('同一只非 A 股的说明不随列表里有没有 A 股而变', () => {
+    const ready = { status: 'ready' as const, date: '2025-04-26', tables: new Map([['000100.XSHE', { reports }]]) }
+    expect(finRowState(true, crypto, ready, 'BTCUSDT.BINANCE', 1)).toEqual(
+      finRowState(true, crypto, off, 'BTCUSDT.BINANCE', 1),
+    )
+  })
+  it('列没显示什么都不写；A 股股票按表算，表还没回来写「正在取」，取不到写服务的原因', () => {
+    const ready = {
+      status: 'ready' as const,
+      date: '2025-04-26',
+      tables: new Map([
+        ['000100.XSHE', { reports }],
+        ['000200.XSHE', { reason: '上游失败' }],
+      ]),
+    }
+    expect(finRowState(false, crypto, ready, 'BTCUSDT.BINANCE', 1)).toEqual({})
+    expect(finRowState(true, null, ready, '000100.XSHE', 10).fin?.latest?.periodEnd).toBe('2025-03-31')
+    expect(finRowState(true, null, ready, '000200.XSHE', 10)).toEqual({ finWhy: '上游失败' })
+    expect(finRowState(true, null, ready, '000300.XSHE', 10)).toEqual({ finWhy: '正在取财务报表…' })
+    expect(finRowState(true, null, { ...off, status: 'unavailable', reason: '没有连接' }, '000100.XSHE', 10)).toEqual({
+      finWhy: '没有连接',
+    })
   })
 })

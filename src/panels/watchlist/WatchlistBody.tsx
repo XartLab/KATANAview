@@ -24,8 +24,8 @@ import {
 } from '../kit/watchlist-model'
 import { useCnColumns } from '../kit/use-cn-columns'
 import { useCnFinancials } from '../kit/use-cn-financials'
-import { FIN_READING_KEYS, finReading } from '@katanaview/market/cn-fin-reading'
-import { finIneligible } from './fin-columns'
+import { FIN_READING_KEYS } from '@katanaview/market/cn-fin-reading'
+import { finIneligible, finRowState } from './fin-columns'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
 import { watchlistName } from '../kit/watchlist-name'
@@ -80,17 +80,15 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   // 按这些品种的数据源的时钟对齐（回放、测试车道拨的时间也走它）；没有数据源时用本机时钟，反正也取不到。
   const finSource = finSymbols.length ? sourceFor(finSymbols[0], connections) : null
   const fin = useCnFinancials(finSymbols, finShown, () => finSource?.now() ?? clockNow())
-  /** 这只品种的财务读数，或为什么没有。 */
-  const finOf = (ref: string, price: number | null): Pick<WatchRow, 'fin' | 'finWhy'> => {
-    if (fin.status === 'off') return {}
-    const why = finIneligible(parseSymbolRef(ref).venue?.id ?? null, directory?.byRef.get(ref))
-    if (why) return { finWhy: why }
-    if (fin.status === 'unavailable') return { finWhy: fin.reason }
-    const table = fin.tables.get(ref)
-    if (!table) return { finWhy: t`正在取财务报表…` }
-    if ('reason' in table) return { finWhy: table.reason }
-    return { fin: finReading(table.reports, price, fin.date) }
-  }
+  /** 这只品种的财务读数，或为什么没有（先判资格，见 fin-columns.ts 的 finRowState）。 */
+  const finOf = (ref: string, price: number | null) =>
+    finRowState(
+      finShown,
+      finIneligible(parseSymbolRef(ref).venue?.id ?? null, directory?.byRef.get(ref)),
+      fin,
+      ref,
+      price,
+    )
   const added = new Map(list.items.flatMap((item) => (item.type === 'symbol' ? [[item.ref, item] as const] : [])))
   const at = clockNow()
   /** 这只品种的 A 股列为什么没数（悬停用）；有数或没要是 undefined。 */

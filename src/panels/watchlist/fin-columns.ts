@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
-import type { FinCell, FinReading, FinReadingKey, FinSource } from '@katanaview/market/cn-fin-reading'
+import {
+  finReading,
+  type FinCell,
+  type FinReading,
+  type FinReadingKey,
+  type FinSource,
+} from '@katanaview/market/cn-fin-reading'
+import type { CnFinancials } from '../kit/use-cn-financials'
 import type { CnReportType } from '@katanaview/market/wire/cn/financials'
 import type { Instrument } from '@katanaview/market/instruments'
 import { METRIC_CARDS, reportTypeName, toneOfShown } from '../../analysis/financials-model'
@@ -29,6 +36,28 @@ export function finIneligible(
   if (instrument.kind === 'convertible') return t`可转债没有上市公司财报`
   if (!instrument.board) return t`只有股票有财报：指数、基金没有`
   return null
+}
+
+/**
+ * 一行的财务读数，或为什么没有（悬停卡写它）。shown 是财务列有没有显示着；why 是 finIneligible 的结果。
+ * 先判资格再看取数状态：列表里一只 A 股股票都没有时取数是 off，但 ETF、非 A 股、目录没到的格照样要写各自的原因，
+ * 同一只品种的说明不随列表里有没有别的 A 股而变（#2854 Codex 评审）。
+ */
+export function finRowState(
+  shown: boolean,
+  why: string | null,
+  fin: Pick<CnFinancials, 'status' | 'reason' | 'date' | 'tables'>,
+  ref: string,
+  price: number | null,
+): { fin?: FinReading; finWhy?: string } {
+  if (!shown) return {}
+  if (why) return { finWhy: why }
+  if (fin.status === 'off') return {}
+  if (fin.status === 'unavailable') return fin.reason ? { finWhy: fin.reason } : {}
+  const table = fin.tables.get(ref)
+  if (!table) return { finWhy: t`正在取财务报表…` }
+  if ('reason' in table) return { finWhy: table.reason }
+  return { fin: finReading(table.reports, price, fin.date) }
 }
 
 /** 列的编号就是读数的编号（cn-fin-reading.ts 的 FIN_READING_KEYS）。 */
