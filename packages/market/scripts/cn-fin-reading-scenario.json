@@ -1,0 +1,337 @@
+{
+  "note": "Golden scenario for the watchlist financial columns (#2851). Hand-made numbers, not real companies. Dates are Beijing calendar dates. Covers: TTM stitched from latest cumulative + last annual - last year's same period, annual-only TTM, an annual report and the next Q1 announced the same day (latest period wins), a correction announced later, announce-day invisibility (strict <), a stale latest period past the statutory deadline, a loss (TTM <= 0 shows 'loss', not a negative PE), a new listing with fewer than four quarters, negative and missing book value, missing shares, missing revenue, a missing last-year base, no reports yet and no price.",
+  "companies": [
+    {
+      "symbol": "000100.XSHE",
+      "note": "Profitable; annual 2024 and Q1 2025 on the same day; the 2024 annual is corrected later.",
+      "reports": [
+        {
+          "periodEnd": "2023-09-30",
+          "announceDate": "2023-10-27",
+          "revised": false,
+          "values": {
+            "revenue": 300,
+            "operatingCost": 180,
+            "netIncome": 33,
+            "netIncomeParent": 30,
+            "totalAssets": 1000,
+            "totalLiabilities": 450,
+            "equityParent": 520,
+            "totalShares": 100,
+            "eps": 0.3,
+            "bps": 5.2,
+            "roe": 5.77
+          }
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false,
+          "values": {
+            "revenue": 410,
+            "operatingCost": 250,
+            "netIncome": 44,
+            "netIncomeParent": 41,
+            "totalAssets": 1020,
+            "totalLiabilities": 455,
+            "equityParent": 535,
+            "totalShares": 100,
+            "eps": 0.41,
+            "bps": 5.35,
+            "roe": 7.66
+          }
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-26",
+          "revised": false,
+          "values": {
+            "revenue": 105,
+            "operatingCost": 64,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "totalAssets": 1040,
+            "totalLiabilities": 460,
+            "equityParent": 548,
+            "totalShares": 100,
+            "eps": 0.11,
+            "bps": 5.48,
+            "roe": 2.01
+          }
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-23",
+          "revised": false,
+          "values": {
+            "revenue": 220,
+            "operatingCost": 133,
+            "netIncome": 25,
+            "netIncomeParent": 23,
+            "totalAssets": 1060,
+            "totalLiabilities": 465,
+            "equityParent": 560,
+            "totalShares": 100,
+            "eps": 0.23,
+            "bps": 5.6,
+            "roe": 4.11
+          }
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-25",
+          "revised": false,
+          "values": {
+            "revenue": 330,
+            "operatingCost": 200,
+            "netIncome": 37,
+            "netIncomeParent": 34,
+            "totalAssets": 1080,
+            "totalLiabilities": 470,
+            "equityParent": 571,
+            "totalShares": 100,
+            "eps": 0.34,
+            "bps": 5.71,
+            "roe": 5.95
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-25",
+          "revised": false,
+          "values": {
+            "revenue": 450,
+            "operatingCost": 272,
+            "netIncome": 50,
+            "netIncomeParent": 46.5,
+            "totalAssets": 1100,
+            "totalLiabilities": 480,
+            "equityParent": 583,
+            "totalShares": 100,
+            "eps": 0.465,
+            "bps": 5.83,
+            "roe": 7.98
+          }
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-25",
+          "revised": false,
+          "values": {
+            "revenue": 118,
+            "operatingCost": 70,
+            "netIncome": 14,
+            "netIncomeParent": 12.7,
+            "totalAssets": 1120,
+            "totalLiabilities": 490,
+            "equityParent": 595,
+            "totalShares": 100,
+            "eps": 0.127,
+            "bps": 5.95,
+            "roe": 2.13
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-06-10",
+          "revised": true,
+          "values": {
+            "revenue": 446,
+            "operatingCost": 272,
+            "netIncome": 48,
+            "netIncomeParent": 44.9,
+            "totalAssets": 1100,
+            "totalLiabilities": 480,
+            "equityParent": 581,
+            "totalShares": 100,
+            "eps": 0.449,
+            "bps": 5.81,
+            "roe": 7.71
+          }
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-22",
+          "revised": false,
+          "values": {
+            "revenue": 240,
+            "operatingCost": 141,
+            "netIncome": 28,
+            "netIncomeParent": 25.3,
+            "totalAssets": 1150,
+            "totalLiabilities": 500,
+            "equityParent": 608,
+            "totalShares": 110,
+            "eps": 0.23,
+            "bps": 5.53,
+            "roe": 4.18
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "000200.XSHE",
+      "note": "Loss-making: the trailing four quarters sum below zero; last year's base is negative too.",
+      "reports": [
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-29",
+          "revised": false,
+          "values": {
+            "revenue": 80,
+            "operatingCost": 70,
+            "netIncome": -6,
+            "netIncomeParent": -5,
+            "totalAssets": 600,
+            "totalLiabilities": 420,
+            "equityParent": 170,
+            "totalShares": 50,
+            "eps": -0.1,
+            "bps": 3.4,
+            "roe": -2.9
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-29",
+          "revised": false,
+          "values": {
+            "revenue": 150,
+            "operatingCost": 136,
+            "netIncome": -14,
+            "netIncomeParent": -12,
+            "totalAssets": 590,
+            "totalLiabilities": 428,
+            "equityParent": 152,
+            "totalShares": 50,
+            "eps": -0.24,
+            "bps": 3.04,
+            "roe": -7.6
+          }
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-28",
+          "revised": false,
+          "values": {
+            "revenue": 90,
+            "operatingCost": 75,
+            "netIncome": 2,
+            "netIncomeParent": 1.5,
+            "totalAssets": 585,
+            "totalLiabilities": 430,
+            "equityParent": 148,
+            "totalShares": 50,
+            "eps": 0.03,
+            "bps": 2.96,
+            "roe": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "000300.XSHE",
+      "note": "New listing: only one half-year report, no last-year annual or base; stale after the Q3 deadline.",
+      "reports": [
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-26",
+          "revised": false,
+          "values": {
+            "revenue": 46,
+            "operatingCost": 30,
+            "netIncome": 4.2,
+            "netIncomeParent": 4.1,
+            "totalAssets": 60,
+            "totalLiabilities": 24,
+            "equityParent": 35,
+            "totalShares": 9,
+            "eps": 0.4556,
+            "bps": 3.8889,
+            "roe": 11.71
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "000400.XSHE",
+      "note": "Upstream gives no BPS/ROE: derived BPS is negative (equity below zero) on the annual; latest Q1 has no revenue and no total shares.",
+      "reports": [
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-04-20",
+          "revised": false,
+          "values": {
+            "revenue": 200,
+            "operatingCost": 150,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "totalAssets": 500,
+            "totalLiabilities": 490,
+            "equityParent": 10,
+            "totalShares": 40,
+            "eps": 0.2,
+            "bps": null,
+            "roe": null
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-22",
+          "revised": false,
+          "values": {
+            "revenue": 210,
+            "operatingCost": 190,
+            "netIncome": -20,
+            "netIncomeParent": -20,
+            "totalAssets": 520,
+            "totalLiabilities": 530,
+            "equityParent": -10,
+            "totalShares": 40,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          }
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false,
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": 3,
+            "netIncomeParent": 3,
+            "totalAssets": 525,
+            "totalLiabilities": 530,
+            "equityParent": -5,
+            "totalShares": null,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          }
+        }
+      ]
+    }
+  ],
+  "cases": [
+    { "symbol": "000100.XSHE", "date": "2024-03-28", "price": 8.2 },
+    { "symbol": "000100.XSHE", "date": "2024-03-29", "price": 8.2 },
+    { "symbol": "000100.XSHE", "date": "2024-11-01", "price": 9.1 },
+    { "symbol": "000100.XSHE", "date": "2025-04-25", "price": 9.5 },
+    { "symbol": "000100.XSHE", "date": "2025-04-26", "price": 9.6 },
+    { "symbol": "000100.XSHE", "date": "2025-06-11", "price": 9.6 },
+    { "symbol": "000100.XSHE", "date": "2025-09-01", "price": 10.37 },
+    { "symbol": "000100.XSHE", "date": "2025-11-03", "price": 10.37 },
+    { "symbol": "000100.XSHE", "date": "2025-09-01", "price": null },
+    { "symbol": "000100.XSHE", "date": null, "price": 10.0 },
+    { "symbol": "000200.XSHE", "date": "2025-04-30", "price": 3.3 },
+    { "symbol": "000200.XSHE", "date": "2025-09-01", "price": 3.3 },
+    { "symbol": "000300.XSHE", "date": "2025-08-26", "price": 30.0 },
+    { "symbol": "000300.XSHE", "date": "2025-09-01", "price": 30.0 },
+    { "symbol": "000300.XSHE", "date": "2025-11-03", "price": 31.5 },
+    { "symbol": "000400.XSHE", "date": "2024-04-21", "price": 2.5 },
+    { "symbol": "000400.XSHE", "date": "2025-04-23", "price": 2.5 },
+    { "symbol": "000400.XSHE", "date": "2025-04-29", "price": 2.5 }
+  ]
+}
