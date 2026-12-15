@@ -1,0 +1,294 @@
+{
+  "$comment": [
+    "数据集操作（#2860）的金样例。bucket 与 offset 两节由 tick-stock-panel（MIT）提交 4f4cc5d 的参考实现跑出来，没有手改：",
+    "python3 -I packages/market/scripts/dataset_ops_reference.py <tick-stock-panel> <本文件>（Python 3.13）；脚本用 ast 从原文件抠出",
+    "backend/app/tickflow/scheduler.py 的 _Bucket（time.monotonic 换成假钟）与 backend/app/services/extend_history.py 的 compute_offset 原样执行。",
+    "syncWindow 一节不是 TSP 跑出来的（TSP 的 15:30 判据写在路由里，抠不出独立函数）：按 api/kline.py 的收盘判据（北京时间 >= 15:30）与",
+    "services/quote_service.py 的 _FINAL_DEADLINE close_final 15:30 手算，每条写了为什么。"
+  ],
+  "bucket": [
+    {
+      "rpm": 60,
+      "steps": [
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 59
+        },
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 58.0
+        },
+        {
+          "at": 0.5,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 57.5
+        },
+        {
+          "at": 10,
+          "take": 5,
+          "wait": 0.0,
+          "tokens": 55
+        }
+      ]
+    },
+    {
+      "rpm": 2,
+      "steps": [
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 1
+        },
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 0.0
+        },
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 30.0,
+          "tokens": 0.0
+        },
+        {
+          "at": 15,
+          "take": 1,
+          "wait": 15.0,
+          "tokens": 0.5
+        },
+        {
+          "at": 30,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 0.0
+        },
+        {
+          "at": 90,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 1
+        }
+      ]
+    },
+    {
+      "rpm": 30,
+      "steps": [
+        {
+          "at": 0,
+          "take": 30,
+          "wait": 0.0,
+          "tokens": 0
+        },
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 2.0,
+          "tokens": 0.0
+        },
+        {
+          "at": 1,
+          "take": 1,
+          "wait": 1.0,
+          "tokens": 0.5
+        },
+        {
+          "at": 2,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 0.0
+        },
+        {
+          "at": 61,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 28.5
+        }
+      ]
+    },
+    {
+      "rpm": 400,
+      "steps": [
+        {
+          "at": 0,
+          "take": 400,
+          "wait": 0.0,
+          "tokens": 0
+        },
+        {
+          "at": 0,
+          "take": 1,
+          "wait": 0.15,
+          "tokens": 0.0
+        },
+        {
+          "at": 0.15,
+          "take": 1,
+          "wait": 0.0,
+          "tokens": 0.0
+        },
+        {
+          "at": 0.3,
+          "take": 3,
+          "wait": 0.3,
+          "tokens": 1.0
+        }
+      ]
+    }
+  ],
+  "offset": [
+    {
+      "earliest": "2025-12-15",
+      "value": 1,
+      "unit": "year",
+      "start": "2024-12-15"
+    },
+    {
+      "earliest": "2025-12-15",
+      "value": 6,
+      "unit": "month",
+      "start": "2025-06-18"
+    },
+    {
+      "earliest": "2025-03-01",
+      "value": 1,
+      "unit": "month",
+      "start": "2025-01-30"
+    },
+    {
+      "earliest": "2024-03-01",
+      "value": 1,
+      "unit": "year",
+      "start": "2023-03-02"
+    },
+    {
+      "earliest": "2026-01-31",
+      "value": 36,
+      "unit": "month",
+      "start": "2023-02-16"
+    },
+    {
+      "earliest": "2026-01-31",
+      "value": 10,
+      "unit": "year",
+      "start": "2016-02-03"
+    },
+    {
+      "earliest": "2026-06-10",
+      "value": 7,
+      "unit": "day",
+      "start": "2026-06-03"
+    }
+  ],
+  "syncWindow": {
+    "settleMs": 120000,
+    "cases": [
+      {
+        "why": "A 股周二北京 10:00（盘中）：今天没定版，只同步到周一；今天写「盘中，收盘后定版」",
+        "calendar": "cn",
+        "now": "2026-12-15T02:00:00Z",
+        "coveredTo": "2026-12-10",
+        "from": "2026-12-10",
+        "to": "2026-12-15",
+        "final": "2026-12-14",
+        "pending": "2026-12-15"
+      },
+      {
+        "why": "北京 15:29：收盘了但还没到 15:30 定版线，今天仍不取",
+        "calendar": "cn",
+        "now": "2026-12-15T07:29:00Z",
+        "coveredTo": "2026-12-10",
+        "from": "2026-12-10",
+        "to": "2026-12-15",
+        "final": "2026-12-14",
+        "pending": "2026-12-15"
+      },
+      {
+        "why": "北京 15:30 整：到定版线，今天算定版",
+        "calendar": "cn",
+        "now": "2026-12-15T07:30:00Z",
+        "coveredTo": "2026-12-10",
+        "from": "2026-12-10",
+        "to": "2026-12-16",
+        "final": "2026-12-15",
+        "pending": null
+      },
+      {
+        "why": "周六：不是交易日，定版的是周五，没有待定版的一天",
+        "calendar": "cn",
+        "now": "2026-12-19T02:00:00Z",
+        "coveredTo": "2026-12-17",
+        "from": "2026-12-17",
+        "to": "2026-12-19",
+        "final": "2026-12-18",
+        "pending": null
+      },
+      {
+        "why": "周一开盘前（北京 09:00）：定版的是上周五",
+        "calendar": "cn",
+        "now": "2026-12-21T01:00:00Z",
+        "coveredTo": "2026-12-19",
+        "from": "2026-12-19",
+        "to": "2026-12-19",
+        "final": "2026-12-18",
+        "pending": "2026-12-21"
+      },
+      {
+        "why": "国庆休市中（10-07 北京 16:00）：定版的是节前最后一个交易日 09-30",
+        "calendar": "cn",
+        "now": "2026-10-07T08:00:00Z",
+        "coveredTo": "2026-09-20",
+        "from": "2026-09-20",
+        "to": "2026-10-01",
+        "final": "2026-09-30",
+        "pending": null
+      },
+      {
+        "why": "节后第一天盘中（10-08 北京 10:00）：仍到 09-30，今天待定版",
+        "calendar": "cn",
+        "now": "2026-10-08T02:00:00Z",
+        "coveredTo": "2026-10-01",
+        "from": "2026-10-01",
+        "to": "2026-10-01",
+        "final": "2026-09-30",
+        "pending": "2026-10-08"
+      },
+      {
+        "why": "北京时间已是 12-16 凌晨 01:00（UTC 还在 12-15）：按北京日判，12-15 已定版、12-16 待定版",
+        "calendar": "cn",
+        "now": "2026-12-15T17:00:00Z",
+        "coveredTo": "2026-12-14",
+        "from": "2026-12-14",
+        "to": "2026-12-16",
+        "final": "2026-12-15",
+        "pending": "2026-12-16"
+      },
+      {
+        "why": "7×24：UTC 03:00，减去 2 分钟结算余量仍在 10-08，10-08 没过完；同 gaps.ts 的口径",
+        "calendar": "24x7",
+        "now": "2026-10-08T03:00:00Z",
+        "coveredTo": "2026-10-05",
+        "from": "2026-10-05",
+        "to": "2026-10-08",
+        "final": "2026-10-07",
+        "pending": "2026-10-08"
+      },
+      {
+        "why": "7×24：UTC 00:01，减去 2 分钟结算余量落回 10-07，10-07 还没定",
+        "calendar": "24x7",
+        "now": "2026-10-08T00:01:00Z",
+        "coveredTo": "2026-10-05",
+        "from": "2026-10-05",
+        "to": "2026-10-07",
+        "final": "2026-10-06",
+        "pending": "2026-10-07"
+      }
+    ]
+  }
+}
