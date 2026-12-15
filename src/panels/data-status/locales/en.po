@@ -163,7 +163,7 @@ msgstr "Why this counts as a halt"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "交易日，本机比来源"
-msgstr "Trading days, local vs source"
+msgstr "Trading days behind"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
