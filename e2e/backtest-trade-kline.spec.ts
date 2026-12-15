@@ -66,6 +66,10 @@ test('backtest-trade-kline', async ({ page }) => {
   const rows = grid.locator('[data-row]')
   await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2)
 
+  // 日线回测：进出场列只写交易日（不写 08:00 这类钟点），信号名不占时间列。
+  await expect(rows.first()).toHaveText(/^\d+多\d{4}-\d{2}-\d{2}\d+\.\d+\d{4}-\d{2}-\d{2}\d+\.\d+/)
+  await expect(rows.first()).not.toContainText(':')
+
   // 点第一行：弹层出来，头部写方向、开平价、持有、收益、MFE / MAE；A 股约束开着，标出 T+1。
   await rows.first().click()
   const dialog = page.getByRole('dialog', { name: '第 1 笔交易' })
@@ -77,6 +81,10 @@ test('backtest-trade-kline', async ({ page }) => {
   await expect(head.nth(2)).toHaveText(/^(\d+ 根|不足 1 根) · \d+ 个交易日$/)
   await expect(head.nth(4)).toHaveText(/^\+\d+\.\d{2}%$/)
   await expect(head.nth(5)).toHaveText(/^(-\d+\.\d{2}%|—|0\.00%)$/)
+  // 第二行：进场写信号名；出场是平这一笔自己的信号，不另写括号。
+  await expect(dialog.locator('.kc-trade-kline-when')).toHaveText(
+    /^进场 \d{4}-\d{2}-\d{2}（Limit-up） → 出场 \d{4}-\d{2}-\d{2}$/,
+  )
   await expect(dialog.getByRole('list', { name: 'A 股标注' })).toContainText('买入的当天不能卖')
   // 画布上：持有区间整段底色（亏了是淡跌色），至少一根柱宽。
   await expect.poll(() => bandColumns(page), { message: '持有区间的底色' }).toBeGreaterThanOrEqual(3)

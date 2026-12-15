@@ -92,9 +92,8 @@ test('research-ashare-backtest', async ({ page }) => {
     return table.getByRole('row').allTextContents()
   }
   // 信号在 02-24、06-29 收盘（涨停），下一个交易日开盘还是涨停价：买入撤单、不成交，没有 02-25 与 06-30 进场的交易；
-  // 02-25 收盘又是涨停，02-26 才买进。行文本是「序号 方向 进场信号 · 进场时间 …」。
-  const enteredOn = (rows: string[], day: string) =>
-    rows.some((row) => new RegExp(`^\\d+多Limit-up · ${day} `).test(row))
+  // 02-25 收盘又是涨停，02-26 才买进。行文本是「序号 方向 进场交易日 进场价 …」（日线只写交易日，信号名在悬停提示里，#2852）。
+  const enteredOn = (rows: string[], day: string) => rows.some((row) => new RegExp(`^\\d+多${day}\\d`).test(row))
   const fillsOn = await entryRows()
   expect(enteredOn(fillsOn, '2026-02-26'), '02-26 的买入是成交的').toBe(true)
   expect(enteredOn(fillsOn, '2026-02-25'), '02-25 开盘涨停价：买入不成交').toBe(false)
