@@ -5438,7 +5438,7 @@ button.kc-object-name:hover {
   display: inline-block;
   width: 4px;
   height: 4px;
-  margin-right: 5px;
+  margin-right: 4px;
   border-radius: 50%;
   background: var(--ink-300);
   vertical-align: middle;
