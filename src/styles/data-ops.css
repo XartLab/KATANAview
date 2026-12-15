@@ -69,3 +69,12 @@
   color: var(--ink-100);
   font-size: var(--text-caption-size);
 }
+.kc-dops-label {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-dops-dot {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+}

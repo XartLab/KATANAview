@@ -72,7 +72,12 @@ export function DatasetOps({
         >
           {t`立即同步`}
         </Button>
+        {/* 先动作名、再参数、再结果预览，按钮放最后：「扩展历史 [1] [月|年] → 从 2024-10-01 起 [开始]」。
+            预览的日期定长，按钮的位置不随参数与忙碌变。 */}
         <span className="kc-dops-group" role="group" aria-label={t`扩展历史`}>
+          <span className="kc-dops-label" aria-hidden>
+            {t`扩展历史`}
+          </span>
           <NumberInput
             size="sm"
             width={52}
@@ -94,18 +99,19 @@ export function DatasetOps({
               setValue((prev) => Math.min(prev, EXTEND_MAX[picked]))
             }}
           />
+          {target !== null && (
+            <span className="kc-data-muted kc-dops-target">{t`→ 从 ${formatDate(target, 'utc')} 起`}</span>
+          )}
           <Button
             size="sm"
             pending={running('extend')}
             disabled={why('fetch', 'extend') !== undefined}
             title={why('fetch', 'extend')}
+            aria-label={t`开始扩展历史`}
             onClick={() => onRun({ op: 'extend', value, unit })}
           >
-            {t`扩展历史`}
+            {t`开始`}
           </Button>
-          {target !== null && (
-            <span className="kc-data-muted kc-dops-target">{t`从 ${formatDate(target, 'utc')} 起`}</span>
-          )}
         </span>
         {dataset.derived.length > 0 && (
           <Button

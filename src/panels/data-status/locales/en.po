@@ -22,6 +22,13 @@ msgstr " (first {0}, last {1})"
 msgid "（有缺值，无法判定，按坏行算）"
 msgstr " (a value is missing, so this cannot be decided; counted as a bad row)"
 
+#. placeholder {0}: totals.datasets
+#. placeholder {1}: totals.gaps
+#. placeholder {2}: totals.failed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0, plural, other {# 个数据集}}，{1, plural, other {# 个缺口}}，{2, plural, other {# 个最近取数失败}}"
+msgstr "{0, plural, one {# dataset} other {# datasets}}, {1, plural, one {# gap} other {# gaps}}, {2, plural, one {# with a failed latest fetch} other {# with a failed latest fetch}}"
+
 #. placeholder {0}: text.kindName(kind)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} {value}，跳到这一组"
@@ -37,13 +44,6 @@ msgstr "{0} A-share series · checked at {1}"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。"
 msgstr "Daily and minute bars on all {0} trading days pass: no bad rows, intraday snapshots or minute gaps."
-
-#. placeholder {0}: totals.datasets
-#. placeholder {1}: totals.gaps
-#. placeholder {2}: totals.failed
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
-msgstr "{0} datasets, {1} gaps, {2} with a failed latest fetch"
 
 #. placeholder {0}: row.status.coverage.segments
 #: src/panels/data-status/DataStatusBody.tsx
@@ -104,6 +104,11 @@ msgstr "Why some cells show a dash"
 msgid "「体检」页：{instrument} 的{period} 体检没有数可查"
 msgstr "Checks page: nothing to check for {instrument} {period}"
 
+#. placeholder {0}: formatDate(target, 'utc')
+#: src/panels/data-status/DatasetOps.tsx
+msgid "→ 从 {0} 起"
+msgstr "→ from {0}"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "HTTP 历史"
 msgstr "HTTP history"
@@ -134,11 +139,6 @@ msgstr "Why this counts as a halt"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
 msgstr "Trading days"
-
-#. placeholder {0}: formatDate(target, 'utc')
-#: src/panels/data-status/DatasetOps.tsx
-msgid "从 {0} 起"
-msgstr "from {0}"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
@@ -425,9 +425,17 @@ msgstr "{0} selected"
 msgid "年"
 msgstr "Years"
 
+#: src/panels/data-status/DatasetOps.tsx
+msgid "开始"
+msgstr "Start"
+
 #: src/panels/data-status/use-op-text.ts
 msgid "开始…"
 msgstr "Starting…"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "开始扩展历史"
+msgstr "Start extending history"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "开盘价"
@@ -523,6 +531,10 @@ msgstr "Queued: {ahead} actions ahead on the same source"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "操作"
 msgstr "Actions"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "操作：{line}"
+msgstr "Action: {line}"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "收盘价"

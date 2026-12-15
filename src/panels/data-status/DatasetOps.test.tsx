@@ -61,7 +61,7 @@ describe('数据集操作', () => {
     const html = show({ op: 'sync', phase: 'running', progress: { done: 1, total: 3, rows: 28, days: 20 } })
     expect(button(html, '立即同步')).toContain('aria-busy="true"')
     expect(button(html, '立即同步')).not.toMatch(/ disabled=""/)
-    expect(button(html, '扩展历史')).toMatch(/ disabled=""/)
+    expect(button(html, '开始')).toMatch(/ disabled=""/)
     expect(textOf(html)).toContain('第 1 / 3 段 · 已写 28 行')
     expect(html).toContain('role="progressbar"')
   })

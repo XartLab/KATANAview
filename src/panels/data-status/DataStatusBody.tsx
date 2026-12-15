@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import '../../styles/data-status.css'
@@ -19,7 +20,7 @@ import type { PanelContext } from '../kit/types'
 import { DatasetDetail } from './DatasetDetail'
 import { DatasetOps, type OpsAvailability } from './DatasetOps'
 import { declaredRows, storedRows, totalsOf, type Row } from './data-status-model'
-import { isBusy, useDatasetOps } from './use-dataset-ops'
+import { isBusy, useDatasetOps, type OpPhase } from './use-dataset-ops'
 import { useDataStatus } from './use-data-status'
 import { useOpText } from './use-op-text'
 import { useOutcomeText } from './use-outcome-text'
@@ -31,6 +32,8 @@ import { useOutcomeText } from './use-outcome-text'
 // 「限速排队」一列是这个来源的限频闸的只读计数（排队的操作加等令牌的请求，冷却时写剩几秒），悬停写构成；没有来源的写「—」。
 
 const LIGHT: Record<DatasetLight, LedState> = { ok: 'ok', warn: 'warn', danger: 'danger' }
+/** 行展开时「操作」一格的灯：排队与进行中亮（on），做完绿，失败红。 */
+const OP_LIGHT: Record<OpPhase, LedState> = { queued: 'on', running: 'on', done: 'ok', failed: 'danger' }
 
 export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
@@ -281,6 +284,15 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         const state = ops.states[row.id]
         const blocked = availability(row.status).fetch
         const running = isBusy(state)
+        // 展开着：按钮与完整结果都在下面的详情里，行里只留一颗状态灯（同一句话一屏只出现一次）；没做过操作就什么都不画
+        if (open === row.id) {
+          const line = opLine(row)
+          return state ? (
+            <span className="kc-dops-dot" data-phase={state.phase} title={line}>
+              <Led state={OP_LIGHT[state.phase]} bare label={t`操作：${line}`} />
+            </span>
+          ) : null
+        }
         return (
           // 行内的按钮不展开这一行
           <div className="kc-dops-cell" onClick={(event) => event.stopPropagation()}>
@@ -319,7 +331,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-data">
       <div className="kc-data-bar">
         <span className="kc-data-summary">
-          {t`${totals.datasets} 个数据集，${totals.gaps} 个缺口，${totals.failed} 个最近取数失败`}
+          {t`${plural(totals.datasets, { other: '# 个数据集' })}，${plural(totals.gaps, { other: '# 个缺口' })}，${plural(totals.failed, { other: '# 个最近取数失败' })}`}
         </span>
         {data.failed && data.updatedAt !== null && (
           <span className="kc-data-stale" role="alert">

@@ -88,9 +88,14 @@ test('数据集操作：同步、扩展历史（进行中 → 完成 → 失败�
   await expect(row).toContainText('2026-10-01 ~ 2026-10-07')
   await expect(queue).toHaveAttribute('title', /近 1 分钟用了 1 \/ 60 次/)
   await expect(page.locator(`[data-dataset-detail="ohlcv-1d|${SIM1}"]`)).toHaveCount(0)
+  // 收起时行里的结果截断，悬停写全文
+  await expect(row.locator('.kc-dops-line')).toHaveAttribute('title', /补了 2 个交易日、2 行/)
 
   // 点开：四个操作里没有「重算」（这个序列没有派生数据）
   await row.click()
+  // 展开后按钮与完整结果只在详情里，行里只剩一颗状态灯（悬停写全文）
+  await expect(row.getByRole('button', { name: /^立即同步/ })).toHaveCount(0)
+  await expect(row.locator('.kc-dops-dot')).toHaveAttribute('title', /补了 2 个交易日、2 行/)
   const ops = page.locator(`[data-dataset-ops="ohlcv-1d|${SIM1}"]`)
   await expect(ops.getByRole('button', { name: '立即同步' })).toBeVisible()
   await expect(ops.getByRole('button', { name: '重算' })).toHaveCount(0)

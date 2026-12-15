@@ -22,6 +22,13 @@ msgstr "（最早 {0}，最晚 {1}）"
 msgid "（有缺值，无法判定，按坏行算）"
 msgstr "（有缺值，无法判定，按坏行算）"
 
+#. placeholder {0}: totals.datasets
+#. placeholder {1}: totals.gaps
+#. placeholder {2}: totals.failed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0, plural, other {# 个数据集}}，{1, plural, other {# 个缺口}}，{2, plural, other {# 个最近取数失败}}"
+msgstr "{0, plural, other {# 个数据集}}，{1, plural, other {# 个缺口}}，{2, plural, other {# 个最近取数失败}}"
+
 #. placeholder {0}: text.kindName(kind)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} {value}，跳到这一组"
@@ -37,13 +44,6 @@ msgstr "{0} 个 A 股序列 · 体检于 {1}"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。"
 msgstr "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。"
-
-#. placeholder {0}: totals.datasets
-#. placeholder {1}: totals.gaps
-#. placeholder {2}: totals.failed
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
-msgstr "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
 
 #. placeholder {0}: row.status.coverage.segments
 #: src/panels/data-status/DataStatusBody.tsx
@@ -104,6 +104,11 @@ msgstr "「—」的原因"
 msgid "「体检」页：{instrument} 的{period} 体检没有数可查"
 msgstr "「体检」页：{instrument} 的{period} 体检没有数可查"
 
+#. placeholder {0}: formatDate(target, 'utc')
+#: src/panels/data-status/DatasetOps.tsx
+msgid "→ 从 {0} 起"
+msgstr "→ 从 {0} 起"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "HTTP 历史"
 msgstr "HTTP 历史"
@@ -134,11 +139,6 @@ msgstr "为什么算停牌"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
 msgstr "交易日数"
-
-#. placeholder {0}: formatDate(target, 'utc')
-#: src/panels/data-status/DatasetOps.tsx
-msgid "从 {0} 起"
-msgstr "从 {0} 起"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
@@ -425,9 +425,17 @@ msgstr "已选 {0} 条"
 msgid "年"
 msgstr "年"
 
+#: src/panels/data-status/DatasetOps.tsx
+msgid "开始"
+msgstr "开始"
+
 #: src/panels/data-status/use-op-text.ts
 msgid "开始…"
 msgstr "开始…"
+
+#: src/panels/data-status/DatasetOps.tsx
+msgid "开始扩展历史"
+msgstr "开始扩展历史"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "开盘价"
@@ -523,6 +531,10 @@ msgstr "排队中：同一个来源前面还有 {ahead} 个操作"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "操作"
 msgstr "操作"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "操作：{line}"
+msgstr "操作：{line}"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "收盘价"
