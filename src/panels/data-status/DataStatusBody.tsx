@@ -292,7 +292,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
               aria-label={t`立即同步 ${row.status.instrument} ${row.status.schema}`}
               onClick={() => runOp(row.status, { op: 'sync' })}
             >
-              {t`同步`}
+              {t`立即同步`}
             </Button>
             <span className="kc-dops-line" data-phase={state?.phase} title={opLine(row) || undefined}>
               {opLine(row)}
@@ -302,15 +302,15 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       },
     },
   ]
-  // 各列宽度是版面取舍，没有实测依据，待定（#2388）。加了「操作」一列（#2860）：别的列各让出一些，合计 1200。
+  // 各列宽度是版面取舍，没有实测依据，待定（#2388）。加了「操作」一列（#2860）：别的列各让出一些，合计 1220。
   const layout: GridColumnLayout[] = [
     { id: 'state', label: t`状态`, width: 100, visible: true },
-    { id: 'dataset', label: t`数据集`, width: 200, visible: true },
+    { id: 'dataset', label: t`数据集`, width: 190, visible: true },
     { id: 'source', label: t`来源`, width: 80, visible: true },
-    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 180, visible: true },
+    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 200, visible: true },
     { id: 'gaps', label: t`缺口`, width: 56, visible: true },
-    { id: 'fetch', label: t`最近一次取数`, width: 220, visible: true },
-    { id: 'queue', label: t`限速排队`, width: 96, visible: true },
+    { id: 'fetch', label: t`最近一次取数`, width: 200, visible: true },
+    { id: 'queue', label: t`限速排队`, width: 126, visible: true },
     { id: 'ops', label: t`操作`, width: 268, visible: true },
   ]
   const expanded = new Set(open ? [open] : [])

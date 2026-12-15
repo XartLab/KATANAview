@@ -353,10 +353,6 @@ msgstr "Also {0} halts (one per instrument per day), listed below; they are not 
 msgid "另有 {hidden} 条没有列出。"
 msgstr "{hidden} more not listed. "
 
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "同步"
-msgstr "Sync"
-
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "命中的判据"
 msgstr "Rules hit"
@@ -825,6 +821,7 @@ msgid "秒 K"
 msgstr "1-second bars"
 
 #: src/panels/data-status/DatasetOps.tsx
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "立即同步"
 msgstr "Sync now"
 

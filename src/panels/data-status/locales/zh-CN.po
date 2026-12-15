@@ -353,10 +353,6 @@ msgstr "另有 {0} 处停牌（一个品种一天算一处），单列在下面�
 msgid "另有 {hidden} 条没有列出。"
 msgstr "另有 {hidden} 条没有列出。"
 
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "同步"
-msgstr "同步"
-
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "命中的判据"
 msgstr "命中的判据"
@@ -825,6 +821,7 @@ msgid "秒 K"
 msgstr "秒 K"
 
 #: src/panels/data-status/DatasetOps.tsx
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "立即同步"
 msgstr "立即同步"
 

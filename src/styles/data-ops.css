@@ -5,6 +5,8 @@
 .kc-dops {
   display: grid;
   gap: 6px;
+  /* 与下面的缺口、取数记录同一个左右内边距（.kc-data-detail） */
+  padding: 8px var(--inset-x) 0;
 }
 .kc-dops-bar {
   display: flex;
