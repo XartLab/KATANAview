@@ -248,7 +248,7 @@ msgstr "Exit {0} ({exitName})"
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "出场价"
-msgstr ""
+msgstr "Exit price"
 
 #: src/panels/backtest/TradesTable.tsx
 msgid "出场信号：{name}"
@@ -761,7 +761,7 @@ msgstr "Entry {0} ({1})"
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "进场价"
-msgstr ""
+msgstr "Entry price"
 
 #. placeholder {0}: signal(trade.signal)
 #: src/panels/backtest/TradesTable.tsx
