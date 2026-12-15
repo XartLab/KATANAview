@@ -80,6 +80,23 @@ test('自选财务列：按公告日对齐、亏损写字、悬停与键盘看�
   await expect(card(page)).toContainText('2026 三季报（2026-09-30）')
   await expect(card(page)).toContainText('2026-10-27（次一交易日起算进来）')
   await expect(card(page)).toContainText('近四季归母净利')
+  // 卡不透字：入场动效走完后整张卡不透明、底色是实色（审查发现截图里卡下的数透出来）。
+  // Graphite 主题下弹层默认是玻璃（半透明 + 模糊）：这张卡要盖过它用实色。
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'graphite'))
+  const look = await card(page).evaluate(async (el) => {
+    const fade = Math.max(
+      0,
+      ...el.getAnimations().map((animation) => Number(animation.effect?.getComputedTiming().duration ?? 0)),
+    )
+    await Promise.all(el.getAnimations().map((animation) => animation.finished))
+    const style = getComputedStyle(el)
+    return { opacity: style.opacity, background: style.backgroundColor, blur: style.backdropFilter, fade }
+  })
+  // 半透明的时间要短：入场不超过 200ms（悬停档 120ms），不然开卡后好一阵下面的数透上来。
+  expect(look.fade).toBeLessThanOrEqual(200)
+  expect(look.opacity).toBe('1')
+  expect(look.background).toMatch(/^rgb\(/)
+  expect(look.blur).toBe('none')
   const box = (await card(page).boundingBox())!
   expect(box.width).toBeGreaterThan(200)
   expect(box.height).toBeGreaterThan(100)
