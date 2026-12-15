@@ -889,7 +889,13 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const finKeys = hotkeyText('watchlist.finInfo')
   const selectedCount = order.filter((ref) => selection.selected.has(ref)).length
   // 行号（aria-rowindex）：列头是 1，标题行和品种行接着往下数，折叠的组只数标题行。
-  let rowIndex = 1
+  // 每一行的行号先在渲染体里一次算好（在 JSX 的回调里 ++ 会被 React Compiler 判成渲染后改变量，跳过优化）。
+  const rowIndexOf = new Map<string, number>()
+  let nextIndex = 1
+  for (const group of groups) {
+    if (group.section) rowIndexOf.set(`section ${group.section.id}`, ++nextIndex)
+    if (!group.section?.collapsed) for (const row of group.rows) rowIndexOf.set(row.ref, ++nextIndex)
+  }
   const rowCount =
     1 +
     groups.reduce(
@@ -1154,7 +1160,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                   total={group.total}
                   average={group.average}
                   stat={{ key: statKey, stats: group.stats }}
-                  rowIndex={++rowIndex}
+                  rowIndex={rowIndexOf.get(`section ${group.section.id}`) ?? 0}
                   columns={columns.map((column) => column.id)}
                   editing={editing === group.section.id}
                   drop={dropMark({ section: group.section.id })}
@@ -1182,7 +1188,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                   onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
                 />
               ),
-              ...(group.section?.collapsed ? [] : group.rows).map((row) => renderRow(row, ++rowIndex)),
+              ...(group.section?.collapsed ? [] : group.rows).map((row) =>
+                renderRow(row, rowIndexOf.get(row.ref) ?? 0),
+              ),
             ])}
             {showSummary && (
               <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">
