@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Watchlist financial columns**: an optional Financials group (EPS, BPS, ROE, P/E TTM, P/B, margins, revenue and profit YoY, debt ratio) for A-share stocks, aligned to announcement dates; hover or press I on a row to see each figure''s report period, announcement date and basis.'
+time: 2026-12-15T10:25:04.421342651+08:00
