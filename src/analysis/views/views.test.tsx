@@ -557,6 +557,26 @@ describe('分析组件的画法', () => {
     )
   })
 
+  it('序列图缺一天（#2430 审查 P2）：面积与线在缺口两侧各画一段，不跨过缺口连起来、不填色；单独一点画成点', () => {
+    const area = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c', 'd', 'e']}
+        series={[{ label: 'Avg', kind: 'area', values: [1, 2, null, -1, -2] }]}
+      />,
+    )
+    expect(area.match(/<polygon /g)).toHaveLength(2)
+    expect(area.match(/<polyline /g)).toHaveLength(2)
+    // 缺口两侧的点（b 在 x=100、d 在 x=300）不在同一段里
+    for (const segment of area.match(/<polyline points="[^"]*"/g) ?? []) {
+      expect(segment.includes('100.00,') && segment.includes('300.00,'), segment).toBe(false)
+    }
+    const line = textOf(
+      <SeriesView labels={['a', 'b', 'c']} series={[{ label: 'Avg', kind: 'line', values: [2, null, -2] }]} />,
+    )
+    expect(line).not.toMatch(/<polyline class="is-s1" points="[^"]* [^"]*"/)
+    expect(line.match(/kc-an-series-dot/g)).toHaveLength(2)
+  })
+
   it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
     const html = textOf(
       <SeriesView

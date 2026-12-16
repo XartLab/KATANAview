@@ -1123,6 +1123,11 @@
   fill-opacity: 0.18;
   stroke: none;
 }
+/* 前后都缺的单独一点（#2430 审查 P2）：零长的折线配圆头画成一个点；图是按比例拉伸的，圆会被压扁，非缩放描边的圆头不会。 */
+.kc-an-series polyline.kc-an-series-dot {
+  stroke-width: 4;
+  stroke-linecap: round;
+}
 .kc-an-series-events {
   position: absolute;
   inset: 0;

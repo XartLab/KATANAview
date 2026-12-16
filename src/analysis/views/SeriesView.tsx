@@ -5,6 +5,7 @@ import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { pointPosition, stackEvents, EVENT_LANES, type SeriesEvent } from './series-events'
+import { valueRuns } from './series-runs'
 
 const W = 400
 const H = 120
@@ -103,26 +104,38 @@ export function SeriesView({
                   </g>
                 )
               }
-              const dots = line.values.flatMap((value, i) => (value === null ? [] : [{ x: x(i), y: y(value) }]))
-              const points = dots.map((dot) => `${dot.x.toFixed(2)},${dot.y.toFixed(2)}`).join(' ')
-              if (line.kind === 'area') {
-                // 面积填到 0 线（跨 0 时）或图底；缺的点不插值，面积跟线一样连着有值的点。
-                const base = zero ?? H
-                const first = dots[0]
-                const last = dots.at(-1)
-                return (
-                  <g key={line.label} className={tone}>
-                    {first && last && (
-                      <polygon
-                        className="kc-an-series-area"
-                        points={`${first.x.toFixed(2)},${base.toFixed(2)} ${points} ${last.x.toFixed(2)},${base.toFixed(2)}`}
-                      />
-                    )}
-                    <polyline points={points} />
-                  </g>
-                )
-              }
-              return <polyline key={line.label} className={tone} points={points} />
+              // 缺的点不插值：按连续有值的点分段（valueRuns），每段各画折线与面积，缺口两侧不连、不填色；单独一点画成一个点。
+              const runs = valueRuns(line.values).map((run) =>
+                run.map((i) => ({ x: x(i), y: y(line.values[i] as number) })),
+              )
+              const pointsOf = (dots: readonly { x: number; y: number }[]) =>
+                dots.map((dot) => `${dot.x.toFixed(2)},${dot.y.toFixed(2)}`).join(' ')
+              // 面积填到 0 线（跨 0 时）或图底。
+              const base = zero ?? H
+              return (
+                <g key={line.label} className={tone}>
+                  {runs.map((dots) => {
+                    const first = dots[0]!
+                    const last = dots.at(-1)!
+                    const points = pointsOf(dots)
+                    if (dots.length === 1)
+                      return (
+                        <polyline key={first.x} className={`${tone} kc-an-series-dot`} points={`${points} ${points}`} />
+                      )
+                    return (
+                      <g key={first.x}>
+                        {line.kind === 'area' && (
+                          <polygon
+                            className="kc-an-series-area"
+                            points={`${first.x.toFixed(2)},${base.toFixed(2)} ${points} ${last.x.toFixed(2)},${base.toFixed(2)}`}
+                          />
+                        )}
+                        <polyline className={tone} points={points} />
+                      </g>
+                    )
+                  })}
+                </g>
+              )
             })}
           </svg>
           {flags.length > 0 && (
