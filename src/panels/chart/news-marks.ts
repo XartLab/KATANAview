@@ -301,6 +301,40 @@ export type NewsMarkInput = {
   closes?: { date: string; close: number }[]
 }
 
+/**
+ * 「哪天落在哪根」与逐日收盘的缓存：窗口动了（滚动、缩放）复用，不每次重算（日内几十万根柱）。
+ * 按引用判断变没变，不比长度：每轮取数（含定时刷新）解析出新的 days 数组；图表包的 bars() 是活数组，
+ * 换数据、往前补换新数组，实时更新只把最后一格换成新的一根（packages/chart/src/model/bars.ts 的 updateBarsInPlace）。
+ * 只比长度会漏掉「同一天条数变了」「收盘价变了」（PR #2433 评审）。
+ */
+export type MarkCache = {
+  days: readonly NewsDay[]
+  bars: readonly Bar[]
+  /** 柱的时间范围与周期：落在哪根只看这几样。 */
+  span: string
+  /** 最后一根（对象本身）：实时更新换了它，收盘就要重算。 */
+  last: Bar | undefined
+  placed: Map<number, NewsDay[]>
+  closes: { date: string; close: number }[]
+}
+
+/** 上一份缓存哪部分还能用就留，不能用的重算；都能用就原样返回。 */
+export function markCache(
+  prev: MarkCache | null,
+  days: readonly NewsDay[],
+  bars: readonly Bar[],
+  frame: Frame,
+  zone: string,
+): MarkCache {
+  const last = bars.at(-1)
+  const span = `${frame.n}${frame.unit}|${zone}|${bars.length}|${bars[0]?.time}|${last?.time}`
+  const sameBars = prev !== null && prev.bars === bars && prev.span === span
+  const placed = sameBars && prev.days === days ? prev.placed : daysToBars(days, bars, frame, zone)
+  const closes = sameBars && prev.last === last ? prev.closes : dailyCloses(bars, frame, zone)
+  if (prev !== null && placed === prev.placed && closes === prev.closes) return prev
+  return { days, bars, span, last, placed, closes }
+}
+
 /** 标记的 id 带着它覆盖的日期范围（点击时用它开事件栏）：`${那一根的时间}|${第一天}|${最后一天}`。 */
 export const markId = (time: number, from: string, to: string): string => `${time}|${from}|${to}`
 

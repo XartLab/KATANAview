@@ -10,12 +10,12 @@ import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import {
   buildNewsMarks,
-  dailyCloses,
-  daysToBars,
   impactOrder,
   loadedSpan,
+  markCache,
   markSpan,
   parseNewsDays,
+  type MarkCache,
   type MarkColors,
   type NewsDay,
   type Span,
@@ -114,23 +114,13 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [active, source, key])
 
-  // 画：K 线与新闻都没变、只是窗口动了时，复用「哪天落在哪根」的结果。
-  const cache = useRef<{
-    sig: string
-    placed: Map<number, NewsDay[]>
-    closes: { date: string; close: number }[]
-  } | null>(null)
+  // 画：K 线与新闻都没变、只是窗口动了时，复用「哪天落在哪根」与逐日收盘（变没变按引用判断，见 markCache）。
+  const cache = useRef<MarkCache | null>(null)
   const draw = useEffectEvent((chart: ChartApi) => {
     if (!frame || !loaded || loaded.key !== key || 'error' in loaded) return
     const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()
-    const sig = `${loaded.key}|${bars.length}|${bars[0]?.time}|${bars.at(-1)?.time}|${loaded.days.length}`
-    if (cache.current?.sig !== sig)
-      cache.current = {
-        sig,
-        placed: daysToBars(loaded.days, bars, frame, zone),
-        closes: dailyCloses(bars, frame, zone),
-      }
+    cache.current = markCache(cache.current, loaded.days, bars, frame, zone)
     chart.setTimescaleMarks(
       buildNewsMarks({
         days: loaded.days,

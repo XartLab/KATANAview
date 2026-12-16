@@ -7,6 +7,7 @@ import {
   countText,
   daysToBars,
   impactOrder,
+  markCache,
   markSize,
   markSpan,
   mergeDays,
@@ -290,5 +291,56 @@ describe('涨跌的文字', () => {
     ]
     expect(priceMoves('2026-11-24', closes)).toEqual({ today: '—', next: '+10.00%', week: '—（还没到）' })
     expect(priceMoves('2026-01-01', closes)).toEqual({ today: '—', next: '—', week: '—' })
+  })
+})
+
+// 评审（PR #2433，Codex P2）：定时刷新只改已有交易日的条数或标注、收盘价跟着行情变时，窗口复用的缓存要跟着失效，
+// 不然圆里的条数、颜色、悬停分布与涨跌还是上一轮的，跟事件栏对不上。这里照 use-news-marks 的画法走两轮。
+describe('窗口复用的缓存跟着新闻与收盘价失效', () => {
+  const frame = { unit: 'D', n: 1 } as const
+  const draw = (prev: ReturnType<typeof markCache> | null, days: NewsDay[], bars: Bar[]) => {
+    const cache = markCache(prev, days, bars, frame, ZONE)
+    const marks = buildNewsMarks({
+      days,
+      bars,
+      frame,
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+      placed: cache.placed,
+      closes: cache.closes,
+    })
+    return { cache, marks }
+  }
+
+  it('同一天条数 1→5（没有新加交易日）后标记显示 5，颜色与悬停分布跟着换', () => {
+    const bars = dailyBars(DATES)
+    const first = draw(null, [day('2026-11-23', 1, { 市场情绪: 1 }, { neutral: 1 })], bars)
+    expect(first.marks.map((mark) => mark.text)).toEqual(['1'])
+    // 刷新回来的是新一轮解析出的数组：天数不变，那一天的条数与标注变了
+    const refreshed = draw(first.cache, [day('2026-11-23', 5, { 公告: 3, 市场情绪: 2 }, { positive: 5 })], bars)
+    expect(refreshed.marks.map((mark) => mark.text)).toEqual(['5'])
+    expect(refreshed.marks[0].color).toBe('s1')
+    expect(refreshed.marks[0].ring).toBe(true)
+    expect(refreshed.marks[0].tooltip).toContain('5 条')
+    expect(refreshed.marks[0].tooltip).toContain('公告 3 · 市场情绪 2')
+  })
+
+  it('收盘价变了（最后一根被实时行情原地换掉）后重算涨跌', () => {
+    const bars = dailyBars(DATES)
+    const days = [day('2026-11-26', 1, { 公告: 1 }, { positive: 1 })]
+    const first = draw(null, days, bars)
+    // 11-26 收 15、11-27 收 16：次日 +6.67%
+    expect(first.marks[0].tooltip).toContain('次日 +6.67%')
+    // 图表包对外的 bars() 是活数组，实时更新只把最后一格换成新的一根（packages/chart/src/model/bars.ts 的 updateBarsInPlace）
+    bars[bars.length - 1] = { ...bars[bars.length - 1], close: 18 }
+    const ticked = draw(first.cache, days, bars)
+    expect(ticked.marks[0].tooltip).toContain('次日 +20.00%')
+  })
+
+  it('K 线与新闻都没变、只是窗口动了：复用同一份缓存', () => {
+    const bars = dailyBars(DATES)
+    const first = draw(null, DAYS, bars)
+    expect(markCache(first.cache, DAYS, bars, frame, ZONE)).toBe(first.cache)
   })
 })
