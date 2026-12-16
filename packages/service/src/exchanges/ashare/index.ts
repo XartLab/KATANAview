@@ -98,7 +98,8 @@ import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financial
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { boardChangesSpec, createBoardChanges } from './board-changes.ts'
-import { createBoardRanks, startBoardRanks } from './board-ranks.ts'
+import { boardRanksOf } from './board-ranks.ts'
+import type { BoardIntradayStore } from './board-intraday.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
@@ -184,6 +185,11 @@ export type AshareOptions = {
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
   daySeries?: SeriesStore
+  /**
+   * 板块盘中快照的存取（board-intraday.ts，和包在外面的 withBoardIntraday 是同一份）：板块异动从里面现排每分钟的涨跌榜。
+   * 不给就只按此刻的榜选板块。
+   */
+  boardIntraday?: Pick<BoardIntradayStore, 'load'>
 }
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
@@ -594,15 +600,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       name: String(row.name),
       changePercent: typeof row.changePercent === 'number' ? row.changePercent : null,
     }))
-  // 每分钟记下当时的涨跌榜（board-ranks.ts）：板块异动聚合用「这一天进过榜的板块」的并集，不用收盘那一刻的榜。有定时才记（没有定时的运行方式只按此刻的榜）。
-  const boardRanks = createBoardRanks({ archive, boards: conceptBoards, now: options.now })
-  if (options.schedule) startBoardRanks({ clock: options.schedule, ranks: boardRanks, log: options.log })
+  // 每分钟的涨跌榜从板块盘中快照现排（board-ranks.ts）：板块异动聚合用「这一天进过榜的板块」的并集，不用收盘那一刻的榜。没给快照存取的运行方式只按此刻的榜。
+  const boardIntraday = options.boardIntraday
   const boardChanges = createBoardChanges({
     now: options.now,
     changes: () => changes.query(undefined),
     boards: conceptBoards,
     members: (code) => members.members(code),
-    ...(options.schedule ? { ranks: boardRanks } : {}),
+    ...(boardIntraday ? { ranks: boardRanksOf((date, type) => boardIntraday.load(date, type)) } : {}),
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。

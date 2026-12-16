@@ -176,9 +176,12 @@ export function createProductionSources({
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
   const daySeries = createSeriesStore({ dataDir, log })
+  // 板块盘中快照也只开一份：外面的 withBoardIntraday 每分钟写，A 股连接器的板块异动读它排每分钟的涨跌榜（board-ranks.ts）。
+  const boardIntraday = createBoardIntradayStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
     daySeries,
+    boardIntraday,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
@@ -201,7 +204,7 @@ export function createProductionSources({
       }),
       // 板块盘中轮动的分钟快照（board-intraday.ts）包在最外面：它只读 cn.fundFlow，不碰日序列存档。
       withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
-        store: createBoardIntradayStore({ dataDir, log }),
+        store: boardIntraday,
         log,
       }),
       nasdaqAdapter(),
