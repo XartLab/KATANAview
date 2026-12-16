@@ -13,7 +13,11 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
-import { createBoardIntradayStore, withBoardIntraday, type BoardIntradayStore } from '../exchanges/ashare/board-intraday.ts'
+import {
+  createBoardIntradayStore,
+  withBoardIntraday,
+  type BoardIntradayStore,
+} from '../exchanges/ashare/board-intraday.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
 import { createAshareProbe } from '../exchanges/ashare/probe.ts'
