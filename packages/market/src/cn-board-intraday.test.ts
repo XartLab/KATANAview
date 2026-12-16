@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  boardIntradayTable,
+  cleanSnapshots,
+  lineRows,
+  rankRows,
+  rotationRows,
+  tradingMinute,
+  type BoardReading,
+  type BoardSnapshot,
+} from './cn-board-intraday'
+
+// 金样例：手算的数，口径照 TSP sector_rotation.py（见实现文件头）。日子是 2026-10-22（周四，交易日）。
+const at = (hhmm: string) => Date.parse(`2026-10-22T${hhmm}:00+08:00`)
+const board = (
+  code: string,
+  changePercent: number | null,
+  netInflow: number | null = null,
+  turnover: number | null = null,
+) => ({ code, name: `板块${code}`, changePercent, netInflow, turnover }) satisfies BoardReading
+const snap = (hhmm: string, rows: BoardReading[], capturedAt = at(hhmm) + 5_000): BoardSnapshot => ({
+  time: at(hhmm),
+  capturedAt,
+  rows,
+})
+/** n 个板块，涨跌幅按给的代码次序从高到低（第一个最高）。 */
+const ordered = (codes: string[]) => codes.map((code, index) => board(code, 10 - index))
+const codes = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `b${String(i + from).padStart(2, '0')}`)
+
+describe('交易分钟', () => {
+  it('午休不计：11:30 与 13:00 都是 120，15:00 是 240', () => {
+    expect(['09:30', '10:30', '11:30', '12:00', '13:00', '13:30', '15:00'].map((t) => tradingMinute(at(t)))).toEqual([
+      0, 60, 120, 120, 120, 150, 240,
+    ])
+  })
+})
+
+describe('清理快照', () => {
+  it('±30% 之外的板块整点去掉，真 30% 留着；同一分钟留后存的那份；按分钟排', () => {
+    const { snapshots, dropped } = cleanSnapshots([
+      snap('09:31', [board('a', 1)]),
+      snap('09:30', [board('a', 30.00000000001), board('b', 1700), board('c', -30.5), board('d', null)]),
+      snap('09:31', [board('a', 2)], at('09:31') + 30_000),
+    ])
+    expect(dropped).toBe(3)
+    expect(snapshots.map((s) => s.time)).toEqual([at('09:30'), at('09:31')])
+    expect(snapshots[0]!.rows.map((r) => r.code)).toEqual(['a'])
+    expect(snapshots[1]!.rows[0]!.changePercent).toBe(2)
+  })
+})
+
+describe('切换走势', () => {
+  it('满 60 交易分钟：前 10 换掉 2 个是 0.2；不满 60 拿最早一份比并写实际窗口；第一份是空', () => {
+    const rows = rotationRows([
+      snap('09:30', ordered(codes(12))),
+      snap('10:00', ordered(codes(12))),
+      snap('10:30', ordered([...codes(10, 3), 'b01', 'b02'])),
+    ])
+    expect(rows.map((r) => [r.clock, r.rotation, r.window])).toEqual([
+      ['09:30', null, null],
+      ['10:00', 0, 30],
+      ['10:30', 0.2, 60],
+    ])
+    expect(rows[2]!.leader).toBe('板块b03')
+  })
+
+  it('跨午休按交易分钟找对照：13:30 对的是 11:00（墙钟会找到 12:30 之前的 09:30）', () => {
+    const rows = rotationRows([
+      snap('09:30', ordered(codes(12))),
+      snap('11:00', ordered([...codes(10, 3), 'b01', 'b02'])),
+      snap('13:30', ordered([...codes(10, 3), 'b01', 'b02'])),
+    ])
+    expect(rows[2]!.window).toBe(60)
+    expect(rows[2]!.rotation).toBe(0)
+  })
+
+  it('板块不足 10 个：除数取实际个数，不稀释', () => {
+    const rows = rotationRows([
+      snap('09:30', ordered(['a', 'b', 'c', 'd'])),
+      snap('10:30', ordered(['d', 'c', 'b', 'a'])),
+    ])
+    expect(rows[1]!.rotation).toBe(0)
+  })
+})
+
+describe('盘中板块榜', () => {
+  it('名次变化、动量、综合分（涨幅归一与资金归一各半）', () => {
+    const rows = rankRows([
+      snap('09:30', [board('a', 0, 0), board('b', 1, 0), board('c', 2, 0)]),
+      snap('10:30', [board('a', 2, 100), board('b', 0, 200), board('c', 1, 300)]),
+    ])
+    expect(rows.map((r) => [r.code, r.rank, r.rankPrev, r.rankChange, r.momentum, r.score, r.window])).toEqual([
+      ['a', 1, 3, 2, 2, 50, 60],
+      ['c', 2, 1, -1, -1, 75, 60],
+      ['b', 3, 2, -1, -1, 25, 60],
+    ])
+  })
+
+  it('没有净流入的只用涨幅归一', () => {
+    const rows = rankRows([snap('09:30', [board('a', 1), board('b', 3)])])
+    expect(rows.map((r) => [r.code, r.score])).toEqual([
+      ['b', 100],
+      ['a', 0],
+    ])
+  })
+
+  it('活跃度：近 30 分钟成交额；开盘不满 30 分钟是开盘以来的；30 分钟前没存到快照给空', () => {
+    const t = (hhmm: string, turnover: number) => snap(hhmm, [board('a', 1, 0, turnover)])
+    expect(rankRows([t('09:30', 10), t('09:50', 100)])[0]!.activity).toBe(100)
+    expect(rankRows([t('09:30', 10), t('10:00', 400), t('10:30', 1000)])[0]!.activity).toBe(600)
+    // 服务 10:15 才开始存：10:50 往前 30 分钟是 10:20，那时没有快照（最近的 10:15 早了 5 分钟），不拿它冒充。
+    expect(rankRows([t('10:15', 500), t('10:50', 1000)])[0]!.activity).toBeNull()
+    // 早 1 分钟（快照错位的容许内）照算。
+    expect(rankRows([t('10:19', 500), t('10:50', 1000)])[0]!.activity).toBe(500)
+  })
+})
+
+describe('板块盘中曲线', () => {
+  const day = [
+    snap('09:30', [board('a', 1, 50), board('b', 2, -50), board('c', 3, 10), board('d', 0, 0), board('e', -1, 5)]),
+    snap('09:31', [board('a', 1, 100), board('b', 2, -80), board('c', 3, 20), board('d', 0, -10), board('e', -1, 5)]),
+    // 09:32 没存到；09:33 里没有 e。
+    snap('09:33', [board('a', 1, 90), board('b', 2, -90), board('c', 3, 30), board('d', 0, -20)]),
+  ]
+  it('按净流入取流入前 N 与流出前 N，缺的分钟与缺的板块没有行，rank 是那一分钟按净流入的名次', () => {
+    const rows = lineRows(day, { by: 'flow', limit: 2 })
+    const seq = [...new Set(rows.map((r) => `${r.group}:${r.code}`))]
+    expect(seq).toEqual(['top:a', 'top:c', 'bottom:b', 'bottom:d'])
+    expect(rows.filter((r) => r.code === 'a').map((r) => [r.clock, r.netInflow, r.rank])).toEqual([
+      ['09:30', 50, 1],
+      ['09:31', 100, 1],
+      ['09:33', 90, 1],
+    ])
+  })
+
+  it('流入（领涨）组只收为正的、流出（领跌）组只收为负的，一边不够就少画，不拿另一边凑', () => {
+    const rows = lineRows(day, { by: 'change', limit: 10 })
+    expect([...new Set(rows.map((r) => `${r.group}:${r.code}`))]).toEqual(['top:c', 'top:b', 'top:a', 'bottom:e'])
+  })
+
+  it('按每个板块最后一次出现时的读数选：最后一分钟缺了 e 也照样进领跌组；pin 点名的板块按名字另画一条', () => {
+    const rows = lineRows(day, { by: 'change', limit: 1, pin: '板块a' })
+    expect([...new Set(rows.map((r) => `${r.group}:${r.code}`))]).toEqual(['top:c', 'bottom:e', 'pinned:a'])
+    expect(rows.filter((r) => r.code === 'e')).toHaveLength(2)
+    expect([...new Set(rows.filter((r) => r.pinned).map((r) => r.code))]).toEqual(['a'])
+    // 点名的板块本来就在组里：不另画，但行上标 pinned（界面据此高亮联动的板块）。
+    const inGroup = lineRows(day, { by: 'change', limit: 1, pin: '板块c' })
+    expect([...new Set(inGroup.map((r) => `${r.group}:${r.code}:${String(r.pinned)}`))]).toEqual([
+      'top:c:true',
+      'bottom:e:false',
+    ])
+  })
+
+  it('出表：asOf 是最后一分钟、availableAt 是它存下的时刻，少存的分钟写进 incomplete', () => {
+    const { table } = boardIntradayTable(
+      'cn.boardIntraday',
+      {},
+      { snapshots: day, provider: 'local-archive', until: at('09:33') + 20_000 },
+    )
+    expect(table.asOf).toBe(at('09:33'))
+    expect(table.availableAt).toBe(at('09:33') + 5_000)
+    expect(table.source.incomplete).toBe('09:33 之前缺 1 分钟的快照')
+  })
+})

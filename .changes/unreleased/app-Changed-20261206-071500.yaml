@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Maximising a pane and switching workspaces now slide instead of jumping.** Double-click a pane title (or use the shortcut) and the pane grows from where it was to fill the workspace; restoring shrinks it back while its neighbours settle in. Switching workspace tabs slides the new workspace in from the side of the tab you picked. Both can be interrupted midway."
+time: 2026-12-06T07:15:00Z

@@ -8,6 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // 三个模板，2026-11-12 读）。看板里先占着位置，照实写缺哪家的什么数据，不放样本数据（AGENTS.md 产品底线）。接上以后换成真的工具，编号不变。
 // 2026-11-20 接上了公告、竞价、隔夜外盘、期货涨幅、期指持仓、全球指数（#2166，premarket-tools.ts）。
 // 2026-11-20 接上了情绪走势、区间涨跌、板块成分、RPS 强度（#2167，history-tools.ts）。
+// 2026-11-30 接上了恐贪指数（#2483：直接用已有的情绪总分 cn.sentiment，不另造算法，ashare-tools.ts）；2026-12-05 改成按历史校准的读数（#2679）。
 // 它们不进组件库与工具下拉（tools.ts 里标 pending）：只在内置看板里出现。要写稿的早报、复盘总结与明日验证已经接上（#1802，brief/）。
 // 2026-11-12 接上了资金流向、个股资金、人气榜、飙升榜、分时、大盘直播（#1801，换成 ashare-tools.ts 里的真工具）；「本机实测能取到」是同一天从这台机器（境外出口）探的。
 
@@ -28,11 +29,6 @@ export const CN_PENDING: readonly PendingModule[] = [
     id: 'cn-fund-estimate',
     name: msg`基金估值`,
     need: msg`要接场外基金的盘中估值（预估净值，与实际净值有差距）。东方财富天天基金的估值接口本机实测回「页面未找到」，还没有能用的来源。`,
-  },
-  {
-    id: 'cn-fear-greed',
-    name: msg`恐贪指数`,
-    need: msg`要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。`,
   },
   {
     id: 'cn-bull-history',

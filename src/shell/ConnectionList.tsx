@@ -22,6 +22,7 @@ import { newConnectionId } from '../connections/connection-actions'
 import type { CustomSourcesClient, CustomSourceSummary } from '../connections/custom-sources'
 import { customSourceStore, probeCustomSource } from '../connections/custom-source-state'
 import { customSourcesClient } from '../connections/custom-sources'
+import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../connections/source-probe'
 import { sourceShortName } from '../connections/connection-view'
 import { useServiceSources } from '../connections/data-sources'
 import { localService } from '../connections/local-service'
@@ -348,6 +349,7 @@ export function ConnectionList({
                         }}
                         onChanged={(changed) => customSourceStore.upsert(changed)}
                         onCancel={() => setEditing(null)}
+                        probe={serviceEndpoint ? sourceProbeClient(serviceEndpoint, CUSTOM_PROBE_PATH) : undefined}
                       />
                     ) : null
                   ) : (

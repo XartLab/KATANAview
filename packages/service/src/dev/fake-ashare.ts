@@ -967,6 +967,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       )
     }
     if (upstream === 'emdc') return send(response, 200, datacenter(url.searchParams))
+    // 财务报表（financials.ts）：假上游不造报表，回上游「没有数据」的码，服务照实报「没有这只票的财务报表」。
+    if (upstream === 'emf10') return send(response, 200, { version: null, result: null, success: false, code: 9201 })
     if (upstream === 'ths') return send(response, 200, thsPool(url.searchParams))
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
@@ -996,6 +998,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       thsHot: `${base}/thshot/fuyao/hot_list_data/out/hot_list/v1/stock`,
       sinaMoneyflow: `${base}/sinamf/MoneyFlow`,
       sinaMembers: `${base}/sinamem/getHQNodeData`,
+      eastmoneyF10: `${base}/emf10/securities/api/data/v1/get`,
       eastmoneyNews: `${base}/emnews/comm/web/getFastNewsList`,
       sinaQuote: `${base}/sinaq/list=`,
       sinaFuturesKline: `${base}/sinaq/kline`,

@@ -11,7 +11,7 @@ export type TaskTrigger =
   /** tradingDays: 'cn' 是只在 A 股交易日（沪深休市日历，按 timezone 的日期，没写时区按上海）跑；休市日那一次直接跳过，不补。 */
   | { kind: 'cron'; cron: string; timezone?: string; tradingDays?: 'cn' }
   | { kind: 'manual' }
-  /** 收盘后：周一到周五 15:05（上海），休市日（沪深休市日历，2027 年起没有日历只排除周末）不跑。 */
+  /** 收盘后：周一到周五 15:05（上海），休市日（沪深休市日历，表到 2027 年，2027 年是按国务院放假安排预排、待交易所公告核对；表外的年份只排除周末）不跑。 */
   | { kind: 'afterClose' }
   /** 仓库回补跑完（成功或有跳过都算跑完）。 */
   | { kind: 'backfillDone' }

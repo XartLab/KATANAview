@@ -35,6 +35,8 @@ export const DATASET_TRUST = {
   // 龙虎榜的上榜原因是交易所公布的上榜类别（如「日涨幅偏离值达7%」），席位是营业部名称，都是交易所披露的数据，不是第三方写的评论。
   'cn.dragonTiger': { trust: 'platform', name: msg`龙虎榜` },
   'cn.dragonTigerSeats': { trust: 'platform', name: msg`龙虎榜席位` },
+  'cn.dragonTigerDay': { trust: 'platform', name: msg`龙虎榜全日席位` },
+  'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
@@ -64,6 +66,12 @@ export const DATASET_TRUST = {
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。
   'news.items': { trust: 'external', name: msg`新闻` },
+  // 板块盘中轮动：本机服务存的板块资金流向分钟快照算出来的，跟 cn.fundFlow 同一个上游。
+  'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
+  'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
+  'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
+  'cn.financials': { trust: 'platform', name: msg`财务报表` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

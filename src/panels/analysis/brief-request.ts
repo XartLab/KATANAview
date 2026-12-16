@@ -24,20 +24,18 @@ export const morningDataDate = (date: string): string => previousTradingDay(date
 /** 稿里新闻一次给 Agent 的行数：运行器一页的上限（packages/service/example-packs/news/runner/client.mjs 的 LIMIT_MAX）。 */
 export const NEWS_BRIEF_ROWS = 200
 
-/** 带交易日参数、写稿时推荐引的数据集（A 股的标准数据集，编号见市场包的 wire/cn）。 */
-const DATED = [
-  'cn.sentiment',
-  'cn.ladder',
-  'cn.limitUp',
-  'cn.broken',
-  'cn.limitDown',
-  'cn.prevLimitUp',
-  'cn.themes',
-  'cn.dragonTiger',
-] as const
-/** 不带日期参数的（取的是此刻的值，冻结时写时点）。 */
-const UNDATED: readonly [string, Record<string, unknown>][] = [
+/** 带交易日参数、写稿时推荐引的数据集（A 股的标准数据集，编号见市场包的 wire/cn）。指数写了交易日是那天的日 K（#2755）。 */
+const DATED: readonly [string, Record<string, unknown>][] = [
+  ['cn.sentiment', {}],
+  ['cn.ladder', {}],
+  ['cn.limitUp', {}],
+  ['cn.broken', {}],
+  ['cn.limitDown', {}],
+  ['cn.prevLimitUp', {}],
+  ['cn.themes', {}],
+  ['cn.dragonTiger', {}],
   ['cn.indices', {}],
+  ['cn.breadth', {}],
   ['cn.boards', { type: 'concept' }],
   ['cn.boards', { type: 'industry' }],
 ]
@@ -60,10 +58,9 @@ export function briefRequest(
 ): string {
   const dataDate = module === 'morning' ? morningDataDate(date) : date
   const next = nextTradingDay(date)
-  const datasets = [
-    ...DATED.filter(provided).map((id) => `- ${id} ${JSON.stringify({ date: dataDate })}`),
-    ...UNDATED.filter(([id]) => provided(id)).map(([id, params]) => `- ${id} ${JSON.stringify(params)}`),
-  ]
+  const datasets = DATED.filter(([id]) => provided(id)).map(
+    ([id, params]) => `- ${id} ${JSON.stringify({ ...params, date: dataDate })}`,
+  )
   // 新闻（#2189 第 7 节）：早报与复盘都用看板上这一天的交易日（服务按交易日对齐，早报这天正好收进前一天盘后、隔夜和盘前的新闻）。
   // 200 是运行器一页的上限，也是冻结引用时平台取到的行数；引用的 params 不写 limit。
   const news = module !== 'nextDay' && provided('news.feed')
@@ -98,5 +95,7 @@ export function briefRequest(
       t`另用第二个代码块交 ${next} 的明日验证（module 写 nextDay，tradeDate 写 ${date}）；条件只能用这些按日存档的数据集：${judgeable}。`,
     )
   if (module === 'nextDay') lines.push(t`条件只能用这些按日存档的数据集：${judgeable}。`)
+  if (module !== 'morning' && provided('cn.boards'))
+    lines.push(t`板块条件的 subject 要写 params.type（concept 或 industry），key 写板块代码。`)
   return lines.join('\n')
 }

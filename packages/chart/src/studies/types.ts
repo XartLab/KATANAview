@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, StudyLabelId } from '../model/types'
+import type { Bar, StudyLabelId, StudyMarket } from '../model/types'
 
 // 指标定义照 Vela / TradingView 的做法：一个指标 = 输入参数表 + 纯函数 compute(K 线, 参数) → 线 / 柱 / 填充带 / 水平线。
 // 输出按 K 线下标对齐，null 表示这一根没有值。overlay 的画在主图，否则各自一个副图。
@@ -59,10 +59,16 @@ export type Plot = {
   width?: number
   /** 往右（正）或往左（负）平移几根，一目均衡表的云要画到未来。 */
   offset?: number
+  /**
+   * 线从这些根起另起一段，不跟前一根连（序号同 values）：按周期清零的线（VWAP 每天重算）在周期之间是断开的，
+   * 连起来会在日界画一道竖着的假走势（照 TradingView 内置 VWAP 换锚点时断线，2026-12-05 在多日分时里看到的问题，K16）。
+   */
+  breaks?: readonly number[]
 }
 
 export type Band = { upper: string; lower: string; color: string }
-export type Level = { value: number; color: string; dashed?: boolean }
+/** fit 为 false 的线不参与副图价格轴的自动缩放：只在数据本身够到那里时才看得见（振幅的跌停到涨停线，不把日常的柱压扁）。 */
+export type Level = { value: number; color: string; dashed?: boolean; fit?: boolean }
 /** 两条水平线之间的底色（RSI 的 30–70 区间）。 */
 export type LevelBand = { from: number; to: number; color: string }
 
@@ -110,6 +116,12 @@ export type MarkLine = {
   text?: string
   textSide?: 'left' | 'right'
   dash?: 'dashed' | 'dotted'
+  /**
+   * 悬停与右键的挂点（同 MarkShape.id）：给了 id（指标内唯一）的线能被指针命中，光标变手指，右键「对这个条件挂告警」用它的价（price）。
+   * 线的命中区是线上下各几像素、从起点到终点的一条带；tooltip 是悬停时出的一句话。
+   */
+  id?: string
+  tooltip?: string
 }
 /**
  * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
@@ -305,7 +317,18 @@ export type StudyOutput = {
    * 宿主在图例层用 DOM 画在主图的 anchor 角上；指标在副图里也一样贴主图。
    */
   hud?: (StudyHud | null)[]
+  /**
+   * 某一根读数旁边的说明（量比盘中「折算中 · 已过 37 分钟」、非日 K「只在日 K 上算」），按 K 线下标给，null 这一根没有。
+   * 引擎不画，经 studyReadout 的 note 交给宿主写在图例里这个指标的值后面。
+   */
+  notes?: (StudyNote | null)[]
 }
+
+/**
+ * 读数旁边的一句说明：text 是写好的英文默认；宿主的 labels 有 `study.<指标>.text.<key>` 时换成当前语言，values 填进占位符
+ * （同 Plot.titleValues 的做法）。
+ */
+export type StudyNote = { key: string; text: string; values?: Readonly<Record<string, string | number>> }
 
 export type StudyDef = {
   id: string
@@ -315,6 +338,8 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
+  /** 副图读数与价格轴刻度的数字后面接的单位（振幅的 '%'）；叠加在主图的不接（跟价格同一个轴），导出数据是原值不接。 */
+  unit?: string
   /**
    * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
    * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。
@@ -325,6 +350,10 @@ export type StudyDef = {
   table?: boolean
   /** visible：按看得见的柱算（StudyEnv.visible，照 TradingView 的可见范围成交量分布），平移缩放后可见范围变了就重算。 */
   range?: 'visible'
+  /** minute：结果跟着「现在」变（量比的盘中折算），没有新数据也每分钟重算一次（StudyEnv.now）。 */
+  clock?: 'minute'
+  /** 这个指标会给的读数说明（StudyOutput.notes）：键与英文默认，宿主据此备好 `study.<id>.text.<键>` 的翻译。 */
+  notes?: readonly (readonly [key: string, text: string])[]
   inputs: StudyInput[]
   compute(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput
 }
@@ -332,8 +361,19 @@ export type StudyDef = {
 /**
  * 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）；
  * visible 是看得见的第一根、最后一根的序号（只给 range 是 visible 的指标，别的是 null）。
+ * 以下几项引擎都给，单独调 computeStudy（测试）时可以不给：colors 是图表的涨跌色（跟着宿主「红涨绿跌 / 绿涨红跌」的全局设置走，
+ * 决策记录 0019 那一段的涨跌配色），不给按包里的默认；intervalMs、dayBars 同 ChartOptions；market 是品种的交易规则（StudyMarket）；
+ * now 是图表的「现在」（毫秒 epoch，回放时是回放时刻）。
  */
-export type StudyEnv = { tick: number; visible: { from: number; to: number } | null }
+export type StudyEnv = {
+  tick: number
+  visible: { from: number; to: number } | null
+  colors?: { up: string; down: string }
+  intervalMs?: number | null
+  dayBars?: boolean
+  market?: StudyMarket | null
+  now?: number
+}
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
 
@@ -355,6 +395,8 @@ export type StudyReadout = {
   missing: 'trades' | null
   /** 这一根的 HUD 读数卡（StudyOutput.hud 的第 index 个）；没有卡、或指标隐藏着（visible: false）是 null。 */
   hud: StudyHud | null
+  /** 这一根的说明（StudyOutput.notes，已换成当前语言）；没有、或指标隐藏着是 null。 */
+  note: string | null
 }
 
 /**

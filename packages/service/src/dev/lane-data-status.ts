@@ -11,6 +11,7 @@ import type { Principal } from '../access.ts'
 import type { DataStatusScope } from '../data-status/route.ts'
 import { fetchFeedBars, createFeedBackfillSource } from '../warehouse/bars-store.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
+import { dailyIdle } from '../data-status/daily-prepare.ts'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { barToOhlcv, intervalOfOhlcvSchema } from '@katanaview/market/bars-standard'
 import type { ServedFeed } from '@katanaview/market/wire/source'
@@ -59,6 +60,13 @@ export function createLaneDataStatus(): LaneDataStatus {
             ? createFeedBackfillSource(new Map([[SIM_SOURCE_ID, served]]), SIM_SOURCE_ID)
             : undefined
         },
+        // 自选补日 K（W19）：车道里只有模拟行情一个来源
+        sourceById: (source) => {
+          const served = feed()
+          return source === SIM_SOURCE_ID && served
+            ? createFeedBackfillSource(new Map([[SIM_SOURCE_ID, served]]), SIM_SOURCE_ID)
+            : undefined
+        },
         now,
       }
     },
@@ -94,6 +102,8 @@ export function createLaneDataStatus(): LaneDataStatus {
       if (!found) return
       opened.delete(principal)
       const { dir, warehouse } = await found
+      // 自选的补日 K（W19）可能还在往这个车道的仓库里写：等它写完再关、再删
+      await dailyIdle(warehouse)
       await warehouse.close()
       await rm(dir, { recursive: true, force: true })
     },

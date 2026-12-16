@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**RPS Strength shows how long each stock has stayed in the pool.** Each row now has a strip of the last 10, 20 or 30 trading days (filled: in the pool, faint: out, dashed: no data that day), plus consecutive and recent days in the pool. You can filter by whether a stock has been listed for 365 days, with \"can't tell\" kept as its own choice instead of being lumped in. Resting on a row (or moving to it with the arrow keys) shows its last 60 daily candles and today's intraday line. A new Mood view lists, per day, how many stocks have three, two or one strong lines and how many entered or left the pool, with a small trend line. Copy puts the current view on the clipboard as tab-separated text, and Export CSV saves everything, not just the rows on screen."
+time: 2026-12-05T08:00:00Z

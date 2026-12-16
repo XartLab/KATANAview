@@ -44,6 +44,19 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Feed: ['event'],
   Timeline: ['event'],
   Calendar: ['event'],
+  // A 股件（#2194）：要的是字段角色推不出的东西（题材与成员两张表、封板时刻、涨停原因），view-switch.ts 的 BINDERS 不登记它们，所以不进「换个画法」的候选。
+  MarketPulse: 'value',
+  Sentiment: 'value',
+  ThemeCards: ['table'],
+  LimitTimeline: ['table'],
+  // RPS 强度的整格（#2674）：只认 cn.rps 的列（redHistory、listed365），同样不进「换个画法」的候选。
+  RpsBoard: ['table'],
+  // 恐贪指数的整格（#2679）：只认 cn.sentimentHistory 的列，同样不进「换个画法」的候选。
+  FearGreedBoard: ['series'],
+  // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
+  BoardRotation: ['series'],
+  // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。
+  Financials: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

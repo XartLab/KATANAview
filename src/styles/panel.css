@@ -61,34 +61,10 @@
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
 }
-/* 行情块（价格与涨跌、统计）：照 OpenMarket 图表头，大字最新价 + 带色的涨跌幅，统计是「小标签在上、读数在下」；没有数据时组件什么都不画 */
-.kc-quote {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 0 6px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kc-quote-last {
-  color: var(--ink-100);
-  font: var(--text-title) var(--font-sans);
-  line-height: 1;
-  /* font 简写会把 font-variant-numeric 重置，等宽数字要写在简写之后，价格每笔变动才不会改宽度（#1418） */
-  font-variant-numeric: tabular-nums;
-}
-.kc-quote-change {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.kc-quote-change.is-up,
+/* 行情块（统计）：照 OpenMarket 图表头，「小标签在上、读数在下」；没有数据时组件什么都不画。最新价不放标题栏（2026-12-02 用户定）。 */
 .kc-stat-value.is-up {
   color: var(--pnl-up);
 }
-.kc-quote-change.is-down,
 .kc-stat-value.is-down {
   color: var(--pnl-down);
 }
@@ -205,7 +181,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
   cursor: pointer;
 }
 .kc-tf-head:hover {
@@ -564,12 +539,12 @@
   min-height: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-/* 竖排页签栏：宽 80 = 页签名最长 4 个汉字 × 13px（52）+ 左右各 12px 内边（#1832，2026-11-13 算的）。
+/* 竖排页签栏：宽 96 = 放得下「Order Flow」一行（约 64px 字宽）+ 左右各 12px 内边，余 8（#2556；原来 80 按 4 个汉字算，#1832，英文页签折成两行）。
    底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
    应用设置窗的左栏也用 .k-rail-item 这组皮肤（shell.css 的 .kc-app-settings 一节）。 */
 .k-rail {
   display: flex;
-  flex: 0 0 80px;
+  flex: 0 0 96px;
   flex-direction: column;
   overflow-y: auto;
   background: var(--bg-300);
@@ -824,7 +799,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-list-row small {
   margin-left: 8px;
@@ -1131,6 +1105,15 @@
 .kc-rail-spacer {
   flex: 1;
   min-height: var(--space-2);
+}
+/* 边栏收起（#2554）：「边栏」设成都收起，或设成自动且图表那格小（ChartBody 写 data-small）时，不画绘图栏与底部区间条，只留图。 */
+.kc-chart[data-chrome='bare'] > .kc-drawing-rail,
+.kc-chart[data-chrome='bare'] > .kc-rail-restore,
+.kc-chart[data-chrome='bare'] .kc-range-bar,
+.kc-chart[data-chrome='auto'][data-small] > .kc-drawing-rail,
+.kc-chart[data-chrome='auto'][data-small] > .kc-rail-restore,
+.kc-chart[data-chrome='auto'][data-small] .kc-range-bar {
+  display: none;
 }
 .kc-rail-restore {
   flex: 0 0 10px;
@@ -2387,6 +2370,17 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
+/* 绘图分组（#896）：组名一行带文件夹图标，组员缩进一格排在下面。 */
+.kc-object-group-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--ink-300);
+}
+.kc-object-group-rows .kc-object-row {
+  padding-left: 24px;
+}
 
 /* 市场深度（DOM）：列头照 OpenMarket（主动买、主动卖的列名带买卖色），行画在 canvas 上。 */
 .kc-dom {
@@ -3026,6 +3020,21 @@ button.kc-object-name:hover {
   position: absolute;
   inset: 0;
 }
+/* 成交量场画着时要知道的事（重取失败、有根画不全）：左上角一行，不接指针。 */
+.kc-heatmap-note {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  max-width: calc(100% - 96px);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-300) 86%, transparent);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
 
 /* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
    整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */
@@ -3128,6 +3137,23 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-key[data-tone='ask'] i,
 .kc-heatmap-legend-key[data-tone='sell'] i {
   background: var(--pnl-down-area);
+}
+/* 成交量场的两种线（#2819）：色样画成短横线，颜色跟画家读的同一个变量（HeatmapBody 的 readColors）。 */
+.kc-heatmap-legend-key[data-tone='poc'] i,
+.kc-heatmap-legend-key[data-tone='value'] i {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+}
+.kc-heatmap-legend-key[data-tone='poc'] i {
+  background: var(--signal-amber);
+}
+.kc-heatmap-legend-key[data-tone='value'] i {
+  background: var(--ink-200);
+}
+.kc-heatmap-legend-note {
+  color: var(--ink-300);
+  white-space: nowrap;
 }
 .kc-heatmap-legend-sample {
   display: inline-flex;
@@ -3970,6 +3996,27 @@ button.kc-object-name:hover {
 .kc-flag-icon {
   width: 11px;
   height: 11px;
+}
+/* 行上「还在哪些有颜色的列表里」（W12）：最多三个点，跟旗、笔记同一排，不占列宽。 */
+.kc-wl-colors {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+.kc-wl-colors small {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+/* 列表颜色的小圆点（W12）：切换器、行、搜索窗共用；颜色跟旗标同一套，由 is-flag-* 给 color。 */
+.kc-list-dot {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 /* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
 .is-flag-red {
@@ -5102,6 +5149,28 @@ button.kc-object-name:hover {
   font-size: var(--text-caption-size);
 }
 
+/* 标题栏工具条一行平铺（2026-12-02 用户定，样机三选一后选「一行平铺」，照 TradingView 顶栏 2026-12-02 实看）：
+   组间不画竖线，只留 8 像素（toolbar-fit.ts 的 SEP_WIDTH 跟这里一致）；收藏周期不要容器底，只有选中的那一项有底。
+   组件库的 .k-tool-slot[data-sep]::before 是 1 像素线加留白共 11 像素，这里两个类压过它。 */
+.kc-toolbar .k-tool-slot[data-sep]::before {
+  width: 8px;
+  height: 0;
+  margin: 0;
+  background: none;
+}
+.kc-toolbar .k-seg.sm {
+  padding: 0;
+  background: transparent;
+}
+.kc-toolbar .k-seg.sm .k-seg-pill {
+  background: rgba(255, 255, 255, 0.1);
+}
+/* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
+.kc-toolbar .k-seg.sm button[data-state='on'],
+.kc-toolbar .k-seg.sm button[data-state='on']:hover {
+  color: var(--ink-100);
+}
+
 /* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */
 .k-tool.kc-tool-overflow {
   color: var(--ink-200);
@@ -5281,7 +5350,6 @@ button.kc-object-name:hover {
   font: var(--text-tag-md) var(--font-dot);
   line-height: 1;
   letter-spacing: 0;
-  text-transform: uppercase;
 }
 /* 自选的管理列表窗多一个「导入」按钮，排在同一行。 */
 .kc-tm-new.kc-wl-new {
@@ -5292,6 +5360,61 @@ button.kc-object-name:hover {
 .kc-tm-actions svg.is-on {
   color: var(--signal-amber);
   fill: currentColor;
+}
+/* 管理列表窗里的颜色按钮（W12）：没设颜色时画一个空心圈。 */
+.kc-tm-color.k-tool {
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+  justify-content: center;
+}
+.kc-list-dot.is-none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-300);
+}
+/* 自选行上的缺日 K 标记（W19）：跟旗、铃铛同一排的小字，不占列宽；前面一个小点、不加底色，跟板块、ST 这类徽标（有底色）分得开。
+   补齐中是中性色，待数据用琥珀提醒；不加动效（高频刷新的面）。 */
+.kc-wl-daily {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-wl-daily::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kc-wl-daily:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kc-wl-daily:disabled {
+  cursor: default;
+}
+.kc-wl-daily.is-config {
+  color: var(--ink-300);
+}
+.kc-wl-daily.is-data {
+  color: var(--signal-amber);
+}
+/* 表下面的日 K 汇总（W19）：次级小字，不上色（行上的标签已经用琥珀提醒过，汇总再上色是重复、抢眼）；要强调的只有「重试」按钮。 */
+.kc-wl-daily-foot > span {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--ink-300);
 }
 
 /* 图表右侧的事件栏（#2189）：点新闻标记开，停靠在图右侧，跟数据窗口同一套底色与分隔线；标签用中性灰底，不用涨跌红绿（红绿读起来就是价格判断）。 */
@@ -5478,7 +5601,7 @@ button.kc-object-name:hover {
 .kc-news-footnote {
   min-width: 16px;
   margin-left: 2px;
-  padding: 0 3px;
+  padding: 0 var(--space-1);
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--alpha-white-6);

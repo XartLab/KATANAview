@@ -314,6 +314,8 @@ describe('数据集', () => {
       'cn.themeMatrix',
       'cn.dragonTiger',
       'cn.dragonTigerSeats',
+      'cn.dragonTigerDay',
+      'cn.dragonTigerStocks',
       'cn.snapshot',
       'cn.indices',
       'cn.adjustFactors',
@@ -336,6 +338,7 @@ describe('数据集', () => {
       'cn.newHigh',
       'cn.boardMembers',
       'cn.sentimentHistory',
+      'cn.financials',
     ])
   })
 

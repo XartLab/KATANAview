@@ -19,7 +19,6 @@ import { openSourceIds } from '../../connections/connection'
 import {
   ChevronLeft,
   ChevronRight,
-  Eraser,
   Eye,
   Info,
   Link,
@@ -29,6 +28,7 @@ import {
   Settings2,
   Star,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react'
 import {
@@ -155,9 +155,13 @@ import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
-import { contextEntries } from './context-menu'
+import { contextEntries, indicatorLayers, removeDrawingsAndIndicators } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { IntradayLimit } from './IntradayLimit'
+import { stepPickedDay } from './use-trade-day-pick'
+import { intradayCaption, isIntradayMode, useIntradayView } from './intraday-view'
+import { useSmallChart } from './use-small-chart'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
@@ -486,7 +490,7 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       />
       <RailMenu
         label={t`清除`}
-        icon={<Eraser />}
+        icon={<Trash2 />}
         entries={[
           {
             type: 'item',
@@ -501,6 +505,13 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
             hint: String(layers),
             disabled: layers === 0,
             onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
+          },
+          // 做法见 removeDrawingsAndIndicators：只删指标，比较的品种留着；能不能点也按指标数算。
+          {
+            type: 'item',
+            label: t`删除全部绘图和指标`,
+            disabled: (removable === 0 || settings.lockDrawings === true) && indicatorLayers(ctx).length === 0,
+            onSelect: () => removeDrawingsAndIndicators(ctx),
           },
         ]}
       />
@@ -741,17 +752,22 @@ function LayerRow({
   else if (!items.indicatorValues) values = null
   else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
   else if (shown.kind === 'values')
-    values = shown.values.map((value) => (
-      <span
-        key={value.key}
-        className="kc-legend-kv"
-        style={{ color: value.color }}
-        title={value.title}
-        data-hover-key={value.key}
-      >
-        {value.text}
-      </span>
-    ))
+    values = (
+      <>
+        {shown.values.map((value) => (
+          <span
+            key={value.key}
+            className="kc-legend-kv"
+            style={{ color: value.color }}
+            title={value.title}
+            data-hover-key={value.key}
+          >
+            {value.text}
+          </span>
+        ))}
+        {shown.note && <span className="kc-legend-note">{shown.note}</span>}
+      </>
+    )
   return (
     <div
       className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
@@ -1232,10 +1248,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return needsLive(() => chart()?.scrollPage(-1))
       case 'chart.readout.forward10':
         return needsLive(() => chart()?.scrollPage(1))
+      // 日线图上选了交易日（K16）：←/→ 挪选中的那天，同组的分时跟着换。
       case 'chart.scrollLeft':
-        return needsLive(() => chart()?.scrollBars(-1))
+        return needsLive(() => stepPickedDay(ctx, chart(), -1) || chart()?.scrollBars(-1))
       case 'chart.scrollRight':
-        return needsLive(() => chart()?.scrollBars(1))
+        return needsLive(() => stepPickedDay(ctx, chart(), 1) || chart()?.scrollBars(1))
       case 'chart.scrollLeftFar':
         return needsLive(() => chart()?.scrollBars(-10))
       case 'chart.scrollRightFar':
@@ -1352,9 +1369,15 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [armed, armedTool],
   )
   const toolDone = useCallback(() => setArmed(null), [])
+  const chromeRef = useSmallChart(ctx.instance.id, settings.chrome !== 'full' && settings.chrome !== 'bare')
   return (
     <>
-      <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
+      <div
+        ref={chromeRef}
+        className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
+        data-chrome={settings.chrome === 'full' || settings.chrome === 'bare' ? settings.chrome : 'auto'}
+        onKeyDown={onKeyDown}
+      >
         {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu>
@@ -1530,6 +1553,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                   </PanelState>
                 ) : null}
+                {live && resolved.state === 'ready' && status?.state === 'ready' && <IntradayLimit ctx={ctx} />}
                 {live && (
                   <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
                 )}
@@ -1623,6 +1647,7 @@ function ChartBadges({
   const { t } = useLingui()
   const { settings } = ctx
   const viewNote = useViewNote(ctx.instance.id)
+  const intraday = useIntradayView(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
   const chartType = settings.chartType
@@ -1637,6 +1662,8 @@ function ChartBadges({
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)
+  // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
+  if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
   const newsNote = useNewsNote(ctx.instance.id)
   if (newsNote) notes.push(newsNote)
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)

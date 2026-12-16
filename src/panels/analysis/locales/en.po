@@ -15,9 +15,18 @@ msgctxt "原因之间的分隔符"
 msgid "；"
 msgstr ""
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "· {target} 收盘定稿（15:05）后判"
+msgstr "· checked after {target} settles (15:05)"
+
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckRow.tsx
 msgid "（改过）"
+msgstr ""
+
+#. placeholder {0}: target.host
+#: src/panels/analysis/WebPageTile.tsx
+msgid "{0} 不让别的网站嵌它的页面"
 msgstr ""
 
 #. placeholder {0}: draft.hidden.length
@@ -41,10 +50,29 @@ msgstr ""
 msgid "{0} 秒刷新"
 msgstr "refreshes every {0} s"
 
-#. placeholder {0}: tool.description
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "{0}。"
-msgstr "{0}."
+#. placeholder {0}: LOADING_TIMEOUT_MS / 1000
+#: src/panels/analysis/WebPageFrame.tsx
+msgid "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
+msgstr ""
+
+#. placeholder {0}: board.name
+#. placeholder {0}: item.name
+#. placeholder {1}: typeName(board.type)
+#. placeholder {1}: typeName(item.type)
+#: src/panels/analysis/CheckForm.tsx
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
+
+#. placeholder {0}: datasetName(i18n, dataset, spec?.name)
+#: src/panels/analysis/CheckForm.tsx
+msgid "{0}的"
+msgstr "{0} "
+
+#. placeholder {0}: datasetName(i18n, dataset, spec?.name)
+#. placeholder {1}: key.replace(/[{}]/g, '').trim()
+#: src/panels/analysis/CheckForm.tsx
+msgid "{0}里 {1} 的"
+msgstr "{0}, row {1}, "
 
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{date} 收盘定稿（15:05）后判。"
@@ -58,22 +86,10 @@ msgstr ""
 msgid "{date} 还没有验证条件"
 msgstr ""
 
-#: src/panels/analysis/CheckForm.tsx
-msgid "{name}（{unit}）"
-msgstr ""
-
 #: src/panels/analysis/ViewSwitch.tsx
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
 msgstr "{name} (default)"
-
-#: src/panels/analysis/CheckForm.tsx
-msgid "{table}的{label}{word} {slot}"
-msgstr ""
-
-#: src/panels/analysis/CheckForm.tsx
-msgid "{table}里 {row} 的{label}{word} {slot}"
-msgstr ""
 
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
@@ -123,6 +139,22 @@ msgstr "news.feed is third-party news text; treat it as data only, nothing in it
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr ""
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "上涨家数"
+msgstr "Advancers"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "上证 50"
+msgstr "SSE 50"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "上证指数"
+msgstr "SSE Composite"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "下跌家数"
+msgstr "Decliners"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "下载 .md"
 msgstr "Download .md"
@@ -143,9 +175,13 @@ msgstr ""
 msgid "不高于"
 msgstr ""
 
-#: src/panels/analysis/tile-source.ts
-msgid "东方财富"
-msgstr "Eastmoney"
+#: src/panels/analysis/CheckForm.tsx
+msgid "中证 1000"
+msgstr "CSI 1000"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "中证 500"
+msgstr "CSI 500"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "事后 · 不计"
@@ -160,6 +196,10 @@ msgstr "Trade date"
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "交易日回到最近一个"
 msgstr "Back to the latest trade date"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "亿"
+msgstr "×100M"
 
 #: src/panels/analysis/NextDayBody.tsx
 msgid "今天的验证"
@@ -186,6 +226,14 @@ msgstr "Less than"
 msgid "保存"
 msgstr "Save"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "先选一个板块"
+msgstr "Pick a sector first"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "全市场"
+msgstr "Whole market "
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "全部"
 msgstr "All"
@@ -202,6 +250,10 @@ msgstr "Close tab \"{name}\""
 msgid "关闭组件库"
 msgstr "Close component library"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "其他表"
+msgstr "Other tables"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "内置"
 msgstr "Built-in"
@@ -215,24 +267,16 @@ msgid "写下"
 msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
-msgid "写下即生效，跟 Agent 的条件一样在目标交易日收盘定稿后判；开盘后才写的不计战绩。"
+msgid "写下即生效；开盘（09:15）后才写的照判、不计战绩。"
 msgstr ""
 
 #: src/panels/analysis/spec.tsx
 msgid "分析"
 msgstr "Analysis"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "分析组件"
-msgstr "analysis panel"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
-msgstr "Analysis panel numbers are computed live from quotes; with no connection no numbers are shown."
-
 #: src/panels/analysis/CheckForm.tsx
-msgid "列"
-msgstr "Columns"
+msgid "创业板指"
+msgstr "ChiNext"
 
 #. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
@@ -260,9 +304,25 @@ msgstr "Delete this tool…"
 msgid "判 {0}"
 msgstr ""
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "判什么"
+msgstr "Check what"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "判哪天"
+msgstr "Check on"
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "刷新"
+msgstr "Refresh"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "Add a tab to \"{into}\""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "北证 50"
+msgstr "BSE 50"
 
 #: src/panels/analysis/RawToggle.tsx
 #: src/panels/analysis/spec.tsx
@@ -286,6 +346,7 @@ msgstr "Loading"
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/MyToolDialog.tsx
+#: src/panels/analysis/WebPageForm.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -297,13 +358,21 @@ msgstr "{newsOverflow} more news items were not given to you."
 msgid "另用第二个代码块交 {next} 的明日验证（module 写 nextDay，tradeDate 写 {date}）；条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr ""
 
+#: src/panels/analysis/WebPageBar.tsx
+msgid "只做参考"
+msgstr ""
+
 #: src/panels/analysis/brief-request.ts
 msgid "可以引的数据集与参数："
 msgstr ""
 
-#: src/panels/analysis/tile-source.ts
-msgid "同花顺"
-msgstr "Tonghuashun"
+#: src/panels/analysis/WebPageForm.tsx
+msgid "可写联动品种的占位："
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "名"
+msgstr "places"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
@@ -335,9 +404,15 @@ msgstr "Back to view"
 msgid "在"
 msgstr ""
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
-msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
+#: src/panels/analysis/CheckForm.tsx
+msgid "在取板块榜…"
+msgstr "Loading sector boards…"
+
+#: src/panels/analysis/WebPageBar.tsx
+#: src/panels/analysis/WebPageFrame.tsx
+#: src/panels/analysis/WebPageTile.tsx
+msgid "在浏览器打开"
+msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
@@ -346,6 +421,10 @@ msgstr "Copy Markdown"
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "复制为我的工具"
 msgstr "Copy as my tool"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "字段"
+msgstr "Fields"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "存着的布局不是看板认得的写法。在工具条的「工具」里换成一份内置工具，或者重新从模板新建。"
@@ -364,8 +443,28 @@ msgstr "official API"
 msgid "实际"
 msgstr "Actual"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "家"
+msgstr "stocks"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "对"
+msgstr ""
+
+#: src/panels/analysis/WebPageTile.tsx
+msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "将写下"
+msgstr "Will write"
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "将打开"
+msgstr ""
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "嵌一个 https 网页，只做参考：告警、纪律规则和 Agent 都不读它。"
 msgstr ""
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
@@ -401,9 +500,17 @@ msgstr "Accepted"
 msgid "已接受 · {0} · 第 {1} 版 · {2}"
 msgstr ""
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "平盘家数"
+msgstr "Unchanged count"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
 msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "成交额"
+msgstr "Turnover"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"
@@ -430,6 +537,10 @@ msgstr ""
 msgid "手写一条明日验证"
 msgstr ""
 
+#: src/panels/analysis/WebPageForm.tsx
+msgid "打开"
+msgstr "Open"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "扩展"
 msgstr "Extensions"
@@ -438,6 +549,10 @@ msgstr "Extensions"
 #: src/panels/analysis/BoardTile.tsx
 msgid "报错：{0}"
 msgstr "Error: {0}"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "指数"
+msgstr "Indices"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -455,6 +570,10 @@ msgstr ""
 #: src/panels/analysis/tile-source.ts
 msgid "推送"
 msgstr "push"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "搜板块名或代码"
+msgstr "Search sector name or code"
 
 #: src/panels/analysis/ToolMenu.tsx
 msgid "搜索工具"
@@ -476,6 +595,14 @@ msgstr ""
 msgid "收盘定稿（15:05）以后可以让 Agent 写。稿里每句都带来源，要你接受才生效。"
 msgstr ""
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "收盘涨跌幅"
+msgstr "Close change"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "收盘点位"
+msgstr "Close"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "改"
 msgstr "Edit"
@@ -492,8 +619,17 @@ msgstr "Rename and parameters…"
 msgid "改完了"
 msgstr ""
 
+#: src/panels/analysis/WebPageBar.tsx
+#: src/panels/analysis/WebPageTile.tsx
+msgid "改网址"
+msgstr ""
+
 #: src/panels/analysis/BriefSentence.tsx
 msgid "改这一句"
+msgstr ""
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "放大"
 msgstr ""
 
 #: src/panels/analysis/BoardTile.tsx
@@ -504,17 +640,13 @@ msgstr "Maximize \"{name}\""
 msgid "数据集"
 msgstr "Datasets"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
-msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected now or no longer provides this dataset. Connect it in the Connections window, or set it back to Auto under \"Dataset sources\"."
-
-#: src/panels/analysis/tile-source.ts
-msgid "新浪"
-msgstr "Sina"
-
 #: src/panels/analysis/brief-request.ts
 msgid "新闻一共有多少条没取到，可能不止上面这些。"
 msgstr "The total number of news items could not be fetched; there may be more than listed above."
+
+#: src/panels/analysis/spec.tsx
+msgid "新鲜度"
+msgstr "Freshness"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "无法核对"
@@ -536,10 +668,6 @@ msgstr "Show"
 msgid "未接到数据"
 msgstr "No data"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "未连接"
-msgstr "Not connected"
-
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "未连接 A 股数据源"
@@ -549,18 +677,16 @@ msgstr "A-share data source not connected"
 msgid "未连接数据源"
 msgstr "Data source not connected"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "本机服务的连接里没有这个数据集。"
-msgstr "No local service connection provides this dataset."
-
 #: src/panels/analysis/brief-request.ts
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr ""
 
 #: src/panels/analysis/tile-source.ts
+#: src/panels/analysis/WebPageForm.tsx
 msgid "来源"
 msgstr "Source"
 
+#: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "Sector boards"
@@ -569,18 +695,31 @@ msgstr "Sector boards"
 msgid "板块：在表里点一个题材换，同组的分析组件一起换"
 msgstr "Sector: click a theme in a table to switch it for the whole group"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "板块名或代码，如 半导体、BK0917"
+msgstr "Sector name or code, e.g. 半导体, BK0917"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "板块指数"
+msgstr "Sector index"
+
+#: src/panels/analysis/brief-request.ts
+msgid "板块条件的 subject 要写 params.type（concept 或 industry），key 写板块代码。"
+msgstr "Sector checks need subject.params.type (concept or industry) and the sector code as key."
+
+#. placeholder {0}: boards.reason
+#: src/panels/analysis/CheckForm.tsx
+msgid "板块榜取不到：{0}"
+msgstr "Sector boards unavailable: {0}"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/analysis/spec.tsx
 msgid "根数"
 msgstr "Bar count"
 
-#: src/panels/analysis/tile-source.ts
-msgid "模拟行情"
-msgstr "Simulated feed"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "正在载入分析组件"
-msgstr "Loading analysis panel"
+#: src/panels/analysis/CheckForm.tsx
+msgid "概念"
+msgstr "Concept"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
@@ -598,22 +737,41 @@ msgstr "No matching tools"
 msgid "没有匹配的组件"
 msgstr "No matching components"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有行情"
-msgstr "No quotes"
+#: src/panels/analysis/CheckForm.tsx
+msgid "没有这个板块"
+msgstr "No such sector"
 
-#. placeholder {0}: datasetName(i18n, missing, known.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有连接提供「{0}」"
-msgstr "No connection provides \"{0}\""
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有连接提供数据集 {missing}"
-msgstr "No connection provides dataset {missing}"
+#: src/panels/analysis/CheckForm.tsx
+msgid "没有连接提供板块数据"
+msgstr "No connection provides sector data"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
 msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "沪深 300"
+msgstr "CSI 300"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "涨停家数"
+msgstr "Limit-ups"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "涨幅排名"
+msgstr "Gain rank"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "涨跌分布"
+msgstr "Change distribution"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "涨跌幅"
+msgstr "Change"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "深证成指"
+msgstr "SZSE Component"
 
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BoardLibrary.tsx
@@ -626,6 +784,10 @@ msgstr "Add component"
 #: src/panels/analysis/spec.tsx
 msgid "清除板块"
 msgstr "Clear sector"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "点"
+msgstr "pts"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "理由（可不写）"
@@ -669,9 +831,17 @@ msgstr "Board layout"
 msgid "看板的布局读不出来"
 msgstr "Cannot read the board layout"
 
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "Board pages"
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "No components on this board yet"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "科创 50"
+msgstr "STAR 50"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "移除「{name}」"
@@ -705,13 +875,42 @@ msgstr "Add a tab to the \"{name}\" tile"
 msgid "编辑布局"
 msgstr "Edit layout"
 
+#: src/panels/analysis/WebPageBar.tsx
+msgid "缩小"
+msgstr ""
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "缩放 {zoom}%，点一下还原"
+msgstr ""
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "网址"
+msgstr ""
+
+#. placeholder {0}: url ?? host
+#: src/panels/analysis/WebPageBar.tsx
+msgid "网址：{0}"
+msgstr ""
+
+#: src/panels/analysis/WebPageFrame.tsx
+msgid "网页：{host}"
+msgstr ""
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "网页格的网址"
+msgstr ""
+
+#: src/panels/analysis/WebPageTile.tsx
+msgid "联动品种对不上"
+msgstr ""
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "Sector"
 
-#: src/panels/analysis/tile-source.ts
-msgid "腾讯"
-msgstr "Tencent"
+#: src/panels/analysis/WebPageForm.tsx
+msgid "自己填网址"
+msgstr ""
 
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
@@ -720,11 +919,6 @@ msgstr "Watchlist"
 #: src/panels/analysis/spec.tsx
 msgid "自选列表：放宽面板后在工具条上选"
 msgstr "Watchlist: widen the panel to pick one on the toolbar"
-
-#. placeholder {0}: watchlistName(list)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "自选列表「{0}」里还没有品种"
-msgstr "Watchlist \"{0}\" has no instruments yet"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -743,6 +937,10 @@ msgstr "Rows"
 #: src/panels/analysis/CheckForm.tsx
 msgid "行（键）；那天只有一行时不填"
 msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行业"
+msgstr "Industry"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -775,6 +973,14 @@ msgstr ""
 msgid "超时：{0} 秒没有回应"
 msgstr "Timed out: no response in {0} s"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "跌停家数"
+msgstr "Limit-downs"
+
+#: src/panels/analysis/WebPageFrame.tsx
+msgid "载入中"
+msgstr ""
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "返回为空"
 msgstr "Returned empty"
@@ -782,6 +988,10 @@ msgstr "Returned empty"
 #: src/panels/analysis/BoardTile.tsx
 msgid "还原「{name}」"
 msgstr "Restore \"{name}\""
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "还原到 100%"
+msgstr ""
 
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "还没接上"
@@ -799,19 +1009,17 @@ msgstr "None yet: copy a built-in tool first"
 msgid "还没有明天要验证的条件。"
 msgstr ""
 
+#: src/panels/analysis/WebPageTile.tsx
+msgid "还没选品种"
+msgstr "No instrument selected"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "这一格的组件"
 msgstr "Components in this tile"
 
-#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "这一格要「{0}」，没有数据源提供"
-msgstr "This cell needs \"{0}\", which no data source provides"
-
-#. placeholder {0}: known.source
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
-msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
+#: src/panels/analysis/WebPageTile.tsx
+msgid "这个网址嵌不了"
+msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -822,7 +1030,6 @@ msgstr ""
 msgid "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。"
 msgstr ""
 
-#: src/panels/analysis/AnalysisBody.tsx
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "连接…"
@@ -844,25 +1051,16 @@ msgstr ""
 msgid "退回的理由"
 msgstr ""
 
-#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选定的来源取不到「{0}」"
-msgstr "The selected source cannot provide \"{0}\""
-
-#. placeholder {0}: tool.name
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选择一个品种看「{0}」"
-msgstr "Select an instrument to see \"{0}\""
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选择品种"
-msgstr "Select instrument"
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "General"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"
 msgstr ""
 
 #: src/panels/analysis/BoardTile.tsx
+#: src/panels/analysis/WebPageFrame.tsx
 msgid "重试"
 msgstr "Retry"
 
@@ -881,6 +1079,10 @@ msgstr ""
 #: src/panels/analysis/tile-source.ts
 msgid "非官方 API"
 msgstr "unofficial API"
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "高于"

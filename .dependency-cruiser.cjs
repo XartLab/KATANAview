@@ -135,14 +135,14 @@ module.exports = {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index、blocks/index、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
+        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index（0.5.0 起 ./quant/format 这个出口指到 lib/chart/format/index，#2470）、blocks/index、cn/index（A 股件包，#2194 用）、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
         '不伸手进 primitives、theme 里拿内部文件（裸路径引 @katana-ui/react/src/... 之类），内部怎么分层是包自己的事（#2：组件库在 XartLab/KatanaUI，不在本仓库）。' +
         '浏览器测试台（e2e/harness）与脚本（scripts/）不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
       from: { path: '^(src|packages/)' },
       to: {
         path: '/node_modules/@katana-ui/(react|tokens)/',
         pathNot:
-          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|blocks/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
+          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|lib/chart/format/index|blocks/index|cn/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
       },
     },
     {
@@ -177,6 +177,29 @@ module.exports = {
         'Pine 引擎包（packages/pine-wasm，GPL-3.0-only，决策记录见 #2151）：不依赖应用和任何别的 @katanaview 包；它的源码也不许拷到别的包里。应用（AGPL-3.0）引用它可以。',
       from: { path: '^packages/pine-wasm/' },
       to: { path: '^(src|packages/(?!pine-wasm/))' },
+    },
+    {
+      name: 'volume-field-standalone',
+      severity: 'error',
+      comment:
+        '成交量场包（packages/volume-field，MIT，#2819）：katana-volume-field 的 wasm 与加载器，不依赖应用和任何别的 @katanaview 包（MIT 的包不许依赖 AGPL 的代码）。应用引用它可以。',
+      from: { path: '^packages/volume-field/' },
+      to: { path: '^(src|packages/(?!volume-field/))' },
+    },
+    {
+      name: 'data-engine-standalone',
+      severity: 'error',
+      comment:
+        '本机历史数据层（packages/data-engine，#2499）：Rust 写的原生模块加一层 Node 入口，不依赖应用和任何别的 @katanaview 包；只有本机服务引用它（浏览器里不跑查询引擎）。',
+      from: { path: '^packages/data-engine/' },
+      to: { path: '^(src|packages/(?!data-engine/))' },
+    },
+    {
+      name: 'data-engine-only-from-service',
+      severity: 'error',
+      comment: '本机历史数据层是 Node 原生模块，只许本机服务引用：前端与别的包（要能在浏览器里跑）不许碰它。',
+      from: { path: '^(src|packages/(?!service/|data-engine/))' },
+      to: { path: '^packages/data-engine/' },
     },
     {
       name: 'script-no-node-builtins',
@@ -307,9 +330,10 @@ module.exports = {
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
+        // 执行包的 ./paper-defaults 只出模拟盘默认费率（paper-defaults.ts，纯常量）：服务的研究接口回测按它算 A 股费用，不另抄一份（#2170）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|paper-defaults)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -644,11 +668,16 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       comment:
-        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
+        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）；@katanaview/volume-field/volume_field.wasm?url 同理（画图 Worker 里的成交量场，#2819）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
       from: {},
       to: {
         couldNotResolve: true,
-        pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$', '^@katanaview/pine-wasm/pine\\.wasm\\?url$'],
+        pathNot: [
+          '^virtual:',
+          '^@excalidraw/excalidraw/index\\.css$',
+          '^@katanaview/pine-wasm/pine\\.wasm\\?url$',
+          '^@katanaview/volume-field/volume_field\\.wasm\\?url$',
+        ],
       },
     },
   ],

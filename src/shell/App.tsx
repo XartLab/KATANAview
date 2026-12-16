@@ -20,13 +20,13 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
-import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
+import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
 import type { MyWorkspaceTemplate } from '../panels/kit/host'
 import type { ShellDialog } from '../panels/kit/types'
-import { MENU_CATALOG, panelName } from '../panels/registry'
+import { MENU_CATALOG } from '../panels/registry'
 import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
@@ -42,11 +42,13 @@ import { openPanel } from './pane-full-notice'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { SaveTemplateDialog } from './SaveTemplateDialog'
+import { TemplateLibraryDialog } from './TemplateLibraryDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { WorkspaceTour } from './WorkspaceTour'
 import { InspectContextMenu } from './InspectContextMenu'
+import { PinnedTools } from './PinnedTools'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
@@ -58,10 +60,13 @@ import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
 import { DerivativesWatchNotice } from './DerivativesWatchNotice'
+import { usePendingExpiry } from './use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
+const NO_IDS: readonly string[] = []
+const NO_RECENTS: Readonly<Record<string, number>> = {}
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
 // 不给工作区就是「新窗口」：直接开应用（带 ?enter，不过开屏页，#1350），落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
 const openWindow = (id?: string) =>
@@ -81,12 +86,17 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
   const [resetId, setResetId] = useState<string | null>(null)
   useDerivativesWatch(controller)
+  usePendingExpiry(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   // 「存为模板…」（#2279）正在给哪个工作区起名字。
   const [templateOf, setTemplateOf] = useState<ConsoleWorkspace | null>(null)
   const myTemplates = useSelector(controller.store, (current) => current.prefs.workspaceTemplates ?? NO_TEMPLATES)
+  // 模板库（#2723）开着没有；收藏与最近用过在个人偏好里。
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const templateFavorites = useSelector(controller.store, (current) => current.prefs.templateFavorites ?? NO_IDS)
+  const templateRecents = useSelector(controller.store, (current) => current.prefs.templateRecents ?? NO_RECENTS)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
   const [quickMenu, setQuickMenu] = useState(false)
@@ -219,6 +229,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         quickOpener.current = document.activeElement as HTMLElement | null
         void controller.locks.refresh()
         setQuickMenu(true)
+        return
+      }
+      if (action === 'agent.open') {
+        // 呼出 Agent 会话（#2378，TSP H01）：带修饰键的组合，文字输入框里也算（不是打字）；模态窗口、命令搜索、菜单开着时不办。
+        // 做的事同「问 Agent」只开面板那一半：开着就聚焦，没有就加到焦点格；没连 Agent 就打开「连接」里的 Agent 一栏。
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          (event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        if (askAgent(controller, showDialog, null).ok && agentReady(controller)) focusAgentInput()
         return
       }
       if (action === 'app.shortcuts') {
@@ -483,6 +509,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
               if (id) go(id)
             }}
+            onBrowseTemplates={() => setLibraryOpen(true)}
             market={workspace.market}
             myTemplates={myTemplates}
             onRemoveTemplate={(templateId) => controller.removeWorkspaceTemplate(templateId)}
@@ -503,29 +530,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
-        {workspace.pinned.length > 0 && (
-          <nav className="kc-pinned-tools" aria-label={t`固定的面板`}>
-            {workspace.pinned.map((kind) => (
-              <ContextMenu key={kind}>
-                <ContextMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="kc-pinned-tool"
-                    title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
-                    onClick={() => void openPanel(controller, workspaceId, focusedPane, kind)}
-                  >
-                    {panelName(kind)}
-                  </button>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => controller.togglePinned(workspaceId, kind)}>
-                    {t`取消固定`}
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            ))}
-          </nav>
-        )}
+        <PinnedTools
+          pinned={workspace.pinned}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+          onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
+        />
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus
           summary={connectionSummary}
@@ -573,6 +582,23 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onLoad={go}
         />
       </FocusReturnContext.Provider>
+      {libraryOpen && (
+        <TemplateLibraryDialog
+          market={workspace.market}
+          myTemplates={myTemplates}
+          favorites={templateFavorites}
+          recents={templateRecents}
+          onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
+          onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
+          onPick={(templateId) => {
+            const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
+            if (!id) return
+            setLibraryOpen(false)
+            go(id)
+          }}
+          onClose={() => setLibraryOpen(false)}
+        />
+      )}
       {templateOf && (
         <SaveTemplateDialog
           initialName={nameOf(templateOf)}

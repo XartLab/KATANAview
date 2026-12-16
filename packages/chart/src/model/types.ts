@@ -360,9 +360,10 @@ export type PriceScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
 export type ScaleSide = 'left' | 'right'
 /**
  * 光标的样子（照 TradingView 的 Cursors）：normal 十字线，指针也是十字；dot 一个圆点（指针换成点），不画十字线；
- * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）。
+ * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）；eraser 不画十字线，指针是橡皮擦（TradingView 的 Eraser，
+ * 删绘图的事由绘图层的 setEraser 做，这里只管指针）。
  */
-export type CrosshairMode = 'normal' | 'dot' | 'hidden'
+export type CrosshairMode = 'normal' | 'dot' | 'hidden' | 'eraser'
 /**
  * 十字线吸附（照 TradingView 的 Magnet、ATAS 的 Snap Crosshair to Price），只对画着的十字线（normal）、指针在主图时有效：
  * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 10px 才吸过去；strong 一律吸到离指针最近的一个。
@@ -489,6 +490,17 @@ export type Localization = {
   locale: string
   /** 界面文字：宿主按 id 返回当前语言的文字；返回 undefined（或不给）用包内的英文默认。 */
   labels: ChartLabels | null
+}
+
+/**
+ * 指标要的品种交易规则（决策记录 0019：规则跟着品种走）。引擎不知道品种，由宿主从市场包的规则算好给（图表包不依赖市场包）：
+ * priceLimitPercent 是这一刻的涨跌幅百分数（10 = ±10%，null 不设涨跌幅，如新股前几天）；tradingSessions 是一天里算「已交易分钟」的几段
+ * （交易所当地的 'HH:MM'，含起点不含终点：连续竞价与收盘集合竞价，不含开盘集合竞价与午休），timeZone 是交易所的 IANA 时区。
+ */
+export type StudyMarket = {
+  priceLimitPercent: number | null
+  timeZone: string
+  tradingSessions: readonly { from: string; to: string }[]
 }
 
 export type ChartOptions = {
@@ -653,6 +665,8 @@ export type ChartOptions = {
   footprint: FootprintOptions
   tpo: TpoOptions
   orderFlow: OrderFlowOptions
+  /** 品种的交易规则（振幅的涨跌停参考线、量比的盘中折算用）；null 是没有这些规则（加密货币等），默认 null。 */
+  market: StudyMarket | null
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -756,6 +770,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,
   orderFlow: DEFAULT_ORDER_FLOW,
+  market: null,
 }
 
 /** 图表里的一个矩形：左上角与宽高（CSS 像素）。 */
@@ -787,7 +802,8 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
 /**
  * 单击 / 双击（照 lightweight-charts 的 MouseEventParams）。x、y：指针在图表里的位置（CSS 像素）；logical：那里的逻辑序号；
  * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值；
- * hovered：那里命中的可画层给的 id（没有命中为 null）。成交箭头给的是 fill: 加标记 id。只在图表区域里发，坐标轴上不发。
+ * hovered：那里命中的可画层给的 id（没有命中为 null）。成交箭头给的是 fill: 加标记 id。ctrl：按没按着 Ctrl（mac 上 Cmd 也算，
+ * TradingView 的 Ctrl / Cmd + 中键删一档斐波那契用）。只在图表区域里发，坐标轴上不发。
  */
 export type ChartMouseEvent = {
   x: number
@@ -799,6 +815,7 @@ export type ChartMouseEvent = {
   pane: string | null
   price: number | null
   hovered: string | null
+  ctrl: boolean
 }
 
 /**

@@ -66,6 +66,7 @@ import { isDaily } from './go-to-date'
 import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './go-to'
 import { copyImage } from './copy-price'
 import { liveCharts } from './live-charts'
+import { legendRest, onLegendRest } from './legend-rest'
 import { DrawingImageDialog } from './DrawingImageDialog'
 import { DrawingTableEdit } from './DrawingTableEdit'
 import { DrawingTextEdit } from './DrawingTextEdit'
@@ -316,7 +317,9 @@ function readLegend(
   compares: ReadonlyMap<string, CompareEntry>,
 ): LegendValues | null {
   const bars = api.mainSeries().bars()
-  const at = index ?? bars.length - 1
+  // 不悬停时读最新一根；分时看往日时读那几天的最后一根（legend-rest.ts）。
+  const rest = index === null ? legendRest(api) : null
+  const at = index ?? (rest !== null && rest < bars.length ? rest : bars.length - 1)
   const bar = bars[at]
   if (!bar) return null
   const values: LegendValues['compares'] = {}
@@ -330,8 +333,8 @@ function readLegend(
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),
     compares: values,
-    latest: index === null,
-    volume24h: index === null ? volume24h(bars, api.options().intervalMs) : null,
+    latest: index === null && rest === null,
+    volume24h: index === null && rest === null ? volume24h(bars, api.options().intervalMs) : null,
   }
 }
 
@@ -482,6 +485,12 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, studies, onLegend])
 
+  // 跟着时钟走的指标（量比的盘中折算）到了整分引擎自己重算：图例跟着重读，不然值和「折算中 · 已过 N 分钟」停在旧时刻（#2715 评审）。
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeStudyClock(() => onLegend(readLegend(api, hovered.current, series.current)))
+  }, [api, onLegend])
+
   // 指标脚本在 Worker 里算（决策记录 0036）：算完让图重算一次、图例跟着刷新。
   useEffect(() => {
     if (!api || !studies.some((spec) => spec.def)) return
@@ -578,10 +587,15 @@ export function LiveChart({
 
   useEffect(() => {
     if (!api) return
-    return api.subscribeCrosshair((event) => {
+    const stopRest = onLegendRest(api, () => onLegend(readLegend(api, hovered.current, series.current)))
+    const stop = api.subscribeCrosshair((event) => {
       hovered.current = event.index
       onLegend(readLegend(api, event.index, series.current))
     })
+    return () => {
+      stop()
+      stopRest()
+    }
   }, [api, onLegend])
 
   // 在图上手动拖了价格轴（或双击回自动）：设置里的「自动缩放」跟着变，走同一个 panelAction（price-scale.ts）。

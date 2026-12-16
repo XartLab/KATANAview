@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
+import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
@@ -64,6 +65,8 @@ export default defineConfig({
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
     serviceHandoffPlugin(),
+    // 设了 KATANAUI_DIR 时开发服务器直接用本机 KatanaUI 克隆的源码（scripts/katanaui-source-plugin.ts）；没设就没有这个插件。
+    katanauiSourcePlugin(),
   ],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
@@ -73,7 +76,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
-    setupFiles: ['src/i18n/test-locale.ts'],
+    setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
     env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
@@ -89,6 +92,10 @@ export default defineConfig({
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
+    // 默认 5000ms 对整仓扫描类单测不够：2026-12-09 run 48338744336 里 check-typography 17.3 s、market-wire-purity 11.3 s、
+    // shared-mock-leak 6.5 s，12-06 起 12 个失败的门禁运行里有 19 处 5000ms 超时。30 s 留够余量，仍能拦住真卡死的用例。
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
   // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
   // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。
@@ -96,7 +103,7 @@ export default defineConfig({
   run: {
     tasks: {
       'g:check': { command: 'vp check' },
-      'g:lsl': { command: 'ls-lint', cache: { input: [{ auto: true }, '!node_modules/**'] } },
+      'g:lsl': { command: 'node scripts/ls-lint.mjs', cache: { input: [{ auto: true }, '!node_modules/**'] } },
       'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
       'g:components': { command: 'node scripts/check-components.mjs src' },
       'g:typography': { command: 'node scripts/check-typography.mjs' },

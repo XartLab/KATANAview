@@ -51,8 +51,8 @@ const realReply = (): readonly string[] => [
 ]
 
 const closes = {
-  call: 'closes',
-  args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+  '@call': 'closes',
+  args: { symbol: { '@path': '/symbol' }, interval: { '@path': '/interval' }, count: { '@path': '/count' } },
 }
 
 /** 按脚本交的分析工具：联动品种的 24 小时涨跌、成交额与收盘价走势。 */
@@ -67,21 +67,21 @@ const simTool = () => ({
       label: t`24 小时涨跌`,
       size: 'lg',
       format: 'percent',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'change24h' } },
     },
     {
       id: 'turnover',
       component: 'Readout',
       label: t`24 小时成交额`,
       format: 'compact',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'quoteVolume' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'quoteVolume' } },
     },
     {
       id: 'range',
       component: 'Readout',
       label: t`区间涨跌`,
       format: 'percent',
-      value: { call: 'change', args: { values: closes } },
+      value: { '@call': 'change', args: { values: closes } },
     },
     { id: 'spark', component: 'Sparkline', label: t`收盘价`, values: closes },
     { id: 'note', component: 'Text', variant: 'note', text: t`模拟 Agent 按脚本交的工具；数都按联动组的品种现算。` },
@@ -116,11 +116,15 @@ const simPlotTool = () => ({
       },
       data: {
         rows: {
-          call: 'transform',
+          '@call': 'transform',
           args: {
             input: {
-              call: 'stats',
-              args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } },
+              '@call': 'stats',
+              args: {
+                symbols: { '@path': '/watchlist' },
+                interval: { '@path': '/interval' },
+                count: { '@path': '/count' },
+              },
             },
             steps: [{ calculate: 'datum.change * 100', as: 'pct' }],
           },
@@ -205,7 +209,7 @@ const citeReply = () => [
 ]
 
 // 问「排行」时交一个取模拟数据集、带来源角标的工具：领涨的品种与价格各带一枚角标，下面是原表（#1069）。数全由平台函数现算。
-const SIM_RANK = { call: 'query', args: { dataset: 'sim.movers', params: { count: 5 } } }
+const SIM_RANK = { '@call': 'query', args: { dataset: 'sim.movers', params: { count: 5 } } }
 const simRankTool = () => ({
   title: t`模拟涨跌排行`,
   components: [
@@ -213,7 +217,10 @@ const simRankTool = () => ({
     {
       id: 'headline',
       component: 'Headline',
-      parts: [t`领涨的是 `, { value: { call: 'field', args: { table: SIM_RANK, column: 'symbol' } }, format: 'text' }],
+      parts: [
+        t`领涨的是 `,
+        { value: { '@call': 'field', args: { table: SIM_RANK, column: 'symbol' } }, format: 'text' },
+      ],
       cite: true,
     },
     {
@@ -221,7 +228,7 @@ const simRankTool = () => ({
       component: 'Readout',
       label: t`领涨价`,
       format: 'price',
-      value: { call: 'field', args: { table: SIM_RANK, column: 'last' } },
+      value: { '@call': 'field', args: { table: SIM_RANK, column: 'last' } },
       cite: true,
     },
     { id: 'table', component: 'Table', rows: SIM_RANK },

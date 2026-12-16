@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { z } from 'zod'
+import { NEXT_DAY_COMPARES, type NextDayCompare } from '@katanaview/market/cn-next-day'
 import type { Problem } from '../../i18n/problem'
 import { MAX_DEFINITION_CHARS } from '../definition'
 import { HEADLINE_FORMATS, HEADLINE_TONES } from '../headline'
@@ -65,8 +66,7 @@ const sentenceSchema = z
   })
   .strict()
 
-const COMPARE = ['>=', '<=', '>', '<', '==', '!='] as const
-export type Compare = (typeof COMPARE)[number]
+export type Compare = NextDayCompare
 
 const checkSchema = z
   .object({
@@ -75,12 +75,14 @@ const checkSchema = z
     subject: z
       .object({
         dataset: z.string().regex(DATASET_ID),
+        /** 除交易日以外还要的参数（板块的 type：concept / industry）；交易日由判的时候填目标日。 */
+        params: z.record(z.string().regex(NAME), z.union([z.string(), z.number()])).optional(),
         key: z.string().min(1).optional(),
         column: z.string().min(1).optional(),
         exists: z.boolean().optional(),
       })
       .strict(),
-    op: z.enum(COMPARE).optional(),
+    op: z.enum(NEXT_DAY_COMPARES).optional(),
     value: z
       .union([z.number().finite(), z.object({ cite: z.string().regex(NAME), column: z.string().min(1) }).strict()])
       .optional(),

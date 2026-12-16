@@ -85,12 +85,13 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 - `docs/parity/` 统计表（各份表 `## 统计` 一节、README 开头的总表）：取 main 的；README 工作包表里只有数字格不同的行也取 main 的。
 - `docs/parity/` 表格行：按第一列的编号（在所在小节里算）三方合并。两边改了不同的行都留，只有一边改过的取改过的，新增的行插在 main 里它前一行的后面（两边各自按编号升序的，合出来也按编号排）；只有两边把**同一行**改得不一样才算真冲突，那一行（只有那一行）留着冲突标记，输出里列出编号。表格外的文字、夹了文字的冲突块不碰。
 - `docs/architecture/adr/README.md` 的索引表：按编号取并集、按编号排；同一编号两边写得不一样是真冲突，只那一行留标记。
+- `docs/decisions.md`：按 `## ` 节（键是标题行）三方合并（#2432）。以 main 的节序为底，分支新加的节插在它在分支里后一节的前面，所以两边都在开头加的，main 的在前；两边加了一模一样的只留一份；节的原文照搬。已有的节只有一边改过的取改过的；同一节两边改得不一样、有一边删了节、两边新加的同名节正文不同、开头的说明两边都改了，是真冲突，整个文件留给人，输出里列出是哪一节。
 - `.github/` 与 `scripts/ci/` 的冲突：取 main 的（main 删了的跟着删），输出列出丢掉的文件，并写「PR 里这些改动被丢掉了，要改基础设施请开 area:infra 票」。只管有冲突的文件；git 自己合得干净的改动不动。
 - `.changes/unreleased/` 撞名的片段：分支这一边的改名（时间加一秒到不撞），内容不动。
 
 解完 `merge:main` 跑 `pnpm lint:i18n` 与 `pnpm lint:docs` 确认机械部分没解坏（`--no-checks` 跳过）。
 
-**不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并，若动了文案目录，也会跑 extract（译文随之带走）。
+**不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、决策记录里同一节两边改得不一样的、表格以外的其他文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并，若动了文案目录，也会跑 extract（译文随之带走）。
 
 `merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加要跑的 e2e 整份（`pnpm test:e2e <文件>`）：这批 PR 自己改到的 `e2e/**/*.spec.ts`，加上 `e2e/impact.json`（改动路径 → e2e 文件的显式映射表，逻辑在 `scripts/merge/e2e-impact.mjs`）命中的；命中超过 25 个文件时只跑 PR 改的 spec 加表里 `"*smoke*"` 的冒烟集，全量 e2e 交给 main 上的 CI；冒烟集本身超过 25 个时上限跟着涨到冒烟集的个数，不会把冒烟集砍掉。键前面加 `=` 是独占规则：被它命中的文件不再交给别的规则（`=**/locales/*.po`：各面板目录下的文案目录只触发语言相关的 spec，不触发那个面板的 spec）。新加 e2e 文件或新模块时，顺手补这张表。用环境变量换：
 `MERGE_BATCH_GATE`（整串命令，环境里有 `MERGE_BATCH_PRS`、`MERGE_BATCH_E2E_FILES`）、`MERGE_BATCH_E2E_ARGS`、`MERGE_BATCH_INSTALL`（合出的结果改了 lockfile 时先跑的命令）、`MERGE_BATCH_OUT`（报告目录）。
@@ -98,6 +99,19 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 
 `merge:main` 的 `MERGE_MAIN_EXTRACT`、`MERGE_MAIN_CHECKS` 可换掉 extract 和检查命令（空串=不跑）。
 门禁在合出的结果上串行跑，2 核机器上别同时跑两个 `merge:batch`。
+
+### 积压按批合的做法（2026-12-08 用户定）
+
+（从 `AGENTS.md`「提交纪律」挪来，原文照搬；规矩本身留在 AGENTS.md。）
+从最新 main 起分支，用 `merge:main`（`node scripts/merge/merge-main.mjs refs/pr/<号> --no-fetch --no-checks`）把一批 PR 依次合进来，机械冲突自动解，真冲突的跳过、留给下一批，最后跑一次 `pnpm i18n:extract`。推成草稿 PR，CI 只在这一批上跑一次；绿了就 squash 合进 main，把批内的 PR 逐个关掉，注明合在了哪一批。合之前查一遍批次分支里没有冲突标记（`git grep -lE '^<<<<<<< '`）：2026-12-08 #1805 的分支自己就提交了带冲突标记的文件。
+
+## 一票一个 worktree
+
+（从 `AGENTS.md`「提交纪律」挪来，原文照搬。）
+一台机器可以同时做几张没人认领、互不冲突（不改同一批文件、互相不卡）的票，每张票一个 worktree：
+`git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `pnpm install`。
+`node_modules`、`.scratchpad/`、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
+改同一批文件或互相卡的票串行做。PR 合了或放弃了：`git worktree remove ../KatanaConsole-wt/<票号>`、`git worktree prune`。
 
 ## 版本
 
@@ -110,11 +124,26 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 
 - **记一条：** `pnpm changelog:new`，按提示选项目（`app`、`chart` 或 `market`）、类型（Added / Changed / Removed / Fixed），写正文。
   不想走提示就直接写：`pnpm changelog:new -i=false -j app -k Fixed -b "**粗体开头。** 后面的句子"`。
-  片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法照 [AGENTS.md](../../AGENTS.md) 的 CHANGELOG 一节（英文、粗体开头、只写高层）。
+  片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法见下面「写给谁、怎么写」。
 - **看还没发的：** `pnpm changelog:preview` 打印带「Unreleased」一节的完整 CHANGELOG，不写文件。
 - **发版：** `pnpm exec changie batch <版本> -j app`（图表用 `-j chart`）把片段合成 `.changes/<项目>/<版本>.md` 并删掉片段，
   需要时在这个文件里补一段导语；再 `pnpm exec changie merge` 重写三个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
 - **不要手改 `CHANGELOG.md`**：下次 merge 会覆盖。已发版本的内容改在 `.changes/<项目>/<版本>.md`，开头的说明改在 `.changes/header.tpl.md`。
+
+### 写给谁、怎么写
+
+（从 `AGENTS.md`「CHANGELOG」挪来，原文照搬。）
+
+`CHANGELOG.md`（图表在 `packages/chart/CHANGELOG.md`）写给**用产品的人**，不写给读 diff 的开发者。用户能感觉到的改动，
+在同一个改动里记一条：
+
+- **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Removed` / `### Fixed` 排，空的不写（changie 按这个顺序生成）。
+- **写法。** 英文；`- **粗体开头，先说功能。**` 后面跟几句完整、具体、平实的话，说清用户现在能做什么、它怎么表现。
+  相关的小功能合成一条。
+- **只写高层。** 不写内部名字、模块路径、事件名、架构词汇；用户会敲的公开名字（选项名、接口名）可以写。
+- **放哪。** `Added` 是新能力；`Changed` 是老用户会注意到的行为变化，破坏性的标 **Breaking** 并写怎么改；`Fixed` 只记
+  已发布版本里存在过的 bug。
+- **不写。** 内部重构、测试、CI、只影响开发的改动。
 
 ## 推送
 

@@ -1154,7 +1154,7 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
-msgstr ""
+msgstr "Has gaps"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
@@ -1490,7 +1490,7 @@ msgstr "Results"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
-msgstr ""
+msgstr "Took"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"

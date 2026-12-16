@@ -136,6 +136,11 @@ export type ChartApi = {
   /** 在图上直接改了指标参数（拖表格副图的行名排序）：宿主把 inputs 并进那个指标的参数，再 setStudies。 */
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   /**
+   * 跟着时钟走的指标（clock: 'minute'，量比的盘中折算）到了整分、按新的「现在」重算过了：读数可能变了（值、「折算中 · 已过 N 分钟」），
+   * 宿主重读 studyReadout 刷新图例。图上有这类指标时引擎自己按图表时钟（setNow）的整分排，不靠新行情、操作或倒计时；没有就不发。
+   */
+  subscribeStudyClock(listener: () => void): () => void
+  /**
    * 这张图的「现在」：十字线时间标签下面那行小字（「5 天 8 小时前」）拿它当基准，倒计时也用它。省略或 null 是墙上时间（`Date.now()`）；
    * 回放时宿主给回放时刻，不然回放里写的是离真实时钟多久。每次出帧都调一次，所以要便宜、要返回毫秒 epoch。
    */
