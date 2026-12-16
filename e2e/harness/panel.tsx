@@ -990,6 +990,8 @@ function Harness({ init }: { init: PanelInit }) {
     drawingSync,
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
+    // 单面板的测试页不进全屏。
+    pane: { fullscreen: false, toggleFullscreen: () => {} },
     ...settingsOpeners(dispatch),
     settingsDock:
       docked && dockTarget !== null

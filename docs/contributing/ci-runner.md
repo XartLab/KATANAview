@@ -12,6 +12,10 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 下文保留两台 Linux runner 的安装记录：第一台和一台笔记本（见文末「第二台」），另见「原生 Windows 工程 runner」的本机配置。
 安装记录不代表当前在线；实时在线与忙闲状态以 GitHub 的 Runners 页面为准。
 
+## 量 CI 的健康度
+
+`pnpm ci:health [天数] [--runs N]`：只读 GitHub REST，打印运行的通过与失败、跑重活的 runner 数与同时在跑的峰值、浏览器分片的排队时间、独自跑与并发跑时的失败率，以及排队超过 30 分钟的运行。「有排队、没有在跑」就是 runner 没接活。红灯先跑它再动手：独自跑也高失败率是用例或机器算力的问题，并发时才高才是过载（2026-12-14 实测前者 75%、后者 65%，不是过载）。
+
 ## runner 路由：哪种 job 去哪台
 
 工作流只按**能力标签**派活，不写死某台机器或某个 ARC 池的名字。GitHub 不会「谁空闲派给谁」，它只把任务派给 `runs-on` 里的标签
@@ -24,7 +28,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 |---|---|---|---|
 | 门禁（结构、文档、单测、类型、打包） | 不要，直接在机器上跑 | `RUNS_ON` = `["katana"]` | 任一带 `katana` 标签的 runner：Linux、原生 Windows、ARC 池都行 |
 | 浏览器测试、报告汇总、Update screenshots | 分片与截图更新在 Playwright 官方镜像里跑；汇总沿用同一路由 | `RUNS_ON_DOCKER` = `["katana","docker"]` | 任一同时带 `katana`、`docker` 标签、能起容器的 Linux runner |
-| DCO、浏览器汇总（`Browser tests`）两个轻量 job | 不要，直接在机器上跑 | 不读变量；只在上面两个变量任一已设（或 `CI_5070X_ENABLED` 为 `true`）时才用，否则同样是 `ubuntu-latest` | 只带 `katana-light` 一个标签的 runner（`<light-runner-name>`），fork 的 PR 仍走 `ubuntu-latest` |
+| DCO、浏览器汇总（`Browser tests`）两个轻量 job | 不要，直接在机器上跑 | `RUNS_ON_LIGHT`（JSON，例如 `"katana-light"`）；没设就读上面两个变量，都没设同样是 `ubuntu-latest` | 只带 `katana-light` 一个标签的 runner（`<light-runner-name>`），fork 的 PR 仍走 `ubuntu-latest` |
 
 - 变量里不写 `self-hosted`、`linux`：这两个是普通 runner 自动带的标签，ARC 池没有，写上就把 ARC 池排除在外。`docker` 标签只打在能起容器的 Linux runner 上，
   所以不写 `linux` 也不会派到 Windows。
@@ -33,7 +37,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - ARC 池：`install.sh arc` 时加 `--labels katana`（不带 dind 的池）或 `--labels katana,docker`（dind 池），见 [ARC 文档](ci-runner-arc.md#给池子打能力标签)。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 - 两个变量都不设，CI 回到 GitHub 托管的 `ubuntu-latest`。
-- **轻量 runner `katana-light`（#2131）：** DCO（约 30 秒）与浏览器汇总（约 90 秒）本身很短，但原来和 4 个浏览器分片共用同一批 runner，分片占满时它们要排 10 分钟左右（40 次运行实测：DCO 中位等 642 秒，汇总等 577 秒），而它们在关键路径上。现在这两个 job 的 `runs-on` 固定写 `katana-light`，派给专门的轻量 runner `<light-runner-name>`：注册时用 `--no-default-labels --labels katana-light`，所以它**不带** `self-hosted`、`Linux`、`X64`、`katana`、`docker`，分片和门禁不会被派到它上面；同一台 WSL 主机上的 systemd 服务，用户 `runner` 在 `docker` 组里。以后会换成同名 `katana-light` 的 GARM scale set，`runs-on` 因此必须正好是 `katana-light`，不要改成别的名字。变量都没设（回到托管 runner）或是 fork 的 PR 时，这两个 job 照旧走 `ubuntu-latest`。
+- **轻量 runner（#2131）：** runner 的名字不写在 workflow 里，写在仓库变量 `RUNS_ON_LIGHT` 里；要用只带 `katana-light` 标签的那台，就把它设成 `"katana-light"`。 DCO（约 30 秒）与浏览器汇总（约 90 秒）本身很短，但原来和 4 个浏览器分片共用同一批 runner，分片占满时它们要排 10 分钟左右（40 次运行实测：DCO 中位等 642 秒，汇总等 577 秒），而它们在关键路径上。现在这两个 job 的 `runs-on` 固定写 `katana-light`，派给专门的轻量 runner `<light-runner-name>`：注册时用 `--no-default-labels --labels katana-light`，所以它**不带** `self-hosted`、`Linux`、`X64`、`katana`、`docker`，分片和门禁不会被派到它上面；同一台 WSL 主机上的 systemd 服务，用户 `runner` 在 `docker` 组里。以后会换成同名 `katana-light` 的 GARM scale set，`runs-on` 因此必须正好是 `katana-light`，不要改成别的名字。变量都没设（回到托管 runner）或是 fork 的 PR 时，这两个 job 照旧走 `ubuntu-latest`。
 - **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `pnpm test:quick`，全量 `pnpm test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
 
 **pnpm 安装目录。** `runner.temp` 是 runner 复用的临时根，开始和结束时尝试清空；没有删除权限的文件会留下，不能把它的固定子目录当作每个 job 独有。
@@ -224,8 +228,9 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **分片切法。** `pnpm test:e2e` 是 `scripts/e2e.mjs`：图表包、面板组、整个应用组依次各跑一遍（面板和整个应用是同一份配置，`E2E_GROUP` 选组，每组只起自己要的开发服务器，#1171），命令行参数原样交给每一组，所以 `--shard=2/4`
   对三组都生效。Playwright 的 `--shard` 在 `fullyParallel` 下按用例连续切块，每个用例只属于一片，每组各自切成 4 份。
   三组都跑完再以退出码 1 报失败（不是前一组挂了就不跑后一组），分片的 blob 报告才完整。
-- **并行数写死 8。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers: 8`，不再按机器核数取一半：同一套件在不同核数的机器上负载不同，
-  偶发的画面不稳也就跟着机器变。要调就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 8 × K，实例数要按核数和内存定。
+- **并行数默认 4。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers` 取 `E2E_WORKERS`，没设就是 4，不按机器核数取一半：同一套件在不同核数的机器上负载不同，
+  偶发的画面不稳也就跟着机器变。原来是 8，前提是一个分片独占一台机器；现在四个分片的 runner 在同一台机器上，改成 4（起始值，同机对照的测量在 #2366）。
+  临时调用 `E2E_WORKERS`，改默认值就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 workers × K（默认 4 × K），实例数要按核数和内存定。
 - **blob 报告。** CI 下报告器是 `list` + `github` + `blob`。每片写 `blob-report/`（面板）、`blob-report/app/`（整个应用）和 `packages/chart/blob-report/`（图表包）各一个 `report-<片号>.zip`，
   合起来作为 artifact `blob-report-<片号>` 传出，保留 1 天，只给汇总任务用。成功的分片里只有结果；比对不过的图这类附件只在失败时才有
   （配置里 trace、视频、截图附件都没开）。自托管 runner 出境只有约 0.2 MB/s，所以只传这一份，不另传 `test-results`。
@@ -236,7 +241,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **在本地复现某一片。** 在 Playwright 官方镜像里（浏览器测试不比截图，别处也能跑）：
 
   ```sh
-  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；三个 blob 目录里各有 report-2.zip
+  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 4 个 worker；三个 blob 目录里各有 report-2.zip
   pnpm test:e2e --shard=2/4 --workers=2 # 机器核数少时降并行度；不设 CI 就不写 blob，只在终端出报告
   ```
 
@@ -244,7 +249,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 
 ## 注意
 
-- **一台 runner（实例）一次只跑一个 job。** 门禁、4 个浏览器分片和汇总任务共 6 个 job，池里有几个空闲实例就并行几个，只有一个就依次跑；每个分片里 Playwright 开 8 个 worker（下一节）。
+- **一台 runner（实例）一次只跑一个 job。** 门禁、4 个浏览器分片和汇总任务共 6 个 job，池里有几个空闲实例就并行几个，只有一个就依次跑；每个分片里 Playwright 开 4 个 worker（下一节）。
 - **fork 来的 PR 一律走 `ubuntu-latest`（#767）。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR，所以 workflow 里
   每个 `runs-on` 都先判「是不是 fork 的 PR」，是就走 GitHub 托管机器、装包走 npm 官方源，不管仓库变量怎么设；
   `scripts/ci-routing.test.ts` 检查这一点。本仓库分支开的 PR 和 main 照旧按变量走自托管。公开仓库用 GitHub 的标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。

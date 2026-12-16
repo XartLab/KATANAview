@@ -78,6 +78,8 @@ describe('A 股的内置工具', () => {
       'cn-market-regime',
       'cn-top-concepts',
       'cn-real-heat',
+      'cn-board-rotation',
+      'cn-financials',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

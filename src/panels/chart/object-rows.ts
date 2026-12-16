@@ -59,6 +59,7 @@ export function objectRows(
     name: drawingName(drawing),
     hidden: drawing.hidden === true,
     locked: drawing.locked === true,
+    ...(drawing.group !== undefined ? { group: drawing.group } : {}),
   }))
   return [source, ...compares, ...indicators, ...drawn]
 }

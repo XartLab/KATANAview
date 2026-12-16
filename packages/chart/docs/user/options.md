@@ -22,7 +22,7 @@
 | `timeScale.barSpacing` | `8` | 每根的间距（CSS 像素）。 |
 | `timeScale.minBarSpacing` / `maxBarSpacing` | `0.5` / `60` | 缩放的上下限。 |
 | `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
-| `crosshair.mode` | `'normal'` | 光标的样子（照 TradingView 的 Cursors）：`normal` 十字线，鼠标指针也是十字；`dot` 一个圆点（鼠标指针换成点，颜色取十字线价格标签的底与字），不画十字线；`hidden` 不画十字线，指针是系统箭头。拖图时指针是抓手，坐标轴上照旧；改了选项，鼠标停着不动也马上换。十字线事件（图例读数）在三种下都照常发。 |
+| `crosshair.mode` | `'normal'` | 光标的样子（照 TradingView 的 Cursors）：`normal` 十字线，鼠标指针也是十字；`dot` 一个圆点（鼠标指针换成点，颜色取十字线价格标签的底与字），不画十字线；`hidden` 不画十字线，指针是系统箭头；`eraser` 不画十字线，指针是橡皮擦（配绘图层的 `setEraser`）。拖图时指针是抓手，坐标轴上照旧；改了选项，鼠标停着不动也马上换。十字线事件（图例读数）在每种下都照常发。 |
 | `crosshair.snap` | `'off'` | 十字线吸附（照 TradingView 的 Magnet）：`off` 横线跟着指针；`weak` 指针离这根柱的开高低收之一不到 10px 才吸过去；`strong` 一律吸到离指针最近的一个（按像素算，对数、百分比轴上也对）。只在 `mode: 'normal'`、指针在主图时有效；画着开高低收的图型吸这四个价，高低柱吸高低，线与面积类图型只吸收盘价。吸附后画的横线、价格标签和十字线事件里的 `price`、`y` 都是吸附后的；宿主用 `setCrosshair` 摆的不吸。 |
 | `crosshair.width` / `crosshair.style` | `1` / `'dashed'` | 十字线的线宽（CSS 像素，照 TradingView 取 1–4，按设备像素取整）与线型：`solid` / `dashed`（4 + 4）/ `dotted`（1 + 2），间隔都按线宽放大。颜色是 `colors.crosshair`。 |
 | `grid` | `'none'` | `both` / `horizontal` / `vertical` / `none`。颜色与透明度是 `colors.grid`（`rgba(…)`，默认 4.5% 的白）。 |
@@ -53,6 +53,7 @@
 | `watermark` | `null` | 品种水印（照 TradingView 的 Watermark）：主图正中、最底层写一行字，颜色是 `colors.watermark`。文字由宿主给（例：`'BTCUSDT, 5m'`），引擎不知道品种；`null` 或空字符串不画。48px、600 粗，写不下就缩小，见[渲染](../architecture/rendering.md#画布外观)。 |
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |
 | `dayBars` | `false` | 柱是日线以上的周期。日、周这些定长周期给了 `intervalMs`（≥ 一天）就知道，不用再给；月线、年线没有定长，`intervalMs` 是 `null`，要靠它说明，不然会被当成非时间柱。`true` 时：时间轴与十字线只写日期、不跟 `timeZone`（柱的时间戳是交易日的 UTC 0 点），不画时段分隔线，没有昨收。 |
+| `market` | `null` | 品种的交易规则，给指标用：`priceLimitPercent`（涨跌幅百分数，`null` 不设）、`timeZone`（交易所的 IANA 时区）、`tradingSessions`（算已交易分钟的几段，交易所当地 `'HH:MM'`）。振幅的跌停到涨停参考线与量比的盘中折算读它；引擎不知道品种，由宿主从自己的规则算好给。`null` 是没有这些规则（加密货币等）。 |
 | `buttons.navigation` | `'hover'` | 图下方居中的导航按钮（缩小、放大、向左滚、向右滚、重置视图；照 TradingView 的 Canvas › Buttons）：`always` 一直显示、`hover` 指针在图上才出现、`hidden` 不在 DOM 里。放大缩小一次 1.25 倍，滚一次滚可见宽度的四分之一。 |
 | `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（折叠 / 展开、最大化 / 还原，指标副图还可上移、下移）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
 | `timeFormat` | `{ dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }` | 时间怎么写：`dateFormat` 是 `DATE_FORMAT_IDS` 里的 18 种之一（照 TradingView 的 Date format 下拉：`q-yy` Q3 '97、`q-yyyy`、`d-mon-yy` 29 9月 '97、`mon-yy`、`mon-d-yyyy` 9月 29, 1997、`mon-yyyy`、`mon-d`、`d-mon`、`yyyy-mm-dd`、`yy-mm-dd`、`yy/mm/dd`、`yyyy/mm/dd`、`dd-mm-yyyy`、`dd-mm-yy`、`dd/mm/yy`、`dd/mm/yyyy`、`mm/dd/yy`、`mm/dd/yyyy`；季度和只有月份的写法不写几号），`weekday` 管十字线与数据窗口的时间带不带星期（写在日期前面，如 `周四 2026-10-15 14:30`），`hours` 是 `'24'` 或 `'12'`（时间轴刻度也按它）。 |

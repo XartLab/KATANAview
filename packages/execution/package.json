@@ -15,6 +15,7 @@
     ".": "./src/index.ts",
     "./venues": "./src/venues.ts",
     "./strategy": "./src/strategy-sim.ts",
+    "./paper-defaults": "./src/paper-defaults.ts",
     "./testing": "./src/test-port.ts"
   },
   "scripts": {
@@ -23,6 +24,6 @@
   },
   "dependencies": {
     "@katanaview/ledger": "workspace:*",
-    "@tanstack/store": "0.11.2"
+    "@tanstack/store": "0.11.3"
   }
 }

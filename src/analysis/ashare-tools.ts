@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { FEAR_GREED_FETCH_DAYS } from '@katanaview/market/cn-fear-greed'
 import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition, Intent } from './definition'
@@ -31,6 +32,8 @@ import {
   cnReminders,
 } from './premarket-tools'
 import type { BuiltInTool } from './tools'
+import { cnBoardRotation } from './board-rotation-tool'
+import { cnFinancials } from './financials-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -1052,40 +1055,20 @@ function cnQuotes(): AnalysisDefinition {
 }
 
 /**
- * 恐贪指数（#2483，对齐表 Z23 / Z65）：不另造算法，直接用已有的情绪分（cn.sentiment，口径照 tick-stock-panel，MIT）：
- * 总分 0–100 当恐贪读数，五档词由 Sentiment 件写，下面六个维度各一个表盘。没有按历史校准，照实标在读数旁。
+ * 恐贪指数（#2679，对齐表 Z23 / Z65，原 #2483 拿情绪总分当读数）：七个成分各对自身近 250 个交易日取分位、等权合成 0–100，
+ * 带五档、昨日 / 一周前 / 一月前对照、逐日走势与成分拆解。算在市场包（cn-fear-greed.ts），画在 FearGreedBoard 件里；
+ * 输入只有逐日的情绪走势 cn.sentimentHistory（按交易日取，往日只用那天及以前的）。
  */
 function cnFearGreed(): AnalysisDefinition {
-  const sentiment = sentimentOf(DATE)
-  const dimensions: [string, string, string][] = [
-    ['dIndex', t`指数`, 'indexScore'],
-    ['dProfit', t`赚钱`, 'profitScore'],
-    ['dMoney', t`资金`, 'moneyScore'],
-    ['dSpeculation', t`投机`, 'speculationScore'],
-    ['dResilience', t`抗跌`, 'resilienceScore'],
-    ['dMainline', t`主线`, 'mainlineScore'],
-  ]
   return {
     title: t`恐贪指数`,
     components: [
-      { id: 'root', component: 'Column', children: ['emotion', 'dimensions', 'note'] },
-      // 档位词（冰点到高潮）是 Sentiment 件自己按分数写的，这里不另写一遍。
-      sentimentComponent('emotion'),
-      { id: 'dimensions', component: 'Row', children: dimensions.map(([id]) => id) },
-      ...dimensions.map(([id, label, column]) => ({
-        id,
-        component: 'Gauge',
-        label,
-        value: field(sentiment, column),
-        max: 100,
-        format: 'number',
-        digits: 0,
-      })),
+      { id: 'root', component: 'Column', children: ['board'] },
       {
-        id: 'note',
-        component: 'Text',
-        variant: 'note',
-        text: t`读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。`,
+        id: 'board',
+        component: 'FearGreedBoard',
+        rows: query('cn.sentimentHistory', { ...DATE, days: FEAR_GREED_FETCH_DAYS }),
+        date: { '@path': '/tradeDate' },
       },
     ],
   }
@@ -1986,7 +1969,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-fear-greed',
     () => t`恐贪指数`,
-    () => t`情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度`,
+    () => t`七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解`,
     cnFearGreed,
   ),
   tool(
@@ -2312,6 +2295,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`市场真实热度`,
     () => t`未实装：口径还没有出处与来源，只写原因，不放样本`,
     cnRealHeat,
+  ),
+  tool(
+    'cn-board-rotation',
+    () => t`板块盘中轮动`,
+    () =>
+      t`板块盘中累计净流入或涨跌幅曲线（流入、流出各前 10）叠指数，切换走势与盘中板块榜，可重放当天；点线或一行联动板块`,
+    cnBoardRotation,
+  ),
+  tool(
+    'cn-financials',
+    () => t`财务分析`,
+    () => t`联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐`,
+    cnFinancials,
   ),
 ]
 

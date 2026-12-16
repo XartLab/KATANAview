@@ -45,6 +45,10 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.regime': msg`市场环境`,
   'cn.earnings': msg`赚钱效应`,
   'cn.shortTerm': msg`短线情绪`,
+  'cn.boardIntraday': msg`板块盘中曲线`,
+  'cn.boardRotation': msg`板块切换走势`,
+  'cn.boardIntradayRank': msg`盘中板块榜`,
+  'cn.financials': msg`财务报表`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { querySimCnPool, simCnPoolSpecs } from '@katanaview/market/sim'
+import {
+  querySimCnBoards,
+  querySimCnPool,
+  querySimCnSnapshot,
+  simCnBoardSpecs,
+  simCnPoolSpecs,
+  simCnSnapshotSpecs,
+} from '@katanaview/market/sim'
 import type { DatasetSpec } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { byOrder, createBriefBook, memoryBriefPort } from './book'
@@ -219,5 +226,84 @@ describe('稿件库（#1802）', () => {
     expect(book.store.state.waiting).toEqual({ 'recap:2026-11-12': Date.parse('2026-11-12T07:20:00Z') })
     await book.receive({ origin: 'o1', agent: 'a', source: JSON.stringify(recap) })
     expect(book.store.state.waiting).toEqual({})
+  })
+})
+
+describe('明日验证判指数、板块、涨跌分布（#2755）', () => {
+  // 模拟 A 股的三张表：指数写了交易日给那天的日 K，板块榜给此刻的（往日由服务的日序列存档给，这里不经服务），涨跌分布只有当天的，往日回 source_unsupported。
+  const setupMarket = (start: string) => {
+    let time = Date.parse(start)
+    const clock = { now: () => time }
+    const asked: Record<string, unknown>[] = []
+    const all = new Map<string, DatasetSpec>(
+      [...simCnSnapshotSpecs(), ...simCnBoardSpecs()].map((spec) => [spec.id, spec] as const),
+    )
+    const lookup: BriefLookup = (id) => {
+      const spec = all.get(id)
+      if (!spec) return null
+      return {
+        spec,
+        query: (params) => {
+          asked.push({ dataset: id, ...params })
+          return id === 'cn.indices' ? querySimCnSnapshot(clock, params, id) : querySimCnBoards(clock, id, params)
+        },
+      }
+    }
+    const book = createBriefBook({ lookup, now: clock.now })
+    return { book, asked, setTime: (iso: string) => (time = Date.parse(iso)) }
+  }
+  const write = (
+    extra: Partial<Extract<Parameters<ReturnType<typeof createBriefBook>['act']>[0], { type: 'writeCheck' }>>,
+  ) => ({
+    type: 'writeCheck' as const,
+    writtenOn: '2026-11-12',
+    target: '2026-11-13',
+    dataset: 'cn.indices',
+    key: '000001.XSHG',
+    column: 'changePercent',
+    op: '>=' as const,
+    value: 0.5,
+    text: '上证指数收盘涨跌幅不低于 {n}',
+    ...extra,
+  })
+
+  it('三类条件到点判出对错，写实际数与差多少；板块按所选的类型取那一张', async () => {
+    const { book, asked, setTime } = setupMarket('2026-11-12T07:20:00Z')
+    await book.ready
+    expect(book.act(write({ dataset: 'cn.boards', key: 'BK9102', column: 'rank', op: '<=', value: 1 })).ok).toBe(false)
+    const actions = [
+      write({}),
+      write({ dataset: 'cn.boards', params: { type: 'industry' }, key: 'BK9102', column: 'rank', op: '<=', value: 1 }),
+      write({ dataset: 'cn.breadth', key: null, column: 'rising', value: 3000, text: '上涨家数不低于 {n}' }),
+    ]
+    for (const action of actions) expect(book.act(action).ok).toBe(true)
+    setTime('2026-11-13T07:06:00Z')
+    await book.judge()
+    const [index, board, breadth] = [...book.store.state.checks].sort(byOrder)
+    expect(asked).toContainEqual({ dataset: 'cn.boards', type: 'industry', date: '2026-11-13' })
+    const expected = await querySimCnSnapshot({ now: () => Date.parse('2026-11-13T07:06:00Z') }, {}, 'cn.indices')
+    const sse = Number(expected.rows[0].changePercent)
+    expect(index.result).toMatchObject({ verdict: sse >= 0.5 ? 'hit' : 'miss', actual: sse })
+    expect(index.result?.diff).toBeCloseTo(sse - 0.5, 9)
+    expect(typeof board.result?.actual).toBe('number')
+    expect(board.result?.diff).toBe(Number(board.result?.actual) - 1)
+    expect(board.result?.cite?.params).toEqual({ type: 'industry', date: '2026-11-13' })
+    // 模拟市场的上涨家数在 1950 上下（cn-boards.ts 的形状），不到 3000：错，差一千多家。
+    expect(breadth.result?.verdict).toBe('miss')
+    expect(breadth.result?.diff).toBeLessThan(-1000)
+  })
+
+  it('那天没存下的（上游只给当天）：判「无法核对」并写原因，不再等', async () => {
+    const { book, setTime } = setupMarket('2026-11-12T07:20:00Z')
+    await book.ready
+    expect(book.act(write({ dataset: 'cn.breadth', key: null, column: 'rising', value: 3000 })).ok).toBe(true)
+    // 目标日 11-13 收盘后没人判，拨到下周一才判：涨跌分布那天的已经取不回来。
+    setTime('2026-11-16T07:06:00Z')
+    await book.judge()
+    const [check] = book.store.state.checks
+    expect(check.result?.verdict).toBe('void')
+    expect(check.result?.actual).toBeNull()
+    expect(JSON.stringify(check.result?.reason?.values ?? {})).toContain('2026-11-13')
+    expect(book.store.state.pending).toEqual({})
   })
 })

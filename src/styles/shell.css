@@ -9,6 +9,11 @@
   padding: 0 var(--inset-x);
   background: var(--bg-100);
 }
+/* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
+   F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
+:root:fullscreen .kc-topbar {
+  display: none;
+}
 .kc-topbar > * {
   margin-bottom: 4px;
 }
@@ -1224,7 +1229,6 @@ html.is-pane-dragging * {
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-manager-row:not(.is-head):hover {
   background: rgba(255, 255, 255, 0.04);
@@ -1302,7 +1306,6 @@ html.is-pane-dragging * {
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-mine-row:not(.is-head):hover,
 .kc-mine-row:not(.is-head):focus-within {
@@ -2100,4 +2103,285 @@ html.is-pane-dragging * {
 .kc-gate-service dd {
   margin: 0;
   font-family: var(--font-mono);
+}
+/* 模板库（#2723）：上面一行搜索、排序、看法，下面一行标签，再下面是可滚的卡片网格或列表。卡片等宽列，窄了自己变成两列、一列。 */
+.kc-tlib-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-tlib-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 8px;
+}
+.kc-tlib-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  min-width: 0;
+}
+.kc-tlib-search > svg {
+  position: absolute;
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--k-content-tertiary-foreground);
+  pointer-events: none;
+}
+.kc-tlib-search .k-in {
+  width: 100%;
+  padding-right: 32px;
+  padding-left: 32px;
+}
+/* 浏览器自带的清除叉（白色粗叉）不跟主题：藏起来，换成我们自己的清除钮。 */
+.kc-tlib-search .k-in::-webkit-search-cancel-button {
+  appearance: none;
+}
+.kc-tlib-search .kc-tlib-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+.kc-tlib-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--k-separable-subtle-borderColor);
+}
+.kc-tlib-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--k-separable-subtle-borderColor);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover);
+}
+.kc-tlib-tag svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-tlib-tag:hover {
+  color: var(--k-content-primary-foreground);
+}
+.kc-tlib-tag[aria-pressed='true'] {
+  border-color: var(--k-selectable-borderColor-selected, var(--k-separable-bold-borderColor));
+  background: var(--k-selectable-background-selected);
+  color: var(--k-content-primary-foreground);
+}
+.kc-tlib-tag-count {
+  color: var(--k-content-tertiary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tlib-tag:focus-visible,
+.kc-tlib-head:focus-visible,
+.kc-tlib-row-main:focus-visible {
+  outline: var(--k-focused-outlineWidth, 2px) solid var(--k-focused-outlineColor);
+  outline-offset: 1px;
+}
+.kc-tlib-results {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: auto;
+}
+.kc-tlib-section + .kc-tlib-section {
+  margin-top: 8px;
+}
+.kc-tlib-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 8px;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-tlib-section-note {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 400;
+}
+/* 列宽 200 起：1080 宽的对话框里一行 4 张（每张约 250），720 以下两列，340 以下一列。 */
+.kc-tlib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+/* 精选一排：窄卡，1080 宽里正好 6 张一排（每张约 165）。 */
+.kc-tlib-grid.is-featured {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .kc-tlib-grid.is-featured {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kc-tlib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 一列只留给极窄的窗口（320 宽的手机）：390 宽下两列每张约 165，名字与缩略图都看得清；第二轮截图里一列时一张卡占了大半屏。 */
+@media (max-width: 340px) {
+  .kc-tlib-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kc-tlib-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-body) var(--font-sans);
+  text-align: center;
+}
+.kc-tlib-empty p {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* 列表视图：一行一份；数字列等宽数字、右对齐。 */
+.kc-tlib-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-tlib-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  padding: 0;
+  border-bottom: 1px solid var(--k-separable-subtle-borderColor);
+  background: var(--k-surface-overlay-background);
+  color: var(--k-content-tertiary-foreground);
+  font-weight: 500;
+  text-align: left;
+}
+.kc-tlib-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-tlib-head svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-tlib-head:hover,
+.kc-tlib-table th[aria-sort] {
+  color: var(--k-content-primary-foreground);
+}
+.kc-tlib-table td {
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor, var(--k-separable-subtle-borderColor));
+  color: var(--k-content-secondary-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-tlib-table tbody tr:hover,
+.kc-tlib-table tr.is-current {
+  background: var(--k-selectable-background-hover);
+}
+.kc-tlib-col-star {
+  width: 40px;
+}
+.kc-tlib-table td.kc-tlib-col-star {
+  padding: 0 0 0 8px;
+}
+.kc-tlib-col-group {
+  width: 30%;
+}
+.kc-tlib-col-num {
+  width: 96px;
+}
+.kc-tlib-table th.kc-tlib-col-num .kc-tlib-head {
+  justify-content: flex-end;
+}
+.kc-tlib-table td.kc-tlib-col-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-tlib-table .kc-tcard-star[aria-pressed='false']:not(:focus-visible) {
+  border-color: transparent;
+  background: transparent;
+}
+.kc-tlib-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-tlib-row-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.kc-tlib-row-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+}
+.kc-tlib-status {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tlib-keys {
+  display: flex;
+  gap: 16px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-tlib-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 窄屏不列快捷键提示（触屏用不上，挤在底栏里会把字竖着折开）。 */
+@media (max-width: 720px) {
+  .kc-tlib-keys {
+    display: none;
+  }
 }

@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
+import { homeList, isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/watchlists'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { now as clockNow } from '../../connections/clock'
 import { resolveColumns } from '../kit/config'
@@ -24,6 +24,7 @@ import {
 } from '../kit/watchlist-model'
 import { useCnColumns } from '../kit/use-cn-columns'
 import { WatchlistTable } from './WatchlistTable'
+import { useDailyPrepare } from './use-daily-prepare'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
@@ -37,11 +38,15 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
-  const list = resolveWatchlist(lists, ctx.settings.list)
+  // 「全部」「未分组」（W12）是几个列表合起来现算的：排序记在面板上（viewSort）
+  const list = resolveView(lists, ctx.settings.list, ctx.settings.viewSort)
+  const virtual = isVirtualView(list.id)
   const refs = watchlistSymbols(list)
   const directory = useDirectory(connections)
   const live = useLiveQuotes(refs, connections)
   const anyOn = anyConnected(connections)
+  // 缺日 K 按需补齐（W19）：只问这张列表里的品种，没连数据源不问
+  const daily = useDailyPrepare(refs, connections, anyOn)
   const [text, setText] = useState('')
   // 提示记着是哪个列表的：换了列表，上一句就不显示了。
   const [said, setSaid] = useState<{ list: string; text: string; bad: boolean } | null>(null)
@@ -101,12 +106,26 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const filtered = filterActive(filter)
   const hidden = filtered && ctx.settings.rowMode !== 'aggregated' && shown > 0 ? refs.length - shown : 0
   const listName = watchlistName(list)
+  const dailySum = daily.summary(refs)
+  const codes = (items: readonly string[]) => items.map((ref) => parseSymbolRef(ref).code).join(t`、`)
+  const dailyTip = [
+    dailySum.preparing.length
+      ? t`正在补近一年的日 K（后台优先级，实时行情与正在看的图先走，可能要几十秒）：${codes(dailySum.preparing)}`
+      : '',
+    dailySum.data.length ? t`日 K 缺或没取到（悬停行上的标签看原因，点「重试」再补）：${codes(dailySum.data)}` : '',
+    dailySum.config.length
+      ? t`数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：${codes(dailySum.config)}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
   const clearFilters = () => {
     setText('')
     for (const key of ['assetClass', 'venue', 'product', 'board']) ctx.dispatch({ type: 'set', key, value: 'all' })
     ctx.dispatch({ type: 'set', key: 'ranges', value: '' })
   }
-  const addSymbols = () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id })
+  const addSymbols = () =>
+    ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: virtual ? homeList(lists).id : list.id })
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape' && text) {
       event.stopPropagation()
@@ -123,6 +142,19 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   if (refs.length === 0 && !sectioned && !anyOn) {
     // 没连数据源也就没处搜品种：写一句状态，不放按钮。连上第一个数据源时会用它的主要品种填上（store 的 seedEmptyWatchlist）。
     content = <PanelState title={t`连上行情后放入主要品种`} />
+  } else if (refs.length === 0 && virtual) {
+    content = (
+      <PanelState
+        title={list.id === '@all' ? t`所有列表都还没有品种` : t`没有未分组的品种`}
+        actions={list.id === '@all' ? <Button onClick={addSymbols}>{t`添加品种…`}</Button> : undefined}
+      >
+        <p>
+          {list.id === '@all'
+            ? t`「全部」把所有列表的品种去重合在一起看。`
+            : t`每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。`}
+        </p>
+      </PanelState>
+    )
   } else if (refs.length === 0 && !sectioned) {
     content = (
       <PanelState title={t`「${listName}」还没有品种`} actions={<Button onClick={addSymbols}>{t`添加品种…`}</Button>}>
@@ -147,6 +179,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         onAdd={addSymbols}
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
         filtered={filtered}
+        daily={daily}
       />
     )
   }
@@ -183,6 +216,21 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           <Button size="sm" onClick={clearFilters}>
             {t`清除筛选`}
           </Button>
+        </p>
+      )}
+      {(dailySum.preparing.length > 0 || dailySum.data.length > 0 || dailySum.config.length > 0) && (
+        <p className="kc-wl-note is-foot kc-wl-daily-foot" role="status">
+          <span title={dailyTip}>
+            {t`日 K：`}
+            {dailySum.preparing.length > 0 && <span>{t`补齐中 ${dailySum.preparing.length}`}</span>}
+            {dailySum.data.length > 0 && <span>{t`待数据 ${dailySum.data.length}`}</span>}
+            {dailySum.config.length > 0 && <span>{t`待配置 ${dailySum.config.length}`}</span>}
+          </span>
+          {dailySum.data.length > 0 && (
+            <Button size="sm" onClick={() => dailySum.data.forEach((ref) => daily.retry(ref))}>
+              {t({ message: '重试', context: '补日K' })}
+            </Button>
+          )}
         </p>
       )}
       {ctx.instance.group === null && refs.length > 0 && (

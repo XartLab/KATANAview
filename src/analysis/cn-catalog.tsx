@@ -5,6 +5,7 @@ import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicStringListSchema, DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
+import { useMemo } from 'react'
 import { z } from 'zod'
 import { renderProblem } from '../i18n/problem'
 import { formatDateTime, formatTime } from '../time/format'
@@ -16,10 +17,16 @@ import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import type { HoverInfo } from './adapters/HoverLayer'
+import { TableLoading } from './views/TableLoading'
 import { PulseView } from './adapters/PulseView'
+import { FearGreedBoardView } from './adapters/FearGreedBoardView'
+import { RpsBoardView } from './adapters/RpsBoardView'
+import { rpsParams } from './rps-model'
 import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
+import { createBoardRotationComponents } from './board-rotation-catalog'
+import { createFinancialsComponents } from './financials-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -73,10 +80,7 @@ const MarketPulseApi = {
         .strict()
         .optional()
         .describe('最右的涨跌分布柱'),
-      unavailable: z
-        .record(z.string(), z.string())
-        .optional()
-        .describe('没来源的读数：键同 readings，值是原因，写「—」'),
+      unavailable: z.record(z.string(), z.string()).optional().describe('没来源的读数：键同 readings，值是原因'),
       basis: DynamicStringSchema.optional().describe('昨日读数后的说明（如基准日）'),
     })
     .strict(),
@@ -87,10 +91,10 @@ const ThemeCardsApi = {
   name: 'ThemeCards',
   schema: z
     .object({
-      rows: VALUE.describe('题材表（如 cn.themes）：一行一个题材，已排好'),
+      rows: VALUE.describe('题材表（如 cn.themes），已排好'),
       themeField: z.string().describe('题材名的字段'),
       countField: z.string().optional().describe('涨停家数的字段；不给数成员'),
-      highestField: z.string().optional().describe('最高连板的字段；不给取成员里最高的'),
+      highestField: z.string().optional().describe('最高连板的字段'),
       members: z
         .object({
           rows: VALUE.describe('涨停原因表（如 cn.limitUpReasons）：一只票一行'),
@@ -125,12 +129,12 @@ const LimitTimelineApi = {
   name: 'LimitTimeline',
   schema: z
     .object({
-      rows: VALUE.describe('涨停的票（如 cn.limitUpReasons）：一只票一行'),
+      rows: VALUE.describe('涨停的票（如 cn.limitUpReasons）'),
       codeField: z.string().describe('代码的字段，点小卡联动'),
       nameField: z.string().describe('名称的字段'),
       timeField: z.string().describe('首次封板时刻的字段（毫秒时间戳）'),
-      streakField: z.string().optional().describe('连板的字段：数，或「首板」「3天2板」这类文字'),
-      themesField: z.string().optional().describe('题材的字段，用「+」连；小卡写第一个，筛选用全部'),
+      streakField: z.string().optional().describe('连板的字段（数或「3天2板」）'),
+      themesField: z.string().optional().describe('题材的字段，用「+」连'),
       amounts: z
         .object({
           rows: VALUE.describe('带成交额的表（如 cn.limitUp）'),
@@ -151,12 +155,54 @@ const SentimentApi = {
   schema: z
     .object({
       score: VALUE.describe('评分 0 到 100，用 field 取'),
-      basis: DynamicStringSchema.optional().describe('评分口径的一句话（怎么算、有没有历史校准）'),
+      basis: DynamicStringSchema.optional().describe('评分口径一句话'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
-      yesterday: VALUE.optional().describe('昨日四项，同 today；两个都不给不画对比'),
+      yesterday: VALUE.optional().describe('昨日四项，同 today'),
     })
     .strict(),
 } satisfies ComponentApi
+
+/**
+ * RPS 强度的整格（#2674）：在池的票、池回溯、悬停卡、情绪表、复制与导出都在件里，定义只给表与各个参数。
+ * 参数一项一个属性、各绑 /params/<名字>：绑整个 /params 时下拉改了子路径，件收不到更新（实测，A2UI 0.15 的路径订阅不往上传）。
+ * 只给内置工具用，不写进 Agent 的说明（agent-guide.ts 的 BUILT_IN_ONLY）。
+ */
+const RPS_PARAM = DynamicStringSchema.optional()
+const RpsBoardApi = {
+  name: 'RpsBoard',
+  schema: z
+    .object({
+      rows: VALUE.describe('cn.rps 的表'),
+      need: RPS_PARAM,
+      show: RPS_PARAM,
+      days: RPS_PARAM,
+      position: RPS_PARAM,
+      scope: RPS_PARAM,
+      listed: RPS_PARAM,
+      view: RPS_PARAM,
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/**
+ * 恐贪指数的整格（#2679）：读数、对照、逐日走势与成分拆解都在件里现算（市场包 cn-fear-greed.ts），定义只给情绪走势的表与交易日。
+ * 点走势上的一天经 link 改交易日。只给内置工具用，不写进 Agent 的说明（agent-guide.ts 的 BUILT_IN_ONLY）。
+ */
+const FearGreedBoardApi = {
+  name: 'FearGreedBoard',
+  schema: z
+    .object({
+      rows: VALUE.describe('cn.sentimentHistory 的表（days 取 400）'),
+      date: DynamicStringSchema.optional().describe('交易日，绑 /tradeDate；空是最近一个交易日'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/** 绑到数据模型路径的属性，渲染器给一个 set<名字>（A2UI 的 generic-binder）；没有就是 undefined。 */
+const setter = (props: object, name: string): ((value: string) => void) | undefined => {
+  const set: unknown = (props as Record<string, unknown>)[name]
+  return typeof set === 'function' ? (value: string) => (set as (value: string) => void)(value) : undefined
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -369,5 +415,40 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         />
       )
     }),
+    createComponentImplementation(RpsBoardApi, ({ props }) => {
+      const { need, show, days, position, scope, listed, view } = props
+      // 参数按值记：同样的参数不重算（一张表 5000 多只票，每只 31 天）。
+      const params = useMemo(
+        () => rpsParams({ need, show, days, position, scope, listed, view }),
+        [need, show, days, position, scope, listed, view],
+      )
+      const data = useMemo(() => tableData(props.rows), [props.rows])
+      return (
+        <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry}>
+          <RpsBoardView
+            data={data}
+            params={params}
+            source={env.source}
+            onLink={(symbol) => env.link('symbol', symbol)}
+            actions={env.rowActions}
+            onShow={setter(props, 'setShow')}
+            onPosition={setter(props, 'setPosition')}
+          />
+        </TableLoading>
+      )
+    }),
+    createComponentImplementation(FearGreedBoardApi, ({ props }) => {
+      const data = useMemo(() => tableData(props.rows), [props.rows])
+      const date = typeof props.date === 'string' && props.date !== '' ? props.date : null
+      return (
+        <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry}>
+          <FearGreedBoardView data={data} asOf={date} onPick={(day) => env.link('tradeDate', day)} />
+        </TableLoading>
+      )
+    }),
+    // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
+    ...createBoardRotationComponents(env),
+    // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
+    ...createFinancialsComponents(),
   ]
 }

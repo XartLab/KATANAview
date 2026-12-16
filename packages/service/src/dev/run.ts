@@ -13,7 +13,11 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
+import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
+import { createAshareProbe } from '../exchanges/ashare/probe.ts'
+import { customProbeTargets } from '../exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -312,7 +316,13 @@ async function main() {
   const daySeries = createSeriesStore({ dataDir })
   const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries)
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
-  if (ashare) adapters.push(withDaySeries(ashare, { store: daySeries }))
+  // 板块盘中快照（board-intraday.ts）包在最外面；模拟源自己造这三个数据集，不走它。
+  if (ashare)
+    adapters.push(
+      withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
+        store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
+      }),
+    )
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
@@ -450,7 +460,18 @@ async function main() {
           : null,
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
+    dataSources: firstAdmin(
+      createDataSourceAdmin(custom, tokens, { venues }),
+      createAshareProbeAdmin(
+        createAshareProbe({
+          providers: customProbeTargets(custom, systemClock),
+          clock: systemClock,
+          ...(dataDir ? { dataDir } : {}),
+          file: join('data-sources', 'probe.json'),
+        }),
+        CUSTOM_PROBE_PATH,
+      ),
+    ),
     network,
     chat,
     inbox,
@@ -468,6 +489,7 @@ async function main() {
           ashareRouting: firstAdmin(
             createAshareRoutingAdmin(ashare.routing),
             createTdxLocalAdmin(tdxLocal, tdxSettings),
+            createAshareProbeAdmin(ashare.probe),
           ),
         }
       : {}),

@@ -423,6 +423,24 @@ def label(number, add=None, remove=None):
         api("DELETE", repo_api(f"issues/{number}/labels/{urlquote(remove, safe='')}"), check=False)
 
 
+MODULE_RULES = CONFIG.get("module_labels", {})
+
+
+def module_labels(paths=(), text=""):
+    """Module labels whose config.json rule matches a changed path or a keyword in the text. Issues and PRs share it."""
+    low = text.lower()
+    hits = {name for name, rule in MODULE_RULES.items()
+            if any(fnmatch.fnmatch(p, g) for p in paths for g in rule.get("paths", []))
+            or any(k.lower() in low for k in rule.get("keywords", []))}
+    return sorted(hits)
+
+
+def label_modules(number, paths=(), text=""):
+    """Add the matching module labels; adding one that is already there is a no-op on GitHub."""
+    for name in module_labels(paths, text):
+        label(number, add=name)
+
+
 def get_pr(number):
     return api("GET", repo_api(f"pulls/{number}"))
 
@@ -518,6 +536,8 @@ def open_pr(job):
         "body": pr_body(job), "draft": True,
     })
     job["pr"], job["pr_url"] = pr["number"], pr["html_url"]
+    files = [f["filename"] for f in api_list(repo_api(f"pulls/{pr['number']}/files"))]
+    label_modules(pr["number"], files, job["title"])
 
 
 # ---- Claude Code transcripts: cost and tool use -----------------------------
@@ -1303,7 +1323,23 @@ def record_spec(job, path):
                                                      "holdout/manifest.json: the spec-writer writes the holdout first")
         job["holdout"] = None
     job["allowed_tests"] = allowed_tests(path)
+    job["scope"] = scope_paths(path)
+    require(job["scope"] is not None or not CONFIG.get("scope_lock"),
+            "config.json scope_lock is true and spec.md has no `## 改动范围` section: list the paths this job may change")
     job["satisfaction"] = stability(path)
+
+
+def scope_paths(path):
+    """`## 改动范围` as fnmatch patterns (the only paths this job may change), or None without the section."""
+    text = section(path, "改动范围")
+    if text is None:
+        return None
+    out = []
+    for item in section_items(text):
+        m = re.match(r"`([^`]+)`", item) or re.match(r"([^\s：:，,（(]+)", item)
+        if m:
+            out.append(m.group(1).strip())
+    return out
 
 
 def allowed_tests(path):
@@ -1424,6 +1460,10 @@ def _intake_comment(job, stage, x):
 def _intake_to_needs_info(job, stage, x):
     label(job["issue"], add=LABELS["needs_info"])
     job["waiting_on"] = "intake"
+
+
+def _intake_modules(job, stage, x):
+    label_modules(job["issue"], text=f"{job['title']}\n{body_after_header(x.d / 'intake.md')}")
 
 
 def _intake_to_rejected(job, stage, x):
@@ -1680,7 +1720,7 @@ TAIL_STEPS = [_tail_needs_human, _tail_merged, _tail_release]
 STEPS = {
     ("intake", "needs-info"): [_intake_check, _intake_comment, _intake_to_needs_info],
     ("intake", "rejected"): [_intake_check, _intake_comment, _intake_to_rejected],
-    ("intake", "spec"): [_intake_check, _intake_comment, _intake_to_spec],
+    ("intake", "spec"): [_intake_check, _intake_comment, _intake_to_spec, _intake_modules],
     ("needs-info", "intake"): [_reintake],
     ("spec", "needs-info"): [_spec_questions],
     ("spec", "build"): [_spec_accepted],
@@ -2100,6 +2140,12 @@ def doctor_labels():
     return f"missing labels: {', '.join(missing)}" if missing else None
 
 
+def doctor_module_labels():
+    missing = [l for l in MODULE_RULES
+               if api("GET", repo_api(f"labels/{urlquote(l, safe='')}"), check=False) is None]
+    return f"missing module labels: {', '.join(missing)}" if missing else None
+
+
 def doctor_checks_sh():
     return None if os.access(FACTORY / "checks.sh", os.X_OK) else "factory/checks.sh isn't executable"
 
@@ -2178,6 +2224,7 @@ def cmd_doctor():
         ["git", "ls-remote", "--exit-code", "--heads", "origin", BASE], check=False).returncode == 0
         else f"origin has no branch {BASE}")
     check("labels exist", doctor_labels)
+    check("module labels exist", doctor_module_labels)
     check("checks.sh is executable", doctor_checks_sh)
     check("merge_method", lambda: NO_REBASE if CONFIG["merge_method"] == "rebase" else None)
     check("tools.json is valid", doctor_tools_json)

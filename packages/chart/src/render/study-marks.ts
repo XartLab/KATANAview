@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
-import type { MarkCell, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
+import type { MarkCell, MarkLine, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
@@ -390,6 +390,34 @@ export function shapeBoxes<K>(
       if (!placed) continue
       stacks.set(placed.key, placed.stack)
       out.push({ owner, shape, box: placed.box })
+    }
+  return out
+}
+
+/** 水平线的命中带上下各几 CSS 像素。 */
+const LINE_HIT_SLOP = 3
+
+/**
+ * 这一帧里每条可见的、给了 id 的水平线的命中带（CSS 像素，窗格内）：从起点那根的中线到终点那根的中线（没有终点到图的右边），
+ * 竖向是线所在的价上下各 LINE_HIT_SLOP。owner 同 shapeBoxes；价在视口外（量出来不在窗格里）的不算。
+ */
+export function lineBoxes<K>(
+  frame: Frame,
+  owners: readonly { owner: K; marks: StudyMarks }[],
+  extent: { from: number; to: number },
+  height: number,
+): { owner: K; line: MarkLine; box: ShapePlacement['box'] }[] {
+  const out: { owner: K; line: MarkLine; box: ShapePlacement['box'] }[] = []
+  for (const { owner, marks } of owners)
+    for (const line of marks.lines ?? []) {
+      if (line.id === undefined) continue
+      const end = line.to ?? Infinity
+      if (line.from > extent.to + 1 || end < extent.from - 1) continue
+      const y = frame.price.yOf(line.price)
+      if (!Number.isFinite(y) || y < -LINE_HIT_SLOP || y > height + LINE_HIT_SLOP) continue
+      const left = Math.max(0, frame.time.xOf(line.from))
+      const right = line.to === null ? frame.layout.paneWidth : frame.time.xOf(line.to)
+      out.push({ owner, line, box: { left, right, top: y - LINE_HIT_SLOP, bottom: y + LINE_HIT_SLOP } })
     }
   return out
 }

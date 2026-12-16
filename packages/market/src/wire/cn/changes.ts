@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 
 // A 股全市场盘口异动的标准数据集（#630，跟踪票 #626）。字段与单位只在这里定义，哪个连接能提供就在能力声明里写上。
 // 类型的英文编号照 stock-sdk 的 StockChangeType（chengzuopeng/stock-sdk 2.4.6，src/types/marketEvent.ts，ISC，2026-10-26 读）；
@@ -73,8 +73,8 @@ export const CN_CHANGES: DatasetDefinition<typeof cnChangesParams> = {
     field('group', 'Group', 'text', 'category'),
     field('price', 'Price', 'number', 'value', 'CNY'),
     field('changePercent', 'Change', 'number', 'percent', '%'),
-    field('volume', 'Volume', 'number', 'value', 'shares'),
-    field('amount', 'Turnover value', 'number', 'value', 'CNY'),
+    additive(field('volume', 'Volume', 'number', 'value', 'shares')),
+    additive(field('amount', 'Turnover value', 'number', 'value', 'CNY')),
     field('detail', 'Detail', 'text', 'label'),
   ],
 }

@@ -342,6 +342,7 @@ describe('数据集', () => {
       'cn.regime',
       'cn.earnings',
       'cn.shortTerm',
+      'cn.financials',
     ])
   })
 

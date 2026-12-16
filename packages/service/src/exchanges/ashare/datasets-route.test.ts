@@ -46,6 +46,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
+  ['cn.financials', { symbol: '600519.XSHG' }],
 ]
 
 // 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
@@ -85,9 +87,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（30 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(30)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(30)
+  it('基线名单与能力声明里的数据集一致（31 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(31)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(31)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)
