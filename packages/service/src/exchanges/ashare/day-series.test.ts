@@ -34,7 +34,8 @@ function manualClock(start: number) {
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
   let serial = 0
-  const state = { fail: false, asOfOverride: null as number | null }
+  /** sentimentIncomplete：cn.sentiment 像服务刚起、全市场行情还没取到时那样回（总分空，来源里写 incomplete）。 */
+  const state = { fail: false, asOfOverride: null as number | null, sentimentIncomplete: false }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${JSON.stringify(params)}`)
@@ -46,6 +47,14 @@ function fakeUpstream(clock: ServiceClock) {
         availableAt: clock.now(),
         source: { provider: 'fake', fallback: false },
         rows: [{ serial, symbol: '600519.XSHG', note: `${dataset}-${serial}`, limitUp: 3.1 }],
+      }
+      if (dataset === 'cn.sentiment') {
+        const incomplete = state.sentimentIncomplete
+        return {
+          ...table,
+          source: { ...table.source, ...(incomplete ? { incomplete: '全市场行情还没取到，在后台取' } : {}) },
+          rows: [{ serial, date: '', emotionScore: incomplete ? null : 61, speculationScore: 55 }],
+        }
       }
       return table
     },
@@ -150,6 +159,36 @@ describe('日序列存档', () => {
     await run.tick()
     expect(await run.store.get(THU, 'cn.snapshot')).toBeNull()
     expect((await run.store.failures()).find((item) => item.date === THU)!.reason).toMatch(/描述的是 2026-10-21/)
+  })
+
+  it('情绪分不完整（服务刚起、全市场行情还在后台取：来源 incomplete、总分空）不算当天存完：过 2 分钟再取，完整的覆盖它，之后不再取（#2430 审查 P1）', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.sentimentIncomplete = true
+    await run.tick()
+    const partial = (await run.store.get(THU, 'cn.sentiment'))!
+    expect(partial.table.source.incomplete).toBeTruthy()
+    expect(partial.table.rows[0]!.emotionScore).toBeNull()
+    const sentimentCalls = () => run.calls.filter((call) => call.startsWith('cn.sentiment:')).length
+    expect(sentimentCalls()).toBe(1)
+    // 不到 2 分钟不重取（全市场行情四张表取齐约 90 秒，market-input.ts）
+    run.set(at(`${THU}T15:06:00`))
+    await run.tick()
+    expect(sentimentCalls()).toBe(1)
+    // 行情取到了：到点重取，完整的表覆盖不完整的，失败记录清掉
+    run.state.sentimentIncomplete = false
+    run.set(at(`${THU}T15:07:00`))
+    await run.tick()
+    expect(sentimentCalls()).toBe(2)
+    const full = (await run.store.get(THU, 'cn.sentiment'))!
+    expect(full.table.source.incomplete).toBeUndefined()
+    expect(full.table.rows[0]!.emotionScore).toBe(61)
+    expect(
+      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.sentiment'),
+    ).toBeUndefined()
+    // 存完整了：之后不再取
+    run.set(at(`${THU}T15:30:00`))
+    await run.tick()
+    expect(sentimentCalls()).toBe(2)
   })
 
   it('存到数据目录，重新打开还在；快照按交易所筛过的不存、读往日的可以按交易所筛', async () => {
