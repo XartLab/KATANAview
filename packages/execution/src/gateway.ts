@@ -10,6 +10,7 @@ import {
   dec,
   isMultiple,
   normalize,
+  paperFeeItems,
   parseDec,
   ZERO,
   type Dec,
@@ -200,6 +201,9 @@ export type MarginSettingView = {
 
 /** 账户的保证金读数；fundsKnown 为 false（开账户时没填起始资金）时不检查保证金，可用保证金是 null。 */
 export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
+  /** 全部仓位的维持保证金之和、浮动盈亏之和；有仓位缺最新价是 null。 */
+  maintenance: string | null
+  unrealized: string | null
   accountId: string
   currency: string
   fundsKnown: boolean
@@ -1283,13 +1287,7 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 模拟盘的费用（#1108）：佣金（有下限）、印花税（只卖出）、过户费，三项分开记，台账里各是一条。 */
   function paperFees(meta: PaperMeta, account: Account, side: Side, price: string, qty: string): Fee[] {
-    const notional = dec(price).times(dec(qty))
-    const items: [Fee['kind'], Dec][] = [
-      ['commission', D.max(notional.times(dec(meta.commissionRate)), dec(meta.commissionMin))],
-      ['tax', side === 'sell' ? notional.times(dec(meta.stampRate)) : ZERO],
-      ['exchange', notional.times(dec(meta.transferRate))],
-    ]
-    return items.flatMap(([kind, amount]) =>
+    return paperFeeItems(meta, side, dec(price).times(dec(qty))).flatMap(([kind, amount]) =>
       amount.gt(0) ? [{ kind, amount: canon(amount), currency: account.currency }] : [],
     )
   }
@@ -3287,9 +3285,25 @@ export function createGateway(deps: GatewayDeps) {
   /** 账户的保证金读数（余额、权益、可用保证金、占用）；没有场所的账户（手工、导入）是 null。 */
   function marginAccount(accountId: string): AccountMarginView | null {
     const account = accountOf(accountId)
-    if (!account || !venueFor(account)) return null
-    const { positions: _positions, ...rest } = accountMargin(marginInput(account))
-    return { ...rest, accountId, currency: account.currency, fundsKnown: fundsKnown(account) }
+    const target = account ? venueFor(account) : undefined
+    if (!account || !target) return null
+    const input = marginInput(account)
+    // 问到这个账户的读数就让场所订上它持仓品种的价（同 prepare 的做法）：服务重启后只有仓位、没有挂单时场所还没订，权益与可用算不出
+    if (target.source !== 'replay') for (const position of input.positions) target.watch(account, position.ref)
+    const { positions, ...rest } = accountMargin(input)
+    // 缺一个仓位的读数就整项不给（不拿部分和冒充合计）
+    const total = (pick: (row: (typeof positions)[number]) => string | null): string | null =>
+      positions.some((row) => pick(row) === null)
+        ? null
+        : canon(positions.reduce((sum, row) => sum.plus(dec(pick(row)!)), ZERO))
+    return {
+      ...rest,
+      maintenance: total((row) => row.maintenanceMargin),
+      unrealized: total((row) => row.unrealized),
+      accountId,
+      currency: account.currency,
+      fundsKnown: fundsKnown(account),
+    }
   }
 
   /**
