@@ -7,6 +7,8 @@
 export const RSS_PORT = 47831
 
 const SYMBOL = '605990.XSHG'
+/** J13 里界面还会对这两只发请求（模拟 A 股池，库里没有它们的条目）：录下服务的空结果。 */
+const DEFAULT_LAYOUT_SYMBOLS = ['309790.XSHE', '004997.XSHE']
 /** 面板默认的分类：「finance」与「财经」两个都选（#2273 第 5 条）。 */
 const CATEGORY = 'finance,财经'
 const FEED = '/api/feed'
@@ -39,6 +41,15 @@ export const READS = [
   { method: 'GET', path: FEED, query: { market: 'cn', tradeDate: '2026-11-27', limit: '200' } },
   // 品种详情的新闻行
   { method: 'GET', path: FEED, query: { symbol: SYMBOL, limit: '5' } },
+  // 上面那两只的品种详情新闻行与日线打点
+  ...DEFAULT_LAYOUT_SYMBOLS.flatMap((symbol) => [
+    { method: 'GET', path: FEED, query: { symbol, limit: '5' } },
+    {
+      method: 'GET',
+      path: '/api/feed/days',
+      query: { market: 'cn', symbol, tradeDateFrom: '2026-05-12', tradeDateTo: '2026-10-08' },
+    },
+  ]),
 ]
 
 /** K 线打点：按已载入 K 线的范围取。范围由浏览器测试里 K 线实际载入的首根决定，在 extraDays 里补（CI 报「没录到」时照它写的加）。 */
