@@ -16,6 +16,7 @@ const FACTS: Record<string, AccountFacts> = {
   c: { currency: 'CNY', source: 'manual' },
   p: { currency: 'USDT', source: 'sim' },
   r: { currency: 'USDT', source: 'replay' },
+  q: { currency: 'USDT', source: 'paper' },
 }
 let counter = 0
 const env = { facts: (id: string) => FACTS[id], newId: () => `t${++counter}`, now: () => 1000 }
@@ -43,10 +44,12 @@ describe('目标组合：建与范围', () => {
   })
 
   it('不同币种、实盘与模拟与回放混在一起、没选账户、账户不在台账里，都拒绝', () => {
-    for (const ids of [['a', 'c'], ['a', 'p'], ['p', 'r'], ['a', 'r'], [], ['zzz']])
+    // 本机模拟盘（q）算模拟，不跟实盘类放一起（以前被归成实盘类）
+    for (const ids of [['a', 'c'], ['a', 'p'], ['p', 'r'], ['a', 'r'], ['a', 'q'], ['b', 'q'], [], ['zzz']])
       expect(apply([], { type: 'create', name: 'x', accountIds: ids }).result.ok).toBe(false)
     expect(apply([], { type: 'create', name: 'x', accountIds: ['p'] }).result.ok).toBe(true)
     expect(apply([], { type: 'create', name: 'x', accountIds: ['r'] }).result.ok).toBe(true)
+    expect(apply([], { type: 'create', name: 'x', accountIds: ['p', 'q'] }).result.ok).toBe(true)
   })
 
   it('名字要 1 到 40 个字；满 20 个不能再建，但能删', () => {
