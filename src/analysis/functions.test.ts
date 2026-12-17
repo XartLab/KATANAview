@@ -471,7 +471,8 @@ describe('query：按数据集取表（#442）', () => {
           ]),
         }),
       )
-      expect(html.match(/秒后重试/g)).toHaveLength(1)
+      // 数用户看得到的字（原因那一行的 title 是全文，给悬停看，不算）。
+      expect(html.replace(/<[^>]*>/g, '').match(/秒后重试/g)).toHaveLength(1)
       expect(html).toContain(`上游超时，${seconds} 秒后重试`)
       abort.abort()
     } finally {

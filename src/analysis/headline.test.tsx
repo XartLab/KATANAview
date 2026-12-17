@@ -89,7 +89,8 @@ describe('结论句：把算出来的数填进句式', () => {
     ])
     expect(sentenceReasons(segments)).toEqual(['没有连接提供 A.SIM 的行情'])
     const html = renderToStaticMarkup(<HeadlineView segments={segments} />)
-    expect(html.match(/没有连接提供 A.SIM 的行情/g)).toHaveLength(1)
+    // 数用户看得到的字（原因那一行的 title 是全文，给悬停看，不算）。
+    expect(html.replace(/<[^>]*>/g, '').match(/没有连接提供 A.SIM 的行情/g)).toHaveLength(1)
     expect(html).toContain('kc-an-headline-reason')
     // 稿件句子（SegmentsView）同样：句末写一次，行内。
     const sentence = renderToStaticMarkup(
