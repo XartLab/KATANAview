@@ -104,12 +104,9 @@
 .kc-an-readout.is-down .k-metric-value {
   color: var(--pnl-down);
 }
-/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
+/* 取不到时数写「—」（#442、第 98 轮）：跟数同一个字体与基线，退成次要色；原因在卡脚，或在这一排读数下面写一次（ReasonGroup）。 */
 .kc-an-readout.is-unavailable .k-metric-value {
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  letter-spacing: normal;
-  white-space: normal;
 }
 /* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
 .kc-an-readout.is-lg .k-metric-value {
@@ -930,12 +927,33 @@
 .kc-an-headline-value.is-accent {
   color: var(--signal-orange);
 }
-/* 取不到时写原因（#442）：跟读数一样退成次要色的正文，可以换行。 */
+/* 取不到的数写「—」（#442、#2863）：退成次要色，字体跟别的数一样（同一条基线，跟没到的「—」一个样子）。
+   原因不写在数的位置，句子或这一排读数下面写一次（.kc-an-headline-reason）。 */
 .kc-an-headline-value.is-unavailable {
   color: var(--ink-300);
-  font-family: var(--font-sans);
-  font-weight: 400;
-  white-space: normal;
+}
+/* 取不到的原因：同一条只写一次，不同的几条一条一行（几条挤在一行里读不出哪句是哪句）；
+   照看板空态铭牌的原因（.kc-board-idle-reason）换行，窄格子里不溢出。 */
+.kc-an-headline-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-an-headline-reason > span {
+  min-width: 0;
+}
+/* 稿件句子里（句子在别人的 <p> 里）：原因接在句末，行内。 */
+.kc-an-headline-reason.is-inline {
+  display: inline;
+  margin-inline-start: var(--space-2);
+}
+.kc-an-headline-reason.is-inline > span + span {
+  margin-inline-start: var(--space-2);
 }
 
 /* Plot 的悬停提示（#1029）：外观是 @katana-ui/react 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
