@@ -256,6 +256,8 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await expect(settings.locator(':focus')).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(settings).toHaveCount(0)
+    // 焦点还给打开菜单的按钮要等 Radix 的焦点域做完（卸下时在 setTimeout(0) 里还）；F6 抢在它前面，焦点进了卡片又被还回按钮。
+    await expect(page.getByRole('button', { name: '打开菜单' })).toBeFocused()
     await expect(tour).toContainText('第 1 步，共 3 步')
   })
 
