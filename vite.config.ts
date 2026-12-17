@@ -172,6 +172,9 @@ export default defineConfig({
       'typescript/unbound-method': 'off',
       // 图表与面板的热路径用 new Array(n).fill() 预分配（比 Array.from 快），是有意的写法。
       'unicorn/no-new-array': 'off',
+      // React 编译器那套规则（oxlint 的 react 插件带的）：报的都是 effect 与回调里改局部变量的常见写法（定时器句柄、停止标记、计数器），
+      // 仓库不跑 React 编译器（没有 react-compiler 插件），这条规则在本仓库没有对应的收益，先关掉；真要上编译器再一起开（2026-12-18，#2876）。
+      'react/immutability': 'off',
       // 下划线开头的参数是有意不用；用解构剩余去掉字段（{ omit: _, ...rest }）是常见写法。
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
       // 断言的说明里直接把数组写进字符串，看得懂就够。

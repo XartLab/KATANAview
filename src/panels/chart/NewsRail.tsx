@@ -16,7 +16,8 @@ import {
 } from '../kit/news-data'
 import type { PanelContext } from '../kit/types'
 import { useNewsProvider } from '../kit/use-news-provider'
-import { useChartZone } from '../kit/chart-zone'
+import { chartZoneOf } from '../kit/chart-zone'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { liveCharts } from './live-charts'
 import {
   daysParams,
@@ -81,7 +82,8 @@ export function NewsRail({ ctx }: { ctx: PanelContext }) {
 function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   const { t } = useLingui()
   const provider = useNewsProvider('news.feed')
-  const zone = useChartZone(ctx)
+  // 图表时区跟着全局显示时区走（设置 › 时间轴 › 时区）：这里显式取显示时区，时区一变这行就重画（决策记录 0023）。
+  const zone = chartZoneOf(ctx.settings, ctx.instance.symbol, useDisplayZone())
   const impact = Array.isArray(ctx.settings.newsImpact) ? (ctx.settings.newsImpact as string[]) : []
   const direction = Array.isArray(ctx.settings.newsDirection) ? (ctx.settings.newsDirection as string[]) : []
   const filter = filterParams(impact, direction)

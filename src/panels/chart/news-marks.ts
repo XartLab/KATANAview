@@ -61,11 +61,6 @@ export function impactOrder(rows: readonly DatasetRow[], market: string): Readon
   return order
 }
 
-/** news.meta 里这个市场的标注模型配没配（任一行 tagging 为 true）。没有这个市场的行是 null（不知道）。 */
-export function taggingOn(rows: readonly DatasetRow[], market: string): boolean | null {
-  const mine = rows.filter((row) => row.market === market)
-  return mine.length === 0 ? null : mine.some((row) => row.tagging === true)
-}
 
 /** 「其他」不占序号色，用 series-other（第 5 节）。 */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务分类表里的类型名（数据标识），不是界面文案

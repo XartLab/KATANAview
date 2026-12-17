@@ -7,6 +7,7 @@ import { copyText } from '../kit/export-markdown'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { PanelContext } from '../kit/types'
 import { formatFileStamp } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { loadedNews } from './news-loaded'
 import { rowsToCsv } from './news-model'
 
@@ -14,10 +15,11 @@ import { rowsToCsv } from './news-model'
 export function NewsCopyTool({ ctx, mode }: { ctx: PanelContext; mode: 'copy' | 'csv' }) {
   const { t } = useLingui()
   const [failed, setFailed] = useState(false)
+  const zone = useDisplayZone()
   const run = () => {
     const rows = loadedNews(ctx.instance.id)
     const csv = rowsToCsv(rows)
-    if (mode === 'csv') return downloadText(csv, `news-${formatFileStamp(Date.now())}.csv`)
+    if (mode === 'csv') return downloadText(csv, `news-${formatFileStamp(Date.now(), zone)}.csv`)
     void copyText(csv).then((ok) => setFailed(!ok))
   }
   return (

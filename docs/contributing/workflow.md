@@ -110,7 +110,7 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 （从 `AGENTS.md`「提交纪律」挪来，原文照搬。）
 一台机器可以同时做几张没人认领、互不冲突（不改同一批文件、互相不卡）的票，每张票一个 worktree：
 `git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `pnpm install`。
-`node_modules`、`.scratchpad/`、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
+`node_modules`、草稿目录（AGENTS.md「开工前」里那个）、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
 改同一批文件或互相卡的票串行做。PR 合了或放弃了：`git worktree remove ../KatanaConsole-wt/<票号>`、`git worktree prune`。
 
 ## 版本

@@ -51,12 +51,12 @@
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
-  color: var(--ink-400);
+  color: var(--ink-300);
   text-overflow: ellipsis;
 }
 .kc-web-tag {
   flex: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-tag) var(--font-sans);
   white-space: nowrap;
 }
@@ -68,7 +68,7 @@
 }
 .kc-web-ctls .kc-board-ctl:disabled {
   background: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   cursor: default;
   opacity: 0.5;
 }

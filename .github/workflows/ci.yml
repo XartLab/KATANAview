@@ -242,7 +242,8 @@ jobs:
       - name: Journey completeness
         if: ${{ !cancelled() && hashFiles('merged-blobs/*.zip') != '' }}
         run: |
-          PLAYWRIGHT_JSON_OUTPUT_NAME=journeys.json pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
+          # JSON 报告的路径要写死：merge-reports 用 -c 指定的配置文件所在目录（scripts/ci/）当默认输出目录，不写绝对路径时文件落在那里，下面的 node 脚本在仓库根找不到（2026-12-17 main 红灯）。
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$GITHUB_WORKSPACE/journeys.json" pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
           node scripts/journeys-report.mjs journeys.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         uses: actions/upload-artifact@v7

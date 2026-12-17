@@ -43,7 +43,7 @@ const SHANGHAI_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai
 
 /** QMT 的时间串：HHMMSS（当天）、YYYYMMDDHHMMSS，或带分隔符的同样内容；按北京时间。认不出用 fallback。 */
 export function qmtTime(raw: unknown, fallback: number): number {
-  const digits = String(raw ?? '').replace(/\D/g, '')
+  const digits = asText(raw).replace(/\D/g, '')
   let day: string
   let clock: string
   if (digits.length === 6) {
@@ -79,13 +79,16 @@ const int = (value: unknown): number => {
   const n = Number(value)
   return Number.isFinite(n) ? Math.trunc(n) : 0
 }
+/** 桥给的值转成文本：字符串、数字、布尔原样；别的（对象、数组、null）当空，不写 "[object Object]"。 */
+const asText = (value: unknown): string =>
+  typeof value === 'string' ? value : typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''
 const side = (value: unknown): BridgeOrder['side'] => (value === 'buy' || value === 'sell' ? value : 'unknown')
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 const codeOf = (row: Record<string, unknown>, exchangeKey: string): string => {
-  const code = String(row.code ?? '')
+  const code = asText(row.code)
   if (code.includes('.')) return code
-  const exchange = String(row[exchangeKey] ?? '')
+  const exchange = asText(row[exchangeKey])
   return exchange ? `${code}.${exchange}` : code
 }
 
@@ -98,7 +101,7 @@ export function parseEnvelope(stdout: string, what: string): unknown {
     throw new QmtcliError('format', `qmtcli account ${what} 的输出不是 JSON`)
   }
   const env = record(body)
-  if (env.ok !== true) throw new QmtcliError('bridge', String(env.error ?? `qmtcli account ${what} 失败`))
+  if (env.ok !== true) throw new QmtcliError('bridge', asText(env.error) || `qmtcli account ${what} 失败`)
   return env.data
 }
 
@@ -125,7 +128,7 @@ export function createQmtcliReader(options: {
       )
       const at = now()
       const assetRow = record(assetData)
-      const account = String(assetRow.account_id ?? '')
+      const account = asText(assetRow.account_id)
       if (!account) throw new QmtcliError('format', 'qmtcli account asset 没有 account_id')
 
       const positions: BridgePosition[] = Object.values(record(positionData))
@@ -144,15 +147,15 @@ export function createQmtcliReader(options: {
       )
         .map(record)
         .map((row) => ({
-          trade_id: String(row.trade_id ?? ''),
-          order_id: String(row.order_id ?? ''),
-          sysid: String(row.order_id ?? ''),
+          trade_id: asText(row.trade_id),
+          order_id: asText(row.order_id),
+          sysid: asText(row.order_id),
           code: codeOf(row, 'exchange'),
           side: side(row.direction),
           qty: int(row.volume),
           price: dec(row.price),
           amount: dec(row.amount),
-          remark: String(row.user_order_id ?? ''),
+          remark: asText(row.user_order_id),
           strategy_name: '',
           time: qmtTime(row.trade_time, at),
         }))
@@ -171,7 +174,7 @@ export function createQmtcliReader(options: {
       )
         .map(record)
         .map((row) => {
-          const id = String(row.order_id ?? '')
+          const id = asText(row.order_id)
           const fill = fills.get(id)
           const code = int(row.status)
           return {
@@ -185,8 +188,8 @@ export function createQmtcliReader(options: {
             avg_price: fill && fill.qty > 0 ? dec(fill.amount / fill.qty) : '0',
             status: STATUS[code] ?? 'unknown',
             status_code: code,
-            status_msg: String(row.status_name ?? ''),
-            remark: String(row.user_order_id ?? ''),
+            status_msg: asText(row.status_name),
+            remark: asText(row.user_order_id),
             strategy_name: '',
             time: qmtTime(row.order_time, at),
           }
@@ -252,7 +255,7 @@ function failureOf(error: string): Failure {
   const matched = /HTTP (\d{3}) ([\s\S]*)$/.exec(error)
   if (!matched) return { status: null, detail: {}, text: error }
   const detail = lastLine(matched[2] ?? '') ?? {}
-  const text = String(detail.message ?? detail.error ?? matched[2] ?? error)
+  const text = asText(detail.message ?? detail.error ?? matched[2] ?? error)
   return { status: Number(matched[1]), detail, text }
 }
 
@@ -304,10 +307,10 @@ export function createQmtcliTrader(options: {
         const data = record(body.data)
         if (data.status === 'dry_run') return { kind: 'dry_run' }
         if (data.status === 'duplicate') return { kind: 'duplicate' }
-        if (data.status === 'submitted' && data.order_id) return { kind: 'accepted', orderId: String(data.order_id) }
+        if (data.status === 'submitted' && data.order_id) return { kind: 'accepted', orderId: asText(data.order_id) }
         return { kind: 'unknown', message: `桥的回答认不得：${JSON.stringify(data).slice(0, 200)}` }
       }
-      const failure = failureOf(String(body.error ?? ''))
+      const failure = failureOf(asText(body.error))
       const { status } = failure
       if (status === 403) return { kind: 'rejected', message: TRADING_DISABLED_TEXT }
       // 409 里 unknown 是上一次结果没确认：要先对账；conflict 是同一个号条款不同，没有发出去
@@ -326,7 +329,7 @@ export function createQmtcliTrader(options: {
       const body = lastLine(result.stdout)
       if (!body) return { kind: 'unknown', message: 'qmtcli 撤单的输出不是 JSON' }
       if (body.ok === true) return { kind: 'ok' }
-      const failure = failureOf(String(body.error ?? ''))
+      const failure = failureOf(asText(body.error))
       if (failure.status === 403) return { kind: 'rejected', message: TRADING_DISABLED_TEXT }
       if (failure.status !== null) return { kind: 'rejected', message: failure.text }
       return { kind: 'unknown', message: failure.text }

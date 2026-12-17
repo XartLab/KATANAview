@@ -211,7 +211,7 @@ describe('成交量场：数学与性质', () => {
   })
 })
 
-/** 固定种子的线性同余（跟独立审查的复现脚本 .scratchpad/review/grid.mts 同一个）。 */
+/** 固定种子的线性同余（跟独立审查时的复现脚本同一个）。 */
 const lcg = (seed: number) => {
   let state = seed
   return () => (state = (state * 1664525 + 1013904223) >>> 0) / 4294967296
