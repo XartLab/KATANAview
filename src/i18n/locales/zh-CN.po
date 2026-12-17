@@ -18947,6 +18947,10 @@ msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API �
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 
+#: src/analysis/views/SeriesView.tsx
+msgid "这天没有数据"
+msgstr "这天没有数据"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"

@@ -700,12 +700,18 @@
   color: var(--pnl-down);
 }
 
-/* 序列图（#443）：一个纵轴，线或柱用系列色。 */
+/* 序列图（#443）：一个纵轴，线或柱用系列色。
+   线宽是一个变量，单独的一天、最后一个值、悬停的点按它的倍数画（点径 4 倍线宽，外加一圈 3px 的底色描边）。 */
+.kc-an-series {
+  --kc-an-series-line: 1.5px;
+}
 .kc-an-series-plot {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: 120px auto;
   gap: 4px 6px;
+  /* 最右端的点有半个点径加描边伸出绘图区，留出来不被格子的边裁掉。 */
+  padding-inline-end: 6px;
 }
 .kc-an-series-axis {
   display: flex;
@@ -723,13 +729,95 @@
 }
 .kc-an-series polyline {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: var(--kc-an-series-line);
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .kc-an-series-zero {
   stroke: var(--line-200);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
+}
+/* 缺档的日子：浅色竖带，底边一道短线当断口；悬停写「这天没有数据」。不画假数据。 */
+.kc-an-series-gap rect {
+  fill: var(--ink-100);
+  fill-opacity: 0.045;
+}
+.kc-an-series-gap line {
+  stroke: var(--ink-300);
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+/* 悬停：竖线、各条线在那一点的点、读数卡（卡贴着竖线，过了六成翻到左边）。 */
+.kc-an-series-canvas {
+  cursor: crosshair;
+}
+.kc-an-series-guide {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.kc-an-series-tip {
+  position: absolute;
+  top: calc(var(--kc-an-series-lanes, 0px) + 4px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 96px;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-200);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.kc-an-series-tip.is-end {
+  margin-left: -8px;
+  transform: translateX(-100%);
+}
+.kc-an-series-tip-at {
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-series-tip-gap {
+  color: var(--ink-300);
+}
+.kc-an-series-tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-200);
+  fill: none;
+  stroke: none;
+}
+.kc-an-series-tip-row::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  margin-right: -6px;
+  align-self: center;
+  background: currentColor;
+}
+.kc-an-series-tip-row .kc-an-series-tip-name {
+  flex: 1;
+  color: var(--ink-200);
+}
+.kc-an-series-tip-value {
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-series-tip-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-series-tip-value.is-down {
+  color: var(--pnl-down);
 }
 .kc-an-series-legend {
   display: flex;
@@ -1123,9 +1211,15 @@
   fill-opacity: 0.18;
   stroke: none;
 }
-/* 前后都缺的单独一点（#2430 审查 P2）：零长的折线配圆头画成一个点；图是按比例拉伸的，圆会被压扁，非缩放描边的圆头不会。 */
+/* 单独的一点（前后都缺，#2430 审查 P2）、最后一个值、悬停的点：零长的折线配圆头画成一个点；图是按比例拉伸的，圆会被压扁，非缩放描边的圆头不会。
+   点径 4 倍线宽，先画一圈底色描边（halo）再画点，压在线上、落在最右端也看得清。 */
 .kc-an-series polyline.kc-an-series-dot {
-  stroke-width: 4;
+  stroke-width: calc(var(--kc-an-series-line) * 4);
+  stroke-linecap: round;
+}
+.kc-an-series polyline.kc-an-series-halo {
+  stroke: var(--bg-100);
+  stroke-width: calc(var(--kc-an-series-line) * 4 + 3px);
   stroke-linecap: round;
 }
 .kc-an-series-events {

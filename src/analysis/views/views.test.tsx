@@ -565,9 +565,10 @@ describe('分析组件的画法', () => {
       />,
     )
     expect(area.match(/<polygon /g)).toHaveLength(2)
-    expect(area.match(/<polyline /g)).toHaveLength(2)
+    const segments = area.match(/<polyline class="is-s1" points="[^"]*"/g) ?? []
+    expect(segments).toHaveLength(2)
     // 缺口两侧的点（b 在 x=100、d 在 x=300）不在同一段里
-    for (const segment of area.match(/<polyline points="[^"]*"/g) ?? []) {
+    for (const segment of segments) {
       expect(segment.includes('100.00,') && segment.includes('300.00,'), segment).toBe(false)
     }
     const line = textOf(
@@ -575,6 +576,24 @@ describe('分析组件的画法', () => {
     )
     expect(line).not.toMatch(/<polyline class="is-s1" points="[^"]* [^"]*"/)
     expect(line.match(/kc-an-series-dot/g)).toHaveLength(2)
+  })
+
+  it('序列图缺档日看得见（#2430）：单独一天与最后一个值画成带底色描边的点，缺档的日子画竖带', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c', 'd', 'e']}
+        series={[{ label: 'Avg', kind: 'line', values: [1, 2, 3, null, 4] }]}
+      />,
+    )
+    // 最右端那天前后都缺：一个点，先画一圈底色再画点；缺的 d 是一条竖带（从 c、d 之间到 d、e 之间）。
+    expect(html.match(/kc-an-series-halo/g)).toHaveLength(1)
+    expect(html).toContain('<polyline class="is-s1 kc-an-series-dot" points="400.00,0.00 400.00,0.00"')
+    expect(html.match(/class="kc-an-series-gap"/g)).toHaveLength(1)
+    expect(html).toContain('<rect x="250" y="0" width="100" height="120"')
+    // 最后一个值在一段线的末尾时也标一个点；不缺的图没有竖带。
+    const whole = textOf(<SeriesView labels={['a', 'b']} series={[{ label: 'S', kind: 'line', values: [1, 2] }]} />)
+    expect(whole.match(/kc-an-series-dot/g)).toHaveLength(1)
+    expect(whole).not.toContain('kc-an-series-gap')
   })
 
   it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
