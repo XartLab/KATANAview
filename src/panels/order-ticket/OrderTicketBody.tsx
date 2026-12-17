@@ -166,8 +166,8 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /**
- * 没有能下单的账户（#1667）：「连接交易账户」是主按钮，能走通就写它解锁什么，走不通（服务没连上、服务没装配账户场所）就禁用并写原因；
- * 「开始回放」是次按钮，写明在回放账户里练手、不碰真钱。回放已经开着但还没建账户时，次按钮是「打开回放交易」。
+ * 没有能下单的账户（#1667）：「连接交易账户」是主按钮，能走通就直接放它，走不通（服务没连上、服务没装配账户场所）就禁用并写原因；
+ * 「开始回放」是次按钮。回放已经开着但还没建账户时，次按钮是「打开回放交易」。
  */
 function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
   const { t } = useLingui()
