@@ -11,6 +11,14 @@ msgstr ""
 msgid "{label} · 价格"
 msgstr "{label} · Price"
 
+#: src/panels/order-ticket/ExitRow.tsx
+msgid "{label} · 跳数"
+msgstr "{label} · ticks"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}：换主输入"
+msgstr "{label}: switch input"
+
 #: src/panels/order-ticket/StepField.tsx
 msgid "{label}减一格"
 msgstr "{label}: one step down"
@@ -23,13 +31,9 @@ msgstr "{label}: one step up"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
 
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "GTC（回放账户只支持 GTC）"
-msgstr "GTC (replay accounts support GTC only)"
-
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "GTC（该场所只支持 GTC）"
-msgstr "GTC (this venue supports GTC only)"
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{ticks} 跳"
+msgstr "{ticks} ticks"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
@@ -63,6 +67,10 @@ msgstr "Trading is locked: opening, adding and reversing are rejected and you ca
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "仓位"
 msgstr "Positions"
+
+#: src/panels/order-ticket/DirectionPicker.tsx
+msgid "价差"
+msgstr "Spread"
 
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
@@ -102,7 +110,7 @@ msgstr "Sell"
 msgid "取消"
 msgstr "Cancel"
 
-#: src/panels/order-ticket/MoreSettings.tsx
+#: src/panels/order-ticket/TifRow.tsx
 msgid "只做 Maker（post-only）"
 msgstr "Post only (maker)"
 
@@ -168,6 +176,10 @@ msgid "开始回放"
 msgstr "Start replay"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开止损、填止损价才能按风险金额算数量"
+msgstr "Turn on stop loss and enter its price to size by risk"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "所需保证金"
 msgstr "Required margin"
 
@@ -205,6 +217,11 @@ msgstr "Qty"
 msgid "数量单位"
 msgstr "Size unit"
 
+#: src/panels/order-ticket/spec.tsx
+msgctxt "tooltip"
+msgid "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
+msgstr "Adds a Risk size unit: enter what you lose at the stop; quantity comes from the distance between entry and stop"
+
 #: src/panels/order-ticket/QtyBlock.tsx
 msgid "数量占可用额的百分比"
 msgstr "Size as a percentage of available funds"
@@ -213,11 +230,7 @@ msgstr "Size as a percentage of available funds"
 msgid "方向"
 msgstr "Side"
 
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "更多设置"
-msgstr "More settings"
-
-#: src/panels/order-ticket/MoreSettings.tsx
+#: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"
 msgstr "Time in force"
 
@@ -267,16 +280,20 @@ msgstr ""
 msgid "止损"
 msgstr "Stop"
 
-#. placeholder {0}: priceText(prices.stopLoss)
+#. placeholder {0}: priceText(placedPrices.stopLoss)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止损 {0}"
 msgstr "Stop loss {0}"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "止损决定数量"
+msgstr "SL sets quantity by risk"
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止盈"
 msgstr "Take profit"
 
-#. placeholder {0}: priceText(prices.takeProfit)
+#. placeholder {0}: priceText(placedPrices.takeProfit)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈 {0}"
 msgstr "Take profit {0}"
@@ -311,13 +328,13 @@ msgstr "Empty uses the instrument's default size. It is a number in the unit cho
 msgid "股"
 msgstr "Shares"
 
-#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {0}: filled(placedPrices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
 msgstr "Trigger {0}"
 
-#. placeholder {0}: filled(prices.stopPrice)
-#. placeholder {1}: filled(prices.price)
+#. placeholder {0}: filled(placedPrices.stopPrice)
+#. placeholder {1}: filled(placedPrices.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0} 限价 {1}"
 msgstr "Trigger {0} limit {1}"
@@ -365,6 +382,11 @@ msgstr "Set {label}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "账户"
 msgstr "Account"
+
+#: src/panels/order-ticket/ExitRow.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "跳数"
+msgstr "Ticks"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"

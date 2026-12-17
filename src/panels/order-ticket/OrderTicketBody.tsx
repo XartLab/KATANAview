@@ -13,6 +13,7 @@ import {
   formatMoneyAmount,
   formatPrice,
   formatQty,
+  paperFeeTotal,
   parseDec,
   type Account,
   type Dec,
@@ -56,6 +57,7 @@ import {
   faceValueOf,
   fromContracts,
   requestText,
+  isMoneyUnit,
   isQtyUnit,
   orderContracts,
   pctOfAvailable,
@@ -74,7 +76,18 @@ import { ExitRow } from './ExitRow'
 import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
-import { MoreSettings } from './MoreSettings'
+import { TifRow } from './TifRow'
+import {
+  entryRef,
+  exitPriceAt,
+  exitTicks,
+  priceAtTicks,
+  REF_NAMES,
+  signedTicks,
+  ticksFrom,
+  type TopOfBook,
+} from '../kit/order-ticket-offset'
+import { useTopOfBook } from '../kit/use-top-of-book'
 import { tradeEntry } from './no-account'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'
@@ -89,7 +102,9 @@ import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 // 数量一行的标签是单位下拉（永续 / 期货：张、币、名义价值、保证金；现货：币、名义价值），框里写的是当前单位的数，
 // 提交前换回张并向下取整到最小下单量，框下小字写实际会下多少；下面一条 5 档百分比滑块按可用保证金（现货是可用余额）填数量（#1044）。
 // 限价类订单的「更多设置」里有有效期（#1046）：能选哪些由网关按账户的场所报，回放账户只有 GTC，写成文字、不给下拉。
-// 还没做（第二刀）：「主输入 ⇄ 副读数」。
+// 照 TradingView 新版下单面板（用户 2026-12-17 截图）补的：卖出 / 买入两块写买一、卖一和价差（有盘口时）；价格、止盈、止损框里右边写另一种读数
+// （入场价写离卖一 / 买一几跳，止盈止损写离入场价几跳），⇄ 换成按跳数填，按跳数填时价跟着参考价走；有效期直接摆一行；
+// 面板设置开了「止损决定数量」时数量单位多「风险金额」（打到止损亏多少）；模拟盘账户的手续费按账户费率估（跟网关记账同一份算法）。
 
 const MARGIN_KINDS: readonly string[] = ['linear', 'inverse', 'future']
 
@@ -194,6 +209,7 @@ function ExchangeTicket({
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const resolved = useResolvedSymbol(symbol)
   const quotes = useLiveQuotes(symbol ? [symbol] : [], resolved.state === 'ready' ? [resolved.source.id] : connections)
+  const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
   if (!symbol || resolved.state !== 'ready')
     return (
       <PanelState tag={t`不能下单`} title={symbol ? t`品种还没就绪` : t`还没选品种`}>
@@ -228,6 +244,7 @@ function ExchangeTicket({
       last={live ? String(live.last) : null}
       spec={spec}
       blocked={blocked}
+      book={book}
     />
   )
 }
@@ -241,6 +258,7 @@ function OrderTicketForm({
   last,
   spec: given,
   blocked = null,
+  book = null,
 }: {
   ctx: PanelContext
   trading: TradingState
@@ -251,6 +269,8 @@ function OrderTicketForm({
   spec?: TicketSpec
   /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
   blocked?: string | null
+  /** 买一卖一（数据源给盘口时）；回放账户没有。 */
+  book?: TopOfBook | null
 }) {
   const { t } = useLingui()
   const sideName = (value: Side) => (value === 'buy' ? t`买入` : t`卖出`)
@@ -261,6 +281,8 @@ function OrderTicketForm({
   const [side, setSide] = useState<Side>('buy')
   const [prices, setPrices] = useState<Prices>(BLANK)
   const [exits, setExits] = useState({ takeProfit: false, stopLoss: false })
+  // 哪几个价格框按跳数填（框里的字是跳数，价由参考价推出）
+  const [byTicks, setByTicks] = useState<Partial<Record<keyof Prices, boolean>>>({})
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [levering, setLevering] = useState(false)
@@ -283,9 +305,22 @@ function OrderTicketForm({
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
   // 回放账户的请求数量就是张（台账规格的合约面值）；交易所账户的请求数量是基础币，一张折多少看品种目录
   const faceValue = given ? (given.faceValue ?? null) : (spec?.contractSize ?? null)
-  const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null)
+  const riskQty = ctx.settings.riskQty === true
+  const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
   const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument)
-  const entry = entryOf(type, prices, last)
+  const ref = entryRef(side, book, last)
+  const entryPrice = (key: 'price' | 'stopPrice') =>
+    byTicks[key] ? (ref ? (priceAtTicks(ref.price, prices[key], tick) ?? '') : '') : prices[key]
+  const entry = entryOf(type, { price: entryPrice('price'), stopPrice: entryPrice('stopPrice') }, last)
+  const exitPrice = (key: 'takeProfit' | 'stopLoss') =>
+    byTicks[key] ? (entry ? (exitPriceAt(side, key, entry.toFixed(), prices[key], tick) ?? '') : '') : prices[key]
+  // 下单、计划、确认框都用这一份：按跳数填的框已经换成价
+  const placedPrices: Prices = {
+    price: entryPrice('price'),
+    stopPrice: entryPrice('stopPrice'),
+    takeProfit: exitPrice('takeProfit'),
+    stopLoss: exitPrice('stopLoss'),
+  }
   const qtyStep = parseDec(spec?.qtyStep ?? '0')?.gt(0) ? spec!.qtyStep : (appQtyStep(instrument) ?? '0')
   const basis: QtyBasis = {
     contractSize: spec?.contractSize ?? '1',
@@ -293,6 +328,7 @@ function OrderTicketForm({
     margin,
     price: entry?.toFixed() ?? last,
     leverage: setting?.leverage ?? null,
+    stopLoss: exits.stopLoss ? placedPrices.stopLoss : null,
   }
   // 下单请求里的数量永远是「张」：空着用默认；张直接用（合不合法交给网关）；别的单位换算后向下取整到最小下单量
   // 「张」就是请求数量（回放账户）时原样用，合不合法交给网关；交易所账户的「张」要乘面值才是基础币（#1757 审查）
@@ -309,9 +345,9 @@ function OrderTicketForm({
     type,
     qty,
     tif,
-    ...prices,
-    takeProfit: exits.takeProfit ? prices.takeProfit : '',
-    stopLoss: exits.stopLoss ? prices.stopLoss : '',
+    ...placedPrices,
+    takeProfit: exits.takeProfit ? placedPrices.takeProfit : '',
+    stopLoss: exits.stopLoss ? placedPrices.stopLoss : '',
   }
   const request = ticketRequest(account.id, instrument, draft)
   const quantity = parseDec(qty.trim())
@@ -319,14 +355,18 @@ function OrderTicketForm({
   const notional = entry && quantity ? entry.times(quantity).times(dec(contractSize)) : null
   const replay = account.replay
   const fee =
-    notional && quantity && replay ? feeOf(notional, quantity, replay.commissionRate, replay.commissionPerUnit) : null
+    notional && quantity && replay
+      ? feeOf(notional, quantity, replay.commissionRate, replay.commissionPerUnit)
+      : notional && account.paper
+        ? paperFeeTotal(account.paper, side, notional)
+        : null
   const plan = planOf({
     side,
     entry,
     qty,
     contractSize,
-    takeProfit: exitsOk && exits.takeProfit ? prices.takeProfit : null,
-    stopLoss: exitsOk && exits.stopLoss ? prices.stopLoss : null,
+    takeProfit: exitsOk && exits.takeProfit ? placedPrices.takeProfit : null,
+    stopLoss: exitsOk && exits.stopLoss ? placedPrices.stopLoss : null,
   })
   // 保证金估算在服务里算：异步读，没读到之前先不显示（不猜）
   const { estimate: marginOk, availableBefore } = useMarginEstimate(
@@ -367,7 +407,7 @@ function OrderTicketForm({
   const unitName = (id: (typeof UNIT_NAMES)[number][0]) =>
     id === 'base'
       ? baseName
-      : id === 'notional' || id === 'margin'
+      : isMoneyUnit(id)
         ? `${textOf(UNIT_NAMES.find(([key]) => key === id)![1])} ${currency}`
         : textOf(UNIT_NAMES.find(([key]) => key === id)![1])
   const setTyped = (value: string) => ctx.dispatch({ type: 'set', key: 'qty', value })
@@ -400,20 +440,52 @@ function OrderTicketForm({
         ? contractsPlaced
           ? t`实际下单 ${formatQty(contractsPlaced.toFixed(), qtyPlaces)} 张 · ${coins.toFixed()} ${baseName}`
           : t`实际下单 ${coins.toFixed()} ${baseName}`
-        : t`换算不出数量：缺价格，或不足一个最小下单量`
+        : unit === 'risk' && !exits.stopLoss
+          ? t`开止损、填止损价才能按风险金额算数量`
+          : t`换算不出数量：缺价格，或不足一个最小下单量`
 
   const setPrice = (key: keyof Prices) => (value: string) => setPrices((current) => ({ ...current, [key]: value }))
   const setType = (value: string) => ctx.dispatch({ type: 'set', key: 'type', value })
+  /** 框里的价离参考价几跳：入场价从卖一 / 买一量，止盈止损从入场价量；算不出是 null。 */
+  const offsetOf = (key: keyof Prices, text: string): number | null =>
+    key === 'price' || key === 'stopPrice'
+      ? ref
+        ? ticksFrom(text, ref.price, tick)
+        : null
+      : entry
+        ? exitTicks(side, key, text, entry.toFixed(), tick)
+        : null
+  /** 框里右边的另一种读数：按价填写跳数（入场价带参考价的名字），按跳数填写换算出来的价。空框不写。 */
+  const readout = (key: keyof Prices): string | null => {
+    const text = prices[key].trim()
+    if (text === '') return null
+    if (byTicks[key]) return placedPrices[key] === '' ? '—' : formatPrice(placedPrices[key], pricePlaces)
+    const ticks = offsetOf(key, text)
+    if (ticks === null) return null
+    return key === 'price' || key === 'stopPrice'
+      ? `${textOf(REF_NAMES[ref!.kind])} ${signedTicks(ticks)}`
+      : t`${ticks} 跳`
+  }
+  /** ⇄：换主输入，已填的数换成另一种写法。 */
+  const flip = (key: keyof Prices) => () => {
+    const text = prices[key].trim()
+    const ticks = text === '' || byTicks[key] ? null : offsetOf(key, text)
+    const next = text === '' ? '' : byTicks[key] ? placedPrices[key] : ticks === null ? '' : String(ticks)
+    setPrices((current) => ({ ...current, [key]: next }))
+    setByTicks((current) => ({ ...current, [key]: !current[key] }))
+  }
+  /** 价格框的步长与空框起点：按跳数填时一格是 1 跳、从 0 起。 */
+  const stepOf = (key: keyof Prices) => (byTicks[key] ? '1' : tick)
   const priceText = (value: string) => (parseDec(value.trim()) ? formatPrice(value.trim(), pricePlaces) : value)
   const filled = (value: string) => (value.trim() === '' ? '—' : priceText(value))
   const at =
     type === 'market'
       ? t`市价`
       : type === 'stop'
-        ? t`触发 ${filled(prices.stopPrice)}`
+        ? t`触发 ${filled(placedPrices.stopPrice)}`
         : type === 'stop_limit'
-          ? t`触发 ${filled(prices.stopPrice)} 限价 ${filled(prices.price)}`
-          : filled(prices.price)
+          ? t`触发 ${filled(placedPrices.stopPrice)} 限价 ${filled(placedPrices.price)}`
+          : filled(placedPrices.price)
   const qtyText = quantity ? formatQty(quantity.toFixed(), qtyPlaces) : qty
   const planText =
     plan.risk === null
@@ -446,9 +518,9 @@ function OrderTicketForm({
   const submit = async () => {
     if (typeof request === 'string') return setMessage({ text: request, bad: true })
     // 开着的止盈止损必须有价：空着照样下就成了一张没有保护的单，用户以为带着止损
-    if (exitsOk && exits.takeProfit && prices.takeProfit.trim() === '')
+    if (exitsOk && exits.takeProfit && placedPrices.takeProfit.trim() === '')
       return setMessage({ text: t`填止盈价，或者关掉止盈`, bad: true })
-    if (exitsOk && exits.stopLoss && prices.stopLoss.trim() === '')
+    if (exitsOk && exits.stopLoss && placedPrices.stopLoss.trim() === '')
       return setMessage({ text: t`填止损价，或者关掉止损`, bad: true })
     // 先预检：被拒（锁、风控、保证金、价位）就把原因写在提交钮上方，不弹确认框
     setBusy(true)
@@ -469,8 +541,10 @@ function OrderTicketForm({
     ...(exitsOk && (exits.takeProfit || exits.stopLoss)
       ? [
           [
-            exits.takeProfit && prices.takeProfit.trim() !== '' ? t`止盈 ${priceText(prices.takeProfit)}` : '',
-            exits.stopLoss && prices.stopLoss.trim() !== '' ? t`止损 ${priceText(prices.stopLoss)}` : '',
+            exits.takeProfit && placedPrices.takeProfit.trim() !== ''
+              ? t`止盈 ${priceText(placedPrices.takeProfit)}`
+              : '',
+            exits.stopLoss && placedPrices.stopLoss.trim() !== '' ? t`止损 ${priceText(placedPrices.stopLoss)}` : '',
           ]
             .filter(Boolean)
             .join(' · '),
@@ -523,7 +597,17 @@ function OrderTicketForm({
           />
         </div>
       )}
-      <DirectionPicker side={side} onSide={setSide} price={lastText} />
+      <DirectionPicker
+        side={side}
+        onSide={setSide}
+        sell={book?.bid ? formatPrice(String(book.bid), pricePlaces) : lastText}
+        buy={book?.ask ? formatPrice(String(book.ask), pricePlaces) : lastText}
+        spread={
+          book?.bid && book.ask
+            ? formatPrice(dec(String(book.ask)).minus(dec(String(book.bid))).toFixed(), pricePlaces)
+            : null
+        }
+      />
       <div className="kc-ot-type">
         <Segmented
           label={t`订单类型`}
@@ -542,9 +626,11 @@ function OrderTicketForm({
             label={t`触发价`}
             value={prices.stopPrice}
             onValue={setPrice('stopPrice')}
-            step={tick}
-            base={last}
-            placeholder={last ?? ''}
+            step={stepOf('stopPrice')}
+            base={byTicks.stopPrice ? '0' : last}
+            placeholder={byTicks.stopPrice ? t`跳数` : (last ?? '')}
+            readout={readout('stopPrice')}
+            onFlip={flip('stopPrice')}
           />
         </div>
       )}
@@ -555,9 +641,11 @@ function OrderTicketForm({
             label={t`限价`}
             value={prices.price}
             onValue={setPrice('price')}
-            step={tick}
-            base={last}
-            placeholder={last ?? ''}
+            step={stepOf('price')}
+            base={byTicks.price ? '0' : (ref?.price ?? last)}
+            placeholder={byTicks.price ? t`跳数` : (ref?.price ?? last ?? '')}
+            readout={readout('price')}
+            onFlip={flip('price')}
           />
         </div>
       )}
@@ -575,9 +663,6 @@ function OrderTicketForm({
         onPct={setPct}
       />
       <TicketEstimate rows={rows} />
-      {hasTif(type) && (
-        <MoreSettings options={tifs} value={tif} onValue={setPickedTif} replay={account.source === 'replay'} />
-      )}
       <section className="kc-ot-exits" aria-label={t`出场`}>
         <h4 className="kc-ot-section">{t`出场`}</h4>
         {!exitsOk && (
@@ -589,8 +674,11 @@ function OrderTicketForm({
           onToggle={(on) => setExits((current) => ({ ...current, takeProfit: on }))}
           value={prices.takeProfit}
           onValue={setPrice('takeProfit')}
-          step={tick}
-          base={entry?.toFixed() ?? last}
+          step={stepOf('takeProfit')}
+          base={byTicks.takeProfit ? '0' : (entry?.toFixed() ?? last)}
+          ticks={byTicks.takeProfit === true}
+          readout={readout('takeProfit')}
+          onFlip={flip('takeProfit')}
           amount={plan.reward ? { text: signed(plan.reward), up: plan.reward.gte(0) } : null}
           disabled={!exitsOk}
         />
@@ -600,8 +688,11 @@ function OrderTicketForm({
           onToggle={(on) => setExits((current) => ({ ...current, stopLoss: on }))}
           value={prices.stopLoss}
           onValue={setPrice('stopLoss')}
-          step={tick}
-          base={entry?.toFixed() ?? last}
+          step={stepOf('stopLoss')}
+          base={byTicks.stopLoss ? '0' : (entry?.toFixed() ?? last)}
+          ticks={byTicks.stopLoss === true}
+          readout={readout('stopLoss')}
+          onFlip={flip('stopLoss')}
           amount={plan.risk ? { text: signed(plan.risk.negated()), up: plan.risk.lte(0) } : null}
           disabled={!exitsOk}
         />
@@ -611,6 +702,7 @@ function OrderTicketForm({
           </p>
         )}
       </section>
+      {hasTif(type) && <TifRow options={tifs} value={tif} onValue={setPickedTif} />}
       {!trading.connected && <p className="kc-ot-locked">{t`未连接本机服务，不能下单。`}</p>}
       {trading.connected && trading.locked && (
         <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>

@@ -392,6 +392,11 @@ msgstr "Theme color"
 msgid "买"
 msgstr "Buy"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "买一"
+msgstr "Bid"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "买一或卖一挂单量"
 msgstr "Best bid or ask size"
@@ -570,6 +575,11 @@ msgstr "Max quantity (0 = no limit)"
 msgid "最小量"
 msgstr "Min quantity"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "最新"
+msgstr "Last"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近"
 msgstr "Recent"
@@ -720,6 +730,11 @@ msgstr "Same unit as the volume column (now: {unit})"
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "卖一"
+msgstr "Ask"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "卖一挂单量"
@@ -2524,6 +2539,11 @@ msgstr "Panel menu"
 #: src/panels/kit/SettingsContent.tsx
 msgid "顺序"
 msgstr "Reorder"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "风险金额"
+msgstr "Risk"
 
 #: src/panels/kit/alerts.ts
 msgid "高于"

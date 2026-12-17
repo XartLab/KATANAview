@@ -321,8 +321,39 @@
   min-width: 0;
 }
 .kc-ot-sides {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+/* 价差小块骑在两块中间（照 TradingView 新版下单面板），不占列 */
+.kc-ot-spread {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: var(--bg-400);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
+.kc-ot-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-ot-field > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.kc-ot-tif {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 .kc-ot-side {
@@ -592,27 +623,6 @@
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* 更多设置（#1046）：折叠区，里面一行一项 */
-.kc-ot-more-toggle {
-  all: unset;
-  cursor: pointer;
-  font-size: var(--text-data-size);
-  color: var(--ink-300);
-  padding: 4px 0;
-}
-.kc-ot-more-toggle::before {
-  content: '▸ ';
-}
-.kc-ot-more-toggle[aria-expanded='true']::before {
-  content: '▾ ';
-}
-.kc-ot-more-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-.kc-ot-more-body {
-  padding: 4px 0 8px;
-}
 .kc-ot-tif-fixed {
   font-size: var(--text-data-size);
   opacity: 0.7;

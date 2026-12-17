@@ -11,6 +11,14 @@ msgstr ""
 msgid "{label} · 价格"
 msgstr "{label} · 价格"
 
+#: src/panels/order-ticket/ExitRow.tsx
+msgid "{label} · 跳数"
+msgstr "{label} · 跳数"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}：换主输入"
+msgstr "{label}：换主输入"
+
 #: src/panels/order-ticket/StepField.tsx
 msgid "{label}减一格"
 msgstr "{label}减一格"
@@ -23,13 +31,9 @@ msgstr "{label}加一格"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "GTC（回放账户只支持 GTC）"
-msgstr "GTC（回放账户只支持 GTC）"
-
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "GTC（该场所只支持 GTC）"
-msgstr "GTC（该场所只支持 GTC）"
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{ticks} 跳"
+msgstr "{ticks} 跳"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
@@ -63,6 +67,10 @@ msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "仓位"
 msgstr "仓位"
+
+#: src/panels/order-ticket/DirectionPicker.tsx
+msgid "价差"
+msgstr "价差"
 
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
@@ -102,7 +110,7 @@ msgstr "卖出"
 msgid "取消"
 msgstr "取消"
 
-#: src/panels/order-ticket/MoreSettings.tsx
+#: src/panels/order-ticket/TifRow.tsx
 msgid "只做 Maker（post-only）"
 msgstr "只做 Maker（post-only）"
 
@@ -168,6 +176,10 @@ msgid "开始回放"
 msgstr "开始回放"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开止损、填止损价才能按风险金额算数量"
+msgstr "开止损、填止损价才能按风险金额算数量"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "所需保证金"
 msgstr "所需保证金"
 
@@ -205,6 +217,11 @@ msgstr "数量"
 msgid "数量单位"
 msgstr "数量单位"
 
+#: src/panels/order-ticket/spec.tsx
+msgctxt "tooltip"
+msgid "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
+msgstr "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
+
 #: src/panels/order-ticket/QtyBlock.tsx
 msgid "数量占可用额的百分比"
 msgstr "数量占可用额的百分比"
@@ -213,11 +230,7 @@ msgstr "数量占可用额的百分比"
 msgid "方向"
 msgstr "方向"
 
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "更多设置"
-msgstr "更多设置"
-
-#: src/panels/order-ticket/MoreSettings.tsx
+#: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"
 msgstr "有效期"
 
@@ -267,16 +280,20 @@ msgstr "模拟盘账户：用实时行情在本机撮合，不是实盘"
 msgid "止损"
 msgstr "止损"
 
-#. placeholder {0}: priceText(prices.stopLoss)
+#. placeholder {0}: priceText(placedPrices.stopLoss)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止损 {0}"
 msgstr "止损 {0}"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "止损决定数量"
+msgstr "止损决定数量"
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止盈"
 msgstr "止盈"
 
-#. placeholder {0}: priceText(prices.takeProfit)
+#. placeholder {0}: priceText(placedPrices.takeProfit)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈 {0}"
 msgstr "止盈 {0}"
@@ -311,13 +328,13 @@ msgstr "空着是品种的默认数量。写的是下面「数量单位」里选
 msgid "股"
 msgstr "股"
 
-#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {0}: filled(placedPrices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
 msgstr "触发 {0}"
 
-#. placeholder {0}: filled(prices.stopPrice)
-#. placeholder {1}: filled(prices.price)
+#. placeholder {0}: filled(placedPrices.stopPrice)
+#. placeholder {1}: filled(placedPrices.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0} 限价 {1}"
 msgstr "触发 {0} 限价 {1}"
@@ -365,6 +382,11 @@ msgstr "设{label}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "账户"
 msgstr "账户"
+
+#: src/panels/order-ticket/ExitRow.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "跳数"
+msgstr "跳数"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"

@@ -25,6 +25,15 @@ const fields: FieldSpec[] = [
     }),
   },
   { key: 'qtyUnit', label: msg`数量单位`, tab: 'order', type: 'enum', default: 'contract', options: UNIT_NAMES },
+  // 照 TradingView 下单面板 ⋮ 里的「SL enables quantity in risk」（2026-12-17 截图）：开了数量单位多「风险金额」，填打到止损亏多少，面板反算数量
+  {
+    key: 'riskQty',
+    label: msg`止损决定数量`,
+    tab: 'order',
+    type: 'bool',
+    default: false,
+    tip: msg({ message: '数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量', context: 'tooltip' }),
+  },
 ]
 
 export const orderTicketSpec: PanelSpec = {

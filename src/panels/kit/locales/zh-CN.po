@@ -392,6 +392,11 @@ msgstr "主题色"
 msgid "买"
 msgstr "买"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "买一"
+msgstr "买一"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "买一或卖一挂单量"
 msgstr "买一或卖一挂单量"
@@ -570,6 +575,11 @@ msgstr "最大量（0 不设上限）"
 msgid "最小量"
 msgstr "最小量"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "最新"
+msgstr "最新"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近"
 msgstr "最近"
@@ -720,6 +730,11 @@ msgstr "单位同成交量列（当前：{unit}）"
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
 msgstr "卖"
+
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "卖一"
+msgstr "卖一"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "卖一挂单量"
@@ -2524,6 +2539,11 @@ msgstr "面板菜单"
 #: src/panels/kit/SettingsContent.tsx
 msgid "顺序"
 msgstr "顺序"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "风险金额"
+msgstr "风险金额"
 
 #: src/panels/kit/alerts.ts
 msgid "高于"
