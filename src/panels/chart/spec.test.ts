@@ -22,11 +22,11 @@ const oldSave = {
 }
 
 describe('图表设置里没有数据源给不了的入口', () => {
-  it('设置页每一页都有字段：没有「市场时段」「事件」这种空页', () => {
+  it('设置页每一页都有字段：没有「市场时段」这种空页', () => {
     // 只断言拿掉的页不在、每页都有字段，不列全页名：别的改动加页（如「画布」）不该让这条测试红。
+    // 「事件」页后来回来了，装的是新闻标记的设置（#2189），不再是空页；每页都有字段的断言守着它。
     const tabs = chartSpec.tabs.map(([id]) => id)
     expect(tabs).not.toContain('sessions')
-    expect(tabs).not.toContain('events')
     for (const [id] of chartSpec.tabs) expect(chartSpec.fields.some((field) => field.tab === id)).toBe(true)
   })
 

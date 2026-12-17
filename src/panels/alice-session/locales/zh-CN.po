@@ -78,6 +78,10 @@ msgstr "{tools} 次工具调用"
 msgid "「{where}」· {0}"
 msgstr "「{where}」· {0}"
 
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "Agent 交的区间总结"
+msgstr "Agent 交的区间总结"
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "Agent 交的稿"
 msgstr "Agent 交的稿"
@@ -170,6 +174,18 @@ msgstr "加到哪张图"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "加到图上"
 msgstr "加到图上"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结"
+msgstr "区间总结"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结没收下"
+msgstr "区间总结没收下"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结认不出"
+msgstr "区间总结认不出"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "参数"
@@ -278,6 +294,10 @@ msgstr "开一格副图，画："
 msgid "思考"
 msgstr "思考"
 
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgstr "总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
 msgstr "指标脚本（不合规）"
@@ -346,6 +366,10 @@ msgstr "无时间"
 #: src/panels/alice-session/BriefCard.tsx
 msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
 msgstr "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgstr "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 
 #: src/panels/alice-session/agent-name.ts
 msgid "模拟 Agent"

@@ -463,6 +463,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       labelFade: labelColor?.from
         ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) }
         : undefined,
+      covers: covers(),
     }
     return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
   }
@@ -719,6 +720,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function resetTimeScale() {
     animateReset()
     invalidate()
+  }
+
+  /** 引擎自己的按钮此刻盖在图上的矩形（导航按钮组、回到最新）：上层画布的悬停牌躲开它们（Frame.covers）。 */
+  function covers() {
+    const list = [nav.cover(layout.height), latest.cover(layout.width, layout.height)]
+    return list.filter((rect) => rect !== null)
   }
 
   /** 按钮的显示与摆放：显示方式、指针在不在图上 / 在哪一格上、窗格的位置都可能让它变，所以这几处变了都调。 */

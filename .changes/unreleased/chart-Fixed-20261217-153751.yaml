@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**Hover cards on time-scale marks and series markers stay clear of the navigation buttons.** When the zoom and scroll buttons at the bottom of the chart (or the scroll-to-latest button) would cover a hover card, the card moves above them instead of being hidden underneath.'
+time: 2026-12-17T15:37:51.635879293+08:00

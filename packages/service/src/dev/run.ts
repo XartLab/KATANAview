@@ -88,6 +88,7 @@ import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
+import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, simAshareProvider, SIM_SOURCE_ID } from './sim-source.ts'
@@ -397,10 +398,14 @@ async function main() {
   const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
   tasks = tasksService
   // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
-  const packRegistry = createDefaultPackRegistry()
+  // 运行器宿主单独建、交给车道：装进来的包的运行器登记的数据集要进车道的数据源清单（同 production.ts），
+  // 不然新闻包装上了、运行器也起了，页面的数据源清单里还是没有它（j13 第 1 步，PR #2433）。
+  const packRunners = createRunnerHost()
+  const packRegistry = createDefaultPackRegistry({}, packRunners)
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
+        runners: packRunners.adapters,
         adapters,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
@@ -527,6 +532,7 @@ async function main() {
     stopping = true
     await service.close()
     await packRegistry.dispose()
+    await packRunners.close()
     monitorService?.close()
     await packAdmin.close()
     tasksService.close()

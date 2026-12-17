@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Summarize a range with the Agent.** In the range events panel, Summarize with Agent hands the range, the symbol, the range change and the listed news to your Agent. The summary it writes appears at the top of the panel, marked as a suggestion, with a footnote on every sentence that jumps to the news item it came from. Sentences that cite news outside the list, or cite nothing, are not shown, and the panel says how many were left out and why. The summary can be copied; it is not saved and changes nothing."
+time: 2026-11-27T23:10:00Z

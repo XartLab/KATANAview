@@ -3,6 +3,7 @@ import { Cluster, Lcd, Stack } from '@katana-ui/react'
 import type { ReactNode } from 'react'
 import { StaleNote } from '../../ui/StaleNote'
 import type { Formatted } from '../format'
+import { useGroupReasons } from '../views/reason-group'
 
 /**
  * Readout 件的组件卡画法（display: lcd，#669）：KatanaUI 的 Lcd（组件卡 LCDReadout）。读数窗：点阵小标签在上，LCD 数字在中，一行小字在下。
@@ -25,13 +26,15 @@ export function LcdFigure({
   note?: string
   cite?: ReactNode
 }) {
+  // 取不到的原因写在读数窗下面那行小字里；在一排读数里交给这一排写一次（views/reason-group.ts）。
+  const grouped = useGroupReasons(shown.unavailable ? [shown.text] : [])
   const figure = (
     <Cluster gap="space-1" align="end">
       <Lcd
         label={label}
         value={present ? shown.text : null}
         tone={shown.tone ?? 'neutral'}
-        note={shown.unavailable ? shown.text : note}
+        note={shown.unavailable ? (grouped ? undefined : shown.text) : note}
       />
       {cite}
     </Cluster>

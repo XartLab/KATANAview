@@ -368,6 +368,10 @@ msgstr "东方财富"
 msgid "丢弃并应用"
 msgstr "丢弃并应用"
 
+#: src/panels/kit/news-data.ts
+msgid "中性"
+msgstr "中性"
+
 #: src/panels/kit/alert-sound.ts
 msgid "中音"
 msgstr "中音"
@@ -451,6 +455,7 @@ msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "休市"
 msgstr "休市"
 
@@ -677,6 +682,14 @@ msgstr "删除：{name}"
 msgid "删除「{name}」？不可撤销。"
 msgstr "删除「{name}」？不可撤销。"
 
+#: src/panels/kit/news-data.ts
+msgid "利好"
+msgstr "利好"
+
+#: src/panels/kit/news-data.ts
+msgid "利空"
+msgstr "利空"
+
 #: src/panels/kit/FreshnessIndicator.tsx
 msgid "刷新周期"
 msgstr "刷新周期"
@@ -695,6 +708,7 @@ msgid "十字线"
 msgstr "十字线"
 
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "午休"
 msgstr "午休"
 
@@ -1598,6 +1612,10 @@ msgstr "未分组"
 msgid "未实装"
 msgstr "未实装"
 
+#: src/panels/kit/news-data.ts
+msgid "未标"
+msgstr "未标"
+
 #: src/panels/kit/SymbolState.tsx
 msgid "未激活"
 msgstr "未激活"
@@ -1923,7 +1941,16 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "留空用主题色"
 
+#: src/panels/kit/news-data.ts
+msgid "盘中"
+msgstr "盘中"
+
+#: src/panels/kit/news-data.ts
+msgid "盘前"
+msgstr "盘前"
+
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "盘后"
 msgstr "盘后"
 

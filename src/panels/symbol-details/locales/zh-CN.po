@@ -177,6 +177,10 @@ msgstr "卖{0}"
 msgid "压力位 {id}"
 msgstr "压力位 {id}"
 
+#: src/panels/symbol-details/use-symbol-news.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
+
 #: src/panels/symbol-details/key-level-names.ts
 msgid "向上缺口"
 msgstr "向上缺口"
@@ -269,13 +273,17 @@ msgstr "斐波那契"
 msgid "斐波那契 {percent}%"
 msgstr "斐波那契 {percent}%"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "新闻"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "无数据"
 msgstr "无数据"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "更多"
+msgstr "更多"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未实装"
@@ -301,6 +309,10 @@ msgstr "正在取 A 股快照…"
 msgid "正在取五档…"
 msgstr "正在取五档…"
 
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "正在取新闻…"
+msgstr "正在取新闻…"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取日 K…"
 msgstr "正在取日 K…"
@@ -312,6 +324,10 @@ msgstr "正在取涨停原因…"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "没在涨停或跌停价上"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "没有新闻数据源：装新闻包并起新闻服务"
+msgstr "没有新闻数据源：装新闻包并起新闻服务"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "没有涨停原因"
@@ -399,9 +415,13 @@ msgstr "跌停"
 msgid "跌停价"
 msgstr "跌停价"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "还没有新闻数据源"
-msgstr "还没有新闻数据源"
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个品种还没有新闻"
+msgstr "这个品种还没有新闻"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个市场的品种没有新闻"
+msgstr "这个市场的品种没有新闻"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"

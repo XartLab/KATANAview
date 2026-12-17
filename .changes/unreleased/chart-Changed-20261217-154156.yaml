@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: '**Grouped time-scale marks are easier to read.** The count bubble draws a thin outline in the chart background colour so it stands out from the volume bars, and its width no longer changes with the digits shown.'
+time: 2026-12-17T15:41:56.040196355+08:00

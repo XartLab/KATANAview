@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { multiMinuteSpec } from '../multi-minute/spec'
+import { newsSpec } from '../news/spec'
 import { screenerSpec } from '../screener/spec'
 import { symbolDetailsSpec } from '../symbol-details/spec'
 import { tickerTapeSpec } from '../ticker-tape/spec'
@@ -12,4 +13,5 @@ export const marketWatch = panelPack('market-watch', [
   tickerTapeSpec,
   multiMinuteSpec,
   screenerSpec,
+  newsSpec,
 ])
