@@ -177,7 +177,8 @@ export function orderLines(
         protection: exit?.protection === true,
         leg: exit?.leg ?? null,
         draggable: editable && !(exchange && exit),
-        align: 'left',
+        // 持仓上的止盈止损贴右，跟持仓标签条一列（从 TP / SL 把手拖出来的就落在这一列，不左右跳）；挂单与括号单靠左
+        align: exit?.protection === true ? 'right' : 'left',
         chips: [],
         interactive: editable,
       })

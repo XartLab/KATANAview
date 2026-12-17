@@ -82,6 +82,7 @@ describe('委托线', () => {
       ['止盈', 'takeProfit', false],
       ['止损', 'stopLoss', false],
     ])
+    expect(orderLines(ordersOf(ledger), PERP).every((line) => line.align === 'left')).toBe(true)
     // 入场单穿过成交后，持仓上再设保护单
     fake.feed(PERP, [rawPrint(t(2), 94, 9)])
     await settle()
@@ -90,7 +91,15 @@ describe('委托线', () => {
     expect(await gateway.setProtection(account, PERP, { takeProfit: '120' })).toMatchObject({ ok: true })
     await settle()
     const [exit] = orderLines(ordersOf(ledger), PERP)
-    expect(exit).toMatchObject({ title: '止盈', leg: 'takeProfit', protection: true, price: 120, body: '2' })
+    // 持仓上的止盈止损贴右（跟持仓标签条、TP / SL 把手同一列）；括号单与挂单靠左
+    expect(exit).toMatchObject({
+      title: '止盈',
+      leg: 'takeProfit',
+      protection: true,
+      price: 120,
+      body: '2',
+      align: 'right',
+    })
     // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
     const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
     expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
