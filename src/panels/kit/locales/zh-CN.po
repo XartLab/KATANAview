@@ -196,6 +196,10 @@ msgstr "{mode}（最小比最大大）"
 msgid "{mode}（没设量）"
 msgstr "{mode}（没设量）"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "{name} 已配置，没连上"
+msgstr "{name} 已配置，没连上"
+
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，{duration}"
 msgstr "{name}，{state}，{duration}"
@@ -325,6 +329,10 @@ msgstr "下跌"
 #: src/panels/kit/alerts.ts
 msgid "下跌 %"
 msgstr "下跌 %"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "不再提示"
+msgstr "不再提示"
 
 #: src/panels/kit/common-tools.tsx
 msgid "不联动"
@@ -698,6 +706,10 @@ msgstr "卖出"
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "原因在上面，修好连接后点「重试」。"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "去连接"
+msgstr "去连接"
+
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "去连接修"
 msgstr "去连接修"
@@ -718,6 +730,19 @@ msgstr "参数不合法"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "参照"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 {name}"
+msgstr "发现 {name}"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 k-atana 引擎"
+msgstr "发现 k-atana 引擎"
+
+#. placeholder {0}: suggestion.summary
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 QMT 账户 {0}"
+msgstr "发现 QMT 账户 {0}"
 
 #: src/panels/kit/use-cn-columns.ts
 msgid "取数失败，服务没有说原因"
@@ -1697,6 +1722,10 @@ msgstr "正在取品种目录"
 msgid "正在载入分析组件"
 msgstr "正在载入分析组件"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "正在连…"
+msgstr "正在连…"
+
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "步骤"
@@ -1722,6 +1751,10 @@ msgstr "比较的品种"
 msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "永续合约（.P）"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没发现 {name}"
+msgstr "没发现 {name}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -2295,6 +2328,11 @@ msgstr "连上后直接打开第一个品种。"
 #: src/panels/kit/SymbolState.tsx
 msgid "连上行情后显示"
 msgstr "连上行情后显示"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgctxt "verb"
+msgid "连接"
+msgstr "连接"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "连接…"

@@ -3620,6 +3620,15 @@ msgstr "QMT does not support amending orders: cancel and place again"
 msgid "service.qmt.offline"
 msgstr "The QMT account is not connected: connect it under Connections; orders cannot be placed"
 
+#: src/connections/connection.ts
+msgid "qmtcli 命令"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliBridge"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.qtyStep"
@@ -3948,10 +3957,6 @@ msgstr "vipdoc path"
 #: src/logging/log.ts
 msgid "Worker"
 msgstr "Worker"
-
-#: src/connections/connection.ts
-msgid "ws://Windows 机器的地址:8765"
-msgstr "ws://address-of-the-Windows-machine:8765"
 
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
@@ -8286,6 +8291,10 @@ msgstr ""
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
+#: src/connections/connection.ts
+msgid "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "在近一年的分位"
 msgstr "Percentile in past year"
@@ -8388,6 +8397,11 @@ msgstr "API key needed"
 
 #: src/connections/connection.ts
 msgid "填 k-atana 文件夹"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badCommand"
 msgstr ""
 
 #: src/connections/connection.ts
@@ -11145,10 +11159,6 @@ msgstr "Turnover rate"
 msgid "换新令牌"
 msgstr ""
 
-#: src/connections/connection.ts
-msgid "授权 Token"
-msgstr "Authorization token"
-
 #: src/connections/dataset-names.ts
 msgid "排名"
 msgstr ""
@@ -13089,18 +13099,6 @@ msgstr ""
 msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr ""
 
-#: src/connections/connection.ts
-msgid "桥启动时打印的授权 Token"
-msgstr "The authorization token printed when the bridge starts"
-
-#: src/connections/connection.ts
-msgid "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
-msgstr "Start the bridge on the Windows PC that runs miniQMT. It is locked by default (view only); to place orders you must turn on two switches on the bridge side. The token is stored on this machine only."
-
-#: src/connections/connection.ts
-msgid "桥地址"
-msgstr "Bridge address"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badUrl"
@@ -14299,6 +14297,7 @@ msgstr "No such help document: {doc}"
 msgid "没有进目录："
 msgstr "Not in the catalog: "
 
+#: src/connections/detected.ts
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "Could not connect"
@@ -16013,6 +16012,11 @@ msgstr "Portfolio margin mode"
 msgid "panel.group.terminal.title"
 msgstr "Terminal"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliReadOnly"
+msgstr ""
+
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "Classic 87/87/87"
@@ -17658,6 +17662,11 @@ msgstr "Fast fallers"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.title"
 msgstr "Fast fallers"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliSpawn"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

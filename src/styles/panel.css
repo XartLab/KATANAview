@@ -5416,3 +5416,22 @@ button.kc-object-name:hover {
   align-items: baseline;
   color: var(--ink-300);
 }
+
+/* 就地建议（决策记录 0062）：空态里一行「发现 … · 连接」，不抢空态的标题 */
+.kc-suggest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-200);
+  font-size: var(--text-data-size);
+}
+.kc-suggest > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-suggest-close {
+  color: var(--ink-300);
+}

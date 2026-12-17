@@ -61,7 +61,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
       {accounts.length === 0 ? (
-        <NoAccountsHint />
+        <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState
           title={t`还没有订单`}

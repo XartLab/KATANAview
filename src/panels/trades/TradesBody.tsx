@@ -68,7 +68,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
     <LedgerFrame ctx={ctx}>
       <PendingNotice ctx={ctx} count={pendingTrades} />
       {accounts.length === 0 ? (
-        <NoAccountsHint />
+        <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState
           title={t`还没有成交`}

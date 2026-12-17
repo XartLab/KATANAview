@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
+import { ConnectSuggestion } from '../kit/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
@@ -23,6 +24,7 @@ export function NoAccounts({ ctx }: { ctx: PanelContext }) {
   return (
     <PanelState title={t`还没有连接交易账户`}>
       <p>{t`连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。`}</p>
+      <ConnectSuggestion provider="qmt" ctx={ctx} />
       <div className="kc-panel-state-actions">
         <Button variant="primary" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}>
           {t`连接交易账户`}

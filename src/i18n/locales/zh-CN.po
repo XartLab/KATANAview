@@ -3620,6 +3620,15 @@ msgstr "QMT 不支持改单：撤掉重下"
 msgid "service.qmt.offline"
 msgstr "QMT 账户没连上：到「连接」里把它连上，不能下单"
 
+#: src/connections/connection.ts
+msgid "qmtcli 命令"
+msgstr "qmtcli 命令"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliBridge"
+msgstr "qmtcli 读不到账户：确认 QMT 已登录、策略桥在运行（qmtcli doctor --accept 全绿）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.qtyStep"
@@ -3948,10 +3957,6 @@ msgstr "vipdoc 路径"
 #: src/logging/log.ts
 msgid "Worker"
 msgstr "Worker"
-
-#: src/connections/connection.ts
-msgid "ws://Windows 机器的地址:8765"
-msgstr "ws://Windows 机器的地址:8765"
 
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
@@ -8286,6 +8291,10 @@ msgstr "在终端里运行这条命令登记到 Claude Code（别的 Agent 照�
 msgid "在联动组里换到 {value}"
 msgstr "在联动组里换到 {value}"
 
+#: src/connections/connection.ts
+msgid "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。"
+msgstr "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "在近一年的分位"
 msgstr "在近一年的分位"
@@ -8389,6 +8398,11 @@ msgstr "填 API 密钥"
 #: src/connections/connection.ts
 msgid "填 k-atana 文件夹"
 msgstr "填 k-atana 文件夹"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badCommand"
+msgstr "填 qmtcli 的命令，例如 qmtcli 或 C:/tools/qmtcli.exe（一行，不超过 300 个字符）"
 
 #: src/connections/connection.ts
 msgid "填 vipdoc 路径"
@@ -11145,10 +11159,6 @@ msgstr "换手率"
 msgid "换新令牌"
 msgstr "换新令牌"
 
-#: src/connections/connection.ts
-msgid "授权 Token"
-msgstr "授权 Token"
-
 #: src/connections/dataset-names.ts
 msgid "排名"
 msgstr "排名"
@@ -13089,18 +13099,6 @@ msgstr "格式不对：{path}"
 msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 
-#: src/connections/connection.ts
-msgid "桥启动时打印的授权 Token"
-msgstr "桥启动时打印的授权 Token"
-
-#: src/connections/connection.ts
-msgid "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
-msgstr "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
-
-#: src/connections/connection.ts
-msgid "桥地址"
-msgstr "桥地址"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badUrl"
@@ -14299,6 +14297,7 @@ msgstr "没有这篇帮助文档：{doc}"
 msgid "没有进目录："
 msgstr "没有进目录："
 
+#: src/connections/detected.ts
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "没有连上"
@@ -16013,6 +16012,11 @@ msgstr "组合保证金模式"
 msgid "panel.group.terminal.title"
 msgstr "终端"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliReadOnly"
+msgstr "经 qmtcli 接入：只看资金、持仓、委托、成交，不从这里下单"
+
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "经典 87/87/87"
@@ -17658,6 +17662,11 @@ msgstr "跌速"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.title"
 msgstr "跌速"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliSpawn"
+msgstr "跑不起 qmtcli：确认本机装了 qmtcli，命令或路径填得对"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

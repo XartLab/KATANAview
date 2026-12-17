@@ -196,6 +196,10 @@ msgstr "{mode} (min is above max)"
 msgid "{mode}（没设量）"
 msgstr "{mode} (no quantity set)"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "{name} 已配置，没连上"
+msgstr "{name} is set up but not connected"
+
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，{duration}"
 msgstr "{name}, {state}, {duration}"
@@ -325,6 +329,10 @@ msgstr "Down"
 #: src/panels/kit/alerts.ts
 msgid "下跌 %"
 msgstr "Down by %"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "不再提示"
+msgstr "Don't show again"
 
 #: src/panels/kit/common-tools.tsx
 msgid "不联动"
@@ -698,6 +706,10 @@ msgstr "Sell"
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "The reasons are above; fix the connection, then press Retry."
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "去连接"
+msgstr "Connect"
+
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "去连接修"
 msgstr "Fix in Connections"
@@ -718,6 +730,19 @@ msgstr "Invalid parameters"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "Reference"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 {name}"
+msgstr "Found {name}"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 k-atana 引擎"
+msgstr "Found a k-atana engine"
+
+#. placeholder {0}: suggestion.summary
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 QMT 账户 {0}"
+msgstr "Found QMT account {0}"
 
 #: src/panels/kit/use-cn-columns.ts
 msgid "取数失败，服务没有说原因"
@@ -1697,6 +1722,10 @@ msgstr "Loading instrument list"
 msgid "正在载入分析组件"
 msgstr "Loading analysis panel"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "正在连…"
+msgstr "Connecting…"
+
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "Step"
@@ -1722,6 +1751,10 @@ msgstr "Compared instruments"
 msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "Perpetual contract (.P)"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没发现 {name}"
+msgstr "No {name} found"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -2295,6 +2328,11 @@ msgstr "Once connected, the first instrument opens directly."
 #: src/panels/kit/SymbolState.tsx
 msgid "连上行情后显示"
 msgstr "Shown once market data is connected"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgctxt "verb"
+msgid "连接"
+msgstr "Connect"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "连接…"
