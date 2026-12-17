@@ -286,7 +286,6 @@ msgid "更多"
 msgstr "更多"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-#: src/panels/symbol-details/SymbolNews.tsx
 msgid "未实装"
 msgstr "未实装"
 
