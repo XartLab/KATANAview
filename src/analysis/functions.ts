@@ -181,10 +181,19 @@ function ratioRow(row: DatasetRow, fields: readonly DatasetField[]): DatasetRow 
 const unwrapStale = (args: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(args).map(([key, value]) => [key, isStaleValue(value) ? value.value : value]))
 
+/**
+ * A2UI 把函数直接返回的、带 value 或 peek 键的对象当成 signal，只取它的 value（@a2ui/web_core 0.15.0 的 reactivity/signals.js，isSignal 按键认）。
+ * field 停住时给的 { stale, value } 因此被拆成光秃秃的数，读数上的停住说明全丢了（#2874）。普通对象一律装进 signal 再交出去。
+ */
+const asResult = (result: unknown): unknown =>
+  typeof result === 'object' && result !== null && Object.getPrototypeOf(result) === Object.prototype
+    ? signal(result)
+    : result
+
 export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
   return buildFunctions(env).map((fn) => ({
     ...fn,
-    execute: (args, context, abort) => fn.execute(unwrapStale(args), context, abort),
+    execute: (args, context, abort) => asResult(fn.execute(unwrapStale(args), context, abort)),
   }))
 }
 

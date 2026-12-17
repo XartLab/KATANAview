@@ -86,6 +86,9 @@ const byName = (functions: FunctionImplementation[], name: string) => functions.
 const context = {} as Parameters<FunctionImplementation['execute']>[1]
 const run = <T>(fn: FunctionImplementation, args: Record<string, unknown>, abort?: AbortSignal) =>
   fn.execute(args, context, abort) as Signal<T> | T
+/** 同步给出的值：普通对象装在 signal 里交给 A2UI（functions.ts 的 asResult，#2874），这里取出来；数、文字原样。 */
+const now = (value: unknown): unknown =>
+  typeof value === 'object' && value !== null && 'peek' in value ? peekValue(value as Signal<unknown>) : value
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('取数的平台函数（接模拟市场、固定时钟）', () => {
@@ -459,7 +462,7 @@ describe('query：按数据集取表（#442）', () => {
       await vi.advanceTimersByTimeAsync(0)
       for (let round = 0; round < 3; round++) await vi.advanceTimersByTimeAsync(seconds * 1000)
       // 「涨 · 平 · 跌」那样：一句话里三个数都从这张表取。
-      const value = () => run<unknown>(byName(fns, 'field'), { table: peekValue(table), column: 'a' })
+      const value = () => now(run<unknown>(byName(fns, 'field'), { table: peekValue(table), column: 'a' }))
       const html = renderToStaticMarkup(
         createElement(HeadlineView, {
           segments: headlineSegments([
@@ -485,7 +488,7 @@ describe('query：按数据集取表（#442）', () => {
     const stale = { at: NOW, reason: serverProblem('上游格式变了') }
     const rows = [{ last: 12.5 }]
     expect(run<unknown>(byName(fns, 'field'), { table: { rows }, column: 'last' })).toBe(12.5)
-    expect(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' })).toEqual({
+    expect(now(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' }))).toEqual({
       stale,
       value: 12.5,
     })
@@ -499,7 +502,7 @@ describe('query：按数据集取表（#442）', () => {
       dataset: () => null,
     })
     const stale = { at: NOW, reason: serverProblem('上游格式变了') }
-    const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
+    const held = now(run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' }))
     expect(held).toEqual({ stale, value: 'BTC' })
     run(byName(fns, 'link'), { symbol: held })
     expect(linked).toEqual(['BTC'])
