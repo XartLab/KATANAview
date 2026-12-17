@@ -20,6 +20,8 @@ import {
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { orderColumns } from '../ledger-tables/orders-columns'
 import { OrderControlsContext, type OrderControls } from '../ledger-tables/order-controls'
+import { filterByOwner, readIntentStrategies } from '../ledger-tables/attribution'
+import { StrategyBar } from '../ledger-tables/StrategyBar'
 
 // 订单表（目录「表格」组的「订单」，#237）：台账里的委托。已结束的（已成交、已撤、已拒绝、已过期）整行变灰，挂单照常亮着。
 // 台账只记已经发生的事：成交导入不带委托；委托由 Agent 补录，挂单只由将来接 API 的账户写。
@@ -28,21 +30,26 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
   accounts: readAccounts(ledger),
   orders: readOrders(ledger),
   rejected: readRejectedIntents(ledger),
+  intentStrategy: readIntentStrategies(ledger),
 })
 
 export function OrdersBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const { accounts, orders, rejected } = useLedgerRead(readBundle)
+  const { accounts, orders, rejected, intentStrategy } = useLedgerRead(readBundle)
   const places = useInstrumentPlaces()
   const host = usePanelHost()
   const unverified = useSelector(host.execution.store, (state) => state.unverified)
   const rows = useMemo(() => {
     const waiting = new Set(unverified.map((item) => item.orderId))
     return [
-      ...orderRows(orders, accounts, places).map((row) => (waiting.has(row.id) ? { ...row, unverified: true } : row)),
+      ...orderRows(orders, accounts, places, intentStrategy).map((row) =>
+        waiting.has(row.id) ? { ...row, unverified: true } : row,
+      ),
       ...rejectedIntentRows(rejected, accounts, places),
     ]
-  }, [orders, rejected, accounts, places, unverified])
+  }, [orders, rejected, accounts, places, unverified, intentStrategy])
+  const owner = typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
+  const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
   useSelector(host.execution.store, (state) => state.version)
   const [failure, setFailure] = useState<string | null>(null)
   const controls: OrderControls = {
@@ -65,12 +72,14 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
         <PanelState title={t`还没有订单`} />
       ) : (
         <OrderControlsContext.Provider value={controls}>
+          <StrategyBar ctx={ctx} rows={rows} value={owner} />
           <DataTable
             ctx={ctx}
             columns={orderColumns}
-            rows={rows}
+            rows={shown}
             rowId={(row) => row.id}
             label={t`订单表`}
+            live
             exportName="orders"
             defaultSort="time:desc"
             rowClass={(row) => (row.ended ? 'is-ended' : undefined)}

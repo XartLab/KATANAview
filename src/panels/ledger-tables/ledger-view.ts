@@ -4,6 +4,7 @@ import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { connectionAccountName } from '../../connections/account-names'
 import { translateMessage } from '../../i18n/translate-message'
+import { UNKNOWN_OWNER, intentOwner, orderOwner, ownersByOrder, readIntentStrategies, type Owner } from './attribution'
 import {
   type AccountSummary,
   type PositionRow,
@@ -118,6 +119,9 @@ export const readRejectedIntents = (ledger: Ledger): Intent[] =>
     .slice(0, TABLE_LIMIT)
 export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
+/** 成交表要的「这笔成交的委托是谁下的」：最近 TABLE_LIMIT 张委托，按委托号查。 */
+export const readOrderOwners = (ledger: Ledger): Map<string, Owner> =>
+  ownersByOrder(readOrders(ledger), readIntentStrategies(ledger))
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
 export const readLiveOrders = (ledger: Ledger): Order[] =>
   ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]
@@ -351,6 +355,8 @@ export type OrderTableRow = {
   comment: string
   /** 谁决定下的这张单（台账的 by）；交易所里别处下的（QMT 客户端、QMT 内策略）是 external，备注里是对方的策略名。 */
   by: Order['by']
+  /** 谁下的：策略实例（名字）、手动、助手、外部；订单表的「策略」列与筛选条用它。 */
+  owner: Owner
   /** 网关拦下、没有委托的单（#1992）：行的 id 是 `intent:<意图号>`，状态写已拒绝，只能追踪不能撤。 */
   intentId: string | null
   /** 有子单的父单（算法单、括号单的入场单）与它是第几层：订单表给父单一个「N 个子单」的记号。 */
@@ -389,6 +395,7 @@ export function rejectedIntentRows(
         filledQty: '0',
         comment: intent.reason ? translateMessage(intent.reason) : '',
         by: intent.by,
+        owner: intentOwner(intent),
         intentId: intent.id,
         childCount: 0,
         places: placesOf(intent.instrument),
@@ -396,7 +403,12 @@ export function rejectedIntentRows(
     })
 }
 
-export function orderRows(orders: readonly Order[], accounts: readonly Account[], placesOf: PlacesOf): OrderTableRow[] {
+export function orderRows(
+  orders: readonly Order[],
+  accounts: readonly Account[],
+  placesOf: PlacesOf,
+  intentStrategy: ReadonlyMap<string, string | null> = new Map(),
+): OrderTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
   const byId = new Map(accounts.map((account) => [account.id, account]))
   const kids = new Map<string, number>()
@@ -420,6 +432,7 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     filledQty: order.filledQty,
     comment: order.comment,
     by: order.by ?? null,
+    owner: orderOwner(order, intentStrategy),
     intentId: null,
     childCount: kids.get(order.id) ?? 0,
     places: placesOf(order.instrument),
@@ -456,11 +469,18 @@ export type TradeTableRow = {
   note: string
   /** 成交的来源（台账里的 origin：ui、agent、import、适配器来源等）。 */
   origin: string
+  /** 这笔成交的委托是谁下的；没有委托或委托不在表的读取范围里是不可知。 */
+  owner: Owner
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
 }
 
-export function tradeRows(trades: readonly Trade[], accounts: readonly Account[], placesOf: PlacesOf): TradeTableRow[] {
+export function tradeRows(
+  trades: readonly Trade[],
+  accounts: readonly Account[],
+  placesOf: PlacesOf,
+  owners: ReadonlyMap<string, Owner> = new Map(),
+): TradeTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
   const byId = new Map(accounts.map((account) => [account.id, account]))
   return trades.map((trade) => ({
@@ -478,6 +498,7 @@ export function tradeRows(trades: readonly Trade[], accounts: readonly Account[]
     fees: trade.fees,
     note: trade.note,
     origin: trade.origin,
+    owner: (trade.orderId ? owners.get(trade.orderId) : undefined) ?? UNKNOWN_OWNER,
     places: placesOf(trade.instrument),
   }))
 }
