@@ -386,6 +386,8 @@ export const engineSnapshotSchema = z
     instruments: z.array(instrumentSpecSchema).max(500).default([]),
     orders: z.array(orderSchema).max(5000),
     fills: z.array(fillSchema).max(5000),
+    fills_total: z.number().int().nonnegative().optional(),
+    fills_truncated: z.boolean().optional(),
     positions: z.array(positionSchema).max(1000),
     interventions: z.array(interventionSchema).max(1000).optional(),
   })
@@ -407,6 +409,10 @@ export const engineSnapshotSchema = z
     instruments: s.instruments,
     orders: s.orders,
     fills: s.fills,
+    /** 引擎认得的成交总数；旧引擎不报是 null。 */
+    fillsTotal: s.fills_total ?? null,
+    /** fills 不是全部历史（更早的要用 fills 分页请求取）；旧引擎不报按没截断。 */
+    fillsTruncated: s.fills_truncated ?? false,
     positions: s.positions,
     /** 人工干预记录；引擎没带这个字段是 null（界面写「引擎未提供」），带了空数组是「还没有」。 */
     interventions: s.interventions ?? null,
@@ -442,6 +448,20 @@ export const engineAckSchema = z.object({
   ok: z.boolean(),
   message: z.string().max(2000).optional(),
 })
+
+// fills 分页请求 {"type":"fills","after","limit"} 的回答：引擎全部成交按 (ts_event, trade_id) 从旧到新的一页；next 为 null 是到头了。
+export const ENGINE_FILLS_PAGE = 1000
+export const engineFillsFrameSchema = z
+  .object({
+    v: z.literal(ENGINE_BRIDGE_VERSION),
+    type: z.literal('fills'),
+    fills: z.array(fillSchema).max(ENGINE_FILLS_PAGE),
+    after: z.number().int().nonnegative(),
+    next: z.number().int().nonnegative().nullable(),
+    total: z.number().int().nonnegative(),
+  })
+  .transform((frame) => ({ fills: frame.fills, after: frame.after, next: frame.next, total: frame.total }))
+export type EngineFillsPage = z.output<typeof engineFillsFrameSchema>
 
 // 挂策略的表单数据（桥的 catalog 帧，k-atana attach.catalog_reply）：引擎策略能不能挂、表单 schema、节点的账户与品种。
 export const engineCatalogFrameSchema = z

@@ -90,6 +90,7 @@
 
 - **今日成交与盈亏、品种规格（2026-12-17）：** 实例多 `fills_today`、`pnl_today`（UTC 日；今天的成交现金流加今天成交累出的净头寸按最新中间价估值、减手续费，计价币，隔夜仓不计；k-atana `snapshot._today`），快照多 `instruments`（`instrument_id`、`multiplier`、`price_increment`、`size_increment`）；旧引擎不带时是 null / 空。引擎的十进制用指数写（`4.572E+4`），线协议这一层换成普通写法（`plainDecimal`）。
 - **引擎的成交进台账（2026-12-17）：** 服务的桥客户端在订单状态或成交变了的那一帧（另外至少每 30 秒一次，带余额）把快照换成场所回报（`engines/engine-ledger.ts`），经交易模块的回报入口写台账，占写入口 `adapter:engine`。
+- **成交历史分页（2026-12-18，k-atana #3064）：** 快照的 `fills` 只带最近 500 笔加仍有持仓的品种自开仓以来的成交，截断时多 `fills_total`、`fills_truncated: true`；请求 `{"type":"fills","after","limit"}` 按 `(ts_event, trade_id)` 从旧到新分页取全部（回答 `{type:"fills", fills, after, next, total}`，`next` 为 null 到头）。服务的桥客户端在新台账接上、遇到截断的快照时先分页取全历史，按 `trade_id` 去重并入后再写台账，这样持仓与方向由完整成交算出，不靠对账补推断成交；没取全就不写，下一帧再试。旧引擎不带这两个字段，按没截断。
   账户按 `engine:<引擎账户>:<demo|live>` 认（okx-live、gateway 记 live，其余记模拟），委托 `by: strategy`、备注是实例号，数量乘 `multiplier` 换成基础币，品种换成我们的写法。
   网关不给引擎账户找场所：人不能在面板上对它下单、改单、平仓（它的单只由引擎下）。
 - **从面板挂策略（2026-12-18，k-atana `attach.py`）：** 「下单面板只是交易手段，核心是挂策略让机器人跑」——运行中心头上的「挂策略」从引擎的策略库挑一个，配品种、实例名、参数、可选的额度，挂上就跑。

@@ -82,6 +82,8 @@ const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot
   instruments: [],
   orders: [],
   fills: [],
+  fillsTotal: null,
+  fillsTruncated: false,
   positions: [],
   interventions: null,
 })

@@ -33,6 +33,8 @@ const SNAPSHOT: EngineSnapshot = {
   catalog: [],
   orders: [],
   fills: [],
+  fillsTotal: null,
+  fillsTruncated: false,
   positions: [],
   instances: [],
   instruments: [],

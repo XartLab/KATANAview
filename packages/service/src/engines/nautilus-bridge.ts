@@ -10,6 +10,8 @@ import {
   checkCreate,
   checkSetParams,
   engineCatalogFrameSchema,
+  engineFillsFrameSchema,
+  ENGINE_FILLS_PAGE,
   ENGINE_BRIDGE_URL,
   ENGINE_BRIDGE_VERSION,
   engineAckSchema,
@@ -18,6 +20,8 @@ import {
   type EngineAttachCatalog,
   type EngineCatalogResult,
   type EngineCreateResult,
+  type EngineFill,
+  type EngineFillsPage,
   type EngineHost,
   type EngineSetParamsResult,
   type EngineStopResult,
@@ -128,6 +132,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   // 等 catalog 回答的（引擎一次只答一份，先到先得）；最近一份留着给 create 先查。
   let catalogWaiting: ((result: EngineCatalogResult) => void)[] = []
   let lastCatalog: EngineAttachCatalog | null = null
+  // 等 fills 分页回答的（一次只问一页）
+  let fillsWaiting: ((result: { ok: true; page: EngineFillsPage } | { ok: false; message: string }) => void) | null = null
 
   let lockStop: EngineView['lockStop']
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
@@ -138,12 +144,72 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   let ledgerKey = ''
   let ledgerAt = 0
   let ledgerIdentity: ReturnType<typeof engineIdentity> = null
+  // 快照只带最近的成交（fills_truncated）时，新台账要先取全历史再算持仓与方向；取全以后才写，没取到下一帧再试
+  let historyReady = false
+  let historyBusy = false
+  let historyRetryAt = 0
+  let history: EngineFill[] | null = null
+  const askFills = (after: number) => {
+    type Reply = { ok: true; page: EngineFillsPage } | { ok: false; message: string }
+    if (!socket.isOpen() || !socket.send(JSON.stringify({ type: 'fills', after, limit: ENGINE_FILLS_PAGE })))
+      return Promise.resolve<Reply>({ ok: false, message: 'not connected to the engine' })
+    return new Promise<Reply>((resolve) => {
+      const done = (result: Reply) => {
+        clearTimeout(timer)
+        fillsWaiting = null
+        resolve(result)
+      }
+      const timer = setTimeout(() => done({ ok: false, message: 'no fills page from the engine in time' }), stopTimeoutMs)
+      fillsWaiting = done
+    })
+  }
+  const loadHistory = async (): Promise<EngineFill[] | null> => {
+    const all = new Map<string, EngineFill>()
+    let after = 0
+    for (;;) {
+      const result = await askFills(after)
+      if (!result.ok) {
+        options.log?.(`could not page the engine fill history: ${result.message}`)
+        return null
+      }
+      for (const fill of result.page.fills) all.set(fill.tradeId, fill)
+      const next = result.page.next
+      if (next === null) return [...all.values()]
+      if (next <= after) {
+        options.log?.('the engine fills page does not advance; giving up on the history')
+        return null
+      }
+      after = next
+    }
+  }
+  const backfill = async (target: EngineLedgerTarget) => {
+    historyBusy = true
+    const loaded = await loadHistory()
+    historyBusy = false
+    if (ledger !== target) return
+    if (!loaded) {
+      historyRetryAt = now() + 5000
+      return
+    }
+    history = loaded
+    historyReady = true
+    if (view.snapshot) toLedger(view.snapshot)
+  }
   const toLedger = (snapshot: EngineSnapshot) => {
     if (!ledger) return
     const key = reportKey(snapshot)
     if (key === ledgerKey && now() - ledgerAt < LEDGER_REFRESH_MS) return
-    const report = engineReport(snapshot, now())
+    if (snapshot.fillsTruncated && !historyReady) {
+      if (!historyBusy && now() >= historyRetryAt) void backfill(ledger)
+      return
+    }
+    const known = new Set(history?.map((fill) => fill.tradeId))
+    const full = history
+      ? { ...snapshot, fills: [...history, ...snapshot.fills.filter((fill) => !known.has(fill.tradeId))] }
+      : snapshot
+    const report = engineReport(full, now())
     if (!report) return
+    history = null
     ledgerKey = key
     ledgerAt = now()
     ledgerIdentity = report.identity
@@ -344,6 +410,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           lastCatalog = parsed.data
           return settleCatalog({ ok: true, catalog: parsed.data })
         }
+        if (type === 'fills') {
+          const parsed = engineFillsFrameSchema.safeParse(frame)
+          const waiter = fillsWaiting
+          if (!parsed.success) {
+            options.log?.('engine fills page has the wrong shape', parsed.error)
+            return waiter?.({ ok: false, message: `engine fills page has the wrong shape: ${detail(parsed.error)}` })
+          }
+          return waiter?.({ ok: true, page: parsed.data })
+        }
         if (type === 'order.resume') return handleResume(frame)
         if (typeof type === 'string' && (ENGINE_ORDER_FRAMES as readonly string[]).includes(type))
           return handleOrderFrame(frame)
@@ -352,6 +427,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           const reason = (frame as { message?: unknown }).message
           if (catalogWaiting.length > 0 && typeof reason === 'string')
             return settleCatalog({ ok: false, message: reason })
+          if (fillsWaiting && typeof reason === 'string') return fillsWaiting({ ok: false, message: reason })
           return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
         }
         const version = (frame as { v?: unknown } | null)?.v
@@ -390,6 +466,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       close: (info) => {
         settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
         settleCatalog({ ok: false, message: 'lost the connection to the engine before it answered' })
+        fillsWaiting?.({ ok: false, message: 'lost the connection to the engine' })
         ledgerGone()
         // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
@@ -459,6 +536,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     attachLedger(target) {
       ledger = target
       ledgerKey = ''
+      historyReady = false
+      history = null
       if (view.snapshot) toLedger(view.snapshot)
     },
     async confirmBudget(id) {
@@ -526,6 +605,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       socket.stop()
       settle({ ok: false, message: 'the local service is shutting down' })
       settleCatalog({ ok: false, message: 'the local service is shutting down' })
+      fillsWaiting?.({ ok: false, message: 'the local service is shutting down' })
       listeners.clear()
     },
   }

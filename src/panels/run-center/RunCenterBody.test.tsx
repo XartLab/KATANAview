@@ -55,6 +55,8 @@ const SNAPSHOT: EngineSnapshot = {
       tsLast: NOW - 1000,
     }),
   ],
+  fillsTotal: null,
+  fillsTruncated: false,
   fills: [
     {
       tradeId: 'T-1',

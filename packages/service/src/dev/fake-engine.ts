@@ -129,6 +129,8 @@ export type FakeEngine = {
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
+  /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
+  fillHistory: Frame[]
   /** 引擎发一个下单帧（order.submit / amend / cancel）给本机服务（#1490）。 */
   send(frame: Frame): void
   /** 服务回的 order.ack / order.reject（原样）。 */
@@ -349,6 +351,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     ack: { mode: 'ok' },
     orderReplies: [],
     orderUpdates: [],
+    fillHistory: [],
     catalog: catalogFrame(),
     send(frame) {
       for (const client of clients) client.send(JSON.stringify(frame))
@@ -382,6 +385,21 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return
       }
       fake.commands.push(command)
+      if (command.type === 'fills') {
+        const { after = 0, limit = 1000 } = command as { after?: number; limit?: number }
+        const next = after + limit
+        client.send(
+          JSON.stringify({
+            v: 2,
+            type: 'fills',
+            fills: fake.fillHistory.slice(after, next),
+            after,
+            next: next < fake.fillHistory.length ? next : null,
+            total: fake.fillHistory.length,
+          }),
+        )
+        return
+      }
       if (command.type === 'catalog') {
         client.send(JSON.stringify(fake.catalog))
         return
