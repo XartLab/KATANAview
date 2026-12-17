@@ -40,21 +40,19 @@ function valueSegments(part: Record<string, unknown>): HeadlineSegment[] {
   // 取不到是数据源的事，不是这个数的事：一句话里从同一张表取的几个数原因相同，写进数的位置就重复几遍（#2863）。
   // 数的位置写「—」，原因带在片段上，整句写一次。
   if (isUnavailable(raw)) return [{ text: '—', value: true, unavailable: true, reason: plainText(raw) }]
-  if (format === 'text')
-    return [
-      {
-        text: raw === undefined || raw === null ? '—' : plainText(raw),
-        value: true,
-        tone: tone === 'auto' ? undefined : tone,
-        stale,
-      },
-    ]
+  // 语气色说的是这个数（涨、跌、要留意），缺值的「—」没有数可说，一律中性（第 98 轮：「情绪」没值时「—」是橙色）。
+  if (format === 'text') {
+    const text = raw === undefined || raw === null ? '' : plainText(raw)
+    if (text === '') return [{ text: '—', value: true, tone: undefined, stale }]
+    return [{ text, value: true, tone: tone === 'auto' ? undefined : tone, stale }]
+  }
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return [{ text: '—', value: true, tone: undefined, stale }]
   const digits = typeof part.digits === 'number' ? part.digits : undefined
   const formatted = formatValue(raw, format, {
     digits,
     signed: typeof part.signed === 'boolean' ? part.signed : undefined,
   })
-  const sign = typeof raw === 'number' ? Math.sign(raw) : 0
+  const sign = Math.sign(raw)
   const colour = tone === 'auto' ? (sign > 0 ? 'up' : sign < 0 ? 'down' : undefined) : tone
   return [{ text: formatted.text, value: true, tone: colour, stale }]
 }

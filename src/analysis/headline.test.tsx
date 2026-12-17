@@ -55,6 +55,25 @@ describe('结论句：把算出来的数填进句式', () => {
     ])
   })
 
+  it('缺值的「—」不上色：指定的语气色（accent、up、down）只给有值的数（第 98 轮：「情绪」没值时「—」是橙色）', () => {
+    const segments = headlineSegments([
+      { value: null, format: 'number', tone: 'accent' },
+      { value: undefined, format: 'number', tone: 'up' },
+      { value: Number.NaN, format: 'percent', tone: 'down' },
+      { value: null, format: 'text', tone: 'accent' },
+      { value: '', format: 'text', tone: 'accent' },
+      { value: 57, format: 'number', digits: 0, tone: 'accent' },
+    ])
+    expect(segments.map((segment) => [segment.text, segment.tone])).toEqual([
+      ['—', undefined],
+      ['—', undefined],
+      ['—', undefined],
+      ['—', undefined],
+      ['—', undefined],
+      ['57', 'accent'],
+    ])
+  })
+
   it('值没到写「—」；取不到也写「—」、不上色，原因带在片段上，整句只写一次（#2863）', () => {
     const segments = headlineSegments([
       { value: undefined, format: 'percent', tone: 'auto' },
