@@ -22,6 +22,10 @@
 import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
+import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
+import { CN_REGIME } from '@katanaview/market/wire/cn/regime'
+import { CN_EARNINGS } from '@katanaview/market/wire/cn/earnings'
+import { CN_SHORT_TERM } from '@katanaview/market/wire/cn/short-term'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
 import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
@@ -86,10 +90,16 @@ import {
   rpsTable,
   type Matrix,
 } from './day-bars-calc.ts'
+import { createEarnings, earningsSpec } from './earnings.ts'
+import { createRegime, regimeSpec } from './regime.ts'
+import { createShortTerm, shortTermSpec } from './short-term.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
+import { boardChangesSpec, createBoardChanges } from './board-changes.ts'
+import { boardRanksOf } from './board-ranks.ts'
+import type { BoardIntradayStore } from './board-intraday.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
@@ -109,7 +119,7 @@ import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
-import { NATIVE_INTERVALS } from './periods.ts'
+import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
 import {
   closeOf,
   createPools,
@@ -175,6 +185,11 @@ export type AshareOptions = {
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
   daySeries?: SeriesStore
+  /**
+   * 板块盘中快照的存取（board-intraday.ts，和包在外面的 withBoardIntraday 是同一份）：板块异动从里面现排每分钟的涨跌榜。
+   * 不给就只按此刻的榜选板块。
+   */
+  boardIntraday?: Pick<BoardIntradayStore, 'load'>
 }
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
@@ -232,6 +247,7 @@ export function ashareInfo(): SourceInfo {
         ashareDatasetSpecs(),
         factorsSpec(),
         changesSpec(),
+        boardChangesSpec(),
         boardsSpecs(),
         sinaFlowSpecs(),
         thsHotSpec(),
@@ -244,6 +260,9 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        regimeSpec(),
+        earningsSpec(),
+        shortTermSpec(),
         financialsSpec(),
       ),
   }
@@ -558,6 +577,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       }
     },
   })
+  const regime = createRegime({ archive, series: options.daySeries, now: options.now })
+  const earnings = createEarnings({ archive, series: options.daySeries, now: options.now })
+  const shortTerm = createShortTerm({ archive, matrix: matrixOf, now: options.now })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
     now: options.now,
@@ -571,6 +593,21 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       ).flat(),
     limitUpSymbols: async () =>
       new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
+  })
+  const conceptBoards = async () =>
+    (await flows.fundFlow('concept')).rows.map((row) => ({
+      code: String(row.code),
+      name: String(row.name),
+      changePercent: typeof row.changePercent === 'number' ? row.changePercent : null,
+    }))
+  // 每分钟的涨跌榜从板块盘中快照现排（board-ranks.ts）：板块异动聚合用「这一天进过榜的板块」的并集，不用收盘那一刻的榜。没给快照存取的运行方式只按此刻的榜。
+  const boardIntraday = options.boardIntraday
+  const boardChanges = createBoardChanges({
+    now: options.now,
+    changes: () => changes.query(undefined),
+    boards: conceptBoards,
+    members: (code) => members.members(code),
+    ...(boardIntraday ? { ranks: boardRanksOf((date, type) => boardIntraday.load(date, type)) } : {}),
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
@@ -631,6 +668,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => changes.query(parsed.data.types))
     }
+    if (dataset === CN_BOARD_CHANGES.id) {
+      const parsed = CN_BOARD_CHANGES.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => boardChanges.query())
+    }
     if (dataset === CN_BOARDS.id) {
       const parsed = CN_BOARDS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
@@ -654,7 +696,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_INTRADAY.id) {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => intraday.query(parsed.data.symbol))
+      const table = await withReason(() => intraday.query(parsed.data.symbol))
+      // 分时只有最近一个有点的交易日：问的是别的日子，不拿这一天顶（往日的存档由 day-series.ts 先接走，到不了这里）。
+      if (parsed.data.date !== undefined && beijingDate(table.asOf) !== parsed.data.date)
+        throw new WireError(
+          'source_error',
+          `分时只有最近一个交易日（${beijingDate(table.asOf)}）的；${parsed.data.date} 的只有不写品种（默认五个指数）存过档的才有`,
+          { code: 'source_unsupported', text: `${parsed.data.date} 没有分时` },
+        )
+      return table
     }
     if (dataset === CN_OVERSEAS.id || dataset === CN_GLOBAL_INDICES.id || dataset === CN_FUTURES.id) {
       const definition = [CN_OVERSEAS, CN_GLOBAL_INDICES, CN_FUTURES].find((item) => item.id === dataset)!
@@ -739,6 +789,21 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
+    }
+    if (dataset === CN_REGIME.id) {
+      const parsed = CN_REGIME.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return regime.query(parsed.data.days, parsed.data.date)
+    }
+    if (dataset === CN_EARNINGS.id) {
+      const parsed = CN_EARNINGS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return earnings.query(parsed.data.days, parsed.data.date)
+    }
+    if (dataset === CN_SHORT_TERM.id) {
+      const parsed = CN_SHORT_TERM.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => shortTerm.query(parsed.data.days, parsed.data.date))
     }
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
     if (dataset === CN_NEWS.id) {

@@ -700,21 +700,36 @@
   color: var(--pnl-down);
 }
 
-/* 序列图（#443）：一个纵轴，线或柱用系列色。 */
+/* 序列图（#443）：一个纵轴，线或柱用系列色；带正负的涨跌幅按涨跌色（0 线以上涨色、以下跌色）。
+   线宽是一个变量，单独的一天、最后一个值、悬停的点按它的倍数画（点径 4 倍线宽，外加一圈 3px 的底色描边）。 */
+.kc-an-series {
+  --kc-an-series-line: 1.5px;
+}
 .kc-an-series-plot {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: 120px auto;
   gap: 4px 6px;
+  /* 最右端的点有半个点径加描边伸出绘图区，留出来不被格子的边裁掉。 */
+  padding-inline-end: 6px;
 }
 .kc-an-series-axis {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 3ch;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+/* 0 线的刻度：落在绘图区里 0 线的高度上（--at 是 0 线离顶的几分之几；有事件旗时绘图区从三道以下开始）。 */
+.kc-an-series-axis-zero {
+  position: absolute;
+  right: 0;
+  top: calc(var(--kc-an-series-lanes, 0px) + (100% - var(--kc-an-series-lanes, 0px)) * var(--at));
+  transform: translateY(-50%);
 }
 .kc-an-series svg {
   width: 100%;
@@ -723,13 +738,176 @@
 }
 .kc-an-series polyline {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: var(--kc-an-series-line);
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .kc-an-series-zero {
-  stroke: var(--line-200);
+  stroke: var(--ink-400);
   stroke-width: 1;
+  stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
+}
+.kc-an-series rect,
+.kc-an-series path {
+  fill-opacity: 0.8;
+}
+/* 涨跌幅：线、点、面积、柱按涨跌色（tokens 在 data-updown 下互换，红涨绿跌与绿涨红跌都跟着走）。 */
+.kc-an-series svg .is-up {
+  color: var(--pnl-up);
+  fill: var(--pnl-up);
+  stroke: var(--pnl-up);
+}
+.kc-an-series svg .is-down {
+  color: var(--pnl-down);
+  fill: var(--pnl-down);
+  stroke: var(--pnl-down);
+}
+.kc-an-series polyline.is-up,
+.kc-an-series polyline.is-down {
+  fill: none;
+}
+.kc-an-series-legend li.is-signed {
+  color: var(--ink-200);
+}
+.kc-an-series-legend li.is-signed::before {
+  background: linear-gradient(var(--pnl-up) 50%, var(--pnl-down) 50%);
+}
+/* 缺档的日子：浅色竖带，底边一道短线当断口；悬停写「这天没有数据」。不画假数据。 */
+.kc-an-series-gap rect {
+  fill: var(--ink-100);
+  fill-opacity: 0.045;
+}
+.kc-an-series-gap line {
+  stroke: var(--ink-300);
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+/* 悬停：竖线、各条线在那一点的点、读数卡（卡贴着竖线，过了一半翻到左边）。 */
+/* 绘图区是宽度容器：读数卡最宽半个绘图区（过了一半翻到左边），窄格子里名字折行，不伸出格子。 */
+.kc-an-series-canvas {
+  container-type: inline-size;
+  cursor: crosshair;
+}
+.kc-an-series-guide {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.kc-an-series-tip {
+  position: absolute;
+  top: calc(var(--kc-an-series-lanes, 0px) + 4px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: min(96px, calc(50cqw - 8px));
+  max-width: calc(50cqw - 8px);
+  margin-left: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-200);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
+.kc-an-series-tip.is-end {
+  margin-left: -8px;
+  transform: translateX(-100%);
+}
+.kc-an-series-tip-at {
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-series-tip-gap {
+  color: var(--ink-300);
+}
+.kc-an-series-tip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--ink-200);
+  fill: none;
+  stroke: none;
+}
+.kc-an-series-tip-row::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  margin-right: -6px;
+  align-self: center;
+  background: currentColor;
+}
+.kc-an-series-tip-row.is-up::before {
+  background: var(--pnl-up);
+}
+.kc-an-series-tip-row.is-down::before {
+  background: var(--pnl-down);
+}
+.kc-an-series-tip-row .kc-an-series-tip-name {
+  flex: 1 1 6em;
+  color: var(--ink-200);
+}
+.kc-an-series-tip-value {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-series-tip-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-series-tip-value.is-down {
+  color: var(--pnl-down);
+}
+/* 空态、加载中：跟有数时同一个绘图区高（外框不跳），字在正中。 */
+.kc-an-series-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-200);
+  border-radius: 4px;
+}
+.kc-an-series-empty .kc-an-table-reason {
+  margin: 0;
+  padding: 0 8px;
+  text-align: center;
+}
+.kc-an-series .kc-an-hist-axis:empty {
+  min-height: 14px;
+}
+/* 图例放在标题那一行的右边（离线近，有状态带的图不再隔着状态图例找它）；绘图区、说明各占一整行。 */
+.kc-an-series {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.kc-an-series > .kc-an-chart-label {
+  flex: 1 1 auto;
+}
+.kc-an-series > .kc-an-series-legend {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.kc-an-series > .kc-an-series-plot,
+.kc-an-series > .kc-an-series-note {
+  flex: 1 1 100%;
+  order: 1;
+  min-width: 0;
+}
+/* 横轴头尾两个字之间至少隔 8px，格子再窄也不叠，挤不下的截断。 */
+.kc-an-series .kc-an-hist-axis {
+  gap: 8px;
+}
+.kc-an-series .kc-an-hist-axis span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-series-legend {
   display: flex;
@@ -1098,6 +1276,122 @@
 .kc-tool-channel-clear:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
+}
+
+/* 序列图的面积与事件旗（#2423）：旗子立在图上方三道里，虚线连到那一点的线上；多了叠成一面，悬停或聚焦展开。 */
+.kc-an-series-canvas {
+  position: relative;
+  min-height: 0;
+}
+.kc-an-series.has-events {
+  /* 旗子的三道（series-events.ts 的 EVENT_LANES × 18px）加 2px 的空隙。 */
+  --kc-an-series-lanes: 56px;
+}
+.kc-an-series.has-events .kc-an-series-plot {
+  grid-template-rows: 220px auto;
+}
+.kc-an-series.has-events .kc-an-series-canvas svg {
+  height: calc(100% - var(--kc-an-series-lanes));
+  margin-top: var(--kc-an-series-lanes);
+}
+.kc-an-series.has-events .kc-an-series-axis {
+  padding-top: var(--kc-an-series-lanes);
+}
+.kc-an-series-area {
+  fill-opacity: 0.18;
+  stroke: none;
+}
+/* 单独的一点（前后都缺，#2430 审查 P2）、最后一个值、悬停的点：零长的折线配圆头画成一个点；图是按比例拉伸的，圆会被压扁，非缩放描边的圆头不会。
+   点径 4 倍线宽，先画一圈底色描边（halo）再画点，压在线上、落在最右端也看得清。 */
+.kc-an-series polyline.kc-an-series-dot {
+  stroke-width: calc(var(--kc-an-series-line) * 4);
+  stroke-linecap: round;
+}
+.kc-an-series polyline.kc-an-series-halo {
+  stroke: var(--bg-100);
+  stroke-width: calc(var(--kc-an-series-line) * 4 + 3px);
+  stroke-linecap: round;
+}
+/* 事件层是尺寸容器：旗宽按它的宽（cqw）截，虚线的长按它的高（cqh）算到那一点。 */
+.kc-an-series-events {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.kc-an-series-flag {
+  position: absolute;
+  height: 18px;
+  pointer-events: auto;
+}
+.kc-an-series-stem {
+  position: absolute;
+  left: 0;
+  border-left: 1px dashed var(--ink-300);
+  pointer-events: none;
+}
+.kc-an-series-flag-body {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  /* 旗宽不超过同一道里两面旗的最小间距（series-events.ts 的 EVENT_GAP = 0.17），挤不下的字截断，悬停展开看全。 */
+  max-width: calc(17cqw - 6px);
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-left: 2px solid var(--ink-300);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.kc-an-series-flag-body {
+  cursor: pointer;
+}
+.kc-an-series-flag-body.is-up {
+  border-left-color: var(--pnl-up);
+}
+.kc-an-series-flag-body.is-down {
+  border-left-color: var(--pnl-down);
+}
+.kc-an-series-flag-more,
+.kc-an-series-flag-time,
+.kc-an-series-flag-detail {
+  color: var(--ink-300);
+}
+.kc-an-series-flag.is-end {
+  transform: translateX(-100%);
+}
+.kc-an-series-flag.is-end .kc-an-series-stem {
+  left: 100%;
+}
+.kc-an-series-stack {
+  position: absolute;
+  top: 18px;
+  z-index: 2;
+  display: none;
+  margin: 0;
+  padding: 2px 0;
+  border: 1px solid var(--line-200);
+  background: var(--bg-200);
+  list-style: none;
+}
+.kc-an-series-flag:hover .kc-an-series-stack,
+.kc-an-series-flag:focus-within .kc-an-series-stack {
+  display: block;
+}
+.kc-an-series-flag.is-end .kc-an-series-stack {
+  right: 0;
+}
+.kc-an-series-flag-body.is-list {
+  max-width: none;
+}
+.kc-an-series-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 悬停小卡（#2194，adapters/HoverLayer.tsx）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。

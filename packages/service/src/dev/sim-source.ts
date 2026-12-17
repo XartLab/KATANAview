@@ -24,6 +24,7 @@ import {
   isSimCnBoards,
   isSimCnDragonTiger,
   isSimCnHistory,
+  isSimCnReview,
   isSimCnAttention,
   isSimCnIntraday,
   isSimCnPremarket,
@@ -34,6 +35,7 @@ import {
   querySimCnBoards,
   querySimCnDragonTiger,
   querySimCnHistory,
+  querySimCnReview,
   querySimCnAttention,
   querySimCnIntraday,
   querySimCnPremarket,
@@ -47,6 +49,7 @@ import {
   simCnBoardSpecs,
   simCnDragonTigerSpecs,
   simCnHistorySpecs,
+  simCnReviewSpecs,
   simCnAttentionSpecs,
   simCnIntradaySpecs,
   simCnPremarketSpecs,
@@ -112,6 +115,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
       ...simCnHistorySpecs(),
+      ...simCnReviewSpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
@@ -178,11 +182,13 @@ export function simAdapter({
                     ? querySimCnPremarket(clock, dataset, params)
                     : isSimCnHistory(dataset)
                       ? querySimCnHistory(clock, dataset, params)
-                      : isSimCnAttention(dataset)
-                        ? querySimCnAttention(clock, dataset, params)
-                        : isSimCnIntraday(dataset)
-                          ? querySimCnIntraday(clock, dataset, params)
-                          : querySimDataset(clock, dataset, params)
+                      : isSimCnReview(dataset)
+                        ? querySimCnReview(clock, dataset, params)
+                        : isSimCnAttention(dataset)
+                          ? querySimCnAttention(clock, dataset, params)
+                          : isSimCnIntraday(dataset)
+                            ? querySimCnIntraday(clock, dataset, params)
+                            : querySimDataset(clock, dataset, params)
       },
     }),
   }

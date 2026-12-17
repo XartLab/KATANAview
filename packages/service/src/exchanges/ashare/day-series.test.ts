@@ -8,7 +8,7 @@ import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
-import { createSeriesStore, SERIES, withDaySeries } from './day-series.ts'
+import { createSeriesStore, SERIES, seriesKeyOf, withDaySeries } from './day-series.ts'
 
 const at = (text: string) => Date.parse(`${text}+08:00`)
 const signal = new AbortController().signal
@@ -34,7 +34,8 @@ function manualClock(start: number) {
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
   let serial = 0
-  const state = { fail: false, asOfOverride: null as number | null }
+  /** sentimentIncomplete：cn.sentiment 像服务刚起、全市场行情还没取到时那样回（总分空，来源里写 incomplete）。 */
+  const state = { fail: false, asOfOverride: null as number | null, sentimentIncomplete: false }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${JSON.stringify(params)}`)
@@ -46,6 +47,14 @@ function fakeUpstream(clock: ServiceClock) {
         availableAt: clock.now(),
         source: { provider: 'fake', fallback: false },
         rows: [{ serial, symbol: '600519.XSHG', note: `${dataset}-${serial}`, limitUp: 3.1 }],
+      }
+      if (dataset === 'cn.sentiment') {
+        const incomplete = state.sentimentIncomplete
+        return {
+          ...table,
+          source: { ...table.source, ...(incomplete ? { incomplete: '全市场行情还没取到，在后台取' } : {}) },
+          rows: [{ serial, date: '', emotionScore: incomplete ? null : 61, speculationScore: 55 }],
+        }
       }
       return table
     },
@@ -69,7 +78,7 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
-  it('交易日 15:05 之前不取，到点取六张并存下；周末与休市日不取', async () => {
+  it('交易日 15:05 之前不取，到点取 SERIES 里每一张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()
     expect(run.calls).toEqual([])
@@ -152,6 +161,36 @@ describe('日序列存档', () => {
     expect((await run.store.failures()).find((item) => item.date === THU)!.reason).toMatch(/描述的是 2026-10-21/)
   })
 
+  it('情绪分不完整（服务刚起、全市场行情还在后台取：来源 incomplete、总分空）不算当天存完：过 2 分钟再取，完整的覆盖它，之后不再取（#2430 审查 P1）', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.sentimentIncomplete = true
+    await run.tick()
+    const partial = (await run.store.get(THU, 'cn.sentiment'))!
+    expect(partial.table.source.incomplete).toBeTruthy()
+    expect(partial.table.rows[0]!.emotionScore).toBeNull()
+    const sentimentCalls = () => run.calls.filter((call) => call.startsWith('cn.sentiment:')).length
+    expect(sentimentCalls()).toBe(1)
+    // 不到 2 分钟不重取（全市场行情四张表取齐约 90 秒，market-input.ts）
+    run.set(at(`${THU}T15:06:00`))
+    await run.tick()
+    expect(sentimentCalls()).toBe(1)
+    // 行情取到了：到点重取，完整的表覆盖不完整的，失败记录清掉
+    run.state.sentimentIncomplete = false
+    run.set(at(`${THU}T15:07:00`))
+    await run.tick()
+    expect(sentimentCalls()).toBe(2)
+    const full = (await run.store.get(THU, 'cn.sentiment'))!
+    expect(full.table.source.incomplete).toBeUndefined()
+    expect(full.table.rows[0]!.emotionScore).toBe(61)
+    expect(
+      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.sentiment'),
+    ).toBeUndefined()
+    // 存完整了：之后不再取
+    run.set(at(`${THU}T15:30:00`))
+    await run.tick()
+    expect(sentimentCalls()).toBe(2)
+  })
+
   it('存到数据目录，重新打开还在；快照按交易所筛过的不存、读往日的可以按交易所筛', async () => {
     folder = await mkdtemp(join(tmpdir(), 'day-series-'))
     const run = setup(`${THU}T15:05:00`, folder)
@@ -162,5 +201,17 @@ describe('日序列存档', () => {
     run.set(at('2026-10-26T10:00:00'))
     const shse = await run.source.query!('cn.snapshot', { date: THU, venue: 'XSHE' }, signal)
     expect(shse.rows).toEqual([])
+  })
+})
+
+describe('存档键', () => {
+  it('板块异动、默认五个指数的分时按日存；写了品种的分时往日取不到；情绪分存下但不拦查询（读它的是 cn.regime）', () => {
+    expect(seriesKeyOf('cn.boardChanges', {})).toBe('cn.boardChanges')
+    expect(seriesKeyOf('cn.intraday', {})).toBe('cn.intraday')
+    expect(seriesKeyOf('cn.intraday', { symbol: '600519.XSHG' })).toBeNull()
+    expect(SERIES.map((spec) => spec.key)).toEqual(
+      expect.arrayContaining(['cn.boardChanges', 'cn.intraday', 'cn.sentiment']),
+    )
+    expect(seriesKeyOf('cn.sentiment', {})).toBeNull()
   })
 })

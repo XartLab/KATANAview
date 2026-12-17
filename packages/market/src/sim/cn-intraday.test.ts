@@ -56,6 +56,18 @@ describe('模拟分时（#2204）', () => {
     expect([...amounts].sort((a, b) => a - b)).toEqual(amounts)
   })
 
+  it('每分钟的成交额是 U 形：开盘、尾盘的一分钟比午间重，首 30 分钟约占两成', async () => {
+    const table = await querySimCnIntraday(clock, 'cn.intraday', { symbol: '000001.XSHG' })
+    const cum = table.rows.map((row) => row.cumAmount as number)
+    const perMinute = cum.slice(1).map((value, index) => value - cum[index]!)
+    const middle = perMinute[120]!
+    expect(perMinute[0]!).toBeGreaterThan(middle * 2)
+    expect(perMinute.at(-1)!).toBeGreaterThan(middle * 2)
+    const share = cum[30]! / cum.at(-1)!
+    expect(share).toBeGreaterThan(0.15)
+    expect(share).toBeLessThan(0.25)
+  })
+
   it('盘中只给到现在那一分钟；开盘前是上一个交易日的全天；周末是上一个交易日', async () => {
     const mid = await querySimCnIntraday({ now: () => utc('2026-10-22T02:10:30') }, 'cn.intraday', {
       symbol: '000001.XSHG',

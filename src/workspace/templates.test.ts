@@ -214,4 +214,29 @@ describe('模板缩略图（#2279）', () => {
     expect(cells[0].x).toBe(0)
     expect(cells[0].width).toBeLessThan(0.25)
   })
+  it('每日复盘（#2423）：左边的分析工具与右边两张图表同在联动组 A；图表一张分时一张日线；用到的工具都在内置清单里', () => {
+    const template = WORKSPACE_TEMPLATES.find((item) => item.id === 'cn-daily-review')!
+    expect(template.group).toBe('after')
+    const spec = template.spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const layout = buildLayout(spec, (kind, settings) => ({
+      ...make(kind),
+      config: { ...emptyConfig(), settings: settings ?? {} },
+    }))
+    const widgets = layout.panes.flatMap((pane) => pane.widgets)
+    expect(widgets.every((widget) => widget.group === 'A')).toBe(true)
+    const charts = widgets.filter((widget) => widget.kind === 'chart')
+    expect(charts.map((widget) => widget.config.settings.timeframe)).toEqual(['M1', 'D'])
+    const tools = widgets.filter((widget) => widget.kind === 'analysis').map((widget) => widget.config.settings.tool)
+    expect(tools).toEqual(
+      expect.arrayContaining([
+        'cn-hot-overview',
+        'cn-earning-effect',
+        'cn-strength',
+        'cn-short-term',
+        'cn-market-regime',
+      ]),
+    )
+    for (const id of tools) expect(BUILT_IN_TOOLS.some((tool) => tool.id === id)).toBe(true)
+  })
 })

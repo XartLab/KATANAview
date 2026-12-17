@@ -82,6 +82,9 @@ export const CN_SENTIMENT: DatasetDefinition = {
     field('mainlineScore', 'Mainline score', 'number', 'value'),
     field('emotionScore', 'Sentiment score', 'number', 'value'),
     field('emotionLabel', 'Sentiment', 'text', 'category'),
+    /** 强势、弱势家数（TSP D04）：全市场涨幅不低于 +3%、跌幅不低于 −3% 的只数（停牌不算）；没有全市场快照时是空。 */
+    field('strongUp', 'Strong up', 'number', 'value'),
+    field('strongDown', 'Strong down', 'number', 'value'),
   ],
 }
 

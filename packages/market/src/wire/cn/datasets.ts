@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetDefinition } from '../dataset.ts'
+import { CN_BOARD_CHANGES } from './board-changes.ts'
 import { CN_CHANGES } from './changes.ts'
+import { CN_EARNINGS } from './earnings.ts'
+import { CN_SHORT_TERM } from './short-term.ts'
 import { CN_BOARDS, CN_BREADTH } from './boards.ts'
 import { CN_DERIVED } from './derived.ts'
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from './market.ts'
@@ -11,6 +14,7 @@ import { CN_FUND_FLOW, CN_STOCK_FLOW } from './flows.ts'
 import { CN_HOT_STOCKS, CN_NEWS } from './attention.ts'
 import { CN_INTRADAY } from './intraday.ts'
 import { CN_PREMARKET_DATASETS } from './premarket.ts'
+import { CN_REGIME } from './regime.ts'
 import { CN_HISTORY_DATASETS } from './history.ts'
 import { CN_BOARD_INTRADAY_DATASETS } from './board-intraday.ts'
 import { CN_FINANCIALS } from './financials.ts'
@@ -28,6 +32,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_INDICES,
   CN_ADJUST_FACTORS,
   CN_CHANGES,
+  CN_BOARD_CHANGES,
   CN_BOARDS,
   CN_BREADTH,
   CN_FUND_FLOW,
@@ -37,6 +42,9 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_NEWS,
   ...CN_PREMARKET_DATASETS,
   ...CN_HISTORY_DATASETS,
+  CN_REGIME,
+  CN_EARNINGS,
+  CN_SHORT_TERM,
   ...CN_BOARD_INTRADAY_DATASETS,
   CN_FINANCIALS,
 ]

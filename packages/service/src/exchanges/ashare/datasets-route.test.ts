@@ -52,7 +52,18 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
 
 // 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
 // 它们的取数与报错在 history.test.ts 测。
-const ARCHIVE_BASED = ['cn.periodRank', 'cn.rps', 'cn.newHigh', 'cn.boardMembers', 'cn.sentimentHistory']
+// 每日复盘的四张（#2423）同理：板块异动要先取个股异动再逐板块取成分，另有自己的测试（board-changes.test.ts、review.test.ts）。
+const ARCHIVE_BASED = [
+  'cn.periodRank',
+  'cn.rps',
+  'cn.newHigh',
+  'cn.boardMembers',
+  'cn.sentimentHistory',
+  'cn.boardChanges',
+  'cn.regime',
+  'cn.earnings',
+  'cn.shortTerm',
+]
 
 let fake: FakeAshare | undefined
 afterEach(async () => {
