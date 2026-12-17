@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { deriveEntry, loadNewsTape } from './fake-newsnow.ts'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { LIBRARY_DAYS, deriveEntry, loadNewsTape } from './fake-newsnow.ts'
 
 // 假新闻服务从录下的那一条精确推出来的两种请求（PR #2433，j13）：推得出的回那一段，推不出的照旧 undefined（回 500），不编。
 const entries = loadNewsTape('before').entries
@@ -18,13 +20,27 @@ describe('news.days 的区间落在录下的区间里面', () => {
     expect(response.tradeDateTo).toBe('2026-11-25')
     expect(response.days.map((day) => day.tradeDate)).toEqual(['2026-11-24', '2026-11-25'])
   })
-  it('超出录下的区间、别的参数对不上：推不出来', () => {
+  it('比录下的区间宽（K 线从两年前载入）：库里外面那些日子没有条目，回录下的这些天，区间写请求的', () => {
+    const entry = deriveEntry(
+      entries,
+      'GET',
+      '/api/feed/days',
+      { ...SYMBOL, tradeDateFrom: '2024-11-07', tradeDateTo: '2026-11-27' },
+      800,
+    )
+    const response = entry?.response as { tradeDateFrom: string; days: { tradeDate: string }[] }
+    expect(response.tradeDateFrom).toBe('2024-11-07')
+    expect(response.days.map((day) => day.tradeDate)).toEqual(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'])
+  })
+  it('跨度超过服务的上限、别的参数对不上：推不出来', () => {
     expect(
-      deriveEntry(entries, 'GET', '/api/feed/days', {
-        ...SYMBOL,
-        tradeDateFrom: '2026-05-01',
-        tradeDateTo: '2026-11-27',
-      }),
+      deriveEntry(
+        entries,
+        'GET',
+        '/api/feed/days',
+        { ...SYMBOL, tradeDateFrom: '2024-01-01', tradeDateTo: '2026-11-27' },
+        800,
+      ),
     ).toBeUndefined()
     expect(
       deriveEntry(entries, 'GET', '/api/feed/days', {
@@ -34,6 +50,22 @@ describe('news.days 的区间落在录下的区间里面', () => {
         tradeDateTo: '2026-11-25',
       }),
     ).toBeUndefined()
+  })
+  it('录制库里库外：golden.mjs 写的每个时刻、本地 RSS 的每条都在 LIBRARY_DAYS 里（往前加样本要先改它）', () => {
+    const root = join(import.meta.dirname, '..', '..', '..', '..')
+    const golden = readFileSync(join(root, 'scripts', 'news-fixtures', 'golden.mjs'), 'utf8')
+    const dates = [...golden.matchAll(/bj\('(\d{4}-\d{2}-\d{2})'/g)].map((match) => match[1])
+    // 填充条目用的是 11-27（golden.mjs 的 fillerItems 写死这一天）。
+    expect(golden).toContain("bj('2026-11-27', `${hh}:${mm}`)")
+    const rss = readFileSync(join(root, 'e2e', 'fixtures', 'news', 'katana-e2e.rss'), 'utf8')
+    const pub = [...rss.matchAll(/<pubDate>([^<]+)</g)].map((match) =>
+      new Date(Date.parse(match[1]) + 8 * 3_600_000).toISOString().slice(0, 10),
+    )
+    expect(dates.length).toBeGreaterThan(0)
+    expect(pub.length).toBeGreaterThan(0)
+    for (const date of [...dates, ...pub]) {
+      expect(date >= LIBRARY_DAYS.from && date <= LIBRARY_DAYS.to, date).toBe(true)
+    }
   })
 })
 

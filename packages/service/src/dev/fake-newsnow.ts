@@ -4,8 +4,9 @@
 // 按（方法、路径、排好序的查询串、请求体）原样回放。没录到的请求回 500，消息写「没录到这个请求：…」，测试会红，不会悄悄回空表。
 // 两种请求可以从录下的那一条精确推出来，不算没录到（derived，见 deriveEntry）：
 // - /api/feed/days 的日期区间落在录下的区间里面：录下的逐日条数按日期截一段（每一天各算各的，截出来就是服务会回的那一段）；
+//   区间比录下的宽也行，只要录下的区间盖住了录制库里所有条目的日子（LIBRARY_DAYS）：外面那些日子库里本来就没有条目；
 // - /api/feed 带 source：同一组别的参数录下的那一页没截断（条数少于 limit）时，按每条的 sourceId 挑出来。
-// 超出录下的区间、或录下的那一页被 limit 截断了，照旧回 500：那些我们不知道服务会回什么，不编。
+// 库里可能有条目的日子没录到、跨度超过服务的上限、或录下的那一页被 limit 截断了，照旧回 500：那些我们不知道服务会回什么，不编。
 // 两个阶段：before（还没加订阅源）与 after（加了本地 RSS 源并采了一轮）。回放到录制时的「添加源」那一条会自动切到 after，
 // 测试也可以直接 use('after') 来模拟「新条目进来了」。收到的每个请求都记下来（received），测试据此断言筛选条件真的交给了服务。
 
@@ -111,6 +112,18 @@ const without = (query: Record<string, string>, ...names: string[]) =>
 const sameQuery = (a: Record<string, string>, b: Record<string, string>) => sortedQuery(a) === sortedQuery(b)
 
 /**
+ * 录制用的 newsnow 库里所有条目所在的交易日（北京时间）。库是 record-news-fixtures.mjs 现建的，不连外网采集（COLLECT_ENABLED=false），
+ * 里面只有：金样例 11-22 至 11-27 与填充条目 11-27 09:35 起（scripts/news-fixtures/golden.mjs），
+ * after 阶段采进来的本地 RSS 六条 11-27 15:21–15:26（e2e/fixtures/news/katana-e2e.rss）。fake-newsnow.test.ts 对着这两个文件核对它。
+ * K 线载入的历史常比录下的区间长（模拟行情的日线从两年前起），图表据此请求更宽的 news.days；那些日子库里没有条目，回录下的这些天就是服务会回的。
+ */
+export const LIBRARY_DAYS = { from: '2026-11-22', to: '2026-11-27' }
+
+const DAY_MS = 86_400_000
+const spanDays = (from: string, to: string) =>
+  (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS + 1
+
+/**
  * 没原样录到的 GET，能不能从录下的某一条精确推出来（规则见文件头）；推不出来是 undefined。
  * 来源：录下的每条都带 sourceId（newsnow 的 /api/feed 按 source 筛的就是它）。合并条目的成员来源算不算命中，
  * newsnow eba18ff 的 server/feed 这里读不到，待核对；这里只认主条目的 sourceId。
@@ -120,18 +133,22 @@ export function deriveEntry(
   method: string,
   path: string,
   query: Record<string, string>,
+  /** 服务允许的 news.days 最大跨度（天，含两头；录制时的 MAX_DAYS_SPAN）；超过的服务回错，推不出来。 */
+  maxDaysSpan = Infinity,
 ): RecordedEntry | undefined {
   if (method.toUpperCase() !== 'GET') return undefined
   const list = [...entries].filter((entry) => entry.method === 'GET' && entry.path === path && entry.status === 200)
   if (path === '/api/feed/days') {
     const { tradeDateFrom: from, tradeDateTo: to } = query
-    if (!from || !to || from > to) return undefined
+    if (!from || !to || from > to || spanDays(from, to) > maxDaysSpan) return undefined
     const rest = without(query, 'tradeDateFrom', 'tradeDateTo')
+    // 请求区间里库里可能有条目的那一段（与 LIBRARY_DAYS 的交集）要在录下的区间里面。
+    const busyFrom = from > LIBRARY_DAYS.from ? from : LIBRARY_DAYS.from
+    const busyTo = to < LIBRARY_DAYS.to ? to : LIBRARY_DAYS.to
     const base = list.find(
       (entry) =>
         sameQuery(without(entry.query, 'tradeDateFrom', 'tradeDateTo'), rest) &&
-        entry.query.tradeDateFrom! <= from &&
-        to <= entry.query.tradeDateTo!,
+        (busyFrom > busyTo || (entry.query.tradeDateFrom! <= busyFrom && busyTo <= entry.query.tradeDateTo!)),
     )
     if (!base) return undefined
     const days = base.response as Days
@@ -181,7 +198,9 @@ export async function startFakeNewsnow(options: { dir?: string; phase?: NewsPhas
       const body = await readBody(request)
       const method = request.method ?? 'GET'
       const exact = tapes[phase].get(keyOf(method, url.pathname, query, body))
-      const derived = exact ? undefined : deriveEntry(tapes[phase].values(), method, url.pathname, query)
+      const derived = exact
+        ? undefined
+        : deriveEntry(tapes[phase].values(), method, url.pathname, query, constants.MAX_DAYS_SPAN)
       const entry = exact ?? derived
       const status = entry?.status ?? 500
       received.push({
