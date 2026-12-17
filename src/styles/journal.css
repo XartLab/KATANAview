@@ -201,6 +201,29 @@
 .kc-jr-cal-day.has-down {
   background: var(--div-neg-100);
 }
+.kc-jr-cal-day {
+  position: relative;
+}
+.kc-jr-cal-day.is-today {
+  border-color: var(--ink-200);
+}
+.kc-jr-cal-week.is-idle small {
+  opacity: 0.6;
+}
+/* 胜率条：底边一道，盈利笔数占笔数的比例 */
+.kc-jr-cal-hit {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  left: 6px;
+  height: 2px;
+  background: var(--div-neg-200);
+}
+.kc-jr-cal-hit i {
+  display: block;
+  height: 100%;
+  background: var(--pnl-up);
+}
 
 /* 高级统计 */
 .kc-jr-adv {
