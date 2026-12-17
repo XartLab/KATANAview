@@ -20,7 +20,9 @@ export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string 
   return (
     <section className="kc-sd-section is-inline" aria-label={t`新闻`} data-testid="sd-news">
       <h4>{t`新闻`}</h4>
-      {news.status === 'no-provider' ? (
+      {news.status === 'no-market' ? (
+        <p className="kc-sd-empty">{t`这个市场的品种没有新闻`}</p>
+      ) : news.status === 'no-provider' ? (
         <p className="kc-sd-empty">{t`没有新闻数据源：装新闻包并起新闻服务`}</p>
       ) : news.status === 'loading' ? (
         <p className="kc-sd-empty">{t`正在取新闻…`}</p>

@@ -419,6 +419,10 @@ msgstr "跌停价"
 msgid "这个品种还没有新闻"
 msgstr "这个品种还没有新闻"
 
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个市场的品种没有新闻"
+msgstr "这个市场的品种没有新闻"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"

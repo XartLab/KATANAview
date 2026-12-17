@@ -419,6 +419,10 @@ msgstr "Limit-down price"
 msgid "这个品种还没有新闻"
 msgstr "No news for this symbol yet"
 
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个市场的品种没有新闻"
+msgstr "No news for symbols in this market"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 msgstr "This data source has no five-level order book: in Connections › A-share data sources, point \"Five-level depth\" at a source that has one"

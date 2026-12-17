@@ -34,3 +34,18 @@ describe('品种详情的新闻一节：没有新闻数据源', () => {
     expect(html).not.toContain('更多')
   })
 })
+
+describe('品种详情的新闻一节：场所不在新闻服务的市场里（模拟行情、OKX）', () => {
+  const html = renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <PanelHostContext value={host()}>
+        <SymbolNews ctx={ctx} symbol="SIM1USDT-PERP.SIM" />
+      </PanelHostContext>
+    </I18nProvider>,
+  )
+  it('写这个市场没有新闻，不叫人去装新闻包（装了也没有）', () => {
+    expect(html).toContain('这个市场的品种没有新闻')
+    expect(html).not.toContain('装新闻包')
+    expect(html).not.toContain('更多')
+  })
+})
