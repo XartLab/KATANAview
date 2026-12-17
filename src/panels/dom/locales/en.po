@@ -35,7 +35,7 @@ msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean follows OpenMarket's purple-to-yellow (default, decided by the user on 2026-10-07); KATANA uses separate buy and sell color scales"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "下单数量"
 msgstr "Order quantity"
 
@@ -267,7 +267,7 @@ msgstr "Resting asks: sell orders still waiting to trade at each price; unit fol
 msgid "卖量合计 {0}"
 msgstr "Ask size total {0}"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "反手"
 msgstr "Reverse"
 
@@ -344,23 +344,13 @@ msgstr "Live order book not connected"
 msgid "币"
 msgstr "Coin"
 
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价买"
-msgstr "Buy Mkt"
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "市价买入 {shown} {base}"
+msgstr ""
 
-#. placeholder {0}: trading.qty
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价买 {0}"
-msgstr "Market buy {0}"
-
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价卖"
-msgstr "Sell Mkt"
-
-#. placeholder {0}: trading.qty
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价卖 {0}"
-msgstr "Market sell {0}"
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "市价卖出 {shown} {base}"
+msgstr ""
 
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度不显示任何挂单"
@@ -374,7 +364,7 @@ msgstr "DOM menu"
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "The DOM needs a live order book and trades."
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "平仓"
 msgstr "Close"
 
@@ -391,6 +381,10 @@ msgstr ""
 msgctxt "tooltip"
 msgid "往上调小单也亮，往下调只有大墙亮"
 msgstr "Turn it up and small orders light up too; turn it down and only big walls do"
+
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "快捷交易"
+msgstr ""
 
 #: src/panels/dom/DomBody.tsx
 msgid "恢复主动买卖"
@@ -457,7 +451,7 @@ msgctxt "tooltip"
 msgid "按成交量"
 msgstr "by traded volume"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "撤全部"
 msgstr "Cancel all"
 
@@ -473,7 +467,7 @@ msgstr "Cancel all sell orders"
 msgid "数字缩写"
 msgstr "Abbreviate numbers"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "数量"
 msgstr "Qty"
 

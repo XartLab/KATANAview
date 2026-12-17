@@ -2568,38 +2568,56 @@ button.kc-object-name:hover {
   align-items: center;
   gap: 4px;
 }
-.kc-dom-trade-qty {
-  display: inline-flex;
+/* 梯子底下的快捷交易（照 OKX 闪电下单）：数量一排、两颗实色市价钮写明方向与数量、最下一排平仓 / 撤全部 / 反手 */
+.kc-dom-quick {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-dom-quick-qty,
+.kc-dom-quick-acts {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
-.kc-dom-trade-qty .k-btn[aria-pressed='true'] {
+.kc-dom-quick-qty .k-btn[aria-pressed='true'] {
   border-color: var(--ink-300);
 }
 .k-in.kc-dom-trade-input {
   width: 84px;
 }
-.kc-dom-mkt-row {
-  flex-wrap: nowrap;
+.kc-dom-quick-acts .k-btn {
+  flex: 1;
+}
+.kc-dom-quick-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
 }
 .k-btn.kc-dom-mkt {
-  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: var(--dom-mkt);
+  color: var(--bg-000);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .k-btn.kc-dom-mkt.is-buy {
-  border-color: var(--pnl-up);
-  color: var(--pnl-up);
+  --dom-mkt: var(--pnl-up);
 }
 .k-btn.kc-dom-mkt.is-sell {
-  border-color: var(--pnl-down);
-  color: var(--pnl-down);
+  --dom-mkt: var(--pnl-down);
 }
-.kc-dom-mkt-qty {
-  min-width: 48px;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+.k-btn.kc-dom-mkt:hover:not(:disabled) {
+  background: var(--dom-mkt);
+  color: var(--bg-000);
+  filter: brightness(1.1);
 }
 .kc-dom-trade-position {
   flex: 1;

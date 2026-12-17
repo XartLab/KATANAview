@@ -21,6 +21,7 @@ import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
 import { DomFooter } from './DomFooter'
+import { DomQuickTrade } from './DomQuickTrade'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
@@ -332,6 +333,7 @@ function DomLadder({
             follow={status.follow !== false}
             onLock={() => (status.follow === false ? commands.current?.center() : commands.current?.unfollow())}
           />
+          <DomQuickTrade ctx={ctx} symbol={symbol} base={trade.base} trading={trading} />
         </div>
       </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}

@@ -35,7 +35,7 @@ msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "下单数量"
 msgstr "下单数量"
 
@@ -267,7 +267,7 @@ msgstr "卖挂单：卖方每个价位上挂着、还没成交的量；单位随
 msgid "卖量合计 {0}"
 msgstr "卖量合计 {0}"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "反手"
 msgstr "反手"
 
@@ -344,23 +344,13 @@ msgstr "实时订单簿未连接"
 msgid "币"
 msgstr "币"
 
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价买"
-msgstr "市价买"
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "市价买入 {shown} {base}"
+msgstr "市价买入 {shown} {base}"
 
-#. placeholder {0}: trading.qty
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价买 {0}"
-msgstr "市价买 {0}"
-
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价卖"
-msgstr "市价卖"
-
-#. placeholder {0}: trading.qty
-#: src/panels/dom/DomTradeBar.tsx
-msgid "市价卖 {0}"
-msgstr "市价卖 {0}"
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "市价卖出 {shown} {base}"
+msgstr "市价卖出 {shown} {base}"
 
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度不显示任何挂单"
@@ -374,7 +364,7 @@ msgstr "市场深度菜单"
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "市场深度要实时订单簿与逐笔成交。"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "平仓"
 msgstr "平仓"
 
@@ -391,6 +381,10 @@ msgstr "当前画出来的那些档里，买单量合计与卖单量合计各占
 msgctxt "tooltip"
 msgid "往上调小单也亮，往下调只有大墙亮"
 msgstr "往上调小单也亮，往下调只有大墙亮"
+
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "快捷交易"
+msgstr "快捷交易"
 
 #: src/panels/dom/DomBody.tsx
 msgid "恢复主动买卖"
@@ -457,7 +451,7 @@ msgctxt "tooltip"
 msgid "按成交量"
 msgstr "按成交量"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "撤全部"
 msgstr "撤全部"
 
@@ -473,7 +467,7 @@ msgstr "撤全部卖单"
 msgid "数字缩写"
 msgstr "数字缩写"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "数量"
 msgstr "数量"
 
