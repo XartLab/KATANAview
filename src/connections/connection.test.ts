@@ -57,8 +57,8 @@ describe('服务给的连接列表', () => {
 
 describe('默认连接名：存标记，显示时再翻（#1506）', () => {
   it('没写名字的连接是自动名，显示时按当前语言翻；写了名字的照写；编解码保留标记', async () => {
-    const auto = newConnection({ id: 'c1', provider: 'okx' })
-    const named = newConnection({ id: 'c2', provider: 'okx', name: '我的 OKX' })
+    const auto = newConnection({ id: 'c1', provider: 'okx', env: 'demo' })
+    const named = newConnection({ id: 'c2', provider: 'okx', env: 'demo', name: '我的 OKX' })
     expect(auto.autoName).toBe(true)
     expect(named.autoName).toBeUndefined()
     expect(connectionName(auto)).toBe('OKX 模拟盘')

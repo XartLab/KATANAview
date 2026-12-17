@@ -2,7 +2,7 @@
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
 import { newConnection, type Connection } from './connection'
-import { describeConnection, isLiveClosed, type ConnectionContext } from './connection-state'
+import { describeConnection, type ConnectionContext } from './connection-state'
 
 const ok = { ok: true } as const
 const info = (patch: Partial<SourceInfo['capabilities']> = {}, extra: Partial<SourceInfo> = {}): SourceInfo => ({
@@ -205,10 +205,13 @@ describe('连接的状态机', () => {
     expect(kinds(channels)).toEqual(['connected', 'verifying', 'verifying'])
   })
 
-  it('实盘要密钥的连接灰着，三条通道都写开放条件，连着也一样', () => {
-    const channels = describeConnection(on({ env: 'live', on: true }), context())
-    expect(kinds(channels)).toEqual(['unavailable', 'unavailable', 'unavailable'])
-    expect(channels.trading.detail).toContain('实盘账户还没开放')
+  it('实盘连接不拦：连着就按服务的现状画，能下单时写「可以下单」', () => {
+    const channels = describeConnection(
+      on({ env: 'live', on: true }),
+      context({ info: info({ trading: { ok: true } }) }),
+    )
+    expect(kinds(channels)).toEqual(['connected', 'connected', 'connected'])
+    expect(channels.trading.text).toBe('可以下单')
   })
 })
 
@@ -257,10 +260,4 @@ describe('策略引擎（本机进程）', () => {
       'idle',
     )
   })
-})
-
-it('实盘没开放只拦能下单的：OKX 实盘不能连，只读的 QMT（qmtcli）实盘能连', () => {
-  expect(isLiveClosed({ provider: 'okx', env: 'live' })).toBe(true)
-  expect(isLiveClosed({ provider: 'qmt', env: 'live' })).toBe(false)
-  expect(isLiveClosed({ provider: 'okx', env: 'demo' })).toBe(false)
 })

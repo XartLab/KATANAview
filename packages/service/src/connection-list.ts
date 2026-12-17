@@ -133,10 +133,6 @@ function decodeOne(value: unknown, id?: string): Omit<StoredConnection, 'on' | '
 
 const startsConnected = (item: Pick<StoredConnection, 'autoConnect' | 'manual'>) => item.autoConnect && !item.manual
 
-/** 要密钥的实盘连接现在连不上（产品稿「待定」第 7 条）。 */
-const isLiveClosed = (item: Pick<StoredConnection, 'provider' | 'env'>) =>
-  item.provider === 'okx' && item.env === 'live'
-
 /** 全新安装自带的一行：币安公开行情（免 key，默认连）。名字只是兜底，autoName 让界面按当前语言显示。 */
 const defaultList = (): StoredConnection[] => [
   {
@@ -178,8 +174,8 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
 
   const handles = (provider: string) => (channel?.providers ?? DEFAULT_CHANNEL_PROVIDERS).includes(provider)
   const apply = (item: StoredConnection, on: boolean) => {
-    // 只交给管这个提供方的那一侧；OKX 实盘只存不连（isLiveClosed），别的两种环境都接。
-    if (!channel || !handles(item.provider) || isLiveClosed(item)) return
+    // 只交给管这个提供方的那一侧；模拟盘和实盘都接。
+    if (!channel || !handles(item.provider)) return
     if (on) channel.connect(item.id)
     else channel.disconnect(item.id)
   }
@@ -215,7 +211,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       seen.add(decoded.id)
       const manual = isRecord(entry) && entry.manual === true
       const item: StoredConnection = { ...decoded, on: false, manual }
-      list.push({ ...item, on: startsConnected(item) && !isLiveClosed(item) })
+      list.push({ ...item, on: startsConnected(item) })
       if (list.length >= MAX_CONNECTIONS) break
     }
     for (const item of list) if (item.on) apply(item, true)
@@ -290,7 +286,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           ...rest,
           name: decoded.name,
           ...(decoded.autoName ? { autoName: true as const } : {}),
-          autoConnect: isLiveClosed(found) ? false : decoded.autoConnect,
+          autoConnect: decoded.autoConnect,
         }
         return commit(
           principal,
@@ -300,7 +296,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       if (list.length >= MAX_CONNECTIONS) return fail(409, 'too_many')
       const added: StoredConnection = {
         ...decoded,
-        autoConnect: isLiveClosed(decoded) ? false : decoded.autoConnect,
+        autoConnect: decoded.autoConnect,
         on: false,
         manual: false,
       }
@@ -312,7 +308,6 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       if (!found) return fail(404, 'not_found')
       if (!isRecord(body) || typeof body.on !== 'boolean') return fail(400, 'invalid')
       const { on } = body
-      if (on && isLiveClosed(found)) return fail(409, 'not_connectable')
       apply(found, on)
       return commit(
         principal,

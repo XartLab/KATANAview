@@ -3626,6 +3626,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.cliDryRun"
+msgstr "The qmtcli bridge is in dry_run: set dry_run to false in connection.json"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.cliBridge"
 msgstr ""
 
@@ -8292,8 +8297,8 @@ msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
 #: src/connections/connection.ts
-msgid "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。"
-msgstr ""
+msgid "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。"
+msgstr "On the computer that runs QMT, install qmtcli, log in to QMT and start the strategy bridge (qmtcli doctor --accept all green), then enter the command here (usually just qmtcli). It shows the account and can place orders (orders go through the execution gateway)."
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "在近一年的分位"
@@ -8815,23 +8820,9 @@ msgstr "Live"
 msgid "ledger.source.live"
 msgstr "Live"
 
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.liveNotOpen"
-msgstr "Live accounts are not open yet: this connection's key is saved, but the account channel connects to demo trading only. See \"Open questions\" in the product spec for when live opens"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.liveClosed"
-msgstr "Live accounts cannot trade yet: orders can only be placed on the OKX demo account"
-
-#: src/shell/ConnectionForm.tsx
-msgid "实盘账户还没开放。"
-msgstr "Live accounts are not open yet."
-
-#: src/connections/connection-state.ts
-msgid "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
-msgstr "Live accounts are not open yet. Once they are, orders will also have to pass the global trading lock and the execution gateway. For now only demo accounts can connect; to practice, use replay trading on the chart."
+#: src/connections/connection.ts
+msgid "实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。"
+msgstr "Live or Demo Trading API keys; the environment must match the key. Choose Read permission, add Trade if you want to place orders, and never grant Withdraw. The key is stored only on this computer."
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "实际"
@@ -8862,7 +8853,7 @@ msgstr "The key vault is unavailable: {reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notActive"
-msgstr "The key is saved. The account channel is currently on another demo connection (only one at a time)"
+msgstr "The key is saved. The account channel is currently on another connection (only one at a time)"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -13277,10 +13268,6 @@ msgstr "Simulated EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
-#: src/connections/connection.ts
-msgid "模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。"
-msgstr "Demo Trading API keys only. Choose Read permission, add Trade if you want to place orders, and never grant Withdraw. The key is stored only on this computer."
-
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -16012,11 +15999,6 @@ msgstr "Portfolio margin mode"
 msgid "panel.group.terminal.title"
 msgstr "Terminal"
 
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/qmt/manager.ts
-msgid "service.qmt.cliReadOnly"
-msgstr ""
-
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "Classic 87/87/87"
@@ -18065,6 +18047,11 @@ msgstr "No Agent has connected yet. Once one does, it appears here, read-only by
 msgid "还没有 K 线"
 msgstr "No bars yet"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.noDemo"
+msgstr "No OKX connection yet"
+
 #: src/shell/McpTokens.tsx
 msgid "还没有发过令牌。"
 msgstr ""
@@ -18107,11 +18094,6 @@ msgstr "No starred templates yet: click the star next to a card's name"
 #: src/shell/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
 msgstr "No paper accounts yet."
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.noDemo"
-msgstr "No demo-trading connection yet"
 
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"

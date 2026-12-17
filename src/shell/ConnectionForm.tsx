@@ -29,6 +29,7 @@ import { callTdxLocal } from '../connections/tdx-local'
 import { parseOkxApiPaste } from '../connections/okx-api-paste'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
+import { Segmented } from '../ui/Segmented'
 import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleController } from '../workspace/store'
@@ -88,8 +89,14 @@ export function ConnectionForm({
   const editing = mode.kind === 'edit' ? mode.connection : null
   const provider = editing?.provider ?? (mode.kind === 'add' ? mode.provider : 'okx')
   const info = providerInfo(provider)
-  // 环境只有模拟盘一个（实盘还没开放）：添加时不选，设置里只读显示。
-  const env: ConnectionEnv = editing && info.envs.includes(editing.env) ? editing.env : info.envs[0]
+  // 环境：添加时有多个就让选（默认第一个），设置里只读显示。
+  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(null)
+  const env: ConnectionEnv =
+    editing && info.envs.includes(editing.env)
+      ? editing.env
+      : envPick && info.envs.includes(envPick)
+        ? envPick
+        : info.envs[0]
   const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
@@ -261,10 +268,19 @@ export function ConnectionForm({
                 <span className="kc-conn-env" data-env={provider === 'sim' || info.process ? 'sim' : env}>
                   {connectionEnvName(provider, env)}
                 </span>
-                {provider === 'okx' && <small className="k-help">{t`实盘账户还没开放。`}</small>}
               </span>
             </>
           )}
+        </>
+      ) : info.envs.length > 1 ? (
+        <>
+          <label>{t`环境`}</label>
+          <Segmented
+            label={t`环境`}
+            value={env}
+            options={info.envs.map((item) => [item, connectionEnvName(provider, item)] as const)}
+            onValue={(value) => value && setEnvPick(value as ConnectionEnv)}
+          />
         </>
       ) : (
         <b className="kc-conn-form-wide">{defaultName(provider, env, label)}</b>

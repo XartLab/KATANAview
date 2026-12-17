@@ -200,6 +200,26 @@ describe('密钥被拒', () => {
   })
 })
 
+describe('实盘连接', () => {
+  it('实盘密钥、实盘环境：能连，请求不带模拟盘头（假 OKX 是实盘环境，头不对会回 50101），私有推送登录成功', async () => {
+    const rig = await open({ credentials: null, autoConnect: false })
+    rig.fake.account.environment = 'live'
+    rig.manager.start()
+    const saved = await rig.manager.configure(RIG_CONNECTION, {
+      provider: 'okx',
+      env: 'live',
+      credentials: FAKE_CREDENTIALS,
+    })
+    expect(saved.connection).toMatchObject({ env: 'live', stored: 'ok' })
+    const connected = rig.manager.connect(RIG_CONNECTION)
+    expect(connected).not.toBeNull()
+    await live(rig)
+    expect(rig.manager.status()).toMatchObject({ connection: RIG_CONNECTION, link: 'live' })
+    expect(rig.manager.connections()[0]).toMatchObject({ env: 'live', active: true, link: 'live' })
+    expect(rig.fake.account.counts.loginOk).toBeGreaterThan(0)
+  })
+})
+
 describe('填密钥、删密钥', () => {
   it('连接开着但密钥还没有（服务重启后保险箱在内存里）：之后填密钥保存，账户通道自己打开，不用断开再连', async () => {
     const rig = await open({ credentials: null, autoConnect: false })

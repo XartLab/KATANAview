@@ -95,7 +95,7 @@ describe('连接列表', () => {
     expect(rows(admin.list(MAIN_PRINCIPAL)).find((item) => item.id === 'c1')).toMatchObject({ on: false, manual: true })
   })
 
-  it('改名不改提供方与环境；删除放掉账户通道；实盘要密钥的连不上', () => {
+  it('改名不改提供方与环境；删除放掉账户通道；实盘连接也能连', () => {
     const { channel, calls } = fakeChannel()
     const admin = createConnectionList({ channel })
     admin.put(MAIN_PRINCIPAL, 'c1', okx)
@@ -109,7 +109,8 @@ describe('连接列表', () => {
     admin.remove(MAIN_PRINCIPAL, 'c1')
     expect(calls.at(-1)).toBe('disconnect c1')
     admin.put(MAIN_PRINCIPAL, 'c2', { ...okx, env: 'live' })
-    expect(admin.setOn(MAIN_PRINCIPAL, 'c2', { on: true }).status).toBe(409)
+    expect(admin.setOn(MAIN_PRINCIPAL, 'c2', { on: true }).status).toBe(200)
+    expect(calls.at(-1)).toBe('connect c2')
   })
 
   it('保险箱里有、列表里没有的 OKX 连接补一行：占着通道的连接看得见、删得掉', () => {

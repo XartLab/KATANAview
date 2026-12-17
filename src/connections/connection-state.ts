@@ -11,7 +11,6 @@ import {
   isLocalPathConnection,
   isProcessConnection,
   needsSecrets,
-  providerInfo,
   type Connection,
 } from './connection'
 import type { CustomProbe } from './custom-source-state'
@@ -88,16 +87,6 @@ export type ConnectionContext = {
   /** 占着账户通道的那个连接的名字（server.heldBy 对应的连接）；查不到是 undefined。 */
   holderName?: string | undefined
 }
-
-/**
- * 实盘账户还没开放（产品稿「待定」第 7 条）：能下单的实盘连接能验、能存，但不能连。只读的账户（qmtcli）不在此列：
- * 它没有下单通道，服务那边也照样连（packages/service/src/connection-list.ts 的 isLiveClosed 只拦 OKX 实盘）。
- */
-export const isLiveClosed = (connection: Pick<Connection, 'provider' | 'env'>): boolean =>
-  connection.env === 'live' && hasAccount(connection.provider) && providerInfo(connection.provider).readOnly !== true
-
-export const liveClosedReason = (): string =>
-  t`实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。`
 
 const channel = (status: ChannelStatus, detail = ''): Channel => {
   switch (status.kind) {
@@ -282,7 +271,6 @@ function describeProcess(connection: Connection, context: ConnectionContext): Co
  * - 行情请求失败（context.failure，比如币安 451）只改行情通道：能力声明可用、请求却不行，不能写「已连接」。
  */
 export function describeConnection(connection: Connection, context: ConnectionContext): ConnectionChannels {
-  if (isLiveClosed(connection)) return all({ kind: 'unavailable', reason: liveClosedReason() })
   if (isCustomConnection(connection)) return describeCustom(connection, context)
   if (isLocalPathConnection(connection)) return describeLocalPath(context)
   if (isProcessConnection(connection)) return describeProcess(connection, context)

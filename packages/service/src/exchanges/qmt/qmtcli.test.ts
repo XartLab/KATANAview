@@ -106,7 +106,7 @@ test('时间串：HHMMSS 当天、14 位全写、认不出用兜底', () => {
   expect(qmtTime('', NOW)).toBe(NOW)
 })
 
-test('管理器：qmtcli 接法验过才存，连上把快照写进台账，只读不给下单会话', async () => {
+test('管理器：qmtcli 接法验过才存，连上把快照写进台账，连上就有下单会话（默认能下单）', async () => {
   const { createQmtManager } = await import('./manager.ts')
   const store = new Map<string, unknown>()
   const vault = {
@@ -131,8 +131,9 @@ test('管理器：qmtcli 接法验过才存，连上把快照写进台账，只�
   manager.connect('q1')
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(calls).toEqual(['link qmt:880001 connected', 'snapshot qmt:880001 1/1'])
-  expect(manager.connections()[0]).toMatchObject({ link: 'live', uid: '880001', trading: 'locked' })
-  expect(manager.sessionOf('qmt:880001')).toBeNull()
+  expect(manager.connections()[0]).toMatchObject({ link: 'live', uid: '880001', trading: 'enabled', warnings: [] })
+  expect(manager.sessionOf('qmt:880001')).not.toBeNull()
+  expect(manager.sessionOf('qmt:880001')?.readiness()).toBe('ok')
   manager.close()
   expect(calls.at(-1)).toBe('link qmt:880001 disconnected')
 })

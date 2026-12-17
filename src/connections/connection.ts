@@ -58,10 +58,8 @@ export type ProviderInfo = {
   hint?: () => string
   /** 表单里的一段说明。 */
   help?: () => string
-  /** 有账户与下单通道（实盘没开放时只存不连）。 */
+  /** 有账户与下单通道。 */
   account?: true
-  /** 账户只读、没有下单通道（qmtcli）：实盘也能连，看不等于能下单（决策记录 0062 第 10 条）。 */
-  readOnly?: true
   /**
    * 读本机文件夹的提供方（本地通达信，#1616）：路径交给本机服务校验并存着（tdx-local.ts），没有环境、没有连接 / 断开。
    * 它不是本机服务里单独的数据源，而是 A 股数据源（ashare）能力路由里的一个候选。
@@ -77,7 +75,6 @@ const apiKey: ProviderField = { key: 'apiKey', label: () => 'API Key', required:
 const apiSecret: ProviderField = { key: 'apiSecret', label: () => 'Secret', required: true, secret: true }
 
 // 已知的提供方。别的数据源（模拟行情、A 股……）是免 key 的公开行情。
-// OKX 现在只开放模拟盘：实盘账户什么时候开放还没定（产品稿「待定」第 7 条），所以环境里只有 demo。
 const PROVIDERS: readonly ProviderInfo[] = [
   {
     id: 'okx',
@@ -92,12 +89,13 @@ const PROVIDERS: readonly ProviderInfo[] = [
         placeholder: () => t`建 API 时自己设的口令（OKX 不显示）`,
       },
     ],
-    envs: ['demo'],
+    envs: ['live', 'demo'],
     account: true,
-    help: () => t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
+    help: () =>
+      t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
   },
   { id: 'binance', fields: [], envs: ['live'] },
-  // QMT：填 qmtcli 命令，本机服务经它只读资金、持仓、委托、成交（#2865）。
+  // QMT：填 qmtcli 命令，本机服务经它读资金、持仓、委托、成交，也经它下单与撤单。
   {
     id: 'qmt',
     fields: [
@@ -111,9 +109,8 @@ const PROVIDERS: readonly ProviderInfo[] = [
     ],
     envs: ['live', 'demo'],
     account: true,
-    readOnly: true,
     help: () =>
-      t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。`,
+      t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。`,
   },
   // 美股 Alpaca 行情（#1995）：只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
   {

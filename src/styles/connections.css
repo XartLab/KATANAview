@@ -228,9 +228,6 @@
 .kc-conn-row.is-on {
   border-color: rgba(255, 255, 255, 0.16);
 }
-.kc-conn-row.is-closed {
-  opacity: 0.85;
-}
 .kc-conn-row-main {
   display: flex;
   flex-wrap: wrap;

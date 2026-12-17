@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 日志与「发出后没回话」的原因是存档文字，不随界面语言变；给用户看的话都是带 i18n 注释的 Message */
 // QMT 连接的接入管理（#1697）：把保险箱里的「桥地址 + token」接成一个会话——桥的客户端、对账与回报入台账、下单要用的当天涨跌停价与持仓可用数量。
 // 做法对齐 OKX 账户管理器（exchanges/okx/account/manager.ts）：连接的元数据在连接列表（#1688），密钥在保险箱（名字 qmt-<id>），
 // 用户点「连接」才连、点「断开」就停，存了不等于连。和 OKX 不同：可以同时连几个（一个连接一个 QMT 资金账号，台账里一个账户）。
@@ -11,7 +12,7 @@ import type { ExchangeIdentity } from '@katanaview/execution'
 import { type Message, type Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault } from '../../secrets/vault.ts'
 import type { ExchangeLedgerSink } from '../okx/account/ledger-sink.ts'
-import { createBridgeClient, type BridgeClient, type BridgeState } from './client.ts'
+import { BridgeRequestError, createBridgeClient, type BridgeClient, type BridgeState } from './client.ts'
 import {
   codeOfRef,
   identityOf,
@@ -21,10 +22,19 @@ import {
   reportedOrder,
   snapshotOf,
 } from './mapping.ts'
-import type { BridgeEvent, BridgeHello, BridgeLimits, BridgeOrder } from './protocol.ts'
-import { createQmtcliReader, QmtcliError, type QmtcliReader, type RunQmtcli } from './qmtcli.ts'
+import type { BridgeEvent, BridgeLimits, BridgeOrder } from './protocol.ts'
+import {
+  createQmtcliReader,
+  createQmtcliTrader,
+  DRY_RUN_TEXT,
+  QmtcliError,
+  type QmtcliReader,
+  type QmtcliTrader,
+  type RunQmtcli,
+} from './qmtcli.ts'
+import { signCommand } from './token.ts'
 
-/** 两种接法：桥（ws 地址 + token，能下单）；qmtcli（填命令，经大 QMT 的策略桥只读账户）。 */
+/** 两种接法：桥（ws 地址 + token，能下单）；qmtcli（填命令，经大 QMT 的策略桥读账户、下单、撤单）。 */
 export type QmtBridgeRecord = { url: string; token: string; env: 'demo' | 'live' }
 export type QmtcliRecord = { command: string; env: 'demo' | 'live' }
 export type QmtRecord = QmtBridgeRecord | QmtcliRecord
@@ -49,16 +59,28 @@ export type QmtConnectionStatus = {
   warnings: Message[]
 }
 
-/** 下单要用的一个会话的只读视图；场所（venue.ts）经它发命令、查当天的涨跌停价与可用数量。 */
+export type QmtPlaceIn = { code: string; side: 'buy' | 'sell'; qty: number; price: string; remark: string }
+/** 下单的结果：accepted 带 QMT 的委托号（桥的 ack 可能没带）；unknown 是发没发出去不知道（不重发，等核实）。 */
+export type QmtPlaceOutcome =
+  | { kind: 'accepted'; orderId?: string }
+  | { kind: 'rejected'; code: string; message: string }
+  | { kind: 'unknown'; why: string }
+export type QmtCancelOutcome =
+  | { kind: 'ok' }
+  | { kind: 'rejected'; code: string; message: string }
+  | { kind: 'unknown'; why: string }
+
+/** 下单要用的一个会话的视图；场所（venue.ts）经它下单、撤单、查当天的涨跌停价与可用数量。桥与 qmtcli 两种接法各自实现。 */
 export type QmtSessionView = {
   id: string
-  link(): QmtLink
-  hello(): BridgeHello | null
-  /** 桥的 QMT 客户端连着。 */
+  /** 现在能不能下单：ok 能；offline 会话没连上；xt_offline 桥连着但 QMT 客户端没连上；locked 桥是锁住的。 */
+  readiness(): 'ok' | 'offline' | 'xt_offline' | 'locked'
+  /** 账户通道连着（核实待核实的单的前提）。 */
   xtConnected(): boolean
-  /** 签令牌用的密钥（连接的 token）；只在服务里。 */
-  token: string
-  client: BridgeClient
+  /** 桥的当天全量（核实待核实的单用）是几点开始读的；桥是推送，永远是新的。 */
+  ordersAsOf(): number
+  place(order: QmtPlaceIn): Promise<QmtPlaceOutcome>
+  cancel(exchangeOrderId: string): Promise<QmtCancelOutcome>
   /** ref → 持仓与可用数量。 */
   positions(): ReadonlyMap<string, { volume: number; canUse: number }>
   /** 当天的涨跌停价；没取到（或昨天的）是 null，同时去取。 */
@@ -125,9 +147,9 @@ const XT_DOWN: Message = /*i18n*/ {
   id: 'service.qmt.xtDown',
   message: '桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登录（极简模式）',
 }
-const CLI_READ_ONLY: Message = /*i18n*/ {
-  id: 'service.qmt.cliReadOnly',
-  message: '经 qmtcli 接入：只看资金、持仓、委托、成交，不从这里下单',
+const CLI_DRY_RUN: Message = /*i18n*/ {
+  id: 'service.qmt.cliDryRun',
+  message: 'qmtcli 桥在 dry_run：把 connection.json 的 dry_run 改成 false',
 }
 const BAD_COMMAND: Message = /*i18n*/ {
   id: 'service.qmt.badCommand',
@@ -175,6 +197,15 @@ type CliSession = {
   link: QmtLink
   reason?: Text
   account?: string
+  trader: QmtcliTrader
+  positions: Map<string, { volume: number; canUse: number }>
+  orders: BridgeOrder[]
+  /** 最近一次读账户是几点开始读的。 */
+  readAt: number
+  limits: Map<string, { date: string; limits: BridgeLimits | null; at: number }>
+  asking: Set<string>
+  /** 桥回过 dry_run：下的单没有真发出去。 */
+  dryRun: boolean
   timer: ReturnType<typeof setTimeout> | null
   busy: boolean
   stopped: boolean
@@ -206,6 +237,8 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
   const pollMs = options.pollMs ?? 5000
   const readerOf = (record: QmtcliRecord) =>
     createQmtcliReader({ command: record.command, now, ...(options.runQmtcli ? { run: options.runQmtcli } : {}) })
+  const traderOf = (record: QmtcliRecord) =>
+    createQmtcliTrader({ command: record.command, ...(options.runQmtcli ? { run: options.runQmtcli } : {}) })
   const listeners = new Set<() => void>()
   let sink: ExchangeLedgerSink | null = null
   let closed = false
@@ -222,29 +255,51 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
 
   const today = () => SHANGHAI.format(now())
 
-  function limitsFor(session: Session, ref: string): BridgeLimits | null {
-    const found = session.limits.get(ref)
+  type LimitsHolder = {
+    limits: Map<string, { date: string; limits: BridgeLimits | null; at: number }>
+    asking: Set<string>
+  }
+
+  function limitsFor(
+    holder: LimitsHolder,
+    ref: string,
+    load: (code: string) => Promise<BridgeLimits | null>,
+  ): BridgeLimits | null {
+    const found = holder.limits.get(ref)
     if (found && found.date === today() && (found.limits !== null || now() - found.at < LIMITS_RETRY_MS))
       return found.limits
-    if (!session.asking.has(ref)) {
-      session.asking.add(ref)
-      void fetchLimits(session, ref)
+    if (!holder.asking.has(ref)) {
+      holder.asking.add(ref)
+      void fetchLimits(holder, ref, load)
     }
     return found && found.date === today() ? found.limits : null
   }
 
-  async function fetchLimits(session: Session, ref: string) {
+  async function fetchLimits(holder: LimitsHolder, ref: string, load: (code: string) => Promise<BridgeLimits | null>) {
     try {
       const code = codeOfRef(ref)
       if (!code) return
-      const reply = await session.client.request({ op: 'limits', code })
-      if (reply.type === 'limits') session.limits.set(ref, { date: today(), limits: reply.limits, at: now() })
+      holder.limits.set(ref, { date: today(), limits: await load(code), at: now() })
     } catch (error) {
       log(`QMT 取涨跌停价失败（${ref}）：${String(error)}`)
     } finally {
-      session.asking.delete(ref)
+      holder.asking.delete(ref)
     }
   }
+
+  const bridgeLimits = (session: Session) => async (code: string) => {
+    const reply = await session.client.request({ op: 'limits', code })
+    return reply.type === 'limits' ? reply.limits : null
+  }
+  const limitsOfBridge = (session: Session, ref: string) => limitsFor(session, ref, bridgeLimits(session))
+  const limitsOfCli = (session: CliSession, ref: string) =>
+    limitsFor(session, ref, async (code) => {
+      try {
+        return await session.trader.limits(code)
+      } catch {
+        return null
+      }
+    })
 
   async function reconcile(session: Session) {
     try {
@@ -257,7 +312,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       sink?.snapshot(session.identity, snapshotOf(reply, now()))
       // 持仓与未结委托涉及的品种，先把当天的涨跌停价取好：下单时同步用
       for (const ref of new Set([...session.positions.keys(), ...reply.orders.map((o) => refOfCode(o.code))]))
-        limitsFor(session, ref)
+        limitsOfBridge(session, ref)
       notify()
     } catch (error) {
       log(`QMT 读当天全量失败：${String(error)}`)
@@ -340,6 +395,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
   async function poll(session: CliSession) {
     if (session.stopped || session.busy) return
     session.busy = true
+    session.readAt = now()
     try {
       const { account, snapshot } = await session.reader.read()
       if (session.stopped) return
@@ -347,6 +403,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       const wasLive = session.link === 'live'
       session.identity = identity
       session.account = account
+      session.positions = new Map(
+        snapshot.positions.map((item) => [refOfCode(item.code), { volume: item.volume, canUse: item.can_use }]),
+      )
+      session.orders = [...snapshot.orders]
       session.link = 'live'
       delete session.reason
       if (!wasLive) sink?.link(identity, 'connected', false)
@@ -371,6 +431,13 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       id,
       record,
       reader: readerOf(record),
+      trader: traderOf(record),
+      positions: new Map(),
+      orders: [],
+      readAt: 0,
+      limits: new Map(),
+      asking: new Set(),
+      dryRun: false,
       identity: null,
       link: 'connecting',
       timer: null,
@@ -446,10 +513,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
         stored: 'ok',
         active: cli !== undefined,
         link: cli ? cli.link : 'idle',
-        ...(cli?.reason ? { reason: cli.reason } : {}),
+        ...(cli?.reason ? { reason: cli.reason } : cli?.dryRun ? { reason: CLI_DRY_RUN } : {}),
         connected: cli !== undefined,
-        ...(cli?.account ? { uid: cli.account, trading: 'locked' as const } : {}),
-        warnings: [CLI_READ_ONLY],
+        ...(cli?.account ? { uid: cli.account, trading: 'enabled' as const } : {}),
+        warnings: cli?.dryRun ? [CLI_DRY_RUN] : [],
       }
     }
     const session = sessions.get(id)
@@ -476,8 +543,8 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
           ok: true as const,
           account,
           env: record.env === 'demo' ? ('sim' as const) : ('live' as const),
-          trading: 'locked' as const,
-          warnings: [CLI_READ_ONLY],
+          trading: 'enabled' as const,
+          warnings: [],
         }
       } catch (error) {
         const message = cliReason(error)
@@ -508,6 +575,95 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       }
     } finally {
       probe.stop()
+    }
+  }
+
+  function bridgeView(session: Session): QmtSessionView {
+    const { client } = session
+    return {
+      id: session.id,
+      readiness: () =>
+        client.state() !== 'up'
+          ? 'offline'
+          : session.link !== 'live'
+            ? 'xt_offline'
+            : client.hello()?.trading !== 'enabled'
+              ? 'locked'
+              : 'ok',
+      xtConnected: () => session.link === 'live',
+      ordersAsOf: () => Number.MAX_SAFE_INTEGER,
+      positions: () => session.positions,
+      limitsOf: (target) => limitsOfBridge(session, target),
+      orders: () => session.orders,
+      async place(order) {
+        // 每条下单带网关签的一次性令牌（token.ts）：桥再验一遍，没有令牌的命令桥一律不接
+        const command = {
+          op: 'order' as const,
+          code: order.code,
+          side: order.side,
+          qty: order.qty,
+          price: order.price,
+          remark: order.remark,
+        }
+        const at = client.bridgeNow() ?? now()
+        try {
+          const reply = await client.request({ ...command, auth: signCommand(session.record.token, command, at) })
+          if (reply.type !== 'ack') return { kind: 'unknown', why: '桥回了认不得的帧' }
+          if (reply.ok) return { kind: 'accepted', ...(reply.order_id ? { orderId: reply.order_id } : {}) }
+          return { kind: 'rejected', code: reply.code, message: reply.message }
+        } catch (error) {
+          return { kind: 'unknown', why: error instanceof BridgeRequestError ? error.kind : String(error) }
+        }
+      },
+      async cancel(exchangeOrderId) {
+        const command = { op: 'cancel' as const, order_id: exchangeOrderId }
+        const at = client.bridgeNow() ?? now()
+        try {
+          const reply = await client.request({ ...command, auth: signCommand(session.record.token, command, at) })
+          if (reply.type !== 'ack') return { kind: 'unknown', why: '桥回了认不得的帧' }
+          return reply.ok ? { kind: 'ok' } : { kind: 'rejected', code: reply.code, message: reply.message }
+        } catch (error) {
+          return { kind: 'unknown', why: String(error) }
+        }
+      },
+    }
+  }
+
+  function cliView(session: CliSession): QmtSessionView {
+    return {
+      id: session.id,
+      readiness: () => (session.link === 'live' ? 'ok' : 'offline'),
+      xtConnected: () => session.link === 'live',
+      ordersAsOf: () => session.readAt,
+      positions: () => session.positions,
+      limitsOf: (target) => limitsOfCli(session, target),
+      orders: () => session.orders,
+      async place(order) {
+        const outcome = await session.trader.place(order)
+        const dry = outcome.kind === 'dry_run'
+        if (session.dryRun !== dry && (dry || outcome.kind === 'accepted')) {
+          session.dryRun = dry
+          notify()
+        }
+        switch (outcome.kind) {
+          case 'accepted':
+            return { kind: 'accepted', orderId: outcome.orderId }
+          case 'dry_run':
+            return { kind: 'rejected', code: 'dry_run', message: DRY_RUN_TEXT }
+          case 'duplicate':
+            return { kind: 'unknown', why: '桥说这个备注已经提交过' }
+          case 'rejected':
+            return { kind: 'rejected', code: 'qmtcli', message: outcome.message }
+          case 'unknown':
+            return { kind: 'unknown', why: outcome.message }
+        }
+      },
+      async cancel(exchangeOrderId) {
+        const outcome = await session.trader.cancel(exchangeOrderId)
+        if (outcome.kind === 'ok') return { kind: 'ok' }
+        if (outcome.kind === 'rejected') return { kind: 'rejected', code: 'qmtcli', message: outcome.message }
+        return { kind: 'unknown', why: outcome.message }
+      },
     }
   }
 
@@ -571,18 +727,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       for (const session of sessions.values()) {
         const hello = session.client.hello()
         if (!hello || `qmt:${hello.account}` !== ref) continue
-        return {
-          id: session.id,
-          link: () => session.link,
-          hello: () => session.client.hello(),
-          xtConnected: () => session.link === 'live',
-          token: session.record.token,
-          client: session.client,
-          positions: () => session.positions,
-          limitsOf: (target) => limitsFor(session, target),
-          orders: () => session.orders,
-        }
+        return bridgeView(session)
       }
+      for (const session of cliSessions.values())
+        if (session.account && `qmt:${session.account}` === ref) return cliView(session)
       return null
     },
     watch(listener) {

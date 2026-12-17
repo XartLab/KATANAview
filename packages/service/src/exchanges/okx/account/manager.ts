@@ -57,7 +57,7 @@ import type { ExchangeIdentity, ReportedAlgo, ReportedFill, ReportedOrder } from
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
 // 接哪个由用户点的「连接」「断开」定（#1484）：服务按先后记着用户连上的模拟盘连接（wanted，只在内存里，界面在服务连上时按偏好重新告诉它），
 // 先连上的那个接账户通道，断开或删掉以后才轮到下一个；存密钥不等于连接，保险箱里的密钥断开时原样留着。
-// 实盘连接只存、只验，不开账户通道（实盘账户什么时候开放还没定，#1455）。
+// 模拟盘和实盘连接都能连；账户通道一次接一个，环境跟着它接的那个连接走。
 //
 // 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
 //   1. WebSocket 登录并订上 account / positions / orders / orders-algo 四个频道（okx-api 管登录、心跳、断线重连与重订）；
@@ -241,7 +241,7 @@ export type OkxAccountManager = {
   watch(listener: () => void): () => void
   feed: AccountFeed
   /** 账户通道连着时的交易会话（OKX 场所下单用，#407）：哪个账户、密钥有什么权限、写接口；没连着是 null。 */
-  tradeSession(): { uid: string; permissions: readonly string[]; rest: OkxTradeRest } | null
+  tradeSession(): { uid: string; env: ConnectionEnv; permissions: readonly string[]; rest: OkxTradeRest } | null
   /** 接上台账的回报入口（交易模块造好以后调；账户通道已经连着就马上补一次快照）。只接一次。 */
   attachLedger(sink: ExchangeLedgerSink): void
   status(): AccountStatus
@@ -255,7 +255,7 @@ export type OkxAccountManager = {
   configure(id: string, record: ConnectionRecord): Promise<{ connection: ConnectionStatus; warnings: Message[] }>
   /**
    * 把这个连接连上：排在已经连上的后面；账户通道空着就接它。不动保险箱。
-   * 没存过、读不出来、不是模拟盘的返回 null（实盘只存不连）。
+   * 没存过、读不出来的返回 null。
    */
   connect(id: string): ConnectionStatus | null
   /** 断开：账户通道不再用它的密钥发任何请求，保险箱里的密钥原样留着；通道让给下一个连上的。没连过也算成功。 */
@@ -268,7 +268,7 @@ export type OkxAccountManager = {
 export type OkxAccountManagerOptions = {
   vault: SecretVault
   makeRest(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateRest
-  makeStream(credentials: OkxCredentials): OkxPrivateStream
+  makeStream(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateStream
   /** 下单用的写接口（#407）；不给就是只读账户，trading 能力说明原因。 */
   makeTrade?(credentials: OkxCredentials, env: ConnectionEnv): OkxTradeRest
   now?: () => number
@@ -324,6 +324,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   let link: AccountLink = 'not_configured'
   let reason: Text | undefined = NOT_CONFIGURED
   let activeId: string | null = null
+  let activeEnv: ConnectionEnv = 'demo'
   let state: AccountState = emptyAccountState()
   let started = false
   let closed = false
@@ -369,11 +370,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const config = state.config
     if (config && activeId !== null) uids.set(activeId, config.uid)
     if (!ledgerSink || !config) return
-    reported = { uid: config.uid, env: 'demo', hedge: isHedge(config) }
+    reported = { uid: config.uid, env: activeEnv, hedge: isHedge(config) }
     const snapshotState = state
     const session = generation
     reportLater(async (sink, metas) => {
-      const identity = identityOf(config.uid, 'demo')
+      const identity = identityOf(config.uid, activeEnv)
       const data = snapshotOf(snapshotState, metas, now())
       // 前面扣着的触发单回报先写完，快照不越过它们。
       // 已知限制：快照写入排在这条回报队列里，下面按号串行去查 order-algo，最坏情况是每个待认腿的号最多等一次 REST 超时（15 秒），
@@ -635,9 +636,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function startSession(credentials: OkxCredentials) {
     const id = ++generation
     const alive = () => id === generation && !closed
-    const rest = options.makeRest(credentials, 'demo')
-    const stream = options.makeStream(credentials)
-    trade = options.makeTrade?.(credentials, 'demo') ?? null
+    const rest = options.makeRest(credentials, activeEnv)
+    const stream = options.makeStream(credentials, activeEnv)
+    trade = options.makeTrade?.(credentials, activeEnv) ?? null
     let loading = false
     let again = false
     let streamUp = false
@@ -791,7 +792,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (algos.length === 0) return
     const hedge = isHedge(config)
     reportLater((sink) =>
-      sink.update(identityOf(config.uid, 'demo'), { algos, orders: [], fills: [], hedge, balances: null }),
+      sink.update(identityOf(config.uid, activeEnv), { algos, orders: [], fills: [], hedge, balances: null }),
     )
   }
 
@@ -807,7 +808,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const hedge = isHedge(config)
     const session = generation
     reportLater(async (sink, metas) => {
-      const identity = identityOf(config.uid, 'demo')
+      const identity = identityOf(config.uid, activeEnv)
       const increment = incrementOf(orders, fills, hedge, metas, balances)
       // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
       // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
@@ -951,31 +952,27 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // ---- 对外 ----
 
-  const NO_DEMO: Message = /*i18n*/ { id: 'service.okx.noDemo', message: '还没有模拟盘连接' }
-  const LIVE_NOT_OPEN: Message = /*i18n*/ {
-    id: 'service.okx.liveNotOpen',
-    message: '实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」',
-  }
+  const NO_DEMO: Message = /*i18n*/ { id: 'service.okx.noDemo', message: '还没有 OKX 连接' }
   const NOT_ACTIVE: Message = /*i18n*/ {
     id: 'service.okx.notActive',
-    message: '密钥已存好，账户通道现在接着另一个模拟盘连接（一次只接一个）',
+    message: '密钥已存好，账户通道现在接着另一个连接（一次只接一个）',
   }
   const NOT_OPENED: Message = /*i18n*/ {
     id: 'service.okx.notOpened',
     message: '账户通道还没打开：在连接列表里点「连接」',
   }
 
-  /** 用户连上的模拟盘连接，先连的在前（只在内存里）；密钥还没存的连接也先记着（见 connect）。 */
+  /** 用户连上的连接，先连的在前（只在内存里）；密钥还没存的连接也先记着（见 connect）。 */
   let wanted: string[] = []
   const WANTED_ID = /^[a-z][a-z0-9-]{0,31}$/
   const MAX_WANTED = 64
 
-  /** 连上的模拟盘连接里最早的那个；没有是 null。 */
+  /** 连上的连接里最早的那个；没有是 null。 */
   const pickActive = (): string | null => {
     const usable = new Set(
       store
         .list()
-        .filter((item) => item.state === 'ok' && item.env === 'demo')
+        .filter((item) => item.state === 'ok')
         .map((item) => item.id),
     )
     return wanted.find((id) => usable.has(id)) ?? null
@@ -987,6 +984,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!first && next === activeId && next !== force) return
     endSession()
     activeId = next
+    const nextItem = next === null ? undefined : store.list().find((item) => item.id === next)
+    if (nextItem?.state === 'ok') activeEnv = nextItem.env
     if (next === null) {
       const stored = store.list()
       const broken = stored.find((item) => item.state === 'unreadable')
@@ -994,11 +993,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         'not_configured',
         broken?.state === 'unreadable'
           ? broken.message
-          : stored.some((item) => item.state === 'ok' && item.env === 'live')
-            ? LIVE_NOT_OPEN
-            : stored.some((item) => item.state === 'ok')
-              ? NOT_OPENED
-              : NOT_CONFIGURED,
+          : stored.some((item) => item.state === 'ok')
+            ? NOT_OPENED
+            : NOT_CONFIGURED,
       )
       return
     }
@@ -1060,7 +1057,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           ? {}
           : { reason: reason ?? NOT_CONFIGURED }
         : {
-            reason: item.env === 'live' ? LIVE_NOT_OPEN : connected ? NOT_ACTIVE : NOT_OPENED,
+            reason: connected ? NOT_ACTIVE : NOT_OPENED,
           }),
       config: active ? state.config : null,
       warnings: active ? permissionWarnings(state.config?.permissions ?? []) : [],
@@ -1125,7 +1122,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     tradeSession() {
       const config = state.config
       if (link !== 'live' || !config || !trade) return null
-      return { uid: config.uid, permissions: config.permissions, rest: trade }
+      return { uid: config.uid, env: activeEnv, permissions: config.permissions, rest: trade }
     },
     attachLedger(sink) {
       if (ledgerSink || closed) return
@@ -1185,7 +1182,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const item = store.list().find((entry) => entry.id === id)
       // 连接开着、密钥还没有（服务重启后保险箱在内存里，用户要重填）：先记下「要连」，密钥保存时（configure 里的 reselect）就打开账户通道
       if (!item && WANTED_ID.test(id) && wanted.length < MAX_WANTED && !wanted.includes(id)) wanted = [...wanted, id]
-      if (!item || item.state !== 'ok' || item.env !== 'demo') return null
+      if (!item || item.state !== 'ok') return null
       if (!wanted.includes(id)) wanted = [...wanted, id]
       reselect()
       return rowOf(store.list().find((entry) => entry.id === id) ?? item)
