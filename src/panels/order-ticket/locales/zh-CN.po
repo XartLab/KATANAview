@@ -43,11 +43,6 @@ msgstr "下单账户"
 msgid "下单面板"
 msgstr "下单面板"
 
-#. placeholder {0}: account.name
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
-msgstr "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
-
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"
 msgstr "不能下单"

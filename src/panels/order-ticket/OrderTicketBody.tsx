@@ -202,11 +202,7 @@ function ExchangeTicket({
   if (!symbol || resolved.state !== 'ready')
     return (
       <PanelState tag={t`不能下单`} title={symbol ? t`品种还没就绪` : t`还没选品种`}>
-        <p>
-          {symbol
-            ? t`${symbol} 的品种目录还没取到，或它的数据源没连接。`
-            : t`下单面板的品种跟着联动组走：在同组的图表或自选里选一个 ${account.name} 能交易的品种。`}
-        </p>
+        {symbol && <p>{t`${symbol} 的品种目录还没取到，或它的数据源没连接。`}</p>}
       </PanelState>
     )
   const instrument = resolved.instrument
