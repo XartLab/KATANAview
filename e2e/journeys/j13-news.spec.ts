@@ -54,7 +54,10 @@ function recordedItems(fake: FakeNewsnow, query: Record<string, string>) {
     .items
 }
 
-/** 图上 date 这一天那根日线的位置（页面坐标）：x 在柱上，y 在时间轴上方 18px 带的正中；也给图的另一些读数。 */
+/**
+ * 图上 date 这一天那根日线的位置（页面坐标）：x 在柱上，middle 在主图中间；mark 是能点到这一天的那个东西（还没画出来是 null）：
+ * 单独一个标记（kind 'single'），或挤不下并成的一簇（kind 'group'，点开弹层再选这一天）。
+ */
 async function barAt(page: Page, date: string) {
   return page.evaluate((date) => {
     const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartLike> }).katanaCharts
@@ -63,15 +66,56 @@ async function barAt(page: Page, date: string) {
     const index = bars.findIndex((bar) => new Date(bar.time).toISOString().slice(0, 10) === date)
     if (index < 0) return null
     const box = chart.element.getBoundingClientRect()
-    const x = chart.logicalToCoordinate(index)!
-    // 标记带在主图最下面、时间轴正上方；主图下面还有副图（成交量）时它不在整张图的底边，所以按命中找：
-    // 从下往上问 hitAt，第一个命中这一根的 mark:time: 的 y 就是标记（还没画出来是 null，调用方等它）。
-    let mark: number | null = null
-    for (let y = chart.element.clientHeight - 1; y > 0 && mark === null; y -= 2)
-      if (chart.hitAt(x, y)?.startsWith(`mark:time:${bars[index]!.time}|`)) mark = y
+    const x = chart.logicalToCoordinate(index)
+    const own = `${bars[index]!.time}|`
+    // 标记带在主图最下面、时间轴正上方；主图下面还有副图（成交量）时它不在整张图的底边，所以按命中找：从下往上问 hitAt。
+    // 单个标记的 id 是 mark:time:<那一根的时间>|…，正对这一根；一簇是 mark:time-group: 加成员 id（\u001f 隔开），画在头尾两根的中点，
+    // 不一定正对这一根，柱的 x 上找不到就整条带横扫。
+    const find = (sx: number) => {
+      for (let y = chart.element.clientHeight - 1; y > 0; y -= 2) {
+        const hit = chart.hitAt(sx, y)
+        if (hit?.startsWith(`mark:time:${own}`)) return { kind: 'single' as const, x: sx, y }
+        if (
+          hit?.startsWith('mark:time-group:') &&
+          hit
+            .slice('mark:time-group:'.length)
+            .split('\u001f')
+            .some((id) => id.startsWith(own))
+        )
+          return { kind: 'group' as const, x: sx, y }
+      }
+      return null
+    }
+    let mark = find(x)
+    for (let sx = 0; sx < chart.element.clientWidth && mark === null; sx += 2) mark = find(sx)
     const pane = chart.element.clientHeight - 28
-    return { x: box.left + x, mark: mark === null ? null : box.top + mark, middle: box.top + pane / 2 }
+    return {
+      x: box.left + x,
+      mark: mark === null ? null : { kind: mark.kind, x: box.left + mark.x, y: box.top + mark.y },
+      middle: box.top + pane / 2,
+    }
   }, date)
+}
+
+/**
+ * 点开 date 那一天的新闻：单独的标记直接点；并在一簇里的，点簇，在弹层里选这一天（选一项等于点那一天的标记）。
+ * 返回走的是哪一条路，记进报告。
+ */
+async function openDay(page: Page, info: TestInfo, date: string) {
+  await expect.poll(async () => (await barAt(page, date))?.mark ?? null, { timeout: 30_000 }).not.toBeNull()
+  const { mark } = (await barAt(page, date))!
+  await page.mouse.click(mark!.x, mark!.y)
+  if (mark!.kind === 'group') {
+    const menu = page.getByRole('menu', { name: /^这一簇的新闻/ })
+    await expect(menu).toBeVisible()
+    await menu.getByRole('menuitem', { name: new RegExp(`^${date}`) }).click()
+    await expect(menu).toBeHidden()
+  }
+  info.annotations.push({
+    type: 'news-mark',
+    description: `${date}：${mark!.kind === 'group' ? '在一簇里，经弹层选' : '单独的标记'}`,
+  })
+  return mark!.kind
 }
 
 /** 图上从 from 到 to（含）的日线算出的区间涨跌（末根收盘 - 首根开盘）/ 首根开盘、最高、最低、交易日数。 */
@@ -264,18 +308,15 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       await expect(chart(page).getByRole('button', { name: '时间框架：D', exact: true })).toBeVisible()
       await expect.poll(async () => (await barAt(page, '2026-11-24'))?.mark ?? null, { timeout: 30_000 }).not.toBeNull()
       const rangeBefore = await visibleRange(page)
-      const at = (await barAt(page, '2026-11-24'))!
-      await page.mouse.click(at.x, at.mark!)
+      await openDay(page, testInfo, '2026-11-24')
       await expect(rail).toBeVisible()
       await expect(rail.locator('.kc-news-title-head')).toHaveText('2026-11-24 · 4 条')
       const expected = recordedItems(fake, { symbol: SYMBOL, market: 'cn', tradeDate: '2026-11-24', limit: '200' })
       await expect(rail.locator('.kc-news-title')).toHaveText(expected.map((item) => item.title))
       // 开栏只是把图挤窄：可见的逻辑范围前后相等。
       await expect.poll(() => visibleRange(page)).toEqual(rangeBefore)
-      // 开栏把图挤窄、标记重画以后再找 11-25 的那一个。
-      await expect.poll(async () => (await barAt(page, '2026-11-25'))?.mark ?? null, { timeout: 15_000 }).not.toBeNull()
-      const next = (await barAt(page, '2026-11-25'))!
-      await page.mouse.click(next.x, next.mark!)
+      // 开栏把图挤窄、标记重画（挤不下的并成一簇）以后，11-25 仍点得到：单独的直接点，并进簇的经弹层选。
+      await openDay(page, testInfo, '2026-11-25')
       await expect(rail.locator('.kc-news-title-head')).toHaveText(/^2026-11-25 · 1 条$/)
       await expect(rail.locator('.kc-news-row').first()).toContainText('盘后')
       await shot(page, testInfo, 'step5-day-rail')
@@ -367,8 +408,11 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       )!.title
       await expect(summary).toContainText(`区间内的一条：${title}。`)
       await expect(summary).toContainText('2 句没显示')
-      await expect(summary).not.toContainText('区间外的一条')
-      await expect(summary).not.toContainText('这一句没有来源')
+      // 没显示的两句收在默认合着的「2 句没显示」里（写了为什么），正文的句子列表里没有它们。
+      const sentences = summary.locator('.kc-news-summary-list')
+      await expect(sentences).not.toContainText('区间外的一条')
+      await expect(sentences).not.toContainText('这一句没有来源')
+      await expect(summary.locator('details.kc-news-hidden')).not.toHaveAttribute('open', /.*/)
       // 脚注：滚到列表里那一行并高亮它。
       await summary
         .getByRole('button', { name: /^来源：/ })
