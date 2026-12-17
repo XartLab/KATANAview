@@ -20,6 +20,7 @@ import {
   SIM_TAG_NAME,
   bookView,
   buildBook,
+  withPnlShare,
   groupIds,
   startsExpanded,
   viewName,
@@ -124,7 +125,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
 
   const sort = parseSort(ctx.settings.sort, columnIds)
   const rows = useMemo(
-    () => visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view)),
+    () => withPnlShare(visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view))),
     // oxlint-disable-next-line react/exhaustive-deps
     [tree, sort?.id, sort?.desc, open, view],
   )

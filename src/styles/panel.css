@@ -4585,6 +4585,29 @@ button.kc-object-name:hover {
 .kc-dt-dot.is-rejected {
   background: var(--signal-red);
 }
+/* 订单状态变了：新状态淡入、圆点从小放到原大（只在这一格见过上一个状态时播，OrderStateCell） */
+.kc-ord-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-ord-state.is-changed {
+  animation: kc-ord-state-in var(--dur-snappy) var(--ease-snappy);
+}
+.kc-ord-state.is-changed .kc-dt-dot {
+  animation: kc-ord-dot-in var(--dur-snappy) var(--ease-snappy);
+}
+@keyframes kc-ord-state-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes kc-ord-dot-in {
+  from {
+    scale: 0.25;
+  }
+}
 /* 待核实：发出后没收到交易所回话，琥珀色空心点区别于挂着 */
 .kc-dt-dot.is-unverified {
   background: transparent;
@@ -4765,6 +4788,28 @@ button.kc-object-name:hover {
   display: block;
   height: 100%;
   background: repeating-linear-gradient(90deg, var(--series-1) 0 3px, transparent 3px 5px);
+}
+/* 浮盈横条：中线居中，盈往右、亏往左，长度按同层同币种的最大浮盈归一（withPnlShare） */
+.kc-pb-pnlbar {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 8px;
+  margin-right: auto;
+  background: linear-gradient(var(--line-100), var(--line-100)) center / 1px 100% no-repeat;
+}
+.kc-pb-pnlbar i {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+}
+.kc-pb-pnlbar[data-dir='up'] i {
+  left: 50%;
+  background: var(--pnl-up);
+}
+.kc-pb-pnlbar[data-dir='down'] i {
+  right: 50%;
+  background: var(--pnl-down);
 }
 /* 期货、永续的市值是名义值：条用灰纹理。 */
 .kc-pb-meter.is-notional i {
