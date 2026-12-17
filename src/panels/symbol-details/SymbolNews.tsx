@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { safeNewsUrl } from '../kit/news-data'
@@ -15,6 +16,7 @@ export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string 
   const { t } = useLingui()
   const host = usePanelHost()
   const news = useSymbolNews(symbol)
+  const zone = useDisplayZone()
   // 详情里的 5 条不带分类，面板也不带默认的「财经」分类，不然点「更多」看到的反而比详情里少。
   const more = () => host.placePanel(ctx.instance.id, 'news', { symbols: [symbol], categories: [] })
   return (
@@ -41,7 +43,7 @@ export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string 
                 return (
                   <li key={row.key}>
                     <span className="kc-sd-news-meta">
-                      {formatMonthDayMinute(row.time)} · {row.source}
+                      {formatMonthDayMinute(row.time, zone)} · {row.source}
                     </span>
                     {link ? (
                       <a href={link} target="_blank" rel="noopener noreferrer">

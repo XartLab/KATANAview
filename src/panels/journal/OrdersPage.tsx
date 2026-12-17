@@ -24,10 +24,7 @@ export function OrdersPage({
   const { t } = useLingui()
   const places = useInstrumentPlaces()
   const rows = useMemo(() => orderRows(orders, accounts, places), [orders, accounts, places])
-  if (rows.length === 0)
-    return (
-      <PanelState title={t`没有订单记录`} />
-    )
+  if (rows.length === 0) return <PanelState title={t`没有订单记录`} />
   return (
     <DataTable
       ctx={ctx}
