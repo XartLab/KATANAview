@@ -26,7 +26,16 @@ afterEach(async () => {
 })
 
 async function start(options: { network?: boolean } = {}) {
-  for (const key of ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy'])
+  for (const key of [
+    'HTTPS_PROXY',
+    'https_proxy',
+    'HTTP_PROXY',
+    'http_proxy',
+    'ALL_PROXY',
+    'all_proxy',
+    'NO_PROXY',
+    'no_proxy',
+  ])
     vi.stubEnv(key, '')
   const vault = createMemoryVault()
   const network = createNetwork({
