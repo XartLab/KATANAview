@@ -318,6 +318,7 @@ export type SeriesMarker = {
  * ring 为真时外面再描一圈 1px 的环，颜色是 ringColor（不给就用 color）；hollow 画空心（描边是 color，不填），ring 对空心的不起作用；
  * tooltip 是悬停时出的说明（Tooltip：纯文本可换行，或一行一项、每行几段带颜色的字；空的不出牌）；id 在这一份标记里唯一，命中给 `mark:time:${id}`
  * （hitInfo 认它，value 是 null，tooltip 拼成纯文本）。
+ * count 是这个标记代表几件事（新闻标记是当天的条数），挤不下并成一簇时簇里写它们的合计；不给算 1。
  */
 export type TimescaleMark = {
   id: string
@@ -329,7 +330,26 @@ export type TimescaleMark = {
   ring?: boolean
   ringColor?: string
   hollow?: boolean
+  count?: number
   tooltip: Tooltip
+}
+
+/**
+ * 时间轴标记挤不下时怎么并（setTimescaleMarks 的第二个参数；不给就不并，挨得近的照样叠着画）。
+ * 相邻标记的中心离得比「最宽的簇 + air」近，就并成一簇（primitives/mark-clusters.ts），画成一个胶囊气泡：高 size、左右各留 pad，
+ * 里面用 font 号字写合计（count 相加，100 及以上写「99+」），填 color、字用 textColor；背后错开 2px 描一道 edge 色的边，看得出是「一叠」。
+ * 尺寸、字号都是 CSS 像素，颜色是 CSS 颜色字符串（画布读不了 CSS 变量，token 由宿主解析好再传）。
+ * 悬停一簇时调 tooltip(成员) 取说明牌（成员按时间升序）；命中给 `mark:time-group:` 加成员 id（用 timescaleGroupIds 拆开）。
+ */
+export type TimescaleGroupStyle = {
+  color: string
+  textColor: string
+  edge: string
+  size: number
+  font: number
+  pad: number
+  air: number
+  tooltip(members: readonly TimescaleMark[]): Tooltip
 }
 
 /**

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { DEFAULT_OPTIONS, type Bar, type TimescaleMark } from '../model/types'
-import { TIMESCALE_BAND, TIMESCALE_MARK_PREFIX, timescaleMarksPrimitive } from './timescale-marks'
+import { DEFAULT_OPTIONS, type Bar, type TimescaleGroupStyle, type TimescaleMark } from '../model/types'
+import {
+  TIMESCALE_BAND,
+  TIMESCALE_GROUP_PREFIX,
+  TIMESCALE_MARK_PREFIX,
+  timescaleGroupIds,
+  timescaleMarksPrimitive,
+} from './timescale-marks'
 import type { PrimitiveScope } from './primitive'
 
 const bars: Bar[] = [0, 1, 2, 3, 4, 5].map((index) => ({
@@ -201,5 +207,91 @@ describe('时间轴标记（#2189）', () => {
     const eights = xsOf('888')
     expect(ones[1] - ones[0]).toBe(6)
     expect(ones[1] - ones[0]).toBe(eights[1] - eights[0])
+  })
+
+  describe('挤不下并成一簇（给了 TimescaleGroupStyle）', () => {
+    // 假字体每个字宽 5：「99+」宽 15，加左右各 4 是 23，连背后错开的 2 是 25；单个连环最宽 18。间距 = 25 + air。
+    // 假画布柱距 40：air 16 时间距 41 > 40，相邻两根并；air 0 时间距 25 < 40，不并。
+    const style = (patch: Partial<TimescaleGroupStyle> = {}): TimescaleGroupStyle => ({
+      color: '#cccccc',
+      textColor: '#000000',
+      edge: '#777777',
+      size: 14,
+      font: 9,
+      pad: 4,
+      air: 16,
+      tooltip: (members) => members.map((one) => one.id).join(' + '),
+      ...patch,
+    })
+    const pair = () => [
+      mark({ id: 'd1', time: 60_000, count: 4, text: '4' }),
+      mark({ id: 'd2', time: 120_000, count: 5, text: '5' }),
+    ]
+    it('相邻两根挤不下：画一个写合计 9 的气泡（在两根中点），不画两个圆', () => {
+      const item = timescaleMarksPrimitive()
+      item.set(pair(), style())
+      const view = scope()
+      item.primitive.draw!(view.scope)
+      expect(view.calls.filter((call) => call.kind === 'arc')).toHaveLength(0)
+      const texts = view.calls.filter((call) => call.kind === 'text')
+      expect(texts.map((call) => call.args[0])).toEqual(['9'])
+      // 两根在 140 与 180，气泡写在中点 160，字是 textColor。
+      expect(texts[0].args[1]).toBe(160)
+      expect(texts[0].style).toBe('#000000')
+      expect(view.calls.find((call) => call.kind === 'fill')!.style).toBe('#cccccc')
+      expect(view.calls.find((call) => call.kind === 'stroke')!.style).toBe('#777777')
+    })
+    it('命中一簇给 mark:time-group: 加成员 id；describeHit 与悬停牌用宿主的 tooltip(成员)', () => {
+      const item = timescaleMarksPrimitive()
+      item.set(pair(), style())
+      const view = scope()
+      item.primitive.draw!(view.scope)
+      const hit = item.primitive.hitTest!(160, 191)!
+      expect(hit.id.startsWith(TIMESCALE_GROUP_PREFIX)).toBe(true)
+      expect(timescaleGroupIds(hit.id)).toEqual(['d1', 'd2'])
+      expect(timescaleGroupIds(`${TIMESCALE_MARK_PREFIX}d1`)).toBeNull()
+      expect(item.primitive.describeHit!(hit.id)).toEqual({ tooltip: 'd1 + d2', value: null, time: 60_000 })
+      item.primitive.hoverChanged!(hit.id)
+      item.tip.draw!(view.scope)
+      expect(view.calls.filter((call) => call.kind === 'text').map((call) => call.args[0])).toContain('d1 + d2')
+    })
+    it('间距够（air 0）不并；同一份标记柱距变大（放大、图变宽）自己拆开', () => {
+      const loose = timescaleMarksPrimitive()
+      loose.set(pair(), style({ air: 0 }))
+      const a = scope()
+      loose.primitive.draw!(a.scope)
+      expect(a.calls.filter((call) => call.kind === 'arc')).toHaveLength(2)
+
+      const item = timescaleMarksPrimitive()
+      item.set(pair(), style())
+      const wide = scope()
+      item.primitive.draw!({ ...wide.scope, barSpacing: 80, x: (logical) => 100 + 80 * logical })
+      expect(wide.calls.filter((call) => call.kind === 'arc')).toHaveLength(2)
+      expect(item.primitive.hitTest!(180, 191)).toEqual({ id: `${TIMESCALE_MARK_PREFIX}d1`, cursor: 'pointer' })
+      expect(item.primitive.hitTest!(260, 191)).toEqual({ id: `${TIMESCALE_MARK_PREFIX}d2`, cursor: 'pointer' })
+    })
+    it('合计到 100 写「99+」；没给 count 的算 1', () => {
+      const item = timescaleMarksPrimitive()
+      item.set([mark({ id: 'x', time: 60_000, count: 99 }), mark({ id: 'y', time: 120_000 })], style())
+      const view = scope()
+      item.primitive.draw!(view.scope)
+      expect(view.calls.filter((call) => call.kind === 'text').map((call) => call.args[0])).toEqual(['99+'])
+    })
+    it('没给样子就不并（叠着画，跟原来一样）', () => {
+      const item = timescaleMarksPrimitive()
+      item.set(pair())
+      const view = scope()
+      item.primitive.draw!({ ...view.scope, barSpacing: 4, x: (logical) => 100 + 4 * logical })
+      expect(view.calls.filter((call) => call.kind === 'arc')).toHaveLength(2)
+    })
+  })
+  it('命中挑中心离指针最近的：外框放宽后跟邻居重叠的地方不被后画的那个抢走', () => {
+    const item = timescaleMarksPrimitive()
+    item.set([mark({ id: 'l', time: 60_000 }), mark({ id: 'r', time: 120_000 })])
+    const view = scope()
+    // 柱距 14：两个直径 14 的圆中心 114 与 128，外框放 3px 后在 118 到 124 之间两个都算命中。
+    item.primitive.draw!({ ...view.scope, barSpacing: 14, x: (logical) => 100 + 14 * logical })
+    expect(item.primitive.hitTest!(120, 191)).toEqual({ id: `${TIMESCALE_MARK_PREFIX}l`, cursor: 'pointer' })
+    expect(item.primitive.hitTest!(122, 191)).toEqual({ id: `${TIMESCALE_MARK_PREFIX}r`, cursor: 'pointer' })
   })
 })

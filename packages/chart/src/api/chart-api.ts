@@ -15,6 +15,7 @@ import type {
   MarkInfo,
   SeriesMarker,
   TimescaleMark,
+  TimescaleGroupStyle,
   TradeLink,
   PriceRange,
   VisibleRangeEvent,
@@ -206,9 +207,9 @@ export type ChartApi = {
   /**
    * 时间轴标记（#2189）：整份替换；画在主图最下面、时间轴正上方的一条 18px 的带里（不挂在 K 线上下），一个标记一个圆或方块，
    * 里面写字，可加一圈外环或画空心，悬停出纯文本说明，可被单击与右键命中（命中的 id 是 `mark:time:${id}`，hitInfo 取说明与时间）。
-   * 给空数组摘掉全部。
+   * 给空数组摘掉全部。给了 group，挤不下的相邻标记并成一簇（带合计的气泡，命中 `mark:time-group:…`），放大或图变宽自己拆开。
    */
-  setTimescaleMarks(marks: readonly TimescaleMark[]): void
+  setTimescaleMarks(marks: readonly TimescaleMark[], group?: TimescaleGroupStyle | null): void
   /** 命中的标记的说明：id 来自 hitAt 或点击事件的 hovered（序列标记与指标形状标注都认）；不认识是 null。 */
   hitInfo(id: string): MarkInfo | null
   /** 一笔交易的连线：整份替换，进场到出场一条虚线，赚涨色亏跌色；空数组摘掉全部。 */

@@ -93,6 +93,7 @@ export {
   type SeriesMarkerPosition,
   type SeriesMarkerShape,
   type TimescaleMark,
+  type TimescaleGroupStyle,
   type TipLine,
   type TipRun,
   type Tooltip,
@@ -125,6 +126,7 @@ export {
   type VisibleRangeEvent,
 } from './model/types'
 export { tooltipText } from './primitives/hover-tip'
+export { timescaleGroupIds } from './primitives/timescale-marks'
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
