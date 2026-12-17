@@ -87,6 +87,18 @@ function changeAt(series: Series, progress: number): number {
   return series.changePercent * progress + wiggle
 }
 
+/**
+ * 累计成交额占全天的比例：progress 0 到 1，0 处是 0、1 处正好是 1。每分钟的量照 A 股常见的 U 形走：开盘最重、午间最轻、尾盘回升。
+ * 密度取 1 + 2(1 − p)^8 + 1.5p^8 再归一，算出首 30 分钟约占两成、开盘一分钟约是午间的 3 倍、收盘一分钟约是 2.5 倍。
+ * 形状是模拟用的近似，没有拿真实分时量过（待核对：接上真实 cn.intraday 后按几天的分钟成交额校一次）。原来按 progress^1.1，
+ * 每分钟的量从开盘到收盘一路变大，画成柱看着像累计额（第 97 轮审查）。
+ */
+function cumAmountShare(progress: number): number {
+  const open = (2 / 9) * (1 - (1 - progress) ** 9)
+  const close = (1.5 / 9) * progress ** 9
+  return (progress + open + close) / (1 + 2 / 9 + 1.5 / 9)
+}
+
 function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
   const minutes = sessionMinutes(date)
   const last = minutes.length - 1
@@ -96,7 +108,7 @@ function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
     if (time > now) return
     const progress = index / last
     const change = changeAt(series, progress)
-    const cum = series.amount === null ? null : Math.round(series.amount * progress ** 1.1)
+    const cum = series.amount === null ? null : Math.round(series.amount * cumAmountShare(progress))
     rows.push({
       symbol: series.symbol,
       name: series.name,
