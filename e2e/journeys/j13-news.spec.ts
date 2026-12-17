@@ -157,39 +157,60 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       if (viewport) await page.setViewportSize(viewport)
     })
 
-    await test.step('2. 影响类型选「公告」：服务收到 impact=公告，列表每行都带「公告」。', async () => {
-      await panel.locator('[data-facet="impact"]').click()
-      await page.locator('.k-news-facet-pop').getByRole('checkbox', { name: '公告' }).check()
+    await test.step('2. 没配标注模型：影响类型写「没有标注」、没有可勾的类型；按来源「金十数据」筛：服务收到 source=jin10，列表每行都是金十数据。', async () => {
+      // 录下的 newsnow 没配标注模型（/api/feed/meta 的 tagging.configured 是 false）：界面照实写，不给可勾的影响类型。
+      // 不改夹具、不让假服务谎称配了模型（那是造假数据）；筛选换成不依赖标注的来源。
+      const impact = panel.locator('[data-facet="impact"]')
+      await expect(impact).toHaveText(/^影响类型（没有标注）/)
+      await impact.click()
+      await expect(page.locator('.k-news-facet-pop').getByRole('checkbox')).toHaveCount(0)
       await page.keyboard.press('Escape')
+      await panel.getByRole('group', { name: '来源' }).getByRole('button', { name: '金十数据', exact: true }).click()
       await expect
         .poll(() =>
           fake.received.some(
             (request) =>
-              request.path === '/api/feed' && request.query.impact === '公告' && request.query.category === CATEGORY,
+              request.path === '/api/feed' && request.query.source === 'jin10' && request.query.category === CATEGORY,
           ),
         )
         .toBe(true)
-      await expect(items.first()).toContainText('公告')
       await expect
         .poll(() =>
-          items.evaluateAll((rows) => rows.length > 0 && rows.every((row) => row.textContent?.includes('公告'))),
+          items.evaluateAll(
+            (rows) =>
+              rows.length > 0 && rows.every((row) => row.querySelector('.k-news-source')?.textContent === '金十数据'),
+          ),
         )
         .toBe(true)
-      await shot(page, testInfo, 'step2-impact-filter')
+      await shot(page, testInfo, 'step2-source-filter')
     })
 
     await test.step('3. 点一行，右侧打开阅读窗，列表滚动的位置不变。', async () => {
-      // 先去掉筛选，行多一些，再滚下去一段。
-      await panel.locator('[data-facet="impact"]').click()
-      await page.locator('.k-news-facet-pop').getByRole('button', { name: '重置' }).click()
-      await page.keyboard.press('Escape')
-      await expect(items.first()).toBeVisible()
+      // 先去掉来源筛选，行多一些，再滚下去一段。
+      await panel.getByRole('group', { name: '来源' }).getByRole('button', { name: '金十数据', exact: true }).click()
+      // 等不筛来源的那一页换上来（有别的来源的行），再滚：不然新的一页到了会把滚动位置带回顶上。
+      await expect
+        .poll(() =>
+          items.evaluateAll((rows) =>
+            rows.some((row) => row.querySelector('.k-news-source')?.textContent !== '金十数据'),
+          ),
+        )
+        .toBe(true)
       await scroller.evaluate((el) => {
         el.scrollTop = 240
       })
       const before = await scroller.evaluate((el) => el.scrollTop)
       expect(before).toBeGreaterThan(0)
-      await items.nth(2).locator('.k-news-title').click()
+      // 点一行已经在可视区里的：虚拟列表在可视区上方预渲染了几行，点那些 Playwright 会先把它滚进来，滚动位置就变了（不是面板变的）。
+      const visible = await scroller.evaluate((el) => {
+        const area = el.getBoundingClientRect()
+        return [...el.querySelectorAll('li.k-news-item')].findIndex((row) => {
+          const box = row.getBoundingClientRect()
+          return box.top >= area.top && box.bottom <= area.bottom
+        })
+      })
+      expect(visible).toBeGreaterThanOrEqual(0)
+      await items.nth(visible).locator('.k-news-title').click()
       await expect(panel.locator('[data-slot="news-reader-pane"]')).toBeVisible()
       await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(before)
       await shot(page, testInfo, 'step3-reader')
