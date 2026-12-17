@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
+import { fitColumns } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
@@ -17,7 +18,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -336,6 +337,19 @@ export function columnWidths(
 }
 
 /**
+ * 名称列（第一列）挤不下时最窄缩到多宽（#2878）：4 个字（同上面文字列的下限）加内距，品种列再加圆标 18px 与 6px 间隔；
+ * 第一列不是文字或品种列（数字、条形、徽标）时不缩，返回 null。
+ */
+function nameFloor(column: TableColumn | undefined, density: TableDensity): number | null {
+  if (!column) return null
+  const pad = CELL_PAD[density]
+  const { em } = textMeter()
+  if (column.item === 'symbol') return Math.ceil(em * 4 + 24 + pad)
+  if (column.item === undefined && (!column.format || column.format === 'text')) return Math.ceil(em * 4 + pad)
+  return null
+}
+
+/**
  * 表格与分组列表的画法：KatanaUI 的 DataGrid（列类型、等宽数字、行快捷操作与右键菜单都是它的）。目录的 schema 不变；
  * 行已经按 sortBy 排好（presorted），表头不能点着排。DataGrid 一张表一个滚动区，没有分组行，所以按节画：每节一张 fit 高度的表，
  * 节标题自己画；只有第一节画表头，后面的 hideHeader，列宽按比例撑满，各节对得齐。
@@ -412,17 +426,37 @@ export function DataTable({
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
-  const widths = columnWidths(
-    columns,
-    grid,
-    all.map((row, index): Item => ({ index, row, muted: false })),
-    density,
+  // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
+  const [measured, setMeasured] = useState(0)
+  useLayoutEffect(() => {
+    const node = wrap.current
+    if (containerWidth !== undefined || !node) return
+    const read = () => setMeasured(node.clientWidth)
+    read()
+    const observer = new ResizeObserver(read)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [containerWidth])
+  // 有两节以上带行时 DataGrid 不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样；
+  // 这种表由 fitColumns 收，各节收同样的列（没有「+N 列」胶囊，放大格子就回来）。
+  const collapseColumns = sections.filter((section) => section.rows.length > 0).length <= 1
+  const fit = fitColumns(
+    columnWidths(
+      columns,
+      grid,
+      all.map((row, index): Item => ({ index, row, muted: false })),
+      density,
+    ),
+    columnPriorities(columns).map((rank) => rank.priority),
+    nameFloor(columns[0], density),
+    containerWidth ?? measured,
+    !collapseColumns,
   )
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
     label: column.label,
-    width: widths[i] ?? 100,
-    visible: true,
+    width: fit.widths[i] ?? 100,
+    visible: !fit.hidden.has(i),
     // 横向滚动时第一列粘在左边（分组列表的各节各是一张表，不固定）。
     fixed: i === 0 && className !== 'kc-an-grouped',
     align: column.format && column.format !== 'text' ? 'end' : 'start',
@@ -433,8 +467,6 @@ export function DataTable({
     ...(item.muted ? { className: 'is-muted' } : {}),
   })
   const visible = sections
-  // 有两节以上带行时不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样。
-  const collapseColumns = visible.filter((section) => section.rows.length > 0).length <= 1
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>

@@ -78,18 +78,24 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(html).toContain('换手')
   })
 
-  it('有两节以上带行的表（按日分组、分组列表）不收列：后面的节没有表头，收了会对不齐', () => {
-    const html = render(
-      <DataTable
-        columns={columns}
-        sections={[
-          { key: 'a', rows },
-          { key: 'b', rows },
-        ]}
-        containerWidth={240}
-      />,
-    )
+  it('有两节以上带行的表（按日分组、分组列表）各节收同样的列，没有胶囊（后面的节没有表头）；放得下就不收（#2878）', () => {
+    const grouped = (containerWidth: number) =>
+      render(
+        <DataTable
+          columns={columns}
+          sections={[
+            { key: 'a', rows },
+            { key: 'b', rows },
+          ]}
+          containerWidth={containerWidth}
+        />,
+      )
+    const html = grouped(240)
     expect(html).not.toMatch(/\+\d+ 列/)
-    expect(html).toContain('换手')
+    expect(html).not.toContain('换手')
+    // 两节都只留名称与涨跌幅：每节一行，「模拟科创板」与「+12.50%」各出现两次。
+    expect(html.match(/模拟科创板/g)).toHaveLength(2)
+    expect(html.match(/\+12\.50%/g)).toHaveLength(2)
+    expect(grouped(4000)).toContain('换手')
   })
 })

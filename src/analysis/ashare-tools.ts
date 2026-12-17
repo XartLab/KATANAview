@@ -230,7 +230,8 @@ function ladder(forMasthead = false): AnalysisDefinition {
           { key: 'sealAmount', label: t`封单额`, format: 'cnAmount' },
           { key: 'breaks', label: t`开板`, format: 'number', digits: 0 },
           { key: 'industry', label: t`行业`, format: 'text' },
-          { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` } },
+          // 状态是梯队要读的那一列（#2878）：格子窄要收列时先收题材、行业这些，它排在名称与涨跌幅之后。
+          { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` }, pin: true },
         ],
       },
       {
