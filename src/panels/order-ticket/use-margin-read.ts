@@ -24,12 +24,12 @@ export function useMarginSetting(
     return asked.ok && 'setting' in asked ? asked.setting : null
   })
   useEffect(() => {
-    let current = true
+    const current = { live: true }
     void fetchSetting().then((setting) => {
-      if (current) setRead({ key, setting })
+      if (current.live) setRead({ key, setting })
     })
     return () => {
-      current = false
+      current.live = false
     }
   }, [key, nonce])
   // 同一账户同一品种的另一个面板改了杠杆或模式：这里也重读

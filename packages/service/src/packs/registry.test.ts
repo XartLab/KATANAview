@@ -202,7 +202,10 @@ describe('清单写错', () => {
     expect((await loadError(registry, escape)).message).toContain('文件路径出了包目录')
 
     const link = copyFixture()
-    symlinkSync('/etc/hostname', join(link, 'help', 'leak.md'))
+    const outside = mkdtempSync(join(tmpdir(), 'katana-pack-outside-'))
+    cleanup.push(() => rmSync(outside, { recursive: true, force: true }))
+    writeFileSync(join(outside, 'secret.md'), '# outside')
+    symlinkSync(join(outside, 'secret.md'), join(link, 'help', 'leak.md'))
     editManifest(link, (katana) => (katana.contributes.help[0].file = './help/leak.md'))
     expect((await loadError(registry, link)).message).toContain('指到包目录外的符号链接')
   })

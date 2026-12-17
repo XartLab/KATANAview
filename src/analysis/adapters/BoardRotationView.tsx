@@ -153,14 +153,14 @@ export function BoardRotationView(props: BoardRotationProps) {
   })
   useEffect(() => {
     if (!playing) return
-    let frame = 0
+    const frame = { id: 0 }
     const start = performance.now()
     const tick = (now: number) => {
       step(now - start)
-      frame = requestAnimationFrame(tick)
+      frame.id = requestAnimationFrame(tick)
     }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    frame.id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame.id)
   }, [playing])
 
   const wide = root.width >= WIDE_MIN

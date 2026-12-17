@@ -136,12 +136,12 @@ function LimitForm({
   })
   useEffect(() => {
     if (probeKey === '') return
-    let current = true
+    const current = { live: true }
     void askProbe().then((status) => {
-      if (current) setProbed({ key: probeKey, status })
+      if (current.live) setProbed({ key: probeKey, status })
     })
     return () => {
-      current = false
+      current.live = false
     }
   }, [probeKey])
   const probe = probeKey !== '' && probed.key === probeKey ? probed.status : null

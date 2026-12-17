@@ -71,7 +71,7 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 - 冒烟集走完整界面：`playwright.config.ts` 起本机服务（`packages/service/src/standalone.ts`，测试车道，时间固定）和整个应用的打包产物预览（先 `scripts/e2e-build.mjs app` 打包，源码哈希没变就跳过，`E2E_REBUILD=1` 强制重打；#1678）。
   `E2E_DEV=1` 改连开发服务器，本地改一点跑一条时不必先打包。端口默认 5330 起连用三个，同一台机器上几个工作副本同时跑各设一个 `E2E_PORT`。
 - 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
-- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 4 个 worker（`E2E_WORKERS` 可覆盖，起始值，#2366）、失败重试 1 次（重试后过的在报告里标 flaky）。
+- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。4 个 worker（本机与 CI 都是 4，`E2E_WORKERS` 可覆盖，起始值，#2366；本机的依据写在 `playwright.config.ts`）；CI 上失败重试 1 次（重试后过的在报告里标 flaky）。
 - `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
 - 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）留着没删：它不再有浏览器测试，但出截图时可以用它单独打开一个面板。要不要删另议。
 - **不用固定等待（#1858）。** 不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等状态用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`。

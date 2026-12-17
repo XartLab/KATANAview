@@ -57,18 +57,17 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
   useEffect(() => {
     if (!wsId && !sessionId) return
     // 每个会话自己的开关：换了会话，上一个会话还在路上的请求回来也不写。
-    let active = true
+    const live = { active: true, timer: undefined as ReturnType<typeof setTimeout> | undefined }
     latest.current = null
     const at = `${wsId}/${sessionId}`
     const target = { wsId, sessionId }
-    let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
       let wait = chatBusy(latest.current?.phase) ? BUSY_MS : CHAT_IDLE_MS
       try {
         const next = await client.read(target, latest.current?.revision)
-        if (active && next) accept(at, next)
+        if (live.active && next) accept(at, next)
       } catch (cause) {
-        if (!active) return
+        if (!live.active) return
         if (cause instanceof ChatMissing) {
           fail(at, { missing: true })
           return
@@ -76,11 +75,11 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
         if (cause instanceof ChatGone) {
           try {
             const reopened = await client.open(target)
-            if (!active) return
+            if (!live.active) return
             latest.current = null
             accept(at, reopened)
           } catch (reopen) {
-            if (!active) return
+            if (!live.active) return
             fail(at, { error: reopen instanceof Error ? reopen.message : String(reopen) })
             wait = CHAT_RETRY_MS
           }
@@ -89,13 +88,13 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
           wait = CHAT_RETRY_MS
         }
       }
-      if (active)
-        timer = setTimeout(() => void poll(), chatBusy(latest.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
+      if (live.active)
+        live.timer = setTimeout(() => void poll(), chatBusy(latest.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
     }
     void poll()
     return () => {
-      active = false
-      clearTimeout(timer)
+      live.active = false
+      clearTimeout(live.timer)
     }
   }, [client, wsId, sessionId, accept, fail])
 

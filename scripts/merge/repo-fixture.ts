@@ -42,16 +42,18 @@ export function removeDir(dir: string) {
   rmSync(dir, { recursive: true, force: true })
 }
 
-// 被测工具自己启动的 git 不经过 run 的 ENV；身份只落到临时仓库，不能依赖或修改宿主的全局配置。
-function setTestIdentity(dir: string) {
+// 被测工具自己启动的 git 不经过 run 的 ENV；身份和换行设置只落到临时仓库，不能依赖或修改宿主的全局配置。
+// 宿主的 core.autocrlf=true 会让被测工具检出 CRLF、改掉文件内容，所以在这里关掉。
+function setTestConfig(dir: string) {
   run(dir, 'config', '--local', 'user.name', ENV.GIT_AUTHOR_NAME)
   run(dir, 'config', '--local', 'user.email', ENV.GIT_AUTHOR_EMAIL)
+  run(dir, 'config', '--local', 'core.autocrlf', 'false')
 }
 
 export function initRepo(dir: string, files: Record<string, string>) {
   mkdirSync(dir, { recursive: true })
   run(dir, 'init', '-q', '-b', 'main')
-  setTestIdentity(dir)
+  setTestConfig(dir)
   for (const [file, text] of Object.entries(files)) write(dir, file, text)
   commitAll(dir, 'base')
 }
@@ -61,8 +63,8 @@ export function initOriginAndClone(root: string, files: Record<string, string>) 
   const origin = join(root, 'origin')
   const work = join(root, 'work')
   initRepo(origin, files)
-  run(root, 'clone', '-q', origin, work)
-  setTestIdentity(work)
+  run(root, '-c', 'core.autocrlf=false', 'clone', '-q', origin, work)
+  setTestConfig(work)
   return { origin, work }
 }
 

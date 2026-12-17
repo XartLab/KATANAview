@@ -48,10 +48,10 @@ export function WebPageFrame({
   useEffect(() => {
     const element = stage.current
     if (current.loaded || !element) return
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const timer: { id?: ReturnType<typeof setTimeout> } = {}
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting || timer !== undefined) return
-      timer = setTimeout(
+      if (!entry?.isIntersecting || timer.id !== undefined) return
+      timer.id = setTimeout(
         () => setLoad((state) => (state.key === key && !state.loaded ? { ...state, timedOut: true } : state)),
         LOADING_TIMEOUT_MS,
       )
@@ -59,7 +59,7 @@ export function WebPageFrame({
     observer.observe(element)
     return () => {
       observer.disconnect()
-      clearTimeout(timer)
+      clearTimeout(timer.id)
     }
   }, [key, current.loaded])
 

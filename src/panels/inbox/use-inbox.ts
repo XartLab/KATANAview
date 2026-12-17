@@ -33,22 +33,21 @@ export function useInbox(source: string | null): InboxState {
   const current = loaded.source === source ? loaded : { source, page: null, older: [], olderMore: null }
 
   useEffect(() => {
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const loop: { stopped: boolean; timer?: ReturnType<typeof setTimeout> } = { stopped: false }
     const poll = async () => {
       const page = await inboxClient.list({ limit: PAGE, ...(source ? { source } : {}) })
-      if (stopped) return
+      if (loop.stopped) return
       if (page) {
         setLoaded((prev) => ({ ...(prev.source === source ? prev : { older: [], olderMore: null }), source, page }))
         setUpdatedAt(Date.now())
         setFailed(false)
       } else setFailed(true)
-      timer = setTimeout(() => void poll(), page ? CHAT_IDLE_MS : CHAT_RETRY_MS)
+      loop.timer = setTimeout(() => void poll(), page ? CHAT_IDLE_MS : CHAT_RETRY_MS)
     }
     void poll()
     return () => {
-      stopped = true
-      clearTimeout(timer)
+      loop.stopped = true
+      clearTimeout(loop.timer)
     }
   }, [source, nonce])
 

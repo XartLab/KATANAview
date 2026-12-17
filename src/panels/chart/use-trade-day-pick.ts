@@ -106,10 +106,10 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
     mark(api)
     const stopClick = api.subscribeClick((event) => click(api, event.index, event.hovered))
     // 补了历史、来了新柱，序号会变：按日期重新找那一根。
-    let count = api.mainSeries().bars().length
+    const seen = { count: api.mainSeries().bars().length }
     const stopRange = api.subscribeVisibleRange((event) => {
-      if (event.count === count) return
-      count = event.count
+      if (event.count === seen.count) return
+      seen.count = event.count
       mark(api)
     })
     return () => {

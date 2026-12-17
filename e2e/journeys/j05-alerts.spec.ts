@@ -139,10 +139,7 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect(rows.filter({ hasText: second })).toHaveCount(0)
     await expect.poll(() => picture(page)).not.toBe(drawn)
     const moved = await picture(page)
-    await rows
-      .filter({ hasText: '99,500' })
-      .getByRole('button', { name: /^删除/ })
-      .click()
+    await rows.filter({ hasText: '99,500' }).getByRole('button', { name: /^删除/ }).click()
     await expect(rows.filter({ hasText: '99,500' })).toHaveCount(0)
     await expect.poll(() => picture(page)).not.toBe(moved)
   })

@@ -19,6 +19,9 @@ const EXEMPT: Record<string, string> = {
   'shell/AlertToasts.tsx': '提示条的文字在告警触发那一刻定下，之后不改',
   'panels/bid-ask-tape/BidAskBody.tsx': '只在导出时取文件名里的时刻',
   'panels/chart/LiveChart.tsx': '只在导出时取文件名里的时刻',
+  'panels/news/NewsCopyTool.tsx': '只在点击导出时取文件名里的时刻（同 LiveChart.tsx）',
+  'panels/chart/NewsRail.tsx':
+    '时区经 useChartZone(ctx) 取得，那个 hook 内部订阅 useDisplayZone（kit/chart-zone.ts），栏重画时 RailRow 跟着重画',
 }
 
 // 自己不 import time/format，但经视图函数把时间写进界面的组件。

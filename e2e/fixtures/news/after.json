@@ -1,6 +1,6 @@
 {
  "newsnow": "eba18ff3d16caf8203d2733ec737497ed3bf7e72",
- "recordedAt": "2026-11-27T13:13:01.024Z",
+ "recordedAt": "2026-12-17T17:53:02.327Z",
  "phase": "after",
  "note": "标注（影响类型、方向、要点、题材）与标的是写进 newsnow 库的，不是模型的输出；响应原样录自 newsnow 的 node-server。",
  "constants": {
@@ -192,7 +192,7 @@
       "sourcesCount": 1,
       "members": [],
       "pubDate": 1795764360000,
-      "firstSeenAt": 1795785180027,
+      "firstSeenAt": 1797529980025,
       "feedTs": 1795764360000,
       "align": [
        {
@@ -220,7 +220,7 @@
       "sourcesCount": 1,
       "members": [],
       "pubDate": 1795764300000,
-      "firstSeenAt": 1795785180027,
+      "firstSeenAt": 1797529980025,
       "feedTs": 1795764300000,
       "align": [
        {
@@ -248,7 +248,7 @@
       "sourcesCount": 1,
       "members": [],
       "pubDate": 1795764240000,
-      "firstSeenAt": 1795785180027,
+      "firstSeenAt": 1797529980025,
       "feedTs": 1795764240000,
       "align": [
        {
@@ -276,7 +276,7 @@
       "sourcesCount": 1,
       "members": [],
       "pubDate": 1795764180000,
-      "firstSeenAt": 1795785180027,
+      "firstSeenAt": 1797529980025,
       "feedTs": 1795764180000,
       "align": [
        {
@@ -304,7 +304,7 @@
       "sourcesCount": 1,
       "members": [],
       "pubDate": 1795764120000,
-      "firstSeenAt": 1795785180027,
+      "firstSeenAt": 1797529980025,
       "feedTs": 1795764120000,
       "align": [
        {
@@ -332,7 +332,7 @@
       "sourcesCount": 1,
       "members": [],
       "pubDate": 1795764060000,
-      "firstSeenAt": 1795785180027,
+      "firstSeenAt": 1797529980025,
       "feedTs": 1795764060000,
       "align": [
        {
@@ -2486,7 +2486,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180955
+    "now": 1797529982275
    }
   },
   {
@@ -2626,7 +2626,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180962
+    "now": 1797529982282
    }
   },
   {
@@ -2693,7 +2693,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180965
+    "now": 1797529982284
    }
   },
   {
@@ -2851,7 +2851,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180968
+    "now": 1797529982286
    }
   },
   {
@@ -2907,7 +2907,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180971
+    "now": 1797529982288
    }
   },
   {
@@ -2963,7 +2963,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180974
+    "now": 1797529982289
    }
   },
   {
@@ -2981,7 +2981,7 @@
     "items": [],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180977
+    "now": 1797529982291
    }
   },
   {
@@ -3075,7 +3075,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180980
+    "now": 1797529982292
    }
   },
   {
@@ -3356,7 +3356,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180983
+    "now": 1797529982294
    }
   },
   {
@@ -3544,7 +3544,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180986
+    "now": 1797529982301
    }
   },
   {
@@ -5269,7 +5269,7 @@
     ],
     "nextCursor": null,
     "latestSeq": 74,
-    "now": 1795785180989
+    "now": 1797529982302
    }
   },
   {
@@ -5462,7 +5462,77 @@
     ],
     "nextCursor": "WzE3OTU0ODc0MDAwMDAsImNscy10ZWxlZ3JhcGgiLCJnb2xkZW4tMmIiXQ",
     "latestSeq": 74,
-    "now": 1795785180992
+    "now": 1797529982304
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "5",
+    "symbol": "309790.XSHE"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [],
+    "nextCursor": null,
+    "latestSeq": 74,
+    "now": 1797529982305
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed/days",
+   "query": {
+    "market": "cn",
+    "symbol": "309790.XSHE",
+    "tradeDateFrom": "2026-05-12",
+    "tradeDateTo": "2026-10-08"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "market": "cn",
+    "tradeDateFrom": "2026-05-12",
+    "tradeDateTo": "2026-10-08",
+    "days": [],
+    "now": 1797529982309
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "5",
+    "symbol": "004997.XSHE"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [],
+    "nextCursor": null,
+    "latestSeq": 74,
+    "now": 1797529982309
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed/days",
+   "query": {
+    "market": "cn",
+    "symbol": "004997.XSHE",
+    "tradeDateFrom": "2026-05-12",
+    "tradeDateTo": "2026-10-08"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "market": "cn",
+    "tradeDateFrom": "2026-05-12",
+    "tradeDateTo": "2026-10-08",
+    "days": [],
+    "now": 1797529982311
    }
   },
   {
@@ -5528,7 +5598,7 @@
       "untagged": 0
      }
     ],
-    "now": 1795785180997
+    "now": 1797529982312
    }
   },
   {
@@ -5571,7 +5641,7 @@
       "untagged": 0
      }
     ],
-    "now": 1795785180999
+    "now": 1797529982313
    }
   },
   {
@@ -5592,13 +5662,13 @@
        "kind": "rss",
        "url": "http://127.0.0.1:47831/katana-e2e.rss"
       },
-      "createdAt": 1795785149474,
-      "updatedAt": 1795785149474,
+      "createdAt": 1797529972886,
+      "updatedAt": 1797529972886,
       "id": "user:katana-e2e",
       "health": {
        "sourceId": "user:katana-e2e",
-       "lastAttemptAt": 1795785180006,
-       "lastSuccessAt": 1795785180006,
+       "lastAttemptAt": 1797529980011,
+       "lastSuccessAt": 1797529980011,
        "consecutiveFailures": 0,
        "lastError": null,
        "lastErrorAt": null,

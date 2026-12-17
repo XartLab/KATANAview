@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // DCO 自动签名钩子与它的安装脚本（#2234）：在系统临时目录里 git init，不碰宿主的 git 配置。
 import { spawnSync } from 'node:child_process'
-import { statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { installGitHooks } from './install-git-hooks.mjs'
@@ -127,9 +126,14 @@ describe('install-git-hooks（prepare）', () => {
   })
 })
 
-// 钩子文件要有执行位，git 才会跑它（Windows 的 Git 不看这一位，Linux / macOS 看）；进仓库时的权限位就是 100755。
+// 钩子文件要有执行位，git 才会跑它。测进仓库时的权限位（index 里的 100755）：Windows 磁盘上查不到执行位，
+// Linux / macOS 检出时 git 按这一位给文件加执行位。
 describe('钩子文件', () => {
-  it('有执行位', () => {
-    expect(statSync(resolve(HOOKS, 'prepare-commit-msg')).mode & 0o111).not.toBe(0)
+  it('进仓库时是 100755', () => {
+    const staged = spawnSync('git', ['ls-files', '-s', '--', '.githooks/prepare-commit-msg'], {
+      cwd: resolve(HOOKS, '..'),
+      encoding: 'utf8',
+    }).stdout
+    expect(staged.split(' ')[0]).toBe('100755')
   })
 })

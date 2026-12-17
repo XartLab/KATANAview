@@ -41,7 +41,7 @@ const events = heavy
     [job.started_at, 1],
     [job.completed_at, -1],
   ])
-  .sort()
+  .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 let current = 0
 let peak = 0
 for (const [, delta] of events) peak = Math.max(peak, (current += delta))

@@ -6,7 +6,7 @@ import { CUSTOM_PROVIDER, type ProviderChoice } from '../connections/connection-
 import { Button } from '../ui/Button'
 
 // 添加连接的第一屏（#1671 决定 2）：一排提供方卡片，点哪个就是哪个，不用下拉。要密钥的（OKX）点开填三样；免密钥的（币安公开行情、模拟行情……）
-// 点一下就连上，没有表单。卡片标题就是连上后列表里的那一行的名字（OKX 模拟盘），环境因此不用另外选。
+// 点一下就连上，没有表单。卡片标题用第一个环境的名字（OKX 实盘），要的环境在表单里选。
 
 export function ProviderCards({
   providers,

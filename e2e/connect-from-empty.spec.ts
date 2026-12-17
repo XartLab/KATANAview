@@ -11,7 +11,7 @@ import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
 
-// 从空态入口绑 API（#1671）：整个应用里，账户面板没有账户 → 点「连接交易账户」→ 点 OKX 卡片 → 填密钥 → 点「连接」→ 连接窗自己关掉、
+// 从空态入口绑 API（#1671）：整个应用里，账户面板没有账户 → 点「连接交易账户」→ 点 OKX 卡片 → 表单里选模拟盘 → 填密钥 → 点「连接」→ 连接窗自己关掉、
 // 弹一条「已连上」提示、账户面板里出现这个账户（带「模拟」牌）。真的服务进程（KATANA_OKX=fake、带数据目录）连测试进程里的假 OKX。
 // 假 OKX 只证明按这套格式读，真 OKX 要本机用模拟盘密钥实测。
 
@@ -93,8 +93,10 @@ test('账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 →
 
   await accounts.getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
-  await dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true }).click()
+  // 卡片标题用第一个环境的名字（OKX 实盘）；要模拟盘就在表单里选。
+  await dialog.getByRole('button', { name: /^OKX (实盘|模拟盘)$/ }).click()
   const form = dialog.getByRole('form', { name: '添加连接' })
+  await form.getByRole('button', { name: '模拟盘', exact: true }).click()
   // 「怎么在 OKX 建 API」在表单里原地展开，不跳走、不关窗、不丢已填的内容。
   await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
   const guide = form.locator('details.kc-conn-guide')

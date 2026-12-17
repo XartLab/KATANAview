@@ -22,8 +22,9 @@ try {
   const tarName = readdirSync(out).find((name) => name.endsWith('.tgz')) ?? ''
   const tarball = join(out, tarName)
   // 在 out 里用相对文件名读：Windows 上 PATH 里先找到的常是 Git 自带的 GNU tar，它把绝对路径里的「D:」当成远程主机（#1896）。
+  // Windows 的 tar 按 CRLF 输出，切行的正则要连 \r 一起切掉。
   const files = execFileSync('tar', ['-tzf', tarName], { cwd: out, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-    .split('\n')
+    .split(/\r?\n/)
     .filter(Boolean)
     .map((file) => file.replace(/^package\//, ''))
 

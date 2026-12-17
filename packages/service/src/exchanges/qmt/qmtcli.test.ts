@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from 'vite-plus/test'
-import { createQmtcliReader, qmtTime, type RunQmtcli } from './qmtcli.ts'
+import { createQmtcliReader, parseEnvelope, qmtTime, type RunQmtcli } from './qmtcli.ts'
 
 // 形状照 qmtcli bridge/daqmt_server.py 的四个只读接口；数字是编的
 const OUT: Record<string, unknown> = {
@@ -99,6 +99,10 @@ test('qmtcli 回 ok:false 时报错，不当成空账户', async () => {
     run: async () => '{"ok": false, "error": "bridge not running"}\n',
   })
   await expect(reader.read()).rejects.toMatchObject({ kind: 'bridge' })
+})
+
+test('桥回的错误字段是对象时写成 JSON，不留 [object Object]', () => {
+  expect(() => parseEnvelope('{"ok": false, "error": {"code": 7}}', 'asset')).toThrow('{"code":7}')
 })
 
 test('时间串：HHMMSS 当天、14 位全写、认不出用兜底', () => {

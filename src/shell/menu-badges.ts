@@ -37,26 +37,25 @@ export function useBadgeCounts(wanted: ReadonlySet<BadgeSource>): BadgeCounts {
   const monitor = wanted.has('monitor')
   useEffect(() => {
     if (!inbox && !monitor) return
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const loop: { stopped: boolean; timer?: ReturnType<typeof setTimeout> } = { stopped: false }
     const poll = async () => {
       const [page, view] = await Promise.all([
         inbox ? inboxClient.list({ limit: 1 }) : Promise.resolve(null),
         monitor ? monitorClient.view() : Promise.resolve(null),
       ])
-      if (stopped) return
+      if (loop.stopped) return
       const now = Date.now()
       setCounts({
         inbox: page ? page.unreadCount : null,
         alerts: page ? (page.sources.find((item) => item.source === SOURCE_ALERTS)?.unread ?? 0) : null,
         monitor: view ? view.events.filter((event) => sameDay(event.at, now)).length : null,
       })
-      timer = setTimeout(() => void poll(), CHAT_IDLE_MS)
+      loop.timer = setTimeout(() => void poll(), CHAT_IDLE_MS)
     }
     void poll()
     return () => {
-      stopped = true
-      clearTimeout(timer)
+      loop.stopped = true
+      clearTimeout(loop.timer)
     }
   }, [inbox, monitor])
   return counts

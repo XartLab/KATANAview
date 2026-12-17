@@ -833,14 +833,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const menuKeys = hotkeyText('watchlist.contextMenu')
   const selectedCount = order.filter((ref) => selection.selected.has(ref)).length
   // 行号（aria-rowindex）：列头是 1，标题行和品种行接着往下数，折叠的组只数标题行。
-  let rowIndex = 1
-  const rowCount =
-    1 +
-    groups.reduce(
-      (sum, group) => sum + (group.section ? 1 : 0) + (group.section?.collapsed ? 0 : group.rows.length),
-      0,
-    ) +
-    (showSummary ? 1 : 0)
+  const spans = groups.map((group) => (group.section ? 1 : 0) + (group.section?.collapsed ? 0 : group.rows.length))
+  const rowCount = 1 + spans.reduce((sum, span) => sum + span, 0) + (showSummary ? 1 : 0)
+  const firstRowIndex = spans.map((_, at) => 2 + spans.slice(0, at).reduce((sum, span) => sum + span, 0))
 
   const renderRow = (row: WatchRow, index: number) => {
     const selected = selection.selected.has(row.ref)
@@ -1044,7 +1039,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               )
             })}
           </div>
-          {groups.map((group) => [
+          {groups.map((group, at) => [
             group.section && (
               <WatchlistSectionRow
                 key={`section-${group.section.id}`}
@@ -1052,7 +1047,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 total={group.total}
                 average={group.average}
                 stat={{ key: statKey, stats: group.stats }}
-                rowIndex={++rowIndex}
+                rowIndex={firstRowIndex[at]}
                 columns={columns.map((column) => column.id)}
                 editing={editing === group.section.id}
                 drop={dropMark({ section: group.section.id })}
@@ -1080,7 +1075,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
               />
             ),
-            ...(group.section?.collapsed ? [] : group.rows).map((row) => renderRow(row, ++rowIndex)),
+            ...(group.section?.collapsed ? [] : group.rows).map((row, j) =>
+              renderRow(row, firstRowIndex[at] + (group.section ? 1 : 0) + j),
+            ),
           ])}
           {showSummary && (
             <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">

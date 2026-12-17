@@ -157,11 +157,11 @@ export function AnalysisSurface({
     const surface = (processor.model.surfacesMap.get(id) as Surface | undefined) ?? null
     const subscription = surface?.onError.subscribe((error) => report(error))
     // 用户改输入控件：整份 /params 交给面板存。订阅是外部系统（A2UI 数据模型）的事件，不在渲染里。
-    let lastParams = JSON.stringify(startParams)
+    const lastParams = { json: JSON.stringify(startParams) }
     const paramsSubscription = surface?.dataModel.subscribe<Record<string, unknown>>('/params', (value) => {
       const json = JSON.stringify(value ?? {})
-      if (json === lastParams) return
-      lastParams = json
+      if (json === lastParams.json) return
+      lastParams.json = json
       changed(value ?? {})
     })
     // surface 是处理器（外部系统）建出来的，建的时候平台函数就开始取数、订阅，不能挪到渲染里；建完放进 state 才画得出来。

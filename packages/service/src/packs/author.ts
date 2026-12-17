@@ -5,7 +5,7 @@
 import { execFile } from 'node:child_process'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { createRunnerHost } from '../runners/host.ts'
@@ -91,7 +91,7 @@ export async function createPack(
       out,
       text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => values[key] ?? whole),
     )
-    files.push(relative)
+    files.push(relative.replaceAll(sep, '/'))
   }
   return { id, dir, files: files.sort() }
 }

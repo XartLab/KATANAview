@@ -96,16 +96,15 @@ export const test = base.extend<{ rig: OkxRig }>({
 export { expect, FAKE_CREDENTIALS, openApp }
 export type { Page }
 
-/** 账户页签 › 空态「连接交易账户」› OKX 模拟盘卡片 › 填假密钥 › 连接。连上以后连接窗自己关掉。 */
+/** 账户页签 › 空态「连接交易账户」› OKX 卡片 › 表单里选模拟盘 › 填假密钥 › 连接。连上以后连接窗自己关掉。 */
 export async function connectOkx(page: Page) {
   await page.getByRole('tab', { name: /^账户/ }).click()
-  await page
-    .getByRole('region', { name: /^账户/ })
-    .getByRole('button', { name: '连接交易账户' })
-    .click()
+  await page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
-  await dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true }).click()
+  // 卡片标题用第一个环境的名字（现在是「OKX 实盘」）；这里一律连模拟盘，在表单里选。
+  await dialog.getByRole('button', { name: /^OKX (实盘|模拟盘)$/ }).click()
   const form = dialog.getByRole('form', { name: '添加连接' })
+  await form.getByRole('button', { name: '模拟盘', exact: true }).click()
   await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
   await form.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
   await form.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
