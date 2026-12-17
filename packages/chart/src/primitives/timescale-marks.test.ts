@@ -65,6 +65,7 @@ function scope(
       format: String,
       overlayValues: () => [],
       legend: null,
+      covers: [],
       studyShapes: () => [],
     },
   }

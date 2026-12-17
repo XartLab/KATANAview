@@ -196,3 +196,121 @@ test('单击标记：点击事件的 hovered 是它的 id；换一份标记旧�
   await expect.poll(() => page.evaluate(([x, py]) => window.harness.chart!.hitAt(x, py), [first.x, y])).toBeNull()
   await expect.poll(() => page.evaluate(() => window.harness.chart!.hitInfo('mark:time:a'))).toBeNull()
 })
+
+/** 主图的绘图区（CSS 像素，相对图表左上角）：右边是价格轴开始的地方，下边是时间轴的上沿。 */
+function plotOf(page: Page) {
+  return page.evaluate((axis) => {
+    const chart = window.harness.chart!
+    // 绘图区的宽可以带小数（价格轴按设备像素量宽）：二分找到 regionAt 从 plot 变成别的那一处，精确到 1/64 px。
+    let low = 0
+    let high = chart.element.clientWidth
+    while (high - low > 1 / 64) {
+      const mid = (low + high) / 2
+      if (chart.regionAt(mid, 10).kind === 'plot') low = mid
+      else high = mid
+    }
+    return { right: low, bottom: chart.element.clientHeight - axis }
+  }, AXIS_HEIGHT)
+}
+
+/**
+ * 悬停牌在画布上的外框（CSS 像素）：绘图区里十字线标签色（#2b2823，以 0.96 盖在图上）的像素的包围盒；没有是 null。
+ * 价格轴、时间轴上的十字线标签也是这个色，所以只扫绘图区。
+ */
+function tipBox(page: Page, plot: { right: number; bottom: number }) {
+  return page.evaluate((plot) => {
+    const chart = window.harness.chart!
+    const canvas = chart.screenshot()
+    const scale = canvas.width / chart.element.clientWidth
+    const width = Math.floor(plot.right * scale)
+    const height = Math.floor(plot.bottom * scale)
+    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+    let left = Infinity
+    let top = Infinity
+    let right = -Infinity
+    let bottom = -Infinity
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const at = (y * width + x) * 4
+        if (Math.abs(data[at] - 43) > 4 || Math.abs(data[at + 1] - 40) > 4 || Math.abs(data[at + 2] - 35) > 4) continue
+        left = Math.min(left, x)
+        right = Math.max(right, x + 1)
+        top = Math.min(top, y)
+        bottom = Math.max(bottom, y + 1)
+      }
+    if (right < 0) return null
+    return { left: left / scale, top: top / scale, right: right / scale, bottom: bottom / scale }
+  }, plot)
+}
+
+type Rect = { left: number; top: number; right: number; bottom: number }
+const intersects = (a: Rect, b: Rect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+/** 画在绘图区正中那一根上的标记（导航按钮组摆在绘图区水平正中、时间轴上方）。 */
+async function centreBar(page: Page) {
+  return page.evaluate(() => {
+    const chart = window.harness.chart!
+    const range = chart.visibleLogicalRange()!
+    const bars = chart.mainSeries().bars()
+    let index = Math.round((range.from + range.to) / 2)
+    const plotMid = chart.element.clientWidth / 2
+    // 绘图区正中不一定是可见范围的中点（右边有留白、价格轴）：挑 x 离绘图区中线最近的那一根。
+    let best = Infinity
+    for (let k = Math.ceil(range.from); k <= Math.floor(range.to) && k < bars.length; k++) {
+      const gap = Math.abs(chart.logicalToCoordinate(k) - (plotMid - 30))
+      if (gap < best) {
+        best = gap
+        index = k
+      }
+    }
+    return { time: bars[index].time, x: chart.logicalToCoordinate(index) }
+  })
+}
+
+test.describe('悬停牌不被盖住', () => {
+  test('导航按钮组（DOM，盖在画布上）显示着时，时间轴标记的悬停牌躲开它，不被盖住下面几行', async ({ page }) => {
+    await open(page, { maxima: 'off', lastPrice: { line: false, label: 'off' }, buttons: { navigation: 'always' } })
+    const bar = await centreBar(page)
+    const plot = await plotOf(page)
+    const tooltip = ['2026-11-23 ~ 11-26 · 4 天 · 7 条', '11-23 · 1 条', '11-24 · 4 条', '11-25 · 1 条', '点开逐项看']
+    await page.evaluate(
+      async ([time, tooltip]) => {
+        window.harness.chart!.setTimescaleMarks([
+          {
+            id: 'a',
+            time: time as number,
+            color: '#00e676',
+            shape: 'circle',
+            size: 14,
+            text: '7',
+            tooltip: tooltip as string[],
+          },
+        ])
+        await window.harness.frames(3)
+      },
+      [bar.time, tooltip] as const,
+    )
+    const nav = page.getByRole('toolbar', { name: 'Chart navigation' })
+    await expect(nav).toHaveCSS('opacity', '1')
+    const box = (await page.locator('#chart').boundingBox())!
+    const at = { x: bar.x, y: plot.bottom - BAND / 2 }
+    await page.mouse.move(box.x + at.x, box.y + at.y)
+    await expect
+      .poll(() => page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [at.x, at.y]))
+      .toBe('mark:time:a')
+    const navBox = (await nav.boundingBox())!
+    const navRect = {
+      left: navBox.x - box.x,
+      top: navBox.y - box.y,
+      right: navBox.x - box.x + navBox.width,
+      bottom: navBox.y - box.y + navBox.height,
+    }
+    // 前提：标记正好在按钮组下面（不然这条测不到东西）。
+    expect(at.x).toBeGreaterThan(navRect.left)
+    expect(at.x).toBeLessThan(navRect.right)
+    await expect.poll(() => tipBox(page, plot)).not.toBeNull()
+    const tip = (await tipBox(page, plot))!
+    expect(tip.bottom - tip.top).toBeGreaterThan(5 * 12)
+    expect(intersects(tip, navRect), `牌 ${JSON.stringify(tip)} 与按钮组 ${JSON.stringify(navRect)} 相交`).toBe(false)
+  })
+})

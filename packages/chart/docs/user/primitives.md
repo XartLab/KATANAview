@@ -38,6 +38,7 @@ detach()
 - `column(index)`：第 index 根 K 线中线的设备像素横坐标，要跟 K 线影线对齐的点和线用它。
 - `bars`、`visible`、`barSpacing`、`options`、`precision`、`format`、`now`（动画时钟）。
 - `legend`：宿主的图例盖在这一格上的矩形（`{ left, top, right, bottom }`，窗格内的 CSS 像素；选项 `legendBox` 给的），没盖到是 `null`；往图上写字的标注别压在它上面。
+- `covers`：引擎自己的按钮（导航按钮组、回到最新）此刻盖在这一格上的矩形（同上的形状，看不见的不在里面）。它们是 DOM、在画布上面；悬停牌这类临时的东西别压在下面（内置的 `drawTip` 会躲开 `legend` 与 `covers`）。
 
 ## 规矩
 
