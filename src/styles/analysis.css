@@ -947,6 +947,18 @@
 .kc-an-headline-reason > span {
   min-width: 0;
 }
+/* 原因里的一小段（ReasonPhrase：表名、「上游超时，」「60 秒后重试」）：行内块，放不下时整段换到下一行，不在字间拆开（#2869）。
+   比一行还宽时 max-width 让它在块里照常折，不溢出；块里不继承外面的悬挂缩进。 */
+.kc-an-reason-clause {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}
+/* 每条原因以表名开头（#2869）；窄格子里一条折成几行时，续行缩进一个字，几条之间看得出哪行是新的一条。 */
+.kc-an-headline-reason:not(.is-inline) > span {
+  padding-inline-start: 1em;
+  text-indent: -1em;
+}
 /* 稿件句子里（句子在别人的 <p> 里）：原因接在句末，行内。 */
 .kc-an-headline-reason.is-inline {
   display: inline;

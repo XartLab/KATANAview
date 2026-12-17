@@ -369,7 +369,7 @@ msgstr "{0} 项"
 msgid "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
 msgstr "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
 
-#. placeholder {0}: sub(reason)
+#. placeholder {0}: sub(named)
 #: src/analysis/functions.ts
 msgid "{0}，{seconds} 秒后重试"
 msgstr "{0}，{seconds} 秒后重试"
@@ -381,8 +381,11 @@ msgstr "{0}，稍后自动重连"
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: grant.name
+#. placeholder {0}: sub(datasetNameMessage(dataset, spec.name))
 #. placeholder {1}: channels[id].text
 #. placeholder {1}: info.name
+#. placeholder {1}: sub(reason)
+#: src/analysis/functions.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
 msgid "{0}：{1}"

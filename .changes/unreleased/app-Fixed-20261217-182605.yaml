@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Unavailable readings now say which dataset failed.** When readings in one row come from several tables and more than one fails, each reason (and the "stale since" note on kept data) now starts with the dataset''s name, for example "Market breadth: connection lost, retry in 5 s", so the reasons can be told apart.'
+time: 2026-12-17T18:26:05.221144868+08:00

@@ -53,6 +53,15 @@ export function datasetName(i18n: I18n, id: string, reported?: string): string {
   return descriptor ? i18n._(descriptor) : (reported ?? id)
 }
 
+/**
+ * 同上，但给描述符：嵌进取不到的原因里（「市场宽度：上游超时」），显示时才按当前语言翻，给 Agent 的是中文（#2869）。
+ * 服务报的名字不在目录里，id 就是原文，没有译文时 Lingui 原样返回它（同 i18n/problem.ts 的 serverProblem）。
+ */
+export function datasetNameMessage(id: string, reported?: string): MessageDescriptor {
+  const text = reported ?? id
+  return NAMES[id] ?? { id: text, message: text }
+}
+
 // 能事后核的那几张 A 股表（涨停四池、连板梯队、市场情绪、龙虎榜）的数值列：手写明日验证（#1802）的表单与那句话里用。
 // 跟数据集名同一个做法：服务报的列名是英文（packages/market/src/wire/cn/），这里按列的编号换成走 Lingui 的名字，
 // 英文取市场包原有的 label（不另拟）；这里没有的列仍用服务报的列名。按列编号不按数据集：同名的列在这几张表里意思一样。
