@@ -83,6 +83,7 @@
 | `stop_entries` | `running` | `entries_stopped` |
 | `resume` | `paused`、`entries_stopped`、`risk_paused` | `running` |
 | `stop` | `running`、`paused`、`entries_stopped`、`risk_paused`、`error` | `stopped` |
+| `remove` | `stopped`、`error` | （从帧里消失） |
 
 `risk_paused` 只由服务（回撤线，见下「额度与回撤线」）切进去，指令切不进。表是假引擎的实现，真引擎的细节以 k-atana 那边为准（待核对）。
 引擎那边这时只是 `paused`；服务在 `engine.watch` 的 `budgets[id].riskPaused` 里记着「是回撤线暂停的」，界面据此把 `paused` 显示成「风控暂停」。恢复或停止以后服务清掉记录。
@@ -91,6 +92,14 @@
 - **引擎的成交进台账（2026-12-17）：** 服务的桥客户端在订单状态或成交变了的那一帧（另外至少每 30 秒一次，带余额）把快照换成场所回报（`engines/engine-ledger.ts`），经交易模块的回报入口写台账，占写入口 `adapter:engine`。
   账户按 `engine:<引擎账户>:<demo|live>` 认（okx-live、gateway 记 live，其余记模拟），委托 `by: strategy`、备注是实例号，数量乘 `multiplier` 换成基础币，品种换成我们的写法。
   网关不给引擎账户找场所：人不能在面板上对它下单、改单、平仓（它的单只由引擎下）。
+- **从面板挂策略（2026-12-18，k-atana `attach.py`）：** 「下单面板只是交易手段，核心是挂策略让机器人跑」——运行中心头上的「挂策略」从引擎的策略库挑一个，配品种、实例名、参数、可选的额度，挂上就跑。
+  - 桥：`{"type":"catalog"}` 回 `{"v":2,"type":"catalog","strategies":[…],"venues":[…]}`：每个引擎策略 `attachable`（不能挂写 `reason`）、`params_schema`（默认参数加配置类字段的说明和 `Literal` 可选值）、`instrument_param`（单独一栏给的品种参数名，没有是 null）；节点的账户与品种主表里能交易的品种。
+    `{"type":"instance.create","id":<实例名>,"catalog_id","instrument"?,"account"?,"params"?}` 回执 `cmd: instance.create`、`id` 是实例名，成功多 `instance`（节点里的编号，如 `Trend-td_btc`）；`{"type":"instance.remove","id"}` 只删已停止的、面板挂上的实例（配置文件里的写明去改 `engine.toml`）。
+  - 引擎：Nautilus 跑着的节点不收新策略，所以挂上 = 引擎校验、记进配置旁的 `<配置名>.instances.json`、节点在同一进程里重建；桥与 uta 不断，重建期间桥补发最后一帧、`engine.state` 写 `restarting`（灯写「正在重建」）。挂上的实例重启照装；面板停了的记成停止，重启后列成「已停」，只能删。
+  - op：`engine.catalog`（`{}`）、`engine.instance.create`（`{catalogId, name, instrument?, account?, params, budget?}`）、`engine.instance.remove`（`{id, reason?}`，走实例指令那一路），只给 `ui`。
+    `create` 转发前服务按最近一次 catalog 查一遍（`checkCreate`：能挂、实例名、品种在节点的品种里、账户、参数合 schema），不过回 `{ ok: false, error: 'invalid', fields, message }`，按字段写在表单里；过了才发给引擎，等回执 15 秒（引擎在节点线程里建策略、读品种主表）。带了额度就当新增存下（立刻生效）；删实例连额度一起删。
+  - 界面：品种先取联动组里图表的品种（只在引擎给的 OKX 品种里对，不跨交易所猜），参数只发改过的；新实例的行进场时轻落一下。
+  - 限制：sandbox 的模拟账户每次重建都重置（挂新实例、重启引擎都是），之前的模拟仓位在台账里会标「与交易所不符」；真场所重建后靠对账接回挂单与仓位，入场挂单会被撤掉重下。
 
 ### 额度与回撤线（#1479，ADR 0042 第 2、4 条）
 
