@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { dec, formatPrice, formatQty, parseDec, type Account, type Order, type Side } from '@katanaview/ledger'
 import type { OrderRequest } from '../../execution/client'
 import { appDefaultQty } from '../../execution/replay-hints'
+import { notionalOf, needsConfirm } from '../kit/confirm-rule'
 import { usePanelHost } from '../kit/host'
 import { rememberedQty, rememberQty } from '../kit/last-qty'
 import { typeName } from '../kit/order-ticket-model'
@@ -18,7 +19,7 @@ import { clickOrder } from './dom-orders'
 import { orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
 
 // 盘口点价下单的状态与动作（#1700）。账户、下单、改单、撤单都经 host.execution（唯一入口，决策记录 0016、0029），
-// 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「一键交易」开关决定弹不弹确认框（共用下单面板的确认框与开关）。
+// 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「超过这个名义价值要确认」决定弹不弹确认框（共用下单面板的确认框与那一项设置）。
 // 订阅只订阅台账与执行客户端的版本、锁与连接状态，不订阅最新价（每一笔逐笔一次）：盘口梯跟着这个钩子重渲，要显示最新价的（持仓盈亏）在提示条自己里订阅。
 
 export type DomInstrument = { tickSize: number; minQty?: number; qtyStep?: number; base: string }
@@ -52,7 +53,13 @@ export type DomTrading = {
   pickAccount: (id: string) => void
 }
 
-export function useDomTrading(ctx: PanelContext, symbol: string, instrument: DomInstrument): DomTrading {
+/** last 是品种的最新价：市价单按它估名义价值。 */
+export function useDomTrading(
+  ctx: PanelContext,
+  symbol: string,
+  instrument: DomInstrument,
+  last: number | null,
+): DomTrading {
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
   const live = useLedgerRead(readLiveOrders)
@@ -91,7 +98,8 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   const submit = async (request: OrderRequest, side: Side, lines: string[]) => {
     const checked = await host.execution.check(request)
     if (!checked.ok) return note(checked.message)
-    if (host.store.get().prefs.oneTap) return send(request)
+    const price = request.type === 'limit' ? request.price : request.type === 'market' ? last : request.stopPrice
+    if (!needsConfirm(host, notionalOf(request.qty, price))) return send(request)
     const code = instrumentCode(symbol)
     setConfirming({
       request,

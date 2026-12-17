@@ -3,6 +3,7 @@ import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
+import { confirmAboveField } from '../kit/confirm-rule'
 import { sameSymbol } from '../kit/attention'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -92,6 +93,7 @@ const fields: FieldSpec[] = [
       context: 'tooltip',
     }),
   },
+  confirmAboveField('trades'),
   {
     key: 'retention',
     label: msg`成交保留`,

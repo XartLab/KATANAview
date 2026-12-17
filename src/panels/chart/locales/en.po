@@ -80,6 +80,18 @@ msgstr "{0, plural, one {Delete # indicator} other {Delete # indicators}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, one {Added # indicator from {1}} other {Added # indicators from {1}}}"
 
+#. placeholder {0}: spec.title
+#. placeholder {1}: spec.body
+#: src/panels/chart/TradeOverlay.tsx
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. placeholder {0}: priceText(spec.price)
+#. placeholder {1}: priceText(event.price)
+#: src/panels/chart/TradeOverlay.tsx
+msgid "{0} → {1}"
+msgstr "{0} → {1}"
+
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -297,6 +309,14 @@ msgstr "{minutes}m volume"
 #: src/panels/chart/trade-overlay.ts
 msgid "{money}（{0}）"
 msgstr "{money} ({0})"
+
+#: src/panels/chart/trade-menu.ts
+msgid "{name} {code} · {kind} {qty}{where}"
+msgstr "{name} {code} · {kind} {qty}{where}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "{name} {code} · 市价 {qty}"
+msgstr "{name} {code} · Market {qty}"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
@@ -1796,6 +1816,7 @@ msgstr "Bid"
 msgid "买一 / 卖一"
 msgstr "Bid / Ask"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "买入"
 msgstr "Buy"
@@ -1952,8 +1973,8 @@ msgstr "Position lines cannot be repriced"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
-msgstr "The ⇅ on the left of the position line reverses the position with one click; with one-click trading off it asks for confirmation first."
+msgid "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
+msgstr "The ⇅ left of the position line reverses the position with one click; it asks for confirmation first when the position is above the confirmation threshold."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3709,6 +3730,7 @@ msgstr "Sell"
 msgid "chart.line.ask"
 msgstr "Ask"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "卖出"
 msgstr "Sell"
@@ -8665,6 +8687,10 @@ msgstr "Sub-minuette"
 msgid "止"
 msgstr "To"
 
+#: src/panels/chart/trade-menu.ts
+msgid "止损"
+msgstr "Stop"
+
 #: src/panels/chart/trade-overlay.ts
 msgctxt "止盈止损腿"
 msgid "止损"
@@ -9856,9 +9882,18 @@ msgstr "Know Sure Thing (KST)"
 msgid "确认"
 msgstr "Confirm"
 
+#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-menu.ts
+msgid "确认{name} {code}"
+msgstr "Confirm {name} {code}"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
+
+#: src/panels/chart/TradeOverlay.tsx
+msgid "确认改价"
+msgstr "Confirm price change"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -12479,6 +12514,10 @@ msgstr "Aroon (Pine)"
 #: src/panels/chart/pine-titles.ts
 msgid "study.aroon-oscillator.title"
 msgstr "Aroon Oscillator"
+
+#: src/panels/chart/trade-menu.ts
+msgid "限价"
+msgstr "Limit"
 
 #: src/panels/chart/IntradayLimit.tsx
 msgctxt "状态"

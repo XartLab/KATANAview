@@ -148,12 +148,21 @@ msgid "只做 Maker（post-only）"
 msgstr "只做 Maker（post-only）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "只减仓"
+msgstr "只减仓"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "只减仓：不会开出反向仓位"
 msgstr "只减仓：不会开出反向仓位"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "只减仓（平仓固定）"
 msgstr "只减仓（平仓固定）"
+
+#. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可减 {0} {baseName}"
+msgstr "可减 {0} {baseName}"
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -195,10 +204,9 @@ msgstr "名义价值约 {0} {currency}"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "名义价值约 {0} {currency}（估算）"
 
-#. placeholder {0}: String(ctx.settings.confirmAbove)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "名义价值超过面板设置里的确认门槛（{0} {currency}），确认后经执行网关下单。"
-msgstr "名义价值超过面板设置里的确认门槛（{0} {currency}），确认后经执行网关下单。"
+msgid "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
+msgstr "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "品种还没就绪"
@@ -304,11 +312,6 @@ msgstr "挂策略：到运行中心"
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "按最新价触发；成交后止盈止损只减仓"
 msgstr "按最新价触发；成交后止盈止损只减仓"
-
-#: src/panels/order-ticket/spec.tsx
-msgctxt "tooltip"
-msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框"
-msgstr "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "按风险金额：开多、开空各按自己的止损算"
@@ -431,8 +434,16 @@ msgid "止盈要高于入场价"
 msgstr "止盈要高于入场价"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有多仓可减"
+msgstr "没有多仓可减"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "没有多仓可平"
 msgstr "没有多仓可平"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有空仓可减"
+msgstr "没有空仓可减"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "没有空仓可平"
@@ -458,10 +469,6 @@ msgstr "确认{0} {code}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "空"
 msgstr "空"
-
-#: src/panels/order-ticket/spec.tsx
-msgid "空着不确认"
-msgstr "空着不确认"
 
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "空着不设"
@@ -533,12 +540,13 @@ msgstr "账户"
 
 #. placeholder {0}: formatQty(canClose.toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "超过可减 {0}"
+msgstr "超过可减 {0}"
+
+#. placeholder {0}: formatQty(canClose.toFixed(), qtyPlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "超过可平 {0}"
 msgstr "超过可平 {0}"
-
-#: src/panels/order-ticket/spec.tsx
-msgid "超过这个名义价值要确认"
-msgstr "超过这个名义价值要确认"
 
 #: src/panels/order-ticket/ExitFields.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx

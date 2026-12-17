@@ -5,6 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
+import { legsNotional, needsConfirm } from '../kit/confirm-rule'
 import { parseSort } from '../kit/data-table-model'
 import { DataTable } from '../kit/DataTable'
 import { usePanelHost } from '../kit/host'
@@ -138,7 +139,6 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
   }
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
-  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
   const live = { accountId: replayId, tradable: (account: Account) => host.execution.tradable(account) }
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
@@ -175,7 +175,16 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
           (more > 0 ? t`${plural(more, { other: '还有 # 条要逐条补录。' })}` : ''),
       })
     }
-    if (oneTap) {
+    if (
+      !needsConfirm(
+        host,
+        legsNotional(
+          host,
+          plans.map((plan) => plan.leg),
+          action === 'reverse' ? 2 : 1,
+        ),
+      )
+    ) {
       void runClose(host.execution, action, plans).then(({ result, sent }) =>
         setNotice(
           result.ok

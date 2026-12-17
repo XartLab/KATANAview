@@ -346,11 +346,11 @@ msgstr "Coin"
 
 #: src/panels/dom/DomQuickTrade.tsx
 msgid "市价买入 {shown} {base}"
-msgstr ""
+msgstr "Market buy {shown} {base}"
 
 #: src/panels/dom/DomQuickTrade.tsx
 msgid "市价卖出 {shown} {base}"
-msgstr ""
+msgstr "Market sell {shown} {base}"
 
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度不显示任何挂单"
@@ -384,7 +384,7 @@ msgstr "Turn it up and small orders light up too; turn it down and only big wall
 
 #: src/panels/dom/DomQuickTrade.tsx
 msgid "快捷交易"
-msgstr ""
+msgstr "Quick trade"
 
 #: src/panels/dom/DomBody.tsx
 msgid "恢复主动买卖"

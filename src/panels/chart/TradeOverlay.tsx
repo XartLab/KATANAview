@@ -13,6 +13,7 @@ import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, legSideOk, moveLine, setLeg, sideHint, type TradeScope } from './trade-actions'
 import { traceFillMarker } from './trade-menu'
+import { confirmThen, needsConfirm, notionalOf } from '../kit/confirm-rule'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
@@ -90,7 +91,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     scope ?? (paperRow ? { accountId: paperRow.accountId, instrument: symbol } : null)
   const protectRow = scope ? heldRow : paperRow
   // 拖出来的止盈止损草稿（#1732 F6，照 2026-10-17 TradingView Paper Trading 实测：拖 TP / SL 先出预览线与预计盈亏，持仓线上 Discard / Confirm，
-  // 确认前不生效）：一键交易关着时松手留一条草稿线，点持仓线上的「确认」才经网关挂单，「放弃」或 Esc 丢掉；一键交易开着松手直接生效。
+  // 确认前不生效）：仓位超过确认门槛时松手留一条草稿线，点持仓线上的「确认」才经网关挂单，「放弃」或 Esc 丢掉；没设门槛松手直接生效。
   // 草稿只认起草时的账户与品种，换了品种、仓位没了就作废。
   const [draft, setDraft] = useState<{ leg: ExitLegName; price: number; account: string; symbol: string } | null>(null)
   // 刚改过的止盈止损（撤销用）：previous 是改之前的价，null 是原来没有那一边
@@ -282,12 +283,29 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const actor = scope ?? liveScope ?? { accountId: '', instrument: symbol }
       entry?.line.applyOptions({ opacity: PENDING_OPACITY })
       const before = spec.protection && spec.leg ? { leg: spec.leg, previous: priceText(spec.price) } : null
-      void moveLine(host.execution, actor, spec, event.price).then((result) => {
-        void noteResult(chartId, Promise.resolve(result))
+      const target = spec.target
+      const order = (host.ledger.queryAll({ kind: 'orders', account: actor.accountId }) as Order[]).find(
+        (item) => item.id === target.orderId,
+      )
+      const rest = order ? dec(order.qty).minus(dec(order.filledQty)).toFixed() : null
+      const back = () => {
         const line = entries.current.get(spec.id)?.line
         line?.applyOptions({ opacity: 1 })
-        if (!result.ok) line?.glideTo(spec.price)
-        else if (before && protectScope) setUndo({ ...before, account: protectScope.accountId, symbol })
+        line?.glideTo(spec.price)
+      }
+      confirmThen(host, ctx, notionalOf(rest, event.price), {
+        side: order?.side ?? 'buy',
+        title: t`确认改价`,
+        lines: [t`${spec.title} ${spec.body}`, t`${priceText(spec.price)} → ${priceText(event.price)}`],
+        cancel: back,
+        run: () =>
+          void moveLine(host.execution, actor, spec, event.price).then((result) => {
+            void noteResult(chartId, Promise.resolve(result))
+            const line = entries.current.get(spec.id)?.line
+            line?.applyOptions({ opacity: 1 })
+            if (!result.ok) line?.glideTo(spec.price)
+            else if (before && protectScope) setUndo({ ...before, account: protectScope.accountId, symbol })
+          }),
       })
       return
     }
@@ -340,8 +358,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         void noteResult(chartId, dropProtection(host.execution, actor, held, spec.price, event.price))
       return retract(line, spec.price)
     }
-    // 一键交易关着：留草稿，点「确认」才挂（草稿线画在同一价上，预览线直接摘，不跳）
-    if (!host.store.get().prefs.oneTap) {
+    // 仓位名义价值超过确认门槛：留草稿，点「确认」才挂（草稿线画在同一价上，预览线直接摘，不跳）；没设门槛直接挂
+    if (needsConfirm(host, notionalOf(held, last ?? spec.price))) {
       line.remove()
       return setDraft({ leg, price: event.price, account: actor.accountId, symbol })
     }

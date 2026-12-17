@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
 import { textOf } from '../../i18n/text'
-import { actionName, bboPrice, closable, confirmNeeded } from './ticket-actions'
+import { actionName, bboPrice, closable, layoutOf, reduceBlock } from './ticket-actions'
 
 const book = { bid: 100, ask: 101 }
 
@@ -38,16 +38,24 @@ describe('可平', () => {
   })
 })
 
-describe('确认门槛', () => {
-  it('空着、0、不是数：不确认（默认直接下单）', () => {
-    expect(confirmNeeded('', dec('1000000'))).toBe(false)
-    expect(confirmNeeded('0', dec('1'))).toBe(false)
-    expect(confirmNeeded('abc', dec('1'))).toBe(false)
-    expect(confirmNeeded(undefined, dec('1'))).toBe(false)
+describe('按持仓模式排版', () => {
+  it('双向持仓的合约：开仓 | 平仓页签；净持仓的合约：只减仓勾选；现货两样都没有', () => {
+    expect(layoutOf(true, 'hedge')).toBe('tabs')
+    expect(layoutOf(true, 'netting')).toBe('reduce')
+    expect(layoutOf(false, 'hedge')).toBe('plain')
+    expect(layoutOf(false, 'netting')).toBe('plain')
   })
-  it('设了 1000：超过才确认，等于不确认；名义价值算不出时确认', () => {
-    expect(confirmNeeded('1000', dec('1000.01'))).toBe(true)
-    expect(confirmNeeded('1000', dec('1000'))).toBe(false)
-    expect(confirmNeeded('1000', null)).toBe(true)
+  it('净持仓的按钮叫买入 / 卖出，双向持仓才叫开多 / 开空', () => {
+    expect(textOf(actionName('open', 'buy', layoutOf(true, 'netting') === 'tabs'))).toBe('买入')
+    expect(textOf(actionName('open', 'buy', layoutOf(true, 'hedge') === 'tabs'))).toBe('开多')
+  })
+})
+
+describe('只减仓这一边下不下得了', () => {
+  it('没有那一边的仓位、超过能减的量；刚好够放行', () => {
+    expect(reduceBlock(dec('0'), dec('1'))).toBe('none')
+    expect(reduceBlock(dec('2'), dec('2.5'))).toBe('over')
+    expect(reduceBlock(dec('2'), dec('2'))).toBeNull()
+    expect(reduceBlock(dec('2'), null)).toBeNull()
   })
 })

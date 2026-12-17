@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
 import type { PanelContext } from '../kit/types'
+import { confirmThen, notionalOf } from '../kit/confirm-rule'
+import { instrumentCode } from '../ledger-tables/ledger-view'
 import { ChartTradeQty } from './ChartTradeQty'
 import { tradeButtonText } from './trade-qty'
 import { placeMarket, tradeQty } from './trade-actions'
@@ -46,8 +48,17 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
       : undefined
   const go = (side: 'buy' | 'sell') => {
     if (busy) return
-    setBusy(true)
-    void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
+    const code = instrumentCode(scope.instrument)
+    const name = side === 'buy' ? t`买入` : t`卖出`
+    confirmThen(host, ctx, notionalOf(qty, trading.last), {
+      side,
+      title: t`确认${name} ${code}`,
+      lines: [t`${name} ${code} · 市价 ${qty}`, ...(trading.account ? [trading.account.name] : [])],
+      run: () => {
+        setBusy(true)
+        void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
+      },
+    })
   }
   return (
     <div

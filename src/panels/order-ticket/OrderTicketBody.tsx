@@ -72,6 +72,7 @@ import {
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
 import { ConfirmOrder } from '../kit/ConfirmOrder'
+import { needsConfirm } from '../kit/confirm-rule'
 import { Checkbox } from '../../ui/Checkbox'
 import { ExitFields } from './ExitFields'
 import { LeverageDialog } from './LeverageDialog'
@@ -84,8 +85,9 @@ import {
   actionName,
   bboPrice,
   closable,
-  confirmNeeded,
   isAction,
+  layoutOf,
+  reduceBlock,
   PRICE_PICKS,
   type BboMode,
   type PricePick,
@@ -294,6 +296,9 @@ function OrderTicketForm({
   const [bbo, setBbo] = useState<BboMode | null>(null)
   // 平仓页的数量另记（空着 = 这一边全部可平），不跟开仓页的数量串
   const [closeTyped, setCloseTyped] = useState('')
+  // 净持仓账户的「只减仓」勾选（双向持仓账户用平仓页）
+  const [reduceChecked, setReduceChecked] = useState(false)
+  const confirmAbove = useSelector(host.store, (state) => state.prefs.confirmAbove)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   // 确认框里写的就是要发的那一张：点下单那一刻把请求定住（对手价模式的价跟着盘口走，不能确认时再重算）
   const [confirming, setConfirming] = useState<{ side: Side; request: OrderRequest; lines: string[] } | null>(null)
@@ -322,9 +327,11 @@ function OrderTicketForm({
   const tick = spec?.tickSize ?? '0'
   const exitsOk = exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
-  // 现货没有平仓：只有买入 / 卖出
-  const mode: TicketAction = margin ? action : 'open'
+  // 开仓 | 平仓页签只在双向持仓的合约账户上有；净持仓是买入 / 卖出 + 只减仓勾选；现货两样都没有
+  const layout = layoutOf(margin, account.positionMode)
+  const mode: TicketAction = layout === 'tabs' ? action : 'open'
   const closing = mode === 'close'
+  const reducing = closing || (layout === 'reduce' && reduceChecked)
   // 回放账户的请求数量就是张（台账规格的合约面值）；交易所账户的请求数量是基础币，一张折多少看品种目录
   const faceValue = given ? (given.faceValue ?? null) : (spec?.contractSize ?? null)
   const riskQty = ctx.settings.riskQty === true
@@ -363,7 +370,7 @@ function OrderTicketForm({
     const entry = entryOf(type, { price, stopPrice }, last)
     const exitPrice = (key: 'takeProfit' | 'stopLoss') =>
       byTicks[key] ? (entry ? (exitPriceAt(side, key, entry.toFixed(), prices[key], tick) ?? '') : '') : prices[key]
-    const withExits = !closing && exitsOk && exitsOn
+    const withExits = !reducing && exitsOk && exitsOn
     const takeProfit = withExits ? exitPrice('takeProfit') : ''
     const stopLoss = withExits ? exitPrice('stopLoss') : ''
     const basis: QtyBasis = {
@@ -390,7 +397,7 @@ function OrderTicketForm({
     }
     const draft: TicketDraft = { side, type, qty, tif, price, stopPrice, takeProfit, stopLoss }
     const made = ticketRequest(account.id, instrument, draft)
-    const request = typeof made === 'string' || !closing ? made : { ...made, reduceOnly: true }
+    const request = typeof made === 'string' || !reducing ? made : { ...made, reduceOnly: true }
     const quantity = parseDec(qty.trim())
     const notional = entry && quantity ? entry.times(quantity).times(dec(contractSize)) : null
     const replay = account.replay
@@ -418,13 +425,20 @@ function OrderTicketForm({
             ? t`止损要低于入场价`
             : t`止损要高于入场价`
           : null
-    const blockedBy = closing
-      ? canClose.isZero()
-        ? side === 'sell'
-          ? t`没有多仓可平`
-          : t`没有空仓可平`
-        : quantity?.gt(canClose)
-          ? t`超过可平 ${formatQty(canClose.toFixed(), qtyPlaces)}`
+    const short = reducing ? reduceBlock(canClose, quantity) : null
+    const blockedBy = reducing
+      ? short === 'none'
+        ? closing
+          ? side === 'sell'
+            ? t`没有多仓可平`
+            : t`没有空仓可平`
+          : side === 'sell'
+            ? t`没有多仓可减`
+            : t`没有空仓可减`
+        : short === 'over'
+          ? closing
+            ? t`超过可平 ${formatQty(canClose.toFixed(), qtyPlaces)}`
+            : t`超过可减 ${formatQty(canClose.toFixed(), qtyPlaces)}`
           : null
       : wrong
     const coins = quantity ? quantity.times(dec(contractSize)) : null
@@ -438,14 +452,14 @@ function OrderTicketForm({
   const scope = { account: account.id, instrument }
   const buyMargin = useMarginEstimate(
     host.execution,
-    typeof buy.request === 'string' || closing ? null : buy.request,
+    typeof buy.request === 'string' || reducing ? null : buy.request,
     last,
     setting,
     scope,
   )
   const sellMargin = useMarginEstimate(
     host.execution,
-    typeof sell.request === 'string' || closing ? null : sell.request,
+    typeof sell.request === 'string' || reducing ? null : sell.request,
     last,
     setting,
     scope,
@@ -575,7 +589,7 @@ function OrderTicketForm({
     setPrices((current) => ({ ...current, price: '' }))
   }
 
-  const sideName = (side: Side) => textOf(actionName(mode, side, margin))
+  const sideName = (side: Side) => textOf(actionName(mode, side, layout === 'tabs'))
   const atOf = (leg: typeof buy) =>
     type === 'market'
       ? book && (leg.side === 'buy' ? book.ask : book.bid)
@@ -591,7 +605,10 @@ function OrderTicketForm({
   const qtyLine = (leg: typeof buy) =>
     leg.coins ? `${formatQty(leg.coins.toFixed(), qtyPlaces)} ${baseName}` : t`— ${baseName}`
   const summaryOf = (leg: typeof buy, read: typeof buyMargin) => {
-    if (closing) return t`可平 ${formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)} ${baseName}`
+    if (reducing)
+      return closing
+        ? t`可平 ${formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)} ${baseName}`
+        : t`可减 ${formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)} ${baseName}`
     const most = maxOpen(leg)
     const parts = [
       ...(setting
@@ -607,7 +624,7 @@ function OrderTicketForm({
 
   /** 计划一行：两边一样（按跳数填）只写一行；只有一边对写那一边；都算不出写缺什么。 */
   const planLines = (): string[] => {
-    if (closing || !exitsOk || !exitsOn) return []
+    if (reducing || !exitsOk || !exitsOn) return []
     const valid = [buy, sell].filter((leg) => leg.blockedBy === null && leg.plan.risk?.gt(0))
     const text = (leg: typeof buy) =>
       leg.plan.r
@@ -657,15 +674,14 @@ function OrderTicketForm({
     }
     if (!checked.ok) return setMessage({ text: checked.message, bad: true })
     setMessage(null)
-    if (confirmNeeded(ctx.settings.confirmAbove, leg.notional))
-      return setConfirming({ side, request: leg.request, lines: confirmLines(leg) })
+    if (needsConfirm(host, leg.notional)) return setConfirming({ side, request: leg.request, lines: confirmLines(leg) })
     return send(side, leg.request)
   }
   const confirmLines = (leg: typeof buy) =>
     [
       `${sideName(leg.side)} ${code} · ${qtyLine(leg)} · ${atOf(leg)}`,
       account.name,
-      closing ? t`只减仓：不会开出反向仓位` : '',
+      reducing ? t`只减仓：不会开出反向仓位` : '',
       leg.request !== null && typeof leg.request !== 'string'
         ? [
             leg.request.takeProfit ? t`止盈 ${priceText(leg.request.takeProfit)}` : '',
@@ -730,7 +746,7 @@ function OrderTicketForm({
           />
         </div>
       )}
-      {margin && (
+      {layout === 'tabs' && (
         <div className="kc-ot-action">
           <Segmented
             label={t`开仓或平仓`}
@@ -848,7 +864,7 @@ function OrderTicketForm({
           )
         )}
       </dl>
-      {!closing && (
+      {!reducing && (
         <ExitFields
           on={exitsOn}
           onToggle={setExitsOn}
@@ -861,6 +877,17 @@ function OrderTicketForm({
         {closing && (
           <Checkbox checked disabled onChange={() => {}}>
             {t`只减仓（平仓固定）`}
+          </Checkbox>
+        )}
+        {layout === 'reduce' && (
+          <Checkbox
+            checked={reduceChecked}
+            onChange={(on) => {
+              setReduceChecked(on)
+              setMessage(null)
+            }}
+          >
+            {t`只减仓`}
           </Checkbox>
         )}
         {hasTif(type) && <TifRow options={tifs} value={tif} onValue={setPickedTif} />}
@@ -920,7 +947,7 @@ function OrderTicketForm({
           side={confirming.side}
           title={t`确认${sideName(confirming.side)} ${code}`}
           lines={confirming.lines}
-          description={t`名义价值超过面板设置里的确认门槛（${String(ctx.settings.confirmAbove)} ${currency}），确认后经执行网关下单。`}
+          description={t`名义价值超过设置里的确认门槛（${confirmAbove} ${currency}），确认后经执行网关下单。`}
           confirmLabel={sideName(confirming.side)}
           onClose={() => setConfirming(null)}
           onConfirm={() => {

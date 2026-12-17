@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { dec, parseDec, type Dec, type Side } from '@katanaview/ledger'
+import { dec, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
 import type { Text } from '../../i18n/text'
 import type { TopOfBook } from '../kit/order-ticket-offset'
 
@@ -18,6 +18,20 @@ export const ACTIONS: readonly (readonly [TicketAction, Text])[] = [
   ['close', msg({ message: '平仓', context: 'ticket action' })],
 ]
 export const isAction = (value: unknown): value is TicketAction => value === 'open' || value === 'close'
+
+/**
+ * 按账户的持仓模式排版（OKX：开平仓模式有开仓 | 平仓页签，单向持仓是买入 / 卖出加「只减仓」勾选）：
+ * hedge（双向持仓）= tabs；净持仓的合约 = reduce；现货、股票两样都没有。模式读账户（OKX 账户由回报同步，模拟盘默认净持仓）。
+ */
+export type TicketLayout = 'tabs' | 'reduce' | 'plain'
+export const layoutOf = (margin: boolean, mode: PositionMode): TicketLayout =>
+  !margin ? 'plain' : mode === 'hedge' ? 'tabs' : 'reduce'
+
+/** 只减仓的单这一边下不下得了：没有那一边的仓位、超过能减的量，返回原因类别；放行是 null。 */
+export function reduceBlock(room: Dec, qty: Dec | null): 'none' | 'over' | null {
+  if (room.isZero()) return 'none'
+  return qty && qty.gt(room) ? 'over' : null
+}
 
 /** 价格快选：最新价填进框；对手价、排队价是「跟盘口走」的模式，两颗按钮各取自己那一边，框里不写死一个数。 */
 export type PricePick = 'last' | 'counter' | 'queue'
@@ -51,14 +65,4 @@ export function closable(side: Side, held: Dec | null): Dec {
   if (!held) return dec('0')
   if (side === 'sell') return held.gt(0) ? held : dec('0')
   return held.lt(0) ? held.abs() : dec('0')
-}
-
-/**
- * 要不要弹确认框：面板设置「超过这个名义价值要确认」，空着或不是正数就不弹（用户要直接下单，默认关）。
- * 设了门槛而名义价值算不出（缺价）时弹：宁可多问一次，不让大单悄悄过去。
- */
-export function confirmNeeded(threshold: unknown, notional: Dec | null): boolean {
-  const limit = typeof threshold === 'string' ? parseDec(threshold.trim()) : null
-  if (!limit || limit.lte(0)) return false
-  return notional === null || notional.gt(limit)
 }

@@ -287,7 +287,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
-    oneTap: false,
+    confirmAbove: '',
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -332,7 +332,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
-      oneTap: value.oneTap === true,
+      confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
@@ -1906,10 +1906,11 @@ export function createConsoleController(
         if (alert) log.warn('alerts', `提醒过期：${alert.symbol} ${describeRule(alert, String)}`)
       }
     },
-    /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
-    setOneTap: (on: boolean) => {
+    /** 确认门槛（全局一个，图、盘口、仓位簿、下单面板共用）：从存储现读再改。 */
+    setConfirmAbove: (value: string) => {
       const prefs = freshPrefs()
-      if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+      const next = value.trim().slice(0, 24)
+      if (prefs.confirmAbove !== next) commitPrefs({ ...prefs, confirmAbove: next })
     },
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {

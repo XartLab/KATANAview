@@ -5,6 +5,7 @@ import { OrderTicketBody } from './OrderTicketBody'
 import { ORDER_TYPES } from '../kit/order-ticket-model'
 import { UNIT_NAMES } from '../kit/order-ticket-qty'
 import { groupTool, symbolTool } from '../kit/common-tools'
+import { confirmAboveField } from '../kit/confirm-rule'
 
 // 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；默认数量照 TradingView Replay Trading，#253；排版与默认限价照 OKX 下单区，2026-12-18）。
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
@@ -37,20 +38,8 @@ const fields: FieldSpec[] = [
       context: 'tooltip',
     }),
   },
-  // 下错单的闸（用户 2026-12-18：TradingView 那套容易下错单，但要能直接交易）：默认空着 = 不确认，直接下；填了，名义价值超过它的单先弹确认框
-  {
-    key: 'confirmAbove',
-    label: msg`超过这个名义价值要确认`,
-    tab: 'order',
-    type: 'text',
-    default: '',
-    maxLength: 24,
-    placeholder: msg`空着不确认`,
-    tip: msg({
-      message: '按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框',
-      context: 'tooltip',
-    }),
-  },
+  // 下错单的闸（全应用共用的那一项，在个人偏好里；用户 2026-12-18：要能直接交易，也少下错单）
+  confirmAboveField('order'),
 ]
 
 export const orderTicketSpec: PanelSpec = {

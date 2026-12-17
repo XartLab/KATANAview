@@ -259,11 +259,20 @@ function ResetItem({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** 全局设置的开关：值在个人偏好里，所有带这个字段的面板共用。 */
-function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
+/** 全局设置的文本框：值在个人偏好里，所有带这个字段的面板共用。 */
+function PrefText({ pref, label, placeholder }: { pref: 'confirmAbove'; label: string; placeholder?: string }) {
   const host = usePanelHost()
-  const on = useSelector(host.store, (state) => state.prefs[pref])
-  return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
+  const value = useSelector(host.store, (state) => state.prefs[pref])
+  return (
+    <TextInput
+      aria-label={label}
+      value={value}
+      maxLength={24}
+      placeholder={placeholder}
+      inputMode="decimal"
+      onChange={(event) => host.setConfirmAbove(event.target.value)}
+    />
+  )
 }
 
 /** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
@@ -292,9 +301,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   let stacked = false
   switch (field.type) {
     case 'bool':
-      control = field.pref ? (
-        <PrefToggle pref={field.pref} label={label} />
-      ) : (
+      control = (
         <Toggle checked={value === true} onChange={set} label={label} disabled={field.disabledWhen?.(ctx.settings)} />
       )
       break
@@ -368,7 +375,13 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     }
     case 'text':
       stacked = true
-      control = (
+      control = field.pref ? (
+        <PrefText
+          pref={field.pref}
+          label={label}
+          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
+        />
+      ) : (
         <TextInput
           aria-label={label}
           value={String(value)}

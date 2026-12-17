@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 
 // 下单确认（#387 问题 3 用户选 B：复用 #349 平仓确认框的写法，全应用一种确认）：标题一句、几行摘要，取消与主按钮并排右下。
-// 图、盘口：「一键交易」开着时不弹（照 TradingView 的 One-tap trading）。下单面板按自己的名义价值门槛弹（2026-12-18），说明与主按钮的字由它传。
+// 弹不弹由「超过这个名义价值要确认」定（kit/confirm-rule.ts，图、盘口、下单面板共用）；说明与主按钮的字由调用方传。
 // 这里不下单：点主按钮回调面板，面板经 Execution Gateway 下（锁、校验都在那里）。
 
 export function ConfirmOrder({
@@ -21,7 +21,7 @@ export function ConfirmOrder({
   title: string
   /** 摘要：第一行是这张单本身，后面是灰字（账户、止盈止损、计划、估算）。 */
   lines: readonly string[]
-  /** 为什么要确认；不给是「一键交易」那一句（图、盘口按一键交易开关弹）。 */
+  /** 为什么要确认；不给是通用那一句。 */
   description?: string
   /** 主按钮的字；不给是买入 / 卖出。 */
   confirmLabel?: string
@@ -38,7 +38,7 @@ export function ConfirmOrder({
         if (!next) onClose()
       }}
       title={title}
-      description={description ?? t`确认后经执行网关下单；一键交易打开后不再弹这一步。`}
+      description={description ?? t`名义价值超过设置里的确认门槛，确认后经执行网关下单。`}
       width={400}
       className="kc-lt-dialog"
     >

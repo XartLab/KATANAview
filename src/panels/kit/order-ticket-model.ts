@@ -70,7 +70,7 @@ export function ticketRequest(account: string, instrument: string, draft: Ticket
   }
 }
 
-/** 一句话描述一张请求（提交后的回显）：「买 1 · 限价 @60000」。 */
+/** 一句话描述一张请求（提交后的回显）：「买 1 · 限价 @60000」；止损、止损限价在下单面板上叫计划委托，回显也叫它。 */
 export function describeRequest(request: OrderRequest): string {
   const side = request.side === 'buy' ? t`买` : t`卖`
   const price =
@@ -87,7 +87,8 @@ export function describeRequest(request: OrderRequest): string {
   ]
     .filter(Boolean)
     .join(t`，`)
-  return t`${side} ${request.qty} · ${typeName(request.type)}${price}${bracket ? t`（${bracket}）` : ''}`
+  const name = request.type === 'stop' || request.type === 'stop_limit' ? t`计划委托` : typeName(request.type)
+  return t`${side} ${request.qty} · ${name}${price}${bracket ? t`（${bracket}）` : ''}`
 }
 
 /** 这张单按什么价估：限价单与止损限价单用限价，止损单用触发价，市价单用最新价。 */

@@ -7,6 +7,7 @@ import {
   type Trade,
   createLedger,
   createMemoryPort,
+  dec,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
@@ -145,6 +146,44 @@ describe('模拟盘账户', () => {
     const env = await setup()
     const id = env.open('crypto')
     expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+  })
+})
+
+describe('模拟盘的只减仓挂单', () => {
+  it('挂着的只减仓限价单，成交前仓位被别的单平掉了一部分：数量压到剩下的仓位，不会开出反向仓位', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    expect(env.gateway.place(buy(id, PERP, '2'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '2' })
+    expect(env.gateway.place({ ...sell(id, PERP, '2', '110'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(sell(id, PERP, '1.5'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '0.5' })
+    env.print(PERP, 111)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((row) => !dec(row.qty).isZero()),
+    ).toEqual([])
+    const resting = env.orders().find((order) => order.price === '110')!
+    expect(resting).toMatchObject({ state: 'filled', qty: '0.5', filledQty: '0.5' })
+  })
+
+  it('仓位已经没了：挂着的只减仓单撤掉，不成交', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    expect(env.gateway.place(buy(id, PERP, '1'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.gateway.place({ ...sell(id, PERP, '1', '110'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(sell(id, PERP, '1'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    env.print(PERP, 111)
+    expect(env.trades()).toHaveLength(2)
+    expect(env.orders().find((order) => order.price === '110')).toMatchObject({ state: 'canceled' })
   })
 })
 

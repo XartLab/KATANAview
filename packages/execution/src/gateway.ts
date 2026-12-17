@@ -339,7 +339,21 @@ export function createGateway(deps: GatewayDeps) {
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
     return blocked && !blocked.ok ? `成交前补检保证金：${messageText(blocked.message)}` : null
   }
-  const venue = createReplayVenue({ port: deps.replay, token, specOf: specOfVenue, fillGuard })
+  // 挂着的只减仓单成交前复核：这个方向现在还能减多少（双向持仓看要平的那条腿，净持仓看净仓）
+  const reduceRoom = (order: { accountId: string; instrument: string; side: Side }): Dec | null => {
+    const account = accountOf(order.accountId)
+    if (!account) return null
+    const rows = ledger.derive().positions(account.id)
+    if (account.positionMode === 'hedge') {
+      const leg = order.side === 'sell' ? 'long' : 'short'
+      return rows
+        .filter((row) => row.instrument === order.instrument && row.leg === leg)
+        .reduce((sum, row) => sum.plus(dec(row.qty).abs()), dec('0'))
+    }
+    const net = dec(rows.find((row) => row.instrument === order.instrument && row.leg === 'net')?.qty ?? '0')
+    return order.side === 'sell' ? (net.gt(0) ? net : dec('0')) : net.lt(0) ? net.abs() : dec('0')
+  }
+  const venue = createReplayVenue({ port: deps.replay, token, specOf: specOfVenue, fillGuard, reduceRoom })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
   const venues: Venue[] = [decorated]
   const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
@@ -1435,6 +1449,7 @@ export function createGateway(deps: GatewayDeps) {
         token: 'paper',
         specOf: specOfVenue,
         fillGuard,
+        reduceRoom,
         paper: { rules: deps.paper.rules, lookup },
       })
     : null

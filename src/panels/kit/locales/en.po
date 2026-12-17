@@ -217,11 +217,10 @@ msgid "{panelName}设置"
 msgstr "{panelName} settings"
 
 #. placeholder {0}: request.qty
-#. placeholder {1}: typeName(request.type)
-#. placeholder {2}: bracket ? t`（${bracket}）` : ''
+#. placeholder {1}: bracket ? t`（${bracket}）` : ''
 #: src/panels/kit/order-ticket-model.ts
-msgid "{side} {0} · {1}{price}{2}"
-msgstr "{side} {0} · {1}{price}{2}"
+msgid "{side} {0} · {name}{price}{1}"
+msgstr "{side} {0} · {name}{price}{1}"
 
 #: src/panels/kit/ask-text.ts
 msgid "{text}（{tag}）"
@@ -305,10 +304,6 @@ msgstr "A target portfolio can only hold accounts in one currency (weights are n
 #: src/panels/kit/alerts.ts
 msgid "一次"
 msgstr "Once"
-
-#: src/panels/kit/one-tap.ts
-msgid "一键交易"
-msgstr "One-tap trading"
 
 #: src/panels/kit/alerts.ts
 msgid "上涨"
@@ -544,11 +539,6 @@ msgstr "Show all"
 #: src/panels/kit/SymbolState.tsx
 msgid "全部连接…"
 msgstr "Connect all…"
-
-#: src/panels/kit/one-tap.ts
-msgctxt "tooltip"
-msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
-msgstr "Off (default): closing and reversing ask for confirmation first. On: orders are sent on click, without confirmation. One switch shared by all charts and position tables."
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
@@ -850,6 +840,10 @@ msgstr "Tonghuashun"
 msgctxt "qty unit"
 msgid "名义价值"
 msgstr "Notional"
+
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "名义价值超过设置里的确认门槛，确认后经执行网关下单。"
+msgstr "The notional value is above the confirmation threshold in settings. After you confirm, the order goes through the execution gateway."
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -1390,6 +1384,11 @@ msgstr "Estimated from bars"
 #: src/panels/kit/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "The reminder's own pitch"
+
+#: src/panels/kit/confirm-rule.ts
+msgctxt "tooltip"
+msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
+msgstr "Notional value in the account currency (price × quantity). Empty places orders directly; enter 1000 and orders above 1000 ask for confirmation first. Charts, the DOM, the positions table and the order ticket all share this setting."
 
 #: src/panels/kit/SymbolBlock.tsx
 msgid "换成 {item}"
@@ -1988,10 +1987,6 @@ msgstr "Metric"
 msgid "确认"
 msgstr "Confirm"
 
-#: src/panels/kit/ConfirmOrder.tsx
-msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
-
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "确认改名"
 msgstr "Confirm rename"
@@ -2012,6 +2007,10 @@ msgstr "STAR Market"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
 msgstr "Remove"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "空着不确认"
+msgstr "Empty = never confirm"
 
 #: src/panels/kit/alerts.ts
 msgid "穿越"
@@ -2235,7 +2234,7 @@ msgstr "Quote {quote}"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "计划委托"
-msgstr ""
+msgstr "Trigger order"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"
@@ -2280,6 +2279,10 @@ msgstr "Resize settings bar"
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "Invalid asset symbol"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "超过这个名义价值要确认"
+msgstr "Confirm above this notional value"
 
 #: src/panels/kit/sound-events.ts
 msgid "轻提醒 · 中音"

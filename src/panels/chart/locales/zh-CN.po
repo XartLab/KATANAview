@@ -80,6 +80,18 @@ msgstr "{0, plural, other {删除 # 个指标}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, other {已添加「{1}」# 个指标}}"
 
+#. placeholder {0}: spec.title
+#. placeholder {1}: spec.body
+#: src/panels/chart/TradeOverlay.tsx
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. placeholder {0}: priceText(spec.price)
+#. placeholder {1}: priceText(event.price)
+#: src/panels/chart/TradeOverlay.tsx
+msgid "{0} → {1}"
+msgstr "{0} → {1}"
+
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -297,6 +309,14 @@ msgstr "{minutes}分 成交量"
 #: src/panels/chart/trade-overlay.ts
 msgid "{money}（{0}）"
 msgstr "{money}（{0}）"
+
+#: src/panels/chart/trade-menu.ts
+msgid "{name} {code} · {kind} {qty}{where}"
+msgstr "{name} {code} · {kind} {qty}{where}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "{name} {code} · 市价 {qty}"
+msgstr "{name} {code} · 市价 {qty}"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
@@ -1796,6 +1816,7 @@ msgstr "买一"
 msgid "买一 / 卖一"
 msgstr "买一 / 卖一"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "买入"
 msgstr "买入"
@@ -1952,8 +1973,8 @@ msgstr "仓位线不能改价"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
-msgstr "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
+msgid "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
+msgstr "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3709,6 +3730,7 @@ msgstr "卖"
 msgid "chart.line.ask"
 msgstr "卖一"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "卖出"
 msgstr "卖出"
@@ -8665,6 +8687,10 @@ msgstr "次细"
 msgid "止"
 msgstr "止"
 
+#: src/panels/chart/trade-menu.ts
+msgid "止损"
+msgstr "止损"
+
 #: src/panels/chart/trade-overlay.ts
 msgctxt "止盈止损腿"
 msgid "止损"
@@ -9856,9 +9882,18 @@ msgstr "确定性趋势指标 KST"
 msgid "确认"
 msgstr "确认"
 
+#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-menu.ts
+msgid "确认{name} {code}"
+msgstr "确认{name} {code}"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
 msgstr "确认删除"
+
+#: src/panels/chart/TradeOverlay.tsx
+msgid "确认改价"
+msgstr "确认改价"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -12479,6 +12514,10 @@ msgstr "阿隆指标 Aroon（Pine）"
 #: src/panels/chart/pine-titles.ts
 msgid "study.aroon-oscillator.title"
 msgstr "阿隆震荡指标 Aroon Osc"
+
+#: src/panels/chart/trade-menu.ts
+msgid "限价"
+msgstr "限价"
 
 #: src/panels/chart/IntradayLimit.tsx
 msgctxt "状态"

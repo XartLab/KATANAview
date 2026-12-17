@@ -125,7 +125,7 @@ function DomLadder({
   useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
-  const trading = useDomTrading(ctx, symbol, trade)
+  const trading = useDomTrading(ctx, symbol, trade, price)
   const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
