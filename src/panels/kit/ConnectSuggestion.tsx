@@ -26,9 +26,12 @@ export function ConnectSuggestion({ provider, ctx }: { provider: string; ctx: Pi
   const { detected, dismissed } = useSyncExternalStore(detectedStore.subscribe, detectedStore.get, detectedStore.get)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 页面刚打开时服务的地址还没拿到：等它连上（或确定没有）再问，免得先报「没发现」。
+  const serviceStatus = () => localService.get().status
+  const service = useSyncExternalStore(localService.subscribe, serviceStatus, serviceStatus)
   useEffect(() => {
-    void requestDetected(localService.endpoint())
-  }, [])
+    if (service !== 'checking') void requestDetected(localService.endpoint())
+  }, [service])
 
   const suggestion = suggestionFor(provider, { detected, connections, dismissed })
   if (!suggestion) return null

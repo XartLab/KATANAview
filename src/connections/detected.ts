@@ -77,15 +77,15 @@ export const detectedStore = {
   },
 }
 
-/** 问一次服务（30 秒内问过就不再问）；没有本机服务时当作什么都没探到。 */
+/** 问一次服务（30 秒内问过就不再问）；没有本机服务时当作什么都没探到，服务连上以后再来问时照常问。 */
 export async function requestDetected(
   endpoint: ServiceEndpoint | null,
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   now: number = Date.now(),
 ): Promise<void> {
+  if (!endpoint) return publish({ ...state, detected: [] })
   if (asking || now - askedAt < TTL_MS) return
   askedAt = now
-  if (!endpoint) return publish({ ...state, detected: [] })
   asking = true
   try {
     const reply = await fetchImpl(`${endpoint.url}${PATH}`, {

@@ -93,6 +93,9 @@ describe('requestDetected', () => {
   it('没有本机服务、服务回错或连不上：当作没探到（给去表单的那一行）', async () => {
     await requestDetected(null)
     expect(detectedStore.get().detected).toEqual([])
+    const late = (async () => new Response(JSON.stringify({ detected: [QMT] }))) as unknown as typeof fetch
+    await requestDetected(endpoint, late, 1)
+    expect(detectedStore.get().detected).toEqual([QMT])
     resetDetected()
     await requestDetected(endpoint, (async () => new Response('', { status: 404 })) as unknown as typeof fetch, 0)
     expect(detectedStore.get().detected).toEqual([])
