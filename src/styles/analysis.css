@@ -840,6 +840,12 @@
   align-self: center;
   background: currentColor;
 }
+.kc-an-series-tip-row.is-up::before {
+  background: var(--pnl-up);
+}
+.kc-an-series-tip-row.is-down::before {
+  background: var(--pnl-down);
+}
 .kc-an-series-tip-row .kc-an-series-tip-name {
   flex: 1;
   color: var(--ink-200);

@@ -374,7 +374,11 @@ export function SeriesView({
                     digits: format === 'number' && typeof value === 'number' && Number.isInteger(value) ? 0 : undefined,
                   })
                   return (
-                    <span key={line.label} className={`kc-an-series-tip-row is-s${(s % MAX_SERIES) + 1}`}>
+                    <span
+                      key={line.label}
+                      // 涨跌幅的线没有单一的颜色：色标跟这一点的正负走，跟图上那一点的颜色一样。
+                      className={`kc-an-series-tip-row is-s${(s % MAX_SERIES) + 1}${signed && typeof value === 'number' && sideOf(value) ? ` ${sideOf(value)}` : ''}`}
+                    >
                       <span className="kc-an-series-tip-name">{line.label}</span>
                       <span className={`kc-an-series-tip-value${text.tone ? ` is-${text.tone}` : ''}`}>
                         {text.text}
