@@ -5635,15 +5635,27 @@ button.kc-object-name:hover {
   opacity: 0;
   pointer-events: none;
 }
-.kc-news-group-pop {
+/* 选择器带上 data-slot：压过 KatanaUI 菜单本身的 flex 类（同为一个类时谁后加载谁赢）。 */
+.kc-news-group-pop[data-slot='dropdown-menu-content'] {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
   max-height: var(--radix-dropdown-menu-content-available-height);
   overflow-y: auto;
 }
-.kc-news-group-item {
+/* 每行用同一套列（subgrid）：日期、条数、类型、涨跌四列上下对齐，类型长短不一也不错位。 */
+.kc-news-group-pop [data-slot='dropdown-menu-item'].kc-news-group-item {
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
-  gap: var(--space-2);
+  justify-content: normal;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--space-2);
   align-items: baseline;
+}
+.kc-news-group-count {
+  text-align: end;
+}
+.kc-news-group-type {
+  text-align: start;
 }
 .kc-news-group-date,
 .kc-news-group-move {
