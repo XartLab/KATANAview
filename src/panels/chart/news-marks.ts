@@ -61,7 +61,6 @@ export function impactOrder(rows: readonly DatasetRow[], market: string): Readon
   return order
 }
 
-
 /** 「其他」不占序号色，用 series-other（第 5 节）。 */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务分类表里的类型名（数据标识），不是界面文案
 export const OTHER_IMPACT = '其他'
