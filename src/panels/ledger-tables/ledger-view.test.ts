@@ -11,6 +11,7 @@ import {
   type Ledger,
   createMemoryPort,
   positionOpenPnl,
+  dec,
 } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 import { setAccountNames } from '../../connections/account-names'
@@ -215,13 +216,21 @@ describe('账户表的行', () => {
     expect(accountCell(row, 'openPnl')).toBe('15.00')
   })
 
-  it('金额按账户币种的位数写、带千分位；手续费不截位（小额的会写成 0.00）', async () => {
+  it('金额按账户币种的位数写、带千分位；手续费只有截成 0.00 的小额才写全位', async () => {
     const { ledger } = await populated()
     const [row] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: false })
     const big = { ...row, balance: '1234567.891', fees: '0.0012' }
     expect(accountCell(big, 'balance')).toBe('1,234,567.89')
     expect(accountCell(big, 'fees')).toBe('0.0012')
+    expect(accountCell({ ...big, fees: '29.73872743' }, 'fees')).toBe('29.74')
     expect(accountCell({ ...big, currency: 'JPY' }, 'balance')).toBe('1,234,568')
+  })
+
+  it('已平净盈亏 = 账户币种的已平盈亏 − 手续费', async () => {
+    const { ledger } = await populated()
+    const [row] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: false })
+    expect(row.netPnl).toBe(dec(row.closedPnl).minus(dec(row.fees)).toFixed())
+    expect(accountCell({ ...row, netPnl: '-26.12872743' }, 'netPnl')).toBe('-26.13')
   })
 
   it('回放账户的浮动盈亏只用回放那一刻的价，不用实时价（#336）：表里与平仓确认框同一个数', async () => {
@@ -353,7 +362,7 @@ describe('交易表与订单表的行', () => {
     )
     expect(rows.every((row) => row.ended)).toBe(true)
     // 价格补到品种精度（BTC 最小价位 0.1 → 1 位），数量补到步长（0.001 → 3 位）
-    expect(rows.map((row) => orderPriceText(row)).sort()).toEqual([`100.0 / ${DASH}`, `${DASH} / ${DASH}`])
+    expect(rows.map((row) => orderPriceText(row)).sort()).toEqual([`100.0 / ${DASH}`, DASH])
     expect(orderQtyText({ ...rows[0], state: 'partial', filledQty: '1', qty: '3' })).toBe('1.000 / 3.000')
     expect(orderQtyText({ ...rows[0], state: 'filled', qty: '3' })).toBe('3.000')
   })

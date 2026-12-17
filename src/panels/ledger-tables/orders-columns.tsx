@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
+import { formatAvgPrice } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import { AccountBadge } from './AccountBadge'
@@ -33,6 +34,7 @@ export const orderColumnSpecs: ColumnSpec[] = [
   { id: 'direction', label: msg`方向`, width: 110 },
   { id: 'time', label: msg`时间`, width: 160 },
   { id: 'price', label: msg`价格（限价 / 触发价）`, width: 170, align: 'right' },
+  { id: 'avgPrice', label: msg`成交均价`, width: 120, align: 'right' },
   { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
   { id: 'comment', label: msg`备注`, width: 160 },
   { id: 'action', label: msg`操作`, width: 120 },
@@ -92,6 +94,12 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
     id: 'price',
     text: (row) => orderPriceText(row),
     title: () => t({ message: '限价 / 触发价；没有的一项写「—」', context: 'tooltip' }),
+  },
+  {
+    id: 'avgPrice',
+    kind: 'number',
+    text: (row) => (row.avgPrice === null ? DASH : formatAvgPrice(row.avgPrice, row.places.price)),
+    sort: (row) => row.avgPrice ?? undefined,
   },
   { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
   { id: 'comment', text: (row) => row.comment || DASH, title: (row) => row.comment || undefined },

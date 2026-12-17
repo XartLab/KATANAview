@@ -1325,6 +1325,10 @@ msgstr "成交"
 msgid "成交价"
 msgstr "成交价"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "成交均价"
+msgstr "成交均价"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交时间"
 msgstr "成交时间"

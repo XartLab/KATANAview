@@ -1325,6 +1325,10 @@ msgstr "Fills"
 msgid "成交价"
 msgstr "Fill price"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "成交均价"
+msgstr "Avg fill price"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交时间"
 msgstr "Fill time"

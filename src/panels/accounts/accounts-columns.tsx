@@ -36,6 +36,7 @@ export const accountColumnSpecs: ColumnSpec[] = [
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right' },
   { id: 'openPnl', label: msg`浮动盈亏`, width: 120, align: 'right' },
   { id: 'fees', label: msg`手续费`, width: 110, align: 'right' },
+  { id: 'netPnl', label: msg`已平净盈亏`, width: 120, align: 'right' },
 ]
 
 export const accountFields: FieldSpec[] = [
@@ -81,14 +82,15 @@ const venueCell = (id: 'equity' | 'holdings' | 'available'): DataColumn<AccountR
 })
 
 const amount = (
-  id: 'balance' | 'closedPnl' | 'fees',
+  id: 'balance' | 'closedPnl' | 'fees' | 'netPnl',
   value: (row: AccountRow) => string | null,
 ): DataColumn<AccountRow> => ({
   id,
   kind: 'number',
   text: (row) => accountCell(row, id),
   sort: (row) => value(row) ?? undefined,
-  tone: id === 'closedPnl' ? (row) => (row.privacy ? undefined : sign(row.closedPnl)) : undefined,
+  tone:
+    id === 'closedPnl' || id === 'netPnl' ? (row) => (row.privacy ? undefined : sign(value(row) ?? '0')) : undefined,
   title: (row) => row.otherCurrencies || undefined,
 })
 
@@ -136,4 +138,5 @@ export const accountColumns: DataColumn<AccountRow>[] = [
         : row.otherCurrencies || undefined,
   },
   amount('fees', (row) => row.fees),
+  amount('netPnl', (row) => row.netPnl),
 ]
