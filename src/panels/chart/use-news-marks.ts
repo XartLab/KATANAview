@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { filterParams, newsMarketOf } from '../kit/news-data'
 import { useNewsProvider } from '../kit/use-news-provider'
 import type { PanelContext } from '../kit/types'
+import { useThemeRevision } from '../../styles/appearance'
 import { token } from './css-token'
 import {
   buildNewsMarks,
@@ -29,11 +30,19 @@ const SERIES_FALLBACK = ['#6ea8fe', '#7bd389', '#e0b050', '#c792ea', '#f28b82', 
 /** 取数失败后多久重试（毫秒）：同热门榜的 RETRY_MS（panels/watchlist/use-hot-data.ts）。 */
 const RETRY_MS = 30_000
 
-/** 取分类色：`--series-1` 到 `--series-8`，和「其他」的 `--series-other`（画布读不了 CSS 变量，这里取出值再传）。 */
+/**
+ * 取分类色：`--series-1` 到 `--series-8`，和「其他」的 `--series-other`；悬停牌里的涨跌数字取 `--pnl-up` / `--pnl-down`（跟「涨跌颜色」设置走），
+ * 平用 `--ink-300`（同品种详情的平盘，symbol-details.css 的 .kc-sd-change.is-flat）。画布读不了 CSS 变量，这里取出值再传。
+ */
 function readColors(): MarkColors {
   return {
     series: (index) => token(`--series-${index + 1}`, SERIES_FALLBACK[index % SERIES_FALLBACK.length]),
     other: token('--series-other', '#7a8190'),
+    moves: {
+      up: token('--pnl-up', '#5bd36b'),
+      down: token('--pnl-down', '#ff5a5a'),
+      flat: token('--ink-300', '#a0a0a0'),
+    },
   }
 }
 
@@ -135,6 +144,8 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
       }),
     )
   })
+  // 主题或「涨跌颜色」换了：重读颜色重画（画布读不到 CSS 变量的变化）。
+  const themeRevision = useThemeRevision()
   useEffect(() => {
     if (!api || !active) return
     draw(api)
@@ -143,7 +154,7 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
       off()
       api.setTimescaleMarks([])
     }
-  }, [api, active, loaded, key])
+  }, [api, active, loaded, key, themeRevision])
 
   // 点标记：开事件栏（图不动：只开栏，不滚、不缩）。
   const open = useEffectEvent((hovered: string | null) => {

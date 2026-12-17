@@ -549,6 +549,7 @@ msgstr "5 个"
 msgid "5 分钟"
 msgstr "5 分钟"
 
+#: src/panels/chart/news-marks.ts
 #: src/panels/chart/spec.tsx
 msgid "5 日"
 msgstr "5 日"
@@ -6211,12 +6212,9 @@ msgstr "强：一律吸到 OHLC"
 msgid "study.liquidations.title"
 msgstr "强平"
 
-#. placeholder {0}: moves.today
-#. placeholder {1}: moves.next
-#. placeholder {2}: moves.week
 #: src/panels/chart/news-marks.ts
-msgid "当日 {0} · 次日 {1} · 5 日 {2}"
-msgstr "当日 {0} · 次日 {1} · 5 日 {2}"
+msgid "当日"
+msgstr "当日"
 
 #: src/panels/chart/NewsRail.tsx
 msgid "当日新闻"
@@ -8628,6 +8626,10 @@ msgstr "次千年"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次微"
 msgstr "次微"
+
+#: src/panels/chart/news-marks.ts
+msgid "次日"
+msgstr "次日"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次级"

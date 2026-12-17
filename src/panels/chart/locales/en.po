@@ -549,6 +549,7 @@ msgstr "5 ticks"
 msgid "5 分钟"
 msgstr "5 minutes"
 
+#: src/panels/chart/news-marks.ts
 #: src/panels/chart/spec.tsx
 msgid "5 日"
 msgstr "5 days"
@@ -6211,12 +6212,9 @@ msgstr "Strong: always snap to OHLC"
 msgid "study.liquidations.title"
 msgstr "Liquidations"
 
-#. placeholder {0}: moves.today
-#. placeholder {1}: moves.next
-#. placeholder {2}: moves.week
 #: src/panels/chart/news-marks.ts
-msgid "当日 {0} · 次日 {1} · 5 日 {2}"
-msgstr "Day {0} · next day {1} · 5 days {2}"
+msgid "当日"
+msgstr "Day 0"
 
 #: src/panels/chart/NewsRail.tsx
 msgid "当日新闻"
@@ -8628,6 +8626,10 @@ msgstr "Sub-millennium"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次微"
 msgstr "Sub-micro"
+
+#: src/panels/chart/news-marks.ts
+msgid "次日"
+msgstr "next day"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次级"

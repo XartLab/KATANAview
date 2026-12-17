@@ -16,12 +16,15 @@ const bars: Bar[] = [0, 1, 2, 3, 4, 5].map((index) => ({
 type Call = { kind: 'arc' | 'rect' | 'fill' | 'stroke' | 'text'; args: unknown[]; style: unknown }
 
 /** 一块假画布：记下 arc / rect / fill / stroke / fillText 的调用与当时的 fillStyle、strokeStyle；坐标换算 x = 100 + 40 * 序号。 */
-function scope(visible = { from: 0, to: 5 }): { scope: PrimitiveScope; calls: Call[] } {
+function scope(
+  visible = { from: 0, to: 5 },
+  measure: (text: string) => number = (text) => text.length * 5,
+): { scope: PrimitiveScope; calls: Call[] } {
   const calls: Call[] = []
   const state: Record<string, unknown> = {}
   const ctx = new Proxy(state, {
     get: (target, key) => {
-      if (key === 'measureText') return (text: string) => ({ width: text.length * 5 })
+      if (key === 'measureText') return (text: string) => ({ width: measure(text) })
       if (key === 'arc' || key === 'rect')
         return (...args: unknown[]) => calls.push({ kind: key, args, style: undefined })
       if (key === 'fill') return () => calls.push({ kind: 'fill', args: [], style: target.fillStyle })
@@ -161,5 +164,42 @@ describe('时间轴标记（#2189）', () => {
     item.tip.draw!(view.scope)
     expect(view.calls.filter((call) => call.kind === 'text').map((call) => call.args[0])).toContain('两行')
     expect(view.calls.filter((call) => call.kind === 'text').map((call) => call.args[0])).toContain('说明')
+  })
+  it('带颜色的说明：每段用自己的颜色画，不给的用牌的字色；hitInfo 拼成纯文本；内容一样的新数组不重画', () => {
+    const item = timescaleMarksPrimitive()
+    let updates = 0
+    item.primitive.attached!({ requestUpdate: () => updates++ })
+    const rich = () => ['2026-11-24 · 4 条', [{ text: '次日 ' }, { text: '+1.20%', color: '#ff0000', tabular: true }]]
+    item.set([mark({ tooltip: rich() })])
+    item.set([mark({ tooltip: rich() })])
+    expect(updates).toBe(1)
+    expect(item.primitive.describeHit!(`${TIMESCALE_MARK_PREFIX}a`)?.tooltip).toBe('2026-11-24 · 4 条\n次日 +1.20%')
+    const view = scope()
+    item.primitive.draw!(view.scope)
+    item.primitive.hoverChanged!(`${TIMESCALE_MARK_PREFIX}a`)
+    item.tip.draw!(view.scope)
+    const texts = view.calls.filter((call) => call.kind === 'text')
+    const styleOf = (text: string) => texts.find((call) => call.args[0] === text)?.style
+    expect(styleOf('次日 ')).toBe(DEFAULT_OPTIONS.colors.crosshairLabelText)
+    // tabular 的段逐字画：数字与符号都是红的。
+    for (const char of ['+', '1', '.', '2', '0', '%']) expect(styleOf(char)).toBe('#ff0000')
+  })
+  it('tabular 的段里每个数字占同样宽（0–9 里最宽的那个）：窄的 1 跟宽的 8 占的格一样', () => {
+    const item = timescaleMarksPrimitive()
+    // 假字体：1 宽 2，别的数字宽 6，别的字宽 4。
+    const measure = (text: string) =>
+      text.split('').reduce((sum, char) => sum + (char === '1' ? 2 : /\d/.test(char) ? 6 : 4), 0)
+    const xsOf = (digits: string) => {
+      item.set([mark({ text: '', tooltip: [[{ text: digits, tabular: true }]] })])
+      const view = scope(undefined, measure)
+      item.primitive.draw!(view.scope)
+      item.primitive.hoverChanged!(`${TIMESCALE_MARK_PREFIX}a`)
+      item.tip.draw!(view.scope)
+      return view.calls.filter((call) => call.kind === 'text').map((call) => call.args[1] as number)
+    }
+    const ones = xsOf('111')
+    const eights = xsOf('888')
+    expect(ones[1] - ones[0]).toBe(6)
+    expect(ones[1] - ones[0]).toBe(eights[1] - eights[0])
   })
 })

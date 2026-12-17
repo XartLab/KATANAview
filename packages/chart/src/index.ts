@@ -93,6 +93,9 @@ export {
   type SeriesMarkerPosition,
   type SeriesMarkerShape,
   type TimescaleMark,
+  type TipLine,
+  type TipRun,
+  type Tooltip,
   type TradeLink,
   type CrosshairEvent,
   type CrosshairMode,
@@ -121,6 +124,7 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
+export { tooltipText } from './primitives/hover-tip'
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {

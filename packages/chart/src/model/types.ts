@@ -316,7 +316,8 @@ export type SeriesMarker = {
  * color 是填充色（CSS 颜色字符串，画布读不了 CSS 变量，设计 token 由宿主解析好再传）；shape 是 circle，square 留给公告；
  * size 是直径（CSS 像素，夹在 6 到 16 之间）；text 写在里面（一位到两位数，「99+」这类宿主自己写）；
  * ring 为真时外面再描一圈 1px 的环，颜色是 ringColor（不给就用 color）；hollow 画空心（描边是 color，不填），ring 对空心的不起作用；
- * tooltip 是悬停时出的纯文本说明（可换行，不给就不出牌）；id 在这一份标记里唯一，命中给 `mark:time:${id}`（hitInfo 认它，value 是 null）。
+ * tooltip 是悬停时出的说明（Tooltip：纯文本可换行，或一行一项、每行几段带颜色的字；空的不出牌）；id 在这一份标记里唯一，命中给 `mark:time:${id}`
+ * （hitInfo 认它，value 是 null，tooltip 拼成纯文本）。
  */
 export type TimescaleMark = {
   id: string
@@ -328,8 +329,18 @@ export type TimescaleMark = {
   ring?: boolean
   ringColor?: string
   hollow?: boolean
-  tooltip: string
+  tooltip: Tooltip
 }
+
+/**
+ * 悬停牌里的一段字：color 给了就用它（CSS 颜色字符串，画布读不了 CSS 变量，宿主解析好再传），不给用牌的字色；
+ * tabular 为真时这一段里的数字每个占同样宽（取 0–9 里最宽的那个），换一个标记悬停、上下几行的数字不跟着字形宽窄跳。
+ */
+export type TipRun = { text: string; color?: string; tabular?: boolean }
+/** 悬停牌的一行：纯文本，或几段字（TipRun）。 */
+export type TipLine = string | readonly TipRun[]
+/** 悬停说明：纯文本（`\n` 换行），或一行一项。 */
+export type Tooltip = string | readonly TipLine[]
 
 /** 命中的标记的说明（chart.hitInfo）：tooltip 是悬停的那句话，value 是标记代表的价（挂告警用），time 是所在那根的开盘时间。 */
 export type MarkInfo = { tooltip: string | null; value: number | null; time: number | null }

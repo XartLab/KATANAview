@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar } from '@katanaview/chart'
+import { tooltipText, type Bar } from '@katanaview/chart'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -11,7 +11,9 @@ import {
   markSize,
   markSpan,
   mergeDays,
+  movesLine,
   parseNewsDays,
+  percentMove,
   priceMoves,
   signedPercent,
   topImpact,
@@ -29,7 +31,13 @@ const ORDER = new Map([
   ['市场情绪', 5],
   ['其他', 6],
 ])
-const COLORS: MarkColors = { series: (index) => `s${index + 1}`, other: 'other' }
+const COLORS: MarkColors = {
+  series: (index) => `s${index + 1}`,
+  other: 'other',
+  moves: { up: 'UP', down: 'DOWN', flat: 'FLAT' },
+}
+/** 悬停说明拼成纯文本（图表包的 hitInfo 也这么拼）。 */
+const tip = (mark: { tooltip: Parameters<typeof tooltipText>[0] }) => tooltipText(mark.tooltip)
 const ZONE = 'Asia/Shanghai'
 
 const day = (
@@ -166,7 +174,7 @@ describe('金样例：日线', () => {
   })
   it('悬停四行：日期条数、类型分布、方向、涨跌（图上自己的 K 线算）', () => {
     // 11-24 收盘 13，前一日 12：+8.33%；次日 14 比 13：+7.69%；5 日图上没有这么远：还没到
-    expect(marks[1].tooltip).toBe(
+    expect(tip(marks[1])).toBe(
       [
         '2026-11-24 · 4 条',
         '公告 2 · 市场情绪 1 · 未标 1',
@@ -174,6 +182,32 @@ describe('金样例：日线', () => {
         '当日 +8.33% · 次日 +7.69% · 5 日 —（还没到）',
       ].join('\n'),
     )
+  })
+  it('第四行的涨跌数字按涨跌上色、等宽排；标签与「还没到」不上色', () => {
+    const line = marks[1].tooltip[3]
+    expect(Array.isArray(line)).toBe(true)
+    const runs = line as readonly { text: string; color?: string; tabular?: boolean }[]
+    const valued = runs.filter((run) => run.color !== undefined)
+    expect(valued).toEqual([
+      { text: '+8.33%', color: 'UP', tabular: true },
+      { text: '+7.69%', color: 'UP', tabular: true },
+    ])
+    expect(runs.find((run) => run.text === '—（还没到）')).toEqual({ text: '—（还没到）' })
+  })
+  it('跌用跌色、平用中性色（颜色是宿主读出的 token，换了涨跌颜色设置就换）', () => {
+    const runs = movesLine(
+      {
+        today: { text: '−1.00%', tone: 'down' },
+        next: { text: '0.00%', tone: 'flat' },
+        week: { text: '+2.00%', tone: 'up' },
+      },
+      { up: 'red', down: 'green', flat: 'grey' },
+    )
+    expect(runs.filter((run) => run.color).map((run) => [run.text, run.color])).toEqual([
+      ['−1.00%', 'green'],
+      ['0.00%', 'grey'],
+      ['+2.00%', 'red'],
+    ])
   })
   it('全部没标：空心圆，描边用 series-other；没有环', () => {
     const [only] = buildNewsMarks({
@@ -185,7 +219,7 @@ describe('金样例：日线', () => {
       colors: COLORS,
     })
     expect(only).toMatchObject({ hollow: true, color: 'other', ring: false })
-    expect(only.tooltip.split('\n')[1]).toBe('未标 2')
+    expect(tip(only).split('\n')[1]).toBe('未标 2')
   })
   it('「其他」类用 series-other 的颜色', () => {
     const [other] = buildNewsMarks({
@@ -257,7 +291,7 @@ describe('落到哪一根', () => {
     })
     expect(marks).toHaveLength(1)
     expect(marks[0]).toMatchObject({ text: '7', ring: true, color: 's1' })
-    expect(marks[0].tooltip.split('\n')[0]).toBe('2026-11-23 ~ 2026-11-26 · 7 条')
+    expect(tip(marks[0]).split('\n')[0]).toBe('2026-11-23 ~ 2026-11-26 · 7 条')
     expect(mergeDays(DAYS).impact.get('公告')).toBe(3)
   })
   it('日线上没有那一天的柱（休市）就不收', () => {
@@ -284,13 +318,24 @@ describe('涨跌的文字', () => {
     expect(signedPercent(0.0123)).toBe('+1.23%')
     expect(signedPercent(-0.004)).toBe('−0.40%')
   })
+  it('四舍五入成 0 的写 0.00%、算平，不写 +0.00% 或 −0.00%', () => {
+    expect(percentMove(0)).toEqual({ text: '0.00%', tone: 'flat' })
+    expect(percentMove(-0.00004)).toEqual({ text: '0.00%', tone: 'flat' })
+    expect(percentMove(0.00005)).toEqual({ text: '+0.01%', tone: 'up' })
+    expect(percentMove(-0.02)).toEqual({ text: '−2.00%', tone: 'down' })
+  })
   it('没载入写「—」，还没到写「—（还没到）」', () => {
     const closes = [
       { date: '2026-11-24', close: 10 },
       { date: '2026-11-25', close: 11 },
     ]
-    expect(priceMoves('2026-11-24', closes)).toEqual({ today: '—', next: '+10.00%', week: '—（还没到）' })
-    expect(priceMoves('2026-01-01', closes)).toEqual({ today: '—', next: '—', week: '—' })
+    expect(priceMoves('2026-11-24', closes)).toEqual({
+      today: { text: '—', tone: null },
+      next: { text: '+10.00%', tone: 'up' },
+      week: { text: '—（还没到）', tone: null },
+    })
+    const none = { text: '—', tone: null }
+    expect(priceMoves('2026-01-01', closes)).toEqual({ today: none, next: none, week: none })
   })
 })
 
@@ -322,8 +367,8 @@ describe('窗口复用的缓存跟着新闻与收盘价失效', () => {
     expect(refreshed.marks.map((mark) => mark.text)).toEqual(['5'])
     expect(refreshed.marks[0].color).toBe('s1')
     expect(refreshed.marks[0].ring).toBe(true)
-    expect(refreshed.marks[0].tooltip).toContain('5 条')
-    expect(refreshed.marks[0].tooltip).toContain('公告 3 · 市场情绪 2')
+    expect(tip(refreshed.marks[0])).toContain('5 条')
+    expect(tip(refreshed.marks[0])).toContain('公告 3 · 市场情绪 2')
   })
 
   it('收盘价变了（最后一根被实时行情原地换掉）后重算涨跌', () => {
@@ -331,11 +376,11 @@ describe('窗口复用的缓存跟着新闻与收盘价失效', () => {
     const days = [day('2026-11-26', 1, { 公告: 1 }, { positive: 1 })]
     const first = draw(null, days, bars)
     // 11-26 收 15、11-27 收 16：次日 +6.67%
-    expect(first.marks[0].tooltip).toContain('次日 +6.67%')
+    expect(tip(first.marks[0])).toContain('次日 +6.67%')
     // 图表包对外的 bars() 是活数组，实时更新只把最后一格换成新的一根（packages/chart/src/model/bars.ts 的 updateBarsInPlace）
     bars[bars.length - 1] = { ...bars[bars.length - 1], close: 18 }
     const ticked = draw(first.cache, days, bars)
-    expect(ticked.marks[0].tooltip).toContain('次日 +20.00%')
+    expect(tip(ticked.marks[0])).toContain('次日 +20.00%')
   })
 
   it('K 线与新闻都没变、只是窗口动了：复用同一份缓存', () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { TimescaleMark } from '../model/types'
 import { scaleFont } from '../render/canvas'
-import { drawTip } from './hover-tip'
+import { drawTip, tooltipText } from './hover-tip'
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 
 // 内置可画层：时间轴标记（宿主经 chart.setTimescaleMarks 给整份，XartLab/KATANAview#2189 规格第 5 节）。
@@ -73,7 +73,23 @@ const same = (a: TimescaleMark, b: TimescaleMark) =>
   a.ring === b.ring &&
   a.ringColor === b.ringColor &&
   a.hollow === b.hollow &&
-  a.tooltip === b.tooltip
+  (a.tooltip === b.tooltip || sameTip(a.tooltip, b.tooltip))
+
+/** 两份说明一样不一样：带颜色的说明每次是新数组，逐段比（不然每次 set 都当变了、白重画）。 */
+function sameTip(a: TimescaleMark['tooltip'], b: TimescaleMark['tooltip']): boolean {
+  if (typeof a === 'string' || typeof b === 'string') return a === b
+  if (a.length !== b.length) return false
+  return a.every((line, row) => {
+    const other = b[row]
+    if (typeof line === 'string' || typeof other === 'string') return line === other
+    return (
+      line.length === other.length &&
+      line.every(
+        (run, k) => run.text === other[k].text && run.color === other[k].color && run.tabular === other[k].tabular,
+      )
+    )
+  })
+}
 
 export function timescaleMarksPrimitive() {
   let marks: TimescaleMark[] = []
@@ -155,7 +171,7 @@ export function timescaleMarksPrimitive() {
       if (!mark) return null
       const index = barOf(bars, mark.time)
       // 没有价：标记挂在时间轴上，不代表一个价位。
-      return { tooltip: mark.tooltip, value: null, time: index >= 0 ? bars[index].time : null }
+      return { tooltip: tooltipText(mark.tooltip), value: null, time: index >= 0 ? bars[index].time : null }
     },
     hoverChanged(id) {
       const next = id?.startsWith(TIMESCALE_MARK_PREFIX) ? id : null
@@ -170,13 +186,13 @@ export function timescaleMarksPrimitive() {
       host = null
     },
   }
-  /** 悬停说明牌：画在 top 层，纯文本（TradingView 的时间轴标记说明也不支持 HTML），不被别的可画层盖住。 */
+  /** 悬停说明牌：画在 top 层，不被别的可画层盖住。只有字和字色（TradingView 的时间轴标记说明也不支持 HTML）：涨跌数字按宿主给的颜色上色。 */
   const tip: ChartPrimitive = {
     layer: 'top',
     draw(scope) {
       const item =
         hovered === null ? undefined : placed.find((one) => `${TIMESCALE_MARK_PREFIX}${one.mark.id}` === hovered)
-      if (item?.mark.tooltip) drawTip(scope, item.box, item.mark.tooltip)
+      if (item && tooltipText(item.mark.tooltip)) drawTip(scope, item.box, item.mark.tooltip)
     },
   }
   return {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { Bar, TimescaleMark } from '@katanaview/chart'
+import type { Bar, TimescaleMark, TipLine, TipRun } from '@katanaview/chart'
 import type { Frame } from '@katanaview/market/frames'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { directionLabel } from '../kit/news-data'
@@ -215,48 +215,75 @@ export function dailyCloses(bars: readonly Bar[], frame: Frame, zone: string): {
   return out
 }
 
-/** 涨跌百分比的文字：带正负号、两位小数，减号用真正的「−」（第 5 节的样子）。 */
-export function signedPercent(value: number): string {
+/**
+ * 一个涨跌：文字与方向。tone 是 up / down / flat（按写出来的两位小数判断：四舍五入成 0.00% 的算平），
+ * 没有数（还没到、图上没载入）是 null，不上色。
+ */
+export type Move = { text: string; tone: 'up' | 'down' | 'flat' | null }
+
+/** 涨跌百分比：带正负号、两位小数，减号用真正的「−」（第 5 节的样子）；四舍五入成 0 的写「0.00%」，算平。 */
+export function percentMove(value: number): Move {
   const percent = Math.abs(value * 100).toFixed(2)
-  return `${value < 0 ? '−' : '+'}${percent}%`
+  if (Number(percent) === 0) return { text: '0.00%', tone: 'flat' }
+  return value < 0 ? { text: `−${percent}%`, tone: 'down' } : { text: `+${percent}%`, tone: 'up' }
 }
 
-const PLACEHOLDER = '—'
+/** 涨跌百分比的文字（见 percentMove）。 */
+export const signedPercent = (value: number): string => percentMove(value).text
+
+const PLACEHOLDER: Move = { text: '—', tone: null }
+
+export type Moves = { today: Move; next: Move; week: Move }
 
 /**
  * 悬停第四行：当日、次日、5 日涨跌，都是从图上自己的 K 线算的事实（不写概率、预测、胜率）。
  * 当日 = 当天最后一根的收盘比前一交易日最后一根的收盘；次日、5 日 = 之后第 1、第 5 个交易日的收盘比当天收盘（5 个交易日是一周）。
  * 还没到的写「—（还没到）」，图上没载入的写「—」。
  */
-export function priceMoves(
-  date: string,
-  closes: readonly { date: string; close: number }[],
-): { today: string; next: string; week: string } {
+export function priceMoves(date: string, closes: readonly { date: string; close: number }[]): Moves {
   const at = closes.findIndex((item) => item.date === date)
   if (at < 0) return { today: PLACEHOLDER, next: PLACEHOLDER, week: PLACEHOLDER }
   const base = closes[at].close
-  const ahead = (step: number): string => {
+  const ahead = (step: number): Move => {
     const target = closes[at + step]
-    if (!target) return t`—（还没到）`
-    return base > 0 ? signedPercent(target.close / base - 1) : PLACEHOLDER
+    if (!target) return { text: t`—（还没到）`, tone: null }
+    return base > 0 ? percentMove(target.close / base - 1) : PLACEHOLDER
   }
   const before = closes[at - 1]
   return {
-    today: before && before.close > 0 ? signedPercent(base / before.close - 1) : PLACEHOLDER,
+    today: before && before.close > 0 ? percentMove(base / before.close - 1) : PLACEHOLDER,
     next: ahead(1),
     week: ahead(5),
   }
 }
 
-/** 悬停的说明牌（纯文本，四行；合并了几天的写日期范围，涨跌只写当根）。 */
+/** 悬停牌里涨跌数字的颜色：涨、跌跟「设置 › 外观 › 涨跌颜色」走（--pnl-up / --pnl-down），平用中性色。 */
+export type MoveColors = { up: string; down: string; flat: string }
+
+/** 第四行拆成段：标签用牌的字色，数字按涨跌上色、等宽排（换着悬停时数字不跟字形宽窄跳）。 */
+export function movesLine(moves: Moves, colors: MoveColors): TipRun[] {
+  const value = (move: Move): TipRun =>
+    move.tone === null ? { text: move.text } : { text: move.text, color: colors[move.tone], tabular: true }
+  return [
+    { text: `${t`当日`} ` },
+    value(moves.today),
+    { text: ` · ${t`次日`} ` },
+    value(moves.next),
+    { text: ` · ${t`5 日`} ` },
+    value(moves.week),
+  ]
+}
+
+/** 悬停的说明牌（四行；合并了几天的写日期范围，涨跌只写当根）。前三行纯文本，第四行的涨跌数字带颜色。 */
 export function newsTip(
   merged: NewsDay,
   days: readonly NewsDay[],
   order: ReadonlyMap<string, number>,
-  moves: { today: string; next: string; week: string } | null,
-): string {
+  moves: Moves | null,
+  colors: MoveColors,
+): TipLine[] {
   const head = days.length > 1 ? `${days[0].tradeDate} ~ ${days.at(-1)!.tradeDate}` : merged.tradeDate
-  const lines = [t`${head} · ${merged.total} 条`]
+  const lines: TipLine[] = [t`${head} · ${merged.total} 条`]
   const types = [...merged.impact.entries()]
     .sort(([a, x], [b, y]) => y - x || (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity))
     .map(([name, count]) => `${name} ${count}`)
@@ -265,8 +292,8 @@ export function newsTip(
   const direction = (key: 'positive' | 'negative' | 'neutral') =>
     `${directionLabel(key)} ${merged.direction.get(key) ?? 0}`
   lines.push([direction('positive'), direction('negative'), direction('neutral')].join(' · '))
-  if (moves) lines.push(t`当日 ${moves.today} · 次日 ${moves.next} · 5 日 ${moves.week}`)
-  return lines.join('\n')
+  if (moves) lines.push(movesLine(moves, colors))
+  return lines
 }
 
 /** 条数写进圆里：100 条及以上写「99+」。 */
@@ -284,6 +311,8 @@ export type MarkColors = {
   series: (index: number) => string
   /** `--series-other`：「其他」类、环、没标过的空心圆的描边。 */
   other: string
+  /** 悬停牌里涨跌数字的颜色。 */
+  moves: MoveColors
 }
 
 export type NewsMarkInput = {
@@ -381,14 +410,14 @@ export function buildNewsMarks(input: NewsMarkInput): TimescaleMark[] {
       ring: !allUntagged && sum.impact.size > 1,
       ringColor: colors.other,
       hollow: allUntagged,
-      tooltip: newsTip(sum, list, order, moves),
+      tooltip: newsTip(sum, list, order, moves, colors.moves),
     }
   })
 }
 
 /** 周线、月线这类一根包着几天的：只有这一根自己的涨跌（收盘比前一根收盘），次日与 5 日不逐日算。 */
-function bodyMove(bars: readonly Bar[], index: number): { today: string; next: string; week: string } {
+function bodyMove(bars: readonly Bar[], index: number): Moves {
   const before = bars[index - 1]
-  const today = before && before.close > 0 ? signedPercent(bars[index].close / before.close - 1) : PLACEHOLDER
+  const today = before && before.close > 0 ? percentMove(bars[index].close / before.close - 1) : PLACEHOLDER
   return { today, next: PLACEHOLDER, week: PLACEHOLDER }
 }
