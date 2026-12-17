@@ -620,6 +620,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason > span {
+  padding-inline-start: 0;
+  text-indent: 0;
+}
 .kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason > span + span::before {
   content: ' · ';
 }

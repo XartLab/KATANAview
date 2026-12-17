@@ -947,6 +947,11 @@
 .kc-an-headline-reason > span {
   min-width: 0;
 }
+/* 每条原因以表名开头（#2869）；窄格子里一条折成几行时，续行缩进一个字，几条之间看得出哪行是新的一条。 */
+.kc-an-headline-reason:not(.is-inline) > span {
+  padding-inline-start: 1em;
+  text-indent: -1em;
+}
 /* 稿件句子里（句子在别人的 <p> 里）：原因接在句末，行内。 */
 .kc-an-headline-reason.is-inline {
   display: inline;
