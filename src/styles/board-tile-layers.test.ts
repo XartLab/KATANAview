@@ -18,3 +18,19 @@ describe('看板一格的叠放', () => {
     expect(body.some((rule) => /(^|[;\s])isolation:\s*isolate/.test(rule.body))).toBe(true)
   })
 })
+
+// 分析工具的根（.kc-an-view）与组件根之间隔着 A2UI 的宿主元素（a2ui-react-*，display: contents，A2UI 0.15 起，#2470）。
+// 写成「.kc-an-view > 组件根」的选择器选不中任何东西（第 98 轮：报头那排数的「不换行」因此落空，窄格子里折成几行、被裁），
+// 要写成「.kc-an-view > * > 组件根」。
+describe('分析工具根下的选择器隔着宿主元素', () => {
+  it('没有「.kc-an-view > 组件根」这种选不中的写法', () => {
+    const files = ['src/styles/board.css', 'src/styles/analysis.css', 'src/styles/board-rotation.css']
+    const offenders = files.flatMap((file) =>
+      rules(file)
+        .flatMap((rule) => rule.selector.split(','))
+        .filter((selector) => /\.kc-an-view\s*>\s*(?!\*)[.\w]/.test(selector))
+        .map((selector) => `${file}: ${selector.trim()}`),
+    )
+    expect(offenders).toEqual([])
+  })
+})

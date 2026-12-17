@@ -550,24 +550,30 @@
 
 /* 报头里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
    档位表里 16 往上就是 28，一排九项放不下）；项之间等宽铺开，用细线隔开。 */
-/* 数不截断（#1801）：一项最窄是它自己的字那么宽，宽的时候各项等分；一排放不下就左右滚动，不写「3,65…」。 */
+/* 数不截断（#1801）：一项最窄是它自己的字那么宽，宽的时候各项等分；一排放不下就这一排左右滚动，不写「3,65…」，也不折行
+   （报头只有两行网格高，折成几行就被裁掉，第 98 轮）。组件根前面隔着 A2UI 的宿主元素，选择器写「.kc-an-view > * >」
+   （src/styles/board-tile-layers.test.ts 守着）。取不到的原因那一行（ReasonGroup）在这一排下面，不跟着左右滚。 */
 .kc-board-tile.is-masthead .kc-an {
   justify-content: center;
+  gap: 0;
   padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 /* 市场全景条撑满报头这一格：格子比它高时多出来的地方由它自己吃掉（条里的内容照旧垂直居中），不在上下各留一条黑带。 */
-.kc-board-tile.is-masthead .kc-an > .kc-an-view > .k-pulse {
+.kc-board-tile.is-masthead .kc-an > .kc-an-view > * > .k-pulse {
   flex: 1 1 auto;
 }
-.kc-board-tile.is-masthead .kc-an > .kc-an-view > .kc-an-stack.is-row,
-.kc-board-tile.is-masthead .kc-an > .kc-an-stack.is-row {
+.kc-board-tile.is-masthead .kc-an > .kc-an-view > * > .kc-an-stack.is-row {
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   align-items: stretch;
   gap: 0;
-  height: 100%;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* 右边 24px 渐隐（遮罩只看不透明度，用 currentColor 不写色值）：放不下时最后一项淡出、看得出右边还有（滚动条是藏起来的）；放得下时那一段是最后一项右边的空白，看不出来。 */
+  mask-image: linear-gradient(to right, currentColor calc(100% - 24px), transparent);
 }
 .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot {
   display: flex;
@@ -603,16 +609,23 @@
   overflow-wrap: normal;
   text-overflow: ellipsis;
 }
-/* 取不到的数写「—」，原因在数下面写一行（#2863）：报头里跟停住的说明一样不换行、超出 24ch 用省略号，全文在单开「市场状态」时看。 */
+/* 取不到的数写「—」，原因在这一排下面写一行、同一条只写一次（ReasonGroup）：报头只有这一行的地方，几条用「 · 」接成一行，
+   放不下用省略号，悬停看全文（title），全文也在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
 .kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason {
-  flex-wrap: nowrap;
-  max-width: 24ch;
-  white-space: nowrap;
-}
-.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason > span {
+  display: block;
+  flex: none;
+  padding: 0 12px 2px;
   overflow: hidden;
   overflow-wrap: normal;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason > span + span::before {
+  content: ' · ';
+}
+/* 这一行横贯整条报头，开头写一个「—」：说的是上面那些「—」为什么没数，不是左边第一项的说明。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason::before {
+  content: '— ';
 }
 
 /* 读数（报头里每一项的数）：左边 2px 强调色竖条，标明这是读数、不是正文（同 AttributionBars 汇总行的合计）。
