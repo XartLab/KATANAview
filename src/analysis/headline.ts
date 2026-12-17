@@ -16,6 +16,8 @@ export type HeadlineSegment = {
   value: boolean
   tone?: 'up' | 'down' | 'accent'
   unavailable?: boolean
+  /** 取不到的原因（只在 unavailable 时有）：数的位置写「—」，原因由整句写一次（sentenceReasons），不跟着每个数重复（#2863）。 */
+  reason?: string
   /** 这个值来自停住的表（最后一次的结果）：句子下面写停在什么时候和原因（决策记录 0037）。 */
   stale?: Stale
 }
@@ -35,7 +37,9 @@ function valueSegments(part: Record<string, unknown>): HeadlineSegment[] {
   // 停住的值是 { stale, value }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
   const stale = isStaleValue(part.value) ? part.value.stale : undefined
   const raw = isStaleValue(part.value) ? part.value.value : part.value
-  if (isUnavailable(raw)) return [{ text: plainText(raw), value: true, unavailable: true }]
+  // 取不到是数据源的事，不是这个数的事：一句话里从同一张表取的几个数原因相同，写进数的位置就重复几遍（#2863）。
+  // 数的位置写「—」，原因带在片段上，整句写一次。
+  if (isUnavailable(raw)) return [{ text: '—', value: true, unavailable: true, reason: plainText(raw) }]
   if (format === 'text')
     return [
       {
@@ -76,4 +80,9 @@ export function headlineSegments(parts: unknown): HeadlineSegment[] {
     if (!('value' in part)) return []
     return valueSegments(part)
   })
+}
+
+/** 一句话里取不到的原因：按出现的先后，同一条只算一次（几个数取自同一张表时原因相同，#2863）。 */
+export function sentenceReasons(segments: readonly HeadlineSegment[]): string[] {
+  return [...new Set(segments.flatMap((segment) => (segment.reason === undefined ? [] : [segment.reason])))]
 }

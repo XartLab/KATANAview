@@ -601,19 +601,16 @@
   overflow-wrap: normal;
   text-overflow: ellipsis;
 }
-/* 取不到的数：一条短横，不写一长段原因把这一排撑乱；原因在放大这一格或单独打开「市场状态」时看。 */
-.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-value.is-unavailable {
-  display: inline-block;
-  overflow: hidden;
-  width: 1ch;
-  height: 22px;
-  color: transparent;
-  vertical-align: bottom;
+/* 取不到的数写「—」，原因在数下面写一行（#2863）：报头里跟停住的说明一样不换行、超出 24ch 用省略号，全文在单开「市场状态」时看。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason {
+  flex-wrap: nowrap;
+  max-width: 24ch;
   white-space: nowrap;
 }
-.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-value.is-unavailable::before {
-  content: '—';
-  color: var(--ink-300);
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason > span {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
 }
 
 /* 读数（报头里每一项的数）：左边 2px 强调色竖条，标明这是读数、不是正文（同 AttributionBars 汇总行的合计）。

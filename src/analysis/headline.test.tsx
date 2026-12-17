@@ -10,10 +10,11 @@ import { activateLocale, i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
 import { setDisplayZone } from '../time/current'
 import { unavailable } from './format'
-import { headlineSegments } from './headline'
+import { headlineSegments, sentenceReasons } from './headline'
 import { checkDefinition } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { HeadlineView } from './views/HeadlineView'
+import { SegmentsView } from './views/SegmentsView'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -54,17 +55,31 @@ describe('结论句：把算出来的数填进句式', () => {
     ])
   })
 
-  it('值没到写「—」，取不到写原因，不上色', () => {
+  it('值没到写「—」；取不到也写「—」、不上色，原因带在片段上，整句只写一次（#2863）', () => {
     const segments = headlineSegments([
       { value: undefined, format: 'percent', tone: 'auto' },
       { value: undefined, format: 'text' },
       { value: unavailable('没有连接提供 A.SIM 的行情'), format: 'percent', tone: 'auto' },
+      { value: unavailable('没有连接提供 A.SIM 的行情'), format: 'price' },
     ])
     expect(segments).toEqual([
       { text: '—', value: true, tone: undefined },
       { text: '—', value: true, tone: undefined },
-      { text: '没有连接提供 A.SIM 的行情', value: true, unavailable: true },
+      { text: '—', value: true, unavailable: true, reason: '没有连接提供 A.SIM 的行情' },
+      { text: '—', value: true, unavailable: true, reason: '没有连接提供 A.SIM 的行情' },
     ])
+    expect(sentenceReasons(segments)).toEqual(['没有连接提供 A.SIM 的行情'])
+    const html = renderToStaticMarkup(<HeadlineView segments={segments} />)
+    expect(html.match(/没有连接提供 A.SIM 的行情/g)).toHaveLength(1)
+    expect(html).toContain('kc-an-headline-reason')
+    // 稿件句子（SegmentsView）同样：句末写一次，行内。
+    const sentence = renderToStaticMarkup(
+      <p>
+        <SegmentsView segments={segments} />
+      </p>,
+    )
+    expect(sentence.match(/没有连接提供 A.SIM 的行情/g)).toHaveLength(1)
+    expect(sentence).toContain('kc-an-headline-reason is-inline')
   })
 
   it('渲染：数用读数的样式，涨跌用语义色的类', () => {
