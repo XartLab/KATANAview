@@ -5525,7 +5525,7 @@ msgstr "保证金不够：这张单要多押 {need} {currency}，可用保证金
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.marginByAdapter"
-msgstr "保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上"
+msgstr "保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

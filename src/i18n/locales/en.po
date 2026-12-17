@@ -5525,7 +5525,7 @@ msgstr "Insufficient margin: this order needs {need} {currency} more, but only {
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.marginByAdapter"
-msgstr "Margin mode and leverage are recorded on sim, replay and live accounts by the adapter only"
+msgstr "Margin mode and leverage are recorded on sim, paper, replay and live accounts by the adapter only"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

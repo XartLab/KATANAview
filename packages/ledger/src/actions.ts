@@ -2460,12 +2460,15 @@ export function applyLedgerAction(
       if (patch.margin !== undefined) {
         if (
           !isAdapter(ctx.origin) ||
-          (account.source !== 'replay' && account.source !== 'sim' && account.source !== 'live')
+          (account.source !== 'replay' &&
+            account.source !== 'sim' &&
+            account.source !== 'paper' &&
+            account.source !== 'live')
         )
           return fail(
             /*i18n*/ {
               id: 'ledger.account.marginByAdapter',
-              message: '保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上',
+              message: '保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上',
             },
           )
         const setting = marginSettingFrom(patch.margin)

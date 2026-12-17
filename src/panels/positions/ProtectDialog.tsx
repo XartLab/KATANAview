@@ -58,7 +58,7 @@ function ProtectForm({ request, onClose }: { request: ProtectRequest; onClose: (
   const state = protectAvailability(
     [{ accountId: request.accountId, instrument: request.instrument, leg: 'net', qty }],
     account,
-    host.execution.replayAccount()?.id ?? null,
+    { accountId: host.execution.replayAccount()?.id ?? null, tradable: (item) => host.execution.tradable(item) },
   )
   const tick = specs.get(request.instrument)?.tickSize
   const avg = position?.avgPrice ?? null

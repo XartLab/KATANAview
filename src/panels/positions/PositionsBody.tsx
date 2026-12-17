@@ -37,7 +37,7 @@ import {
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
-import type { InstrumentSpec } from '@katanaview/ledger'
+import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
@@ -140,12 +140,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
   const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
+  const live = { accountId: replayId, tradable: (account: Account) => host.execution.tradable(account) }
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
     planClose(
       rows.flatMap((row) => row.legs),
       action,
       accountMap,
-      { accountId: replayId, tradable: (account) => host.execution.tradable(account) },
+      live,
     )
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
   useEffect(() => {
@@ -196,7 +197,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   // ---- 保护仓位（#1732 F3）：叶行行尾 ✎、右键「保护仓位…」 ----
   const protectState = (row: BookRow) =>
     row.kind === 'leaf'
-      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), replayId)
+      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), live)
       : { ok: false, why: t`分组行里有几条仓位，展开后在单条仓位上设` }
   const beginProtect = (row: BookRow) => {
     const [leg] = row.legs
