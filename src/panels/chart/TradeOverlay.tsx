@@ -508,7 +508,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
 /** 改单在途的预览线、委托线：半透明，看得出还没定。 */
 const PENDING_OPACITY = 0.55
 /** 放在最新价错的一边：再淡一些，松手不会发单。 */
-const WRONG_SIDE_OPACITY = 0.35
+const WRONG_SIDE_OPACITY = 0.5
 /** 预览线滑回去要多久摘掉：跟图表包价格线 glideTo 的弹簧（约 250ms 走完）一致，多留一点。 */
 const RETRACT_MS = 300
 /** 已发出的预览线最多等多久台账里的线（服务回话后镜像一般一两百毫秒就到，这里是兜底）。 */
