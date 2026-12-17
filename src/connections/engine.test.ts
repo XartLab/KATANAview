@@ -52,6 +52,8 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
     stop,
     setBudget: async () => ({ ok: true, effect: 'applied' }),
     confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+    catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+    create: async () => ({ ok: false as const, message: 'no create' }),
     tradeLocked: async () => {},
     instance: async () => ({ ok: true }),
     setParams: async () => ({ ok: true }),

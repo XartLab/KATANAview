@@ -7,12 +7,17 @@
 
 import { join } from 'node:path'
 import {
+  checkCreate,
   checkSetParams,
+  engineCatalogFrameSchema,
   ENGINE_BRIDGE_URL,
   ENGINE_BRIDGE_VERSION,
   engineAckSchema,
   engineSnapshotSchema,
   stopReason,
+  type EngineAttachCatalog,
+  type EngineCatalogResult,
+  type EngineCreateResult,
   type EngineHost,
   type EngineSetParamsResult,
   type EngineStopResult,
@@ -42,6 +47,8 @@ export type EngineBridgeOptions = {
   url?: string
   /** 等停止回执最多多久，毫秒。 */
   stopTimeoutMs?: number
+  /** 等挂策略回执与 catalog 回答最多多久，毫秒（引擎在节点线程里建策略、读品种主表，比别的指令慢）。 */
+  attachTimeoutMs?: number
   /**
    * 放宽额度的冷却与作废规则。不在这里写默认：0021 的那一份在 execution 里（relaxWindow、relaxPhase），而服务里只有 trading/ops.ts 能引入 execution，
    * 所以由入口从 ops.ts 的 RELAX_RULES 传进来，只有一个出处。
@@ -106,6 +113,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     throw new Error(`引擎桥只连本机的 ws:// 地址：${url}`)
   const now = options.now ?? Date.now
   const stopTimeoutMs = options.stopTimeoutMs ?? 5000
+  // 依据：k-atana 在节点线程里办挂策略最多等 10 秒（snapshot.create_command），这里多留 5 秒给桥与重建前的那一拍。
+  const attachTimeoutMs = options.attachTimeoutMs ?? 15_000
   const listeners = new Set<(view: EngineView) => void>()
   const budgets = createInstanceBudgets({
     storage: options.budgetStorage,
@@ -115,7 +124,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   })
   let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, budgets: budgets.states() }
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
-  let waiting: { key: string; resolve: (result: EngineStopResult) => void }[] = []
+  let waiting: { key: string; resolve: (result: EngineStopResult & { instance?: string }) => void }[] = []
+  // 等 catalog 回答的（引擎一次只答一份，先到先得）；最近一份留着给 create 先查。
+  let catalogWaiting: ((result: EngineCatalogResult) => void)[] = []
+  let lastCatalog: EngineAttachCatalog | null = null
 
   let lockStop: EngineView['lockStop']
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
@@ -159,7 +171,30 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     }
     for (const listener of listeners) listener(view)
   }
-  const settle = (result: EngineStopResult, key?: string) => {
+  const settleCatalog = (result: EngineCatalogResult) => {
+    const pending = catalogWaiting
+    catalogWaiting = []
+    for (const resolve of pending) resolve(result)
+  }
+  const askCatalog = (): Promise<EngineCatalogResult> => {
+    if (!socket.isOpen() || !socket.send(JSON.stringify({ type: 'catalog' })))
+      return Promise.resolve({ ok: false, message: 'not connected to the engine; cannot read its strategy catalog' })
+    return new Promise<EngineCatalogResult>((resolve) => {
+      const done = (result: EngineCatalogResult) => {
+        clearTimeout(timer)
+        resolve(result)
+      }
+      const timer = setTimeout(() => {
+        catalogWaiting = catalogWaiting.filter((other) => other !== done)
+        resolve({
+          ok: false,
+          message: `no strategy catalog from the engine within ${Math.round(attachTimeoutMs / 1000)} s`,
+        })
+      }, attachTimeoutMs)
+      catalogWaiting.push(done)
+    })
+  }
+  const settle = (result: EngineStopResult & { instance?: string }, key?: string) => {
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -169,14 +204,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const send = (
     command: { type: string; id?: string; [field: string]: unknown },
     label: string,
-  ): Promise<EngineStopResult> => {
+    timeoutMs = stopTimeoutMs,
+  ): Promise<EngineStopResult & { instance?: string }> => {
     if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
     const key = command.id === undefined ? command.type : `${command.type}|${command.id}`
-    return new Promise<EngineStopResult>((resolve) => {
+    return new Promise<EngineStopResult & { instance?: string }>((resolve) => {
       const item = {
         key,
-        resolve: (result: EngineStopResult) => {
+        resolve: (result: EngineStopResult & { instance?: string }) => {
           clearTimeout(timer)
           resolve(result)
         },
@@ -185,9 +221,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         waiting = waiting.filter((other) => other !== item)
         resolve({
           ok: false,
-          message: `no ${label} acknowledgement from the engine within ${Math.round(stopTimeoutMs / 1000)} s`,
+          message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
         })
-      }, stopTimeoutMs)
+      }, timeoutMs)
       waiting.push(item)
     })
   }
@@ -289,15 +325,35 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success)
             settle(
-              ack.data.ok ? { ok: true } : { ok: false, message: ack.data.message ?? 'the engine gave no reason' },
+              ack.data.ok
+                ? { ok: true, ...(ack.data.instance ? { instance: ack.data.instance } : {}) }
+                : { ok: false, message: ack.data.message ?? 'the engine gave no reason' },
               ack.data.id === undefined ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
           return
         }
+        if (type === 'catalog') {
+          const parsed = engineCatalogFrameSchema.safeParse(frame)
+          if (!parsed.success) {
+            options.log?.('engine catalog has the wrong shape', parsed.error)
+            return settleCatalog({
+              ok: false,
+              message: `engine catalog has the wrong shape: ${detail(parsed.error)}`,
+            })
+          }
+          lastCatalog = parsed.data
+          return settleCatalog({ ok: true, catalog: parsed.data })
+        }
         if (type === 'order.resume') return handleResume(frame)
         if (typeof type === 'string' && (ENGINE_ORDER_FRAMES as readonly string[]).includes(type))
           return handleOrderFrame(frame)
-        if (type === 'error') return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
+        if (type === 'error') {
+          // 引擎答不了 catalog（正在重建节点、不接挂策略）也回 error：等着的 catalog 拿这条原因
+          const reason = (frame as { message?: unknown }).message
+          if (catalogWaiting.length > 0 && typeof reason === 'string')
+            return settleCatalog({ ok: false, message: reason })
+          return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
+        }
         const version = (frame as { v?: unknown } | null)?.v
         if (typeof version === 'number' && version !== ENGINE_BRIDGE_VERSION) {
           // 版本不对不读帧（不做 v1 兼容）；但连接和停止照常，明确告诉界面要升级。
@@ -333,6 +389,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       },
       close: (info) => {
         settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
+        settleCatalog({ ok: false, message: 'lost the connection to the engine before it answered' })
         ledgerGone()
         // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
@@ -371,12 +428,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       const trimmed = stopReason(reason)
       return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command).then(
         (result) => {
-          // 恢复了或停了：风控暂停的记录清掉，回撤从这一刻重新量。
+          // 恢复了或停了：风控暂停的记录清掉，回撤从这一刻重新量。删了：额度一起删，同名的新实例不继承。
           if (result.ok && (command === 'resume' || command === 'stop')) {
             budgets.released(id)
             publish(view)
           }
-          return result
+          if (result.ok && command === 'remove') {
+            budgets.forget(id)
+            publish(view)
+          }
+          return result.ok ? { ok: true } : result
         },
       )
     },
@@ -426,10 +487,45 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       if (refused) return refused
       return send({ type: 'instance.set_params', id, params }, 'set_params')
     },
+    catalog: askCatalog,
+    async create(input): Promise<EngineCreateResult> {
+      const catalog = lastCatalog ?? (await askCatalog().then((result) => (result.ok ? result.catalog : null)))
+      if (!catalog) return { ok: false, message: 'cannot read the engine strategy catalog to check the request' }
+      const fields = checkCreate(catalog, input)
+      if (fields)
+        return {
+          ok: false,
+          error: 'invalid',
+          fields,
+          message: Object.entries(fields)
+            .map(([key, text]) => `${key}: ${text}`)
+            .join('; '),
+        }
+      const result = await send(
+        {
+          type: 'instance.create',
+          id: input.name,
+          catalog_id: input.catalogId,
+          ...(input.instrument ? { instrument: input.instrument } : {}),
+          ...(input.account ? { account: input.account } : {}),
+          params: input.params,
+        },
+        'create',
+        attachTimeoutMs,
+      )
+      if (!result.ok) return result
+      const id = result.instance ?? input.name
+      if (!input.budget) return { ok: true, id }
+      // 新实例还没出现在帧里（引擎在重建节点），额度直接记下：新增不是放宽，立刻生效。
+      const budget = budgets.set(id, input.budget)
+      publish(view)
+      return { ok: true, id, budget }
+    },
     close() {
       unwatchFeed?.()
       socket.stop()
       settle({ ok: false, message: 'the local service is shutting down' })
+      settleCatalog({ ok: false, message: 'the local service is shutting down' })
       listeners.clear()
     },
   }

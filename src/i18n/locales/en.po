@@ -10980,6 +10980,10 @@ msgstr "Position mode"
 msgid "持卖"
 msgstr "Short"
 
+#: src/connections/engine.ts
+msgid "挂上了新实例，引擎正在照新名单重建节点"
+msgstr "A new instance was attached; the engine is rebuilding its node"
+
 #: src/shell/AgentRow.tsx
 msgid "指定"
 msgstr "Custom"
@@ -13587,6 +13591,10 @@ msgstr "Connecting to the local service…"
 #: src/connections/service-link-view.ts
 msgid "正在连接本机服务的行情通道…"
 msgstr "Connecting to the local service's market data channel…"
+
+#: src/connections/engine.ts
+msgid "正在重建"
+msgstr "Rebuilding"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
