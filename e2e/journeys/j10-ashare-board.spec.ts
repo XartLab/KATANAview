@@ -165,7 +165,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect.poll(() => headOverflow(page)).toEqual([])
   })
 
-  await test.step('2b. 面板窄了（格子约 300px、250px）格头与格子里的字都不被裁。', async () => {
+  await test.step('2b. 面板窄了（格子约 300px、250px、210px）格头与格子里的字都不被裁。', async () => {
     // 1200 宽时一格 10 列 300px：市场宽度那一格首屏没有被切掉半行的字（全景条占满首屏，分布柱下面的合计收起，档名不出省略号），
     // 涨跌家数的大字整个在格子里。
     await page.setViewportSize({ width: 1200, height: 900 })
@@ -182,6 +182,24 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(breadth.locator('.kc-fresh .kc-fresh-text')).toBeHidden()
     await expect(breadth.locator('.kc-fresh .k-led')).toBeVisible()
     await expect.poll(() => pulseFits(breadth)).toMatchObject({ counts: true })
+    // 840 宽时一格 210px（MIN_TILE_PX，原样排的最窄一档）。矮的视口（840×800，正文 213px）里，全景条连数据时间整个在首屏、
+    // 分布柱的档名不落在滚动折线上（柱区缩短、收起小字读数）；高的视口（840×1400，正文约 440px）里全景条占满首屏，
+    // 数据时间贴着格底，首屏下半不空一大段（柱区伸长）。
+    await page.setViewportSize({ width: 840, height: 800 })
+    await expect.poll(() => breadth.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(210)
+    await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
+    await expect.poll(() => clippedText(breadth)).toEqual([])
+    await page.setViewportSize({ width: 840, height: 1400 })
+    await expect
+      .poll(() =>
+        breadth.evaluate((el) => {
+          const body = el.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
+          const asof = el.querySelector('.kc-an-pulse-asof')!.getBoundingClientRect()
+          return body.height > 400 && body.bottom - asof.bottom <= 8
+        }),
+      )
+      .toBe(true)
+    await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
     await page.setViewportSize({ width: 1600, height: 900 })
   })
 
