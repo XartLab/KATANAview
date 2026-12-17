@@ -2,6 +2,10 @@
 // 假的新闻服务（HTTP，本地起）：回放 scripts/record-news-fixtures.mjs 在 newsnow（2233admin/newsnow，eba18ff）真服务上录下的响应
 // （e2e/fixtures/news/before.json、after.json），给新闻包运行器的测试和浏览器测试用，不连网络。只在 dev/ 里。
 // 按（方法、路径、排好序的查询串、请求体）原样回放。没录到的请求回 500，消息写「没录到这个请求：…」，测试会红，不会悄悄回空表。
+// 两种请求可以从录下的那一条精确推出来，不算没录到（derived，见 deriveEntry）：
+// - /api/feed/days 的日期区间落在录下的区间里面：录下的逐日条数按日期截一段（每一天各算各的，截出来就是服务会回的那一段）；
+// - /api/feed 带 source：同一组别的参数录下的那一页没截断（条数少于 limit）时，按每条的 sourceId 挑出来。
+// 超出录下的区间、或录下的那一页被 limit 截断了，照旧回 500：那些我们不知道服务会回什么，不编。
 // 两个阶段：before（还没加订阅源）与 after（加了本地 RSS 源并采了一轮）。回放到录制时的「添加源」那一条会自动切到 after，
 // 测试也可以直接 use('after') 来模拟「新条目进来了」。收到的每个请求都记下来（received），测试据此断言筛选条件真的交给了服务。
 
@@ -38,7 +42,9 @@ export type ReceivedRequest = {
   body: unknown
   /** 录到了就是回放的那一条的状态；没录到是 500。 */
   status: number
+  /** 录到了，或从录下的那一条精确推出来了（derived）。 */
   recorded: boolean
+  derived?: boolean
 }
 
 export type FakeNewsnow = {
@@ -97,6 +103,67 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   }
 }
 
+type Feed = { items: { sourceId?: unknown }[] } & Record<string, unknown>
+type Days = { tradeDateFrom: string; tradeDateTo: string; days: { tradeDate: string }[] } & Record<string, unknown>
+
+const without = (query: Record<string, string>, ...names: string[]) =>
+  Object.fromEntries(Object.entries(query).filter(([name]) => !names.includes(name)))
+const sameQuery = (a: Record<string, string>, b: Record<string, string>) => sortedQuery(a) === sortedQuery(b)
+
+/**
+ * 没原样录到的 GET，能不能从录下的某一条精确推出来（规则见文件头）；推不出来是 undefined。
+ * 来源：录下的每条都带 sourceId（newsnow 的 /api/feed 按 source 筛的就是它）。合并条目的成员来源算不算命中，
+ * newsnow eba18ff 的 server/feed 这里读不到，待核对；这里只认主条目的 sourceId。
+ */
+export function deriveEntry(
+  entries: Iterable<RecordedEntry>,
+  method: string,
+  path: string,
+  query: Record<string, string>,
+): RecordedEntry | undefined {
+  if (method.toUpperCase() !== 'GET') return undefined
+  const list = [...entries].filter((entry) => entry.method === 'GET' && entry.path === path && entry.status === 200)
+  if (path === '/api/feed/days') {
+    const { tradeDateFrom: from, tradeDateTo: to } = query
+    if (!from || !to || from > to) return undefined
+    const rest = without(query, 'tradeDateFrom', 'tradeDateTo')
+    const base = list.find(
+      (entry) =>
+        sameQuery(without(entry.query, 'tradeDateFrom', 'tradeDateTo'), rest) &&
+        entry.query.tradeDateFrom! <= from &&
+        to <= entry.query.tradeDateTo!,
+    )
+    if (!base) return undefined
+    const days = base.response as Days
+    return {
+      ...base,
+      query,
+      response: {
+        ...days,
+        tradeDateFrom: from,
+        tradeDateTo: to,
+        days: days.days.filter((day) => day.tradeDate >= from && day.tradeDate <= to),
+      },
+    }
+  }
+  if (path === '/api/feed' && query.source) {
+    const wanted = new Set(query.source.split(','))
+    const rest = without(query, 'source')
+    const base = list.find((entry) => sameQuery(entry.query, rest))
+    if (!base) return undefined
+    const feed = base.response as Feed
+    // 录下的那一页被 limit 截断了（或还有下一页）就不知道后面还有谁：推不出来。
+    if (feed.items.length >= Number(base.query.limit ?? Infinity) || (feed.nextCursor ?? null) !== null)
+      return undefined
+    return {
+      ...base,
+      query,
+      response: { ...feed, items: feed.items.filter((item) => wanted.has(String(item.sourceId))) },
+    }
+  }
+  return undefined
+}
+
 export async function startFakeNewsnow(options: { dir?: string; phase?: NewsPhase } = {}): Promise<FakeNewsnow> {
   const tapes: Record<NewsPhase, Map<string, RecordedEntry>> = { before: new Map(), after: new Map() }
   let constants: Record<string, number> = {}
@@ -113,9 +180,20 @@ export async function startFakeNewsnow(options: { dir?: string; phase?: NewsPhas
       const query = Object.fromEntries(url.searchParams)
       const body = await readBody(request)
       const method = request.method ?? 'GET'
-      const entry = tapes[phase].get(keyOf(method, url.pathname, query, body))
+      const exact = tapes[phase].get(keyOf(method, url.pathname, query, body))
+      const derived = exact ? undefined : deriveEntry(tapes[phase].values(), method, url.pathname, query)
+      const entry = exact ?? derived
       const status = entry?.status ?? 500
-      received.push({ phase, method, path: url.pathname, query, body, status, recorded: entry !== undefined })
+      received.push({
+        phase,
+        method,
+        path: url.pathname,
+        query,
+        body,
+        status,
+        recorded: entry !== undefined,
+        ...(derived ? { derived: true } : {}),
+      })
       response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
       if (!entry) {
         response.end(
