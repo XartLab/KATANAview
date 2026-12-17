@@ -1727,6 +1727,7 @@ msgid "本品种持有"
 msgstr "Buy and hold"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "本机服务没装模拟盘场所，现在不能下单"
 msgstr "The local service has no paper venue, so orders can't be placed now"
 

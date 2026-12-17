@@ -45,6 +45,8 @@ export type DomTrading = {
   /** 画图 Worker 回报的点价动作。 */
   act: (action: DomAction) => void
   cancelAll: () => void
+  /** 撤这个品种上一边的全部挂单（照 TradingView 盘口底部买量、卖量两边的 ×）。 */
+  cancelSide: (side: Side) => void
   /** 按交易条的数量下市价单（照 TradingView 盘口底部的 Buy Mkt / Sell Mkt）。 */
   market: (side: Side) => void
   pickAccount: (id: string) => void
@@ -190,6 +192,9 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     cancelAll: () => {
       if (!account) return
       void noteResult(chart, host.execution.cancelAll(account.id, symbol))
+    },
+    cancelSide: (side) => {
+      if (ready) cancel(marks.filter((mark) => mark.side === side).map((mark) => mark.id))
     },
     market: (side) => {
       if (placeable) market(side)

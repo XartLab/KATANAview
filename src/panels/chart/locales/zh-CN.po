@@ -7006,6 +7006,10 @@ msgstr "换周期时图表靠左"
 msgid "描述"
 msgstr "描述"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "提交中…"
+msgstr "提交中…"
+
 #: src/panels/chart/spec.tsx
 msgid "提醒"
 msgstr "提醒"
@@ -7064,6 +7068,7 @@ msgid "撤全部挂单"
 msgstr "撤全部挂单"
 
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/trade-lines.ts
 msgid "撤销"
 msgstr "撤销"
 
@@ -8660,10 +8665,6 @@ msgstr "次细"
 msgid "止"
 msgstr "止"
 
-#: src/panels/chart/TradeOverlay.tsx
-msgid "止损"
-msgstr "止损"
-
 #: src/panels/chart/trade-overlay.ts
 msgctxt "止盈止损腿"
 msgid "止损"
@@ -8714,7 +8715,6 @@ msgid "止的日期或时刻不对"
 msgstr "止的日期或时刻不对"
 
 #: src/panels/chart/trade-overlay.ts
-#: src/panels/chart/TradeOverlay.tsx
 msgid "止盈"
 msgstr "止盈"
 
@@ -11183,6 +11183,10 @@ msgstr "要{0}，还没有连接数据源"
 msgid "要{need}数据，下一步做"
 msgstr "要{need}数据，下一步做"
 
+#: src/panels/chart/trade-actions.ts
+msgid "要低于现价"
+msgstr "要低于现价"
+
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "要早于最新一根 K 线"
@@ -11190,6 +11194,10 @@ msgstr "要早于最新一根 K 线"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "要逐笔成交，下一步做"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于现价"
+msgstr "要高于现价"
 
 #: src/panels/chart/spec.tsx
 msgid "覆盖层"

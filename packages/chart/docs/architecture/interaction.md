@@ -26,6 +26,8 @@
 - **单击 / 双击**：拖过 3px 的松手不算单击；坐标轴上不发事件。**中键**点一下发 `subscribeMiddleClick`（松手时的 auxclick，同样 3px 容差、坐标轴上不发），中键不拖图表。
 - **拖可画层**（照 TradingView 拖委托线、告警线）：按在命中结果带 `drag` 的可画层上（如开了 `draggable` 的价格线），
   挪过 3px 才算拖，这时不平移图表，指针的位置交给它（限在窗格里）；松手调 `end`，Esc 或指针被打断调 `cancel`。没挪过算单击。
+  价格线标签条上开了 `draggable` 的小块是**把手**（照 TradingView 新版从持仓标签条上拖出 TP / SL）：线不动，拖动事件带 `handle`；
+  给了 `step`（最小价位）的线，拖到的价吸附到它的整数倍。拖的时候 1:1 跟手，不走动画。
 - **光标**（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：绘图区里的鼠标指针由
   `crosshair.mode` 定（`src/view/cursors.ts`）。`normal` 是十字线，指针是十字；`hidden` 是帮助中心说的 "The classic arrow without a crosshair"，
   系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取

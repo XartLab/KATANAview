@@ -82,6 +82,7 @@ describe('委托线', () => {
       ['止盈', 'takeProfit', false],
       ['止损', 'stopLoss', false],
     ])
+    expect(orderLines(ordersOf(ledger), PERP).every((line) => line.align === 'left')).toBe(true)
     // 入场单穿过成交后，持仓上再设保护单
     fake.feed(PERP, [rawPrint(t(2), 94, 9)])
     await settle()
@@ -90,7 +91,15 @@ describe('委托线', () => {
     expect(await gateway.setProtection(account, PERP, { takeProfit: '120' })).toMatchObject({ ok: true })
     await settle()
     const [exit] = orderLines(ordersOf(ledger), PERP)
-    expect(exit).toMatchObject({ title: '止盈', leg: 'takeProfit', protection: true, price: 120, body: '2' })
+    // 持仓上的止盈止损贴右（跟持仓标签条、TP / SL 把手同一列）；括号单与挂单靠左
+    expect(exit).toMatchObject({
+      title: '止盈',
+      leg: 'takeProfit',
+      protection: true,
+      price: 120,
+      body: '2',
+      align: 'right',
+    })
     // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
     const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
     expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
@@ -137,15 +146,25 @@ describe('仓位线', () => {
     expect(positionLine(null)).toBeNull()
   })
 
-  it('左边的小块：反手钮（能点，设置里能关）、止盈、止损占位（不能点）；已经有止盈 / 止损委托的不再占位；只读的一个都没有', () => {
+  it('左边的小块：反手钮（能点，设置里能关）、止盈、止损把手（不能点，能拖）；已经有止盈 / 止损委托的不再有把手；只读的一个都没有', () => {
     const held = { qty: '3', avgPrice: '100', pnl: null }
     expect(positionLine(held)!.chips).toEqual([
       { key: 'reverse', interactive: true },
-      { key: 'takeProfit', interactive: false },
-      { key: 'stopLoss', interactive: false },
+      { key: 'takeProfit', interactive: false, draggable: true },
+      { key: 'stopLoss', interactive: false, draggable: true },
     ])
     expect(positionLine(held, { reverseButton: false, hasTakeProfit: true })!.chips).toEqual([
-      { key: 'stopLoss', interactive: false },
+      { key: 'stopLoss', interactive: false, draggable: true },
+    ])
+    // 不能往外拖（交易所账户）：把手只占位
+    expect(positionLine(held, { reverseButton: false, dragOut: false })!.chips).toEqual([
+      { key: 'takeProfit', interactive: false, draggable: false },
+      { key: 'stopLoss', interactive: false, draggable: false },
+    ])
+    // 刚改过止盈止损：多一块「撤销」
+    expect(positionLine(held, { reverseButton: false, hasTakeProfit: true, undo: true })!.chips).toEqual([
+      { key: 'stopLoss', interactive: false, draggable: true },
+      { key: 'undo', interactive: true },
     ])
     // 有拖出来的草稿（#1732 F6）：占位块换成能点的「确认」「放弃」
     expect(positionLine(held, { draft: true })!.chips).toEqual([

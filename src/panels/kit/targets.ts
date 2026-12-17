@@ -41,10 +41,10 @@ export type TargetPortfolio = {
   updatedAt: number
 }
 
-/** 实盘类（手工、导入、实盘）、模拟、回放不混在一个目标里（AGENTS 产品底线：fixture、模拟、回放、实盘账户不得混为一个模式）。 */
+/** 实盘类（手工、导入、实盘）、模拟（交易所模拟盘与本机模拟盘）、回放不混在一个目标里（AGENTS 产品底线：fixture、模拟、回放、实盘账户不得混为一个模式）。 */
 export type AccountClass = 'real' | 'sim' | 'replay'
 export const accountClassOf = (source: AccountSource): AccountClass =>
-  source === 'sim' ? 'sim' : source === 'replay' ? 'replay' : 'real'
+  source === 'sim' || source === 'paper' ? 'sim' : source === 'replay' ? 'replay' : 'real'
 
 export type AccountFacts = { currency: string; source: AccountSource }
 

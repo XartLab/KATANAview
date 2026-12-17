@@ -25,6 +25,9 @@ function fakeChart() {
           listeners.set(String(input.id), listener)
           return () => listeners.delete(String(input.id))
         },
+        glideTo: (price) => {
+          options = { ...options, price }
+        },
         remove: () => removed.push(String(input.id)),
       }
     },
@@ -132,6 +135,26 @@ describe('图上的交易线', () => {
     expect(applied[0].chips).toEqual([
       { key: 'reverse', icon: 'reverse', color: '#08f', interactive: true },
       { key: 'sl', text: 'SL', color: '#f00', dashed: true, interactive: false },
+    ])
+  })
+
+  it('止盈止损把手交给图表包时带 draggable；「撤销」块用持仓线的颜色；最小价位交成 step', () => {
+    const { chart, created } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const held = spec('p', {
+      id: 'trade:position',
+      align: 'right',
+      step: 0.5,
+      chips: [
+        { key: 'takeProfit', interactive: false, draggable: true },
+        { key: 'undo', interactive: true },
+      ],
+    })
+    syncTradeLines(entries, [held], chart, COLORS, LOOK, () => {})
+    expect(created[0].step).toBe(0.5)
+    expect(created[0].chips).toEqual([
+      { key: 'tp', text: 'TP', color: LOOK.up, dashed: true, interactive: false, draggable: true },
+      { key: 'undo', text: '撤销', color: '#08f', interactive: true },
     ])
   })
 

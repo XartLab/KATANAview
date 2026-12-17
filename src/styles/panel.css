@@ -2510,6 +2510,49 @@ button.kc-object-name:hover {
 .kc-dom-rows.is-trading {
   cursor: pointer;
 }
+/* 盘口底栏：× 买量合计 锁 卖量合计 ×（照 TradingView 盘口底部）。 */
+.kc-dom-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-dom-foot-total {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.kc-dom-foot-total.is-buy {
+  background: color-mix(in srgb, var(--bid) 18%, transparent);
+  color: var(--bid);
+}
+.kc-dom-foot-total.is-sell {
+  background: color-mix(in srgb, var(--ask) 18%, transparent);
+  color: var(--ask);
+}
+.kc-dom[data-dom-theme='ocean'] .kc-dom-foot-total.is-buy {
+  background: color-mix(in srgb, var(--pnl-up) 18%, transparent);
+  color: var(--pnl-up);
+}
+.kc-dom[data-dom-theme='ocean'] .kc-dom-foot-total.is-sell {
+  background: color-mix(in srgb, var(--pnl-down) 18%, transparent);
+  color: var(--pnl-down);
+}
+.kc-dom-foot-icon {
+  display: inline-flex;
+}
+.kc-dom-foot-lock[aria-pressed='false'] {
+  color: var(--ink-100);
+  background: var(--bg-300);
+}
 /* 盘口顶部的交易条（点价下单，#1700）：数量预设与数量框、持仓读数与平仓等按钮、不能下单的原因。 */
 .kc-dom-trade {
   display: flex;
