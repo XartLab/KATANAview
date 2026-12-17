@@ -15,6 +15,25 @@ const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[a
 const tabs = (page: Page) => page.getByRole('navigation', { name: '工作区' })
 
 /**
+ * 市场宽度那一格里的全景条（#2870）：五个大数（涨跌家数）各自整个落在格子正文里吗（counts）；整条全景条连下面的数据时间都在吗（whole）。
+ * 正文停在最上面（刚打开）时量；被格底、来源行切掉一截就是 false。
+ */
+const pulseFits = (tile: Locator) =>
+  tile.evaluate((el) => {
+    const body = el.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
+    const inside = (item: Element | null) => {
+      if (!item) return false
+      const rect = item.getBoundingClientRect()
+      return rect.height > 0 && rect.top >= body.top - 0.5 && rect.bottom <= body.bottom + 0.5
+    }
+    const counts = [...el.querySelectorAll('[data-slot="pulse-count"]')]
+    return {
+      counts: counts.length === 5 && counts.every(inside),
+      whole: inside(el.querySelector('[data-slot="market-pulse"]')) && inside(el.querySelector('.kc-an-pulse-asof')),
+    }
+  })
+
+/**
  * 把图表放到看板旁边：新建 › 新面板 › 图表（先落在看板那一格里当页签），再把它的页签拖到那一格的右边缘分成独立的一格。
  * 落点要在右边缘区里；新开的面板跟着那一格当前页签的联动组走（看板在联动组 A），所以不用手动接联动组。
  */
@@ -86,6 +105,8 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(board(page).locator('.kc-board-lack')).toHaveCount(0)
     await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
     await expect(board(page)).not.toContainText(/USDT/)
+    // 格子不裁（#2870）：市场宽度那一格先摆全景条，1600×900 下整条连数据时间都在格子里，涨跌家数的大字不被格底与来源行切掉。
+    await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
   })
 
   await test.step('3. 点一只票，图表跳过去。', async () => {

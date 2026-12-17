@@ -538,6 +538,21 @@
     display: none;
   }
 }
+/* 市场全景条（KatanaUI 的 MarketPulse）放进看板格（#2870）：同上面几样件一样按看板的紧凑画法收留白，字号不动——
+   四周 12px 与大数、分布柱两块之间的 16px 都收成 8px，下面那行数据时间上下 4px 收成 2px。1600×900 的「A 股复盘」里
+   市场宽度那一格正文 249px 高（实测），全景条连数据时间原来要 264px，收完 244px，整块落在格子里，不再被格底与来源行切掉一半。
+   五个大数一行放不下（格子窄到 300px 上下）时整项折到下一行，不再把「跌停」挤成一字一行的竖排；大数之间的空也按紧凑画法收成 8px。 */
+.kc-board .k-pulse {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.kc-board .k-pulse-counts {
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+}
+.kc-board .kc-an-pulse-asof {
+  padding: 2px var(--space-2);
+}
 /* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点。 */
 @container board-tile (max-height: 220px) {
   .kc-an-gauge-note {

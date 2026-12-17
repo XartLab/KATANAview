@@ -753,7 +753,9 @@ function breadth(): AnalysisDefinition {
   return {
     title: t`市场宽度`,
     components: [
-      { id: 'root', component: 'Column', children: ['indices', 'pulse', 'emotion', 'dimensions', 'note'] },
+      // 全景条（涨跌家数的大数）在最前、指数表在它下面（#2870）：看板「A 股复盘」里这一格只有约 250px 高，原来九行的指数表（约 200px）在前，
+      // 大数正好落在格底被切掉一半；指数在报头与这一格的第二个页签「A 股指数」都有，这里往后放。
+      { id: 'root', component: 'Column', children: ['pulse', 'indices', 'emotion', 'dimensions', 'note'] },
       {
         id: 'indices',
         component: 'Table',
