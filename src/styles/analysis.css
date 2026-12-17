@@ -700,7 +700,7 @@
   color: var(--pnl-down);
 }
 
-/* 序列图（#443）：一个纵轴，线或柱用系列色。
+/* 序列图（#443）：一个纵轴，线或柱用系列色；带正负的涨跌幅按涨跌色（0 线以上涨色、以下跌色）。
    线宽是一个变量，单独的一天、最后一个值、悬停的点按它的倍数画（点径 4 倍线宽，外加一圈 3px 的底色描边）。 */
 .kc-an-series {
   --kc-an-series-line: 1.5px;
@@ -737,6 +737,27 @@
   stroke: var(--line-200);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
+}
+/* 涨跌幅：线、点、面积、柱按涨跌色（tokens 在 data-updown 下互换，红涨绿跌与绿涨红跌都跟着走）。 */
+.kc-an-series svg .is-up {
+  color: var(--pnl-up);
+  fill: var(--pnl-up);
+  stroke: var(--pnl-up);
+}
+.kc-an-series svg .is-down {
+  color: var(--pnl-down);
+  fill: var(--pnl-down);
+  stroke: var(--pnl-down);
+}
+.kc-an-series polyline.is-up,
+.kc-an-series polyline.is-down {
+  fill: none;
+}
+.kc-an-series-legend li.is-signed {
+  color: var(--ink-200);
+}
+.kc-an-series-legend li.is-signed::before {
+  background: linear-gradient(var(--pnl-up) 50%, var(--pnl-down) 50%);
 }
 /* 缺档的日子：浅色竖带，底边一道短线当断口；悬停写「这天没有数据」。不画假数据。 */
 .kc-an-series-gap rect {

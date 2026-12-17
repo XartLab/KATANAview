@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RegimeStrip, type RegimeSegment, type RegimeState } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useId, useRef, useState, type PointerEvent } from 'react'
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -22,6 +22,7 @@ export type SeriesRegimes = { segments: readonly RegimeSegment[]; states: readon
 /**
  * 序列图（#443）：按时间画一条或几条同单位的线或柱，只有一个纵轴（不同单位分开画，不做双纵轴）。
  * 纵轴写最大、最小（跨 0 时画一条 0 线），横轴写头尾两点的字，下面是图例；颜色用系列色 token。
+ * 百分比（带正负的涨跌幅）不用系列色：0 线以上用涨色、以下用跌色，跟着「设置 › 外观 › 涨跌颜色」走。
  * 缺档的日子（每条序列都没有值）画浅色竖带；悬停读那一点每条序列的值，缺档的写「这天没有数据」。每条线的最后一个值与前后都缺的单独一点画成带底色描边的点。
  */
 export function SeriesView({
@@ -50,6 +51,7 @@ export function SeriesView({
   const { t } = useLingui()
   const [hover, setHover] = useState<number | null>(null)
   const plotRef = useRef<SVGSVGElement>(null)
+  const clip = useId().replace(/[^\w-]/g, '')
   const numbers = series.flatMap((line) => line.values.filter((value): value is number => value !== null))
   const bars = series.filter((line) => line.kind === 'bar')
   const hasBars = bars.length > 0
@@ -63,11 +65,20 @@ export function SeriesView({
   /** 第 i 点的横坐标：有柱时是那一格的中心，只有线时是折线的点。 */
   const at = (i: number) => pointPosition(i, n, hasBars) * W
   const zero = lo < 0 && hi > 0 ? y(0) : null
+  // 带正负的涨跌幅按涨跌上色；0 线（不跨 0 时是离 0 近的那条边）以上涨色、以下跌色。
+  const signed = format === 'percent'
+  const zeroAt = y(Math.min(hi, Math.max(lo, 0)))
+  const sideOf = (value: number) => (value > 0 ? 'is-up' : value < 0 ? 'is-down' : '')
   const flags = events ? stackEvents(events, n, hasBars) : []
   const legend = (
     <ul className="kc-an-series-legend">
       {series.map((line, s) => (
-        <li key={line.label} className={`is-s${(s % MAX_SERIES) + 1}`}>
+        <li
+          key={line.label}
+          className={
+            signed && line.kind !== 'bar' ? `is-s${(s % MAX_SERIES) + 1} is-signed` : `is-s${(s % MAX_SERIES) + 1}`
+          }
+        >
           {line.label}
         </li>
       ))}
@@ -118,6 +129,16 @@ export function SeriesView({
         </div>
         <div className="kc-an-series-canvas" onPointerMove={track} onPointerLeave={() => setHover(null)}>
           <svg ref={plotRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
+            {signed && (
+              <defs>
+                <clipPath id={`${clip}-up`}>
+                  <rect x={-W} y={-H} width={W * 3} height={H + zeroAt} />
+                </clipPath>
+                <clipPath id={`${clip}-down`}>
+                  <rect x={-W} y={zeroAt} width={W * 3} height={H * 2} />
+                </clipPath>
+              </defs>
+            )}
             {gaps.map(([from, to]) => {
               const left = Math.max(0, at(from) - step / 2)
               const right = Math.min(W, at(to) + step / 2)
@@ -134,22 +155,32 @@ export function SeriesView({
               if (line.kind === 'bar') {
                 const index = bars.indexOf(line)
                 const width = (slot * 0.7) / bars.length
+                const bottom = y(Math.max(lo, 0))
+                const boxes = line.values.flatMap((value, i) =>
+                  value === null
+                    ? []
+                    : [
+                        {
+                          i,
+                          side: signed ? sideOf(value) : '',
+                          x: i * slot + slot * 0.15 + index * width,
+                          top: Math.min(y(value), bottom),
+                          height: Math.abs(y(value) - bottom),
+                        },
+                      ],
+                )
                 return (
                   <g key={line.label} className={tone}>
-                    {line.values.map((value, i) => {
-                      if (value === null) return null
-                      const top = Math.min(y(value), y(Math.max(lo, 0)))
-                      const height = Math.abs(y(value) - y(Math.max(lo, 0)))
-                      return (
-                        <rect
-                          key={i}
-                          x={i * slot + slot * 0.15 + index * width}
-                          y={top}
-                          width={Math.max(0.5, width)}
-                          height={height}
-                        />
-                      )
-                    })}
+                    {boxes.map((box) => (
+                      <rect
+                        key={box.i}
+                        className={box.side || undefined}
+                        x={box.x}
+                        y={box.top}
+                        width={Math.max(0.5, width)}
+                        height={box.height}
+                      />
+                    ))}
                   </g>
                 )
               }
@@ -159,8 +190,15 @@ export function SeriesView({
               )
               const pointsOf = (dots: readonly { x: number; y: number }[]) =>
                 dots.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')
-              // 面积填到 0 线（跨 0 时）或图底。
-              const base = zero ?? H
+              // 面积填到 0 线（跨 0 时）或图底；涨跌幅填到 0（全在 0 以下时是图顶）。
+              const base = signed ? zeroAt : (zero ?? H)
+              /** 涨跌幅的线与面积画两遍，各裁到 0 线以上、以下，分别上涨色、跌色。 */
+              const sides = signed
+                ? [
+                    { className: 'is-up', clipPath: `url(#${clip}-up)` },
+                    { className: 'is-down', clipPath: `url(#${clip}-down)` },
+                  ]
+                : [{ className: tone, clipPath: undefined }]
               // 最后一个值（最右端那天）画成点；它前后都缺时已经是单独一点，不重画。
               const lastRun = runs.at(-1)
               const last = lastRun && lastRun.length > 1 ? lastRun.at(-1) : undefined
@@ -173,23 +211,39 @@ export function SeriesView({
                     const text = pointsOf(points)
                     return (
                       <g key={first.x}>
-                        {line.kind === 'area' && (
-                          <polygon
-                            className="kc-an-series-area"
-                            points={`${first.x.toFixed(2)},${base.toFixed(2)} ${text} ${end.x.toFixed(2)},${base.toFixed(2)}`}
-                          />
-                        )}
-                        <polyline className={tone} points={text} />
+                        {sides.map((side) => (
+                          <g key={side.className} className={side.className} clipPath={side.clipPath}>
+                            {line.kind === 'area' && (
+                              <polygon
+                                className="kc-an-series-area"
+                                points={`${first.x.toFixed(2)},${base.toFixed(2)} ${text} ${end.x.toFixed(2)},${base.toFixed(2)}`}
+                              />
+                            )}
+                            <polyline className={side.className} points={text} />
+                          </g>
+                        ))}
                       </g>
                     )
                   })}
                   {runs
                     .filter((points) => points.length === 1)
-                    .map(([point]) => dot(`one-${point!.i}`, point!.x, point!.y, tone))}
-                  {last && dot('last', last.x, last.y, tone)}
+                    .map(([point]) =>
+                      dot(
+                        `one-${point!.i}`,
+                        point!.x,
+                        point!.y,
+                        signed ? sideOf(line.values[point!.i] as number) || tone : tone,
+                      ),
+                    )}
+                  {last && dot('last', last.x, last.y, signed ? sideOf(line.values[last.i] as number) || tone : tone)}
                   {hover !== null &&
                     typeof line.values[hover] === 'number' &&
-                    dot('hover', x(hover), y(line.values[hover] as number), tone)}
+                    dot(
+                      'hover',
+                      x(hover),
+                      y(line.values[hover] as number),
+                      signed ? sideOf(line.values[hover] as number) || tone : tone,
+                    )}
                 </g>
               )
             })}

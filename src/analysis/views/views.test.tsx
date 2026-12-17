@@ -596,6 +596,33 @@ describe('分析组件的画法', () => {
     expect(whole).not.toContain('kc-an-series-gap')
   })
 
+  it('序列图的涨跌幅走涨跌色（#2430）：线与面积画两遍，各裁到 0 线以上（涨色）、以下（跌色）；柱与点按正负；别的格式用系列色', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c']}
+        series={[{ label: 'Avg', kind: 'area', values: [0.02, -0.01, 0.01] }]}
+        format="percent"
+      />,
+    )
+    expect(html.match(/<clipPath /g)).toHaveLength(2)
+    expect(html).toContain('<polyline class="is-up" points=')
+    expect(html).toContain('<polyline class="is-down" points=')
+    expect(html).toContain('<polyline class="is-up kc-an-series-dot"')
+    expect(html).toContain('class="is-s1 is-signed">Avg</li>')
+    const bars = textOf(
+      <SeriesView
+        labels={['a', 'b']}
+        series={[{ label: 'Chg', kind: 'bar', values: [0.01, -0.02] }]}
+        format="percent"
+      />,
+    )
+    expect(bars).toContain('<rect class="is-up"')
+    expect(bars).toContain('<rect class="is-down"')
+    const plain = textOf(<SeriesView labels={['a', 'b']} series={[{ label: 'N', kind: 'line', values: [-1, 2] }]} />)
+    expect(plain).not.toContain('clipPath')
+    expect(plain).not.toContain('is-up')
+  })
+
   it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
     const html = textOf(
       <SeriesView
