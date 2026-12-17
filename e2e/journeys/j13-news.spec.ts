@@ -114,7 +114,8 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
   const dir = stagePack(fake.url)
   const packId = await packs.installPack(dir)
   try {
-    const panel = page.getByRole('region', { name: /^新闻/ })
+    // 只认新闻面板的面板框（名字是「新闻 <品种>（窗格 n）」）：面板里的列表区、品种详情的「新闻」一节也叫「新闻」，/^新闻/ 会同时认出三个。
+    const panel = page.getByRole('region', { name: /^新闻 .*（窗格 \d+）$/ })
     const items = panel.locator('li.k-news-item')
     const scroller = panel.locator('.k-news-scroll')
     const rail = page.locator('.kc-news-rail')
@@ -145,6 +146,10 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
           { timeout: 15_000 },
         )
         .toBeGreaterThanOrEqual(30)
+      // 那一行在录下的 60 条里排最后（e2e/fixtures/news/before.json 第一条 /api/feed 的第 60 条）：列表是虚拟的，先滚到底它才进 DOM。
+      await scroller.evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+      })
       const both = items.filter({ hasText: '公告' }).filter({ hasText: '利好' }).filter({ hasText: '2 源' })
       await expect(both.first()).toBeVisible()
       await expect(panel).not.toContainText(BANNED)

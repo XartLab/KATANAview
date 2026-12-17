@@ -20,7 +20,14 @@ import { type EngineHost } from '@katanaview/market/wire/engine'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { PackRegistry } from '../packs/types.ts'
 import type { DevExtension } from '../server.ts'
-import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
+import {
+  adapterSet,
+  createScope,
+  type AdapterSet,
+  type SourceAdapter,
+  type SourceHub,
+  type SourceScope,
+} from '../sources.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { TasksService } from '../tasks/route.ts'
@@ -116,8 +123,14 @@ export function createLanes({
   pageCalls,
   mcp,
   packs,
+  runners,
 }: {
   adapters: readonly SourceAdapter[]
+  /**
+   * 经 /__test/packs 装进来的扩展包的运行器登记的数据源（跟 packs 用同一个运行器宿主）：并进每条车道的数据源清单，
+   * 跟正式服务一样（production.ts 把运行器的适配器并进 custom）。不给的话装了包、运行器起了，车道上却看不到它的数据集。
+   */
+  runners?: AdapterSet
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
@@ -150,11 +163,14 @@ export function createLanes({
     const fault: SimFault = { reason: null }
     const scope: SourceScope = {
       ...createScope(
-        adapters.map((adapter) =>
-          adapter.info().id === SIM_SOURCE_ID
-            ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
-              withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
-            : adapter,
+        adapterSet(
+          adapters.map((adapter) =>
+            adapter.info().id === SIM_SOURCE_ID
+              ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
+                withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
+              : adapter,
+          ),
+          runners,
         ),
         clock,
         trading
