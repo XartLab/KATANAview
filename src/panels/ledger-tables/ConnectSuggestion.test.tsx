@@ -45,11 +45,12 @@ it('探到 QMT：台账空态里一行「发现 QMT 账户 880001 · 连接」',
   expect(html).toMatch(/<button[^>]*>连接<\/button>/)
 })
 
-it('探到 k-atana：「发现 k-atana 引擎 · 连接」，文件夹在悬停里', async () => {
+it('探到 k-atana：「发现 k-atana 引擎 · 连接」，旁边有「为什么」（决策记录 0063：提议要可解释）', async () => {
   await detect([{ provider: 'engine', summary: '/code/k-atana', fields: { folder: '/code/k-atana' } }])
   const html = render(<ConnectSuggestion provider="engine" ctx={ctx} />)
-  expect(html).toContain('title="/code/k-atana"')
   expect(html).toContain('发现 k-atana 引擎')
+  expect(html).toContain('aria-label="为什么出现这一行"')
+  expect(html).toMatch(/aria-label="不再提示"/)
 })
 
 it('没探到：一行「没发现 QMT · 去连接」', async () => {

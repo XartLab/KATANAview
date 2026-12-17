@@ -624,9 +624,13 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-run > .kc-suggest {
+.kc-run > .kc-suggest > .kc-suggest-line {
   justify-content: flex-start;
-  margin: 0;
-  padding: 6px var(--inset-x);
+  padding: 2px var(--inset-x);
   border-bottom: 1px solid var(--line-100);
+}
+/* 灯与字跟上面「引擎没在运行」那一行的灯（8px 宽）和字对齐 */
+.kc-run > .kc-suggest .kc-suggest-mark {
+  width: 8px;
+  margin-right: calc(6px - var(--space-2));
 }
