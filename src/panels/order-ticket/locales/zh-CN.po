@@ -123,17 +123,9 @@ msgstr "名义价值约 {0} {currency}（估算）"
 msgid "品种还没就绪"
 msgstr "品种还没就绪"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-msgstr "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
-msgstr "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -393,18 +385,6 @@ msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设�
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
-msgstr "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
-msgstr "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
-msgstr "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx

@@ -75,7 +75,7 @@ import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
 import { MoreSettings } from './MoreSettings'
-import { tradeEntry, tradeEntryText } from './no-account'
+import { tradeEntry } from './no-account'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 
@@ -171,12 +171,7 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
         </>
       }
     >
-      <p role="status">{entry.open ? tradeEntryText(entry) : entry.reason}</p>
-      <p>
-        {trading.replaying
-          ? t`回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
-          : t`在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。`}
-      </p>
+      {!entry.open && <p role="status">{entry.reason}</p>}
     </PanelState>
   )
 }
