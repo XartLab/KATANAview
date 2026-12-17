@@ -23,16 +23,15 @@ describe('连接的保险箱调用', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
   })
 
-  it('QMT：桥地址与授权 token 按 url、token 字段交给服务，不带 OKX 的三段密钥', async () => {
+  it('QMT：qmtcli 命令按 command 字段交给服务，不带 OKX 的三段密钥', async () => {
     const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { warnings: [] }))
     const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
     const qmt = newConnection({ id: 'q1', provider: 'qmt' })
-    await vault.save(qmt, { apiKey: 'ws://10.0.0.2:8765', apiSecret: 'T'.repeat(20), passphrase: '' })
+    await vault.save(qmt, { apiKey: 'qmtcli', apiSecret: '', passphrase: '' })
     expect(JSON.parse(fetchImpl.mock.calls[0]![1]?.body as string)).toEqual({
       provider: 'qmt',
-      env: 'demo',
-      url: 'ws://10.0.0.2:8765',
-      token: 'T'.repeat(20),
+      env: qmt.env,
+      command: 'qmtcli',
     })
   })
 

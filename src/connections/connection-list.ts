@@ -31,9 +31,9 @@ export function channelName(id: ChannelId): string {
   }
 }
 
-/** 密钥字段的标签（Passphrase 是 OKX 的叫法；QMT 的两项是桥地址与授权 token）。 */
+/** 密钥字段的标签（Passphrase 是 OKX 的叫法；QMT 那一项是 qmtcli 命令）。 */
 export function secretLabel(field: SecretField, provider?: string): string {
-  if (provider === 'qmt') return field === 'apiKey' ? t`桥地址` : t`授权 Token`
+  if (provider === 'qmt') return t`qmtcli 命令`
   switch (field) {
     case 'apiKey':
       return 'API Key'

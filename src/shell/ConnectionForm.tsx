@@ -335,9 +335,7 @@ export function ConnectionForm({
                 : field === 'passphrase'
                   ? t`建 API 时自己设的口令（OKX 不显示）`
                   : provider === 'qmt'
-                    ? field === 'apiKey'
-                      ? t`ws://Windows 机器的地址:8765`
-                      : t`桥启动时打印的授权 Token`
+                    ? t`qmtcli`
                     : undefined
             }
             invalid={invalid(field)}
@@ -372,7 +370,7 @@ export function ConnectionForm({
         <p className="k-help kc-conn-help kc-conn-form-wide">{t`Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。`}</p>
       )}
       {provider === 'qmt' && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">{t`桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。`}</p>
+        <p className="k-help kc-conn-help kc-conn-form-wide">{t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。连上后自动读资金、持仓、委托、成交，只看不下单。`}</p>
       )}
       {provider === 'okx' && !editing && (
         <details className="kc-conn-guide kc-conn-form-wide">
