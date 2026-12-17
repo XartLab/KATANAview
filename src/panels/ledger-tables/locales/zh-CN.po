@@ -1036,7 +1036,6 @@ msgid "导入 CSV：从文件导入成交"
 msgstr "导入 CSV：从文件导入成交"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
-#: src/panels/ledger-tables/NoAccounts.tsx
 msgid "导入 CSV…"
 msgstr "导入 CSV…"
 
@@ -1301,10 +1300,6 @@ msgstr "成交量"
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "手动录入"
 msgstr "手动录入"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "手动记录："
-msgstr "手动记录："
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "手工"
@@ -1869,10 +1864,6 @@ msgstr "状态"
 msgid "现货"
 msgstr "现货"
 
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "用回放练习"
-msgstr "用回放练习"
-
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"
 msgstr "盈亏"
@@ -2019,7 +2010,6 @@ msgid "补录成交：把一笔已经发生的成交记进台账"
 msgstr "补录成交：把一笔已经发生的成交记进台账"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
-#: src/panels/ledger-tables/NoAccounts.tsx
 msgid "补录成交…"
 msgstr "补录成交…"
 
@@ -2171,8 +2161,8 @@ msgid "还没有收盘定版的交易日：走过第一个收盘，这里出第�
 msgstr "还没有收盘定版的交易日：走过第一个收盘，这里出第一个点。"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板连接交易账户或补录成交"
-msgstr "还没有账户，先在账户面板连接交易账户或补录成交"
+msgid "还没有账户"
+msgstr "还没有账户"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
@@ -2224,10 +2214,6 @@ msgstr "进场时间"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "进度（已成 / 目标）"
 msgstr "进度（已成 / 目标）"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
-msgstr "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"

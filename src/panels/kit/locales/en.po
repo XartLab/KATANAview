@@ -196,6 +196,10 @@ msgstr "{mode} (min is above max)"
 msgid "{mode}（没设量）"
 msgstr "{mode} (no quantity set)"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "{name} 已配置，没连上"
+msgstr "{name} is set up but not connected"
+
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，{duration}"
 msgstr "{name}, {state}, {duration}"
@@ -281,6 +285,15 @@ msgstr "Bid (aggressive sell)"
 msgid "ETF"
 msgstr "ETF"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "k-atana 引擎"
+msgstr ""
+
+#. placeholder {0}: suggestion.summary
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "QMT 账户 {0}"
+msgstr ""
+
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape alert"
@@ -326,6 +339,10 @@ msgstr "Down"
 msgid "下跌 %"
 msgstr "Down by %"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "不再提示"
+msgstr "Don't show again"
+
 #: src/panels/kit/common-tools.tsx
 msgid "不联动"
 msgstr "Unlinked"
@@ -358,6 +375,10 @@ msgstr "Neutral"
 #: src/panels/kit/alert-sound.ts
 msgid "中音"
 msgstr "Mid pitch"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "为什么出现这一行"
+msgstr ""
 
 #: src/panels/kit/cn-columns.ts
 msgid "主板"
@@ -712,6 +733,10 @@ msgstr "Sell"
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "The reasons are above; fix the connection, then press Retry."
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "去连接"
+msgstr "Connect"
+
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "去连接修"
 msgstr "Fix in Connections"
@@ -732,6 +757,10 @@ msgstr "Invalid parameters"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "Reference"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 {found}"
+msgstr ""
 
 #: src/panels/kit/use-cn-columns.ts
 msgid "取数失败，服务没有说原因"
@@ -1195,6 +1224,10 @@ msgstr "Triggered"
 msgid "已过期"
 msgstr "Expired"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "已连上 {found}"
+msgstr ""
+
 #: src/panels/kit/sound-events.ts
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
@@ -1599,9 +1632,34 @@ msgstr "Not connected"
 msgid "未选择"
 msgstr "None selected"
 
+#. placeholder {0}: suggestion.summary
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
+msgstr ""
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
+msgstr ""
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
+msgstr ""
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
+msgstr ""
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务探到了 {name}。"
+msgstr ""
+
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
 msgstr "Local service disconnected"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务没探到 {name}。"
+msgstr ""
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "本机服务的连接里没有这个数据集。"
@@ -1741,6 +1799,10 @@ msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "Perpetual contract (.P)"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没发现 {name}"
+msgstr "No {name} found"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -1833,6 +1895,15 @@ msgstr "No connection provides dataset {dataset}"
 msgid "没有连接提供数据集 {missing}"
 msgstr "No connection provides dataset {missing}"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没连上 {found}"
+msgstr ""
+
+#. placeholder {0}: phase.message
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没连上：{0}"
+msgstr ""
+
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
 msgid "添加连接"
@@ -1852,6 +1923,14 @@ msgstr "Clear {what}; settings unchanged (or press {0} while the table has focus
 #: src/panels/kit/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "点 × 这次打开页面期间不再出。"
+msgstr ""
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
+msgstr ""
 
 #: src/panels/kit/alerts.ts
 msgid "生效"
@@ -2323,6 +2402,11 @@ msgstr "Once connected, the first instrument opens directly."
 msgid "连上行情后显示"
 msgstr "Shown once market data is connected"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgctxt "verb"
+msgid "连接"
+msgstr "Connect"
+
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "连接…"
 msgstr "Connections…"
@@ -2336,6 +2420,11 @@ msgstr "Connect…"
 #: src/panels/kit/SymbolState.tsx
 msgid "连接{0}"
 msgstr "Connect {0}"
+
+#. placeholder {0}: connections.find((item) => item.id === suggestion.id)?.name ?? name
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "连接列表里有「{0}」，现在没连上。"
+msgstr ""
 
 #: src/panels/kit/SymbolState.tsx
 msgid "连接行情，开始看图"
@@ -2370,6 +2459,7 @@ msgstr "Reset"
 msgid "重置列"
 msgstr "Reset columns"
 
+#: src/panels/kit/ConnectSuggestion.tsx
 #: src/panels/kit/DirectoryFailures.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "重试"

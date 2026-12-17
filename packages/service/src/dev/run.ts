@@ -46,7 +46,7 @@ import { createCredentialStore } from '../chat/credentials.ts'
 import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market/history-cache'
-import { createConnectionList } from '../connection-list.ts'
+import { composeChannels, createConnectionList } from '../connection-list.ts'
 import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
@@ -83,6 +83,8 @@ import { builtinPacksDir } from '../packs/builtin-dir.ts'
 import { mainOnlyPacks } from '../packs/route.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
+import { createEngineConnections } from '../engines/engine-process.ts'
+import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
@@ -234,7 +236,7 @@ async function main() {
   // 浏览器测试要在测试进程里拨假 OKX 的账户（放一张外部委托、改持仓模式）：它自己起假 OKX，把地址经这两个变量交给服务，服务不再起自己的。
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
-  let connections: ConnectionAdmin | undefined
+  const admins: Record<string, ConnectionAdmin | undefined> = {}
   let okxAccount: OkxAccountManager | null = null
   let okxVenue: VenueFactory | undefined
   let qmtNow: (() => number) | undefined
@@ -264,7 +266,7 @@ async function main() {
       network,
     })
     adapters.push(okx.adapter)
-    connections = okx.connections
+    admins.okx = okx.connections
     okxAccount = okx.account
     okxVenue = okx.venue
   } else if (okxMode !== undefined && okxMode !== '') {
@@ -297,7 +299,7 @@ async function main() {
       console.log(`假 QMT 桥：${url}，token ${bridgeToken}（只在开发入口打印）`)
     }
     const qmtAdmin = createQmtConnectionAdmin(qmt, () => vault.status())
-    connections = composeConnectionAdmin(connections, qmtAdmin)
+    admins.qmt = qmtAdmin
     qmtNow = now
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
@@ -330,7 +332,7 @@ async function main() {
   const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
   if (alpaca) {
     adapters.push(alpaca.adapter)
-    connections = composeConnectionAdmin(connections, undefined, alpaca.admin)
+    admins.alpaca = alpaca.admin
   }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
@@ -377,6 +379,11 @@ async function main() {
       }
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
+  // 「策略引擎」连接：服务替人起 k-atana 的引擎进程（engines/engine-process.ts）。
+  const engineProcess = createEngineConnections({
+    dataDir,
+    log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
+  })
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
     dataDir,
     relax: RELAX_RULES,
@@ -447,22 +454,36 @@ async function main() {
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
     credentials: () => tokens.admins(custom),
-    ...(connections ? { connections } : {}),
+    connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({
       dataDir,
-      channel:
-        okxAccount || qmt || alpaca
-          ? {
-              connections: () => [
-                ...(okxAccount?.connections() ?? []),
-                ...(qmt?.connections() ?? []),
-                ...(alpaca?.channel.connections() ?? []),
-              ],
-              connect: (id) => qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? okxAccount?.connect(id) ?? null,
-              disconnect: (id) =>
-                qmt?.disconnect(id) ?? alpaca?.channel.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
-            }
-          : null,
+      channel: composeChannels(
+        ...(okxAccount || qmt || alpaca
+          ? [
+              {
+                connections: () => [
+                  ...(okxAccount?.connections() ?? []),
+                  ...(qmt?.connections() ?? []),
+                  ...(alpaca?.channel.connections() ?? []),
+                ],
+                connect: (id: string) =>
+                  qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? okxAccount?.connect(id) ?? null,
+                disconnect: (id: string) =>
+                  qmt?.disconnect(id) ?? alpaca?.channel.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
+              },
+            ]
+          : []),
+        engineProcess.channel,
+      ),
+      // 探测在开发入口也开着（KATANA_DETECT=off 关，浏览器测试要确定的空态时用）。
+      ...(process.env.KATANA_DETECT === 'off'
+        ? {}
+        : {
+            detect: createDefaultDetection(
+              (message, error) => console.error(`[detect] ${message}`, error ?? ''),
+              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine'],
+            ).list,
+          }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
     dataSources: firstAdmin(
@@ -520,6 +541,7 @@ async function main() {
     await fakeQmt?.close()
     network.close()
     engine?.close()
+    await engineProcess.close()
     await removeHandoff(path, token)
     process.exit(0)
   }

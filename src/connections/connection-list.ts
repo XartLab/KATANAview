@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
 import { now } from './clock'
-import { providerName, SECRET_FIELDS, type SecretField } from './connection'
+import { providerName, type ProviderField } from './connection'
 import type { ChannelId } from './connection-state'
 
 // 连接窗里「添加」表单和列表用的纯函数（#1458）。
@@ -12,9 +12,9 @@ export const CUSTOM_PROVIDER = '@custom'
 
 export type ProviderChoice = { id: string; name: string }
 
-/** 添加表单里能选的提供方：已知的（OKX、币安、QMT、Alpaca、本地通达信）加本机服务报的其他数据源（免 key 的公开行情），去重，已知的在前。 */
+/** 添加表单里能选的提供方：已知的（connection.ts 里声明的）加本机服务报的其他数据源（免 key 的公开行情），去重，已知的在前。 */
 export function providerChoices(extra: readonly ProviderChoice[]): ProviderChoice[] {
-  const known = ['okx', 'binance', 'qmt', 'alpaca', 'tdx-local'].map((id) => ({ id, name: providerName(id) }))
+  const known = ['okx', 'binance', 'qmt', 'alpaca', 'tdx-local', 'engine'].map((id) => ({ id, name: providerName(id) }))
   const seen = new Set(known.map((item) => item.id))
   return [...known, ...extra.filter((item) => !seen.has(item.id) && seen.add(item.id))]
 }
@@ -31,28 +31,25 @@ export function channelName(id: ChannelId): string {
   }
 }
 
-/** 密钥字段的标签（Passphrase 是 OKX 的叫法；QMT 的两项是桥地址与授权 token）。 */
-export function secretLabel(field: SecretField, provider?: string): string {
-  if (provider === 'qmt') return field === 'apiKey' ? t`桥地址` : t`授权 Token`
-  switch (field) {
-    case 'apiKey':
-      return 'API Key'
-    case 'apiSecret':
-      return 'Secret'
-    case 'passphrase':
-      return 'Passphrase'
-  }
-}
+/** 表单里填的值（按提供方声明的 key）。 */
+export type FieldDraft = Readonly<Record<string, string>>
+export const EMPTY_DRAFT: FieldDraft = {}
 
-export type SecretDraft = Record<SecretField, string>
-export const EMPTY_SECRETS: SecretDraft = { apiKey: '', apiSecret: '', passphrase: '' }
+/** 必填的项都填了。 */
+export const draftComplete = (fields: readonly ProviderField[], draft: FieldDraft): boolean =>
+  fields.every((field) => !field.required || (draft[field.key] ?? '').trim() !== '')
 
-/** 要填的字段有没有都填了（只看这个提供方要的字段）。 */
-export const secretsComplete = (fields: readonly SecretField[], draft: SecretDraft): boolean =>
-  fields.every((field) => draft[field].trim() !== '')
+/** 一项都没填（设置里「不更换」）。 */
+export const draftEmpty = (draft: FieldDraft): boolean => Object.values(draft).every((value) => value === '')
 
-/** 一个字段都没填（设置里「不更换密钥」）。 */
-export const secretsEmpty = (draft: SecretDraft): boolean => SECRET_FIELDS.every((field) => draft[field] === '')
+/** 交给服务的值：去掉首尾空白，没填的可选项不带（服务用默认值）。 */
+export const draftValues = (fields: readonly ProviderField[], draft: FieldDraft): Record<string, string> =>
+  Object.fromEntries(
+    fields.flatMap((field) => {
+      const value = (draft[field.key] ?? '').trim()
+      return value === '' && !field.required ? [] : [[field.key, value]]
+    }),
+  )
 
 /** 「测试通过」旁边的时刻（本机时区，时分秒）：让人看得出这是什么时候测的、过时了没有（#1649）。 */
 export const testedAt = (): string =>

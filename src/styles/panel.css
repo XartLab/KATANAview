@@ -5674,3 +5674,83 @@ button.kc-object-name:hover {
 .kc-news-group-move.is-down {
   color: var(--pnl-down);
 }
+
+/* 就地建议（决策记录 0062、0063）：空态里一行「灯 · 发现 … · ⓘ · 连接 · ×」，不抢空态的标题。
+   外层只管高度动画（overflow 裁掉收起时的内容），内边距留出按钮的焦点环。 */
+.kc-suggest {
+  overflow: hidden;
+  width: 100%;
+}
+.kc-suggest-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 4px 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-suggest-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.kc-suggest-mark-item {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+}
+/* 换状态时新旧两句叠在同一处交叉淡化，不留空白的一刻 */
+.kc-suggest-text {
+  display: grid;
+  min-width: 0;
+}
+.kc-suggest-text > span {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-suggest-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-suggest-why {
+  margin-left: calc(var(--space-2) * -1);
+}
+.kc-suggest[data-phase='failed'] .kc-suggest-text {
+  color: var(--ink-100);
+}
+/* 出错的原因是要读的那句（0063「出错时连修法一起给」）：最多折两行，不截成半句 */
+.kc-suggest[data-phase='failed'] .kc-suggest-text > span {
+  display: -webkit-box;
+  max-width: 32em;
+  white-space: normal;
+  text-align: start;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-suggest-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-suggest-pop p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-200);
+}
+.kc-suggest-pop code {
+  overflow-wrap: anywhere;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-suggest-pop .kc-suggest-pop-foot {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

@@ -3,7 +3,6 @@ import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -61,14 +60,9 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
       {accounts.length === 0 ? (
-        <NoAccountsHint />
+        <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
-        <PanelState
-          title={t`还没有订单`}
-          actions={<Button onClick={() => ctx.openPanelDialog('import')}>{t`导入 CSV…`}</Button>}
-        >
-          <p>{t`台账只记已经发生的事。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。`}</p>
-        </PanelState>
+        <PanelState title={t`还没有订单`} />
       ) : (
         <OrderControlsContext.Provider value={controls}>
           <DataTable

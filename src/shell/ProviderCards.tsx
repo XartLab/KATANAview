@@ -26,11 +26,7 @@ export function ProviderCards({
     ...providers.map((item) => ({
       id: item.id,
       title: defaultName(item.id, providerInfo(item.id).envs[0], item.name),
-      hint: needsSecrets(item.id)
-        ? t`填 API 密钥`
-        : providerInfo(item.id).localPath
-          ? t`填 vipdoc 路径`
-          : t`点一下就连`,
+      hint: providerInfo(item.id).hint?.() ?? (needsSecrets(item.id) ? t`填 API 密钥` : t`点一下就连`),
     })),
     ...(custom ? [{ id: CUSTOM_PROVIDER, title: t`自定义 API…`, hint: t`按配置接` }] : []),
   ]

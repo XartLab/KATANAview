@@ -24,24 +24,12 @@ msgid "在图上打开"
 msgstr "Open on chart"
 
 #: src/panels/trades/TradesBody.tsx
-msgid "导入 CSV…"
-msgstr "Import CSV…"
-
-#: src/panels/trades/TradesBody.tsx
 msgid "没有委托"
 msgstr "No order"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "Not linked: give the trades table and a chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
-
-#: src/panels/trades/TradesBody.tsx
-msgid "补录成交…"
-msgstr "Add trade…"
-
-#: src/panels/trades/TradesBody.tsx
-msgid "补录或导入的成交会出现在这里，最新的在最上面。"
-msgstr "Added or imported fills appear here, newest on top."
 
 #: src/panels/trades/spec.tsx
 msgid "表格"

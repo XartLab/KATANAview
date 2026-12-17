@@ -31,6 +31,7 @@ import type { OkxAlgoParams, OkxAttachAlgo, OkxPlaceParams, OkxTradeRest } from 
 /** OKX 的单位：永续数量是张，台账存基础币；发出去按 ctVal 换回张数，必须是 lotSz 的整数倍（#1659 的约定）。 */
 export type OkxTradeSession = {
   uid: string
+  env: 'demo' | 'live'
   /** 账户配置里的权限（read_only、trade、withdraw）。 */
   permissions: readonly string[]
   rest: OkxTradeRest
@@ -63,10 +64,6 @@ type Fail = { ok: false; code: 'venue' | 'invalid' | 'unknown'; message: Message
 const no = (code: Fail['code'], message: Message): Fail => ({ ok: false, code, message })
 
 const NOT_OKX: Message = /*i18n*/ { id: 'service.okx.trade.notOkx', message: '这不是 OKX 账户，OKX 场所不能用它下单' }
-const LIVE_CLOSED: Message = /*i18n*/ {
-  id: 'service.okx.trade.liveClosed',
-  message: '实盘账户暂未开放下单：现在只能在 OKX 模拟盘下单',
-}
 const OFFLINE: Message = /*i18n*/ { id: 'service.okx.trade.offline', message: 'OKX 账户没连上，不能下单' }
 const NO_PERMISSION: Message = /*i18n*/ {
   id: 'service.okx.trade.noPermission',
@@ -122,13 +119,12 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     for (const listener of listeners) listener(full)
   }
 
-  /** 账户现在能不能下单：OKX 账户、模拟盘、账户通道连着同一个 uid、密钥有交易权限。 */
+  /** 账户现在能不能下单：OKX 账户、账户通道连着同一个 uid 和环境、密钥有交易权限。 */
   function usable(account: Account): { ok: true; session: OkxTradeSession } | Fail {
     const identity = identityOf(account)
     if (!identity) return no('venue', NOT_OKX)
-    if (identity.env !== 'demo') return no('venue', LIVE_CLOSED)
     const session = options.session()
-    if (!session || session.uid !== identity.uid) return no('venue', OFFLINE)
+    if (!session || session.uid !== identity.uid || session.env !== identity.env) return no('venue', OFFLINE)
     if (!session.permissions.includes('trade')) return no('venue', NO_PERMISSION)
     return { ok: true, session }
   }

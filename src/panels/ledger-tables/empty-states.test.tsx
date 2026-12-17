@@ -74,7 +74,7 @@ async function mount(
 }
 
 const NO_ACCOUNT = '还没有账户'
-const HINT = '还没有账户，先在账户面板连接交易账户或补录成交'
+const HINT = '还没有账户'
 
 const OTHERS = [
   ['positions', (ctx: PanelContext) => <PositionsBody ctx={ctx} />, '现在没有仓位'],
@@ -87,16 +87,14 @@ const OTHERS = [
 ] as const
 
 describe('台账面板的空态：没有账户', () => {
-  it('账户面板：主按钮「连接交易账户」，次按钮「用回放练习」，补录成交和导入 CSV 降成小链接', async () => {
+  it('账户面板：只有「连接交易账户」一个按钮，不放回放、补录、导入和说明', async () => {
     const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false)
     expect(html).toContain('还没有连接交易账户')
     const primary = html.match(/<button[^>]*k-btn pri[^>]*>([^<]*)<\/button>/)
     expect(primary?.[1]).toBe('连接交易账户')
-    expect(html).toContain('用回放练习')
-    // 补录成交、导入 CSV 是 link 变体（k-btn lnk），不是主按钮
-    expect(html).toMatch(/<button[^>]*k-btn lnk[^>]*>补录成交…<\/button>/)
-    expect(html).toMatch(/<button[^>]*k-btn lnk[^>]*>导入 CSV…<\/button>/)
-    expect(html).toContain('只读还是能下单')
+    expect(html).not.toContain('用回放练习')
+    expect(html).not.toContain('补录成交…')
+    expect(html).not.toContain('导入 CSV…')
   })
 
   it.each(OTHERS)('%s：只写一行提示，指到账户面板，不放按钮', async (kind, body) => {

@@ -15,6 +15,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext } from '../kit/host'
 import { ListTable } from '../kit/ListTable'
+import { ConnectSuggestion } from '../kit/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
@@ -66,7 +67,7 @@ function useNow(): number {
   return now
 }
 
-export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
+export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
@@ -150,6 +151,8 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         )}
       </header>
       <StopLine state={state.stop} />
+      {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
+      {hosted && idle && <ConnectSuggestion provider="engine" ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted && <MonitorView engineIdle={idleKind} />}
       {hosted && <TaskRuns />}

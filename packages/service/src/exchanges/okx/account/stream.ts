@@ -24,7 +24,9 @@ export type OkxPrivateStream = {
 
 export type OkxPrivateStreamOptions = {
   credentials: OkxCredentials
-  /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方的模拟盘私有端点（okx-api 在 demoTrading 下自己挑）。 */
+  /** 默认 demo；live 连实盘私有端点。 */
+  env?: 'demo' | 'live'
+  /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方的私有端点（okx-api 按 demoTrading 自己挑模拟盘或实盘）。 */
   wsUrl?: string
   reconnectMs?: number
   pingMs?: number
@@ -67,7 +69,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   const client = new WebsocketClient(
     {
       accounts: [{ apiKey: credentials.apiKey, apiSecret: credentials.apiSecret, apiPass: credentials.passphrase }],
-      demoTrading: true,
+      demoTrading: options.env !== 'live',
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
       ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
