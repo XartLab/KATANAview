@@ -2,20 +2,23 @@
 import { t } from '@lingui/core/macro'
 import { symbolTimeZone } from '@katanaview/market/catalog'
 import { parseFrame } from '@katanaview/market/frames'
-import type { ChartApi } from '@katanaview/chart'
+import { timescaleGroupIds, type ChartApi, type TimescaleGroupStyle } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { filterParams, newsMarketOf } from '../kit/news-data'
 import { useNewsProvider } from '../kit/use-news-provider'
 import type { PanelContext } from '../kit/types'
 import { useThemeRevision } from '../../styles/appearance'
-import { token } from './css-token'
+import { token, tokenPx } from './css-token'
 import {
   buildNewsMarks,
   impactOrder,
   loadedSpan,
   markCache,
   markSpan,
+  newsEntries,
+  newsGroupTip,
   parseNewsDays,
+  type NewsEntry,
   type MarkCache,
   type MarkColors,
   type NewsDay,
@@ -46,6 +49,27 @@ function readColors(): MarkColors {
   }
 }
 
+/**
+ * 簇气泡的样子（尺寸、字号、颜色都取 @katana-ui/tokens）：高 --space-4（16px，同单个标记的最大直径 MARK_MAX），
+ * 字号 --text-tag-size（9px，同单个标记里的数字），左右留白与簇间空隙 --space-hair（2px）；
+ * 填 --ink-200（中性字色：一簇里几天类型不一，不用分类色，跟单个标记分得开），字用图的背景色（同单个标记），背后那一张描 --series-other。
+ * 尺寸要量（token 是 round(calc()) 表达式），只在挂上与换主题时量一次。
+ */
+function readGroupStyle(background: string): Omit<TimescaleGroupStyle, 'tooltip'> {
+  return {
+    color: token('--ink-200', '#c3ccda'),
+    textColor: background,
+    edge: token('--series-other', '#7a8190'),
+    size: tokenPx('--space-4', 16),
+    font: tokenPx('--text-tag-size', 9),
+    pad: tokenPx('--space-hair', 2),
+    air: tokenPx('--space-hair', 2),
+  }
+}
+
+/** 点开一簇的弹层：在图上哪里（相对图的 CSS 像素，取点下去的位置），列哪几项。 */
+export type GroupPick = { x: number; y: number; entries: NewsEntry[] }
+
 type Loaded = { key: string; days: NewsDay[]; order: ReadonlyMap<string, number> } | { key: string; error: string }
 
 const reasonOf = (error: unknown): string => {
@@ -55,7 +79,12 @@ const reasonOf = (error: unknown): string => {
 }
 
 /** 画新闻标记并接点击（点标记开事件栏）。没画出来的原因经 setNewsNote 写到状态牌。 */
-export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: string, replay: boolean) {
+export function useNewsMarks(
+  api: ChartApi | null,
+  ctx: PanelContext,
+  symbol: string,
+  replay: boolean,
+): { pick: GroupPick | null; closePick: () => void; choose: (entry: NewsEntry) => void } {
   const chartId = ctx.instance.id
   const { settings } = ctx
   const market = newsMarketOf(symbol)
@@ -125,27 +154,44 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
 
   // 画：K 线与新闻都没变、只是窗口动了时，复用「哪天落在哪根」与逐日收盘（变没变按引用判断，见 markCache）。
   const cache = useRef<MarkCache | null>(null)
+  // 这一份标记的每一项（按 id）：并簇后的悬停牌与点开的弹层从这里取。
+  const byId = useRef(new Map<string, NewsEntry>())
+  // 主题或「涨跌颜色」换了：重读颜色重画（画布读不到 CSS 变量的变化）。
+  const themeRevision = useThemeRevision()
+  const groupLook = useRef<{
+    revision: number
+    background: string
+    style: Omit<TimescaleGroupStyle, 'tooltip'>
+  } | null>(null)
   const draw = useEffectEvent((chart: ChartApi) => {
     if (!frame || !loaded || loaded.key !== key || 'error' in loaded) return
     const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()
     cache.current = markCache(cache.current, loaded.days, bars, frame, zone)
-    chart.setTimescaleMarks(
-      buildNewsMarks({
-        days: loaded.days,
-        bars,
-        frame,
-        zone,
-        order: loaded.order,
-        colors: readColors(),
-        visible: range ? { from: Math.floor(range.from), to: Math.ceil(range.to) } : undefined,
-        placed: cache.current.placed,
-        closes: cache.current.closes,
-      }),
-    )
+    const colors = readColors()
+    const input = {
+      days: loaded.days,
+      bars,
+      frame,
+      zone,
+      order: loaded.order,
+      colors,
+      visible: range ? { from: Math.floor(range.from), to: Math.ceil(range.to) } : undefined,
+      placed: cache.current.placed,
+      closes: cache.current.closes,
+    }
+    const entries = newsEntries(input)
+    byId.current = new Map(entries.map((entry) => [entry.id, entry]))
+    const background = chart.options().colors.background
+    if (groupLook.current?.revision !== themeRevision || groupLook.current.background !== background)
+      groupLook.current = { revision: themeRevision, background, style: readGroupStyle(background) }
+    const members = (ids: readonly { id: string }[]) =>
+      ids.map((mark) => byId.current.get(mark.id)).filter((entry) => entry !== undefined)
+    chart.setTimescaleMarks(buildNewsMarks(input, entries), {
+      ...groupLook.current.style,
+      tooltip: (marks) => newsGroupTip(members(marks), colors.moves),
+    })
   })
-  // 主题或「涨跌颜色」换了：重读颜色重画（画布读不到 CSS 变量的变化）。
-  const themeRevision = useThemeRevision()
   useEffect(() => {
     if (!api || !active) return
     draw(api)
@@ -156,15 +202,29 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
     }
   }, [api, active, loaded, key, themeRevision])
 
-  // 点标记：开事件栏（图不动：只开栏，不滚、不缩）。
-  const open = useEffectEvent((hovered: string | null) => {
-    const range = markSpan(hovered)
-    if (range && market !== null) setRailTarget(chartId, { kind: 'day', symbol, market, ...range, range: null })
+  // 点标记：开事件栏（图不动：只开栏，不滚、不缩）。点一簇：在点下去的地方开弹层，逐项列出，选一项等于点那一项的标记。
+  const [pick, setPick] = useState<GroupPick | null>(null)
+  const openDay = (range: { from: string; to: string }) => {
+    if (market !== null) setRailTarget(chartId, { kind: 'day', symbol, market, ...range, range: null })
+  }
+  const open = useEffectEvent((event: { hovered: string | null; x: number; y: number }) => {
+    const ids = timescaleGroupIds(event.hovered)
+    if (ids) {
+      const entries = ids.map((id) => byId.current.get(id)).filter((entry) => entry !== undefined)
+      if (entries.length > 0) setPick({ x: event.x, y: event.y, entries })
+      return
+    }
+    const range = markSpan(event.hovered)
+    if (range) openDay(range)
   })
   useEffect(() => {
     if (!api || !active) return
-    return api.subscribeClick((event) => open(event.hovered))
+    return api.subscribeClick((event) => open(event))
   }, [api, active])
+  // 标记摘掉了（关了、换品种、回放）弹层也收起。
+  useEffect(() => {
+    if (!active) setPick(null)
+  }, [active, symbol])
 
   // 没画出来的原因，写在状态牌里。
   const failed = loaded && loaded.key === key && 'error' in loaded ? loaded.error : null
@@ -188,4 +248,13 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
     setNewsNote(chartId, note)
     return () => setNewsNote(chartId, null)
   }, [chartId, note])
+
+  return {
+    pick: active ? pick : null,
+    closePick: () => setPick(null),
+    choose: (entry) => {
+      setPick(null)
+      openDay(entry)
+    },
+  }
 }

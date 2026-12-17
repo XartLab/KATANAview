@@ -80,6 +80,12 @@ msgstr "{0, plural, other {删除 # 个指标}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, other {已添加「{1}」# 个指标}}"
 
+#. placeholder {0}: entries[0].from
+#. placeholder {1}: entries.at(-1)!.to
+#: src/panels/chart/news-marks.ts
+msgid "{0} ~ {1} · {days} 天 · {total} 条"
+msgstr "{0} ~ {1} · {days} 天 · {total} 条"
+
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -105,6 +111,12 @@ msgstr "{0} 到 {1}"
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 图表"
 msgstr "{0} 图表"
+
+#. placeholder {0}: entry.sum.total
+#: src/panels/chart/news-marks.ts
+#: src/panels/chart/NewsMarks.tsx
+msgid "{0} 条"
+msgstr "{0} 条"
 
 #. placeholder {0}: timeframeLabel(ctx)
 #: src/panels/chart/ChartBody.tsx
@@ -3909,6 +3921,10 @@ msgstr "另有 {left} 行没给你。"
 msgid "另有 {rest} 条没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤"
 msgstr "另有 {rest} 条没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤"
 
+#: src/panels/chart/news-marks.ts
+msgid "另有 {rest} 项"
+msgstr "另有 {rest} 项"
+
 #: src/panels/chart/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "只取到 {shown} 日：{why}"
@@ -6213,6 +6229,7 @@ msgid "study.liquidations.title"
 msgstr "强平"
 
 #: src/panels/chart/news-marks.ts
+#: src/panels/chart/NewsMarks.tsx
 msgid "当日"
 msgstr "当日"
 
@@ -8037,6 +8054,8 @@ msgstr "未完成拍卖"
 msgid "未实装"
 msgstr "未实装"
 
+#: src/panels/chart/news-marks.ts
+#: src/panels/chart/NewsMarks.tsx
 #: src/panels/chart/NewsRail.tsx
 #: src/panels/chart/range-prompt.ts
 msgid "未标"
@@ -9215,6 +9234,10 @@ msgstr "渐变时是上端的颜色"
 #: src/panels/chart/pine-titles.ts
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
+
+#: src/panels/chart/news-marks.ts
+msgid "点一下逐项列出"
+msgstr "点一下逐项列出"
 
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
@@ -11780,6 +11803,11 @@ msgstr "这一根的收盘比上一根的收盘涨了或跌了多少"
 msgctxt "tooltip"
 msgid "这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」"
 msgstr "这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」"
+
+#. placeholder {0}: pick.entries.length
+#: src/panels/chart/NewsMarks.tsx
+msgid "这一簇的新闻：{0} 项 · {total} 条"
+msgstr "这一簇的新闻：{0} 项 · {total} 条"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "这个周期没有数据"

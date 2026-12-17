@@ -12,6 +12,9 @@ import {
   markSpan,
   mergeDays,
   movesLine,
+  newsEntries,
+  newsGroupTip,
+  GROUP_TIP_ROWS,
   parseNewsDays,
   percentMove,
   priceMoves,
@@ -387,5 +390,50 @@ describe('窗口复用的缓存跟着新闻与收盘价失效', () => {
     const bars = dailyBars(DATES)
     const first = draw(null, DAYS, bars)
     expect(markCache(first.cache, DAYS, bars, frame, ZONE)).toBe(first.cache)
+  })
+})
+
+describe('挤不下并成一簇时：条数、悬停牌', () => {
+  const input = {
+    days: DAYS,
+    bars: dailyBars(DATES),
+    frame: { unit: 'D', n: 1 } as const,
+    zone: ZONE,
+    order: ORDER,
+    colors: COLORS,
+  }
+  it('每个标记带 count（当天条数），图表包并簇时写合计', () => {
+    expect(buildNewsMarks(input).map((mark) => mark.count)).toEqual([1, 4, 1, 1])
+  })
+  it('每一项：id 与标记一致、日期、最多的类型、当日涨跌（收盘 13 比前一天 12 是 +8.33%）', () => {
+    const entries = newsEntries(input)
+    expect(entries.map((entry) => entry.id)).toEqual(buildNewsMarks(input).map((mark) => mark.id))
+    const nov24 = entries[1]
+    expect([nov24.from, nov24.to, nov24.top, nov24.sum.total]).toEqual(['2026-11-24', '2026-11-24', '公告', 4])
+    expect(nov24.moves.today).toEqual({ text: '+8.33%', tone: 'up' })
+  })
+  it('一簇的牌：头一行写头尾、几天、合计；一项一行，当日涨跌按涨跌色；最后一行说点开逐项看', () => {
+    const lines = newsGroupTip(newsEntries(input), COLORS.moves)
+    expect(tooltipText(lines).split('\n')).toEqual([
+      '2026-11-23 ~ 2026-11-26 · 4 天 · 7 条',
+      '2026-11-23 · 1 条 · 公告 · 当日 +9.09%',
+      '2026-11-24 · 4 条 · 公告 · 当日 +8.33%',
+      '2026-11-25 · 1 条 · 行业与题材 · 当日 +7.69%',
+      '2026-11-26 · 1 条 · 公司经营 · 当日 +7.14%',
+      '点一下逐项列出',
+    ])
+    const row = lines[2] as readonly { text: string; color?: string }[]
+    expect(row.at(-1)).toEqual({ text: '+8.33%', color: 'UP', tabular: true })
+  })
+  it(`超过 ${GROUP_TIP_ROWS} 项只列前 ${GROUP_TIP_ROWS} 项，写「另有 N 项」`, () => {
+    const dates = Array.from({ length: 8 }, (_, k) => `2026-11-${String(10 + k).padStart(2, '0')}`)
+    const many = { ...input, days: dates.map((date) => day(date, 2, { 公告: 2 }, {})), bars: dailyBars(dates) }
+    const text = tooltipText(newsGroupTip(newsEntries(many), COLORS.moves)).split('\n')
+    expect(text[0]).toBe('2026-11-10 ~ 2026-11-17 · 8 天 · 16 条')
+    expect(text).toHaveLength(1 + GROUP_TIP_ROWS + 2)
+    expect(text.at(-2)).toBe('另有 3 项')
+  })
+  it('没有项不出牌', () => {
+    expect(newsGroupTip([], COLORS.moves)).toEqual([])
   })
 })

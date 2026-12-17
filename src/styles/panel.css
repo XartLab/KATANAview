@@ -5623,3 +5623,42 @@ button.kc-object-name:hover {
 .kc-news-row.is-picked {
   background: var(--alpha-white-10);
 }
+
+/* K 线上新闻标记并成一簇后点开的弹层（#2189）：看不见的锚点放在点下去的地方；弹层一行一项，列宽对齐，涨跌数字按涨跌色、等宽。
+   高度不超过格子里剩下的地方（Radix 给的可用高度），多了滚动。 */
+.kc-news-group-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.kc-news-group-pop {
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+.kc-news-group-item {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.kc-news-group-date,
+.kc-news-group-move {
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-group-count,
+.kc-news-group-type {
+  color: var(--ink-300);
+}
+.kc-news-group-move {
+  text-align: right;
+}
+.kc-news-group-move.is-up {
+  color: var(--pnl-up);
+}
+.kc-news-group-move.is-down {
+  color: var(--pnl-down);
+}

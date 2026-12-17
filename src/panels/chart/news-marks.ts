@@ -373,9 +373,26 @@ export function markSpan(hit: string | null): { from: string; to: string } | nul
   return match ? { from: match[1], to: match[2] } : null
 }
 
-/** 把每天的新闻变成图上的标记（第 5 节）：一根一个，色、环、空心、直径、字、悬停牌都在这里定。 */
-export function buildNewsMarks(input: NewsMarkInput): TimescaleMark[] {
-  const { bars, frame, zone, order, colors } = input
+/** 图上一根 K 线上的新闻：标记、并簇后的悬停牌与弹层都从它来。 */
+export type NewsEntry = {
+  /** 标记的 id（markId）。 */
+  id: string
+  index: number
+  time: number
+  /** 覆盖的第一天与最后一天（日线、日内是同一天；周线、月线是这一根里有新闻的头尾两天）。 */
+  from: string
+  to: string
+  /** 这一根上的那些天，与合起来的一项。 */
+  list: NewsDay[]
+  sum: NewsDay
+  /** 条数最多的影响类型（没标过是 null）。 */
+  top: string | null
+  moves: Moves
+}
+
+/** 每根有新闻的 K 线一项，按序号升序。 */
+export function newsEntries(input: Omit<NewsMarkInput, 'colors' | 'visible'>): NewsEntry[] {
+  const { bars, frame, zone, order } = input
   const grouped = input.placed ?? daysToBars(input.days, bars, frame, zone)
   if (grouped.size === 0) return []
   const merging = !(
@@ -385,34 +402,89 @@ export function buildNewsMarks(input: NewsMarkInput): TimescaleMark[] {
     frame.unit === 'H'
   )
   const closes = merging ? null : (input.closes ?? dailyCloses(bars, frame, zone))
-  const merged = [...grouped.entries()].map(([index, list]) => ({
-    index,
-    list,
-    sum: list.length === 1 ? list[0] : mergeDays(list),
-  }))
-  const window = merged.filter(
+  return [...grouped.entries()].map(([index, list]) => {
+    const sum = list.length === 1 ? list[0] : mergeDays(list)
+    const from = list[0].tradeDate
+    const to = list.at(-1)!.tradeDate
+    return {
+      id: markId(bars[index].time, from, to),
+      index,
+      time: bars[index].time,
+      from,
+      to,
+      list,
+      sum,
+      top: topImpact(sum, order),
+      moves: closes ? priceMoves(sum.tradeDate, closes) : bodyMove(bars, index),
+    }
+  })
+}
+
+/** 把每天的新闻变成图上的标记（第 5 节）：一根一个，色、环、空心、直径、字、悬停牌都在这里定。entries 给了就不重算。 */
+export function buildNewsMarks(
+  input: NewsMarkInput,
+  entries: readonly NewsEntry[] = newsEntries(input),
+): TimescaleMark[] {
+  const { order, colors } = input
+  if (entries.length === 0) return []
+  const window = entries.filter(
     (item) => !input.visible || (item.index >= input.visible.from && item.index <= input.visible.to),
   )
-  const max = Math.max(1, ...(window.length > 0 ? window : merged).map((item) => item.sum.total))
-  return merged.map(({ index, list, sum }) => {
-    const top = topImpact(sum, order)
+  const max = Math.max(1, ...(window.length > 0 ? window : entries).map((item) => item.sum.total))
+  return entries.map(({ id, time, list, sum, top, moves }) => {
     const series = top === null ? null : impactSeries(top, order)
     const color = top === null || series === null ? colors.other : colors.series(series)
     const allUntagged = sum.untagged >= sum.total || sum.impact.size === 0
-    const moves = closes ? priceMoves(sum.tradeDate, closes) : bodyMove(bars, index)
     return {
-      id: markId(bars[index].time, list[0].tradeDate, list.at(-1)!.tradeDate),
-      time: bars[index].time,
+      id,
+      time,
       color: allUntagged ? colors.other : color,
       shape: 'circle' as const,
       size: markSize(sum.total, max),
       text: countText(sum.total),
+      count: sum.total,
       ring: !allUntagged && sum.impact.size > 1,
       ringColor: colors.other,
       hollow: allUntagged,
       tooltip: newsTip(sum, list, order, moves, colors.moves),
     }
   })
+}
+
+/**
+ * 一簇的悬停牌最多逐行列几根：5，一周的交易日数（同悬停第四行的「5 日」）；再多的写「另有 N 项」，点开弹层看全部。
+ * 牌子一行约 13px，5 行加头尾两行约 100px，320px 宽、200px 高的窄格子里也放得下（悬停牌由图表包夹在图里，见 primitives/hover-tip.ts）。
+ */
+export const GROUP_TIP_ROWS = 5
+
+/** 一项在牌子和弹层里的日期：一天写那天，周线月线写头尾。 */
+export const entryDate = (entry: Pick<NewsEntry, 'from' | 'to'>): string =>
+  entry.from === entry.to ? entry.from : `${entry.from} ~ ${entry.to}`
+
+/** 一项的一行字：日期 · 几条 · 最多的类型（没标过写「未标」）。 */
+export const entryLabel = (entry: Pick<NewsEntry, 'from' | 'to' | 'sum' | 'top'>): string =>
+  `${entryDate(entry)} · ${t`${entry.sum.total} 条`} · ${entry.top ?? t`未标`}`
+
+/**
+ * 一簇的悬停牌：头一行写头尾日期、几天、合计几条；下面一项一行（日期 · 条数 · 类型 · 当日涨跌，涨跌按涨跌色上色），
+ * 超过 GROUP_TIP_ROWS 的写「另有 N 项」；最后一行告诉人点开逐项看。
+ */
+export function newsGroupTip(entries: readonly NewsEntry[], colors: MoveColors): TipLine[] {
+  if (entries.length === 0) return []
+  const days = entries.reduce((count, entry) => count + entry.list.length, 0)
+  const total = entries.reduce((count, entry) => count + entry.sum.total, 0)
+  const lines: TipLine[] = [t`${entries[0].from} ~ ${entries.at(-1)!.to} · ${days} 天 · ${total} 条`]
+  for (const entry of entries.slice(0, GROUP_TIP_ROWS)) {
+    const today = entry.moves.today
+    lines.push([
+      { text: `${entryLabel(entry)} · ${t`当日`} ` },
+      today.tone === null ? { text: today.text } : { text: today.text, color: colors[today.tone], tabular: true },
+    ])
+  }
+  const rest = entries.length - GROUP_TIP_ROWS
+  if (rest > 0) lines.push(t`另有 ${rest} 项`)
+  lines.push(t`点一下逐项列出`)
+  return lines
 }
 
 /** 周线、月线这类一根包着几天的：只有这一根自己的涨跌（收盘比前一根收盘），次日与 5 日不逐日算。 */
