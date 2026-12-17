@@ -199,6 +199,10 @@ msgstr "今日成交"
 msgid "今日盈亏"
 msgstr "今日盈亏"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "从引擎的策略库挂一个实例"
+msgstr "从引擎的策略库挂一个实例"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
 msgstr "从现在起静默"
@@ -423,6 +427,7 @@ msgid "出错：{said}"
 msgstr "出错：{said}"
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
 msgid "删除"
 msgstr "删除"
@@ -476,6 +481,7 @@ msgstr "原因（可不填）"
 msgid "去建一个"
 msgstr "去建一个"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "参数"
@@ -495,6 +501,7 @@ msgid "发测试消息"
 msgstr "发测试消息"
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -522,6 +529,10 @@ msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "只看最近几条"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只能用字母、数字、下划线，1–20 个"
+msgstr "只能用字母、数字、下划线，1–20 个"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -569,6 +580,7 @@ msgstr "告警与通知渠道"
 msgid "命令行"
 msgstr "命令行"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
@@ -656,6 +668,10 @@ msgid "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 msgstr "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。"
+msgstr "实例 {id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 停下来，之后不能从这里恢复。"
 msgstr "实例 {id} 停下来，之后不能从这里恢复。"
 
@@ -666,6 +682,10 @@ msgstr "实例 {id} 恢复运行。"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例仓位未同步"
 msgstr "实例仓位未同步"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "实例名"
+msgstr "实例名"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，已被暂停"
@@ -836,6 +856,10 @@ msgstr "引擎：{idleLabel}"
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎只有一个账户"
+msgstr "引擎只有一个账户"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
@@ -855,6 +879,10 @@ msgstr "引擎没在运行"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
 msgstr "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎的品种里没有它"
+msgstr "引擎的品种里没有它"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -940,6 +968,14 @@ msgstr "执行端：回放、模拟、实盘不混"
 msgid "拦在"
 msgstr "拦在"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "挂上"
+msgstr "挂上"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "挂上（实盘）"
+msgstr "挂上（实盘）"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "挂单"
@@ -947,6 +983,11 @@ msgstr "挂单"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "挂策略"
+msgstr "挂策略"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -1267,9 +1308,17 @@ msgstr "正在停…"
 msgid "正在启动"
 msgstr "正在启动"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "正在挂…"
+msgstr "正在挂…"
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "正在读任务"
 msgstr "正在读任务"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "正在读引擎的策略库…"
+msgstr "正在读引擎的策略库…"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "正在读监控"
@@ -1483,6 +1532,7 @@ msgstr "窗口内错误数"
 msgid "等信号"
 msgstr "等信号"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 msgid "策略"
 msgstr "策略"
@@ -1785,6 +1835,10 @@ msgstr "连接的六个方面"
 msgid "退役"
 msgstr "退役"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "选一个品种"
+msgstr "选一个品种"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "通知渠道"
 msgstr "通知渠道"
@@ -1860,6 +1914,10 @@ msgstr "额度"
 #: src/panels/run-center/InstancesView.tsx
 msgid "额度 {0}"
 msgstr "额度 {0}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "额度（可不填）"
+msgstr "额度（可不填）"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"

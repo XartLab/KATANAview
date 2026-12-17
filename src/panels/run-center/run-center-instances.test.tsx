@@ -102,6 +102,8 @@ const store = (
   setParams: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+  catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  create: async () => ({ ok: false as const, message: 'no create' }),
 })
 
 // 急停常驻（#2358 审查），按台账里有没有挂单与仓位定颜色：台账给一个空的就绪实例。
@@ -126,6 +128,22 @@ const render = (
 /** 实例那一行里的按钮名字（aria-label 是「动作 实例号」）。 */
 const buttons = (html: string, id: string): string[] =>
   [...html.matchAll(new RegExp(`aria-label="([^"]+) ${id}"`, 'g'))].map((match) => match[1]!)
+
+describe('挂策略的入口', () => {
+  // 「功能不在就会失败」：去掉头上的「挂策略」或删除动作，这两条红。
+  it('引擎运行中头上有「挂策略」；停了、停止记号在时没有', () => {
+    expect(render(snapshot([]))).toContain('>挂策略</button>')
+    const stopped = snapshot([])
+    expect(render({ ...stopped, engine: { ...stopped.engine, state: 'stopped' } })).not.toContain('>挂策略</button>')
+    expect(render({ ...stopped, engine: { ...stopped.engine, halted: '面板发来停止' } })).not.toContain(
+      '>挂策略</button>',
+    )
+  })
+
+  it('停了的实例行上只有删除（加参数、额度）', () => {
+    expect(buttons(render(snapshot([instance({ state: 'stopped' })])), 'trend-btc')).toEqual(['删除', '参数', '额度'])
+  })
+})
 
 describe('实例列表', () => {
   it('一行一个实例：策略名加版本、账户带模拟牌、品种、状态文字', () => {
@@ -163,8 +181,8 @@ describe('实例列表', () => {
     expect(instanceActions('paused')).toEqual(['resume', 'stop'])
     expect(instanceActions('entries_stopped')).toEqual(['pause', 'resume', 'stop'])
     expect(instanceActions('risk_paused')).toEqual(['resume', 'stop'])
-    expect(instanceActions('stopped')).toEqual([])
-    expect(instanceActions('error')).toEqual(['stop'])
+    expect(instanceActions('stopped')).toEqual(['remove'])
+    expect(instanceActions('error')).toEqual(['stop', 'remove'])
     const html = render(
       snapshot([
         instance({ id: 'a', state: 'running' }),
@@ -174,7 +192,7 @@ describe('实例列表', () => {
     )
     expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '额度'])
     expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '额度'])
-    expect(buttons(html, 'c')).toEqual(['参数', '额度'])
+    expect(buttons(html, 'c')).toEqual(['删除', '参数', '额度'])
   })
 
   it('交易锁锁着：恢复灰着，悬停说明写「交易锁锁着」；没锁时可点', () => {

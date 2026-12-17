@@ -663,3 +663,53 @@
     background: transparent;
   }
 }
+
+/* 挂策略的表单（AttachStrategyForm）：头一行策略、品种、实例名，下面参数与额度各一组，紧凑排。 */
+.kc-run-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.kc-run-attach-head {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr;
+  gap: 8px 12px;
+  align-items: start;
+}
+.kc-run-attach > .kc-run-strategy-summary {
+  margin: 0;
+}
+label.kc-run-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-run-attach fieldset.kc-run-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.kc-run-attach legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+/* 刚挂上的实例行进场：从上方轻落、底色带一下强调色后退掉（挂上了的回执，不是装饰）。用 translate，不碰虚拟列表定位用的 transform。 */
+.kc-run-grid [data-new] {
+  animation: kc-run-row-in var(--dur-settle) var(--ease-settle) both;
+}
+@keyframes kc-run-row-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    background: transparent;
+  }
+}
