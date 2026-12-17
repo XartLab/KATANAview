@@ -1224,6 +1224,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             values: data.rows.map((row) => value(row[line.field])),
           }))}
           format={props.format}
+          cn={data.cn}
           events={placed?.places.map((place) => ({
             index: place.index,
             label: place.label,

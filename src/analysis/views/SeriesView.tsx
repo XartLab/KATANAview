@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RegimeStrip, type RegimeSegment, type RegimeState } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { useId, useRef, useState, type PointerEvent } from 'react'
+import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { pointPosition, stackEvents, EVENT_LANES, type SeriesEvent } from './series-events'
-import { pointIndex } from './series-axis'
+import { axisDigits, pointIndex } from './series-axis'
 import { missingSpans, valueRuns } from './series-runs'
 
 const W = 400
 const H = 120
+/** 超过多少根柱就不留缝：240 根（一天的分钟）在 900px 宽的格子里一格约 3.7px，留三成的缝只剩一个像素上下，实测出摩尔纹；60 根以内（30 个交易日）一格十几像素，留缝看得清。取中间的 120。 */
+const DENSE = 120
 /** 最多画几条：再多就看不清了，也用完了系列色。 */
 export const MAX_SERIES = 6
 
@@ -21,7 +23,7 @@ export type SeriesRegimes = { segments: readonly RegimeSegment[]; states: readon
 
 /**
  * 序列图（#443）：按时间画一条或几条同单位的线或柱，只有一个纵轴（不同单位分开画，不做双纵轴）。
- * 纵轴写最大、最小（跨 0 时画一条 0 线），横轴写头尾两点的字，下面是图例；颜色用系列色 token。
+ * 纵轴写最大、最小（跨 0 时画一条 0 线并写 0），横轴写头尾两点的字，下面是图例；颜色用系列色 token。
  * 百分比（带正负的涨跌幅）不用系列色：0 线以上用涨色、以下用跌色，跟着「设置 › 外观 › 涨跌颜色」走。
  * 缺档的日子（每条序列都没有值）画浅色竖带；悬停读那一点每条序列的值，缺档的写「这天没有数据」。每条线的最后一个值与前后都缺的单独一点画成带底色描边的点。
  */
@@ -30,6 +32,7 @@ export function SeriesView({
   labels,
   series,
   format = 'number',
+  cn = false,
   regimes,
   events,
   eventsOutside = 0,
@@ -40,6 +43,8 @@ export function SeriesView({
   labels: readonly string[]
   series: readonly SeriesLine[]
   format?: ValueFormat
+  /** A 股数据集：紧凑写法的金额写成万 / 亿（formatValue 的 cn）。 */
+  cn?: boolean
   /** 横轴下的状态带（KatanaUI 的 RegimeStrip，#2192）：跟序列共用横轴，下面是状态的图例；没有段就不画。 */
   regimes?: SeriesRegimes
   /** 事件旗（#2423）：每个事件落在横轴一点上，图上方立旗、虚线连到那一点的线上；多了叠起来，悬停展开，点一条做它的事。 */
@@ -69,7 +74,15 @@ export function SeriesView({
   const signed = format === 'percent'
   const zeroAt = y(Math.min(hi, Math.max(lo, 0)))
   const sideOf = (value: number) => (value > 0 ? 'is-up' : value < 0 ? 'is-down' : '')
+  // 事件旗的三道：有事件这个参数就留出来（加载中、这天没有异动也留），图的外框不随数据跳。
+  const withEvents = events !== undefined
   const flags = events ? stackEvents(events, n, hasBars) : []
+  const tick = (value: number) =>
+    value === 0
+      ? format === 'percent'
+        ? '0%'
+        : '0'
+      : formatValue(value, format, { signed: false, digits: axisDigits(format, lo, hi), cn }).text
   const legend = (
     <ul className="kc-an-series-legend">
       {series.map((line, s) => (
@@ -84,11 +97,27 @@ export function SeriesView({
       ))}
     </ul>
   )
+  const figureClass = withEvents ? 'kc-an-chart kc-an-series has-events' : 'kc-an-chart kc-an-series'
   if (n === 0 || numbers.length === 0)
+    // 空态与加载中跟有数时同一个外框：绘图区、横轴一行、状态带都留着，数到了不跳。
     return (
-      <figure className="kc-an-chart">
+      <figure className={figureClass}>
         {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
-        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+        <div className="kc-an-series-plot">
+          <span />
+          <div className="kc-an-series-empty">
+            <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+          </div>
+          <span />
+          <div className="kc-an-hist-axis" aria-hidden="true" />
+          {regimes && (
+            <>
+              <span />
+              <RegimeStrip segments={[]} states={regimes.states} label={regimes.label} />
+            </>
+          )}
+        </div>
+        {legend}
       </figure>
     )
   /** 虚线连到哪：第一条线或面积在那一点的高度（占纵轴的几分之几）；那一点没有值就连到底。 */
@@ -120,12 +149,17 @@ export function SeriesView({
     )
   }
   return (
-    <figure className={flags.length > 0 ? 'kc-an-chart kc-an-series has-events' : 'kc-an-chart kc-an-series'}>
+    <figure className={figureClass}>
       {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
       <div className="kc-an-series-plot">
         <div className="kc-an-series-axis" aria-hidden="true">
-          <span>{formatValue(hi, format, { signed: false }).text}</span>
-          <span>{formatValue(lo, format, { signed: false }).text}</span>
+          <span>{tick(hi)}</span>
+          {zero !== null && zero / H > 0.15 && zero / H < 0.85 && (
+            <span className="kc-an-series-axis-zero" style={{ '--at': (zero / H).toFixed(4) } as CSSProperties}>
+              {tick(0)}
+            </span>
+          )}
+          <span>{tick(lo)}</span>
         </div>
         <div className="kc-an-series-canvas" onPointerMove={track} onPointerLeave={() => setHover(null)}>
           <svg ref={plotRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
@@ -154,8 +188,12 @@ export function SeriesView({
               const tone = `is-s${(s % MAX_SERIES) + 1}`
               if (line.kind === 'bar') {
                 const index = bars.indexOf(line)
-                const width = (slot * 0.7) / bars.length
+                const dense = n > DENSE
+                // 柱多（一天 240 分钟）时一格只有三四个像素，留缝会按像素忽宽忽窄、出摩尔纹：一格画满，连成一片。
+                const fill = dense ? 1 : 0.7
+                const width = (slot * fill) / bars.length
                 const bottom = y(Math.max(lo, 0))
+                const left = (i: number) => i * slot + (slot * (1 - fill)) / 2 + index * width
                 const boxes = line.values.flatMap((value, i) =>
                   value === null
                     ? []
@@ -163,12 +201,42 @@ export function SeriesView({
                         {
                           i,
                           side: signed ? sideOf(value) : '',
-                          x: i * slot + slot * 0.15 + index * width,
+                          x: left(i),
                           top: Math.min(y(value), bottom),
                           height: Math.abs(y(value) - bottom),
                         },
                       ],
                 )
+                if (dense) {
+                  // 连成一片的柱画成一条台阶形的轮廓（每段连续有值的一条）：一根根分开画，相邻两根的边各抗锯齿一次，叠出一道道亮缝。
+                  // 涨跌幅照线的做法画两遍，各裁到 0 线以上、以下。
+                  const outline = valueRuns(line.values)
+                    .map((run) => {
+                      const steps = run.map(
+                        (i) => `V${y(line.values[i] as number).toFixed(2)}H${(left(i) + width).toFixed(2)}`,
+                      )
+                      return `M${left(run[0]!).toFixed(2)},${bottom.toFixed(2)}${steps.join('')}V${bottom.toFixed(2)}Z`
+                    })
+                    .join('')
+                  const sides = signed
+                    ? [
+                        { className: 'is-up', clipPath: `url(#${clip}-up)` },
+                        { className: 'is-down', clipPath: `url(#${clip}-down)` },
+                      ]
+                    : [{ className: undefined, clipPath: undefined }]
+                  return (
+                    <g key={line.label} className={tone}>
+                      {sides.map((side) => (
+                        <path
+                          key={side.className ?? 'all'}
+                          className={side.className}
+                          clipPath={side.clipPath}
+                          d={outline}
+                        />
+                      ))}
+                    </g>
+                  )
+                }
                 return (
                   <g key={line.label} className={tone}>
                     {boxes.map((box) => (
@@ -299,6 +367,7 @@ export function SeriesView({
                 series.map((line, s) => {
                   const value = line.values[hover]
                   const text = formatValue(value, format, {
+                    cn,
                     digits: format === 'number' && typeof value === 'number' && Number.isInteger(value) ? 0 : undefined,
                   })
                   return (

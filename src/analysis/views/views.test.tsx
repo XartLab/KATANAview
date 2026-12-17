@@ -623,6 +623,40 @@ describe('分析组件的画法', () => {
     expect(plain).not.toContain('is-up')
   })
 
+  it('序列图的刻度与外框（#2430）：按量程定小数位、跨 0 写 0、A 股金额写亿；柱多连成一片；空态与加载中留同样的绘图区', () => {
+    const score = textOf(<SeriesView labels={['a', 'b']} series={[{ label: 'S', kind: 'line', values: [36, 83] }]} />)
+    expect(score).toContain('<span>83</span>')
+    expect(score).toContain('<span>36</span>')
+    const signed = textOf(
+      <SeriesView
+        labels={['a', 'b']}
+        series={[{ label: 'S', kind: 'line', values: [-0.05, 0.05] }]}
+        format="percent"
+      />,
+    )
+    expect(signed).toContain('kc-an-series-axis-zero')
+    expect(signed).toContain('>0%</span>')
+    const amount = textOf(
+      <SeriesView labels={['a', 'b']} series={[{ label: 'A', kind: 'bar', values: [5e9, 4e9] }]} format="compact" cn />,
+    )
+    expect(amount).toContain('亿')
+    expect(amount).toContain('<span>0</span>')
+    const minutes = Array.from({ length: 240 }, (_, i) => i + 1)
+    const dense = textOf(
+      <SeriesView
+        labels={minutes.map(String)}
+        series={[{ label: 'V', kind: 'bar', values: minutes }]}
+        format="compact"
+      />,
+    )
+    expect(dense).not.toContain('<rect')
+    expect(dense.match(/<path /g)).toHaveLength(1)
+    const empty = textOf(<SeriesView labels={[]} series={[{ label: 'S', kind: 'line', values: [] }]} events={[]} />)
+    expect(empty).toContain('kc-an-series has-events')
+    expect(empty).toContain('kc-an-series-empty')
+    expect(empty).toContain('kc-an-series-legend')
+  })
+
   it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
     const html = textOf(
       <SeriesView

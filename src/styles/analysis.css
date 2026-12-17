@@ -714,13 +714,22 @@
   padding-inline-end: 6px;
 }
 .kc-an-series-axis {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 3ch;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+/* 0 线的刻度：落在绘图区里 0 线的高度上（--at 是 0 线离顶的几分之几；有事件旗时绘图区从三道以下开始）。 */
+.kc-an-series-axis-zero {
+  position: absolute;
+  right: 0;
+  top: calc(var(--kc-an-series-lanes, 0px) + (100% - var(--kc-an-series-lanes, 0px)) * var(--at));
+  transform: translateY(-50%);
 }
 .kc-an-series svg {
   width: 100%;
@@ -734,9 +743,14 @@
   vector-effect: non-scaling-stroke;
 }
 .kc-an-series-zero {
-  stroke: var(--line-200);
+  stroke: var(--ink-400);
   stroke-width: 1;
+  stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
+}
+.kc-an-series rect,
+.kc-an-series path {
+  fill-opacity: 0.8;
 }
 /* 涨跌幅：线、点、面积、柱按涨跌色（tokens 在 data-updown 下互换，红涨绿跌与绿涨红跌都跟着走）。 */
 .kc-an-series svg .is-up {
@@ -839,6 +853,50 @@
 }
 .kc-an-series-tip-value.is-down {
   color: var(--pnl-down);
+}
+/* 空态、加载中：跟有数时同一个绘图区高（外框不跳），字在正中。 */
+.kc-an-series-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-200);
+  border-radius: 4px;
+}
+.kc-an-series-empty .kc-an-table-reason {
+  margin: 0;
+  padding: 0 8px;
+  text-align: center;
+}
+.kc-an-series .kc-an-hist-axis:empty {
+  min-height: 14px;
+}
+/* 图例放在标题那一行的右边（离线近，有状态带的图不再隔着状态图例找它）；绘图区、说明各占一整行。 */
+.kc-an-series {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.kc-an-series > .kc-an-chart-label {
+  flex: 1 1 auto;
+}
+.kc-an-series > .kc-an-series-legend {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.kc-an-series > .kc-an-series-plot,
+.kc-an-series > .kc-an-series-note {
+  flex: 1 1 100%;
+  order: 1;
+  min-width: 0;
+}
+/* 横轴头尾两个字之间至少隔 8px，格子再窄也不叠，挤不下的截断。 */
+.kc-an-series .kc-an-hist-axis {
+  gap: 8px;
+}
+.kc-an-series .kc-an-hist-axis span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-series-legend {
   display: flex;
