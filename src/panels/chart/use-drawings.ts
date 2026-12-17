@@ -139,11 +139,11 @@ export function useDrawings(
     const detach = api.attachPrimitive(primitive)
     // 折线类在双击的第二下单击上就结束并放下工具，随后的 dblclick 到时工具已经没了：记下这一下单击落下时工具还拿着，
     // 这次双击是画图用的，不再当成「双击绘图开设置窗」。
-    let drawing = false
+    const drawing = { armed: false }
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
       if (main && event.pane === main.id) {
-        drawing = isArmed()
+        drawing.armed = isArmed()
         primitive.click({ x: event.x, y: event.y - main.top })
         selectionChanged(id)
       }
@@ -153,7 +153,7 @@ export function useDrawings(
       if (!main || event.pane !== main.id) return
       // 折线类结束、文字类开编辑框；都不是，而且点在一个绘图上：开它的设置窗（照 TradingView 双击绘图）。
       if (primitive.doubleClick({ x: event.x, y: event.y - main.top })) return
-      if (drawing) return
+      if (drawing.armed) return
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)
     })

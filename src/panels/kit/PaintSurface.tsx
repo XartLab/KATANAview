@@ -118,7 +118,7 @@ export function PaintSurface(props: Props) {
       // 中键按下的默认动作是自动滚动：挡掉。
       if (middle) event.preventDefault()
       box.setPointerCapture(event.pointerId)
-      menuAfterDrag = secondary
+      menuAfterDrag.on = secondary
       current.input({
         type: 'pointer',
         phase: 'down',
@@ -128,11 +128,11 @@ export function PaintSurface(props: Props) {
       })
     }
     // 右键菜单：面板里一律不弹；右键拖动在面板外松开时（Windows 上松开右键才弹菜单）也挡掉紧接着的那一次。
-    let menuAfterDrag = false
+    const menuAfterDrag = { on: false }
     const onMenu = (event: MouseEvent) => {
       const inside = event.target instanceof Node && box.contains(event.target)
-      if ((latest.current.secondary && inside) || menuAfterDrag) event.preventDefault()
-      menuAfterDrag = false
+      if ((latest.current.secondary && inside) || menuAfterDrag.on) event.preventDefault()
+      menuAfterDrag.on = false
     }
     const onMove = (event: PointerEvent) => current.input({ type: 'pointer', phase: 'move', ...at(event) })
     const onUp = (event: PointerEvent) => {

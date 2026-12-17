@@ -34,23 +34,22 @@ export function ScatterGpuView({
   useEffect(() => {
     const element = host.current
     if (!element) return
-    let cancelled = false
-    let opened: ScatterGpuHandle | null = null
+    const life = { cancelled: false, opened: null as ScatterGpuHandle | null }
     const used = latest.current.rows
     openScatterGpu({ container: element, plan: latest.current.plan, rows: used }).then(
       (next) => {
-        if (cancelled) return next.dispose()
-        opened = handle.current = next
+        if (life.cancelled) return next.dispose()
+        life.opened = handle.current = next
         // 建图期间数据又变了：补灌一次。
         if (latest.current.rows !== used) next.setRows(latest.current.rows)
       },
       () => {
-        if (!cancelled) latest.current.onFail()
+        if (!life.cancelled) latest.current.onFail()
       },
     )
     return () => {
-      cancelled = true
-      opened?.dispose()
+      life.cancelled = true
+      life.opened?.dispose()
       handle.current = null
     }
   }, [planJson, theme])

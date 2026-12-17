@@ -104,12 +104,11 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     const chosen = issues.filter((issue) => selected.has(issue.id))
     if (chosen.length === 0) return
     stop.current = false
-    let items: BatchItem[] = chosen.map((issue) => ({ issue, status: { state: 'queued' } }))
+    const items: BatchItem[] = chosen.map((issue) => ({ issue, status: { state: 'queued' } }))
     setBatch(items)
     setBatchRunning(true)
     const set = (index: number, status: BatchState) => {
-      items = items.map((item, at) => (at === index ? { ...item, status } : item))
-      setBatch(items)
+      setBatch((prev) => prev?.map((item, at) => (at === index ? { ...item, status } : item)) ?? null)
     }
     for (let i = 0; i < items.length; i++) {
       if (stop.current) {

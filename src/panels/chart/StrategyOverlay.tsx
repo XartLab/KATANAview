@@ -60,7 +60,6 @@ export function StrategyOverlay({
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
   const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
-    let ok = true
     const bars = chart.mainSeries().bars()
     const times = bars.map((bar) => bar.time)
     const markers: SeriesMarker[] = []
@@ -75,8 +74,8 @@ export function StrategyOverlay({
         ? resolved.source.id.replace(SERVICE_PREFIX, '')
         : null
     const prices = { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) }
-    await Promise.all(
-      wanted.map(async ({ layer, definition }) => {
+    const replies = await Promise.all(
+      wanted.map(async ({ layer, definition }): Promise<boolean> => {
         const base: Omit<StrategyRun, 'status'> = {
           key: `${chartId}:${layer.id}`,
           origin: 'script',
@@ -112,21 +111,21 @@ export function StrategyOverlay({
           },
           signal,
         )
-        if (signal.aborted) return
+        if (signal.aborted) return true
         if (!reply.ok) {
-          if (reply.reason === 'absent' || reply.reason === 'network') ok = false
           publishStrategyRun({
             ...base,
             status: reply.reason === 'absent' ? { kind: 'absent' } : { kind: 'error', message: reply.message },
           })
-          return
+          return reply.reason !== 'absent' && reply.reason !== 'network'
         }
         publishStrategyRun({ ...base, status: { kind: 'done', result: reply.value } })
         markers.push(...strategyMarkers(layer.id, definition, reply.value, colors, words))
+        return true
       }),
     )
     if (!signal.aborted) setStrategyMarkers(chart, 'script', markers)
-    return ok
+    return replies.every(Boolean)
   })
 
   useEffect(() => {
