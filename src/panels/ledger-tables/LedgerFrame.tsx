@@ -64,7 +64,7 @@ export function NoAccountsHint({ ctx }: { ctx?: Pick<PanelContext, 'openDialog'>
   const syncing = useAccountsSyncing()
   if (syncing) return <PanelState title={t`正在同步账户…`} />
   return (
-    <PanelState title={t`还没有账户，先在账户面板连接交易账户或补录成交`}>
+    <PanelState title={t`还没有账户`}>
       {ctx && <ConnectSuggestion provider="qmt" ctx={ctx} />}
     </PanelState>
   )

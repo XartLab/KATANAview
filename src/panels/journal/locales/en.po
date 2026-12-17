@@ -255,10 +255,6 @@ msgstr "Best trade"
 msgid "最差一笔"
 msgstr "Worst trade"
 
-#: src/panels/journal/NavPage.tsx
-msgid "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
-msgstr ""
-
 #: src/panels/journal/spec.tsx
 msgid "净值的基准"
 msgstr "NAV benchmark"
@@ -364,14 +360,6 @@ msgstr "The ledger has {total} trades in total; the period, account, instrument,
 #: src/panels/journal/trip-excursion-view.ts
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "The ledger has no contract spec for this instrument, so it cannot be computed"
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。"
-msgstr "No executions in the ledger match the filters yet. Add one by hand, or import an exchange execution file."
-
-#: src/panels/journal/OrdersPage.tsx
-msgid "台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
-msgstr "No orders in the ledger match the filters yet. Adding executions and CSV import do not bring orders; the Agent adds them, or accounts connected through an API will."
 
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
@@ -492,10 +480,6 @@ msgstr "Done"
 #: src/panels/journal/AccountNav.tsx
 msgid "实时最新价"
 msgstr ""
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "导入 CSV…"
-msgstr "Import CSV…"
 
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
@@ -1031,10 +1015,6 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "补录成交…"
-msgstr "Add trade…"
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "订单表"

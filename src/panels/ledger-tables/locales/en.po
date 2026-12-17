@@ -1036,7 +1036,6 @@ msgid "导入 CSV：从文件导入成交"
 msgstr "Import CSV: import fills from a file"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
-#: src/panels/ledger-tables/NoAccounts.tsx
 msgid "导入 CSV…"
 msgstr "Import CSV…"
 
@@ -1301,10 +1300,6 @@ msgstr "Volume"
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "手动录入"
 msgstr "Entered manually"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "手动记录："
-msgstr "Manual entry:"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "手工"
@@ -1869,10 +1864,6 @@ msgstr "Status"
 msgid "现货"
 msgstr "Spot"
 
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "用回放练习"
-msgstr "Practice with replay"
-
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"
 msgstr "P&L"
@@ -2019,7 +2010,6 @@ msgid "补录成交：把一笔已经发生的成交记进台账"
 msgstr "Add trade: record a fill that already happened in the ledger"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
-#: src/panels/ledger-tables/NoAccounts.tsx
 msgid "补录成交…"
 msgstr "Add trade…"
 
@@ -2171,8 +2161,8 @@ msgid "还没有收盘定版的交易日：走过第一个收盘，这里出第�
 msgstr ""
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板连接交易账户或补录成交"
-msgstr "No accounts yet. Connect a trading account or add a trade from the Accounts panel."
+msgid "还没有账户"
+msgstr ""
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
@@ -2224,10 +2214,6 @@ msgstr "Entry time"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "进度（已成 / 目标）"
 msgstr "Progress (filled / target)"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
-msgstr "Once a trading account is connected, positions, orders and fills come from it. The connection window says for each one whether it is read-only or can place orders."
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"

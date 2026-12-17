@@ -255,10 +255,6 @@ msgstr "最好一笔"
 msgid "最差一笔"
 msgstr "最差一笔"
 
-#: src/panels/journal/NavPage.tsx
-msgid "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
-msgstr "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
-
 #: src/panels/journal/spec.tsx
 msgid "净值的基准"
 msgstr "净值的基准"
@@ -364,14 +360,6 @@ msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来
 #: src/panels/journal/trip-excursion-view.ts
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "台账里没有这个品种的合约规格，算不了"
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。"
-msgstr "台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。"
-
-#: src/panels/journal/OrdersPage.tsx
-msgid "台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
-msgstr "台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
 
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
@@ -492,10 +480,6 @@ msgstr "完成"
 #: src/panels/journal/AccountNav.tsx
 msgid "实时最新价"
 msgstr "实时最新价"
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "导入 CSV…"
-msgstr "导入 CSV…"
 
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
@@ -1031,10 +1015,6 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "补录成交…"
-msgstr "补录成交…"
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "订单表"

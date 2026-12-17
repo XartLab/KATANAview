@@ -30,9 +30,7 @@ export function NavPage({
   const account = pickNavAccount(candidates, ctx.settings.navAccount, filteredAccount)
   if (!account)
     return (
-      <PanelState title={t`没有能算净值的账户`}>
-        <p>{t`净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。`}</p>
-      </PanelState>
+      <PanelState title={t`没有能算净值的账户`} />
     )
   return (
     <AccountNav

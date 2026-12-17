@@ -26,11 +26,7 @@ export function OrdersPage({
   const rows = useMemo(() => orderRows(orders, accounts, places), [orders, accounts, places])
   if (rows.length === 0)
     return (
-      <PanelState title={t`没有订单记录`}>
-        <p>
-          {t`台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。`}
-        </p>
-      </PanelState>
+      <PanelState title={t`没有订单记录`} />
     )
   return (
     <DataTable

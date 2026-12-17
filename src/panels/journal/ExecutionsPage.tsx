@@ -2,7 +2,6 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import type { LedgerAction, Account, Trade } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -39,19 +38,7 @@ export function ExecutionsPage({
   ]
   if (rows.length === 0)
     return (
-      <PanelState
-        title={t`没有成交记录`}
-        actions={
-          <>
-            <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>
-              {t`补录成交…`}
-            </Button>
-            <Button onClick={() => ctx.openPanelDialog('import')}>{t`导入 CSV…`}</Button>
-          </>
-        }
-      >
-        <p>{t`台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。`}</p>
-      </PanelState>
+      <PanelState title={t`没有成交记录`} />
     )
   return (
     <DataTable

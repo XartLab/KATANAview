@@ -2,7 +2,6 @@
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
-import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -70,19 +69,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
-        <PanelState
-          title={t`还没有成交`}
-          actions={
-            <>
-              <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>
-                {t`补录成交…`}
-              </Button>
-              <Button onClick={() => ctx.openPanelDialog('import')}>{t`导入 CSV…`}</Button>
-            </>
-          }
-        >
-          <p>{t`补录或导入的成交会出现在这里，最新的在最上面。`}</p>
-        </PanelState>
+        <PanelState title={t`还没有成交`} />
       ) : (
         <DataTable
           ctx={ctx}
