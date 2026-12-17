@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A-share board cells no longer cut off numbers and status.** On a full 1600-wide board the Limit-up ladder''s Status column was clipped, and a narrow Intraday movers cell pushed the change % past its right edge. Numbers and status now always show in full: names shorten with an ellipsis first (full name on hover), then less important columns fold away.'
+time: 2026-12-18T00:44:41.646457586+08:00
