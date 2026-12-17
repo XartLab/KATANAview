@@ -8,6 +8,8 @@
 //                                        已有的只改名字、autoName、autoConnect（提供方与环境不能改，fields 也不改）。回全部连接。
 //   POST   /connection-list/<id>/on      连上 / 断开：请求体 {on: boolean}。断开记为手动（下次启动不自动连）；OKX 模拟盘的同时连上 / 断开账户通道。回全部连接。
 //   DELETE /connection-list/<id>         删这一行（密钥由界面先删：DELETE /connections/<id>）。回全部连接。
+//   GET    /connection-list/detected     探到了、还没配的提供方 {detected: [{provider, summary, fields}]}（决策记录 0062，connection-detect.ts）；只给 main，
+//                                        车道回空。只报不连。
 // 错误回答是 {error} 加状态码，说明文字由界面写：400 invalid、404 not_found、409 exists / too_many / not_connectable。
 // 只给 ui 角色；每个调用方（main 与测试车道）各有一份列表，只有 main 落盘（数据目录的 connections.json，不给就只在内存），
 // 车道每份都是全新的。存档里的 on 启动时不信，按 autoConnect 与手动断开的记号重新算（同界面原来的做法）。
@@ -18,6 +20,7 @@ import { join } from 'node:path'
 import type { IncomingMessage } from 'node:http'
 import type { Role } from '@katanaview/market/wire/trading'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
+import type { Detected } from './connection-detect.ts'
 import { BodyError, readJson, type AdminReply } from './credential-admin.ts'
 
 export const CONNECTION_LIST_PATH = '/connection-list'
@@ -72,12 +75,15 @@ export type ConnectionListAdmin = {
   put(principal: Principal, id: string, body: unknown): AdminReply
   setOn(principal: Principal, id: string, body: unknown): AdminReply
   remove(principal: Principal, id: string): AdminReply
+  detected(principal: Principal): Promise<AdminReply>
 }
 
 export type ConnectionListOptions = {
   /** 给了就把 main 的列表存在 <dataDir>/connections.json；不给只在内存。 */
   dataDir?: string | undefined
   channel?: AccountChannel | null
+  /** 探测（connection-detect.ts 的 Detection.list）；不给就没有探到的。 */
+  detect?: () => Promise<readonly Detected[]>
   log?: (message: string, error?: unknown) => void
 }
 
@@ -323,6 +329,12 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
         list.filter((item) => item.id !== id),
       )
     },
+    async detected(principal) {
+      if (principal !== MAIN_PRINCIPAL || !options.detect) return { status: 200, body: { detected: [] } }
+      const found = await options.detect()
+      const configured = new Set(adopt(principal).map((item) => item.provider))
+      return { status: 200, body: { detected: found.filter((item) => !configured.has(item.provider)) } }
+    },
   }
 }
 
@@ -343,6 +355,7 @@ export async function routeConnectionList(
   const tail = pathname.slice(CONNECTION_LIST_PATH.length + 1)
   const action = /^([^/]+)\/on$/.exec(tail)
   const id = action ? action[1]! : tail
+  if (tail === 'detected' && method === 'GET') return admin.detected(principal)
   try {
     if (action) return method === 'POST' ? admin.setOn(principal, id, await readJson(request)) : notAllowed
     switch (method) {

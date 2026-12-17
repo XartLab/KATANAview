@@ -88,7 +88,7 @@ const codeOf = (row: Record<string, unknown>, exchangeKey: string): string => {
   return exchange ? `${code}.${exchange}` : code
 }
 
-function parseEnvelope(stdout: string, what: string): unknown {
+export function parseEnvelope(stdout: string, what: string): unknown {
   const line = stdout.trim().split(/\r?\n/).at(-1) ?? ''
   let body: unknown
   try {
@@ -138,7 +138,9 @@ export function createQmtcliReader(options: {
           market_value: dec(row.market_value),
         }))
 
-      const trades: BridgeTrade[] = (Array.isArray(record(tradeData).trades) ? (record(tradeData).trades as unknown[]) : [])
+      const trades: BridgeTrade[] = (
+        Array.isArray(record(tradeData).trades) ? (record(tradeData).trades as unknown[]) : []
+      )
         .map(record)
         .map((row) => ({
           trade_id: String(row.trade_id ?? ''),
@@ -163,7 +165,9 @@ export function createQmtcliReader(options: {
         fills.set(trade.order_id, sum)
       }
 
-      const orders: BridgeOrder[] = (Array.isArray(record(orderData).orders) ? (record(orderData).orders as unknown[]) : [])
+      const orders: BridgeOrder[] = (
+        Array.isArray(record(orderData).orders) ? (record(orderData).orders as unknown[]) : []
+      )
         .map(record)
         .map((row) => {
           const id = String(row.order_id ?? '')

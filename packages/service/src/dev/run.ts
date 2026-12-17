@@ -84,6 +84,7 @@ import { mainOnlyPacks } from '../packs/route.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createEngineConnections } from '../engines/engine-process.ts'
+import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
@@ -469,6 +470,12 @@ async function main() {
           : []),
         engineProcess.channel,
       ),
+      // 探测在开发入口也开着（KATANA_DETECT=off 关，浏览器测试要确定的空态时用）。
+      ...(process.env.KATANA_DETECT === 'off'
+        ? {}
+        : {
+            detect: createDefaultDetection((message, error) => console.error(`[detect] ${message}`, error ?? '')).list,
+          }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
     dataSources: firstAdmin(

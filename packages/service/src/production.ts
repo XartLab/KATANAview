@@ -22,6 +22,7 @@ import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { createEngineConnections } from './engines/engine-process.ts'
+import { createDefaultDetection } from './detectors.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
@@ -297,6 +298,7 @@ export function createProductionSources({
         },
         engineProcess.channel,
       ),
+      detect: createDefaultDetection(log).list,
       log,
     }),
     dataSources: firstAdmin(
