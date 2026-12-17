@@ -137,6 +137,8 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     const restore = await narrowTile(cell, 210)
     await expect.poll(() => cell.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(210)
     await expect.poll(() => clippedCells(cell)).toEqual([])
+    // 210px 的连板梯队：涨跌幅的小条在窄格里不画，列宽不给它留地方，状态列留得下（名字先省略，状态最后才收）。
+    if (cell === ladder) await expect(ladder.locator('[data-row] [data-col="status"]').first()).toBeVisible()
     if (cell === changes) {
       const up = changes.locator('.kc-an-feed-value.is-up').first()
       const down = changes.locator('.kc-an-feed-value.is-down').first()
