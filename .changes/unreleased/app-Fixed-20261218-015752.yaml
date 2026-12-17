@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**QMT error text and order fields no longer show [object Object].** A nested value from the broker is written as JSON instead.'
+time: 2026-12-18T01:57:52.456866+08:00
