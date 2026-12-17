@@ -14,6 +14,7 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
+import { datasetNameMessage } from '../connections/dataset-names'
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
@@ -545,7 +546,9 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
                 : { rows: 0, error: reason },
             )
             if (controller.signal.aborted) return
-            const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
+            // 原因前带数据集名：一组读数取自几张表时，各条原因分得清是哪张表的（#2869）。
+            const named = msg`${sub(datasetNameMessage(dataset, spec.name))}：${sub(reason)}`
+            const text: Problem = seconds === null ? named : msg`${sub(named)}，${seconds} 秒后重试`
             const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
             setValue(out, value)
             raw(value)

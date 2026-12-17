@@ -364,7 +364,7 @@ msgstr "{0} items"
 msgid "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
 msgstr "{0} components, each ranked against its last {FEAR_GREED_WINDOW} trading days, equally weighted"
 
-#. placeholder {0}: sub(reason)
+#. placeholder {0}: sub(named)
 #: src/analysis/functions.ts
 msgid "{0}，{seconds} 秒后重试"
 msgstr "{0}, retry in {seconds} s"
@@ -376,8 +376,11 @@ msgstr "{0}, reconnecting shortly"
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: grant.name
+#. placeholder {0}: sub(datasetNameMessage(dataset, spec.name))
 #. placeholder {1}: channels[id].text
 #. placeholder {1}: info.name
+#. placeholder {1}: sub(reason)
+#: src/analysis/functions.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
 msgid "{0}：{1}"
