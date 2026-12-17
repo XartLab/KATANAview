@@ -6,11 +6,11 @@ import { ORDER_TYPES } from '../kit/order-ticket-model'
 import { UNIT_NAMES } from '../kit/order-ticket-qty'
 import { groupTool, symbolTool } from '../kit/common-tools'
 
-// 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；订单类型与默认数量照 TradingView Replay Trading，#253）。
+// 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；默认数量照 TradingView Replay Trading，#253；排版与默认限价照 OKX 下单区，2026-12-18）。
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
 
 const fields: FieldSpec[] = [
-  { key: 'type', label: msg`订单类型`, tab: 'order', type: 'enum', default: 'market', options: ORDER_TYPES },
+  { key: 'type', label: msg`订单类型`, tab: 'order', type: 'enum', default: 'limit', options: ORDER_TYPES },
   {
     key: 'qty',
     label: msg`数量`,
@@ -34,6 +34,20 @@ const fields: FieldSpec[] = [
     default: false,
     tip: msg({
       message: '数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量',
+      context: 'tooltip',
+    }),
+  },
+  // 下错单的闸（用户 2026-12-18：TradingView 那套容易下错单，但要能直接交易）：默认空着 = 不确认，直接下；填了，名义价值超过它的单先弹确认框
+  {
+    key: 'confirmAbove',
+    label: msg`超过这个名义价值要确认`,
+    tab: 'order',
+    type: 'text',
+    default: '',
+    maxLength: 24,
+    placeholder: msg`空着不确认`,
+    tip: msg({
+      message: '按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框',
       context: 'tooltip',
     }),
   },

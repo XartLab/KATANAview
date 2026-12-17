@@ -1697,11 +1697,6 @@ msgstr "权重最多 {WEIGHT_PLACES} 位小数"
 msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "权重合计不能超过 100%（现在是 {0}%）"
 
-#: src/panels/kit/order-ticket-model.ts
-msgctxt "order"
-msgid "条件"
-msgstr "条件"
-
 #: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
@@ -2237,6 +2232,10 @@ msgstr "解锁"
 #: src/panels/kit/symbol-identity.ts
 msgid "计价 {quote}"
 msgstr "计价 {quote}"
+
+#: src/panels/kit/order-ticket-model.ts
+msgid "计划委托"
+msgstr "计划委托"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"

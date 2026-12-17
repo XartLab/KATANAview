@@ -15,18 +15,15 @@ export const ORDER_TYPES: readonly (readonly [OrderType, Text])[] = [
   ['stop_limit', msg`止损限价`],
 ]
 /**
- * 面板上的三个类型页签（#387 第三版对齐稿，照 TradingView 下单面板实看 2026-10-18：Market / Limit / Stop 三个页签；
- * 币安是 Limit / Market / Conditional）：市价、限价、条件，止损和止损限价收在「条件」里再选。
+ * 面板上的三个类型页签：限价、市价、计划委托（照 OKX 网页下单区的顺序与叫法，用户 2026-12-18；早先照 TradingView 是市价 / 限价 / 条件）。
+ * 计划委托 = 触发价到了再下单：委托价勾「市价」是止损单（stop），填价是止损限价单（stop_limit）。
+ * OKX 的追踪委托、冰山、时间加权网关没有，不给页签。
  */
 export type EntryTab = 'market' | 'limit' | 'conditional'
 export const ENTRY_TABS: readonly (readonly [EntryTab, Text])[] = [
-  ['market', msg`市价`],
   ['limit', msg`限价`],
-  ['conditional', msg({ message: '条件', context: 'order' })],
-]
-export const CONDITIONAL_TYPES: readonly (readonly [OrderType, Text])[] = [
-  ['stop', msg`止损`],
-  ['stop_limit', msg`止损限价`],
+  ['market', msg`市价`],
+  ['conditional', msg`计划委托`],
 ]
 export const tabOf = (type: OrderType): EntryTab => (type === 'market' || type === 'limit' ? type : 'conditional')
 export const isOrderType = (value: unknown): value is OrderType => ORDER_TYPES.some(([id]) => id === value)

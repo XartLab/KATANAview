@@ -1697,11 +1697,6 @@ msgstr "Weights can have up to {WEIGHT_PLACES} decimal places"
 msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "Total weights can't exceed 100% (now {0}%)"
 
-#: src/panels/kit/order-ticket-model.ts
-msgctxt "order"
-msgid "条件"
-msgstr "Conditional"
-
 #: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
@@ -2237,6 +2232,10 @@ msgstr "Unlock"
 #: src/panels/kit/symbol-identity.ts
 msgid "计价 {quote}"
 msgstr "Quote {quote}"
+
+#: src/panels/kit/order-ticket-model.ts
+msgid "计划委托"
+msgstr ""
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"
