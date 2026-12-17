@@ -2,7 +2,7 @@
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
 import { newConnection, type Connection } from './connection'
-import { describeConnection, type ConnectionContext } from './connection-state'
+import { describeConnection, isLiveClosed, type ConnectionContext } from './connection-state'
 
 const ok = { ok: true } as const
 const info = (patch: Partial<SourceInfo['capabilities']> = {}, extra: Partial<SourceInfo> = {}): SourceInfo => ({
@@ -257,4 +257,10 @@ describe('策略引擎（本机进程）', () => {
       'idle',
     )
   })
+})
+
+it('实盘没开放只拦能下单的：OKX 实盘不能连，只读的 QMT（qmtcli）实盘能连', () => {
+  expect(isLiveClosed({ provider: 'okx', env: 'live' })).toBe(true)
+  expect(isLiveClosed({ provider: 'qmt', env: 'live' })).toBe(false)
+  expect(isLiveClosed({ provider: 'okx', env: 'demo' })).toBe(false)
 })

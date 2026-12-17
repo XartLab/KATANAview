@@ -60,6 +60,8 @@ export type ProviderInfo = {
   help?: () => string
   /** 有账户与下单通道（实盘没开放时只存不连）。 */
   account?: true
+  /** 账户只读、没有下单通道（qmtcli）：实盘也能连，看不等于能下单（决策记录 0062 第 10 条）。 */
+  readOnly?: true
   /**
    * 读本机文件夹的提供方（本地通达信，#1616）：路径交给本机服务校验并存着（tdx-local.ts），没有环境、没有连接 / 断开。
    * 它不是本机服务里单独的数据源，而是 A 股数据源（ashare）能力路由里的一个候选。
@@ -109,6 +111,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     ],
     envs: ['live', 'demo'],
     account: true,
+    readOnly: true,
     help: () =>
       t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。`,
   },
