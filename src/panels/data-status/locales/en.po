@@ -214,7 +214,7 @@ msgstr "High is below open, close or low"
 msgid "最高价缺失或非有限"
 msgstr "High is missing or not finite"
 
-#. placeholder {0}: formatDateTime(issue.fetchedAt)
+#. placeholder {0}: formatDateTime(issue.fetchedAt, zone)
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 msgstr "Written at {0}, before that day’s 15:30 Beijing time settlement line (intraday snapshot)"

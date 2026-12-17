@@ -446,6 +446,6 @@
   text-decoration: underline;
 }
 .kc-sd-news-meta {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }

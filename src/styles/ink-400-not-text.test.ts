@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 // ink-400 是装饰层（分隔线、刻度线、禁用态），对底色不到 4.5:1，不当文字色（#473，来自 #470 的 P-01）。
 // 守住：样式表里 `color: var(--ink-400)` 只许出现在禁用态的选择器上（禁用态不要求对比度，WCAG 1.4.3 的例外）。
 
-const DISABLED = /\[aria-disabled|\[data-disabled|\[data-unavailable|\.is-off/
+const DISABLED = /\[aria-disabled|\[data-disabled|\[data-unavailable|\.is-off|:disabled/
 
 function cssFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
