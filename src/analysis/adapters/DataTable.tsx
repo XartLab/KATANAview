@@ -291,10 +291,12 @@ export function columnWidths(
   grid: readonly GridColumn<Item>[],
   items: readonly Item[],
   density: TableDensity,
+  /** 条形列的小条画不画：看板的窄格（board.css 420px 那一档）把小条藏了，这时不给它留宽（#2878）。 */
+  bars = true,
 ): number[] {
   const { measure, em } = textMeter()
   const pad = CELL_PAD[density]
-  const barPx = density === 'compact' ? 36 : 64
+  const barPx = !bars ? 0 : density === 'compact' ? 36 : 64
   return columns.map((column, i) => {
     const head = measure(column.label, true)
     let cells = 0
@@ -435,10 +437,15 @@ export function DataTable({
   /* oxlint-enable react-hooks/exhaustive-deps */
   // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
   const [measured, setMeasured] = useState(0)
+  // 条形列的小条画不画：看板窄格里 board.css 把它藏起来，同一档把 --kc-an-bars 设成 none，这里读它（420 只写在样式表一处）。
+  const [bars, setBars] = useState(true)
   useLayoutEffect(() => {
     const node = wrap.current
-    if (containerWidth !== undefined || !node) return
-    const read = () => setMeasured(node.clientWidth)
+    if (!node) return
+    const read = () => {
+      setBars(getComputedStyle(node).getPropertyValue('--kc-an-bars').trim() !== 'none')
+      if (containerWidth === undefined) setMeasured(node.clientWidth)
+    }
     read()
     const observer = new ResizeObserver(read)
     observer.observe(node)
@@ -453,6 +460,7 @@ export function DataTable({
       grid,
       all.map((row, index): Item => ({ index, row, muted: false })),
       density,
+      bars,
     ),
     columnPriorities(columns).map((rank) => rank.priority),
     new Set(columns.flatMap((column, i) => (column.pin ? [i] : []))),

@@ -534,6 +534,10 @@
   .kc-an-grid .kc-an-cell-center {
     display: none;
   }
+  /* 告诉 DataTable 小条不画了，量列宽时不给它留地方（#2878，DataTable.tsx 读这个变量）。 */
+  .kc-an-table-wrap {
+    --kc-an-bars: none;
+  }
   .kc-an-barlist-detail {
     display: none;
   }
