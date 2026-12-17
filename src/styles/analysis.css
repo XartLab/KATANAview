@@ -784,8 +784,10 @@
   stroke-dasharray: 2 2;
   vector-effect: non-scaling-stroke;
 }
-/* 悬停：竖线、各条线在那一点的点、读数卡（卡贴着竖线，过了六成翻到左边）。 */
+/* 悬停：竖线、各条线在那一点的点、读数卡（卡贴着竖线，过了一半翻到左边）。 */
+/* 绘图区是宽度容器：读数卡最宽半个绘图区（过了一半翻到左边），窄格子里名字折行，不伸出格子。 */
 .kc-an-series-canvas {
+  container-type: inline-size;
   cursor: crosshair;
 }
 .kc-an-series-guide {
@@ -802,7 +804,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 96px;
+  min-width: min(96px, calc(50cqw - 8px));
+  max-width: calc(50cqw - 8px);
   margin-left: 8px;
   padding: 4px 8px;
   border: 1px solid var(--line-200);
@@ -810,7 +813,6 @@
   background: var(--bg-200);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
-  white-space: nowrap;
   pointer-events: none;
 }
 .kc-an-series-tip.is-end {
@@ -826,8 +828,9 @@
 }
 .kc-an-series-tip-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   color: var(--ink-200);
   fill: none;
   stroke: none;
@@ -847,10 +850,12 @@
   background: var(--pnl-down);
 }
 .kc-an-series-tip-row .kc-an-series-tip-name {
-  flex: 1;
+  flex: 1 1 6em;
   color: var(--ink-200);
 }
 .kc-an-series-tip-value {
+  margin-left: auto;
+  white-space: nowrap;
   color: var(--ink-100);
   font-variant-numeric: tabular-nums;
 }

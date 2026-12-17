@@ -359,7 +359,7 @@ export function SeriesView({
           )}
           {hover !== null && hoverAt !== null && (
             <div
-              className={`kc-an-series-tip${hoverAt > 0.6 ? ' is-end' : ''}`}
+              className={`kc-an-series-tip${hoverAt > 0.5 ? ' is-end' : ''}`}
               style={{ left: `${(hoverAt * 100).toFixed(2)}%` }}
               aria-hidden="true"
             >
