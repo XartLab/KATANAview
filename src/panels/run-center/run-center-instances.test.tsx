@@ -22,8 +22,11 @@ import {
   instanceRows,
   instanceStateName,
   minutesUntil,
+  onTick,
   paramErrors,
   parseBudgetDraft,
+  pnlTone,
+  scopedTo,
 } from './run-center-model'
 
 // 运行中心的实例列表与参数表单（#1478）：状态文字、只给当下合法的按钮、交易锁锁着时恢复是灰的、表单照 schema 生成且不在暂停时只读。
@@ -52,6 +55,8 @@ const instance = (patch: Partial<EngineInstance>): EngineInstance => ({
   symbols: ['BTC-USDT-SWAP.OKX'],
   params: { risk: '30', entry_period: 20, mode: 'fast', flip: false },
   state: 'running',
+  fillsToday: null,
+  pnlToday: null,
   ...patch,
 })
 
@@ -74,6 +79,7 @@ const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot
     },
   ],
   instances,
+  instruments: [],
   orders: [],
   fills: [],
   positions: [],
@@ -328,5 +334,73 @@ describe('实例的额度（#1479）', () => {
     expect(budgetSummary(null)).toBe('未设额度')
     expect(minutesUntil(61_000, 0)).toBe(2)
     expect(minutesUntil(0, 5000)).toBe(1)
+  })
+})
+
+describe('实例的今日盈亏、成交笔数与选中一个实例', () => {
+  it('今日盈亏按正负上涨跌色，成交笔数照引擎给的；旧引擎不带写横线', () => {
+    const html = render(
+      snapshot([
+        instance({ pnlToday: '-2.14', fillsToday: 11 }),
+        instance({ id: 'trend-eth', pnlToday: '3.5', fillsToday: 2 }),
+        instance({ id: 'old' }),
+      ]),
+    )
+    expect(html).toMatch(/kc-run-pnl is-down[^>]*>-2.14</)
+    expect(html).toMatch(/kc-run-pnl is-up[^>]*>3.5</)
+    expect(html).toMatch(/kc-run-fills[^>]*>11</)
+    expect(html).toContain('今日盈亏')
+    expect(html).toContain('今日成交')
+    expect([pnlTone('0'), pnlTone(null)]).toEqual([null, null])
+  })
+
+  it('选中一个实例：计划、订单、成交、仓位只留它的（按 strategy_id）；没选是全部', () => {
+    const base = snapshot([instance({ id: 'A' }), instance({ id: 'B' })])
+    const order = (strategyId: string, id: string) => ({
+      clientOrderId: id,
+      venueOrderId: null,
+      strategyId,
+      instrumentId: 'BTC-USDT-SWAP.OKX',
+      orderSide: 'BUY',
+      orderType: 'MARKET',
+      orderStatus: 'FILLED',
+      quantity: '1',
+      filledQty: '1',
+      price: null,
+      triggerPrice: null,
+      avgPx: '100',
+      reduceOnly: false,
+      planId: null,
+      role: null,
+      tsLast: 1,
+    })
+    const fill = (strategyId: string, id: string) => ({
+      tradeId: id,
+      clientOrderId: id,
+      venueOrderId: null,
+      strategyId,
+      instrumentId: 'BTC-USDT-SWAP.OKX',
+      orderSide: 'BUY',
+      lastQty: '1',
+      lastPx: '100',
+      commission: null,
+      commissionCurrency: null,
+      tsEvent: 1,
+    })
+    const snap = {
+      ...base,
+      orders: [order('A', 'o1'), order('B', 'o2')],
+      fills: [fill('A', 'f1'), fill('B', 'f2'), fill('B', 'f3')],
+    }
+    const scoped = scopedTo(snap, 'B')
+    expect(scoped.orders.map((item) => item.clientOrderId)).toEqual(['o2'])
+    expect(scoped.fills.map((item) => item.tradeId)).toEqual(['f2', 'f3'])
+    expect(scoped.instances).toHaveLength(2)
+    expect(scopedTo(snap, null)).toBe(snap)
+  })
+
+  it('均价按最小变动价的小数位显示', () => {
+    expect(onTick('1435.712918660', '0.01')).toBe('1435.71')
+    expect(onTick('1435.7', null)).toBe('1435.7')
   })
 })

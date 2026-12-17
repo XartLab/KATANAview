@@ -191,6 +191,14 @@ msgstr "Trade lock"
 msgid "交易锁锁着"
 msgstr "Trade lock is on"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "今日成交"
+msgstr ""
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "今日盈亏"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
 msgstr ""
@@ -590,6 +598,10 @@ msgstr ""
 msgid "场所"
 msgstr "Exchange"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "均价"
+msgstr "Avg price"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
 msgstr "Note"
@@ -898,6 +910,10 @@ msgstr "Resume"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "成交"
 msgstr "Fills"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "成交量"
+msgstr "Volume"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
@@ -1321,6 +1337,10 @@ msgstr ""
 msgid "没有符合的提醒"
 msgstr ""
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有订单"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"
@@ -1563,6 +1583,10 @@ msgstr ""
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "订单"
+msgstr "Order"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/TaskRuns.tsx
