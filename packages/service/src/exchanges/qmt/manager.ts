@@ -22,8 +22,13 @@ import {
   snapshotOf,
 } from './mapping.ts'
 import type { BridgeEvent, BridgeHello, BridgeLimits, BridgeOrder } from './protocol.ts'
+import { createQmtcliReader, QmtcliError, type QmtcliReader, type RunQmtcli } from './qmtcli.ts'
 
-export type QmtRecord = { url: string; token: string; env: 'demo' | 'live' }
+/** 两种接法：桥（ws 地址 + token，能下单）；qmtcli（填命令，经大 QMT 的策略桥只读账户）。 */
+export type QmtBridgeRecord = { url: string; token: string; env: 'demo' | 'live' }
+export type QmtcliRecord = { command: string; env: 'demo' | 'live' }
+export type QmtRecord = QmtBridgeRecord | QmtcliRecord
+const isCli = (record: QmtRecord): record is QmtcliRecord => 'command' in record
 
 export type QmtLink = 'connecting' | 'live' | 'down' | 'rejected'
 
@@ -94,6 +99,10 @@ export type QmtManagerOptions = {
   log?: (message: string) => void
   /** 验证时最多等多久连上桥，毫秒；取 8 秒（和命令回答同量级，自定）。 */
   verifyMs?: number
+  /** qmtcli 接法多久读一次账户，毫秒；取 5 秒（自定）。 */
+  pollMs?: number
+  /** 测试用：替换跑 qmtcli 的方式。 */
+  runQmtcli?: RunQmtcli
 }
 
 const NAME = (id: string) => `qmt-${id}`
@@ -116,6 +125,23 @@ const XT_DOWN: Message = /*i18n*/ {
   id: 'service.qmt.xtDown',
   message: '桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登录（极简模式）',
 }
+const CLI_READ_ONLY: Message = /*i18n*/ {
+  id: 'service.qmt.cliReadOnly',
+  message: '经 qmtcli 接入：只看资金、持仓、委托、成交，不从这里下单',
+}
+const BAD_COMMAND: Message = /*i18n*/ {
+  id: 'service.qmt.badCommand',
+  message: '填 qmtcli 的命令，例如 qmtcli 或 C:/tools/qmtcli.exe（一行，不超过 300 个字符）',
+}
+const CLI_SPAWN: Message = /*i18n*/ {
+  id: 'service.qmt.cliSpawn',
+  message: '跑不起 qmtcli：确认本机装了 qmtcli，命令或路径填得对',
+}
+const CLI_BRIDGE: Message = /*i18n*/ {
+  id: 'service.qmt.cliBridge',
+  message: 'qmtcli 读不到账户：确认 QMT 已登录、策略桥在运行（qmtcli doctor --accept 全绿）',
+}
+
 export const LOCKED: Message = /*i18n*/ {
   id: 'service.qmt.locked',
   message: '桥是锁住的，只能看不能下单：启动桥时加 --enable-trading，并设环境变量 KATANA_QMT_ALLOW_TRADING=1',
@@ -125,7 +151,14 @@ export const LOCKED: Message = /*i18n*/ {
 export function parseRecord(body: unknown): { ok: true; record: QmtRecord } | { ok: false; message: Message } {
   if (typeof body !== 'object' || body === null || Array.isArray(body))
     return { ok: false, message: /*i18n*/ { id: 'service.credentials.badBody', message: '请求体不对' } }
-  const { url, token, env } = body as Record<string, unknown>
+  const { url, token, env, command } = body as Record<string, unknown>
+  if (command !== undefined) {
+    if (typeof command !== 'string' || !command.trim() || command.length > 300 || /[\r\n]/.test(command))
+      return { ok: false, message: BAD_COMMAND }
+    if (env !== 'demo' && env !== 'live')
+      return { ok: false, message: /*i18n*/ { id: 'service.qmt.badEnv', message: '要选模拟或实盘' } }
+    return { ok: true, record: { command: command.trim(), env } }
+  }
   if (typeof url !== 'string' || !/^wss?:\/\/[^\s/]+$/.test(url.trim())) return { ok: false, message: BAD_URL }
   if (typeof token !== 'string' || token.trim().length < 16 || token.length > 256)
     return { ok: false, message: BAD_TOKEN }
@@ -134,9 +167,25 @@ export function parseRecord(body: unknown): { ok: true; record: QmtRecord } | { 
   return { ok: true, record: { url: url.trim(), token: token.trim(), env } }
 }
 
+type CliSession = {
+  id: string
+  record: QmtcliRecord
+  reader: QmtcliReader
+  identity: ExchangeIdentity | null
+  link: QmtLink
+  reason?: Text
+  account?: string
+  timer: ReturnType<typeof setTimeout> | null
+  busy: boolean
+  stopped: boolean
+}
+
+const cliReason = (error: unknown): Message =>
+  error instanceof QmtcliError && error.kind === 'spawn' ? CLI_SPAWN : CLI_BRIDGE
+
 type Session = {
   id: string
-  record: QmtRecord
+  record: QmtBridgeRecord
   client: BridgeClient
   identity: ExchangeIdentity | null
   link: QmtLink
@@ -153,6 +202,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
   const now = options.now ?? Date.now
   const log = options.log ?? (() => {})
   const sessions = new Map<string, Session>()
+  const cliSessions = new Map<string, CliSession>()
+  const pollMs = options.pollMs ?? 5000
+  const readerOf = (record: QmtcliRecord) =>
+    createQmtcliReader({ command: record.command, now, ...(options.runQmtcli ? { run: options.runQmtcli } : {}) })
   const listeners = new Set<() => void>()
   let sink: ExchangeLedgerSink | null = null
   let closed = false
@@ -284,7 +337,61 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
     }
   }
 
-  function start(id: string, record: QmtRecord): Session {
+  async function poll(session: CliSession) {
+    if (session.stopped || session.busy) return
+    session.busy = true
+    try {
+      const { account, snapshot } = await session.reader.read()
+      if (session.stopped) return
+      const identity = identityOf(account, session.record.env === 'demo' ? 'sim' : 'live')
+      const wasLive = session.link === 'live'
+      session.identity = identity
+      session.account = account
+      session.link = 'live'
+      delete session.reason
+      if (!wasLive) sink?.link(identity, 'connected', false)
+      sink?.snapshot(identity, snapshotOf(snapshot, now()))
+      notify()
+    } catch (error) {
+      if (session.stopped) return
+      log(`qmtcli 读账户失败：${String(error)}`)
+      const wasLive = session.link === 'live'
+      session.link = 'down'
+      session.reason = cliReason(error)
+      if (wasLive && session.identity) sink?.link(session.identity, 'disconnected', false)
+      notify()
+    } finally {
+      session.busy = false
+      if (!session.stopped) session.timer = setTimeout(() => void poll(session), pollMs)
+    }
+  }
+
+  function startCli(id: string, record: QmtcliRecord) {
+    const session: CliSession = {
+      id,
+      record,
+      reader: readerOf(record),
+      identity: null,
+      link: 'connecting',
+      timer: null,
+      busy: false,
+      stopped: false,
+    }
+    cliSessions.set(id, session)
+    void poll(session)
+  }
+
+  function stopCli(id: string) {
+    const session = cliSessions.get(id)
+    if (!session) return
+    cliSessions.delete(id)
+    session.stopped = true
+    if (session.timer) clearTimeout(session.timer)
+    if (session.identity && session.link === 'live') sink?.link(session.identity, 'disconnected', false)
+    notify()
+  }
+
+  function start(id: string, record: QmtBridgeRecord): Session {
     const client = createBridgeClient({ url: record.url, token: record.token, log })
     const session: Session = {
       id,
@@ -306,6 +413,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
   }
 
   function stop(id: string) {
+    stopCli(id)
     const session = sessions.get(id)
     if (!session) return
     sessions.delete(id)
@@ -329,6 +437,21 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
         warnings: [],
         reason: /*i18n*/ { id: 'service.qmt.unreadable', message: '保存的桥地址和 token 读不出来：删掉重新连接' },
       }
+    if (isCli(stored.record)) {
+      const cli = cliSessions.get(id)
+      return {
+        id,
+        provider: 'qmt',
+        env: stored.record.env,
+        stored: 'ok',
+        active: cli !== undefined,
+        link: cli ? cli.link : 'idle',
+        ...(cli?.reason ? { reason: cli.reason } : {}),
+        connected: cli !== undefined,
+        ...(cli?.account ? { uid: cli.account, trading: 'locked' as const } : {}),
+        warnings: [CLI_READ_ONLY],
+      }
+    }
     const session = sessions.get(id)
     const hello = session?.client.hello() ?? null
     return {
@@ -346,6 +469,21 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
   }
 
   async function validate(record: QmtRecord) {
+    if (isCli(record)) {
+      try {
+        const { account } = await readerOf(record).read()
+        return {
+          ok: true as const,
+          account,
+          env: record.env === 'demo' ? ('sim' as const) : ('live' as const),
+          trading: 'locked' as const,
+          warnings: [CLI_READ_ONLY],
+        }
+      } catch (error) {
+        const message = cliReason(error)
+        return { ok: false as const, error: message === CLI_SPAWN ? 'spawn' : 'network', message }
+      }
+    }
     const probe = createBridgeClient({ url: record.url, token: record.token })
     try {
       const outcome = await new Promise<'up' | 'rejected' | 'timeout'>((resolve) => {
@@ -378,6 +516,8 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       if (sink || closed) return
       sink = next
       for (const session of sessions.values()) if (session.link === 'live') onUp(session)
+      for (const session of cliSessions.values())
+        if (session.link === 'live' && session.identity) sink.link(session.identity, 'connected', false)
     },
     connections: () =>
       vault
@@ -401,9 +541,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
         }
       }
       // 换了地址或 token：正在连着的会话按新的重连
-      if (sessions.has(id)) {
+      if (sessions.has(id) || cliSessions.has(id)) {
         stop(id)
-        start(id, record)
+        if (isCli(record)) startCli(id, record)
+        else start(id, record)
       }
       return { ok: true, connection: rowOf(id)!, warnings: verdict.warnings }
     },
@@ -411,7 +552,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       if (closed) return null
       const stored = read(id)
       if (stored === 'missing' || stored === 'unreadable') return null
-      if (!sessions.has(id)) start(id, stored.record)
+      if (!sessions.has(id) && !cliSessions.has(id)) {
+        if (isCli(stored.record)) startCli(id, stored.record)
+        else start(id, stored.record)
+      }
       return rowOf(id)
     },
     disconnect(id) {
@@ -447,7 +591,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
     },
     close() {
       closed = true
-      for (const id of sessions.keys()) stop(id)
+      for (const id of [...sessions.keys(), ...cliSessions.keys()]) stop(id)
       listeners.clear()
     },
   }

@@ -95,29 +95,22 @@ const PROVIDERS: readonly ProviderInfo[] = [
     help: () => t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
   },
   { id: 'binance', fields: [], envs: ['live'] },
-  // QMT 通道（#1697）：桥地址与授权 token；界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）。
+  // QMT：填 qmtcli 命令，本机服务经它只读资金、持仓、委托、成交（#2865）。
   {
     id: 'qmt',
     fields: [
       {
-        key: 'url',
-        label: () => t`桥地址`,
+        key: 'command',
+        label: () => t`qmtcli 命令`,
         required: true,
         secret: false,
-        placeholder: () => t`ws://Windows 机器的地址:8765`,
-      },
-      {
-        key: 'token',
-        label: () => t`授权 Token`,
-        required: true,
-        secret: true,
-        placeholder: () => t`桥启动时打印的授权 Token`,
+        placeholder: () => 'qmtcli',
       },
     ],
-    envs: ['demo'],
+    envs: ['live', 'demo'],
     account: true,
     help: () =>
-      t`桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。`,
+      t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。只看不下单。`,
   },
   // 美股 Alpaca 行情（#1995）：只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
   {
