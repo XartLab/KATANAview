@@ -15,7 +15,7 @@ export function useMarginAccount(
   const flight = useRef<{ running: boolean; again: boolean }>({ running: false, again: false })
   useEffect(() => {
     if (accountId === null) return
-    let live = true
+    const run = { live: true }
     const load = async () => {
       if (flight.current.running) {
         flight.current.again = true
@@ -24,10 +24,10 @@ export function useMarginAccount(
       flight.current.running = true
       try {
         const result = await execution.margin.account(accountId)
-        if (live) setView({ id: accountId, value: result.ok && 'account' in result ? result.account : null })
+        if (run.live) setView({ id: accountId, value: result.ok && 'account' in result ? result.account : null })
       } finally {
         flight.current.running = false
-        if (flight.current.again && live) {
+        if (flight.current.again && run.live) {
           flight.current.again = false
           void load()
         }
@@ -35,7 +35,7 @@ export function useMarginAccount(
     }
     void load()
     return () => {
-      live = false
+      run.live = false
     }
   }, [execution, accountId, trigger])
   return view && view.id === accountId ? view.value : null
