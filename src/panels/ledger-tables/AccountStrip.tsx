@@ -37,7 +37,10 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
     [positions, account?.id],
   )
   const prices = usePrices(instruments)
-  const trigger = useMemo(() => ({ version, quoteVersion, prices, summaries }), [version, quoteVersion, prices, summaries])
+  const trigger = useMemo(
+    () => ({ version, quoteVersion, prices, summaries }),
+    [version, quoteVersion, prices, summaries],
+  )
   const view = useMarginAccount(host.execution, account?.id ?? null, trigger)
   if (!account) return null
   const [row] = accountRows({

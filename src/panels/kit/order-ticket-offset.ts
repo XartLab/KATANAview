@@ -17,9 +17,14 @@ export const REF_NAMES: Record<RefKind, Text> = {
 }
 
 /** 入场价的参考：买单看卖一、卖单看买一；那一边没有价用最新价；都没有是 null。 */
-export function entryRef(side: Side, book: TopOfBook | null, last: string | null): { kind: RefKind; price: string } | null {
+export function entryRef(
+  side: Side,
+  book: TopOfBook | null,
+  last: string | null,
+): { kind: RefKind; price: string } | null {
   const quote = side === 'buy' ? book?.ask : book?.bid
-  if (quote !== null && quote !== undefined && quote > 0) return { kind: side === 'buy' ? 'ask' : 'bid', price: String(quote) }
+  if (quote !== null && quote !== undefined && quote > 0)
+    return { kind: side === 'buy' ? 'ask' : 'bid', price: String(quote) }
   return last !== null && parseDec(last)?.gt(0) ? { kind: 'last', price: last } : null
 }
 

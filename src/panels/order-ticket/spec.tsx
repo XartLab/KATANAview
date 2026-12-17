@@ -32,7 +32,10 @@ const fields: FieldSpec[] = [
     tab: 'order',
     type: 'bool',
     default: false,
-    tip: msg({ message: '数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量', context: 'tooltip' }),
+    tip: msg({
+      message: '数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量',
+      context: 'tooltip',
+    }),
   },
 ]
 

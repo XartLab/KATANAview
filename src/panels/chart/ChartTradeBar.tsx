@@ -35,8 +35,7 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
   if (!scope) return null
   const qty = tradeQty(ctx.settings.orderQty, scope.instrument)
   const price = trading.last === null ? null : tradePrice(trading.last, close?.precision)
-  const quoted = (value: number | null | undefined) =>
-    value ? tradePrice(String(value), close?.precision) : price
+  const quoted = (value: number | null | undefined) => (value ? tradePrice(String(value), close?.precision) : price)
   // 锁着时按钮不灰：减仓的单服务放行，开仓的单服务拒，原因写在条的右边（决策记录 0029 第 4 节）
   const blocked = !trading.connected
     ? t`未连接本机服务`

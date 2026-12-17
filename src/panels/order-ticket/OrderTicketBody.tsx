@@ -604,7 +604,12 @@ function OrderTicketForm({
         buy={book?.ask ? formatPrice(String(book.ask), pricePlaces) : lastText}
         spread={
           book?.bid && book.ask
-            ? formatPrice(dec(String(book.ask)).minus(dec(String(book.bid))).toFixed(), pricePlaces)
+            ? formatPrice(
+                dec(String(book.ask))
+                  .minus(dec(String(book.bid)))
+                  .toFixed(),
+                pricePlaces,
+              )
             : null
         }
       />
