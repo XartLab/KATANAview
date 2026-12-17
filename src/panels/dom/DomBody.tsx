@@ -20,6 +20,7 @@ import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
+import { DomFooter } from './DomFooter'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
@@ -30,6 +31,7 @@ import {
   DOM_PAINTER,
   DOM_RESET_PROFILE,
   DOM_RESTORE_TRADES,
+  DOM_UNFOLLOW,
   type DomStatus,
   type DomView,
 } from './dom-painter'
@@ -42,6 +44,7 @@ import { canvasFont } from '../kit/canvas-font'
 
 type DomCommands = {
   center(): void
+  unfollow(): void
   clearTrades(): void
   restoreTrades(): void
   resetProfile(): void
@@ -301,6 +304,7 @@ function DomLadder({
                 const send = (name: string) => handle.input({ type: 'command', name })
                 commands.current = {
                   center: () => send(DOM_CENTER),
+                  unfollow: () => send(DOM_UNFOLLOW),
                   clearTrades: () => send(DOM_CLEAR_TRADES),
                   restoreTrades: () => send(DOM_RESTORE_TRADES),
                   resetProfile: () => send(DOM_RESET_PROFILE),
@@ -321,6 +325,13 @@ function DomLadder({
             {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
             {hover && <DomHoverReadout hover={hover} />}
           </PaintSurface>
+          <DomFooter
+            trading={trading}
+            bidTotal={status.bidTotal ?? ''}
+            askTotal={status.askTotal ?? ''}
+            follow={status.follow !== false}
+            onLock={() => (status.follow === false ? commands.current?.center() : commands.current?.unfollow())}
+          />
         </div>
       </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}

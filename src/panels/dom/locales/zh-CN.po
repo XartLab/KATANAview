@@ -131,6 +131,11 @@ msgctxt "tooltip"
 msgid "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 
+#. placeholder {0}: bidTotal || '—'
+#: src/panels/dom/DomFooter.tsx
+msgid "买量合计 {0}"
+msgstr "买量合计 {0}"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
@@ -164,6 +169,10 @@ msgstr "价格"
 msgctxt "tooltip"
 msgid "价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条"
 msgstr "价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "停在这里：点一下回到中间"
+msgstr "停在这里：点一下回到中间"
 
 #: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
@@ -252,6 +261,11 @@ msgstr "卖挂单：卖方挂着、还没成交的量，从卖一往上累计；
 msgctxt "tooltip"
 msgid "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
+
+#. placeholder {0}: askTotal || '—'
+#: src/panels/dom/DomFooter.tsx
+msgid "卖量合计 {0}"
+msgstr "卖量合计 {0}"
 
 #: src/panels/dom/DomTradeBar.tsx
 msgid "反手"
@@ -447,6 +461,14 @@ msgstr "按成交量"
 msgid "撤全部"
 msgstr "撤全部"
 
+#: src/panels/dom/DomFooter.tsx
+msgid "撤全部买单"
+msgstr "撤全部买单"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "撤全部卖单"
+msgstr "撤全部卖单"
+
 #: src/panels/dom/spec.tsx
 msgid "数字缩写"
 msgstr "数字缩写"
@@ -562,6 +584,10 @@ msgstr "盈亏：在这一档平仓的浮盈，有持仓才有数"
 msgid "盘口交易"
 msgstr "盘口交易"
 
+#: src/panels/dom/DomFooter.tsx
+msgid "盘口底栏"
+msgstr "盘口底栏"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "盘口还没有买卖价，先等行情到"
 msgstr "盘口还没有买卖价，先等行情到"
@@ -656,6 +682,10 @@ msgstr "距中间价 {0}"
 #: src/panels/dom/DomFunding.tsx
 msgid "距结算 {left}"
 msgstr "距结算 {left}"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "跟着买一走：点一下停在这里"
+msgstr "跟着买一走：点一下停在这里"
 
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"
