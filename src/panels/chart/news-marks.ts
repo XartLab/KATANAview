@@ -457,33 +457,36 @@ export function buildNewsMarks(
  */
 export const GROUP_TIP_ROWS = 5
 
-/** 一项在牌子和弹层里的日期：一天写那天，周线月线写头尾。 */
+/** 一项在弹层里的日期：一天写那天，周线月线写头尾。 */
 export const entryDate = (entry: Pick<NewsEntry, 'from' | 'to'>): string =>
   entry.from === entry.to ? entry.from : `${entry.from} ~ ${entry.to}`
 
-/** 一项的一行字：日期 · 几条 · 最多的类型（没标过写「未标」）。 */
-export const entryLabel = (entry: Pick<NewsEntry, 'from' | 'to' | 'sum' | 'top'>): string =>
-  `${entryDate(entry)} · ${t`${entry.sum.total} 条`} · ${entry.top ?? t`未标`}`
+/** 悬停牌里的短日期（MM-DD）：窄图上一行要放得下，年份看头一行。 */
+const short = (date: string): string => date.slice(5)
 
 /**
- * 一簇的悬停牌：头一行写头尾日期、几天、合计几条；下面一项一行（日期 · 条数 · 类型 · 当日涨跌，涨跌按涨跌色上色），
- * 超过 GROUP_TIP_ROWS 的写「另有 N 项」；最后一行告诉人点开逐项看。
+ * 一簇的悬停牌：头一行写头尾日期（头一天带年份）、几天、合计几条；下面一项一行（月-日 · 条数 · 类型 · 当日涨跌，涨跌按涨跌色），
+ * 超过 GROUP_TIP_ROWS 的写「另有 N 项」；最后一行告诉人点开逐项看。行写短是为了窄图（绘图区 320px 上下）放得下。
  */
 export function newsGroupTip(entries: readonly NewsEntry[], colors: MoveColors): TipLine[] {
   if (entries.length === 0) return []
   const days = entries.reduce((count, entry) => count + entry.list.length, 0)
   const total = entries.reduce((count, entry) => count + entry.sum.total, 0)
-  const lines: TipLine[] = [t`${entries[0].from} ~ ${entries.at(-1)!.to} · ${days} 天 · ${total} 条`]
+  const first = entries[0].from
+  const last = entries.at(-1)!.to
+  const head = first.slice(0, 4) === last.slice(0, 4) ? `${first} ~ ${short(last)}` : `${first} ~ ${last}`
+  const lines: TipLine[] = [t`${head} · ${days} 天 · ${total} 条`]
   for (const entry of entries.slice(0, GROUP_TIP_ROWS)) {
     const today = entry.moves.today
+    const date = entry.from === entry.to ? short(entry.from) : `${short(entry.from)}~${short(entry.to)}`
     lines.push([
-      { text: `${entryLabel(entry)} · ${t`当日`} ` },
+      { text: `${date} · ${t`${entry.sum.total} 条`} · ${entry.top ?? t`未标`} · ${t`当日`} ` },
       today.tone === null ? { text: today.text } : { text: today.text, color: colors[today.tone], tabular: true },
     ])
   }
   const rest = entries.length - GROUP_TIP_ROWS
   if (rest > 0) lines.push(t`另有 ${rest} 项`)
-  lines.push(t`点一下逐项列出`)
+  lines.push(t`点开逐项看`)
   return lines
 }
 

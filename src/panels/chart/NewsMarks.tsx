@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import type { ChartApi } from '@katanaview/chart'
+import { TIMESCALE_BAND, type ChartApi } from '@katanaview/chart'
 import type { PanelContext } from '../kit/types'
 import { entryDate, type NewsEntry } from './news-marks'
 import { useNewsMarks } from './use-news-marks'
@@ -33,12 +33,12 @@ export function NewsMarks({
         if (!next) closePick()
       }}
     >
-      {/* 看不见的锚点：放在点下去的那一点，弹层照它摆。 */}
+      {/* 看不见的锚点：点下去的那一点往上半条标记带（气泡的顶上），弹层摆在它上面，不盖住点的那个气泡。 */}
       <DropdownMenuTrigger
         className="kc-news-group-anchor"
         tabIndex={-1}
         aria-hidden
-        style={{ left: pick.x, top: pick.y }}
+        style={{ left: pick.x, top: pick.y - TIMESCALE_BAND / 2 }}
       />
       <DropdownMenuContent
         className="kc-news-group-pop"

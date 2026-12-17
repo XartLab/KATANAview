@@ -80,12 +80,6 @@ msgstr "{0, plural, other {删除 # 个指标}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, other {已添加「{1}」# 个指标}}"
 
-#. placeholder {0}: entries[0].from
-#. placeholder {1}: entries.at(-1)!.to
-#: src/panels/chart/news-marks.ts
-msgid "{0} ~ {1} · {days} 天 · {total} 条"
-msgstr "{0} ~ {1} · {days} 天 · {total} 条"
-
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -266,6 +260,10 @@ msgstr "{goalText} 的分钟线取不到"
 #: src/panels/chart/news-marks.ts
 msgid "{head} · {0} 条"
 msgstr "{head} · {0} 条"
+
+#: src/panels/chart/news-marks.ts
+msgid "{head} · {days} 天 · {total} 条"
+msgstr "{head} · {days} 天 · {total} 条"
 
 #: src/panels/chart/RangeSummary.tsx
 msgid "{hiddenCount} 句没显示"
@@ -9235,13 +9233,13 @@ msgstr "渐变时是上端的颜色"
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
 
-#: src/panels/chart/news-marks.ts
-msgid "点一下逐项列出"
-msgstr "点一下逐项列出"
-
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
 msgstr "点图上一根 K 线作为起点"
+
+#: src/panels/chart/news-marks.ts
+msgid "点开逐项看"
+msgstr "点开逐项看"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "点指标左边的星加入收藏。"

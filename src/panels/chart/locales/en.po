@@ -80,12 +80,6 @@ msgstr "{0, plural, one {Delete # indicator} other {Delete # indicators}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, one {Added # indicator from {1}} other {Added # indicators from {1}}}"
 
-#. placeholder {0}: entries[0].from
-#. placeholder {1}: entries.at(-1)!.to
-#: src/panels/chart/news-marks.ts
-msgid "{0} ~ {1} · {days} 天 · {total} 条"
-msgstr "{0} ~ {1} · {days, plural, one {# day} other {# days}} · {total, plural, one {# item} other {# items}}"
-
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -266,6 +260,10 @@ msgstr "1-minute bars for {goalText} are not available"
 #: src/panels/chart/news-marks.ts
 msgid "{head} · {0} 条"
 msgstr "{head} · {0, plural, one {# item} other {# items}}"
+
+#: src/panels/chart/news-marks.ts
+msgid "{head} · {days} 天 · {total} 条"
+msgstr "{head} · {days, plural, one {# day} other {# days}} · {total, plural, one {# item} other {# items}}"
 
 #: src/panels/chart/RangeSummary.tsx
 msgid "{hiddenCount} 句没显示"
@@ -9235,13 +9233,13 @@ msgstr "The top color when the background is a gradient"
 msgid "study.ulcer-index.title"
 msgstr "Ulcer Index (UI)"
 
-#: src/panels/chart/news-marks.ts
-msgid "点一下逐项列出"
-msgstr "Click to list each one"
-
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
 msgstr "Click a candle on the chart as the start"
+
+#: src/panels/chart/news-marks.ts
+msgid "点开逐项看"
+msgstr "Click to list each"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "点指标左边的星加入收藏。"

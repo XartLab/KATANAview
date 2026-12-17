@@ -412,15 +412,15 @@ describe('挤不下并成一簇时：条数、悬停牌', () => {
     expect([nov24.from, nov24.to, nov24.top, nov24.sum.total]).toEqual(['2026-11-24', '2026-11-24', '公告', 4])
     expect(nov24.moves.today).toEqual({ text: '+8.33%', tone: 'up' })
   })
-  it('一簇的牌：头一行写头尾、几天、合计；一项一行，当日涨跌按涨跌色；最后一行说点开逐项看', () => {
+  it('一簇的牌：头一行写头尾（同一年后一个只写月-日）、几天、合计；一项一行写月-日，当日涨跌按涨跌色；最后一行说点开逐项看', () => {
     const lines = newsGroupTip(newsEntries(input), COLORS.moves)
     expect(tooltipText(lines).split('\n')).toEqual([
-      '2026-11-23 ~ 2026-11-26 · 4 天 · 7 条',
-      '2026-11-23 · 1 条 · 公告 · 当日 +9.09%',
-      '2026-11-24 · 4 条 · 公告 · 当日 +8.33%',
-      '2026-11-25 · 1 条 · 行业与题材 · 当日 +7.69%',
-      '2026-11-26 · 1 条 · 公司经营 · 当日 +7.14%',
-      '点一下逐项列出',
+      '2026-11-23 ~ 11-26 · 4 天 · 7 条',
+      '11-23 · 1 条 · 公告 · 当日 +9.09%',
+      '11-24 · 4 条 · 公告 · 当日 +8.33%',
+      '11-25 · 1 条 · 行业与题材 · 当日 +7.69%',
+      '11-26 · 1 条 · 公司经营 · 当日 +7.14%',
+      '点开逐项看',
     ])
     const row = lines[2] as readonly { text: string; color?: string }[]
     expect(row.at(-1)).toEqual({ text: '+8.33%', color: 'UP', tabular: true })
@@ -429,11 +429,18 @@ describe('挤不下并成一簇时：条数、悬停牌', () => {
     const dates = Array.from({ length: 8 }, (_, k) => `2026-11-${String(10 + k).padStart(2, '0')}`)
     const many = { ...input, days: dates.map((date) => day(date, 2, { 公告: 2 }, {})), bars: dailyBars(dates) }
     const text = tooltipText(newsGroupTip(newsEntries(many), COLORS.moves)).split('\n')
-    expect(text[0]).toBe('2026-11-10 ~ 2026-11-17 · 8 天 · 16 条')
+    expect(text[0]).toBe('2026-11-10 ~ 11-17 · 8 天 · 16 条')
     expect(text).toHaveLength(1 + GROUP_TIP_ROWS + 2)
     expect(text.at(-2)).toBe('另有 3 项')
   })
   it('没有项不出牌', () => {
     expect(newsGroupTip([], COLORS.moves)).toEqual([])
+  })
+  it('跨年的头尾都写年份', () => {
+    const dates = ['2025-12-31', '2026-01-02']
+    const cross = { ...input, days: dates.map((date) => day(date, 1, { 公告: 1 }, {})), bars: dailyBars(dates) }
+    expect(tooltipText(newsGroupTip(newsEntries(cross), COLORS.moves)).split('\n')[0]).toBe(
+      '2025-12-31 ~ 2026-01-02 · 2 天 · 2 条',
+    )
   })
 })
