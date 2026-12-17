@@ -579,6 +579,24 @@
 .kc-board .kc-an-pulse-asof {
   padding: 2px var(--space-2);
 }
+/* 全景条窄（不到 300px，跟 analysis.css 的分布柱档名折两行同一个推导）时：分布柱下面那行合计（涨 / 平 / 跌）收起，
+   它跟上面的五个大数写的是同一组家数（口径不同见市场宽度的说明：大数是三个综指成分之和、合计是分布各档之和，单开分析面板与放大这一格照常写）；
+   五个大数之间的空收成 4px，300px 的格子里五项排得下一行（实测五项连「家」共 243px），放不下照旧整项折行。 */
+@container (width < 300px) {
+  .kc-board .k-pulse .k-dist-totals {
+    display: none;
+  }
+  .kc-board .k-pulse-counts {
+    column-gap: var(--space-1);
+  }
+}
+/* 窄格子（不到 420px，同上面「格子窄」那一档）里全景条在第一块时，它那一块至少占满格子正文的一屏（100cqh 是格子正文高，减去正文底下 4px 内边）：
+   下面的指数表从第二屏开始，格底不会正好压在表头或别的字上，首屏不出半行字（#2870）。放大这一格时不占，照常往下排。 */
+@container board-tile (width < 420px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-stack.is-column > .kc-an-slot:first-child:has(> * > .k-pulse) {
+    min-height: calc(100cqh - var(--space-1));
+  }
+}
 /* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点。 */
 @container board-tile (max-height: 220px) {
   .kc-an-gauge-note {
