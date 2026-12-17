@@ -72,7 +72,30 @@ describe('一组读数的原因', () => {
   it('原因那一行：几条并排，title 是全文（报头里一行放不下时悬停看全文）', () => {
     const html = render(<ReasonLine reasons={[OTHER, TIMEOUT]} />)
     expect(html).toContain(`title="${OTHER}\n${TIMEOUT}"`)
-    expect(renderMarkup(<ReasonLine reasons={[OTHER, TIMEOUT]} />).split(`<span>${TIMEOUT}</span>`)).toHaveLength(2)
+    expect(count(html, TIMEOUT)).toBe(1)
+    expect(count(html, OTHER)).toBe(1)
     expect(render(<ReasonLine reasons={[]} />)).toBe('')
+  })
+
+  // #2869：窄格子里中文任意两字之间都能折，会折成「…60 秒后重」/「试」。按标点切段，短的一段是一个行内块（样式里放不下整段换行），
+  // 长的一段照常折；拿掉切段，这条就红。折行的样子在浏览器里量（PR 里的截图）。
+  it('原因按标点切段：表名、原因、「60 秒后重试」各是一段，长的一段不包，时刻不拆', () => {
+    const clauses = (html: string) =>
+      [...html.matchAll(/<span class="kc-an-reason-clause">([^<]*)<\/span>/g)].map((match) => match[1])
+    expect(clauses(render(<ReasonLine reasons={['市场宽度：上游超时，60 秒后重试']} />))).toEqual([
+      '市场宽度：',
+      '上游超时，',
+      '60 秒后重试',
+    ])
+    const long = '市场宽度：上游接口返回的数据格式与约定不一致需要等适配，60 秒后重试'
+    const html = render(<ReasonLine reasons={[long]} />)
+    expect(clauses(html)).toEqual(['市场宽度：', '60 秒后重试'])
+    expect(count(html, long)).toBe(1)
+    // 英文：冒号、逗号后面跟空格才切，空格留在段外；「14:32」不拆。
+    expect(clauses(render(<ReasonLine reasons={['Market breadth: stalled at 14:32, retry in 60 s']} />))).toEqual([
+      'Market breadth:',
+      'stalled at 14:32,',
+      'retry in 60 s',
+    ])
   })
 })

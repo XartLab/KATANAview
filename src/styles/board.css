@@ -624,6 +624,10 @@
   padding-inline-start: 0;
   text-indent: 0;
 }
+/* 报头只一行、超出用省略号：原因里的小段照常行内排（行内块到了行尾会整段被省略号吃掉）。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-reason-clause {
+  display: inline;
+}
 .kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason > span + span::before {
   content: ' · ';
 }
@@ -707,6 +711,15 @@
   letter-spacing: 0;
   -webkit-font-smoothing: none;
   font-smooth: never;
+}
+/* 名单里的一个名字（#2869）：放不下时整个换到下一行；比一行还宽才在块里折。 */
+.kc-board-idle-name {
+  display: inline-block;
+  max-width: 100%;
+}
+/* 报头的名单只一行、超出用省略号：名字照常行内排（行内块到了行尾会整个被省略号吃掉）。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-board-idle-name {
+  display: inline;
 }
 .kc-board-idle-retry {
   height: 20px;

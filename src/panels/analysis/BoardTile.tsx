@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
@@ -242,7 +242,18 @@ export function BoardTile({
           <b>{t`未接到数据`}</b>
           <span className="kc-board-idle-reason">{reason}</span>
           {datasets.length > 0 ? (
-            <code>{datasets.map((id) => datasetName(i18n, id, knownDataset(id)?.spec.name)).join(' · ')}</code>
+            // 一个名字一个行内块（#2869）：名单折行时整个名字换到下一行，不拆成「市」/「场情绪」；点跟着前一个名字。
+            <code>
+              {datasets.map((id, index) => (
+                <Fragment key={id}>
+                  {index > 0 ? ' ' : null}
+                  <span className="kc-board-idle-name">
+                    {datasetName(i18n, id, knownDataset(id)?.spec.name)}
+                    {index < datasets.length - 1 ? ' ·' : null}
+                  </span>
+                </Fragment>
+              ))}
+            </code>
           ) : null}
           {(status === 'timeout' || status === 'error') && fetch.retry ? (
             <button type="button" className="kc-board-idle-retry" onClick={fetch.retry}>
