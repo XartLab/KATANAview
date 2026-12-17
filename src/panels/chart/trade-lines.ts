@@ -9,25 +9,28 @@ import type { LineTone, TradeLineSpec } from './trade-overlay'
 export type TradeLineEntry = { line: PriceLine; stop: () => void; spec: TradeLineSpec; dragging: boolean }
 export type TradeLineColors = Record<LineTone, string>
 
-/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框，占位）；草稿的「确认」用涨色、「放弃」用持仓线的颜色（实线框）。 */
+/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框的把手）；草稿的「确认」用涨色、「放弃」「撤销」用持仓线的颜色（实线框）。 */
 function chipsOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineChip[] {
   return spec.chips.map((chip) =>
     chip.key === 'reverse'
       ? { key: 'reverse', icon: 'reverse', color: spec.look?.line ?? colors.position, interactive: chip.interactive }
-      : chip.key === 'confirm' || chip.key === 'discard'
-        ? {
-            key: chip.key,
-            text: chip.key === 'confirm' ? t`确认` : t`放弃`,
-            color: chip.key === 'confirm' ? up : (spec.look?.line ?? colors.position),
-            interactive: chip.interactive,
-          }
-        : {
-            key: chip.key === 'takeProfit' ? 'tp' : 'sl',
-            text: chip.key === 'takeProfit' ? 'TP' : 'SL',
-            color: chip.key === 'takeProfit' ? up : down,
-            dashed: true,
-            interactive: chip.interactive,
-          },
+      : chip.key === 'undo'
+        ? { key: 'undo', text: t`撤销`, color: spec.look?.line ?? colors.position, interactive: chip.interactive }
+        : chip.key === 'confirm' || chip.key === 'discard'
+          ? {
+              key: chip.key,
+              text: chip.key === 'confirm' ? t`确认` : t`放弃`,
+              color: chip.key === 'confirm' ? up : (spec.look?.line ?? colors.position),
+              interactive: chip.interactive,
+            }
+          : {
+              key: chip.key === 'takeProfit' ? 'tp' : 'sl',
+              text: chip.key === 'takeProfit' ? 'TP' : 'SL',
+              color: chip.key === 'takeProfit' ? up : down,
+              dashed: true,
+              interactive: chip.interactive,
+              ...(chip.draggable ? { draggable: true } : {}),
+            },
   )
 }
 
@@ -53,6 +56,7 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, 
     tagBackground: spec.look?.background ?? null,
     tagClickable: spec.interactive && spec.look?.clickable === true,
     chips: chipsOf(spec, colors, up, down),
+    step: spec.step ?? 0,
   }
 }
 
@@ -93,6 +97,7 @@ export function syncTradeLines(
       if (now.tagClickable !== next.tagClickable) patch.tagClickable = next.tagClickable
       // 能不能拖会变（后复权时都不能拖，#460）
       if (now.draggable !== next.draggable) patch.draggable = next.draggable
+      if (now.step !== next.step) patch.step = next.step
       if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips
       if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)
       continue

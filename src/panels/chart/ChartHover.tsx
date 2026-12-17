@@ -147,7 +147,11 @@ export function ChartHover({
     const api = liveCharts.get(instance.id)
     if (!api) return
     const chartBox = api.element.getBoundingClientRect()
-    if (api.regionAt(event.clientX - chartBox.left, event.clientY - chartBox.top).kind !== 'plot') return
+    const x = event.clientX - chartBox.left
+    const y = event.clientY - chartBox.top
+    if (api.regionAt(x, y).kind !== 'plot') return
+    // 按在交易线、止盈止损把手上是要拖它，不弹浮动数据窗（会盖住拖出来的预览线）
+    if (api.hitAt(x, y) !== null) return
     pressAt.current = relative(plot.getBoundingClientRect(), event)
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null

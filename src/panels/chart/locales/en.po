@@ -7006,6 +7006,10 @@ msgstr "Keep left edge when changing interval"
 msgid "描述"
 msgstr "Description"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "提交中…"
+msgstr "Sending…"
+
 #: src/panels/chart/spec.tsx
 msgid "提醒"
 msgstr "Alert"
@@ -7064,6 +7068,7 @@ msgid "撤全部挂单"
 msgstr "Cancel all orders"
 
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/trade-lines.ts
 msgid "撤销"
 msgstr "Undo"
 
@@ -8660,10 +8665,6 @@ msgstr "Sub-minuette"
 msgid "止"
 msgstr "To"
 
-#: src/panels/chart/TradeOverlay.tsx
-msgid "止损"
-msgstr "Stop"
-
 #: src/panels/chart/trade-overlay.ts
 msgctxt "止盈止损腿"
 msgid "止损"
@@ -8714,7 +8715,6 @@ msgid "止的日期或时刻不对"
 msgstr "The end date or time is not valid"
 
 #: src/panels/chart/trade-overlay.ts
-#: src/panels/chart/TradeOverlay.tsx
 msgid "止盈"
 msgstr "Take profit"
 
@@ -11183,6 +11183,10 @@ msgstr "Needs {0}; no data source is connected"
 msgid "要{need}数据，下一步做"
 msgstr "Needs {need} data, which is coming next"
 
+#: src/panels/chart/trade-actions.ts
+msgid "要低于现价"
+msgstr "Must be below last"
+
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "Must be earlier than the latest candle"
@@ -11190,6 +11194,10 @@ msgstr "Must be earlier than the latest candle"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "Needs tick data, which is coming next"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于现价"
+msgstr "Must be above last"
 
 #: src/panels/chart/spec.tsx
 msgid "覆盖层"

@@ -6,6 +6,9 @@
 // 开了 tag 的线在线上多画一块标签条（照 TradingView 的委托线、持仓线：[名字 | 数量或盈亏 | ✕]）；closable 的标签条末尾有个 ✕，
 // 命中它的 id 是「线 id:close」，单击事件的 hovered 带着它，宿主据此撤单、平仓。draggable 给 'out' 时线自己不动：从线上按住往外拖
 // （照 TradingView 把止盈止损从持仓线上拖出来），拖到哪一价由 subscribeDrag 的每一步报给宿主，宿主在 end 时决定做什么。
+// 标签条左边的小块开了 draggable 就是把手（照 TradingView 新版：从标签条上的 TP / SL 块往外拖出止盈止损）：跟 'out' 一样线不动，
+// 事件带 handle（块的 key）。step 给了最小价位，拖到的价吸附到它的整数倍。glideTo 让线滑到新价（改单没成、放回原处时用），
+// 不是一下跳过去；opacity 把整条线连标签条调淡（改单在途）。
 
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 import { readableOn, scaleFont, strokeRow } from '../render/canvas'
@@ -27,6 +30,8 @@ export type PriceLineChip = {
   /** 边框画成虚线（占位的块）。 */
   dashed?: boolean
   interactive?: boolean
+  /** 能按住往外拖（把手）：拖动事件带 handle = key，线自己不动。 */
+  draggable?: boolean
 }
 export type PriceLineOptions = {
   price: number
@@ -51,15 +56,21 @@ export type PriceLineOptions = {
   /** 点标签条的名字块或第二段报 `${id}:tag`（宿主用它切换盈亏单位）；按住拖动照旧是拖这条线。 */
   tagClickable: boolean
   chips: readonly PriceLineChip[]
+  /** 拖到的价吸附到它的整数倍（最小价位）；0 是只按图的精度取整。 */
+  step: number
+  /** 整条线连标签条的不透明度（0–1）。 */
+  opacity: number
 }
 export type PriceLineInput = Partial<PriceLineOptions> & Pick<PriceLineOptions, 'price' | 'color'>
-/** 拖动的一步：start 按住挪动的第一下，move 每一步，end 松手（price 是新价），cancel 放回原处（price 是原来的价）。 */
-export type PriceLineDragEvent = { phase: 'start' | 'move' | 'end' | 'cancel'; price: number }
+/** 拖动的一步：start 按住挪动的第一下，move 每一步，end 松手（price 是新价），cancel 放回原处（price 是原来的价）；拖的是把手时 handle 是它的 key。 */
+export type PriceLineDragEvent = { phase: 'start' | 'move' | 'end' | 'cancel'; price: number; handle?: string }
 export type PriceLine = {
   applyOptions(patch: Partial<PriceLineOptions>): void
   options(): PriceLineOptions
   /** 拖动这条线的每一步；返回退订函数。 */
   subscribeDrag(listener: (event: PriceLineDragEvent) => void): () => void
+  /** 滑到新价（弹簧，不回弹过头）；拖着的时候不滑。 */
+  glideTo(price: number): void
   remove(): void
 }
 
@@ -81,7 +92,14 @@ const DEFAULTS = {
   tagBackground: null,
   tagClickable: false,
   chips: [],
+  step: 0,
+  opacity: 1,
 } as const
+/**
+ * 滑动的弹簧：刚度 600、阻尼 2√600 ≈ 49（临界阻尼，不过冲），约 250ms 走完九成九。改单没成放回原处要快（gestures：snap-back is fast），
+ * 又不能一下跳过去看不出发生了什么。
+ */
+const GLIDE = { stiffness: 600, damping: 49, restPx: 0.25 }
 const HIT_PX = 4
 /** 标签条（CSS 像素）：离窗格左边、高、两段文字左右留白、✕ 那一格的宽。 */
 const TAG = {
@@ -299,62 +317,114 @@ export function priceLine(input: PriceLineInput) {
   let tagBox: TagBox | null = null
   /** 拖动开始时的价，取消时放回去。 */
   let origin: number | null = null
-  /** 'out' 模式下拖到的价（线自己不动，松手时报这个）。 */
+  /** 'out' 模式与把手拖到的价（线自己不动，松手时报这个）。 */
   let reached: number | null = null
-  const drag = {
-    move(_x: number, y: number) {
-      if (!priceAt) return
-      if (origin === null) {
-        origin = options.price
-        emit({ phase: 'start', price: options.price })
-      }
-      const price = Number(priceAt(y).toFixed(precision))
-      if (options.draggable === 'out') {
-        if (!(price > 0) || price === reached) return
-        reached = price
+  /** 画出来的价：滑动中跟 options.price 不一样；velocity 是价 / 秒。 */
+  let shown = options.price
+  let velocity = 0
+  let lastDraw: number | null = null
+  const snap = (raw: number) => {
+    const step = options.step
+    const stepped = step > 0 ? Math.round(raw / step) * step : raw
+    return Number(stepped.toFixed(precision))
+  }
+  const makeDrag = (handle?: string) => {
+    const out = handle !== undefined || options.draggable === 'out'
+    const tagged = (event: PriceLineDragEvent): PriceLineDragEvent =>
+      handle === undefined ? event : { ...event, handle }
+    return {
+      move(_x: number, y: number) {
+        if (!priceAt) return
+        if (origin === null) {
+          origin = options.price
+          shown = options.price
+          velocity = 0
+          emit(tagged({ phase: 'start', price: options.price }))
+        }
+        const price = snap(priceAt(y))
+        if (out) {
+          if (!(price > 0) || price === reached) return
+          reached = price
+          emit(tagged({ phase: 'move', price }))
+          return
+        }
+        if (!(price > 0) || price === options.price) return
+        // 跟手是 1:1：拖的时候直接到位，不走弹簧
+        options = { ...options, price }
+        shown = price
+        velocity = 0
+        host?.requestUpdate()
         emit({ phase: 'move', price })
-        return
-      }
-      if (!(price > 0) || price === options.price) return
-      options = { ...options, price }
-      host?.requestUpdate()
-      emit({ phase: 'move', price })
-    },
-    end() {
-      if (origin === null) return
-      const price = options.draggable === 'out' ? (reached ?? origin) : options.price
-      origin = null
-      reached = null
-      emit({ phase: 'end', price })
-    },
-    cancel() {
-      if (origin === null) return
-      options = { ...options, price: origin }
-      const price = origin
-      origin = null
-      reached = null
-      host?.requestUpdate()
-      emit({ phase: 'cancel', price })
-    },
+      },
+      end() {
+        if (origin === null) return
+        const price = out ? (reached ?? origin) : options.price
+        origin = null
+        reached = null
+        emit(tagged({ phase: 'end', price }))
+      },
+      cancel() {
+        if (origin === null) return
+        const price = origin
+        origin = null
+        reached = null
+        if (!out) {
+          options = { ...options, price }
+          host?.requestUpdate()
+        }
+        emit(tagged({ phase: 'cancel', price }))
+      },
+    }
+  }
+  const drag = makeDrag()
+  /** 弹簧走一帧；还在动返回 true。 */
+  const stepGlide = (now: number, pxPerPrice: number) => {
+    const target = options.price
+    if (shown === target) return false
+    const dt = lastDraw === null ? 1 / 60 : Math.min(Math.max(now - lastDraw, 0), 50) / 1000
+    // 显式积分要小步走才稳：一帧拆成不超过 4ms 的几步（卡顿时一帧按 50ms 算也不振荡）
+    const steps = Math.max(1, Math.ceil(dt / 0.004))
+    for (let i = 0; i < steps; i += 1) {
+      const h = dt / steps
+      velocity += (-GLIDE.stiffness * (shown - target) - GLIDE.damping * velocity) * h
+      shown += velocity * h
+    }
+    if (Math.abs(shown - target) * pxPerPrice < GLIDE.restPx && Math.abs(velocity) * pxPerPrice < 10) {
+      shown = target
+      velocity = 0
+      return false
+    }
+    return true
   }
   const primitive: ChartPrimitive = {
     get pane() {
       return options.pane
     },
     draw(scope) {
-      drawnAt = scope.y(options.price)
       priceAt = scope.priceAt
       precision = scope.precision
+      const pxPerPrice = Math.abs(scope.y(options.price + 1) - scope.y(options.price))
+      const moving = origin === null && stepGlide(scope.now, pxPerPrice)
+      if (origin !== null) shown = options.price
+      lastDraw = scope.now
+      drawnAt = scope.y(shown)
+      const { ctx } = scope
+      const alpha = ctx.globalAlpha
+      if (options.opacity < 1) ctx.globalAlpha = alpha * Math.max(0, options.opacity)
+      const drawn = { ...options, price: shown }
       if (options.lineVisible)
-        strokeRow(scope.ctx, scope.dpr, scope.width, drawnAt, options.color, options.lineWidth, options.lineStyle)
-      tagBox = options.tag && options.lineVisible ? drawTag(scope, options, drawnAt) : null
+        strokeRow(ctx, scope.dpr, scope.width, drawnAt, options.color, options.lineWidth, options.lineStyle)
+      tagBox = options.tag && options.lineVisible ? drawTag(scope, drawn, drawnAt) : null
+      ctx.globalAlpha = alpha
+      if (moving) host?.requestUpdate()
+      else lastDraw = null
     },
     axisLabels: (scope) =>
       options.axisLabelVisible
         ? [
             {
-              price: options.price,
-              text: scope.format(options.price),
+              price: shown,
+              text: scope.format(shown),
               // 标签条贴右时名字已经在标签条里，轴上只写价（轴标签的名字会向左伸出来盖住 ✕）
               title: options.tagAlign === 'right' && options.tag ? undefined : options.title || undefined,
               background: options.color,
@@ -367,7 +437,11 @@ export function priceLine(input: PriceLineInput) {
         options.draggable ? { id: options.id!, cursor: 'ns-resize', drag } : { id: options.id!, cursor: 'pointer' }
       if (tagBox && y >= tagBox.top && y <= tagBox.bottom && x >= tagBox.left && x <= tagBox.right) {
         const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)
-        if (chip) return chip.interactive ? { id: `${options.id}:${chip.key}`, cursor: 'pointer' } : null
+        if (chip) {
+          const handle = options.chips.find((item) => item.key === chip.key)?.draggable === true
+          if (handle) return { id: `${options.id}:${chip.key}`, cursor: 'ns-resize', drag: makeDrag(chip.key) }
+          return chip.interactive ? { id: `${options.id}:${chip.key}`, cursor: 'pointer' } : null
+        }
         if (tagBox.closeFrom !== null && x >= tagBox.closeFrom) return { id: `${options.id}:close`, cursor: 'pointer' }
         return options.tagClickable ? { ...line(), id: `${options.id}:tag` } : line()
       }
@@ -399,6 +473,17 @@ export function priceLine(input: PriceLineInput) {
     options: () => ({ ...options }),
     applyOptions(patch: Partial<PriceLineOptions>) {
       options = { ...options, ...patch }
+      // 直接改价是到位（台账更新、拖动）；要滑过去用 glideTo
+      if (patch.price !== undefined) {
+        shown = patch.price
+        velocity = 0
+      }
+      host?.requestUpdate()
+    },
+    glideTo(price: number) {
+      if (origin !== null) return
+      if (drawnAt === null) shown = price
+      options = { ...options, price }
       host?.requestUpdate()
     },
     subscribeDrag(listener: (event: PriceLineDragEvent) => void) {

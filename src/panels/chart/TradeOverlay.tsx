@@ -11,7 +11,7 @@ import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/
 import { useRescaled } from './adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
-import { closeLine, dropProtection, moveLine, type TradeScope } from './trade-actions'
+import { closeLine, dropProtection, legSideOk, moveLine, setLeg, sideHint, type TradeScope } from './trade-actions'
 import { traceFillMarker } from './trade-menu'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
@@ -31,11 +31,13 @@ import {
   parseTradeLine,
   POSITION_LINE,
   planFillMarkers,
+  priceText,
   planTradeLinks,
   planTradeLines,
   positionLine,
   REVERSE_SUFFIX,
   TAG_SUFFIX,
+  UNDO_SUFFIX,
   type PositionLook,
   type TradeLineSpec,
 } from './trade-overlay'
@@ -43,6 +45,9 @@ import {
 // 图上的交易（#253，照 TradingView Replay Trading）：这张图正在回放交易的品种上，画委托线、持仓线（标签条里写数量与浮动盈亏）、
 // 止盈止损线和成交箭头。拖委托线改价、点 ✕ 撤单 / 平仓、从持仓线上往外拖出止盈止损，都经 Execution Gateway；画只走图表包的
 // 价格线与成交箭头（可画层）。不在回放交易里时（#716），这个品种上台账各账户的持仓、挂单画成只读线（不能拖、不能 ✕），成交画成交箭头。
+// 止盈止损把手（照 TradingView 新版，2026-12-18）：按住持仓标签条上的 TP / SL 往外拖，预览线 1:1 跟手、吸附到最小价位、写预计盈亏；
+// 放在最新价错的一边预览线变淡、写原因，松手弹回去不发单；发出去等回答时预览线半透明写「提交中」，成了等台账里的线接上再摘，
+// 没成沿弹簧滑回标签条再摘；改成了标签条上多一块「撤销」，几秒内点它放回原来的价。拖已有的委托 / 止盈止损线改价同样：在途半透明、没成滑回去。
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { t } = useLingui()
@@ -76,12 +81,39 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         (row) => row.accountId === scope.accountId && row.instrument === symbol && !dec(row.qty).isZero(),
       ) ?? null)
     : null
+  // 平时（不在回放）能下单的账户的持仓线：✕ 平仓、⇅ 反手用它的账户
+  const liveRow = scope ? null : (readOnly.find((row) => tradable.has(row.accountId)) ?? null)
+  // 能给已有持仓挂止盈止损的：回放账户（scope）与本机模拟盘；交易所账户不能（#1700）。以前平时的持仓线一律不能拖出，模拟盘也被挡了
+  const paperRow =
+    liveRow && accounts.find((item) => item.id === liveRow.accountId)?.source === 'paper' ? liveRow : null
+  const protectScope: TradeScope | null =
+    scope ?? (paperRow ? { accountId: paperRow.accountId, instrument: symbol } : null)
+  const protectRow = scope ? heldRow : paperRow
   // 拖出来的止盈止损草稿（#1732 F6，照 2026-10-17 TradingView Paper Trading 实测：拖 TP / SL 先出预览线与预计盈亏，持仓线上 Discard / Confirm，
   // 确认前不生效）：一键交易关着时松手留一条草稿线，点持仓线上的「确认」才经网关挂单，「放弃」或 Esc 丢掉；一键交易开着松手直接生效。
   // 草稿只认起草时的账户与品种，换了品种、仓位没了就作废。
   const [draft, setDraft] = useState<{ leg: ExitLegName; price: number; account: string; symbol: string } | null>(null)
+  // 刚改过的止盈止损（撤销用）：previous 是改之前的价，null 是原来没有那一边
+  const [undo, setUndo] = useState<{
+    leg: ExitLegName
+    previous: string | null
+    account: string
+    symbol: string
+  } | null>(null)
+  const liveUndo =
+    undo && protectScope && protectRow && undo.account === protectScope.accountId && undo.symbol === symbol
+      ? undo
+      : null
+  const undoKey = liveUndo ? `${liveUndo.leg}:${liveUndo.previous}` : ''
+  useEffect(() => {
+    if (!undoKey) return
+    const timer = setTimeout(() => setUndo(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [undoKey])
   const liveDraft =
-    draft && scope && heldRow && draft.account === scope.accountId && draft.symbol === symbol ? draft : null
+    draft && protectScope && protectRow && draft.account === protectScope.accountId && draft.symbol === symbol
+      ? draft
+      : null
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
   const showFills = settings.showExecutions !== false
@@ -133,6 +165,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           // 止盈止损线上写成交在那个价上的盈亏
           project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
           draft: liveDraft !== null,
+          undo: liveUndo !== null && liveDraft === null,
         },
       )
     : [
@@ -140,7 +173,11 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
             id: tradable.has(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
             editable: tradable.has(row.accountId),
-            dragOut: false,
+            dragOut: row === paperRow,
+            draft: row === paperRow && liveDraft !== null,
+            undo: row === paperRow && liveUndo !== null && liveDraft === null,
+            hasTakeProfit: idle?.lines.some((line) => line.protection && line.leg === 'takeProfit') ?? false,
+            hasStopLoss: idle?.lines.some((line) => line.protection && line.leg === 'stopLoss') ?? false,
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
             look,
@@ -150,11 +187,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         }),
         ...(idle?.lines ?? []),
       ]
-  const specs = pinTradeLines(planned, rescaled)
-  // 平时能下单的交易所账户的持仓线：✕ 平仓、⇅ 反手用它的账户
-  const liveRow = scope ? null : (readOnly.find((row) => tradable.has(row.accountId)) ?? null)
+  const tick = Number(instrumentSpec?.tickSize)
+  const step = Number.isFinite(tick) && tick > 0 ? tick : undefined
+  const specs = pinTradeLines(planned, rescaled).map((item) => (step === undefined ? item : { ...item, step }))
   const liveScope: TradeScope | null = liveRow ? { accountId: liveRow.accountId, instrument: symbol } : null
-  const position = heldRow && scope ? { qty: heldRow.qty } : null
   // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
   const tripList = idle
     ? idle.trips
@@ -177,7 +213,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         item.title,
         item.body,
         item.bodyTone,
-        item.chips.map((chip) => chip.key).join(','),
+        item.chips.map((chip) => `${chip.key}${chip.draggable ? '*' : ''}`).join(','),
+        item.step ?? '',
         item.interactive,
         item.draggable,
         JSON.stringify(item.look ?? null),
@@ -196,6 +233,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     .join(',')
   const entries = useRef(new Map<string, TradeLineEntry>())
   const ghost = useRef<PriceLine | null>(null)
+  /** 已经发出去的把手预览线：等台账里那一边的线画出来再摘（不闪一下空），等太久也摘。 */
+  const sent = useRef<{ line: PriceLine; leg: ExitLegName; timer: ReturnType<typeof setTimeout> } | null>(null)
 
   const palette = (chart: ChartApi) => {
     const { up, down } = chart.options().colors
@@ -204,6 +243,22 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const dropGhost = () => {
     ghost.current?.remove()
     ghost.current = null
+  }
+  const dropSent = () => {
+    if (!sent.current) return
+    clearTimeout(sent.current.timer)
+    sent.current.line.remove()
+    sent.current = null
+  }
+  /** 预览线滑回 home（标签条上）再摘：没成、取消、放在错的一边。 */
+  const retract = (line: PriceLine, home: number) => {
+    line.applyOptions({ opacity: 0.5, body: '' })
+    line.glideTo(home)
+    setTimeout(() => line.remove(), RETRACT_MS)
+  }
+  const currentLeg = (leg: ExitLegName): string | null => {
+    const line = specs.find((item) => item.protection && item.leg === leg)
+    return line ? priceText(line.price) : null
   }
 
   const onDrag = useEffectEvent((chart: ChartApi, spec: TradeLineSpec, event: PriceLineDragEvent) => {
@@ -222,50 +277,93 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       }
       if (event.phase !== 'end') return
       entry?.line.applyOptions({ body: spec.body })
-      // 命令发给服务，等回答；没改成：线放回台账里的价（成功的话镜像里的委托一变，线自己会对上）
+      if (event.price === spec.price) return
+      // 命令发给服务，等回答：在途半透明；没改成线沿弹簧滑回台账里的价（成功的话镜像里的委托一变，线自己会对上）
       const actor = scope ?? liveScope ?? { accountId: '', instrument: symbol }
+      entry?.line.applyOptions({ opacity: PENDING_OPACITY })
+      const before = spec.protection && spec.leg ? { leg: spec.leg, previous: priceText(spec.price) } : null
       void moveLine(host.execution, actor, spec, event.price).then((result) => {
         void noteResult(chartId, Promise.resolve(result))
-        if (!result.ok) entries.current.get(spec.id)?.line.applyOptions({ price: spec.price })
+        const line = entries.current.get(spec.id)?.line
+        line?.applyOptions({ opacity: 1 })
+        if (!result.ok) line?.glideTo(spec.price)
+        else if (before && protectScope) setUndo({ ...before, account: protectScope.accountId, symbol })
       })
       return
     }
-    // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损（只有回放账户；交易所账户的持仓线不能拖出）
-    if (!scope) return
-    const held = position?.qty
+    // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损（回放账户、本机模拟盘；交易所账户的持仓线不能拖出）。
+    // 从 TP / SL 把手拖出来的那一边是定的（event.handle）；从线上拖出来的按落在均价哪一边定。
+    if (!protectScope || !protectRow) return
+    const actor = protectScope
+    const held = protectRow.qty
     if (held === undefined || spec.price <= 0) return
+    const handleLeg: ExitLegName | null =
+      event.handle === 'tp' ? 'takeProfit' : event.handle === 'sl' ? 'stopLoss' : null
+    const legAt = (price: number) => handleLeg ?? dragOutLeg(held, spec.price, price)
+    const last = trading.last === null ? null : Number(trading.last)
+    const { up, down } = palette(chart).look
     if (event.phase === 'start') {
       dropGhost()
+      // 标签条贴右、跟持仓标签条对齐：从把手上拉出来的就是这块，只是竖着挪了（空间上连得上）
       ghost.current = chart.createPriceLine({
         price: event.price,
-        color: palette(chart).look.up,
+        color: handleLeg === 'stopLoss' ? down : up,
         lineStyle: 'dashed',
-        title: '',
+        title: handleLeg ? exitLegName(handleLeg) : '',
         tag: true,
+        tagAlign: 'right',
+        tagOffset: look.offset ?? 0,
       })
       return
     }
     if (event.phase === 'move') {
-      const leg = dragOutLeg(held, spec.price, event.price)
-      const { up, down } = palette(chart).look
+      const leg = legAt(event.price)
+      const ok = leg === null || legSideOk(held, leg, event.price, last)
+      const shown = pnlAt(bracketUnit, protectRow, instrumentSpec, String(event.price))
+      // 跟手：直接改价，不走动画；放在错的一边调淡、写原因
       ghost.current?.applyOptions({
         price: event.price,
-        title: leg === 'takeProfit' ? t`止盈` : leg === 'stopLoss' ? t`止损` : '',
+        title: leg ? exitLegName(leg) : '',
         color: leg === 'stopLoss' ? down : up,
+        opacity: ok ? 1 : WRONG_SIDE_OPACITY,
+        body: !ok ? sideHint(leg!, held) : shown && hasPnl(shown) ? shown.text : '',
+        bodyColor: !ok ? null : shown?.tone === 'down' ? down : shown?.tone === 'up' ? up : null,
       })
       return
     }
-    dropGhost()
-    if (event.phase !== 'end') return
-    const leg = dragOutLeg(held, spec.price, event.price)
-    // 一键交易开着直接挂；落在均价上（不是止盈也不是止损）交给 dropProtection 报原因
-    if (host.store.get().prefs.oneTap || leg === null)
-      return void noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
-    setDraft({ leg, price: event.price, account: scope.accountId, symbol })
+    const line = ghost.current
+    ghost.current = null
+    if (!line) return
+    const leg = legAt(event.price)
+    if (event.phase !== 'end' || leg === null || !legSideOk(held, leg, event.price, last)) {
+      if (event.phase === 'end' && leg === null)
+        void noteResult(chartId, dropProtection(host.execution, actor, held, spec.price, event.price))
+      return retract(line, spec.price)
+    }
+    // 一键交易关着：留草稿，点「确认」才挂（草稿线画在同一价上，预览线直接摘，不跳）
+    if (!host.store.get().prefs.oneTap) {
+      line.remove()
+      return setDraft({ leg, price: event.price, account: actor.accountId, symbol })
+    }
+    dropSent()
+    line.applyOptions({ opacity: PENDING_OPACITY, body: t`提交中…`, bodyColor: null })
+    const previous = currentLeg(leg)
+    const timer = setTimeout(dropSent, SENT_MAX_MS)
+    sent.current = { line, leg, timer }
+    void setLeg(host.execution, actor, leg, event.price).then((result) => {
+      void noteResult(chartId, Promise.resolve(result))
+      if (result.ok) return setUndo({ leg, previous, account: actor.accountId, symbol })
+      if (sent.current?.line === line) {
+        clearTimeout(sent.current.timer)
+        sent.current = null
+      }
+      retract(line, spec.price)
+    })
   })
 
   // 草稿线：虚线，名字写「止盈 / 止损」，第二段写成交在那个价上的预计盈亏（照止盈止损线的单位）；只画，不命中
-  const draftBody = liveDraft && heldRow ? pnlAt(bracketUnit, heldRow, instrumentSpec, String(liveDraft.price)) : null
+  const draftBody =
+    liveDraft && protectRow ? pnlAt(bracketUnit, protectRow, instrumentSpec, String(liveDraft.price)) : null
   const draftText = liveDraft
     ? `${exitLegName(liveDraft.leg)} ${draftBody && hasPnl(draftBody) ? draftBody.text : ''}`.trim()
     : ''
@@ -278,6 +376,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       color: tone,
       lineStyle: 'dashed',
       tag: true,
+      tagAlign: 'right',
+      tagOffset: look.offset ?? 0,
       title: exitLegName(liveDraft.leg),
       body: draftBody && hasPnl(draftBody) ? draftBody.text : '',
       bodyColor: draftBody?.tone === 'down' ? down : draftBody?.tone === 'up' ? up : null,
@@ -308,6 +408,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)
     syncTradeLines(entries.current, specs, chart, colors, look, (spec, event) => onDrag(chart, spec, event))
+    // 台账里那一边的线画出来了：在途的预览线摘掉（同一个价，看上去是预览线「落定」成实线）
+    if (sent.current && specs.some((item) => item.protection && item.leg === sent.current!.leg)) dropSent()
   })
   useEffect(() => {
     if (api) sync(api)
@@ -328,12 +430,23 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       return ctx.dispatch({ type: 'set', key: 'positionPnl', value: nextPnlUnit(positionUnit) })
     if (hovered === `${POSITION_LINE}${DISCARD_SUFFIX}`) return setDraft(null)
     if (hovered === `${POSITION_LINE}${CONFIRM_SUFFIX}`) {
-      if (liveDraft && scope && heldRow?.avgPrice)
-        void noteResult(
-          chartId,
-          dropProtection(host.execution, scope, heldRow.qty, Number(heldRow.avgPrice), liveDraft.price),
-        )
+      if (liveDraft && protectScope) {
+        const target = protectScope
+        const { leg, price } = liveDraft
+        const previous = currentLeg(leg)
+        void setLeg(host.execution, target, leg, price).then((result) => {
+          void noteResult(chartId, Promise.resolve(result))
+          if (result.ok) setUndo({ leg, previous, account: target.accountId, symbol })
+        })
+      }
       return setDraft(null)
+    }
+    if (hovered === `${POSITION_LINE}${UNDO_SUFFIX}`) {
+      if (liveUndo && protectScope) {
+        const { leg, previous } = liveUndo
+        void noteResult(chartId, setLeg(host.execution, protectScope, leg, previous === null ? null : Number(previous)))
+      }
+      return setUndo(null)
     }
     const hit = parseTradeLine(hovered)
     if (!hit) return
@@ -352,7 +465,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const hovered = event.hovered
       if (traceMarker(hovered)) return
       if (
-        [CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX, CONFIRM_SUFFIX, DISCARD_SUFFIX].some((suffix) =>
+        [CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX, CONFIRM_SUFFIX, DISCARD_SUFFIX, UNDO_SUFFIX].some((suffix) =>
           hovered?.endsWith(suffix),
         )
       )
@@ -360,12 +473,22 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     })
   }, [api])
 
-  // 图拆掉时线不用一条条摘（引擎已经没了），只退订。
+  // 拆掉时线也摘掉：图还在、只是这个组件重挂（开发时热更新、换布局）时，旧线不能留在图上成了点不动的影子；
+  // 图本身拆了，摘线只是从一张没人画的列表里删。
   useEffect(
     () => () => {
-      for (const entry of entries.current.values()) entry.stop()
+      for (const entry of entries.current.values()) {
+        entry.stop()
+        entry.line.remove()
+      }
       entries.current.clear()
+      ghost.current?.remove()
       ghost.current = null
+      if (sent.current) {
+        clearTimeout(sent.current.timer)
+        sent.current.line.remove()
+      }
+      sent.current = null
     },
     [api],
   )
@@ -381,3 +504,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     </ul>
   ) : null
 }
+
+/** 改单在途的预览线、委托线：半透明，看得出还没定。 */
+const PENDING_OPACITY = 0.55
+/** 放在最新价错的一边：再淡一些，松手不会发单。 */
+const WRONG_SIDE_OPACITY = 0.35
+/** 预览线滑回去要多久摘掉：跟图表包价格线 glideTo 的弹簧（约 250ms 走完）一致，多留一点。 */
+const RETRACT_MS = 300
+/** 已发出的预览线最多等多久台账里的线（服务回话后镜像一般一两百毫秒就到，这里是兜底）。 */
+const SENT_MAX_MS = 2000
+/** 「撤销」留多久：照 Gmail 撤销发送的默认 5 秒（support.google.com/mail/answer/2819488，2026-12-18 未读到原文：待核对），多给 1 秒。 */
+const UNDO_MS = 6000

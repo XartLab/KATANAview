@@ -202,6 +202,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
         applyOptions: line.applyOptions,
         options: line.options,
         subscribeDrag: line.subscribeDrag,
+        glideTo: line.glideTo,
         remove: () => {
           lines.delete(line)
           detach()

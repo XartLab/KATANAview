@@ -37,6 +37,8 @@ export const TAG_SUFFIX = ':tag'
 /** 拖出来的止盈止损草稿（#1732 F6）：持仓线左边的「确认」「放弃」两块。 */
 export const CONFIRM_SUFFIX = ':confirm'
 export const DISCARD_SUFFIX = ':discard'
+/** 刚改过止盈止损：持仓线左边的「撤销」块。 */
+export const UNDO_SUFFIX = ':undo'
 
 export type OrderField = 'price' | 'stopPrice'
 export type TradeTarget = { kind: 'position' } | { kind: 'order'; orderId: string; field: OrderField }
@@ -60,10 +62,14 @@ export function parseTradeLine(id: string | null): { target: TradeTarget; close:
 export type LineTone = 'buy' | 'sell' | 'position'
 
 /**
- * 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损占位（只占位，不能点也不能拖）；
- * 有拖出来的草稿时占位块换成「确认」「放弃」（能点，#1732 F6）。
+ * 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损把手（照 TradingView 新版：按住 TP / SL 往外拖出止盈止损，draggable）；
+ * 有拖出来的草稿时把手换成「确认」「放弃」（能点，#1732 F6）；刚改过止盈止损时多一块「撤销」（能点）。
  */
-export type LineChip = { key: 'reverse' | 'takeProfit' | 'stopLoss' | 'confirm' | 'discard'; interactive: boolean }
+export type LineChip = {
+  key: 'reverse' | 'takeProfit' | 'stopLoss' | 'confirm' | 'discard' | 'undo'
+  interactive: boolean
+  draggable?: boolean
+}
 
 export type TradeLineSpec = {
   id: string
@@ -88,6 +94,8 @@ export type TradeLineSpec = {
   interactive: boolean
   /** 持仓线的外观（设置 › 交易，#1732 F5）；不给跟主题。 */
   look?: PositionLook
+  /** 拖到的价吸附到最小价位（品种的 tickSize）；不知道不给。 */
+  step?: number
 }
 
 /**
@@ -204,13 +212,16 @@ export type PositionLineOptions = {
   look?: PositionLook
   /** 有拖出来、还没确认的止盈止损草稿（#1732 F6）：占位块换成「确认」「放弃」。 */
   draft?: boolean
+  /** 刚改过止盈止损、还能撤销：多一块「撤销」。 */
+  undo?: boolean
   /** 账户牌（模拟盘写「模拟」，#1108）：写在标签条最前面，让人一眼知道这条线不是真钱。 */
   badge?: string
 }
 
 /**
  * 持仓线：画在开仓均价上，标签条贴右侧价格轴，写多 / 空与数量、浮动盈亏（照设置的单位；有最新价才有，没有写「—」，不猜）；
- * 左边是 ⇅ 反手钮和止盈、止损两个占位块（只占位）。回放账户的持仓才能操作，线本身不动，从它上面往外拖是设止盈止损。
+ * 左边是 ⇅ 反手钮和止盈、止损两个把手。能下单的账户（回放、本机模拟盘）的持仓才能操作：线本身不动，按住 TP / SL 往外拖
+ * 设那一边；从线上往外拖按拖到均价的哪一边决定。
  */
 export function positionLine(position: PositionInput | null, options: PositionLineOptions = {}): TradeLineSpec | null {
   if (!position) return null
@@ -225,9 +236,11 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     if (options.draft) {
       chips.push({ key: 'confirm', interactive: true }, { key: 'discard', interactive: true })
     } else {
-      if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false })
-      if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false })
+      const handle = options.dragOut ?? true
+      if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false, draggable: handle })
+      if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false, draggable: handle })
     }
+    if (options.undo) chips.push({ key: 'undo', interactive: true })
   }
   return {
     id: options.id ?? POSITION_LINE,

@@ -137,15 +137,25 @@ describe('仓位线', () => {
     expect(positionLine(null)).toBeNull()
   })
 
-  it('左边的小块：反手钮（能点，设置里能关）、止盈、止损占位（不能点）；已经有止盈 / 止损委托的不再占位；只读的一个都没有', () => {
+  it('左边的小块：反手钮（能点，设置里能关）、止盈、止损把手（不能点，能拖）；已经有止盈 / 止损委托的不再有把手；只读的一个都没有', () => {
     const held = { qty: '3', avgPrice: '100', pnl: null }
     expect(positionLine(held)!.chips).toEqual([
       { key: 'reverse', interactive: true },
-      { key: 'takeProfit', interactive: false },
-      { key: 'stopLoss', interactive: false },
+      { key: 'takeProfit', interactive: false, draggable: true },
+      { key: 'stopLoss', interactive: false, draggable: true },
     ])
     expect(positionLine(held, { reverseButton: false, hasTakeProfit: true })!.chips).toEqual([
-      { key: 'stopLoss', interactive: false },
+      { key: 'stopLoss', interactive: false, draggable: true },
+    ])
+    // 不能往外拖（交易所账户）：把手只占位
+    expect(positionLine(held, { reverseButton: false, dragOut: false })!.chips).toEqual([
+      { key: 'takeProfit', interactive: false, draggable: false },
+      { key: 'stopLoss', interactive: false, draggable: false },
+    ])
+    // 刚改过止盈止损：多一块「撤销」
+    expect(positionLine(held, { reverseButton: false, hasTakeProfit: true, undo: true })!.chips).toEqual([
+      { key: 'stopLoss', interactive: false, draggable: true },
+      { key: 'undo', interactive: true },
     ])
     // 有拖出来的草稿（#1732 F6）：占位块换成能点的「确认」「放弃」
     expect(positionLine(held, { draft: true })!.chips).toEqual([

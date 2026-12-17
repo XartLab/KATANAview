@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { ExecutionClient, ExecutionResult } from '../../execution/client'
 import { appDefaultQty } from '../../execution/replay-hints'
-import type { OrderType, Side } from '@katanaview/ledger'
+import { dec, type ExitLegName, type OrderType, type Side } from '@katanaview/ledger'
 import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './trade-overlay'
 
 // 图上的交易操作（#253）：买卖按钮、「+」菜单与右键菜单下单，拖线改价，✕ 与右键撤单、平仓、反手，从持仓线拖出止盈止损。
@@ -80,4 +80,32 @@ export function dropProtection(
   const leg = dragOutLeg(heldQty, entry, price)
   if (leg === null) return Promise.resolve({ ok: false, code: 'invalid', message: t`止盈止损不能正好在开仓均价上` })
   return execution.setProtection(scope.accountId, scope.instrument, { [leg]: priceText(price) })
+}
+
+/** 把手拖出来的止盈或止损（照 TradingView 新版：拖 TP 就是止盈，不按落在均价哪一边猜），松手在 price。 */
+export function setLeg(
+  execution: ExecutionClient,
+  scope: TradeScope,
+  leg: ExitLegName,
+  price: number | null,
+): Promise<ExecutionResult> {
+  return execution.setProtection(scope.accountId, scope.instrument, { [leg]: price === null ? null : priceText(price) })
+}
+
+/**
+ * 拖着的止盈 / 止损价现在放下去网关会不会收：多头的止盈要在最新价上方、止损在下方，空头反过来（跟网关 setProtection 的校验同一条）；
+ * 没有最新价不判（交给网关）。拖的时候据此把预览线调淡、写原因，松手在错的一边就弹回去，不发单。
+ */
+export function legSideOk(heldQty: string, leg: ExitLegName, price: number, last: number | null): boolean {
+  if (last === null || !Number.isFinite(last)) return true
+  const long = dec(heldQty).gt(0)
+  const wantAbove = leg === 'takeProfit' ? long : !long
+  return wantAbove ? price > last : price < last
+}
+
+/** 预览线放在错的一边时写的原因。 */
+export function sideHint(leg: ExitLegName, held: string): string {
+  const long = dec(held).gt(0)
+  const above = leg === 'takeProfit' ? long : !long
+  return above ? t`要高于现价` : t`要低于现价`
 }
