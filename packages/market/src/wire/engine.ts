@@ -89,7 +89,7 @@ export const ENGINE_OPS = {
   'engine.instance.remove': { kind: 'request', roles: UI, params: instanceCommandParams },
   // 挂策略的表单要的：引擎能挂哪些策略、每个的参数 schema、节点的账户与能交易的品种。只读。
   'engine.catalog': { kind: 'request', roles: UI, params: z.object({}).strict() },
-  // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；成功后引擎重建节点，新实例随后几帧出现。额度由服务存。
+  // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；引擎在运行中的节点上登记启动，新实例随后几帧出现。额度由服务存。
   'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
 } as const
 

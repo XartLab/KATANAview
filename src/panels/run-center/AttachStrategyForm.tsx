@@ -17,6 +17,7 @@ import {
   engineInstrumentFor,
   initialDraft,
   instanceNameOf,
+  paramLabel,
   parseOptionalBudget,
   suggestInstanceName,
   type BudgetDraft,
@@ -241,7 +242,7 @@ export function AttachStrategyForm({
               <fieldset className="kc-run-fields">
                 <legend>{t`参数`}</legend>
                 {fields.map(([key, property]) => {
-                  const label = property.title ?? key
+                  const label = paramLabel(key, property)
                   const value = draft[key]
                   return (
                     <div key={key} className="kc-run-field" title={property.description}>
@@ -283,6 +284,7 @@ export function AttachStrategyForm({
                           )}
                         </label>
                       )}
+                      {property.description && <p className="kc-run-field-help">{property.description}</p>}
                       {fieldError(key)}
                     </div>
                   )

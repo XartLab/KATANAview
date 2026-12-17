@@ -62,7 +62,7 @@ export type EngineStore = {
   confirmBudget(id: string): Promise<EngineBudgetResult>
   /** 挂策略的表单数据：引擎能挂哪些策略、参数 schema、账户与品种。 */
   catalog(): Promise<EngineCatalogResult>
-  /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；成功后引擎重建节点，新实例几秒内出现在帧里。 */
+  /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
   create(input: EngineCreateInput): Promise<EngineCreateResult>
 }
 
@@ -323,9 +323,6 @@ export function describeEngine(state: EngineState, at: number): EngineLight {
     return { led: 'warn', text: t`等引擎`, detail: view.message ?? t`正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
   }
   const fresh = engineFresh(view, at)
-  // 挂上了新实例，引擎在重建节点：桥照发最后一帧，几秒后新节点接上（k-atana attach.py）。
-  if (view.snapshot.engine.state === 'restarting' && fresh)
-    return { led: 'warn', text: t`正在重建`, detail: t`挂上了新实例，引擎正在照新名单重建节点` }
   // 引擎自己停了：桥跟着关是正常的，不算「没有回音」。
   if (view.snapshot.engine.state !== 'running') {
     const { halted } = view.snapshot.engine

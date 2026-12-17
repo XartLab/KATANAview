@@ -10980,10 +10980,6 @@ msgstr "持仓模式"
 msgid "持卖"
 msgstr "持卖"
 
-#: src/connections/engine.ts
-msgid "挂上了新实例，引擎正在照新名单重建节点"
-msgstr "挂上了新实例，引擎正在照新名单重建节点"
-
 #: src/shell/AgentRow.tsx
 msgid "指定"
 msgstr "指定"
@@ -13591,10 +13587,6 @@ msgstr "正在连接本机服务…"
 #: src/connections/service-link-view.ts
 msgid "正在连接本机服务的行情通道…"
 msgstr "正在连接本机服务的行情通道…"
-
-#: src/connections/engine.ts
-msgid "正在重建"
-msgstr "正在重建"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "正在问本机服务…"

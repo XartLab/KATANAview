@@ -113,8 +113,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     throw new Error(`引擎桥只连本机的 ws:// 地址：${url}`)
   const now = options.now ?? Date.now
   const stopTimeoutMs = options.stopTimeoutMs ?? 5000
-  // 依据：k-atana 在节点线程里办挂策略最多等 10 秒（snapshot.create_command），这里多留 5 秒给桥与重建前的那一拍。
-  const attachTimeoutMs = options.attachTimeoutMs ?? 15_000
+  // 依据：k-atana 办一次挂策略最长 10 秒校验 + 8 秒等品种行情 + 10 秒登记启动（snapshot.create_command，本机实测 2~3 秒），这里留 30 秒。
+  const attachTimeoutMs = options.attachTimeoutMs ?? 30_000
   const listeners = new Set<(view: EngineView) => void>()
   const budgets = createInstanceBudgets({
     storage: options.budgetStorage,
@@ -348,7 +348,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         if (typeof type === 'string' && (ENGINE_ORDER_FRAMES as readonly string[]).includes(type))
           return handleOrderFrame(frame)
         if (type === 'error') {
-          // 引擎答不了 catalog（正在重建节点、不接挂策略）也回 error：等着的 catalog 拿这条原因
+          // 引擎答不了 catalog（不接挂策略）也回 error：等着的 catalog 拿这条原因
           const reason = (frame as { message?: unknown }).message
           if (catalogWaiting.length > 0 && typeof reason === 'string')
             return settleCatalog({ ok: false, message: reason })
@@ -516,7 +516,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       if (!result.ok) return result
       const id = result.instance ?? input.name
       if (!input.budget) return { ok: true, id }
-      // 新实例还没出现在帧里（引擎在重建节点），额度直接记下：新增不是放宽，立刻生效。
+      // 新实例还没出现在帧里（下一帧才带），额度直接记下：新增不是放宽，立刻生效。
       const budget = budgets.set(id, input.budget)
       publish(view)
       return { ok: true, id, budget }

@@ -7,6 +7,7 @@ import {
   engineInstrumentFor,
   instanceActions,
   instanceNameOf,
+  paramLabel,
   parseOptionalBudget,
   suggestInstanceName,
 } from './run-center-model'
@@ -74,5 +75,13 @@ describe('删除与字段错误', () => {
     expect(attachFieldError('instrument', 'pick an instrument')).toBe('选一个品种')
     expect(attachFieldError('instrument', '"X" is not tradable on this engine')).toBe('引擎的品种里没有它')
     expect(attachFieldError('entry_period', 'must be >= 2')).toBe('不能小于 2')
+  })
+})
+
+describe('paramLabel', () => {
+  it('中文标题接单位，没有标题露出键名', () => {
+    expect(paramLabel('risk', { title: '单笔风险', unit: 'USDT' })).toBe('单笔风险（USDT）')
+    expect(paramLabel('sides', { title: '方向' })).toBe('方向')
+    expect(paramLabel('bar', {})).toBe('bar')
   })
 })
