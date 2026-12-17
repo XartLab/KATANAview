@@ -467,7 +467,12 @@ function OrderTicketForm({
       : isMoneyUnit(id)
         ? `${textOf(UNIT_NAMES.find(([key]) => key === id)![1])} ${currency}`
         : textOf(UNIT_NAMES.find(([key]) => key === id)![1])
-  const setTyped = (value: string) => ctx.dispatch({ type: 'set', key: 'qty', value })
+  // 改了框里的值，上一次提交的错误就过时了：清掉（成功的回显留着）
+  const clearError = () => setMessage((current) => (current?.bad ? null : current))
+  const setTyped = (value: string) => {
+    clearError()
+    ctx.dispatch({ type: 'set', key: 'qty', value })
+  }
   const changeUnit = (next: string) => {
     if (!isQtyUnit(next)) return
     if (closing) {
@@ -521,6 +526,7 @@ function OrderTicketForm({
             : t`换算不出数量：缺价格，或不足一个最小下单量`
 
   const setPrice = (key: keyof Prices) => (value: string) => {
+    clearError()
     if (key === 'price') setBbo(null)
     setPrices((current) => ({ ...current, [key]: value }))
   }
@@ -795,7 +801,14 @@ function OrderTicketForm({
           .map((id) => [id, unitName(id)] as const)}
         onUnit={changeUnit}
         typed={closing ? closeTyped : typed}
-        onTyped={closing ? setCloseTyped : setTyped}
+        onTyped={
+          closing
+            ? (value) => {
+                clearError()
+                setCloseTyped(value)
+              }
+            : setTyped
+        }
         step={stepIn(shownUnit)}
         base={closing ? null : placeholderQty || null}
         placeholder={placeholderQty}
