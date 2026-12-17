@@ -23,11 +23,13 @@ msgid "{0} 跳"
 msgstr "{0} 跳"
 
 #. placeholder {0}: textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])
-#. placeholder {1}: filled(buy.price)
-#. placeholder {2}: filled(sell.price)
+#. placeholder {1}: sideName('buy')
+#. placeholder {2}: filled(buy.price)
+#. placeholder {3}: sideName('sell')
+#. placeholder {4}: filled(sell.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "{0}：开多 {1} · 开空 {2}"
-msgstr "{0}：开多 {1} · 开空 {2}"
+msgid "{0}：{1} {2} · {3} {4}"
+msgstr "{0}：{1} {2} · {3} {4}"
 
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "{label} · 跳数"
@@ -193,6 +195,11 @@ msgstr "名义价值约 {0} {currency}"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "名义价值约 {0} {currency}（估算）"
 
+#. placeholder {0}: String(ctx.settings.confirmAbove)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "名义价值超过面板设置里的确认门槛（{0} {currency}），确认后经执行网关下单。"
+msgstr "名义价值超过面板设置里的确认门槛（{0} {currency}），确认后经执行网关下单。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "品种还没就绪"
 msgstr "品种还没就绪"
@@ -220,7 +227,7 @@ msgid "对手价"
 msgstr "对手价"
 
 #. placeholder {0}: sideName(side)
-#. placeholder {1}: describeRequest(leg.request)
+#. placeholder {1}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0} {1}"
 msgstr "已提交：{0} {1}"
@@ -443,7 +450,7 @@ msgstr "百分比读数"
 msgid "确定"
 msgstr "确定"
 
-#. placeholder {0}: sideName(confirming)
+#. placeholder {0}: sideName(confirming.side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
 msgstr "确认{0} {code}"

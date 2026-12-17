@@ -90,7 +90,7 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await buy.click()
     await page
       .getByRole('dialog', { name: '确认开多 BTCUSDT.P' })
-      .getByRole('button', { name: '买入', exact: true })
+      .getByRole('button', { name: '开多', exact: true })
       .click()
     await expect(ticket).toContainText('已提交：开多 买 0.01')
     expect(orderWrites()).toHaveLength(1)

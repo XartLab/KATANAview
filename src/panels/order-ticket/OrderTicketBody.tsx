@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
-import type { Tif } from '../../execution/client'
+import type { OrderRequest, Tif } from '../../execution/client'
 import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
 import { rememberedQty, rememberQty } from '../kit/last-qty'
 import {
@@ -295,7 +295,8 @@ function OrderTicketForm({
   // 平仓页的数量另记（空着 = 这一边全部可平），不跟开仓页的数量串
   const [closeTyped, setCloseTyped] = useState('')
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
-  const [confirming, setConfirming] = useState<Side | null>(null)
+  // 确认框里写的就是要发的那一张：点下单那一刻把请求定住（对手价模式的价跟着盘口走，不能确认时再重算）
+  const [confirming, setConfirming] = useState<{ side: Side; request: OrderRequest; lines: string[] } | null>(null)
   const [levering, setLevering] = useState(false)
   const [pickedTif, setPickedTif] = useState<Tif>('GTC')
   // 命令发给服务、等回答：这期间两颗按钮置灰，免得连点下两张单
@@ -622,16 +623,14 @@ function OrderTicketForm({
     return shown.map((leg) => `${sideName(leg.side)} ${signed(value(leg)!)}`).join(' · ')
   }
 
-  const send = async (side: Side) => {
-    const leg = legs[side]
-    if (typeof leg.request === 'string') return
+  const send = async (side: Side, request: OrderRequest) => {
     setBusy(true)
     try {
-      const result = await host.execution.place(leg.request)
-      if (result.ok && given && !closing) rememberQty(instrument, leg.qty)
+      const result = await host.execution.place(request)
+      if (result.ok && given && !closing) rememberQty(instrument, legs[side].qty)
       setMessage(
         result.ok
-          ? { text: t`已提交：${sideName(side)} ${describeRequest(leg.request)}`, bad: false }
+          ? { text: t`已提交：${sideName(side)} ${describeRequest(request)}`, bad: false }
           : { text: result.message, bad: true },
       )
     } finally {
@@ -652,8 +651,9 @@ function OrderTicketForm({
     }
     if (!checked.ok) return setMessage({ text: checked.message, bad: true })
     setMessage(null)
-    if (confirmNeeded(ctx.settings.confirmAbove, leg.notional)) return setConfirming(side)
-    return send(side)
+    if (confirmNeeded(ctx.settings.confirmAbove, leg.notional))
+      return setConfirming({ side, request: leg.request, lines: confirmLines(leg) })
+    return send(side, leg.request)
   }
   const confirmLines = (leg: typeof buy) =>
     [
@@ -904,14 +904,16 @@ function OrderTicketForm({
       )}
       {confirming && (
         <ConfirmOrder
-          side={confirming}
-          title={t`确认${sideName(confirming)} ${code}`}
-          lines={confirmLines(legs[confirming])}
+          side={confirming.side}
+          title={t`确认${sideName(confirming.side)} ${code}`}
+          lines={confirming.lines}
+          description={t`名义价值超过面板设置里的确认门槛（${String(ctx.settings.confirmAbove)} ${currency}），确认后经执行网关下单。`}
+          confirmLabel={sideName(confirming.side)}
           onClose={() => setConfirming(null)}
           onConfirm={() => {
-            const side = confirming
+            const { side, request } = confirming
             setConfirming(null)
-            void send(side)
+            void send(side, request)
           }}
         />
       )}
