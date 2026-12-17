@@ -667,6 +667,17 @@
   overflow: hidden;
   text-align: start;
 }
+/* 报头一行放不下时（窄看板）：标题、原因、重试不折、不缩，只有数据集名单收成省略号，不把「上游超时」折成三行。 */
+.kc-board-tile.is-masthead:not(.is-max) > .kc-board-idle > * {
+  flex: none;
+  white-space: nowrap;
+}
+.kc-board-tile.is-masthead:not(.is-max) > .kc-board-idle > code {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .kc-board-tile.is-empty > .kc-board-idle,
 .kc-board-tile.is-timeout > .kc-board-idle {
   box-shadow: inset 2px 0 0 var(--signal-amber);
