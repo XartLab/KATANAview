@@ -727,7 +727,9 @@ export function withSimQuestions(base: AliceClient): AliceClient {
   return {
     ...base,
     async start(prompt) {
-      if (!saysAny(withoutBrief(prompt), KEYWORDS.question)) return base.start(prompt)
+      // 有 reply: 的原样回复优先：附在话里的新闻标题这类数据里也可能有「提问」两个字（j13 区间总结里一条「回复投资者……的提问」），不能因此进提问场景。
+      const said = withoutBrief(prompt)
+      if (VERBATIM.test(said) || !saysAny(said, KEYWORDS.question)) return base.start(prompt)
       const sessionId = `simq-${++nextId}`
       const at = Date.now()
       scenes.set(sessionId, {
