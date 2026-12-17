@@ -88,6 +88,14 @@ const groupText = (members: readonly TimescaleMark[]): string => {
   return sum >= GROUP_CAP ? '99+' : String(sum)
 }
 
+/** 气泡里合计的宽（设备像素）：每个数字按 0–9 里最宽的那个算（等宽数字），别的字（「+」）照原宽。 */
+function textWidth(ctx: CanvasRenderingContext2D, text: string): number {
+  const cell = Math.max(...'0123456789'.split('').map((digit) => ctx.measureText(digit).width))
+  let width = 0
+  for (const char of text) width += /\d/.test(char) ? cell : ctx.measureText(char).width
+  return width
+}
+
 const same = (a: TimescaleMark, b: TimescaleMark) =>
   a.id === b.id &&
   a.time === b.time &&
@@ -200,12 +208,15 @@ export function timescaleMarksPrimitive() {
     })
   }
 
-  /** 一簇：胶囊气泡写合计，背后往右上错开 STACK 描一道边（一叠）。 */
+  /**
+   * 一簇：胶囊气泡写合计，背后往右上错开 STACK 描一道边（一叠），气泡外面再描 1px 的图背景色，跟背后的量柱、那道边分开。
+   * 宽按等宽数字量（textWidth）：合计从 11 变 18，气泡不跟着字形宽窄变。
+   */
   function drawGroup(scope: PrimitiveScope, style: TimescaleGroupStyle, members: Lane[], cx: number, cy: number) {
-    const { ctx, dpr } = scope
+    const { ctx, dpr, options } = scope
     const text = groupText(members.map((lane) => lane.mark))
     const height = Math.min(Math.max(MIN_SIZE, style.size), MAX_SIZE)
-    const width = Math.max(height, ctx.measureText(text).width / dpr + style.pad * 2)
+    const width = Math.max(height, textWidth(ctx, text) / dpr + style.pad * 2)
     const left = cx - width / 2
     const top = cy - height / 2
     const radius = height / 2
@@ -222,6 +233,10 @@ export function timescaleMarksPrimitive() {
     ctx.stroke()
     ctx.beginPath()
     ctx.roundRect(left * dpr, top * dpr, width * dpr, height * dpr, radius * dpr)
+    // 外圈 1px 的背景色描在胶囊外沿上（线宽 2px，里面那一半随后被填色盖住）。
+    ctx.strokeStyle = options.colors.background
+    ctx.lineWidth = dpr * 2
+    ctx.stroke()
     ctx.fillStyle = style.color
     ctx.fill()
     ctx.fillStyle = style.textColor
@@ -255,12 +270,9 @@ export function timescaleMarksPrimitive() {
       for (const lane of list) if (lane.index >= from && lane.index <= to) drawMark(scope, lane.mark, lane.index, cy)
       return
     }
-    // 两个中心至少隔多远才不叠：最宽的一项（单个标记连环 MAX_SIZE + 2，或写「99+」的气泡连背后那张）再加 air。
+    // 两个中心至少隔多远才不叠：最宽的一项（单个标记连环 MAX_SIZE + 2，或写「99+」的气泡连背后那张、外圈两边各 1px）再加 air。
     ctx.font = font(style.font)
-    const widest = Math.max(
-      MAX_SIZE + 2,
-      Math.max(style.size, ctx.measureText('99+').width / dpr + style.pad * 2) + STACK,
-    )
+    const widest = Math.max(MAX_SIZE + 2, Math.max(style.size, textWidth(ctx, '99+') / dpr + style.pad * 2) + STACK + 2)
     const gap = widest + style.air
     for (const cluster of clustersOf(list, scope.barSpacing, gap)) {
       const first = list[cluster.start]

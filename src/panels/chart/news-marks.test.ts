@@ -13,6 +13,7 @@ import {
   mergeDays,
   movesLine,
   newsEntries,
+  newsGroupStyle,
   newsGroupTip,
   GROUP_TIP_ROWS,
   parseNewsDays,
@@ -442,5 +443,35 @@ describe('挤不下并成一簇时：条数、悬停牌', () => {
     expect(tooltipText(newsGroupTip(newsEntries(cross), COLORS.moves)).split('\n')[0]).toBe(
       '2025-12-31 ~ 2026-01-02 · 2 天 · 2 条',
     )
+  })
+})
+
+describe('newsGroupStyle（簇气泡的样子取哪些 token）', () => {
+  // 假的 token 表：值照 @katana-ui/tokens 0.6.0 的 tokens.css（--text-data-size 12px、--text-tag-size 9px、--space-4 16px、--space-hair 2px）。
+  const sizes: Record<string, number> = {
+    '--text-data-size': 12,
+    '--text-tag-size': 9,
+    '--space-4': 16,
+    '--space-hair': 2,
+  }
+  const read = {
+    color: (name: string) => `color(${name})`,
+    px: (name: string, fallback: number) => sizes[name] ?? fallback,
+  }
+
+  it('合计用数字读数那一档的字号（12px），不用单个标记圆里的 9px', () => {
+    expect(newsGroupStyle(read, '#000').font).toBe(12)
+  })
+
+  it('填色取最亮的中性墨色 --ink-100，字用图的背景色，背后那张描 --series-other；高 16、留白与空隙 2', () => {
+    expect(newsGroupStyle(read, '#101010')).toEqual({
+      color: 'color(--ink-100)',
+      textColor: '#101010',
+      edge: 'color(--series-other)',
+      size: 16,
+      font: 12,
+      pad: 2,
+      air: 2,
+    })
   })
 })

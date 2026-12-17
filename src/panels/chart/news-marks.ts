@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { Bar, TimescaleMark, TipLine, TipRun } from '@katanaview/chart'
+import type { Bar, TimescaleGroupStyle, TimescaleMark, TipLine, TipRun } from '@katanaview/chart'
 import type { Frame } from '@katanaview/market/frames'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { directionLabel } from '../kit/news-data'
@@ -495,4 +495,25 @@ function bodyMove(bars: readonly Bar[], index: number): Moves {
   const before = bars[index - 1]
   const today = before && before.close > 0 ? percentMove(bars[index].close / before.close - 1) : PLACEHOLDER
   return { today, next: PLACEHOLDER, week: PLACEHOLDER }
+}
+
+/** 读设计 token 的两种方法（宿主给 css-token.ts 的 token、tokenPx；测试给假的）。 */
+export type TokenReader = { color(name: string, fallback: string): string; px(name: string, fallback: number): number }
+
+/**
+ * 簇气泡的样子（尺寸、字号、颜色都取 @katana-ui/tokens）：高 --space-4（16px，同单个标记的最大直径 MARK_MAX），
+ * 合计的字号 --text-data-size（12px，数字读数的那一档；单个标记圆里的 9px 在气泡里一眼读不出条数），左右留白与簇间空隙 --space-hair（2px）；
+ * 填 --ink-100（最亮的中性墨色：一簇里几天类型不一，不用分类色，跟单个标记分得开，压在量柱上也跳得出来），字用图的背景色（同单个标记），
+ * 背后那一张描 --series-other。图表包另在气泡外描 1px 的图背景色。尺寸 token 是 round(calc()) 表达式，要量，只在挂上与换主题时量一次。
+ */
+export function newsGroupStyle(read: TokenReader, background: string): Omit<TimescaleGroupStyle, 'tooltip'> {
+  return {
+    color: read.color('--ink-100', '#eef2f8'),
+    textColor: background,
+    edge: read.color('--series-other', '#7a8190'),
+    size: read.px('--space-4', 16),
+    font: read.px('--text-data-size', 12),
+    pad: read.px('--space-hair', 2),
+    air: read.px('--space-hair', 2),
+  }
 }

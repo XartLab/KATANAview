@@ -16,6 +16,7 @@ import {
   markCache,
   markSpan,
   newsEntries,
+  newsGroupStyle,
   newsGroupTip,
   parseNewsDays,
   type NewsEntry,
@@ -46,24 +47,6 @@ function readColors(): MarkColors {
       down: token('--pnl-down', '#ff5a5a'),
       flat: token('--ink-300', '#a0a0a0'),
     },
-  }
-}
-
-/**
- * 簇气泡的样子（尺寸、字号、颜色都取 @katana-ui/tokens）：高 --space-4（16px，同单个标记的最大直径 MARK_MAX），
- * 字号 --text-tag-size（9px，同单个标记里的数字），左右留白与簇间空隙 --space-hair（2px）；
- * 填 --ink-200（中性字色：一簇里几天类型不一，不用分类色，跟单个标记分得开），字用图的背景色（同单个标记），背后那一张描 --series-other。
- * 尺寸要量（token 是 round(calc()) 表达式），只在挂上与换主题时量一次。
- */
-function readGroupStyle(background: string): Omit<TimescaleGroupStyle, 'tooltip'> {
-  return {
-    color: token('--ink-200', '#c3ccda'),
-    textColor: background,
-    edge: token('--series-other', '#7a8190'),
-    size: tokenPx('--space-4', 16),
-    font: tokenPx('--text-tag-size', 9),
-    pad: tokenPx('--space-hair', 2),
-    air: tokenPx('--space-hair', 2),
   }
 }
 
@@ -184,7 +167,11 @@ export function useNewsMarks(
     byId.current = new Map(entries.map((entry) => [entry.id, entry]))
     const background = chart.options().colors.background
     if (groupLook.current?.revision !== themeRevision || groupLook.current.background !== background)
-      groupLook.current = { revision: themeRevision, background, style: readGroupStyle(background) }
+      groupLook.current = {
+        revision: themeRevision,
+        background,
+        style: newsGroupStyle({ color: token, px: tokenPx }, background),
+      }
     const members = (ids: readonly { id: string }[]) =>
       ids.map((mark) => byId.current.get(mark.id)).filter((entry) => entry !== undefined)
     chart.setTimescaleMarks(buildNewsMarks(input, entries), {

@@ -211,8 +211,8 @@ describe('时间轴标记（#2189）', () => {
   })
 
   describe('挤不下并成一簇（给了 TimescaleGroupStyle）', () => {
-    // 假字体每个字宽 5：「99+」宽 15，加左右各 4 是 23，连背后错开的 2 是 25；单个连环最宽 18。间距 = 25 + air。
-    // 假画布柱距 40：air 16 时间距 41 > 40，相邻两根并；air 0 时间距 25 < 40，不并。
+    // 假字体每个字宽 5：「99+」宽 15，加左右各 4 是 23，连背后错开的 2、外圈两边各 1 是 27；单个连环最宽 18。间距 = 27 + air。
+    // 假画布柱距 40：air 16 时间距 43 > 40，相邻两根并；air 0 时间距 27 < 40，不并。
     const style = (patch: Partial<TimescaleGroupStyle> = {}): TimescaleGroupStyle => ({
       color: '#cccccc',
       textColor: '#000000',
@@ -277,6 +277,34 @@ describe('时间轴标记（#2189）', () => {
       const view = scope()
       item.primitive.draw!(view.scope)
       expect(view.calls.filter((call) => call.kind === 'text').map((call) => call.args[0])).toEqual(['99+'])
+    })
+    it('气泡外面描一圈 1px 的图背景色：跟背后的量柱、错开的那道边分得开', () => {
+      const item = timescaleMarksPrimitive()
+      item.set(pair(), style())
+      const view = scope()
+      item.primitive.draw!(view.scope)
+      const strokes = view.calls.filter((call) => call.kind === 'stroke').map((call) => call.style)
+      expect(strokes).toEqual(['#777777', DEFAULT_OPTIONS.colors.background])
+    })
+    it('气泡宽按等宽数字算：合计 11 与 88 的气泡一样宽（字形窄的 1 不让气泡变窄）', () => {
+      // 假字体「1」宽 2、别的数字宽 6：按字形量「11」宽 4、「88」宽 12；等宽按 0–9 里最宽的 6 算，都是 12，加左右各 8 是 28。
+      const narrow = (text: string) =>
+        text.split('').reduce((sum, char) => sum + (char === '1' ? 2 : /\d/.test(char) ? 6 : 4), 0)
+      const widthOf = (a: number, b: number) => {
+        const item = timescaleMarksPrimitive()
+        item.set(
+          [mark({ id: 'd1', time: 60_000, count: a }), mark({ id: 'd2', time: 120_000, count: b })],
+          style({ pad: 8 }),
+        )
+        const view = scope(undefined, narrow)
+        item.primitive.draw!(view.scope)
+        let left = 160
+        let right = 160
+        while (item.primitive.hitTest!(left - 1, 191)) left--
+        while (item.primitive.hitTest!(right + 1, 191)) right++
+        return right - left
+      }
+      expect(widthOf(5, 6)).toBe(widthOf(40, 48))
     })
     it('没给样子就不并（叠着画，跟原来一样）', () => {
       const item = timescaleMarksPrimitive()
