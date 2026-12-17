@@ -624,3 +624,9 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+.kc-run > .kc-suggest {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
