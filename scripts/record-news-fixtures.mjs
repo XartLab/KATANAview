@@ -187,10 +187,15 @@ writeFileSync(planPath, JSON.stringify(plan))
 const seedPath = join(nn, 'scripts/__katana-news-seed.ts')
 copyFileSync(join(HERE, 'news-fixtures/seed.ts.txt'), seedPath)
 cleanup.push(() => rmSync(seedPath, { force: true }))
-execFileSync(join(nn, 'node_modules/.bin/tsx'), [seedPath, join(work, '.data/db.sqlite3'), planPath], {
-  cwd: nn,
-  stdio: 'inherit',
-})
+// Windows 上 node_modules/.bin/tsx 是 sh 脚本，spawn 不了；直接用 node 跑 tsx 的入口。
+execFileSync(
+  process.execPath,
+  [join(nn, 'node_modules/tsx/dist/cli.mjs'), seedPath, join(work, '.data/db.sqlite3'), planPath],
+  {
+    cwd: nn,
+    stdio: 'inherit',
+  },
+)
 rmSync(seedPath, { force: true })
 
 // 本地 RSS
@@ -245,4 +250,6 @@ await running.stop()
 
 writeFileSync(join(outDir, 'before.json'), `${JSON.stringify({ ...header('before'), entries: before }, null, 1)}\n`)
 writeFileSync(join(outDir, 'after.json'), `${JSON.stringify({ ...header('after'), entries: after }, null, 1)}\n`)
+// 本地 RSS 服务还开着会挂住进程，写完就关。
+await new Promise((done) => rss.close(done))
 console.log(`录完：${before.length} + ${after.length} 个响应，newsnow ${commit.slice(0, 8)}，写在 ${outDir}`)
