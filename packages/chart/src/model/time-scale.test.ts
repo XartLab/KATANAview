@@ -117,6 +117,36 @@ describe('时间轴：平移与缩放', () => {
     expect(scale.logicalRange().to).toBeCloseTo(501)
   })
 
+  it('钉住逻辑范围：宽度变窄后首根末根不变（柱宽被压缩）；不钉就是柱宽不变、露出的左端变少；放开后恢复原样', () => {
+    const plain = make(1000, 800, 8, 5)
+    plain.setLogicalRange(100.5, 300.5)
+    const before = plain.logicalRange()
+    plain.setWidth(560)
+    expect(plain.logicalRange().from).toBeGreaterThan(before.from + 10)
+
+    const held = make(1000, 800, 8, 5)
+    held.setLogicalRange(100.5, 300.5)
+    const release = held.holdRange()
+    held.setWidth(560)
+    expect(held.logicalRange().from).toBeCloseTo(100.5)
+    expect(held.logicalRange().to).toBeCloseTo(300.5)
+    expect(held.visibleRange()).toEqual({ from: 101, to: 300 })
+    held.setWidth(800)
+    expect(held.logicalRange().from).toBeCloseTo(100.5)
+    release()
+    held.setWidth(560)
+    expect(held.logicalRange().from).toBeGreaterThan(110)
+  })
+
+  it('钉住只放开自己这一次：后一次的钉住不被前一次的放开函数撤掉', () => {
+    const scale = make(1000, 800, 8, 5)
+    const first = scale.holdRange()
+    scale.holdRange()
+    first()
+    scale.setWidth(560)
+    expect(scale.logicalRange().to - scale.logicalRange().from).toBeCloseTo(100, 0)
+  })
+
   it('设成「第 first 根到第 last 根」（边缘正好在柱边上）：可见范围就是这几根，不因浮点误差多出或少掉边上的一根', () => {
     const bad: string[] = []
     for (const width of [333, 640, 800, 937, 1000, 1280])

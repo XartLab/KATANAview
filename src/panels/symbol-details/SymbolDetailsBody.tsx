@@ -45,6 +45,7 @@ import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
 import { SequenceNav } from './SequenceNav'
 import { useSequencePosition } from '../kit/symbol-sequence'
+import { SymbolNews } from './SymbolNews'
 import {
   PERIODS,
   performanceOf,
@@ -60,7 +61,7 @@ import { FinancialsView } from '../../analysis/adapters/FinancialsView'
 
 // 品种详情（#1730）：自选下方的一块，联动组里当前品种的行情摘要。内容和次序照 TradingView 的 Watchlist 下方详情区
 // （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
-// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（新闻、市值、财报）写「未实装」，不画假数据。
+// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（市值、财报）写「未实装」，没装新闻包时的新闻写「没有新闻数据源」与怎么开（SymbolNews.tsx），都不画假数据。
 // 价和涨跌用自选同一份实时 24 小时行情，所以跟自选同一行一致。
 
 const sign = (value: number) => (value > 0 ? '+' : '')
@@ -164,13 +165,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           limit={limitOf(instrument, quote, source.now())}
         />
       )}
-      <section className="kc-sd-section is-inline" aria-label={t`新闻`}>
-        <h4>{t`新闻`}</h4>
-        <p className="kc-sd-empty">
-          <span className="kc-sd-tag">{t`未实装`}</span>
-          {t`还没有新闻数据源`}
-        </p>
-      </section>
+      <SymbolNews ctx={ctx} symbol={symbol} />
       {stock ? (
         <KeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />
       ) : (

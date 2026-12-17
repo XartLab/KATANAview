@@ -5416,3 +5416,261 @@ button.kc-object-name:hover {
   align-items: baseline;
   color: var(--ink-300);
 }
+
+/* 图表右侧的事件栏（#2189）：点新闻标记开，停靠在图右侧，跟数据窗口同一套底色与分隔线；标签用中性灰底，不用涨跌红绿（红绿读起来就是价格判断）。 */
+.kc-news-rail {
+  display: flex;
+  flex: 0 0 clamp(200px, 32%, 280px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: var(--hairline);
+  background: var(--bg-300);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+}
+.kc-news-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-title-head {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-news-head .k-icon-btn {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+}
+.kc-news-head svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+.kc-news-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.kc-news-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-news-row {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-meta {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-news-title {
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-news-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.kc-news-title a:hover {
+  text-decoration: underline;
+}
+.kc-news-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 2px;
+}
+.kc-news-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+}
+.kc-news-note {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-400);
+}
+
+/* 新闻面板（#2189）：列表占满面板，上面按需放两行说明（没配标注模型、中间有一段没取全）。 */
+.kc-news-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.kc-news-panel > .kc-news-feed {
+  flex: 1;
+  min-height: 0;
+}
+.kc-news-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.kc-news-themes li {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+}
+/* 区间事件栏：栏头下面一行写区间涨跌（数等宽），影响类型的小标题只用细线和留白，不加框。 */
+.kc-news-stats {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-stats span {
+  color: var(--ink-400);
+}
+.kc-news-group {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+  color: var(--ink-200);
+  font: inherit;
+  font-weight: 500;
+}
+.kc-news-group-count {
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 区间事件栏顶部的 Agent 总结（#2189 第 6 节）：建议，不是结论，不上涨跌色；脚注是小方块按钮，点了滚到列表里那一行并高亮。 */
+.kc-news-summary {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-news-note-inline {
+  margin: 0;
+  color: var(--ink-400);
+}
+.kc-news-summary-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.kc-news-summary-title,
+.kc-news-summary-section {
+  margin: 0;
+  color: var(--ink-200);
+  font: inherit;
+  font-weight: 500;
+}
+.kc-news-summary-list {
+  margin: 0;
+  padding-left: var(--space-3);
+  color: var(--ink-100);
+}
+.kc-news-footnote {
+  min-width: 16px;
+  margin-left: 2px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-news-footnote:hover {
+  background: var(--alpha-white-10);
+}
+.kc-news-hidden {
+  color: var(--ink-400);
+}
+.kc-news-hidden ul {
+  margin: 0;
+  padding-left: var(--space-3);
+}
+.kc-news-row.is-picked {
+  background: var(--alpha-white-10);
+}
+
+/* K 线上新闻标记并成一簇后点开的弹层（#2189）：看不见的锚点放在点下去的地方；弹层一行一项，列宽对齐，涨跌数字按涨跌色、等宽。
+   高度不超过格子里剩下的地方（Radix 给的可用高度），多了滚动。 */
+.kc-news-group-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* 选择器带上 data-slot：压过 KatanaUI 菜单本身的 flex 类（同为一个类时谁后加载谁赢）。 */
+.kc-news-group-pop[data-slot='dropdown-menu-content'] {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+/* 每行用同一套列（subgrid）：日期、条数、类型、涨跌四列上下对齐，类型长短不一也不错位。 */
+.kc-news-group-pop [data-slot='dropdown-menu-item'].kc-news-group-item {
+  display: grid;
+  justify-content: normal;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--space-2);
+  align-items: baseline;
+}
+.kc-news-group-count {
+  text-align: end;
+}
+.kc-news-group-type {
+  text-align: start;
+}
+.kc-news-group-date,
+.kc-news-group-move {
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-group-count,
+.kc-news-group-type {
+  color: var(--ink-300);
+}
+.kc-news-group-move {
+  text-align: right;
+}
+.kc-news-group-move.is-up {
+  color: var(--pnl-up);
+}
+.kc-news-group-move.is-down {
+  color: var(--pnl-down);
+}

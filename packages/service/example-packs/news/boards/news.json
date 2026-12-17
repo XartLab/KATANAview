@@ -11,13 +11,11 @@
         "widgets": [
           {
             "id": "w1",
-            "kind": "analysis",
+            "kind": "news",
             "symbol": null,
             "group": "A",
             "config": {
-              "settings": {
-                "tool": "ext:news:feed"
-              },
+              "settings": {},
               "columns": [],
               "toolbar": {
                 "hidden": [],

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Range events.** Select a date range drawn on the chart and press Range events to list the news of that stretch in the event panel on the right, grouped by impact type with the count on each heading and untagged news last. The panel shows the range change, worked out from the bars on the chart, together with the first open, last close, high, low and number of trading days. A range longer than 800 days says so instead of loading."
+time: 2026-11-27T22:20:00Z

@@ -309,6 +309,59 @@ export type SeriesMarker = {
   tooltip?: string
 }
 
+/**
+ * 时间轴标记（见 primitives/timescale-marks.ts 与 setTimescaleMarks）：画在主图最下面、时间轴正上方一条 18px 的带里，不挂在 K 线上下
+ * （位置照 TradingView 的财报图标与时间轴标记，2026-11-27 读自其帮助页与 Charting Library 文档）。
+ * time 是毫秒，落在开盘时间不晚于它的最后一根上（宿主要按周期自己把日期换成那一根的时间，周线、月线合并也在宿主做）；
+ * color 是填充色（CSS 颜色字符串，画布读不了 CSS 变量，设计 token 由宿主解析好再传）；shape 是 circle，square 留给公告；
+ * size 是直径（CSS 像素，夹在 6 到 16 之间）；text 写在里面（一位到两位数，「99+」这类宿主自己写）；
+ * ring 为真时外面再描一圈 1px 的环，颜色是 ringColor（不给就用 color）；hollow 画空心（描边是 color，不填），ring 对空心的不起作用；
+ * tooltip 是悬停时出的说明（Tooltip：纯文本可换行，或一行一项、每行几段带颜色的字；空的不出牌）；id 在这一份标记里唯一，命中给 `mark:time:${id}`
+ * （hitInfo 认它，value 是 null，tooltip 拼成纯文本）。
+ * count 是这个标记代表几件事（新闻标记是当天的条数），挤不下并成一簇时簇里写它们的合计；不给算 1。
+ */
+export type TimescaleMark = {
+  id: string
+  time: number
+  color: string
+  shape: 'circle' | 'square'
+  size: number
+  text: string
+  ring?: boolean
+  ringColor?: string
+  hollow?: boolean
+  count?: number
+  tooltip: Tooltip
+}
+
+/**
+ * 时间轴标记挤不下时怎么并（setTimescaleMarks 的第二个参数；不给就不并，挨得近的照样叠着画）。
+ * 相邻标记的中心离得比「最宽的簇 + air」近，就并成一簇（primitives/mark-clusters.ts），画成一个胶囊气泡：高 size、左右各留 pad，
+ * 里面用 font 号字写合计（count 相加，100 及以上写「99+」），填 color、字用 textColor；背后错开 2px 描一道 edge 色的边，看得出是「一叠」。
+ * 尺寸、字号都是 CSS 像素，颜色是 CSS 颜色字符串（画布读不了 CSS 变量，token 由宿主解析好再传）。
+ * 悬停一簇时调 tooltip(成员) 取说明牌（成员按时间升序）；命中给 `mark:time-group:` 加成员 id（用 timescaleGroupIds 拆开）。
+ */
+export type TimescaleGroupStyle = {
+  color: string
+  textColor: string
+  edge: string
+  size: number
+  font: number
+  pad: number
+  air: number
+  tooltip(members: readonly TimescaleMark[]): Tooltip
+}
+
+/**
+ * 悬停牌里的一段字：color 给了就用它（CSS 颜色字符串，画布读不了 CSS 变量，宿主解析好再传），不给用牌的字色；
+ * tabular 为真时这一段里的数字每个占同样宽（取 0–9 里最宽的那个），换一个标记悬停、上下几行的数字不跟着字形宽窄跳。
+ */
+export type TipRun = { text: string; color?: string; tabular?: boolean }
+/** 悬停牌的一行：纯文本，或几段字（TipRun）。 */
+export type TipLine = string | readonly TipRun[]
+/** 悬停说明：纯文本（`\n` 换行），或一行一项。 */
+export type Tooltip = string | readonly TipLine[]
+
 /** 命中的标记的说明（chart.hitInfo）：tooltip 是悬停的那句话，value 是标记代表的价（挂告警用），time 是所在那根的开盘时间。 */
 export type MarkInfo = { tooltip: string | null; value: number | null; time: number | null }
 

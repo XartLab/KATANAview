@@ -7,6 +7,7 @@ import type { CitedSource } from '../cite-source'
 import { cnAmountText, formatValue, unavailable } from '../format'
 import { headlineSegments, type HeadlineSegment } from '../headline'
 import { PLACEHOLDER, type Slot } from './doc'
+import { formatDateTime } from '../../time/format'
 import { slotValue, type FrozenCite, type StoredCheck } from './resolve'
 
 // 稿件怎么画（规格 #1802）：一句 = 句式里的字 + 槽位里平台填的数，跟结论句（Headline，#1029）同一套分段与格式；
@@ -69,6 +70,26 @@ export function sentenceSegments(
   return headlineSegments(parts)
 }
 
+const text = (cell: unknown): string | null => (typeof cell === 'string' && cell !== '' ? cell : null)
+
+/**
+ * 稿件引的是一条新闻时（news.feed 的某一行，#2189 第 7 节）：弹层写「新闻 · 来源 · 时间 · 标题」加原文链接。
+ * 写的是冻结的那一行；链接只认 http(s)（第三方内容，不让 javascript: 之类进 href）。
+ */
+function newsItem(i18n: I18n, cite: FrozenCite): CitedSource['item'] {
+  const row = cite.row
+  if (cite.dataset !== 'news.feed' || !row) return undefined
+  const title = text(row.title)
+  if (title === null || typeof row.time !== 'number') return undefined
+  const source = text(row.source) ?? '—'
+  const url = text(row.url)
+  const when = formatDateTime(row.time)
+  return {
+    label: renderProblem(msg`新闻 · ${source} · ${when} · ${title}`, i18n),
+    ...(url !== null && /^https?:\/\//i.test(url) ? { url } : {}),
+  }
+}
+
 /** 冻结的引用 → 来源角标要的样子。名字按当前语言翻；弹层里写引的是哪一行。 */
 export function citedSource(i18n: I18n, cite: FrozenCite): CitedSource {
   const notes: string[] = []
@@ -87,6 +108,7 @@ export function citedSource(i18n: I18n, cite: FrozenCite): CitedSource {
     fields: cite.fields,
     note: notes.join(' '),
     params: cite.params,
+    item: newsItem(i18n, cite),
   }
 }
 

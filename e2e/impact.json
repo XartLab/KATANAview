@@ -26,6 +26,7 @@
     "e2e/journeys/j10-ashare-board.spec.ts",
     "e2e/journeys/j11-agent.spec.ts",
     "e2e/journeys/j12-multi-window.spec.ts",
+    "e2e/journeys/j13-news.spec.ts",
     "e2e/mcp-agent.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/research-ashare.spec.ts",

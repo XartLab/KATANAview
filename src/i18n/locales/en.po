@@ -2445,6 +2445,10 @@ msgstr "Agent"
 msgid "Agent · 未核对"
 msgstr "Agent · unchecked"
 
+#: src/analysis/brief/range-book.ts
+msgid "Agent {agent} 交的区间总结认不出"
+msgstr "The range summary from Agent {agent} could not be read"
+
 #: src/analysis/brief/book.ts
 msgid "Agent {agent} 交的稿认不出"
 msgstr ""
@@ -6915,6 +6919,10 @@ msgstr "Interval low"
 msgid "区间与榜单"
 msgstr "Ranges and rankings"
 
+#: src/analysis/brief/resolve.ts
+msgid "区间总结只能引某一条新闻，不能引整张表"
+msgstr "A range summary can only cite one news item, not a whole table"
+
 #: src/analysis/history-tools.ts
 msgid "区间成交额"
 msgstr "Turnover in window"
@@ -7065,6 +7073,10 @@ msgstr "unknown reason"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "原始值"
 msgstr "Raw value"
+
+#: src/ui/Cite.tsx
+msgid "原文"
+msgstr "Source"
 
 #: src/shell/SavedViewOption.tsx
 msgid "去连接"
@@ -10090,6 +10102,10 @@ msgstr ""
 msgid "引用 {name} 没有定义"
 msgstr ""
 
+#: src/analysis/brief/resolve.ts
+msgid "引用了区间外的条目"
+msgstr "Cites an item outside the range"
+
 #. placeholder {0}: cite.key
 #: src/analysis/brief/display.ts
 #: src/analysis/brief/markdown.ts
@@ -11393,6 +11409,10 @@ msgstr "Inbox, Alerts and Run Center can show a number in the top bar (unread, t
 msgid "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
 msgstr "Inbox counts unread messages, Alerts counts unread alerts, Run Center counts today’s monitor events; the number stops at 99+ and is not shown at 0 or when it cannot be read. Muted badges keep the number in a quiet colour."
 
+#: src/analysis/brief/range-book.ts
+msgid "收到 Agent {agent} 的区间总结：显示 {shown} 句，{hidden} 句没显示"
+msgstr "Received a range summary from Agent {agent}: {shown} sentences shown, {hidden} not shown"
+
 #. placeholder {0}: doc.tradeDate
 #. placeholder {1}: resolved.hidden.length
 #: src/analysis/brief/book.ts
@@ -11931,6 +11951,10 @@ msgstr "News"
 #: src/panels/catalog.ts
 msgid "panel.news.title"
 msgstr "News"
+
+#: src/analysis/brief/display.ts
+msgid "新闻 · {source} · {when} · {title}"
+msgstr "News · {source} · {when} · {title}"
 
 #: src/shell/AddMenu.tsx
 #: src/shell/SymbolSearch.tsx
@@ -13907,6 +13931,10 @@ msgstr "Not in a replay: start a replay first"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.notReplayingOpen"
 msgstr "Not in a replay: start a replay first, then open the replay account"
+
+#: src/analysis/brief/range-book.ts
+msgid "没有在等区间总结：先在图上选日期范围、点「区间事件」，再点「让 Agent 总结」"
+msgstr "No range summary is expected: select a date range on the chart, click \"Range events\", then \"Summarize with Agent\""
 
 #: src/workspace/store.ts
 msgid "没有在试穿的改动"

@@ -41,6 +41,11 @@ export type PrimitiveScope = {
   /** 宿主的图例盖在这一格上的矩形（窗格内的 CSS 像素，左上角与右下角）；没有盖到这一格是 null。标注别压在它上面。 */
   legend: { left: number; top: number; right: number; bottom: number } | null
   /**
+   * 引擎自己的按钮（导航按钮组、回到最新）此刻盖在这一格上的矩形（窗格内的 CSS 像素）；没有盖到这一格的不在里面。
+   * 它们是 DOM、在画布上面：悬停牌这类临时的东西别压在下面（primitives/hover-tip.ts）。
+   */
+  covers: readonly { left: number; top: number; right: number; bottom: number }[]
+  /**
    * 主图上指标的形状标注（StudyMarks.shapes）这一帧摆在哪：外框是窗格内的 CSS 像素。只有主图这一格有值，别的格是空数组；
    * 命中测试与悬停提示（primitives/study-mark-hits.ts）用它，指标自己的画法仍在 render/study-marks.ts。
    */

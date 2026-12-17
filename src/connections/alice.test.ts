@@ -4,7 +4,7 @@ import keywordData from './alice-sim-keywords.json'
 import { describe, expect, it } from 'vite-plus/test'
 import { createAliceClient, normalizeAliceUrl } from './alice'
 import { ChatGone, ChatMissing, chatBusy, type ChatSnapshot } from './chat-backend'
-import { createSimAlice, type SimSchedule } from './alice-sim'
+import { createSimAlice, withSimQuestions, type SimSchedule } from './alice-sim'
 
 const SNAPSHOT: ChatSnapshot = {
   agent: 'claude',
@@ -325,6 +325,31 @@ describe('模拟 Agent', () => {
     expect(both.hasMore).toBe(true)
     expect((await sim.inbox({ before: 'sim-report-2' })).reports.map((item) => item.id)).toEqual(['sim-report-1'])
     expect(await sim.inbox({ before: 'nope' })).toEqual({ reports: [], hasMore: false })
+  })
+
+  it('话里有一行以 reply: 开头：从它后面起的全文原样当回复，不走脚本（区间总结的浏览器测试用，#2189）', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    const body = '```katana-brief\n{"module":"range"}\n```'
+    const session = await sim.start(`请总结这段区间，写稿。\nreply:${body}`)
+    flush()
+    const done = (await sim.read(session))!
+    const reply = JSON.stringify(done.messages.filter((message) => message.role === 'assistant'))
+    expect(reply).toContain('{\\"module\\":\\"range\\"}')
+    expect(reply).not.toContain('模拟 Agent')
+  })
+
+  it('reply: 优先于提问场景：前面的数据里有「提问」两个字也原样回复（j13 区间总结，#2189）', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = withSimQuestions(createSimAlice(schedule))
+    const body = '```katana-brief\n{"module":"range"}\n```'
+    const session = await sim.start(`请总结。\n6 互动平台回复投资者关于新产线进展的提问\nreply:${body}`)
+    flush()
+    const done = (await sim.read(session))!
+    expect(done.requests).toEqual([])
+    expect(JSON.stringify(done.messages.filter((message) => message.role === 'assistant'))).toContain(
+      '{\\"module\\":\\"range\\"}',
+    )
   })
 
   it('没有的会话是 ChatMissing', async () => {

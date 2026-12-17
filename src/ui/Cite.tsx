@@ -31,6 +31,8 @@ export type Source = {
   fields?: readonly string[]
   /** 弹层里的一句补充（如备用来源的口径差、脚注不带时点）。 */
   note?: string
+  /** 引的是哪一条（新闻稿件的来源：「新闻 · 来源 · 时间 · 标题」）；有原文链接的由调用方筛过，只给 http(s)。 */
+  item?: { label: string; url?: string }
 }
 
 /** 弹层里字段列表最多列几个：数据集有几十个字段，全列是一堵墙；多的写「等 N 个」。 */
@@ -167,6 +169,19 @@ function SourceSection<S extends Source>({ source, onOpen }: { source: S; onOpen
             {rest > 0 && <li className="is-rest">{t`等 ${rest} 个`}</li>}
           </ul>
         </div>
+      )}
+      {source.item && (
+        <p className="k-cite-note k-cite-item">
+          {source.item.label}
+          {source.item.url && (
+            <>
+              {' '}
+              <a href={source.item.url} target="_blank" rel="noopener noreferrer">
+                {t`原文`}
+              </a>
+            </>
+          )}
+        </p>
       )}
       {source.note && <p className="k-cite-note">{source.note}</p>}
       {onOpen && source.kind === 'dataset' && (

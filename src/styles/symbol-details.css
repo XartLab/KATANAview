@@ -421,3 +421,31 @@
 .kc-sd-frame > .kc-sd {
   height: auto;
 }
+
+/* 新闻一节（#2189）：每条两行，上面时间与来源（灰），下面标题；不画涨跌色。 */
+.kc-sd-news {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-news li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-sd-news a {
+  color: var(--ink-100);
+  text-decoration: none;
+}
+.kc-sd-news a:hover {
+  text-decoration: underline;
+}
+.kc-sd-news-meta {
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}

@@ -48,6 +48,8 @@ import {
 import type { DrawingTemplate } from '../kit/drawing-tools'
 import { ColorPopover } from './ColorPopover'
 import { positionAndGroupEntries } from './drawing-context-menu'
+import { openRangeEvents, rangeEventsAvailable } from './range-events'
+import { Button } from '../../ui/Button'
 import { HIGHLIGHTER_WIDTHS, LINE_STYLE_DASH } from './drawing-style-options'
 import { FontSizePopover } from './FontSizePopover'
 import { StylePopover } from './StylePopover'
@@ -356,6 +358,11 @@ function Bar({ ctx, drawings }: { ctx: PanelContext; drawings: readonly Drawing[
       )}
 
       <span className="kc-edit-sep" aria-hidden="true" />
+      {!many && drawing.kind === 'date-range' && rangeEventsAvailable(ctx) && (
+        <Button size="sm" onClick={() => openRangeEvents(ctx, drawing)}>
+          {t`区间事件`}
+        </Button>
+      )}
       {!many && (
         <button
           type="button"

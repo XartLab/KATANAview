@@ -24,6 +24,7 @@ import {
   Link,
   Lock,
   Magnet,
+  Newspaper,
   PenLine,
   Settings2,
   Star,
@@ -90,6 +91,9 @@ import { ChartHud } from './ChartHud'
 import { HudStack } from './HudStack'
 import { useCornerClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
+import { NewsRail } from './NewsRail'
+import { newsNoteCompact, useNewsNote } from './news-rail'
+import { useWidthOf } from './use-width-of'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
@@ -1620,6 +1624,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             {(values) => <DataWindow ctx={ctx} values={values} live={live} compares={compareInfo} />}
           </LegendFeed>
         )}
+        <NewsRail ctx={ctx} />
       </div>
       {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}
       <IntervalInputDialog key={typing.session} {...typing.dialogProps} />
@@ -1661,6 +1666,18 @@ function ChartBadges({
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
   if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
+  const newsNote = useNewsNote(ctx.instance.id)
+  // 窄的图上新闻说明缩成图标（悬停出全文，提示出在下面：出在左边会盖住主图例），不挤主图例；宽的照常写全文（news-rail.ts 的 NEWS_NOTE_FULL_MIN）。
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const compact = newsNoteCompact(useWidthOf(root?.parentElement ?? null))
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      setRoot(element)
+      onRoot(element)
+    },
+    [onRoot],
+  )
+  if (newsNote && !compact) notes.push(newsNote)
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
@@ -1671,13 +1688,21 @@ function ChartBadges({
     )
   // 买卖量里含补推的方向时写明（设置 › 数据源 › 补推主动方向），不让人把推断当成交易所给的。
   if (settings.inferSide === true && chartRule(settings, ctx.instance.config.layers)) notes.push(t`方向含推断`)
-  if (notes.length === 0 && !replaying) return null
+  const newsIcon = newsNote !== null && compact
+  if (notes.length === 0 && !replaying && !newsIcon) return null
   return (
-    <div className="kc-chart-badges" role="status" ref={onRoot}>
+    <div className="kc-chart-badges" role="status" ref={attach}>
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}
+      {newsIcon && (
+        <Tooltip label={newsNote} side="bottom">
+          <span className="kc-chart-badge-icon" tabIndex={0} aria-label={newsNote}>
+            <Newspaper aria-hidden />
+          </span>
+        </Tooltip>
+      )}
     </div>
   )
 }

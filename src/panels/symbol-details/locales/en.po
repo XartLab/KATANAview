@@ -177,6 +177,10 @@ msgstr "Ask {0}"
 msgid "压力位 {id}"
 msgstr "Resistance {id}"
 
+#: src/panels/symbol-details/use-symbol-news.ts
+msgid "取数失败，服务没有说原因"
+msgstr "Loading failed and the service gave no reason"
+
 #: src/panels/symbol-details/key-level-names.ts
 msgid "向上缺口"
 msgstr "Gap up"
@@ -269,13 +273,17 @@ msgstr "Fibonacci"
 msgid "斐波那契 {percent}%"
 msgstr "Fib {percent}%"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "News"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "无数据"
 msgstr "No data"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "更多"
+msgstr "More"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未实装"
@@ -301,6 +309,10 @@ msgstr "Loading the A-share snapshot…"
 msgid "正在取五档…"
 msgstr "Loading the five levels…"
 
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "正在取新闻…"
+msgstr "Loading news…"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取日 K…"
 msgstr "Loading daily bars…"
@@ -312,6 +324,10 @@ msgstr "Loading limit-up reasons…"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "Not at a limit-up or limit-down price"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "没有新闻数据源：装新闻包并起新闻服务"
+msgstr "No news data source: install the news pack and start the news service"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "没有涨停原因"
@@ -399,9 +415,13 @@ msgstr "Limit down"
 msgid "跌停价"
 msgstr "Limit-down price"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "还没有新闻数据源"
-msgstr "No news source yet"
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个品种还没有新闻"
+msgstr "No news for this symbol yet"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个市场的品种没有新闻"
+msgstr "No news for symbols in this market"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"

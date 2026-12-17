@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**News in symbol details and daily briefs.** The News section of the symbol details panel now lists the five latest news items for the symbol, with a More button that opens the News panel filtered to it. When the news pack is installed, the A-share morning brief and recap requests offer that day's news to your Agent as a source, and a sentence that cites a news item shows the outlet, time, title and a link to the original in its source card."
+time: 2026-11-27T23:30:00Z

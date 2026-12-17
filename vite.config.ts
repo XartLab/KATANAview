@@ -154,6 +154,8 @@ export default defineConfig({
       'factory/**',
       'agentskills.lock.json',
       'agentskills.patches/**',
+      // 录下的新闻服务响应，原样存（scripts/record-news-fixtures.mjs 写出，重录要得到同样的字节）
+      'e2e/fixtures/news/*.json',
     ],
   },
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。
@@ -196,6 +198,8 @@ export default defineConfig({
           'packages/service/src/packs/**',
           // 样板包的运行器：中文是上游 UZI-Skill 的字段名与流派名（数据，不是界面文案），界面文案走包自己的 .po（#2060）。
           'packages/service/example-packs/**',
+          // 假新闻服务只在测试里用，没录到时回给测试的那句话是写给开发者的。
+          'packages/service/src/dev/fake-newsnow.ts',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

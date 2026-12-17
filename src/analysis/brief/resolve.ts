@@ -7,10 +7,10 @@ import { hasUrl } from '../definition'
 import {
   hasLiteralNumber,
   placeholdersOf,
-  type BriefDoc,
   type CheckSpec,
   type CiteSpec,
   type Compare,
+  type Resolvable,
   type Slot,
 } from './doc'
 import { JUDGEABLE, nextTradingDay, subjectParamsProblem } from './judge'
@@ -79,6 +79,31 @@ export type BriefLookup = (dataset: string) => {
 } | null
 
 type Failed = { problem: Problem }
+
+/** 收稿时多加的一条引用规则（区间总结用）：返回原因就是这处引用不让引，不去取数。 */
+export type CiteRule = (spec: CiteSpec) => Problem | null
+
+/** 区间总结的查询：事件栏列表的查询参数原样，和这次列表里每一条的键。 */
+export type RangeQuery = { params: Readonly<Record<string, unknown>>; keys: ReadonlySet<string> }
+
+const stable = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    item !== null && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : item,
+  )
+
+/**
+ * 区间总结只能引事件栏列表里的某一条新闻（#2189 第 6 节）：数据集是 news.feed、参数跟栏里的查询一样、键在这次列表里。
+ * 引整张表（不写 key）不行：整张表只给行数，而列表只取了第一页，行数会比栏头写的少。
+ */
+export const rangeCiteRule =
+  (query: RangeQuery): CiteRule =>
+  (spec) => {
+    if (spec.dataset !== 'news.feed' || stable(spec.params) !== stable(query.params)) return msg`引用了区间外的条目`
+    if (spec.key === undefined) return msg`区间总结只能引某一条新闻，不能引整张表`
+    return query.keys.has(spec.key) ? null : msg`引用了区间外的条目`
+  }
 
 const keyFieldOf = (spec: DatasetSpec): string | null => spec.fields.find((field) => field.role === 'key')?.name ?? null
 
@@ -257,12 +282,17 @@ function resolveCheck(
 export const unitOf = (unit: string | undefined): { unit?: string } => (unit ? { unit } : {})
 
 /** 收稿：取数、冻结、逐句判。取数失败不抛，写进那几句的原因。 */
-export async function resolveBrief(doc: BriefDoc, lookup: BriefLookup): Promise<ResolvedBrief> {
+export async function resolveBrief(doc: Resolvable, lookup: BriefLookup, rule?: CiteRule): Promise<ResolvedBrief> {
   const tables = new Map<string, Promise<DatasetTable>>()
   const cites: Record<string, FrozenCite> = {}
   const failed: Record<string, Problem> = {}
   await Promise.all(
     Object.entries(doc.cites).map(async ([name, spec]) => {
+      const refused = rule?.(spec) ?? null
+      if (refused) {
+        failed[name] = refused
+        return
+      }
       const result = await freeze(spec, lookup, tables)
       if (isFailed(result)) failed[name] = result.problem
       else cites[name] = result
@@ -289,7 +319,7 @@ export async function resolveBrief(doc: BriefDoc, lookup: BriefLookup): Promise<
       }),
     }))
     .filter((section) => section.sentences.length > 0)
-  const checks = doc.checks.flatMap((spec): StoredCheck[] => {
+  const checks = (doc.checks ?? []).flatMap((spec): StoredCheck[] => {
     const result = resolveCheck(spec, lookup, cites, failed)
     if ('problems' in result) {
       hidden.push({ text: spec.text, reasons: result.problems })
