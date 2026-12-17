@@ -1596,6 +1596,38 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /**
+   * 只减仓的单（下单面板「平仓」页签）：成交后会加仓或开出反向仓位就拒，平仓永远不会开出反方向。
+   * 双向持仓账户按要平的那条腿判（卖平多、买平空），净持仓按净仓判；同向挂着的减仓单先占掉额度（同交易锁的判据）。
+   */
+  function reduceOnlyBlock(prepared: Prepared, side: Side): GatewayResult | null {
+    if (prepared.takeProfit !== null || prepared.stopLoss !== null)
+      return reject('invalid', /*i18n*/ { id: 'execution.reduceOnly.noExits', message: '只减仓的单不能带止盈止损' })
+    const { account, spec } = prepared
+    const net =
+      account.positionMode === 'hedge'
+        ? (() => {
+            const leg = side === 'sell' ? 'long' : 'short'
+            const held = ledger
+              .derive()
+              .positions(account.id)
+              .filter((row) => row.instrument === spec.ref && row.leg === leg)
+              .reduce((sum, row) => sum.plus(dec(row.qty).abs()), dec('0'))
+            return leg === 'long' ? held : held.negated()
+          })()
+        : dec(netQty(account.id, spec.ref))
+    const resting = restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side)
+    if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
+    return reject(
+      'position',
+      /*i18n*/ {
+        id: 'execution.reduceOnly.grows',
+        message: '只减仓：这张单会加仓或开出反向仓位（{instrument} 可平的不够），没下',
+        values: { instrument: spec.ref },
+      },
+    )
+  }
+
+  /**
    * 下单。by 是 'ui'（人在界面上点的）、'accepted'（Agent 提交、人接受了的）或 'engine'（Nautilus 下单策略的意图，#1490，
    * 必须带 engine：实例编号、状态和额度）。
    */
@@ -1700,6 +1732,11 @@ export function createGateway(deps: GatewayDeps) {
       if (gated) return gated
     }
     if (!('account' in prepared)) return prepared
+    const reduceOnly = request.reduceOnly === true
+    if (reduceOnly) {
+      const grows = reduceOnlyBlock(prepared, request.side)
+      if (grows) return grows
+    }
     const deferred = marginDeferred(prepared, request.side)
     const blocked = riskBlock(prepared, request.side) ?? (deferred ? null : marginBlockFor(prepared, request.side))
     if (blocked) return blocked
@@ -1714,7 +1751,7 @@ export function createGateway(deps: GatewayDeps) {
         qty: prepared.qty,
         price: prepared.price,
         stopPrice: prepared.stopPrice,
-        reduceOnly: false,
+        reduceOnly,
       },
       'allowed',
       [],
@@ -1735,6 +1772,9 @@ export function createGateway(deps: GatewayDeps) {
       true,
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
+      reduceOnly
+        ? { leg: prepared.account.positionMode === 'hedge' ? (request.side === 'sell' ? 'long' : 'short') : null }
+        : undefined,
     )
     // 意图先记了「放行」，可场所同步拒了、没有生成委托：改成被拒并补原话，否则这条意图既没有单、订单表也看不到它
     if (!result.ok && intentId !== null)
@@ -3484,6 +3524,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       if (!('account' in prepared)) return prepared
       return (
+        (request.reduceOnly === true ? reduceOnlyBlock(prepared, request.side) : null) ??
         riskBlock(prepared, request.side, prepared.qty, false) ??
         (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side)) ?? { ok: true }
       )

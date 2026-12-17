@@ -7396,6 +7396,16 @@ msgstr "只"
 msgid "execution.engine.state.entriesStopped"
 msgstr "只停开仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.grows"
+msgstr "只减仓：这张单会加仓或开出反向仓位（{instrument} 可平的不够），没下"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.noExits"
+msgstr "只减仓的单不能带止盈止损"
+
 #: src/analysis/premarket-tools.ts
 msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
 msgstr "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"

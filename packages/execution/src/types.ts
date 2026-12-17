@@ -21,6 +21,11 @@ export type OrderRequest = {
   stopLoss?: string | null
   /** 有效期（#407 第 7 条）；不给是 GTC。能选哪几种由账户绑的场所给出（Venue.tifs），回放场所只有 GTC。 */
   tif?: Tif
+  /**
+   * 只减仓（下单面板的「平仓」页签）：网关按台账里的持仓判，这张单会加仓或开出反向仓位就拒；放行后场所照只减仓发（OKX 的 reduceOnly）。
+   * 不能带止盈止损。
+   */
+  reduceOnly?: boolean
   comment?: string
 }
 
