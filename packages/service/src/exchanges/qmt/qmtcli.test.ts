@@ -35,8 +35,28 @@ const OUT: Record<string, unknown> = {
   },
   trades: {
     trades: [
-      { trade_id: 'T1', order_id: 'S1', code: '600000', exchange: 'SH', direction: 'buy', price: 10.1, volume: 300, amount: 3030, trade_time: '093016' },
-      { trade_id: 'T2', order_id: 'S1', code: '600000', exchange: 'SH', direction: 'buy', price: 10.2, volume: 100, amount: 1020, trade_time: '093017' },
+      {
+        trade_id: 'T1',
+        order_id: 'S1',
+        code: '600000',
+        exchange: 'SH',
+        direction: 'buy',
+        price: 10.1,
+        volume: 300,
+        amount: 3030,
+        trade_time: '093016',
+      },
+      {
+        trade_id: 'T2',
+        order_id: 'S1',
+        code: '600000',
+        exchange: 'SH',
+        direction: 'buy',
+        price: 10.2,
+        volume: 100,
+        amount: 1020,
+        trade_time: '093017',
+      },
     ],
   },
 }
