@@ -18,7 +18,8 @@ import {
 
 // 账户表的列。ATAS X 8.0.15 Tables › Accounts，2026-10-11 实测（#232）：状态灯、Account、Currency、Balance、Available、Balance power、
 // Blocked margin、Leverage、Closed PnL、Open PnL、Commission；Open PnL 正数绿底。
-// 可用、购买力、占用保证金、杠杆台账算不出（要券商的账户快照），手工和导入的账户写「—」，不猜（决策记录 0005）。
+// 可用、购买力、占用保证金、杠杆台账算不出（要券商的账户快照），手工和导入的账户写「—」，不猜（决策记录 0005）；
+// 购买力、占用保证金、杠杆三列眼下对哪种账户都是「—」，默认收起，把宽度让给已平净盈亏。
 // 交易所账户（#1660）：权益（折美元）、各币种余额、账户币种的可用来自交易所最近一次报来的账户状态（照 NautilusTrader 的 AccountState），
 // 台账只存最新一份；断开后仍是断开前的，账户那格标「数据可能过期」。非交易所账户这三格写「—」。
 
@@ -30,9 +31,9 @@ export const accountColumnSpecs: ColumnSpec[] = [
   { id: 'equity', label: msg`权益（USD）`, width: 130, align: 'right' },
   { id: 'holdings', label: msg`各币种余额`, width: 220 },
   { id: 'available', label: msg`可用`, width: 110, align: 'right' },
-  { id: 'power', label: msg`购买力`, width: 110, align: 'right' },
-  { id: 'margin', label: msg`占用保证金`, width: 110, align: 'right' },
-  { id: 'leverage', label: msg`杠杆`, width: 80, align: 'right' },
+  { id: 'power', label: msg`购买力`, width: 110, align: 'right', visible: false },
+  { id: 'margin', label: msg`占用保证金`, width: 110, align: 'right', visible: false },
+  { id: 'leverage', label: msg`杠杆`, width: 80, align: 'right', visible: false },
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right' },
   { id: 'openPnl', label: msg`浮动盈亏`, width: 120, align: 'right' },
   { id: 'fees', label: msg`手续费`, width: 110, align: 'right' },

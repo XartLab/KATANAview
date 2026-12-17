@@ -74,6 +74,8 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
         <OrderControlsContext.Provider value={controls}>
           <StrategyBar ctx={ctx} rows={rows} value={owner} />
           <DataTable
+            // 换筛选时整张表重挂：live 只把真新来的行当新行，切回「全部」时别的策略的行不该一起亮
+            key={owner}
             ctx={ctx}
             columns={orderColumns}
             rows={shown}

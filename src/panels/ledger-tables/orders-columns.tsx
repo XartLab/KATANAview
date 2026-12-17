@@ -102,7 +102,13 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
     sort: (row) => row.avgPrice ?? undefined,
   },
   { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
-  { id: 'comment', text: (row) => row.comment || DASH, title: (row) => row.comment || undefined },
+  {
+    id: 'comment',
+    // 引擎单的备注就是实例号，策略列已经写了，这里不重复
+    text: (row) =>
+      row.comment && !(row.owner.kind === 'strategy' && row.owner.name === row.comment) ? row.comment : DASH,
+    title: (row) => row.comment || undefined,
+  },
   {
     id: 'action',
     text: (row) => (row.ended ? '' : t`撤单`),
