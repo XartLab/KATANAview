@@ -66,7 +66,7 @@ async function barAt(page: Page, date: string) {
     const index = bars.findIndex((bar) => new Date(bar.time).toISOString().slice(0, 10) === date)
     if (index < 0) return null
     const box = chart.element.getBoundingClientRect()
-    const x = chart.logicalToCoordinate(index)
+    const x = chart.logicalToCoordinate(index)!
     const own = `${bars[index]!.time}|`
     // 标记带在主图最下面、时间轴正上方；主图下面还有副图（成交量）时它不在整张图的底边，所以按命中找：从下往上问 hitAt。
     // 单个标记的 id 是 mark:time:<那一根的时间>|…，正对这一根；一簇是 mark:time-group: 加成员 id（\u001f 隔开），画在头尾两根的中点，
