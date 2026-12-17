@@ -157,7 +157,8 @@ export function InstancesView({
         const { instance } = row
         const state = effectiveState(instance, budgets[instance.id])
         return (
-          <span className="kc-run-actions">
+          // 行上的按钮不算点这一行：不然点完「暂停」再点「恢复」会把刚选中的实例又取消掉
+          <span className="kc-run-actions" onClick={(event) => event.stopPropagation()}>
             {instanceActions(state).map((command) => {
               const blocked = command === 'resume' && locked
               const name = instanceActionName(command)
