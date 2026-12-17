@@ -26,6 +26,7 @@ type ChartLike = {
   mainSeries(): { bars(): { time: number; open: number; high: number; low: number; close: number }[] }
   logicalToCoordinate(index: number): number | null
   visibleLogicalRange(): { from: number; to: number } | null
+  hitAt(x: number, y: number): string | null
 }
 
 /** 把新闻包复制到临时目录：清单里的 NEWSNOW_URL 改成假服务的地址，node_modules 链到仓库的（包自己的两个依赖在那里）。 */
@@ -62,9 +63,14 @@ async function barAt(page: Page, date: string) {
     const index = bars.findIndex((bar) => new Date(bar.time).toISOString().slice(0, 10) === date)
     if (index < 0) return null
     const box = chart.element.getBoundingClientRect()
-    // 时间轴高 28、标记带高 18（packages/chart 的 AXIS_HEIGHT 与 TIMESCALE_BAND）。
+    const x = chart.logicalToCoordinate(index)!
+    // 标记带在主图最下面、时间轴正上方；主图下面还有副图（成交量）时它不在整张图的底边，所以按命中找：
+    // 从下往上问 hitAt，第一个命中这一根的 mark:time: 的 y 就是标记（还没画出来是 null，调用方等它）。
+    let mark: number | null = null
+    for (let y = chart.element.clientHeight - 1; y > 0 && mark === null; y -= 2)
+      if (chart.hitAt(x, y)?.startsWith(`mark:time:${bars[index]!.time}|`)) mark = y
     const pane = chart.element.clientHeight - 28
-    return { x: box.left + chart.logicalToCoordinate(index)!, mark: box.top + pane - 9, middle: box.top + pane / 2 }
+    return { x: box.left + x, mark: mark === null ? null : box.top + mark, middle: box.top + pane / 2 }
   }, date)
 }
 
@@ -232,7 +238,14 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
     })
 
     await test.step('5. 开 605990 的日线：点 11-24 的标记，事件栏写「4 条」，标题和顺序与服务的响应一致。', async () => {
-      await page.getByRole('tab', { name: /^图表/ }).click()
+      // 新闻面板是作为标签页开在图表那一格里的；图表的标签页名字是品种（不是「图表」），按「同一格里不是新闻的那一页」找。
+      await page
+        .getByRole('tablist', { name: '格子内的面板' })
+        .filter({ has: page.getByRole('tab', { name: /^新闻/ }) })
+        .getByRole('tab')
+        .filter({ hasNotText: '新闻' })
+        .first()
+        .click()
       await chart(page)
         .getByRole('button', { name: /^品种：/ })
         .click()
@@ -243,20 +256,26 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
         .first()
         .click()
       await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
-      await chart(page).getByRole('button', { name: '1D', exact: true }).click()
-      await expect(chart(page).getByRole('button', { name: '时间框架：1D' })).toBeVisible()
-      await expect.poll(() => barAt(page, '2026-11-24'), { timeout: 30_000 }).not.toBeNull()
+      // 收藏的时间框架里日线的按钮叫「D」（工具条下面区间条上的「1D」是区间，不是周期）。
+      await chart(page)
+        .getByRole('group', { name: '收藏的时间框架' })
+        .getByRole('button', { name: 'D', exact: true })
+        .click()
+      await expect(chart(page).getByRole('button', { name: '时间框架：D', exact: true })).toBeVisible()
+      await expect.poll(async () => (await barAt(page, '2026-11-24'))?.mark ?? null, { timeout: 30_000 }).not.toBeNull()
       const rangeBefore = await visibleRange(page)
       const at = (await barAt(page, '2026-11-24'))!
-      await page.mouse.click(at.x, at.mark)
+      await page.mouse.click(at.x, at.mark!)
       await expect(rail).toBeVisible()
       await expect(rail.locator('.kc-news-title-head')).toHaveText('2026-11-24 · 4 条')
       const expected = recordedItems(fake, { symbol: SYMBOL, market: 'cn', tradeDate: '2026-11-24', limit: '200' })
       await expect(rail.locator('.kc-news-title')).toHaveText(expected.map((item) => item.title))
       // 开栏只是把图挤窄：可见的逻辑范围前后相等。
       await expect.poll(() => visibleRange(page)).toEqual(rangeBefore)
+      // 开栏把图挤窄、标记重画以后再找 11-25 的那一个。
+      await expect.poll(async () => (await barAt(page, '2026-11-25'))?.mark ?? null, { timeout: 15_000 }).not.toBeNull()
       const next = (await barAt(page, '2026-11-25'))!
-      await page.mouse.click(next.x, next.mark)
+      await page.mouse.click(next.x, next.mark!)
       await expect(rail.locator('.kc-news-title-head')).toHaveText(/^2026-11-25 · 1 条$/)
       await expect(rail.locator('.kc-news-row').first()).toContainText('盘后')
       await shot(page, testInfo, 'step5-day-rail')
@@ -334,7 +353,14 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       await input.fill(`${typed}\nreply:\`\`\`katana-brief\n${JSON.stringify(doc)}\n\`\`\``)
       await input.press('Enter')
       await expect(page.locator('[data-brief="range"]')).toContainText('2 句没显示', { timeout: 30_000 })
-      await page.getByRole('tab', { name: /^图表/ }).click()
+      // 新闻面板是作为标签页开在图表那一格里的；图表的标签页名字是品种（不是「图表」），按「同一格里不是新闻的那一页」找。
+      await page
+        .getByRole('tablist', { name: '格子内的面板' })
+        .filter({ has: page.getByRole('tab', { name: /^新闻/ }) })
+        .getByRole('tab')
+        .filter({ hasNotText: '新闻' })
+        .first()
+        .click()
       const summary = rail.getByRole('region', { name: 'Agent 总结 · 建议' })
       const title = recordedItems(fake, { ...params, limit: '200' }).find(
         (item) => String(item.groupId) === inside,
