@@ -28,6 +28,12 @@ msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 
+#. placeholder {0}: stats.trades
+#: src/panels/journal/StatCards.tsx
+msgctxt "交易"
+msgid "{0, plural, other {每笔，共 # 笔}}"
+msgstr "{0, plural, other {每笔，共 # 笔}}"
+
 #. placeholder {0}: state.length
 #. placeholder {1}: state.limit
 #: src/panels/journal/trip-review-view.ts
@@ -277,6 +283,11 @@ msgstr "净盈亏 ÷ 交易日数（有平仓的天）"
 msgctxt "tooltip"
 msgid "净盈亏 ÷ 最大回撤；没有回撤时算不出"
 msgstr "净盈亏 ÷ 最大回撤；没有回撤时算不出"
+
+#: src/panels/journal/StatCards.tsx
+msgctxt "tooltip"
+msgid "净盈亏 ÷ 总笔数：平均每笔赚多少（Expectancy）"
+msgstr "净盈亏 ÷ 总笔数：平均每笔赚多少（Expectancy）"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -776,6 +787,10 @@ msgstr "有平仓的天数"
 msgctxt "tooltip"
 msgid "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
 msgstr "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
+
+#: src/panels/journal/StatCards.tsx
+msgid "期望值"
+msgstr "期望值"
 
 #: src/panels/journal/TradingCalendar.tsx
 msgid "本月"
