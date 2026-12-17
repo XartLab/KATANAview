@@ -267,7 +267,7 @@ async function centreBar(page: Page) {
   })
 }
 
-test.describe('悬停牌不被盖住', () => {
+test.describe('悬停牌不被盖住、不出绘图区', () => {
   test('导航按钮组（DOM，盖在画布上）显示着时，时间轴标记的悬停牌躲开它，不被盖住下面几行', async ({ page }) => {
     await open(page, { maxima: 'off', lastPrice: { line: false, label: 'off' }, buttons: { navigation: 'always' } })
     const bar = await centreBar(page)
@@ -312,5 +312,46 @@ test.describe('悬停牌不被盖住', () => {
     const tip = (await tipBox(page, plot))!
     expect(tip.bottom - tip.top).toBeGreaterThan(5 * 12)
     expect(intersects(tip, navRect), `牌 ${JSON.stringify(tip)} 与按钮组 ${JSON.stringify(navRect)} 相交`).toBe(false)
+  })
+
+  test('绘图区窄（约 170px）时，长说明的悬停牌换行收窄，整块留在绘图区里，右边不被裁', async ({ page }) => {
+    await page.setViewportSize({ width: 230, height: 480 })
+    await open(page, { maxima: 'off', lastPrice: { line: false, label: 'off' } })
+    const plot = await plotOf(page)
+    expect(plot.right).toBeLessThan(200)
+    const first = await centreBar(page)
+    await page.evaluate(async (time) => {
+      window.harness.chart!.setTimescaleMarks([
+        {
+          id: 'a',
+          time,
+          color: '#00e676',
+          shape: 'circle',
+          size: 14,
+          text: '7',
+          tooltip: [
+            '2026-11-23 ~ 11-26 · 4 天 · 7 条',
+            [{ text: '11-25 · 1 条 · 行业与题材 · 当日 ' }, { text: '−1.26%', color: '#ff00ff', tabular: true }],
+          ],
+        },
+      ])
+      await window.harness.frames(3)
+    }, first.time)
+    const box = (await page.locator('#chart').boundingBox())!
+    const at = { x: first.x, y: plot.bottom - BAND / 2 }
+    await page.mouse.move(box.x + at.x, box.y + at.y)
+    await expect.poll(() => tipBox(page, plot)).not.toBeNull()
+    const tip = (await tipBox(page, plot))!
+    // 牌左右各留 2px：被绘图区的裁剪截掉时右沿正好贴着绘图区右边。
+    expect(tip.left).toBeGreaterThanOrEqual(1)
+    expect(tip.right).toBeLessThanOrEqual(plot.right - 1)
+    // 带颜色的涨跌数字整段在牌里（没被挤出去）：品红色的像素都在牌的外框里，而且有。
+    const digits = await count(
+      page,
+      MAGENTA,
+      { x: (tip.left + tip.right) / 2, from: tip.top, to: tip.bottom, half: (tip.right - tip.left) / 2 },
+      60,
+    )
+    expect(digits).toBeGreaterThan(10)
   })
 })

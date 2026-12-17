@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**Hover cards fit inside narrow charts.** When the plot area is too narrow for a long line, the card wraps it instead of being cut off at the right edge; numbers such as percentage changes are never split.'
+time: 2026-12-17T15:39:30.38771799+08:00

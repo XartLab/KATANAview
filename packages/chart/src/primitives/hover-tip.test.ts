@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { placeTip } from './hover-tip'
+import type { TipRun } from '../model/types'
+import { placeTip, wrapTipLine } from './hover-tip'
 
-// 悬停牌摆在哪（primitives/hover-tip.ts）。坐标都是窗格内的 CSS 像素。
+// 悬停牌摆在哪、太宽时怎么折行（primitives/hover-tip.ts）。坐标都是窗格内的 CSS 像素。
 
 const area = { width: 400, height: 300 }
 /** 时间轴标记的外框：主图最下面那条 18px 的带里。 */
@@ -37,7 +38,51 @@ describe('placeTip', () => {
     expect(placeTip(mark, size, area, [away]).top).toBe(284 - 6 - 80)
   })
 
-  it('牌比窗格宽时左边至少留 2px', () => {
+  it('牌比窗格宽时左边至少留 2px（折行由 wrapTipLine 管，这里只保证不往左出格）', () => {
     expect(placeTip(mark, { width: 500, height: 40 }, area, []).left).toBe(2)
+  })
+})
+
+/** 量宽：每个字 10，tabular 的段里每个字 6。 */
+const measure = (run: TipRun) => Array.from(run.text).length * (run.tabular ? 6 : 10)
+const text = (row: { runs: TipRun[] }) => row.runs.map((run) => run.text).join('')
+
+describe('wrapTipLine', () => {
+  const line: TipRun[] = [
+    { text: '11-25 · 1 条 · 行业与题材 · 当日 ' },
+    { text: '−1.26%', color: '#f00', tabular: true },
+  ]
+
+  it('放得下就是一行，原样不动', () => {
+    expect(wrapTipLine(line, 1000, 20, measure)).toEqual([{ runs: line, indent: false }])
+  })
+
+  it('放不下时在「 · 」后面断，续行缩进；每行都不超过可用宽（续行扣掉缩进）', () => {
+    const rows = wrapTipLine(line, 150, 20, measure)
+    expect(rows.length).toBeGreaterThan(1)
+    expect(rows[0].indent).toBe(false)
+    expect(rows.slice(1).every((row) => row.indent)).toBe(true)
+    for (const row of rows)
+      expect(row.runs.reduce((sum, run) => sum + measure(run), 0)).toBeLessThanOrEqual(150 - (row.indent ? 20 : 0))
+    // 断在分隔符后面，行尾不留空格；字一个不少。
+    expect(text(rows[0]).endsWith('·')).toBe(true)
+    expect(rows.map(text).join(' ').replace(/\s+/g, '')).toBe(
+      line
+        .map((run) => run.text)
+        .join('')
+        .replace(/\s+/g, ''),
+    )
+  })
+
+  it('tabular 的涨跌数字整段在一行里、颜色跟着，也不跟前面的「当日」分开', () => {
+    const rows = wrapTipLine(line, 120, 20, measure)
+    const pct = rows.flatMap((row) => row.runs).filter((run) => run.tabular)
+    expect(pct).toEqual([{ text: '−1.26%', color: '#f00', tabular: true }])
+    expect(text(rows.find((row) => row.runs.some((run) => run.tabular))!)).toBe('当日 −1.26%')
+  })
+
+  it('没有分隔符的一长段逐字断，每行至少一个字', () => {
+    const rows = wrapTipLine([{ text: '一二三四五六七八九十' }], 35, 0, measure)
+    expect(rows.map(text)).toEqual(['一二三', '四五六', '七八九', '十'])
   })
 })
