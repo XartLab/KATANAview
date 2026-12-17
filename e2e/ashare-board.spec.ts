@@ -57,6 +57,43 @@ const reach = (wrap: Locator) =>
     return seen ? 'scrolls' : 'clipped'
   })
 
+/**
+ * 数字列与状态列不裁（#2878）：格里每个数字格、状态格的字放得下（scrollWidth <= clientWidth），每行看得见的格子右沿不出这一格。
+ * 连板梯队是分组列表（DataGrid 的格子带 data-col），盘中异动是时间流（时间、类型、数值三格）。返回出问题的格（「列 字」），空数组是都放得下。
+ */
+const NUMBER_COLUMNS = ['changePercent', 'firstSealedAt', 'sealAmount', 'breaks', 'status']
+const clippedCells = (cell: Locator) =>
+  cell.evaluate((el, keys) => {
+    const right = el.getBoundingClientRect().right
+    const shown = (node: Element) => node.getClientRects().length > 0
+    const reads = [
+      ...keys.map((key) => `[data-row] [data-col="${key}"]`),
+      '.kc-an-feed-time',
+      '.kc-an-feed-type',
+      '.kc-an-feed-value',
+    ]
+    const bad: string[] = []
+    for (const node of el.querySelectorAll<HTMLElement>(reads.join(', ')))
+      if (shown(node) && node.scrollWidth > node.clientWidth) bad.push(`裁了 ${node.textContent}`)
+    for (const row of el.querySelectorAll('[data-row], .kc-an-feed > li'))
+      for (const part of row.children)
+        if (shown(part) && part.getBoundingClientRect().right > right + 0.5) bad.push(`出格 ${part.textContent}`)
+    return bad
+  }, NUMBER_COLUMNS)
+
+/** 把这一格压到 width 像素宽（等同在宽屏上把它拖窄；210 是看板一格最窄的宽，board-fit.ts 的 MIN_TILE_PX），返回还原的函数。 */
+async function narrowTile(cell: Locator, width: number) {
+  await cell.evaluate((el, px) => {
+    el.style.width = `${px}px`
+    el.style.maxWidth = `${px}px`
+  }, width)
+  return () =>
+    cell.evaluate((el) => {
+      el.style.width = ''
+      el.style.maxWidth = ''
+    })
+}
+
 const board = (page: Page) => page.locator('.kc-board')
 const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[aria-label="${name}"]`)
 
@@ -89,6 +126,29 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
   await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
   await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
+
+  // 数字列与状态列不裁（#2878）：1600×900 整板下连板梯队的状态胶囊、盘中异动的涨跌幅都在格内、字写全；挤不下先省略名字，再收次要列。
+  // 再把两格各压到 210px（看板一格最窄的宽）：照样不裁、整行不出格，涨跌幅照旧涨红跌绿带正负号。
+  const changes = tile(page, '盘中异动')
+  await expect(ladder.locator('[data-row] [data-col="status"]').first()).toBeVisible()
+  await expect(changes.locator('.kc-an-feed-value').first()).toBeVisible()
+  for (const cell of [ladder, changes]) await expect.poll(() => clippedCells(cell)).toEqual([])
+  for (const cell of [ladder, changes]) {
+    const restore = await narrowTile(cell, 210)
+    await expect.poll(() => cell.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(210)
+    await expect.poll(() => clippedCells(cell)).toEqual([])
+    if (cell === changes) {
+      const up = changes.locator('.kc-an-feed-value.is-up').first()
+      const down = changes.locator('.kc-an-feed-value.is-down').first()
+      await expect(up).toHaveText(/^\+\d/)
+      await expect(down).toHaveText(/^[−-]\d/)
+      // 涨红跌绿（A 股）：两种颜色都在、不一样，也不是名字的白字。
+      const colorOf = (value: Locator) => value.evaluate((el) => getComputedStyle(el).color)
+      const name = await colorOf(changes.locator('.kc-an-feed-name').first())
+      await expect.poll(async () => new Set([await colorOf(up), await colorOf(down), name]).size).toBe(3)
+    }
+    await restore()
+  }
 
   // 表比格子宽不裁：每一格的表要么收起低优先级的列、表头写「+N 列」（KatanaUI#122），要么在格内横向滚动，走得到最后一列；
   // 1600 宽下热门板块的表收起了列：点「+N 列」摊开全部、转成横向滚动，第一列固定不动，再点「收起」回来。
