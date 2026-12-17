@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { NewsRow } from '../kit/news-data'
 import {
   daysParams,
+  NEWS_NOTE_FULL_MIN,
+  newsNoteCompact,
   groupByImpact,
   railParams,
   remainingCount,
@@ -107,5 +109,16 @@ describe('区间栏按影响类型分组', () => {
   it('表里没有的类型排在表里有的后面、没标过的前面', () => {
     const groups = groupByImpact([item('a', '新类型'), item('b', null, false), item('c', '公告')], order)
     expect(groups.map((group) => group.impact)).toEqual(['公告', '新类型', null])
+  })
+})
+
+describe('窄图上新闻说明缩成图标（PR #2433 第 96 轮评审）', () => {
+  it('320、480 px 宽的绘图区缩成图标，900 px 照常写全文；还没量到宽度写全文', () => {
+    expect(newsNoteCompact(320)).toBe(true)
+    expect(newsNoteCompact(480)).toBe(true)
+    expect(newsNoteCompact(NEWS_NOTE_FULL_MIN - 1)).toBe(true)
+    expect(newsNoteCompact(NEWS_NOTE_FULL_MIN)).toBe(false)
+    expect(newsNoteCompact(900)).toBe(false)
+    expect(newsNoteCompact(null)).toBe(false)
   })
 })

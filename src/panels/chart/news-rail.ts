@@ -91,6 +91,18 @@ export function setNewsNote(id: string, next: string | null) {
 }
 export const useNewsNote = (id: string): string | null => useSyncExternalStore(subscribe, () => notes.get(id) ?? null)
 
+/**
+ * 绘图区窄于这个宽度（CSS 像素）时，新闻标记的说明缩成状态牌里的一个图标（悬停、聚焦出全文），不占图例的地方（PR #2433 第 96 轮评审：
+ * 360 px 宽的格子里全文的牌子把主图例挤成一列）。720 是实测加出来的：900 px 宽的图上主图例第一行（品种、周期、开高低收、涨跌）
+ * 量得 462 px，全文的牌子 183 px，加上牌子离右边的 72 px（价格轴）、图例与牌子之间的 8 px 和图例左右各 8 px，共约 741 px，取整往下到 720
+ * （差的那点是涨跌那一段，写不下在行尾截掉）。按绘图区的宽切，不按内容量，宽度不变时不会来回切（不抖）。
+ */
+export const NEWS_NOTE_FULL_MIN = 720
+
+/** 这么宽的绘图区里新闻说明要不要缩成图标；还没量到宽度（null）照常写全文。 */
+export const newsNoteCompact = (plotWidth: number | null): boolean =>
+  plotWidth !== null && plotWidth < NEWS_NOTE_FULL_MIN
+
 export type RailGroup = { key: string; impact: string | null; rows: NewsRow[] }
 
 /**

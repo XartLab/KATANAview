@@ -1897,6 +1897,19 @@
   font: var(--text-caption) var(--font-sans);
   line-height: 1.3;
 }
+/* 窄的图上新闻标记的说明缩成的图标（news-rail.ts 的 NEWS_NOTE_FULL_MIN）：跟别的牌子一样的底和框，悬停、聚焦出全文，所以接指针。 */
+.kc-chart-badges .kc-chart-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  pointer-events: auto;
+  cursor: default;
+}
+.kc-chart-badge-icon svg {
+  width: 12px;
+  height: 12px;
+}
 /* 没数据源的视图（#1652、#1654）：单选钮禁用（变灰），下面一行写缺什么连接，右边一个可点的「去连接」。 */
 .kc-ss-options .kc-ss-view {
   display: flex;
