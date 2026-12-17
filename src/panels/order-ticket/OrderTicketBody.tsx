@@ -651,7 +651,7 @@ function OrderTicketForm({
       )}
       <QtyBlock
         unit={unit}
-        units={unitsOf(margin, faceValue !== null).map((id) => [id, unitName(id)] as const)}
+        units={unitsOf(margin, faceValue !== null, riskQty).map((id) => [id, unitName(id)] as const)}
         onUnit={changeUnit}
         typed={typed}
         onTyped={setTyped}
