@@ -474,7 +474,10 @@ async function main() {
       ...(process.env.KATANA_DETECT === 'off'
         ? {}
         : {
-            detect: createDefaultDetection((message, error) => console.error(`[detect] ${message}`, error ?? '')).list,
+            detect: createDefaultDetection(
+              (message, error) => console.error(`[detect] ${message}`, error ?? ''),
+              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine'],
+            ).list,
           }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),

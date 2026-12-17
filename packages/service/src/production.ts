@@ -298,7 +298,7 @@ export function createProductionSources({
         },
         engineProcess.channel,
       ),
-      detect: createDefaultDetection(log).list,
+      detect: createDefaultDetection(log, ['qmt', 'engine']).list,
       log,
     }),
     dataSources: firstAdmin(

@@ -6,10 +6,15 @@ import { engineDetector } from './engines/detect.ts'
 import { engineUrlFromEnv } from './engines/nautilus-bridge.ts'
 import { qmtDetector } from './exchanges/qmt/detect.ts'
 
-export function createDefaultDetection(log: (message: string, error?: unknown) => void): Detection {
+/** available：这个服务装配了管理接口的提供方；没装配的探到了也连不上，不报。 */
+export function createDefaultDetection(
+  log: (message: string, error?: unknown) => void,
+  available: readonly string[],
+): Detection {
   const probes = realProbes()
+  const detectors = [qmtDetector(probes), engineDetector(probes, engineUrlFromEnv(process.env) ?? ENGINE_BRIDGE_URL)]
   const detection = createDetection(
-    [qmtDetector(probes), engineDetector(probes, engineUrlFromEnv(process.env) ?? ENGINE_BRIDGE_URL)],
+    detectors.filter((item) => available.includes(item.provider)),
     { log },
   )
   detection.warm()
