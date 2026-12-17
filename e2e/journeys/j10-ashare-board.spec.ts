@@ -15,6 +15,32 @@ const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[a
 const tabs = (page: Page) => page.getByRole('navigation', { name: '工作区' })
 
 /**
+ * 格头里越过格头的件（#2870）：格号、页签、说明钮、新鲜度徽标、控件各自左右沿都要在格头里，每个页签都要整个落在页签条里
+ * （窄了收成省略号，不被裁成半个字）。返回越界的件（类名或页签的字），空的就是都在。报头平时不带格头，宽是 0，跳过。
+ */
+const headOverflow = (page: Page) =>
+  board(page)
+    .locator('.kc-board-tile-head')
+    .evaluateAll((heads) =>
+      heads.flatMap((head) => {
+        const box = head.getBoundingClientRect()
+        if (box.width === 0) return []
+        const out: string[] = []
+        for (const item of head.children) {
+          const rect = item.getBoundingClientRect()
+          if (rect.width > 0 && (rect.left < box.left - 0.5 || rect.right > box.right + 0.5))
+            out.push(String(item.className))
+        }
+        for (const strip of head.querySelectorAll('.kc-board-tabs')) {
+          const edge = strip.getBoundingClientRect().right
+          for (const tab of strip.children)
+            if (tab.getBoundingClientRect().right > edge + 0.5) out.push(tab.textContent ?? '')
+        }
+        return out
+      }),
+    )
+
+/**
  * 市场宽度那一格里的全景条（#2870）：五个大数（涨跌家数）各自整个落在格子正文里吗（counts）；整条全景条连下面的数据时间都在吗（whole）。
  * 正文停在最上面（刚打开）时量；被格底、来源行切掉一截就是 false。
  */
@@ -105,8 +131,22 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(board(page).locator('.kc-board-lack')).toHaveCount(0)
     await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
     await expect(board(page)).not.toContainText(/USDT/)
-    // 格子不裁（#2870）：市场宽度那一格先摆全景条，1600×900 下整条连数据时间都在格子里，涨跌家数的大字不被格底与来源行切掉。
+    // 格子不裁（#2870）：市场宽度那一格先摆全景条，1600×900 下整条连数据时间都在格子里，涨跌家数的大字不被格底与来源行切掉；格头里没有件越界。
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
+    await expect.poll(() => headOverflow(page)).toEqual([])
+  })
+
+  await test.step('2b. 面板窄了（格子约 250px）格头与大数都不被裁。', async () => {
+    // 1000 宽时一格 10 列约 250px（还在原样排的一档，board-fit.ts 的 MIN_TILE_PX 是 210）：徽标只留灯、没选中的页签收成省略号，
+    // 格头里每一样都在格头里；全景条的五个大数放不下一行就折行，照样整个落在格子里。
+    await page.setViewportSize({ width: 1000, height: 900 })
+    const breadth = tile(page, '市场宽度')
+    await expect.poll(() => breadth.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(270)
+    await expect.poll(() => headOverflow(page)).toEqual([])
+    await expect(breadth.locator('.kc-fresh .kc-fresh-text')).toBeHidden()
+    await expect(breadth.locator('.kc-fresh .k-led')).toBeVisible()
+    await expect.poll(() => pulseFits(breadth)).toMatchObject({ counts: true })
+    await page.setViewportSize({ width: 1600, height: 900 })
   })
 
   await test.step('3. 点一只票，图表跳过去。', async () => {

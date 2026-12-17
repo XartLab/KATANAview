@@ -207,9 +207,35 @@
   height: 22px;
   padding: 0 12px;
 }
+/* 格子窄了格头怎么让（#2870）：原来页签条整条一起收、越界的部分直接裁掉，没选中的页签被裁成半个字（「跌」「A」），
+   再窄就轮到靠右的新鲜度徽标被格子右沿裁掉。现在按先后让：没选中的页签先收成「题材…」（各自带省略号，不裁半个字），
+   选中的页签不收（最多收到页签条那么宽，也是省略号）；徽标放不下整段字时只留那盏灯（见下面 board-head 的容器查询）。 */
+.kc-board-tile-head {
+  container: board-head / inline-size;
+}
+.kc-board-tabs > .kc-board-tab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-board-tabs > .kc-board-tab.is-on {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 /* 格头的新鲜度徽标（#2720）：靠右、在格头控件前面，一直显示（控件平时藏着，徽标不藏）。 */
 .kc-board-tile-head > .kc-fresh {
   margin-left: auto;
+}
+/* 格头不到 270px 宽时徽标只留灯（红灯就是停更），读数与状态在悬停卡和无障碍名里，点一下照样重取。
+   270 是推导：格头里不让的几样按最宽算——左右内边 8 + 4、格号 14、一个四字页签 68、说明钮 18、整段徽标 70（「10 分钟前」「23 小时前」实测）、
+   控件最多三个钮 64、五样之间四个间隔各 6——合起来 270；再窄整段徽标就只能挤掉页签或被右沿裁掉。 */
+@container board-head (width < 270px) {
+  .kc-board-tile-head > .kc-fresh {
+    gap: 0;
+  }
+  .kc-board-tile-head > .kc-fresh .kc-fresh-text {
+    display: none;
+  }
 }
 .kc-board-tile-head > .kc-fresh + .kc-board-ctls {
   margin-left: 0;
