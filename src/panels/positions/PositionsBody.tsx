@@ -300,7 +300,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   }
 
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame ctx={ctx} strip>
       {input.accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : tree.totals.rows === 0 && input.accounts.every((account) => account.venue != null) ? (

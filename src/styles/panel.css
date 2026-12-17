@@ -2536,6 +2536,28 @@ button.kc-object-name:hover {
 .k-in.kc-dom-trade-input {
   width: 84px;
 }
+.kc-dom-mkt-row {
+  flex-wrap: nowrap;
+}
+.k-btn.kc-dom-mkt {
+  flex: 1;
+  font-weight: 600;
+}
+.k-btn.kc-dom-mkt.is-buy {
+  border-color: var(--pnl-up);
+  color: var(--pnl-up);
+}
+.k-btn.kc-dom-mkt.is-sell {
+  border-color: var(--pnl-down);
+  color: var(--pnl-down);
+}
+.kc-dom-mkt-qty {
+  min-width: 48px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 .kc-dom-trade-position {
   flex: 1;
   min-width: 0;
@@ -4464,6 +4486,31 @@ button.kc-object-name:hover {
 }
 .kc-lt-note.is-warn {
   color: var(--signal-amber);
+}
+/* 账户条（照 TradingView 账户管理器那一排）：左边账户名或账户下拉，右边一排读数；读数格复用 StatStrip，压成一行高 */
+.kc-lt-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-lt-strip-name {
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-lt-strip-currency {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lt-strip .k-stat-strip {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 8px;
+  border-bottom: 0;
 }
 .kc-lt-pending {
   justify-content: space-between;

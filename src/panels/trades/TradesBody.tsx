@@ -64,7 +64,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
     rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
   ].filter((line) => line !== null)
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame ctx={ctx} strip>
       <PendingNotice ctx={ctx} count={pendingTrades} />
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
