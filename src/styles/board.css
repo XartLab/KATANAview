@@ -271,6 +271,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  /* 正文自成一层：里面的 z-index（表格的 sticky 表头是 2）只在正文里比，盖不过整格的铭牌（.kc-board-idle）。 */
+  isolation: isolate;
 }
 /* 滚动条（用户 2026-11-11：要很细，基本上看不到）：4px，平时透明，指到那一块才出一条淡线。
    Chrome 里只要写了标准的 scrollbar-width，::-webkit-scrollbar 的宽度就不生效（原型里实测 4px 变成 10px），
@@ -620,7 +622,8 @@
 }
 
 /* 整格没有数时盖一块铭牌，写是哪一种空与原因（取数中、超时、返回为空、报错），不画假数据（#1801）。
-   盖在格子的正文上、不盖格头（格头的控件照常点得到）；左边 2px 竖条的颜色跟着状态走，字永远在，不单靠颜色。 */
+   盖在格子的正文上、不盖格头（格头的控件照常点得到）；左边 2px 竖条的颜色跟着状态走，字永远在，不单靠颜色。
+   内容在正文区里上下左右居中、一项一行（第 98 轮：原来从左上角排起、被表头挡住）；报头只有一行高，照旧横排。 */
 .kc-board-tile {
   position: relative;
 }
@@ -629,12 +632,13 @@
   inset: 24px 0 0;
   z-index: 1;
   display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: baseline;
-  gap: 2px 8px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   padding: 8px 12px;
   overflow: auto;
+  text-align: center;
   background: var(--bg-100);
   box-shadow: inset 2px 0 0 var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -644,9 +648,11 @@
 }
 .kc-board-tile.is-masthead:not(.is-max) > .kc-board-idle {
   inset-block-start: 0;
-  flex-wrap: nowrap;
-  align-items: center;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
   overflow: hidden;
+  text-align: start;
 }
 .kc-board-tile.is-empty > .kc-board-idle,
 .kc-board-tile.is-timeout > .kc-board-idle {
@@ -667,6 +673,8 @@
 }
 .kc-board-idle code {
   color: var(--ink-300);
+  /* 数据集名单折成两行时两行差不多长，不把一个名字拆到下一行只剩两个字。 */
+  text-wrap: balance;
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;
   -webkit-font-smoothing: none;
