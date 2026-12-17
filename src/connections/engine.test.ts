@@ -35,6 +35,7 @@ const SNAPSHOT: EngineSnapshot = {
   fills: [],
   positions: [],
   instances: [],
+  instruments: [],
   interventions: null,
 }
 
