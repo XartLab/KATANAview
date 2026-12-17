@@ -316,7 +316,8 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       // 开栏只是把图挤窄：可见的逻辑范围前后相等。
       await expect.poll(() => visibleRange(page)).toEqual(rangeBefore)
       // 开栏把图挤窄、标记重画（挤不下的并成一簇）以后，11-25 仍点得到：单独的直接点，并进簇的经弹层选。
-      await openDay(page, testInfo, '2026-11-25')
+      // 开栏后图约 670px 宽、可见范围不变，日线柱距只有几像素，比两个标记不叠所要的间距（约 23px）小：11-23 至 11-26 并成一簇，11-25 经弹层选。
+      expect(await openDay(page, testInfo, '2026-11-25')).toBe('group')
       await expect(rail.locator('.kc-news-title-head')).toHaveText(/^2026-11-25 · 1 条$/)
       await expect(rail.locator('.kc-news-row').first()).toContainText('盘后')
       await shot(page, testInfo, 'step5-day-rail')
