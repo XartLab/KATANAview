@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
-import { fitColumns } from './fit-columns'
+import { fitColumns, type NameShrink } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
@@ -337,16 +337,23 @@ export function columnWidths(
 }
 
 /**
- * 名称列（第一列）挤不下时最窄缩到多宽（#2878）：4 个字（同上面文字列的下限）加内距，品种列再加圆标 18px 与 6px 间隔；
- * 第一列不是文字或品种列（数字、条形、徽标）时不缩，返回 null。
+ * 名称列放得下最长的真实 A 股简称：证券简称最长 4 个汉字，风险警示的票前面再加「*ST」（沪深交易所的证券简称规则，待核对：
+ * 2026-12-18 没读到交易所的原文，只有这条口径，#2878 主会话定）。按这一列的字体量这串字，不写死像素。
  */
-function nameFloor(column: TableColumn | undefined, density: TableDensity): number | null {
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只拿来量宽、不上屏的字（四个汉字字宽一样，取哪个都行），不是界面文案
+const LONGEST_SHORT_NAME = '*ST国国国国'
+
+/**
+ * 名称列（第一列）挤不下时缩到哪（#2878）：floor 放得下 LONGEST_SHORT_NAME，真名在它以内不省略；min 是省略以后最窄的宽，2 个字。
+ * 都加内距，品种列再加圆标 18px 与 6px 间隔。第一列不是文字或品种列（数字、条形、徽标）时不缩，返回 null。
+ */
+function nameShrink(column: TableColumn | undefined, density: TableDensity): NameShrink | null {
   if (!column) return null
-  const pad = CELL_PAD[density]
-  const { em } = textMeter()
-  if (column.item === 'symbol') return Math.ceil(em * 4 + 24 + pad)
-  if (column.item === undefined && (!column.format || column.format === 'text')) return Math.ceil(em * 4 + pad)
-  return null
+  const symbol = column.item === 'symbol'
+  if (!symbol && !(column.item === undefined && (!column.format || column.format === 'text'))) return null
+  const extra = CELL_PAD[density] + (symbol ? 24 : 0)
+  const { measure, em } = textMeter()
+  return { floor: Math.ceil(measure(LONGEST_SHORT_NAME) + extra), min: Math.ceil(em * 2 + extra) }
 }
 
 /**
@@ -448,7 +455,8 @@ export function DataTable({
       density,
     ),
     columnPriorities(columns).map((rank) => rank.priority),
-    nameFloor(columns[0], density),
+    new Set(columns.flatMap((column, i) => (column.pin ? [i] : []))),
+    nameShrink(columns[0], density),
     containerWidth ?? measured,
     !collapseColumns,
   )
