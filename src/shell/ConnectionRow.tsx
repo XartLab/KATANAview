@@ -8,6 +8,7 @@ import {
   connectionName,
   CUSTOM_API,
   isLocalPathConnection,
+  isProcessConnection,
   providerName,
   type Connection,
 } from '../connections/connection'
@@ -120,7 +121,11 @@ export function ConnectionRow({
                   <span
                     className="kc-conn-env"
                     data-env={
-                      connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env
+                      connection.provider === 'sim' ||
+                      connection.provider === CUSTOM_API ||
+                      isProcessConnection(connection)
+                        ? 'sim'
+                        : connection.env
                     }
                   >
                     {connectionEnvName(connection.provider, connection.env)}

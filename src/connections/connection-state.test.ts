@@ -226,3 +226,35 @@ describe('Alpaca（只读行情）', () => {
     expect(kinds(bare)).toEqual(['unconfigured', 'unavailable', 'unavailable'])
   })
 })
+
+describe('策略引擎（本机进程）', () => {
+  const engine = (patch: Partial<Connection> = {}) =>
+    on({ ...newConnection({ id: 'e1', provider: 'engine' }), on: true, ...patch })
+  const row = (link: string, reason?: string) => ({
+    id: 'e1',
+    stored: 'ok' as const,
+    active: link === 'running',
+    connected: true,
+    link,
+    ...(reason ? { reason } : {}),
+    warnings: [],
+  })
+  it('实盘环境也不算「实盘没开放」：状态只看服务里这一行，账户与下单不适用', () => {
+    const running = describeConnection(engine(), context({ info: null, server: row('running') }))
+    expect(kinds(running)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(running.account.text).toBe('不适用')
+  })
+  it('退出了在重启：写重连和最后几行错误输出；起不来是出错', () => {
+    const again = describeConnection(
+      engine(),
+      context({ info: null, server: row('restarting', 'ModuleNotFoundError: nautilus_trader') }),
+    )
+    expect(again.market.status.kind).toBe('reconnecting')
+    expect(again.market.detail).toContain('nautilus_trader')
+    const failed = describeConnection(engine(), context({ info: null, server: row('failed', 'no scripts/katana.py') }))
+    expect(failed.market.status.kind).toBe('error')
+    expect(describeConnection(engine({ on: false }), context({ server: row('stopped') })).market.status.kind).toBe(
+      'idle',
+    )
+  })
+})

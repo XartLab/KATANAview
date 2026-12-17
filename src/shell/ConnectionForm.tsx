@@ -8,18 +8,14 @@ import {
   defaultAutoConnect,
   defaultName,
   connectionEnvName,
+  needsSecrets,
   newConnection,
   providerInfo,
   type Connection,
   type ConnectionEnv,
+  type ProviderField,
 } from '../connections/connection'
-import {
-  EMPTY_SECRETS,
-  secretLabel,
-  secretsComplete,
-  secretsEmpty,
-  type ProviderChoice,
-} from '../connections/connection-list'
+import { draftComplete, draftEmpty, EMPTY_DRAFT, type ProviderChoice } from '../connections/connection-list'
 import {
   createConnectionVault,
   saveConnection,
@@ -37,7 +33,8 @@ import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleController } from '../workspace/store'
 
-// 连接窗里的「添加」和「设置」表单。添加只有三样（#1671）：粘贴框、Key / Secret、Passphrase，一个「连接」按钮 = 存密钥 + 服务端验证 + 连上；
+// 连接窗里的「添加」和「设置」表单，所有提供方同一个形状：输入框照提供方声明画（connection.ts 的 fields），必填的在前、可选的收在「高级」里，
+// 一个「连接」按钮 = 交给本机服务验证并存 + 连上；OKX 另有一个粘贴框（#1671）；
 // 提供方在上一屏的卡片里选好了（ProviderCards），名称自动取「提供方 + 环境」、环境只有模拟盘、启动时自动连接按默认开，要改去这一行的设置。
 // 设置表单保留名称、环境、启动时自动连接、可选的新密钥，按钮仍叫「保存」。
 // 点「连接」（设置里是「保存」）时本机服务先向交易所验一次，验不过什么都不存，错误写在出错的字段旁（留着输入让人改）；存好以后清空输入框：密钥只活在这个表单的输入框里，
@@ -96,7 +93,7 @@ export function ConnectionForm({
   const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
-  const [secrets, setSecrets] = useState(EMPTY_SECRETS)
+  const [secrets, setSecrets] = useState(EMPTY_DRAFT)
   // 粘贴框的结果：认不出，或填好了（带提现权限要提醒关掉；没有交易权限只能看、不能下单）。
   const [pasteResult, setPasteResult] = useState<'failed' | { canWithdraw: boolean; canTrade: boolean | null } | null>(
     null,
@@ -113,7 +110,7 @@ export function ConnectionForm({
 
   // 本地通达信：填的是 vipdoc 文件夹的路径，由本机服务校验并存着；编辑时从服务读现在的路径（偏好里不留一份）。
   const localPath = info.localPath === true
-  const [pathText, setPathText] = useState('')
+  const pathText = secrets.path ?? ''
   const editingId = editing?.id ?? null
   const editingProvider = editing?.provider ?? null
   useEffect(() => {
@@ -121,7 +118,8 @@ export function ConnectionForm({
     if (editingId === null || !endpoint || !providerInfo(editingProvider ?? '').localPath) return
     let current = true
     void callTdxLocal(endpoint, 'GET').then((result) => {
-      if (current && result.ok && result.path !== null) setPathText((typed) => (typed === '' ? result.path! : typed))
+      if (current && result.ok && result.path !== null)
+        setSecrets((typed) => ((typed.path ?? '') === '' ? { ...typed, path: result.path! } : typed))
     })
     return () => {
       current = false
@@ -132,15 +130,16 @@ export function ConnectionForm({
   const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
 
   const label = providers.find((item) => item.id === provider)?.name
-  const needsKeys = info.secrets.length > 0
+  const needsKeys = needsSecrets(provider)
   const endpoint = localService.endpoint()
-  // 网页版（没有本机服务）存不了密钥：密钥要交给本机服务加密保存。
+  // 网页版（没有本机服务）存不了：设置与密钥都交给本机服务保存。
   const cannotStore = needsKeys && endpoint === null
-  const vaultDown = needsKeys && vault?.state === 'unavailable' ? vault.reason : null
+  const vaultDown =
+    needsKeys && info.fields.some((field) => field.secret) && vault?.state === 'unavailable' ? vault.reason : null
   const optionalKeys = editing !== null
   const keysReady = optionalKeys
-    ? secretsEmpty(secrets) || secretsComplete(info.secrets, secrets)
-    : secretsComplete(info.secrets, secrets)
+    ? draftEmpty(secrets) || draftComplete(info.fields, secrets)
+    : draftComplete(info.fields, secrets)
   const pathReady = !localPath || (endpoint !== null && !duplicate && (editing !== null || pathText.trim() !== ''))
   const canSubmit = !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
 
@@ -157,7 +156,7 @@ export function ConnectionForm({
         name: name.trim() || (label ? defaultName(provider, env, label) : undefined),
         autoConnect,
       })
-    const saveKeys = needsKeys && !(optionalKeys && secretsEmpty(secrets))
+    const saveKeys = needsKeys && !(optionalKeys && draftEmpty(secrets))
     let warnings: string[] = []
     if (localPath && endpoint && pathText.trim() !== '') {
       setBusy(true)
@@ -189,7 +188,7 @@ export function ConnectionForm({
     // 添加即连接：存好的这一行马上连上，不再要人回列表点一次。
     if (editing === null && result.ok) controller.connectionAction({ type: 'setOn', id: base.id, on: true })
     // 交出去了就不在界面里留着。
-    setSecrets(EMPTY_SECRETS)
+    setSecrets(EMPTY_DRAFT)
     if (!result.ok) {
       setError({ field: null, text: result.message ?? t`没有连上` })
       return
@@ -216,13 +215,30 @@ export function ConnectionForm({
     return true
   }
 
-  const set = (field: keyof typeof secrets) => (event: { target: { value: string } }) =>
+  const set = (field: string) => (event: { target: { value: string } }) =>
     setSecrets({ ...secrets, [field]: event.target.value })
 
   // 这一项出错时的说明（紧跟在它下面）；aria-describedby 把它和输入框连起来。
   const fieldError = (field: FailureField) =>
     error?.field === field ? <ErrorNote id={`${formId}-error`} error={error} wide /> : null
   const invalid = (field: FailureField) => error?.field === field
+
+  const fieldInput = (field: ProviderField) => (
+    <>
+      <KeyField
+        id={`${formId}-${field.key}`}
+        label={field.label()}
+        plain={!field.secret}
+        value={secrets[field.key] ?? ''}
+        disabled={busy || cannotStore || vaultDown !== null}
+        placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
+        invalid={invalid(field.key)}
+        describedBy={invalid(field.key) ? `${formId}-error` : undefined}
+        onChange={set(field.key)}
+      />
+      {fieldError(field.key)}
+    </>
+  )
 
   return (
     <form
@@ -242,7 +258,7 @@ export function ConnectionForm({
             <>
               <label htmlFor={`${formId}-env`}>{t`环境`}</label>
               <span id={`${formId}-env`} className="kc-conn-env-line">
-                <span className="kc-conn-env" data-env={provider === 'sim' ? 'sim' : env}>
+                <span className="kc-conn-env" data-env={provider === 'sim' || info.process ? 'sim' : env}>
                   {connectionEnvName(provider, env)}
                 </span>
                 {provider === 'okx' && <small className="k-help">{t`实盘账户还没开放。`}</small>}
@@ -305,48 +321,23 @@ export function ConnectionForm({
           />
         </>
       )}
-      {localPath && (
-        <>
-          <label htmlFor={`${formId}-path`}>{t`vipdoc 路径`}</label>
-          <TextInput
-            id={`${formId}-path`}
-            size="sm"
-            autoComplete="off"
-            spellCheck={false}
-            value={pathText}
-            placeholder={t`例：D:/new_tdx/vipdoc`}
-            maxLength={1000}
-            disabled={busy}
-            onChange={(event) => setPathText(event.target.value)}
-          />
-        </>
+      {info.fields
+        .filter((field) => field.required)
+        .map((field) => (
+          <Fragment key={field.key}>{fieldInput(field)}</Fragment>
+        ))}
+      {info.fields.some((field) => !field.required) && (
+        <details className="kc-conn-guide kc-conn-form-wide">
+          <summary>{t`高级`}</summary>
+          <div className="kc-conn-advanced">
+            {info.fields
+              .filter((field) => !field.required)
+              .map((field) => (
+                <Fragment key={field.key}>{fieldInput(field)}</Fragment>
+              ))}
+          </div>
+        </details>
       )}
-      {info.secrets.map((field) => (
-        <Fragment key={field}>
-          <KeyField
-            id={`${formId}-${field}`}
-            label={secretLabel(field, provider)}
-            plain={provider === 'qmt' && field === 'apiKey'}
-            value={secrets[field]}
-            disabled={busy || cannotStore || vaultDown !== null}
-            placeholder={
-              optionalKeys
-                ? t`不填就不更换`
-                : field === 'passphrase'
-                  ? t`建 API 时自己设的口令（OKX 不显示）`
-                  : provider === 'qmt'
-                    ? field === 'apiKey'
-                      ? t`ws://Windows 机器的地址:8765`
-                      : t`桥启动时打印的授权 Token`
-                    : undefined
-            }
-            invalid={invalid(field)}
-            describedBy={invalid(field) ? `${formId}-error` : undefined}
-            onChange={set(field)}
-          />
-          {fieldError(field)}
-        </Fragment>
-      ))}
       {editing && !localPath && (
         <>
           <span />
@@ -355,24 +346,11 @@ export function ConnectionForm({
           </Checkbox>
         </>
       )}
-      {localPath && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">
-          {t`读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。`}
-        </p>
-      )}
+      {info.help && <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>}
       {duplicate && (
         <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
           {t`已经有一个本地通达信连接了：在它的「设置」里改路径就行。`}
         </p>
-      )}
-      {provider === 'okx' && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`}</p>
-      )}
-      {provider === 'alpaca' && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">{t`Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。`}</p>
-      )}
-      {provider === 'qmt' && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">{t`桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。`}</p>
       )}
       {provider === 'okx' && !editing && (
         <details className="kc-conn-guide kc-conn-form-wide">
@@ -464,7 +442,7 @@ function KeyField({
   value: string
   disabled: boolean
   placeholder: string | undefined
-  /** 不是保密的输入（桥地址）：明文显示。 */
+  /** 不是保密的输入（地址、路径、命令）：明文显示。 */
   plain: boolean
   invalid: boolean
   describedBy: string | undefined

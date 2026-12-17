@@ -13,6 +13,7 @@ import { getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js
 import { ReadBuffer, serializeMessage } from '@modelcontextprotocol/sdk/shared/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
+import { signalTree } from './process-tree.ts'
 
 /** 一条消息最多多大：SDK 的 STDIO_DEFAULT_MAX_BUFFER_SIZE（10 MiB，2026-11-15 读 shared/stdio.js）。超了整个调用失败，原因写明。 */
 export const MAX_MESSAGE_BYTES = 10 * 1024 * 1024
@@ -22,19 +23,6 @@ export const CLOSE_GRACE_MS = 2000
 const STDERR_TAIL_CHARS = 2000
 
 const platform = process.platform
-
-/** 给整个进程组（POSIX）或整棵进程树（Windows）发信号；发信号与进程退出竞争，出错一律吞掉。 */
-function signalTree(pid: number, signal: NodeJS.Signals): void {
-  if (platform === 'win32') {
-    spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
-    return
-  }
-  try {
-    process.kill(-pid, signal)
-  } catch {
-    // 进程组已经没了
-  }
-}
 
 /**
  * 一个进程现在所有的子孙 pid（POSIX，读 `ps -A -o pid=,ppid=`）：自己 setsid / detached 出去的孙进程不在进程组里，
