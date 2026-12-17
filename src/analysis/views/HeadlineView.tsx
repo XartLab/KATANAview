@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
-import { StaleNote } from '../../ui/StaleNote'
 import { sentenceReasons, type HeadlineSegment } from '../headline'
 import { useGroupReasons } from './reason-group'
-import { ReasonLine } from './ReasonGroup'
+import { ReasonLine, StaleLine } from './ReasonGroup'
 
 /** 结论句：一句话放在工具最上面，比正文大一档；算出来的数用读数的字体，按正负或指定的语义色上色。cite：句末的来源角标。 */
 export function HeadlineView({ segments, cite }: { segments: readonly HeadlineSegment[]; cite?: ReactNode }) {
@@ -30,7 +29,7 @@ export function HeadlineView({ segments, cite }: { segments: readonly HeadlineSe
         {cite}
       </p>
       {!grouped && <ReasonLine reasons={reasons} />}
-      {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
+      <StaleLine stale={stale} />
     </>
   )
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Analysis readings now say when their data stopped updating.** When a dataset fails to refresh after it was fetched once, headlines, readouts, gauges, the A-share market pulse and the sentiment gauge keep the last numbers and show \"stopped at hh:mm\" with the reason underneath; a row of readings shows the note once instead of under every number."
+time: 2026-12-17T21:30:00Z
