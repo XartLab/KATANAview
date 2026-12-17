@@ -1697,6 +1697,10 @@ msgstr "Unassigned"
 msgid "本品种持有"
 msgstr "Buy and hold"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "本机服务没装模拟盘场所，现在不能下单"
+msgstr ""
+
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "权益"
 msgstr "Equity"
