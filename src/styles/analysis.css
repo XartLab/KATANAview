@@ -1301,10 +1301,11 @@
   stroke-width: calc(var(--kc-an-series-line) * 4 + 3px);
   stroke-linecap: round;
 }
+/* 事件层是尺寸容器：旗宽按它的宽（cqw）截，虚线的长按它的高（cqh）算到那一点。 */
 .kc-an-series-events {
   position: absolute;
   inset: 0;
-  container-type: inline-size;
+  container-type: size;
   pointer-events: none;
 }
 .kc-an-series-flag {

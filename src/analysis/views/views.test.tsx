@@ -657,6 +657,20 @@ describe('分析组件的画法', () => {
     expect(empty).toContain('kc-an-series-legend')
   })
 
+  it('事件旗的虚线（#2430）：从旗的下沿连到那一点，长度按事件层的高（cqh）算，不按旗自己的高', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['09:30', '09:31', '09:32']}
+        series={[{ label: 'SSE', kind: 'line', values: [0, 1, 2] }]}
+        events={[{ index: 1, label: 'AI' }]}
+      />,
+    )
+    // 那一点在纵轴一半：虚线到绘图区（三道以下）的一半高。
+    expect(html).toContain(
+      'height:calc(var(--kc-an-series-lanes) + 0.5000 * (100cqh - var(--kc-an-series-lanes)) - 18px)',
+    )
+  })
+
   it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
     const html = textOf(
       <SeriesView

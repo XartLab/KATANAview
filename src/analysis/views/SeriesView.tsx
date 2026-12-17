@@ -5,12 +5,14 @@ import { useId, useRef, useState, type CSSProperties, type PointerEvent } from '
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
-import { pointPosition, stackEvents, EVENT_LANES, type SeriesEvent } from './series-events'
+import { pointPosition, stackEvents, type SeriesEvent } from './series-events'
 import { axisDigits, pointIndex } from './series-axis'
 import { missingSpans, valueRuns } from './series-runs'
 
 const W = 400
 const H = 120
+/** 事件旗一道的高（px），同 analysis.css 的 .kc-an-series-flag。 */
+const LANE = 18
 /** 超过多少根柱就不留缝：240 根（一天的分钟）在 900px 宽的格子里一格约 3.7px，留三成的缝只剩一个像素上下，实测出摩尔纹；60 根以内（30 个交易日）一格十几像素，留缝看得清。取中间的 120。 */
 const DENSE = 120
 /** 最多画几条：再多就看不清了，也用完了系列色。 */
@@ -329,15 +331,16 @@ export function SeriesView({
                   <div
                     key={`${flag.index}-${first?.label}`}
                     className={`kc-an-series-flag${place > 0.6 ? ' is-end' : ''}`}
-                    style={{ left: `${(place * 100).toFixed(2)}%`, top: `${flag.lane * 18}px` }}
+                    style={{ left: `${(place * 100).toFixed(2)}%`, top: `${flag.lane * LANE}px` }}
                     role="group"
                     aria-label={t`${labels[flag.index] ?? ''} 共 ${flag.events.length} 条`}
                   >
                     <span
                       className="kc-an-series-stem"
+                      // 虚线从旗的下沿连到那一点：旗在第 lane 道，绘图区从三道以下开始（--kc-an-series-lanes），高是事件层的高（100cqh）减三道。
                       style={{
-                        top: `${(flag.lane + 1) * 18}px`,
-                        bottom: `calc(${(1 - anchor(flag.index)).toFixed(4)} * (100% - ${EVENT_LANES * 18 + 2}px))`,
+                        top: `${LANE}px`,
+                        height: `calc(var(--kc-an-series-lanes) + ${(1 - anchor(flag.index)).toFixed(4)} * (100cqh - var(--kc-an-series-lanes)) - ${(flag.lane + 1) * LANE}px)`,
                       }}
                       aria-hidden="true"
                     />
