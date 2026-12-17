@@ -51,7 +51,9 @@ export function KpiTile({
       delta={change === undefined ? undefined : change * 100}
       note={
         shown.unavailable ? (
-          grouped ? undefined : shown.text
+          grouped ? undefined : (
+            shown.text
+          )
         ) : shown.stale ? (
           <StaleNote className="is-inline" at={shown.stale.at} reason={shown.stale.reason} />
         ) : undefined

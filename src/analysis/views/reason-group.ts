@@ -15,7 +15,8 @@ export type ReasonSink = {
   reasons(): readonly string[]
 }
 
-const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item, i) => item === b[i])
+const same = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((item, i) => item === b[i])
 
 export function createReasonSink(): ReasonSink {
   const entries = new Map<string, readonly string[]>()

@@ -15,7 +15,8 @@ import { ReasonLine } from './ReasonGroup'
 // 组的收集靠 layout effect，服务端渲染里不跑：这里分开测三件事——组怎么合原因（纯的）、件在组里不自己写、
 // 件不在组里自己写一次且数的位置是「—」。组在浏览器里合起来的样子见 PR 里的截图与浏览器断言。
 
-const render = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>).replaceAll('<!-- -->', '')
+const render = (node: ReactNode) =>
+  renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>).replaceAll('<!-- -->', '')
 const TIMEOUT = '上游超时，60 秒后重试'
 const OTHER = '上游超时，5 秒后重试'
 /** 用户看得到的字里出现几次（不算 title 这类属性：原因那一行的 title 是全文，给悬停看）。 */

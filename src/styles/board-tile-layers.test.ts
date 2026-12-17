@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vite-plus/test'
 // 里面的 z-index 怎么写都只在正文里比，铭牌永远在上面。
 
 const rules = (file: string) =>
-  [...readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
-    ([, selector, body]) => ({ selector: selector!.trim().replace(/\s+/g, ' '), body: body! }),
-  )
+  [
+    ...readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+  ].map(([, selector, body]) => ({ selector: selector!.trim().replace(/\s+/g, ' '), body: body! }))
 
 describe('看板一格的叠放', () => {
   it('格子正文自成一层：里面的 sticky 表头盖不过整格的铭牌', () => {
