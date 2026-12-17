@@ -4019,7 +4019,7 @@ msgstr "The whole A-share market on one screen: a market status strip on top, se
 
 #: src/workspace/templates.ts
 msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
-msgstr ""
+msgstr "One large chart, order ticket and DOM as tabs on the right, positions, orders, accounts and journal at the bottom"
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
