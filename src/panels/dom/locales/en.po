@@ -330,6 +330,24 @@ msgstr "Live order book not connected"
 msgid "币"
 msgstr "Coin"
 
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价买"
+msgstr "Buy Mkt"
+
+#. placeholder {0}: trading.qty
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价买 {0}"
+msgstr "Market buy {0}"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价卖"
+msgstr "Sell Mkt"
+
+#. placeholder {0}: trading.qty
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价卖 {0}"
+msgstr "Market sell {0}"
+
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度不显示任何挂单"
 msgstr "The DOM shows no resting orders"

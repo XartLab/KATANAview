@@ -330,6 +330,24 @@ msgstr "实时订单簿未连接"
 msgid "币"
 msgstr "币"
 
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价买"
+msgstr "市价买"
+
+#. placeholder {0}: trading.qty
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价买 {0}"
+msgstr "市价买 {0}"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价卖"
+msgstr "市价卖"
+
+#. placeholder {0}: trading.qty
+#: src/panels/dom/DomTradeBar.tsx
+msgid "市价卖 {0}"
+msgstr "市价卖 {0}"
+
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度不显示任何挂单"
 msgstr "市场深度不显示任何挂单"

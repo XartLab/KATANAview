@@ -15,7 +15,7 @@ import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
 
 // 盘口顶部的交易条（#1700，照 ATAS Smart DOM 顶部的数量预设与持仓读数）：数量预设与数量框（按品种记住）、选中账户、
-// 当前持仓（数量、均价、浮动盈亏）与「平仓」「撤全部」「反手」。不能动时（没账户、没连上）控件灰着、写原因；交易锁锁着时只灰会加风险的（数量、点价、反手），撤单、平仓照常（网关按风险变化放行，#1702）；
+// 当前持仓（数量、均价、浮动盈亏）与「平仓」「撤全部」「反手」，最下面一行市价买 / 市价卖（照 TradingView 新版盘口底部的 Buy Mkt / Sell Mkt，2026-12-17）。不能动时（没账户、没连上）控件灰着、写原因；交易锁锁着时只灰会加风险的（数量、点价、反手），撤单、平仓照常（网关按风险变化放行，#1702）；
 // 没有账户的给「连接交易账户」入口，盘口照常看盘。下单、撤单、平仓都经 host.execution，这里不碰台账。
 // 单独成一个组件：它订阅最新价（持仓盈亏要跟着走），盘口梯不订阅。
 
@@ -102,6 +102,27 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
           onClick={() => scope && requestPositionAction(host, ctx, scope, 'reverse')}
         >
           {t`反手`}
+        </Button>
+      </div>
+      <div className="kc-dom-trade-row kc-dom-mkt-row">
+        <Button
+          size="sm"
+          className="kc-dom-mkt is-buy"
+          disabled={!placeable}
+          title={t`市价买 ${trading.qty}`}
+          onClick={() => trading.market('buy')}
+        >
+          {t`市价买`}
+        </Button>
+        <span className="kc-dom-mkt-qty">{trading.qty}</span>
+        <Button
+          size="sm"
+          className="kc-dom-mkt is-sell"
+          disabled={!placeable}
+          title={t`市价卖 ${trading.qty}`}
+          onClick={() => trading.market('sell')}
+        >
+          {t`市价卖`}
         </Button>
       </div>
       {trading.reason !== null && (

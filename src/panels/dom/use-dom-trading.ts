@@ -45,6 +45,8 @@ export type DomTrading = {
   /** 画图 Worker 回报的点价动作。 */
   act: (action: DomAction) => void
   cancelAll: () => void
+  /** 按交易条的数量下市价单（照 TradingView 盘口底部的 Buy Mkt / Sell Mkt）。 */
+  market: (side: Side) => void
   pickAccount: (id: string) => void
 }
 
@@ -116,6 +118,14 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     void submit(request, chosen.side, [head, account.name])
   }
 
+  const market = (side: Side) => {
+    if (!account) return
+    if (!parseDec(qty.trim())) return note(t`填数量`)
+    const request: OrderRequest = { account: account.id, instrument: symbol, side, type: 'market', qty: qty.trim() }
+    const head = `${side === 'buy' ? t`买入` : t`卖出`} ${instrumentCode(symbol)} · ${typeName('market')} ${formatQty(qty.trim(), places.qty)}`
+    void submit(request, side, [head, account.name])
+  }
+
   const cancel = (ids: readonly string[]) => {
     for (const id of ids) void noteResult(chart, host.execution.cancel(id))
   }
@@ -180,6 +190,9 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     cancelAll: () => {
       if (!account) return
       void noteResult(chart, host.execution.cancelAll(account.id, symbol))
+    },
+    market: (side) => {
+      if (placeable) market(side)
     },
     pickAccount: host.setTradeAccount,
   }
