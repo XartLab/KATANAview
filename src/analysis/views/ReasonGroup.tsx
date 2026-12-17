@@ -16,10 +16,15 @@ export function ReasonGroup({ children }: { children: ReactNode }) {
         <StaleGroupContext value={staleSink}>{children}</StaleGroupContext>
       </ReasonGroupContext>
       <ReasonLine reasons={reasons} />
-      {stales.map((key) => {
-        const stale = JSON.parse(key) as Stale
-        return <StaleNote key={key} className="is-inline" at={stale.at} reason={stale.reason} />
-      })}
+      {stales.length > 0 && (
+        // 一排里几条停住的说明放在一个块里：看板报头只有一行的地方接成一行（board.css）。
+        <div className="kc-an-stale-group">
+          {stales.map((key) => {
+            const stale = JSON.parse(key) as Stale
+            return <StaleNote key={key} className="is-inline" at={stale.at} reason={stale.reason} />
+          })}
+        </div>
+      )}
     </>
   )
 }
