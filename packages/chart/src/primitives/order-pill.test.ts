@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { priceLine } from './price-line'
+import { PILL } from './order-pill'
+import { PriceScale } from '../model/price-scale'
+import type { Frame } from '../render/frame'
+import { drawMain } from '../render/main-layer'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar } from '../model/types'
+
+type Call = { op: string; args: unknown[]; stroke?: unknown; fill?: unknown }
+function recorder() {
+  const calls: Call[] = []
+  const state: Record<string, unknown> = {}
+  const ctx = new Proxy(state, {
+    get(target, key: string) {
+      if (key in target) return target[key]
+      if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
+      return (...args: unknown[]) => calls.push({ op: key, args, stroke: target.strokeStyle, fill: target.fillStyle })
+    },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+  return { ctx, calls }
+}
+
+const bars: Bar[] = [
+  { time: 0, open: 100, high: 110, low: 95, close: 108, volume: 10 },
+  { time: 60_000, open: 108, high: 109, low: 90, close: 92, volume: 30 },
+]
+
+function frame(primitives: Frame['primitives']): Frame {
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    maxima: 'off',
+    lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' },
+  })
+  const time = new TimeScale(options.timeScale)
+  time.setWidth(400)
+  time.setCount(bars.length)
+  const price = new PriceScale(options.priceScale)
+  price.setHeight(300)
+  price.autoFit(90, 110, 100)
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 2,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 328,
+      paneWidth: 400,
+      paneHeight: 300,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+    primitives,
+  }
+}
+
+const pill = (extra: Parameters<typeof priceLine>[0] extends infer T ? Partial<T> : never = {}) =>
+  priceLine({
+    price: 100,
+    color: '#00aa55',
+    id: 'order-1',
+    tag: true,
+    tagStyle: 'pill',
+    title: '买 限价',
+    body: '0.01',
+    closable: true,
+    draggable: true,
+    ...extra,
+  })
+const xs = Array.from({ length: 400 }, (_, x) => x)
+const idsAt = (line: ReturnType<typeof priceLine>, y: number) =>
+  new Set(xs.map((x) => line.primitive.hitTest!(x, y)?.id ?? null))
+
+describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
+  it('空心药丸写「数量 │ 名字」，尖头朝价格轴、离轴留出把手点的位置；价格轴上不再写名字', () => {
+    const line = pill()
+    const { ctx, calls } = recorder()
+    const view = frame([line.primitive])
+    drawMain(ctx, view)
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    expect(texts).toEqual(expect.arrayContaining(['0.01', '买 限价', '100.00']))
+    const y = view.price.yOf(100)
+    // 尖头：外框有一段落在线的高度上、x 是药丸的最右边（窗格宽 400 − 44）
+    const tip = calls.find((call) => call.op === 'lineTo' && call.args[0] === 400 - PILL.rightGap)
+    expect(tip).toBeDefined()
+    expect(Math.abs((tip!.args[1] as number) - Math.round(y - PILL.height / 2) - PILL.height / 2)).toBeLessThanOrEqual(
+      1,
+    )
+    // 平时没有 ⊖：药丸左边不命中撤单
+    expect(idsAt(line, y).has('order-1:close')).toBe(false)
+    expect(idsAt(line, y).has('order-1')).toBe(true)
+  })
+
+  it('悬停 120ms 露出握把、⊖ 与线上的把手点：露的过程中一直续帧，露完停；⊖ 命中「id:close」', () => {
+    const line = pill()
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    line.primitive.hoverChanged!('order-1')
+    view.now = 0
+    drawMain(recorder().ctx, view)
+    expect(line.primitive.animating!(60)).toBe(true)
+    view.now = 200
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    expect(line.primitive.animating!(200)).toBe(false)
+    const y = view.price.yOf(100)
+    expect(idsAt(line, y).has('order-1:close')).toBe(true)
+    // 把手点：线上的实心圆，在药丸与价格轴之间
+    const dot = calls.find((call) => call.op === 'arc' && call.args[0] === 400 - PILL.dotFromRight)
+    expect(dot).toBeDefined()
+  })
+
+  it('改价待定：⟲ ✓ 两颗圆钮命中「id:revert」「id:confirm」，没有 ⊖；新钮按弹簧弹出来', () => {
+    const line = pill()
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    line.applyOptions({
+      buttons: [
+        { key: 'revert', icon: 'revert' },
+        { key: 'confirm', icon: 'confirm' },
+      ],
+      tagDashed: true,
+    })
+    view.now = 0
+    drawMain(recorder().ctx, view)
+    expect(line.primitive.animating!(16)).toBe(true)
+    // 弹簧（snappy）约 0.3 秒停稳：按 60 帧走 0.6 秒
+    for (let now = 16; now <= 600; now += 16) {
+      view.now = now
+      drawMain(recorder().ctx, view)
+    }
+    expect(line.primitive.animating!(600)).toBe(false)
+    line.primitive.hoverChanged!('order-1')
+    const ids = idsAt(line, view.price.yOf(100))
+    expect(ids.has('order-1:revert')).toBe(true)
+    expect(ids.has('order-1:confirm')).toBe(true)
+    expect(ids.has('order-1:close')).toBe(false)
+  })
+
+  it('撤销窗口到点、指针还在药丸上：⟲ 收起的地方不变成 ⊖（点晚了不会撤单）；指针离开一次再回来才露 ⊖', () => {
+    const line = pill({ buttons: [{ key: 'revert', icon: 'revert' }] })
+    const view = frame([line.primitive])
+    line.primitive.hoverChanged!('order-1:revert')
+    view.now = 0
+    drawMain(recorder().ctx, view)
+    const y = view.price.yOf(100)
+    const revertX = xs.find((x) => line.primitive.hitTest!(x, y)?.id === 'order-1:revert')!
+    line.applyOptions({ buttons: [] })
+    view.now = 500
+    drawMain(recorder().ctx, view)
+    expect(line.primitive.hitTest!(revertX, y)?.id).not.toBe('order-1:close')
+    expect(idsAt(line, y).has('order-1:close')).toBe(false)
+    line.primitive.hoverChanged!(null)
+    line.primitive.hoverChanged!('order-1')
+    view.now = 1000
+    drawMain(recorder().ctx, view)
+    expect(idsAt(line, y).has('order-1:close')).toBe(true)
+  })
+
+  it('虚线小块（TP 在上、SL 在下）悬停才露，按住是把手：线不动，事件带 handle，拖的时候从药丸拉一条竖的虚线到它', () => {
+    const line = pill({
+      ghosts: [
+        { key: 'tp', text: 'TP', color: '#00ffaa', at: 'above' },
+        { key: 'sl', text: 'SL', color: '#ff0000', at: 'below' },
+      ],
+    })
+    const events: { phase: string; price: number; handle?: string }[] = []
+    line.subscribeDrag((event) => events.push(event))
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const y = view.price.yOf(100)
+    const above = y - PILL.height / 2 - PILL.ghostGap - PILL.ghostHeight / 2
+    const below = y + PILL.height / 2 + PILL.ghostGap + PILL.ghostHeight / 2
+    expect(idsAt(line, above).has('order-1:tp')).toBe(false)
+    line.primitive.hoverChanged!('order-1')
+    expect(idsAt(line, above).has('order-1:tp')).toBe(true)
+    expect(idsAt(line, below).has('order-1:sl')).toBe(true)
+    const x = xs.find((item) => line.primitive.hitTest!(item, above)?.id === 'order-1:tp')!
+    const hit = line.primitive.hitTest!(x, above)!
+    hit.drag!.move(x, view.price.yOf(104))
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    expect(line.options().price).toBe(100)
+    // 竖的虚线：同一个 x 上从药丸顶边到拖到的那一块
+    const verticals = calls.filter(
+      (call, i) => call.op === 'lineTo' && calls[i - 1]?.op === 'moveTo' && calls[i - 1].args[0] === call.args[0],
+    )
+    expect(verticals.length).toBeGreaterThan(0)
+    hit.drag!.end()
+    expect(events.map((event) => [event.phase, event.handle])).toEqual([
+      ['start', 'tp'],
+      ['move', 'tp'],
+      ['end', 'tp'],
+    ])
+  })
+
+  it('不透明度变了按悬停的曲线淡过去（120ms），不是一下跳到', () => {
+    const line = pill()
+    const view = frame([line.primitive])
+    view.now = 0
+    drawMain(recorder().ctx, view)
+    line.applyOptions({ opacity: 0.55 })
+    view.now = 0
+    drawMain(recorder().ctx, view)
+    expect(line.primitive.animating!(60)).toBe(true)
+    expect(line.primitive.animating!(130)).toBe(false)
+  })
+})

@@ -28,6 +28,8 @@
   挪过 3px 才算拖，这时不平移图表，指针的位置交给它（限在窗格里）；松手调 `end`，Esc 或指针被打断调 `cancel`。没挪过算单击。
   价格线标签条上开了 `draggable` 的小块是**把手**（照 TradingView 新版从持仓标签条上拖出 TP / SL）：线不动，拖动事件带 `handle`；
   给了 `step`（最小价位）的线，拖到的价吸附到它的整数倍。拖的时候 1:1 跟手，不走动画。
+  标签条上下的虚线小块（`ghosts`）同样是把手，悬停才露、才命中。药丸样式（`tagStyle: 'pill'`）的价格线：悬停的命中变了（`hoverChanged`，id 是线的或以 `线 id:` 开头）就露出握把与 ⊖；
+  ⊖ 命中 `线 id:close`，左边的圆钮（`buttons`）命中 `线 id:key`。圆钮收起时指针还在线上，⊖ 等指针离开一次才露、才命中（⊖ 与 ⟲ 同一个位置）。
 - **光标**（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：绘图区里的鼠标指针由
   `crosshair.mode` 定（`src/view/cursors.ts`）。`normal` 是十字线，指针是十字；`hidden` 是帮助中心说的 "The classic arrow without a crosshair"，
   系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取

@@ -8,11 +8,27 @@
 // （照 TradingView 把止盈止损从持仓线上拖出来），拖到哪一价由 subscribeDrag 的每一步报给宿主，宿主在 end 时决定做什么。
 // 标签条左边的小块开了 draggable 就是把手（照 TradingView 新版：从标签条上的 TP / SL 块往外拖出止盈止损）：跟 'out' 一样线不动，
 // 事件带 handle（块的 key）。step 给了最小价位，拖到的价吸附到它的整数倍。glideTo 让线滑到新价（改单没成、放回原处时用），
-// 不是一下跳过去；opacity 把整条线连标签条调淡（改单在途）。
+// 不是一下跳过去；opacity 把整条线连标签条调淡（改单在途），变的时候按悬停的曲线淡过去。
+// tagStyle 'pill' 是委托药丸（照 TradingView 2026-12 版，画法在 order-pill.ts）：悬停 120ms 露出握把、⊖ 与线上的把手点，拖着托起、松手落回；
+// buttons 是药丸左边的圆钮（改价待定的 ⟲ ✓，新的按弹簧弹出来），ghosts 是上下的虚线小块（TP / SL 把手，拖的时候拉出竖的预览线），
+// 两种标签条都能带 ghosts。
 
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 import { readableOn, scaleFont, strokeRow } from '../render/canvas'
 import type { LineStyle } from '../model/types'
+import { frameDt, HOVER, Ramp, SNAPPY, springStep } from '../motion/motion'
+import {
+  drawGhosts,
+  drawPill,
+  layoutGhosts,
+  layoutPill,
+  type GhostBox,
+  type PillBox,
+  type PriceLineButton,
+  type PriceLineGhost,
+} from './order-pill'
+
+export type { PriceLineButton, PriceLineGhost } from './order-pill'
 
 /**
  * title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id），'out' 是线不动、只报拖到的价；
@@ -60,6 +76,14 @@ export type PriceLineOptions = {
   step: number
   /** 整条线连标签条的不透明度（0–1）。 */
   opacity: number
+  /** 标签条的样子：'bar' 是 [名字 | 第二段 | ✕]；'pill' 是委托药丸 [数量 │ 名字 ▸]（closable 的药丸悬停露出 ⊖，命中 id 同 ✕）。 */
+  tagStyle: 'bar' | 'pill'
+  /** 药丸左边的圆钮（改价待定）；有圆钮时不露 ⊖。 */
+  buttons: readonly PriceLineButton[]
+  /** 标签条上下的虚线小块（把手）。 */
+  ghosts: readonly PriceLineGhost[]
+  /** 药丸外框画成虚线（改价待定、还没生效）。 */
+  tagDashed: boolean
 }
 export type PriceLineInput = Partial<PriceLineOptions> & Pick<PriceLineOptions, 'price' | 'color'>
 /** 拖动的一步：start 按住挪动的第一下，move 每一步，end 松手（price 是新价），cancel 放回原处（price 是原来的价）；拖的是把手时 handle 是它的 key。 */
@@ -94,6 +118,10 @@ const DEFAULTS = {
   chips: [],
   step: 0,
   opacity: 1,
+  tagStyle: 'bar',
+  buttons: [],
+  ghosts: [],
+  tagDashed: false,
 } as const
 /**
  * 滑动的弹簧：刚度 600、阻尼 2√600 ≈ 49（临界阻尼，不过冲），约 250ms 走完九成九。改单没成放回原处要快（gestures：snap-back is fast），
@@ -313,16 +341,32 @@ export function priceLine(input: PriceLineInput) {
   const emit = (event: PriceLineDragEvent) => {
     for (const listener of listeners) listener(event)
   }
-  /** 标签条上次画到的位置，命中测试用；没画是 null。 */
+  /** 标签条上次画到的位置，命中测试用；没画是 null。药丸画的是 pillBox。 */
   let tagBox: TagBox | null = null
+  let pillBox: PillBox | null = null
+  let ghostBoxes: GhostBox[] = []
   /** 拖动开始时的价，取消时放回去。 */
   let origin: number | null = null
-  /** 'out' 模式与把手拖到的价（线自己不动，松手时报这个）。 */
+  /** 'out' 模式与把手拖到的价（线自己不动，松手时报这个）；dragHandle 是正拖着的把手。 */
   let reached: number | null = null
+  let dragHandle: string | null = null
   /** 画出来的价：滑动中跟 options.price 不一样；velocity 是价 / 秒。 */
   let shown = options.price
   let velocity = 0
   let lastDraw: number | null = null
+  /** 悬停在这条线（含它的标签条、圆钮、小块）上。 */
+  let hovered = false
+  /**
+   * ⊖ 能不能露：圆钮（⟲ ✓）在的时候不露；圆钮收起时指针还在线上，也要等指针离开一次再露。
+   * ⊖ 跟 ⟲ 在同一个位置，撤销窗口刚好到点时点 ⟲ 不能点成撤单（2026-12-18 走查撞到：晚点了 ⟲，单被撤了）。
+   */
+  let cancelArmed = options.buttons.length === 0
+  const reveal = new Ramp(0, HOVER.ms, HOVER.ease)
+  const lift = new Ramp(0, HOVER.ms, HOVER.ease)
+  const fade = new Ramp(options.opacity, HOVER.ms, HOVER.ease)
+  /** 每颗圆钮的出场弹簧（0 → 1）。 */
+  const pops = new Map<string, { value: number; velocity: number }>()
+  let popAt: number | null = null
   const snap = (raw: number) => {
     const step = options.step
     const stepped = step > 0 ? Math.round(raw / step) * step : raw
@@ -339,12 +383,14 @@ export function priceLine(input: PriceLineInput) {
           origin = options.price
           shown = options.price
           velocity = 0
+          dragHandle = handle ?? null
           emit(tagged({ phase: 'start', price: options.price }))
         }
         const price = snap(priceAt(y))
         if (out) {
           if (!(price > 0) || price === reached) return
           reached = price
+          host?.requestUpdate()
           emit(tagged({ phase: 'move', price }))
           return
         }
@@ -361,6 +407,8 @@ export function priceLine(input: PriceLineInput) {
         const price = out ? (reached ?? origin) : options.price
         origin = null
         reached = null
+        dragHandle = null
+        host?.requestUpdate()
         emit(tagged({ phase: 'end', price }))
       },
       cancel() {
@@ -368,10 +416,9 @@ export function priceLine(input: PriceLineInput) {
         const price = origin
         origin = null
         reached = null
-        if (!out) {
-          options = { ...options, price }
-          host?.requestUpdate()
-        }
+        dragHandle = null
+        if (!out) options = { ...options, price }
+        host?.requestUpdate()
         emit(tagged({ phase: 'cancel', price }))
       },
     }
@@ -396,6 +443,24 @@ export function priceLine(input: PriceLineInput) {
     }
     return true
   }
+  /** 圆钮的弹簧走一帧：新出现的从 0 起，没了的删掉；还在动返回 true。 */
+  const stepPops = (now: number) => {
+    const keys = new Set(options.buttons.map((button) => button.key))
+    for (const key of pops.keys()) if (!keys.has(key)) pops.delete(key)
+    const dt = popAt === null ? 1 / 60 : frameDt(now - popAt)
+    popAt = now
+    let moving = false
+    for (const key of keys) {
+      const state = pops.get(key) ?? { value: 0, velocity: 0 }
+      pops.set(key, state)
+      if (springStep(state, 1, SNAPPY, dt)) moving = true
+    }
+    if (!moving) popAt = null
+    return moving
+  }
+  const hasPill = () => options.tag && options.tagStyle === 'pill'
+  const animating = (now: number) =>
+    reveal.moving(now) || lift.moving(now) || fade.moving(now) || [...pops.values()].some((pop) => pop.value !== 1)
   const primitive: ChartPrimitive = {
     get pane() {
       return options.pane
@@ -403,49 +468,120 @@ export function priceLine(input: PriceLineInput) {
     draw(scope) {
       priceAt = scope.priceAt
       precision = scope.precision
+      const now = scope.now
       const pxPerPrice = Math.abs(scope.y(options.price + 1) - scope.y(options.price))
-      const moving = origin === null && stepGlide(scope.now, pxPerPrice)
+      const moving = origin === null && stepGlide(now, pxPerPrice)
       if (origin !== null) shown = options.price
-      lastDraw = scope.now
+      lastDraw = now
       drawnAt = scope.y(shown)
+      const dragging = origin !== null
+      reveal.set(hovered || dragging || options.buttons.length > 0 ? 1 : 0, now)
+      lift.set(dragging && dragHandle === null ? 1 : 0, now)
+      fade.set(options.opacity, now)
+      stepPops(now)
       const { ctx } = scope
       const alpha = ctx.globalAlpha
-      if (options.opacity < 1) ctx.globalAlpha = alpha * Math.max(0, options.opacity)
+      const opacity = fade.value(now)
+      if (opacity < 1) ctx.globalAlpha = alpha * Math.max(0, opacity)
       const drawn = { ...options, price: shown }
       if (options.lineVisible)
         strokeRow(ctx, scope.dpr, scope.width, drawnAt, options.color, options.lineWidth, options.lineStyle)
-      tagBox = options.tag && options.lineVisible ? drawTag(scope, drawn, drawnAt) : null
+      tagBox = null
+      pillBox = null
+      ghostBoxes = []
+      if (options.tag && options.lineVisible) {
+        const shownReveal = reveal.value(now)
+        const pill = {
+          body: options.body,
+          title: options.title,
+          offset: options.tagOffset,
+          cancel: options.closable && cancelArmed && !dragging,
+          buttons: options.buttons,
+        }
+        if (hasPill()) {
+          pillBox = layoutPill(scope, pill, drawnAt)
+          if (pillBox)
+            drawPill(scope, pillBox, pill, {
+              color: options.color,
+              reveal: shownReveal,
+              pops: options.buttons.map((button) => pops.get(button.key)?.value ?? 0),
+              lift: lift.value(now),
+              dashed: options.tagDashed,
+            })
+        } else tagBox = drawTag(scope, drawn, drawnAt)
+        const anchor = pillBox ?? tagBox
+        if (anchor && options.ghosts.length > 0) {
+          const pulled = dragHandle !== null && reached !== null ? { key: dragHandle, y: scope.y(reached) } : null
+          ghostBoxes = layoutGhosts(scope, options.ghosts, anchor, pulled)
+          drawGhosts(scope, options.ghosts, ghostBoxes, anchor, shownReveal, pulled?.key ?? null)
+        }
+      }
       ctx.globalAlpha = alpha
       if (moving) host?.requestUpdate()
       else lastDraw = null
     },
+    animating,
     axisLabels: (scope) =>
       options.axisLabelVisible
         ? [
             {
               price: shown,
               text: scope.format(shown),
-              // 标签条贴右时名字已经在标签条里，轴上只写价（轴标签的名字会向左伸出来盖住 ✕）
-              title: options.tagAlign === 'right' && options.tag ? undefined : options.title || undefined,
+              // 标签条贴右时名字已经在标签条里，轴上只写价（轴标签的名字会向左伸出来盖住 ✕）；药丸同样
+              title:
+                (options.tagAlign === 'right' || options.tagStyle === 'pill') && options.tag
+                  ? undefined
+                  : options.title || undefined,
               background: options.color,
             },
           ]
         : [],
     hitTest: (x, y) => {
       if (options.id === null || !options.lineVisible || drawnAt === null) return null
-      const line = () =>
-        options.draggable ? { id: options.id!, cursor: 'ns-resize', drag } : { id: options.id!, cursor: 'pointer' }
-      if (tagBox && y >= tagBox.top && y <= tagBox.bottom && x >= tagBox.left && x <= tagBox.right) {
+      const id = options.id
+      const line = () => (options.draggable ? { id, cursor: 'ns-resize', drag } : { id, cursor: 'pointer' })
+      const inside = (box: { left: number; right: number; top: number; bottom: number }) =>
+        y >= box.top && y <= box.bottom && x >= box.left && x <= box.right
+      const ghost = ghostBoxes.find((box) => inside(box))
+      if (ghost) {
+        const visible = hovered || options.ghosts.find((item) => item.key === ghost.key)?.always === true
+        if (visible) return { id: `${id}:${ghost.key}`, cursor: 'ns-resize', drag: makeDrag(ghost.key) }
+      }
+      if (pillBox) {
+        const near = (c: { cx: number; cy: number; r: number }) => Math.hypot(x - c.cx, y - c.cy) <= c.r + 1
+        const button = pillBox.buttons.find(near)
+        if (button) return { id: `${id}:${button.key}`, cursor: 'pointer' }
+        // ⊖ 在悬停时露出来：从药丸挪过去的那几个像素算在它里面，指针不会半路掉出悬停
+        if (
+          pillBox.cancel &&
+          hovered &&
+          x >= pillBox.cancel.cx - pillBox.cancel.r &&
+          x < pillBox.left &&
+          near({ ...pillBox.cancel, r: pillBox.cancel.r + 2 })
+        )
+          return { id: `${id}:close`, cursor: 'pointer' }
+        if (inside(pillBox)) return options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
+        return Math.abs(y - drawnAt) > HIT_PX ? null : line()
+      }
+      if (tagBox && inside(tagBox)) {
         const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)
         if (chip) {
           const handle = options.chips.find((item) => item.key === chip.key)?.draggable === true
-          if (handle) return { id: `${options.id}:${chip.key}`, cursor: 'ns-resize', drag: makeDrag(chip.key) }
-          return chip.interactive ? { id: `${options.id}:${chip.key}`, cursor: 'pointer' } : null
+          if (handle) return { id: `${id}:${chip.key}`, cursor: 'ns-resize', drag: makeDrag(chip.key) }
+          return chip.interactive ? { id: `${id}:${chip.key}`, cursor: 'pointer' } : null
         }
-        if (tagBox.closeFrom !== null && x >= tagBox.closeFrom) return { id: `${options.id}:close`, cursor: 'pointer' }
-        return options.tagClickable ? { ...line(), id: `${options.id}:tag` } : line()
+        if (tagBox.closeFrom !== null && x >= tagBox.closeFrom) return { id: `${id}:close`, cursor: 'pointer' }
+        return options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
       }
       return Math.abs(y - drawnAt) > HIT_PX ? null : line()
+    },
+    hoverChanged(next) {
+      const id = options.id
+      const over = id !== null && next !== null && (next === id || next.startsWith(`${id}:`))
+      if (over === hovered) return
+      hovered = over
+      if (!over && options.buttons.length === 0) cancelArmed = true
+      host?.requestUpdate()
     },
     attached(next) {
       host = next
@@ -460,6 +596,14 @@ export function priceLine(input: PriceLineInput) {
     tagRect(scope: PrimitiveScope): { left: number; right: number; top: number; bottom: number } | null {
       if (!options.tag || !options.lineVisible || options.pane !== 'main') return null
       const y = scope.y(options.price)
+      if (hasPill()) {
+        const box = layoutPill(
+          scope,
+          { body: options.body, title: options.title, offset: options.tagOffset, cancel: false, buttons: [] },
+          y,
+        )
+        return box ? { left: box.left, right: box.right, top: box.top, bottom: box.bottom } : null
+      }
       const layout = layoutTag(scope, options, y)
       if (!layout) return null
       const dpr = scope.dpr
@@ -473,6 +617,8 @@ export function priceLine(input: PriceLineInput) {
     options: () => ({ ...options }),
     applyOptions(patch: Partial<PriceLineOptions>) {
       options = { ...options, ...patch }
+      if (options.buttons.length > 0) cancelArmed = false
+      else if (!hovered) cancelArmed = true
       // 直接改价是到位（台账更新、拖动）；要滑过去用 glideTo
       if (patch.price !== undefined) {
         shown = patch.price

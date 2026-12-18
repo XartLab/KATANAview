@@ -11,6 +11,10 @@ import {
   MOTION,
   Tween,
   VelocityTracker,
+  HOVER,
+  Ramp,
+  SNAPPY,
+  springStep,
 } from './motion'
 
 describe('动效基本件', () => {
@@ -122,5 +126,40 @@ describe('动效基本件', () => {
     expect(m.up).toBe(0)
     expect(m.down).toBeGreaterThan(0)
     expect(MOTION.momentum.holdMs).toBe(800)
+  })
+})
+
+describe('悬停曲线、补间与弹簧', () => {
+  it('cubic-bezier(0, 0, 0.58, 1) 是 ease-out：两端 0 和 1，中途先快（t = 0.5 时已过半）', () => {
+    expect(HOVER.ease(0)).toBeCloseTo(0, 5)
+    expect(HOVER.ease(1)).toBeCloseTo(1, 5)
+    expect(HOVER.ease(0.5)).toBeGreaterThan(0.6)
+  })
+
+  it('Ramp：120ms 走到目标；中途改目标从当前值起步，不跳', () => {
+    const ramp = new Ramp(0, HOVER.ms, HOVER.ease)
+    ramp.set(1, 0)
+    const half = ramp.value(60)
+    expect(half).toBeGreaterThan(0)
+    expect(half).toBeLessThan(1)
+    ramp.set(0, 60)
+    expect(ramp.value(60)).toBeCloseTo(half, 6)
+    expect(ramp.moving(100)).toBe(true)
+    expect(ramp.value(180)).toBe(0)
+    expect(ramp.moving(180)).toBe(false)
+  })
+
+  it('弹簧 snappy：从 0 到 1，阻尼比 38 ÷ (2√(520×0.8)) ≈ 0.93，几乎不过冲（< 1%），0.5 秒内停稳', () => {
+    const state = { value: 0, velocity: 0 }
+    let peak = 0
+    let settledAt: number | null = null
+    for (let ms = 16; ms <= 1000; ms += 16) {
+      const moving = springStep(state, 1, SNAPPY, 0.016)
+      peak = Math.max(peak, state.value)
+      if (!moving && settledAt === null) settledAt = ms
+    }
+    expect(peak).toBeLessThan(1.01)
+    expect(settledAt).not.toBeNull()
+    expect(settledAt!).toBeLessThanOrEqual(500)
   })
 })
