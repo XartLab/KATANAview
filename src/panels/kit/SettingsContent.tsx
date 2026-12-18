@@ -48,7 +48,7 @@ function AccountSelect({
     ...accounts.map((account) => [account.id, account.name] as const),
   ]
   if (!options.some(([id]) => id === value)) options.push([value, t`已不存在的账户`])
-  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} width={220} />
+  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} />
 }
 
 export function SettingsContent({
@@ -333,7 +333,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       )
       break
     case 'enum':
-      stacked = isWide(field.options)
+      stacked = field.accounts !== undefined || isWide(field.options)
       control = field.accounts ? (
         <AccountSelect field={field} value={String(value)} onValue={set} />
       ) : (
