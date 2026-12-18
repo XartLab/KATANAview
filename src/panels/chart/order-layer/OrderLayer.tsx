@@ -335,7 +335,19 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const decide = useEffectEvent((line: string, confirm: boolean) => {
     if (pillOf(line).kind === 'pending') stepPill(line, { type: confirm ? 'confirm' : 'revert' })
   })
-  useImperativeHandle(ref, () => ({ decide: (line, confirm) => decide(line, confirm) }), [])
+  const stepFromOutside = useEffectEvent((line: string, event: PillEvent) => stepPill(line, event))
+  const draftFromOutside = useEffectEvent((leg: ExitLegName, price: number) => {
+    if (protection) setDraft({ leg, price, key: protection.key })
+  })
+  useImperativeHandle(
+    ref,
+    () => ({
+      decide: (line, confirm) => decide(line, confirm),
+      step: (line, event) => stepFromOutside(line, event),
+      draft: (leg, price) => draftFromOutside(leg, price),
+    }),
+    [],
+  )
 
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)

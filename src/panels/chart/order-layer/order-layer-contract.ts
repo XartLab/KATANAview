@@ -7,7 +7,7 @@ import type { ExitLegName } from '@katanaview/ledger'
 import type { OrderDraftLook, OrderEditLook } from '../../kit/link-bus'
 import type { PnlText } from '../position-pnl'
 import type { TradeLineSpec } from '../trade-overlay'
-import type { PillState } from './pill-state'
+import type { PillEvent, PillState } from './pill-state'
 
 /** 网关的回答：成没成（原因由宿主写在买卖条右边）。 */
 export type GatewayAnswer = { ok: boolean }
@@ -40,6 +40,10 @@ export type OrderLayerPorts = {
 export type OrderLayerHandle = {
   /** 下单面板的改单模式点了确认 / 放弃。 */
   decide: (line: string, confirm: boolean) => void
+  /** 不经指针给一颗委托药丸发事件（组件工作台按状态演示用）：状态机、画法、发单跟真拖一样。 */
+  step: (line: string, event: PillEvent) => void
+  /** 直接留一颗止盈止损草稿药丸（组件工作台用）。 */
+  draft: (leg: ExitLegName, price: number) => void
 }
 
 export type OrderLayerProps = {
