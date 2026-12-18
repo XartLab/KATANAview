@@ -209,9 +209,7 @@ export function useNewsMarks(
     return api.subscribeClick((event) => open(event))
   }, [api, active])
   // 标记摘掉了（关了、换品种、回放）弹层也收起。
-  useEffect(() => {
-    if (!active) setPick(null)
-  }, [active, symbol])
+  if (!active && pick !== null) setPick(null)
 
   // 没画出来的原因，写在状态牌里。
   const failed = loaded && loaded.key === key && 'error' in loaded ? loaded.error : null

@@ -28,10 +28,7 @@ export function NavPage({
   const { t } = useLingui()
   const candidates = useMemo(() => navAccounts(accounts), [accounts])
   const account = pickNavAccount(candidates, ctx.settings.navAccount, filteredAccount)
-  if (!account)
-    return (
-      <PanelState title={t`没有能算净值的账户`} />
-    )
+  if (!account) return <PanelState title={t`没有能算净值的账户`} />
   return (
     <AccountNav
       key={account.id}

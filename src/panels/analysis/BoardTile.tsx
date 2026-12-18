@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useMemo, useState } from 'react'
+import { createElement, useCallback, useMemo, useState } from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
@@ -150,7 +150,7 @@ export function BoardTile({
           </div>
         ) : (
           <>
-            {Icon ? <Icon className="kc-board-tile-icon" aria-hidden="true" /> : null}
+            {Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
             <b className="kc-board-tile-title">{name}</b>
           </>
         )}

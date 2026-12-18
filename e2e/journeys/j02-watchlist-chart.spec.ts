@@ -17,8 +17,7 @@ const plot = (page: Page) =>
     return hash
   })
 
-test('J02 自选与看图', async ({ page, lane }) => {
-  void lane
+test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
@@ -269,8 +268,7 @@ test('J02 自选与看图', async ({ page, lane }) => {
   })
 })
 
-test('J02 自选里正开在图上的那一行，左边的条跟着联动组的颜色走（#1647）', async ({ page, lane }) => {
-  void lane
+test('J02 自选里正开在图上的那一行，左边的条跟着联动组的颜色走（#1647）', async ({ page, lane: _lane }) => {
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const opened = watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })
 
@@ -317,8 +315,7 @@ test('J02 自选里正开在图上的那一行，左边的条跟着联动组的�
   })
 })
 
-test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理开着时不办（#2289 审查）', async ({ page, lane }) => {
-  void lane
+test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理开着时不办（#2289 审查）', async ({ page, lane: _lane }) => {
   const details = page.getByRole('region', { name: /^品种详情/ })
   // 从页面主体发 F10，不经焦点：真按 F10 时焦点在菜单或对话框里，监听里的 closest 已经挡住；
   // 这里证明挡住它的是「快捷菜单、管理窗口开着」这件事本身（跟键盘精灵那一支同一套条件）。
@@ -370,8 +367,7 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
   })
 })
 
-test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane }) => {
-  void lane
+test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const details = page.getByRole('region', { name: /^品种详情/ })
