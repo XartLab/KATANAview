@@ -97,6 +97,11 @@ msgstr "{name}实例"
 msgid "{p50} / {p95} 毫秒"
 msgstr "{p50} / {p95} 毫秒"
 
+#. placeholder {0}: property.unit
+#: src/panels/run-center/run-center-model.ts
+msgid "{title}（{0}）"
+msgstr "{title}（{0}）"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "5 分钟内错误数"
 msgstr "5 分钟内错误数"
