@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync } from 'node:fs'
 import { nativeModulePath } from '@katanaview/data-engine'
-import { CN_ABNORMAL_EDGE, CN_MAINLINE, CN_MARKET_PHASE } from '@katanaview/market/wire/cn/cycle'
+import {
+  CN_ABNORMAL_EDGE,
+  CN_MAINLINE,
+  CN_MAINLINE_LEADERS,
+  CN_MARKET_PHASE,
+  CN_PHASE_SEGMENTS,
+} from '@katanaview/market/wire/cn/cycle'
 import { describe, expect, it } from 'vite-plus/test'
 import { querySimCnCycle } from './sim-ashare-cycle.ts'
 
@@ -24,6 +30,21 @@ describe.skipIf(!built)('模拟行情的情绪周期、主线、异动边缘', (
     expect(table.rows.length).toBeLessThanOrEqual(30)
     expect(table.rows[0]).toMatchObject({ rank: 1 })
     expect(Object.keys(table.rows[0]!).sort()).toEqual(names(CN_MAINLINE.fields))
+  })
+
+  it('阶段段：天数加起来是窗口长，每段的下一段阶段接得上', async () => {
+    const table = await querySimCnCycle(clock, 'cn.phaseSegments', { days: 60 })
+    expect(table.rows.reduce((sum, row) => sum + Number(row.days), 0)).toBe(60)
+    table.rows.slice(0, -1).forEach((row, i) => expect(row.nextPhase).toBe(table.rows[i + 1]!.phase))
+    expect(table.rows.at(-1)?.nextPhase).toBeNull()
+    for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_PHASE_SEGMENTS.fields))
+  })
+
+  it('主线排行：当第一的天数不超过窗口', async () => {
+    const table = await querySimCnCycle(clock, 'cn.mainlineLeaders', { days: 20 })
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(table.rows.reduce((sum, row) => sum + Number(row.top1Days), 0)).toBeLessThanOrEqual(20)
+    for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_MAINLINE_LEADERS.fields))
   })
 
   it('异动边缘：缺的窗口是 null，不是没有这一列', async () => {

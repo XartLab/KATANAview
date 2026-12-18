@@ -345,7 +345,7 @@ pub struct NativePhaseDay {
     pub ge2: u32,
     pub ge3: u32,
     pub ge5: u32,
-    pub ladder_completeness: f64,
+    pub ladder_completeness: Option<f64>,
     pub promo_pool: u32,
     pub promo_rate: Option<f64>,
     pub seal_rate: Option<f64>,
@@ -459,6 +459,86 @@ pub fn sim_ashare_abnormal_edge(date: String) -> napi::Result<Vec<NativeEdgeRow>
                 max_closeness: row.max_closeness,
                 status: row.status.to_string(),
             }
+        })
+        .collect())
+}
+
+#[napi(object)]
+pub struct NativePhaseSegment {
+    pub phase: String,
+    pub start: String,
+    pub end: String,
+    pub days: u32,
+    pub avg_height: f64,
+    pub avg_first_board: f64,
+    pub avg_ge2: f64,
+    pub avg_promo: Option<f64>,
+    pub avg_seal_rate: f64,
+    pub next_phase: Option<String>,
+    /// 段内主导主线前 3，「名字（进前 5 的天数）」用「 · 」连起来。
+    pub mainlines: String,
+    pub leader_symbol: Option<String>,
+    pub leader_name: Option<String>,
+}
+
+#[napi(object)]
+pub struct NativeMainlineLeader {
+    pub rank: u32,
+    pub member: String,
+    pub top1_days: u32,
+    pub avg_score: f64,
+    pub max_boards: u32,
+}
+
+/// 最后 `keep` 天的阶段段（`dates` 含预热的日子）。
+#[napi]
+pub fn sim_ashare_phase_segments(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseSegment>> {
+    let names = crate::ashare::sim::names();
+    Ok(crate::ashare::sim::phase_segments(&dates, keep as usize)?
+        .into_iter()
+        .map(|(segment, top)| NativePhaseSegment {
+            phase: segment.phase.key().to_string(),
+            start: segment.start,
+            end: segment.end,
+            days: segment.days,
+            avg_height: segment.avg_height,
+            avg_first_board: segment.avg_first_board,
+            avg_ge2: segment.avg_ge2,
+            avg_promo: segment.avg_promo,
+            avg_seal_rate: segment.avg_seal_rate,
+            next_phase: segment.next.map(|p| p.key().to_string()),
+            mainlines: top
+                .iter()
+                .map(|m| format!("{}（{}）", m.member, m.top5_days))
+                .collect::<Vec<_>>()
+                .join(" · "),
+            leader_name: top.first().and_then(|m| names.get(&m.leader_symbol).cloned()),
+            leader_symbol: top.first().map(|m| m.leader_symbol.clone()),
+        })
+        .collect())
+}
+
+/// 最后 `keep` 天里当过第一的主线。
+#[napi]
+pub fn sim_ashare_mainline_leaders(
+    dates: Vec<String>,
+    keep: u32,
+    kind: String,
+) -> napi::Result<Vec<NativeMainlineLeader>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的主线维度：{other}")).into()),
+    };
+    Ok(crate::ashare::sim::mainline_leaders(&dates, keep as usize, kind)?
+        .into_iter()
+        .enumerate()
+        .map(|(i, leader)| NativeMainlineLeader {
+            rank: i as u32 + 1,
+            member: leader.member,
+            top1_days: leader.top1_days,
+            avg_score: leader.avg_score,
+            max_boards: leader.max_boards,
         })
         .collect())
 }

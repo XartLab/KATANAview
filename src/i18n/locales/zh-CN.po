@@ -4392,6 +4392,10 @@ msgstr "下一周"
 msgid "下一步"
 msgstr "下一步"
 
+#: src/analysis/cycle-tools.ts
+msgid "下一段"
+msgstr "下一段"
+
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
@@ -4810,6 +4814,10 @@ msgstr "主升"
 msgid "service.vault.badKeyLength"
 msgstr "主密钥的长度不对（要 32 字节）"
 
+#: src/analysis/cycle-tools.ts
+msgid "主导主线（进前 5 天数）"
+msgstr "主导主线（进前 5 天数）"
+
 #: src/shell/NetworkSettingsPage.tsx
 msgid "主机"
 msgstr "主机"
@@ -4821,12 +4829,17 @@ msgid "主板"
 msgstr "主板"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
 msgid "主线"
 msgstr "主线"
 
 #: src/analysis/cycle-tools.ts
 msgid "主线分"
 msgstr "主线分"
+
+#: src/connections/dataset-names.ts
+msgid "主线排行"
+msgstr "主线排行"
 
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
@@ -7070,6 +7083,14 @@ msgstr "区间涨跌 = 最近 N 个交易日每天（收盘 ÷ 昨收）的连�
 msgid "区间涨跌（%）"
 msgstr "区间涨跌（%）"
 
+#: src/analysis/cycle-tools.ts
+msgid "区间里当过第一的主线"
+msgstr "区间里当过第一的主线"
+
+#: src/analysis/cycle-tools.ts
+msgid "区间里没有当过第一的主线"
+msgstr "区间里没有当过第一的主线"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.cross-line.name"
@@ -8785,6 +8806,10 @@ msgstr "大笔买入"
 msgid "大笔卖出"
 msgstr "大笔卖出"
 
+#: src/analysis/cycle-tools.ts
+msgid "天数"
+msgstr "天数"
+
 #: src/shell/TranslationEditor.tsx
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
@@ -10093,6 +10118,22 @@ msgstr "平仓"
 msgid "平台函数出错"
 msgstr "平台函数出错"
 
+#: src/analysis/cycle-tools.ts
+msgid "平均主线分"
+msgstr "平均主线分"
+
+#: src/analysis/cycle-tools.ts
+msgid "平均二板+"
+msgstr "平均二板+"
+
+#: src/analysis/cycle-tools.ts
+msgid "平均晋级率"
+msgstr "平均晋级率"
+
+#: src/analysis/cycle-tools.ts
+msgid "平均高度"
+msgstr "平均高度"
+
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "平盘"
@@ -10402,6 +10443,10 @@ msgstr "当天最高连板数"
 msgid "当天封板率"
 msgstr "当天封板率"
 
+#: src/analysis/cycle-tools.ts
+msgid "当天排行"
+msgstr "当天排行"
+
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
 msgstr "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
@@ -10433,6 +10478,10 @@ msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "当日"
+
+#: src/analysis/cycle-tools.ts
+msgid "当第一天数"
+msgstr "当第一天数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -10628,6 +10677,10 @@ msgstr "情绪周期"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-phase.title"
 msgstr "情绪周期"
+
+#: src/connections/dataset-names.ts
+msgid "情绪周期阶段段"
+msgstr "情绪周期阶段段"
 
 #: src/analysis/board.ts
 msgid "情绪恐贪"
@@ -11322,6 +11375,10 @@ msgstr "排名"
 #: src/shell/TemplateLibraryDialog.tsx
 msgid "排序"
 msgstr "排序"
+
+#: src/analysis/cycle-tools.ts
+msgid "排行区间"
+msgstr "排行区间"
 
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
@@ -13601,6 +13658,10 @@ msgstr "次日炸板（均值）"
 msgid "欧非"
 msgstr "欧非"
 
+#: src/analysis/cycle-tools.ts
+msgid "止"
+msgstr "止"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.leg.stopLoss"
@@ -15178,8 +15239,8 @@ msgid "热门板块"
 msgstr "热门板块"
 
 #: src/analysis/cycle-tools.ts
-msgid "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。现在只有模拟行情提供这张表。"
-msgstr "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。现在只有模拟行情提供这张表。"
+msgid "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。"
+msgstr "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。"
 
 #: src/analysis/cycle-tools.ts
 msgid "照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅（盘中再加上今日涨跌减基准今日涨跌）。阈值照交易所交易规则：主板 3 日 ±20%，创业板、科创板 ±30%，北交所 ±40%；严重异常波动 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。「10 日内 4 次同向异常波动」要数事件，没算。现在只有模拟行情提供这张表。"
@@ -17769,6 +17830,10 @@ msgstr "走势不够长"
 msgid "走势里没有这一天"
 msgstr "走势里没有这一天"
 
+#: src/analysis/cycle-tools.ts
+msgid "起"
+msgstr "起"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badStartCash"
@@ -18159,6 +18224,10 @@ msgstr "近 120 个交易日"
 msgid "近 180 个交易日"
 msgstr "近 180 个交易日"
 
+#: src/analysis/cycle-tools.ts
+msgid "近 20 个交易日"
+msgstr "近 20 个交易日"
+
 #: src/analysis/history-tools.ts
 msgid "近 20 日"
 msgstr "近 20 日"
@@ -18181,6 +18250,10 @@ msgstr "近 30 天"
 #: src/analysis/history-tools.ts
 msgid "近 30 日"
 msgstr "近 30 日"
+
+#: src/analysis/cycle-tools.ts
+msgid "近 5 个交易日"
+msgstr "近 5 个交易日"
 
 #: src/analysis/cycle-tools.ts
 msgid "近 60 个交易日"
@@ -19438,6 +19511,10 @@ msgstr "逐日红线数（31 天，从早到晚，- 是缺数）"
 msgid "逐日走势"
 msgstr "逐日走势"
 
+#: src/analysis/cycle-tools.ts
+msgid "逐日驱动量"
+msgstr "逐日驱动量"
+
 #. placeholder {0}: tested.latencyMs
 #: src/shell/NetworkSettingsPage.tsx
 msgid "通了，延迟 {0} 毫秒"
@@ -19707,8 +19784,12 @@ msgid "阶段"
 msgstr "阶段"
 
 #: src/analysis/cycle-tools.ts
-msgid "阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
-msgstr "阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
+msgid "阶段与主线"
+msgstr "阶段与主线"
+
+#: src/analysis/cycle-tools.ts
+msgid "阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。上表把连续同阶段合成一段，主导主线是段内进当天前 5 天数最多的概念（同天数比累计分）；下表是逐日的驱动量，梯队完整度在最高板不到 3 板时是「—」。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
+msgstr "阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。上表把连续同阶段合成一段，主导主线是段内进当天前 5 天数最多的概念（同天数比累计分）；下表是逐日的驱动量，梯队完整度在最高板不到 3 板时是「—」。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
 
 #: src/workspace/proposals.ts
 msgid "限价 {price}"

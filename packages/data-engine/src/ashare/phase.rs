@@ -88,7 +88,8 @@ pub struct LadderDay {
     pub ge2: u32,
     pub ge3: u32,
     pub ge5: u32,
-    pub completeness: f64,
+    /// 2 板到最高板之间有票的档位占比；最高板不到 3 板时没有（TSP 文档 docs/market-phase.md）。
+    pub completeness: Option<f64>,
     pub promo_pool: u32,
     pub promo_rate: Option<f64>,
     pub seal_rate: Option<f64>,
@@ -169,11 +170,7 @@ pub fn ladder_days(frame: DataFrame, dates: &[String]) -> Result<Vec<LadderDay>>
                 ge2: ge2[i] as u32,
                 ge3: ge3[i] as u32,
                 ge5: ge5[i] as u32,
-                completeness: if h >= 3 {
-                    round4(rungs[i] / f64::from(h - 1))
-                } else {
-                    0.0
-                },
+                completeness: (h >= 3).then(|| round4(rungs[i] / f64::from(h - 1))),
                 promo_pool,
                 promo_rate: (promo_pool >= PROMO_MIN_POOL).then(|| round4(ok[i] / pool[i])),
                 seal_rate: None,
@@ -279,6 +276,77 @@ pub fn classify(days: &[LadderDay]) -> Vec<Phase> {
     labels
 }
 
+/// 连续同阶段合成的一段，附段内均值（照 TSP `api/regime.py` 的 `regime_phases`）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Segment {
+    pub phase: Phase,
+    pub start: String,
+    pub end: String,
+    pub days: u32,
+    pub avg_height: f64,
+    pub avg_first_board: f64,
+    pub avg_ge2: f64,
+    /// 只平均有晋级率的日子；一天都没有是 None。
+    pub avg_promo: Option<f64>,
+    /// 缺封板率的日子按 0 算（同 TSP）。
+    pub avg_seal_rate: f64,
+    pub next: Option<Phase>,
+}
+
+fn round_to(value: f64, digits: i32) -> f64 {
+    let scale = 10f64.powi(digits);
+    (value * scale).round() / scale
+}
+
+pub fn segments(days: &[LadderDay], labels: &[Phase]) -> Vec<Segment> {
+    let mut out: Vec<Segment> = Vec::new();
+    let mut sums = (0.0, 0.0, 0.0, 0.0, 0u32, 0.0);
+    let close = |segment: &mut Segment, sums: (f64, f64, f64, f64, u32, f64)| {
+        let n = f64::from(segment.days);
+        segment.avg_height = round_to(sums.0 / n, 1);
+        segment.avg_first_board = round_to(sums.1 / n, 1);
+        segment.avg_ge2 = round_to(sums.2 / n, 1);
+        segment.avg_promo = (sums.4 > 0).then(|| round_to(sums.3 / f64::from(sums.4), 3));
+        segment.avg_seal_rate = round_to(sums.5 / n, 3);
+    };
+    for (day, &phase) in days.iter().zip(labels) {
+        if out.last().is_none_or(|last| last.phase != phase) {
+            if let Some(last) = out.last_mut() {
+                close(last, sums);
+                last.next = Some(phase);
+            }
+            sums = (0.0, 0.0, 0.0, 0.0, 0, 0.0);
+            out.push(Segment {
+                phase,
+                start: day.date.clone(),
+                end: day.date.clone(),
+                days: 0,
+                avg_height: 0.0,
+                avg_first_board: 0.0,
+                avg_ge2: 0.0,
+                avg_promo: None,
+                avg_seal_rate: 0.0,
+                next: None,
+            });
+        }
+        let segment = out.last_mut().expect("刚放进去");
+        segment.end = day.date.clone();
+        segment.days += 1;
+        sums.0 += f64::from(day.height);
+        sums.1 += f64::from(day.first_board);
+        sums.2 += f64::from(day.ge2);
+        if let Some(promo) = day.promo_rate {
+            sums.3 += promo;
+            sums.4 += 1;
+        }
+        sums.5 += day.seal_rate.unwrap_or(0.0);
+    }
+    if let Some(last) = out.last_mut() {
+        close(last, sums);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -312,6 +380,42 @@ mod tests {
             d.state = Some("weak".into());
         }
         assert!(classify(&days).iter().all(|p| *p == Phase::Repair));
+    }
+
+    #[test]
+    fn segments_merge_runs_and_average() {
+        let days = vec![
+            LadderDay {
+                date: "d1".into(),
+                height: 2,
+                promo_rate: Some(0.2),
+                seal_rate: Some(0.6),
+                ..Default::default()
+            },
+            LadderDay {
+                date: "d2".into(),
+                height: 4,
+                promo_rate: None,
+                seal_rate: None,
+                ..Default::default()
+            },
+            LadderDay {
+                date: "d3".into(),
+                height: 9,
+                ..Default::default()
+            },
+        ];
+        let got = segments(&days, &[Phase::Ice, Phase::Ice, Phase::Rally]);
+        assert_eq!(got.len(), 2);
+        assert_eq!(
+            (got[0].days, got[0].avg_height, got[0].avg_promo, got[0].avg_seal_rate),
+            (2, 3.0, Some(0.2), 0.3)
+        );
+        assert_eq!(
+            (got[0].start.as_str(), got[0].end.as_str(), got[0].next),
+            ("d1", "d2", Some(Phase::Rally))
+        );
+        assert_eq!((got[1].avg_promo, got[1].next), (None, None));
     }
 
     #[test]

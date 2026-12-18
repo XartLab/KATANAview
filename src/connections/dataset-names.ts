@@ -44,6 +44,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.marketPhase': msg`情绪周期`,
   'cn.mainline': msg`市场主线`,
   'cn.abnormalEdge': msg`异动边缘`,
+  'cn.phaseSegments': msg`情绪周期阶段段`,
+  'cn.mainlineLeaders': msg`主线排行`,
   'cn.boardIntraday': msg`板块盘中曲线`,
   'cn.boardRotation': msg`板块切换走势`,
   'cn.boardIntradayRank': msg`盘中板块榜`,

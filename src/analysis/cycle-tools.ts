@@ -16,6 +16,7 @@ const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
 })
 const field = (table: unknown, column: string) => ({ '@call': 'field', args: { table, column } })
 const note = (id: string, text: string) => ({ id, component: 'Text', variant: 'note', text })
+const title = (id: string, text: string) => ({ id, component: 'Text', variant: 'title', text })
 
 const phaseNames = () => ({
   ice: t`冰点`,
@@ -59,7 +60,11 @@ export const cnMarketPhase = (): AnalysisDefinition => {
     title: t`情绪周期`,
     dataModel: { params: { window: '60' } },
     components: [
-      { id: 'root', component: 'Column', children: ['window', 'now', 'drivers', 'table', 'note'] },
+      {
+        id: 'root',
+        component: 'Column',
+        children: ['window', 'now', 'drivers', 'segmentsTitle', 'segments', 'tableTitle', 'table', 'note'],
+      },
       {
         id: 'window',
         component: 'Select',
@@ -81,6 +86,30 @@ export const cnMarketPhase = (): AnalysisDefinition => {
       readout('promo', t`晋级率`, 'promoRate', 'percent'),
       readout('seal', t`封板率`, 'sealRate', 'percent'),
       readout('complete', t`梯队完整度`, 'ladderCompleteness', 'percent'),
+      title('segmentsTitle', t`阶段与主线`),
+      {
+        id: 'segments',
+        component: 'Table',
+        rows: query('cn.phaseSegments', { ...DATE, days: { '@path': '/params/window' } }),
+        link: 'symbol',
+        sortBy: 'start',
+        descending: true,
+        limit: 60,
+        empty: t`还没有可判阶段的交易日`,
+        columns: [
+          { key: 'phase', label: t`阶段`, item: 'badge', map: names },
+          { key: 'start', label: t`起`, format: 'text', channel: 'tradeDate' },
+          { key: 'end', label: t`止`, format: 'text', channel: 'tradeDate' },
+          { key: 'days', label: t`天数`, format: 'number', digits: 0, signed: false },
+          { key: 'mainlines', label: t`主导主线（进前 5 天数）`, format: 'text' },
+          { key: 'name', label: t`龙头`, item: 'symbol' },
+          { key: 'avgHeight', label: t`平均高度`, format: 'number', digits: 1, signed: false },
+          { key: 'avgGe2', label: t`平均二板+`, format: 'number', digits: 1, signed: false },
+          { key: 'avgPromo', label: t`平均晋级率`, format: 'percent', signed: false },
+          { key: 'nextPhase', label: t`下一段`, item: 'badge', map: names },
+        ],
+      },
+      title('tableTitle', t`逐日驱动量`),
       {
         id: 'table',
         component: 'Table',
@@ -105,7 +134,7 @@ export const cnMarketPhase = (): AnalysisDefinition => {
       },
       note(
         'note',
-        t`阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。`,
+        t`阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。上表把连续同阶段合成一段，主导主线是段内进当天前 5 天数最多的概念（同天数比累计分）；下表是逐日的驱动量，梯队完整度在最高板不到 3 板时是「—」。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。`,
       ),
     ],
   }
@@ -114,9 +143,25 @@ export const cnMarketPhase = (): AnalysisDefinition => {
 /** 市场主线：按概念或行业聚合当天的涨停梯队，主线分排前 30。 */
 export const cnMainline = (): AnalysisDefinition => ({
   title: t`市场主线`,
-  dataModel: { params: { kind: 'concept' } },
+  dataModel: { params: { kind: 'concept', window: '20' } },
   components: [
-    { id: 'root', component: 'Column', children: ['kind', 'table', 'note'] },
+    {
+      id: 'root',
+      component: 'Column',
+      children: ['controls', 'tableTitle', 'table', 'leadersTitle', 'leaders', 'note'],
+    },
+    { id: 'controls', component: 'Row', children: ['kind', 'window'] },
+    {
+      id: 'window',
+      component: 'Select',
+      label: t`排行区间`,
+      value: { '@path': '/params/window' },
+      options: [
+        { value: '5', label: t`近 5 个交易日` },
+        { value: '20', label: t`近 20 个交易日` },
+        { value: '60', label: t`近 60 个交易日` },
+      ],
+    },
     {
       id: 'kind',
       component: 'Select',
@@ -127,6 +172,7 @@ export const cnMainline = (): AnalysisDefinition => ({
         { value: 'industry', label: t`行业` },
       ],
     },
+    title('tableTitle', t`当天排行`),
     {
       id: 'table',
       component: 'Table',
@@ -147,9 +193,30 @@ export const cnMainline = (): AnalysisDefinition => ({
         { key: 'name', label: t`龙头`, item: 'symbol' },
       ],
     },
+    title('leadersTitle', t`区间里当过第一的主线`),
+    {
+      id: 'leaders',
+      component: 'Table',
+      rows: query('cn.mainlineLeaders', {
+        ...DATE,
+        kind: { '@path': '/params/kind' },
+        days: { '@path': '/params/window' },
+      }),
+      sortBy: 'rank',
+      descending: false,
+      limit: 10,
+      empty: t`区间里没有当过第一的主线`,
+      columns: [
+        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
+        { key: 'member', label: t`主线`, format: 'text' },
+        { key: 'top1Days', label: t`当第一天数`, format: 'number', digits: 0, signed: false },
+        { key: 'avgScore', label: t`平均主线分`, format: 'number', digits: 1, signed: false },
+        { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
+      ],
+    },
     note(
       'note',
-      t`照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。现在只有模拟行情提供这张表。`,
+      t`照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。`,
     ),
   ],
 })
@@ -177,7 +244,17 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
           item: 'badge',
           map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察` },
         },
-        { key: 'maxCloseness', label: t`接近度`, format: 'percent', signed: false, pin: true },
+        {
+          key: 'maxCloseness',
+          label: t`接近度`,
+          format: 'percent',
+          signed: false,
+          pin: true,
+          rules: [
+            { gte: 1, tone: 'down', fill: true },
+            { lt: 0.7, tone: 'muted' },
+          ],
+        },
         { key: 'change', label: t`涨跌幅`, format: 'percent' },
         { key: 'deviate3', label: t`3 日偏离`, format: 'percent' },
         { key: 'closeness3', label: t`3 日接近度`, format: 'percent', signed: false },

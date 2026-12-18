@@ -74,6 +74,8 @@ type NativeModule = {
   simAshareMarketPhase(dates: string[], keep: number): AsharePhaseDay[]
   simAshareMainline(dates: string[], kind: AshareMainlineKind): AshareMainlineRow[]
   simAshareAbnormalEdge(date: string): AshareEdgeRow[]
+  simAsharePhaseSegments(dates: string[], keep: number): AsharePhaseSegment[]
+  simAshareMainlineLeaders(dates: string[], keep: number, kind: AshareMainlineKind): AshareMainlineLeader[]
 }
 
 /** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
@@ -169,7 +171,7 @@ export type AsharePhaseDay = {
   ge2: number
   ge3: number
   ge5: number
-  ladderCompleteness: number
+  ladderCompleteness: number | null
   promoPool: number
   promoRate: number | null
   sealRate: number | null
@@ -214,3 +216,35 @@ export const simAshareMarketPhase = (dates: readonly string[], keep: number): As
 export const simAshareMainline = (dates: readonly string[], kind: AshareMainlineKind): AshareMainlineRow[] =>
   native().simAshareMainline([...dates], kind)
 export const simAshareAbnormalEdge = (date: string): AshareEdgeRow[] => native().simAshareAbnormalEdge(date)
+export type AsharePhaseSegment = {
+  phase: AsharePhase
+  start: string
+  end: string
+  days: number
+  avgHeight: number
+  avgFirstBoard: number
+  avgGe2: number
+  avgPromo: number | null
+  avgSealRate: number
+  nextPhase: AsharePhase | null
+  mainlines: string
+  leaderSymbol: string | null
+  leaderName: string | null
+}
+export type AshareMainlineLeader = {
+  rank: number
+  member: string
+  top1Days: number
+  avgScore: number
+  maxBoards: number
+}
+
+/** 最后 keep 天的阶段段，每段附段内主导主线前 3（dates 含预热的日子）。 */
+export const simAsharePhaseSegments = (dates: readonly string[], keep: number): AsharePhaseSegment[] =>
+  native().simAsharePhaseSegments([...dates], keep)
+/** 最后 keep 天里当过第一的主线，前 10。 */
+export const simAshareMainlineLeaders = (
+  dates: readonly string[],
+  keep: number,
+  kind: AshareMainlineKind,
+): AshareMainlineLeader[] => native().simAshareMainlineLeaders([...dates], keep, kind)

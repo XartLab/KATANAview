@@ -2,7 +2,9 @@
 import {
   simAshareAbnormalEdge,
   simAshareMainline,
+  simAshareMainlineLeaders,
   simAshareMarketPhase,
+  simAsharePhaseSegments,
   type AshareMainlineKind,
 } from '@katanaview/data-engine'
 import { previousTradingDay } from '@katanaview/market/rules'
@@ -73,6 +75,24 @@ export async function querySimCnCycle(
     case 'cn.marketPhase': {
       const days = input.days ?? 60
       rows = native(definition, () => simAshareMarketPhase(tradingDays(date, days + WARMUP), days))
+      break
+    }
+    case 'cn.phaseSegments': {
+      const days = input.days ?? 120
+      rows = native(definition, () =>
+        simAsharePhaseSegments(tradingDays(date, days + WARMUP), days).map(({ leaderSymbol, leaderName, ...row }) => ({
+          ...row,
+          symbol: leaderSymbol,
+          name: leaderName,
+        })),
+      )
+      break
+    }
+    case 'cn.mainlineLeaders': {
+      const days = input.days ?? 20
+      rows = native(definition, () =>
+        simAshareMainlineLeaders(tradingDays(date, days + MAINLINE_RUN), days, input.kind ?? 'concept'),
+      )
       break
     }
     case 'cn.mainline':

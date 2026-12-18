@@ -209,6 +209,89 @@ pub fn membership_frame(pairs: &[(String, String)]) -> Result<DataFrame> {
     ])?)
 }
 
+/// 一个交易日的主线排行。
+#[derive(Clone, Debug)]
+pub struct DayRanking {
+    pub date: String,
+    pub rows: Vec<MainlineRow>,
+}
+
+/// 一段日子里的主导主线（照 TSP `api/regime.py` 的 `_segment_mainlines`）：进过当天前 5 的天数多的在前，同天数比累计分。
+#[derive(Clone, Debug, PartialEq)]
+pub struct SegmentMainline {
+    pub member: String,
+    pub top5_days: u32,
+    pub score_sum: f64,
+    pub max_boards: u32,
+    pub leader_symbol: String,
+}
+
+pub fn segment_mainlines(history: &[DayRanking], start: &str, end: &str, top: usize) -> Vec<SegmentMainline> {
+    let mut by_member: Vec<SegmentMainline> = Vec::new();
+    for day in history
+        .iter()
+        .filter(|d| d.date.as_str() >= start && d.date.as_str() <= end)
+    {
+        for row in day.rows.iter().filter(|r| r.rank <= 5) {
+            match by_member.iter_mut().find(|m| m.member == row.member) {
+                Some(stat) => {
+                    stat.top5_days += 1;
+                    stat.score_sum += row.score;
+                    stat.max_boards = stat.max_boards.max(row.max_boards);
+                }
+                None => by_member.push(SegmentMainline {
+                    member: row.member.clone(),
+                    top5_days: 1,
+                    score_sum: row.score,
+                    max_boards: row.max_boards,
+                    leader_symbol: row.leader_symbol.clone(),
+                }),
+            }
+        }
+    }
+    by_member.sort_by(|a, b| b.top5_days.cmp(&a.top5_days).then(b.score_sum.total_cmp(&a.score_sum)));
+    by_member.truncate(top);
+    for stat in &mut by_member {
+        stat.score_sum = (stat.score_sum * 10.0).round() / 10.0;
+    }
+    by_member
+}
+
+/// 窗口里的主线排行（照 TSP `regime_mainline` 的 leaders）：当过第一的天数多的在前，同天数比平均分，取前 10。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Leader {
+    pub member: String,
+    pub top1_days: u32,
+    pub avg_score: f64,
+    pub max_boards: u32,
+}
+
+pub fn leaders(history: &[DayRanking]) -> Vec<Leader> {
+    let mut stats: Vec<(String, u32, f64, u32)> = Vec::new();
+    for row in history.iter().flat_map(|d| d.rows.iter().filter(|r| r.rank == 1)) {
+        match stats.iter_mut().find(|s| s.0 == row.member) {
+            Some(stat) => {
+                stat.1 += 1;
+                stat.2 += row.score;
+                stat.3 = stat.3.max(row.max_boards);
+            }
+            None => stats.push((row.member.clone(), 1, row.score, row.max_boards)),
+        }
+    }
+    let mut out: Vec<Leader> = stats
+        .into_iter()
+        .map(|(member, days, sum, max_boards)| Leader {
+            member,
+            top1_days: days,
+            avg_score: (sum / f64::from(days) * 10.0).round() / 10.0,
+            max_boards,
+        })
+        .collect();
+    out.sort_by(|a, b| b.top1_days.cmp(&a.top1_days).then(b.avg_score.total_cmp(&a.avg_score)));
+    out.truncate(10);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,6 +330,52 @@ mod tests {
         );
         assert_eq!(rows[1].limit_up_count, 3, "ST 剔除后 warm 剩 3 家");
         assert!((rows[0].score - 100.0).abs() < 1e-9);
+    }
+
+    fn row(member: &str, rank: u32, score: f64) -> MainlineRow {
+        MainlineRow {
+            member: member.into(),
+            limit_up_count: 3,
+            ge2_count: 0,
+            max_boards: rank,
+            boards_sum: 3,
+            rungs_filled: 0,
+            leader_symbol: format!("{member}-lead"),
+            score,
+            rank,
+        }
+    }
+
+    #[test]
+    fn segment_mainlines_and_leaders() {
+        let history = vec![
+            DayRanking {
+                date: "d1".into(),
+                rows: vec![row("a", 1, 90.0), row("b", 2, 80.0), row("c", 6, 10.0)],
+            },
+            DayRanking {
+                date: "d2".into(),
+                rows: vec![row("b", 1, 95.0), row("a", 2, 70.0)],
+            },
+            DayRanking {
+                date: "d3".into(),
+                rows: vec![row("b", 1, 85.0)],
+            },
+        ];
+        let seg = segment_mainlines(&history, "d1", "d2", 3);
+        assert_eq!(
+            seg.iter()
+                .map(|m| (m.member.as_str(), m.top5_days, m.score_sum))
+                .collect::<Vec<_>>(),
+            vec![("b", 2, 175.0), ("a", 2, 160.0)]
+        );
+        let top = leaders(&history);
+        assert_eq!(
+            top.iter()
+                .map(|l| (l.member.as_str(), l.top1_days, l.avg_score))
+                .collect::<Vec<_>>(),
+            vec![("b", 2, 90.0), ("a", 1, 90.0)]
+        );
     }
 
     #[test]

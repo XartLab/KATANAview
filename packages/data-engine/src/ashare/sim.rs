@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use polars::prelude::*;
 
 use super::abnormal::{self, EdgeRow, Snapshot};
-use super::mainline::{self, Kind, MainlineRow};
-use super::phase::{self, LadderDay, Phase};
+use super::mainline::{self, DayRanking, Kind, Leader, MainlineRow, SegmentMainline};
+use super::phase::{self, LadderDay, Phase, Segment};
 use crate::Result;
 use crate::error::invalid;
 
@@ -184,6 +184,16 @@ fn amount(s: usize, n: i64) -> f64 {
 pub fn market_phase(dates: &[String], keep: usize) -> Result<Vec<(LadderDay, Phase)>> {
     let stocks = universe();
     let (days, ladder) = simulate(&stocks, dates)?;
+    market_phase_from(&stocks, dates, &days, &ladder, keep)
+}
+
+fn market_phase_from(
+    stocks: &[Stock],
+    dates: &[String],
+    days: &[i64],
+    ladder: &[Vec<u8>],
+    keep: usize,
+) -> Result<Vec<(LadderDay, Phase)>> {
     let (mut symbols, mut on, mut consec) = (Vec::new(), Vec::new(), Vec::new());
     for (d, today) in ladder.iter().enumerate() {
         for (s, &c) in today.iter().enumerate() {
@@ -201,7 +211,7 @@ pub fn market_phase(dates: &[String], keep: usize) -> Result<Vec<(LadderDay, Pha
         Column::new("consecutive_limit_ups".into(), consec),
     ])?;
     let mut rows = phase::ladder_days(frame, dates)?;
-    for (row, &n) in rows.iter_mut().zip(&days) {
+    for (row, &n) in rows.iter_mut().zip(days) {
         let level = intensity(n);
         let limit_up = f64::from(row.first_board + row.ge2);
         let broken = (limit_up * (0.15 + 0.55 * (1.0 - level)) * (0.8 + 0.4 * unit(n as u64, 0, 3))).round();
@@ -214,32 +224,7 @@ pub fn market_phase(dates: &[String], keep: usize) -> Result<Vec<(LadderDay, Pha
     Ok(rows.into_iter().zip(labels).skip(skip).collect())
 }
 
-/// 主线：`dates` 的最后一天的排行（前面的日子用来走出连板数）。
-pub fn mainline(dates: &[String], kind: Kind) -> Result<(Vec<MainlineRow>, HashMap<String, String>)> {
-    let stocks = universe();
-    let (days, ladder) = simulate(&stocks, dates)?;
-    let (Some(last), Some(&n)) = (ladder.last(), days.last()) else {
-        return Ok((Vec::new(), HashMap::new()));
-    };
-    let picked: Vec<usize> = (0..stocks.len()).filter(|&s| last[s] >= 1).collect();
-    let limit_ups = DataFrame::new_infer_height(vec![
-        Column::new(
-            "symbol".into(),
-            picked.iter().map(|&s| stocks[s].symbol.as_str()).collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "name".into(),
-            picked.iter().map(|&s| stocks[s].name.as_str()).collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "consecutive_limit_ups".into(),
-            picked.iter().map(|&s| i32::from(last[s])).collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "amount".into(),
-            picked.iter().map(|&s| amount(s, n)).collect::<Vec<_>>(),
-        ),
-    ])?;
+fn membership(stocks: &[Stock], kind: Kind) -> Result<DataFrame> {
     let mut pairs = Vec::new();
     for (s, stock) in stocks.iter().enumerate() {
         match kind {
@@ -254,9 +239,91 @@ pub fn mainline(dates: &[String], kind: Kind) -> Result<(Vec<MainlineRow>, HashM
             Kind::Industry => pairs.push((stock.symbol.clone(), INDUSTRIES[stock.industry].to_string())),
         }
     }
-    let rows = mainline::rank_mainline(limit_ups, mainline::membership_frame(&pairs)?, kind, true)?;
-    let names = stocks.into_iter().map(|s| (s.symbol, s.name)).collect();
-    Ok((rows, names))
+    mainline::membership_frame(&pairs)
+}
+
+fn rank_day(stocks: &[Stock], today: &[u8], n: i64, members: &DataFrame, kind: Kind) -> Result<Vec<MainlineRow>> {
+    let picked: Vec<usize> = (0..stocks.len()).filter(|&s| today[s] >= 1).collect();
+    let limit_ups = DataFrame::new_infer_height(vec![
+        Column::new(
+            "symbol".into(),
+            picked.iter().map(|&s| stocks[s].symbol.as_str()).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "name".into(),
+            picked.iter().map(|&s| stocks[s].name.as_str()).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "consecutive_limit_ups".into(),
+            picked.iter().map(|&s| i32::from(today[s])).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "amount".into(),
+            picked.iter().map(|&s| amount(s, n)).collect::<Vec<_>>(),
+        ),
+    ])?;
+    mainline::rank_mainline(limit_ups, members.clone(), kind, true)
+}
+
+/// 最后 `keep` 天每天的主线排行（前面的日子用来走出连板数）。
+fn mainline_history(
+    stocks: &[Stock],
+    dates: &[String],
+    days: &[i64],
+    ladder: &[Vec<u8>],
+    kind: Kind,
+    keep: usize,
+) -> Result<Vec<DayRanking>> {
+    let members = membership(stocks, kind)?;
+    let skip = dates.len().saturating_sub(keep);
+    (skip..dates.len())
+        .map(|d| {
+            Ok(DayRanking {
+                date: dates[d].clone(),
+                rows: rank_day(stocks, &ladder[d], days[d], &members, kind)?,
+            })
+        })
+        .collect()
+}
+
+pub fn names() -> HashMap<String, String> {
+    universe().into_iter().map(|s| (s.symbol, s.name)).collect()
+}
+
+/// 主线：`dates` 的最后一天的排行。
+pub fn mainline(dates: &[String], kind: Kind) -> Result<(Vec<MainlineRow>, HashMap<String, String>)> {
+    let stocks = universe();
+    let (days, ladder) = simulate(&stocks, dates)?;
+    let rows = mainline_history(&stocks, dates, &days, &ladder, kind, 1)?
+        .pop()
+        .map(|d| d.rows)
+        .unwrap_or_default();
+    Ok((rows, names()))
+}
+
+/// 窗口（最后 `keep` 天）里当过第一的主线。
+pub fn mainline_leaders(dates: &[String], keep: usize, kind: Kind) -> Result<Vec<Leader>> {
+    let stocks = universe();
+    let (days, ladder) = simulate(&stocks, dates)?;
+    Ok(mainline::leaders(&mainline_history(
+        &stocks, dates, &days, &ladder, kind, keep,
+    )?))
+}
+
+/// 阶段段：最后 `keep` 天的阶段合段，每段附段内主导概念主线前 3。
+pub fn phase_segments(dates: &[String], keep: usize) -> Result<Vec<(Segment, Vec<SegmentMainline>)>> {
+    let stocks = universe();
+    let (days, ladder) = simulate(&stocks, dates)?;
+    let tail = market_phase_from(&stocks, dates, &days, &ladder, keep)?;
+    let (window, labels): (Vec<LadderDay>, Vec<Phase>) = tail.into_iter().unzip();
+    let history = mainline_history(&stocks, dates, &days, &ladder, Kind::Concept, keep)?;
+    Ok(phase::segments(&window, &labels)
+        .into_iter()
+        .map(|segment| {
+            let top = mainline::segment_mainlines(&history, &segment.start, &segment.end, 3);
+            (segment, top)
+        })
+        .collect())
 }
 
 /// 异动边缘：快照是 `date` 那天收盘前的历史偏离，叠加当天涨跌减板块基准。
@@ -348,6 +415,18 @@ mod tests {
         assert!(rows.iter().all(|r| names.contains_key(&r.leader_symbol)));
         let (industry, _) = mainline(&trading_days(30), Kind::Industry).unwrap();
         assert!(industry.iter().all(|r| r.member.matches('-').count() == 1));
+    }
+
+    #[test]
+    fn segments_cover_the_window_and_carry_mainlines() {
+        let dates = trading_days(160);
+        let segments = phase_segments(&dates, 120).unwrap();
+        assert_eq!(segments.iter().map(|(s, _)| s.days).sum::<u32>(), 120);
+        assert!(segments.windows(2).all(|w| w[0].0.next == Some(w[1].0.phase)));
+        assert!(segments.iter().any(|(_, top)| !top.is_empty()));
+        let leaders = mainline_leaders(&dates, 60, Kind::Concept).unwrap();
+        assert!(!leaders.is_empty() && leaders.len() <= 10);
+        assert!(leaders.iter().map(|l| l.top1_days).sum::<u32>() <= 60);
     }
 
     #[test]
