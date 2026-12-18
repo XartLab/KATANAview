@@ -332,3 +332,133 @@ fn encode<T: std::hash::Hash + Eq + Copy>(values: impl Iterator<Item = Option<T>
         .collect();
     (dictionary, codes)
 }
+
+// A 股盘面计算的模拟全市场（ashare::sim），只给本机服务的模拟行情源用。比例都是小数。
+
+#[napi(object)]
+pub struct NativePhaseDay {
+    pub date: String,
+    pub phase: String,
+    pub state: Option<String>,
+    pub height: u32,
+    pub first_board: u32,
+    pub ge2: u32,
+    pub ge3: u32,
+    pub ge5: u32,
+    pub ladder_completeness: f64,
+    pub promo_pool: u32,
+    pub promo_rate: Option<f64>,
+    pub seal_rate: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeMainlineRow {
+    pub rank: u32,
+    pub member: String,
+    pub score: f64,
+    pub limit_up_count: u32,
+    pub ge2_count: u32,
+    pub max_boards: u32,
+    pub boards_sum: u32,
+    pub rungs_filled: u32,
+    pub leader_symbol: String,
+    pub leader_name: Option<String>,
+}
+
+#[napi(object)]
+pub struct NativeEdgeRow {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub st: bool,
+    pub close: Option<f64>,
+    pub change: Option<f64>,
+    pub deviate3: Option<f64>,
+    pub threshold3: Option<f64>,
+    pub closeness3: Option<f64>,
+    pub deviate10: Option<f64>,
+    pub threshold10: Option<f64>,
+    pub closeness10: Option<f64>,
+    pub deviate30: Option<f64>,
+    pub threshold30: Option<f64>,
+    pub closeness30: Option<f64>,
+    pub max_closeness: f64,
+    pub status: String,
+}
+
+/// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
+#[napi]
+pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
+    Ok(crate::ashare::sim::market_phase(&dates, keep as usize)?
+        .into_iter()
+        .map(|(day, phase)| NativePhaseDay {
+            date: day.date,
+            phase: phase.key().to_string(),
+            state: day.state,
+            height: day.height,
+            first_board: day.first_board,
+            ge2: day.ge2,
+            ge3: day.ge3,
+            ge5: day.ge5,
+            ladder_completeness: day.completeness,
+            promo_pool: day.promo_pool,
+            promo_rate: day.promo_rate,
+            seal_rate: day.seal_rate,
+        })
+        .collect())
+}
+
+/// `dates` 的最后一天的主线排行；`kind` 是 concept 或 industry。
+#[napi]
+pub fn sim_ashare_mainline(dates: Vec<String>, kind: String) -> napi::Result<Vec<NativeMainlineRow>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的主线维度：{other}")).into()),
+    };
+    let (rows, names) = crate::ashare::sim::mainline(&dates, kind)?;
+    Ok(rows
+        .into_iter()
+        .map(|row| NativeMainlineRow {
+            leader_name: names.get(&row.leader_symbol).cloned(),
+            rank: row.rank,
+            member: row.member,
+            score: row.score,
+            limit_up_count: row.limit_up_count,
+            ge2_count: row.ge2_count,
+            max_boards: row.max_boards,
+            boards_sum: row.boards_sum,
+            rungs_filled: row.rungs_filled,
+            leader_symbol: row.leader_symbol,
+        })
+        .collect())
+}
+
+#[napi]
+pub fn sim_ashare_abnormal_edge(date: String) -> napi::Result<Vec<NativeEdgeRow>> {
+    Ok(crate::ashare::sim::abnormal_edge(&date)?
+        .into_iter()
+        .map(|row| {
+            let [w3, w10, w30] = row.windows;
+            NativeEdgeRow {
+                symbol: row.symbol,
+                name: row.name,
+                board: row.board.key().to_string(),
+                st: row.st,
+                close: row.close,
+                change: row.change,
+                deviate3: w3.map(|w| w.value),
+                threshold3: w3.map(|w| w.threshold),
+                closeness3: w3.map(|w| w.closeness),
+                deviate10: w10.map(|w| w.value),
+                threshold10: w10.map(|w| w.threshold),
+                closeness10: w10.map(|w| w.closeness),
+                deviate30: w30.map(|w| w.value),
+                threshold30: w30.map(|w| w.threshold),
+                closeness30: w30.map(|w| w.closeness),
+                max_closeness: row.max_closeness,
+                status: row.status.to_string(),
+            }
+        })
+        .collect())
+}

@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! 模拟 A 股全市场（只给开发与测试，不是真实行情，决策记录 0009）：五千只票逐日的连板、炸板、概念归属、偏离值，
+//! 都由（交易日、票的序号）确定地算出来，同一天取两次逐项相等。情绪有一条约 41 个交易日的周期，冰点到高潮都会出现；
+//! 每 7 个交易日换一个领涨概念，主线跟着轮动。前六只用模拟行情目录里那六只 A 股的代码与名字，点一行能联动。
+
+use std::collections::HashMap;
+
+use polars::prelude::*;
+
+use super::abnormal::{self, EdgeRow, Snapshot};
+use super::mainline::{self, Kind, MainlineRow};
+use super::phase::{self, LadderDay, Phase};
+use crate::Result;
+use crate::error::invalid;
+
+pub const UNIVERSE: usize = 5000;
+
+const KNOWN: [(&str, &str); 6] = [
+    ("605990.XSHG", "模拟沪主板"),
+    ("004998.XSHE", "模拟深主板"),
+    ("309790.XSHE", "模拟创业板"),
+    ("689990.XSHG", "模拟科创板"),
+    ("920999.BJSE", "模拟北交所"),
+    ("004997.XSHE", "ST模拟主板"),
+];
+
+const CONCEPTS: [&str; 14] = [
+    "机器人",
+    "半导体",
+    "算力",
+    "低空经济",
+    "固态电池",
+    "创新药",
+    "数据要素",
+    "卫星互联网",
+    "消费电子",
+    "智能驾驶",
+    "光伏",
+    "军工信息化",
+    "铜缆高速连接",
+    "AI 应用",
+];
+/// 成分数千只的宽基标签：主线不该把它算进去（成分数上限 600）。
+const BROAD: &str = "融资融券";
+const INDUSTRIES: [&str; 10] = [
+    "电子-半导体-数字芯片设计",
+    "电子-消费电子-品牌消费电子",
+    "计算机-软件开发-垂直应用软件",
+    "计算机-IT服务-IT服务Ⅲ",
+    "机械设备-自动化设备-机器人",
+    "国防军工-航空装备-航天装备Ⅲ",
+    "医药生物-化学制药-创新药",
+    "电力设备-电池-锂电池",
+    "电力设备-光伏设备-光伏电池组件",
+    "通信-通信设备-通信线缆及配套",
+];
+
+fn mix(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^ (x >> 31)
+}
+
+fn unit(a: u64, b: u64, salt: u64) -> f64 {
+    (mix(a.wrapping_mul(1_000_003) ^ mix(b.wrapping_add(salt << 40))) >> 11) as f64 / (1u64 << 53) as f64
+}
+
+/// YYYY-MM-DD → 1970-01-01 起的天数。
+fn day_number(date: &str) -> Result<i64> {
+    let parts: Vec<i64> = date.split('-').filter_map(|p| p.parse().ok()).collect();
+    let [y, m, d] = parts[..] else {
+        return invalid(format!("日期不对：{date}"));
+    };
+    let (y, m) = if m <= 2 { (y - 1, m + 12) } else { (y, m) };
+    let era_days = 365 * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + d;
+    Ok(era_days - 719_469)
+}
+
+fn intensity(n: i64) -> f64 {
+    let t = n as f64;
+    (0.5 + 0.35 * (std::f64::consts::TAU * t / 41.0).sin() + 0.15 * (std::f64::consts::TAU * t / 13.0).sin())
+        .clamp(0.0, 1.0)
+}
+
+fn state_of(i: f64) -> &'static str {
+    match i {
+        i if i > 0.8 => "strong",
+        i if i > 0.6 => "lean_strong",
+        i if i > 0.35 => "neutral",
+        i if i > 0.2 => "lean_weak",
+        _ => "weak",
+    }
+}
+
+pub struct Stock {
+    pub symbol: String,
+    pub name: String,
+    concepts: Vec<usize>,
+    industry: usize,
+}
+
+pub fn universe() -> Vec<Stock> {
+    (0..UNIVERSE)
+        .map(|i| {
+            let (symbol, name) = match KNOWN.get(i) {
+                Some((symbol, name)) => (symbol.to_string(), name.to_string()),
+                None => {
+                    let code = match i % 10 {
+                        0..=2 => format!("{}.XSHG", 600_000 + i),
+                        3..=5 => format!("{:06}.XSHE", i),
+                        6 | 7 => format!("{}.XSHE", 300_000 + i),
+                        8 => format!("{}.XSHG", 680_000 + i),
+                        _ => format!("{}.BJSE", 920_000 + i),
+                    };
+                    let name = if i % 97 == 13 {
+                        format!("ST模拟{i:04}")
+                    } else {
+                        format!("模拟{i:04}")
+                    };
+                    (code, name)
+                }
+            };
+            let h = mix(i as u64 + 7);
+            let mut concepts = vec![(h % CONCEPTS.len() as u64) as usize];
+            if h >> 20 & 1 == 1 {
+                concepts.push(((h >> 8) % CONCEPTS.len() as u64) as usize);
+            }
+            Stock {
+                symbol,
+                name,
+                concepts,
+                industry: ((h >> 32) % INDUSTRIES.len() as u64) as usize,
+            }
+        })
+        .collect()
+}
+
+/// 每只票的主概念当天有没有被炒（每 7 个交易日换一个领涨概念）。
+fn hot_concept(n: i64) -> usize {
+    (n.div_euclid(7) as usize * 5) % CONCEPTS.len()
+}
+
+/// 逐日逐票的连板数（`dates` 从早到晚）。
+fn simulate(stocks: &[Stock], dates: &[String]) -> Result<(Vec<i64>, Vec<Vec<u8>>)> {
+    let days: Vec<i64> = dates.iter().map(|d| day_number(d)).collect::<Result<_>>()?;
+    let mut previous = vec![0u8; stocks.len()];
+    let mut out = Vec::with_capacity(days.len());
+    for &n in &days {
+        let level = intensity(n);
+        let hot = hot_concept(n);
+        let today: Vec<u8> = stocks
+            .iter()
+            .enumerate()
+            .map(|(s, stock)| {
+                let u = unit(s as u64, n as u64, 1);
+                let prev = previous[s];
+                let boost: f64 = if stock.concepts[0] == hot { 3.0 } else { 1.0 };
+                if prev >= 1 {
+                    let keep = (if prev == 1 {
+                        0.06 + 0.26 * level
+                    } else {
+                        0.2 + 0.4 * level
+                    }) * boost.min(1.4);
+                    if u < keep { prev.saturating_add(1) } else { 0 }
+                } else if u < (0.002 + 0.025 * level * level) * boost {
+                    1
+                } else {
+                    0
+                }
+            })
+            .collect();
+        previous.clone_from(&today);
+        out.push(today);
+    }
+    Ok((days, out))
+}
+
+fn amount(s: usize, n: i64) -> f64 {
+    1e8 + unit(s as u64, n as u64, 2) * 5e9
+}
+
+/// 情绪周期阶段：`dates` 含预热的日子，只回最后 `keep` 天。
+pub fn market_phase(dates: &[String], keep: usize) -> Result<Vec<(LadderDay, Phase)>> {
+    let stocks = universe();
+    let (days, ladder) = simulate(&stocks, dates)?;
+    let (mut symbols, mut on, mut consec) = (Vec::new(), Vec::new(), Vec::new());
+    for (d, today) in ladder.iter().enumerate() {
+        for (s, &c) in today.iter().enumerate() {
+            let prev = if d > 0 { ladder[d - 1][s] } else { 0 };
+            if c >= 1 || prev >= 1 {
+                symbols.push(stocks[s].symbol.as_str());
+                on.push(dates[d].as_str());
+                consec.push(i32::from(c));
+            }
+        }
+    }
+    let frame = DataFrame::new_infer_height(vec![
+        Column::new("symbol".into(), symbols),
+        Column::new("date".into(), on),
+        Column::new("consecutive_limit_ups".into(), consec),
+    ])?;
+    let mut rows = phase::ladder_days(frame, dates)?;
+    for (row, &n) in rows.iter_mut().zip(&days) {
+        let level = intensity(n);
+        let limit_up = f64::from(row.first_board + row.ge2);
+        let broken = (limit_up * (0.15 + 0.55 * (1.0 - level)) * (0.8 + 0.4 * unit(n as u64, 0, 3))).round();
+        row.seal_rate =
+            (limit_up + broken > 0.0).then(|| ((limit_up / (limit_up + broken)) * 10_000.0).round() / 10_000.0);
+        row.state = Some(state_of(level).to_string());
+    }
+    let labels = phase::classify(&rows);
+    let skip = rows.len().saturating_sub(keep);
+    Ok(rows.into_iter().zip(labels).skip(skip).collect())
+}
+
+/// 主线：`dates` 的最后一天的排行（前面的日子用来走出连板数）。
+pub fn mainline(dates: &[String], kind: Kind) -> Result<(Vec<MainlineRow>, HashMap<String, String>)> {
+    let stocks = universe();
+    let (days, ladder) = simulate(&stocks, dates)?;
+    let (Some(last), Some(&n)) = (ladder.last(), days.last()) else {
+        return Ok((Vec::new(), HashMap::new()));
+    };
+    let picked: Vec<usize> = (0..stocks.len()).filter(|&s| last[s] >= 1).collect();
+    let limit_ups = DataFrame::new_infer_height(vec![
+        Column::new(
+            "symbol".into(),
+            picked.iter().map(|&s| stocks[s].symbol.as_str()).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "name".into(),
+            picked.iter().map(|&s| stocks[s].name.as_str()).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "consecutive_limit_ups".into(),
+            picked.iter().map(|&s| i32::from(last[s])).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "amount".into(),
+            picked.iter().map(|&s| amount(s, n)).collect::<Vec<_>>(),
+        ),
+    ])?;
+    let mut pairs = Vec::new();
+    for (s, stock) in stocks.iter().enumerate() {
+        match kind {
+            Kind::Concept => {
+                for &c in &stock.concepts {
+                    pairs.push((stock.symbol.clone(), CONCEPTS[c].to_string()));
+                }
+                if s % 3 != 0 {
+                    pairs.push((stock.symbol.clone(), BROAD.to_string()));
+                }
+            }
+            Kind::Industry => pairs.push((stock.symbol.clone(), INDUSTRIES[stock.industry].to_string())),
+        }
+    }
+    let rows = mainline::rank_mainline(limit_ups, mainline::membership_frame(&pairs)?, kind, true)?;
+    let names = stocks.into_iter().map(|s| (s.symbol, s.name)).collect();
+    Ok((rows, names))
+}
+
+/// 异动边缘：快照是 `date` 那天收盘前的历史偏离，叠加当天涨跌减板块基准。
+pub fn abnormal_edge(date: &str) -> Result<Vec<EdgeRow>> {
+    let n = day_number(date)? as u64;
+    let snapshots: Vec<Snapshot> = universe()
+        .into_iter()
+        .enumerate()
+        .map(|(s, stock)| {
+            let u = |salt: u64| unit(s as u64, n, salt);
+            let d3 = (u(10) + u(11) + u(12) - 1.5) * 0.3;
+            let d10 = d3 * 1.6 + (u(13) - 0.5) * 0.7;
+            let d30 = d10 * 1.3 + (u(14) - 0.5) * 0.9;
+            Snapshot {
+                symbol: stock.symbol,
+                name: stock.name,
+                close: Some(((3.0 + u(15) * 90.0) * 100.0).round() / 100.0),
+                change: Some(((u(16) - 0.5) * 0.16 * 10_000.0).round() / 10_000.0),
+                deviate: [Some(d3), (u(17) > 0.05).then_some(d10), (u(18) > 0.1).then_some(d30)],
+            }
+        })
+        .collect();
+    let bench = ["SH", "SZ", "GEM", "STAR", "BJ"]
+        .iter()
+        .enumerate()
+        .map(|(i, key)| (key.to_string(), (unit(n, i as u64, 19) - 0.5) * 0.03))
+        .collect();
+    Ok(abnormal::overview(
+        &snapshots,
+        &bench,
+        false,
+        abnormal::MIN_CLOSENESS,
+        abnormal::LIMIT,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn trading_days(count: usize) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut n = day_number("2026-06-01").unwrap();
+        while out.len() < count {
+            if (n + 3).rem_euclid(7) < 5 {
+                let (y, m, d) = civil(n);
+                out.push(format!("{y:04}-{m:02}-{d:02}"));
+            }
+            n += 1;
+        }
+        out
+    }
+
+    fn civil(z: i64) -> (i64, i64, i64) {
+        let z = z + 719_468;
+        let era = z.div_euclid(146_097);
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
+        (yoe + era * 400 + i64::from(m <= 2), m, d)
+    }
+
+    #[test]
+    fn day_number_matches_epoch() {
+        assert_eq!(day_number("1970-01-01").unwrap(), 0);
+        assert_eq!(day_number("2026-12-18").unwrap(), 20_805);
+        assert_eq!(civil(20_805), (2026, 12, 18));
+    }
+
+    #[test]
+    fn phase_cycle_visits_several_phases_and_is_deterministic() {
+        let dates = trading_days(200);
+        let first = market_phase(&dates, 160).unwrap();
+        assert_eq!(first.len(), 160);
+        let seen: std::collections::HashSet<&str> = first.iter().map(|(_, p)| p.key()).collect();
+        assert!(seen.len() >= 4, "{seen:?}");
+        let again = market_phase(&dates, 160).unwrap();
+        assert!(first.iter().zip(&again).all(|(a, b)| a.0 == b.0 && a.1 == b.1));
+    }
+
+    #[test]
+    fn mainline_excludes_broad_tags() {
+        let (rows, names) = mainline(&trading_days(30), Kind::Concept).unwrap();
+        assert!(!rows.is_empty());
+        assert!(rows.iter().all(|r| r.member != BROAD));
+        assert!(rows.iter().all(|r| names.contains_key(&r.leader_symbol)));
+        let (industry, _) = mainline(&trading_days(30), Kind::Industry).unwrap();
+        assert!(industry.iter().all(|r| r.member.matches('-').count() == 1));
+    }
+
+    #[test]
+    fn abnormal_edge_sorted_and_capped() {
+        let rows = abnormal_edge("2026-12-18").unwrap();
+        assert_eq!(rows.len(), abnormal::LIMIT);
+        assert!(rows.windows(2).all(|w| w[0].max_closeness >= w[1].max_closeness));
+        assert_eq!(rows[0].status, "triggered");
+    }
+}

@@ -95,6 +95,9 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures': meta('global'),
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
+  'cn-market-phase': meta('market'),
+  'cn-mainline': meta('theme'),
+  'cn-abnormal-edge': meta('screen'),
   // 20 × 14：指标卡三排加一张六七期的表放得下；窄到 380px 的格件自己降级（financials.css 的容器查询）。
   'cn-financials': meta('screen', { w: 20, h: 14 }),
   'cn-new-high': meta('screen'),

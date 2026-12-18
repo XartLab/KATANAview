@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import type { AnalysisDefinition } from './definition'
+
+// 情绪周期阶段、市场主线、异动边缘（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）。
+// 数来自标准数据集（市场包 wire/cn/cycle.ts），计算在 Rust（data-engine src/ashare/）；这里只排版。比例列是小数，按 percent 显示。
+
+const DATE = { date: { '@path': '/tradeDate' } }
+const query = (dataset: string, params?: Record<string, unknown>) => ({
+  '@call': 'query',
+  args: { dataset, ...(params ? { params } : {}) },
+})
+const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
+  '@call': 'transform',
+  args: { input, steps, ...(params ? { params } : {}) },
+})
+const field = (table: unknown, column: string) => ({ '@call': 'field', args: { table, column } })
+const note = (id: string, text: string) => ({ id, component: 'Text', variant: 'note', text })
+
+const phaseNames = () => ({
+  ice: t`冰点`,
+  ignite: t`启动`,
+  rally: t`主升`,
+  climax: t`高潮`,
+  ebb: t`退潮`,
+  repair: t`修复`,
+})
+const stateNames = () => ({
+  strong: t`强势`,
+  lean_strong: t`偏强`,
+  neutral: t`震荡`,
+  lean_weak: t`偏弱`,
+  weak: t`弱势`,
+})
+const boardNames = () => ({ main: t`主板`, chinext: t`创业板`, star: t`科创板`, bse: t`北交所` })
+
+/** 情绪周期阶段：最近一天的阶段与驱动量，加逐日表。 */
+export const cnMarketPhase = (): AnalysisDefinition => {
+  const names = phaseNames()
+  const label = Object.entries(names)
+    .map(([key, name]) => `datum.phase === '${key}' ? '${name}' : `)
+    .join('')
+  const rows = query('cn.marketPhase', { ...DATE, days: { '@path': '/params/window' } })
+  const today = transform(rows, [
+    { window: [{ op: 'last_value', field: 'date', as: 'last' }], frame: [null, null] },
+    { filter: 'datum.date === datum.last' },
+    { calculate: `${label}''`, as: 'phaseName' },
+  ])
+  const readout = (id: string, text: string, column: string, format: string, extra: object = {}) => ({
+    id,
+    component: 'Readout',
+    label: text,
+    value: field(today, column),
+    format,
+    signed: false,
+    ...extra,
+  })
+  return {
+    title: t`情绪周期`,
+    dataModel: { params: { window: '60' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['window', 'now', 'drivers', 'table', 'note'] },
+      {
+        id: 'window',
+        component: 'Select',
+        label: t`区间`,
+        value: { '@path': '/params/window' },
+        options: [
+          { value: '30', label: t`近 30 个交易日` },
+          { value: '60', label: t`近 60 个交易日` },
+          { value: '120', label: t`近 120 个交易日` },
+        ],
+      },
+      { id: 'now', component: 'Row', children: ['phase', 'date'] },
+      { id: 'phase', component: 'Headline', parts: [{ value: field(today, 'phaseName'), format: 'text' }] },
+      { id: 'date', component: 'Headline', parts: [{ value: field(today, 'date'), format: 'text' }] },
+      { id: 'drivers', component: 'Row', children: ['height', 'first', 'ge2', 'promo', 'seal', 'complete'] },
+      readout('height', t`高度`, 'height', 'number', { digits: 0 }),
+      readout('first', t`首板`, 'firstBoard', 'number', { digits: 0 }),
+      readout('ge2', t`二板以上`, 'ge2', 'number', { digits: 0 }),
+      readout('promo', t`晋级率`, 'promoRate', 'percent'),
+      readout('seal', t`封板率`, 'sealRate', 'percent'),
+      readout('complete', t`梯队完整度`, 'ladderCompleteness', 'percent'),
+      {
+        id: 'table',
+        component: 'Table',
+        rows,
+        sortBy: 'date',
+        descending: true,
+        limit: 120,
+        empty: t`还没有可判阶段的交易日`,
+        columns: [
+          { key: 'date', label: t`日期`, format: 'text', channel: 'tradeDate' },
+          { key: 'phase', label: t`阶段`, item: 'badge', map: names },
+          { key: 'state', label: t`大盘`, item: 'badge', map: stateNames() },
+          { key: 'height', label: t`高度`, format: 'number', digits: 0, signed: false },
+          { key: 'firstBoard', label: t`首板`, format: 'number', digits: 0, signed: false },
+          { key: 'ge2', label: t`二板+`, format: 'number', digits: 0, signed: false },
+          { key: 'ge3', label: t`三板+`, format: 'number', digits: 0, signed: false },
+          { key: 'ge5', label: t`五板+`, format: 'number', digits: 0, signed: false },
+          { key: 'promoRate', label: t`晋级率`, format: 'percent', signed: false },
+          { key: 'sealRate', label: t`封板率`, format: 'percent', signed: false },
+          { key: 'ladderCompleteness', label: t`完整度`, format: 'percent', signed: false },
+        ],
+      },
+      note(
+        'note',
+        t`阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。`,
+      ),
+    ],
+  }
+}
+
+/** 市场主线：按概念或行业聚合当天的涨停梯队，主线分排前 30。 */
+export const cnMainline = (): AnalysisDefinition => ({
+  title: t`市场主线`,
+  dataModel: { params: { kind: 'concept' } },
+  components: [
+    { id: 'root', component: 'Column', children: ['kind', 'table', 'note'] },
+    {
+      id: 'kind',
+      component: 'Select',
+      label: t`维度`,
+      value: { '@path': '/params/kind' },
+      options: [
+        { value: 'concept', label: t`概念` },
+        { value: 'industry', label: t`行业` },
+      ],
+    },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: query('cn.mainline', { ...DATE, kind: { '@path': '/params/kind' } }),
+      link: 'symbol',
+      sortBy: 'rank',
+      descending: false,
+      limit: 30,
+      empty: t`这一天没有 3 家以上涨停的题材`,
+      columns: [
+        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
+        { key: 'member', label: t`题材`, format: 'text' },
+        { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false, item: 'bar' },
+        { key: 'limitUpCount', label: t`涨停`, format: 'number', digits: 0, signed: false },
+        { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
+        { key: 'ge2Count', label: t`二板+`, format: 'number', digits: 0, signed: false },
+        { key: 'rungsFilled', label: t`档位`, format: 'number', digits: 0, signed: false },
+        { key: 'name', label: t`龙头`, item: 'symbol' },
+      ],
+    },
+    note(
+      'note',
+      t`照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。现在只有模拟行情提供这张表。`,
+    ),
+  ],
+})
+
+/** 异动边缘：离交易所异常波动披露阈值近的票。 */
+export const cnAbnormalEdge = (): AnalysisDefinition => ({
+  title: t`异动边缘`,
+  components: [
+    { id: 'root', component: 'Column', children: ['table', 'note'] },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: query('cn.abnormalEdge', DATE),
+      link: 'symbol',
+      sortBy: 'maxCloseness',
+      descending: true,
+      limit: 200,
+      empty: t`这一天没有接近异常波动阈值的票`,
+      columns: [
+        { key: 'name', label: t`名称`, item: 'symbol' },
+        { key: 'board', label: t`板块`, item: 'badge', map: boardNames() },
+        {
+          key: 'status',
+          label: t`状态`,
+          item: 'badge',
+          map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察` },
+        },
+        { key: 'maxCloseness', label: t`接近度`, format: 'percent', signed: false, pin: true },
+        { key: 'change', label: t`涨跌幅`, format: 'percent' },
+        { key: 'deviate3', label: t`3 日偏离`, format: 'percent' },
+        { key: 'closeness3', label: t`3 日接近度`, format: 'percent', signed: false },
+        { key: 'deviate10', label: t`10 日偏离`, format: 'percent' },
+        { key: 'closeness10', label: t`10 日接近度`, format: 'percent', signed: false },
+        { key: 'deviate30', label: t`30 日偏离`, format: 'percent' },
+        { key: 'closeness30', label: t`30 日接近度`, format: 'percent', signed: false },
+      ],
+    },
+    note(
+      'note',
+      t`照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅（盘中再加上今日涨跌减基准今日涨跌）。阈值照交易所交易规则：主板 3 日 ±20%，创业板、科创板 ±30%，北交所 ±40%；严重异常波动 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。「10 日内 4 次同向异常波动」要数事件，没算。现在只有模拟行情提供这张表。`,
+    ),
+  ],
+})
