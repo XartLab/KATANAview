@@ -18,6 +18,7 @@ import { ListTable } from '../kit/ListTable'
 import { ConnectSuggestion } from '../kit/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { AttachStrategyForm } from './AttachStrategyForm'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
@@ -81,6 +82,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
+  const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
@@ -139,6 +141,11 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             {execName(snapshot.engine.exec)}
           </span>
         )}
+        {running && !snapshot?.engine.halted && (
+          <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
+            {t`挂策略`}
+          </Button>
+        )}
         {running && (
           <Button
             variant="danger"
@@ -179,6 +186,17 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
+      )}
+      {snapshot && (
+        <AttachStrategyForm
+          open={attaching}
+          onOpenChange={setAttaching}
+          store={store}
+          // 单测里只渲染面板本身时 ctx 是空的
+          symbol={ctx.instance?.symbol ?? null}
+          taken={snapshot.instances.map((item) => item.id)}
+          live={snapshot.engine.exec === 'okx-live' || snapshot.engine.exec === 'gateway'}
+        />
       )}
       <ConsoleDialog
         open={confirming}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createLedger, createMemoryPort, type Account, type Order, type Trip } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, type Account, type Order, type Trade, type Trip } from '@katanaview/ledger'
 import { engineSnapshotSchema } from '@katanaview/market/wire/engine'
 import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -130,7 +130,7 @@ afterEach(async () => {
   fake = bridge = live = abort = null
 })
 
-it('引擎的一买一卖进了台账：引擎账户、委托记 strategy 与实例号，配成一笔已平的交易', async () => {
+async function connectLedger() {
   fake = await startFakeEngine()
   const engine = createEngineBridge({ url: fake.url, relax: RELAX_RULES })
   bridge = engine
@@ -163,11 +163,16 @@ it('引擎的一买一卖进了台账：引擎账户、委托记 strategy 与实
     },
   } as never)
 
-  fake.push(frame(1))
+  return { trading, ui }
+}
+
+it('引擎的一买一卖进了台账：引擎账户、委托记 strategy 与实例号，配成一笔已平的交易', async () => {
+  const { ui } = await connectLedger()
+  fake!.push(frame(1))
   const account = () =>
     (ui.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.external?.provider === 'engine')
   await until(() => account() !== undefined)
-  fake.push(frame(2))
+  fake!.push(frame(2))
   const trips = () => ui.queryAll({ kind: 'trips' }) as Trip[]
   await until(() => trips().some((trip) => trip.closeTime !== null))
 
@@ -182,4 +187,47 @@ it('引擎的一买一卖进了台账：引擎账户、委托记 strategy 与实
   expect([trip!.instrument, Number(trip!.pnl), trip!.pnlCurrency]).toEqual(['ETHUSDT-PERP.OKX', 10, 'USDT'])
   expect(trip!.fees.map((fee) => [Number(fee.amount), fee.currency])).toEqual([[0.2, 'USDT']])
   expect(ui.journalRows().map((row) => row.accountId)).toEqual([account()!.id])
+})
+
+it('长跑引擎的快照只带最近的成交：新台账先分页取全历史，持仓与成交都对，不靠对账补推断成交', async () => {
+  const { ui } = await connectLedger()
+  const engine = fake as FakeEngine
+  const history = [
+    fill('O1', 'BUY', '1400', T0),
+    { ...fill('O2', 'SELL', '1450', T0 + 30_000), last_qty: '1' },
+    ...Array.from({ length: 2 }, (_, index) => ({
+      ...fill(`F${index}`, 'BUY', '1400', T0 + 40_000 + index),
+      last_qty: '1',
+    })),
+  ]
+  engine.fillHistory = history
+  // 快照只剩最后两笔买（窗口之外是 O1 买 2、O2 卖 1）；引擎的净仓位是多 3 张
+  engine.push({
+    ...frame(1),
+    fills: history.slice(2),
+    fills_total: history.length,
+    fills_truncated: true,
+    positions: [
+      {
+        instrument_id: 'ETH-USDT-SWAP.OKX',
+        strategy_id: 'Tsmom-ts_eth',
+        position_side: 'LONG',
+        quantity: '3',
+        avg_px_open: '1400',
+        realized_pnl: '0',
+        unrealized_pnl: '0',
+        ts_opened: T0,
+      },
+    ],
+  })
+  const account = () =>
+    (ui.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.external?.provider === 'engine')
+  const trades = () => (account() ? (ui.queryAll({ kind: 'trades', account: account()!.id }) as Trade[]) : [])
+  await until(() => trades().length >= history.length)
+  expect(engine.commands).toEqual([{ type: 'fills', after: 0, limit: 1000 }])
+  expect(trades().map((item) => [item.side, item.execId])).toEqual(
+    expect.arrayContaining(history.map((item) => [item.order_side === 'BUY' ? 'buy' : 'sell', item.trade_id])),
+  )
+  expect(trades().some((item) => item.execId?.startsWith('reconcile:'))).toBe(false)
+  expect(account()!.venue).toMatchObject({ baselined: true, mismatch: [] })
 })

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Attach strategies from the run center.** The run center's new Attach strategy button picks a strategy from the engine's library and sets its instrument (taken from the linked chart when it can), instance name, parameters and an optional budget; the engine starts it as a new bot, and it keeps running across engine restarts. Stopped instances can now be removed from the instance list."
+time: 2026-12-18T02:00:00Z

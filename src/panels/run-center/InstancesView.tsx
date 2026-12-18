@@ -69,6 +69,8 @@ export function InstancesView({
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const expanded = useMemo(() => new Set(open ? [open.id] : []), [open])
+  // 打开面板时已有的实例；之后出现的（刚挂上的）进场时滑入一下，告诉人「挂上了」
+  const [initial] = useState(() => new Set(snapshot.instances.map((item) => item.id)))
   const toggle = (id: string, kind: 'params' | 'budget') =>
     setOpen(open?.id === id && open.kind === kind ? null : { id, kind })
   const columns: GridColumn<InstanceRow>[] = [
@@ -226,7 +228,10 @@ export function InstancesView({
           rows={rows}
           rowId={(row) => row.instance.id}
           label={t`实例`}
-          rowProps={(row) => ({ 'data-instance': row.instance.id })}
+          rowProps={(row) => ({
+            'data-instance': row.instance.id,
+            ...(initial.has(row.instance.id) ? {} : { 'data-new': '' }),
+          })}
           renderSubRow={(row) => (
             <div className="kc-run-params-pane">
               {open?.id === row.instance.id && open.kind === 'budget' ? (

@@ -7,6 +7,9 @@ import {
   ENGINE_INSTANCE_OPS,
   engineFresh,
   stopReason,
+  type EngineCatalogResult,
+  type EngineCreateInput,
+  type EngineCreateResult,
   type EngineInstanceCommand,
   type EngineSetParamsResult,
   type EngineStopResult,
@@ -57,6 +60,10 @@ export type EngineStore = {
   setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
   /** 确认冷却到了的放宽（0021 的第二次确认）；服务查冷却与作废。 */
   confirmBudget(id: string): Promise<EngineBudgetResult>
+  /** 挂策略的表单数据：引擎能挂哪些策略、参数 schema、账户与品种。 */
+  catalog(): Promise<EngineCatalogResult>
+  /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
+  create(input: EngineCreateInput): Promise<EngineCreateResult>
 }
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
@@ -97,6 +104,33 @@ const asBudgetResult = (body: unknown): EngineBudgetResult => {
     return { ok: true, effect: value.effect === 'pending' ? 'pending' : 'applied', ...timed }
   }
   return { ok: false, message: value && typeof value.message === 'string' ? value.message : t`服务没有说原因` }
+}
+
+const asCreateResult = (body: unknown): EngineCreateResult => {
+  const value = body as {
+    ok?: unknown
+    id?: unknown
+    message?: unknown
+    error?: unknown
+    fields?: unknown
+    budget?: unknown
+  } | null
+  if (value && value.ok === true && typeof value.id === 'string')
+    return {
+      ok: true,
+      id: value.id,
+      ...(value.budget ? { budget: asBudgetResult(value.budget) } : {}),
+    }
+  const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
+  const fields =
+    value && typeof value.fields === 'object' && value.fields !== null
+      ? Object.fromEntries(
+          Object.entries(value.fields as Record<string, unknown>).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+          ),
+        )
+      : undefined
+  return value?.error === 'invalid' ? { ok: false, error: 'invalid', message, fields } : { ok: false, message }
 }
 
 const failure = (error: unknown) => ({
@@ -195,6 +229,25 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, 'engine.instance.setBudget', { id, budget })
         return asBudgetResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async catalog() {
+      try {
+        const [body] = await request(link, 'engine.catalog', {})
+        const value = body as EngineCatalogResult | null
+        return value && (value.ok === true || typeof value.message === 'string')
+          ? value
+          : { ok: false, message: t`引擎没有说原因` }
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async create(input) {
+      try {
+        const [body] = await request(link, 'engine.instance.create', input)
+        return asCreateResult(body)
       } catch (error) {
         return failure(error)
       }
