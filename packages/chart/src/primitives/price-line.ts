@@ -542,7 +542,20 @@ export function priceLine(input: PriceLineInput) {
       const line = () => (options.draggable ? { id, cursor: 'ns-resize', drag } : { id, cursor: 'pointer' })
       const inside = (box: { left: number; right: number; top: number; bottom: number }) =>
         y >= box.top && y <= box.bottom && x >= box.left && x <= box.right
-      const ghost = ghostBoxes.find((box) => inside(box))
+      // 小块与标签之间隔着几像素：悬停时这一条（标签那么宽）算在小块里，指针从药丸斜着往小块挪不会半路掉出悬停、小块跟着收起
+      const anchor = pillBox ?? tagBox
+      const gapOf = (box: GhostBox) =>
+        !anchor || !hovered
+          ? null
+          : box.bottom <= anchor.top
+            ? { left: anchor.left, right: anchor.right, top: box.bottom, bottom: anchor.top }
+            : box.top >= anchor.bottom
+              ? { left: anchor.left, right: anchor.right, top: anchor.bottom, bottom: box.top }
+              : null
+      const ghost = ghostBoxes.find((box) => {
+        const gap = gapOf(box)
+        return inside(box) || (gap !== null && inside(gap))
+      })
       if (ghost) {
         const visible = hovered || options.ghosts.find((item) => item.key === ghost.key)?.always === true
         if (visible) return { id: `${id}:${ghost.key}`, cursor: 'ns-resize', drag: makeDrag(ghost.key) }
