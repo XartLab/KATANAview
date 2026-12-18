@@ -9930,8 +9930,9 @@ msgstr "Markets: "
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/connections/dataset-names.ts
 msgid "市场主线"
-msgstr ""
+msgstr "Mainline themes"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10210,8 +10211,9 @@ msgstr "Anomaly"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/connections/dataset-names.ts
 msgid "异动边缘"
-msgstr ""
+msgstr "Abnormal fluctuation edge"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10618,8 +10620,9 @@ msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/connections/dataset-names.ts
 msgid "情绪周期"
-msgstr ""
+msgstr "Market phase"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

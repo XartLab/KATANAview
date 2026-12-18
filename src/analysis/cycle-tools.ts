@@ -139,7 +139,7 @@ export const cnMainline = (): AnalysisDefinition => ({
       columns: [
         { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'member', label: t`题材`, format: 'text' },
-        { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false, item: 'bar' },
+        { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false, item: 'bar', max: 100 },
         { key: 'limitUpCount', label: t`涨停`, format: 'number', digits: 0, signed: false },
         { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
         { key: 'ge2Count', label: t`二板+`, format: 'number', digits: 0, signed: false },

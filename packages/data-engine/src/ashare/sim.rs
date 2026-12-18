@@ -267,9 +267,9 @@ pub fn abnormal_edge(date: &str) -> Result<Vec<EdgeRow>> {
         .enumerate()
         .map(|(s, stock)| {
             let u = |salt: u64| unit(s as u64, n, salt);
-            let d3 = (u(10) + u(11) + u(12) - 1.5) * 0.3;
-            let d10 = d3 * 1.6 + (u(13) - 0.5) * 0.7;
-            let d30 = d10 * 1.3 + (u(14) - 0.5) * 0.9;
+            let d3 = (u(10) + u(11) + u(12) - 1.5) * 0.105;
+            let d10 = d3 * 1.5 + (u(13) - 0.5) * 0.28;
+            let d30 = d10 * 1.2 + (u(14) - 0.5) * 0.45;
             Snapshot {
                 symbol: stock.symbol,
                 name: stock.name,
