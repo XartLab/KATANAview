@@ -216,6 +216,10 @@ msgstr "品种还没就绪"
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
+msgstr "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "多"
 msgstr "多"
@@ -330,6 +334,11 @@ msgstr "排队价"
 msgid "改保证金模式"
 msgstr "改保证金模式"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgctxt "下单面板的改单模式"
+msgid "改单"
+msgstr "改单"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改杠杆"
 msgstr "改杠杆"
@@ -337,6 +346,10 @@ msgstr "改杠杆"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "放弃"
+msgstr "放弃"
 
 #: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
@@ -460,6 +473,10 @@ msgstr "百分比读数"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "确定"
 msgstr "确定"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "确认"
+msgstr "确认"
 
 #. placeholder {0}: sideName(confirming.side)
 #: src/panels/order-ticket/OrderTicketBody.tsx

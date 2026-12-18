@@ -585,7 +585,8 @@ const ENTRIES = [
     title: () => i18n._({ id: 'hotkey.chart.type.bars.name', message: '图型：美国线' }),
     category: 'chart',
     scope: 'chart',
-    keys: ['Shift+B'],
+    // ATAS X 是 Shift+B；2026-12-18 用户要图上 Shift+B 市价买（照 TradingView 新版），美国线让到 Shift+O（OHLC）
+    keys: ['Shift+O'],
   },
   {
     id: 'chart.type.hidden',
@@ -600,6 +601,21 @@ const ENTRIES = [
     category: 'chart',
     scope: 'chart',
     keys: ['Shift+M'],
+  },
+  // 图表：左上角的快捷买卖（照 TradingView 新版，2026-12-18 用户截图：悬停 BUY 写「Buy Market | Shift B」）
+  {
+    id: 'chart.trade.buy',
+    title: () => i18n._({ id: 'hotkey.chart.trade.buy.name', message: '市价买' }),
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Shift+B'],
+  },
+  {
+    id: 'chart.trade.sell',
+    title: () => i18n._({ id: 'hotkey.chart.trade.sell.name', message: '市价卖' }),
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Shift+S'],
   },
   // 图表：Footprint 内容与显示方式
   {

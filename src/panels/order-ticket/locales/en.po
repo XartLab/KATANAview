@@ -216,6 +216,10 @@ msgstr "Instrument not ready"
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "Replay account: filled against historical data, not live"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
+msgstr "The price you dragged to on the chart. Confirm amends the order through the execution gateway; Discard puts the line back."
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "多"
 msgstr "Long"
@@ -330,6 +334,11 @@ msgstr "Queue"
 msgid "改保证金模式"
 msgstr "Change margin mode"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgctxt "下单面板的改单模式"
+msgid "改单"
+msgstr "Edit order"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改杠杆"
 msgstr "Change leverage"
@@ -337,6 +346,10 @@ msgstr "Change leverage"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "Change the margin mode and leverage for this instrument. It takes effect through the execution gateway when you confirm."
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "放弃"
+msgstr "Discard"
 
 #: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
@@ -460,6 +473,10 @@ msgstr "Percentage readout"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "确定"
 msgstr "OK"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "确认"
+msgstr "Confirm"
 
 #. placeholder {0}: sideName(confirming.side)
 #: src/panels/order-ticket/OrderTicketBody.tsx

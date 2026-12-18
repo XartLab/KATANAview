@@ -13,13 +13,14 @@ import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, legSideOk, moveLine, setLeg, sideHint, type TradeScope } from './trade-actions'
 import { traceFillMarker } from './trade-menu'
-import { confirmThen, needsConfirm, notionalOf } from '../kit/confirm-rule'
+import { needsConfirm, notionalOf } from '../kit/confirm-rule'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
 import { hasPnl, isPnlUnit, nextPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
+import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
 import {
   ALL_ACCOUNTS,
   CLOSE_SUFFIX,
@@ -48,7 +49,10 @@ import {
 // 价格线与成交箭头（可画层）。不在回放交易里时（#716），这个品种上台账各账户的持仓、挂单画成只读线（不能拖、不能 ✕），成交画成交箭头。
 // 止盈止损把手（照 TradingView 新版，2026-12-18）：按住持仓标签条上的 TP / SL 往外拖，预览线 1:1 跟手、吸附到最小价位、写预计盈亏；
 // 放在最新价错的一边预览线变淡、写原因，松手弹回去不发单；发出去等回答时预览线半透明写「提交中」，成了等台账里的线接上再摘，
-// 没成沿弹簧滑回标签条再摘；改成了标签条上多一块「撤销」，几秒内点它放回原来的价。拖已有的委托 / 止盈止损线改价同样：在途半透明、没成滑回去。
+// 没成沿弹簧滑回标签条再摘；改成了标签条上多一块「撤销」，几秒内点它放回原来的价。
+// 委托药丸（照 TradingView 2026-12 版，状态在 pill-state.ts）：拖到新价松手，按确认门槛要确认的进待定（⟲ 放回、✓ 确认，同组的下单面板跟着进改单模式），
+// 不要确认的直接改、留几秒 ⟲ 撤销；在途半透明，没成沿弹簧滑回原价。开着下单面板时，它正在填的那张单画成一颗草稿药丸（联动通道 orderDraft），
+// 拖它改面板里的价，从它上下的 TP / SL 小块拖出止盈止损。
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { t } = useLingui()
@@ -236,6 +240,11 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const ghost = useRef<PriceLine | null>(null)
   /** 已经发出去的把手预览线：等台账里那一边的线画出来再摘（不闪一下空），等太久也摘。 */
   const sent = useRef<{ line: PriceLine; leg: ExitLegName; timer: ReturnType<typeof setTimeout> } | null>(null)
+  /** 每颗委托药丸的状态（没有的是空闲）；pending 是在待定的那一颗（渲染用的镜像），pillTick 让线的字跟台账再对一次。 */
+  const pills = useRef(new Map<string, PillState>())
+  const pillTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const [pending, setPending] = useState<{ line: string; from: number; price: number } | null>(null)
+  const [pillTick, setPillTick] = useState(0)
 
   const palette = (chart: ChartApi) => {
     const { up, down } = chart.options().colors
@@ -257,6 +266,60 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     line.glideTo(home)
     setTimeout(() => line.remove(), RETRACT_MS)
   }
+  const pillOf = (id: string) => pills.current.get(id) ?? IDLE
+  /** 药丸换状态：线的圆钮、虚框、不透明度跟着换；失败滑回原价、撤销窗口到点，过一会儿自己回空闲。 */
+  const setPill = (id: string, next: PillState) => {
+    if (next === pillOf(id)) return
+    if (next.kind === 'idle') pills.current.delete(id)
+    else pills.current.set(id, next)
+    clearTimeout(pillTimers.current.get(id))
+    pillTimers.current.delete(id)
+    if (next.kind === 'failed' || next.kind === 'undoable')
+      pillTimers.current.set(
+        id,
+        setTimeout(
+          () => setPill(id, pillStep(pillOf(id), { type: 'settle' })),
+          next.kind === 'failed' ? RETRACT_MS : UNDO_MS,
+        ),
+      )
+    const entry = entries.current.get(id)
+    if (entry) paintPill(entry, next)
+    const waiting = [...pills.current].find(([, state]) => state.kind === 'pending')
+    setPending(
+      waiting && waiting[1].kind === 'pending'
+        ? { line: waiting[0], from: waiting[1].from, price: waiting[1].price }
+        : null,
+    )
+    // 松开了（放回、改成、没成）：标签条的字跟台账再对一次（待定时写的是拖到的价上的盈亏）
+    if (!pillLook(next).hold) setPillTick((tick) => tick + 1)
+  }
+  const paintPill = (entry: TradeLineEntry, state: PillState) => {
+    const look = pillLook(state)
+    entry.hold = look.hold
+    entry.line.applyOptions({ buttons: look.buttons, tagDashed: look.dashed, opacity: look.opacity })
+    const target = look.price ?? entry.spec.price
+    if (entry.dragging) return
+    // 放回、没成：沿弹簧滑回去；待定、提交中按住拖到的价
+    if (look.glide || look.price === null) {
+      if (entry.line.options().price !== target) entry.line.glideTo(target)
+    } else if (entry.line.options().price !== target) entry.line.applyOptions({ price: target })
+  }
+  const stepPill = (id: string, event: PillEvent) => {
+    const next = pillStep(pillOf(id), event)
+    setPill(id, next)
+    if (next.kind === 'committing') commitPill(id)
+  }
+  /** 把待定 / 不用确认的改价发出去：经网关改单，回答到了进下一个状态。 */
+  const commitPill = (id: string) => {
+    const state = pillOf(id)
+    const spec = entries.current.get(id)?.spec
+    if (state.kind !== 'committing' || !spec) return
+    const actor = scope ?? liveScope ?? { accountId: '', instrument: symbol }
+    void moveLine(host.execution, actor, spec, state.price).then((result) => {
+      void noteResult(chartId, Promise.resolve(result))
+      stepPill(id, { type: 'result', ok: result.ok })
+    })
+  }
   const currentLeg = (leg: ExitLegName): string | null => {
     const line = specs.find((item) => item.protection && item.leg === leg)
     return line ? priceText(line.price) : null
@@ -268,45 +331,33 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const entry = entries.current.get(spec.id)
       // 拖着时标签条第二段换成「放在这个价会赚赔多少」（照仓位的盈亏单位），松手后换回数量
       const held = heldRow ?? liveRow
-      if (event.phase === 'move' && held && entry) {
-        const shown = pnlAt(bracketUnit, held, instrumentSpec, String(event.price))
-        if (hasPnl(shown)) {
+      if (event.phase === 'start') return stepPill(spec.id, { type: 'dragStart', price: event.price })
+      if (event.phase === 'move') {
+        stepPill(spec.id, { type: 'dragMove', price: event.price })
+        const shown = held && entry ? pnlAt(bracketUnit, held, instrumentSpec, String(event.price)) : null
+        if (entry && shown && hasPnl(shown)) {
           const { up, down } = palette(chart).look
           entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
         }
         return
       }
-      if (event.phase !== 'end') return
-      entry?.line.applyOptions({ body: spec.body })
-      if (event.price === spec.price) return
-      // 命令发给服务，等回答：在途半透明；没改成线沿弹簧滑回台账里的价（成功的话镜像里的委托一变，线自己会对上）
+      if (event.phase === 'cancel') {
+        entry?.line.applyOptions({ body: spec.body, bodyColor: null })
+        return stepPill(spec.id, { type: 'dragCancel' })
+      }
       const actor = scope ?? liveScope ?? { accountId: '', instrument: symbol }
-      entry?.line.applyOptions({ opacity: PENDING_OPACITY })
-      const before = spec.protection && spec.leg ? { leg: spec.leg, previous: priceText(spec.price) } : null
-      const target = spec.target
       const order = (host.ledger.queryAll({ kind: 'orders', account: actor.accountId }) as Order[]).find(
-        (item) => item.id === target.orderId,
+        (item) => spec.target.kind === 'order' && item.id === spec.target.orderId,
       )
       const rest = order ? dec(order.qty).minus(dec(order.filledQty)).toFixed() : null
-      const back = () => {
-        const line = entries.current.get(spec.id)?.line
-        line?.applyOptions({ opacity: 1 })
-        line?.glideTo(spec.price)
-      }
-      confirmThen(host, ctx, notionalOf(rest, event.price), {
-        side: order?.side ?? 'buy',
-        title: t`确认改价`,
-        lines: [t`${spec.title} ${spec.body}`, t`${priceText(spec.price)} → ${priceText(event.price)}`],
-        cancel: back,
-        run: () =>
-          void moveLine(host.execution, actor, spec, event.price).then((result) => {
-            void noteResult(chartId, Promise.resolve(result))
-            const line = entries.current.get(spec.id)?.line
-            line?.applyOptions({ opacity: 1 })
-            if (!result.ok) line?.glideTo(spec.price)
-            else if (before && protectScope) setUndo({ ...before, account: protectScope.accountId, symbol })
-          }),
+      stepPill(spec.id, {
+        type: 'drop',
+        price: event.price,
+        confirm: needsConfirm(host, notionalOf(rest, event.price)),
       })
+      // 待定时止盈止损药丸留着拖到的价上的盈亏（下单面板的改单模式写同一个）；别的换回数量
+      if (pillOf(spec.id).kind !== 'pending' || !spec.leg)
+        entry?.line.applyOptions({ body: spec.body, bodyColor: null })
       return
     }
     // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损（回放账户、本机模拟盘；交易所账户的持仓线不能拖出）。
@@ -364,7 +415,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       return setDraft({ leg, price: event.price, account: actor.accountId, symbol })
     }
     dropSent()
-    line.applyOptions({ opacity: PENDING_OPACITY, body: t`提交中…`, bodyColor: null })
+    line.applyOptions({ opacity: COMMITTING_OPACITY, body: t`提交中…`, bodyColor: null })
     const previous = currentLeg(leg)
     const timer = setTimeout(dropSent, SENT_MAX_MS)
     sent.current = { line, leg, timer }
@@ -406,7 +457,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     const line = drawDraft(api)
     return () => line?.remove()
   }, [api, liveDraft?.price, liveDraft?.leg, draftText])
-  const hasDraft = liveDraft !== null
+  const revertPending = useEffectEvent(() => {
+    for (const [id, state] of pills.current) if (state.kind === 'pending') stepPill(id, { type: 'revert' })
+  })
+  const hasDraft = liveDraft !== null || pending !== null
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => {
     if (!hasDraft) return
@@ -419,19 +473,60 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       if (!target || !chart?.contains(target)) return
       if (target.closest('input,textarea,select,[contenteditable],[role="menu"],[role="dialog"]')) return
       setDraft(null)
+      revertPending()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [hasDraft])
+  // 改单模式（TradingView 新版：拖了挂单，下单面板跟着进 edit mode）：有一颗药丸在待定，同组的下单面板写「改单 … 确认 / 放弃」；
+  // 止盈止损写拖到的价上的盈亏（跟药丸上一样），别的写数量
+  const pendingSpec = pending ? specs.find((item) => item.id === pending.line) : undefined
+  const pendingHeld = protectRow ?? heldRow ?? liveRow
+  const pendingPnl =
+    pending && pendingSpec?.leg && pendingHeld
+      ? pnlAt(bracketUnit, pendingHeld, instrumentSpec, String(pending.price))
+      : null
+  const edit =
+    pending && pendingSpec
+      ? {
+          line: pending.line,
+          title: pendingSpec.title,
+          qty: pendingPnl && hasPnl(pendingPnl) ? pendingPnl.text : pendingSpec.body,
+          from: priceText(pending.from),
+          price: priceText(pending.price),
+        }
+      : null
+  const editKey = edit ? `${edit.line}|${edit.from}|${edit.price}|${edit.qty}` : ''
+  const publishEdit = useEffectEvent(() => host.link.publish(chartId, { type: 'orderEdit', symbol, edit }))
+  useEffect(() => {
+    publishEdit()
+  }, [editKey, symbol])
+  useEffect(() => () => host.link.publish(chartId, { type: 'orderEdit', symbol, edit: null }), [host, chartId, symbol])
+  const decide = useEffectEvent((line: string, confirm: boolean) => {
+    if (pillOf(line).kind === 'pending') stepPill(line, { type: confirm ? 'confirm' : 'revert' })
+  })
+  useEffect(
+    () =>
+      host.link.subscribe(chartId, (message) => {
+        if (message.type === 'orderEditDecide') decide(message.line, message.confirm)
+      }),
+    [host, chartId],
+  )
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)
     syncTradeLines(entries.current, specs, chart, colors, look, (spec, event) => onDrag(chart, spec, event))
+    // 台账里这张单没了（成交、撤了）：它的改单状态作废
+    for (const id of pills.current.keys()) {
+      const entry = entries.current.get(id)
+      if (!entry) setPill(id, IDLE)
+      else paintPill(entry, pillOf(id))
+    }
     // 台账里那一边的线画出来了：在途的预览线摘掉（同一个价，看上去是预览线「落定」成实线）
     if (sent.current && specs.some((item) => item.protection && item.leg === sent.current!.leg)) dropSent()
   })
   useEffect(() => {
     if (api) sync(api)
-  }, [api, lineSignature])
+  }, [api, lineSignature, pillTick])
 
   const drawFills = useEffectEvent((chart: ChartApi) => chart.setFillMarkers(markers))
   useEffect(() => {
@@ -442,6 +537,16 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     if (api) drawLinks(api)
   }, [api, linkSignature])
 
+  /** 点在药丸的 ⟲ / ✓ 上：哪条线、哪颗钮。 */
+  const pillButton = (hovered: string): { line: string; key: 'confirm' | 'revert' } | null => {
+    for (const key of ['confirm', 'revert'] as const) {
+      const suffix = `:${key}`
+      if (!hovered.endsWith(suffix)) continue
+      const line = hovered.slice(0, -suffix.length)
+      if (pills.current.has(line)) return { line, key }
+    }
+    return null
+  }
   const click = useEffectEvent((hovered: string | null) => {
     // 点仓位标签：盈亏单位在 金额 → 跳数 → 百分比 → 隐藏 之间循环（照 ATAS 点 PnL 切换，#1732 F5），改的是设置「仓位盈亏显示」
     if (hovered?.endsWith(TAG_SUFFIX))
@@ -466,6 +571,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       }
       return setUndo(null)
     }
+    const pill = hovered ? pillButton(hovered) : null
+    if (pill) return stepPill(pill.line, { type: pill.key === 'confirm' ? 'confirm' : 'revert' })
     const hit = parseTradeLine(hovered)
     if (!hit) return
     const actor = scope ?? liveScope
@@ -483,8 +590,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const hovered = event.hovered
       if (traceMarker(hovered)) return
       if (
-        [CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX, CONFIRM_SUFFIX, DISCARD_SUFFIX, UNDO_SUFFIX].some((suffix) =>
-          hovered?.endsWith(suffix),
+        [CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX, CONFIRM_SUFFIX, DISCARD_SUFFIX, UNDO_SUFFIX, REVERT_SUFFIX].some(
+          (suffix) => hovered?.endsWith(suffix),
         )
       )
         click(hovered)
@@ -507,6 +614,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         sent.current.line.remove()
       }
       sent.current = null
+      for (const timer of pillTimers.current.values()) clearTimeout(timer)
+      pillTimers.current.clear()
+      pills.current.clear()
+      setPending(null)
     },
     [api],
   )
@@ -519,17 +630,18 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         </li>
       ))}
       {liveDraft && <li key="draft">{t`草稿：${draftText}（点仓位线上的「确认」才挂单）`}</li>}
+      {edit && (
+        <li key="edit">{t`改单待确认：${edit.title} ${edit.from} → ${edit.price}（点线上的 ✓ 确认、⟲ 放回）`}</li>
+      )}
     </ul>
   ) : null
 }
 
-/** 改单在途的预览线、委托线：半透明，看得出还没定。 */
-const PENDING_OPACITY = 0.55
 /** 放在最新价错的一边：再淡一些，松手不会发单。 */
 const WRONG_SIDE_OPACITY = 0.5
 /** 预览线滑回去要多久摘掉：跟图表包价格线 glideTo 的弹簧（约 250ms 走完）一致，多留一点。 */
 const RETRACT_MS = 300
 /** 已发出的预览线最多等多久台账里的线（服务回话后镜像一般一两百毫秒就到，这里是兜底）。 */
 const SENT_MAX_MS = 2000
-/** 「撤销」留多久：照 Gmail 撤销发送的默认 5 秒（support.google.com/mail/answer/2819488，2026-12-18 未读到原文：待核对），多给 1 秒。 */
-const UNDO_MS = 6000
+/** 药丸上的 ⟲ / ✓（命中 id 是「线 id:revert」「线 id:confirm」）。 */
+const REVERT_SUFFIX = ':revert'

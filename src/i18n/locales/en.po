@@ -2462,6 +2462,10 @@ msgstr ""
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
 
+#: src/workspace/store.ts
+msgid "Agent 不能下单：只能给出建议，由人确认后下"
+msgstr "The agent can’t place orders: it can only suggest, and a person confirms"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.agentCannotChange"
@@ -7442,6 +7446,10 @@ msgstr "Count"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "Counts only stocks sealed today, by first seal time; seals before 09:30 count in the 09:30 slot."
 
+#: src/workspace/store.ts
+msgid "只有图表有快捷买卖"
+msgstr "Only charts have quick trade"
+
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr ""
@@ -9816,6 +9824,16 @@ msgstr "The currency must match the quote currency of the instrument ({quote}): 
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
 msgstr "market"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.buy.name"
+msgstr "Buy market"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.sell.name"
+msgstr "Sell market"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts

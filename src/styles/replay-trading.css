@@ -509,6 +509,31 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
+.kc-ot-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-ot-edit-title {
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ot-edit-move {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ot-edit-price {
+  color: var(--accent);
+  font-weight: 600;
+}
+.kc-ot-edit-gos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
 .kc-ot-go {
   display: flex;
   flex-direction: column;
@@ -549,60 +574,86 @@
 
 /* 图上的交易（#253）：图例下面的买卖条、结果提示、价格轴边上的「+」。按钮是组件卡的小按钮，配色走 token。 */
 .kc-legend-row.is-trade {
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
 }
-.kc-trade-btn {
-  height: 20px;
+/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；颜色是我们的买卖语义（涨跌色），跟下单面板的提交钮同一套 */
+.kc-trade-tile {
+  --tile: var(--pnl-up);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 30px;
   padding: 0 8px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 6px;
-  background: var(--bg-400);
-  /* 界面字体加 tabular-nums（数字等宽对齐），不换等宽字体族：跟图例、头上的价是同一种字（#352 评审） */
+  background: var(--tile);
+  color: var(--bg-000);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 600;
-  line-height: 18px;
   font-variant-numeric: tabular-nums;
+  line-height: 13px;
   cursor: pointer;
+  transition:
+    filter var(--dur-hover) var(--ease-hover),
+    transform var(--dur-hover) var(--ease-hover);
 }
-/* 橙色描边只给键盘焦点：鼠标点了「买」「卖」以后不留框 */
-.kc-trade-btn:focus:not(:focus-visible) {
+.kc-trade-tile.is-sell {
+  --tile: var(--pnl-down);
+}
+.kc-trade-tile-price {
+  font-weight: 700;
+}
+.kc-trade-tile-side {
+  font-size: var(--text-micro-size);
+  font-weight: 600;
+  opacity: 0.85;
+}
+.kc-trade-tile:focus:not(:focus-visible) {
   outline: none;
 }
-.kc-trade-btn.is-buy {
-  border-color: var(--pnl-up);
-  color: var(--pnl-up);
+.kc-trade-tile:hover:not(:disabled) {
+  filter: brightness(1.12);
 }
-.kc-trade-btn.is-sell {
-  border-color: var(--pnl-down);
-  color: var(--pnl-down);
+.kc-trade-tile:active:not(:disabled) {
+  transform: scale(0.96);
 }
-.kc-trade-btn:hover:not(:disabled) {
-  filter: brightness(1.25);
-}
-.kc-trade-btn:disabled {
+.kc-trade-tile:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* 两块中间的数量：不带框的字，点一下换成输入框（宽度跟着字） */
 .kc-trade-qty {
-  width: 48px;
+  display: inline-flex;
+}
+.kc-trade-qty-text,
+.kc-trade-qty > input {
   height: 20px;
   padding: 0 4px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
   color: var(--ink-100);
-  /* 跟两边的买卖按钮同一个字（界面字体加 tabular-nums，#352 评审） */
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
-  line-height: 18px;
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  line-height: 18px;
 }
-.kc-trade-qty::placeholder {
-  color: var(--ink-300);
+.kc-trade-qty-text {
+  cursor: text;
+  transition: background-color var(--dur-hover) var(--ease-hover);
 }
-.kc-trade-qty:focus {
+.kc-trade-qty-text:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-trade-qty > input {
   border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  outline: none;
+}
+.kc-trade-qty > input::placeholder {
+  color: var(--ink-300);
 }
 .kc-legend-row > .kc-trade-note {
   flex: 0 1 auto;

@@ -2462,6 +2462,10 @@ msgstr "Agent {agent} 交的稿认不出"
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 
+#: src/workspace/store.ts
+msgid "Agent 不能下单：只能给出建议，由人确认后下"
+msgstr "Agent 不能下单：只能给出建议，由人确认后下"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.agentCannotChange"
@@ -7442,6 +7446,10 @@ msgstr "只数"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 
+#: src/workspace/store.ts
+msgid "只有图表有快捷买卖"
+msgstr "只有图表有快捷买卖"
+
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
@@ -9816,6 +9824,16 @@ msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有�
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
 msgstr "市价"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.buy.name"
+msgstr "市价买"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.sell.name"
+msgstr "市价卖"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts

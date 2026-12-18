@@ -47,6 +47,7 @@ import {
   planOf,
   tabOf,
   ticketRequest,
+  typeName,
   type TicketDraft,
 } from '../kit/order-ticket-model'
 import { textOf, textOptions } from '../../i18n/text'
@@ -78,6 +79,8 @@ import { ExitFields } from './ExitFields'
 import { LeverageDialog } from './LeverageDialog'
 import { PricePicks } from './PricePicks'
 import { SideButton } from './SideButton'
+import { useChartDraft, type DraftField } from './use-chart-draft'
+import { OrderEditCard } from './OrderEditCard'
 import { StepField } from './StepField'
 import { TifRow } from './TifRow'
 import {
@@ -308,6 +311,8 @@ function OrderTicketForm({
   const [busy, setBusy] = useState(false)
   // 照 OKX：开面板、换品种时价格框先填上最新价（看得见的真值，不是占位字），可用、可开、保证金当场就算得出；上一个品种的价、止盈止损清掉
   const [seeded, setSeeded] = useState<string | null>(null)
+  // 刚下出去的那张：图上它已经是一颗挂单药丸，草稿先收起，改了价、量或类型再出来
+  const [placedDraft, setPlacedDraft] = useState<string | null>(null)
   if (last !== null && seeded !== instrument) {
     setSeeded(instrument)
     setPrices({ ...BLANK, price: last })
@@ -651,6 +656,7 @@ function OrderTicketForm({
     try {
       const result = await host.execution.place(request)
       if (result.ok && given && !closing) rememberQty(instrument, legs[side].qty)
+      if (result.ok) setPlacedDraft(draftKey)
       setMessage(
         result.ok
           ? { text: t`已提交：${sideName(side)} ${describeRequest(request)}`, bad: false }
@@ -704,6 +710,32 @@ function OrderTicketForm({
     onFlip: flip(key),
     amount: amountOf(key),
   })
+  // 图上的草稿药丸：只画带价的单（限价、计划委托的触发价）；对手价 / 排队价模式两边价不同，不画
+  const draftField: 'price' | 'stopPrice' | null = needsStop(type) ? 'stopPrice' : needsPrice(type) ? 'price' : null
+  const draftPrice = draftField === 'stopPrice' ? stopPrice : draftField === 'price' && !bbo ? neutralPrice : ''
+  const exitAt = (key: 'takeProfit' | 'stopLoss') =>
+    !reducing && exitsOk && exitsOn && !byTicks[key] && parseDec(prices[key].trim()) ? prices[key].trim() : null
+  const draftShape =
+    draftField && !closing && parseDec(draftPrice.trim())?.gt(0)
+      ? {
+          field: draftField,
+          price: draftPrice.trim(),
+          qty: buy.coins ? formatQty(buy.coins.toFixed(), qtyPlaces) : buy.qty,
+          title: typeName(type),
+          takeProfit: exitAt('takeProfit'),
+          stopLoss: exitAt('stopLoss'),
+        }
+      : null
+  const draftKey = draftShape ? JSON.stringify(draftShape) : null
+  const draftLook = draftKey !== null && draftKey !== placedDraft ? draftShape : null
+  const fromChart = (field: DraftField, price: string) => {
+    clearError()
+    if (field === 'price') setBbo(null)
+    if (field === 'takeProfit' || field === 'stopLoss') setExitsOn(true)
+    setByTicks((current) => ({ ...current, [field]: false }))
+    setPrices((current) => ({ ...current, [field]: price }))
+  }
+  const { edit, decide } = useChartDraft(ctx.instance.id, instrument, draftLook, fromChart)
   const plans = planLines()
   const disabled = !trading.connected || blocked !== null
   const fee = buy.fee ?? sell.fee
@@ -735,203 +767,214 @@ function OrderTicketForm({
           </span>
         )}
       </header>
-      {choices.length > 1 && (
-        <div className="kc-ot-block">
-          <span className="kc-ot-label">{t`账户`}</span>
-          <Select
-            label={t`下单账户`}
-            value={account.id}
-            options={choices.map((item) => [item.id, item.name] as const)}
-            onValue={host.setTradeAccount}
-          />
-        </div>
+      {edit && (
+        <OrderEditCard edit={edit} code={code} format={(value) => formatPrice(value, pricePlaces)} onDecide={decide} />
       )}
-      {layout === 'tabs' && (
-        <div className="kc-ot-action">
-          <Segmented
-            label={t`开仓或平仓`}
-            value={mode}
-            options={textOptions(ACTIONS)}
-            onValue={(next) => {
-              if (isAction(next)) setAction(next)
-              setMessage(null)
-            }}
-          />
-        </div>
-      )}
-      <div className="kc-ot-type">
-        <Segmented
-          size="sm"
-          label={t`订单类型`}
-          value={tabOf(type)}
-          options={textOptions(ENTRY_TABS)}
-          onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
-        />
-      </div>
-      {needsStop(type) && (
-        <div className="kc-ot-block">
-          <span className="kc-ot-label">{t`触发价（按最新价）`}</span>
-          <StepField
-            label={t`触发价`}
-            value={prices.stopPrice}
-            onValue={setPrice('stopPrice')}
-            step={stepOf('stopPrice')}
-            base={byTicks.stopPrice ? '0' : last}
-            placeholder={byTicks.stopPrice ? t`跳数` : (last ?? '')}
-            readout={readout('stopPrice')}
-            onFlip={flip('stopPrice')}
-          />
-        </div>
-      )}
-      {tabOf(type) === 'conditional' && (
-        <Checkbox checked={type === 'stop'} onChange={(on) => setType(on ? 'stop' : 'stop_limit')}>
-          {t`触发后按市价成交`}
-        </Checkbox>
-      )}
-      {needsPrice(type) && (
-        <div className="kc-ot-block">
-          <span className="kc-ot-label">{type === 'stop_limit' ? t`委托价` : t`价格`}</span>
-          <StepField
-            label={type === 'stop_limit' ? t`委托价` : t`价格`}
-            value={prices.price}
-            onValue={setPrice('price')}
-            step={stepOf('price')}
-            base={byTicks.price ? '0' : last}
-            placeholder={
-              bbo && type === 'limit'
-                ? t`${textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])}：${sideName('buy')} ${filled(buy.price)} · ${sideName('sell')} ${filled(sell.price)}`
-                : byTicks.price
-                  ? t`跳数`
-                  : (last ?? '')
+      {!edit && (
+        <>
+          {choices.length > 1 && (
+            <div className="kc-ot-block">
+              <span className="kc-ot-label">{t`账户`}</span>
+              <Select
+                label={t`下单账户`}
+                value={account.id}
+                options={choices.map((item) => [item.id, item.name] as const)}
+                onValue={host.setTradeAccount}
+              />
+            </div>
+          )}
+          {layout === 'tabs' && (
+            <div className="kc-ot-action">
+              <Segmented
+                label={t`开仓或平仓`}
+                value={mode}
+                options={textOptions(ACTIONS)}
+                onValue={(next) => {
+                  if (isAction(next)) setAction(next)
+                  setMessage(null)
+                }}
+              />
+            </div>
+          )}
+          <div className="kc-ot-type">
+            <Segmented
+              size="sm"
+              label={t`订单类型`}
+              value={tabOf(type)}
+              options={textOptions(ENTRY_TABS)}
+              onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
+            />
+          </div>
+          {needsStop(type) && (
+            <div className="kc-ot-block">
+              <span className="kc-ot-label">{t`触发价（按最新价）`}</span>
+              <StepField
+                label={t`触发价`}
+                value={prices.stopPrice}
+                onValue={setPrice('stopPrice')}
+                step={stepOf('stopPrice')}
+                base={byTicks.stopPrice ? '0' : last}
+                placeholder={byTicks.stopPrice ? t`跳数` : (last ?? '')}
+                readout={readout('stopPrice')}
+                onFlip={flip('stopPrice')}
+              />
+            </div>
+          )}
+          {tabOf(type) === 'conditional' && (
+            <Checkbox checked={type === 'stop'} onChange={(on) => setType(on ? 'stop' : 'stop_limit')}>
+              {t`触发后按市价成交`}
+            </Checkbox>
+          )}
+          {needsPrice(type) && (
+            <div className="kc-ot-block">
+              <span className="kc-ot-label">{type === 'stop_limit' ? t`委托价` : t`价格`}</span>
+              <StepField
+                label={type === 'stop_limit' ? t`委托价` : t`价格`}
+                value={prices.price}
+                onValue={setPrice('price')}
+                step={stepOf('price')}
+                base={byTicks.price ? '0' : last}
+                placeholder={
+                  bbo && type === 'limit'
+                    ? t`${textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])}：${sideName('buy')} ${filled(buy.price)} · ${sideName('sell')} ${filled(sell.price)}`
+                    : byTicks.price
+                      ? t`跳数`
+                      : (last ?? '')
+                }
+                readout={readout('price')}
+                onFlip={flip('price')}
+              />
+              <PricePicks
+                active={type === 'limit' ? bbo : null}
+                book={type === 'limit' && book !== null}
+                onPick={pick}
+              />
+            </div>
+          )}
+          <QtyBlock
+            unit={shownUnit}
+            units={unitsOf(margin, faceValue !== null, riskQty && !closing)
+              .filter((id) => !closing || !isMoneyUnit(id))
+              .map((id) => [id, unitName(id)] as const)}
+            onUnit={changeUnit}
+            typed={closing ? closeTyped : typed}
+            onTyped={
+              closing
+                ? (value) => {
+                    clearError()
+                    setCloseTyped(value)
+                  }
+                : setTyped
             }
-            readout={readout('price')}
-            onFlip={flip('price')}
+            step={stepIn(shownUnit)}
+            base={closing ? null : placeholderQty || null}
+            placeholder={placeholderQty}
+            hint={qtyHint}
+            pct={pct}
+            onPct={setPct}
+            pctLabel={closing ? t`占仓位的百分比` : t`占可用保证金的百分比`}
           />
-          <PricePicks active={type === 'limit' ? bbo : null} book={type === 'limit' && book !== null} onPick={pick} />
-        </div>
-      )}
-      <QtyBlock
-        unit={shownUnit}
-        units={unitsOf(margin, faceValue !== null, riskQty && !closing)
-          .filter((id) => !closing || !isMoneyUnit(id))
-          .map((id) => [id, unitName(id)] as const)}
-        onUnit={changeUnit}
-        typed={closing ? closeTyped : typed}
-        onTyped={
-          closing
-            ? (value) => {
-                clearError()
-                setCloseTyped(value)
-              }
-            : setTyped
-        }
-        step={stepIn(shownUnit)}
-        base={closing ? null : placeholderQty || null}
-        placeholder={placeholderQty}
-        hint={qtyHint}
-        pct={pct}
-        onPct={setPct}
-        pctLabel={closing ? t`占仓位的百分比` : t`占可用保证金的百分比`}
-      />
-      <dl className="kc-ot-reads">
-        <div>
-          <dt>{t`可用`}</dt>
-          <dd>{available ? `${formatMoneyAmount(available, currency)} ${currency}` : '—'}</dd>
-        </div>
-        {closing ? (
-          <>
+          <dl className="kc-ot-reads">
             <div>
-              <dt>{t`可平多`}</dt>
-              <dd>{formatQty(sell.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
+              <dt>{t`可用`}</dt>
+              <dd>{available ? `${formatMoneyAmount(available, currency)} ${currency}` : '—'}</dd>
             </div>
-            <div>
-              <dt>{t`可平空`}</dt>
-              <dd>{formatQty(buy.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
-            </div>
-          </>
-        ) : (
-          margin && (
-            <>
-              <div>
-                <dt>{t`可开多`}</dt>
-                <dd>{formatMax(maxOpen(buy), contractSize, qtyPlaces)}</dd>
-              </div>
-              <div>
-                <dt>{t`可开空`}</dt>
-                <dd>{formatMax(maxOpen(sell), contractSize, qtyPlaces)}</dd>
-              </div>
-            </>
-          )
-        )}
-      </dl>
-      {!reducing && (
-        <ExitFields
-          on={exitsOn}
-          onToggle={setExitsOn}
-          disabled={exitDisabled}
-          takeProfit={exitField('takeProfit')}
-          stopLoss={exitField('stopLoss')}
-        />
+            {closing ? (
+              <>
+                <div>
+                  <dt>{t`可平多`}</dt>
+                  <dd>{formatQty(sell.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
+                </div>
+                <div>
+                  <dt>{t`可平空`}</dt>
+                  <dd>{formatQty(buy.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
+                </div>
+              </>
+            ) : (
+              margin && (
+                <>
+                  <div>
+                    <dt>{t`可开多`}</dt>
+                    <dd>{formatMax(maxOpen(buy), contractSize, qtyPlaces)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t`可开空`}</dt>
+                    <dd>{formatMax(maxOpen(sell), contractSize, qtyPlaces)}</dd>
+                  </div>
+                </>
+              )
+            )}
+          </dl>
+          {!reducing && (
+            <ExitFields
+              on={exitsOn}
+              onToggle={setExitsOn}
+              disabled={exitDisabled}
+              takeProfit={exitField('takeProfit')}
+              stopLoss={exitField('stopLoss')}
+            />
+          )}
+          <div className="kc-ot-opts">
+            {closing && (
+              <Checkbox checked disabled onChange={() => {}}>
+                {t`只减仓（平仓固定）`}
+              </Checkbox>
+            )}
+            {layout === 'reduce' && (
+              <Checkbox
+                checked={reduceChecked}
+                onChange={(on) => {
+                  setReduceChecked(on)
+                  setMessage(null)
+                }}
+              >
+                {t`只减仓`}
+              </Checkbox>
+            )}
+            {hasTif(type) && <TifRow options={tifs} value={tif} onValue={setPickedTif} />}
+          </div>
+          {plans.map((line) => (
+            <p key={line} className="kc-ot-plan" role="status">
+              {line}
+            </p>
+          ))}
+          {!trading.connected && <p className="kc-ot-locked">{t`未连接本机服务，不能下单。`}</p>}
+          {trading.connected && trading.locked && (
+            <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
+          )}
+          {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
+          <FormMessage text={message?.text ?? null} bad={message?.bad} />
+          <div className="kc-ot-gos">
+            {(['buy', 'sell'] as const).map((side) => (
+              <SideButton
+                key={side}
+                side={side}
+                main={`${sideName(side)} ${qtyLine(legs[side])}`}
+                sub={atOf(legs[side])}
+                summary={summaryOf(legs[side], side === 'buy' ? buyMargin : sellMargin)}
+                blocked={disabled ? null : legs[side].blockedBy}
+                busy={busy || disabled}
+                onClick={() => void submit(side)}
+              />
+            ))}
+          </div>
+          <p className="kc-ot-fee">
+            {t`手续费约 ${fee ? `${money(fee)} ${currency}` : '—'}`}
+            {closing ? '' : ` · ${t`名义价值约 ${money(buy.notional) ?? '—'} ${currency}`}`}
+          </p>
+          {position && held && (
+            <p className="kc-ot-position">
+              <span className="kc-ot-label">{t`仓位`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
+              {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)} {baseName}
+              {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
+              {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
+            </p>
+          )}
+          <button type="button" className="kc-ot-strategy" onClick={() => host.showPanel('runCenter')}>
+            {t`挂策略：到运行中心`}
+          </button>
+        </>
       )}
-      <div className="kc-ot-opts">
-        {closing && (
-          <Checkbox checked disabled onChange={() => {}}>
-            {t`只减仓（平仓固定）`}
-          </Checkbox>
-        )}
-        {layout === 'reduce' && (
-          <Checkbox
-            checked={reduceChecked}
-            onChange={(on) => {
-              setReduceChecked(on)
-              setMessage(null)
-            }}
-          >
-            {t`只减仓`}
-          </Checkbox>
-        )}
-        {hasTif(type) && <TifRow options={tifs} value={tif} onValue={setPickedTif} />}
-      </div>
-      {plans.map((line) => (
-        <p key={line} className="kc-ot-plan" role="status">
-          {line}
-        </p>
-      ))}
-      {!trading.connected && <p className="kc-ot-locked">{t`未连接本机服务，不能下单。`}</p>}
-      {trading.connected && trading.locked && (
-        <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
-      )}
-      {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
-      <FormMessage text={message?.text ?? null} bad={message?.bad} />
-      <div className="kc-ot-gos">
-        {(['buy', 'sell'] as const).map((side) => (
-          <SideButton
-            key={side}
-            side={side}
-            main={`${sideName(side)} ${qtyLine(legs[side])}`}
-            sub={atOf(legs[side])}
-            summary={summaryOf(legs[side], side === 'buy' ? buyMargin : sellMargin)}
-            blocked={disabled ? null : legs[side].blockedBy}
-            busy={busy || disabled}
-            onClick={() => void submit(side)}
-          />
-        ))}
-      </div>
-      <p className="kc-ot-fee">
-        {t`手续费约 ${fee ? `${money(fee)} ${currency}` : '—'}`}
-        {closing ? '' : ` · ${t`名义价值约 ${money(buy.notional) ?? '—'} ${currency}`}`}
-      </p>
-      {position && held && (
-        <p className="kc-ot-position">
-          <span className="kc-ot-label">{t`仓位`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
-          {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)} {baseName}
-          {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
-          {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
-        </p>
-      )}
-      <button type="button" className="kc-ot-strategy" onClick={() => host.showPanel('runCenter')}>
-        {t`挂策略：到运行中心`}
-      </button>
       {levering && setting && (
         <LeverageDialog
           account={account.id}

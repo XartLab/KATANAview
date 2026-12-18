@@ -31,50 +31,55 @@ const scopeWith = (last: string | null) =>
     scope: { accountId: 'a1', instrument: 'SIM1USDT-PERP.SIM' },
   })
 
-describe('图例下面的买卖条（#352 评审）', () => {
+const tile = (side: 'sell' | 'buy', price: string | null) =>
+  new RegExp(
+    `class="kc-trade-tile is-${side}"[^>]*>${price === null ? '' : `<span class="kc-trade-tile-price">${price.replace('.', '\\.')}</span>`}<span class="kc-trade-tile-side">${side === 'sell' ? '卖' : '买'}</span>`,
+  )
+
+describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
   afterEach(() => noteLastClose('c1', null))
 
-  it('回放到第一笔成交前没有价：按钮只写「卖」「买」，不放「—」占位；数量框在两个按钮中间', () => {
-    scopeWith(null)
+  it('实色的卖出块与买入块：价在上、「卖」「买」在下；数量是两块中间不带框的字', () => {
+    scopeWith('107738.5')
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
-    expect(html).toContain('>卖<')
-    expect(html).toContain('>买<')
-    expect(html).not.toContain('—')
-    expect(html.indexOf('>卖<')).toBeLessThan(html.indexOf('aria-label="数量"'))
-    expect(html.indexOf('aria-label="数量"')).toBeLessThan(html.indexOf('>买<'))
+    expect(html).toMatch(tile('sell', '107738.5'))
+    expect(html).toMatch(tile('buy', '107738.5'))
+    expect(html.indexOf('is-sell')).toBeLessThan(html.indexOf('kc-trade-qty-text'))
+    expect(html.indexOf('kc-trade-qty-text')).toBeLessThan(html.indexOf('is-buy'))
+    expect(html).toMatch(/<button[^>]*class="kc-trade-qty-text"[^>]*>1<\/button>/)
+    expect(html).not.toContain('<input')
   })
 
-  it('有盘口时照 TradingView：卖写买一、买写卖一；没有盘口两边写同一个价', () => {
+  it('回放到第一笔成交前没有价：块里只写「卖」「买」，不放「—」占位', () => {
+    scopeWith(null)
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toMatch(tile('sell', null))
+    expect(html).toMatch(tile('buy', null))
+    expect(html).not.toContain('—')
+  })
+
+  it('有盘口时照 TradingView：卖写买一、买写卖一', () => {
     scopeWith('107738.5')
     noteLastClose('c1', { latest: true, bar: { close: 107_738.5 } as never, precision: 1 })
     vi.mocked(useTopOfBook).mockReturnValueOnce({ bid: 107738.4, ask: 107738.6 })
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
-    expect(html).toContain('卖 107738.4')
-    expect(html).toContain('买 107738.6')
+    expect(html).toMatch(tile('sell', '107738.4'))
+    expect(html).toMatch(tile('buy', '107738.6'))
   })
 
-  it('有价（回放价）就写在按钮上', () => {
+  it('悬停说明写市价与数量（快捷键由提示框从快捷键表读）', () => {
     scopeWith('107738.5')
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
-    expect(html).toContain('卖 107738.5')
-    expect(html).toContain('买 107738.5')
+    expect(html).toContain('aria-label="市价买 1"')
+    expect(html).toContain('aria-label="市价卖 1"')
   })
 
-  it('价的写法跟价格轴一样：按图的精度、不带千分位，整数价也补零（评审：买卖条 107,272、轴上 107272.0）', () => {
+  it('价的写法跟价格轴一样：按图的精度、不带千分位，整数价也补零', () => {
     noteLastClose('c1', { latest: true, bar: { close: 107_272 } as never, precision: 1 })
     scopeWith('107272')
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
-    expect(html).toContain(`卖 ${formatAxisPrice(107_272, 1)}`)
-    expect(html).toContain(`买 ${formatAxisPrice(107_272, 1)}`)
-    expect(html).toContain('卖 107272.0')
+    expect(html).toContain(`>${formatAxisPrice(107_272, 1)}<`)
+    expect(html).toContain('>107272.0<')
     expect(html).not.toContain('107,272')
-  })
-
-  it('数量框没填时是空的、用灰字写默认数量，不是红框里的「0」', () => {
-    scopeWith(null)
-    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
-    expect(html).toContain('placeholder="1"')
-    expect(html).toContain('value=""')
-    expect(html).not.toContain('value="0"')
   })
 })

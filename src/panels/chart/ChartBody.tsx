@@ -1222,6 +1222,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     }
     const mode = chartModeOf(action)
     if (mode) return run(() => runChartModeKey(ctx, mode))
+    // 快捷买卖走面板动作（跟 window.katana 同一个入口），左上角的买卖条收到后按确认门槛下单
+    if (action === 'chart.trade.buy' || action === 'chart.trade.sell')
+      return run(() => ctx.dispatch({ type: 'quickTrade', side: action === 'chart.trade.buy' ? 'buy' : 'sell' }))
     if (action.startsWith('chart.favorite.')) {
       const interval = favoriteForDigit(settings.favoriteTimeframes, action.slice(-1))
       if (interval) run(() => chooseInterval(ctx, interval))

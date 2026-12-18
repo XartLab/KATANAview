@@ -186,6 +186,11 @@ export type PanelAction =
    */
   | { type: 'drawingTool'; tool: string | null }
   /**
+   * 图左上角的快捷市价买 / 卖（Shift+B / Shift+S，照 TradingView 新版的 Buy Market / Sell Market）：宿主只递给这一个图表面板，
+   * 面板按「超过这个名义价值要确认」那一条规则下单或先弹确认框。是一次交易，不存档、不进撤销；Agent 不能发（只能给建议）。
+   */
+  | { type: 'quickTrade'; side: 'buy' | 'sell' }
+  /**
    * 看不见的页签上有事（#2291，KatanaUI#107「注意力」）：on 为 true 给这个面板记一笔 topic 那类事，false 撤掉这一类（断线恢复了）。
    * 只给工作台自己的事件源发（workspace/follow-tab-attention.ts）；面板正在前面时不记，成了格子里的当前页就清掉。不存档、不进撤销，Agent 不能发。
    */

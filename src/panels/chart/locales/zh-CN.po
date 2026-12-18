@@ -80,18 +80,6 @@ msgstr "{0, plural, other {删除 # 个指标}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, other {已添加「{1}」# 个指标}}"
 
-#. placeholder {0}: spec.title
-#. placeholder {1}: spec.body
-#: src/panels/chart/TradeOverlay.tsx
-msgid "{0} {1}"
-msgstr "{0} {1}"
-
-#. placeholder {0}: priceText(spec.price)
-#. placeholder {1}: priceText(event.price)
-#: src/panels/chart/TradeOverlay.tsx
-msgid "{0} → {1}"
-msgstr "{0} → {1}"
-
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -1480,6 +1468,13 @@ msgstr "下偏差"
 #: src/panels/chart/trade-menu.ts
 msgid "下单…"
 msgstr "下单…"
+
+#. placeholder {0}: draft.title
+#. placeholder {1}: draft.qty
+#. placeholder {2}: draft.price
+#: src/panels/chart/TicketDraftLines.tsx
+msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
+msgstr "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -7216,6 +7211,13 @@ msgstr "收藏的绘图工具"
 msgid "收起绘图栏"
 msgstr "收起绘图栏"
 
+#. placeholder {0}: edit.title
+#. placeholder {1}: edit.from
+#. placeholder {2}: edit.price
+#: src/panels/chart/TradeOverlay.tsx
+msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
+msgstr "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
+
 #. placeholder {0}: saved.name
 #: src/panels/chart/MyScripts.tsx
 msgid "改名：{0}"
@@ -7327,8 +7329,8 @@ msgstr "数量"
 
 #: src/panels/chart/ChartTradeQty.tsx
 msgctxt "tooltip"
-msgid "数量：下单用，留空用品种的默认数量"
-msgstr "数量：下单用，留空用品种的默认数量"
+msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
+msgstr "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -9890,10 +9892,6 @@ msgstr "确认{name} {code}"
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
 msgstr "确认删除"
-
-#: src/panels/chart/TradeOverlay.tsx
-msgid "确认改价"
-msgstr "确认改价"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

@@ -60,6 +60,7 @@ import type { ChartStatus } from './trade-feed'
 import { PineStrategyOverlay } from './PineStrategyOverlay'
 import { StrategyOverlay } from './StrategyOverlay'
 import { TradeOverlay } from './TradeOverlay'
+import { TicketDraftLines } from './TicketDraftLines'
 import { NewsMarks } from './NewsMarks'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
@@ -637,6 +638,7 @@ export function LiveChart({
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <TicketDraftLines api={api} widgetId={ctx.instance.id} symbol={symbol} />
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
       <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
