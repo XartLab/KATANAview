@@ -67,6 +67,8 @@ export type PriceLineOptions = {
   tagAlign: 'left' | 'right'
   /** 标签条离它贴着的那一边（右对齐是价格轴、左对齐是窗格左边）再挪开多少 CSS 像素（照 ATAS Position › Offset）。 */
   tagOffset: number
+  /** 标签条（药丸）上下挪开多少 CSS 像素（正数往下）：线仍画在准确的价上，只有标签让开别的标签；宿主按各条线的标签是否叠在一起算。 */
+  tagShift: number
   /** 标签条第二段（盈亏、数量那一段）的底色；null 用图的背景色。 */
   tagBackground: string | null
   /** 点标签条的名字块或第二段报 `${id}:tag`（宿主用它切换盈亏单位）；按住拖动照旧是拖这条线。 */
@@ -113,6 +115,7 @@ const DEFAULTS = {
   closable: false,
   tagAlign: 'left',
   tagOffset: 0,
+  tagShift: 0,
   tagBackground: null,
   tagClickable: false,
   chips: [],
@@ -499,7 +502,7 @@ export function priceLine(input: PriceLineInput) {
           buttons: options.buttons,
         }
         if (hasPill()) {
-          pillBox = layoutPill(scope, pill, drawnAt)
+          pillBox = layoutPill(scope, pill, drawnAt + options.tagShift)
           if (pillBox)
             drawPill(scope, pillBox, pill, {
               color: options.color,
@@ -508,7 +511,7 @@ export function priceLine(input: PriceLineInput) {
               lift: lift.value(now),
               dashed: options.tagDashed,
             })
-        } else tagBox = drawTag(scope, drawn, drawnAt)
+        } else tagBox = drawTag(scope, drawn, drawnAt + options.tagShift)
         const anchor = pillBox ?? tagBox
         if (anchor && options.ghosts.length > 0) {
           const pulled = dragHandle !== null && reached !== null ? { key: dragHandle, y: scope.y(reached) } : null
@@ -617,7 +620,7 @@ export function priceLine(input: PriceLineInput) {
     /** 标签条在这一帧里的位置（窗格内 CSS 像素）；没有标签条、在别的窗格、画在窗格外是 null。成交箭头的文字据此躲开。 */
     tagRect(scope: PrimitiveScope): { left: number; right: number; top: number; bottom: number } | null {
       if (!options.tag || !options.lineVisible || options.pane !== 'main') return null
-      const y = scope.y(options.price)
+      const y = scope.y(options.price) + options.tagShift
       if (hasPill()) {
         const box = layoutPill(
           scope,

@@ -18,7 +18,9 @@ import {
   tripEntryCost,
   type InstrumentSpec,
   type Account,
+  type TriggerPxType,
 } from '@katanaview/ledger'
+import { triggerName } from '../kit/trigger-names'
 import { typeName } from '../kit/order-ticket-model'
 import { isPositionLineAccount } from '../kit/position-accounts'
 import { hasPnl, type PnlText } from './position-pnl'
@@ -137,6 +139,9 @@ export const idleOrders = (ledger: Pick<Ledger, 'queryAll'>, instrument: string)
 /** 止盈、止损的名字（台账里的备注是写下去的数据，不随语言变；这里是显示用的）。 */
 export const exitLegName = (leg: 'takeProfit' | 'stopLoss') =>
   leg === 'takeProfit' ? t`止盈` : t({ message: '止损', context: '止盈止损腿' })
+/** 腿的标题：触发价看的不是最新价时后面跟上它（止盈 · 标记价）。 */
+const legTitle = (name: string, type: TriggerPxType | null | undefined) =>
+  type && type !== 'last' ? `${name} · ${triggerName(type)}` : name
 const sideName = (side: Side) => (side === 'buy' ? t`买` : t`卖`)
 const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
 
@@ -201,7 +206,7 @@ export function orderLines(
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
-        title: exit ? exitLegName(exit.leg) : name,
+        title: exit ? legTitle(exitLegName(exit.leg), order.triggerPxType) : name,
         body: shown ? shown.text : qtyText(order, qtyPlaces),
         bodyTone: shown ? shown.tone : null,
         protection: exit?.protection === true,

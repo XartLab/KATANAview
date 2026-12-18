@@ -1758,6 +1758,11 @@ msgstr "止损"
 msgid "止损限价"
 msgstr "止损限价"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+msgstr "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
 msgstr "正向合约（计价币结算）"
@@ -2062,6 +2067,10 @@ msgstr "要平的仓位"
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "解析出"
 msgstr "解析出"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "触发价类型"
+msgstr "触发价类型"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"

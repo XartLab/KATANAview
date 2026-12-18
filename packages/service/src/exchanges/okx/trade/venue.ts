@@ -74,6 +74,10 @@ const NO_METAS: Message = /*i18n*/ {
   message: 'OKX 的品种目录还没读到，换算不了张数，稍后再试',
 }
 
+const SPOT_LAST_ONLY: Message = /*i18n*/ {
+  id: 'service.okx.trade.spotTriggerLast',
+  message: 'OKX 现货的止盈止损只能按最新价触发；标记价、指数价只有永续可选',
+}
 const NO_STOP_BRACKET: Message = /*i18n*/ {
   id: 'service.okx.trade.stopNoBracket',
   message: 'OKX 的条件单（止损、止损限价）不能同时带止盈止损：先下条件单，再单独设',
@@ -236,8 +240,20 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       ? [
           {
             attachAlgoClOrdId: lookup.clientId(leader.id),
-            ...(takeProfit ? { tpTriggerPx: takeProfit.price, tpOrdPx: '-1' as const } : {}),
-            ...(stopLoss ? { slTriggerPx: stopLoss.stopPrice, slOrdPx: '-1' as const } : {}),
+            ...(takeProfit
+              ? {
+                  tpTriggerPx: takeProfit.price,
+                  tpOrdPx: '-1' as const,
+                  ...(takeProfit.triggerPxType ? { tpTriggerPxType: takeProfit.triggerPxType } : {}),
+                }
+              : {}),
+            ...(stopLoss
+              ? {
+                  slTriggerPx: stopLoss.stopPrice,
+                  slOrdPx: '-1' as const,
+                  ...(stopLoss.triggerPxType ? { slTriggerPxType: stopLoss.triggerPxType } : {}),
+                }
+              : {}),
           },
         ]
       : []
@@ -301,7 +317,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       ordType: 'trigger',
       sz: quoteBuy && 'sz' in quoteBuy ? quoteBuy.sz : sz,
       triggerPx: order.stopPrice ?? '',
-      triggerPxType: 'last',
+      triggerPxType: order.triggerPxType ?? 'last',
       orderPx: market ? '-1' : (order.price ?? ''),
       ...(order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
       ...(quoteBuy && 'sz' in quoteBuy ? { tgtCcy: 'quote_ccy' as const } : {}),
@@ -415,6 +431,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     // 模拟盘账户的来源是 sim（venue-reports 的 sourceOf）；实盘账户来源是 live，没有场所，下单被拒 sourceNoVenue
     source: 'sim',
     tifs: ['GTC', 'IOC', 'FOK', 'post_only'],
+    triggerPxTypes: ['last', 'mark', 'index'],
     nativeBracket: true,
     check: (account) => {
       const result = usable(account)
@@ -455,6 +472,13 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         )
       const sized = sizeOf(order.instrument, order.qty)
       if (!sized.ok) return sized
+      const picked = [
+        order.bracket?.takeProfit?.triggerPxType,
+        order.bracket?.stopLoss?.triggerPxType,
+        order.triggerPxType,
+      ]
+      if (sized.meta.product !== 'perp' && picked.some((type) => type && type !== 'last'))
+        return no('invalid', SPOT_LAST_ONLY)
       if (isStandaloneStop(order)) {
         // 条件单走 order-algo；OKX 的条件单不能再带 attachAlgoOrds
         if (order.bracket) return no('invalid', NO_STOP_BRACKET)
@@ -560,13 +584,19 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const perp = meta.product === 'perp'
       const tp = legs.takeProfit
       const sl = legs.stopLoss
+      if (!perp && [tp?.triggerPxType, sl?.triggerPxType].some((type) => type && type !== 'last'))
+        return no('invalid', SPOT_LAST_ONLY)
       const attach: OkxAmendAttachAlgo = {
         attachAlgoClOrdId: pairClientId(leader),
         ...(tp === undefined
           ? {}
           : tp === null
             ? { newTpTriggerPx: '0' }
-            : { newTpTriggerPx: tp.price, newTpOrdPx: '-1', ...(perp ? { newTpTriggerPxType: 'last' as const } : {}) }),
+            : {
+                newTpTriggerPx: tp.price,
+                newTpOrdPx: '-1',
+                ...(perp ? { newTpTriggerPxType: tp.triggerPxType ?? ('last' as const) } : {}),
+              }),
         ...(sl === undefined
           ? {}
           : sl === null
@@ -574,7 +604,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
             : {
                 newSlTriggerPx: sl.stopPrice,
                 newSlOrdPx: '-1',
-                ...(perp ? { newSlTriggerPxType: 'last' as const } : {}),
+                ...(perp ? { newSlTriggerPxType: sl.triggerPxType ?? ('last' as const) } : {}),
               }),
       }
       // 文档写 newSz、newPx 至少给一个：原样带上入场单现在的限价（不改价）。只改 attachAlgoOrds 时能不能不带，待模拟盘核对

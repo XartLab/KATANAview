@@ -66,9 +66,10 @@ async function paper() {
   if (!opened.ok) throw new Error(why(opened))
   const account = opened.id!
   /** 一笔逐笔成交：amount 是这一笔能吃掉多少。 */
-  const print = (price: number, amount = 1e9) => {
+  const print = (price: number, amount = 1e9, mark?: number) => {
     now += 1000
-    for (const listener of tapes) listener([{ id: `p${now}`, time: now, price, amount, side: 'unknown' }])
+    for (const listener of tapes)
+      listener([{ id: `p${now}`, time: now, price, amount, side: 'unknown', ...(mark === undefined ? {} : { mark }) }])
   }
   const order = (id: string) => (ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === id)!
   const held = () =>
@@ -195,6 +196,111 @@ describe('模拟盘：挂着的限价买单上挂止盈止损', () => {
     expect(env.order(tp)).toMatchObject({ parentId: entryId, exchangeOrderId: `bracket:${entryId}` })
     expect(env.gateway.setBrackets(entryId, { takeProfit: '111', stopLoss: '96' }, 'ui')).toMatchObject({ ok: true })
     expect(env.order(tp).price).toBe('111')
+  })
+})
+
+describe('模拟盘：止盈止损的触发价类型', () => {
+  /** 入场单成交，腿醒着。 */
+  const filledEntry = async (legs: Record<string, string>) => {
+    const env = await paper()
+    env.print(105)
+    const entry = env.buy('1')
+    const result = env.gateway.setBrackets(entry, legs, 'ui')
+    env.print(99.9)
+    const ids = result.ok ? result.ids! : []
+    return { env, entry, ids }
+  }
+
+  it('止损按标记价触发：最新价穿了、标记价没到不触发，标记价到了才触发；没有标记价按最新价', async () => {
+    const { env, ids } = await filledEntry({ stopLoss: '95', stopLossTrigger: 'mark' })
+    const [sl] = ids
+    expect(env.order(sl)).toMatchObject({ triggerPxType: 'mark', state: 'working' })
+    env.print(94, 1e9, 96)
+    expect(env.order(sl).state).toBe('working')
+    env.print(94, 1e9, 94.5)
+    expect(env.order(sl).state).toBe('filled')
+
+    const last = await filledEntry({ stopLoss: '95', stopLossTrigger: 'mark' })
+    last.env.print(94)
+    expect(last.env.order(last.ids[0]).state).toBe('filled')
+  })
+
+  it('止盈按标记价触发：标记价没到限价，最新价到了也不成交', async () => {
+    const { env, ids } = await filledEntry({ takeProfit: '110', takeProfitTrigger: 'mark' })
+    const [tp] = ids
+    env.print(111, 1e9, 109)
+    expect(env.order(tp).state).toBe('working')
+    env.print(111, 1e9, 110)
+    expect(env.order(tp).state).toBe('filled')
+  })
+
+  it('默认最新价：最新价腿不落字段；改成标记价再改回，字段随之有无（入场单挂着时转给 setBrackets，成交后直接改腿）', async () => {
+    const env = await paper()
+    env.print(105)
+    const entry = env.buy('1')
+    const legs = env.gateway.setBrackets(entry, { stopLoss: '95' }, 'ui')
+    const [sl] = legs.ok ? legs.ids! : []
+    expect(env.order(sl).triggerPxType).toBeUndefined()
+    // 只改类型、不给价：价取现有的
+    expect(env.gateway.setBrackets(entry, { stopLossTrigger: 'mark' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.order(sl)).toMatchObject({ triggerPxType: 'mark', stopPrice: '95' })
+    expect(env.gateway.amend(sl, { triggerPxType: 'last' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.order(sl).triggerPxType).toBeUndefined()
+    env.print(99.9)
+    expect(env.gateway.amend(sl, { triggerPxType: 'mark' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.order(sl)).toMatchObject({ triggerPxType: 'mark', stopPrice: '95' })
+    env.print(94, 1e9, 96)
+    expect(env.order(sl).state).toBe('working')
+    expect(env.gateway.amend(sl, { triggerPxType: 'last' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.order(sl).triggerPxType).toBeUndefined()
+    env.print(94, 1e9, 96)
+    expect(env.order(sl).state).toBe('filled')
+    expect(env.gateway.amend(entry, { triggerPxType: 'mark' }, 'ui')).toMatchObject({ ok: false })
+  })
+
+  it('下单时带的止盈止损、持仓上的保护单都能选；模拟盘没有指数价，拒', async () => {
+    const env = await paper()
+    env.print(105)
+    const placed = env.gateway.place(
+      {
+        account: env.account,
+        instrument: PERP,
+        side: 'buy',
+        type: 'limit',
+        qty: '1',
+        price: '100',
+        stopLoss: '95',
+        stopLossTrigger: 'mark',
+      },
+      'ui',
+    )
+    expect(placed).toMatchObject({ ok: true })
+    expect(env.order(placed.ok ? placed.ids![1] : '').triggerPxType).toBe('mark')
+    expect(
+      env.gateway.place(
+        {
+          account: env.account,
+          instrument: PERP,
+          side: 'buy',
+          type: 'limit',
+          qty: '1',
+          price: '100',
+          stopLoss: '95',
+          stopLossTrigger: 'index',
+        },
+        'ui',
+      ),
+    ).toMatchObject({ ok: false, code: 'invalid' })
+
+    env.print(99.9)
+    env.buy('1')
+    env.print(99.9)
+    const protect = env.gateway.setProtection(env.account, PERP, { stopLoss: '90', stopLossTrigger: 'mark' }, 'ui')
+    expect(protect).toMatchObject({ ok: true })
+    const mine = (env.ledger.queryAll({ kind: 'orders' }) as Order[]).find(
+      (item) => item.comment.startsWith('保护单') && item.state === 'working',
+    )
+    expect(mine).toMatchObject({ stopPrice: '90', triggerPxType: 'mark' })
   })
 })
 
@@ -372,5 +478,127 @@ describe('交易所：下单时就带了腿的入场单，改交易所侧那一�
     const entry = env.buy()
     expect(env.gateway.setBrackets(entry, { takeProfit: '110' }, 'ui')).toMatchObject({ ok: false, code: 'venue' })
     expect(env.place({ takeProfit: '110' })).toMatchObject({ ok: false, code: 'venue' })
+  })
+})
+
+describe('交易所：触发价类型', () => {
+  const all = { triggerPxTypes: ['last', 'mark', 'index'] as const }
+
+  it('下单时带的腿：类型随 bracket 发给场所，台账的腿记着', async () => {
+    const env = await exchange(all)
+    const placed = env.place({ takeProfit: '110', takeProfitTrigger: 'index', stopLoss: '95', stopLossTrigger: 'mark' })
+    const [entryId, tp, sl] = placed.ok ? placed.ids! : []
+    expect(env.sent[0].bracket).toEqual({
+      takeProfit: { id: tp, price: '110', triggerPxType: 'index' },
+      stopLoss: { id: sl, stopPrice: '95', triggerPxType: 'mark' },
+    })
+    expect(env.order(tp)).toMatchObject({ triggerPxType: 'index', parentId: entryId })
+    expect(env.order(sl).triggerPxType).toBe('mark')
+  })
+
+  it('场所只有最新价（QMT 一类）：选别的拒', async () => {
+    const env = await exchange()
+    expect(env.place({ stopLoss: '95', stopLossTrigger: 'mark' })).toMatchObject({ ok: false, code: 'invalid' })
+  })
+
+  it('随单挂的那一对改类型：amendBracket 带上类型，没给的现有腿带台账里记着的', async () => {
+    const env = await exchange(all)
+    const placed = env.place({ stopLoss: '95', stopLossTrigger: 'mark' })
+    const [entryId, sl] = placed.ok ? placed.ids! : []
+    env.gateway.setBrackets(entryId, { takeProfit: '110', takeProfitTrigger: 'index', stopLoss: '96' }, 'ui')
+    const legs = env.brackets[0].legs as Record<string, { id: string; triggerPxType?: string }>
+    expect(legs.takeProfit.triggerPxType).toBe('index')
+    expect(legs.stopLoss).toMatchObject({ id: sl, stopPrice: '96', triggerPxType: 'mark' })
+  })
+
+  it('网关代管的腿：止损带类型发出去；止盈是只减仓限价，只能最新价，拒', async () => {
+    const env = await exchange(all)
+    const entry = env.buy()
+    expect(env.gateway.setBrackets(entry, { takeProfit: '110', takeProfitTrigger: 'mark' }, 'ui')).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
+    const legs = env.gateway.setBrackets(entry, { stopLoss: '95', stopLossTrigger: 'mark' }, 'ui')
+    const [sl] = legs.ok ? legs.ids! : []
+    env.fill(entry, '1')
+    expect(env.sent.find((item) => item.id === sl)).toMatchObject({ triggerPxType: 'mark', reduceOnly: true })
+  })
+})
+
+describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () => {
+  const all = { triggerPxTypes: ['last', 'mark', 'index'] as const }
+
+  it('设置开着、入场单没成交：撤了，撤成了重挂一张带随单止盈止损的，腿不由网关代管', async () => {
+    const env = await exchange(all)
+    const entry = env.buy()
+    const result = env.gateway.setBrackets(
+      entry,
+      { takeProfit: '110', takeProfitTrigger: 'mark', stopLoss: '95', nativeAttach: true },
+      'ui',
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect(env.canceled).toEqual([entry])
+    expect(env.order(entry).state).toBe('canceled')
+    const again = env.sent[1]
+    expect(again).toMatchObject({ side: 'buy', type: 'limit', qty: '2', price: '100' })
+    expect(again.bracket?.takeProfit).toMatchObject({ price: '110', triggerPxType: 'mark' })
+    expect(again.bracket?.stopLoss).toMatchObject({ stopPrice: '95' })
+    expect(env.order(again.id)).toMatchObject({ state: 'working' })
+    expect(env.order(again.bracket!.takeProfit!.id).exchangeOrderId).toBe(`bracket:${again.id}`)
+  })
+
+  it('设置没开、已有成交、已挂过腿：不换，照旧网关代管', async () => {
+    const off = await exchange()
+    const first = off.buy()
+    expect(off.gateway.setBrackets(first, { stopLoss: '95' }, 'ui')).toMatchObject({ ok: true })
+    expect(off.canceled).toHaveLength(0)
+    expect(off.order(first).state).toBe('working')
+
+    const filled = await exchange()
+    const second = filled.buy()
+    filled.fill(second, '1')
+    expect(filled.gateway.setBrackets(second, { stopLoss: '95', nativeAttach: true }, 'ui')).toMatchObject({ ok: true })
+    expect(filled.canceled).toHaveLength(0)
+
+    const legged = await exchange()
+    const third = legged.buy()
+    legged.gateway.setBrackets(third, { stopLoss: '95' }, 'ui')
+    legged.gateway.setBrackets(third, { takeProfit: '110', nativeAttach: true }, 'ui')
+    expect(legged.canceled).toHaveLength(0)
+  })
+
+  it('撤的时候已经有成交：不重挂', async () => {
+    let env!: Awaited<ReturnType<typeof exchange>>
+    env = await exchange({
+      cancel: (id: string) => {
+        env.canceled.push(id)
+        return { ok: true, pending: true }
+      },
+    })
+    const entry = env.buy()
+    env.gateway.setBrackets(entry, { stopLoss: '95', nativeAttach: true }, 'ui')
+    env.emit([env.change(entry, { state: 'canceled', filledQty: '1', endedAt: T0 })])
+    expect(env.sent).toHaveLength(1)
+  })
+
+  it('带随单止盈止损重挂被场所拒：下回原样的单，腿由网关代管', async () => {
+    let first = true
+    const env = await exchange({
+      submit: (input: VenueOrderIn) => {
+        if (input.bracket && first) {
+          first = false
+          return { ok: false, code: 'invalid', message: { id: 'test.no', message: '不行' } }
+        }
+        env.sent.push(input)
+        return { ok: true }
+      },
+    } as Partial<Venue>)
+    const entry = env.buy()
+    env.gateway.setBrackets(entry, { stopLoss: '95', nativeAttach: true }, 'ui')
+    const plain = env.sent[1]
+    expect(plain).toMatchObject({ type: 'limit', price: '100' })
+    expect(plain.bracket).toBeUndefined()
+    const [held] = (env.gateway.setBrackets(plain.id, { stopLoss: '94' }, 'ui') as { ids?: string[] }).ids ?? []
+    expect(held).toBeUndefined()
   })
 })

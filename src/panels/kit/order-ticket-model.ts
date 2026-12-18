@@ -2,7 +2,7 @@
 import { textOf, type Text } from '../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
 import type { OrderRequest, Tif } from '../../execution/client'
-import { parseDec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import { parseDec, type Dec, type OrderType, type Side, type TriggerPxType } from '@katanaview/ledger'
 
 // 下单面板的纯函数（#253）：表单 → 下单请求。字段和订单类型照 TradingView 的下单面板（Order Ticket，2026-10-11 读自帮助中心
 // support/solutions/43000691889：市价、限价、止损、止损限价，数量默认 1，外汇 1000；止盈止损可以跟着入场单一起设）。
@@ -37,6 +37,9 @@ export type TicketDraft = {
   stopPrice: string
   takeProfit: string
   stopLoss: string
+  /** 止盈、止损的触发价看哪种价；不给是最新价（请求里不带）。 */
+  takeProfitTrigger?: TriggerPxType
+  stopLossTrigger?: TriggerPxType
   /** 有效期；不给是 GTC。只有限价带（市价、止损、止损限价网关都不收：条件单触发后按各自规则走，OKX 的条件单没有有效期入参）。 */
   tif?: Tif
 }
@@ -66,6 +69,15 @@ export function ticketRequest(account: string, instrument: string, draft: Ticket
     ...(needsStop(draft.type) ? { stopPrice: draft.stopPrice.trim() } : {}),
     ...(blank(draft.takeProfit) || !exitsAllowed(draft.type) ? {} : { takeProfit: draft.takeProfit.trim() }),
     ...(blank(draft.stopLoss) || !exitsAllowed(draft.type) ? {} : { stopLoss: draft.stopLoss.trim() }),
+    ...(blank(draft.takeProfit) ||
+    !exitsAllowed(draft.type) ||
+    !draft.takeProfitTrigger ||
+    draft.takeProfitTrigger === 'last'
+      ? {}
+      : { takeProfitTrigger: draft.takeProfitTrigger }),
+    ...(blank(draft.stopLoss) || !exitsAllowed(draft.type) || !draft.stopLossTrigger || draft.stopLossTrigger === 'last'
+      ? {}
+      : { stopLossTrigger: draft.stopLossTrigger }),
     ...(draft.tif === undefined || draft.tif === 'GTC' || !hasTif(draft.type) ? {} : { tif: draft.tif }),
   }
 }

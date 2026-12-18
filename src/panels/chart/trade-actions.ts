@@ -128,6 +128,7 @@ export function attachLeg(
   orderId: string,
   leg: ExitLegName,
   price: number | null,
+  nativeAttach = false,
 ): Promise<ExecutionResult> {
-  return execution.setBrackets(orderId, { [leg]: price === null ? null : priceText(price) })
+  return execution.setBrackets(orderId, { [leg]: price === null ? null : priceText(price), nativeAttach })
 }

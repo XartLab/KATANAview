@@ -21,6 +21,9 @@ import {
   type OwnQuote,
   type Prices,
   TERMINAL_ORDER_STATES,
+  bracketEntryOf,
+  exitLegOf,
+  type TriggerPxType,
   type Account,
   type AccountSource,
   type Batch,
@@ -346,6 +349,8 @@ export type OrderTableRow = {
   time: number
   price: string | null
   stopPrice: string | null
+  /** 触发价看哪种价：止损（触发价）单、止盈止损腿才有，别的单是 null；台账没记的腿是最新价。 */
+  triggerPxType: TriggerPxType | null
   qty: string
   filledQty: string
   comment: string
@@ -385,6 +390,7 @@ export function rejectedIntentRows(
         time: intent.time,
         price: intent.request.price,
         stopPrice: intent.request.stopPrice,
+        triggerPxType: null,
         qty: intent.request.qty,
         filledQty: '0',
         comment: intent.reason ? translateMessage(intent.reason) : '',
@@ -416,6 +422,10 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     time: order.createdAt,
     price: order.price,
     stopPrice: order.stopPrice,
+    triggerPxType:
+      order.stopPrice !== null || exitLegOf(order) !== null || bracketEntryOf(order) !== null
+        ? (order.triggerPxType ?? 'last')
+        : null,
     qty: order.qty,
     filledQty: order.filledQty,
     comment: order.comment,

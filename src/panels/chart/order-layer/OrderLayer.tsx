@@ -20,6 +20,7 @@ import {
 } from '../trade-overlay'
 import type { OrderLayerProps } from './order-layer-contract'
 import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
+import { spreadLabels } from './label-spread'
 import { draftPill, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
 
 // 图上订单层（#253，照 TradingView 2026-12 版图上下单）：委托药丸、持仓标签条与 TP / SL 把手、拖出来的止盈止损草稿药丸。
@@ -458,9 +459,29 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     [],
   )
 
+  // 价近的线标签叠在一起：线不动，同一列里叠着的标签沿竖直方向摊开（拖着、待定的那条跟指针走，不参与）
+  const spread = useEffectEvent((chart: ChartApi) => {
+    const slots = []
+    for (const [id, entry] of entries.current) {
+      if (entry.dragging || entry.hold) continue
+      const y = chart.priceToCoordinate(entry.line.options().price)
+      if (y !== null) slots.push({ id, y, column: entry.spec.align })
+    }
+    const shifts = spreadLabels(slots)
+    for (const [id, entry] of entries.current) {
+      const next = entry.dragging || entry.hold ? 0 : (shifts.get(id) ?? 0)
+      if (entry.line.options().tagShift !== next) entry.line.applyOptions({ tagShift: next })
+    }
+  })
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeVisiblePriceRange(() => spread(api))
+  }, [api])
+
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)
     syncTradeLines(entries.current, specs, chart, colors, look, (spec, event) => onDrag(chart, spec, event))
+    spread(chart)
     // 宿主那边这张单没了（成交、撤了）：它的改单状态作废
     for (const id of pills.current.keys()) {
       const entry = entries.current.get(id)

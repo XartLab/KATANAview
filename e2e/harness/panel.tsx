@@ -452,6 +452,7 @@ const store = createStore({
     // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
     appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
     confirmAbove: '',
+    nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -598,6 +599,7 @@ const host: PanelHost = {
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setConfirmAbove: (value) => setPrefs({ confirmAbove: value }),
+  setNativeBracketAttach: (on) => setPrefs({ nativeBracketAttach: on }),
   setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {

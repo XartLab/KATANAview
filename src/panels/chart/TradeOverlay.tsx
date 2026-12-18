@@ -237,7 +237,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     },
     pnlAt: (price) => (pnlRow ? pnlAt(bracketUnit, pnlRow, instrumentSpec, String(price)) : null),
     attachLeg: (line, leg, price) =>
-      line.entry ? noted(attachLeg(host.execution, line.entry.orderId, leg, price)) : Promise.resolve({ ok: false }),
+      line.entry
+        ? noted(attachLeg(host.execution, line.entry.orderId, leg, price, host.store.get().prefs.nativeBracketAttach))
+        : Promise.resolve({ ok: false }),
     legPnlAt: (line, price) => {
       const id = line.entry?.orderId ?? line.bracket?.entry
       const entry = id

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Account, AccountSource, Order, OrderState, OrderType, Side } from '@katanaview/ledger'
+import type { Account, AccountSource, Order, OrderState, OrderType, Side, TriggerPxType } from '@katanaview/ledger'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
 
@@ -22,6 +22,9 @@ export type OrderRequest = {
    */
   takeProfit?: string | null
   stopLoss?: string | null
+  /** 止盈、止损的触发价看哪种价（场所有哪几种见 Venue.triggerPxTypes）；不给是最新价。 */
+  takeProfitTrigger?: TriggerPxType | null
+  stopLossTrigger?: TriggerPxType | null
   /** 有效期（#407 第 7 条）；不给是 GTC。能选哪几种由账户绑的场所给出（Venue.tifs），回放场所只有 GTC。 */
   tif?: Tif
   /**
@@ -86,6 +89,8 @@ export type RawPrint = {
   /** 这笔成交前的买一、卖一价。 */
   bid?: number
   ask?: number
+  /** 这笔成交时的标记价（数据源有才给）；止盈止损选标记价触发时用，没有就按最新价。 */
+  mark?: number
 }
 
 /** 回放到的一根已收盘的最细 K 线（按 K 线估算时撮合用，#394）：time 开盘时刻，end 收盘时刻（不含）。 */
@@ -137,6 +142,8 @@ export type VenueOrderIn = {
   qty: string
   price: string | null
   stopPrice: string | null
+  /** 止盈止损腿的触发价看哪种价；不给是最新价。 */
+  triggerPxType?: TriggerPxType
   /** 括号单的出场单指着它的入场单；保护单（持仓上的止盈止损）二选一，后加的指着组里的第一张。 */
   parentId: string | null
   /** bracket：出场额度受入场单已成交量限制，一边成交完另一边撤；oco：二选一，谁成交完另一张撤，额度就是自己的量。 */
@@ -162,7 +169,10 @@ export type VenueOrderIn = {
    * 括号单的止盈止损随入场单一起发给交易所（OKX 的 attachAlgoOrds，#407 第 6 条），只在场所声明 nativeBracket 时给：
    * 出场两张单的台账委托号在这里，场所不再对它们单独 submit。
    */
-  bracket?: { takeProfit?: { id: string; price: string }; stopLoss?: { id: string; stopPrice: string } }
+  bracket?: {
+    takeProfit?: { id: string; price: string; triggerPxType?: TriggerPxType }
+    stopLoss?: { id: string; stopPrice: string; triggerPxType?: TriggerPxType }
+  }
 }
 
 /** 恢复一段留在台账里的挂单（接着上次的回放交易继续）：场所按这些重建委托。 */
@@ -200,6 +210,7 @@ export type VenueOrderChange = {
   qty?: string
   price?: string | null
   stopPrice?: string | null
+  triggerPxType?: TriggerPxType
   /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
   exchangeOrderId?: string
 }
@@ -332,6 +343,8 @@ export type Venue = {
    * none 不能挂（QMT：柜台没有条件单，T+1 当天也平不了）。
    */
   readonly brackets?: 'emulate' | 'none'
+  /** 止盈止损的触发价能看哪几种价；不给只有最新价。模拟盘：最新价与标记价（没有标记价按最新价）；OKX：最新价、标记价、指数价。 */
+  readonly triggerPxTypes?: readonly TriggerPxType[]
   /**
    * 改随入场单挂在交易所侧的那一对止盈止损（OKX amend-order 的 attachAlgoOrds）：给价是加或改那一边，null 是删那一边，不给不动。
    * 只对下单时就带了 bracket 的入场单可用（OKX 51538：下单时没带 attachAlgoOrds 的单不能再带），没带过的网关代管。
@@ -339,8 +352,8 @@ export type Venue = {
   amendBracket?: (
     entryId: string,
     legs: {
-      takeProfit?: { id: string; price: string } | null
-      stopLoss?: { id: string; stopPrice: string } | null
+      takeProfit?: { id: string; price: string; triggerPxType?: TriggerPxType } | null
+      stopLoss?: { id: string; stopPrice: string; triggerPxType?: TriggerPxType } | null
     },
   ) => VenueResult & { update?: VenueUpdate }
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
@@ -367,7 +380,7 @@ export type Venue = {
   submit: (order: VenueOrderIn, account: Account) => VenueResult
   amend: (
     orderId: string,
-    patch: { qty?: string; price?: string; stopPrice?: string },
+    patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
   ) => VenueResult & { update?: VenueUpdate }
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */

@@ -5,7 +5,7 @@ import { OrderTicketBody } from './OrderTicketBody'
 import { ORDER_TYPES } from '../kit/order-ticket-model'
 import { UNIT_NAMES } from '../kit/order-ticket-qty'
 import { groupTool, symbolTool } from '../kit/common-tools'
-import { confirmAboveField } from '../kit/confirm-rule'
+import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
 
 // 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；默认数量照 TradingView Replay Trading，#253；排版与默认限价照 OKX 下单区，2026-12-18）。
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
@@ -40,6 +40,7 @@ const fields: FieldSpec[] = [
   },
   // 下错单的闸（全应用共用的那一项，在个人偏好里；用户 2026-12-18：要能直接交易，也少下错单）
   confirmAboveField('order'),
+  nativeBracketAttachField('order'),
 ]
 
 export const orderTicketSpec: PanelSpec = {

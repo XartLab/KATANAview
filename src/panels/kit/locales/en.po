@@ -570,6 +570,10 @@ msgctxt "offset ref"
 msgid "最新"
 msgstr "Last"
 
+#: src/panels/kit/trigger-names.ts
+msgid "最新价"
+msgstr "Last"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近"
 msgstr "Recent"
@@ -737,6 +741,10 @@ msgstr "Sell"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "The reasons are above; fix the connection, then press Retry."
+
+#: src/panels/kit/confirm-rule.ts
+msgid "原生随单止盈止损"
+msgstr "Native attached TP/SL"
 
 #: src/panels/kit/ConnectSuggestion.tsx
 msgid "去连接"
@@ -1299,6 +1307,11 @@ msgstr "Delayed {seconds} s"
 msgid "开盘"
 msgstr "Market open"
 
+#: src/panels/kit/confirm-rule.ts
+msgctxt "tooltip"
+msgid "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
+msgstr "On: when the venue (OKX) supports attached TP/SL, the working order has no fills and has no TP/SL yet, it is cancelled and re-placed with the TP/SL attached (queue position is lost). Off, or conditions not met: the gateway holds the TP/SL and sends them after the entry fills, leaving one round trip unprotected between the fill and the send."
+
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
 msgid "张"
@@ -1368,6 +1381,10 @@ msgstr "Resting size"
 #: src/panels/kit/volume-unit.ts
 msgid "挂单量 ({base})"
 msgstr "Resting size ({base})"
+
+#: src/panels/kit/trigger-names.ts
+msgid "指数价"
+msgstr "Index price"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
@@ -1719,6 +1736,10 @@ msgstr "View all {0, plural, one {# contract} other {# contracts}}"
 #: src/panels/kit/trade-series.ts
 msgid "flow.tooDenseBars"
 msgstr "Bars too dense: over {max} per day. Make the bars larger."
+
+#: src/panels/kit/trigger-names.ts
+msgid "标记价"
+msgstr "Mark price"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -2094,6 +2115,10 @@ msgstr "Drawings"
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "给还没成交的挂单加止盈止损时，撤了重挂、止盈止损随单发给交易所"
+msgstr "When adding TP/SL to an unfilled order, cancel and re-place it with the TP/SL attached"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "列表颜色"

@@ -51,6 +51,10 @@ msgstr "{label}: one step up"
 msgid "{label}触发价"
 msgstr "{label} trigger price"
 
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "{label}触发价类型"
+msgstr "{label} trigger price type"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
@@ -316,6 +320,10 @@ msgstr "Run a strategy: go to Run Center"
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "按最新价触发；成交后止盈止损只减仓"
 msgstr "Triggered by last price; once filled, TP/SL orders are reduce-only"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "按所选价触发；成交后止盈止损只减仓"
+msgstr "Triggers on the chosen price; take-profit and stop-loss only reduce after the fill"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "按风险金额：开多、开空各按自己的止损算"

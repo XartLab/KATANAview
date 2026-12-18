@@ -11258,6 +11258,10 @@ msgstr "Angle line color"
 msgid "解锁"
 msgstr "Unlock"
 
+#: src/panels/chart/trade-menu.ts
+msgid "触发价"
+msgstr "Trigger"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels-channel.input.mode"

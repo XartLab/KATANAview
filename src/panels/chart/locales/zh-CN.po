@@ -11258,6 +11258,10 @@ msgstr "角度线的颜色"
 msgid "解锁"
 msgstr "解锁"
 
+#: src/panels/chart/trade-menu.ts
+msgid "触发价"
+msgstr "触发价"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels-channel.input.mode"

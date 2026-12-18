@@ -3,6 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
+import { ExitFields, type ExitField } from './ExitFields'
 import { OrderEditCard } from './OrderEditCard'
 import { legChange, legSideOk } from './order-edit-legs'
 
@@ -54,5 +55,36 @@ describe('改单卡上挂单的止盈止损', () => {
     expect(out).toContain('撤掉止损')
     expect(out).toContain('110')
     expect(card()).not.toContain('这张单的止盈止损')
+  })
+})
+
+describe('下单面板止盈止损的触发价类型', () => {
+  const field = (options: ('last' | 'mark' | 'index')[]): ExitField => ({
+    value: '110',
+    onValue: () => {},
+    step: '0.1',
+    base: '100',
+    ticks: false,
+    readout: null,
+    onFlip: () => {},
+    amount: null,
+    trigger: { options, value: 'mark', onValue: () => {} },
+  })
+  const render = (options: ('last' | 'mark' | 'index')[]) =>
+    renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <ExitFields on onToggle={() => {}} disabled={null} takeProfit={field(options)} stopLoss={field(options)} />
+      </I18nProvider>,
+    )
+
+  it('场所有不止一种价：止盈、止损各画一个触发价类型下拉；只有最新价的不画', () => {
+    const rich = render(['last', 'mark', 'index'])
+    expect(rich).toContain('止盈触发价类型')
+    expect(rich).toContain('止损触发价类型')
+    expect(rich).toContain('标记价')
+    expect(rich).toContain('按所选价触发')
+    const plain = render(['last'])
+    expect(plain).not.toContain('触发价类型')
+    expect(plain).toContain('按最新价触发')
   })
 })

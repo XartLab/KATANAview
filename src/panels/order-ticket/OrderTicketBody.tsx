@@ -20,6 +20,7 @@ import {
   type InstrumentSpec,
   type OrderType,
   type Side,
+  type TriggerPxType,
 } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
@@ -293,6 +294,11 @@ function OrderTicketForm({
   const [action, setAction] = useState<TicketAction>('open')
   const [prices, setPrices] = useState<Prices>(BLANK)
   const [exitsOn, setExitsOn] = useState(false)
+  // 止盈、止损各自的触发价类型（场所只有最新价时不画下拉，也不带进请求）
+  const [triggers, setTriggers] = useState<Record<'takeProfit' | 'stopLoss', TriggerPxType>>({
+    takeProfit: 'last',
+    stopLoss: 'last',
+  })
   // 哪几个价格框按跳数填（框里的字是跳数，价由参考价推出）
   const [byTicks, setByTicks] = useState<Partial<Record<keyof Prices, boolean>>>({})
   // 限价框按了对手价 / 排队价：两颗按钮各取自己那一边的盘口价
@@ -302,6 +308,7 @@ function OrderTicketForm({
   // 净持仓账户的「只减仓」勾选（双向持仓账户用平仓页）
   const [reduceChecked, setReduceChecked] = useState(false)
   const confirmAbove = useSelector(host.store, (state) => state.prefs.confirmAbove)
+  const nativeBracketAttach = useSelector(host.store, (state) => state.prefs.nativeBracketAttach)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   // 确认框里写的就是要发的那一张：点下单那一刻把请求定住（对手价模式的价跟着盘口走，不能确认时再重算）
   const [confirming, setConfirming] = useState<{ side: Side; request: OrderRequest; lines: string[] } | null>(null)
@@ -348,6 +355,9 @@ function OrderTicketForm({
   const contractSize = spec?.contractSize ?? '1'
   const contractIsRequestUnit = faceValue !== null && parseDec(faceValue)?.eq(parseDec(contractSize) ?? 0) === true
   const tifs = host.execution.tifsOf(account)
+  const triggerTypes = host.execution.triggerTypesOf(account)
+  const triggerOf = (key: 'takeProfit' | 'stopLoss'): TriggerPxType =>
+    triggerTypes.includes(triggers[key]) ? triggers[key] : 'last'
   const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
@@ -400,7 +410,18 @@ function OrderTicketForm({
             ? typed
             : (placed?.toFixed() ?? '')
     }
-    const draft: TicketDraft = { side, type, qty, tif, price, stopPrice, takeProfit, stopLoss }
+    const draft: TicketDraft = {
+      side,
+      type,
+      qty,
+      tif,
+      price,
+      stopPrice,
+      takeProfit,
+      stopLoss,
+      takeProfitTrigger: triggerOf('takeProfit'),
+      stopLossTrigger: triggerOf('stopLoss'),
+    }
     const made = ticketRequest(account.id, instrument, draft)
     const request = typeof made === 'string' || !reducing ? made : { ...made, reduceOnly: true }
     const quantity = parseDec(qty.trim())
@@ -709,6 +730,11 @@ function OrderTicketForm({
     readout: readout(key),
     onFlip: flip(key),
     amount: amountOf(key),
+    trigger: {
+      options: triggerTypes,
+      value: triggerOf(key),
+      onValue: (type: TriggerPxType) => setTriggers((current) => ({ ...current, [key]: type })),
+    },
   })
   // 图上的草稿药丸：只画带价的单（限价、计划委托的触发价）；对手价 / 排队价模式两边价不同，不画
   const draftField: 'price' | 'stopPrice' | null = needsStop(type) ? 'stopPrice' : needsPrice(type) ? 'price' : null
@@ -775,7 +801,7 @@ function OrderTicketForm({
           onDecide={decide}
           onLegs={(order, change) =>
             void host.execution
-              .setBrackets(order, change)
+              .setBrackets(order, { ...change, nativeAttach: nativeBracketAttach })
               .then((result) =>
                 setMessage(result.ok ? { text: t`止盈止损已改`, bad: false } : { text: result.message, bad: true }),
               )

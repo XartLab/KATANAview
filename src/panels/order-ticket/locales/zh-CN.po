@@ -51,6 +51,10 @@ msgstr "{label}加一格"
 msgid "{label}触发价"
 msgstr "{label}触发价"
 
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "{label}触发价类型"
+msgstr "{label}触发价类型"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
@@ -316,6 +320,10 @@ msgstr "挂策略：到运行中心"
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "按最新价触发；成交后止盈止损只减仓"
 msgstr "按最新价触发；成交后止盈止损只减仓"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "按所选价触发；成交后止盈止损只减仓"
+msgstr "按所选价触发；成交后止盈止损只减仓"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "按风险金额：开多、开空各按自己的止损算"

@@ -36,6 +36,7 @@ import {
   type Ledger,
   type MirrorWriter,
   type Money,
+  type TriggerPxType,
 } from '@katanaview/ledger'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
@@ -143,6 +144,14 @@ export type ExecutionClientDeps = {
   newCid?: () => string
   /** 命令发出后连接断了：等链路回来多久，再用同一个 cid 重发一次（服务按 cid 去重，不会下两张）。默认 8 秒。 */
   resendWaitMs?: number
+}
+
+/** 给止盈止损设价与触发价类型：价 null 撤，不给不动；类型不给不动。 */
+export type LegsInput = {
+  takeProfit?: string | null
+  stopLoss?: string | null
+  takeProfitTrigger?: TriggerPxType
+  stopLossTrigger?: TriggerPxType
 }
 
 const NOT_CONNECTED = '未连接本机服务，不能下单'
@@ -475,8 +484,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
     place: (orderRequest: OrderRequest) => command('order.place', { request: orderRequest }),
-    amend: (order: string, patch: { qty?: string; price?: string; stopPrice?: string }) =>
-      command('order.amend', { order, patch }),
+    amend: (
+      order: string,
+      patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
+    ) => command('order.amend', { order, patch }),
     cancel: (order: string) => command('order.cancel', { order }),
     /** 撤挂单：filter 只撤买单 / 卖单（side）或限价 / 止损单（kind，#1732 F7）；不给是这个账户（这个品种）全撤。 */
     cancelAll: (
@@ -494,13 +505,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
     flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>
       command('position.flatten', { targets }),
-    setProtection: (
-      account: string,
-      instrument: string,
-      protection: { takeProfit?: string | null; stopLoss?: string | null },
-    ) => command('protection.set', { account, instrument, ...protection }),
+    setProtection: (account: string, instrument: string, protection: LegsInput) =>
+      command('protection.set', { account, instrument, ...protection }),
     /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
-    setBrackets: (order: string, legs: { takeProfit?: string | null; stopLoss?: string | null }) =>
+    setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
       command('order.brackets', { order, ...legs }),
     setLeverage: (account: string, instrument: string, leverage: number) =>
       command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
@@ -554,6 +562,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     canAmend: (account: Account): boolean => venueOf(account)?.amend ?? false,
     /** 这个账户下单能选的有效期（网关报的场所能力，#1046，面板不写死列表）；没有场所只有 GTC。 */
     tifsOf: (account: Account): readonly Tif[] => venueOf(account)?.tifs ?? ['GTC'],
+    /** 这个账户的止盈止损触发价能选哪几种价（网关报的场所能力）：模拟盘最新价与标记价，OKX 再加指数价；没有场所只有最新价。 */
+    triggerTypesOf: (account: Account): readonly TriggerPxType[] => venueOf(account)?.triggerPxTypes ?? ['last'],
     /** 挂单上能不能后挂止盈止损（图上委托药丸的 TP / SL 把手）：有场所、场所没说不能。 */
     canAttachBrackets: (account: Account): boolean => {
       const venue = venueOf(account)

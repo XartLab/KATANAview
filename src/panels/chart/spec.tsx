@@ -99,7 +99,7 @@ import {
   validIntervalKey,
 } from './timeframes'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
-import { confirmAboveField } from '../kit/confirm-rule'
+import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
 import { OrderConfirmDialog } from '../kit/OrderConfirmDialog'
 import { PNL_UNITS } from './position-pnl'
 import { copyScreenshot, saveScreenshot } from './LiveChart'
@@ -984,6 +984,7 @@ const fields: FieldSpec[] = [
   },
   { key: 'showTradingPanel', label: msg`交易面板`, tab: 'trading', type: 'bool', default: false },
   confirmAboveField('trading'),
+  nativeBracketAttachField('trading'),
   {
     key: 'positionAccount',
     label: msg`仓位账户`,

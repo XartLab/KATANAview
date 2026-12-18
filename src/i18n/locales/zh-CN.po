@@ -1762,6 +1762,11 @@ msgstr "{where}：time 是 UTC 毫秒时间戳"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badTriggerPxType"
+msgstr "{where}：triggerPxType 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.order.badType"
 msgstr "{where}：type 不合法"
 
@@ -3432,6 +3437,11 @@ msgid "service.okx.noSpotLiquidations"
 msgstr "OKX 现货没有强平推送，只有永续有"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.spotTriggerLast"
+msgstr "OKX 现货的止盈止损只能按最新价触发；标记价、指数价只有永续可选"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noTradeQuotes"
 msgstr "OKX 的公开逐笔不带成交前后的买一卖一"
@@ -3922,6 +3932,11 @@ msgstr "trades 里有去重键重复的成交：{id}"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.tradeNoPlaybook"
 msgstr "trades 里的成交 {id} 指着不存在的剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badTriggerPxType"
+msgstr "triggerPxType 是 {list} 或 null"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -7457,6 +7472,11 @@ msgstr "只有已接受的稿能改"
 #: src/analysis/ashare-tools.ts
 msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.triggerOnlyLegs"
+msgstr "只有止盈止损单能选触发价类型"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -16240,6 +16260,11 @@ msgstr "缺账户"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "缺账户或限额类型"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.brackets.heldTriggerLast"
+msgstr "网关代管的止盈是只减仓限价单，只能按最新价；要按标记价、指数价触发，得随单挂（打开「原生随单止盈止损」，且这张单没成交）"
+
 #. placeholder {0}: raw.length
 #. placeholder {0}: template.length
 #: src/analysis/web-page.ts
@@ -18499,6 +18524,11 @@ msgstr "这个账户没有所选行情源的权限（SIP 要订阅 Algo Trader P
 #: packages/execution/src/gateway.ts
 msgid "execution.brackets.unsupported"
 msgstr "这个账户的场所不能给挂单挂止盈止损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.triggerPxType"
+msgstr "这个账户的场所的 {field} 触发价不能选 {type}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

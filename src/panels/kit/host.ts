@@ -88,6 +88,8 @@ export type Prefs = {
   workspaceTourSeen: boolean
   /** 「超过这个名义价值要确认」（kit/confirm-rule.ts）：空串是不确认（默认），填了超过它的单先弹确认框。全应用共用这一项。 */
   confirmAbove: string
+  /** 「原生随单止盈止损」（默认开）：交易所能随单挂、挂单没成交时，给它加止盈止损就撤了带随单止盈止损重挂，不由网关代管。 */
+  nativeBracketAttach: boolean
   /** 当前交易账户（账户号；空串是没选过）：下单面板与盘口共用这一个选择，改一处另一处跟着变（#1702）。不在能下单的账户里（断了、归档了）就退回第一个。 */
   tradeAccount: string
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
@@ -159,6 +161,8 @@ export type PanelHost = {
   screenAction: (action: ScreenAction) => ActionResult
   /** 改确认门槛（全局唯一，只有界面能改，Agent 改不了）。 */
   setConfirmAbove: (value: string) => void
+  /** 改「原生随单止盈止损」（全局唯一）。 */
+  setNativeBracketAttach: (on: boolean) => void
   /** 选当前交易账户（下单面板、盘口共用，存在个人偏好里）。 */
   setTradeAccount: (id: string) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */

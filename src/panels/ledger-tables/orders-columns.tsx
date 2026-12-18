@@ -6,6 +6,7 @@ import type { DataColumn } from '../kit/DataTable'
 import { AccountBadge } from './AccountBadge'
 import { CancelOrderButton } from './CancelOrderButton'
 import { TraceOrderButton } from './TraceOrderButton'
+import { triggerName } from '../kit/trigger-names'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,
@@ -30,6 +31,7 @@ export const orderColumnSpecs: ColumnSpec[] = [
   { id: 'direction', label: msg`方向`, width: 110 },
   { id: 'time', label: msg`时间`, width: 160 },
   { id: 'price', label: msg`价格（限价 / 触发价）`, width: 170, align: 'right' },
+  { id: 'trigger', label: msg`触发价类型`, width: 100, visible: false },
   { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
   { id: 'comment', label: msg`备注`, width: 160 },
   { id: 'source', label: msg`来源`, width: 110 },
@@ -79,6 +81,11 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
     id: 'price',
     text: (row) => orderPriceText(row),
     title: () => t({ message: '限价 / 触发价；没有的一项写「—」', context: 'tooltip' }),
+  },
+  {
+    id: 'trigger',
+    text: (row) => (row.triggerPxType === null ? DASH : triggerName(row.triggerPxType)),
+    title: () => t({ message: '止盈止损、止损单的触发价看哪种价；没有的写「—」', context: 'tooltip' }),
   },
   { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
   { id: 'comment', text: (row) => row.comment || DASH, title: (row) => row.comment || undefined },

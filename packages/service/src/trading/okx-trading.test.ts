@@ -1124,3 +1124,119 @@ describe('挂着的入场单上后挂止盈止损（order.brackets）', () => {
     })
   })
 })
+
+describe('止盈止损的触发价类型（OKX attachAlgoOrds 的 tpTriggerPxType / slTriggerPxType）', () => {
+  it('下单时选了标记价、指数价：请求里带 tpTriggerPxType / slTriggerPxType；最新价是默认，不带', async () => {
+    const t = await start()
+    const placed = await t.placeReady({
+      price: '50000',
+      qty: '0.1',
+      takeProfit: '65000',
+      takeProfitTrigger: 'mark',
+      stopLoss: '48000',
+      stopLossTrigger: 'index',
+    })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    const [entry, tp, sl] = (placed as { ids?: string[] }).ids!
+    expect(posts(t.okx, '/api/v5/trade/order')[0].body).toMatchObject({
+      attachAlgoOrds: [
+        { tpTriggerPx: '65000', tpTriggerPxType: 'mark', slTriggerPx: '48000', slTriggerPxType: 'index' },
+      ],
+    })
+    expect(t.orders().find((item) => item.id === tp)).toMatchObject({ triggerPxType: 'mark', parentId: entry })
+    expect(t.orders().find((item) => item.id === sl)?.triggerPxType).toBe('index')
+  })
+
+  it('后加、改：amend-order 的 newTpTriggerPxType / newSlTriggerPxType 按选的发；没给类型的现有腿带台账记着的', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.1', stopLoss: '48000', stopLossTrigger: 'mark' })
+    const [entry, sl] = (placed as { ids?: string[] }).ids!
+    await received(t.okx, '/api/v5/trade/order')
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '认领',
+    )
+    const result = await t.send('order.brackets', {
+      order: entry,
+      takeProfit: '65000',
+      takeProfitTrigger: 'index',
+      stopLoss: '47000',
+    })
+    expect(result.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/amend-order')
+    expect(posts(t.okx, '/api/v5/trade/amend-order')[0].body).toMatchObject({
+      attachAlgoOrds: [
+        {
+          attachAlgoClOrdId: clientOrderIdOf(sl),
+          newTpTriggerPxType: 'index',
+          newSlTriggerPx: '47000',
+          newSlTriggerPxType: 'mark',
+        },
+      ],
+    })
+  })
+
+  it('下单时没带的单、网关代管：止盈选标记价拒；止损选标记价，成交后发的条件单 triggerPxType 是 mark', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.1' })
+    const entry = (placed as { id?: string }).id!
+    await received(t.okx, '/api/v5/trade/order')
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '认领',
+    )
+    const exchangeId = t.orders().find((item) => item.id === entry)!.exchangeOrderId!
+    expect((await t.send('order.brackets', { order: entry, takeProfit: '65000', takeProfitTrigger: 'mark' })).ok).toBe(
+      false,
+    )
+    expect((await t.send('order.brackets', { order: entry, stopLoss: '48000', stopLossTrigger: 'mark' })).ok).toBe(true)
+    t.okx.account.fill(exchangeId, { tradeId: 'PART-1', px: '50000', sz: '4' })
+    t.okx.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: INST, pos: '4', avgPx: '50000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
+      triggerPx: '48000',
+      triggerPxType: 'mark',
+    })
+  })
+
+  it('原生随单止盈止损开着、入场单没成交：撤了它，撤成了重挂一张带 attachAlgoOrds 的，不走代管', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.1' })
+    const entry = (placed as { id?: string }).id!
+    await received(t.okx, '/api/v5/trade/order')
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '认领',
+    )
+    const result = await t.send('order.brackets', {
+      order: entry,
+      takeProfit: '65000',
+      takeProfitTrigger: 'mark',
+      stopLoss: '48000',
+      nativeAttach: true,
+    })
+    expect(result.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order', 2)
+    expect(posts(t.okx, '/api/v5/trade/cancel-order')).toHaveLength(1)
+    expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(0)
+    expect(posts(t.okx, '/api/v5/trade/order')[1].body).toMatchObject({
+      px: '50000',
+      sz: '10',
+      attachAlgoOrds: [{ tpTriggerPx: '65000', tpTriggerPxType: 'mark', slTriggerPx: '48000' }],
+    })
+    expect(t.orders().find((item) => item.id === entry)?.state).toBe('canceled')
+  })
+})

@@ -53,28 +53,36 @@ export type OkxPlaceParams = {
  * 故意没有 sz：OKX 文档里 attachAlgoOrds[].sz 只给「分批止盈」用、总和要等于原委托量（2026-11-25 读自 OKX API v5 Place order 一节），
  * 带了就把保护数量钉死在原委托量上，部分成交撤剩余后比持仓大（#2332）。
  */
+export type OkxTriggerPxType = 'last' | 'mark' | 'index'
+
+/**
+ * 触发价类型 tpTriggerPxType / slTriggerPxType：last、index、mark，不给是 last（2026-12-18 经 Context7 读 OKX API v5 文档 Place order 的 attachAlgoOrds 一节，
+ * /websites/okx_docs-v5_en）。只在选了非 last 时才带，不给就是交易所默认。
+ */
 export type OkxAttachAlgo = {
   attachAlgoClOrdId: string
   tpTriggerPx?: string
   tpOrdPx?: '-1'
+  tpTriggerPxType?: OkxTriggerPxType
   slTriggerPx?: string
   slOrdPx?: '-1'
+  slTriggerPxType?: OkxTriggerPxType
 }
 
 /**
  * 改随单挂的那一对止盈止损（POST /api/v5/trade/amend-order 的 attachAlgoOrds，2026-12-18 经 Context7 读 OKX API v5 文档 Amend order 一节）：
  * 按 attachAlgoClOrdId 认是哪一对；newTpTriggerPx / newSlTriggerPx 给价是加或改那一边，给 0 是删那一边；触发后市价（OrdPx -1）；
- * 永续加一边时触发价类型必填（newTpTriggerPxType / newSlTriggerPxType）。下单时没带 attachAlgoOrds 的单不能这样改（错误码 51538），
+ * 永续加一边时触发价类型必填（newTpTriggerPxType / newSlTriggerPxType：last、index、mark，只适用 FUTURES / SWAP；同一节文档，2026-12-18 读）。下单时没带 attachAlgoOrds 的单不能这样改（错误码 51538），
  * 那种由网关代管（gateway.ts 的 setBrackets）。
  */
 export type OkxAmendAttachAlgo = {
   attachAlgoClOrdId: string
   newTpTriggerPx?: string
   newTpOrdPx?: string
-  newTpTriggerPxType?: 'last'
+  newTpTriggerPxType?: OkxTriggerPxType
   newSlTriggerPx?: string
   newSlOrdPx?: string
-  newSlTriggerPxType?: 'last'
+  newSlTriggerPxType?: OkxTriggerPxType
 }
 
 /**
@@ -93,7 +101,7 @@ export type OkxAlgoParams = {
   ordType: 'trigger'
   sz: string
   triggerPx: string
-  triggerPxType: 'last'
+  triggerPxType: OkxTriggerPxType
   orderPx: string
   reduceOnly?: boolean
   tgtCcy?: 'base_ccy' | 'quote_ccy'
