@@ -23,6 +23,7 @@ import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
 import {
+  allOrders,
   catalogRows,
   engineIdle,
   type EngineIdle,
@@ -36,6 +37,8 @@ import {
   recentFills,
   recentInterventions,
   roleName,
+  onTick,
+  scopedTo,
   sideName,
   stateName,
   workingOrders,
@@ -280,10 +283,16 @@ function SnapshotView({
   now: number
 }) {
   const { t } = useLingui()
-  const plans = planRows(snapshot)
-  const orders = workingOrders(snapshot)
-  const fills = recentFills(snapshot)
-  const last = lastOrderAt(snapshot)
+  const [picked, setPicked] = useState<string | null>(null)
+  const selected = picked !== null && snapshot.instances.some((item) => item.id === picked) ? picked : null
+  const scoped = scopedTo(snapshot, selected)
+  const plans = planRows(scoped)
+  // 选中一个实例时看它的全部订单（含成交了、撤了的），没选时只看挂着的
+  const orders = selected === null ? workingOrders(scoped) : allOrders(scoped)
+  const fills = recentFills(scoped)
+  const last = lastOrderAt(scoped)
+  const of = selected === null ? '' : ` · ${selected}`
+  const tickOf = (id: string) => snapshot.instruments.find((item) => item.instrumentId === id)?.priceIncrement ?? null
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
@@ -295,13 +304,16 @@ function SnapshotView({
         guards={guards}
         rejects={rejects}
         now={now}
+        selected={selected}
+        onSelect={setPicked}
       />
 
       <CatalogView snapshot={snapshot} />
 
       <section aria-label={t`计划`}>
         <h4 className="kc-run-title">
-          {t`计划`} <span>{t`最近下单 ${lastText}`}</span>
+          {t`计划`}
+          {of} <span>{t`最近下单 ${lastText}`}</span>
         </h4>
         {plans.length === 0 ? (
           <p className="kc-run-empty">{t`引擎里没有计划`}</p>
@@ -344,13 +356,16 @@ function SnapshotView({
       <InterventionsView snapshot={snapshot} />
 
       <section aria-label={t`仓位`}>
-        <h4 className="kc-run-title">{t`仓位`}</h4>
-        {snapshot.positions.length === 0 ? (
+        <h4 className="kc-run-title">
+          {t`仓位`}
+          {of}
+        </h4>
+        {scoped.positions.length === 0 ? (
           <p className="kc-run-empty">{t`没有仓位`}</p>
         ) : (
           <ListTable
             label={t`仓位`}
-            rows={snapshot.positions}
+            rows={scoped.positions}
             rowId={(position) => `${position.instrumentId}|${position.strategyId}`}
             columns={[
               { id: 'instrument', label: t`品种`, width: 160, text: (position) => position.instrumentId },
@@ -382,19 +397,22 @@ function SnapshotView({
         )}
       </section>
 
-      <section aria-label={t`挂单`}>
-        <h4 className="kc-run-title">{t`挂单`}</h4>
+      <section aria-label={selected === null ? t`挂单` : t`订单`}>
+        <h4 className="kc-run-title">
+          {selected === null ? t`挂单` : t`订单`}
+          {of}
+        </h4>
         {orders.length === 0 ? (
-          <p className="kc-run-empty">{t`没有挂单`}</p>
+          <p className="kc-run-empty">{selected === null ? t`没有挂单` : t`没有订单`}</p>
         ) : (
           <ListTable
-            label={t`挂单`}
+            label={selected === null ? t`挂单` : t`订单`}
             rows={orders}
             rowId={(order) => order.clientOrderId}
             columns={[
-              { id: 'role', label: t`用途`, width: 90, text: (order) => (order.role ? roleName(order.role) : DASH) },
-              { id: 'side', label: t`方向`, width: 70, text: (order) => sideName(order.orderSide) },
-              { id: 'type', label: t`类型`, width: 90, text: (order) => order.orderType },
+              { id: 'role', label: t`用途`, width: 64, text: (order) => (order.role ? roleName(order.role) : DASH) },
+              { id: 'side', label: t`方向`, width: 50, text: (order) => sideName(order.orderSide) },
+              { id: 'type', label: t`类型`, width: 100, text: (order) => order.orderType },
               { id: 'quantity', label: t`数量`, width: 90, align: 'end', text: (order) => order.quantity },
               { id: 'price', label: t`价格`, width: 100, align: 'end', text: (order) => order.price ?? DASH },
               {
@@ -404,6 +422,14 @@ function SnapshotView({
                 align: 'end',
                 text: (order) => order.triggerPrice ?? DASH,
               },
+              { id: 'filled', label: t`成交量`, width: 90, align: 'end', text: (order) => order.filledQty },
+              {
+                id: 'avg',
+                label: t`均价`,
+                width: 100,
+                align: 'end',
+                text: (order) => (order.avgPx === null ? DASH : onTick(order.avgPx, tickOf(order.instrumentId))),
+              },
               { id: 'status', label: t`状态`, width: 110, text: (order) => order.orderStatus },
             ]}
           />
@@ -411,7 +437,10 @@ function SnapshotView({
       </section>
 
       <section aria-label={t`成交`}>
-        <h4 className="kc-run-title">{t`成交`}</h4>
+        <h4 className="kc-run-title">
+          {t`成交`}
+          {of}
+        </h4>
         {fills.length === 0 ? (
           <p className="kc-run-empty">{t`还没有成交`}</p>
         ) : (

@@ -415,12 +415,15 @@ export function createGateway(deps: GatewayDeps) {
     typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
   const isLiveOrder = (order: Order) => order.state === 'working' || order.state === 'partial'
   // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
+  // 外部引擎的账户由引擎自己下单（它的单只经回报进台账），网关这边没有它的场所：人在面板上对它下单、改单、平仓一律没有场所可走
   const venueFor = (account: Account): Venue | undefined =>
-    venues.find(
-      (item) =>
-        item.source === account.source &&
-        (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
-    )
+    account.external?.provider === 'engine'
+      ? undefined
+      : venues.find(
+          (item) =>
+            item.source === account.source &&
+            (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
+        )
 
   function ensureSpec(instrument: string): InstrumentSpec | null {
     const cached = specCache.get(instrument)
@@ -468,7 +471,10 @@ export function createGateway(deps: GatewayDeps) {
   // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
   const okxReports = createVenueReports(reportsDeps('okx'))
   const qmtReports = createVenueReports(reportsDeps('qmt'))
-  const reportsOf = (identity: { provider: string }) => (identity.provider === 'qmt' ? qmtReports : okxReports)
+  // 外部引擎（k-atana）的成交走同一条回报路，占自己的写入口 adapter:engine
+  const engineReports = createVenueReports(reportsDeps('engine'))
+  const reportsOf = (identity: { provider: string }) =>
+    identity.provider === 'qmt' ? qmtReports : identity.provider === 'engine' ? engineReports : okxReports
   const reports: typeof okxReports = {
     link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
     startup: () => {
@@ -479,9 +485,11 @@ export function createGateway(deps: GatewayDeps) {
     update: (identity, data) => reportsOf(identity).update(identity, data),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
-      const okx = okxReports.cacheSize()
-      const qmt = qmtReports.cacheSize()
-      return { sides: okx.sides + qmt.sides, legClaims: okx.legClaims + qmt.legClaims }
+      const sizes = [okxReports, qmtReports, engineReports].map((item) => item.cacheSize())
+      return {
+        sides: sizes.reduce((sum, item) => sum + item.sides, 0),
+        legClaims: sizes.reduce((sum, item) => sum + item.legClaims, 0),
+      }
     },
   }
 

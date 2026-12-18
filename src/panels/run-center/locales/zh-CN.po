@@ -191,6 +191,14 @@ msgstr "交易锁"
 msgid "交易锁锁着"
 msgstr "交易锁锁着"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "今日成交"
+msgstr "今日成交"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "今日盈亏"
+msgstr "今日盈亏"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
 msgstr "从现在起静默"
@@ -590,6 +598,10 @@ msgstr "地址读不出来"
 msgid "场所"
 msgstr "场所"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "均价"
+msgstr "均价"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
 msgstr "备注"
@@ -898,6 +910,10 @@ msgstr "恢复"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "成交"
 msgstr "成交"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "成交量"
+msgstr "成交量"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
@@ -1321,6 +1337,10 @@ msgstr "没有渠道投递"
 msgid "没有符合的提醒"
 msgstr "没有符合的提醒"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有订单"
+msgstr "没有订单"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
@@ -1563,6 +1583,10 @@ msgstr "触发日志"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "订单"
+msgstr "订单"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/TaskRuns.tsx

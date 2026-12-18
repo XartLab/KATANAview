@@ -75,7 +75,7 @@ import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
 import { MoreSettings } from './MoreSettings'
-import { tradeEntry, tradeEntryText } from './no-account'
+import { tradeEntry } from './no-account'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 
@@ -171,12 +171,7 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
         </>
       }
     >
-      <p role="status">{entry.open ? tradeEntryText(entry) : entry.reason}</p>
-      <p>
-        {trading.replaying
-          ? t`回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
-          : t`在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。`}
-      </p>
+      {!entry.open && <p role="status">{entry.reason}</p>}
     </PanelState>
   )
 }
@@ -202,11 +197,7 @@ function ExchangeTicket({
   if (!symbol || resolved.state !== 'ready')
     return (
       <PanelState tag={t`不能下单`} title={symbol ? t`品种还没就绪` : t`还没选品种`}>
-        <p>
-          {symbol
-            ? t`${symbol} 的品种目录还没取到，或它的数据源没连接。`
-            : t`下单面板的品种跟着联动组走：在同组的图表或自选里选一个 ${account.name} 能交易的品种。`}
-        </p>
+        {symbol && <p>{t`${symbol} 的品种目录还没取到，或它的数据源没连接。`}</p>}
       </PanelState>
     )
   const instrument = resolved.instrument

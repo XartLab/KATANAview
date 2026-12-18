@@ -83,6 +83,7 @@ const SNAPSHOT: EngineSnapshot = {
     },
   ],
   instances: [],
+  instruments: [],
   interventions: null,
 }
 

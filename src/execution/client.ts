@@ -536,7 +536,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       if (account.source === 'replay') return store.state.replayAccount === account.id
       // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
       if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')
-      if (account.external === null || account.external.provider === 'replay') return false
+      if (account.external === null || account.external.provider === 'replay' || account.external.provider === 'engine')
+        return false
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },
     /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */

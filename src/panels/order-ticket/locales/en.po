@@ -43,11 +43,6 @@ msgstr "Account"
 msgid "下单面板"
 msgstr "Order ticket"
 
-#. placeholder {0}: account.name
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
-msgstr "The order ticket follows its link group: pick an instrument that {0} can trade in a chart or watchlist of the same group."
-
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"
 msgstr "Can't trade"
@@ -128,17 +123,9 @@ msgstr "Trade value about {0} {currency} (estimate)"
 msgid "品种还没就绪"
 msgstr "Instrument not ready"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-msgstr "Replay account: set the starting balance and commission in the Replay trading panel, then click Start replay trading."
-
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "Replay account: filled against historical data, not live"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
-msgstr "Practice in a replay account, no real money: pick a symbol on a chart first, then click Start replay."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -398,18 +385,6 @@ msgstr "This account is in spot mode and cannot place contract orders: in OKX, c
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
-msgstr "In Connections you can open a paper trading account (practice on live prices, no real money) or connect an exchange demo account; once you have an account you can place orders here."
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
-msgstr "In Connections you can open a paper trading account (practice on live prices, no real money); once you have an account you can place orders here."
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
-msgstr "In Connections you can connect an exchange demo account; once connected you can place orders here."
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx

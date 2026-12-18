@@ -568,7 +568,13 @@ main().catch((error: unknown) => {
 })
 
 /** 引擎的下单意图只进主范围的网关（#1490）：测试车道共用同一个引擎桥，但不接单。 */
-function mainScopeWithOrders(scope: SourceScope, engine: EngineHost | undefined): SourceScope {
-  if (scope.trading) engine?.attachOrders?.(scope.trading.engineOrders)
+function mainScopeWithOrders(
+  scope: SourceScope,
+  engine: (EngineHost & { attachLedger?(target: NonNullable<SourceScope['trading']>): void }) | undefined,
+): SourceScope {
+  if (scope.trading) {
+    engine?.attachOrders?.(scope.trading.engineOrders)
+    engine?.attachLedger?.(scope.trading)
+  }
   return scope
 }

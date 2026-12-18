@@ -96,6 +96,38 @@ export function recentFills(snapshot: EngineSnapshot, limit = 50): EngineFill[] 
   return [...snapshot.fills].sort((a, b) => (b.tsEvent ?? 0) - (a.tsEvent ?? 0)).slice(0, limit)
 }
 
+/** 只看一个实例：计划、订单、成交、仓位按 strategy_id（引擎里就是实例号）筛；null 是全部。 */
+export function scopedTo(snapshot: EngineSnapshot, id: string | null): EngineSnapshot {
+  if (id === null) return snapshot
+  const mine = <T extends { strategyId: string }>(items: readonly T[]) => items.filter((item) => item.strategyId === id)
+  return {
+    ...snapshot,
+    strategies: mine(snapshot.strategies),
+    orders: mine(snapshot.orders),
+    fills: mine(snapshot.fills),
+    positions: mine(snapshot.positions),
+  }
+}
+
+/** 全部订单（含已结束的），最近动过的在前。 */
+export function allOrders(snapshot: EngineSnapshot, limit = 50): EngineOrder[] {
+  return [...snapshot.orders].sort((a, b) => (b.tsLast ?? 0) - (a.tsLast ?? 0)).slice(0, limit)
+}
+
+/** 成交均价按品种的最小变动价的小数位显示（均价是多笔成交的加权，小数位比价格多）；不知道最小变动价就原样。只用于显示。 */
+export function onTick(value: string, tick: string | null): string {
+  if (tick === null) return value
+  const n = Number(value)
+  return Number.isFinite(n) ? n.toFixed(decimals(tick)) : value
+}
+
+/** 盈亏的颜色：正涨色、负跌色，零和没有不上色。 */
+export function pnlTone(value: string | null): 'up' | 'down' | null {
+  if (value === null) return null
+  const n = Number(value)
+  return n > 0 ? 'up' : n < 0 ? 'down' : null
+}
+
 /** 最近一次下单的时刻（#409「下单了吗」）：任一订单最后变化的时间。 */
 export function lastOrderAt(snapshot: EngineSnapshot): number | null {
   let latest: number | null = null
