@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineGhost, PriceLineInput } from '@katanaview/chart'
 import { pillLook } from './pill-state'
-import { DRAFT_LINE, type LineTone, type TradeLineSpec } from './trade-overlay'
+import { DRAFT_LINE, type LineTone, type TradeLineSpec } from '../trade-overlay'
 
 // 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
 // 拖着的那条线不被台账的更新顶回去（回放里浮动盈亏每 250ms 变一次，线正被按住时不能把价放回原处）；hold 是改价待定、提交中，同样按住。
@@ -70,6 +70,8 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, 
     tagBackground: spec.look?.background ?? null,
     tagClickable: spec.interactive && spec.look?.clickable === true,
     tagStyle: spec.tone === 'position' ? 'bar' : 'pill',
+    // 挂单上的止盈止损在入场单成交前只是预定的：虚框，成交后实框
+    tagDashed: spec.bracket ? !spec.bracket.armed : false,
     chips: chipsOf(spec, colors),
     ghosts: ghostsOf(spec, up, down),
     step: spec.step ?? 0,
@@ -149,6 +151,7 @@ export function syncTradeLines(
       // 能不能拖会变（后复权时都不能拖，#460）
       if (now.draggable !== next.draggable) patch.draggable = next.draggable
       if (now.step !== next.step) patch.step = next.step
+      if (now.tagDashed !== next.tagDashed && !held) patch.tagDashed = next.tagDashed
       if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips
       if (JSON.stringify(now.ghosts) !== JSON.stringify(next.ghosts)) patch.ghosts = next.ghosts
       if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)

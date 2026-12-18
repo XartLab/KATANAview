@@ -51,7 +51,17 @@ export type OrderDraftLook = {
   stopLoss: string | null
 }
 /** 改单模式要写的：哪条线、名字（买 限价）、数量、原价与拖到的价。 */
-export type OrderEditLook = { line: string; title: string; qty: string; from: string; price: string }
+export type OrderEditLook = {
+  line: string
+  title: string
+  qty: string
+  from: string
+  price: string
+  /** 改的是挂单：台账委托号、方向，与它挂着的止盈止损（没有的是 null）；改单卡上能改、撤这两条腿。 */
+  order?: string
+  side?: 'buy' | 'sell'
+  legs?: { takeProfit: string | null; stopLoss: string | null }
+}
 
 /**
  * 一种消息归哪个工作区同步开关管；null 是不归工作区开关管，只看同组（价格范围：开关是每张图自己的设置「链接价格轴」，

@@ -276,6 +276,40 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
   })
 
+  it('tagShift 只挪标签条（药丸）：线仍画在准确的价上，标签的命中与 tagRect 跟着挪', () => {
+    const make = (tagShift: number) =>
+      priceLine({
+        price: 100,
+        color: '#ff00aa',
+        id: 'leg',
+        tag: true,
+        title: '止盈',
+        body: '+5',
+        tagAlign: 'right',
+        tagClickable: true,
+        tagShift,
+      })
+    const at = (tagShift: number) => {
+      const line = make(tagShift)
+      const view = frame([line.primitive])
+      const { ctx, calls } = recorder()
+      drawMain(ctx, view)
+      const y = view.price.yOf(100)
+      const rowY = calls.find((call) => call.op === 'moveTo' && call.args[0] === 0)!.args[1] as number
+      const scope = { y: (price: number) => view.price.yOf(price), width: 400, height: 300, dpr: 1 } as never
+      return { line, y, rowY, rect: line.tagRect({ ...(scope as object), ctx, options: view.options } as never) }
+    }
+    const flat = at(0)
+    const moved = at(24)
+    expect(Math.abs(moved.rowY - flat.rowY)).toBeLessThanOrEqual(1)
+    // 标签条挪下去 24px：线上原来标签的位置只剩线本身，标签（命中 id 带 :tag）在挪后的位置
+    const tagX = 340
+    expect(flat.line.primitive.hitTest!(tagX, flat.y)?.id).toBe('leg:tag')
+    expect(moved.line.primitive.hitTest!(tagX, moved.y)?.id).toBe('leg')
+    expect(moved.line.primitive.hitTest!(tagX, moved.y + 24)?.id).toBe('leg:tag')
+    if (flat.rect && moved.rect) expect(moved.rect.top - flat.rect.top).toBe(24)
+  })
+
   it('把手：draggable 的小块能按住往外拖，线不动，事件带 handle；拖到的价吸附到 step 的整数倍；取消报原价', () => {
     const line = priceLine({
       price: 100,

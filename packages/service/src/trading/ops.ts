@@ -706,6 +706,20 @@ export function createTrading(options: TradingOptions): Trading {
         {
           ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
           ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+          ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
+          ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
+        },
+        'ui',
+      ),
+    'order.brackets': (p) =>
+      gate().setBrackets(
+        p.order,
+        {
+          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
+          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+          ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
+          ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
+          ...(p.nativeAttach !== undefined ? { nativeAttach: p.nativeAttach } : {}),
         },
         'ui',
       ),

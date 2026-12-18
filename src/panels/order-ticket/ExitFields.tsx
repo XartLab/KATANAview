@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { triggerName } from '../kit/trigger-names'
+import type { TriggerPxType } from '@katanaview/ledger'
 import { Checkbox } from '../../ui/Checkbox'
+import { Select } from '../../ui/Select'
 import { StepField } from './StepField'
 
 // 开仓页的「止盈止损」（照 OKX 网页下单区：一个勾选，勾上展开止盈、止损两个触发价框，哪个空着就不带哪个）。
 // 每个框 ⇄ 能换成按跳数填（照 TradingView 新版下单面板，2026-12-17）：按跳数时开多、开空两颗按钮各往自己赚钱 / 亏钱的方向算，两边都对；
-// 按价填时只对一边，另一边的按钮置灰写原因。触发价类型：网关的止盈止损按最新价触发（OKX 还能按标记价，网关没接，不给选）。
+// 按价填时只对一边，另一边的按钮置灰写原因。触发价类型（最新价 / 标记价 / 指数价）：能选哪几种由账户的场所报（host.execution.triggerTypesOf），
+// 只有最新价的场所（QMT）不画下拉。
 
 export type ExitField = {
   value: string
@@ -17,6 +21,8 @@ export type ExitField = {
   onFlip: () => void
   /** 到了这一价赚 / 亏多少（两边一样时一行，不一样时写哪一边）；算不出是 null。 */
   amount: string | null
+  /** 触发价类型：能选的、现在选的；只有一种就不画。 */
+  trigger: { options: readonly TriggerPxType[]; value: TriggerPxType; onValue: (type: TriggerPxType) => void }
 }
 
 export function ExitFields({
@@ -47,6 +53,17 @@ export function ExitFields({
         readout={field.readout}
         onFlip={field.onFlip}
       />
+      {field.trigger.options.length > 1 && (
+        <Select
+          label={t`${label}触发价类型`}
+          value={field.trigger.value}
+          options={field.trigger.options.map((type) => [type, triggerName(type)] as const)}
+          onValue={(next) => {
+            const type = field.trigger.options.find((item) => item === next)
+            if (type) field.trigger.onValue(type)
+          }}
+        />
+      )}
       {field.amount && <p className="kc-ot-amount">{field.amount}</p>}
     </div>
   )
@@ -60,7 +77,11 @@ export function ExitFields({
         <>
           {row(t`止盈`, takeProfit)}
           {row(t`止损`, stopLoss)}
-          <p className="kc-ot-hint">{t`按最新价触发；成交后止盈止损只减仓`}</p>
+          <p className="kc-ot-hint">
+            {takeProfit.trigger.options.length > 1
+              ? t`按所选价触发；成交后止盈止损只减仓`
+              : t`按最新价触发；成交后止盈止损只减仓`}
+          </p>
         </>
       )}
     </section>

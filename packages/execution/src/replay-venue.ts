@@ -78,6 +78,7 @@ function toPrint(raw: RawPrint): Print {
     side: raw.side,
     bid: raw.bid === undefined ? null : num(raw.bid),
     ask: raw.ask === undefined ? null : num(raw.ask),
+    mark: raw.mark === undefined ? null : num(raw.mark),
   }
 }
 
@@ -467,6 +468,8 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
 
   return {
     ...common,
+    // 标记价：逐笔上有就看它，没有按最新价（RawPrint.mark）；没有指数价
+    triggerPxTypes: ['last', 'mark'] as const,
     bindRef: () => {
       const current = port.current()
       return current ? `${token}:${current.session}` : null
@@ -546,6 +549,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
           limit: order.price === null ? null : dec(order.price),
           stop: order.stopPrice === null ? null : dec(order.stopPrice),
           triggered: false,
+          ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
           activeFrom: current.time,
           seq,
         },
@@ -595,6 +599,18 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
         extra.qty = canon(qty)
       }
       let reset = false
+      if (patch.triggerPxType !== undefined) {
+        if (order.triggered && order.type !== 'limit')
+          return {
+            ok: false,
+            code: 'invalid',
+            message: /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
+          }
+        if (patch.triggerPxType === 'mark') order.triggerOn = 'mark'
+        else delete order.triggerOn
+        if (order.type === 'limit') order.triggered = false
+        extra.triggerPxType = patch.triggerPxType
+      }
       if (patch.price !== undefined) {
         if (order.type !== 'limit' && order.type !== 'stop_limit')
           return {
@@ -603,6 +619,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
             message: /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' },
           }
         order.limit = dec(patch.price)
+        if (order.type === 'limit' && order.triggerOn === 'mark') order.triggered = false
         extra.price = canon(order.limit)
         reset = true
       }
@@ -678,6 +695,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
             stop: order.stopPrice === null ? null : dec(order.stopPrice),
             // 触发的状态不存：成交过的止损单一定触发过，没成交过的从头等触发（待核对：触发后没成交就退出再继续的极少数情形）。
             triggered: filled.gt(0),
+            ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
             activeFrom: current.time,
             seq,
           },

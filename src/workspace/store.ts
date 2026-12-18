@@ -288,6 +288,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
     confirmAbove: '',
+    nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -333,6 +334,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
       confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
+      nativeBracketAttach: value.nativeBracketAttach !== false,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
@@ -1925,6 +1927,11 @@ export function createConsoleController(
       const prefs = freshPrefs()
       const next = value.trim().slice(0, 24)
       if (prefs.confirmAbove !== next) commitPrefs({ ...prefs, confirmAbove: next })
+    },
+    /** 「原生随单止盈止损」（全局唯一）：从存储现读再改。 */
+    setNativeBracketAttach: (on: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.nativeBracketAttach !== on) commitPrefs({ ...prefs, nativeBracketAttach: on })
     },
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {

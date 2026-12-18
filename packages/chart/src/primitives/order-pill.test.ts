@@ -185,6 +185,14 @@ describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
     line.primitive.hoverChanged!('order-1')
     expect(idsAt(line, above).has('order-1:tp')).toBe(true)
     expect(idsAt(line, below).has('order-1:sl')).toBe(true)
+    // 药丸与小块之间那几像素：悬停时算在小块里，从药丸往上挪不会掉出悬停
+    const gap = y - PILL.height / 2 - PILL.ghostGap / 2
+    expect(idsAt(line, gap).has('order-1:tp')).toBe(true)
+    // 斜着挪：药丸右半边上方那几像素也算（不只小块正上下那一窄条）
+    const ghostRight = Math.max(...xs.filter((x) => line.primitive.hitTest!(x, above)?.id === 'order-1:tp'))
+    expect(idsAt(line, gap).has(null)).toBe(true)
+    expect(line.primitive.hitTest!(ghostRight + 10, gap)?.id).toBe('order-1:tp')
+    expect(idsAt(line, y + PILL.height / 2 + PILL.ghostGap / 2).has('order-1:sl')).toBe(true)
     const x = xs.find((item) => line.primitive.hitTest!(item, above)?.id === 'order-1:tp')!
     const hit = line.primitive.hitTest!(x, above)!
     hit.drag!.move(x, view.price.yOf(104))

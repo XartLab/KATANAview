@@ -357,6 +357,56 @@ describe('交易表与订单表的行', () => {
     expect(orderQtyText({ ...rows[0], state: 'partial', filledQty: '1', qty: '3' })).toBe('1.000 / 3.000')
     expect(orderQtyText({ ...rows[0], state: 'filled', qty: '3' })).toBe('3.000')
   })
+
+  it('触发价类型列：止损单与止盈止损腿有（台账没记按最新价），普通委托是 null', () => {
+    const base = {
+      accountId: 'a',
+      instrument: 'X',
+      side: 'sell',
+      type: 'limit',
+      tif: 'GTC',
+      qty: '1',
+      price: '110',
+      stopPrice: null,
+      state: 'working',
+      filledQty: '0',
+      avgPrice: null,
+      createdAt: 1,
+      endedAt: null,
+      exchangeOrderId: null,
+      comment: '',
+    }
+    const rows = orderRows(
+      [
+        { ...base, id: 'plain' },
+        {
+          ...base,
+          id: 'tp',
+          comment: '括号单：止盈',
+          exchangeOrderId: 'bracket:e',
+          parentId: 'e',
+          triggerPxType: 'mark',
+        },
+        {
+          ...base,
+          id: 'sl',
+          type: 'stop',
+          price: null,
+          stopPrice: '90',
+          comment: '括号单：止损',
+          exchangeOrderId: 'bracket:e',
+          parentId: 'e',
+        },
+      ] as unknown as Parameters<typeof orderRows>[0],
+      [],
+      () => ({ price: null, qty: null }),
+    )
+    expect(rows.map((row) => [row.id, row.triggerPxType])).toEqual([
+      ['plain', null],
+      ['tp', 'mark'],
+      ['sl', 'last'],
+    ])
+  })
 })
 
 describe('待确认批次与格式', () => {

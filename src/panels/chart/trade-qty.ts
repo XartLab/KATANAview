@@ -30,3 +30,12 @@ export function stepQty(current: string, step: string, direction: 1 | -1): numbe
   const next = D.max(steps, dec('1')).times(size)
   return Math.min(next.toNumber(), MAX)
 }
+
+/**
+ * 一格多大：现在这个数的最后一位（0.01 → 0.01，整数是 1），不小于品种的数量步长 least。只按步长走的话，0.01 在步长 0.00001 的币上
+ * 滚一下是 0.01001，滚不动（2026-12-18 走查）。
+ */
+export function qtyStepOf(shown: string, least: string | null): string {
+  const digit = shown.includes('.') ? `0.${'0'.repeat(shown.split('.')[1].length - 1)}1` : '1'
+  return least !== null && Number(least) > Number(digit) ? least : digit
+}

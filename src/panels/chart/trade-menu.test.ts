@@ -157,6 +157,43 @@ describe('线上的右键菜单', () => {
     expect(ordersOf(ledger)[0].state).toBe('canceled')
   })
 
+  it('止盈止损腿：多一项「触发价」（最新价 / 标记价），选了改这条腿，只有一种价的场所不出这一项', async () => {
+    const { ledger, gateway, host, ctx, account, settle } = await menuEnv()
+    const placed = await gateway.place({
+      account,
+      instrument: PERP,
+      side: 'buy',
+      type: 'limit',
+      qty: '1',
+      price: '95',
+      takeProfit: '110',
+    })
+    await settle()
+    const tp = ordersOf(ledger).find((order) => order.price === '110')!
+    expect(placed.ok).toBe(true)
+    const entries = tradeLineEntries(host, ctx, orderLineId(tp.id, 'price'))!
+    const submenu = entries.find((entry) => entry.type === 'submenu') as Extract<MenuEntry, { type: 'submenu' }>
+    expect(submenu.label).toBe('触发价')
+    expect(submenu.entries.map((entry) => entry.type === 'item' && [entry.label, entry.checked])).toEqual([
+      ['最新价', true],
+      ['标记价', false],
+    ])
+    ;(submenu.entries[1] as Extract<MenuEntry, { type: 'item' }>).onSelect()
+    await settle()
+    expect(ordersOf(ledger).find((order) => order.id === tp.id)?.triggerPxType).toBe('mark')
+    const after = tradeLineEntries(host, ctx, orderLineId(tp.id, 'price'))!.find(
+      (entry) => entry.type === 'submenu',
+    ) as Extract<MenuEntry, { type: 'submenu' }>
+    expect(after.entries.map((entry) => entry.type === 'item' && entry.checked)).toEqual([false, true])
+    // 普通委托没有这一项
+    await gateway.place({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '94' })
+    await settle()
+    const plain = ordersOf(ledger).find((order) => order.price === '94')!
+    expect(tradeLineEntries(host, ctx, orderLineId(plain.id, 'price'))!.some((entry) => entry.type === 'submenu')).toBe(
+      false,
+    )
+  })
+
   it('仓位线：平仓、反手，有止盈止损再各加一项「取消止盈 / 止损」', async () => {
     const { ledger, gateway, fake, host, ctx, account, settle } = await menuEnv()
     const scope = { accountId: account, instrument: PERP }

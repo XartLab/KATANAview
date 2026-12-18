@@ -2,7 +2,14 @@
 import { t } from '@lingui/core/macro'
 import { FILL_MARKER_HIT } from '@katanaview/chart'
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, type InstrumentSpec, type Order, type Trade } from '@katanaview/ledger'
+import {
+  bracketEntryOf,
+  exitLegOf,
+  TRIGGER_PX_TYPES,
+  type InstrumentSpec,
+  type Order,
+  type Trade,
+} from '@katanaview/ledger'
 import type { ExecutionClient, ExecutionResult } from '../../execution/client'
 import { breakevenPrice } from '../ledger-tables/position-protect'
 import type { PanelHost } from '../kit/host'
@@ -12,6 +19,7 @@ import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { confirmThen, notionalOf } from '../kit/confirm-rule'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
+import { triggerName } from '../kit/trigger-names'
 import { priceLabel } from './copy-price'
 import { isLive, parseTradeLine } from './trade-overlay'
 import { instrumentCode, readAccounts } from '../ledger-tables/ledger-view'
@@ -150,6 +158,33 @@ export function breakevenEntry(
   }
 }
 
+/** 止盈止损腿的「触发价」：最新价 / 标记价 / 指数价（场所有哪几种由网关报），选了就改这条腿；只有一种的场所没有这一项。 */
+export function triggerEntries(
+  host: PanelHost,
+  accountId: string,
+  order: Order,
+  note: (result: Promise<ExecutionResult>) => void,
+): MenuEntry[] {
+  const account = readAccounts(host.ledger).find((item) => item.id === accountId)
+  const options = account ? host.execution.triggerTypesOf(account) : ['last']
+  if (options.length <= 1) return []
+  const now = order.triggerPxType ?? 'last'
+  return [
+    {
+      type: 'submenu',
+      label: t`触发价`,
+      entries: TRIGGER_PX_TYPES.filter((type) => options.includes(type)).map((type): MenuEntry => ({
+        type: 'item',
+        label: triggerName(type),
+        checked: type === now,
+        onSelect: () => {
+          if (type !== now) note(host.execution.amend(order.id, { triggerPxType: type }))
+        },
+      })),
+    },
+  ]
+}
+
 /** 右键点在交易线上的菜单：委托线取消订单（出场单写取消止盈 / 止损），持仓线平仓、反手、保本、取消止盈止损；两种线都带撤买单 / 卖单 / 全部。不是交易线是 null。 */
 export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string | null): MenuEntry[] | null {
   const target = parseTradeLine(hit)?.target
@@ -167,6 +202,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
         label: leg ? (leg.leg === 'takeProfit' ? t`取消止盈` : t`取消止损`) : t`取消订单`,
         onSelect: () => note(closeLine(host.execution, scope, target)),
       },
+      ...(order && (leg || bracketEntryOf(order)) ? triggerEntries(host, scope.accountId, order, note) : []),
       { type: 'separator' },
       ...cancels,
     ]

@@ -202,6 +202,10 @@ export const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 export type IntentBy = 'human' | 'assistant_approved' | 'strategy' | 'external'
 export const INTENT_BYS: readonly IntentBy[] = ['human', 'assistant_approved', 'strategy', 'external']
 
+/** 止盈止损的触发价看哪种价：最新价、标记价、指数价（场所有才能选）。不写就是最新价。 */
+export type TriggerPxType = 'last' | 'mark' | 'index'
+export const TRIGGER_PX_TYPES: readonly TriggerPxType[] = ['last', 'mark', 'index']
+
 export type Order = Meta & {
   id: string
   accountId: string
@@ -212,6 +216,8 @@ export type Order = Meta & {
   qty: string
   price: string | null
   stopPrice: string | null
+  /** 止盈止损腿的触发价看哪种价（可选字段、不升格式版本）；不写是最新价。 */
+  triggerPxType?: TriggerPxType | null
   state: OrderState
   filledQty: string
   avgPrice: string | null

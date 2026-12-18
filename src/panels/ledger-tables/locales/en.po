@@ -1758,6 +1758,11 @@ msgstr "Stop"
 msgid "止损限价"
 msgstr "Stop limit"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+msgstr "Which price take-profit, stop-loss and stop orders trigger on; — when not applicable"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
 msgstr "Linear contract (quote-settled)"
@@ -2062,6 +2067,10 @@ msgstr "Positions to close"
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "解析出"
 msgstr "Parsed"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "触发价类型"
+msgstr "Trigger price type"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"

@@ -198,6 +198,8 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     id: QMT_VENUE_ID,
     provider: 'qmt',
     amendInPlace: false,
+    // 柜台只收限价单、没有条件单，T+1 当天买的也平不了：挂单上不能挂止盈止损
+    brackets: 'none',
     source: options.source,
     tifs: ['GTC'],
     check: (account) => {

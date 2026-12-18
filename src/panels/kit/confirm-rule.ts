@@ -24,6 +24,22 @@ export const confirmAboveField = (tab: string): FieldSpec => ({
   }),
 })
 
+/** 设置页里的「原生随单止盈止损」（全局偏好，默认开）：挂单没成交时给它加止盈止损，交易所能随单挂就撤了重挂带上，不由网关代管。 */
+export const nativeBracketAttachField = (tab: string): FieldSpec => ({
+  key: 'nativeBracketAttach',
+  label: msg`原生随单止盈止损`,
+  tab,
+  type: 'bool',
+  default: true,
+  pref: 'nativeBracketAttach',
+  hint: msg`给还没成交的挂单加止盈止损时，撤了重挂、止盈止损随单发给交易所`,
+  tip: msg({
+    message:
+      '开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。',
+    context: 'tooltip',
+  }),
+})
+
 /**
  * 要不要弹确认框：门槛空着或不是正数就不弹；设了门槛而名义价值算不出（缺价）时弹：宁可多问一次，不让大单悄悄过去。
  */

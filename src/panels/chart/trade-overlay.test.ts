@@ -105,6 +105,23 @@ describe('委托线', () => {
     expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
   })
 
+  it('止盈止损腿看的不是最新价：标题后面跟上它（止盈 · 标记价）；最新价不写', async () => {
+    const { ledger, gateway, fake, account, settle } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    await settle()
+    await place(gateway, account, {
+      side: 'buy',
+      type: 'limit',
+      qty: '2',
+      price: '95',
+      takeProfit: '110',
+      takeProfitTrigger: 'mark',
+      stopLoss: '90',
+    })
+    await settle()
+    expect(orderLines(ordersOf(ledger), PERP).map((line) => line.title)).toEqual(['买 限价', '止盈 · 标记价', '止损'])
+  })
+
   it('部分成交的委托数量写「已成交/总量」', () => {
     const order = {
       id: 'o1',

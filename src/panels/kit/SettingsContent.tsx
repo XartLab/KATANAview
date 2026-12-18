@@ -48,7 +48,7 @@ function AccountSelect({
     ...accounts.map((account) => [account.id, account.name] as const),
   ]
   if (!options.some(([id]) => id === value)) options.push([value, t`已不存在的账户`])
-  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} width={220} />
+  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} />
 }
 
 export function SettingsContent({
@@ -275,6 +275,13 @@ function PrefText({ pref, label, placeholder }: { pref: 'confirmAbove'; label: s
   )
 }
 
+/** 全局设置的开关：值在个人偏好里。 */
+function PrefToggle({ label }: { label: string }) {
+  const host = usePanelHost()
+  const value = useSelector(host.store, (state) => state.prefs.nativeBracketAttach)
+  return <Toggle checked={value} onChange={host.setNativeBracketAttach} label={label} />
+}
+
 /** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
 function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
   const resolved = useResolvedSymbol(props.ctx.instance.symbol)
@@ -301,7 +308,9 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   let stacked = false
   switch (field.type) {
     case 'bool':
-      control = (
+      control = field.pref ? (
+        <PrefToggle label={label} />
+      ) : (
         <Toggle checked={value === true} onChange={set} label={label} disabled={field.disabledWhen?.(ctx.settings)} />
       )
       break
@@ -324,7 +333,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       )
       break
     case 'enum':
-      stacked = isWide(field.options)
+      stacked = field.accounts !== undefined || isWide(field.options)
       control = field.accounts ? (
         <AccountSelect field={field} value={String(value)} onValue={set} />
       ) : (
@@ -375,21 +384,22 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     }
     case 'text':
       stacked = true
-      control = field.pref ? (
-        <PrefText
-          pref={field.pref}
-          label={label}
-          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
-        />
-      ) : (
-        <TextInput
-          aria-label={label}
-          value={String(value)}
-          maxLength={field.maxLength ?? 200}
-          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
-          onChange={(event) => set(event.target.value)}
-        />
-      )
+      control =
+        field.pref === 'confirmAbove' ? (
+          <PrefText
+            pref={field.pref}
+            label={label}
+            placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
+          />
+        ) : (
+          <TextInput
+            aria-label={label}
+            value={String(value)}
+            maxLength={field.maxLength ?? 200}
+            placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
+            onChange={(event) => set(event.target.value)}
+          />
+        )
       break
     case 'color':
       control = (

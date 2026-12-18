@@ -302,7 +302,7 @@ msgstr "{money}（{0}）"
 msgid "{name} {code} · {kind} {qty}{where}"
 msgstr "{name} {code} · {kind} {qty}{where}"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "{name} {code} · 市价 {qty}"
 msgstr "{name} {code} · 市价 {qty}"
 
@@ -1472,7 +1472,7 @@ msgstr "下单…"
 #. placeholder {0}: draft.title
 #. placeholder {1}: draft.qty
 #. placeholder {2}: draft.price
-#: src/panels/chart/TicketDraftLines.tsx
+#: src/panels/chart/order-layer/TicketDraftPill.tsx
 msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 msgstr "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 
@@ -1811,8 +1811,8 @@ msgstr "买一"
 msgid "买一 / 卖一"
 msgstr "买一 / 卖一"
 
-#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
+#: src/panels/chart/use-trade-bar.ts
 msgid "买入"
 msgstr "买入"
 
@@ -3725,8 +3725,8 @@ msgstr "卖"
 msgid "chart.line.ask"
 msgstr "卖一"
 
-#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
+#: src/panels/chart/use-trade-bar.ts
 msgid "卖出"
 msgstr "卖出"
 
@@ -4546,11 +4546,11 @@ msgstr "回放中 {0}"
 msgid "回放中不显示新闻标记"
 msgstr "回放中不显示新闻标记"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "回放交易下单"
 msgstr "回放交易下单"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "回放到第一笔成交后才有最新价"
 msgstr "回放到第一笔成交后才有最新价"
 
@@ -4656,7 +4656,7 @@ msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/order-layer/OrderLayer.tsx
 msgid "图上的交易线"
 msgstr "图上的交易线"
 
@@ -4665,7 +4665,7 @@ msgctxt "tooltip"
 msgid "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
 msgstr "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "图上还没有价格"
 msgstr "图上还没有价格"
 
@@ -5667,22 +5667,22 @@ msgstr "已锁定"
 msgid "已隐藏"
 msgstr "已隐藏"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价买 {qty}"
 msgstr "市价买 {qty}"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价买 {qty}（交易已锁定：只许减仓）"
 msgstr "市价买 {qty}（交易已锁定：只许减仓）"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价卖 {qty}"
 msgstr "市价卖 {qty}"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价卖 {qty}（交易已锁定：只许减仓）"
 msgstr "市价卖 {qty}（交易已锁定：只许减仓）"
@@ -7023,7 +7023,7 @@ msgstr "换周期时图表靠左"
 msgid "描述"
 msgstr "描述"
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/order-layer/OrderLayer.tsx
 msgid "提交中…"
 msgstr "提交中…"
 
@@ -7213,7 +7213,7 @@ msgstr "收起绘图栏"
 #. placeholder {0}: edit.title
 #. placeholder {1}: edit.from
 #. placeholder {2}: edit.price
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/order-layer/OrderLayer.tsx
 msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
 msgstr "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
 
@@ -7316,13 +7316,13 @@ msgctxt "tooltip"
 msgid "数据窗口：十字线那一根的读数，停靠在图的右侧"
 msgstr "数据窗口：十字线那一根的读数，停靠在图的右侧"
 
-#: src/panels/chart/ChartTradeQty.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/trade-bar/TradeQty.tsx
 msgid "数量"
 msgstr "数量"
 
-#: src/panels/chart/ChartTradeQty.tsx
+#: src/panels/chart/trade-bar/TradeQty.tsx
 msgctxt "tooltip"
 msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
 msgstr "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
@@ -8092,7 +8092,7 @@ msgstr "未标 {0}"
 msgid "未知"
 msgstr "未知"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "未连接本机服务"
 msgstr "未连接本机服务"
 
@@ -8628,7 +8628,7 @@ msgstr "模拟"
 msgid "drawing.ghost-feed.title"
 msgstr "模拟 K 线"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "模拟盘下单"
 msgstr "模拟盘下单"
 
@@ -9875,8 +9875,8 @@ msgstr "确定"
 msgid "study.kst.title"
 msgstr "确定性趋势指标 KST"
 
-#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
+#: src/panels/chart/use-trade-bar.ts
 msgid "确认{name} {code}"
 msgstr "确认{name} {code}"
 
@@ -10915,7 +10915,7 @@ msgstr "范围图"
 msgid "范围图柱不支持回放"
 msgstr "范围图柱不支持回放"
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/order-layer/OrderLayer.tsx
 msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
 msgstr "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
 
@@ -11208,6 +11208,10 @@ msgid "要{need}数据，下一步做"
 msgstr "要{need}数据，下一步做"
 
 #: src/panels/chart/trade-actions.ts
+msgid "要低于入场价"
+msgstr "要低于入场价"
+
+#: src/panels/chart/trade-actions.ts
 msgid "要低于现价"
 msgstr "要低于现价"
 
@@ -11218,6 +11222,10 @@ msgstr "要早于最新一根 K 线"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "要逐笔成交，下一步做"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于入场价"
+msgstr "要高于入场价"
 
 #: src/panels/chart/trade-actions.ts
 msgid "要高于现价"
@@ -11249,6 +11257,10 @@ msgstr "角度线的颜色"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "解锁"
 msgstr "解锁"
+
+#: src/panels/chart/trade-menu.ts
+msgid "触发价"
+msgstr "触发价"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

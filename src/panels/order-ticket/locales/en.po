@@ -51,6 +51,10 @@ msgstr "{label}: one step up"
 msgid "{label}触发价"
 msgstr "{label} trigger price"
 
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "{label}触发价类型"
+msgstr "{label} trigger price type"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
@@ -317,6 +321,10 @@ msgstr "Run a strategy: go to Run Center"
 msgid "按最新价触发；成交后止盈止损只减仓"
 msgstr "Triggered by last price; once filled, TP/SL orders are reduce-only"
 
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "按所选价触发；成交后止盈止损只减仓"
+msgstr "Triggers on the chosen price; take-profit and stop-loss only reduce after the fill"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "按风险金额：开多、开空各按自己的止损算"
 msgstr "By risk amount: long and short each use their own stop loss"
@@ -329,6 +337,11 @@ msgstr "Can't convert to a size: no price yet, or below the minimum order size"
 msgctxt "price pick"
 msgid "排队价"
 msgstr "Queue"
+
+#. placeholder {0}: names[leg]
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "撤掉{0}"
+msgstr "Remove {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改保证金模式"
@@ -370,6 +383,10 @@ msgstr "Adds a Risk size unit: enter what you lose at the stop; quantity comes f
 msgid "有效期"
 msgstr "Time in force"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "未设"
+msgstr "Not set"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"
 msgstr "Not connected to the local service, so orders can't be placed."
@@ -408,6 +425,11 @@ msgstr ""
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "Stop loss"
+
 #. placeholder {0}: priceText(leg.request.stopLoss)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止损 {0}"
@@ -426,6 +448,7 @@ msgid "止损要高于入场价"
 msgstr "Stop loss must be above the entry price"
 
 #: src/panels/order-ticket/ExitFields.tsx
+#: src/panels/order-ticket/OrderEditCard.tsx
 msgid "止盈"
 msgstr "Take profit"
 
@@ -439,8 +462,16 @@ msgid "止盈止损"
 msgstr "TP/SL"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈止损已改"
+msgstr "Take-profit / stop-loss updated"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈要低于入场价"
 msgstr "Take profit must be below the entry price"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
+msgstr "Take-profit must be on the profitable side of the entry price, stop-loss on the losing side."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈要高于入场价"
@@ -585,6 +616,10 @@ msgstr "This local service has no account type that can place orders: no paper t
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "这张单的止盈止损"
+msgstr "This order's take-profit and stop-loss"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"

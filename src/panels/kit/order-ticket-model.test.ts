@@ -15,6 +15,22 @@ const draft = (patch: Partial<TicketDraft> = {}): TicketDraft => ({
   ...patch,
 })
 
+describe('下单面板：止盈止损的触发价类型进请求', () => {
+  const exits = { type: 'limit' as const, price: '100', takeProfit: '110', stopLoss: '95' }
+
+  it('选了标记价、指数价才带；最新价是默认，不带；没填价的那一边不带类型', () => {
+    expect(
+      ticketRequest('a', 'X', draft({ ...exits, takeProfitTrigger: 'mark', stopLossTrigger: 'index' })),
+    ).toMatchObject({ takeProfitTrigger: 'mark', stopLossTrigger: 'index' })
+    const plain = ticketRequest('a', 'X', draft({ ...exits, takeProfitTrigger: 'last', stopLossTrigger: 'last' }))
+    expect(plain).not.toHaveProperty('takeProfitTrigger')
+    expect(plain).not.toHaveProperty('stopLossTrigger')
+    expect(ticketRequest('a', 'X', draft({ ...exits, takeProfit: '', takeProfitTrigger: 'mark' }))).not.toHaveProperty(
+      'takeProfitTrigger',
+    )
+  })
+})
+
 describe('下单面板：有效期进请求', () => {
   it('限价单选 IOC / post_only 会带 tif；GTC 和市价单不带', () => {
     const limit = { type: 'limit' as const, price: '60000' }

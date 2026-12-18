@@ -109,3 +109,26 @@ export function sideHint(leg: ExitLegName, held: string): string {
   const above = leg === 'takeProfit' ? long : !long
   return above ? t`要高于现价` : t`要低于现价`
 }
+
+/** 挂单上的止盈止损放在入场价对的一边：买单的止盈在入场价上方、止损在下方，卖单反过来（跟网关 setBrackets 的校验同一条）。 */
+export function entrySideOk(entry: { side: 'buy' | 'sell'; price: number }, leg: ExitLegName, price: number): boolean {
+  const above = leg === 'takeProfit' ? entry.side === 'buy' : entry.side === 'sell'
+  return above ? price > entry.price : price < entry.price
+}
+
+/** 挂单上的止盈止损放在错的一边时写的原因。 */
+export function entrySideHint(entry: { side: 'buy' | 'sell' }, leg: ExitLegName): string {
+  const above = leg === 'takeProfit' ? entry.side === 'buy' : entry.side === 'sell'
+  return above ? t`要高于入场价` : t`要低于入场价`
+}
+
+/** 从委托药丸上拖出来的止盈止损（挂、改；null 撤）：经网关的 setBrackets，挂在这张入场单上。 */
+export function attachLeg(
+  execution: ExecutionClient,
+  orderId: string,
+  leg: ExitLegName,
+  price: number | null,
+  nativeAttach = false,
+): Promise<ExecutionResult> {
+  return execution.setBrackets(orderId, { [leg]: price === null ? null : priceText(price), nativeAttach })
+}
