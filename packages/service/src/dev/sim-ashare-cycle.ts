@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   simAshareAbnormalEdge,
+  simAshareBoardMembers,
+  simAshareBoardRotation,
   simAshareLimitLadder,
   simAshareMainline,
   simAshareMainlineLeaders,
@@ -74,6 +76,7 @@ export async function querySimCnCycle(
     days?: number
     kind?: AshareMainlineKind
     direction?: AshareLadderDirection
+    board?: string
   }
   const now = clock.now()
   const date = simTradeDate(now, input.date)
@@ -104,6 +107,18 @@ export async function querySimCnCycle(
     }
     case 'cn.limitLadder':
       rows = native(definition, () => simAshareLimitLadder(tradingDays(date, MAINLINE_RUN), input.direction ?? 'up'))
+      break
+    case 'cn.boardRankRotation': {
+      const days = input.days ?? 12
+      rows = native(definition, () =>
+        simAshareBoardRotation(tradingDays(date, days + MAINLINE_RUN), days, input.kind ?? 'concept'),
+      )
+      break
+    }
+    case 'cn.themeMembers':
+      rows = input.board
+        ? native(definition, () => simAshareBoardMembers(tradingDays(date, MAINLINE_RUN), input.board!))
+        : []
       break
     case 'cn.mainline':
       rows = native(definition, () =>

@@ -3147,6 +3147,11 @@ msgstr "KATANA 内置分析工具 · 板块按涨跌幅排，带领涨股（照�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-rank-rotation.reference"
+msgstr "KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-rotation.reference"
 msgstr "KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）"
 
@@ -3249,6 +3254,11 @@ msgstr "KATANA 内置分析工具 · 联动品种的买卖前五席位（功能�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.returns-volatility.reference"
 msgstr "KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-members.reference"
+msgstr "KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-panel 的板块成分）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5640,6 +5650,10 @@ msgstr "保险箱现在用不了（没拿到主密钥），存不了 key。"
 msgid "service.qmt.vaultUnavailable"
 msgstr "保险箱用不了，没有保存"
 
+#: src/analysis/cycle-tools.ts
+msgid "信号"
+msgstr "信号"
+
 #: src/logging/log.ts
 msgid "信息"
 msgstr "信息"
@@ -5729,6 +5743,10 @@ msgstr "元"
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
 msgstr "先在「新浪板块」里点一个板块"
+
+#: src/analysis/cycle-tools.ts
+msgid "先在「板块涨幅轮动」或「市场主线」里点一个板块"
+msgstr "先在「板块涨幅轮动」或「市场主线」里点一个板块"
 
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
@@ -7089,12 +7107,24 @@ msgid "区间涨跌（%）"
 msgstr "区间涨跌（%）"
 
 #: src/analysis/cycle-tools.ts
+msgid "区间走势"
+msgstr "区间走势"
+
+#: src/analysis/cycle-tools.ts
 msgid "区间里当过第一的主线"
 msgstr "区间里当过第一的主线"
 
 #: src/analysis/cycle-tools.ts
 msgid "区间里没有当过第一的主线"
 msgstr "区间里没有当过第一的主线"
+
+#: src/analysis/cycle-tools.ts
+msgid "区间里没有板块数据"
+msgstr "区间里没有板块数据"
+
+#: src/analysis/cycle-tools.ts
+msgid "区间首日名次"
+msgstr "区间首日名次"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7871,6 +7901,14 @@ msgstr "名次↕ {rankWindow}′"
 #: src/analysis/ashare-tools.ts
 msgid "名次升降"
 msgstr "名次升降"
+
+#: src/analysis/cycle-tools.ts
+msgid "名次变化"
+msgstr "名次变化"
+
+#: src/analysis/cycle-tools.ts
+msgid "名次波动"
+msgstr "名次波动"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -10133,6 +10171,10 @@ msgid "平均二板+"
 msgstr "平均二板+"
 
 #: src/analysis/cycle-tools.ts
+msgid "平均名次"
+msgstr "平均名次"
+
+#: src/analysis/cycle-tools.ts
 msgid "平均晋级率"
 msgstr "平均晋级率"
 
@@ -10486,6 +10528,10 @@ msgid "当日"
 msgstr "当日"
 
 #: src/analysis/cycle-tools.ts
+msgid "当日涨幅"
+msgstr "当日涨幅"
+
+#: src/analysis/cycle-tools.ts
 msgid "当第一天数"
 msgstr "当第一天数"
 
@@ -10765,6 +10811,7 @@ msgid "panel.volumeStats.title"
 msgstr "成交量统计"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "成交额"
@@ -12172,6 +12219,10 @@ msgstr "新开面板"
 msgid "execution.venue.qtyBelowFilled"
 msgstr "新数量不能小于已成交的量"
 
+#: src/analysis/cycle-tools.ts
+msgid "新晋"
+msgstr "新晋"
+
 #: src/shell/AddMenu.tsx
 msgid "新标签"
 msgstr "新标签"
@@ -13185,6 +13236,17 @@ msgstr "板块排行、行业与概念云图、板块热度与板块成分"
 msgid "板块条件要写 params.type（concept 概念 / industry 行业）"
 msgstr "板块条件要写 params.type（concept 概念 / industry 行业）"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
+#: src/connections/dataset-names.ts
+msgid "板块涨幅轮动"
+msgstr "板块涨幅轮动"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-rank-rotation.title"
+msgstr "板块涨幅轮动"
+
 #: src/analysis/board.ts
 msgid "板块涨跌"
 msgstr "板块涨跌"
@@ -13458,6 +13520,10 @@ msgstr "概念云图"
 #: src/analysis/ashare-tools.ts
 msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
 msgstr "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
+
+#: src/analysis/ashare-tools.ts
+msgid "概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块"
+msgstr "概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念板块按市值铺开、按涨跌着色"
@@ -14720,6 +14786,10 @@ msgstr "沪深京股票、ETF、指数"
 msgid "沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。"
 msgstr "沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。"
 
+#: src/analysis/cycle-tools.ts
+msgid "波动"
+msgstr "波动"
+
 #: src/analysis/tools.ts
 msgid "波动中位数"
 msgstr "波动中位数"
@@ -15281,6 +15351,10 @@ msgid "照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日
 msgstr "照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅（盘中再加上今日涨跌减基准今日涨跌）。阈值照交易所交易规则：主板 3 日 ±20%，创业板、科创板 ±30%，北交所 ±40%；严重异常波动 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。「10 日内 4 次同向异常波动」要数事件，没算。现在只有模拟行情提供这张表。"
 
 #: src/analysis/cycle-tools.ts
+msgid "照 tick-stock-panel 的涨幅轮动：每天把板块按成分股的平均涨幅排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。某天没数的名次记 999。信号：主线是近 3 天平均名次与最新名次都在前 10；新晋是首日在 30 名外、最新进前 20 且升了至少 20 名；退潮是首日在前 10、最新掉到 30 名外且降了至少 20 名；稳定是名次标准差 ≤ 5 且平均名次在前 20；波动是名次标准差 ≥ 20；每类只标前 8 个，一个板块中了几类时显示第一类。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
+msgstr "照 tick-stock-panel 的涨幅轮动：每天把板块按成分股的平均涨幅排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。某天没数的名次记 999。信号：主线是近 3 天平均名次与最新名次都在前 10；新晋是首日在 30 名外、最新进前 20 且升了至少 20 名；退潮是首日在前 10、最新掉到 30 名外且降了至少 20 名；稳定是名次标准差 ≤ 5 且平均名次在前 20；波动是名次标准差 ≥ 20；每类只标前 8 个，一个板块中了几类时显示第一类。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
+
+#: src/analysis/cycle-tools.ts
 msgid "照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。"
 msgstr "照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。"
 
@@ -15694,6 +15768,10 @@ msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或
 msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
 msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
 
+#: src/analysis/cycle-tools.ts
+msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
+msgstr "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
+
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看表"
@@ -15867,6 +15945,10 @@ msgstr "移动"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "税收"
 msgstr "税收"
+
+#: src/analysis/cycle-tools.ts
+msgid "稳定"
+msgstr "稳定"
 
 #: src/analysis/brief/book.ts
 msgid "稿件没存上：{reason}"
@@ -16650,6 +16732,10 @@ msgstr "联动组"
 #: src/analysis/ashare-tools.ts
 msgid "联动组当前（新浪）板块里的票与最新涨停标记"
 msgstr "联动组当前（新浪）板块里的票与最新涨停标记"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动组当前概念或行业里的票，按当天涨跌幅排，带连板；点一行联动"
+msgstr "联动组当前概念或行业里的票，按当天涨跌幅排，带连板；点一行联动"
 
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
@@ -18263,6 +18349,10 @@ msgid "近 10 日"
 msgstr "近 10 日"
 
 #: src/analysis/cycle-tools.ts
+msgid "近 12 个交易日"
+msgstr "近 12 个交易日"
+
+#: src/analysis/cycle-tools.ts
 msgid "近 120 个交易日"
 msgstr "近 120 个交易日"
 
@@ -18304,6 +18394,10 @@ msgstr "近 5 个交易日"
 #: src/analysis/cycle-tools.ts
 msgid "近 60 个交易日"
 msgstr "近 60 个交易日"
+
+#: src/analysis/cycle-tools.ts
+msgid "近 7 个交易日"
+msgstr "近 7 个交易日"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -19314,6 +19408,7 @@ msgid "连接要有名字"
 msgstr "连接要有名字"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "连板"
 msgstr "连板"
@@ -20071,6 +20166,17 @@ msgstr "题材卡"
 #: src/analysis/board.ts
 msgid "题材异动"
 msgstr "题材异动"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-members.title"
+msgstr "题材成分"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
+#: src/connections/dataset-names.ts
+msgid "题材成分"
+msgstr "题材成分"
 
 #: src/analysis/board.ts
 msgid "题材星图"

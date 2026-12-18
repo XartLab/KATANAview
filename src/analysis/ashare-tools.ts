@@ -25,7 +25,14 @@ import {
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnFinancials } from './financials-tool'
-import { cnAbnormalEdge, cnDayLadder, cnMainline, cnMarketPhase } from './cycle-tools'
+import {
+  cnAbnormalEdge,
+  cnBoardRankRotation,
+  cnDayLadder,
+  cnMainline,
+  cnMarketPhase,
+  cnThemeMembers,
+} from './cycle-tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -2226,6 +2233,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`日线梯队`,
     () => t`由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动`,
     cnDayLadder,
+  ),
+  tool(
+    'cn-board-rank-rotation',
+    () => t`板块涨幅轮动`,
+    () => t`概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块`,
+    cnBoardRankRotation,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-theme-members',
+    () => t`题材成分`,
+    () => t`联动组当前概念或行业里的票，按当天涨跌幅排，带连板；点一行联动`,
+    cnThemeMembers,
   ),
   tool(
     'cn-abnormal-edge',

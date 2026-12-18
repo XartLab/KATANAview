@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs'
 import { nativeModulePath } from '@katanaview/data-engine'
 import {
   CN_ABNORMAL_EDGE,
+  CN_BOARD_RANK_ROTATION,
+  CN_THEME_MEMBERS,
   CN_LIMIT_LADDER,
   CN_MAINLINE,
   CN_MAINLINE_LEADERS,
@@ -55,6 +57,17 @@ describe.skipIf(!built)('模拟行情的情绪周期、主线、异动边缘', (
     const tiers = table.rows.map((row) => Number(row.boards))
     expect(tiers).toEqual([...tiers].sort((a, b) => b - a))
     for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_LIMIT_LADDER.fields))
+  })
+
+  it('板块轮动：每个成员一行、按最新名次排；点一个板块看成分', async () => {
+    const table = await querySimCnCycle(clock, 'cn.boardRankRotation', { days: 12 })
+    const ranks = table.rows.map((row) => Number(row.latestRank))
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
+    for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_BOARD_RANK_ROTATION.fields))
+    const members = await querySimCnCycle(clock, 'cn.themeMembers', { board: String(table.rows[0]!.member) })
+    expect(members.rows.length).toBeGreaterThan(0)
+    for (const row of members.rows) expect(Object.keys(row).sort()).toEqual(names(CN_THEME_MEMBERS.fields))
+    expect((await querySimCnCycle(clock, 'cn.themeMembers', {})).rows).toEqual([])
   })
 
   it('异动边缘：缺的窗口是 null，不是没有这一列', async () => {

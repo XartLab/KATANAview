@@ -292,7 +292,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。 */
+/* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。KatanaUI 的 .k-spark（宽 100%、高 36px）同权重且后加载，所以连写两个类压过它。 */
+.k-spark.kc-an-spark,
 .kc-an-spark {
   display: block;
   width: 72px;

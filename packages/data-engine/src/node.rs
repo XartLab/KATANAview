@@ -579,3 +579,87 @@ pub fn sim_ashare_limit_ladder(dates: Vec<String>, direction: String) -> napi::R
         })
         .collect())
 }
+
+#[napi(object)]
+pub struct NativeRotationRow {
+    pub member: String,
+    pub latest_rank: u32,
+    pub earliest_rank: u32,
+    pub rank_change: i32,
+    pub avg_rank: f64,
+    pub rank_std: f64,
+    pub latest_change: f64,
+    /// 进了哪几类（persistent、rising、fading、institutional、hot_money），逗号连起来；第一个是主信号。
+    pub signals: String,
+    pub signal: Option<String>,
+    /// 从早到晚的平均涨幅（小数），JSON 数组。
+    pub pcts: String,
+    /// 从区间首日起的累计涨幅（小数），JSON 数组，给行内迷你线。
+    pub cumulative: String,
+    pub ranks: String,
+}
+
+#[napi(object)]
+pub struct NativeMemberStock {
+    pub symbol: String,
+    pub name: String,
+    pub change: f64,
+    pub boards: u32,
+    pub amount: f64,
+}
+
+/// 最后 `keep` 天的板块涨幅轮动（`dates` 含前面走连板的日子）。
+#[napi]
+pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) -> napi::Result<Vec<NativeRotationRow>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的板块维度：{other}")).into()),
+    };
+    let json = |values: Vec<String>| format!("[{}]", values.join(","));
+    Ok(crate::ashare::sim::board_rotation(&dates, keep as usize, kind)?
+        .into_iter()
+        .map(|t| {
+            let latest = *t.ranks.last().unwrap_or(&0);
+            let earliest = *t.ranks.first().unwrap_or(&0);
+            NativeRotationRow {
+                latest_rank: latest,
+                earliest_rank: earliest,
+                rank_change: earliest as i32 - latest as i32,
+                avg_rank: t.avg_rank,
+                rank_std: t.rank_std,
+                latest_change: *t.pcts.last().unwrap_or(&0.0),
+                signals: t.signals.iter().map(|s| s.key()).collect::<Vec<_>>().join(","),
+                signal: t.signals.first().map(|s| s.key().to_string()),
+                pcts: json(t.pcts.iter().map(|p| p.to_string()).collect()),
+                cumulative: json(
+                    t.pcts
+                        .iter()
+                        .scan(1.0, |acc, p| {
+                            *acc *= 1.0 + p;
+                            Some(((*acc - 1.0) * 10_000.0).round() / 10_000.0)
+                        })
+                        .map(|v: f64| v.to_string())
+                        .collect(),
+                ),
+                ranks: json(t.ranks.iter().map(|r| r.to_string()).collect()),
+                member: t.member,
+            }
+        })
+        .collect())
+}
+
+/// `dates` 最后一天一个概念（行业）的成分股。
+#[napi]
+pub fn sim_ashare_board_members(dates: Vec<String>, member: String) -> napi::Result<Vec<NativeMemberStock>> {
+    Ok(crate::ashare::sim::board_members(&dates, &member)?
+        .into_iter()
+        .map(|m| NativeMemberStock {
+            symbol: m.symbol,
+            name: m.name,
+            change: m.change,
+            boards: m.boards,
+            amount: m.amount,
+        })
+        .collect())
+}

@@ -77,6 +77,8 @@ type NativeModule = {
   simAsharePhaseSegments(dates: string[], keep: number): AsharePhaseSegment[]
   simAshareMainlineLeaders(dates: string[], keep: number, kind: AshareMainlineKind): AshareMainlineLeader[]
   simAshareLimitLadder(dates: string[], direction: AshareLadderDirection): AshareLadderRow[]
+  simAshareBoardRotation(dates: string[], keep: number, kind: AshareMainlineKind): AshareRotationRow[]
+  simAshareBoardMembers(dates: string[], member: string): AshareMemberStock[]
 }
 
 /** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
@@ -265,3 +267,28 @@ export type AshareLadderRow = {
 /** dates 最后一天的连板（up）或连跌（down）梯队，由当天日线判。 */
 export const simAshareLimitLadder = (dates: readonly string[], direction: AshareLadderDirection): AshareLadderRow[] =>
   native().simAshareLimitLadder([...dates], direction)
+export type AshareRotationRow = {
+  member: string
+  latestRank: number
+  earliestRank: number
+  rankChange: number
+  avgRank: number
+  rankStd: number
+  latestChange: number
+  signals: string
+  signal: string | null
+  pcts: string
+  cumulative: string
+  ranks: string
+}
+export type AshareMemberStock = { symbol: string; name: string; change: number; boards: number; amount: number }
+
+/** 最后 keep 天的板块涨幅轮动，每个成员一行，按最新名次排。 */
+export const simAshareBoardRotation = (
+  dates: readonly string[],
+  keep: number,
+  kind: AshareMainlineKind,
+): AshareRotationRow[] => native().simAshareBoardRotation([...dates], keep, kind)
+/** dates 最后一天一个概念（行业）的成分股，按涨跌幅排。 */
+export const simAshareBoardMembers = (dates: readonly string[], member: string): AshareMemberStock[] =>
+  native().simAshareBoardMembers([...dates], member)

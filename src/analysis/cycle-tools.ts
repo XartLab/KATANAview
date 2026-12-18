@@ -184,7 +184,7 @@ export const cnMainline = (): AnalysisDefinition => ({
       empty: t`这一天没有 3 家以上涨停的题材`,
       columns: [
         { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
-        { key: 'member', label: t`题材`, format: 'text' },
+        { key: 'member', label: t`题材`, format: 'text', channel: 'sector' },
         { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false, item: 'bar', max: 100 },
         { key: 'limitUpCount', label: t`涨停`, format: 'number', digits: 0, signed: false },
         { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
@@ -328,6 +328,121 @@ export const cnDayLadder = (): AnalysisDefinition => ({
     note(
       'note',
       t`照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。`,
+    ),
+  ],
+})
+
+const signalNames = () => ({
+  persistent: t`主线`,
+  rising: t`新晋`,
+  fading: t`退潮`,
+  institutional: t`稳定`,
+  hot_money: t`波动`,
+})
+
+/** 板块涨幅轮动：每天把概念（行业）按成分股平均涨幅排名，看谁稳在前排、谁冲上来、谁掉下去。点一行把板块写进联动组。 */
+export const cnBoardRankRotation = (): AnalysisDefinition => ({
+  title: t`板块涨幅轮动`,
+  dataModel: { params: { kind: 'concept', window: '12' } },
+  components: [
+    { id: 'root', component: 'Column', children: ['controls', 'table', 'note'] },
+    { id: 'controls', component: 'Row', children: ['kind', 'window'] },
+    {
+      id: 'kind',
+      component: 'Select',
+      label: t`维度`,
+      value: { '@path': '/params/kind' },
+      options: [
+        { value: 'concept', label: t`概念` },
+        { value: 'industry', label: t`行业` },
+      ],
+    },
+    {
+      id: 'window',
+      component: 'Select',
+      label: t`区间`,
+      value: { '@path': '/params/window' },
+      options: [
+        { value: '7', label: t`近 7 个交易日` },
+        { value: '12', label: t`近 12 个交易日` },
+        { value: '20', label: t`近 20 个交易日` },
+        { value: '30', label: t`近 30 个交易日` },
+      ],
+    },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: query('cn.boardRankRotation', {
+        ...DATE,
+        kind: { '@path': '/params/kind' },
+        days: { '@path': '/params/window' },
+      }),
+      link: 'member',
+      linkAs: 'sector',
+      sortBy: 'latestRank',
+      descending: false,
+      limit: 200,
+      empty: t`区间里没有板块数据`,
+      columns: [
+        { key: 'latestRank', label: t`#`, format: 'number', digits: 0, signed: false },
+        { key: 'member', label: t`板块`, format: 'text' },
+        { key: 'signal', label: t`信号`, item: 'badge', map: signalNames() },
+        { key: 'latestChange', label: t`当日涨幅`, format: 'percent', item: 'centerBar' },
+        { key: 'cumulative', label: t`区间走势`, item: 'spark' },
+        {
+          key: 'rankChange',
+          label: t`名次变化`,
+          format: 'number',
+          digits: 0,
+          rules: [
+            { gt: 0, tone: 'up' },
+            { lt: 0, tone: 'down' },
+          ],
+        },
+        { key: 'earliestRank', label: t`区间首日名次`, format: 'number', digits: 0, signed: false },
+        { key: 'avgRank', label: t`平均名次`, format: 'number', digits: 1, signed: false },
+        { key: 'rankStd', label: t`名次波动`, format: 'number', digits: 1, signed: false },
+      ],
+    },
+    note(
+      'note',
+      t`照 tick-stock-panel 的涨幅轮动：每天把板块按成分股的平均涨幅排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。某天没数的名次记 999。信号：主线是近 3 天平均名次与最新名次都在前 10；新晋是首日在 30 名外、最新进前 20 且升了至少 20 名；退潮是首日在前 10、最新掉到 30 名外且降了至少 20 名；稳定是名次标准差 ≤ 5 且平均名次在前 20；波动是名次标准差 ≥ 20；每类只标前 8 个，一个板块中了几类时显示第一类。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。`,
+    ),
+  ],
+})
+
+/** 题材成分：联动组当前的概念（行业）里的票，按当天涨跌幅排；点一行联动品种。 */
+export const cnThemeMembers = (): AnalysisDefinition => ({
+  title: t`题材成分`,
+  components: [
+    { id: 'root', component: 'Column', children: ['table', 'note'] },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: query('cn.themeMembers', { ...DATE, board: { '@path': '/sector' } }),
+      link: 'symbol',
+      sortBy: 'change',
+      descending: true,
+      limit: 200,
+      empty: t`先在「板块涨幅轮动」或「市场主线」里点一个板块`,
+      columns: [
+        { key: 'name', label: t`名称`, item: 'symbol' },
+        { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
+        { key: 'change', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        {
+          key: 'boards',
+          label: t`连板`,
+          format: 'number',
+          digits: 0,
+          signed: false,
+          rules: [{ lte: 0, tone: 'muted' }],
+        },
+        { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
+      ],
+    },
+    note(
+      'note',
+      t`看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。`,
     ),
   ],
 })

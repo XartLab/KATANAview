@@ -851,6 +851,24 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rank-rotation.title', message: '板块涨幅轮动' }),
+        'cn-board-rank-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
+            message: 'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-members.title', message: '题材成分' }),
+        'cn-theme-members',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-members.reference',
+            message: 'KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-panel 的板块成分）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-abnormal-edge.title', message: '异动边缘' }),
         'cn-abnormal-edge',
         () =>

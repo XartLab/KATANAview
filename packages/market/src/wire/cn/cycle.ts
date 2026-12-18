@@ -156,6 +156,60 @@ export const CN_LIMIT_LADDER: DatasetDefinition<typeof cnLimitLadderParams> = {
   ],
 }
 
+export const cnBoardRankRotationParams = z
+  .object({
+    days: z.coerce.number().int().min(7).max(30).optional(),
+    kind: z.enum(['concept', 'industry']).optional(),
+    date: cnTradeDateParams.shape.date,
+  })
+  .strict()
+
+/**
+ * 板块涨幅轮动：最近 days 个交易日（7–30，不写是 12）每天把概念（行业）按成分股平均涨幅排名，一个成员一行，按最新名次排。
+ * 某天没上榜的名次记 999。signal 是主信号（signals 里的第一个）：主线 persistent（近 3 天平均与最新都在前 10）、新晋 rising
+ * （最早在 30 外、最新进前 20、升了至少 20 名）、退潮 fading（最早在前 10、最新掉到 30 外、降了至少 20 名）、稳定 institutional
+ * （名次标准差 ≤ 5 且平均在前 20）、波动 hot_money（标准差 ≥ 20），每类只给前 8。pcts、ranks 是从早到晚的 JSON 数组，cumulative 是从首日起的累计涨幅。
+ */
+export const CN_BOARD_RANK_ROTATION: DatasetDefinition<typeof cnBoardRankRotationParams> = {
+  id: 'cn.boardRankRotation',
+  name: 'Board rank rotation',
+  shape: 'table',
+  params: cnBoardRankRotationParams,
+  fields: [
+    field('member', 'Board', 'text', 'key'),
+    field('latestRank', 'Latest rank', 'number', 'value'),
+    field('earliestRank', 'Earliest rank', 'number', 'value'),
+    field('rankChange', 'Rank change', 'number', 'value'),
+    field('avgRank', 'Average rank', 'number', 'value'),
+    field('rankStd', 'Rank spread', 'number', 'value'),
+    field('latestChange', 'Latest change', 'number', 'percent', RATIO),
+    field('signal', 'Signal', 'text', 'category'),
+    field('signals', 'Signals', 'text', 'category'),
+    field('pcts', 'Daily changes', 'text', 'label'),
+    field('cumulative', 'Cumulative change', 'text', 'label'),
+    field('ranks', 'Daily ranks', 'text', 'label'),
+  ],
+}
+
+export const cnThemeMembersParams = z
+  .object({ board: z.string().max(60).optional(), date: cnTradeDateParams.shape.date })
+  .strict()
+
+/** 概念（行业）成分：一只票一行，按当天涨跌幅从高到低；boards 是当天的连板数（没涨停是 0）。 */
+export const CN_THEME_MEMBERS: DatasetDefinition<typeof cnThemeMembersParams> = {
+  id: 'cn.themeMembers',
+  name: 'Theme members',
+  shape: 'table',
+  params: cnThemeMembersParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('change', 'Change', 'number', 'percent', RATIO),
+    field('boards', 'Limit-up streak', 'number', 'value'),
+    field('amount', 'Turnover value', 'number', 'value', CNY),
+  ],
+}
+
 export const cnAbnormalEdgeParams = cnTradeDateParams
 
 /**
@@ -195,5 +249,7 @@ export const CN_CYCLE_DATASETS: readonly DatasetDefinition[] = [
   CN_MAINLINE,
   CN_MAINLINE_LEADERS,
   CN_LIMIT_LADDER,
+  CN_BOARD_RANK_ROTATION,
+  CN_THEME_MEMBERS,
   CN_ABNORMAL_EDGE,
 ]

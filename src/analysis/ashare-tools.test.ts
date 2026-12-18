@@ -67,6 +67,8 @@ describe('A 股的内置工具', () => {
       'cn-market-phase',
       'cn-mainline',
       'cn-day-ladder',
+      'cn-board-rank-rotation',
+      'cn-theme-members',
       'cn-abnormal-edge',
       'cn-similar-days',
       'cn-period-rank',

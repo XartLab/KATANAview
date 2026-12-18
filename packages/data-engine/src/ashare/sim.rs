@@ -11,6 +11,7 @@ use super::abnormal::{self, EdgeRow, Snapshot};
 use super::ladder::{self, Direction, LadderRow};
 use super::mainline::{self, DayRanking, Kind, Leader, MainlineRow, SegmentMainline};
 use super::phase::{self, LadderDay, Phase, Segment};
+use super::rotation::{self, MemberTrend};
 use crate::Result;
 use crate::error::invalid;
 
@@ -25,7 +26,7 @@ const KNOWN: [(&str, &str); 6] = [
     ("004997.XSHE", "ST模拟主板"),
 ];
 
-const CONCEPTS: [&str; 14] = [
+const CONCEPTS: [&str; 48] = [
     "机器人",
     "半导体",
     "算力",
@@ -40,6 +41,40 @@ const CONCEPTS: [&str; 14] = [
     "军工信息化",
     "铜缆高速连接",
     "AI 应用",
+    "人形机器人",
+    "存储芯片",
+    "光模块",
+    "液冷服务器",
+    "华为概念",
+    "鸿蒙",
+    "信创",
+    "网络安全",
+    "量子科技",
+    "6G",
+    "商业航天",
+    "无人机",
+    "稀土永磁",
+    "有色金属",
+    "黄金",
+    "锂矿",
+    "储能",
+    "风电",
+    "核电",
+    "特高压",
+    "充电桩",
+    "汽车零部件",
+    "医疗器械",
+    "中药",
+    "CRO",
+    "白酒",
+    "食品饮料",
+    "旅游酒店",
+    "跨境电商",
+    "游戏",
+    "影视传媒",
+    "短剧",
+    "券商",
+    "保险",
 ];
 /// 成分数千只的宽基标签：主线不该把它算进去（成分数上限 600）。
 const BROAD: &str = "融资融券";
@@ -472,6 +507,106 @@ pub fn limit_ladder(dates: &[String], direction: Direction) -> Result<Vec<Ladder
     ladder::ladder(frame, direction)
 }
 
+fn limit_of(symbol: &str) -> f64 {
+    match abnormal::board_of(symbol) {
+        abnormal::Board::Main => 0.10,
+        abnormal::Board::Chinext | abnormal::Board::Star => 0.20,
+        abnormal::Board::Bse => 0.30,
+    }
+}
+
+/// 每个概念有自己的节奏（周期 9–15 个交易日），涨跌在成分股里叠一层，板块名次就会轮动。
+fn concept_drift(concept: usize, n: i64) -> f64 {
+    let period = 9.0 + (concept % 7) as f64;
+    0.02 * (std::f64::consts::TAU * n as f64 / period + concept as f64).sin()
+}
+
+/// 某天一只票的涨跌幅（小数）：封住涨停（跌停）是涨跌停幅度，其余是主概念的节奏加噪声，压在涨跌停以内。
+fn change_of(stock: &Stock, s: usize, n: i64, up: u8, down: u8) -> f64 {
+    let limit = limit_of(&stock.symbol);
+    if up >= 1 {
+        return limit;
+    }
+    if down >= 1 {
+        return -limit;
+    }
+    let hot = if stock.concepts[0] == hot_concept(n) {
+        0.015
+    } else {
+        0.0
+    };
+    // 大盘一层：情绪弱的日子整体往下，免得涨停股把板块均值都抬成正的。
+    let market = (intensity(n) - 0.6) * 0.03;
+    let raw = (unit(s as u64, n as u64, 40) - 0.5) * 0.06 + concept_drift(stock.concepts[0], n) + hot + market;
+    round4(raw.clamp(-limit * 0.95, limit * 0.95))
+}
+
+fn round4(value: f64) -> f64 {
+    (value * 10_000.0).round() / 10_000.0
+}
+
+/// 板块涨幅轮动：最后 `keep` 天每天的排名与各成员的轮动信号。
+pub fn board_rotation(dates: &[String], keep: usize, kind: Kind) -> Result<Vec<MemberTrend>> {
+    let stocks = universe();
+    let (days, up) = simulate(&stocks, dates)?;
+    let down = simulate_down(&stocks, &days, &up);
+    let skip = days.len().saturating_sub(keep);
+    let (mut symbols, mut on, mut pcts) = (Vec::new(), Vec::new(), Vec::new());
+    for d in skip..days.len() {
+        for (s, stock) in stocks.iter().enumerate() {
+            symbols.push(stock.symbol.as_str());
+            on.push(dates[d].as_str());
+            pcts.push(change_of(stock, s, days[d], up[d][s], down[d][s]));
+        }
+    }
+    let changes = DataFrame::new_infer_height(vec![
+        Column::new("symbol".into(), symbols),
+        Column::new("date".into(), on),
+        Column::new("change_pct".into(), pcts),
+    ])?;
+    Ok(rotation::trends(&rotation::matrix(
+        changes,
+        membership(&stocks, kind)?,
+    )?))
+}
+
+/// 板块成分：`dates` 最后一天，一个概念（行业）里的票，按涨跌幅从高到低。
+pub struct MemberStock {
+    pub symbol: String,
+    pub name: String,
+    pub change: f64,
+    pub boards: u32,
+    pub amount: f64,
+}
+
+pub fn board_members(dates: &[String], member: &str) -> Result<Vec<MemberStock>> {
+    let stocks = universe();
+    let (days, up) = simulate(&stocks, dates)?;
+    let down = simulate_down(&stocks, &days, &up);
+    let Some(last) = days.len().checked_sub(1) else {
+        return Ok(Vec::new());
+    };
+    let n = days[last];
+    let mut out: Vec<MemberStock> = stocks
+        .iter()
+        .enumerate()
+        .filter(|(_, stock)| {
+            stock.concepts.iter().any(|&c| CONCEPTS[c] == member)
+                || INDUSTRIES[stock.industry] == member
+                || INDUSTRIES[stock.industry].starts_with(&format!("{member}-"))
+        })
+        .map(|(s, stock)| MemberStock {
+            symbol: stock.symbol.clone(),
+            name: stock.name.clone(),
+            change: change_of(stock, s, n, up[last][s], down[last][s]),
+            boards: u32::from(up[last][s]),
+            amount: amount(s, n),
+        })
+        .collect();
+    out.sort_by(|a, b| b.change.total_cmp(&a.change).then(a.symbol.cmp(&b.symbol)));
+    Ok(out)
+}
+
 /// 异动边缘：快照是 `date` 那天收盘前的历史偏离，叠加当天涨跌减板块基准。
 pub fn abnormal_edge(date: &str) -> Result<Vec<EdgeRow>> {
     let n = day_number(date)? as u64;
@@ -591,6 +726,18 @@ mod tests {
             down.iter()
                 .all(|r| ["limit_down", "recovery", "failed"].contains(&r.status))
         );
+    }
+
+    #[test]
+    fn rotation_ranks_every_concept_and_flags_some() {
+        let dates = trading_days(60);
+        let trends = board_rotation(&dates, 12, Kind::Concept).unwrap();
+        assert_eq!(trends.len(), CONCEPTS.len());
+        assert!(trends.iter().all(|t| t.ranks.len() == 12));
+        assert!(trends.iter().any(|t| !t.signals.is_empty()));
+        let members = board_members(&dates, CONCEPTS[0]).unwrap();
+        assert!(members.len() >= 50);
+        assert!(members.windows(2).all(|w| w[0].change >= w[1].change));
     }
 
     #[test]
