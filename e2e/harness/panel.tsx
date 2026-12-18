@@ -39,6 +39,7 @@ import { createBriefBook } from '../../src/analysis/brief/book'
 import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
   createLocalServiceMonitor,
+  discoverEndpoint,
   type LocalServiceMonitor,
   type ServiceEndpoint,
 } from '../../src/connections/local-service'
@@ -286,13 +287,17 @@ type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint 
 
 // 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
 // 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
-// 换票据、WebSocket、断线重连——都是真的。
+// 换票据、WebSocket、断线重连——都是真的。组件工作台（workbench.html，pnpm dev:workbench）里没有测试，才退回开发服务器的交接文件。
+const discover = async () => {
+  const fromTest = (window as DiscoverWindow).katanaDiscover
+  return fromTest ? await fromTest() : discoverEndpoint()
+}
 const serviceMonitor = connected
   ? createLocalServiceMonitor({
       intervalMs: 300,
       timeoutMs: 1000,
       available: () => true,
-      discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+      discover,
     })
   : null
 const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
@@ -1291,7 +1296,7 @@ const harness: PanelHarness = {
     })
   },
   publishAccountNames: async (accountConnections) => {
-    const endpoint = await (window as DiscoverWindow).katanaDiscover?.()
+    const endpoint = await discover()
     if (!endpoint) throw new Error('测试没给本机服务的地址（katanaDiscover）')
     const result = await createConnectionVault(endpoint).list()
     if (!result.ok) throw new Error(result.message)

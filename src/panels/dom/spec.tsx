@@ -11,7 +11,8 @@ import { templateEntries } from '../kit/TemplatesDialog'
 import type { Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
-import { DomBody, domViews } from './DomBody'
+import { DomBody } from './DomBody'
+import { domViews } from './dom-views'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
 // ATAS Smart DOM 补上的（2026-10-22 照其知识库的列、设置与热键）：成交自清、清空、笔数模式、直方 / 数字、成交量、最新成交、
