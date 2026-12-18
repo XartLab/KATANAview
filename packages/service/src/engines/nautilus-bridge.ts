@@ -133,7 +133,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   let catalogWaiting: ((result: EngineCatalogResult) => void)[] = []
   let lastCatalog: EngineAttachCatalog | null = null
   // 等 fills 分页回答的（一次只问一页）
-  let fillsWaiting: ((result: { ok: true; page: EngineFillsPage } | { ok: false; message: string }) => void) | null = null
+  let fillsWaiting: ((result: { ok: true; page: EngineFillsPage } | { ok: false; message: string }) => void) | null =
+    null
 
   let lockStop: EngineView['lockStop']
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
@@ -159,7 +160,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         fillsWaiting = null
         resolve(result)
       }
-      const timer = setTimeout(() => done({ ok: false, message: 'no fills page from the engine in time' }), stopTimeoutMs)
+      const timer = setTimeout(
+        () => done({ ok: false, message: 'no fills page from the engine in time' }),
+        stopTimeoutMs,
+      )
       fillsWaiting = done
     })
   }
