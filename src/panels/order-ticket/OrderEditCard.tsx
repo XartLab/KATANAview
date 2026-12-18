@@ -4,12 +4,11 @@ import { useState } from 'react'
 import type { OrderEditLook } from '../kit/link-bus'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
+import { legChange, legSideOk, type LegChange } from './order-edit-legs'
 
 // 改单模式（照 TradingView 新版，用户 2026-12-18 截图 15：图上拖了挂单，下单面板换成「Buy Limit 471.2782 @ 1,442.89」与 Confirm / Discard）。
 // 写改了什么（名字、数量、原价 → 新价）与确认 / 放弃；改的是挂单时，下面是它挂着的止盈止损：能改价、⊖ 撤、没有的填上就挂，
 // 确认时跟改价一起经执行网关（setBrackets）。数量改不了（网关的改单只改价），要改先放弃。
-
-export type LegChange = { takeProfit?: string | null; stopLoss?: string | null }
 
 export function OrderEditCard({
   edit,
@@ -38,14 +37,8 @@ export function OrderEditCard({
     setOrigin(edit.legs ?? null)
   }
   const entry = Number(edit.price)
-  const sideOk = (leg: 'takeProfit' | 'stopLoss', value: string | null) => {
-    if (value === null || !edit.side) return true
-    const above = leg === 'takeProfit' ? edit.side === 'buy' : edit.side === 'sell'
-    return above ? Number(value) > entry : Number(value) < entry
-  }
-  const change: LegChange = {}
-  for (const leg of ['takeProfit', 'stopLoss'] as const)
-    if (legs && origin && legs[leg] !== origin[leg]) change[leg] = legs[leg]
+  const sideOk = (leg: 'takeProfit' | 'stopLoss', value: string | null) => legSideOk(edit.side, entry, leg, value)
+  const change: LegChange = legs && origin ? legChange(origin, legs) : {}
   const invalid = legs !== null && (!sideOk('takeProfit', legs.takeProfit) || !sideOk('stopLoss', legs.stopLoss))
   const confirm = () => {
     if (edit.order && Object.keys(change).length > 0) onLegs?.(edit.order, change)
