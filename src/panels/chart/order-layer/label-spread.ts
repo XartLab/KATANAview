@@ -8,6 +8,11 @@ export const LABEL_STEP = 22
 
 export type LabelSlot = { id: string; y: number; column: 'left' | 'right' }
 
+/** 标签靠哪一列：药丸一律贴右（tagAlign 只管标签条），所以挂单、括号单的药丸和靠右的持仓条在同一列里叠。 */
+export function columnOf(tone: string, align: 'left' | 'right'): 'left' | 'right' {
+  return tone === 'position' ? align : 'right'
+}
+
 /** 每条线的标签要往下挪多少像素（负数往上，整数）；不用挪的不在结果里。 */
 export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP): Map<string, number> {
   const shifts = new Map<string, number>()

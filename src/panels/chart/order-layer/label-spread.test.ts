@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { LABEL_STEP, spreadLabels } from './label-spread'
+import { LABEL_STEP, columnOf, spreadLabels } from './label-spread'
 
 describe('标签摊开（价近的线，标签叠在一起时）', () => {
   it('隔得够开的不动', () => {
@@ -40,5 +40,12 @@ describe('标签摊开（价近的线，标签叠在一起时）', () => {
         { id: 'b', y: 101, column: 'right' },
       ]).size,
     ).toBe(0)
+  })
+
+  it('药丸一律贴右：括号单的止盈药丸和靠右的持仓条同一列，靠左的持仓条另一列', () => {
+    expect(columnOf('buy', 'left')).toBe('right')
+    expect(columnOf('sell', 'right')).toBe('right')
+    expect(columnOf('position', 'right')).toBe('right')
+    expect(columnOf('position', 'left')).toBe('left')
   })
 })

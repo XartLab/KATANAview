@@ -20,7 +20,7 @@ import {
 } from '../trade-overlay'
 import type { OrderLayerProps } from './order-layer-contract'
 import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
-import { spreadLabels } from './label-spread'
+import { columnOf, spreadLabels } from './label-spread'
 import { draftPill, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
 
 // 图上订单层（#253，照 TradingView 2026-12 版图上下单）：委托药丸、持仓标签条与 TP / SL 把手、拖出来的止盈止损草稿药丸。
@@ -465,7 +465,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     for (const [id, entry] of entries.current) {
       if (entry.dragging || entry.hold) continue
       const y = chart.priceToCoordinate(entry.line.options().price)
-      if (y !== null) slots.push({ id, y, column: entry.spec.align })
+      if (y !== null) slots.push({ id, y, column: columnOf(entry.spec.tone, entry.spec.align) })
     }
     const shifts = spreadLabels(slots)
     for (const [id, entry] of entries.current) {
