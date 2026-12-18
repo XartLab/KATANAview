@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Order } from '@katanaview/ledger'
 import { activateLocale } from '../../../i18n/i18n'
+import { entryPnlAt } from '../position-lines'
 import { entrySideOk } from '../trade-actions'
 import { orderLines, type TradeLineSpec } from '../trade-overlay'
 import { disposeEnvs, ordersOf, PERP, place, t, tradeEnv as env } from '../trade-test-env'
@@ -25,7 +26,7 @@ async function limitBuy() {
   await e.settle()
   const placed = await place(e.gateway, e.account, { side: 'buy', type: 'limit', qty: '2', price: '95' })
   await e.settle()
-  return { ...e, entry: placed.id! }
+  return { ...e, entry: (placed as { id?: string }).id! }
 }
 
 const linesOf = (orders: Order[]) => orderLines(orders, PERP, undefined, null, true, false, { projectEntry: pnl })
@@ -148,5 +149,28 @@ describe('挂单上的止盈止损在入场价哪一边', () => {
     expect(entrySideOk(sell, 'takeProfit', 99)).toBe(true)
     expect(entrySideOk(sell, 'stopLoss', 101)).toBe(true)
     expect(entrySideOk(buy, 'stopLoss', 100)).toBe(false)
+  })
+})
+
+describe('挂单上的腿的预计盈亏', () => {
+  it('按入场价 × 全部数量算：买 2 @95 的止盈 105 是 +20，卖单的止损反过来是亏', () => {
+    const spec = {
+      rev: 1,
+      deletedAt: null,
+      ref: PERP,
+      kind: 'linear' as const,
+      base: 'C1',
+      quote: 'USDT',
+      tickSize: '0.1',
+      contractSize: '1',
+      qtyStep: '0.001',
+      allowShort: true,
+    }
+    const buy = { accountId: 'a', instrument: PERP, side: 'buy' as const, qty: '2', price: '95', stopPrice: null }
+    expect(entryPnlAt('money', buy, spec, 105)).toMatchObject({ tone: 'up' })
+    expect(entryPnlAt('money', buy, spec, 105).text).toContain('20')
+    expect(entryPnlAt('ticks', buy, spec, 90)).toMatchObject({ tone: 'down' })
+    const sell = { ...buy, side: 'sell' as const }
+    expect(entryPnlAt('money', sell, spec, 100)).toMatchObject({ tone: 'down' })
   })
 })

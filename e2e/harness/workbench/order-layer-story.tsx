@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from 'react'
 import { createChart, type ChartApi } from '@katanaview/chart'
-import type { ExitLegName, Order, OrderType, PositionRow, Side } from '@katanaview/ledger'
+import type { ExitLegName, Order, OrderType, Side } from '@katanaview/ledger'
 import { OrderLayer } from '../../../src/panels/chart/order-layer/OrderLayer'
 import { TicketDraftPill } from '../../../src/panels/chart/order-layer/TicketDraftPill'
 import type { OrderLayerHandle, OrderLayerPorts } from '../../../src/panels/chart/order-layer/order-layer-contract'
 import type { PillState } from '../../../src/panels/chart/order-layer/pill-state'
-import { pnlAt, positionInput } from '../../../src/panels/chart/position-lines'
+import { entryPnlAt, pnlAt, positionInput } from '../../../src/panels/chart/position-lines'
 import { orderLineId, planTradeLines, POSITION_LINE } from '../../../src/panels/chart/trade-overlay'
 import { hoverLine, leaveChart } from './chart-pointer'
 import { Choice, GatewayControls, type Gateway } from './gateway-controls'
@@ -112,10 +112,7 @@ export function OrderLayerStory() {
     const up = (leg === 'takeProfit') === (side === 'buy')
     return Number((home + (up ? 1 : -1) * STEP * (leg === 'takeProfit' ? 12 : 8)).toFixed(4))
   }
-  const entryRow = (entry: Order): PositionRow => ({
-    ...positionRow(entry.side === 'buy' ? 0.5 : -0.5, Number(entry.price ?? entry.stopPrice)),
-  })
-  const projectEntry = (entry: Order, at: number) => pnlAt('money', entryRow(entry), SPEC, String(at))
+  const projectEntry = (entry: Order, at: number) => entryPnlAt('money', entry, SPEC, at)
   const orders = [
     entryOrder,
     ...(['takeProfit', 'stopLoss'] as const).flatMap((leg) => {

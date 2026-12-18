@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { dec, type Order, type PositionRow, type Trade, type Trip } from '@katanaview/ledger'
+import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
 import type { ExecutionResult } from '../../execution/client'
 import type { PanelContext } from '../kit/types'
 import { useReplay } from '../../connections/data-sources'
@@ -18,7 +18,7 @@ import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
 import { isPnlUnit, nextPnlUnit } from './position-pnl'
-import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
+import { entryPnlAt, pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines } from './order-layer/trade-lines'
 import { OrderLayer } from './order-layer/OrderLayer'
 import type { OrderLayerHandle, OrderLayerPorts, ProtectionInput } from './order-layer/order-layer-contract'
@@ -85,18 +85,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
   // 挂单上的止盈止损（从委托药丸拖出 TP / SL）：场所没说不能的账户；腿的预计盈亏按入场价 × 入场单数量
-  const entryRow = (entry: Order): PositionRow => ({
-    accountId: entry.accountId,
-    instrument: entry.instrument,
-    leg: 'net',
-    qty: entry.side === 'buy' ? entry.qty : `-${entry.qty}`,
-    avgPrice: entry.price ?? entry.stopPrice,
-    lots: [],
-    realizedPnl: [],
-    fees: [],
-  })
-  const projectEntry = (entry: Order, price: number) =>
-    pnlAt(bracketUnit, entryRow(entry), instrumentSpec, String(price))
+  const projectEntry = (entry: Order, price: number) => entryPnlAt(bracketUnit, entry, instrumentSpec, price)
   const bracketAccounts = new Set(
     accounts.filter((account) => host.execution.canAttachBrackets(account)).map((account) => account.id),
   )
