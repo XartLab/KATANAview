@@ -34,27 +34,12 @@ import {
   type DomView,
 } from './dom-painter'
 import { canvasFont } from '../kit/canvas-font'
+import { centerAllDoms, domViews, type DomCommands } from './dom-views'
 
 // 市场深度主体（主线程这一半）：列头是 DOM；行交给画图 Worker 画，数据也在 Worker 里收（dom-painter.ts）。
 // 这里算画法参数（档位、颜色、字体）、显示状态，把滚轮与「回到中间」转过去。
 // 热键与右键菜单照 ATAS Smart DOM（Center / Center All / Clear Current Trades / Clear Depth Changes / Apply Auto Scale /
 // Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
-
-type DomCommands = {
-  center(): void
-  clearTrades(): void
-  restoreTrades(): void
-  resetProfile(): void
-  clearChanges(): void
-}
-
-/** 工具条的「回到中间」够不着主体的状态，经这张表找到它（跟图表的 liveCharts 一样）。 */
-export const domViews = new Map<string, DomCommands>()
-
-/** 全部市场深度回到中间（ATAS 的 Center All Smart DOM Windows）。 */
-export const centerAllDoms = () => {
-  for (const view of domViews.values()) view.center()
-}
 
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   useLingui()
