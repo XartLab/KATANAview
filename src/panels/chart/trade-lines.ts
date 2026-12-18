@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineGhost, PriceLineInput } from '@katanaview/chart'
-import type { LineTone, TradeLineSpec } from './trade-overlay'
+import { pillLook } from './pill-state'
+import { DRAFT_LINE, type LineTone, type TradeLineSpec } from './trade-overlay'
 
 // 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
 // 拖着的那条线不被台账的更新顶回去（回放里浮动盈亏每 250ms 变一次，线正被按住时不能把价放回原处）；hold 是改价待定、提交中，同样按住。
@@ -16,22 +16,16 @@ export type TradeLineEntry = {
 }
 export type TradeLineColors = Record<LineTone, string>
 
-/** 标签条左边的小块：⇅ 用持仓线的颜色；草稿的「确认」用涨色、「放弃」「撤销」用持仓线的颜色（实线框）。TP / SL 把手不在这里，见 ghostsOf。 */
-function chipsOf(spec: TradeLineSpec, colors: TradeLineColors, up: string): PriceLineChip[] {
+/** 标签条左边的小块：只剩 ⇅（持仓线的颜色）。TP / SL 把手见 ghostsOf；草稿的 ✓ ⟲ 在草稿药丸上，见 draftPill。 */
+function chipsOf(spec: TradeLineSpec, colors: TradeLineColors): PriceLineChip[] {
   return spec.chips
-    .filter((chip) => !isLeg(chip.key))
-    .map((chip) =>
-      chip.key === 'reverse'
-        ? { key: 'reverse', icon: 'reverse', color: spec.look?.line ?? colors.position, interactive: chip.interactive }
-        : chip.key === 'undo'
-          ? { key: 'undo', text: t`撤销`, color: spec.look?.line ?? colors.position, interactive: chip.interactive }
-          : {
-              key: chip.key,
-              text: chip.key === 'confirm' ? t`确认` : t`放弃`,
-              color: chip.key === 'confirm' ? up : (spec.look?.line ?? colors.position),
-              interactive: chip.interactive,
-            },
-    )
+    .filter((chip) => chip.key === 'reverse')
+    .map((chip) => ({
+      key: 'reverse',
+      icon: 'reverse',
+      color: spec.look?.line ?? colors.position,
+      interactive: chip.interactive,
+    }))
 }
 
 const isLeg = (key: string) => key === 'takeProfit' || key === 'stopLoss'
@@ -76,11 +70,44 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, 
     tagBackground: spec.look?.background ?? null,
     tagClickable: spec.interactive && spec.look?.clickable === true,
     tagStyle: spec.tone === 'position' ? 'bar' : 'pill',
-    chips: chipsOf(spec, colors, up),
+    chips: chipsOf(spec, colors),
     ghosts: ghostsOf(spec, up, down),
     step: spec.step ?? 0,
   }
 }
+
+/**
+ * 拖出来、还没确认的止盈止损草稿（#1732 F6）：跟委托药丸改价待定同一个样子（虚框、⟲ 放弃 ✓ 确认，圆钮同一套弹簧弹出），
+ * 能再拖着改价；第二段写成交在那个价上的预计盈亏。
+ */
+export function draftPill(draft: {
+  price: number
+  title: string
+  color: string
+  body: string
+  bodyColor: string | null
+  step: number
+}): PriceLineInput {
+  const pending = pillLook({ kind: 'pending', from: draft.price, price: draft.price })
+  return {
+    price: draft.price,
+    color: draft.color,
+    lineStyle: 'dashed',
+    id: DRAFT_LINE,
+    title: draft.title,
+    body: draft.body,
+    bodyColor: draft.bodyColor,
+    tag: true,
+    tagStyle: 'pill',
+    draggable: true,
+    step: draft.step,
+    buttons: pending.buttons,
+    tagDashed: pending.dashed,
+  }
+}
+
+/** 刚改过的止盈止损（不用确认、直接生效的那种）：那一边的药丸上留一颗 ⟲ 撤销，跟委托药丸改价后的撤销同一颗。 */
+export const UNDO_BUTTONS = pillLook({ kind: 'undoable', from: 0, price: 0 }).buttons
 
 /** 后复权时（图上的价乘了复权因子）交易线照画、能点 ✕，但都不能拖：拖到的价不是成交价（#460）。 */
 export const pinTradeLines = (specs: readonly TradeLineSpec[], rescaled: boolean): TradeLineSpec[] =>

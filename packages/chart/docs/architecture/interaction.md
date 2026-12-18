@@ -30,6 +30,7 @@
   给了 `step`（最小价位）的线，拖到的价吸附到它的整数倍。拖的时候 1:1 跟手，不走动画。
   标签条上下的虚线小块（`ghosts`）同样是把手，悬停才露、才命中。药丸样式（`tagStyle: 'pill'`）的价格线：悬停的命中变了（`hoverChanged`，id 是线的或以 `线 id:` 开头）就露出握把与 ⊖；
   ⊖ 命中 `线 id:close`，左边的圆钮（`buttons`）命中 `线 id:key`。圆钮收起时指针还在线上，⊖ 等指针离开一次才露、才命中（⊖ 与 ⟲ 同一个位置）。
+  悬停或拖着的药丸经 `crosshairGaps` 报它占的矩形（含圆钮、⊖），上层画十字线时按奇偶规则挖掉这些矩形，横线竖线都不穿过药丸（照 TradingView）。
 - **光标**（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：绘图区里的鼠标指针由
   `crosshair.mode` 定（`src/view/cursors.ts`）。`normal` 是十字线，指针是十字；`hidden` 是帮助中心说的 "The classic arrow without a crosshair"，
   系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取

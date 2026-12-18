@@ -5,6 +5,7 @@ import { PILL } from './order-pill'
 import { PriceScale } from '../model/price-scale'
 import type { Frame } from '../render/frame'
 import { drawMain } from '../render/main-layer'
+import { drawOverlay } from '../render/overlay-layer'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar } from '../model/types'
 
@@ -213,5 +214,40 @@ describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
     drawMain(recorder().ctx, view)
     expect(line.primitive.animating!(60)).toBe(true)
     expect(line.primitive.animating!(130)).toBe(false)
+  })
+
+  it('十字线穿过悬停、拖着的药丸时让开（照 TradingView）：药丸那一块从十字线的画区里挖掉；平时照画', () => {
+    const line = pill()
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const y = view.price.yOf(100)
+    const clips = () => {
+      const { ctx, calls } = recorder()
+      drawOverlay(ctx, view, { index: 1, y })
+      return { clip: calls.filter((call) => call.op === 'clip' && call.args[0] === 'evenodd'), calls }
+    }
+    expect(clips().clip).toHaveLength(0)
+    line.primitive.hoverChanged!('order-1')
+    view.now = 200
+    drawMain(recorder().ctx, view)
+    const hovered = clips()
+    expect(hovered.clip).toHaveLength(1)
+    const top = Math.round(y - PILL.height / 2)
+    const gap = hovered.calls.find((call) => call.op === 'rect' && call.args[1] === top && call.args[3] === PILL.height)
+    expect(gap).toBeDefined()
+    // 挖掉的一块从 ⊖ 的左边到尖头
+    expect((gap!.args[0] as number) + (gap!.args[2] as number)).toBe(400 - PILL.rightGap)
+    expect(gap!.args[0] as number).toBeLessThan(400 - PILL.rightGap - 40)
+    line.primitive.hoverChanged!(null)
+    const hit = line.primitive.hitTest!(
+      xs.find((x) => line.primitive.hitTest!(x, y)?.id === 'order-1')!,
+      y,
+    )!
+    hit.drag!.move(0, view.price.yOf(104))
+    drawMain(recorder().ctx, view)
+    expect(clips().clip).toHaveLength(1)
+    hit.drag!.end()
+    drawMain(recorder().ctx, view)
+    expect(clips().clip).toHaveLength(0)
   })
 })

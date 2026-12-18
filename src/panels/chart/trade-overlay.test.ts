@@ -161,17 +161,8 @@ describe('仓位线', () => {
       { key: 'takeProfit', interactive: false, draggable: false },
       { key: 'stopLoss', interactive: false, draggable: false },
     ])
-    // 刚改过止盈止损：多一块「撤销」
-    expect(positionLine(held, { reverseButton: false, hasTakeProfit: true, undo: true })!.chips).toEqual([
-      { key: 'stopLoss', interactive: false, draggable: true },
-      { key: 'undo', interactive: true },
-    ])
-    // 有拖出来的草稿（#1732 F6）：占位块换成能点的「确认」「放弃」
-    expect(positionLine(held, { draft: true })!.chips).toEqual([
-      { key: 'reverse', interactive: true },
-      { key: 'confirm', interactive: true },
-      { key: 'discard', interactive: true },
-    ])
+    // 有拖出来的草稿（#1732 F6）：标签条上不给把手，也没有文字的「确认」「放弃」（✓ ⟲ 在草稿药丸上）
+    expect(positionLine(held, { draft: true })!.chips).toEqual([{ key: 'reverse', interactive: true }])
     expect(positionLine(held, { editable: false, id: 'trade:ro:a1' })).toMatchObject({
       id: 'trade:ro:a1',
       chips: [],

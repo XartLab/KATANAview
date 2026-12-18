@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
-import { orderLineId, type TradeLineSpec } from './trade-overlay'
+import { pillLook } from './pill-state'
+import { draftPill, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { DRAFT_LINE, orderLineId, type TradeLineSpec } from './trade-overlay'
 
 // 图上交易线跟台账对上（#253）：多的摘、少的加、变了的改；拖着的线不被台账的更新顶回去。
 
@@ -155,21 +156,18 @@ describe('图上的交易线', () => {
     expect(applied[0].chips).toBeUndefined()
   })
 
-  it('止盈止损把手是标签条上下的虚线小块（TP 在上、SL 在下）；「撤销」块用持仓线的颜色；最小价位交成 step', () => {
+  it('止盈止损把手是标签条上下的虚线小块（TP 在上、SL 在下）；标签条上没有文字块；最小价位交成 step', () => {
     const { chart, created } = fakeChart()
     const entries = new Map<string, TradeLineEntry>()
     const held = spec('p', {
       id: 'trade:position',
       align: 'right',
       step: 0.5,
-      chips: [
-        { key: 'takeProfit', interactive: false, draggable: true },
-        { key: 'undo', interactive: true },
-      ],
+      chips: [{ key: 'takeProfit', interactive: false, draggable: true }],
     })
     syncTradeLines(entries, [held], chart, COLORS, LOOK, () => {})
     expect(created[0].step).toBe(0.5)
-    expect(created[0].chips).toEqual([{ key: 'undo', text: '撤销', color: '#08f', interactive: true }])
+    expect(created[0].chips).toEqual([])
     expect(created[0].ghosts).toEqual([{ key: 'tp', text: 'TP', color: LOOK.up, at: 'above' }])
   })
 
@@ -264,5 +262,28 @@ describe('图上的交易线', () => {
     const readOnly = fakeChart()
     syncTradeLines(new Map(), [{ ...held(0), interactive: false }], readOnly.chart, COLORS, LOOK, () => {})
     expect(readOnly.created[0].tagClickable).toBe(false)
+  })
+})
+
+describe('持仓止盈止损的草稿与撤销：跟委托药丸同一种圆钮', () => {
+  it('草稿画成待定的药丸：虚框、⟲ ✓ 两颗圆钮（跟改价待定同一组），能再拖，没有文字的「确认」「放弃」', () => {
+    const input = draftPill({ price: 105, title: '止盈', color: '#0f0', body: '+15.00', bodyColor: '#0f0', step: 0.5 })
+    const pending = pillLook({ kind: 'pending', from: 105, price: 105 })
+    expect(input).toMatchObject({
+      id: DRAFT_LINE,
+      tag: true,
+      tagStyle: 'pill',
+      tagDashed: true,
+      draggable: true,
+      step: 0.5,
+      buttons: pending.buttons,
+    })
+    expect(input.buttons!.map((button) => button.key)).toEqual(['revert', 'confirm'])
+    expect(input.chips ?? []).toEqual([])
+  })
+
+  it('不用确认、直接改了的止盈止损：那一边的药丸留一颗 ⟲，跟委托药丸改价后的撤销同一颗', () => {
+    expect(UNDO_BUTTONS).toEqual(pillLook({ kind: 'undoable', from: 1, price: 2 }).buttons)
+    expect(UNDO_BUTTONS).toEqual([{ key: 'revert', icon: 'revert' }])
   })
 })

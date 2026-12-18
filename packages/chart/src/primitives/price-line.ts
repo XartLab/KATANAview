@@ -575,6 +575,15 @@ export function priceLine(input: PriceLineInput) {
       }
       return Math.abs(y - drawnAt) > HIT_PX ? null : line()
     },
+    crosshairGaps: () => {
+      if (!pillBox || !(hovered || origin !== null)) return []
+      const left = Math.min(
+        pillBox.left,
+        ...pillBox.buttons.map((button) => button.cx - button.r),
+        ...(pillBox.cancel && hovered ? [pillBox.cancel.cx - pillBox.cancel.r] : []),
+      )
+      return [{ left, top: pillBox.top, right: pillBox.right, bottom: pillBox.bottom }]
+    },
     hoverChanged(next) {
       const id = options.id
       const over = id !== null && next !== null && (next === id || next.startsWith(`${id}:`))

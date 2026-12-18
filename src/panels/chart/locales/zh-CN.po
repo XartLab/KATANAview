@@ -7085,7 +7085,6 @@ msgid "撤全部挂单"
 msgstr "撤全部挂单"
 
 #: src/panels/chart/spec.tsx
-#: src/panels/chart/trade-lines.ts
 msgid "撤销"
 msgstr "撤销"
 
@@ -7248,10 +7247,6 @@ msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
 msgstr "放大"
-
-#: src/panels/chart/trade-lines.ts
-msgid "放弃"
-msgstr "放弃"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
@@ -9880,10 +9875,6 @@ msgstr "确定"
 msgid "study.kst.title"
 msgstr "确定性趋势指标 KST"
 
-#: src/panels/chart/trade-lines.ts
-msgid "确认"
-msgstr "确认"
-
 #: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "确认{name} {code}"
@@ -10925,8 +10916,8 @@ msgid "范围图柱不支持回放"
 msgstr "范围图柱不支持回放"
 
 #: src/panels/chart/TradeOverlay.tsx
-msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
-msgstr "草稿：{draftText}（点仓位线上的「确认」才挂单）"
+msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
+msgstr "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
