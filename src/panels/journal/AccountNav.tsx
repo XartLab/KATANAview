@@ -57,10 +57,7 @@ export function AccountNav({
   const choice: BenchmarkChoice = isBenchmark(ctx.settings.benchmark) ? ctx.settings.benchmark : 'auto'
   const benchSymbol = accountBenchmark(choice, main, meta.market)
   const dayRef = main ?? (meta.market === 'ashare' ? '000300.XSHG' : 'BTCUSDT.BINANCE')
-  const symbols = useMemo(
-    () => (benchSymbol && !instruments.includes(benchSymbol) ? [...instruments, benchSymbol] : instruments),
-    [instruments, benchSymbol],
-  )
+  const symbols = benchSymbol && !instruments.includes(benchSymbol) ? [...instruments, benchSymbol] : instruments
   const closes = useManyDayCloses(
     symbols,
     meta.start - LOOKBACK_MS,

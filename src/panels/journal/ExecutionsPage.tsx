@@ -36,10 +36,7 @@ export function ExecutionsPage({
       onSelect: () => act({ type: 'trade.delete', ids: picked.map((row) => row.id) }),
     },
   ]
-  if (rows.length === 0)
-    return (
-      <PanelState title={t`没有成交记录`} />
-    )
+  if (rows.length === 0) return <PanelState title={t`没有成交记录`} />
   return (
     <DataTable
       ctx={ctx}

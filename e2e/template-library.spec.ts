@@ -18,8 +18,7 @@ async function openLibrary(page: Page) {
   return dialog
 }
 
-test('模板库：搜工具名、收藏后刷新还在「已收藏」、键盘 Enter 照它新建', async ({ page, lane }) => {
-  void lane
+test('模板库：搜工具名、收藏后刷新还在「已收藏」、键盘 Enter 照它新建', async ({ page, lane: _lane }) => {
   await openApp(page)
 
   let dialog = await openLibrary(page)

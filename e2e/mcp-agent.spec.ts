@@ -117,5 +117,4 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   await expect(connectAgent(url, token)).rejects.toThrow(/401|Unauthorized|unauthorized/)
   // 授权不删：登记还在，要删在 Agent 行里点。
   await expect(agents.getByText('claude-code')).toBeVisible()
-  void agent
 })
