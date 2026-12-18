@@ -441,11 +441,20 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const draftText = liveDraft
     ? `${exitLegName(liveDraft.leg)} ${draftBody && hasPnl(draftBody) ? draftBody.text : ''}`.trim()
     : ''
-  const moveDraft = useEffectEvent((line: PriceLine, event: PriceLineDragEvent) => {
-    if (event.phase !== 'end' || !liveDraft || !protectRow?.qty) return
+  const moveDraft = useEffectEvent((chart: ChartApi, line: PriceLine, event: PriceLineDragEvent) => {
+    if (!liveDraft || !protectRow?.qty) return
+    const { up, down } = palette(chart).look
+    const showPnl = (price: number) => {
+      const shown = pnlAt(bracketUnit, protectRow, instrumentSpec, String(price))
+      if (shown && hasPnl(shown)) line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'down' ? down : up })
+    }
+    if (event.phase === 'start') return
+    if (event.phase === 'move') return showPnl(event.price)
     const last = trading.last === null ? null : Number(trading.last)
-    if (legSideOk(protectRow.qty, liveDraft.leg, event.price, last)) setDraft({ ...liveDraft, price: event.price })
-    else line.glideTo(liveDraft.price)
+    if (event.phase === 'end' && legSideOk(protectRow.qty, liveDraft.leg, event.price, last))
+      return setDraft({ ...liveDraft, price: event.price })
+    showPnl(liveDraft.price)
+    line.glideTo(liveDraft.price)
   })
   const drawDraft = useEffectEvent((chart: ChartApi) => {
     if (!liveDraft) return null
@@ -460,7 +469,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         step: step ?? 0,
       }),
     )
-    const stop = line.subscribeDrag((event) => moveDraft(line, event))
+    const stop = line.subscribeDrag((event) => moveDraft(chart, line, event))
     return { line, stop }
   })
   useEffect(() => {
