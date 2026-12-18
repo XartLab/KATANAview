@@ -1076,7 +1076,7 @@ export function createGateway(deps: GatewayDeps) {
         /*i18n*/ {
           id: 'execution.invalid.triggerPxType',
           message: '这个账户的场所的 {field} 触发价不能选 {type}',
-          values: { field, type: String(value) },
+          values: { field, type: String(value as TriggerPxType) },
         },
       )
     return value as TriggerPxType
@@ -3442,7 +3442,7 @@ export function createGateway(deps: GatewayDeps) {
   const REPLACE_WAIT_MS = 15_000
 
   function settleReplacements() {
-    for (const [id, item] of [...replacing]) {
+    for (const [id, item] of replacing) {
       const order = orderOf(id)
       if (order && isLiveOrder(order)) {
         if (wallNow() - item.at > REPLACE_WAIT_MS) replacing.delete(id)
@@ -3505,6 +3505,7 @@ export function createGateway(deps: GatewayDeps) {
         else log.error('execution', `${entry.id} 重挂失败：${plain.ok ? '' : messageText(plain.message)}`)
       },
     })
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
     const canceled = cancelOrder(entry, '改为随单止盈止损：撤了重挂')
     if (!canceled.ok) {
       replacing.delete(entry.id)
