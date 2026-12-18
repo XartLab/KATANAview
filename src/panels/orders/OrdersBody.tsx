@@ -58,7 +58,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
     },
   }
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame ctx={ctx} strip>
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (

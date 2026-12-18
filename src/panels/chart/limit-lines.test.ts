@@ -23,6 +23,7 @@ const fakeChart = () => {
         applyOptions: (patch) => void Object.assign(entry.input, patch),
         options: () => entry.input as never,
         subscribeDrag: () => () => {},
+        glideTo: (price) => void Object.assign(entry.input, { price }),
         remove: () => void (entry.removed = true),
       }
     },

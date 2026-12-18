@@ -25,12 +25,14 @@ import {
   instanceStateName,
   isLiveExec,
   minutesUntil,
+  pnlTone,
   type InstanceRow,
 } from './run-center-model'
 
 // 实例列表（#1478，ADR 0042）：一行一个实例，列是策略（名字加版本）、账户（带实盘或模拟牌）、品种、状态灯、操作。
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
 // 恢复要确认，框里写明账户和是否实盘，交易锁锁着时按钮灰着。「参数」在行内展开成表单。
+// 今日盈亏与成交笔数是引擎算的（UTC 日，今天的成交；k-atana snapshot._today）。点一行选中这个实例，下面的计划、订单、成交、仓位只看它；再点一次回到全部。
 
 type Dialog = { command: EngineInstanceCommand; row: InstanceRow }
 
@@ -42,9 +44,14 @@ export function InstancesView({
   guards,
   rejects,
   now,
+  selected,
+  onSelect,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
+  /** 选中的实例（下面几块只看它）；null 是全部。 */
+  selected: string | null
+  onSelect: (id: string | null) => void
   /** 服务存的各实例额度、回撤和风控暂停（engine.watch 的 view.budgets）。 */
   budgets: Record<string, EngineBudgetState>
   /** 各账户怎么守额度（engine.watch 的 view.accountGuards）。 */
@@ -106,6 +113,21 @@ export function InstancesView({
       },
     },
     {
+      id: 'pnl',
+      type: 'custom',
+      text: (row) => row.instance.pnlToday ?? '',
+      cell: (row) => {
+        const tone = pnlTone(row.instance.pnlToday)
+        return <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{row.instance.pnlToday ?? DASH}</span>
+      },
+    },
+    {
+      id: 'fills',
+      type: 'custom',
+      text: (row) => String(row.instance.fillsToday ?? ''),
+      cell: (row) => <FillCount count={row.instance.fillsToday} />,
+    },
+    {
       id: 'budget',
       type: 'custom',
       text: (row) => budgetSummary(budgets[row.instance.id]?.budget ?? null),
@@ -135,7 +157,8 @@ export function InstancesView({
         const { instance } = row
         const state = effectiveState(instance, budgets[instance.id])
         return (
-          <span className="kc-run-actions">
+          // 行上的按钮不算点这一行：不然点完「暂停」再点「恢复」会把刚选中的实例又取消掉
+          <span className="kc-run-actions" onClick={(event) => event.stopPropagation()}>
             {instanceActions(state).map((command) => {
               const blocked = command === 'resume' && locked
               const name = instanceActionName(command)
@@ -178,12 +201,14 @@ export function InstancesView({
     },
   ]
   const layout: GridColumnLayout[] = [
-    { id: 'strategy', label: t`策略`, width: 200, visible: true },
+    { id: 'strategy', label: t`策略`, width: 180, visible: true },
+    { id: 'state', label: t`状态`, width: 90, visible: true },
+    { id: 'pnl', label: t`今日盈亏`, width: 90, visible: true, align: 'end' },
+    { id: 'fills', label: t`今日成交`, width: 72, visible: true, align: 'end' },
+    { id: 'actions', label: t`操作`, width: 260, visible: true },
     { id: 'account', label: t`账户`, width: 130, visible: true },
     { id: 'symbols', label: t`品种`, width: 130, visible: true },
-    { id: 'state', label: t`状态`, width: 90, visible: true },
     { id: 'budget', label: t`额度`, width: 240, visible: true },
-    { id: 'actions', label: t`操作`, width: 260, visible: true },
   ]
 
   return (
@@ -195,6 +220,7 @@ export function InstancesView({
         <p className="kc-run-empty">{t`引擎里没有实例`}</p>
       ) : (
         <DataGrid
+          key={selected ?? ''}
           columns={columns}
           layout={layout}
           rows={rows}
@@ -219,7 +245,8 @@ export function InstancesView({
           expanded={expanded}
           onExpandedChange={(id, next) => setOpen(next ? { id, kind: open?.id === id ? open.kind : 'params' } : null)}
           density="relaxed"
-          selectable={false}
+          restoreRow={selected}
+          onOpen={(row) => onSelect(row.instance.id === selected ? null : row.instance.id)}
           autoRowHeight
           ruled
           stretch
@@ -333,5 +360,18 @@ function CommandDialog({
         <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能发。`}</p>
       </div>
     </ConsoleDialog>
+  )
+}
+
+const DASH = '—'
+
+/** 今日成交笔数；有新成交时数字闪一下（成交到了的反馈，不是装饰）。 */
+function FillCount({ count }: { count: number | null }) {
+  const [first] = useState(count)
+  if (count === null) return <span>{DASH}</span>
+  return (
+    <span key={count} className={`kc-run-fills${count !== first ? ' is-new' : ''}`}>
+      {count}
+    </span>
   )
 }

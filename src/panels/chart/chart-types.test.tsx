@@ -114,7 +114,7 @@ describe('图型下拉', () => {
         足迹图: 'Shift+K',
         空心蜡烛: 'Shift+T',
         线: 'Shift+L',
-        美国线: 'Shift+B',
+        美国线: 'Shift+O',
         隐藏: 'Shift+H',
         面积: 'Shift+M',
       },

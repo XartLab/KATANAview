@@ -16,6 +16,7 @@ import {
   type EngineHost,
   type EngineSetParamsResult,
   type EngineStopResult,
+  type EngineSnapshot,
   type EngineView,
 } from '@katanaview/market/wire/engine'
 import {
@@ -32,6 +33,8 @@ import {
 } from '@katanaview/market/wire/engine-orders'
 import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
+import type { Trading } from '../trading/ops.ts'
+import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
 import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
 
 export type EngineBridgeOptions = {
@@ -50,9 +53,17 @@ export type EngineBridgeOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
+/** 引擎的成交进台账要的两样（交易模块给）：回报入口与品种规格登记。 */
+export type EngineLedgerTarget = Pick<Trading, 'reports' | 'addSpecs'>
+
 export type EngineBridge = EngineHost & {
+  /** 交易模块接上：每一帧里订单状态或成交变了，就把引擎账户的委托、成交、持仓、余额经回报入口写进台账。 */
+  attachLedger(target: EngineLedgerTarget): void
   close(): void
 }
+
+// 余额也要跟着走：订单与成交都没变时，至少这么久写一次（台账账户表的余额、浮动盈亏）。起步值，待定。
+const LEDGER_REFRESH_MS = 30_000
 
 const detail = (error: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }): string => {
   const first = error.issues[0]
@@ -111,6 +122,26 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   let orders: EngineOrderGateway | null = null
   let rejects: EngineOrderRejectRecord[] = []
   let unwatchFeed: (() => void) | undefined
+  let ledger: EngineLedgerTarget | null = null
+  let ledgerKey = ''
+  let ledgerAt = 0
+  let ledgerIdentity: ReturnType<typeof engineIdentity> = null
+  const toLedger = (snapshot: EngineSnapshot) => {
+    if (!ledger) return
+    const key = reportKey(snapshot)
+    if (key === ledgerKey && now() - ledgerAt < LEDGER_REFRESH_MS) return
+    const report = engineReport(snapshot, now())
+    if (!report) return
+    ledgerKey = key
+    ledgerAt = now()
+    ledgerIdentity = report.identity
+    ledger.addSpecs(report.specs)
+    ledger.reports.snapshot(report.identity, report.data)
+  }
+  const ledgerGone = () => {
+    if (ledger && ledgerIdentity) ledger.reports.link(ledgerIdentity, 'disconnected', false)
+    ledgerKey = ''
+  }
   const guards = (next: Pick<EngineView, 'snapshot'>): EngineView['accountGuards'] => {
     if (!orders || !next.snapshot) return undefined
     const out: Record<string, 'before' | 'after'> = {}
@@ -289,6 +320,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停（过不了就撤销记录，下一帧再试）。
         const { pauses } = budgets.observe(snapshot.data)
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
+        toLedger(snapshot.data)
         for (const { id, drawdown, line } of pauses) {
           options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
           void send({ type: 'instance.pause', id, reason: DRAWDOWN_REASON }, 'pause').then((result) => {
@@ -301,6 +333,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       },
       close: (info) => {
         settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
+        ledgerGone()
         // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
           ...view,
@@ -361,6 +394,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         if (view.link === 'connected') sendFeed(items)
       })
       publish(view)
+    },
+    attachLedger(target) {
+      ledger = target
+      ledgerKey = ''
+      if (view.snapshot) toLedger(view.snapshot)
     },
     async confirmBudget(id) {
       const result = budgets.confirm(id)

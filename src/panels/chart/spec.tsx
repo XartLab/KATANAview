@@ -99,7 +99,8 @@ import {
   validIntervalKey,
 } from './timeframes'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
-import { ONE_TAP_FIELD } from '../kit/one-tap'
+import { confirmAboveField } from '../kit/confirm-rule'
+import { OrderConfirmDialog } from '../kit/OrderConfirmDialog'
 import { PNL_UNITS } from './position-pnl'
 import { copyScreenshot, saveScreenshot } from './LiveChart'
 import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
@@ -982,7 +983,7 @@ const fields: FieldSpec[] = [
     }),
   },
   { key: 'showTradingPanel', label: msg`交易面板`, tab: 'trading', type: 'bool', default: false },
-  ONE_TAP_FIELD,
+  confirmAboveField('trading'),
   {
     key: 'positionAccount',
     label: msg`仓位账户`,
@@ -1004,7 +1005,7 @@ const fields: FieldSpec[] = [
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。', context: 'tooltip' }),
+    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。', context: 'tooltip' }),
   },
   // 仓位线的显隐、偏移、颜色（#1732 F5，照 ATAS Trading settings › Position：Visibility、Offset、Text Color、Background、
   // Positive / Negative PnL，help.atas.net trading-settings，2026-11-10 读自 #1732 调研第 28 行）
@@ -1886,6 +1887,7 @@ export const chartSpec: PanelSpec = {
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,
+    orderConfirm: OrderConfirmDialog,
     trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),

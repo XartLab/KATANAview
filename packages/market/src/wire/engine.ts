@@ -92,7 +92,25 @@ export const engineRoleAllows = (role: Role, op: EngineOpName): boolean =>
 
 // ---- 桥的帧（snake_case，照 Nautilus）→ 我们的形状 ----
 
-const num = z.string().max(64)
+/**
+ * 引擎的十进制写法换成普通写法：k-atana 的数来自 Python 的 Decimal.normalize()，整数会写成指数（100 是 "1E+2"、45720 是 "4.572E+4"），
+ * 界面与台账只认普通十进制（BigInt 相减、台账的 parseDec）。只挪小数点、补零，不经浮点；不是这种写法的原样返回（由用到它的地方判）。
+ */
+export function plainDecimal(text: string): string {
+  const match = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(text)
+  if (!match) return text
+  const [, sign, whole, fraction = '', power] = match
+  const digits = `${whole}${fraction}`
+  const point = whole.length + Number(power)
+  const padded = point <= 0 ? `${'0'.repeat(1 - point)}${digits}` : digits.padEnd(point, '0')
+  const at = Math.max(point, 1)
+  const int = padded.slice(0, at).replace(/^0+(?=\d)/, '')
+  const frac = padded.slice(at).replace(/0+$/, '')
+  const out = frac ? `${int}.${frac}` : int
+  return sign && /[1-9]/.test(out) ? `-${out}` : out
+}
+
+const num = z.string().max(64).transform(plainDecimal)
 const optionalNum = num.nullable()
 const ms = z.number().int().nonnegative()
 const name = z.string().max(128)
@@ -244,6 +262,9 @@ const instanceSchema = z
     symbols: z.array(name).max(100),
     params: z.record(z.string().max(128), z.unknown()),
     state: z.enum(ENGINE_INSTANCE_STATES),
+    // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
+    fills_today: z.number().int().nonnegative().nullable().default(null),
+    pnl_today: optionalNum.default(null),
   })
   .transform((i) => ({
     id: i.id,
@@ -253,6 +274,18 @@ const instanceSchema = z
     symbols: i.symbols,
     params: i.params,
     state: i.state,
+    fillsToday: i.fills_today,
+    pnlToday: i.pnl_today,
+  }))
+
+// 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
+const instrumentSpecSchema = z
+  .object({ instrument_id: name, multiplier: num, price_increment: num, size_increment: num })
+  .transform((i) => ({
+    instrumentId: i.instrument_id,
+    multiplier: i.multiplier,
+    priceIncrement: i.price_increment,
+    sizeIncrement: i.size_increment,
   }))
 
 // 策略库（k-atana #197，docs/adr/2026-10-22-strategy-library.md）：引擎把整个库连同版本和状态随每帧发来。
@@ -331,6 +364,7 @@ export const engineSnapshotSchema = z
     strategies: z.array(strategySchema).max(100),
     catalog: z.array(catalogEntrySchema).max(500).default([]),
     instances: z.array(instanceSchema).max(200),
+    instruments: z.array(instrumentSpecSchema).max(500).default([]),
     orders: z.array(orderSchema).max(5000),
     fills: z.array(fillSchema).max(5000),
     positions: z.array(positionSchema).max(1000),
@@ -351,6 +385,7 @@ export const engineSnapshotSchema = z
     strategies: s.strategies,
     catalog: s.catalog,
     instances: s.instances,
+    instruments: s.instruments,
     orders: s.orders,
     fills: s.fills,
     positions: s.positions,

@@ -2,7 +2,16 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import { activateLocale } from '../../i18n/i18n'
-import { closeLine, dropProtection, moveLine, placeAt, placeMarket, tradeQty } from './trade-actions'
+import {
+  closeLine,
+  dropProtection,
+  legSideOk,
+  moveLine,
+  placeAt,
+  placeMarket,
+  sideHint,
+  tradeQty,
+} from './trade-actions'
 import { orderLines, planTradeLines } from './trade-overlay'
 import { ordersOf, PERP, place, t, tradeEnv, tradesOf, disposeEnvs } from './trade-test-env'
 
@@ -166,5 +175,19 @@ describe('从仓位线拖出止盈止损', () => {
     await gateway.setLocked(true)
     expect(await dropProtection(gateway, scope, '1', 100, 110)).toMatchObject({ ok: true })
     await gateway.setLocked(false)
+  })
+})
+
+describe('把手拖出的止盈止损放下去网关收不收（legSideOk，跟网关 setProtection 的校验同一条）', () => {
+  it('多头：止盈在最新价上方、止损在下方；空头反过来；没有最新价不判', () => {
+    expect(legSideOk('2', 'takeProfit', 110, 105)).toBe(true)
+    expect(legSideOk('2', 'takeProfit', 104, 105)).toBe(false)
+    expect(legSideOk('2', 'stopLoss', 104, 105)).toBe(true)
+    expect(legSideOk('2', 'stopLoss', 106, 105)).toBe(false)
+    expect(legSideOk('-2', 'takeProfit', 104, 105)).toBe(true)
+    expect(legSideOk('-2', 'stopLoss', 104, 105)).toBe(false)
+    expect(legSideOk('2', 'takeProfit', 90, null)).toBe(true)
+    expect(sideHint('takeProfit', '2')).toBe('要高于现价')
+    expect(sideHint('takeProfit', '-2')).toBe('要低于现价')
   })
 })

@@ -2462,6 +2462,10 @@ msgstr ""
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
 
+#: src/workspace/store.ts
+msgid "Agent 不能下单：只能给出建议，由人确认后下"
+msgstr "The agent can’t place orders: it can only suggest, and a person confirms"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.agentCannotChange"
@@ -4018,8 +4022,8 @@ msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与�
 msgstr "The whole A-share market on one screen: a market status strip on top, sector heat and the limit-up ladder in the middle, market breadth and gainer, loser and turnover rankings below, intraday moves on the right"
 
 #: src/workspace/templates.ts
-msgid "一张大图表，右边是下单面板"
-msgstr "One large chart with the order ticket on the right"
+msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
+msgstr "One large chart, order ticket and DOM as tabs on the right, positions, orders, accounts and journal at the bottom"
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -5525,7 +5529,7 @@ msgstr "Insufficient margin: this order needs {need} {currency} more, but only {
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.marginByAdapter"
-msgstr "Margin mode and leverage are recorded on sim, replay and live accounts by the adapter only"
+msgstr "Margin mode and leverage are recorded on sim, paper, replay and live accounts by the adapter only"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7396,6 +7400,16 @@ msgstr "stocks"
 msgid "execution.engine.state.entriesStopped"
 msgstr "entries stopped"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.grows"
+msgstr "Reduce-only: this order would add to the position or open the opposite side (not enough {instrument} to close); not placed"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.noExits"
+msgstr "A reduce-only order can't carry take-profit or stop-loss"
+
 #: src/analysis/premarket-tools.ts
 msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
 msgstr "Only announcements whose title mentions an unusual price move, an inquiry letter, an attention letter, regulatory action, a trading halt, a resumption, or a shareholder increase or reduction are listed, each under one type; the rest are in Announcements and shareholding changes. The types come from common wording in titles, not from the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00), picking from the latest 90 only. Data comes from the public CNINFO web interface."
@@ -7431,6 +7445,10 @@ msgstr "Count"
 #: src/analysis/ashare-tools.ts
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "Counts only stocks sealed today, by first seal time; seals before 09:30 count in the 09:30 slot."
+
+#: src/workspace/store.ts
+msgid "只有图表有快捷买卖"
+msgstr "Only charts have quick trade"
 
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
@@ -9806,6 +9824,16 @@ msgstr "The currency must match the quote currency of the instrument ({quote}): 
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
 msgstr "market"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.buy.name"
+msgstr "Buy market"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.sell.name"
+msgstr "Sell market"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts

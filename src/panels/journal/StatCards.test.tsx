@@ -39,16 +39,18 @@ afterAll(() => activateLocale('zh-CN'))
 
 describe('交易日志统计卡的数字（#1684）', () => {
   it('净盈亏、盈亏比、平均盈 / 亏都按 USDT 2 位写，单位前有空格', () => {
-    const [net, , factor, average] = text('USDT', '379.20638368')
+    const [net, , factor, expectancy, average] = text('USDT', '379.20638368')
     expect(net).toContain('+379.21 USDT')
     expect(net).not.toContain('379.20638368')
     expect(factor).toContain('+379.21 / 0.00')
     expect(average).toContain('+379.21')
     expect(average).not.toContain('379.2063')
+    expect(expectancy).toContain('+379.21 USDT')
+    expect(expectancy).toContain('共 1 笔')
   })
 
   it('最大回撤为 0 写 0.00，不写整数 0', () => {
-    const drawdown = text('USDT', '379.20638368')[4]
+    const drawdown = text('USDT', '379.20638368')[5]
     expect(drawdown).toContain('0.00 USDT')
     expect(drawdown).not.toMatch(/(^|[^.\d])0 ?USDT/)
   })

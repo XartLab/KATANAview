@@ -298,6 +298,14 @@ msgstr "{minutes}m volume"
 msgid "{money}（{0}）"
 msgstr "{money} ({0})"
 
+#: src/panels/chart/trade-menu.ts
+msgid "{name} {code} · {kind} {qty}{where}"
+msgstr "{name} {code} · {kind} {qty}{where}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "{name} {code} · 市价 {qty}"
+msgstr "{name} {code} · Market {qty}"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
 msgstr "{name}: from"
@@ -1461,6 +1469,13 @@ msgstr "Lower deviation"
 msgid "下单…"
 msgstr "Place order…"
 
+#. placeholder {0}: draft.title
+#. placeholder {1}: draft.qty
+#. placeholder {2}: draft.price
+#: src/panels/chart/TicketDraftLines.tsx
+msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
+msgstr "Order ticket draft: {0} {1} @ {2} (drag it to change the price)"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.lower1"
@@ -1796,6 +1811,7 @@ msgstr "Bid"
 msgid "买一 / 卖一"
 msgstr "Bid / Ask"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "买入"
 msgstr "Buy"
@@ -1952,8 +1968,8 @@ msgstr "Position lines cannot be repriced"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
-msgstr "The ⇅ on the left of the position line reverses the position with one click; with one-click trading off it asks for confirmation first."
+msgid "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
+msgstr "The ⇅ left of the position line reverses the position with one click; it asks for confirmation first when the position is above the confirmation threshold."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3709,6 +3725,7 @@ msgstr "Sell"
 msgid "chart.line.ask"
 msgstr "Ask"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "卖出"
 msgstr "Sell"
@@ -7006,6 +7023,10 @@ msgstr "Keep left edge when changing interval"
 msgid "描述"
 msgstr "Description"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "提交中…"
+msgstr "Sending…"
+
 #: src/panels/chart/spec.tsx
 msgid "提醒"
 msgstr "Alert"
@@ -7189,6 +7210,13 @@ msgstr "Favorite drawing tools"
 msgid "收起绘图栏"
 msgstr "Collapse drawing bar"
 
+#. placeholder {0}: edit.title
+#. placeholder {1}: edit.from
+#. placeholder {2}: edit.price
+#: src/panels/chart/TradeOverlay.tsx
+msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
+msgstr "Price change pending: {0} {1} → {2} (✓ on the line confirms, ⟲ reverts)"
+
 #. placeholder {0}: saved.name
 #: src/panels/chart/MyScripts.tsx
 msgid "改名：{0}"
@@ -7219,10 +7247,6 @@ msgstr "Change the style, text, coordinates and per-interval visibility of this 
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
 msgstr "Zoom in"
-
-#: src/panels/chart/trade-lines.ts
-msgid "放弃"
-msgstr "Discard"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
@@ -7300,8 +7324,8 @@ msgstr "Qty"
 
 #: src/panels/chart/ChartTradeQty.tsx
 msgctxt "tooltip"
-msgid "数量：下单用，留空用品种的默认数量"
-msgstr "Quantity: used for orders; leave empty for the instrument's default quantity"
+msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
+msgstr "Quantity: click to edit, wheel or ↑ ↓ to step; leave empty for the symbol’s default"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -8660,7 +8684,7 @@ msgstr "Sub-minuette"
 msgid "止"
 msgstr "To"
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/trade-menu.ts
 msgid "止损"
 msgstr "Stop"
 
@@ -8714,7 +8738,6 @@ msgid "止的日期或时刻不对"
 msgstr "The end date or time is not valid"
 
 #: src/panels/chart/trade-overlay.ts
-#: src/panels/chart/TradeOverlay.tsx
 msgid "止盈"
 msgstr "Take profit"
 
@@ -9852,9 +9875,10 @@ msgstr "OK"
 msgid "study.kst.title"
 msgstr "Know Sure Thing (KST)"
 
-#: src/panels/chart/trade-lines.ts
-msgid "确认"
-msgstr "Confirm"
+#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-menu.ts
+msgid "确认{name} {code}"
+msgstr "Confirm {name} {code}"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
@@ -10892,8 +10916,8 @@ msgid "范围图柱不支持回放"
 msgstr "Range bars do not support replay"
 
 #: src/panels/chart/TradeOverlay.tsx
-msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
-msgstr "Draft: {draftText} (click Confirm on the position line to place it)"
+msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
+msgstr "Draft: {draftText} (click ✓ on the draft to place it, ⟲ to discard)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11183,6 +11207,10 @@ msgstr "Needs {0}; no data source is connected"
 msgid "要{need}数据，下一步做"
 msgstr "Needs {need} data, which is coming next"
 
+#: src/panels/chart/trade-actions.ts
+msgid "要低于现价"
+msgstr "Must be below last"
+
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "Must be earlier than the latest candle"
@@ -11190,6 +11218,10 @@ msgstr "Must be earlier than the latest candle"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "Needs tick data, which is coming next"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于现价"
+msgstr "Must be above last"
 
 #: src/panels/chart/spec.tsx
 msgid "覆盖层"
@@ -12471,6 +12503,10 @@ msgstr "Aroon (Pine)"
 #: src/panels/chart/pine-titles.ts
 msgid "study.aroon-oscillator.title"
 msgstr "Aroon Oscillator"
+
+#: src/panels/chart/trade-menu.ts
+msgid "限价"
+msgstr "Limit"
 
 #: src/panels/chart/IntradayLimit.tsx
 msgctxt "状态"

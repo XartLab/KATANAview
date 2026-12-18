@@ -135,11 +135,14 @@ export function createScope(
 export function createMainHub(
   adapters: readonly SourceAdapter[] | AdapterSet = [],
   trading?: TradingFactory,
-  engine?: EngineHost & { close(): void },
+  engine?: EngineHost & { close(): void; attachLedger?(target: Trading): void },
 ): SourceHub {
   const main = createScope(adapters, systemClock, trading, engine)
-  // 引擎的下单意图只进主范围的网关（#1490）：测试车道共用同一个引擎桥，但不接单
-  if (main.trading) engine?.attachOrders?.(main.trading.engineOrders)
+  // 引擎的下单意图与成交只进主范围的网关与台账（#1490）：测试车道共用同一个引擎桥，但不接单、不记账
+  if (main.trading) {
+    engine?.attachOrders?.(main.trading.engineOrders)
+    engine?.attachLedger?.(main.trading)
+  }
   return {
     scope: (principal) => (principal === MAIN_PRINCIPAL ? main : null),
     close: () => {

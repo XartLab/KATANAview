@@ -9,11 +9,12 @@ import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { rescaledHint } from './adjust-mode'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
+import { confirmThen, notionalOf } from '../kit/confirm-rule'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { priceLabel } from './copy-price'
 import { isLive, parseTradeLine } from './trade-overlay'
-import { readAccounts } from '../ledger-tables/ledger-view'
+import { instrumentCode, readAccounts } from '../ledger-tables/ledger-view'
 import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 // 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
@@ -67,8 +68,16 @@ export function tradeOrderEntries(
     hint: rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount(),
     disabled: rescaled || scope === null || price === null,
     onSelect: () => {
-      if (scope && price !== null && !rescaled)
-        void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price))
+      if (!scope || price === null || rescaled) return
+      const code = instrumentCode(scope.instrument)
+      const name = side === 'buy' ? t`买入` : t`卖出`
+      const kind = type === 'limit' ? t`限价` : t`止损`
+      confirmThen(host, ctx, notionalOf(qty, price), {
+        side,
+        title: t`确认${name} ${code}`,
+        lines: [t`${name} ${code} · ${kind} ${qty}${where}`],
+        run: () => void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price)),
+      })
     },
   }))
 }

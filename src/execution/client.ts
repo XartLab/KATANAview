@@ -7,6 +7,7 @@ import { type Channel, type ChannelHandlers, type Link } from '@katanaview/marke
 import {
   type LedgerWatchItem,
   type MarginChangeInput,
+  type MarginAccountResult as WireMarginAccountResult,
   type MarginEstimateResult as WireMarginEstimateResult,
   type MarginSettingResult as WireMarginSettingResult,
   type OrderRequestInput,
@@ -55,6 +56,7 @@ export type RiskView = Translated<WireRiskView>
 export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
+export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type OrderRequest = OrderRequestInput
 /** 有效期（网关校验账户的场所支不支持）。 */
 export type Tif = NonNullable<OrderRequestInput['tif']>
@@ -163,7 +165,10 @@ function faultResult(error: unknown): ExecutionResult {
   return reject('unknown', error instanceof Error ? error.message : String(error))
 }
 
-type Written = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
+type Written = Exclude<
+  TradingRequestOp,
+  'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+>
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
@@ -428,6 +433,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
     estimate: (orderRequest: OrderRequest) =>
       send('margin.estimate', { request: orderRequest }) as Promise<MarginEstimateResult | ExecutionResult>,
+    account: (accountId: string) =>
+      send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
   }
 
   // ---- 读（同步，读的都是已经推到这里的）----
@@ -536,7 +543,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       if (account.source === 'replay') return store.state.replayAccount === account.id
       // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
       if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')
-      if (account.external === null || account.external.provider === 'replay') return false
+      if (account.external === null || account.external.provider === 'replay' || account.external.provider === 'engine')
+        return false
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },
     /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */

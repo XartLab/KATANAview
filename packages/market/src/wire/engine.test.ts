@@ -4,6 +4,7 @@ import { createReplayRegistry } from './clock.ts'
 import {
   engineFresh,
   engineSnapshotSchema,
+  plainDecimal,
   ENGINE_STALE_MS,
   ENGINE_STOP_REASON_MAX,
   checkSetParams,
@@ -366,7 +367,20 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
         symbols: ['BTC-USDT-SWAP.OKX'],
         params: { risk: '30', entry_period: 20 },
         state: 'paused',
+        fillsToday: null,
+        pnlToday: null,
       },
+    ])
+    const today = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      instances: [{ ...INSTANCE_FRAME.instances[0], fills_today: 3, pnl_today: '-1.5' }],
+      instruments: [
+        { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', price_increment: '0.1', size_increment: '0.01' },
+      ],
+    })
+    expect([today.instances[0]?.fillsToday, today.instances[0]?.pnlToday]).toEqual([3, '-1.5'])
+    expect(today.instruments).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', priceIncrement: '0.1', sizeIncrement: '0.01' },
     ])
     for (const state of ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error'])
       expect(
@@ -533,5 +547,27 @@ describe('checkSetParams', () => {
       message: 'entry_period: must be <= 200',
     })
     expect(checkSetParams(snapshot('paused'), 'i-1', { leverage: 3 })).toMatchObject({ error: 'invalid_params' })
+  })
+})
+
+describe('引擎的指数写法换成普通十进制', () => {
+  it.each([
+    ['1E+2', '100'],
+    ['4.572E+4', '45720'],
+    ['1.5E+3', '1500'],
+    ['-2.5E-3', '-0.0025'],
+    ['1.23E+1', '12.3'],
+    ['0E-8', '0'],
+    ['-0E+2', '0'],
+    ['12.30', '12.30'],
+    ['abc', 'abc'],
+  ])('%s → %s', (text, plain) => expect(plainDecimal(text)).toBe(plain))
+
+  it('快照里的数到界面前已经是普通写法', () => {
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      account: { account_id: 'A', balances: [{ currency: 'USDT', total: '1E+4', free: '9.9E+3', locked: '1E+2' }] },
+    })
+    expect(parsed.account.balances[0]).toMatchObject({ total: '10000', free: '9900', locked: '100' })
   })
 })

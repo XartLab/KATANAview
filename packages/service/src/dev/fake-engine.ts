@@ -137,6 +137,9 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
       },
     ],
     instances: defaultInstances(),
+    instruments: [
+      { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '1', price_increment: '0.1', size_increment: '0.001' },
+    ],
     orders: [
       {
         client_order_id: 'O-1',

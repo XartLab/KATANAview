@@ -96,6 +96,8 @@ export interface ChartPrimitive {
   animating?(now: number): boolean
   /** 鼠标悬停的命中变了（id 是 hitTest 给的；移开或离开图表是 null）。只在变的时候调；x、y 是窗格内的 CSS 像素，离开时没有。 */
   hoverChanged?(id: string | null): void
+  /** 十字线此刻不穿过的地方（窗格内 CSS 像素），如悬停、拖着的委托药丸（照 TradingView：指针在委托上时十字线让开）。 */
+  crosshairGaps?(): readonly { left: number; top: number; right: number; bottom: number }[]
   attached?(host: PrimitiveHost): void
   detached?(): void
 }

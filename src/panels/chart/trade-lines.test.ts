@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
-import { orderLineId, type TradeLineSpec } from './trade-overlay'
+import { pillLook } from './pill-state'
+import { draftPill, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { DRAFT_LINE, orderLineId, type TradeLineSpec } from './trade-overlay'
 
 // 图上交易线跟台账对上（#253）：多的摘、少的加、变了的改；拖着的线不被台账的更新顶回去。
 
@@ -24,6 +25,9 @@ function fakeChart() {
         subscribeDrag: (listener) => {
           listeners.set(String(input.id), listener)
           return () => listeners.delete(String(input.id))
+        },
+        glideTo: (price) => {
+          options = { ...options, price }
         },
         remove: () => removed.push(String(input.id)),
       }
@@ -92,16 +96,32 @@ describe('图上的交易线', () => {
       { id: 'trade:position', color: '#08f', lineStyle: 'solid', lineWidth: 2, draggable: 'out', bodyColor: '#0f0' },
     ])
     expect(created.every((input) => input.tag === true && input.closable === true)).toBe(true)
-    // 持仓线：标签靠右；左边 ⇅（持仓线的颜色、能点）、TP（涨色）、SL（跌色）两个虚线占位块
+    // 持仓线：标签条靠右；左边 ⇅（持仓线的颜色、能点）；拖不出来的 TP / SL 不画（不放点不动的占位块）
     expect(created[1]).toMatchObject({
       tagAlign: 'right',
-      chips: [
-        { key: 'reverse', icon: 'reverse', color: '#08f', interactive: true },
-        { key: 'tp', text: 'TP', color: '#0f0', dashed: true, interactive: false },
-        { key: 'sl', text: 'SL', color: '#f00', dashed: true, interactive: false },
-      ],
+      tagStyle: 'bar',
+      chips: [{ key: 'reverse', icon: 'reverse', color: '#08f', interactive: true }],
+      ghosts: [],
     })
-    expect(created[0]).toMatchObject({ tagAlign: 'left', chips: [] })
+    // 委托线画成药丸（照 TradingView 新版）
+    expect(created[0]).toMatchObject({ tagStyle: 'pill', chips: [], ghosts: [] })
+  })
+
+  it('止盈止损药丸按腿上色（止盈涨色、止损跌色），不按卖单的方向色', () => {
+    const { chart, created } = fakeChart()
+    syncTradeLines(
+      new Map(),
+      [
+        spec('tp', { tone: 'sell', leg: 'takeProfit', protection: true }),
+        spec('sl', { tone: 'sell', leg: 'stopLoss', protection: true }),
+        spec('entry', { tone: 'sell' }),
+      ],
+      chart,
+      COLORS,
+      LOOK,
+      () => {},
+    )
+    expect(created.map((input) => input.color)).toEqual([LOOK.up, LOOK.down, COLORS.sell])
   })
 
   it('只读的线（手工 / 导入账户的仓位）：没有 id、不能拖、没有 ✕，只画', () => {
@@ -117,22 +137,38 @@ describe('图上的交易线', () => {
     expect(created[0]).toMatchObject({ id: null, closable: false, draggable: false, tagAlign: 'right' })
   })
 
-  it('左边的小块变了（有了止盈委托，TP 占位块没了）才改线', () => {
+  it('把手变了（有了止盈委托，TP 小块没了）才改线', () => {
     const { chart, applied } = fakeChart()
     const entries = new Map<string, TradeLineEntry>()
     const held = (keys: ('reverse' | 'takeProfit' | 'stopLoss')[]) =>
       spec('p', {
         id: 'trade:position',
+        tone: 'position',
         align: 'right',
-        chips: keys.map((key) => ({ key, interactive: key === 'reverse' })),
+        chips: keys.map((key) => ({ key, interactive: key === 'reverse', draggable: key !== 'reverse' })),
       })
     syncTradeLines(entries, [held(['reverse', 'takeProfit', 'stopLoss'])], chart, COLORS, LOOK, () => {})
+    syncTradeLines(entries, [held(['reverse', 'takeProfit', 'stopLoss'])], chart, COLORS, LOOK, () => {})
+    expect(applied).toHaveLength(0)
     syncTradeLines(entries, [held(['reverse', 'stopLoss'])], chart, COLORS, LOOK, () => {})
     expect(applied).toHaveLength(1)
-    expect(applied[0].chips).toEqual([
-      { key: 'reverse', icon: 'reverse', color: '#08f', interactive: true },
-      { key: 'sl', text: 'SL', color: '#f00', dashed: true, interactive: false },
-    ])
+    expect(applied[0].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below' }])
+    expect(applied[0].chips).toBeUndefined()
+  })
+
+  it('止盈止损把手是标签条上下的虚线小块（TP 在上、SL 在下）；标签条上没有文字块；最小价位交成 step', () => {
+    const { chart, created } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const held = spec('p', {
+      id: 'trade:position',
+      align: 'right',
+      step: 0.5,
+      chips: [{ key: 'takeProfit', interactive: false, draggable: true }],
+    })
+    syncTradeLines(entries, [held], chart, COLORS, LOOK, () => {})
+    expect(created[0].step).toBe(0.5)
+    expect(created[0].chips).toEqual([])
+    expect(created[0].ghosts).toEqual([{ key: 'tp', text: 'TP', color: LOOK.up, at: 'above' }])
   })
 
   it('台账里没了的线摘掉并退订；新出现的加上；没变的不动', () => {
@@ -226,5 +262,28 @@ describe('图上的交易线', () => {
     const readOnly = fakeChart()
     syncTradeLines(new Map(), [{ ...held(0), interactive: false }], readOnly.chart, COLORS, LOOK, () => {})
     expect(readOnly.created[0].tagClickable).toBe(false)
+  })
+})
+
+describe('持仓止盈止损的草稿与撤销：跟委托药丸同一种圆钮', () => {
+  it('草稿画成待定的药丸：虚框、⟲ ✓ 两颗圆钮（跟改价待定同一组），能再拖，没有文字的「确认」「放弃」', () => {
+    const input = draftPill({ price: 105, title: '止盈', color: '#0f0', body: '+15.00', bodyColor: '#0f0', step: 0.5 })
+    const pending = pillLook({ kind: 'pending', from: 105, price: 105 })
+    expect(input).toMatchObject({
+      id: DRAFT_LINE,
+      tag: true,
+      tagStyle: 'pill',
+      tagDashed: true,
+      draggable: true,
+      step: 0.5,
+      buttons: pending.buttons,
+    })
+    expect(input.buttons!.map((button) => button.key)).toEqual(['revert', 'confirm'])
+    expect(input.chips ?? []).toEqual([])
+  })
+
+  it('不用确认、直接改了的止盈止损：那一边的药丸留一颗 ⟲，跟委托药丸改价后的撤销同一颗', () => {
+    expect(UNDO_BUTTONS).toEqual(pillLook({ kind: 'undoable', from: 1, price: 2 }).buttons)
+    expect(UNDO_BUTTONS).toEqual([{ key: 'revert', icon: 'revert' }])
   })
 })

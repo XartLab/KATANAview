@@ -20,6 +20,8 @@ import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
+import { DomFooter } from './DomFooter'
+import { DomQuickTrade } from './DomQuickTrade'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
@@ -30,6 +32,7 @@ import {
   DOM_PAINTER,
   DOM_RESET_PROFILE,
   DOM_RESTORE_TRADES,
+  DOM_UNFOLLOW,
   type DomStatus,
   type DomView,
 } from './dom-painter'
@@ -106,7 +109,7 @@ function DomLadder({
   useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
-  const trading = useDomTrading(ctx, symbol, trade)
+  const trading = useDomTrading(ctx, symbol, trade, price)
   const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
@@ -286,6 +289,7 @@ function DomLadder({
                 const send = (name: string) => handle.input({ type: 'command', name })
                 commands.current = {
                   center: () => send(DOM_CENTER),
+                  unfollow: () => send(DOM_UNFOLLOW),
                   clearTrades: () => send(DOM_CLEAR_TRADES),
                   restoreTrades: () => send(DOM_RESTORE_TRADES),
                   resetProfile: () => send(DOM_RESET_PROFILE),
@@ -306,6 +310,14 @@ function DomLadder({
             {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
             {hover && <DomHoverReadout hover={hover} />}
           </PaintSurface>
+          <DomFooter
+            trading={trading}
+            bidTotal={status.bidTotal ?? ''}
+            askTotal={status.askTotal ?? ''}
+            follow={status.follow !== false}
+            onLock={() => (status.follow === false ? commands.current?.center() : commands.current?.unfollow())}
+          />
+          <DomQuickTrade ctx={ctx} symbol={symbol} base={trade.base} trading={trading} />
         </div>
       </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}

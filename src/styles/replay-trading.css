@@ -320,46 +320,20 @@
   flex: 1;
   min-width: 0;
 }
-.kc-ot-sides {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-.kc-ot-side {
+.kc-ot-field {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-hair);
-  padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  text-align: left;
-  cursor: pointer;
+  align-items: center;
+  gap: var(--space-1);
 }
-.kc-ot-side.is-buy {
-  text-align: right;
+.kc-ot-field > :first-child {
+  flex: 1;
+  min-width: 0;
 }
-.kc-ot-side-name {
-  font-weight: 600;
-}
-.kc-ot-side-price {
-  font: var(--text-body) var(--font-sans);
-  font-weight: 600;
-}
-.kc-ot-side.is-sell[aria-pressed='true'] {
-  border-color: var(--pnl-down);
-  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
-  color: var(--ink-100);
-}
-.kc-ot-side.is-buy[aria-pressed='true'] {
-  border-color: var(--pnl-up);
-  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
-  color: var(--ink-100);
-}
-.kc-ot-side:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+.kc-ot-tif {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 .kc-ot-type {
   display: flex;
@@ -383,52 +357,6 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-/* 估算块：组件卡 LCDReadout 的凹陷读数窗，点阵小标签 EST，数字用 LCD 字 */
-.kc-ot-est {
-  padding: 8px 12px;
-  border: var(--hairline);
-  border-radius: var(--radius-inner);
-  background: var(--bg-000);
-  box-shadow: var(--recess);
-}
-.kc-ot-est-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: 4px;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-ot-est-tag {
-  font: var(--text-tag) var(--font-dot);
-}
-.kc-ot-est dl {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-hair);
-  margin: 0;
-}
-.kc-ot-est-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.kc-ot-est dt {
-  color: var(--ink-300);
-}
-.kc-ot-est dd {
-  margin: 0;
-  color: var(--ink-100);
-}
-.kc-ot-est-value {
-  font: var(--text-data) var(--font-lcd);
-  letter-spacing: var(--text-lcd-tracking);
-}
-.kc-ot-est-unit {
-  margin-left: 4px;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
 .kc-ot-exits {
   display: flex;
   flex-direction: column;
@@ -440,12 +368,6 @@
   margin: 0;
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
-}
-.kc-ot-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
 }
 .kc-ot-hint,
 .kc-ot-plan {
@@ -497,6 +419,153 @@
   font: var(--text-caption) var(--font-sans);
   opacity: 0.85;
 }
+/* 照 OKX 下单区：开仓 | 平仓整行两等分；价格快选一排小按钮；可用 / 可开读数两列 */
+.kc-ot-action .k-seg {
+  display: flex;
+}
+.kc-ot-action .k-seg button {
+  flex: 1;
+  justify-content: center;
+}
+.kc-ot-picks {
+  display: flex;
+  gap: var(--space-1);
+}
+.kc-ot-pick {
+  padding: 2px 8px;
+  border: var(--hairline);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-ot-pick:hover {
+  color: var(--ink-100);
+}
+.kc-ot-pick[aria-pressed='true'] {
+  border-color: var(--ink-200);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
+.kc-ot-pct-track {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-ot-pct-ticks {
+  display: flex;
+  justify-content: space-between;
+}
+.kc-ot-pct-tick {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-ot-pct-tick:hover:not(:disabled),
+.kc-ot-pct-tick[aria-pressed='true'] {
+  color: var(--ink-100);
+}
+.kc-ot-pct-tick:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.kc-ot-reads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--space-3);
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot-reads > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-ot-reads > div:first-child {
+  grid-column: 1 / -1;
+}
+.kc-ot-reads dt {
+  color: var(--ink-300);
+}
+.kc-ot-reads dd {
+  margin: 0;
+  color: var(--ink-100);
+}
+.kc-ot-opts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-ot-opts:empty {
+  display: none;
+}
+/* 两颗下单钮并排：开多（绿）在左、开空（红）在右，跟 OKX 一样；按钮下一行是这一边的估算或下不了的原因 */
+.kc-ot-gos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.kc-ot-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-ot-edit-title {
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ot-edit-move {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ot-edit-price {
+  color: var(--accent);
+  font-weight: 600;
+}
+.kc-ot-edit-gos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.kc-ot-go {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-ot-go-note {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-ot-go-note.is-blocked {
+  color: var(--signal-amber);
+}
+.kc-ot-fee {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot-strategy {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.kc-ot-strategy:hover {
+  color: var(--ink-100);
+}
 .kc-ot-position {
   padding-top: 8px;
   border-top: var(--hairline);
@@ -505,60 +574,86 @@
 
 /* 图上的交易（#253）：图例下面的买卖条、结果提示、价格轴边上的「+」。按钮是组件卡的小按钮，配色走 token。 */
 .kc-legend-row.is-trade {
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
 }
-.kc-trade-btn {
-  height: 20px;
+/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；颜色是我们的买卖语义（涨跌色），跟下单面板的提交钮同一套 */
+.kc-trade-tile {
+  --tile: var(--pnl-up);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 30px;
   padding: 0 8px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 6px;
-  background: var(--bg-400);
-  /* 界面字体加 tabular-nums（数字等宽对齐），不换等宽字体族：跟图例、头上的价是同一种字（#352 评审） */
+  background: var(--tile);
+  color: var(--bg-000);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 600;
-  line-height: 18px;
   font-variant-numeric: tabular-nums;
+  line-height: 13px;
   cursor: pointer;
+  transition:
+    filter var(--dur-hover) var(--ease-hover),
+    transform var(--dur-hover) var(--ease-hover);
 }
-/* 橙色描边只给键盘焦点：鼠标点了「买」「卖」以后不留框 */
-.kc-trade-btn:focus:not(:focus-visible) {
+.kc-trade-tile.is-sell {
+  --tile: var(--pnl-down);
+}
+.kc-trade-tile-price {
+  font-weight: 700;
+}
+.kc-trade-tile-side {
+  font-size: var(--text-micro-size);
+  font-weight: 600;
+  opacity: 0.85;
+}
+.kc-trade-tile:focus:not(:focus-visible) {
   outline: none;
 }
-.kc-trade-btn.is-buy {
-  border-color: var(--pnl-up);
-  color: var(--pnl-up);
+.kc-trade-tile:hover:not(:disabled) {
+  filter: brightness(1.12);
 }
-.kc-trade-btn.is-sell {
-  border-color: var(--pnl-down);
-  color: var(--pnl-down);
+.kc-trade-tile:active:not(:disabled) {
+  transform: scale(0.96);
 }
-.kc-trade-btn:hover:not(:disabled) {
-  filter: brightness(1.25);
-}
-.kc-trade-btn:disabled {
+.kc-trade-tile:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* 两块中间的数量：不带框的字，点一下换成输入框（宽度跟着字） */
 .kc-trade-qty {
-  width: 48px;
+  display: inline-flex;
+}
+.kc-trade-qty-text,
+.kc-trade-qty > input {
   height: 20px;
   padding: 0 4px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
   color: var(--ink-100);
-  /* 跟两边的买卖按钮同一个字（界面字体加 tabular-nums，#352 评审） */
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
-  line-height: 18px;
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  line-height: 18px;
 }
-.kc-trade-qty::placeholder {
-  color: var(--ink-300);
+.kc-trade-qty-text {
+  cursor: text;
+  transition: background-color var(--dur-hover) var(--ease-hover);
 }
-.kc-trade-qty:focus {
+.kc-trade-qty-text:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-trade-qty > input {
   border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  outline: none;
+}
+.kc-trade-qty > input::placeholder {
+  color: var(--ink-300);
 }
 .kc-legend-row > .kc-trade-note {
   flex: 0 1 auto;
@@ -592,27 +687,6 @@
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* 更多设置（#1046）：折叠区，里面一行一项 */
-.kc-ot-more-toggle {
-  all: unset;
-  cursor: pointer;
-  font-size: var(--text-data-size);
-  color: var(--ink-300);
-  padding: 4px 0;
-}
-.kc-ot-more-toggle::before {
-  content: '▸ ';
-}
-.kc-ot-more-toggle[aria-expanded='true']::before {
-  content: '▾ ';
-}
-.kc-ot-more-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-.kc-ot-more-body {
-  padding: 4px 0 8px;
-}
 .kc-ot-tif-fixed {
   font-size: var(--text-data-size);
   opacity: 0.7;

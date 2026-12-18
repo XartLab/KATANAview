@@ -634,3 +634,32 @@
   width: 8px;
   margin-right: calc(6px - var(--space-2));
 }
+
+/* 实例的今日盈亏：正涨色、负跌色（同自选的涨跌色）。 */
+.kc-run-pnl {
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-pnl.is-up {
+  color: var(--pnl-up);
+}
+.kc-run-pnl.is-down {
+  color: var(--pnl-down);
+}
+/* 有新成交时笔数闪一下（同自选价格变动的闪，0.8 秒退掉）：告诉人「刚成交了」，不是装饰。 */
+.kc-run-fills {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-fills.is-new {
+  animation: kc-run-fill-new 800ms var(--ease-out);
+}
+@keyframes kc-run-fill-new {
+  from {
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
