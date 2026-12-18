@@ -301,7 +301,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 没有 | 有入口：目录「回测」仍未实装（`panels/registry.ts` 没有对应面板） | [#637] | https://openmarket.xyz/wrun/strategies/overview |
 | T10 | Trade panel（Market / Limit / Pro） | 下单面板（市价、限价；美元或币数量；可选止盈止损；按 T 打开；reduce-only、post-only、GTC / IOC、Pro 标签现在两页都没写，待核对） | 部分 | 目录「下单面板」（`panels/order-ticket/`）：限价、市价、计划委托（止损、止损限价），开仓 | 平仓（平仓只减仓），数量单位含名义价值与保证金，随单止盈止损（`ExitFields.tsx`），有效期（GTC、IOC、FOK、post_only），超门槛确认与每边估算；账户是回放账户或 OKX 模拟盘账户（经 Execution Gateway；现货模式账户下不了合约单会先写原因）；没有 Pro 标签；实盘账户与别的交易所等后端 | [#935] | https://openmarket.xyz/download ；https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker |
 | T11 | Account tabs | 账户标签（Balances、Positions、Open orders、Algos、Trade history、Order history、Portfolio；download 页现在没有写，待核对） | 部分 | 目录「表格」有账户、仓位、订单、交易、交易日志等面板（`panels/accounts/`、`positions/`、`orders/`、`trades/`、`journal/`），交易日志里有委托页与成交页；读回放账户、OKX 模拟盘账户与台账，不是一条标签条；没有算法单、组合；真实账户等后端 | [#935] | https://openmarket.xyz/download |
-| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 部分 | 回放交易时图上画委托线与持仓线，可拖动、改止盈止损（`panels/chart/trade-lines.ts`、`TradeOverlay.tsx`）；图上交易只认回放账户（`use-trade-scope.ts`），OKX 模拟盘账户的单与仓不画在图上；真实账户等后端 | [#935] | https://openmarket.xyz/download |
+| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 部分 | 回放交易时图上画委托线与持仓线，可拖动、改止盈止损（`panels/chart/order-layer/trade-lines.ts`、`TradeOverlay.tsx`）；图上交易只认回放账户（`use-trade-scope.ts`），OKX 模拟盘账户的单与仓不画在图上；真实账户等后端 | [#935] | https://openmarket.xyz/download |
 
 （download 页写了下单面板、账户标签与图上持仓（T10–T12）；订单类型、图上拖单、止盈止损编辑等细节文档里仍没有，见文末「未证实」U03。）
 

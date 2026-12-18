@@ -7,14 +7,16 @@
 |---|---|---|
 | 左边 · 绘图栏 | `src/panels/chart/drawing-rail/DrawingRail.tsx` | 状态在页里，点了什么记在右边的动作日志 |
 | 指标 · 图例行 | `src/panels/chart/indicator-legend/`（指标行、比较品种行） | 模拟行情的 K 线（`@katanaview/market/sim`，时间固定）上真算的指标读数 |
+| 图表下单条 | `src/panels/chart/trade-bar/`（卖块、数量、买块） | 价是夹具；点块走页里的模拟网关（接受 / 拒绝、延迟），被拒的原因写在条右边 |
+| 图上订单 | `src/panels/chart/order-layer/`（委托药丸、持仓标签条与 TP / SL 把手、止盈止损草稿、下单面板草稿） | 真图（模拟行情的 K 线）上画夹具的委托与持仓；按钮把药丸推到空闲、悬停、拖着、待定、提交中、失败、撤销窗口，也能直接用鼠标拖；发单走模拟网关 |
 | 右边 · 交易面板 | 下单、市场深度、自选、品种详情的真面板（`e2e/harness/panel.html`） | 本机服务的模拟行情 |
 
-改 `DrawingRail.tsx`、图例行、`DomBody.tsx` 这类组件文件，Vite 只热替换那一个模块（终端里是一行 `hmr update …`），页面不重载，页里的状态还在。
+改 `DrawingRail.tsx`、图例行、`TradeBar.tsx`、`OrderLayer.tsx`、`DomBody.tsx` 这类组件文件，Vite 只热替换那一个模块（终端里是一行 `hmr update …`），页面不重载，页里的状态还在。
 
 ## 组件怎么拆才能单独开发
 
 - 一个组件一个目录，目录里放一份契约（`*-contract.ts`：组件要的状态、动作的类型），组件只认契约，不读面板上下文（`PanelContext`、宿主的 store）。
-  应用里由一个薄适配从 `ctx` 填契约（`use-drawing-rail.ts`、`indicator-rows.ts`），工作台用夹具填。
+  应用里由一个薄适配从 `ctx` 填契约（`use-drawing-rail.ts`、`indicator-rows.ts`、`use-trade-bar.ts`、`TradeOverlay.tsx`），工作台用夹具填。
 - 组件文件只导出组件。模块级的状态（命令表、缓存）放进旁边的 `.ts` 文件（例：`dom/dom-views.ts`），
   不然这个文件不是热替换的边界，改它会一路冒到入口，整页重载。
 - 夹具只在 `e2e/harness/workbench/` 里，从模拟行情的纯函数算；应用里不放假数据（决策记录 0009）。
