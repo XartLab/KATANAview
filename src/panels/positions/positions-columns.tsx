@@ -271,6 +271,11 @@ export const positionColumns: DataColumn<BookRow>[] = [
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
+          {row.pnlShare !== undefined && (
+            <span className="kc-pb-pnlbar" data-dir={row.pnlShare < 0 ? 'down' : 'up'} aria-hidden="true">
+              <i style={{ width: `${Math.abs(row.pnlShare) * 50}%` }} />
+            </span>
+          )}
           <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
           {row.openPnl && missing(row)}
           {row.openPnl && estimate(row)}

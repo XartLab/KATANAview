@@ -6,8 +6,8 @@ import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { tradeInfo, tradeRows, type TradeTableRow } from '../ledger-tables/ledger-view'
-import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { readOrderOwners, tradeInfo, tradeRows, type TradeTableRow } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { EXECUTIONS_SORT, executionsColumns, executionsColumnSpecs } from '../ledger-tables/journal-columns'
 import type { LedgerOutcome } from '../../ledger/outcome'
 
@@ -28,7 +28,8 @@ export function ExecutionsPage({
 }) {
   const { t } = useLingui()
   const places = useInstrumentPlaces()
-  const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])
+  const owners = useLedgerRead(readOrderOwners)
+  const rows = useMemo(() => tradeRows(trades, accounts, places, owners), [trades, accounts, places, owners])
   const rowMenu = (picked: TradeTableRow[]): MenuEntry[] => [
     {
       type: 'item',

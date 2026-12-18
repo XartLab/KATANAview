@@ -57,10 +57,11 @@ msgstr "{0} 盈 / {1} 亏 / {2} 平"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
+#. placeholder {4}: wins.get(day.day) ?? 0
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
-msgid "{0}：{1} {2}，{3, plural, other {# 笔}}"
-msgstr "{0}：{1} {2}，{3, plural, other {# 笔}}"
+msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
+msgstr "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "{hiddenEstimated, plural, other {# 笔按 K 线估算的回放交易没进统计}}"

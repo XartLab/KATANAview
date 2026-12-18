@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
+import { formatAvgPrice } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import { AccountBadge } from './AccountBadge'
+import { ownerSort, ownerText } from './attribution'
+import { OrderStateCell } from './OrderStateCell'
 import { CancelOrderButton } from './CancelOrderButton'
 import { TraceOrderButton } from './TraceOrderButton'
 import { triggerName } from '../kit/trigger-names'
@@ -21,25 +24,27 @@ import {
 
 // 订单表的列。ATAS X 8.0.15 Tables › Orders，2026-10-11 实测（#232）：State（图标 + Done / Canceled，已结束的行整行变灰）、Account、
 // Instrument、Direction（Buy Limit）、Time、Price（"3262.8 / 0" 限价 / 触发价）、Volume、Comment、Action（Cancel 链接）。
-// 来源列（#1697）：QMT 客户端或 QMT 内策略下的单没有我们的委托备注，对账时记成外部单，这里写「外部下单」，备注是对方的策略名。
+// 策略列（#1697 的来源列改成按谁下的）：策略单写实例名，其余写手动、助手、外部；QMT 客户端或 QMT 内策略下的单记成外部，备注是对方的策略名。
 // 撤单经执行客户端发给网关（决策记录 0006、#407），账户不能下单时灰着。发出后没收到交易所回话的委托状态写「待核实」。
 
 export const orderColumnSpecs: ColumnSpec[] = [
   { id: 'state', label: msg`状态`, width: 100, fixed: true },
+  { id: 'strategy', label: msg`策略`, width: 130 },
   { id: 'account', label: msg`账户`, width: 130 },
   { id: 'instrument', label: msg`品种`, width: 150 },
   { id: 'direction', label: msg`方向`, width: 110 },
   { id: 'time', label: msg`时间`, width: 160 },
   { id: 'price', label: msg`价格（限价 / 触发价）`, width: 170, align: 'right' },
   { id: 'trigger', label: msg`触发价类型`, width: 100, visible: false },
+  { id: 'avgPrice', label: msg`成交均价`, width: 120, align: 'right' },
   { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
   { id: 'comment', label: msg`备注`, width: 160 },
-  { id: 'source', label: msg`来源`, width: 110 },
   { id: 'action', label: msg`操作`, width: 120 },
 ]
 
 export const orderFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
+  { key: 'strategy', label: msg`策略`, tab: 'view', type: 'text', default: '', maxLength: 120 },
 ]
 
 export const orderColumns: DataColumn<OrderTableRow>[] = [
@@ -54,11 +59,21 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
           })
         : undefined,
     render: (row) => (
-      <>
-        <span className={`kc-dt-dot is-${row.unverified ? 'unverified' : row.state}`} aria-hidden="true" />
-        {row.unverified ? t`待核实` : i18n._(ORDER_STATE_NAMES[row.state])}
-      </>
+      <OrderStateCell
+        state={row.unverified ? 'unverified' : row.state}
+        label={row.unverified ? t`待核实` : i18n._(ORDER_STATE_NAMES[row.state])}
+      />
     ),
+  },
+  {
+    id: 'strategy',
+    text: (row) => ownerText(row.owner),
+    sort: (row) => ownerSort(row.owner),
+    tone: (row) => (row.owner.kind === 'strategy' ? undefined : 'muted'),
+    title: (row) =>
+      row.owner.kind === 'external'
+        ? t({ message: '不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）', context: 'tooltip' })
+        : undefined,
   },
   {
     id: 'account',
@@ -87,17 +102,19 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
     text: (row) => (row.triggerPxType === null ? DASH : triggerName(row.triggerPxType)),
     title: () => t({ message: '止盈止损、止损单的触发价看哪种价；没有的写「—」', context: 'tooltip' }),
   },
-  { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
-  { id: 'comment', text: (row) => row.comment || DASH, title: (row) => row.comment || undefined },
   {
-    id: 'source',
-    text: (row) => (row.by === 'external' ? t`外部下单` : DASH),
-    // 按这一列排序时外部单先按来源、再按策略名（备注里放着对方的策略名）聚在一起。
-    sort: (row) => (row.by === 'external' ? `0 ${row.comment}` : '1'),
-    title: (row) =>
-      row.by === 'external'
-        ? t({ message: '不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）', context: 'tooltip' })
-        : undefined,
+    id: 'avgPrice',
+    kind: 'number',
+    text: (row) => (row.avgPrice === null ? DASH : formatAvgPrice(row.avgPrice, row.places.price)),
+    sort: (row) => row.avgPrice ?? undefined,
+  },
+  { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
+  {
+    id: 'comment',
+    // 引擎单的备注就是实例号，策略列已经写了，这里不重复
+    text: (row) =>
+      row.comment && !(row.owner.kind === 'strategy' && row.owner.name === row.comment) ? row.comment : DASH,
+    title: (row) => row.comment || undefined,
   },
   {
     id: 'action',
