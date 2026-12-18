@@ -75,6 +75,8 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。
+    reporters: process.env.CI ? ['default', ['junit', { outputFile: 'junit-reports/junit-unit.xml' }]] : ['default'],
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
