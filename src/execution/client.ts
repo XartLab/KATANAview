@@ -499,6 +499,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       instrument: string,
       protection: { takeProfit?: string | null; stopLoss?: string | null },
     ) => command('protection.set', { account, instrument, ...protection }),
+    /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
+    setBrackets: (order: string, legs: { takeProfit?: string | null; stopLoss?: string | null }) =>
+      command('order.brackets', { order, ...legs }),
     setLeverage: (account: string, instrument: string, leverage: number) =>
       command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
@@ -551,6 +554,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     canAmend: (account: Account): boolean => venueOf(account)?.amend ?? false,
     /** 这个账户下单能选的有效期（网关报的场所能力，#1046，面板不写死列表）；没有场所只有 GTC。 */
     tifsOf: (account: Account): readonly Tif[] => venueOf(account)?.tifs ?? ['GTC'],
+    /** 挂单上能不能后挂止盈止损（图上委托药丸的 TP / SL 把手）：有场所、场所没说不能。 */
+    canAttachBrackets: (account: Account): boolean => {
+      const venue = venueOf(account)
+      return venue !== undefined && venue.brackets !== false
+    },
     /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
     isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */

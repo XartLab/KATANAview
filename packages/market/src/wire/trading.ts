@@ -232,6 +232,12 @@ export const TRADING_OPS = {
     roles: UI,
     params: z.object({ cid, account, instrument, takeProfit: optionalDecimal, stopLoss: optionalDecimal }).strict(),
   },
+  // 挂着的入场单上挂、改、撤止盈止损（图上从委托药丸拖出 TP / SL）：给价是设置，null 撤那一边，不给不动
+  'order.brackets': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, order: text(128), takeProfit: optionalDecimal, stopLoss: optionalDecimal }).strict(),
+  },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
   'account.paper.open': {
     kind: 'request',
@@ -486,6 +492,8 @@ export type TradingState = {
     provider?: string
     amend: boolean
     tifs: ('GTC' | 'IOC' | 'FOK' | 'post_only')[]
+    /** false：挂单上不能后挂止盈止损（QMT）；不给是能。 */
+    brackets?: false
     state: 'ready'
   }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */

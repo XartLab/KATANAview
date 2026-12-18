@@ -62,6 +62,22 @@ export type OkxAttachAlgo = {
 }
 
 /**
+ * 改随单挂的那一对止盈止损（POST /api/v5/trade/amend-order 的 attachAlgoOrds，2026-12-18 经 Context7 读 OKX API v5 文档 Amend order 一节）：
+ * 按 attachAlgoClOrdId 认是哪一对；newTpTriggerPx / newSlTriggerPx 给价是加或改那一边，给 0 是删那一边；触发后市价（OrdPx -1）；
+ * 永续加一边时触发价类型必填（newTpTriggerPxType / newSlTriggerPxType）。下单时没带 attachAlgoOrds 的单不能这样改（错误码 51538），
+ * 那种由网关代管（gateway.ts 的 setBrackets）。
+ */
+export type OkxAmendAttachAlgo = {
+  attachAlgoClOrdId: string
+  newTpTriggerPx?: string
+  newTpOrdPx?: string
+  newTpTriggerPxType?: 'last'
+  newSlTriggerPx?: string
+  newSlOrdPx?: string
+  newSlTriggerPxType?: 'last'
+}
+
+/**
  * 条件单（#1702）：POST /api/v5/trade/order-algo，ordType 'trigger'（计划委托）：最新价到 triggerPx 就按 orderPx 下单，
  * orderPx 是 '-1' 触发后市价（止损），是价格触发后限价（止损限价）。字段名对照 okx-api 的 AlgoOrderRequest（2026-11-08 读其类型定义）；
  * 官方文档页在云端读不到，NautilusTrader 的 OKX 适配器文档只写了「支持条件单」没有字段，字段含义与 '-1' 为市价都来自 okx-api 类型与记忆，**待核对**。
@@ -110,7 +126,13 @@ export type TradeOutcome<T> =
 export type OkxTradeRest = {
   submit(params: OkxPlaceParams): Promise<TradeOutcome<OkxAck>>
   cancel(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxAck>>
-  amend(params: { instId: string; clOrdId: string; newSz?: string; newPx?: string }): Promise<TradeOutcome<OkxAck>>
+  amend(params: {
+    instId: string
+    clOrdId: string
+    newSz?: string
+    newPx?: string
+    attachAlgoOrds?: OkxAmendAttachAlgo[]
+  }): Promise<TradeOutcome<OkxAck>>
   /** 撤算法单（随单挂的止盈止损）：用 algoId，没有就用我们给的 attachAlgoClOrdId。 */
   cancelAlgo(params: {
     instId: string

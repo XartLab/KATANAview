@@ -13510,6 +13510,11 @@ msgstr "止盈 {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.brackets.onExit"
+msgstr "止盈止损单上不能再挂止盈止损"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
@@ -18492,6 +18497,11 @@ msgstr "这个账户没有所选行情源的权限（SIP 要订阅 Algo Trader P
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+msgid "execution.brackets.unsupported"
+msgstr "这个账户的场所不能给挂单挂止盈止损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
 
@@ -18632,6 +18642,11 @@ msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API �
 #: src/connections/exchange-errors.ts
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAttached"
+msgstr "这张单下单时没带止盈止损，OKX 不让后加（51538）：由网关代管"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

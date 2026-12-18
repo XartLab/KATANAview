@@ -186,8 +186,11 @@ export type VenueReportsDeps = {
 
 const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim' : 'live')
 
-/** 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>）。 */
-const PLACEHOLDER = /^(bracket|oco):/
+/**
+ * 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>；网关代管的括号单腿 held: / emul:<入场单>）：
+ * 对账时不拿交易所的委托号盖掉，腿靠它找到入场单。
+ */
+const PLACEHOLDER = /^(bracket|oco|held|emul):/
 
 const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
 

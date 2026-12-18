@@ -709,6 +709,15 @@ export function createTrading(options: TradingOptions): Trading {
         },
         'ui',
       ),
+    'order.brackets': (p) =>
+      gate().setBrackets(
+        p.order,
+        {
+          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
+          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+        },
+        'ui',
+      ),
     'margin.set': (p) =>
       p.change.kind === 'leverage'
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')

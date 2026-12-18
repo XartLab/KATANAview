@@ -1048,3 +1048,79 @@ describe('订单追踪要的记录（#1992）：假 OKX 下', () => {
     expect(await arrivalUntil('last', 41000)).toMatchObject({ source: 'last', last: '50011', bid: null, mark: null })
   })
 })
+
+describe('挂着的入场单上后挂止盈止损（order.brackets）', () => {
+  it('下单时带了止损：后加止盈、改止损走 amend-order 的 attachAlgoOrds，按下单时那一项的号认', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.1', stopLoss: '48000' })
+    const [entry, sl] = (placed as { ids?: string[] }).ids!
+    await received(t.okx, '/api/v5/trade/order')
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '认领',
+    )
+    const result = await t.send('order.brackets', { order: entry, takeProfit: '65000', stopLoss: '47000' })
+    expect(result.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/amend-order')
+    expect(posts(t.okx, '/api/v5/trade/amend-order')[0].body).toMatchObject({
+      newPx: '50000',
+      attachAlgoOrds: [
+        {
+          attachAlgoClOrdId: clientOrderIdOf(sl),
+          newTpTriggerPx: '65000',
+          newTpOrdPx: '-1',
+          newTpTriggerPxType: 'last',
+          newSlTriggerPx: '47000',
+          newSlOrdPx: '-1',
+          newSlTriggerPxType: 'last',
+        },
+      ],
+    })
+    await until(() => t.orders().find((item) => item.id === sl)?.stopPrice === '47000', '止损价改到 47000')
+    const tp = t.orders().find((item) => item.parentId === entry && item.type === 'limit')
+    expect(tp).toMatchObject({ price: '65000', state: 'working', exchangeOrderId: `bracket:${entry}` })
+  })
+
+  it('下单时没带：交易所不让后加（51538），网关代管：不发改单，成交 0.04 后按成交量发只减仓的限价止盈与条件止损', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.1' })
+    const entry = (placed as { id?: string }).id!
+    await received(t.okx, '/api/v5/trade/order')
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '认领',
+    )
+    const exchangeId = t.orders().find((item) => item.id === entry)!.exchangeOrderId!
+    expect((await t.send('order.brackets', { order: entry, takeProfit: '65000', stopLoss: '48000' })).ok).toBe(true)
+    expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(0)
+    expect(posts(t.okx, '/api/v5/trade/order')).toHaveLength(1)
+
+    t.okx.account.fill(exchangeId, { tradeId: 'PART-1', px: '50000', sz: '4' })
+    t.okx.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: INST, pos: '4', avgPx: '50000' })
+    await received(t.okx, '/api/v5/trade/order', 2)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order')[1].body).toMatchObject({
+      side: 'sell',
+      ordType: 'limit',
+      px: '65000',
+      sz: '4',
+      reduceOnly: true,
+    })
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
+      side: 'sell',
+      ordType: 'trigger',
+      triggerPx: '48000',
+      orderPx: '-1',
+      sz: '4',
+      reduceOnly: true,
+    })
+  })
+})

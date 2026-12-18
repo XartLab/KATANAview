@@ -16,7 +16,10 @@ export type OrderRequest = {
   price?: string | null
   /** stop、stop_limit 的触发价。 */
   stopPrice?: string | null
-  /** 括号单：随这张入场单一起挂的止盈（限价）与止损（止损市价），方向与入场相反，数量跟着入场单已成交的量走，二选一（OCO）。 */
+  /**
+   * 括号单：随这张入场单一起挂的止盈（限价）与止损（止损市价），方向与入场相反，数量跟着入场单已成交的量走，二选一（OCO）。
+   * 跟挂着以后再挂（网关的 setBrackets）是同一套腿：同样的备注、parentId、按场所选的接法。
+   */
   takeProfit?: string | null
   stopLoss?: string | null
   /** 有效期（#407 第 7 条）；不给是 GTC。能选哪几种由账户绑的场所给出（Venue.tifs），回放场所只有 GTC。 */
@@ -323,6 +326,23 @@ export type Venue = {
   readonly amendInPlace?: boolean
   /** 括号单的止盈止损由交易所侧挂（随入场单的 bracket 一起发），网关不对出场单单独 submit。回放场所自己模拟，不声明。 */
   readonly nativeBracket?: boolean
+  /**
+   * 挂着的入场单后挂止盈止损（setBrackets）这个场所怎么接：不给是场所自己认 parentId + link: 'bracket'（回放、模拟盘），
+   * 或声明了 nativeBracket 的走 amendBracket；emulate 由网关代管（腿先留在台账，入场单成交才按成交量发只减仓单，二选一由网关收）；
+   * none 不能挂（QMT：柜台没有条件单，T+1 当天也平不了）。
+   */
+  readonly brackets?: 'emulate' | 'none'
+  /**
+   * 改随入场单挂在交易所侧的那一对止盈止损（OKX amend-order 的 attachAlgoOrds）：给价是加或改那一边，null 是删那一边，不给不动。
+   * 只对下单时就带了 bracket 的入场单可用（OKX 51538：下单时没带 attachAlgoOrds 的单不能再带），没带过的网关代管。
+   */
+  amendBracket?: (
+    entryId: string,
+    legs: {
+      takeProfit?: { id: string; price: string } | null
+      stopLoss?: { id: string; stopPrice: string } | null
+    },
+  ) => VenueResult & { update?: VenueUpdate }
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
   check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: Message }
   /** 场所的当前时刻（毫秒）；没有返回 null。 */
