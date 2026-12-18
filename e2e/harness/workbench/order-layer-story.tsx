@@ -252,7 +252,7 @@ export function OrderLayerStory() {
               ticket
                 ? {
                     field: 'price',
-                    price: String(away(-4)),
+                    price: String(away(-14)),
                     qty: '0.5',
                     title: '限价',
                     takeProfit: null,
