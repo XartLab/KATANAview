@@ -223,9 +223,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     },
     moveOrder: (spec, price) => noted(moveLine(host.execution, actor(), spec, price)),
     setLeg: (leg, price) =>
-      protectScope
-        ? noted(setLeg(host.execution, protectScope, leg, price))
-        : Promise.resolve({ ok: false }),
+      protectScope ? noted(setLeg(host.execution, protectScope, leg, price)) : Promise.resolve({ ok: false }),
     dropAtEntry: (entry, price) => {
       if (protectScope && protectRow?.qty)
         void noteResult(chartId, dropProtection(host.execution, protectScope, protectRow.qty, entry, price))

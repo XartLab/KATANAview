@@ -5,7 +5,7 @@ import { TradeBar } from '../../../src/panels/chart/trade-bar/TradeBar'
 import type { TradeSide } from '../../../src/panels/chart/trade-bar/trade-bar-contract'
 import { MAIN } from './fixtures'
 import { answerLater, LAST, TICK } from './trade-fixtures'
-import { GatewayControls, type Gateway } from './GatewayControls'
+import { Choice, GatewayControls, type Gateway } from './gateway-controls'
 import '../../../src/styles/replay-trading.css'
 
 type Feed = 'book' | 'last' | 'none' | 'offline'
@@ -39,19 +39,14 @@ export function ChartTradeBarStory() {
       write(`${side} ${shown} ← ${result.ok ? '成交' : '拒'}`)
     })
   }
-  const choice = <T extends string>(value: T, current: T, set: (next: T) => void, label: string) => (
-    <button type="button" aria-pressed={value === current} onClick={() => set(value)}>
-      {label}
-    </button>
-  )
   return (
     <div className="kc-wb-row">
       <div>
         <div className="kc-wb-flags">
-          {choice<Feed>('book', feed, setFeed, '有盘口')}
-          {choice<Feed>('last', feed, setFeed, '只有最新价')}
-          {choice<Feed>('none', feed, setFeed, '没有价')}
-          {choice<Feed>('offline', feed, setFeed, '未连接')}
+          <Choice<Feed> value="book" current={feed} onPick={setFeed} label="有盘口" />
+          <Choice<Feed> value="last" current={feed} onPick={setFeed} label="只有最新价" />
+          <Choice<Feed> value="none" current={feed} onPick={setFeed} label="没有价" />
+          <Choice<Feed> value="offline" current={feed} onPick={setFeed} label="未连接" />
           <label>
             <input type="checkbox" checked={locked} onChange={(event) => setLocked(event.target.checked)} />
             交易锁定

@@ -9,8 +9,21 @@ import type { PillState } from '../../../src/panels/chart/order-layer/pill-state
 import { pnlAt, positionInput } from '../../../src/panels/chart/position-lines'
 import { orderLineId, planTradeLines, POSITION_LINE } from '../../../src/panels/chart/trade-overlay'
 import { hoverLine, leaveChart } from './chart-pointer'
-import { GatewayControls, type Gateway } from './GatewayControls'
-import { ACCOUNT, away, BARS, fixtureOrder, LAST, legOrder, positionRow, RANGE, SPEC, STEP, SYMBOL, TICK } from './trade-fixtures'
+import { Choice, GatewayControls, type Gateway } from './gateway-controls'
+import {
+  ACCOUNT,
+  away,
+  BARS,
+  fixtureOrder,
+  LAST,
+  legOrder,
+  positionRow,
+  RANGE,
+  SPEC,
+  STEP,
+  SYMBOL,
+  TICK,
+} from './trade-fixtures'
 
 type Held = 'long' | 'short' | 'none'
 type Demo = 'idle' | 'hover' | 'dragging' | 'pending' | 'committing' | 'failed' | 'undoable' | 'handles' | 'draft'
@@ -27,6 +40,7 @@ const DEMOS: [Demo, string][] = [
   ['draft', '止盈草稿'],
 ]
 const DEMO_ID = 'wb-demo'
+const START: Gateway = { accept: true, latency: 1200 }
 const homePrice = (side: Side, type: OrderType) => away((side === 'buy') === (type === 'limit') ? -9 : 9)
 
 /** 图上订单：真图（模拟行情的 K 线）上画夹具的委托、持仓与草稿，发单走模拟网关；按钮把药丸推到某个状态，也能直接用鼠标拖。 */
@@ -51,8 +65,8 @@ export function OrderLayerStory() {
   const [legs, setLegs] = useState<Record<ExitLegName, number | null>>({ takeProfit: null, stopLoss: away(-32) })
   const [confirm, setConfirm] = useState(false)
   const [ticket, setTicket] = useState(false)
-  const gatewayNow = useRef<Gateway>({ accept: true, latency: 1200 })
-  const [gateway, setGatewayState] = useState(gatewayNow.current)
+  const gatewayNow = useRef<Gateway>(START)
+  const [gateway, setGatewayState] = useState(START)
   const setGateway = (next: Gateway) => {
     gatewayNow.current = next
     setGatewayState(next)
@@ -60,7 +74,8 @@ export function OrderLayerStory() {
   const [epoch, setEpoch] = useState(0)
   const [pills, setPills] = useState<ReadonlyMap<string, PillState>>(new Map())
   const [log, setLog] = useState<string[]>([])
-  const write = (line: string) => setLog((lines) => [`${new Date().toLocaleTimeString('zh-CN')} ${line}`, ...lines].slice(0, 16))
+  const write = (line: string) =>
+    setLog((lines) => [`${new Date().toLocaleTimeString('zh-CN')} ${line}`, ...lines].slice(0, 16))
 
   const qty = held === 'long' ? 0.5 : held === 'short' ? -0.5 : 0
   const avg = away(held === 'short' ? 20 : -20)
@@ -146,15 +161,11 @@ export function OrderLayerStory() {
         setGateway({ accept: true, latency: 300 })
         drag(true, false)
       } else if (which === 'handles') hoverLine(api, root.current!, POSITION_LINE, avg)
-      else if (which === 'draft') layer.current?.draft(held === 'short' ? 'stopLoss' : 'takeProfit', away(held === 'short' ? 12 : 4))
+      else if (which === 'draft')
+        layer.current?.draft(held === 'short' ? 'stopLoss' : 'takeProfit', away(held === 'short' ? 12 : 4))
     }, 120)
   }
 
-  const choice = <T extends string>(value: T, current: T, set: (next: T) => void, label: string) => (
-    <button type="button" aria-pressed={value === current} onClick={() => set(value)}>
-      {label}
-    </button>
-  )
   const stopAt = (next: Held) => away(next === 'short' ? 32 : -32)
   const rehold = (next: Held) => {
     setHeld(next)
@@ -178,16 +189,21 @@ export function OrderLayerStory() {
           ))}
         </div>
         <div className="kc-wb-flags">
-          {choice<Side>('buy', side, (next) => reorder(next, type), '买')}
-          {choice<Side>('sell', side, (next) => reorder(next, type), '卖')}
+          <Choice<Side> value="buy" current={side} onPick={(next) => reorder(next, type)} label="买" />
+          <Choice<Side> value="sell" current={side} onPick={(next) => reorder(next, type)} label="卖" />
           <span>·</span>
-          {choice<OrderType>('limit', type, (next) => reorder(side, next), '限价')}
-          {choice<OrderType>('stop', type, (next) => reorder(side, next), '止损')}
-          {choice<OrderType>('stop_limit', type, (next) => reorder(side, next), '止损限价')}
+          <Choice<OrderType> value="limit" current={type} onPick={(next) => reorder(side, next)} label="限价" />
+          <Choice<OrderType> value="stop" current={type} onPick={(next) => reorder(side, next)} label="止损" />
+          <Choice<OrderType>
+            value="stop_limit"
+            current={type}
+            onPick={(next) => reorder(side, next)}
+            label="止损限价"
+          />
           <span>·</span>
-          {choice<Held>('long', held, rehold, '持多')}
-          {choice<Held>('short', held, rehold, '持空')}
-          {choice<Held>('none', held, rehold, '无持仓')}
+          <Choice<Held> value="long" current={held} onPick={rehold} label="持多" />
+          <Choice<Held> value="short" current={held} onPick={rehold} label="持空" />
+          <Choice<Held> value="none" current={held} onPick={rehold} label="无持仓" />
         </div>
         <div className="kc-wb-flags">
           <label>
@@ -198,7 +214,9 @@ export function OrderLayerStory() {
             <input
               type="checkbox"
               checked={legs.takeProfit !== null}
-              onChange={(event) => setLegs({ ...legs, takeProfit: event.target.checked ? away(held === 'short' ? -12 : 14) : null })}
+              onChange={(event) =>
+                setLegs({ ...legs, takeProfit: event.target.checked ? away(held === 'short' ? -12 : 14) : null })
+              }
             />
             有止盈单
           </label>
@@ -223,9 +241,7 @@ export function OrderLayerStory() {
             ref={layer}
             api={api}
             lines={lines}
-            protection={
-              row ? { key: ACCOUNT, lineId: POSITION_LINE, held: row.qty, last: LAST, confirm } : null
-            }
+            protection={row ? { key: ACCOUNT, lineId: POSITION_LINE, held: row.qty, last: LAST, confirm } : null}
             ports={ports}
             onEdit={(edit) => edit && write(`改单待确认 ${edit.from} → ${edit.price}`)}
             onPills={setPills}
@@ -234,7 +250,14 @@ export function OrderLayerStory() {
             api={api}
             draft={
               ticket
-                ? { field: 'price', price: String(away(-4)), qty: '0.5', title: '限价', takeProfit: null, stopLoss: null }
+                ? {
+                    field: 'price',
+                    price: String(away(-4)),
+                    qty: '0.5',
+                    title: '限价',
+                    takeProfit: null,
+                    stopLoss: null,
+                  }
                 : null
             }
             step={TICK}

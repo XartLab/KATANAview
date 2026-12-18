@@ -46,7 +46,9 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const specs =
     liveDraft && protection
       ? lines.map((line) =>
-          line.id === protection.lineId ? { ...line, chips: line.chips.filter((chip) => chip.key === 'reverse') } : line,
+          line.id === protection.lineId
+            ? { ...line, chips: line.chips.filter((chip) => chip.key === 'reverse') }
+            : line,
         )
       : lines
   const step = specs.find((line) => line.id === protection?.lineId)?.step ?? 0
@@ -181,7 +183,8 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
       }
       stepPill(spec.id, { type: 'drop', price: event.price, confirm: ports.confirmMove(spec, event.price) })
       // 待定时止盈止损药丸留着拖到的价上的盈亏（下单面板的改单模式写同一个）；别的换回数量
-      if (pillOf(spec.id).kind !== 'pending' || !spec.leg) entry?.line.applyOptions({ body: spec.body, bodyColor: null })
+      if (pillOf(spec.id).kind !== 'pending' || !spec.leg)
+        entry?.line.applyOptions({ body: spec.body, bodyColor: null })
       return
     }
     // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损。

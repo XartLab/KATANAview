@@ -29,3 +29,22 @@ export function GatewayControls({ gateway, onChange }: { gateway: Gateway; onCha
     </div>
   )
 }
+
+/** 一组里选一个（aria-pressed 标出选中的）。 */
+export function Choice<T extends string>({
+  value,
+  current,
+  onPick,
+  label,
+}: {
+  value: T
+  current: T
+  onPick: (value: T) => void
+  label: string
+}) {
+  return (
+    <button type="button" aria-pressed={value === current} onClick={() => onPick(value)}>
+      {label}
+    </button>
+  )
+}

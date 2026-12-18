@@ -9,20 +9,20 @@ import { TradeQty } from './TradeQty'
 // 中间一个不带框的数量（TradeQty）、实色的买入块；悬停写「市价买 0.01」与快捷键 Shift+B / Shift+S。
 // 颜色用我们的买卖语义（涨跌色），不照抄 TradingView 的红蓝。被拒的原因写在条的右边。
 
-export function TradeBar({ label, prices, qty, blocked, locked, note, onTrade }: TradeBarProps) {
+export function TradeBar({ label, prices, qty: amount, blocked, locked, note, onTrade }: TradeBarProps) {
   const { t } = useLingui()
-  const shown = qty.stored || qty.fallback
+  const qty = amount.stored || amount.fallback
   const tile = (side: TradeSide) => {
     const price = prices[side]
     const tip =
       blocked ??
       (side === 'buy'
         ? locked
-          ? t({ message: `市价买 ${shown}（交易已锁定：只许减仓）`, context: 'tooltip' })
-          : t({ message: `市价买 ${shown}`, context: 'tooltip' })
+          ? t({ message: `市价买 ${qty}（交易已锁定：只许减仓）`, context: 'tooltip' })
+          : t({ message: `市价买 ${qty}`, context: 'tooltip' })
         : locked
-          ? t({ message: `市价卖 ${shown}（交易已锁定：只许减仓）`, context: 'tooltip' })
-          : t({ message: `市价卖 ${shown}`, context: 'tooltip' }))
+          ? t({ message: `市价卖 ${qty}（交易已锁定：只许减仓）`, context: 'tooltip' })
+          : t({ message: `市价卖 ${qty}`, context: 'tooltip' }))
     return (
       <Tooltip label={tip} hotkey={side === 'buy' ? 'chart.trade.buy' : 'chart.trade.sell'}>
         <button
@@ -41,7 +41,7 @@ export function TradeBar({ label, prices, qty, blocked, locked, note, onTrade }:
   return (
     <div className="kc-legend-row is-trade" role="group" aria-label={label}>
       {tile('sell')}
-      <TradeQty {...qty} />
+      <TradeQty {...amount} />
       {tile('buy')}
       {note && (
         <span className="kc-trade-note" role="status">

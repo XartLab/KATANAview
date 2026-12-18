@@ -47,7 +47,13 @@ export function fixtureOrder(id: string, side: Side, type: OrderType, price: num
 }
 
 export const legOrder = (leg: ExitLegName, held: number, price: number) =>
-  fixtureOrder(`wb-${leg}`, held > 0 ? 'sell' : 'buy', leg === 'takeProfit' ? 'limit' : 'stop', price, legComment(PROTECTION_TAG, leg))
+  fixtureOrder(
+    `wb-${leg}`,
+    held > 0 ? 'sell' : 'buy',
+    leg === 'takeProfit' ? 'limit' : 'stop',
+    price,
+    legComment(PROTECTION_TAG, leg),
+  )
 
 export const positionRow = (qty: number, avgPrice: number): PositionRow => ({
   accountId: ACCOUNT,

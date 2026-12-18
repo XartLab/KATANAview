@@ -19,5 +19,7 @@ export function hoverLine(api: ChartApi, root: HTMLElement, id: string, price: n
 }
 
 export function leaveChart(root: HTMLElement) {
-  root.querySelectorAll('canvas')[1]?.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 0, bubbles: true }))
+  root
+    .querySelectorAll('canvas')[1]
+    ?.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 0, bubbles: true }))
 }
