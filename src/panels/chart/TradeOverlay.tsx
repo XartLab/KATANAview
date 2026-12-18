@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
+import { dec, type Order, type PositionRow, type Trade, type Trip } from '@katanaview/ledger'
 import type { ExecutionResult } from '../../execution/client'
 import type { PanelContext } from '../kit/types'
 import { useReplay } from '../../connections/data-sources'
@@ -11,7 +11,7 @@ import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
 import { useRescaled } from './adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
-import { closeLine, dropProtection, moveLine, setLeg, type TradeScope } from './trade-actions'
+import { attachLeg, closeLine, dropProtection, moveLine, setLeg, type TradeScope } from './trade-actions'
 import { traceFillMarker } from './trade-menu'
 import { needsConfirm, notionalOf } from '../kit/confirm-rule'
 import { requestPositionAction } from '../kit/position-action'
@@ -84,6 +84,22 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const protectRow = scope ? heldRow : paperRow
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
+  // 挂单上的止盈止损（从委托药丸拖出 TP / SL）：场所没说不能的账户；腿的预计盈亏按入场价 × 入场单数量
+  const entryRow = (entry: Order): PositionRow => ({
+    accountId: entry.accountId,
+    instrument: entry.instrument,
+    leg: 'net',
+    qty: entry.side === 'buy' ? entry.qty : `-${entry.qty}`,
+    avgPrice: entry.price ?? entry.stopPrice,
+    lots: [],
+    realizedPnl: [],
+    fees: [],
+  })
+  const projectEntry = (entry: Order, price: number) =>
+    pnlAt(bracketUnit, entryRow(entry), instrumentSpec, String(price))
+  const bracketAccounts = new Set(
+    accounts.filter((account) => host.execution.canAttachBrackets(account)).map((account) => account.id),
+  )
   const showFills = settings.showExecutions !== false
   const labels = settings.showExecutionLabels !== false
   const idle = scope
@@ -100,6 +116,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         withOrders: !following,
         qtyPlaces: places.qty,
         editable: tradable,
+        brackets: { accounts: bracketAccounts, projectEntry },
       })
   // 仓位线的显隐与外观（设置 › 交易，#1732 F5）：隐藏时不画仓位线，止盈止损与挂单线照画
   const showPosition =
@@ -132,6 +149,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           badge: accounts.find((item) => item.id === scope.accountId)?.source === 'paper' ? t`模拟` : undefined,
           // 止盈止损线上写成交在那个价上的盈亏
           project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
+          ...(bracketAccounts.has(scope.accountId) ? { brackets: { projectEntry } } : {}),
         },
       )
     : [
@@ -229,6 +247,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         void noteResult(chartId, dropProtection(host.execution, protectScope, protectRow.qty, entry, price))
     },
     pnlAt: (price) => (pnlRow ? pnlAt(bracketUnit, pnlRow, instrumentSpec, String(price)) : null),
+    attachLeg: (line, leg, price) =>
+      line.entry ? noted(attachLeg(host.execution, line.entry.orderId, leg, price)) : Promise.resolve({ ok: false }),
+    legPnlAt: (line, price) => {
+      const id = line.entry?.orderId ?? line.bracket?.entry
+      const entry = id
+        ? (host.ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === id)
+        : undefined
+      return entry ? projectEntry(entry, price) : null
+    },
     click: (hovered) => {
       // 点仓位标签：盈亏单位在 金额 → 跳数 → 百分比 → 隐藏 之间循环（照 ATAS 点 PnL 切换，#1732 F5），改的是设置「仓位盈亏显示」
       if (hovered.endsWith(TAG_SUFFIX))

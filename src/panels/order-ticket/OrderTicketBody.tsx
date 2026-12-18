@@ -768,7 +768,19 @@ function OrderTicketForm({
         )}
       </header>
       {edit && (
-        <OrderEditCard edit={edit} code={code} format={(value) => formatPrice(value, pricePlaces)} onDecide={decide} />
+        <OrderEditCard
+          edit={edit}
+          code={code}
+          format={(value) => formatPrice(value, pricePlaces)}
+          onDecide={decide}
+          onLegs={(order, change) =>
+            void host.execution
+              .setBrackets(order, change)
+              .then((result) =>
+                setMessage(result.ok ? { text: t`止盈止损已改`, bad: false } : { text: result.message, bad: true }),
+              )
+          }
+        />
       )}
       {!edit && (
         <>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 图上下单两页的夹具：K 线是模拟行情的纯函数算的（时间固定），委托与持仓是手写的台账行，只在工作台里用。
 import {
+  BRACKET_TAG,
   legComment,
   PROTECTION_TAG,
   type ExitLegName,
@@ -54,6 +55,20 @@ export const legOrder = (leg: ExitLegName, held: number, price: number) =>
     price,
     legComment(PROTECTION_TAG, leg),
   )
+
+/** 挂在入场单 entry 上的止盈止损（括号单的腿）：方向与入场相反，委托号记成 bracket:<入场单>。 */
+export const bracketOrder = (entry: Order, leg: ExitLegName, price: number): Order => ({
+  ...fixtureOrder(
+    `wb-bracket-${leg}`,
+    entry.side === 'buy' ? 'sell' : 'buy',
+    leg === 'takeProfit' ? 'limit' : 'stop',
+    price,
+    legComment(BRACKET_TAG, leg),
+  ),
+  qty: entry.qty,
+  exchangeOrderId: `bracket:${entry.id}`,
+  parentId: entry.id,
+})
 
 export const positionRow = (qty: number, avgPrice: number): PositionRow => ({
   accountId: ACCOUNT,

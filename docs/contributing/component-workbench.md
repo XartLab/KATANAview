@@ -8,7 +8,7 @@
 | 左边 · 绘图栏 | `src/panels/chart/drawing-rail/DrawingRail.tsx` | 状态在页里，点了什么记在右边的动作日志 |
 | 指标 · 图例行 | `src/panels/chart/indicator-legend/`（指标行、比较品种行） | 模拟行情的 K 线（`@katanaview/market/sim`，时间固定）上真算的指标读数 |
 | 图表下单条 | `src/panels/chart/trade-bar/`（卖块、数量、买块） | 价是夹具；点块走页里的模拟网关（接受 / 拒绝、延迟），被拒的原因写在条右边 |
-| 图上订单 | `src/panels/chart/order-layer/`（委托药丸、持仓标签条与 TP / SL 把手、止盈止损草稿、下单面板草稿） | 真图（模拟行情的 K 线）上画夹具的委托与持仓；按钮把药丸推到空闲、悬停、拖着、待定、提交中、失败、撤销窗口，也能直接用鼠标拖；发单走模拟网关 |
+| 图上订单 | `src/panels/chart/order-layer/`（委托药丸、持仓标签条与 TP / SL 把手、止盈止损草稿、下单面板草稿） | 真图（模拟行情的 K 线）上画夹具的委托与持仓；按钮把药丸推到空闲、悬停、拖着、待定、提交中、失败、撤销窗口，挂单上的 TP / SL 把手、拖出止盈、挂单止盈草稿、腿待成交（虚框）与已生效（实框），也能直接用鼠标拖；发单走模拟网关 |
 | 右边 · 交易面板 | 下单、市场深度、自选、品种详情的真面板（`e2e/harness/panel.html`） | 本机服务的模拟行情 |
 
 改 `DrawingRail.tsx`、图例行、`TradeBar.tsx`、`OrderLayer.tsx`、`DomBody.tsx` 这类组件文件，Vite 只热替换那一个模块（终端里是一行 `hmr update …`），页面不重载，页里的状态还在。

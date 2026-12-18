@@ -70,6 +70,8 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, 
     tagBackground: spec.look?.background ?? null,
     tagClickable: spec.interactive && spec.look?.clickable === true,
     tagStyle: spec.tone === 'position' ? 'bar' : 'pill',
+    // 挂单上的止盈止损在入场单成交前只是预定的：虚框，成交后实框
+    tagDashed: spec.bracket ? !spec.bracket.armed : false,
     chips: chipsOf(spec, colors),
     ghosts: ghostsOf(spec, up, down),
     step: spec.step ?? 0,
@@ -149,6 +151,7 @@ export function syncTradeLines(
       // 能不能拖会变（后复权时都不能拖，#460）
       if (now.draggable !== next.draggable) patch.draggable = next.draggable
       if (now.step !== next.step) patch.step = next.step
+      if (now.tagDashed !== next.tagDashed && !held) patch.tagDashed = next.tagDashed
       if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips
       if (JSON.stringify(now.ghosts) !== JSON.stringify(next.ghosts)) patch.ghosts = next.ghosts
       if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)

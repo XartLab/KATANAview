@@ -330,6 +330,11 @@ msgctxt "price pick"
 msgid "排队价"
 msgstr "排队价"
 
+#. placeholder {0}: names[leg]
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "撤掉{0}"
+msgstr "撤掉{0}"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改保证金模式"
 msgstr "改保证金模式"
@@ -370,6 +375,10 @@ msgstr "数量单位多一个「风险金额」：填打到止损亏多少，按
 msgid "有效期"
 msgstr "有效期"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "未设"
+msgstr "未设"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"
 msgstr "未连接本机服务，不能下单。"
@@ -408,6 +417,11 @@ msgstr "模拟盘账户：用实时行情在本机撮合，不是实盘"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "止损"
+
 #. placeholder {0}: priceText(leg.request.stopLoss)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止损 {0}"
@@ -426,6 +440,7 @@ msgid "止损要高于入场价"
 msgstr "止损要高于入场价"
 
 #: src/panels/order-ticket/ExitFields.tsx
+#: src/panels/order-ticket/OrderEditCard.tsx
 msgid "止盈"
 msgstr "止盈"
 
@@ -439,8 +454,16 @@ msgid "止盈止损"
 msgstr "止盈止损"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈止损已改"
+msgstr "止盈止损已改"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈要低于入场价"
 msgstr "止盈要低于入场价"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
+msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈要高于入场价"
@@ -585,6 +608,10 @@ msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "这张单的止盈止损"
+msgstr "这张单的止盈止损"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"

@@ -11208,6 +11208,10 @@ msgid "要{need}数据，下一步做"
 msgstr "Needs {need} data, which is coming next"
 
 #: src/panels/chart/trade-actions.ts
+msgid "要低于入场价"
+msgstr "Must be below entry"
+
+#: src/panels/chart/trade-actions.ts
 msgid "要低于现价"
 msgstr "Must be below last"
 
@@ -11218,6 +11222,10 @@ msgstr "Must be earlier than the latest candle"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "Needs tick data, which is coming next"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于入场价"
+msgstr "Must be above entry"
 
 #: src/panels/chart/trade-actions.ts
 msgid "要高于现价"

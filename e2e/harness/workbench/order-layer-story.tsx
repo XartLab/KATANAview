@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from 'react'
 import { createChart, type ChartApi } from '@katanaview/chart'
-import type { ExitLegName, OrderType, Side } from '@katanaview/ledger'
+import type { ExitLegName, Order, OrderType, PositionRow, Side } from '@katanaview/ledger'
 import { OrderLayer } from '../../../src/panels/chart/order-layer/OrderLayer'
 import { TicketDraftPill } from '../../../src/panels/chart/order-layer/TicketDraftPill'
 import type { OrderLayerHandle, OrderLayerPorts } from '../../../src/panels/chart/order-layer/order-layer-contract'
@@ -14,6 +14,7 @@ import {
   ACCOUNT,
   away,
   BARS,
+  bracketOrder,
   fixtureOrder,
   LAST,
   legOrder,
@@ -26,7 +27,21 @@ import {
 } from './trade-fixtures'
 
 type Held = 'long' | 'short' | 'none'
-type Demo = 'idle' | 'hover' | 'dragging' | 'pending' | 'committing' | 'failed' | 'undoable' | 'handles' | 'draft'
+type Demo =
+  | 'idle'
+  | 'hover'
+  | 'dragging'
+  | 'pending'
+  | 'committing'
+  | 'failed'
+  | 'undoable'
+  | 'handles'
+  | 'draft'
+  | 'pillHandles'
+  | 'pulling'
+  | 'pullDraft'
+  | 'legsWaiting'
+  | 'legsLive'
 
 const DEMOS: [Demo, string][] = [
   ['idle', '空闲'],
@@ -38,6 +53,11 @@ const DEMOS: [Demo, string][] = [
   ['undoable', '撤销窗口'],
   ['handles', 'TP / SL 把手'],
   ['draft', '止盈草稿'],
+  ['pillHandles', '挂单 TP / SL'],
+  ['pulling', '拖出止盈'],
+  ['pullDraft', '挂单止盈草稿'],
+  ['legsWaiting', '腿·待成交'],
+  ['legsLive', '腿·已生效'],
 ]
 const DEMO_ID = 'wb-demo'
 const START: Gateway = { accept: true, latency: 1200 }
@@ -64,6 +84,9 @@ export function OrderLayerStory() {
   const [held, setHeld] = useState<Held>('long')
   const [legs, setLegs] = useState<Record<ExitLegName, number | null>>({ takeProfit: null, stopLoss: away(-32) })
   const [confirm, setConfirm] = useState(false)
+  // 挂在演示挂单上的止盈止损；filled 是入场单成交了一部分（腿生效）
+  const [entryLegs, setEntryLegs] = useState<Record<ExitLegName, number | null>>({ takeProfit: null, stopLoss: null })
+  const [filled, setFilled] = useState(false)
   const [ticket, setTicket] = useState(false)
   const gatewayNow = useRef<Gateway>(START)
   const [gateway, setGatewayState] = useState(START)
@@ -80,8 +103,25 @@ export function OrderLayerStory() {
   const qty = held === 'long' ? 0.5 : held === 'short' ? -0.5 : 0
   const avg = away(held === 'short' ? 20 : -20)
   const row = qty === 0 ? null : positionRow(qty, avg)
+  const entryOrder: Order = {
+    ...fixtureOrder(DEMO_ID, side, type, price),
+    ...(filled ? { state: 'partial' as const, filledQty: '0.2' } : {}),
+  }
+  const legAway = (leg: ExitLegName) => {
+    const home = type === 'stop' ? Number(entryOrder.stopPrice) : Number(entryOrder.price)
+    const up = (leg === 'takeProfit') === (side === 'buy')
+    return Number((home + (up ? 1 : -1) * STEP * (leg === 'takeProfit' ? 12 : 8)).toFixed(4))
+  }
+  const entryRow = (entry: Order): PositionRow => ({
+    ...positionRow(entry.side === 'buy' ? 0.5 : -0.5, Number(entry.price ?? entry.stopPrice)),
+  })
+  const projectEntry = (entry: Order, at: number) => pnlAt('money', entryRow(entry), SPEC, String(at))
   const orders = [
-    fixtureOrder(DEMO_ID, side, type, price),
+    entryOrder,
+    ...(['takeProfit', 'stopLoss'] as const).flatMap((leg) => {
+      const at = entryLegs[leg]
+      return at === null ? [] : [bracketOrder(entryOrder, leg, at)]
+    }),
     ...(qty === 0
       ? []
       : (['takeProfit', 'stopLoss'] as const).flatMap((leg) => {
@@ -93,6 +133,7 @@ export function OrderLayerStory() {
     qtyPlaces: 1,
     badge: '模拟',
     project: row ? (at) => pnlAt('money', row, SPEC, String(at)) : undefined,
+    brackets: { projectEntry },
   }).map((line) => ({ ...line, step: TICK }))
   const demoLine = orderLineId(DEMO_ID, type === 'stop' ? 'stopPrice' : 'price')
 
@@ -113,7 +154,8 @@ export function OrderLayerStory() {
     confirmMove: () => confirm,
     moveOrder: (line, to) =>
       answer(`改价 ${line.title} ${to}`).then((result) => {
-        if (result.ok && line.leg) setLegs((all) => ({ ...all, [line.leg!]: to }))
+        if (result.ok && line.bracket && line.leg) setEntryLegs((all) => ({ ...all, [line.leg!]: to }))
+        else if (result.ok && line.leg) setLegs((all) => ({ ...all, [line.leg!]: to }))
         else if (result.ok) setPrice(to)
         return result
       }),
@@ -124,6 +166,12 @@ export function OrderLayerStory() {
       }),
     dropAtEntry: () => write('落在均价上：不挂单'),
     pnlAt: (at) => (row ? pnlAt('money', row, SPEC, String(at)) : null),
+    attachLeg: (_line, leg, to) =>
+      answer(`挂单${leg === 'takeProfit' ? '止盈' : '止损'} ${to ?? '撤'}`).then((result) => {
+        if (result.ok) setEntryLegs((all) => ({ ...all, [leg]: to }))
+        return result
+      }),
+    legPnlAt: (_line, at) => projectEntry(entryOrder, at),
     click: (hovered) => write(`点 ${hovered}`),
   }
 
@@ -146,6 +194,14 @@ export function OrderLayerStory() {
     write(`演示：${DEMOS.find(([key]) => key === which)?.[1]}`)
     reset()
     setPrice(homePrice(side, type))
+    const withLegs = which === 'legsWaiting' || which === 'legsLive'
+    setEntryLegs(
+      withLegs
+        ? { takeProfit: legAway('takeProfit'), stopLoss: legAway('stopLoss') }
+        : { takeProfit: null, stopLoss: null },
+    )
+    setFilled(which === 'legsLive')
+    if (which === 'pullDraft') setConfirm(true)
     // 新的一层挂上、线画出来以后再推状态
     setTimeout(() => {
       if (which === 'hover') hoverLine(api, root.current!, demoLine, homePrice(side, type))
@@ -163,6 +219,12 @@ export function OrderLayerStory() {
       } else if (which === 'handles') hoverLine(api, root.current!, POSITION_LINE, avg)
       else if (which === 'draft')
         layer.current?.draft(held === 'short' ? 'stopLoss' : 'takeProfit', away(held === 'short' ? 12 : 4))
+      else if (which === 'pillHandles') hoverLine(api, root.current!, demoLine, homePrice(side, type))
+      else if (which === 'pulling') {
+        const from = homePrice(side, type)
+        layer.current?.drag(demoLine, { phase: 'start', price: from, handle: 'tp' })
+        layer.current?.drag(demoLine, { phase: 'move', price: legAway('takeProfit'), handle: 'tp' })
+      } else if (which === 'pullDraft') layer.current?.draft('takeProfit', legAway('takeProfit'), demoLine)
     }, 120)
   }
 
@@ -231,6 +293,10 @@ export function OrderLayerStory() {
           <label>
             <input type="checkbox" checked={ticket} onChange={(event) => setTicket(event.target.checked)} />
             下单面板草稿
+          </label>
+          <label>
+            <input type="checkbox" checked={filled} onChange={(event) => setFilled(event.target.checked)} />
+            挂单成交一部分
           </label>
         </div>
         <GatewayControls gateway={gateway} onChange={setGateway} />

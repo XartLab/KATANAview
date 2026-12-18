@@ -529,6 +529,23 @@
   color: var(--accent);
   font-weight: 600;
 }
+.kc-ot-edit-legs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-ot-edit-leg {
+  display: grid;
+  grid-template-columns: 3em 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.kc-ot-edit-leg[data-leg='takeProfit'] .kc-ot-label {
+  color: var(--pnl-up);
+}
+.kc-ot-edit-leg[data-leg='stopLoss'] .kc-ot-label {
+  color: var(--pnl-down);
+}
 .kc-ot-edit-gos {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -11208,6 +11208,10 @@ msgid "要{need}数据，下一步做"
 msgstr "要{need}数据，下一步做"
 
 #: src/panels/chart/trade-actions.ts
+msgid "要低于入场价"
+msgstr "要低于入场价"
+
+#: src/panels/chart/trade-actions.ts
 msgid "要低于现价"
 msgstr "要低于现价"
 
@@ -11218,6 +11222,10 @@ msgstr "要早于最新一根 K 线"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "要逐笔成交，下一步做"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于入场价"
+msgstr "要高于入场价"
 
 #: src/panels/chart/trade-actions.ts
 msgid "要高于现价"
