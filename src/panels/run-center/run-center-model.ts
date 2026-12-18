@@ -366,7 +366,7 @@ export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
 /** 参数的标签：引擎给的中文标题接单位；没有标题露出键名。 */
 export function paramLabel(key: string, property: Pick<ParamProperty, 'title' | 'unit'>): string {
   const title = property.title ?? key
-  return property.unit ? `${title}（${property.unit}）` : title
+  return property.unit ? t`${title}（${property.unit}）` : title
 }
 
 /** 表单里一个属性的草稿：数字、字符串用文本（原样给人改），勾选用布尔。 */

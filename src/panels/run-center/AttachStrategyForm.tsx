@@ -88,9 +88,6 @@ export function AttachStrategyForm({
   useEffect(() => {
     if (!open) return
     let active = true
-    setCatalog(null)
-    setLoadError(null)
-    setBudget(budgetDraftOf(null))
     void store.catalog().then((result) => {
       if (!active) return
       if (!result.ok) return setLoadError(result.message)
@@ -100,6 +97,10 @@ export function AttachStrategyForm({
     })
     return () => {
       active = false
+      // 关上时清掉，下次打开从空白起；写在 effect 本体里会同步再渲染一次
+      setCatalog(null)
+      setLoadError(null)
+      setBudget(budgetDraftOf(null))
     }
     // 只在打开时取一次 catalog（pick 读的 symbol、names 用打开那一刻的）
     // eslint-disable-next-line react-hooks/exhaustive-deps
