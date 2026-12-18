@@ -53,10 +53,10 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 11 + 我们 86 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 11 + 我们 87 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 11, 86])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(112)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 11, 87])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(113)
     expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(48)
   })
 

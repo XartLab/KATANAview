@@ -3202,6 +3202,11 @@ msgstr "KATANA 内置分析工具 · 炸板后回落最深的（照复盘吧看�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-day-ladder.reference"
+msgstr "KATANA 内置分析工具 · 由日线推的连板与连跌梯队（照 tick-stock-panel 的 limit_ladder）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-big-orders.reference"
 msgstr "KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）"
 
@@ -9104,6 +9109,7 @@ msgid "导航"
 msgstr "导航"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/cycle-tools.ts
 msgid "封住"
 msgstr "封住"
 
@@ -11694,6 +11700,10 @@ msgstr "收益分布：当前在哪"
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
 
+#: src/analysis/cycle-tools.ts
+msgid "收盘"
+msgstr "收盘"
+
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "收盘价"
@@ -12052,6 +12062,10 @@ msgstr "断开 {name}"
 msgid "断开，正在重连"
 msgstr "断开，正在重连"
 
+#: src/analysis/cycle-tools.ts
+msgid "断板"
+msgstr "断板"
+
 #. js-lingui-explicit-id
 #: packages/market/src/wire/serve.ts
 msgid "market.serve.liquidationsGap"
@@ -12215,6 +12229,7 @@ msgid "新鲜度"
 msgstr "新鲜度"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
 #: src/ledger/csv.ts
 msgid "方向"
 msgstr "方向"
@@ -12297,6 +12312,17 @@ msgstr "日盈上限"
 #: src/connections/alice-sim.ts
 msgid "日线"
 msgstr "日线"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-day-ladder.title"
+msgstr "日线梯队"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
+#: src/connections/dataset-names.ts
+msgid "日线梯队"
+msgstr "日线梯队"
 
 #: src/analysis/tools.ts
 msgid "早报"
@@ -13706,6 +13732,10 @@ msgstr "止盈 {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
 
+#: src/analysis/cycle-tools.ts
+msgid "止跌"
+msgstr "止跌"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
@@ -14066,6 +14096,10 @@ msgstr "没复制上：浏览器不让写剪贴板"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 msgstr "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
+
+#: src/analysis/cycle-tools.ts
+msgid "没封住"
+msgstr "没封住"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
@@ -15246,6 +15280,10 @@ msgstr "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票
 msgid "照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅（盘中再加上今日涨跌减基准今日涨跌）。阈值照交易所交易规则：主板 3 日 ±20%，创业板、科创板 ±30%，北交所 ±40%；严重异常波动 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。「10 日内 4 次同向异常波动」要数事件，没算。现在只有模拟行情提供这张表。"
 msgstr "照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅（盘中再加上今日涨跌减基准今日涨跌）。阈值照交易所交易规则：主板 3 日 ±20%，创业板、科创板 ±30%，北交所 ±40%；严重异常波动 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。「10 日内 4 次同向异常波动」要数事件，没算。现在只有模拟行情提供这张表。"
 
+#: src/analysis/cycle-tools.ts
+msgid "照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。"
+msgstr "照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。"
+
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
 #: src/shell/Gate.tsx
@@ -15424,6 +15462,10 @@ msgstr "用户译文"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.iexNote"
 msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（约 2.5%），成交量与 K 线会比全市场的小；要全市场行情需订阅 SIP"
+
+#: src/analysis/ashare-tools.ts
+msgid "由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动"
+msgstr "由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动"
 
 #: src/connections/alice-sim.ts
 msgid "画上"
@@ -16520,6 +16562,10 @@ msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
 #: src/analysis/cn-pending.ts
 msgid "美股主题"
 msgstr "美股主题"
+
+#: src/analysis/cycle-tools.ts
+msgid "翘板"
+msgstr "翘板"
 
 #: src/shell/settings-pages.ts
 msgid "翻译"
@@ -18463,6 +18509,10 @@ msgstr "这一天没有板块盘中快照"
 msgid "这一天没有涨停"
 msgstr "这一天没有涨停"
 
+#: src/analysis/cycle-tools.ts
+msgid "这一天没有涨停或跌停"
+msgstr "这一天没有涨停或跌停"
+
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
@@ -19113,6 +19163,10 @@ msgstr "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）�
 msgid "进程没有在跑"
 msgstr "进程没有在跑"
 
+#: src/analysis/cycle-tools.ts
+msgid "连"
+msgstr "连"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.test.response"
@@ -19264,6 +19318,10 @@ msgstr "连接要有名字"
 msgid "连板"
 msgstr "连板"
 
+#: src/analysis/cycle-tools.ts
+msgid "连板（涨停）"
+msgstr "连板（涨停）"
+
 #: src/connections/dataset-names.ts
 msgid "连板天梯"
 msgstr "连板天梯"
@@ -19306,6 +19364,10 @@ msgstr "连续在池"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "连续在池（天）"
 msgstr "连续在池（天）"
+
+#: src/analysis/cycle-tools.ts
+msgid "连跌（跌停）"
+msgstr "连跌（跌停）"
 
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"

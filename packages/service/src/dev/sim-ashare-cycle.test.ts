@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { nativeModulePath } from '@katanaview/data-engine'
 import {
   CN_ABNORMAL_EDGE,
+  CN_LIMIT_LADDER,
   CN_MAINLINE,
   CN_MAINLINE_LEADERS,
   CN_MARKET_PHASE,
@@ -45,6 +46,15 @@ describe.skipIf(!built)('模拟行情的情绪周期、主线、异动边缘', (
     expect(table.rows.length).toBeGreaterThan(0)
     expect(table.rows.reduce((sum, row) => sum + Number(row.top1Days), 0)).toBeLessThanOrEqual(20)
     for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_MAINLINE_LEADERS.fields))
+  })
+
+  it('连跌梯队：只有跌停、翘板、止跌三种状态，从高档到低档', async () => {
+    const table = await querySimCnCycle(clock, 'cn.limitLadder', { direction: 'down' })
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(new Set(table.rows.map((row) => row.status))).toEqual(new Set(['limit_down', 'recovery', 'failed']))
+    const tiers = table.rows.map((row) => Number(row.boards))
+    expect(tiers).toEqual([...tiers].sort((a, b) => b - a))
+    for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_LIMIT_LADDER.fields))
   })
 
   it('异动边缘：缺的窗口是 null，不是没有这一列', async () => {

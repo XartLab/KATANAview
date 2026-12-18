@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use polars::prelude::*;
 
 use super::abnormal::{self, EdgeRow, Snapshot};
+use super::ladder::{self, Direction, LadderRow};
 use super::mainline::{self, DayRanking, Kind, Leader, MainlineRow, SegmentMainline};
 use super::phase::{self, LadderDay, Phase, Segment};
 use crate::Result;
@@ -106,12 +107,13 @@ pub fn universe() -> Vec<Stock> {
             let (symbol, name) = match KNOWN.get(i) {
                 Some((symbol, name)) => (symbol.to_string(), name.to_string()),
                 None => {
+                    // 代码段照交易所：沪主板 60、深主板 00、创业板 300–301、科创板 688、北交所 920。
                     let code = match i % 10 {
                         0..=2 => format!("{}.XSHG", 600_000 + i),
                         3..=5 => format!("{:06}.XSHE", i),
-                        6 | 7 => format!("{}.XSHE", 300_000 + i),
-                        8 => format!("{}.XSHG", 680_000 + i),
-                        _ => format!("{}.BJSE", 920_000 + i),
+                        6 | 7 => format!("{}.XSHE", 300_000 + i / 10 * 2 + i % 10 - 6),
+                        8 => format!("{}.XSHG", 688_000 + i / 10),
+                        _ => format!("{}.BJSE", 920_000 + i / 10),
                     };
                     let name = if i % 97 == 13 {
                         format!("ST模拟{i:04}")
@@ -326,6 +328,150 @@ pub fn phase_segments(dates: &[String], keep: usize) -> Result<Vec<(Segment, Vec
         .collect())
 }
 
+/// 逐日逐票的连跌数：当天涨停的票不跌停。
+fn simulate_down(stocks: &[Stock], days: &[i64], up: &[Vec<u8>]) -> Vec<Vec<u8>> {
+    let mut previous = vec![0u8; stocks.len()];
+    let mut out = Vec::with_capacity(days.len());
+    for (d, &n) in days.iter().enumerate() {
+        let calm = 1.0 - intensity(n);
+        let today: Vec<u8> = (0..stocks.len())
+            .map(|s| {
+                let u = unit(s as u64, n as u64, 30);
+                let prev = previous[s];
+                if up[d][s] >= 1 {
+                    0
+                } else if prev >= 1 {
+                    if u < 0.15 + 0.35 * calm {
+                        prev.saturating_add(1)
+                    } else {
+                        0
+                    }
+                } else if u < 0.0005 + 0.012 * calm * calm {
+                    1
+                } else {
+                    0
+                }
+            })
+            .collect();
+        previous.clone_from(&today);
+        out.push(today);
+    }
+    out
+}
+
+fn round2(value: f64) -> f64 {
+    (value * 100.0).round() / 100.0
+}
+
+/// 连板 / 连跌梯队：`dates` 的最后一天，前面的日子用来走出连板数。当天的日线按每只票的状态造（封住、炸板、跌停、翘板、平常），
+/// 梯队由 [`ladder::ladder`] 从日线判，不直接拿造数时的状态。
+pub fn limit_ladder(dates: &[String], direction: Direction) -> Result<Vec<LadderRow>> {
+    let stocks = universe();
+    let (days, up) = simulate(&stocks, dates)?;
+    let down = simulate_down(&stocks, &days, &up);
+    let last = days
+        .len()
+        .checked_sub(1)
+        .ok_or_else(|| crate::EngineError::Invalid("没有交易日".into()))?;
+    let n = days[last] as u64;
+    let level = intensity(days[last]);
+    let prev = |series: &[Vec<u8>], s: usize| if last > 0 { series[last - 1][s] } else { 0 };
+    let mut columns: [Vec<f64>; 7] = Default::default();
+    let (mut consec, mut prev_consec) = (Vec::new(), Vec::new());
+    for (s, stock) in stocks.iter().enumerate() {
+        let u = |salt: u64| unit(s as u64, n, salt);
+        let limit = match abnormal::board_of(&stock.symbol) {
+            abnormal::Board::Main => 0.10,
+            abnormal::Board::Chinext | abnormal::Board::Star => 0.20,
+            abnormal::Board::Bse => 0.30,
+        };
+        let prev_close = round2(4.0 + u(31) * 60.0);
+        let (lu, ld) = (round2(prev_close * (1.0 + limit)), round2(prev_close * (1.0 - limit)));
+        let (up_now, down_now) = (up[last][s], down[last][s]);
+        let one_word = u(32) < 0.2;
+        let (open, high, low, close) = if up_now >= 1 {
+            if one_word {
+                (lu, lu, lu, lu)
+            } else {
+                (
+                    round2(prev_close * (1.0 + u(33) * 0.05)),
+                    lu,
+                    round2(prev_close * 0.99),
+                    lu,
+                )
+            }
+        } else if down_now >= 1 {
+            if one_word {
+                (ld, ld, ld, ld)
+            } else {
+                (
+                    round2(prev_close * (1.0 - u(33) * 0.04)),
+                    round2(prev_close * 1.01),
+                    ld,
+                    ld,
+                )
+            }
+        } else if u(34) < if prev(&up, s) >= 1 { 0.3 } else { 0.004 + 0.02 * level } {
+            let close = round2(lu * (0.94 + u(35) * 0.05));
+            (
+                round2(prev_close * (1.0 + u(33) * 0.03)),
+                lu,
+                round2(prev_close * 0.99),
+                close,
+            )
+        } else if u(36)
+            < if prev(&down, s) >= 1 {
+                0.35
+            } else {
+                0.001 + 0.002 * (1.0 - level)
+            }
+        {
+            let open = round2(ld * 1.005);
+            let close = round2(open * (1.01 + u(35) * 0.03));
+            (open, close, ld, close)
+        } else {
+            let close = round2(prev_close * (1.0 + (u(37) - 0.5) * limit * 1.6));
+            let open = round2(prev_close * (1.0 + (u(38) - 0.5) * 0.02));
+            (
+                open,
+                round2(open.max(close) * 1.008).min(lu - 0.01),
+                round2(open.min(close) * 0.992).max(ld + 0.01),
+                close,
+            )
+        };
+        for (column, value) in columns.iter_mut().zip([open, high, low, close, prev_close, lu, ld]) {
+            column.push(value);
+        }
+        let (today, yesterday) = match direction {
+            Direction::Up => (up_now, prev(&up, s)),
+            Direction::Down => (down_now, prev(&down, s)),
+        };
+        consec.push(i32::from(today));
+        prev_consec.push(i32::from(yesterday));
+    }
+    let [open, high, low, close, prev_close, lu, ld] = columns;
+    let frame = DataFrame::new_infer_height(vec![
+        Column::new(
+            "symbol".into(),
+            stocks.iter().map(|s| s.symbol.as_str()).collect::<Vec<_>>(),
+        ),
+        Column::new(
+            "name".into(),
+            stocks.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
+        ),
+        Column::new("open".into(), open),
+        Column::new("high".into(), high),
+        Column::new("low".into(), low),
+        Column::new("close".into(), close),
+        Column::new("prev_close".into(), prev_close),
+        Column::new("limit_up_price".into(), lu),
+        Column::new("limit_down_price".into(), ld),
+        Column::new("consec".into(), consec),
+        Column::new("prev_consec".into(), prev_consec),
+    ])?;
+    ladder::ladder(frame, direction)
+}
+
 /// 异动边缘：快照是 `date` 那天收盘前的历史偏离，叠加当天涨跌减板块基准。
 pub fn abnormal_edge(date: &str) -> Result<Vec<EdgeRow>> {
     let n = day_number(date)? as u64;
@@ -427,6 +573,24 @@ mod tests {
         let leaders = mainline_leaders(&dates, 60, Kind::Concept).unwrap();
         assert!(!leaders.is_empty() && leaders.len() <= 10);
         assert!(leaders.iter().map(|l| l.top1_days).sum::<u32>() <= 60);
+    }
+
+    #[test]
+    fn ladders_have_every_status_and_match_the_phase_counts() {
+        let dates = trading_days(60);
+        let up = limit_ladder(&dates, Direction::Up).unwrap();
+        for status in ["limit_up", "broken", "failed"] {
+            assert!(up.iter().any(|r| r.status == status), "{status}");
+        }
+        let day = market_phase(&dates, 1).unwrap().pop().unwrap().0;
+        let sealed = |b: u32| up.iter().filter(|r| r.status == "limit_up" && r.boards == b).count() as u32;
+        assert_eq!(sealed(1), day.first_board);
+        let down = limit_ladder(&dates, Direction::Down).unwrap();
+        assert!(down.iter().any(|r| r.status == "limit_down"));
+        assert!(
+            down.iter()
+                .all(|r| ["limit_down", "recovery", "failed"].contains(&r.status))
+        );
     }
 
     #[test]

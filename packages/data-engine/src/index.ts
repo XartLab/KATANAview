@@ -76,6 +76,7 @@ type NativeModule = {
   simAshareAbnormalEdge(date: string): AshareEdgeRow[]
   simAsharePhaseSegments(dates: string[], keep: number): AsharePhaseSegment[]
   simAshareMainlineLeaders(dates: string[], keep: number, kind: AshareMainlineKind): AshareMainlineLeader[]
+  simAshareLimitLadder(dates: string[], direction: AshareLadderDirection): AshareLadderRow[]
 }
 
 /** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
@@ -248,3 +249,19 @@ export const simAshareMainlineLeaders = (
   keep: number,
   kind: AshareMainlineKind,
 ): AshareMainlineLeader[] => native().simAshareMainlineLeaders([...dates], keep, kind)
+export type AshareLadderDirection = 'up' | 'down'
+export type AshareLadderRow = {
+  symbol: string
+  name: string
+  boards: number
+  status: 'limit_up' | 'broken' | 'limit_down' | 'recovery' | 'failed'
+  change: number | null
+  close: number
+  oneWord: boolean
+  tierSealed: number
+  tierCandidates: number | null
+}
+
+/** dates 最后一天的连板（up）或连跌（down）梯队，由当天日线判。 */
+export const simAshareLimitLadder = (dates: readonly string[], direction: AshareLadderDirection): AshareLadderRow[] =>
+  native().simAshareLimitLadder([...dates], direction)

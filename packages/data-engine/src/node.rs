@@ -542,3 +542,40 @@ pub fn sim_ashare_mainline_leaders(
         })
         .collect())
 }
+
+#[napi(object)]
+pub struct NativeLadderRow {
+    pub symbol: String,
+    pub name: String,
+    pub boards: u32,
+    pub status: String,
+    pub change: Option<f64>,
+    pub close: f64,
+    pub one_word: bool,
+    pub tier_sealed: u32,
+    pub tier_candidates: Option<u32>,
+}
+
+/// `dates` 最后一天的连板（up）或连跌（down）梯队。
+#[napi]
+pub fn sim_ashare_limit_ladder(dates: Vec<String>, direction: String) -> napi::Result<Vec<NativeLadderRow>> {
+    let direction = match direction.as_str() {
+        "up" => crate::ashare::ladder::Direction::Up,
+        "down" => crate::ashare::ladder::Direction::Down,
+        other => return Err(EngineError::Invalid(format!("不认识的方向：{other}")).into()),
+    };
+    Ok(crate::ashare::sim::limit_ladder(&dates, direction)?
+        .into_iter()
+        .map(|row| NativeLadderRow {
+            symbol: row.symbol,
+            name: row.name,
+            boards: row.boards,
+            status: row.status.to_string(),
+            change: row.change,
+            close: row.close,
+            one_word: row.one_word,
+            tier_sealed: row.tier_sealed,
+            tier_candidates: row.tier_candidates,
+        })
+        .collect())
+}

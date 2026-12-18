@@ -270,3 +270,64 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
     ),
   ],
 })
+
+/** 由日线推的连板 / 连跌梯队：涨停一侧看封住、炸板、断板，跌停一侧看跌停、翘板、止跌。 */
+export const cnDayLadder = (): AnalysisDefinition => ({
+  title: t`日线梯队`,
+  dataModel: { params: { direction: 'up' } },
+  components: [
+    { id: 'root', component: 'Column', children: ['direction', 'list', 'note'] },
+    {
+      id: 'direction',
+      component: 'Select',
+      label: t`方向`,
+      value: { '@path': '/params/direction' },
+      options: [
+        { value: 'up', label: t`连板（涨停）` },
+        { value: 'down', label: t`连跌（跌停）` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'GroupedList',
+      // 状态画成项目的涨停状态胶囊：封住的一字板写「一字」，翘板、断板是淡字。
+      rows: transform(
+        query('cn.limitLadder', { ...DATE, direction: { '@path': '/params/direction' } }),
+        [
+          {
+            calculate:
+              "datum.status === 'limit_up' ? (datum.oneWord ? 'oneWord' : 'sealed') : datum.status === 'limit_down' ? 'limitDown' : datum.status === 'failed' && direction === 'down' ? 'stopped' : datum.status",
+            as: 'tag',
+          },
+        ],
+        { '@path': '/params' },
+      ),
+      groupBy: 'boards',
+      // {value} 是组件自己换的占位符，不进 Lingui 的消息。
+      // 连板与连跌共用一个组头：「4 连」读作四连板或四连跌。
+      groupLabel: `{value} ${t`连`}`,
+      progress: { label: t`封住`, done: 'tierSealed', total: 'tierCandidates' },
+      mutedField: 'status',
+      mutedValues: ['broken', 'recovery', 'failed'],
+      mutedLabel: t`没封住`,
+      link: 'symbol',
+      empty: t`这一天没有涨停或跌停`,
+      columns: [
+        { key: 'name', label: t`名称`, item: 'symbol' },
+        { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
+        { key: 'change', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'close', label: t`收盘`, format: 'number', digits: 2, signed: false },
+        {
+          key: 'tag',
+          label: t`状态`,
+          item: 'limitStatus',
+          map: { recovery: t`翘板`, failed: t`断板`, stopped: t`止跌` },
+        },
+      ],
+    },
+    note(
+      'note',
+      t`照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。`,
+    ),
+  ],
+})

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   simAshareAbnormalEdge,
+  simAshareLimitLadder,
   simAshareMainline,
   simAshareMainlineLeaders,
   simAshareMarketPhase,
   simAsharePhaseSegments,
+  type AshareLadderDirection,
   type AshareMainlineKind,
 } from '@katanaview/data-engine'
 import { previousTradingDay } from '@katanaview/market/rules'
@@ -25,7 +27,7 @@ import { WireError } from '@katanaview/market/wire/protocol'
 const PROVIDER = 'sim'
 /** 情绪周期的预热天数：EMA 约 5 日、阶段确认 2 日、回看 5 日，再加连板要从头走出来；40 天够（sim 的单测里周期约 41 天）。 */
 const WARMUP = 40
-/** 主线要先走出连板数：最高连板在模拟里很少超过 15 板，往前走 30 天。 */
+/** 主线与梯队要先走出连板数：最高连板在模拟里很少超过 15 板，往前走 30 天。 */
 const MAINLINE_RUN = 30
 
 export const simCnCycleSpecs = (): DatasetSpec[] =>
@@ -67,7 +69,12 @@ export async function querySimCnCycle(
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-  const input = parsed.data as { date?: string; days?: number; kind?: AshareMainlineKind }
+  const input = parsed.data as {
+    date?: string
+    days?: number
+    kind?: AshareMainlineKind
+    direction?: AshareLadderDirection
+  }
   const now = clock.now()
   const date = simTradeDate(now, input.date)
   let rows: DatasetRow[]
@@ -95,6 +102,9 @@ export async function querySimCnCycle(
       )
       break
     }
+    case 'cn.limitLadder':
+      rows = native(definition, () => simAshareLimitLadder(tradingDays(date, MAINLINE_RUN), input.direction ?? 'up'))
+      break
     case 'cn.mainline':
       rows = native(definition, () =>
         simAshareMainline(tradingDays(date, MAINLINE_RUN), input.kind ?? 'concept').map(

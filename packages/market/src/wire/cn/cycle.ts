@@ -128,6 +128,34 @@ export const CN_MAINLINE_LEADERS: DatasetDefinition<typeof cnMainlineLeadersPara
   ],
 }
 
+export const cnLimitLadderParams = z
+  .object({ direction: z.enum(['up', 'down']).optional(), date: cnTradeDateParams.shape.date })
+  .strict()
+
+/**
+ * 由日线推的连板 / 连跌梯队（direction 不写是 up）：一只票一行，从高档到低档，档内先封住、再炸板（翘板）、再断板（止跌）。
+ * 涨停 = 收盘 ≥ 涨停价，炸板 = 收盘 < 涨停价且最高 ≥ 涨停价；跌停 = 收盘 ≤ 跌停价，翘板 = 最低 ≤ 跌停价、收盘 > 跌停价且收阳；
+ * 断板（止跌）= 昨天在梯队里、今天两样都不是。封住的档是当天的连板（连跌）数，其余记在昨天的数 + 1 那一档。
+ * tierSealed、tierCandidates 是这一档封住的只数与候选只数（首板档没有候选）。
+ */
+export const CN_LIMIT_LADDER: DatasetDefinition<typeof cnLimitLadderParams> = {
+  id: 'cn.limitLadder',
+  name: 'Day-bar ladder',
+  shape: 'table',
+  params: cnLimitLadderParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('boards', 'Tier', 'number', 'value'),
+    field('status', 'Status', 'text', 'category'),
+    field('change', 'Change', 'number', 'percent', RATIO),
+    field('close', 'Close', 'number', 'value', CNY),
+    field('oneWord', 'One-price board', 'boolean', 'category'),
+    field('tierSealed', 'Sealed in tier', 'number', 'value'),
+    field('tierCandidates', 'Candidates in tier', 'number', 'value'),
+  ],
+}
+
 export const cnAbnormalEdgeParams = cnTradeDateParams
 
 /**
@@ -166,5 +194,6 @@ export const CN_CYCLE_DATASETS: readonly DatasetDefinition[] = [
   CN_PHASE_SEGMENTS,
   CN_MAINLINE,
   CN_MAINLINE_LEADERS,
+  CN_LIMIT_LADDER,
   CN_ABNORMAL_EDGE,
 ]
