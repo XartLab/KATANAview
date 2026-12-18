@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineGhost, PriceLineInput } from '@katanaview/chart'
 import { pillLook } from './pill-state'
-import { DRAFT_LINE, type LineTone, type TradeLineSpec } from './trade-overlay'
+import { DRAFT_LINE, type LineTone, type TradeLineSpec } from '../trade-overlay'
 
 // 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
 // 拖着的那条线不被台账的更新顶回去（回放里浮动盈亏每 250ms 变一次，线正被按住时不能把价放回原处）；hold 是改价待定、提交中，同样按住。

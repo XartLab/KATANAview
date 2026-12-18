@@ -3,7 +3,7 @@ import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } 
 import { describe, expect, it } from 'vite-plus/test'
 import { pillLook } from './pill-state'
 import { draftPill, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
-import { DRAFT_LINE, orderLineId, type TradeLineSpec } from './trade-overlay'
+import { DRAFT_LINE, orderLineId, type TradeLineSpec } from '../trade-overlay'
 
 // 图上交易线跟台账对上（#253）：多的摘、少的加、变了的改；拖着的线不被台账的更新顶回去。
 
