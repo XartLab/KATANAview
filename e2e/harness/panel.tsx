@@ -451,7 +451,7 @@ const store = createStore({
     // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
     // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
     appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
-    oneTap: false,
+    confirmAbove: '',
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -597,7 +597,7 @@ const host: PanelHost = {
   },
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
-  setOneTap: (on) => setPrefs({ oneTap: on }),
+  setConfirmAbove: (value) => setPrefs({ confirmAbove: value }),
   setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
@@ -1254,8 +1254,8 @@ export type PanelHarness = {
   execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
   setAppearance(patch: Partial<Appearance>): void
-  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
-  setOneTap: (on: boolean) => void
+  /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
+  setConfirmAbove: (value: string) => void
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
@@ -1350,8 +1350,8 @@ const harness: PanelHarness = {
     setPrefs({ appearance })
     applyAppearance(document.documentElement, appearance, false)
   },
-  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
-  setOneTap: (on: boolean) => host.setOneTap(on),
+  /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
+  setConfirmAbove: (value: string) => host.setConfirmAbove(value),
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),

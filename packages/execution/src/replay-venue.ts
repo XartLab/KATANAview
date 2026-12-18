@@ -50,6 +50,10 @@ type Slot = {
   comment: string | undefined
   /** 下单时没价、保证金没预检过：第一笔撮合前要过 fillGuard。 */
   fillCheck: boolean
+  /** 只减仓的挂单：每次撮合前按当时的仓位复核，数量压到仓位以内，没仓位就撤。 */
+  reduceOnly: boolean
+  /** 数量被压过：回报里带上新的数量。 */
+  capped: boolean
 }
 
 const isLive = (slot: Slot) => LIVE.includes(slot.state)
@@ -96,9 +100,11 @@ export type ReplayVenueDeps = {
    * 不给就是回放场所。
    */
   paper?: { rules: PaperRules; lookup: VenueLookup }
+  /** 只减仓的挂单撮合前问：这个方向现在最多还能减多少（台账里的仓位）；认不得的账户返回 null，放行。 */
+  reduceRoom?: (order: { accountId: string; instrument: string; side: Side }) => Dec | null
 }
 
-export function createReplayVenue({ port, specOf, token, fillGuard, paper }: ReplayVenueDeps): Venue & {
+export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduceRoom }: ReplayVenueDeps): Venue & {
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
 } {
@@ -139,6 +145,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
     avgPrice: slot.order.filled.gt(0) ? canon(slot.cost.div(slot.order.filled)) : null,
     endedAt: slot.endedAt,
     ...(slot.comment !== undefined ? { comment: slot.comment } : {}),
+    ...(slot.capped ? { qty: canon(slot.order.qty) } : {}),
     ...extra,
   })
 
@@ -219,6 +226,37 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
     return byAccount
   }
 
+  /**
+   * 只减仓的挂单成交前复核：按台账里这一刻的仓位（加上这一批里别的只减仓单已经占掉的、还没写进台账的量）算还能减多少，
+   * 数量压到这么多，剩下的不要了；一点也减不了就撤。没有这一步，挂着的只减仓单在仓位被别的单平掉之后会开出反向仓位。
+   */
+  function reduceChecked(accountId: string, all: Slot[], taken: Map<string, Dec>, time: number, touched: Set<Slot>) {
+    const claimed = new Map(taken)
+    return all.filter((slot) => {
+      if (!slot.reduceOnly || !reduceRoom) return true
+      const key = `${accountId}|${slot.instrument}|${slot.order.side}`
+      const room = reduceRoom({ accountId, instrument: slot.instrument, side: slot.order.side })
+      if (room === null) return true
+      const left = room.minus(claimed.get(key) ?? ZERO)
+      if (left.lte(0)) {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        end(slot, 'canceled', time, '只减仓：已经没有可减的仓位')
+        touched.add(slot)
+        return false
+      }
+      const want = remaining(slot.order)
+      if (want.gt(left)) {
+        slot.order.qty = slot.order.filled.plus(left)
+        slot.capped = true
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        slot.comment = `只减仓：仓位只剩 ${canon(left)}，数量压到 ${canon(slot.order.qty)}`
+        touched.add(slot)
+      }
+      claimed.set(key, (claimed.get(key) ?? ZERO).plus(remaining(slot.order)))
+      return true
+    })
+  }
+
   /** 带 fillCheck 的委托在第一次撮合前补检保证金（下单时没价没法预检的市价单），不够就撤；返回留下的。 */
   function guarded(accountId: string, instrument: string, all: Slot[], time: number, touched: Set<Slot>) {
     return all.filter((slot) => {
@@ -239,9 +277,20 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
   }
 
   /** 一批撮合的结果记到委托上，变成场所的成交。 */
-  function record(accountId: string, instrument: string, hits: EngineFill[], fills: VenueFill[], touched: Set<Slot>) {
+  function record(
+    accountId: string,
+    instrument: string,
+    hits: EngineFill[],
+    fills: VenueFill[],
+    touched: Set<Slot>,
+    taken?: Map<string, Dec>,
+  ) {
     for (const hit of hits) {
       const slot = slots.get(hit.orderId)!
+      if (taken && slot.reduceOnly) {
+        const key = `${accountId}|${slot.instrument}|${slot.order.side}`
+        taken.set(key, (taken.get(key) ?? ZERO).plus(hit.qty))
+      }
       slot.cost = slot.cost.plus(hit.price.times(hit.qty))
       slot.fills += 1
       slot.state = remaining(slot.order).lte(0) ? 'filled' : 'partial'
@@ -266,6 +315,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
     if (!tape || raws.length === 0) return
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
+    const taken = new Map<string, Dec>()
     for (const raw of raws) {
       const print = toPrint(raw)
       tape.last = print.price
@@ -278,7 +328,13 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
         const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null
         const open =
           sealed === null ? all : all.filter((slot) => slot.order.side !== (sealed === 'up' ? 'buy' : 'sell'))
-        const mine = guarded(accountId, instrument, open, print.time, touched)
+        const mine = reduceChecked(
+          accountId,
+          guarded(accountId, instrument, open, print.time, touched),
+          taken,
+          print.time,
+          touched,
+        )
         if (mine.length === 0) continue
         const hits = matchPrint(
           mine.map((slot) => slot.order),
@@ -286,7 +342,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
           rules,
           room,
         )
-        record(accountId, instrument, hits, fills, touched)
+        record(accountId, instrument, hits, fills, touched, taken)
       }
       settleBrackets(print.time, touched)
     }
@@ -300,6 +356,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
     if (!tape || raws.length === 0) return
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
+    const taken = new Map<string, Dec>()
     for (const raw of raws) {
       const bar = toBar(raw)
       tape.last = bar.close
@@ -307,7 +364,13 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
       for (const [accountId, all] of liveByAccount(session, instrument, 'bar')) {
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
-        const mine = guarded(accountId, instrument, all, bar.time, touched)
+        const mine = reduceChecked(
+          accountId,
+          guarded(accountId, instrument, all, bar.time, touched),
+          taken,
+          bar.time,
+          touched,
+        )
         if (mine.length === 0) continue
         const hits = matchBar(
           mine.map((slot) => slot.order),
@@ -316,7 +379,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
           room,
           rivals,
         )
-        record(accountId, instrument, hits, fills, touched)
+        record(accountId, instrument, hits, fills, touched, taken)
       }
       settleBrackets(bar.end - 1, touched)
     }
@@ -497,6 +560,8 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
         endedAt: null,
         comment: undefined,
         fillCheck: order.fillCheck === true,
+        reduceOnly: order.reduceOnly === true && order.parentId === null,
+        capped: false,
       })
       ensureTape(session, order.instrument, fidelityOf(order.accountId))
       return { ok: true }
@@ -627,6 +692,8 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
           endedAt: null,
           comment: undefined,
           fillCheck: false,
+          reduceOnly: false,
+          capped: false,
         })
         if (LIVE.includes(order.state)) ensureTape(session, order.instrument, fidelityOf(order.accountId))
       }

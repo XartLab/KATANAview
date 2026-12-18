@@ -3,6 +3,7 @@
 
 export type DomCommands = {
   center(): void
+  unfollow(): void
   clearTrades(): void
   restoreTrades(): void
   resetProfile(): void

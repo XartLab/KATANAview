@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { PanelAction, PanelContext } from '../kit/types'
-import { hotkeyKeys, type KeyEventLike } from '../../hotkeys/match'
+import { hotkeyKeys, matchHotkey, type KeyEventLike } from '../../hotkeys/match'
 import { chartModeKey, runChartModeKey } from './chart-keys'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { CHART_TYPE_HOTKEYS, FOOTPRINT_PRESETS } from './shared'
@@ -50,7 +50,7 @@ describe('图型的快捷键（Shift + 字母，照 ATAS X 的 Mode 子菜单）
     ['Shift+K', 'footprint'],
     ['Shift+T', 'hollow'],
     ['Shift+L', 'line'],
-    ['Shift+B', 'bars'],
+    ['Shift+O', 'bars'],
     ['Shift+H', 'hidden'],
     ['Shift+M', 'area'],
   ])('%s 切到 %s', (combo, id) => {
@@ -95,7 +95,13 @@ describe('足迹内容的快捷键（Alt + 字母，照 ATAS X 的 Footprint ▸
 
 describe('不是这些键的，不当图型键处理', () => {
   it('其余大写字母仍然是搜品种（不匹配图型键，交给打字搜索）', () => {
-    for (const letter of 'ADEFGIJNOPQRSUVWXYZ') expect(chartModeKey(press(`Shift+${letter}`)), letter).toBeNull()
+    for (const letter of 'ADEFGIJNPQRUVWXYZ') expect(chartModeKey(press(`Shift+${letter}`)), letter).toBeNull()
+  })
+
+  it('Shift+B / Shift+S 是左上角的市价买 / 卖（照 TradingView 新版），不是图型键', () => {
+    expect(chartModeKey(press('Shift+B'))).toBeNull()
+    expect(matchHotkey(press('Shift+B'), ['chart'], 'linux')).toBe('chart.trade.buy')
+    expect(matchHotkey(press('Shift+S'), ['chart'], 'linux')).toBe('chart.trade.sell')
   })
 
   it('小写字母（没按 Shift）、带 Ctrl / Meta 的、Alt+Shift 的都不是', () => {

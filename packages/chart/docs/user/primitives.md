@@ -87,3 +87,27 @@ const position = chart.createPriceLine({
 })
 position.subscribeDrag(({ phase, price }) => { if (phase === 'end') placeProtection(price) })
 ```
+
+### 委托药丸、圆钮与虚线小块
+
+`tagStyle: 'pill'` 把标签条画成委托药丸（照 TradingView 2026-12 版图上的委托）：空心、写 `body │ title`（数量在前、名字在后）、尖头朝价格轴，
+右边离窗格 44px（尖头与轴之间放线上的把手点，不压宿主在轴边上的「+」）。悬停时 120ms 露出：左段填线的颜色、⠿ 握把、药丸左边的 ⊖（`closable` 时，命中 `线的 id:close`）、
+线上的把手点；按住拖动时药丸托起（加投影），松手 120ms 落回。
+
+- `buttons`：药丸左边的圆钮，`{ key, icon: 'revert' | 'confirm' }`，命中 `线的 id:key`；最后一颗挨着药丸（照 TradingView：⟲ ✓ [药丸]）。
+  新出现的按弹簧弹出来。有圆钮时不露 ⊖；圆钮收起时指针还在线上，⊖ 要等指针离开一次再露（⊖ 跟 ⟲ 在同一个位置，点晚了不能点成撤单）。
+- `tagDashed`：药丸外框画成虚线（改价待定、还没生效）。
+- `ghosts`：标签条（两种样式都行）上下的虚线小块，`{ key, text, color, at: 'above' | 'below', always? }`，悬停才露（`always` 一直露）。
+  按住是把手：线不动，拖动事件带 `handle = key`，拖的时候那一块跟着指针走，从标签条的边上拉一条竖的虚线到它。
+- `opacity` 变了按悬停的曲线 120ms 淡过去。
+
+```ts
+const order = chart.createPriceLine({
+  price: 85_000, color: '#26a69a', id: 'order-1', tag: true, tagStyle: 'pill', title: '买 限价', body: '0.01',
+  closable: true, draggable: true, step: 0.1,
+  ghosts: [{ key: 'tp', text: 'TP', color: '#26a69a', at: 'above' }, { key: 'sl', text: 'SL', color: '#ef5350', at: 'below' }],
+})
+// 松手要确认：进待定
+order.applyOptions({ buttons: [{ key: 'revert', icon: 'revert' }, { key: 'confirm', icon: 'confirm' }], tagDashed: true })
+```
+

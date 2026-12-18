@@ -2462,6 +2462,10 @@ msgstr "Agent {agent} 交的稿认不出"
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 
+#: src/workspace/store.ts
+msgid "Agent 不能下单：只能给出建议，由人确认后下"
+msgstr "Agent 不能下单：只能给出建议，由人确认后下"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.agentCannotChange"
@@ -4018,8 +4022,8 @@ msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与�
 msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 
 #: src/workspace/templates.ts
-msgid "一张大图表，右边是下单面板"
-msgstr "一张大图表，右边是下单面板"
+msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
+msgstr "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -5525,7 +5529,7 @@ msgstr "保证金不够：这张单要多押 {need} {currency}，可用保证金
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.marginByAdapter"
-msgstr "保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上"
+msgstr "保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7396,6 +7400,16 @@ msgstr "只"
 msgid "execution.engine.state.entriesStopped"
 msgstr "只停开仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.grows"
+msgstr "只减仓：这张单会加仓或开出反向仓位（{instrument} 可平的不够），没下"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.noExits"
+msgstr "只减仓的单不能带止盈止损"
+
 #: src/analysis/premarket-tools.ts
 msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
 msgstr "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
@@ -7431,6 +7445,10 @@ msgstr "只数"
 #: src/analysis/ashare-tools.ts
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
+
+#: src/workspace/store.ts
+msgid "只有图表有快捷买卖"
+msgstr "只有图表有快捷买卖"
 
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
@@ -9806,6 +9824,16 @@ msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有�
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
 msgstr "市价"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.buy.name"
+msgstr "市价买"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.sell.name"
+msgstr "市价卖"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts

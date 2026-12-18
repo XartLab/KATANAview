@@ -82,6 +82,7 @@ export type EstopResult =
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
 export type MarginSettingResult = { ok: true; setting: MarginSettingView | null } | Rejected
 export type MarginEstimateResult = { ok: true; estimate: MarginEstimate } | Rejected
+export type MarginAccountResult = { ok: true; account: AccountMarginView | null } | Rejected
 
 // ---- 参数 ----
 
@@ -107,6 +108,8 @@ export const orderRequestSchema = z
     stopLoss: optionalDecimal,
     /** 有效期（#407）：账户绑的场所支持哪几种由网关校验；不给是 GTC。 */
     tif: z.enum(['GTC', 'IOC', 'FOK', 'post_only']).optional(),
+    /** 只减仓：会加仓或开出反向仓位的由网关拒。 */
+    reduceOnly: z.boolean().optional(),
     comment: z.string().max(400).optional(),
   })
   .strict()
@@ -279,6 +282,8 @@ export const TRADING_OPS = {
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
   'margin.setting': { kind: 'request', roles: UI, params: z.object({ account, instrument }).strict() },
   'margin.estimate': { kind: 'request', roles: UI, params: z.object({ request: orderRequestSchema }).strict() },
+  // 账户的保证金读数（余额、权益、占用、可用、维持保证金）：台账面板顶上的账户条读；没有场所的账户（手工、导入）回 null。
+  'margin.account': { kind: 'request', roles: UI, params: z.object({ account }).strict() },
   'ledger.annotate': {
     kind: 'request',
     roles: UI,
@@ -440,6 +445,22 @@ export type MarginEstimate = {
   availableBefore: string | null
   availableAfter: string | null
   liquidationPrice: string | null
+}
+
+/** 账户的保证金读数；金额是账户币种的十进制串，算不出（缺最新价、没记过资金）是 null。 */
+export type AccountMarginView = {
+  accountId: string
+  currency: string
+  balance: string | null
+  equity: string | null
+  crossMargin: string | null
+  isolatedMargin: string | null
+  reserved: string | null
+  available: string | null
+  maintenance: string | null
+  unrealized: string | null
+  missingPrice: string[]
+  fundsKnown: boolean
 }
 
 /** trading.watch 里「待核实」的订单：发出去以后没收到场所的回话，不自动重发。 */

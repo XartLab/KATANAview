@@ -166,3 +166,38 @@ describe('faceValueOf：下单面板「张」的面值来自品种目录的合�
     expect(orderContracts('1', 'contract', okx, '0.01')?.toFixed()).toBe('0.01')
   })
 })
+
+describe('按风险金额下单（止损决定数量，照 TradingView「SL enables quantity in risk」）', () => {
+  // 100x 的永续，入场 1464.86、止损 1464.61：每币风险 0.25
+  const eth: QtyBasis = {
+    contractSize: '1',
+    faceValue: '0.01',
+    margin: true,
+    price: '1464.86',
+    leverage: 100,
+    stopLoss: '1464.61',
+  }
+
+  it('风险 10 USDT → 40 币；打到止损正好亏 10', () => {
+    expect(orderContracts('10', 'risk', eth, '0.01')?.toFixed()).toBe('40')
+    expect(fromContracts(dec('40'), 'risk', eth)?.toFixed()).toBe('10')
+  })
+
+  it('空单的止损在上面也一样按距离算；缺止损、止损等于入场价时换不出', () => {
+    expect(orderContracts('10', 'risk', { ...eth, stopLoss: '1465.11' }, '0.01')?.toFixed()).toBe('40')
+    expect(orderContracts('10', 'risk', { ...eth, stopLoss: null }, '0.01')).toBeNull()
+    expect(orderContracts('10', 'risk', { ...eth, stopLoss: '1464.86' }, '0.01')).toBeNull()
+  })
+
+  it('换成风险金额向上进两位，换回去不少一格；只有开了按风险才多这个单位', () => {
+    expect(switchUnit('40', 'base', 'risk', eth, '0.01')).toBe('10')
+    expect(switchUnit('10', 'risk', 'base', eth, '0.01')).toBe('40')
+    expect(unitsOf(true)).not.toContain('risk')
+    expect(unitsOf(true, true, true).at(-1)).toBe('risk')
+    expect(unitFor('risk', true, true, false)).toBe('contract')
+  })
+
+  it('OKX 用户的「100x 下 10 USDT 保证金」：保证金单位折约 1000 USDT 名义（向下取整到最小下单量）', () => {
+    expect(fromContracts(orderContracts('10', 'margin', eth, '0.0001')!, 'notional', eth)?.toFixed(2)).toBe('999.91')
+  })
+})

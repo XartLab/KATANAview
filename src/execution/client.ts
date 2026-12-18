@@ -7,6 +7,7 @@ import { type Channel, type ChannelHandlers, type Link } from '@katanaview/marke
 import {
   type LedgerWatchItem,
   type MarginChangeInput,
+  type MarginAccountResult as WireMarginAccountResult,
   type MarginEstimateResult as WireMarginEstimateResult,
   type MarginSettingResult as WireMarginSettingResult,
   type OrderRequestInput,
@@ -55,6 +56,7 @@ export type RiskView = Translated<WireRiskView>
 export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
+export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type OrderRequest = OrderRequestInput
 /** 有效期（网关校验账户的场所支不支持）。 */
 export type Tif = NonNullable<OrderRequestInput['tif']>
@@ -163,7 +165,10 @@ function faultResult(error: unknown): ExecutionResult {
   return reject('unknown', error instanceof Error ? error.message : String(error))
 }
 
-type Written = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
+type Written = Exclude<
+  TradingRequestOp,
+  'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+>
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
@@ -428,6 +433,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
     estimate: (orderRequest: OrderRequest) =>
       send('margin.estimate', { request: orderRequest }) as Promise<MarginEstimateResult | ExecutionResult>,
+    account: (accountId: string) =>
+      send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
   }
 
   // ---- 读（同步，读的都是已经推到这里的）----

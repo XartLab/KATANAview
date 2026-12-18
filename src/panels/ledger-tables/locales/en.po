@@ -419,6 +419,10 @@ msgstr "The exchange cannot add take profit or stop loss to an existing position
 msgid "交易所确认收到"
 msgstr "Exchange acknowledged"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "交易账户"
+msgstr "Trading account"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "人在界面上下的单"
 msgstr "Order placed by a person in the UI"
@@ -491,6 +495,10 @@ msgstr "e.g. BTCUSDT-PERP.BINANCE"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "例：币安主账户"
 msgstr "e.g. Binance main account"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "保证金余量"
+msgstr "Margin buffer"
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "先导出"
@@ -650,6 +658,10 @@ msgstr "Loading"
 msgid "卖出"
 msgstr "Sell"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "占用保证金"
+msgstr "Margin used"
+
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/ledger-tables/round-columns.ts
 msgid "原 {0} · 这回拿走 {taken} · 剩 {left}"
@@ -714,6 +726,10 @@ msgstr "Reduce only"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "只读"
 msgstr "Read-only"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用资金"
+msgstr "Available funds"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -1088,6 +1104,10 @@ msgstr "Imported"
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "已导出：{0}（共 {1, plural, other {# 条}}）"
 msgstr "Exported: {0} ({1, plural, one {# item} other {# items}} in total)"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "已平盈亏"
+msgstr "Closed P&L"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -1677,6 +1697,15 @@ msgstr "Unassigned"
 msgid "本品种持有"
 msgstr "Buy and hold"
 
+#: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
+msgid "本机服务没装模拟盘场所，现在不能下单"
+msgstr "The local service has no paper venue, so orders can't be placed now"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "权益"
+msgstr "Equity"
+
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "来源"
 msgstr "Source"
@@ -1829,6 +1858,10 @@ msgstr "The browser is blocking storage (private window, etc.): changes exist on
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 msgstr "The browser is blocking storage (private window, etc.): records exist only while this page stays open. Export the whole ledger to keep them."
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "浮动盈亏"
+msgstr "Unrealized P&L"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -2091,6 +2124,10 @@ msgstr "Account currency"
 msgctxt "tooltip"
 msgid "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
 msgstr ""
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "账户读数"
+msgstr "Account summary"
 
 #: src/panels/ledger-tables/AccountBadge.tsx
 msgctxt "tooltip"

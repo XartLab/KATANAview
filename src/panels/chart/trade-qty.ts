@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { D, dec, parseDec } from '@katanaview/ledger'
 const MAX = 1_000_000
 
 /**
@@ -13,8 +14,19 @@ export function parseQtyInput(text: string): number | null {
   return value > MAX ? null : value
 }
 
-/** 买卖按钮上的字：有价写「卖 107,738.5」，没有价只写「卖」，不放「—」占位（#352 评审）。 */
-export const tradeButtonText = (side: 'sell' | 'buy', price: string | null): string => {
-  const name = side === 'sell' ? t`卖` : t`买`
-  return price === null ? name : `${name} ${price}`
+/** 买卖块下面那一行的字（照 TradingView 新版：价在上，SELL / BUY 在下）。 */
+export const tradeSideLabel = (side: 'sell' | 'buy'): string => (side === 'sell' ? t`卖` : t`买`)
+
+/**
+ * 数量加减一格（滚轮、↑ ↓）：先对齐到步长的整数倍，再走一格；不低于一格。current 不是正数时从一格起。返回要存的 orderQty。
+ */
+export function stepQty(current: string, step: string, direction: 1 | -1): number {
+  const unit = parseDec(step)
+  const size = unit && unit.gt(0) ? unit : dec('1')
+  const now = parseDec(current) ?? dec('0')
+  const aligned = now.div(size)
+  const steps =
+    direction > 0 ? aligned.integerValue(D.ROUND_FLOOR).plus(1) : aligned.integerValue(D.ROUND_CEIL).minus(1)
+  const next = D.max(steps, dec('1')).times(size)
+  return Math.min(next.toNumber(), MAX)
 }

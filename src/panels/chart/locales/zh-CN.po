@@ -298,6 +298,14 @@ msgstr "{minutes}分 成交量"
 msgid "{money}（{0}）"
 msgstr "{money}（{0}）"
 
+#: src/panels/chart/trade-menu.ts
+msgid "{name} {code} · {kind} {qty}{where}"
+msgstr "{name} {code} · {kind} {qty}{where}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "{name} {code} · 市价 {qty}"
+msgstr "{name} {code} · 市价 {qty}"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
 msgstr "{name}：从"
@@ -1461,6 +1469,13 @@ msgstr "下偏差"
 msgid "下单…"
 msgstr "下单…"
 
+#. placeholder {0}: draft.title
+#. placeholder {1}: draft.qty
+#. placeholder {2}: draft.price
+#: src/panels/chart/TicketDraftLines.tsx
+msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
+msgstr "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.lower1"
@@ -1796,6 +1811,7 @@ msgstr "买一"
 msgid "买一 / 卖一"
 msgstr "买一 / 卖一"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "买入"
 msgstr "买入"
@@ -1952,8 +1968,8 @@ msgstr "仓位线不能改价"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
-msgstr "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
+msgid "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
+msgstr "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3709,6 +3725,7 @@ msgstr "卖"
 msgid "chart.line.ask"
 msgstr "卖一"
 
+#: src/panels/chart/ChartTradeBar.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "卖出"
 msgstr "卖出"
@@ -7006,6 +7023,10 @@ msgstr "换周期时图表靠左"
 msgid "描述"
 msgstr "描述"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "提交中…"
+msgstr "提交中…"
+
 #: src/panels/chart/spec.tsx
 msgid "提醒"
 msgstr "提醒"
@@ -7189,6 +7210,13 @@ msgstr "收藏的绘图工具"
 msgid "收起绘图栏"
 msgstr "收起绘图栏"
 
+#. placeholder {0}: edit.title
+#. placeholder {1}: edit.from
+#. placeholder {2}: edit.price
+#: src/panels/chart/TradeOverlay.tsx
+msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
+msgstr "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
+
 #. placeholder {0}: saved.name
 #: src/panels/chart/MyScripts.tsx
 msgid "改名：{0}"
@@ -7219,10 +7247,6 @@ msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
 msgstr "放大"
-
-#: src/panels/chart/trade-lines.ts
-msgid "放弃"
-msgstr "放弃"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
@@ -7300,8 +7324,8 @@ msgstr "数量"
 
 #: src/panels/chart/ChartTradeQty.tsx
 msgctxt "tooltip"
-msgid "数量：下单用，留空用品种的默认数量"
-msgstr "数量：下单用，留空用品种的默认数量"
+msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
+msgstr "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -8660,7 +8684,7 @@ msgstr "次细"
 msgid "止"
 msgstr "止"
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/trade-menu.ts
 msgid "止损"
 msgstr "止损"
 
@@ -8714,7 +8738,6 @@ msgid "止的日期或时刻不对"
 msgstr "止的日期或时刻不对"
 
 #: src/panels/chart/trade-overlay.ts
-#: src/panels/chart/TradeOverlay.tsx
 msgid "止盈"
 msgstr "止盈"
 
@@ -9852,9 +9875,10 @@ msgstr "确定"
 msgid "study.kst.title"
 msgstr "确定性趋势指标 KST"
 
-#: src/panels/chart/trade-lines.ts
-msgid "确认"
-msgstr "确认"
+#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-menu.ts
+msgid "确认{name} {code}"
+msgstr "确认{name} {code}"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
@@ -10892,8 +10916,8 @@ msgid "范围图柱不支持回放"
 msgstr "范围图柱不支持回放"
 
 #: src/panels/chart/TradeOverlay.tsx
-msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
-msgstr "草稿：{draftText}（点仓位线上的「确认」才挂单）"
+msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
+msgstr "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11183,6 +11207,10 @@ msgstr "要{0}，还没有连接数据源"
 msgid "要{need}数据，下一步做"
 msgstr "要{need}数据，下一步做"
 
+#: src/panels/chart/trade-actions.ts
+msgid "要低于现价"
+msgstr "要低于现价"
+
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "要早于最新一根 K 线"
@@ -11190,6 +11218,10 @@ msgstr "要早于最新一根 K 线"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "要逐笔成交，下一步做"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于现价"
+msgstr "要高于现价"
 
 #: src/panels/chart/spec.tsx
 msgid "覆盖层"
@@ -12471,6 +12503,10 @@ msgstr "阿隆指标 Aroon（Pine）"
 #: src/panels/chart/pine-titles.ts
 msgid "study.aroon-oscillator.title"
 msgstr "阿隆震荡指标 Aroon Osc"
+
+#: src/panels/chart/trade-menu.ts
+msgid "限价"
+msgstr "限价"
 
 #: src/panels/chart/IntradayLimit.tsx
 msgctxt "状态"

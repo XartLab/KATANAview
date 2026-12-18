@@ -419,6 +419,10 @@ msgstr "交易所不支持给已有持仓单独加止盈止损，要随开仓单
 msgid "交易所确认收到"
 msgstr "交易所确认收到"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "交易账户"
+msgstr "交易账户"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "人在界面上下的单"
 msgstr "人在界面上下的单"
@@ -491,6 +495,10 @@ msgstr "例：BTCUSDT-PERP.BINANCE"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "例：币安主账户"
 msgstr "例：币安主账户"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "保证金余量"
+msgstr "保证金余量"
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "先导出"
@@ -650,6 +658,10 @@ msgstr "加载"
 msgid "卖出"
 msgstr "卖出"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "占用保证金"
+msgstr "占用保证金"
+
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/ledger-tables/round-columns.ts
 msgid "原 {0} · 这回拿走 {taken} · 剩 {left}"
@@ -714,6 +726,10 @@ msgstr "只许减仓"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "只读"
 msgstr "只读"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用资金"
+msgstr "可用资金"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -1088,6 +1104,10 @@ msgstr "已导入"
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "已导出：{0}（共 {1, plural, other {# 条}}）"
 msgstr "已导出：{0}（共 {1, plural, other {# 条}}）"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "已平盈亏"
+msgstr "已平盈亏"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -1677,6 +1697,15 @@ msgstr "未归属"
 msgid "本品种持有"
 msgstr "本品种持有"
 
+#: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
+msgid "本机服务没装模拟盘场所，现在不能下单"
+msgstr "本机服务没装模拟盘场所，现在不能下单"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "权益"
+msgstr "权益"
+
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "来源"
 msgstr "来源"
@@ -1829,6 +1858,10 @@ msgstr "浏览器不让存：只在本次会话里有"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 msgstr "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "浮动盈亏"
+msgstr "浮动盈亏"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -2091,6 +2124,10 @@ msgstr "账户币种"
 msgctxt "tooltip"
 msgid "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
 msgstr "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "账户读数"
+msgstr "账户读数"
 
 #: src/panels/ledger-tables/AccountBadge.tsx
 msgctxt "tooltip"

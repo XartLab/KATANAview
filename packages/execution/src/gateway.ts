@@ -10,6 +10,7 @@ import {
   dec,
   isMultiple,
   normalize,
+  paperFeeItems,
   parseDec,
   ZERO,
   type Dec,
@@ -200,6 +201,9 @@ export type MarginSettingView = {
 
 /** 账户的保证金读数；fundsKnown 为 false（开账户时没填起始资金）时不检查保证金，可用保证金是 null。 */
 export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
+  /** 全部仓位的维持保证金之和、浮动盈亏之和；有仓位缺最新价是 null。 */
+  maintenance: string | null
+  unrealized: string | null
   accountId: string
   currency: string
   fundsKnown: boolean
@@ -335,7 +339,21 @@ export function createGateway(deps: GatewayDeps) {
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
     return blocked && !blocked.ok ? `成交前补检保证金：${messageText(blocked.message)}` : null
   }
-  const venue = createReplayVenue({ port: deps.replay, token, specOf: specOfVenue, fillGuard })
+  // 挂着的只减仓单成交前复核：这个方向现在还能减多少（双向持仓看要平的那条腿，净持仓看净仓）
+  const reduceRoom = (order: { accountId: string; instrument: string; side: Side }): Dec | null => {
+    const account = accountOf(order.accountId)
+    if (!account) return null
+    const rows = ledger.derive().positions(account.id)
+    if (account.positionMode === 'hedge') {
+      const leg = order.side === 'sell' ? 'long' : 'short'
+      return rows
+        .filter((row) => row.instrument === order.instrument && row.leg === leg)
+        .reduce((sum, row) => sum.plus(dec(row.qty).abs()), dec('0'))
+    }
+    const net = dec(rows.find((row) => row.instrument === order.instrument && row.leg === 'net')?.qty ?? '0')
+    return order.side === 'sell' ? (net.gt(0) ? net : dec('0')) : net.lt(0) ? net.abs() : dec('0')
+  }
+  const venue = createReplayVenue({ port: deps.replay, token, specOf: specOfVenue, fillGuard, reduceRoom })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
   const venues: Venue[] = [decorated]
   const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
@@ -1283,13 +1301,7 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 模拟盘的费用（#1108）：佣金（有下限）、印花税（只卖出）、过户费，三项分开记，台账里各是一条。 */
   function paperFees(meta: PaperMeta, account: Account, side: Side, price: string, qty: string): Fee[] {
-    const notional = dec(price).times(dec(qty))
-    const items: [Fee['kind'], Dec][] = [
-      ['commission', D.max(notional.times(dec(meta.commissionRate)), dec(meta.commissionMin))],
-      ['tax', side === 'sell' ? notional.times(dec(meta.stampRate)) : ZERO],
-      ['exchange', notional.times(dec(meta.transferRate))],
-    ]
-    return items.flatMap(([kind, amount]) =>
+    return paperFeeItems(meta, side, dec(price).times(dec(qty))).flatMap(([kind, amount]) =>
       amount.gt(0) ? [{ kind, amount: canon(amount), currency: account.currency }] : [],
     )
   }
@@ -1437,6 +1449,7 @@ export function createGateway(deps: GatewayDeps) {
         token: 'paper',
         specOf: specOfVenue,
         fillGuard,
+        reduceRoom,
         paper: { rules: deps.paper.rules, lookup },
       })
     : null
@@ -1598,6 +1611,38 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /**
+   * 只减仓的单（下单面板「平仓」页签）：成交后会加仓或开出反向仓位就拒，平仓永远不会开出反方向。
+   * 双向持仓账户按要平的那条腿判（卖平多、买平空），净持仓按净仓判；同向挂着的减仓单先占掉额度（同交易锁的判据）。
+   */
+  function reduceOnlyBlock(prepared: Prepared, side: Side): GatewayResult | null {
+    if (prepared.takeProfit !== null || prepared.stopLoss !== null)
+      return reject('invalid', /*i18n*/ { id: 'execution.reduceOnly.noExits', message: '只减仓的单不能带止盈止损' })
+    const { account, spec } = prepared
+    const net =
+      account.positionMode === 'hedge'
+        ? (() => {
+            const leg = side === 'sell' ? 'long' : 'short'
+            const held = ledger
+              .derive()
+              .positions(account.id)
+              .filter((row) => row.instrument === spec.ref && row.leg === leg)
+              .reduce((sum, row) => sum.plus(dec(row.qty).abs()), dec('0'))
+            return leg === 'long' ? held : held.negated()
+          })()
+        : dec(netQty(account.id, spec.ref))
+    const resting = restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side)
+    if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
+    return reject(
+      'position',
+      /*i18n*/ {
+        id: 'execution.reduceOnly.grows',
+        message: '只减仓：这张单会加仓或开出反向仓位（{instrument} 可平的不够），没下',
+        values: { instrument: spec.ref },
+      },
+    )
+  }
+
+  /**
    * 下单。by 是 'ui'（人在界面上点的）、'accepted'（Agent 提交、人接受了的）或 'engine'（Nautilus 下单策略的意图，#1490，
    * 必须带 engine：实例编号、状态和额度）。
    */
@@ -1702,6 +1747,11 @@ export function createGateway(deps: GatewayDeps) {
       if (gated) return gated
     }
     if (!('account' in prepared)) return prepared
+    const reduceOnly = request.reduceOnly === true
+    if (reduceOnly) {
+      const grows = reduceOnlyBlock(prepared, request.side)
+      if (grows) return grows
+    }
     const deferred = marginDeferred(prepared, request.side)
     const blocked = riskBlock(prepared, request.side) ?? (deferred ? null : marginBlockFor(prepared, request.side))
     if (blocked) return blocked
@@ -1716,7 +1766,7 @@ export function createGateway(deps: GatewayDeps) {
         qty: prepared.qty,
         price: prepared.price,
         stopPrice: prepared.stopPrice,
-        reduceOnly: false,
+        reduceOnly,
       },
       'allowed',
       [],
@@ -1737,6 +1787,9 @@ export function createGateway(deps: GatewayDeps) {
       true,
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
+      reduceOnly
+        ? { leg: prepared.account.positionMode === 'hedge' ? (request.side === 'sell' ? 'long' : 'short') : null }
+        : undefined,
     )
     // 意图先记了「放行」，可场所同步拒了、没有生成委托：改成被拒并补原话，否则这条意图既没有单、订单表也看不到它
     if (!result.ok && intentId !== null)
@@ -3287,9 +3340,25 @@ export function createGateway(deps: GatewayDeps) {
   /** 账户的保证金读数（余额、权益、可用保证金、占用）；没有场所的账户（手工、导入）是 null。 */
   function marginAccount(accountId: string): AccountMarginView | null {
     const account = accountOf(accountId)
-    if (!account || !venueFor(account)) return null
-    const { positions: _positions, ...rest } = accountMargin(marginInput(account))
-    return { ...rest, accountId, currency: account.currency, fundsKnown: fundsKnown(account) }
+    const target = account ? venueFor(account) : undefined
+    if (!account || !target) return null
+    const input = marginInput(account)
+    // 问到这个账户的读数就让场所订上它持仓品种的价（同 prepare 的做法）：服务重启后只有仓位、没有挂单时场所还没订，权益与可用算不出
+    if (target.source !== 'replay') for (const position of input.positions) target.watch(account, position.ref)
+    const { positions, ...rest } = accountMargin(input)
+    // 缺一个仓位的读数就整项不给（不拿部分和冒充合计）
+    const total = (pick: (row: (typeof positions)[number]) => string | null): string | null =>
+      positions.some((row) => pick(row) === null)
+        ? null
+        : canon(positions.reduce((sum, row) => sum.plus(dec(pick(row)!)), ZERO))
+    return {
+      ...rest,
+      maintenance: total((row) => row.maintenanceMargin),
+      unrealized: total((row) => row.unrealized),
+      accountId,
+      currency: account.currency,
+      fundsKnown: fundsKnown(account),
+    }
   }
 
   /**
@@ -3470,6 +3539,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       if (!('account' in prepared)) return prepared
       return (
+        (request.reduceOnly === true ? reduceOnlyBlock(prepared, request.side) : null) ??
         riskBlock(prepared, request.side, prepared.qty, false) ??
         (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side)) ?? { ok: true }
       )

@@ -36,6 +36,7 @@ import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import {
   roleAllows,
   type LedgerWatchItem,
+  type MarginAccountResult,
   type MarginEstimateResult,
   type MarginSettingResult,
   type RiskProbeResult,
@@ -681,7 +682,10 @@ export function createTrading(options: TradingOptions): Trading {
     return result
   }
 
-  type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
+  type WriteOp = Exclude<
+    TradingRequestOp,
+    'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+  >
   /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
     'order.place': (p) => gate().place(p.request, 'ui'),
@@ -769,6 +773,14 @@ export function createTrading(options: TradingOptions): Trading {
       const answer: MarginSettingResult | TradingResult = unavailable() ?? {
         ok: true,
         setting: gate().margin.setting(account, instrument),
+      }
+      return answer
+    }
+    if (op === 'margin.account') {
+      const { account } = rawParams as TradingOpParams<'margin.account'>
+      const answer: MarginAccountResult | TradingResult = unavailable() ?? {
+        ok: true,
+        account: gate().margin.account(account),
       }
       return answer
     }

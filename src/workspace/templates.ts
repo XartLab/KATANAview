@@ -280,11 +280,18 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
     () => t`左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
     () => column(0.72, row(0.8, row(0.25, cell('orderTicket'), cell('chart')), book()), account()),
   ),
+  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边下单面板与市场深度叠成两个页签（它的 Order | DOM），
+  // 底栏是仓位、订单、账户与交易日志（它的账户管理器；交易日志的统计页是它的 Analytics）
   exchange(
     'crypto-kline',
     () => t`K 线交易`,
-    () => t`一张大图表，右边是下单面板`,
-    () => row(0.78, cell('chart'), cell('orderTicket')),
+    () => t`一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志`,
+    () =>
+      column(
+        0.72,
+        row(0.78, cell('chart'), cell('orderTicket', 'dom')),
+        cell('positions', 'orders', 'accounts', 'journal'),
+      ),
   ),
   exchange(
     'crypto-4-charts',

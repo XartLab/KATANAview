@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Order ticket follows OKX's order-entry layout.** Open | Close tabs, Limit / Market / Trigger order types, Last / Counterparty / Queue price picks, Available and Max long / Max short readouts, a Take-profit / Stop-loss checkbox, and two side-by-side Long and Short buttons that state direction, size and price, each with its own margin, max size and liquidation estimate. Orders on the Close tab are reduce-only and are rejected if they would open the opposite side. A confirm dialog appears only above a notional threshold set in panel settings (off by default). The DOM ladder's size presets, Market Buy / Market Sell and Flatten / Cancel all / Reverse moved under the ladder."
+time: 2026-12-18T03:00:00Z

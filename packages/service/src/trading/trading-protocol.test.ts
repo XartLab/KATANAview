@@ -486,6 +486,16 @@ describe('前端切到服务以后要读的视图（0029 PR3 补的 op 与字段
     ).toMatchObject({ ok: false, code: 'account' })
   })
 
+  it('margin.account 给账户的保证金读数（余额、权益、可用、维持保证金、浮动盈亏）；没有这个账户是 null', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    expect(await t.ui.request('margin.account', { account: t.account })).toMatchObject({
+      ok: true,
+      account: { accountId: t.account, maintenance: '0', unrealized: '0' },
+    })
+    expect(await t.ui.request('margin.account', { account: 'nope' })).toEqual({ ok: true, account: null })
+  })
+
   it('risk.watch 推的视图只有界面要用的字段，每条限额带着使用度', async () => {
     const { port } = await start()
     const t = await trader(port)
