@@ -25,6 +25,14 @@ import {
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnFinancials } from './financials-tool'
+import {
+  cnAbnormalEdge,
+  cnBoardRankRotation,
+  cnDayLadder,
+  cnMainline,
+  cnMarketPhase,
+  cnThemeMembers,
+} from './cycle-tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -2205,6 +2213,46 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`情绪走势`,
     () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
     cnSentimentHistory,
+  ),
+  tool(
+    'cn-market-phase',
+    () => t`情绪周期`,
+    () =>
+      t`冰点、启动、主升、高潮、退潮、修复：由连板高度、首板与二板以上家数、晋级率、封板率判的周期阶段，加逐日驱动量`,
+    cnMarketPhase,
+  ),
+  tool(
+    'cn-mainline',
+    () => t`市场主线`,
+    () => t`按概念或行业聚合当天的涨停梯队，涨停家数、最高板、档位、二板以上加权成主线分，前 30；点一行联动龙头`,
+    cnMainline,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-day-ladder',
+    () => t`日线梯队`,
+    () => t`由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动`,
+    cnDayLadder,
+  ),
+  tool(
+    'cn-board-rank-rotation',
+    () => t`板块涨幅轮动`,
+    () => t`概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块`,
+    cnBoardRankRotation,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-theme-members',
+    () => t`题材成分`,
+    () => t`联动组当前概念或行业里的票，按当天涨跌幅排，带连板；点一行联动`,
+    cnThemeMembers,
+  ),
+  tool(
+    'cn-abnormal-edge',
+    () => t`异动边缘`,
+    () => t`3、10、30 日偏离值离交易所异常波动阈值多近：已触发、边缘、观察；点一行联动`,
+    cnAbnormalEdge,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-similar-days',

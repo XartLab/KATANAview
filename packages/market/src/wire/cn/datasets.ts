@@ -12,6 +12,7 @@ import { CN_HOT_STOCKS, CN_NEWS } from './attention.ts'
 import { CN_INTRADAY } from './intraday.ts'
 import { CN_PREMARKET_DATASETS } from './premarket.ts'
 import { CN_HISTORY_DATASETS } from './history.ts'
+import { CN_CYCLE_DATASETS } from './cycle.ts'
 import { CN_BOARD_INTRADAY_DATASETS } from './board-intraday.ts'
 import { CN_FINANCIALS } from './financials.ts'
 
@@ -37,6 +38,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_NEWS,
   ...CN_PREMARKET_DATASETS,
   ...CN_HISTORY_DATASETS,
+  ...CN_CYCLE_DATASETS,
   ...CN_BOARD_INTRADAY_DATASETS,
   CN_FINANCIALS,
 ]

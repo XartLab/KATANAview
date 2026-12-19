@@ -824,6 +824,60 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-phase.title', message: '情绪周期' }),
+        'cn-market-phase',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-phase.reference',
+            message: 'KATANA 内置分析工具 · 冰点到高潮的周期阶段与驱动量（照 tick-stock-panel 的 market_phase）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-mainline.title', message: '市场主线' }),
+        'cn-mainline',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-mainline.reference',
+            message: 'KATANA 内置分析工具 · 按题材聚合涨停梯队的主线分排行（照 tick-stock-panel 的 market_mainline）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-day-ladder.title', message: '日线梯队' }),
+        'cn-day-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-day-ladder.reference',
+            message: 'KATANA 内置分析工具 · 由日线推的连板与连跌梯队（照 tick-stock-panel 的 limit_ladder）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rank-rotation.title', message: '板块涨幅轮动' }),
+        'cn-board-rank-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
+            message: 'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-members.title', message: '题材成分' }),
+        'cn-theme-members',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-members.reference',
+            message: 'KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-panel 的板块成分）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-abnormal-edge.title', message: '异动边缘' }),
+        'cn-abnormal-edge',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-abnormal-edge.reference',
+            message: 'KATANA 内置分析工具 · 离交易所异常波动阈值近的票（照 tick-stock-panel 的 abnormal_moves）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-similar-days.title', message: '历史上类似的日子' }),
         'cn-similar-days',
         () =>

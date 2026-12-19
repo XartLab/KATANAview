@@ -26,6 +26,7 @@
     "@katana/widget-sdk": "workspace:*",
     "@katanaview/alerts": "workspace:*",
     "@katanaview/attention": "workspace:*",
+    "@katanaview/data-engine": "workspace:*",
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
