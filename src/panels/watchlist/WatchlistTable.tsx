@@ -507,8 +507,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const onDrop = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
     if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
-    const refs = dragging ?? (JSON.parse(event.dataTransfer.getData(DRAG_TYPE)) as string[])
+    const refs = dragging ?? droppedRefs(event.dataTransfer.getData(DRAG_TYPE))
     endDrag()
+    if (refs.length === 0) return
     const place = dropPlace(list, groups, overOf(event, target))
     if (place) act({ type: 'place', list: list.id, symbols: refs, ...place })
   }
@@ -1161,4 +1162,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       )}
     </ContextMenu>
   )
+}
+
+/** 拖来的数据可能是别处拖进来的任何东西：不是字符串数组就当没有。 */
+function droppedRefs(text: string): string[] {
+  try {
+    const value: unknown = JSON.parse(text)
+    return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : []
+  } catch {
+    return []
+  }
 }

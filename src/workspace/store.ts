@@ -311,7 +311,9 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     templateRecents: {},
   }
   try {
-    const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
+    const parsed: unknown = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
+    // 读盘的值什么都可能是：每个字段按 unknown 取，再过各自的 decode。
+    const value = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Partial<Record<keyof Prefs, unknown>>
     const list = (input: unknown) =>
       Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
     return {
