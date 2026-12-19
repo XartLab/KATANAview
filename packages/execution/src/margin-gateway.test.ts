@@ -190,6 +190,20 @@ describe('改杠杆、改保证金模式', () => {
   })
 })
 
+describe('账户的保证金读数带维持保证金与浮动盈亏的合计（账户条的保证金余量要它）', () => {
+  it('持有 150 @100、最新价 99：浮亏 150，维持保证金等于这个仓位自己的那一份；没有仓位两项都是 0', async () => {
+    const env = await setup()
+    expect(env.gateway.margin.account(env.account)).toMatchObject({ maintenance: '0', unrealized: '0' })
+    await holdLong(env, '150')
+    const row = env.gateway.positions(env.account).find((item) => item.instrument === PERP)
+    expect(env.gateway.margin.account(env.account)).toMatchObject({
+      unrealized: '-150',
+      maintenance: row?.margin?.maintenanceMargin,
+    })
+    expect(row?.margin?.maintenanceMargin).toMatch(/^\d/)
+  })
+})
+
 describe('降低杠杆要有足够保证金；提高杠杆不能让逐仓当场越过强平价', () => {
   it('全仓：持有 150 @100（20x，占 750），最新价 99 浮亏 150；降到 2x 占 7,500 够，降到 1x 占 15,000 不够就拒', async () => {
     const env = await setup()

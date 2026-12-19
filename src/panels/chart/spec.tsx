@@ -30,6 +30,7 @@ import {
 import { parseFrame } from '@katanaview/market/frames'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { symbolCode } from '../kit/symbol-identity'
+import { NEWS_IMPACT_NAMES } from '../kit/news-data'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -98,7 +99,8 @@ import {
   validIntervalKey,
 } from './timeframes'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
-import { ONE_TAP_FIELD } from '../kit/one-tap'
+import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
+import { OrderConfirmDialog } from '../kit/OrderConfirmDialog'
 import { PNL_UNITS } from './position-pnl'
 import { copyScreenshot, saveScreenshot } from './LiveChart'
 import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
@@ -146,6 +148,14 @@ const BUTTON_MODES = [
   ['always', msg`总是`],
   ['hover', msg`悬停`],
   ['hidden', msg`隐藏`],
+] as const
+
+const INTRADAY_DAY_OPTIONS = [
+  ['1', msg`1 日`],
+  ['3', msg`3 日`],
+  ['5', msg`5 日`],
+  ['10', msg`10 日`],
+  ['20', msg`20 日`],
 ] as const
 
 const fields: FieldSpec[] = [
@@ -387,6 +397,26 @@ const fields: FieldSpec[] = [
   },
 
   { key: 'chartType', label: msg`图表类型`, tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  // 分时看几个交易日（K16，#2671）：只在分时模式下起作用，在底栏的「1日 / 3日 / 5日」里改，设置页里不列。
+  {
+    key: 'intradayDays',
+    label: msg`分时天数`,
+    tab: 'interval',
+    type: 'enum',
+    default: '1',
+    options: INTRADAY_DAY_OPTIONS,
+  },
+  // 看哪一个交易日（YYYY-MM-DD，空串是最近一个交易日）：日线图上点一根 K 线写它，分时图转到那一天；
+  // 走 tradeDate 同步通道，同一联动组的图表跟着换（跟 A 股看板的交易日是同一个通道，各按自己的种类同步）。
+  {
+    key: 'tradeDate',
+    label: msg`交易日`,
+    tab: 'interval',
+    type: 'text',
+    default: '',
+    maxLength: 10,
+    sync: 'tradeDate',
+  },
   {
     key: 'favoriteChartTypes',
     label: msg`收藏的图表类型`,
@@ -473,7 +503,7 @@ const fields: FieldSpec[] = [
     options: CURSORS,
     tip: msg({
       message:
-        '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+        '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）',
       context: 'tooltip',
     }),
   },
@@ -953,7 +983,8 @@ const fields: FieldSpec[] = [
     }),
   },
   { key: 'showTradingPanel', label: msg`交易面板`, tab: 'trading', type: 'bool', default: false },
-  ONE_TAP_FIELD,
+  confirmAboveField('trading'),
+  nativeBracketAttachField('trading'),
   {
     key: 'positionAccount',
     label: msg`仓位账户`,
@@ -975,7 +1006,7 @@ const fields: FieldSpec[] = [
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。', context: 'tooltip' }),
+    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。', context: 'tooltip' }),
   },
   // 仓位线的显隐、偏移、颜色（#1732 F5，照 ATAS Trading settings › Position：Visibility、Offset、Text Color、Background、
   // Positive / Negative PnL，help.atas.net trading-settings，2026-11-10 读自 #1732 调研第 28 行）
@@ -1147,6 +1178,50 @@ const fields: FieldSpec[] = [
   { key: 'keepDrawing', label: msg`保持绘图模式`, tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: msg`锁定全部绘图`, tab: 'drawing', type: 'bool', default: false },
   { key: 'hideDrawings', label: msg`隐藏绘图`, tab: 'drawing', type: 'bool', default: false },
+  // 事件（照 TradingView 图表设置里的 Events 页签：分红、拆股、财报各一个开关）：新闻标记画在时间轴上方，过滤同时管标记与事件栏（#2189）。
+  {
+    key: 'newsMarks',
+    label: msg`新闻标记`,
+    tab: 'events',
+    type: 'bool',
+    default: true,
+    tip: msg({
+      message:
+        '时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻，别的市场（如 OKX、模拟行情）没有数据源，不画。',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'newsImpact',
+    label: msg`影响类型`,
+    tab: 'events',
+    type: 'multi',
+    default: [],
+    options: NEWS_IMPACT_NAMES.map((name) => [name, name] as const),
+    dropdown: { empty: msg`全部` },
+    tip: msg({
+      message:
+        '只看这些影响类型的新闻，一个都不选是全部。名字按各市场的分类表，选了别的市场才有的名字，这个市场就没有对得上的。',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'newsDirection',
+    label: msg({ message: '方向', context: '新闻方向' }),
+    tab: 'events',
+    type: 'multi',
+    default: [],
+    options: [
+      ['positive', msg`利好`],
+      ['negative', msg`利空`],
+      ['neutral', msg`中性`],
+    ],
+    dropdown: { empty: msg`全部` },
+    tip: msg({
+      message: '只看标成利好、利空或中性的新闻，一个都不选是全部。没标过的新闻选了方向就看不到。',
+      context: 'tooltip',
+    }),
+  },
   { key: 'hideIndicators', label: msg`隐藏指标`, tab: 'drawing', type: 'bool', default: false },
   { key: 'showFavoritesStrip', label: msg`收藏条`, tab: 'drawing', type: 'bool', default: true },
   {
@@ -1773,6 +1848,7 @@ export const chartSpec: PanelSpec = {
     ['orderFlow', 'Order Flow'],
     ['trading', msg({ message: '交易', context: '设置页签' })],
     ['drawing', msg`绘图`],
+    ['events', msg`事件`],
   ],
   fields,
   settingsTitle: msg`主图`,
@@ -1812,6 +1888,7 @@ export const chartSpec: PanelSpec = {
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,
+    orderConfirm: OrderConfirmDialog,
     trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),

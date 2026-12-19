@@ -119,6 +119,8 @@ export type InstanceBudgets = {
   pauseFailed(id: string): void
   /** 实例恢复了或停了：风控暂停的记录清掉；回撤从恢复那一刻重新量（高点不追溯）。 */
   released(id: string): void
+  /** 实例删了：额度和回撤的记录都删掉。 */
+  forget(id: string): void
 }
 
 export function createInstanceBudgets({
@@ -248,6 +250,12 @@ export function createInstanceBudgets({
       const stored = instances.get(id)
       if (stored?.riskPaused) instances.set(id, { ...stored, riskPaused: null })
       tracks.delete(id)
+      save()
+    },
+    forget(id) {
+      instances.delete(id)
+      tracks.delete(id)
+      drawdowns.delete(id)
       save()
     },
   }

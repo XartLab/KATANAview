@@ -644,7 +644,7 @@ describe('全局交易锁', () => {
 
 describe('账户权威与场所', () => {
   it('手工、导入账户不能下单；来源与场所对不上就拒（回放账户只能用回放场所）', async () => {
-    const { ledger, gateway, fake, account } = await withAccount()
+    const { ledger, gateway, account } = await withAccount()
     const manual = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui') as { id: string }
     expect(gateway.place(limit(manual.id, 'buy', '1', '100'), 'ui')).toMatchObject({
       ok: false,
@@ -683,7 +683,6 @@ describe('账户权威与场所', () => {
       external: { provider: 'binance', ref: 'x' },
     }) as { id: string }
     expect(gateway.place(limit(mixed.id, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: false, code: 'venue' })
-    void fake
   })
 
   it('台账里订单和成交只有 Gateway 的写入口写得了：别人拿 adapter 来源直接写、再占一次写入口都不行', async () => {

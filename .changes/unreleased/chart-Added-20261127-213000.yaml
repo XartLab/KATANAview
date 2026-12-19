@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Timescale marks.** `setTimescaleMarks` draws small circles or squares in a band just above the time axis, one per day or bar you choose, with a number or text inside, an optional outer ring for mixed categories, a hollow style for unclassified ones and a hover note. Clicking a mark reports it through the click event, so a host can open a list for that day without moving the chart."
+time: 2026-11-27T21:30:00Z

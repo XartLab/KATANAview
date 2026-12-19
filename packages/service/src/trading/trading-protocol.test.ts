@@ -42,6 +42,8 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
       setParams: async () => ({ ok: true as const }),
       setBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
       confirmBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
+      catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+      create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => void (calls += 1),
     }
     const { port } = await start({ engine })
@@ -349,8 +351,8 @@ describe('四条订阅', () => {
         .map((item) => item.state)
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
     expect(states()[0].venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], state: 'ready' },
-      { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], state: 'ready' },
+      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
     ])
     await t.lock(true)
     await watch.until(() => states().at(-1)?.locked.locked === true)
@@ -484,6 +486,16 @@ describe('前端切到服务以后要读的视图（0029 PR3 补的 op 与字段
     expect(
       await t.ui.request('margin.estimate', { request: { ...t.order('buy', '1'), account: 'nope' } }),
     ).toMatchObject({ ok: false, code: 'account' })
+  })
+
+  it('margin.account 给账户的保证金读数（余额、权益、可用、维持保证金、浮动盈亏）；没有这个账户是 null', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    expect(await t.ui.request('margin.account', { account: t.account })).toMatchObject({
+      ok: true,
+      account: { accountId: t.account, maintenance: '0', unrealized: '0' },
+    })
+    expect(await t.ui.request('margin.account', { account: 'nope' })).toEqual({ ok: true, account: null })
   })
 
   it('risk.watch 推的视图只有界面要用的字段，每条限额带着使用度', async () => {

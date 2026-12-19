@@ -8,6 +8,7 @@ import {
   customSourceOf,
   defaultName,
   isLocalPathConnection,
+  isProcessConnection,
   needsForm,
   needsSecrets,
   newConnection,
@@ -22,6 +23,7 @@ import { newConnectionId } from '../connections/connection-actions'
 import type { CustomSourcesClient, CustomSourceSummary } from '../connections/custom-sources'
 import { customSourceStore, probeCustomSource } from '../connections/custom-source-state'
 import { customSourcesClient } from '../connections/custom-sources'
+import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../connections/source-probe'
 import { sourceShortName } from '../connections/connection-view'
 import { useServiceSources } from '../connections/data-sources'
 import { localService } from '../connections/local-service'
@@ -150,6 +152,23 @@ export function ConnectionList({
             ? { ok: true, text: t`${testedAt()} 测试通过：读到了通达信的 vipdoc 文件夹。` }
             : { ok: false, text: t`测试没通过：${checked.reason ?? t`服务里没有这个路径`}` }
       await tdx.refresh()
+      setTests((current) => ({ ...current, [connection.id]: result }))
+      setTesting(null)
+      return
+    }
+    if (isProcessConnection(connection)) {
+      // 本机进程：重新问一次服务里这一行（在不在跑、最后几行错误输出），这就是测试。
+      const endpoint = localService.endpoint()
+      const listed = endpoint ? await createConnectionVault(endpoint).list() : null
+      const row = listed?.ok ? listed.rows.find((item) => item.id === connection.id) : undefined
+      const result: TestResult = !listed
+        ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+        : !listed.ok
+          ? { ok: false, text: t`测试没通过：${listed.message}` }
+          : row?.link === 'running'
+            ? { ok: true, text: t`${testedAt()} 测试通过：进程在跑。` }
+            : { ok: false, text: t`测试没通过：${row?.reason ?? t`进程没有在跑`}` }
+      await server.refresh()
       setTests((current) => ({ ...current, [connection.id]: result }))
       setTesting(null)
       return
@@ -348,6 +367,7 @@ export function ConnectionList({
                         }}
                         onChanged={(changed) => customSourceStore.upsert(changed)}
                         onCancel={() => setEditing(null)}
+                        probe={serviceEndpoint ? sourceProbeClient(serviceEndpoint, CUSTOM_PROBE_PATH) : undefined}
                       />
                     ) : null
                   ) : (

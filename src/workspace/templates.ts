@@ -243,6 +243,24 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
+// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上台账四个页签——账户（概览）、订单、成交、日志，
+// 右下交易日志（默认统计页，带盈亏日历 TradingCalendar）。都是现成面板，不进联动组（它们不看单一品种）。
+// 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
+// 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
+// 下面给统计与日历；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+const strategyRun = (): WorkspaceSpec => ({
+  name: t`策略运行`,
+  layout: row(
+    0.45,
+    alone('runCenter'),
+    column(
+      0.58,
+      { panels: [{ kind: 'accounts' }, { kind: 'orders' }, { kind: 'trades' }, { kind: 'logs' }] },
+      row(0.66, alone('journal'), cell('orderTicket')),
+    ),
+  ),
+})
+
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
   exchange(
     'crypto-standard',
@@ -262,11 +280,18 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
     () => t`左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
     () => column(0.72, row(0.8, row(0.25, cell('orderTicket'), cell('chart')), book()), account()),
   ),
+  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边下单面板与市场深度叠成两个页签（它的 Order | DOM），
+  // 底栏是仓位、订单、账户与交易日志（它的账户管理器；交易日志的统计页是它的 Analytics）
   exchange(
     'crypto-kline',
     () => t`K 线交易`,
-    () => t`一张大图表，右边是下单面板`,
-    () => row(0.78, cell('chart'), cell('orderTicket')),
+    () => t`一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志`,
+    () =>
+      column(
+        0.72,
+        row(0.78, cell('chart'), cell('orderTicket', 'dom')),
+        cell('positions', 'orders', 'accounts', 'journal'),
+      ),
   ),
   exchange(
     'crypto-4-charts',
@@ -307,6 +332,13 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     name: tradingName,
     description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
     spec: tradingDesk,
+  },
+  {
+    id: 'strategy-run',
+    group: 'general',
+    name: () => t`策略运行`,
+    description: () => t`左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历`,
+    spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({
     id: item.id,

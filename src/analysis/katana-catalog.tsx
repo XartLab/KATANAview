@@ -77,6 +77,7 @@ import { HeadlineView } from './views/HeadlineView'
 import { HistogramView } from './views/HistogramView'
 import type { PlotState } from './views/PlotView'
 import { NumberInputView } from './views/NumberInputView'
+import { TextInputView } from './views/TextInputView'
 import { SelectView } from './views/SelectView'
 import { ReadoutCard } from './adapters/ReadoutCard'
 import { SparklineView } from './views/SparklineView'
@@ -617,6 +618,19 @@ const NumberInputApi = {
       max: z.number().optional(),
       step: z.number().positive().optional().describe('方向键与拖动的步长，默认 1'),
       unit: z.string().max(8).optional().describe('数后面的单位，如 %、USDT'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const TextInputApi = {
+  name: 'TextInput',
+  schema: z
+    .object({
+      label: DynamicStringSchema.describe('名字'),
+      value: DynamicStringSchema.describe(
+        '绑到 { "@path": "/params/名字" }；默认值（可以是空串）写在 dataModel.params 里；回车或离开输入框时才写进去',
+      ),
+      placeholder: z.string().max(64).optional().describe('空着时的提示'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -1277,6 +1291,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         max={props.max}
         step={props.step}
         unit={props.unit}
+      />
+    )),
+    createComponentImplementation(TextInputApi, ({ props }) => (
+      <TextInputView
+        label={plainText(props.label)}
+        value={typeof props.value === 'string' ? props.value : ''}
+        placeholder={props.placeholder}
+        onValue={(value) => props.setValue(value)}
       />
     )),
     createComponentImplementation(SelectApi, ({ props }) => (

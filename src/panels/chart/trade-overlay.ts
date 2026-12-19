@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import {
+  bracketEntryOf,
   exitLegOf,
   type ExitLegName,
   dec,
@@ -17,7 +18,9 @@ import {
   tripEntryCost,
   type InstrumentSpec,
   type Account,
+  type TriggerPxType,
 } from '@katanaview/ledger'
+import { triggerName } from '../kit/trigger-names'
 import { typeName } from '../kit/order-ticket-model'
 import { isPositionLineAccount } from '../kit/position-accounts'
 import { hasPnl, type PnlText } from './position-pnl'
@@ -34,9 +37,11 @@ export const CLOSE_SUFFIX = ':close'
 export const REVERSE_SUFFIX = ':reverse'
 /** 点持仓线标签条的名字块或盈亏段（#1732 F5）：切换盈亏单位。 */
 export const TAG_SUFFIX = ':tag'
-/** 拖出来的止盈止损草稿（#1732 F6）：持仓线左边的「确认」「放弃」两块。 */
+/** 药丸上的 ✓ 与 ⟲（命中 id 是「线 id:confirm」「线 id:revert」）：改价待定、止盈止损草稿、刚改过的撤销。 */
 export const CONFIRM_SUFFIX = ':confirm'
-export const DISCARD_SUFFIX = ':discard'
+export const REVERT_SUFFIX = ':revert'
+/** 拖出来、还没确认的止盈止损草稿药丸（#1732 F6）。 */
+export const DRAFT_LINE = `${TRADE_LINE}draft`
 
 export type OrderField = 'price' | 'stopPrice'
 export type TradeTarget = { kind: 'position' } | { kind: 'order'; orderId: string; field: OrderField }
@@ -60,10 +65,14 @@ export function parseTradeLine(id: string | null): { target: TradeTarget; close:
 export type LineTone = 'buy' | 'sell' | 'position'
 
 /**
- * 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损占位（只占位，不能点也不能拖）；
- * 有拖出来的草稿时占位块换成「确认」「放弃」（能点，#1732 F6）。
+ * 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损把手（照 TradingView 新版：按住 TP / SL 往外拖出止盈止损，draggable）。
+ * 草稿的 ✓ ⟲、改过的 ⟲ 撤销不在标签条上，在药丸上（跟委托药丸同一种圆钮）。
  */
-export type LineChip = { key: 'reverse' | 'takeProfit' | 'stopLoss' | 'confirm' | 'discard'; interactive: boolean }
+export type LineChip = {
+  key: 'reverse' | 'takeProfit' | 'stopLoss'
+  interactive: boolean
+  draggable?: boolean
+}
 
 export type TradeLineSpec = {
   id: string
@@ -88,6 +97,15 @@ export type TradeLineSpec = {
   interactive: boolean
   /** 持仓线的外观（设置 › 交易，#1732 F5）；不给跟主题。 */
   look?: PositionLook
+  /** 拖到的价吸附到最小价位（品种的 tickSize）；不知道不给。 */
+  step?: number
+  /**
+   * 能挂止盈止损的入场单（照 TradingView：挂单药丸上下的 TP / SL 虚线小块，拖出来挂在这张单上）：方向、入场价、数量，
+   * 拖的时候按入场价 × 数量写预计盈亏、按入场价判在不在对的一边。别的线没有。
+   */
+  entry?: { orderId: string; side: Side; price: number; qty: string }
+  /** 挂在入场单上的止盈止损（括号单的腿）：指着哪张入场单；armed 是入场单已经有成交（腿生效，实线），没成交前虚线。 */
+  bracket?: { entry: string; armed: boolean }
 }
 
 /**
@@ -121,6 +139,9 @@ export const idleOrders = (ledger: Pick<Ledger, 'queryAll'>, instrument: string)
 /** 止盈、止损的名字（台账里的备注是写下去的数据，不随语言变；这里是显示用的）。 */
 export const exitLegName = (leg: 'takeProfit' | 'stopLoss') =>
   leg === 'takeProfit' ? t`止盈` : t({ message: '止损', context: '止盈止损腿' })
+/** 腿的标题：触发价看的不是最新价时后面跟上它（止盈 · 标记价）。 */
+const legTitle = (name: string, type: TriggerPxType | null | undefined) =>
+  type && type !== 'last' ? `${name} · ${triggerName(type)}` : name
 const sideName = (side: Side) => (side === 'buy' ? t`买` : t`卖`)
 const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
 
@@ -146,32 +167,61 @@ export function orderLines(
   qtyPlaces: number | null = null,
   /** 能拖、能 ✕（回放账户、能下单的交易所账户）；false 只画（手工、导入账户）。 */
   editable = true,
-  /** 交易所账户（#1700）：止盈止损子单交易所不让改价（OKX 要撤了重挂），只能点 ✕ 撤，不能拖。 */
+  /** 交易所账户（#1700）：持仓上的止盈止损交易所不让改价（OKX 要撤了重挂），只能点 ✕ 撤，不能拖；挂单上的腿经网关的 setBrackets 改，能拖。 */
   exchange = false,
+  /** 挂单上能后挂止盈止损（场所没说不能，QMT 不能）；projectEntry 是腿成交在 price 上、按入场价 × 数量算的盈亏。 */
+  brackets?: { projectEntry?: (entry: Order, price: number) => PnlText | null },
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
+  const byId = new Map(orders.map((order) => [order.id, order]))
+  const legsOn = new Map<string, Set<ExitLegName>>()
+  for (const order of orders) {
+    const entry = bracketEntryOf(order)
+    const leg = exitLegOf(order)?.leg ?? (order.type === 'limit' ? 'takeProfit' : 'stopLoss')
+    if (entry && isLive(order)) legsOn.set(entry, new Set([...(legsOn.get(entry) ?? []), leg]))
+  }
   for (const order of orders) {
     if (order.instrument !== instrument || !isLive(order)) continue
     const exit = exitLegOf(order)
+    const parentId = bracketEntryOf(order)
+    const parent = parentId ? byId.get(parentId) : undefined
+    const liveParent = parent !== undefined && isLive(parent)
+    // 入场单：药丸上下给 TP / SL 把手（已经挂了的那一边不给），画在限价那条线上（止损单是触发价）
+    const attach = editable && brackets !== undefined && exit === null && parentId === null
     const one = (field: OrderField, name: string) => {
       const price = linePrice(field === 'price' ? order.price : order.stopPrice)
       if (price === null) return
-      const projected = exit ? (project?.(price) ?? null) : null
+      const projected = exit
+        ? parent && brackets?.projectEntry
+          ? brackets.projectEntry(parent, price)
+          : (project?.(price) ?? null)
+        : null
       const shown = hasPnl(projected) ? projected : null
+      const handles =
+        attach && field === (order.type === 'stop' ? 'stopPrice' : 'price')
+          ? (['takeProfit', 'stopLoss'] as const).filter((leg) => !legsOn.get(order.id)?.has(leg))
+          : []
       out.push({
         id: editable ? orderLineId(order.id, field) : readOnlyOrderLineId(order.accountId, order.id, field),
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
-        title: exit ? exitLegName(exit.leg) : name,
+        title: exit ? legTitle(exitLegName(exit.leg), order.triggerPxType) : name,
         body: shown ? shown.text : qtyText(order, qtyPlaces),
         bodyTone: shown ? shown.tone : null,
         protection: exit?.protection === true,
-        leg: exit?.leg ?? null,
-        draggable: editable && !(exchange && exit),
-        align: 'left',
-        chips: [],
+        leg: exit?.leg ?? (parentId ? (order.type === 'limit' ? 'takeProfit' : 'stopLoss') : null),
+        draggable: editable && !(exchange && exit && !liveParent),
+        // 持仓上的止盈止损贴右，跟持仓标签条一列（从 TP / SL 把手拖出来的就落在这一列，不左右跳）；挂单与括号单靠左
+        align: exit?.protection === true ? 'right' : 'left',
+        chips: handles.map((key) => ({ key, interactive: false, draggable: true })),
         interactive: editable,
+        ...(handles.length > 0 || attach
+          ? { entry: { orderId: order.id, side: order.side, price, qty: order.qty } }
+          : {}),
+        ...(parentId
+          ? { bracket: { entry: parentId, armed: !parent || !dec(parent.filledQty).isZero() || !liveParent } }
+          : {}),
       })
     }
     const side = sideName(order.side)
@@ -202,7 +252,7 @@ export type PositionLineOptions = {
   qtyPlaces?: number | null
   /** 外观（设置 › 交易）。 */
   look?: PositionLook
-  /** 有拖出来、还没确认的止盈止损草稿（#1732 F6）：占位块换成「确认」「放弃」。 */
+  /** 有拖出来、还没确认的止盈止损草稿（#1732 F6）：先不给把手，草稿药丸上 ✓ 确认、⟲ 放弃。 */
   draft?: boolean
   /** 账户牌（模拟盘写「模拟」，#1108）：写在标签条最前面，让人一眼知道这条线不是真钱。 */
   badge?: string
@@ -210,7 +260,8 @@ export type PositionLineOptions = {
 
 /**
  * 持仓线：画在开仓均价上，标签条贴右侧价格轴，写多 / 空与数量、浮动盈亏（照设置的单位；有最新价才有，没有写「—」，不猜）；
- * 左边是 ⇅ 反手钮和止盈、止损两个占位块（只占位）。回放账户的持仓才能操作，线本身不动，从它上面往外拖是设止盈止损。
+ * 左边是 ⇅ 反手钮和止盈、止损两个把手。能下单的账户（回放、本机模拟盘）的持仓才能操作：线本身不动，按住 TP / SL 往外拖
+ * 设那一边；从线上往外拖按拖到均价的哪一边决定。
  */
 export function positionLine(position: PositionInput | null, options: PositionLineOptions = {}): TradeLineSpec | null {
   if (!position) return null
@@ -222,11 +273,10 @@ export function positionLine(position: PositionInput | null, options: PositionLi
   const chips: LineChip[] = []
   if (editable) {
     if (options.reverseButton ?? true) chips.push({ key: 'reverse', interactive: true })
-    if (options.draft) {
-      chips.push({ key: 'confirm', interactive: true }, { key: 'discard', interactive: true })
-    } else {
-      if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false })
-      if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false })
+    if (!options.draft) {
+      const handle = options.dragOut ?? true
+      if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false, draggable: handle })
+      if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false, draggable: handle })
     }
   }
   return {
@@ -256,9 +306,12 @@ export function planTradeLines(
   orders: readonly Order[],
   position: PositionInput | null,
   instrument: string,
-  options: PositionLineOptions & { project?: (price: number) => PnlText | null } = {},
+  options: PositionLineOptions & {
+    project?: (price: number) => PnlText | null
+    brackets?: { projectEntry?: (entry: Order, price: number) => PnlText | null }
+  } = {},
 ): TradeLineSpec[] {
-  const live = orderLines(orders, instrument, options.project, options.qtyPlaces ?? null)
+  const live = orderLines(orders, instrument, options.project, options.qtyPlaces ?? null, true, false, options.brackets)
   const held = positionLine(position, {
     ...options,
     hasTakeProfit: live.some((line) => line.leg === 'takeProfit'),
@@ -428,6 +481,8 @@ export type IdleTradeInput = {
   /** 画不画只读委托线：回放跟着这张图时不画（同持仓线，回放时刻与实时的委托混着画对不上）。 */
   withOrders: boolean
   qtyPlaces: number | null
+  /** 能下单的账户里，挂单上能后挂止盈止损的（场所没说不能）；腿的预计盈亏按入场价 × 数量。 */
+  brackets?: { accounts: ReadonlySet<string>; projectEntry?: (entry: Order, price: number) => PnlText | null }
 }
 
 /**
@@ -451,12 +506,31 @@ export function idleTradePlan(input: IdleTradeInput) {
           false,
         ),
         ...orderLines(
-          input.orders.filter((order) => lined.has(order.accountId) && editable.has(order.accountId)),
+          input.orders.filter(
+            (order) =>
+              lined.has(order.accountId) &&
+              editable.has(order.accountId) &&
+              !input.brackets?.accounts.has(order.accountId),
+          ),
           input.instrument,
           undefined,
           input.qtyPlaces,
           true,
           true,
+        ),
+        ...orderLines(
+          input.orders.filter(
+            (order) =>
+              lined.has(order.accountId) &&
+              editable.has(order.accountId) &&
+              input.brackets?.accounts.has(order.accountId),
+          ),
+          input.instrument,
+          undefined,
+          input.qtyPlaces,
+          true,
+          true,
+          input.brackets,
         ),
       ]
     : []

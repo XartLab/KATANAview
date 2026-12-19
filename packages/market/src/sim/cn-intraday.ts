@@ -6,6 +6,7 @@ import { simTradeDate } from './cn-pools'
 import { CN_INTRADAY } from '../wire/cn/intraday'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的分时（cn.intraday，#2204）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/intraday.ts）：当天每分钟一行，09:30 到 11:30、13:00 到 15:00 各含两头，共 242 点；
@@ -116,6 +117,7 @@ export async function querySimCnIntraday(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
+  source?: SimAshareRows,
 ): Promise<DatasetTable> {
   if (!isSimCnIntraday(dataset)) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = CN_INTRADAY.params.safeParse(params)
@@ -125,6 +127,8 @@ export async function querySimCnIntraday(
   const requested = (parsed.data as { symbol?: string }).symbol
   const symbols = requested === undefined ? DEFAULT_SYMBOLS : [requested]
   const rows = symbols.flatMap((symbol) => {
+    const own = source?.intradayRows(symbol, date, now)
+    if (own) return own
     const series = seriesOf(symbol, date)
     if (!series) throw new WireError('not_found', `模拟行情里没有 ${symbol} 的分时`)
     return rowsOf(series, date, now)

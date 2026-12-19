@@ -29,13 +29,12 @@ describe('连接列表的动作', () => {
     expect(down).toMatchObject({ ok: true, connections: [{ on: false, manual: true }] })
   })
 
-  it('实盘要密钥的连接不能连、不能勾自动连，原因写开放条件', () => {
+  it('实盘连接能连、能勾自动连', () => {
     const result = applyConnectionAction([live], { type: 'setOn', id: 'live1', on: true })
-    expect(result).toMatchObject({ ok: false })
-    expect(!result.ok && result.message).toContain('实盘账户还没开放')
+    expect(result).toMatchObject({ ok: true, connections: [{ on: true }] })
     const added = applyConnectionAction([], { type: 'add', connection: live })
-    expect(added).toMatchObject({ ok: true, connections: [{ autoConnect: false }] })
-    const updated = applyConnectionAction([live], { type: 'update', id: 'live1', patch: { autoConnect: true } })
+    expect(added).toMatchObject({ ok: true, connections: [{ autoConnect: true }] })
+    const updated = applyConnectionAction([live], { type: 'update', id: 'live1', patch: { autoConnect: false } })
     expect(updated).toMatchObject({ ok: true, connections: [{ autoConnect: false }] })
   })
 

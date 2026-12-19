@@ -12,7 +12,7 @@ import {
   signedQty,
   type Money,
 } from '@katanaview/ledger'
-import { ONE_TAP_FIELD } from '../kit/one-tap'
+import { confirmAboveField } from '../kit/confirm-rule'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
@@ -53,7 +53,7 @@ export const positionColumnSpecs: ColumnSpec[] = [
 export const positionFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
   { key: 'view', label: msg`视角`, tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },
-  ONE_TAP_FIELD,
+  confirmAboveField('trading'),
 ]
 
 const ESTIMATE = msg({
@@ -271,6 +271,11 @@ export const positionColumns: DataColumn<BookRow>[] = [
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
+          {row.pnlShare !== undefined && (
+            <span className="kc-pb-pnlbar" data-dir={row.pnlShare < 0 ? 'down' : 'up'} aria-hidden="true">
+              <i style={{ width: `${Math.abs(row.pnlShare) * 50}%` }} />
+            </span>
+          )}
           <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
           {row.openPnl && missing(row)}
           {row.openPnl && estimate(row)}

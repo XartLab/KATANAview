@@ -23,11 +23,13 @@ import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { ConnectSuggestion } from '../kit/ConnectSuggestion'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
+import { NavPage } from './NavPage'
 import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } from '../ledger-tables/journal-view'
 import { textOptions } from '../../i18n/text'
 import { OrdersPage } from './OrdersPage'
@@ -341,7 +343,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
 
   const pendingCount = data.pending.length
   const hasRecords = data.accounts.length > 0 || data.trades.length > 0 || data.pending.length > 0
-  if (!hasRecords && data.playbooks.length === 0) return <NoAccountsHint />
+  if (!hasRecords && data.playbooks.length === 0) return <NoAccountsHint ctx={ctx} />
 
   const showCurrency = (page === 'stats' || page === 'playbooks') && groups.length > 1
   let content
@@ -355,6 +357,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
             ? t`盈亏是平仓时才落袋的：开仓以后再平掉（回到空仓），就有一笔。到「成交」页看台账里已有的成交。`
             : t`台账里一共有 ${plural(closedTotal, { other: '# 笔已平的交易' })}，被时段、账户、品种或剧本筛掉了。`}
         </p>
+        {closedTotal === 0 && <ConnectSuggestion provider="qmt" ctx={ctx} />}
       </PanelState>
     )
   else if (page === 'trips' && tripId) {
@@ -415,6 +418,10 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         annualDays={annualDays}
         act={act}
       />
+    )
+  else if (page === 'nav')
+    content = (
+      <NavPage ctx={ctx} accounts={data.accounts} trades={data.trades} now={now} filteredAccount={filter.account} />
     )
   else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
   else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />

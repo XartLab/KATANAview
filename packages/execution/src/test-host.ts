@@ -104,6 +104,15 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
         },
         'ui',
       ),
+    'order.brackets': (p) =>
+      gateway.setBrackets(
+        p.order as string,
+        {
+          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit as string | null } : {}),
+          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss as string | null } : {}),
+        },
+        'ui',
+      ),
     'margin.set': (p) => {
       const change = p.change as MarginChange
       return change.kind === 'leverage'
@@ -173,6 +182,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       ok: true,
       setting: gateway.margin.setting(p.account as string, p.instrument as string),
     }),
+    'margin.account': (p) => ({ ok: true, account: gateway.margin.account(p.account as string) }),
     'margin.estimate': (p) => {
       const estimate = gateway.margin.estimate(p.request as never)
       return 'ok' in estimate ? estimate : { ok: true, estimate }

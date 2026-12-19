@@ -33,38 +33,147 @@ export type Connection = {
   manual: boolean
 }
 
+/**
+ * 提供方要人填的一项（通用的提供方声明，所有连接走同一个表单）：表单照它画输入框，填的值按 key 原名交给本机服务
+ * （PUT /connections/<id> 的请求体 {provider, env, ...值}），怎么验、怎么存、怎么连由服务按提供方实现。
+ */
+export type ProviderField = {
+  /** 交给服务的字段名，也是服务报错时 field 指回来的名字。 */
+  key: string
+  label: () => string
+  /** 必填；不必填的有默认值，放在「高级」里。 */
+  required: boolean
+  /** 保密：输入框遮住，服务存进保险箱；不保密的明文显示。 */
+  secret: boolean
+  placeholder?: () => string
+}
+
 export type ProviderInfo = {
   id: string
-  /** 要在保险箱里存的密钥字段；空表示免 key（公开行情）。 */
-  secrets: readonly SecretField[]
+  /** 要填的项；空表示点一下就连（公开行情）。 */
+  fields: readonly ProviderField[]
   /** 能选的环境，第一个是默认。 */
   envs: readonly ConnectionEnv[]
+  /** 卡片上的提示（不给就按有没有要填的项写）。 */
+  hint?: () => string
+  /** 表单里的一段说明。 */
+  help?: () => string
+  /** 有账户与下单通道。 */
+  account?: true
   /**
-   * 读本机文件夹的提供方（本地通达信，#1616）：要填一个路径，路径交给本机服务校验并存着（tdx-local.ts），没有环境、没有账户的说法。
-   * 它不是本机服务里单独的数据源，而是 A 股数据源（ashare）能力路由里的一个候选：连接的状态看服务里这个路径现在能不能用，
-   * 数据怎么用在「连接 › A 股数据源」里选（品种目录、日K、分钟K 指过来才生效）。
+   * 读本机文件夹的提供方（本地通达信，#1616）：路径交给本机服务校验并存着（tdx-local.ts），没有环境、没有连接 / 断开。
+   * 它不是本机服务里单独的数据源，而是 A 股数据源（ashare）能力路由里的一个候选。
    */
   localPath?: true
+  /** 本机服务替人拉起并看着的后台进程（策略引擎）：不是数据源，状态看服务里这一行。 */
+  process?: true
 }
 
 export const SECRET_FIELDS = ['apiKey', 'apiSecret', 'passphrase'] as const
-export type SecretField = (typeof SECRET_FIELDS)[number]
+
+const apiKey: ProviderField = { key: 'apiKey', label: () => 'API Key', required: true, secret: true }
+const apiSecret: ProviderField = { key: 'apiSecret', label: () => 'Secret', required: true, secret: true }
 
 // 已知的提供方。别的数据源（模拟行情、A 股……）是免 key 的公开行情。
-// OKX 现在只开放模拟盘：实盘账户什么时候开放还没定（产品稿「待定」第 7 条），所以环境里只有 demo。
 const PROVIDERS: readonly ProviderInfo[] = [
-  { id: 'okx', secrets: ['apiKey', 'apiSecret', 'passphrase'], envs: ['demo'] },
-  { id: 'binance', secrets: [], envs: ['live'] },
-  // QMT 通道（#1697）：两项都存保险箱——apiKey 位放桥地址、apiSecret 位放授权 token（线上字段名见 connection-vault.ts 的 payload）；
-  // 界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）；服务端的管理接口两种都认。
-  { id: 'qmt', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
-  // 美股 Alpaca 行情（#1995）：Key ID 与 Secret，只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
-  { id: 'alpaca', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
-  { id: 'tdx-local', secrets: [], envs: ['live'], localPath: true },
+  {
+    id: 'okx',
+    fields: [
+      apiKey,
+      apiSecret,
+      {
+        key: 'passphrase',
+        label: () => 'Passphrase',
+        required: true,
+        secret: true,
+        placeholder: () => t`建 API 时自己设的口令（OKX 不显示）`,
+      },
+    ],
+    envs: ['live', 'demo'],
+    account: true,
+    help: () =>
+      t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
+  },
+  { id: 'binance', fields: [], envs: ['live'] },
+  // QMT：填 qmtcli 命令，本机服务经它读资金、持仓、委托、成交，也经它下单与撤单。
+  {
+    id: 'qmt',
+    fields: [
+      {
+        key: 'command',
+        label: () => t`qmtcli 命令`,
+        required: true,
+        secret: false,
+        placeholder: () => 'qmtcli',
+      },
+    ],
+    envs: ['live', 'demo'],
+    account: true,
+    help: () =>
+      t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。`,
+  },
+  // 美股 Alpaca 行情（#1995）：只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
+  {
+    id: 'alpaca',
+    fields: [apiKey, apiSecret],
+    envs: ['demo'],
+    help: () =>
+      t`Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。`,
+  },
+  {
+    id: 'tdx-local',
+    fields: [
+      {
+        key: 'path',
+        label: () => t`vipdoc 路径`,
+        required: true,
+        secret: false,
+        placeholder: () => t`例：D:/new_tdx/vipdoc`,
+      },
+    ],
+    envs: ['live'],
+    localPath: true,
+    hint: () => t`填 vipdoc 路径`,
+    help: () =>
+      t`读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。`,
+  },
+  // 策略引擎（k-atana 的 engine_node）：填 k-atana 文件夹，本机服务替人起 `python scripts/katana.py engine --config <toml>` 并看着它，
+  // 运行中心经引擎桥连上它（docs/user/engine.md）。
+  {
+    id: 'engine',
+    fields: [
+      {
+        key: 'folder',
+        label: () => t`k-atana 文件夹`,
+        required: true,
+        secret: false,
+        placeholder: () => t`例：D:/code/k-atana`,
+      },
+      {
+        key: 'config',
+        label: () => t`engine.toml`,
+        required: false,
+        secret: false,
+        placeholder: () => t`默认：k-atana 状态目录下的 engine/engine.toml`,
+      },
+      {
+        key: 'python',
+        label: () => t`Python 命令`,
+        required: false,
+        secret: false,
+        placeholder: () => t`默认：装了 uv 用 uv run python，否则 python`,
+      },
+    ],
+    envs: ['live'],
+    process: true,
+    hint: () => t`填 k-atana 文件夹`,
+    help: () =>
+      t`本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。`,
+  },
 ]
 
 export function providerInfo(provider: string): ProviderInfo {
-  return PROVIDERS.find((item) => item.id === provider) ?? { id: provider, secrets: [], envs: ['live'] }
+  return PROVIDERS.find((item) => item.id === provider) ?? { id: provider, fields: [], envs: ['live'] }
 }
 
 /**
@@ -80,12 +189,21 @@ export const isCustomConnection = (connection: Pick<Connection, 'provider'>): bo
 export const customSourceOf = (connection: Pick<Connection, 'provider' | 'fields'>): string | null =>
   connection.provider === CUSTOM_API ? (connection.fields.source ?? null) : null
 
-/** 这个提供方的连接要不要 key（要的话才有账户与下单这两条通道）。 */
-export const needsSecrets = (provider: string): boolean => providerInfo(provider).secrets.length > 0
+/** 这个提供方的设置经本机服务的 /connections 存（保险箱或服务自己的设置文件），服务里有它的一行现状。 */
+export const needsSecrets = (provider: string): boolean => {
+  const info = providerInfo(provider)
+  return info.fields.length > 0 && info.localPath !== true
+}
 
-/** 添加时要不要先填表：要密钥的，或者要填本机路径的（本地通达信）；别的免密钥提供方点一下卡片就连。 */
-export const needsForm = (provider: string): boolean =>
-  needsSecrets(provider) || providerInfo(provider).localPath === true
+/** 添加时要不要先填表：有要填的项；别的点一下卡片就连。 */
+export const needsForm = (provider: string): boolean => providerInfo(provider).fields.length > 0
+
+/** 有账户与下单通道的提供方。 */
+export const hasAccount = (provider: string): boolean => providerInfo(provider).account === true
+
+/** 本机服务看着的后台进程（策略引擎）：不供数据源，状态看服务里这一行。 */
+export const isProcessConnection = (connection: Pick<Connection, 'provider'>): boolean =>
+  providerInfo(connection.provider).process === true
 
 /** 读本机文件夹的连接（本地通达信）：不供本机服务里的某个数据源，没有连接 / 断开，也不进开着的数据源。 */
 export const isLocalPathConnection = (connection: Pick<Connection, 'provider'>): boolean =>
@@ -109,6 +227,8 @@ export function providerName(provider: string): string {
       return t`美股（Alpaca）`
     case 'tdx-local':
       return t`本地通达信`
+    case 'engine':
+      return t`策略引擎`
     case CUSTOM_API:
       return t`自定义 API`
     default:
@@ -120,7 +240,13 @@ export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : 
 
 /** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
 export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
-  provider === 'sim' ? t`模拟` : provider === CUSTOM_API ? t`数据` : envName(env)
+  provider === 'sim'
+    ? t`模拟`
+    : provider === CUSTOM_API
+      ? t`数据`
+      : providerInfo(provider).process
+        ? t`本机`
+        : envName(env)
 
 /**
  * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
@@ -128,8 +254,8 @@ export const connectionEnvName = (provider: string, env: ConnectionEnv): string 
  */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
-  // 读本机文件的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
-  if (providerInfo(provider).localPath) return name
+  // 读本机文件、本机进程的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
+  if (providerInfo(provider).localPath || providerInfo(provider).process) return name
   if (!needsSecrets(provider)) {
     if (label !== undefined && !PROVIDERS.some((item) => item.id === provider)) return name
     return t({ message: `${name} 公开行情`, context: 'newdata' })
@@ -149,7 +275,7 @@ export const connectionName = (connection: Pick<Connection, 'name' | 'autoName' 
  * 开着没有风险，也算默认连（这是对「实盘默认不连」的一处明说的例外）。
  */
 export const defaultAutoConnect = (provider: string, env: ConnectionEnv): boolean =>
-  env === 'demo' || !needsSecrets(provider)
+  env === 'demo' || !hasAccount(provider)
 
 /** 启动时这个连接是不是连着：勾了自动连接、上次又不是手动断开的才连。 */
 export const startsConnected = (connection: Pick<Connection, 'autoConnect' | 'manual'>): boolean =>
@@ -254,7 +380,7 @@ export function openSourceIds(connections: readonly Connection[]): readonly stri
   const ids = [
     ...new Set(
       connections
-        .filter((item) => item.on && !isLocalPathConnection(item))
+        .filter((item) => item.on && !isLocalPathConnection(item) && !isProcessConnection(item))
         .map((item) => customSourceId(item) ?? sourceIdOf(item)),
     ),
   ]

@@ -1,0 +1,51 @@
+{
+  "title": "pack.news.day-events.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["list"]
+    },
+    {
+      "id": "list",
+      "component": "GroupedList",
+      "rows": {
+        "@call": "query",
+        "args": {
+          "dataset": "news.themes",
+          "params": {
+            "market": "cn",
+            "tradeDate": {
+              "@path": "/tradeDate"
+            }
+          }
+        }
+      },
+      "groupBy": "theme",
+      "empty": "pack.news.day-events.empty",
+      "columns": [
+        {
+          "key": "time",
+          "label": "pack.news.c.time",
+          "format": "datetime"
+        },
+        {
+          "key": "title",
+          "label": "pack.news.c.title",
+          "format": "text"
+        },
+        {
+          "key": "impact",
+          "label": "pack.news.c.impact",
+          "format": "text"
+        },
+        {
+          "key": "sourcesCount",
+          "label": "pack.news.c.sources",
+          "format": "number",
+          "digits": 0
+        }
+      ]
+    }
+  ]
+}

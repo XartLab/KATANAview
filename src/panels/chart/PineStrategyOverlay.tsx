@@ -54,6 +54,9 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
           symbolName,
           title,
           times: bars.map((bar) => bar.time),
+          prices: { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) },
+          // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
+          constraints: { kind: 'off' as const, reason: 'engine' as const },
         }
         const error = pineError(source)
         if (error !== null) {

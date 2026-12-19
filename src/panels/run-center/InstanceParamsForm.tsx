@@ -12,6 +12,7 @@ import {
   changedParams,
   initialDraft,
   paramErrors,
+  paramLabel,
   paramText,
   type InstanceRow,
   type ParamDraft,
@@ -108,7 +109,7 @@ export function InstanceParamsForm({ row, live, store }: { row: InstanceRow; liv
       )}
       <div className="kc-run-fields">
         {entries.map(([key, property]) => {
-          const label = property.title ?? key
+          const label = paramLabel(key, property)
           const range = rangeText(property)
           const error = errors[key] ?? draftErrors[key]
           const value = draft[key]

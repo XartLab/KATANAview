@@ -14,6 +14,7 @@ import {
 import { isPackToolKey, missingToolProblem, packToolByKey, parsePackToolKey } from './pack-tools'
 import { ashareTools, ashareWaitingTools } from './ashare-tools'
 import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
+import { WEB_PAGE_TOOL } from './web-page'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -32,6 +33,8 @@ export type BuiltInTool = {
   pending?: true
   /** A 股看板的稿件格（#1802）：看板里画专门的格子体，不进工具下拉。 */
   brief?: BriefModule
+  /** 看板的「网页」格（#2746，决策记录 0040 的修订）：看板里画专门的格子体，不取数，不进工具下拉。 */
+  web?: true
 }
 
 /**
@@ -833,6 +836,34 @@ const BRIEF_BUILT_INS: readonly BuiltInTool[] = Object.entries(BRIEF_TOOLS).map(
   }
 })
 
+// 看板的「网页」格（#2746）：嵌一个 https 网页，只做参考（决策记录 0040）。没有数据集、不取数，告警、纪律规则与 Agent 的数据接口都读不到它；
+// 看板里画专门的格子体（panels/analysis/WebPageTile），万一单独放进分析组件面板，只画一句说明。
+const webPageDefinition = perLocale((): AnalysisDefinition => ({
+  title: t`网页`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['what'] },
+    {
+      id: 'what',
+      component: 'Text',
+      variant: 'note',
+      text: t`网页格只在看板里用：编辑布局，在组件库里添加「网页」。`,
+    },
+  ],
+}))
+const WEB_PAGE_BUILT_IN: BuiltInTool = {
+  id: WEB_PAGE_TOOL,
+  get name() {
+    return t`网页`
+  },
+  get description() {
+    return t`嵌一个 https 网页，只做参考：网址可带联动品种的代码，告警、纪律规则与 Agent 都不读它`
+  },
+  get definition() {
+    return webPageDefinition()
+  },
+  web: true,
+}
+
 /** 稿件格的名字（对话里的稿件卡写「放进了哪一格」）。 */
 export const briefToolName = (module: BriefModule): string => BRIEF_INFO[module].name()
 
@@ -911,6 +942,7 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   },
   ...ashareTools,
   ...BRIEF_BUILT_INS,
+  WEB_PAGE_BUILT_IN,
   // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
   ...ashareWaitingTools,
 ]

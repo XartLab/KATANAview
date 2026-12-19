@@ -21,6 +21,10 @@ import { createFunctions, type AnalysisEnv, type QueryResult } from './functions
 import { createRawLog, type RawRecorder } from './raw-log'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { headlineSegments } from './headline'
+import { HeadlineView } from './views/HeadlineView'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 /** 测试比的是源文：取不到的原因（描述符）换成源文，结构不变。 */
@@ -454,6 +458,40 @@ describe('query：按数据集取表（#442）', () => {
       failing = false
       await vi.advanceTimersByTimeAsync(5000)
       expect(peekValue(out as Signal<QueryResult>).stale).toBeUndefined()
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('定时重取一直失败：结论句里几个数取自同一张表，「秒后重试」只写一次（#2863）', async () => {
+    vi.useFakeTimers()
+    try {
+      const { fns } = provider(() =>
+        Promise.reject(new WireError('source_error', 'x', { code: 'timeout', text: '上游超时' })),
+      )
+      const abort = new AbortController()
+      const table = run<unknown>(byName(fns, 'query'), { dataset: spec.id }, abort.signal) as Signal<unknown>
+      const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0
+      // 第一次取加三轮重试，都失败。
+      await vi.advanceTimersByTimeAsync(0)
+      for (let round = 0; round < 3; round++) await vi.advanceTimersByTimeAsync(seconds * 1000)
+      // 「涨 · 平 · 跌」那样：一句话里三个数都从这张表取。
+      const value = () => run<unknown>(byName(fns, 'field'), { table: peekValue(table), column: 'a' })
+      const html = renderToStaticMarkup(
+        createElement(HeadlineView, {
+          segments: headlineSegments([
+            { value: value(), format: 'number' },
+            ' / ',
+            { value: value(), format: 'number' },
+            ' / ',
+            { value: value(), format: 'number' },
+          ]),
+        }),
+      )
+      // 数用户看得到的字（原因那一行的 title 是全文，给悬停看，不算）。
+      expect(html.replace(/<[^>]*>/g, '').match(/秒后重试/g)).toHaveLength(1)
+      expect(html).toContain(`上游超时，${seconds} 秒后重试`)
       abort.abort()
     } finally {
       vi.useRealTimers()

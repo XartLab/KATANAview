@@ -24,24 +24,12 @@ msgid "在图上打开"
 msgstr "在图上打开"
 
 #: src/panels/trades/TradesBody.tsx
-msgid "导入 CSV…"
-msgstr "导入 CSV…"
-
-#: src/panels/trades/TradesBody.tsx
 msgid "没有委托"
 msgstr "没有委托"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
-
-#: src/panels/trades/TradesBody.tsx
-msgid "补录成交…"
-msgstr "补录成交…"
-
-#: src/panels/trades/TradesBody.tsx
-msgid "补录或导入的成交会出现在这里，最新的在最上面。"
-msgstr "补录或导入的成交会出现在这里，最新的在最上面。"
 
 #: src/panels/trades/spec.tsx
 msgid "表格"

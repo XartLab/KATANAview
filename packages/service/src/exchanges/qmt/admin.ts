@@ -4,7 +4,8 @@ import type { AdminReply, ConnectionAdmin } from '../../credential-admin.ts'
 import { parseRecord, type QmtManager } from './manager.ts'
 
 // QMT 连接的管理接口接到管理器上（HTTP 的部分在 credential-admin.ts 的 routeConnections）。
-// 请求体 {provider: 'qmt', env: 'demo' | 'live', url, token}：demo 是 QMT 模拟账号，live 是实盘账号（桥启动时的 --env 标签要和它一致，不一致界面会写出来）。
+// 请求体 {provider: 'qmt', env: 'demo' | 'live', url, token, trading?}：demo 是 QMT 模拟账号，live 是实盘账号（桥启动时的 --env 标签要和它一致，不一致界面会写出来）；
+// trading 是这条连接的只读锁（'locked' 时只能看不能下单，默认不设）。
 // 回答里只有元数据、现状和一句原因，没有 token。
 
 const invalid = (message: Message): AdminReply => ({ status: 400, body: { error: 'invalid', message } })

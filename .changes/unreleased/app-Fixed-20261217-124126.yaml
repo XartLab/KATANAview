@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Market status no longer repeats the same reason.** When data is not out yet (before the open, on a non-trading day, or when the upstream times out), each missing number in a sentence shows a dash and the reason is written once under the sentence, instead of being repeated after every number and spilling out of narrow cells. In the board''s top strip the reason fits on one line and is cut with an ellipsis.'
+time: 2026-12-17T12:41:26.646542817+08:00

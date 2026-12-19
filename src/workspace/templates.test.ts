@@ -120,6 +120,27 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
   })
 
+  it('策略运行：左边运行中心，右上账户、订单、成交、日志四个页签，右下交易日志（盈亏日历在它的统计页）与下单面板', () => {
+    const spec = byId('strategy-run').spec()
+    const parsed = parseWorkspaceSpec(spec)
+    expect(parsed.ok ? [] : parsed.problems).toEqual([])
+    for (const kind of kinds(spec.layout)) expect([kind, isBuilt(kind as PanelKind)]).toEqual([kind, true])
+    const { tree, panes } = buildLayout(spec, make)
+    expect(byId('strategy-run').group).toBe('general')
+    expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
+      ['runCenter'],
+      ['accounts', 'orders', 'trades', 'logs'],
+      ['journal'],
+      ['orderTicket'],
+    ])
+    const cells = splitCells(tree)
+    expect(cells[0]).toMatchObject({ x: 0, y: 0, height: 1 })
+    expect(cells[1].x).toBeCloseTo(cells[0].width)
+    expect(cells[2].y).toBeCloseTo(cells[1].height)
+    expect(cells[3]).toMatchObject({ y: cells[2].y })
+    expect(cells[3].x).toBeCloseTo(cells[2].x + cells[2].width)
+  })
+
   it('默认首屏：加密与跨市场（首屏）是监控；A 股仍是 A 股复盘；有这份模板', () => {
     expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'monitor', crypto: 'monitor', cn: 'cn-overview' })
     for (const id of Object.values(FIRST_SCREEN_TEMPLATE))

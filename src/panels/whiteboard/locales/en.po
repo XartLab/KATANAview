@@ -7,13 +7,27 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: node.by
+#. placeholder {1}: node.at.slice(0, 16).replace('T', ' ')
+#: src/panels/whiteboard/BoardNodeView.tsx
+msgid "{0} 提出 · {1}"
+msgstr ""
+
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "AI 建议"
 msgstr "AI suggestions"
 
+#: src/panels/whiteboard/BoardNodeView.tsx
+msgid "依据"
+msgstr ""
+
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "内容无法转成图"
 msgstr "Content can't be turned into a diagram"
+
+#: src/panels/whiteboard/BoardNodeView.tsx
+msgid "分析卡片"
+msgstr ""
 
 #. placeholder {0}: proposal.remove.length
 #: src/panels/whiteboard/WhiteboardBody.tsx
@@ -49,6 +63,10 @@ msgstr "Revert to last saved"
 msgid "正在加载画布"
 msgstr "Loading the canvas"
 
+#: src/panels/whiteboard/BoardNodeView.tsx
+msgid "现算"
+msgstr ""
+
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "白板太大或有不支持的元素，最近的修改没有保存"
 msgstr "The whiteboard is too large or has unsupported elements; the latest changes were not saved"
@@ -73,6 +91,14 @@ msgstr "Research whiteboard"
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "空白板"
 msgstr "Empty whiteboard"
+
+#: src/panels/whiteboard/BoardNodeView.tsx
+msgid "结论"
+msgstr ""
+
+#: src/panels/whiteboard/BoardNodeView.tsx
+msgid "结论（建议）"
+msgstr ""
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "贴品种便签"

@@ -26,6 +26,7 @@ import {
   Diamond,
   Dot,
   Ellipse,
+  Eraser,
   Fan,
   Flag,
   Ghost,
@@ -238,6 +239,8 @@ export const CURSOR_GROUP: DrawingGroup = {
     }),
     named({ id: 'dot', title: () => i18n._({ id: 'drawing.dot.title', message: '圆点' }), icon: Dot }),
     named({ id: 'arrow', title: () => i18n._({ id: 'drawing.arrow.title', message: '箭头' }), icon: MousePointer2 }),
+    // 橡皮擦（照 TradingView 光标组的 Eraser：点哪个绘图删哪个，#836）。
+    named({ id: 'eraser', title: () => i18n._({ id: 'drawing.eraser.title', message: '橡皮擦' }), icon: Eraser }),
   ],
 }
 

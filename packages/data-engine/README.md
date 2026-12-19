@@ -56,6 +56,12 @@ const frame = await lake.scan('daily_raw', { from: '2026-11-01', symbols: ['6000
 
 Rust 侧的接口是 `Storage`（`scan` / `append` / `days`，`src/storage.rs`），`scan` 给的是 Polars 的惰性帧；计算只认这个接口，不知道底下是本地湖还是别的后端。
 
+## A 股盘面计算（`src/ashare/`）
+
+情绪周期阶段（`phase.rs`）、市场主线（`mainline.rs`）、异动边缘（`abnormal.rs`），功能与口径照 tick-stock-panel（MIT，见各文件头）；
+`sim.rs` 是给开发与测试的模拟全市场（五千只票，按交易日与序号确定地生成）。本机服务的模拟行情源经 `simAshareMarketPhase`、`simAshareMainline`、
+`simAshareAbnormalEdge` 调它，出的是标准数据集 `cn.marketPhase`、`cn.mainline`、`cn.abnormalEdge`（市场包 `wire/cn/cycle.ts`）。原生模块没编时这三张表报「未配置」。
+
 ## 构建与测试
 
 ```bash

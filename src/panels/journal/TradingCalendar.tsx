@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { calendarMonth, type JournalStats } from '@katanaview/ledger'
+import { calendarMonth, dayKey, type JournalStats } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -12,6 +12,7 @@ import { formatPnlMoney, pnlClass } from '../ledger-tables/journal-view'
 
 // 交易日历（照 ATAS X Trading Calendar，#232 实测）：月历，每周一行，左侧是周汇总（第 N 周、净盈亏、N 天），日格子写净盈亏和笔数；
 // 上一月 / 下一月 / 回到本月。星期一在前。盈利日格子底色偏绿，亏损日偏红，深浅不跟金额走（金额差几个数量级，深浅没有意义）。
+// 有交易的日格底边一道胜率条（盈利笔数 ÷ 笔数），今天的格子描边；没有交易的周，周汇总只留周序号。
 // 日期、周都按全局显示时区（决策记录 0023）。
 
 // 单字的星期名跟别处的「日」「一」撞（图表设置里的「日」是 Days），加上下文分开
@@ -42,6 +43,8 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
     setPicked({ year: Math.floor(total / 12), month: (total % 12) + 1 })
   }
   const isCurrent = year === current.year && month === current.month
+  const today = dayKey(current)
+  const wins = new Map(stats.days.map((day) => [day.day, day.wins]))
   return (
     <section className="kc-jr-panel kc-jr-calendar" aria-label={t`交易日历`}>
       <header>
@@ -73,22 +76,25 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
         </div>
         {weeks.map((week) => (
           <div key={week.index} className="kc-jr-cal-row" role="row">
-            <span role="rowheader" className="kc-jr-cal-week">
+            <span role="rowheader" className={`kc-jr-cal-week${week.activeDays ? '' : ' is-idle'}`}>
               <small>{t`第 ${week.index} 周`}</small>
-              <strong className={pnlClass(week.net)}>
-                {week.activeDays ? formatPnlMoney(week.net, stats.currency) : '—'}
-              </strong>
-              <small>{t`${plural(week.activeDays, { other: '# 天' })}`}</small>
+              {week.activeDays > 0 && (
+                <>
+                  <strong className={pnlClass(week.net)}>{formatPnlMoney(week.net, stats.currency)}</strong>
+                  <small>{t`${plural(week.activeDays, { other: '# 天' })}`}</small>
+                </>
+              )}
             </span>
             {week.days.map((day) => (
               <span
                 key={day.day}
                 role="gridcell"
-                className={`kc-jr-cal-day${day.inMonth ? '' : ' is-out'}${day.net ? ` ${pnlClass(day.net) === 'is-up' ? 'has-up' : pnlClass(day.net) === 'is-down' ? 'has-down' : 'has-flat'}` : ''}`}
+                aria-current={day.day === today ? 'date' : undefined}
+                className={`kc-jr-cal-day${day.inMonth ? '' : ' is-out'}${day.day === today ? ' is-today' : ''}${day.net ? ` ${pnlClass(day.net) === 'is-up' ? 'has-up' : pnlClass(day.net) === 'is-down' ? 'has-down' : 'has-flat'}` : ''}`}
                 title={
                   day.net
                     ? t({
-                        message: `${day.day}：${formatPnlMoney(day.net, stats.currency)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}`,
+                        message: `${day.day}：${formatPnlMoney(day.net, stats.currency)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}，盈利 ${wins.get(day.day) ?? 0} 笔`,
                         context: 'tooltip',
                       })
                     : day.day
@@ -99,6 +105,9 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
                   <>
                     <strong className={pnlClass(day.net)}>{formatPnlMoney(day.net, stats.currency)}</strong>
                     <small>{t({ message: `${plural(day.trades, { other: '# 笔' })}`, context: '交易' })}</small>
+                    <span className="kc-jr-cal-hit" aria-hidden="true">
+                      <i style={{ width: `${((wins.get(day.day) ?? 0) / Math.max(1, day.trades)) * 100}%` }} />
+                    </span>
                   </>
                 )}
               </span>

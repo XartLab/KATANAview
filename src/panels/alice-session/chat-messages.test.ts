@@ -24,6 +24,7 @@ describe('对话条目转成 assistant-ui 的消息', () => {
             failed: false,
             durationMs: 120,
             rows: { shown: 3, total: 5 },
+            lookup: null,
           },
           {
             kind: 'tool',
@@ -35,6 +36,7 @@ describe('对话条目转成 assistant-ui 的消息', () => {
             failed: false,
             durationMs: null,
             rows: null,
+            lookup: null,
           },
           { kind: 'data', json: '1' },
           { kind: 'text', text: '答' },
@@ -45,7 +47,7 @@ describe('对话条目转成 assistant-ui 的消息', () => {
       role: 'assistant',
       status: { type: 'running' },
       // 这一轮的时间线原料原样带过去，ChatTurn 从 metadata.custom 读。
-      metadata: { custom: { trace: TRACE } },
+      metadata: { custom: { trace: TRACE, basis: [] } },
       content: [
         { type: 'reasoning', text: '想' },
         {
@@ -53,7 +55,7 @@ describe('对话条目转成 assistant-ui 的消息', () => {
           toolCallId: 't1',
           toolName: 'katana.x',
           argsText: '{}',
-          artifact: { summary: 'A', durationMs: 120, rows: { shown: 3, total: 5 } },
+          artifact: { summary: 'A', durationMs: 120, rows: { shown: 3, total: 5 }, lookup: null },
           result: '好',
           isError: false,
         },
@@ -62,7 +64,7 @@ describe('对话条目转成 assistant-ui 的消息', () => {
           toolCallId: 't2',
           toolName: 'katana.y',
           argsText: '',
-          artifact: { summary: null, durationMs: null, rows: null },
+          artifact: { summary: null, durationMs: null, rows: null, lookup: null },
         },
         { type: 'data-json', data: '1' },
         { type: 'text', text: '答' },

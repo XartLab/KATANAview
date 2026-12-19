@@ -5,7 +5,14 @@ import '../i18n/i18n'
 import { textOf as sourceTextOf } from '@katanaview/market/wire/message'
 import { type Capability, type CapabilityId, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { translateText } from '../i18n/translate-message'
-import { isCustomConnection, isLocalPathConnection, needsSecrets, type Connection } from './connection'
+import {
+  hasAccount,
+  isCustomConnection,
+  isLocalPathConnection,
+  isProcessConnection,
+  needsSecrets,
+  type Connection,
+} from './connection'
 import type { CustomProbe } from './custom-source-state'
 import type { CustomSourceSummary } from './custom-sources'
 import type { ServerConnection } from './connection-vault'
@@ -80,13 +87,6 @@ export type ConnectionContext = {
   /** 占着账户通道的那个连接的名字（server.heldBy 对应的连接）；查不到是 undefined。 */
   holderName?: string | undefined
 }
-
-/** 实盘账户还没开放（产品稿「待定」第 7 条）：要密钥的实盘连接能验、能存，但不能连。给人看的开放条件。 */
-export const isLiveClosed = (connection: Pick<Connection, 'provider' | 'env'>): boolean =>
-  connection.env === 'live' && needsSecrets(connection.provider)
-
-export const liveClosedReason = (): string =>
-  t`实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。`
 
 const channel = (status: ChannelStatus, detail = ''): Channel => {
   switch (status.kind) {
@@ -226,15 +226,54 @@ function describeLocalPath(context: ConnectionContext): ConnectionChannels {
 }
 
 /**
+ * 本机服务看着的后台进程（策略引擎）：一条状态写在第一盏灯上，账户与下单「不适用」。状态与原因都看服务里这一行
+ * （link：running / starting / restarting / failed / stopped，reason 是进程最后几行错误输出）。
+ */
+function describeProcess(connection: Connection, context: ConnectionContext): ConnectionChannels {
+  const na = { kind: 'unavailable', na: true, reason: t`本机进程，没有账户和下单` } as const
+  const main = ((): ChannelStatus => {
+    if (!connection.on) return connection.manual ? { kind: 'manual' } : { kind: 'idle' }
+    if (context.verifying) return { kind: 'verifying' }
+    const { service, server } = context
+    switch (service.status) {
+      case 'checking':
+        return { kind: 'verifying' }
+      case 'absent':
+        return { kind: 'unavailable', reason: t`没有找到本机服务：请用桌面版打开 KATANA` }
+      case 'disconnected':
+        return { kind: 'reconnecting', reason: t`本机服务没连上：${textOf(service.message)}` }
+      case 'connected':
+        break
+    }
+    if (server === undefined) return { kind: 'verifying' }
+    if (server === null) return { kind: 'unconfigured', reason: t`服务里没有这个连接的设置：打开设置，重新填一次` }
+    const reason = server.reason ?? t`服务没有说原因`
+    switch (server.link) {
+      case 'running':
+        return { kind: 'connected', stale: false }
+      case 'restarting':
+        return { kind: 'reconnecting', reason }
+      case 'failed':
+        return { kind: 'error', category: classifyFailure(reason).category, reason }
+      case 'stopped':
+        return { kind: 'idle' }
+      default:
+        return { kind: 'verifying' }
+    }
+  })()
+  return { market: channel(main), account: channel(na), trading: channel(na) }
+}
+
+/**
  * 一个连接现在三条通道各是什么状态。
  * - 没连着（on 为假）：手动断开的写「已断开（手动）」，其余写「未连接」。三条通道一样。
  * - 本机服务或行情通道有问题，三条通道一起说（账户和下单也经过它们）。
  * - 行情请求失败（context.failure，比如币安 451）只改行情通道：能力声明可用、请求却不行，不能写「已连接」。
  */
 export function describeConnection(connection: Connection, context: ConnectionContext): ConnectionChannels {
-  if (isLiveClosed(connection)) return all({ kind: 'unavailable', reason: liveClosedReason() })
   if (isCustomConnection(connection)) return describeCustom(connection, context)
   if (isLocalPathConnection(connection)) return describeLocalPath(context)
+  if (isProcessConnection(connection)) return describeProcess(connection, context)
   if (!connection.on) return all(connection.manual ? { kind: 'manual' } : { kind: 'idle' })
   const { service, link, info } = context
   if (context.verifying) return all({ kind: 'verifying' })
@@ -278,9 +317,9 @@ export function describeConnection(connection: Connection, context: ConnectionCo
             }
           : { kind: 'connected', stale: false }
 
-  // Alpaca（#1995）要密钥、但只读行情：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
-  if (connection.provider === 'alpaca') {
-    const none = t`Alpaca 这一版只接行情，没有账户和下单。`
+  // 要密钥、但只读行情的（Alpaca，#1995）：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
+  if (needsSecrets(connection.provider) && !hasAccount(connection.provider)) {
+    const none = t`这个连接只接行情，没有账户和下单。`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', na: true, reason: none }),

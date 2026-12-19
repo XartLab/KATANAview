@@ -787,15 +787,28 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('stocks', [20, 0, 20, 24], ['cn-stock-flow'], 'lead'),
     ],
   ),
+  // 盘中资金动向（复盘吧 Z103、TSP L16）：板块盘中轮动占上面一大格，下面板块与个股资金流排行（复盘吧那一页也是这三块）。
+  builtIn(
+    'cn-board-rotation-desk',
+    'live',
+    () => t`盘中资金动向`,
+    () => t`板块盘中净流入曲线、切换走势与盘中板块榜，下面板块与个股资金流排行`,
+    () => [
+      tile('rotation', [0, 0, 40, 14], ['cn-board-rotation'], 'lead'),
+      tile('boards', [0, 14, 20, 10], ['cn-fund-flow']),
+      tile('stocks', [20, 14, 20, 10], ['cn-stock-flow']),
+    ],
+  ),
   builtIn(
     'cn-fear-greed-desk',
     'live',
     () => t`情绪恐贪`,
-    () => t`情绪、涨跌结构与情绪走势`,
+    () => t`恐贪读数与走势、涨跌结构与情绪走势`,
+    // 恐贪指数整格竖排读数、走势与成分拆解（#2679），占左边一整列；右边上下是涨跌结构与情绪走势。
     () => [
-      tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'lead'),
-      tile('breadth', [14, 0, 26, 12], ['cn-market-breadth']),
-      tile('history', [0, 12, 40, 12], ['cn-sentiment-history', 'cn-similar-days']),
+      tile('fear', [0, 0, 20, 24], ['cn-fear-greed'], 'lead'),
+      tile('breadth', [20, 0, 20, 12], ['cn-market-breadth']),
+      tile('history', [20, 12, 20, 12], ['cn-sentiment-history', 'cn-similar-days']),
     ],
   ),
   // ---- 盘后复盘：盘后工作台、盘后总结明细表、复盘总览、A 股每日复盘、涨停与连板的几页、龙虎榜两页、情绪数据、区间与汇总、全球指数、多股同屏 ----

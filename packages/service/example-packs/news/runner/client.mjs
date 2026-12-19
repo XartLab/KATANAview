@@ -9,6 +9,18 @@
 export const LIMIT_MAX = 200
 
 /**
+ * 关键词与列表参数的上限，与服务 server/feed/params.ts 的 MAX_KEYWORDS、MAX_KEYWORD_LENGTH、MAX_ITEM_LENGTH 相同
+ * （eba18ff，2026-11-27 读；服务那边标了待定）。服务改了这里跟着改：单测拿录制时从服务源码里读到的值核对（e2e/fixtures/news/*.json 的 constants）。
+ * q 的整串也受 MAX_ITEM_LENGTH 限（服务把 q 当一项过 list()），所以 5 个 64 字的词放不下，整串 ≤ 100。
+ */
+export const KEYWORDS_MAX = 5
+export const KEYWORD_LENGTH_MAX = 64
+export const ITEM_LENGTH_MAX = 100
+
+/** 一次工具调用最多顺着游标翻几页：200 行 × 10 页 = 2000 行，约 0.9 MB（README「数字」），远小于一条 MCP 消息的 10 MiB 上限。待定，#2063 里测。 */
+export const PAGES_MAX = 10
+
+/**
  * 一次取数最多等多久：与清单里这个运行器的 timeoutMs 是同一个数（30 s，测试核对两处相等）。
  * 依据：没有对真实服务的实测（README 里写了，实测在 XartLab/KATANAview#2063），所以和宿主给整次调用的上限取一样的数，
  * 不另编一个更严的；不设的话宿主到点会杀进程，用户只看到「超时」，这里到点自己抛错，写明是哪台服务没答。
@@ -41,9 +53,9 @@ async function reasonOf(response) {
   return body.trim().slice(0, REASON_MAX)
 }
 
-/** GET {base}/api/feed?...；params 里值为 undefined 的不带。返回解析好的 JSON。 */
-export async function fetchFeed(base, params, { timeoutMs = FETCH_TIMEOUT_MS } = {}) {
-  const url = new URL(`${base}/api/feed`)
+/** GET {base}{path}?...；params 里值为 undefined 的不带。返回解析好的 JSON。 */
+export async function fetchJson(base, path, params, { timeoutMs = FETCH_TIMEOUT_MS } = {}) {
+  const url = new URL(`${base}${path}`)
   for (const [name, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(name, String(value))
   let response
   try {
@@ -66,6 +78,13 @@ export async function fetchFeed(base, params, { timeoutMs = FETCH_TIMEOUT_MS } =
     throw new Error('news service answered a body that is not JSON')
   }
 }
+
+/** GET /api/feed：时间流，一页最多 LIMIT_MAX 条。 */
+export const fetchFeed = (base, params, options) => fetchJson(base, '/api/feed', params, options)
+/** GET /api/feed/days：按交易日聚合（K 线打点用）。 */
+export const fetchDays = (base, params, options) => fetchJson(base, '/api/feed/days', params, options)
+/** GET /api/feed/meta：各市场的影响类型表、模型有没有配。 */
+export const fetchMeta = (base, options) => fetchJson(base, '/api/feed/meta', {}, options)
 
 /** 表的 source.provider：tableSchema 限 64 个字符（src/runners/table.ts），长域名会让整张表变 bad_result，所以截断。 */
 export const providerOf = (base) => `newsnow fork at ${new URL(base).host}`.slice(0, 64)

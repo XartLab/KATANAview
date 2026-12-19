@@ -13,6 +13,7 @@
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
 | `pnpm dev` | 起开发服务器（不带服务，没有任何数据源，面板显示空态）。token 来自依赖 `@katana-ui/tokens`，改 token 去 KatanaUI 仓库。 |
+| `KATANAUI_DIR=../KatanaUI pnpm dev` | 联调组件：开发服务器把 `@katana-ui/*` 直接解析到本机 KatanaUI 克隆的源码（包 exports 的 `source` 条件），在 KatanaUI 改组件存盘即热更新，不用合并、打标签、`bump:katanaui` 再重装。那份克隆先 `pnpm install`。只影响开发服务器；打包、CI、e2e 照旧用 `package.json` 里锁的标签，改完的组件照常回 KatanaUI 走 PR、按批打标签（scripts/katanaui-source-plugin.ts）。 |
 | `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。服务默认给 `KATANA_OKX=live`：连接窗里的 OKX 才有 `/connections` 可存（不然一保存就 404）；只要模拟行情就 `KATANA_OKX= pnpm dev:all`，离线看假 OKX 用 `KATANA_OKX=fake`。 |
 | `pnpm dev:live` | 常驻的开发入口：同 `pnpm dev:all`，另外每 15 秒拉一次远端 main，有新提交就快进过去，浏览器不用关。只动界面与图表的交给热更新；动了本机服务用到的包（service、market、execution、ledger、alerts）只重启服务；动了依赖或开发入口就 `pnpm install` 后两边重启，页面自己重新载入。工作区有没提交的改动、或本地有不在 main 上的提交时不跟，只记一行日志，所以给「一直开着看最新 main」的那份检出用。`DEV_LIVE_REMOTE`（默认 `origin`）、`DEV_LIVE_BRANCH`（默认 `main`）、`DEV_LIVE_INTERVAL`（秒）可改。 |
 | `pnpm dev:service` | 独立起本机服务，开发服务器里的界面连它；`pnpm desktop:*` 是桌面外壳的命令，见[桌面外壳与本机服务](desktop.md)。 |

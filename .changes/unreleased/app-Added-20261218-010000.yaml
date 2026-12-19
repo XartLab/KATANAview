@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Drag TP and SL straight off the position label.** On the chart, the TP and SL handles on a position's label pull out a take-profit or stop-loss line that follows the pointer, snaps to the tick and shows the projected P&L; dropping it on the wrong side of the last price springs it back without sending anything. While the change is on its way the line stays faded, a rejected change glides back, and an Undo chip on the label restores the previous level for a few seconds. The DOM ladder gets a footer with bid and ask size totals, a lock that keeps it centred on the best bid, and buttons that cancel all buys or all sells. Paper accounts can now protect positions and change leverage."
+time: 2026-12-18T01:00:00Z

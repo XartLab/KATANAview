@@ -8,6 +8,8 @@
 //                                        已有的只改名字、autoName、autoConnect（提供方与环境不能改，fields 也不改）。回全部连接。
 //   POST   /connection-list/<id>/on      连上 / 断开：请求体 {on: boolean}。断开记为手动（下次启动不自动连）；OKX 模拟盘的同时连上 / 断开账户通道。回全部连接。
 //   DELETE /connection-list/<id>         删这一行（密钥由界面先删：DELETE /connections/<id>）。回全部连接。
+//   GET    /connection-list/detected     探到了、还没配的提供方 {detected: [{provider, summary, fields}]}（决策记录 0062，connection-detect.ts）；只给 main，
+//                                        车道回空。只报不连。
 // 错误回答是 {error} 加状态码，说明文字由界面写：400 invalid、404 not_found、409 exists / too_many / not_connectable。
 // 只给 ui 角色；每个调用方（main 与测试车道）各有一份列表，只有 main 落盘（数据目录的 connections.json，不给就只在内存），
 // 车道每份都是全新的。存档里的 on 启动时不信，按 autoConnect 与手动断开的记号重新算（同界面原来的做法）。
@@ -18,6 +20,7 @@ import { join } from 'node:path'
 import type { IncomingMessage } from 'node:http'
 import type { Role } from '@katanaview/market/wire/trading'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
+import type { Detected } from './connection-detect.ts'
 import { BodyError, readJson, type AdminReply } from './credential-admin.ts'
 
 export const CONNECTION_LIST_PATH = '/connection-list'
@@ -34,11 +37,37 @@ export type StoredConnection = {
   manual: boolean
 }
 
-/** 账户通道那一侧（OKX、QMT、Alpaca 管理器合起来的这三个口，按 id 找是谁的连接）；没有就没有。 */
+/** 服务里按连接 id 连上 / 断开的那一侧（各提供方的管理器合起来，按 id 找是谁的连接）；没有就没有。 */
 export type AccountChannel = {
+  /** 这一侧管哪些提供方；不给是 OKX、QMT、Alpaca。 */
+  providers?: readonly string[]
   connections(): { id: string; provider?: string; env?: 'demo' | 'live'; connected: boolean }[]
   connect(id: string): unknown
   disconnect(id: string): unknown
+}
+
+const DEFAULT_CHANNEL_PROVIDERS: readonly string[] = ['okx', 'qmt', 'alpaca']
+
+/** 几个提供方的管理器合成一个口：连上 / 断开交给认得这个 id 的第一个（不认得的回 null）。 */
+export function composeChannels(...channels: readonly AccountChannel[]): AccountChannel {
+  return {
+    providers: channels.flatMap((item) => item.providers ?? DEFAULT_CHANNEL_PROVIDERS),
+    connections: () => channels.flatMap((item) => item.connections()),
+    connect: (id) => {
+      for (const item of channels) {
+        const done = item.connect(id)
+        if (done !== null && done !== undefined) return done
+      }
+      return null
+    },
+    disconnect: (id) => {
+      for (const item of channels) {
+        const done = item.disconnect(id)
+        if (done !== null && done !== undefined) return done
+      }
+      return null
+    },
+  }
 }
 
 export type ConnectionListAdmin = {
@@ -46,12 +75,15 @@ export type ConnectionListAdmin = {
   put(principal: Principal, id: string, body: unknown): AdminReply
   setOn(principal: Principal, id: string, body: unknown): AdminReply
   remove(principal: Principal, id: string): AdminReply
+  detected(principal: Principal): Promise<AdminReply>
 }
 
 export type ConnectionListOptions = {
   /** 给了就把 main 的列表存在 <dataDir>/connections.json；不给只在内存。 */
   dataDir?: string | undefined
   channel?: AccountChannel | null
+  /** 探测（connection-detect.ts 的 Detection.list）；不给就没有探到的。 */
+  detect?: () => Promise<readonly Detected[]>
   log?: (message: string, error?: unknown) => void
 }
 
@@ -101,10 +133,6 @@ function decodeOne(value: unknown, id?: string): Omit<StoredConnection, 'on' | '
 
 const startsConnected = (item: Pick<StoredConnection, 'autoConnect' | 'manual'>) => item.autoConnect && !item.manual
 
-/** 要密钥的实盘连接现在连不上（产品稿「待定」第 7 条）。 */
-const isLiveClosed = (item: Pick<StoredConnection, 'provider' | 'env'>) =>
-  item.provider === 'okx' && item.env === 'live'
-
 /** 全新安装自带的一行：币安公开行情（免 key，默认连）。名字只是兜底，autoName 让界面按当前语言显示。 */
 const defaultList = (): StoredConnection[] => [
   {
@@ -119,6 +147,9 @@ const defaultList = (): StoredConnection[] => [
     manual: false,
   },
 ]
+
+/** 补回的行的兜底名字（autoName：界面按当前语言另起）。 */
+const ADOPTED_NAMES: Record<string, string> = { qmt: 'QMT', alpaca: 'Alpaca', engine: 'Strategy engine' }
 
 const reply = (list: readonly StoredConnection[]): AdminReply => ({ status: 200, body: { connections: list } })
 const fail = (status: number, error: string): AdminReply => ({ status, body: { error } })
@@ -141,13 +172,10 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
     }
   }
 
+  const handles = (provider: string) => (channel?.providers ?? DEFAULT_CHANNEL_PROVIDERS).includes(provider)
   const apply = (item: StoredConnection, on: boolean) => {
-    // OKX 只接模拟盘（实盘只存不连）；Alpaca 只有行情、没有交易，两种环境都接；QMT 模拟与实盘都接（下单仍要桥开着交易、令牌逐笔授权）
-    if (
-      !channel ||
-      (item.provider === 'okx' ? item.env !== 'demo' : item.provider !== 'qmt' && item.provider !== 'alpaca')
-    )
-      return
+    // 只交给管这个提供方的那一侧；模拟盘和实盘都接。
+    if (!channel || !handles(item.provider)) return
     if (on) channel.connect(item.id)
     else channel.disconnect(item.id)
   }
@@ -183,7 +211,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       seen.add(decoded.id)
       const manual = isRecord(entry) && entry.manual === true
       const item: StoredConnection = { ...decoded, on: false, manual }
-      list.push({ ...item, on: startsConnected(item) && !isLiveClosed(item) })
+      list.push({ ...item, on: startsConnected(item) })
       if (list.length >= MAX_CONNECTIONS) break
     }
     for (const item of list) if (item.on) apply(item, true)
@@ -207,7 +235,8 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       .connections()
       .filter(
         (row) =>
-          (row.provider === 'okx' || row.provider === 'qmt' || row.provider === 'alpaca') &&
+          row.provider !== undefined &&
+          handles(row.provider) &&
           row.env !== undefined &&
           !list.some((item) => item.id === row.id),
       )
@@ -217,14 +246,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
         ? [
             {
               id: row.id,
-              name:
-                row.provider === 'qmt'
-                  ? 'QMT'
-                  : row.provider === 'alpaca'
-                    ? 'Alpaca'
-                    : row.env === 'demo'
-                      ? 'OKX demo'
-                      : 'OKX live',
+              name: ADOPTED_NAMES[row.provider!] ?? (row.env === 'demo' ? 'OKX demo' : 'OKX live'),
               autoName: true as const,
               provider: row.provider!,
               env: row.env!,
@@ -264,7 +286,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           ...rest,
           name: decoded.name,
           ...(decoded.autoName ? { autoName: true as const } : {}),
-          autoConnect: isLiveClosed(found) ? false : decoded.autoConnect,
+          autoConnect: decoded.autoConnect,
         }
         return commit(
           principal,
@@ -274,7 +296,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       if (list.length >= MAX_CONNECTIONS) return fail(409, 'too_many')
       const added: StoredConnection = {
         ...decoded,
-        autoConnect: isLiveClosed(decoded) ? false : decoded.autoConnect,
+        autoConnect: decoded.autoConnect,
         on: false,
         manual: false,
       }
@@ -286,7 +308,6 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       if (!found) return fail(404, 'not_found')
       if (!isRecord(body) || typeof body.on !== 'boolean') return fail(400, 'invalid')
       const { on } = body
-      if (on && isLiveClosed(found)) return fail(409, 'not_connectable')
       apply(found, on)
       return commit(
         principal,
@@ -302,6 +323,12 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
         principal,
         list.filter((item) => item.id !== id),
       )
+    },
+    async detected(principal) {
+      if (principal !== MAIN_PRINCIPAL || !options.detect) return { status: 200, body: { detected: [] } }
+      const found = await options.detect()
+      const configured = new Set(adopt(principal).map((item) => item.provider))
+      return { status: 200, body: { detected: found.filter((item) => !configured.has(item.provider)) } }
     },
   }
 }
@@ -323,6 +350,7 @@ export async function routeConnectionList(
   const tail = pathname.slice(CONNECTION_LIST_PATH.length + 1)
   const action = /^([^/]+)\/on$/.exec(tail)
   const id = action ? action[1]! : tail
+  if (tail === 'detected' && method === 'GET') return admin.detected(principal)
   try {
     if (action) return method === 'POST' ? admin.setOn(principal, id, await readJson(request)) : notAllowed
     switch (method) {

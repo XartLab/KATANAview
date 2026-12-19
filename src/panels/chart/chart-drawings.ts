@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isAnchorable, type Drawing, type DrawingLayer, type DrawingStyle, type NewDrawing } from '@katanaview/chart'
+import {
+  isAnchorable,
+  reversePosition,
+  type Drawing,
+  type DrawingLayer,
+  type DrawingStyle,
+  type NewDrawing,
+} from '@katanaview/chart'
 import { cloneAsNew, copyDrawings, hasClipboardDrawing, pasteAllAsNew } from './drawing-clipboard'
 
 // 图上的绘图（#156）：每张图一个绘图层（引擎的 drawingLayer），快捷键（Esc、Delete）和对象树经这里找到它。
@@ -75,8 +82,9 @@ export function removeDrawing(panel: string, id: string): void {
   replaceDrawings(panel, (list) => list.filter((d) => d.id !== id || d.locked === true))
 }
 
-export function selectDrawing(panel: string, id: string): void {
+export function selectDrawing(panel: string, id: string | readonly string[]): void {
   drawingLayers.get(panel)?.select(id)
+  notify(panel)
 }
 
 /** 现在选中的绘图 id 拼成的字符串（多选也算）：没挂绘图层、没选中是空串。字符串可以直接当订阅的快照比较。 */
@@ -213,4 +221,69 @@ export function setAnchored(panel: string, ids: readonly string[], on: boolean):
   for (const d of layer.drawings()) {
     if (ids.includes(d.id) && (d.anchored !== undefined) !== on) layer.toggleAnchored(d.id)
   }
+}
+
+const isPosition = (d: Drawing) => d.kind === 'long-position' || d.kind === 'short-position'
+
+/** 「反转」只对多头 / 空头仓位出现（照 TradingView 仓位的右键菜单与编辑条）；多选时全是仓位才出现。 */
+export function canReverse(list: readonly Drawing[]): boolean {
+  return list.length > 0 && list.every(isPosition)
+}
+
+/**
+ * 多空反转（#833）：多头换空头、空头换多头，目标与止损对调（引擎的 reversePosition），锁定的不动；一次改动存一回。
+ * 旧存档没存偏移的仓位要按品种的最小价位补，绘图层还没画过（拿不到坐标桥与最小价位）时不反转，不拿猜的价位写回去。
+ */
+export function reversePositions(panel: string, ids: readonly string[]): void {
+  const pip = drawingLayers.get(panel)?.coords()?.pipSize()
+  if (pip === undefined) return
+  replaceDrawings(panel, (list) =>
+    list.map((d) => (ids.includes(d.id) && d.locked !== true ? (reversePosition(d, pip) ?? d) : d)),
+  )
+}
+
+/** 新分组的名字（照 TradingView 对象树的「Group 1」起名）：「分组 N」，N 取没用过的最小的数。 */
+export function nextGroupName(list: readonly Drawing[], base: string): string {
+  const used = new Set(list.map((d) => d.group).filter((name): name is string => name !== undefined))
+  let n = 1
+  while (used.has(`${base} ${n}`)) n++
+  return `${base} ${n}`
+}
+
+/**
+ * 对象树分组（照 TradingView 对象树的 Create group，#896）：给这几个绘图打上同一个分组名（Drawing.group），原来在别的组里的移过来。
+ * 分组只是绘图身上的名字，组里没有绘图了组就没了；改名、解散、整组显隐锁定删除都按名字找组员。
+ */
+export function groupDrawings(panel: string, ids: readonly string[], name: string): void {
+  replaceDrawings(panel, (list) => list.map((d) => (ids.includes(d.id) ? { ...d, group: name } : d)))
+}
+
+/** 把这几个绘图移出它们的分组（右键「移出分组」）。 */
+export function ungroupDrawings(panel: string, ids: readonly string[]): void {
+  replaceDrawings(panel, (list) => list.map((d) => (ids.includes(d.id) ? withoutGroup(d) : d)))
+}
+
+const withoutGroup = (d: Drawing): Drawing => {
+  const { group: _group, ...rest } = d
+  return rest as Drawing
+}
+
+/** 一个分组里的绘图 id（按名字）。 */
+export function groupMembers(panel: string, name: string): string[] {
+  return liveDrawings(panel)
+    .filter((d) => d.group === name)
+    .map((d) => d.id)
+}
+
+/** 改组名：组里的绘图都换成新名字；新名字留空或跟别的组撞了什么也不做（撞名会把两组并成一组）。 */
+export function renameGroup(panel: string, from: string, to: string): boolean {
+  const name = to.trim()
+  if (!name || name === from || liveDrawings(panel).some((d) => d.group === name)) return false
+  replaceDrawings(panel, (list) => list.map((d) => (d.group === from ? { ...d, group: name } : d)))
+  return true
+}
+
+/** 解散分组：组员都留在图上，只是不再成组。 */
+export function dissolveGroup(panel: string, name: string): void {
+  replaceDrawings(panel, (list) => list.map((d) => (d.group === name ? withoutGroup(d) : d)))
 }

@@ -8,11 +8,12 @@ import {
   connectionName,
   CUSTOM_API,
   isLocalPathConnection,
+  isProcessConnection,
   providerName,
   type Connection,
 } from '../connections/connection'
 import { channelName } from '../connections/connection-list'
-import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
+import { CHANNELS, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
 import { iconButtonClass } from '../ui/IconButton'
@@ -82,7 +83,6 @@ export function ConnectionRow({
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [showSummary, setShowSummary] = useState(false)
   const summaryId = useId()
-  const closed = isLiveClosed(connection)
   // 读本机文件夹的连接（本地通达信）：没有环境，也没有连接 / 断开与自动连接（路径存着就是连着）。
   const local = isLocalPathConnection(connection)
   const name = connectionName(connection)
@@ -106,7 +106,7 @@ export function ConnectionRow({
   }
 
   return (
-    <li className={`kc-conn-row${connection.on ? ' is-on' : ''}${closed ? ' is-closed' : ''}`} aria-label={name}>
+    <li className={`kc-conn-row${connection.on ? ' is-on' : ''}`} aria-label={name}>
       <div className="kc-conn-row-main">
         <span className="kc-conn-row-id">
           <Mark provider={connection.provider} />
@@ -120,7 +120,11 @@ export function ConnectionRow({
                   <span
                     className="kc-conn-env"
                     data-env={
-                      connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env
+                      connection.provider === 'sim' ||
+                      connection.provider === CUSTOM_API ||
+                      isProcessConnection(connection)
+                        ? 'sim'
+                        : connection.env
                     }
                   >
                     {connectionEnvName(connection.provider, connection.env)}
@@ -143,7 +147,7 @@ export function ConnectionRow({
         </span>
         <span className="kc-conn-row-auto">
           {!local && (
-            <Checkbox checked={connection.autoConnect} disabled={closed} onChange={onAutoConnect}>
+            <Checkbox checked={connection.autoConnect} onChange={onAutoConnect}>
               {t`自动连接`}
             </Checkbox>
           )}
@@ -165,7 +169,7 @@ export function ConnectionRow({
             </>
           ) : (
             <>
-              <Button size="sm" disabled={closed || testing} onClick={onTest} aria-label={t`测试 ${name}`}>
+              <Button size="sm" disabled={testing} onClick={onTest} aria-label={t`测试 ${name}`}>
                 {testing ? t`正在测试…` : t`测试`}
               </Button>
               <button type="button" className={iconButtonClass()} aria-label={t`设置 ${name}`} onClick={onSettings}>
@@ -186,7 +190,6 @@ export function ConnectionRow({
                 <Button
                   size="sm"
                   variant={connection.on ? undefined : 'primary'}
-                  disabled={closed}
                   onClick={onToggle}
                   aria-label={connection.on ? t`断开 ${name}` : t`连接 ${name}`}
                 >
@@ -201,7 +204,7 @@ export function ConnectionRow({
         const where = names.join(t`、`)
         return (
           <p className="kc-conn-note" key={detail} data-tone={tone}>
-            {closed ? detail : t`${where}：${detail}`}
+            {t`${where}：${detail}`}
           </p>
         )
       })}
