@@ -77,3 +77,5 @@
 | [0059](./0059-layout-grammar-regions-emphasis-intent.md) | 版式语法：看板格子写区域（报头、头条、次级、边栏）定分量，工具写意图（九类）定能画它的组件，坐标仍归网格 | 已采纳 |
 | [0060](./0060-mcp-endpoint-relays-to-the-page.md) | 本机服务的 MCP：令牌按 Agent 发（`cli:<名字>`），工具调用转给开着的页面经 0018 的同一道 guard 执行，服务只转发 | 已采纳 |
 | [0061](./0061-local-lake-parquet-ducklake-polars.md) | 本机历史数据层：Parquet 按交易日分区、DuckLake 目录（SQLite）、Rust 的 Polars，经 Node 原生模块进服务；ClickHouse 是可选后端 | 已采纳 |
+| [0062](./0062-one-connection-flow.md) | 连接配置只有一个流程：先探测后询问，只问用户才知道的（密钥、身份、真钱限额），一处配置，后台进程由服务托管 | 已采纳 |
+| [0063](./0063-anticipate-then-confirm.md) | 预判，再让人拍板：系统先知道、先备好，在用得着的地方给一个提议，一下确认；钱与不可逆的事仍要人明确拍板 | 已采纳 |

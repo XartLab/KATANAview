@@ -217,11 +217,10 @@ msgid "{panelName}设置"
 msgstr "{panelName}设置"
 
 #. placeholder {0}: request.qty
-#. placeholder {1}: typeName(request.type)
-#. placeholder {2}: bracket ? t`（${bracket}）` : ''
+#. placeholder {1}: bracket ? t`（${bracket}）` : ''
 #: src/panels/kit/order-ticket-model.ts
-msgid "{side} {0} · {1}{price}{2}"
-msgstr "{side} {0} · {1}{price}{2}"
+msgid "{side} {0} · {name}{price}{1}"
+msgstr "{side} {0} · {name}{price}{1}"
 
 #: src/panels/kit/ask-text.ts
 msgid "{text}（{tag}）"
@@ -306,10 +305,6 @@ msgstr "一个目标组合只能放同一个币种的账户（权重不跨币种
 msgid "一次"
 msgstr "一次"
 
-#: src/panels/kit/one-tap.ts
-msgid "一键交易"
-msgstr "一键交易"
-
 #: src/panels/kit/alerts.ts
 msgid "上涨"
 msgstr "上涨"
@@ -391,6 +386,11 @@ msgstr "主题色"
 #: src/panels/kit/order-ticket-model.ts
 msgid "买"
 msgstr "买"
+
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "买一"
+msgstr "买一"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "买一或卖一挂单量"
@@ -540,11 +540,6 @@ msgstr "全部显示"
 msgid "全部连接…"
 msgstr "全部连接…"
 
-#: src/panels/kit/one-tap.ts
-msgctxt "tooltip"
-msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
-msgstr "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
-
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
 msgstr "关闭设置"
@@ -569,6 +564,15 @@ msgstr "最大量（0 不设上限）"
 #: src/panels/kit/tape-alerts.ts
 msgid "最小量"
 msgstr "最小量"
+
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "最新"
+msgstr "最新"
+
+#: src/panels/kit/trigger-names.ts
+msgid "最新价"
+msgstr "最新价"
 
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近"
@@ -721,6 +725,11 @@ msgstr "单位同成交量列（当前：{unit}）"
 msgid "卖"
 msgstr "卖"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "卖一"
+msgstr "卖一"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "卖一挂单量"
 msgstr "卖一挂单量"
@@ -732,6 +741,10 @@ msgstr "卖出"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "原因在上面，修好连接后点「重试」。"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "原生随单止盈止损"
+msgstr "原生随单止盈止损"
 
 #: src/panels/kit/ConnectSuggestion.tsx
 msgid "去连接"
@@ -835,6 +848,10 @@ msgstr "同花顺"
 msgctxt "qty unit"
 msgid "名义价值"
 msgstr "名义价值"
+
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "名义价值超过设置里的确认门槛，确认后经执行网关下单。"
+msgstr "名义价值超过设置里的确认门槛，确认后经执行网关下单。"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -1290,6 +1307,11 @@ msgstr "延迟 {seconds} 秒"
 msgid "开盘"
 msgstr "开盘"
 
+#: src/panels/kit/confirm-rule.ts
+msgctxt "tooltip"
+msgid "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
+msgstr "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
+
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
 msgid "张"
@@ -1360,6 +1382,10 @@ msgstr "挂单量"
 msgid "挂单量 ({base})"
 msgstr "挂单量 ({base})"
 
+#: src/panels/kit/trigger-names.ts
+msgid "指数价"
+msgstr "指数价"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
@@ -1375,6 +1401,11 @@ msgstr "按 K 线估算"
 #: src/panels/kit/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "按提醒自己的音高"
+
+#: src/panels/kit/confirm-rule.ts
+msgctxt "tooltip"
+msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
+msgstr "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 
 #: src/panels/kit/SymbolBlock.tsx
 msgid "换成 {item}"
@@ -1682,11 +1713,6 @@ msgstr "权重最多 {WEIGHT_PLACES} 位小数"
 msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "权重合计不能超过 100%（现在是 {0}%）"
 
-#: src/panels/kit/order-ticket-model.ts
-msgctxt "order"
-msgid "条件"
-msgstr "条件"
-
 #: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
@@ -1710,6 +1736,10 @@ msgstr "查看全部 {0, plural, other {# 个合约}}"
 #: src/panels/kit/trade-series.ts
 msgid "flow.tooDenseBars"
 msgstr "柱太密：一天超过 {max} 根。把柱子调大一些。"
+
+#: src/panels/kit/trigger-names.ts
+msgid "标记价"
+msgstr "标记价"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -1978,10 +2008,6 @@ msgstr "看什么"
 msgid "确认"
 msgstr "确认"
 
-#: src/panels/kit/ConfirmOrder.tsx
-msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "确认改名"
 msgstr "确认改名"
@@ -2002,6 +2028,10 @@ msgstr "科创板"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
 msgstr "移除"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "空着不确认"
+msgstr "空着不确认"
 
 #: src/panels/kit/alerts.ts
 msgid "穿越"
@@ -2085,6 +2115,10 @@ msgstr "绘图"
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "给还没成交的挂单加止盈止损时，撤了重挂、止盈止损随单发给交易所"
+msgstr "给还没成交的挂单加止盈止损时，撤了重挂、止盈止损随单发给交易所"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "列表颜色"
@@ -2223,6 +2257,10 @@ msgstr "解锁"
 msgid "计价 {quote}"
 msgstr "计价 {quote}"
 
+#: src/panels/kit/order-ticket-model.ts
+msgid "计划委托"
+msgstr "计划委托"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"
 msgstr "设为新建面板默认"
@@ -2266,6 +2304,10 @@ msgstr "调整设置栏宽度"
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "资产代码不对"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "超过这个名义价值要确认"
+msgstr "超过这个名义价值要确认"
 
 #: src/panels/kit/sound-events.ts
 msgid "轻提醒 · 中音"
@@ -2524,6 +2566,11 @@ msgstr "面板菜单"
 #: src/panels/kit/SettingsContent.tsx
 msgid "顺序"
 msgstr "顺序"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "风险金额"
+msgstr "风险金额"
 
 #: src/panels/kit/alerts.ts
 msgid "高于"

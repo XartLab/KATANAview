@@ -188,6 +188,8 @@ export function QuickSearch({
       elsewhere,
     ],
   )
+  // 搜索每次按键都算一遍全部条目，记忆化省掉别的状态变时的重算。
+  // oxlint-disable-next-line react/preserve-manual-memoization
   const sections = useMemo((): Section[] => {
     if (query.trim()) return [{ title: t`结果`, hits: searchQuickSearch(entries, query) }]
     const fallback = quickSearchDefault(entries, recents)

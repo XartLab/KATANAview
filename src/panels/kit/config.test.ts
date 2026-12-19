@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ONE_TAP_FIELD } from './one-tap'
+import { confirmAboveField } from './confirm-rule'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   addLayer,
@@ -75,8 +75,8 @@ describe('设置模型', () => {
   })
 
   it('全局设置（pref）不存进面板配置，Agent 经 set 也改不了：只能在界面里改', () => {
-    const global = { ...spec, fields: [...spec.fields, ONE_TAP_FIELD] }
-    expect(setSetting(global, emptyConfig(), 'oneTap', true)).toMatch(/只能在界面的设置里改/)
+    const global = { ...spec, fields: [...spec.fields, confirmAboveField('a')] }
+    expect(setSetting(global, emptyConfig(), 'confirmAbove', '100')).toMatch(/只能在界面的设置里改/)
   })
 
   it('只存与默认值不同的项，非法覆盖项回落默认', () => {

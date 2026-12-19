@@ -36,6 +36,7 @@ import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import {
   roleAllows,
   type LedgerWatchItem,
+  type MarginAccountResult,
   type MarginEstimateResult,
   type MarginSettingResult,
   type RiskProbeResult,
@@ -91,6 +92,8 @@ export type Trading = {
   engineOrders: EngineOrderGateway
   /** 交易所账户的回报入口（#1459）：账户管理器把账户、委托、成交、持仓对齐交到这里，由网关写台账；启动完成前的回报排队，按到达次序写。 */
   reports: ExchangeLedgerSink
+  /** 外部引擎的品种规格（engines/engine-ledger.ts）：品种目录里没有的，引擎的回报靠它认品种。 */
+  addSpecs(specs: readonly InstrumentInput[]): void
   /** 急停执行了（#1991 M1）：监控订它，往事件流记一条。返回取消订阅。 */
   onEstop(listener: (result: Extract<EstopResult, { ok: true }>) => void): () => void
   /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
@@ -138,6 +141,7 @@ export function createTrading(options: TradingOptions): Trading {
   let seq = 0
   let closed = false
   let specs = new Map<string, InstrumentInput>()
+  const engineSpecs = new Map<string, InstrumentInput>()
   const unverifiedIds = new Set<string>()
   let unverified: { orderId: string; accountId: string; venue: string; since: number }[] = []
 
@@ -242,7 +246,7 @@ export function createTrading(options: TradingOptions): Trading {
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
       paper: createPaper(scope, options.paperVenues ?? options.replayVenues, (instrument) => specs.has(instrument)),
       // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
-      specFor: (instrument) => specs.get(instrument) ?? ashareSpecFor(instrument),
+      specFor: (instrument) => specs.get(instrument) ?? engineSpecs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
@@ -678,7 +682,10 @@ export function createTrading(options: TradingOptions): Trading {
     return result
   }
 
-  type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
+  type WriteOp = Exclude<
+    TradingRequestOp,
+    'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+  >
   /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
     'order.place': (p) => gate().place(p.request, 'ui'),
@@ -699,6 +706,20 @@ export function createTrading(options: TradingOptions): Trading {
         {
           ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
           ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+          ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
+          ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
+        },
+        'ui',
+      ),
+    'order.brackets': (p) =>
+      gate().setBrackets(
+        p.order,
+        {
+          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
+          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+          ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
+          ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
+          ...(p.nativeAttach !== undefined ? { nativeAttach: p.nativeAttach } : {}),
         },
         'ui',
       ),
@@ -766,6 +787,14 @@ export function createTrading(options: TradingOptions): Trading {
       const answer: MarginSettingResult | TradingResult = unavailable() ?? {
         ok: true,
         setting: gate().margin.setting(account, instrument),
+      }
+      return answer
+    }
+    if (op === 'margin.account') {
+      const { account } = rawParams as TradingOpParams<'margin.account'>
+      const answer: MarginAccountResult | TradingResult = unavailable() ?? {
+        ok: true,
+        account: gate().margin.account(account),
       }
       return answer
     }
@@ -1045,6 +1074,9 @@ export function createTrading(options: TradingOptions): Trading {
     host: { request: request as TradingHost['request'], stream },
     engineOrders,
     reports,
+    addSpecs(list) {
+      for (const spec of list) if (!specs.has(spec.ref)) engineSpecs.set(spec.ref, spec)
+    },
     onEstop(listener) {
       estopListeners.add(listener)
       return () => estopListeners.delete(listener)

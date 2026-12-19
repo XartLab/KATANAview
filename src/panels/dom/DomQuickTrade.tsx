@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
+import { dec, formatQty, parseDec } from '@katanaview/ledger'
+import { Button } from '../../ui/Button'
+import { TextInput } from '../../ui/TextInput'
+import { usePanelHost } from '../kit/host'
+import { requestPositionAction } from '../kit/position-action'
+import type { PanelContext } from '../kit/types'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import type { DomTrading } from './use-dom-trading'
+
+// 盘口梯底下的快捷交易（照 OKX 网页交易页的闪电下单手感，用户 2026-12-18「DOM 梯子、下单面板建议跟 OKX 做结合」）：
+// 一排数量预设与数量框；两颗大按钮「市价买入 0.01 BTC」「市价卖出 0.01 BTC」（方向色、写明数量，点前就知道要下什么）；
+// 最下一排平仓、撤全部、反手。以前这些在梯子顶上，离点价的手远；顶上只留账户与持仓。
+// 交易锁锁着时只灰会加风险的（数量、市价、反手），撤单、平仓照常（网关按风险变化放行，#1702）。
+
+export function DomQuickTrade({
+  ctx,
+  symbol,
+  base,
+  trading,
+}: {
+  ctx: PanelContext
+  symbol: string
+  /** 基础币（BTC）：按钮上的数量单位。 */
+  base: string
+  trading: DomTrading
+}) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  useSelector(host.execution.store, (state) => state.version)
+  const places = useInstrumentPlaces()(symbol)
+  const { account, ready, placeable } = trading
+  if (!account) return null
+  const held =
+    host.execution.positions(account.id).find((row) => row.instrument === symbol && !dec(row.qty).isZero()) ?? null
+  const scope = { accountId: account.id, instrument: symbol }
+  const parsed = parseDec(trading.qty.trim())
+  const shown = parsed ? formatQty(parsed.toFixed(), places.qty) : '—'
+  return (
+    <div className="kc-dom-quick" role="group" aria-label={t`快捷交易`}>
+      <div className="kc-dom-quick-qty" role="group" aria-label={t`下单数量`}>
+        {trading.presets.map((preset) => (
+          <Button
+            key={preset.label}
+            size="sm"
+            aria-pressed={trading.qty === preset.qty}
+            disabled={!placeable}
+            title={preset.qty}
+            onClick={() => trading.setQty(preset.qty)}
+          >
+            {preset.label}
+          </Button>
+        ))}
+        <TextInput
+          size="sm"
+          inputMode="decimal"
+          aria-label={t`数量`}
+          className="kc-dom-trade-input"
+          value={trading.qty}
+          disabled={!placeable}
+          onChange={(event) => trading.setQty(event.target.value)}
+        />
+      </div>
+      <div className="kc-dom-quick-go">
+        <Button className="kc-dom-mkt is-buy" disabled={!placeable} onClick={() => trading.market('buy')}>
+          {t`市价买入 ${shown} ${base}`}
+        </Button>
+        <Button className="kc-dom-mkt is-sell" disabled={!placeable} onClick={() => trading.market('sell')}>
+          {t`市价卖出 ${shown} ${base}`}
+        </Button>
+      </div>
+      <div className="kc-dom-quick-acts">
+        <Button size="sm" disabled={!ready || !held} onClick={() => requestPositionAction(host, ctx, scope, 'close')}>
+          {t`平仓`}
+        </Button>
+        <Button size="sm" disabled={!ready || trading.marks.length === 0} onClick={trading.cancelAll}>
+          {t`撤全部`}
+        </Button>
+        <Button
+          size="sm"
+          disabled={!placeable || !held}
+          onClick={() => requestPositionAction(host, ctx, scope, 'reverse')}
+        >
+          {t`反手`}
+        </Button>
+      </div>
+    </div>
+  )
+}

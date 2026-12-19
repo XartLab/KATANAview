@@ -100,6 +100,8 @@ type Props<Row extends object> = {
   presorted?: boolean
   /** 树形行：给了它，表按 ARIA treegrid 读，行带 aria-level 与 aria-expanded（展开收起由调用方在 onOpen 里做）。 */
   rowTree?: (row: Row) => { level: number; expanded?: boolean }
+  /** 实时表（DataGrid 的 live）：新来的行亮一下、数字列变了闪涨跌色。只给事件驱动的表（订单、成交），逐笔跳价的表不开。 */
+  live?: boolean
 }
 
 // 旧的 kc-dt-* 类名留给应用的样式与浏览器测试当钩子（皮肤已经在包里，.k-grid-*）。
@@ -167,6 +169,7 @@ export function DataTable<Row extends object>({
   foot,
   presorted,
   rowTree,
+  live,
 }: Props<Row>) {
   const { t } = useLingui()
   // 表里的时间文字按全局显示时区写：时区变了表要重画。
@@ -245,6 +248,7 @@ export function DataTable<Row extends object>({
         foot={foot}
         presorted={presorted}
         rowTree={rowTree}
+        live={live}
         // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
         collapseColumns={false}
         timeZone={zone}

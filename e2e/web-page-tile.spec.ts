@@ -29,10 +29,7 @@ test('网页格：加格、拒非法网址、没选品种给说明、载入页�
 
   await page.getByRole('button', { name: '添加组件' }).click()
   await page.getByRole('textbox', { name: '搜索组件' }).fill('网页')
-  await page
-    .getByRole('complementary', { name: '组件库' })
-    .getByRole('button', { name: /^网页/ })
-    .click()
+  await page.getByRole('complementary', { name: '组件库' }).getByRole('button', { name: /^网页/ }).click()
   const tile = page.locator('.kc-board-tile[aria-label="网页"]')
   await expect(tile.getByRole('form', { name: '网页格的网址' })).toBeVisible()
 

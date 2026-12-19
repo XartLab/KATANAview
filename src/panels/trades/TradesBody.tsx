@@ -11,6 +11,7 @@ import { blankEntries } from '../ledger-tables/ledger-tools'
 import {
   TABLE_LIMIT,
   readAccounts,
+  readOrderOwners,
   readPending,
   readSpecs,
   readTrades,
@@ -21,6 +22,8 @@ import {
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { tradeColumns } from '../ledger-tables/trades-columns'
 import { tradeAskText } from '../ledger-tables/trades-ask'
+import { StrategyBar } from '../ledger-tables/StrategyBar'
+import { filterByOwner } from '../ledger-tables/attribution'
 
 // 交易表（目录「表格」组的「交易」，#237）：台账里已生效的成交，默认按时间倒序。点一行：同联动组的图表换到那个品种。
 // Agent 补录的成交先是待确认，不在这张表里；表上方有一条提示，点开逐批接受或拒绝（决策记录 0014）。
@@ -30,13 +33,16 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
   trades: readTrades(ledger),
   pending: readPending(ledger),
   specs: readSpecs(ledger),
+  owners: readOrderOwners(ledger),
 })
 
 export function TradesBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const { accounts, trades, pending, specs } = useLedgerRead(readBundle)
+  const { accounts, trades, pending, specs, owners } = useLedgerRead(readBundle)
   const places = useInstrumentPlaces()
-  const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])
+  const rows = useMemo(() => tradeRows(trades, accounts, places, owners), [trades, accounts, places, owners])
+  const owner = typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
+  const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
   const pendingTrades = pending.reduce((sum, entry) => sum + entry.trades.length, 0)
   const open = (row: TradeTableRow) => {
     if (row.instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: row.instrument })
@@ -64,29 +70,35 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
     rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
   ].filter((line) => line !== null)
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame ctx={ctx} strip>
       <PendingNotice ctx={ctx} count={pendingTrades} />
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState title={t`还没有成交`} />
       ) : (
-        <DataTable
-          ctx={ctx}
-          columns={tradeColumns}
-          rows={rows}
-          rowId={(row) => row.id}
-          label={t`交易表`}
-          exportName="trades"
-          defaultSort="time:desc"
-          onOpen={open}
-          isOpened={(row) => row.instrument === ctx.instance.symbol}
-          menu={rowMenu}
-          rowInfo={tradeInfo}
-          askText={(picked) => tradeAskText(picked, specs)}
-          panelMenu={() => blankEntries(ctx)}
-          foot={foot.length ? foot.join(' ') : undefined}
-        />
+        <>
+          <StrategyBar ctx={ctx} rows={rows} value={owner} />
+          <DataTable
+            // 换筛选时整张表重挂：live 只把真新来的行当新行，切回「全部」时别的策略的行不该一起亮
+            key={owner}
+            ctx={ctx}
+            columns={tradeColumns}
+            rows={shown}
+            rowId={(row) => row.id}
+            label={t`交易表`}
+            live
+            exportName="trades"
+            defaultSort="time:desc"
+            onOpen={open}
+            isOpened={(row) => row.instrument === ctx.instance.symbol}
+            menu={rowMenu}
+            rowInfo={tradeInfo}
+            askText={(picked) => tradeAskText(picked, specs)}
+            panelMenu={() => blankEntries(ctx)}
+            foot={foot.length ? foot.join(' ') : undefined}
+          />
+        </>
       )}
     </LedgerFrame>
   )

@@ -40,6 +40,10 @@ msgid "各币种余额"
 msgstr "Balances by currency"
 
 #: src/panels/accounts/accounts-columns.tsx
+msgid "已平净盈亏"
+msgstr "Net closed PnL"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "已平盈亏"
 msgstr "Closed P&L"
 

@@ -560,8 +560,6 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       const target = (cursor !== null ? document.getElementById(rowId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
       keyboardMenu.current = true
-      // 这是按键处理里，不在渲染里：React Compiler 在这个组件里把它当成渲染时调用（加了 Alt+↑↓ 之后才报，误报）。
-      // oxlint-disable-next-line react/purity
       menuKeyAt.current = performance.now()
       target.dispatchEvent(
         new globalThis.MouseEvent('contextmenu', {
@@ -833,7 +831,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const menuKeys = hotkeyText('watchlist.contextMenu')
   const selectedCount = order.filter((ref) => selection.selected.has(ref)).length
   // 行号（aria-rowindex）：列头是 1，标题行和品种行接着往下数，折叠的组只数标题行。
-  let rowIndex = 1
+  const firstRowOf: number[] = []
+  let nextRow = 2
+  for (const group of groups) {
+    firstRowOf.push(nextRow)
+    nextRow += (group.section ? 1 : 0) + (group.section?.collapsed ? 0 : group.rows.length)
+  }
   const rowCount =
     1 +
     groups.reduce(
@@ -1044,7 +1047,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               )
             })}
           </div>
-          {groups.map((group) => [
+          {groups.map((group, g) => [
             group.section && (
               <WatchlistSectionRow
                 key={`section-${group.section.id}`}
@@ -1052,7 +1055,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 total={group.total}
                 average={group.average}
                 stat={{ key: statKey, stats: group.stats }}
-                rowIndex={++rowIndex}
+                rowIndex={firstRowOf[g]}
                 columns={columns.map((column) => column.id)}
                 editing={editing === group.section.id}
                 drop={dropMark({ section: group.section.id })}
@@ -1080,7 +1083,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
               />
             ),
-            ...(group.section?.collapsed ? [] : group.rows).map((row) => renderRow(row, ++rowIndex)),
+            ...(group.section?.collapsed ? [] : group.rows).map((row, k) =>
+              renderRow(row, firstRowOf[g] + (group.section ? 1 : 0) + k),
+            ),
           ])}
           {showSummary && (
             <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">

@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, positionOpenPnl, type Account, type InstrumentSpec, type PositionRow } from '@katanaview/ledger'
+import {
+  dec,
+  positionOpenPnl,
+  type Account,
+  type InstrumentSpec,
+  type Order,
+  type PositionRow,
+} from '@katanaview/ledger'
 import { isPositionLineAccount } from '../kit/position-accounts'
 import { NO_PNL, pnlText, type PnlText, type PnlUnit } from './position-pnl'
 import type { PositionInput } from './trade-overlay'
@@ -40,6 +47,36 @@ export function pnlAt(
     money: positionOpenPnl(row, spec, new Map([[row.instrument, price]])),
     tick,
   })
+}
+
+/**
+ * 挂单上的一条止盈止损腿成交在 price 上的盈亏：把入场单当成已在入场价（限价，止损单是触发价）成交了全部数量的一笔仓位来算，
+ * 跟持仓上的止盈止损同一套写法（金额、跳数、百分比）。
+ */
+export function entryPnlAt(
+  unit: PnlUnit,
+  entry: Pick<Order, 'accountId' | 'instrument' | 'side' | 'qty' | 'price' | 'stopPrice'>,
+  spec: InstrumentSpec | undefined,
+  price: number,
+): PnlText {
+  const at = entry.price ?? entry.stopPrice
+  if (at === null) return NO_PNL
+  const direction = entry.side === 'buy' ? 'long' : 'short'
+  return pnlAt(
+    unit,
+    {
+      accountId: entry.accountId,
+      instrument: entry.instrument,
+      leg: 'net',
+      qty: entry.side === 'buy' ? entry.qty : `-${entry.qty}`,
+      avgPrice: at,
+      lots: [{ id: 'entry', direction, qty: entry.qty, price: at, time: 0 }],
+      realizedPnl: [],
+      fees: [],
+    },
+    spec,
+    String(price),
+  )
 }
 
 /** 持仓线的输入：回放账户的是 POSITION_LINE；只读的各自一个 id（对冲账户两条腿各一条）。 */

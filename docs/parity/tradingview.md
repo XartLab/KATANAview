@@ -968,14 +968,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；账户表有权益（折美元）与各币种余额，只存最新一份，不存净值曲线（#1660）；持仓行 ✎ 与右键「保护仓位…」设止盈止损（Protect Position，回放账户，#1732）；实盘未开（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；账户表有权益（折美元）与各币种余额，只存最新一份，不存净值曲线（#1660）；持仓行 ✎ 与右键「保护仓位…」设止盈止损（Protect Position，回放账户，#1732）；四张表顶上一排账户读数（浮动 / 已平盈亏、权益、占用保证金、可用资金、保证金余量，照新版账户管理器 2026-12-17）；Analytics 在交易日志的统计页（多了期望值）；实盘未开（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型；照新版（2026-12-17 截图）：两块写买一卖一与价差，价格 ⇄ 跳数（Ask + N），有效期直接一行，「止损决定数量」（SL enables quantity in risk）多「风险金额」单位；Order / DOM 两页签是同一格里的下单面板与市场深度（「K 线交易」模板） | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 3 | Trailing stop | 移动止损单 | 没有 | — | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；只有回放账户；按跳数、百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
+| 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格或跳数（⇄）填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；回放、模拟盘账户；按百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
 | 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 图表交易条 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 8 | DOM order placement | 在深度表里下单 | 没有 | 「市场深度」面板只看不下单 | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 8 | DOM order placement | 在深度表里下单 | 有 | 「市场深度」点价下单、拖单改价（#1700），交易条有平仓、撤全部、反手与市价买 / 市价卖（照新版 Buy Mkt / Sell Mkt，2026-12-17） | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 9 | Broker integrations | 券商接入 | 部分 | OKX 模拟盘；A 股与期货券商排在后面（产品稿「待定」第 5 条） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 10 | Paper Trading | 本地纸面交易 | 不做 | 产品稿「待定」第 6 条建议不做本地撮合，模拟用交易所模拟盘；回放里有回放账户 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 

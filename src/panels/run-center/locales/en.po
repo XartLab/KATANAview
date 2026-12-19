@@ -97,6 +97,11 @@ msgstr "{name} instance"
 msgid "{p50} / {p95} 毫秒"
 msgstr ""
 
+#. placeholder {0}: property.unit
+#: src/panels/run-center/run-center-model.ts
+msgid "{title}（{0}）"
+msgstr "{title} ({0})"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "5 分钟内错误数"
 msgstr ""
@@ -190,6 +195,18 @@ msgstr "Trade lock"
 #: src/panels/run-center/InstancesView.tsx
 msgid "交易锁锁着"
 msgstr "Trade lock is on"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "今日成交"
+msgstr ""
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "今日盈亏"
+msgstr ""
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "从引擎的策略库挂一个实例"
+msgstr "Attach an instance from the engine's strategy library"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
@@ -415,6 +432,7 @@ msgid "出错：{said}"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
 msgid "删除"
 msgstr "Delete"
@@ -468,6 +486,7 @@ msgstr "Reason (optional)"
 msgid "去建一个"
 msgstr "create one"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "参数"
@@ -487,6 +506,7 @@ msgid "发测试消息"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -514,6 +534,10 @@ msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "Show latest only"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只能用字母、数字、下划线，1–20 个"
+msgstr "Letters, digits and underscores only, 1–20 characters"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -561,6 +585,7 @@ msgstr "Alerts and notification channels"
 msgid "命令行"
 msgstr "Command line"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
@@ -589,6 +614,10 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
 msgstr "Exchange"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "均价"
+msgstr "Avg price"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
@@ -644,6 +673,10 @@ msgid "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 msgstr "Instance {id} stops opening new positions; existing positions run out under the strategy's rules."
 
 #: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。"
+msgstr "Instance {id} is removed from the engine and not loaded again after a restart; its fills stay in the ledger."
+
+#: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 停下来，之后不能从这里恢复。"
 msgstr "Instance {id} stops and cannot be resumed from here afterwards."
 
@@ -654,6 +687,10 @@ msgstr "Instance {id} resumes running."
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例仓位未同步"
 msgstr ""
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "实例名"
+msgstr "Instance name"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，已被暂停"
@@ -824,6 +861,10 @@ msgstr "Engine: {idleLabel}"
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 msgstr "The engine cancels unfilled entry orders and then stops. Stop-loss and take-profit orders already at the exchange stay in place, and positions are not closed."
 
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎只有一个账户"
+msgstr "The engine has only one account"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "The engine confirmed the stop ({at}). The stop-loss at the exchange is still in place."
@@ -843,6 +884,10 @@ msgstr "Engine is not running"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
 msgstr "The engine sent no strategy library (needs an engine from k-atana #197 on)"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎的品种里没有它"
+msgstr "Not among the engine's instruments"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -899,6 +944,10 @@ msgstr "Resume"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "成交量"
+msgstr "Volume"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
@@ -924,6 +973,14 @@ msgstr "Execution: replay, simulated and live are never mixed"
 msgid "拦在"
 msgstr "Stopped at"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "挂上"
+msgstr "Attach"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "挂上（实盘）"
+msgstr "Attach (live)"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "Working orders"
@@ -931,6 +988,11 @@ msgstr "Working orders"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单 {working}"
 msgstr "{working} working"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "挂策略"
+msgstr "Attach strategy"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -1251,9 +1313,17 @@ msgstr "Stopping…"
 msgid "正在启动"
 msgstr "Starting"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "正在挂…"
+msgstr "Attaching…"
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "正在读任务"
 msgstr ""
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "正在读引擎的策略库…"
+msgstr "Reading the engine's strategy library…"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "正在读监控"
@@ -1319,6 +1389,10 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有符合的提醒"
+msgstr ""
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有订单"
 msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
@@ -1463,6 +1537,7 @@ msgstr ""
 msgid "等信号"
 msgstr "Waiting for signal"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 msgid "策略"
 msgstr "Strategy"
@@ -1563,6 +1638,10 @@ msgstr ""
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "订单"
+msgstr "Order"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/TaskRuns.tsx
@@ -1761,6 +1840,10 @@ msgstr ""
 msgid "退役"
 msgstr "Retired"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "选一个品种"
+msgstr "Pick an instrument"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "通知渠道"
 msgstr ""
@@ -1836,6 +1919,10 @@ msgstr "Budget"
 #: src/panels/run-center/InstancesView.tsx
 msgid "额度 {0}"
 msgstr "Budget {0}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "额度（可不填）"
+msgstr "Budget (optional)"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"

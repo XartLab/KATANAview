@@ -34,6 +34,8 @@ export type Print = {
   /** 这笔成交前的买一、卖一价；数据源没给就是 null。 */
   bid: Dec | null
   ask: Dec | null
+  /** 这笔成交时的标记价；数据源没给就是 null（看标记价触发的单按最新价）。 */
+  mark?: Dec | null
 }
 
 /** 场所里一张在场的委托。filled、triggered 由撮合直接改。 */
@@ -46,6 +48,8 @@ export type EngineOrder = {
   limit: Dec | null
   stop: Dec | null
   triggered: boolean
+  /** 触发价看哪种价：mark 看逐笔上的标记价（没有按最新价）；不给是最新价。止损看它判触发，止盈限价看它判「到价才挂出」。 */
+  triggerOn?: 'mark'
   /** 严格晚于它的逐笔才参与。 */
   activeFrom: number
   /** 提交次序：同一笔逐笔上先来的先吃。 */
@@ -99,14 +103,19 @@ export function matchPrint(
 
     let market = order.type === 'market'
     let limit = order.type === 'limit' ? order.limit : null
+    const seen = order.triggerOn === 'mark' && print.mark ? print.mark : print.price
     if (order.type === 'stop' || order.type === 'stop_limit') {
       if (!order.triggered) {
-        const hit = buy ? print.price.gte(order.stop!) : print.price.lte(order.stop!)
+        const hit = buy ? seen.gte(order.stop!) : seen.lte(order.stop!)
         if (!hit) continue
         order.triggered = true
       }
       if (order.type === 'stop') market = true
       else limit = order.limit
+    } else if (order.type === 'limit' && order.triggerOn === 'mark' && print.mark && !order.triggered) {
+      // 止盈限价按标记价触发：标记价到了限价才开始参与撮合，之后同普通限价
+      if (!(buy ? seen.lte(limit!) : seen.gte(limit!))) continue
+      order.triggered = true
     }
 
     // 量分完了，触发仍要判（价格到过触发价就是触发了），只是这一笔没有量可吃。

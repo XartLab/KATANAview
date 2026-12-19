@@ -18,7 +18,7 @@ describe('OKX 行情连接的重连通知', () => {
       close() {},
     } as unknown as OkxStream
     let reconnects = 0
-    const adapter = createOkxAdapter({
+    createOkxAdapter({
       rest: {} as OkxRest,
       stream,
       onReconnect: () => reconnects++,
@@ -35,6 +35,5 @@ describe('OKX 行情连接的重连通知', () => {
     emit('down')
     emit('up')
     expect(reconnects).toBe(2)
-    void adapter
   })
 })

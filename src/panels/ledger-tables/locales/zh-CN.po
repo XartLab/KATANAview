@@ -21,6 +21,11 @@ msgctxt "tooltip"
 msgid " 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。"
 msgstr " 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。"
 
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "—"
+msgstr "—"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "，"
 msgstr "，"
@@ -419,6 +424,10 @@ msgstr "交易所不支持给已有持仓单独加止盈止损，要随开仓单
 msgid "交易所确认收到"
 msgstr "交易所确认收到"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "交易账户"
+msgstr "交易账户"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "人在界面上下的单"
 msgstr "人在界面上下的单"
@@ -492,6 +501,10 @@ msgstr "例：BTCUSDT-PERP.BINANCE"
 msgid "例：币安主账户"
 msgstr "例：币安主账户"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "保证金余量"
+msgstr "保证金余量"
+
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "先导出"
 msgstr "先导出"
@@ -513,6 +526,11 @@ msgstr "入账 {0} 笔，共 {qty}"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "全屏"
 msgstr "全屏"
+
+#. placeholder {0}: rows.length
+#: src/panels/ledger-tables/StrategyBar.tsx
+msgid "全部 {0}"
+msgstr "全部 {0}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "全部成交"
@@ -643,12 +661,21 @@ msgctxt "status"
 msgid "加载"
 msgstr "加载"
 
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "助手"
+msgstr "助手"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "卖出"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "占用保证金"
+msgstr "占用保证金"
 
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/ledger-tables/round-columns.ts
@@ -714,6 +741,10 @@ msgstr "只许减仓"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "只读"
 msgstr "只读"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用资金"
+msgstr "可用资金"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -946,9 +977,10 @@ msgstr "备注：{0}"
 msgid "复盘"
 msgstr "复盘"
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgid "外部下单"
-msgstr "外部下单"
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "外部"
+msgstr "外部"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "外部下单：交易所里别处下的单"
@@ -1088,6 +1120,10 @@ msgstr "已导入"
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "已导出：{0}（共 {1, plural, other {# 条}}）"
 msgstr "已导出：{0}（共 {1, plural, other {# 条}}）"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "已平盈亏"
+msgstr "已平盈亏"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -1289,6 +1325,10 @@ msgstr "成交"
 msgid "成交价"
 msgstr "成交价"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "成交均价"
+msgstr "成交均价"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交时间"
 msgstr "成交时间"
@@ -1296,6 +1336,11 @@ msgstr "成交时间"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交量"
 msgstr "成交量"
+
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "手动"
+msgstr "手动"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "手动录入"
@@ -1438,6 +1483,10 @@ msgstr "按市价平掉下面的仓位。"
 msgctxt "tooltip"
 msgid "按平仓先后，连着亏的回合最多几个（平局断开）"
 msgstr "按平仓先后，连着亏的回合最多几个（平局断开）"
+
+#: src/panels/ledger-tables/StrategyBar.tsx
+msgid "按策略筛选"
+msgstr "按策略筛选"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "换一个文件…"
@@ -1677,9 +1726,14 @@ msgstr "未归属"
 msgid "本品种持有"
 msgstr "本品种持有"
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgid "来源"
-msgstr "来源"
+#: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
+msgid "本机服务没装模拟盘场所，现在不能下单"
+msgstr "本机服务没装模拟盘场所，现在不能下单"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "权益"
+msgstr "权益"
 
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
@@ -1728,6 +1782,11 @@ msgstr "止损"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "止损限价"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+msgstr "止盈止损、止损单的触发价看哪种价；没有的写「—」"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
@@ -1830,6 +1889,10 @@ msgstr "浏览器不让存：只在本次会话里有"
 msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 msgstr "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "浮动盈亏"
+msgstr "浮动盈亏"
+
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
 #: src/panels/ledger-tables/ledger-view.ts
@@ -1926,7 +1989,15 @@ msgstr "窗口终点"
 msgid "窗口起点"
 msgstr "窗口起点"
 
+#: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/StrategyBar.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "策略"
+msgstr "策略"
+
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
 msgid "策略"
 msgstr "策略"
 
@@ -2030,6 +2101,10 @@ msgstr "要平的仓位"
 msgid "解析出"
 msgstr "解析出"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "触发价类型"
+msgstr "触发价类型"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"
 msgstr "计价币"
@@ -2091,6 +2166,10 @@ msgstr "账户币种"
 msgctxt "tooltip"
 msgid "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
 msgstr "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "账户读数"
+msgstr "账户读数"
 
 #: src/panels/ledger-tables/AccountBadge.tsx
 msgctxt "tooltip"

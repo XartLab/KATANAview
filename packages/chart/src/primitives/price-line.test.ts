@@ -275,4 +275,127 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     expect(clickable.primitive.hitTest!(tag[0], view.price.yOf(100))?.drag).toBeDefined()
     expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
   })
+
+  it('tagShift 只挪标签条（药丸）：线仍画在准确的价上，标签的命中与 tagRect 跟着挪', () => {
+    const make = (tagShift: number) =>
+      priceLine({
+        price: 100,
+        color: '#ff00aa',
+        id: 'leg',
+        tag: true,
+        title: '止盈',
+        body: '+5',
+        tagAlign: 'right',
+        tagClickable: true,
+        tagShift,
+      })
+    const at = (tagShift: number) => {
+      const line = make(tagShift)
+      const view = frame([line.primitive])
+      const { ctx, calls } = recorder()
+      drawMain(ctx, view)
+      const y = view.price.yOf(100)
+      const rowY = calls.find((call) => call.op === 'moveTo' && call.args[0] === 0)!.args[1] as number
+      const scope = { y: (price: number) => view.price.yOf(price), width: 400, height: 300, dpr: 1 } as never
+      return { line, y, rowY, rect: line.tagRect({ ...(scope as object), ctx, options: view.options } as never) }
+    }
+    const flat = at(0)
+    const moved = at(24)
+    expect(Math.abs(moved.rowY - flat.rowY)).toBeLessThanOrEqual(1)
+    // 标签条挪下去 24px：线上原来标签的位置只剩线本身，标签（命中 id 带 :tag）在挪后的位置
+    const tagX = 340
+    expect(flat.line.primitive.hitTest!(tagX, flat.y)?.id).toBe('leg:tag')
+    expect(moved.line.primitive.hitTest!(tagX, moved.y)?.id).toBe('leg')
+    expect(moved.line.primitive.hitTest!(tagX, moved.y + 24)?.id).toBe('leg:tag')
+    if (flat.rect && moved.rect) expect(moved.rect.top - flat.rect.top).toBe(24)
+  })
+
+  it('把手：draggable 的小块能按住往外拖，线不动，事件带 handle；拖到的价吸附到 step 的整数倍；取消报原价', () => {
+    const line = priceLine({
+      price: 100,
+      color: '#ff00aa',
+      id: 'position',
+      tag: true,
+      title: '多 1',
+      tagAlign: 'right',
+      step: 0.5,
+      chips: [
+        { key: 'tp', text: 'TP', color: '#00ffaa', dashed: true, draggable: true },
+        { key: 'sl', text: 'SL', color: '#ff0000', dashed: true },
+      ],
+    })
+    const events: { phase: string; price: number; handle?: string }[] = []
+    line.subscribeDrag((event) => events.push(event))
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const y = view.price.yOf(100)
+    const xs = Array.from({ length: 400 }, (_, x) => x)
+    const tpX = xs.find((x) => line.primitive.hitTest!(x, y)?.id === 'position:tp')!
+    const hit = line.primitive.hitTest!(tpX, y)!
+    expect(hit.cursor).toBe('ns-resize')
+    // 不是把手的块（SL 没开 draggable、也不 interactive）照旧挡着、不能拖
+    expect(xs.some((x) => line.primitive.hitTest!(x, y)?.id === 'position:sl')).toBe(false)
+    // 104.3 吸附到 104.5（step 0.5），104.6 也是 104.5：同一格不重复报
+    hit.drag!.move(tpX, view.price.yOf(104.3))
+    hit.drag!.move(tpX, view.price.yOf(104.6))
+    hit.drag!.move(tpX, view.price.yOf(106.1))
+    expect(line.options().price).toBe(100)
+    hit.drag!.end()
+    expect(events).toEqual([
+      { phase: 'start', price: 100, handle: 'tp' },
+      { phase: 'move', price: 104.5, handle: 'tp' },
+      { phase: 'move', price: 106, handle: 'tp' },
+      { phase: 'end', price: 106, handle: 'tp' },
+    ])
+    const again = line.primitive.hitTest!(tpX, y)!
+    again.drag!.move(tpX, view.price.yOf(90))
+    again.drag!.cancel()
+    expect(events.at(-1)).toEqual({ phase: 'cancel', price: 100, handle: 'tp' })
+  })
+
+  it('glideTo：线沿弹簧滑到新价，不一下跳过去、不过冲，滑完停止重画；applyOptions 改价是直接到位', () => {
+    const line = priceLine({ price: 100, color: '#ff00aa', id: 'o' })
+    let updates = 0
+    line.primitive.attached?.({ requestUpdate: () => void (updates += 1) })
+    const view = frame([line.primitive])
+    const yAt = (now: number) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, { ...view, now })
+      return calls.find((call) => call.op === 'moveTo' && call.args[0] === 0)!.args[1] as number
+    }
+    const from = yAt(0)
+    line.glideTo(104)
+    const to = view.price.yOf(104)
+    // 按 60 帧一帧一帧画 400ms
+    const path = Array.from({ length: 25 }, (_, i) => yAt((i + 1) * 16))
+    // 第一帧离开起点、还没到
+    expect(path[0]).not.toBe(from)
+    expect(Math.abs(path[0] - to)).toBeGreaterThan(Math.abs(from - to) * 0.5)
+    // 一路往目标走、不过冲（价往上，y 往下减）
+    for (let i = 1; i < path.length; i += 1) expect(path[i]).toBeLessThanOrEqual(path[i - 1] + 0.01)
+    expect(Math.min(...path)).toBeGreaterThanOrEqual(to - 0.5)
+    expect(Math.abs(path.at(-1)! - to)).toBeLessThanOrEqual(1)
+    const settled = updates
+    yAt(500)
+    expect(updates).toBe(settled)
+    line.applyOptions({ price: 96 })
+    expect(Math.abs(yAt(520) - view.price.yOf(96))).toBeLessThanOrEqual(1)
+  })
+
+  it('opacity：整条线连标签条按它调淡，画完把画布的不透明度放回去', () => {
+    const line = priceLine({ price: 100, color: '#ff00aa', tag: true, title: '止盈', opacity: 0.5 })
+    const { ctx, calls } = recorder()
+    const state = ctx as unknown as { globalAlpha: number }
+    state.globalAlpha = 1
+    const seen: number[] = []
+    const raw = calls.push.bind(calls)
+    calls.push = (...items: Call[]) => {
+      for (const item of items) if (item.op === 'stroke' && item.stroke === '#ff00aa') seen.push(state.globalAlpha)
+      return raw(...items)
+    }
+    drawMain(ctx, frame([line.primitive]))
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every((alpha) => alpha === 0.5)).toBe(true)
+    expect(state.globalAlpha).toBe(1)
+  })
 })

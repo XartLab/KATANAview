@@ -9,28 +9,34 @@ import type { Text } from '../../i18n/text'
 // 提交前换回张并按最小下单量向下取整。换算全程用十进制（决策记录 0014），不经 JS 数字。
 // 来源：deepentropy/opentrader 没有这几个单位的换算（它只有按风险反推的数量），这里自己写，没有搬代码。
 
-/** 张、币（或股）、名义价值（计价币）、保证金（计价币，名义价值 ÷ 杠杆）。现货没有张和保证金。 */
-export type QtyUnit = 'contract' | 'base' | 'notional' | 'margin'
+/**
+ * 张、币（或股）、名义价值（计价币）、保证金（计价币，名义价值 ÷ 杠杆）、风险金额（计价币：打到止损亏多少，照 TradingView「SL enables quantity in risk」）。
+ * 现货没有张和保证金；风险金额只在面板设置开了「止损决定数量」时有。
+ */
+export type QtyUnit = 'contract' | 'base' | 'notional' | 'margin' | 'risk'
 
 export const UNIT_NAMES: readonly (readonly [QtyUnit, Text])[] = [
   ['contract', msg({ message: '张', context: 'qty unit' })],
   ['base', msg({ message: '币', context: 'qty unit' })],
   ['notional', msg({ message: '名义价值', context: 'qty unit' })],
   ['margin', msg({ message: '保证金', context: 'qty unit' })],
+  ['risk', msg({ message: '风险金额', context: 'qty unit' })],
 ]
 
 const MARGIN_UNITS: readonly QtyUnit[] = ['contract', 'base', 'notional', 'margin']
 const SPOT_UNITS: readonly QtyUnit[] = ['base', 'notional']
 
-/** 这个品种能选的单位：永续 / 期货四个（不知道一张合约折多少币的，去掉「张」），现货两个。 */
-export const unitsOf = (margin: boolean, faceKnown = true): readonly QtyUnit[] =>
-  margin ? (faceKnown ? MARGIN_UNITS : MARGIN_UNITS.filter((unit) => unit !== 'contract')) : SPOT_UNITS
+/** 这个品种能选的单位：永续 / 期货四个（不知道一张合约折多少币的，去掉「张」），现货两个；按风险下单时末尾多「风险金额」。 */
+export const unitsOf = (margin: boolean, faceKnown = true, risk = false): readonly QtyUnit[] => {
+  const units = margin ? (faceKnown ? MARGIN_UNITS : MARGIN_UNITS.filter((unit) => unit !== 'contract')) : SPOT_UNITS
+  return risk ? [...units, 'risk'] : units
+}
 
 export const isQtyUnit = (value: unknown): value is QtyUnit => UNIT_NAMES.some(([id]) => id === value)
 
 /** 面板设置里存的单位在这个品种上不能选（换了品种）就回到第一个。 */
-export const unitFor = (saved: unknown, margin: boolean, faceKnown = true): QtyUnit => {
-  const units = unitsOf(margin, faceKnown)
+export const unitFor = (saved: unknown, margin: boolean, faceKnown = true, risk = false): QtyUnit => {
+  const units = unitsOf(margin, faceKnown, risk)
   return isQtyUnit(saved) && units.includes(saved) ? saved : units[0]
 }
 
@@ -52,6 +58,8 @@ export type QtyBasis = {
   price: string | null
   /** 杠杆倍数；现货没有。 */
   leverage: number | null
+  /** 止损价（开着止损时）：按风险金额换算要它；没有是 null。 */
+  stopLoss?: string | null
 }
 
 const sizeOf = (basis: QtyBasis): Dec | null => {
@@ -69,6 +77,13 @@ const priceOf = (basis: QtyBasis): Dec | null => {
   const price = basis.price === null ? null : parseDec(basis.price)
   return price && price.gt(0) ? price : null
 }
+/** 入场到止损每个基础币亏多少；缺价、缺止损、两价相同是 null。 */
+const stopDistance = (basis: QtyBasis): Dec | null => {
+  const price = priceOf(basis)
+  const stop = basis.stopLoss ? parseDec(basis.stopLoss.trim()) : null
+  const distance = price && stop ? price.minus(stop).abs() : null
+  return distance && distance.gt(0) ? distance : null
+}
 
 /** 单位 → 请求数量（下面和函数名里的「张」都指下单请求里的数量单位）。名义价值、保证金要价（保证金还要杠杆）；缺了是 null，不猜。 */
 export function toContracts(value: Dec, unit: QtyUnit, basis: QtyBasis): Dec | null {
@@ -79,6 +94,10 @@ export function toContracts(value: Dec, unit: QtyUnit, basis: QtyBasis): Dec | n
     return ratio ? value.times(ratio) : null
   }
   if (unit === 'base') return value.div(size)
+  if (unit === 'risk') {
+    const distance = stopDistance(basis)
+    return distance ? value.div(distance).div(size) : null
+  }
   const price = priceOf(basis)
   if (!price) return null
   const notional = unit === 'notional' ? value : basis.leverage ? value.times(basis.leverage) : null
@@ -95,6 +114,10 @@ export function fromContracts(contracts: Dec, unit: QtyUnit, basis: QtyBasis): D
   }
   const coins = contracts.times(size)
   if (unit === 'base') return coins
+  if (unit === 'risk') {
+    const distance = stopDistance(basis)
+    return distance ? coins.times(distance) : null
+  }
   const price = priceOf(basis)
   if (!price) return null
   const notional = coins.times(price)
@@ -116,6 +139,9 @@ export function orderContracts(typed: string, unit: QtyUnit, basis: QtyBasis, qt
   const placed = unit === 'contract' && perContract(basis)?.eq(1) ? contracts : floorToStep(contracts, qtyStep)
   return placed.gt(0) ? placed : null
 }
+
+/** 以计价币金额计的单位：名义价值、保证金、风险金额。 */
+export const isMoneyUnit = (unit: QtyUnit) => unit === 'notional' || unit === 'margin' || unit === 'risk'
 
 // 依据：金额两位 = 计价币（USDT/USD）最小单位 0.01 的通行显示精度；币最多 8 位 = BTC 最小单位聪（1e-8）。
 // 只用于输入框回显，不进下单请求（请求里的数量由网关按品种步长校验）。
@@ -143,7 +169,7 @@ export function unitText(
           : step
       : null
   const coinPlaces = unitStep ? Math.min(unitStep.decimalPlaces() ?? 0, COIN_PLACES) : COIN_PLACES
-  const places = unit === 'notional' || unit === 'margin' ? MONEY_PLACES : coinPlaces
+  const places = isMoneyUnit(unit) ? MONEY_PLACES : coinPlaces
   return value.decimalPlaces(places, round === 'up' ? D.ROUND_CEIL : D.ROUND_HALF_UP).toFixed()
 }
 
@@ -161,7 +187,7 @@ export function switchUnit(typed: string, from: QtyUnit, to: QtyUnit, basis: Qty
   const contracts = toContracts(value, from, basis)
   const next = contracts ? fromContracts(contracts, to, basis) : null
   // 换成金额时向上取整：换回张时 orderContracts 向下取整，四舍五入会让 5 张来回换成 4 张（#1757 审查）。
-  return next ? unitText(next, to, basis, qtyStep, to === 'notional' || to === 'margin' ? 'up' : 'nearest') : ''
+  return next ? unitText(next, to, basis, qtyStep, isMoneyUnit(to) ? 'up' : 'nearest') : ''
 }
 
 /** 滑块的档位（用户 2026-10-18 定：0 / 25 / 50 / 75 / 100%）。 */

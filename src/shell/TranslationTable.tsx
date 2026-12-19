@@ -25,6 +25,8 @@ export function TranslationTable({
   const { t } = useLingui()
   const prefix = useId()
   const scroller = useRef<HTMLDivElement>(null)
+  // 返回的函数不能被 React Compiler 记忆化，只在这个组件里用，不传给别的记忆化组件。
+  // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
