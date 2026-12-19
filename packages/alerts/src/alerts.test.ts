@@ -256,6 +256,12 @@ describe('价格提醒', () => {
     expect(feed([upPct], [200, 100, 109, 110])).toEqual(['', '', '', 'p'])
   })
 
+  it('移动类的窗口不在盯的清单里（存档被改过）：不触发也不崩', () => {
+    const odd = alert('x', { condition: 'up', price: 5, window: 7_000 })
+    expect(feed([odd], [1000, 1010, 1020])).toEqual(['', '', ''])
+    expect(feed([{ ...odd, condition: 'downPct' }], [100, 90, 80])).toEqual(['', '', ''])
+  })
+
   it('新建：通道要上沿高过下沿，移动类要窗口，百分比小于 100；用不上的字段不存', () => {
     const create = (draft: Partial<AlertAction & { type: 'create' }>) =>
       apply(book(), { type: 'create', symbol: 'X.SIM', price: 100, ...draft } as AlertAction)

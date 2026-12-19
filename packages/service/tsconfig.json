@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
     "lib": ["ES2023"],
     "types": ["node"],
     "erasableSyntaxOnly": true,

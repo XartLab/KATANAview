@@ -37,7 +37,7 @@ export type LakeFrame = {
 /** 文字列摊成逐行的字符串（空是 null）。行多的时候别用：慢就慢在这一步。 */
 export function textValues(column: LakeTextColumn | Float64Array | undefined): (string | null)[] {
   if (!column || column instanceof Float64Array) throw new TypeError('Not a text column')
-  return Array.from(column.codes, (code) => (code < 0 ? null : column.dictionary[code]))
+  return Array.from(column.codes, (code) => (code < 0 ? null : (column.dictionary[code] ?? null)))
 }
 
 export type Lake = {

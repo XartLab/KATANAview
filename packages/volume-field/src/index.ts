@@ -87,7 +87,10 @@ export async function loadVolumeField(wasm: BufferSource): Promise<VolumeFieldMo
               ? new Float64Array(api.memory.buffer, pointer, count).slice()
               : new Float64Array()
           api.vf_levels(handle, levelsAt)
-          const [poc, low, high] = new Float64Array(api.memory.buffer, levelsAt, 3)
+          const levels = new Float64Array(api.memory.buffer, levelsAt, 3)
+          const poc = at(levels, 0)
+          const low = at(levels, 1)
+          const high = at(levels, 2)
           const valueArea = Number.isFinite(low) && Number.isFinite(high) ? ([low, high] as const) : null
           return {
             column: { first: masses.length > 0 ? first : 0, masses },
@@ -102,4 +105,11 @@ export async function loadVolumeField(wasm: BufferSource): Promise<VolumeFieldMo
       }
     },
   }
+}
+
+/** 下标一定在范围内的取值；越界是我们的 bug，别悄悄变成 undefined。 */
+function at(values: ArrayLike<number>, index: number): number {
+  const value = values[index]
+  if (value === undefined) throw new RangeError(`index ${index} out of range ${values.length}`)
+  return value
 }
