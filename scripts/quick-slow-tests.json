@@ -1,0 +1,27 @@
+{
+  "依据": "2026-12-20 在 2 核机器上跑 shared + isolated 全量单测（1039 个文件），按文件计时，单文件 5 s 以上的；值是当时的秒数。快门禁只在改到它自己或同目录、同名源文件时才跑它们（scripts/quick-related.mjs 的 dropSlow）。清单里的文件被删或改名，scripts/quick-related.test.ts 会红。",
+  "tests": {
+    "packages/service/src/data-check/data-check.test.ts": 45.6,
+    "packages/service/src/runners/misbehaving.test.ts": 35.4,
+    "packages/service/src/exchanges/ashare/pools.test.ts": 27.9,
+    "packages/service/src/standalone.test.ts": 17,
+    "packages/service/src/exchanges/ashare/premarket.test.ts": 17,
+    "packages/service/src/exchanges/ashare/history.test.ts": 16.9,
+    "packages/service/src/exchanges/ashare/datasets-route.test.ts": 16.8,
+    "packages/service/src/runners/runners.test.ts": 15.8,
+    "packages/service/src/packs/example-packs-news.test.ts": 13.6,
+    "packages/service/src/trading/qmt-trading.test.ts": 11.5,
+    "packages/service/src/trading/trading-process.test.ts": 11.4,
+    "packages/service/src/research/research.test.ts": 9.8,
+    "packages/service/src/exchanges/ashare/service.test.ts": 9.1,
+    "packages/service/src/trading/okx-trading.test.ts": 8.4,
+    "src/ui/koi-pond/pond.test.ts": 8.4,
+    "packages/service/src/trading/qmtcli-trading.test.ts": 8.3,
+    "packages/service/src/ws-connection.test.ts": 7.5,
+    "scripts/merge/merge-batch.test.ts": 7.3,
+    "packages/service/src/exchanges/ashare/boards.test.ts": 7.2,
+    "src/workspace/connection-sounds.test.ts": 6.4,
+    "src/panels/chart/trade-bar-parity.test.ts": 5.9,
+    "packages/market/src/frames-parity.test.ts": 5
+  }
+}

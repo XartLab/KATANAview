@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   QUICK_TEST_FILE_BUDGET,
   argChars,
   brokenListing,
+  QUICK_SLOW_SECONDS,
   chunkArgs,
+  dropSlow,
   hubNotice,
   mainRemoteRef,
   nearTests,
@@ -13,16 +16,17 @@ import {
   planRun,
   pnpmCommand,
   readBudget,
+  slowIncluded,
   toPosix,
 } from './quick-related.mjs'
 
 const tests = (dir: string, n: number) => Array.from({ length: n }, (_, i) => `${dir}/t${i}.test.ts`)
 
 describe('test:quick 相关单测预算', () => {
-  it('预算：默认 100；环境变量覆盖；0 = 不设；写错报错', () => {
-    expect(QUICK_TEST_FILE_BUDGET).toBe(100)
-    expect(readBudget({})).toBe(100)
-    expect(readBudget({ TEST_QUICK_BUDGET: '' })).toBe(100)
+  it('预算：默认 80；环境变量覆盖；0 = 不设；写错报错', () => {
+    expect(QUICK_TEST_FILE_BUDGET).toBe(80)
+    expect(readBudget({})).toBe(80)
+    expect(readBudget({ TEST_QUICK_BUDGET: '' })).toBe(80)
     expect(readBudget({ TEST_QUICK_BUDGET: '30' })).toBe(30)
     expect(readBudget({ TEST_QUICK_BUDGET: '0' })).toBe(0)
     expect(() => readBudget({ TEST_QUICK_BUDGET: 'abc' })).toThrow('TEST_QUICK_BUDGET')
@@ -187,5 +191,71 @@ describe('test:quick 在两个平台上都要真查', () => {
     expect(plan.untested).toEqual(['scripts/a.test.ts', 'src/lonely.ts'])
     // 预算 0 = 不设预算：全跑。
     expect(planRun({ related: { 'src/wire/hub.ts': hub }, testFiles: [], budget: 0 }).files).toEqual(hub)
+  })
+})
+
+describe('test:quick 的慢测试', () => {
+  const slow = new Set([
+    'packages/service/src/trading/trading-process.test.ts',
+    'src/panels/chart/trade-bar-parity.test.ts',
+  ])
+  const related = {
+    'src/connections/agent-trust.ts': [
+      'src/connections/agent-trust.test.ts',
+      'packages/service/src/trading/trading-process.test.ts',
+    ],
+    'src/panels/chart/ChartTradeBar.tsx': ['src/panels/chart/trade-bar-parity.test.ts', 'src/panels/chart/x.test.ts'],
+  }
+
+  it('不近旁的慢测试不跑，近旁的（同目录）照跑；被跳过的点名', () => {
+    const plan = planRun({ related, testFiles: [], budget: 100, slow })
+    expect(plan.files).toEqual([
+      'src/connections/agent-trust.test.ts',
+      'src/panels/chart/trade-bar-parity.test.ts',
+      'src/panels/chart/x.test.ts',
+    ])
+    expect(plan.skippedSlow).toEqual(['packages/service/src/trading/trading-process.test.ts'])
+  })
+
+  it('改的就是慢测试本身：照跑，不算跳过', () => {
+    const plan = planRun({
+      related: {
+        'packages/service/src/trading/trading-process.test.ts': [
+          'packages/service/src/trading/trading-process.test.ts',
+        ],
+      },
+      testFiles: ['packages/service/src/trading/trading-process.test.ts'],
+      budget: 100,
+      slow,
+    })
+    expect(plan.files).toEqual(['packages/service/src/trading/trading-process.test.ts'])
+    expect(plan.skippedSlow).toEqual([])
+  })
+
+  it('跳过慢测试不改「没单测引到」与列举自检的结果', () => {
+    const plan = planRun({
+      related: { 'src/a.ts': ['packages/service/src/trading/trading-process.test.ts'], 'src/b.ts': [] },
+      testFiles: [],
+      budget: 100,
+      slow,
+    })
+    expect(plan.untested).toEqual(['src/b.ts'])
+    expect(plan.files).toEqual([])
+    expect(plan.skippedSlow).toEqual(['packages/service/src/trading/trading-process.test.ts'])
+  })
+
+  it('不带慢测试清单：全跑；TEST_QUICK_SLOW=include 才把慢测试放回来', () => {
+    expect(dropSlow(related, new Set()).dropped).toEqual([])
+    expect(slowIncluded({})).toBe(false)
+    expect(slowIncluded({ TEST_QUICK_SLOW: 'include' })).toBe(true)
+    expect(slowIncluded({ TEST_QUICK_SLOW: '1' })).toBe(false)
+  })
+
+  it('清单里的文件都还在、都真有这么慢（不低于门限），删了或改名就红', () => {
+    const list = JSON.parse(readFileSync('scripts/quick-slow-tests.json', 'utf8')) as { tests: Record<string, number> }
+    const entries = Object.entries(list.tests)
+    expect(entries.length).toBeGreaterThan(0)
+    expect(entries.filter(([file]) => !existsSync(file)).map(([file]) => file)).toEqual([])
+    expect(entries.filter(([, seconds]) => seconds < QUICK_SLOW_SECONDS).map(([file]) => file)).toEqual([])
   })
 })
