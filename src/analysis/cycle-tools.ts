@@ -98,8 +98,8 @@ export const cnMarketPhase = (): AnalysisDefinition => {
         empty: t`还没有可判阶段的交易日`,
         columns: [
           { key: 'phase', label: t`阶段`, item: 'badge', map: names },
-          { key: 'start', label: t`起`, format: 'text', channel: 'tradeDate' },
-          { key: 'end', label: t`止`, format: 'text', channel: 'tradeDate' },
+          { key: 'start', label: t`起`, format: 'text' },
+          { key: 'end', label: t`止`, format: 'text' },
           { key: 'days', label: t`天数`, format: 'number', digits: 0, signed: false },
           { key: 'mainlines', label: t`主导主线（进前 5 天数）`, format: 'text' },
           { key: 'name', label: t`龙头`, item: 'symbol' },
@@ -143,14 +143,40 @@ export const cnMarketPhase = (): AnalysisDefinition => {
 /** 市场主线：按概念或行业聚合当天的涨停梯队，主线分排前 30。 */
 export const cnMainline = (): AnalysisDefinition => ({
   title: t`市场主线`,
-  dataModel: { params: { kind: 'concept', window: '20' } },
+  // 标签过滤照 TSP 的默认：成分 4–600 只、黑名单空（宽基、风格标签成分上千，不算主线）。
+  dataModel: { params: { kind: 'concept', window: '20', minMembers: 4, maxMembers: 600, blacklist: '' } },
   components: [
     {
       id: 'root',
       component: 'Column',
-      children: ['controls', 'tableTitle', 'table', 'leadersTitle', 'leaders', 'note'],
+      children: ['controls', 'filters', 'tableTitle', 'table', 'leadersTitle', 'leaders', 'note'],
     },
     { id: 'controls', component: 'Row', children: ['kind', 'window'] },
+    { id: 'filters', component: 'Row', children: ['minMembers', 'maxMembers', 'blacklist'] },
+    {
+      id: 'minMembers',
+      component: 'NumberInput',
+      label: t`成分下限（只）`,
+      value: { '@path': '/params/minMembers' },
+      min: 1,
+      max: 10000,
+    },
+    {
+      id: 'maxMembers',
+      component: 'NumberInput',
+      label: t`成分上限（只）`,
+      value: { '@path': '/params/maxMembers' },
+      min: 1,
+      max: 10000,
+      step: 50,
+    },
+    {
+      id: 'blacklist',
+      component: 'TextInput',
+      label: t`排除题材`,
+      value: { '@path': '/params/blacklist' },
+      placeholder: t`逗号分开，如 融资融券`,
+    },
     {
       id: 'window',
       component: 'Select',
@@ -176,7 +202,13 @@ export const cnMainline = (): AnalysisDefinition => ({
     {
       id: 'table',
       component: 'Table',
-      rows: query('cn.mainline', { ...DATE, kind: { '@path': '/params/kind' } }),
+      rows: query('cn.mainline', {
+        ...DATE,
+        kind: { '@path': '/params/kind' },
+        minMembers: { '@path': '/params/minMembers' },
+        maxMembers: { '@path': '/params/maxMembers' },
+        blacklist: { '@path': '/params/blacklist' },
+      }),
       link: 'symbol',
       sortBy: 'rank',
       descending: false,
@@ -201,6 +233,9 @@ export const cnMainline = (): AnalysisDefinition => ({
         ...DATE,
         kind: { '@path': '/params/kind' },
         days: { '@path': '/params/window' },
+        minMembers: { '@path': '/params/minMembers' },
+        maxMembers: { '@path': '/params/maxMembers' },
+        blacklist: { '@path': '/params/blacklist' },
       }),
       sortBy: 'rank',
       descending: false,
@@ -216,7 +251,7 @@ export const cnMainline = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。`,
+      t`照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分数不在上下限之间的标签（融资融券这类宽基，默认 4–600 只，照 TSP）、填在「排除题材」里的和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。`,
     ),
   ],
 })

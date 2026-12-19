@@ -70,10 +70,11 @@ describe.skipIf(!built)('模拟行情的情绪周期、主线、异动边缘', (
     expect((await querySimCnCycle(clock, 'cn.themeMembers', {})).rows).toEqual([])
   })
 
-  it('异动边缘：缺的窗口是 null，不是没有这一列', async () => {
+  it('异动边缘：最多 200 行、按接近度从高到低，每行字段齐', async () => {
     const table = await querySimCnCycle(clock, 'cn.abnormalEdge', {})
-    expect(table.rows).toHaveLength(200)
-    expect(table.rows.some((row) => row.deviate30 === null)).toBe(true)
+    expect(table.rows.length).toBeLessThanOrEqual(200)
+    const closeness = table.rows.map((row) => Number(row.maxCloseness))
+    expect(closeness).toEqual([...closeness].sort((a, b) => b - a))
     for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names(CN_ABNORMAL_EDGE.fields))
   })
 })

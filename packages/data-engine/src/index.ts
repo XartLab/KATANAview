@@ -72,13 +72,24 @@ type NativeLake = {
 type NativeModule = {
   NativeLake: { open(dir: string): NativeLake }
   simAshareMarketPhase(dates: string[], keep: number): AsharePhaseDay[]
-  simAshareMainline(dates: string[], kind: AshareMainlineKind): AshareMainlineRow[]
-  simAshareAbnormalEdge(date: string): AshareEdgeRow[]
-  simAsharePhaseSegments(dates: string[], keep: number): AsharePhaseSegment[]
-  simAshareMainlineLeaders(dates: string[], keep: number, kind: AshareMainlineKind): AshareMainlineLeader[]
+  simAshareMainline(dates: string[], kind: AshareMainlineKind, filter?: AshareMainlineFilter): AshareMainlineRow[]
+  simAshareAbnormalEdge(dates: string[]): AshareEdgeRow[]
+  simAsharePhaseSegments(dates: string[], keep: number, filter?: AshareMainlineFilter): AsharePhaseSegment[]
+  simAshareMainlineLeaders(
+    dates: string[],
+    keep: number,
+    kind: AshareMainlineKind,
+    filter?: AshareMainlineFilter,
+  ): AshareMainlineLeader[]
   simAshareLimitLadder(dates: string[], direction: AshareLadderDirection): AshareLadderRow[]
   simAshareBoardRotation(dates: string[], keep: number, kind: AshareMainlineKind): AshareRotationRow[]
   simAshareBoardMembers(dates: string[], member: string): AshareMemberStock[]
+  simAshareListing(): AshareListing[]
+  simAshareUniverseDay(dates: string[]): AshareUniverseRow[]
+  simAshareBoards(dates: string[], kind: AshareMainlineKind): AshareBoardRow[]
+  simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
+  simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
+  simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
 }
 
 /** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
@@ -180,6 +191,8 @@ export type AsharePhaseDay = {
   sealRate: number | null
 }
 export type AshareMainlineKind = 'concept' | 'industry'
+/** 主线的标签过滤；不写的项用 TSP 的默认（成分 4–600、黑名单空）。 */
+export type AshareMainlineFilter = { minMembers?: number; maxMembers?: number; blacklist?: string[] }
 export type AshareMainlineRow = {
   rank: number
   member: string
@@ -216,9 +229,14 @@ export type AshareEdgeRow = {
 export const simAshareMarketPhase = (dates: readonly string[], keep: number): AsharePhaseDay[] =>
   native().simAshareMarketPhase([...dates], keep)
 /** dates 最后一天的主线排行（前面的日子用来走出连板数）。 */
-export const simAshareMainline = (dates: readonly string[], kind: AshareMainlineKind): AshareMainlineRow[] =>
-  native().simAshareMainline([...dates], kind)
-export const simAshareAbnormalEdge = (date: string): AshareEdgeRow[] => native().simAshareAbnormalEdge(date)
+export const simAshareMainline = (
+  dates: readonly string[],
+  kind: AshareMainlineKind,
+  filter?: AshareMainlineFilter,
+): AshareMainlineRow[] => native().simAshareMainline([...dates], kind, filter)
+/** dates（模拟市场起点到那天）最后一天的异动边缘。 */
+export const simAshareAbnormalEdge = (dates: readonly string[]): AshareEdgeRow[] =>
+  native().simAshareAbnormalEdge([...dates])
 export type AsharePhaseSegment = {
   phase: AsharePhase
   start: string
@@ -243,14 +261,18 @@ export type AshareMainlineLeader = {
 }
 
 /** 最后 keep 天的阶段段，每段附段内主导主线前 3（dates 含预热的日子）。 */
-export const simAsharePhaseSegments = (dates: readonly string[], keep: number): AsharePhaseSegment[] =>
-  native().simAsharePhaseSegments([...dates], keep)
+export const simAsharePhaseSegments = (
+  dates: readonly string[],
+  keep: number,
+  filter?: AshareMainlineFilter,
+): AsharePhaseSegment[] => native().simAsharePhaseSegments([...dates], keep, filter)
 /** 最后 keep 天里当过第一的主线，前 10。 */
 export const simAshareMainlineLeaders = (
   dates: readonly string[],
   keep: number,
   kind: AshareMainlineKind,
-): AshareMainlineLeader[] => native().simAshareMainlineLeaders([...dates], keep, kind)
+  filter?: AshareMainlineFilter,
+): AshareMainlineLeader[] => native().simAshareMainlineLeaders([...dates], keep, kind, filter)
 export type AshareLadderDirection = 'up' | 'down'
 export type AshareLadderRow = {
   symbol: string
@@ -292,3 +314,82 @@ export const simAshareBoardRotation = (
 /** dates 最后一天一个概念（行业）的成分股，按涨跌幅排。 */
 export const simAshareBoardMembers = (dates: readonly string[], member: string): AshareMemberStock[] =>
   native().simAshareBoardMembers([...dates], member)
+
+// 模拟行情的 A 股（Rust 侧 src/ashare/market.rs）：目录、当天全市场、板块、涨跌分布、日 K、分钟 K。dates 一律是模拟市场起点到那天的全部交易日。
+
+export type AshareListing = {
+  symbol: string
+  name: string
+  board: 'main' | 'chinext' | 'star' | 'bse'
+  industry: string
+  concept: string
+  floatShares: number
+}
+export type AshareStatus = 'limit_up' | 'broken' | 'limit_down' | 'recovery'
+export type AshareUniverseRow = {
+  symbol: string
+  prevClose: number
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  amount: number
+  change: number
+  limitUp: number
+  limitDown: number
+  status?: AshareStatus
+  oneWord: boolean
+  upStreak: number
+  downStreak: number
+  prevUpStreak: number
+  prevStatus?: AshareStatus
+  touchMinute: number
+  breaks: number
+}
+export type AshareBoardRow = {
+  code: string
+  name: string
+  change: number
+  rising: number
+  falling: number
+  leaderSymbol: string
+  leaderName: string
+  leaderChange: number
+  amount: number
+  floatCap: number
+  turnover: number
+  netInflow: number
+  limitUps: number
+}
+export type AshareDayBar = {
+  date: string
+  prevClose: number
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  amount: number
+}
+export type AshareMinutes = {
+  open: Float64Array
+  high: Float64Array
+  low: Float64Array
+  close: Float64Array
+  volume: Float64Array
+}
+
+export const simAshareListing = (): AshareListing[] => native().simAshareListing()
+export const simAshareUniverseDay = (dates: readonly string[]): AshareUniverseRow[] =>
+  native().simAshareUniverseDay([...dates])
+export const simAshareBoards = (dates: readonly string[], kind: AshareMainlineKind): AshareBoardRow[] =>
+  native().simAshareBoards([...dates], kind)
+export const simAshareBreadth = (dates: readonly string[]): { buckets: number[]; amount: number } =>
+  native().simAshareBreadth([...dates])
+export const simAshareHistory = (symbol: string, dates: readonly string[]): AshareDayBar[] =>
+  native().simAshareHistory(symbol, [...dates])
+export const simAshareMinutes = (symbol: string, dates: readonly string[]): AshareMinutes =>
+  native().simAshareMinutes(symbol, [...dates])
+/** 原生模块编出来了没有（模拟行情据此决定 A 股用不用 Rust 的模拟全市场）。 */
+export const hasNativeEngine = (): boolean => existsSync(nativeModulePath())

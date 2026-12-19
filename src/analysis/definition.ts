@@ -73,6 +73,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Badge',
   'Plot',
   'NumberInput',
+  'TextInput',
   'Select',
   'Ladder',
   'Timeline',
@@ -373,6 +374,10 @@ function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
   const params = isObject(dataModel) && isObject(dataModel.params) ? dataModel.params : {}
   const given = params[name]
   if (item.component === 'DateRange') return []
+  if (item.component === 'TextInput')
+    return typeof given === 'string'
+      ? []
+      : [msg`组件 ${item.id}：dataModel.params.${name} 要有一段文字作默认值（可以是空串）`]
   if (item.component === 'NumberInput')
     return typeof given === 'number' && Number.isFinite(given)
       ? []
@@ -460,7 +465,12 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
     problems.push(...checkCardDisplay(item as AnalysisComponent))
     problems.push(...checkCnPieces(item as AnalysisComponent))
-    if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
+    if (
+      item.component === 'NumberInput' ||
+      item.component === 'TextInput' ||
+      item.component === 'Select' ||
+      item.component === 'DateRange'
+    )
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]

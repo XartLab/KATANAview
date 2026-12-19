@@ -91,7 +91,7 @@ import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
 import { createMemoryVault } from './memory-vault.ts'
-import { simAdapter, simAshareProvider, SIM_SOURCE_ID } from './sim-source.ts'
+import { mainAshareUniverse, simAdapter, simAshareProvider, SIM_SOURCE_ID } from './sim-source.ts'
 import { venueSpyFromEnv } from './venue-spy.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -139,7 +139,7 @@ function ashareFromEnv(
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  const providers = ashareProviderSet([simAshareProvider(), ...extra])
+  const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra])
   if (!value || value === 'real')
     return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers, daySeries })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
@@ -229,7 +229,8 @@ async function main() {
     ...(process.env.KATANA_NETWORK_PROBE_URL ? { probe: { url: process.env.KATANA_NETWORK_PROBE_URL } } : {}),
   })
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
-  const adapters: SourceAdapter[] = [simAdapter()]
+  // 模拟 A 股用 Rust 的模拟全市场（原生模块编出来时；测试车道另起的模拟源仍是写死的几只）。
+  const adapters: SourceAdapter[] = [simAdapter({ universe: mainAshareUniverse() })]
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
   const okxMode = process.env.KATANA_OKX
   let fakeOkx: FakeOkx | null = null
