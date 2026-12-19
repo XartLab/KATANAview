@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Component library upgraded to KatanaUI 0.8.0.** Adds the A-share first-screen and review components, the ladder and limit-down states, and no-flicker theme switching. The A2UI renderer moves from 0.15 to 0.17."
+time: 2026-12-19T21:30:00Z
