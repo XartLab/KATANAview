@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { D, ZERO, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
 // 没有逐笔的区间按 K 线估算，规则在文件后半（#394，决策记录 0032）。
@@ -248,7 +249,7 @@ export function matchBar(
     .sort((a, b) => Number(isStop(b) && !b.triggered) - Number(isStop(a) && !a.triggered) || a.seq - b.seq)
 
   legs.forEach((leg, k) => {
-    const from = k === 0 ? leg.price : legs[k - 1].price
+    const from = k === 0 ? leg.price : at(legs, k - 1).price
     const to = leg.price
     // B8：额度在这个路径点开始时取一次。
     const caps = new Map(queue.map((order) => [order.id, room(order)]))
@@ -273,7 +274,7 @@ export function matchBar(
       }
 
       // 量分完了，触发仍要判，只是这个点没有量可吃。
-      if (available[k].lte(0)) continue
+      if (at(available, k).lte(0)) continue
 
       let price: Dec
       let liquidity: 'maker' | 'taker'
@@ -290,11 +291,11 @@ export function matchBar(
 
       let qty = left
       if (cap.lt(qty)) qty = cap
-      if (available[k].lt(qty)) qty = available[k]
+      if (at(available, k).lt(qty)) qty = at(available, k)
       qty = floorToStep(qty, rules.qtyStep)
       if (qty.lte(ZERO)) continue
       order.filled = order.filled.plus(qty)
-      available[k] = available[k].minus(qty)
+      available[k] = at(available, k).minus(qty)
       onFill?.(order, qty)
       fills.push({
         orderId: order.id,

@@ -65,6 +65,7 @@ import {
   type Trade,
   type TripReview,
 } from './types.ts'
+import { at } from './at.ts'
 
 // 台账的任何修改都是一个 LedgerAction，经 controller.ledgerAction 进来（决策记录 0014，照 0010 的做法）：界面、Agent、导入器、适配器
 // 用同一个入口，校验只写在这里。applyLedgerAction 是纯函数：吃当前快照和动作，吐出要落的记录和结果，不碰存储、不改快照。
@@ -1168,7 +1169,7 @@ function addSimple<K extends 'orders' | 'cashflows'>(
   return done({ [kind]: records, batches: [batchRecord] } as Changes, {
     batchId: batch,
     ids: records.map((record) => record.id),
-    ...(records.length === 1 ? { id: records[0].id } : {}),
+    ...(records.length === 1 ? { id: at(records, 0).id } : {}),
     added: records.length,
     message: /*i18n*/ {
       id: 'ledger.cashflow.added',
@@ -2092,7 +2093,7 @@ function addProvenance(
   return done({ [kind]: records, batches: [batchRecord] } as Changes, {
     batchId: batch,
     ids: records.map((record) => record.id),
-    ...(records.length === 1 ? { id: records[0].id } : {}),
+    ...(records.length === 1 ? { id: at(records, 0).id } : {}),
     added: records.length,
     message: /*i18n*/ {
       id: 'ledger.prov.added',
