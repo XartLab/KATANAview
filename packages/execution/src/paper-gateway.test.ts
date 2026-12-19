@@ -149,6 +149,17 @@ describe('模拟盘账户', () => {
   })
 })
 
+describe('挂单数没有写死的上限', () => {
+  it('一个账户挂到 201 张限价单仍然都收下（原来第 201 张被拒）', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(COIN, 100)
+    const results = Array.from({ length: 201 }, () => env.gateway.place(buy(id, COIN, '0.01', '50'), 'ui'))
+    expect(results.filter((result) => !result.ok)).toEqual([])
+    expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(201)
+  })
+})
+
 describe('模拟盘的只减仓挂单', () => {
   it('挂着的只减仓限价单，成交前仓位被别的单平掉了一部分：数量压到剩下的仓位，不会开出反向仓位', async () => {
     const env = await setup()

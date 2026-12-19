@@ -4061,11 +4061,6 @@ msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起�
 msgstr "One row per seat, adding up its buys and sells across the day's listed stocks, ordered by the absolute net. Upstream does not tell institutions apart, so all institutional seats form one row; northbound has one row each for the Shanghai and Shenzhen connect seats. A stock with several listing reasons counts once. Definitions and data source are the same as \"Dragon-tiger board\"."
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.invalid.tooManyWorking"
-msgstr "At most {MAX_WORKING} working orders per account"
-
-#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
