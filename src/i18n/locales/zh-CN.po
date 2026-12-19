@@ -4061,11 +4061,6 @@ msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起�
 msgstr "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.invalid.tooManyWorking"
-msgstr "一个账户最多 {MAX_WORKING} 张挂单"
-
-#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"

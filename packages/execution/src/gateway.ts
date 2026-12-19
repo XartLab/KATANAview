@@ -115,7 +115,6 @@ export const LOCKED_OPERATIONS = [
   'setMarginMode',
 ] as const
 
-const MAX_WORKING = 200
 const MAX_PENDING = 50
 const MAX_COMMENT = 400
 
@@ -1289,16 +1288,6 @@ export function createGateway(deps: GatewayDeps) {
           id: 'execution.invalid.commentTooLong',
           message: 'comment 不超过 {MAX_COMMENT} 字',
           values: { MAX_COMMENT },
-        },
-      )
-
-    if (ordersOf(account.id).filter(isLiveOrder).length >= MAX_WORKING)
-      return reject(
-        'invalid',
-        /*i18n*/ {
-          id: 'execution.invalid.tooManyWorking',
-          message: '一个账户最多 {MAX_WORKING} 张挂单',
-          values: { MAX_WORKING },
         },
       )
 
