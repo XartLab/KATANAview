@@ -237,6 +237,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
+| K01 | 个股分析页 | 以行情和关键价位为主体的单标的决策页：日 K、价位、AI 报告 | 部分 | 图表面板就是单品种看盘（日 K、成交量、指标、缩放平移），A 股公开数据已接；F10 或自选里点一行打开「品种详情」（A 股的五档与封单、关键统计，财务写未接数据源，#2168、#2289），详情里有「关键价位」块（现价上方 3 个压力、下方 3 个支撑，离现价百分比与来源价位组，点一行建提醒，#2572）；图上有「关键价位组」指标；技术状态有内置工具「技术评级」（26 项指标的机械读数与每项贡献，跟图表同一联动组，#2665）；价位与图表在两个面板里（联动组同步品种），没有把 AI 报告也放进同一页的决策页 | [#2665] | `docs/features.md:165-172`；`操作说明书.md:570-582`；`screenshots/个股分析.png` |
 | K01 | 个股分析页 | 以行情和关键价位为主体的单标的决策页：日 K、价位、AI 报告 | 部分 | 图表面板就是单品种看盘（日 K、成交量、指标、缩放平移），A 股公开数据已接；F10 或自选里点一行打开「品种详情」（A 股的五档与封单、关键统计，财务写未接数据源，#2168、#2289），详情里有「关键价位」块（现价上方 3 个压力、下方 3 个支撑，离现价百分比与来源价位组，点一行建提醒，#2572）；图上有「关键价位组」指标；价位与图表在两个面板里（联动组同步品种），没有把 AI 报告也放进同一页的决策页 | — | `docs/features.md:165-172`；`操作说明书.md:570-582`；`screenshots/个股分析.png` |
 | K02 | 专用日 K 图表 | 主图加成交量加滑块，默认近 6 个月 | 有 | 图表有日 K、成交量、缩放平移；A 股公开数据给沪深京日 K，底栏 ADJ 切前复权或后复权 | — | `docs/features.md:169`；`components/stock-analysis/AnalysisKChart.tsx` |
 | K03 | 压力支撑（成交密集区） | 价量驱动的压力、支撑价位线 | 有 | 指标「关键价位组」的「成交密集区」组：照 TSP 的筹码分布（40 档、有换手率时按换手率衰减，我们的日 K 现在不给换手率就不衰减）算出压力、支撑线，金样例对 TSP 的 Python 逐项对上（`key-levels.test.ts`，#2572）；原有的可见范围成交量分布与「自动关键价位」另保留 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:48` |
@@ -411,6 +412,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 ---
 
 [#155]: https://github.com/XartLab/KATANAview/issues/155
+[#2665]: https://github.com/XartLab/KATANAview/issues/2665
 [#156]: https://github.com/XartLab/KATANAview/issues/156
 [#158]: https://github.com/XartLab/KATANAview/issues/158
 [#160]: https://github.com/XartLab/KATANAview/issues/160

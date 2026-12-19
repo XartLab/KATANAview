@@ -22,6 +22,7 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnTechnicalRating } from './rating-tool'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnFinancials } from './financials-tool'
@@ -2302,6 +2303,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`财务分析`,
     () => t`联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐`,
     cnFinancials,
+  ),
+  tool(
+    'cn-technical-rating',
+    () => t`技术评级`,
+    () => t`联动品种 26 项技术指标的机械读数合成一个分数（TradingView 口径），可展开到每一项；不是买卖建议`,
+    cnTechnicalRating,
   ),
 ]
 

@@ -78,6 +78,7 @@ describe('A 股的内置工具', () => {
       'cn-board-members',
       'cn-board-rotation',
       'cn-financials',
+      'cn-technical-rating',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

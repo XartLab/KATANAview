@@ -957,6 +957,16 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-technical-rating.title', message: '技术评级' }),
+        'cn-technical-rating',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-technical-rating.reference',
+            message:
+              'KATANA 内置分析工具 · 联动品种 26 项技术指标的机械读数合成一个分数，可展开到每一项（照 TradingView Technical Ratings 的口径，由品种的 K 线现算）',
+          }),
+      ),
     ],
   ),
   group(

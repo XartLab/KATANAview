@@ -13,6 +13,7 @@ import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dat
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { RATING_BARS, ratingRow, technicalRating, type RatingRow } from './technical-rating'
 import type { DataSource } from '../connections/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
@@ -184,6 +185,23 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     const out = run(byName(fns, 'closes'), { symbol: SIM1.ref, interval: 'M1', count: 30 }) as Signal<unknown>
     await settle()
     expect(asSource(peekValue(out))).toEqual({ unavailable: '上游超时' })
+  })
+
+  it('technicalRating：一行，分数与明细跟纯计算对得上；没连接时带原因（#2665）', async () => {
+    const { clock } = manualClock()
+    const fns = createFunctions(simEnv(clock))
+    const out = run<RatingRow[]>(byName(fns, 'technicalRating'), { symbol: SIM1.ref, interval: 'D' }) as Signal<
+      RatingRow[]
+    >
+    const none = run(byName(fns, 'technicalRating'), { symbol: 'X.NOWHERE', interval: 'D' }) as Signal<unknown>
+    await settle()
+    const rows = peekValue(out)!
+    expect(rows).toHaveLength(1)
+    const expected = ratingRow(technicalRating(simBars(SIM1, 'D', { limit: RATING_BARS, now: NOW })))
+    expect(rows[0]!.score).toBe(expected.score)
+    expect(rows[0]!.items.map((item) => item.verdict)).toEqual(expected.items.map((item) => item.verdict))
+    expect(rows[0]!.total).toBe(26)
+    expect(asSource(peekValue(none))).toEqual({ unavailable: '没有连接提供 X.NOWHERE 的行情' })
   })
 
   it('stats：一行一个品种，数跟纯计算对得上', async () => {

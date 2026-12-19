@@ -55,7 +55,15 @@ import { MeterGauge, meterTone } from './adapters/MeterGauge'
 import { LcdFigure } from './adapters/LcdFigure'
 import { KpiTile } from './adapters/KpiTile'
 import { lightOf, StatusLight } from './adapters/StatusLight'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
+import {
+  attributionItems,
+  calendarEvents,
+  ladderLevels,
+  ratingGroups,
+  ratingItems,
+  seriesRegimes,
+  timelineEvents,
+} from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
@@ -755,6 +763,7 @@ const RatingApi = {
         .min(1)
         .max(3)
         .describe('评级盘，各盘字段见子项'),
+      itemsField: field('每项明细，technicalRating 的 items').optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -1367,11 +1376,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(RatingApi, ({ props }) => {
       const data = tableData(props.rows)
-      const groups = ratingGroups(data.rows[0], props.groups)
-      return groups.length === 0 ? (
-        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
-      ) : (
-        <RatingDial groups={groups} />
+      // 没数时也挂着 RatingDial（只画空的那句）：换周期重取的那一下明细展开着的组不收起（#2665）。
+      return (
+        <RatingDial
+          groups={ratingGroups(data.rows[0], props.groups)}
+          items={ratingItems(data.rows[0], props.itemsField)}
+          empty={<p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>}
+        />
       )
     }),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
