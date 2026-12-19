@@ -7699,6 +7699,11 @@ msgstr "Reduce-only"
 msgid "只读"
 msgstr "Read-only"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badTrading"
+msgstr "The read-only lock value must be either locked or enabled"
+
 #: src/shell/ProbeMatrix.tsx
 #: src/shell/SourceProbePane.tsx
 msgid "只验连通"
@@ -13489,11 +13494,6 @@ msgstr "The bridge rejected this token: it does not match the one the bridge was
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
-msgid "service.qmt.locked"
-msgstr "The bridge is locked, view only: start it with --enable-trading and set the environment variable KATANA_QMT_ALLOW_TRADING=1"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.xtDown"
 msgstr "The bridge is connected, but the QMT client is not: make sure miniQMT is running and logged in (lite mode)"
 
@@ -19278,6 +19278,11 @@ msgstr "This relaxation has been voided; set it again"
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.gatewayOwned"
 msgstr "This record belongs to the trading gateway in the local service; the interface cannot change it"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.locked"
+msgstr "This connection is locked read-only, view only: remove the read-only lock (trading: locked) in the connection to place orders"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
