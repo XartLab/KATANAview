@@ -5243,7 +5243,7 @@ msgstr "Popularity board, fast-risers board and limit-up themes side by side"
 
 #: src/analysis/ashare-tools.ts
 msgid "亿"
-msgstr "亿"
+msgstr "×100M"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
