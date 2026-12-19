@@ -17,8 +17,7 @@ const plot = (page: Page) =>
     return hash
   })
 
-test('J02 自选与看图', async ({ page, lane }) => {
-  void lane
+test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
@@ -187,13 +186,19 @@ test('J02 自选与看图', async ({ page, lane }) => {
 
   await test.step('8. 换手大于 5% 的才留下，写出隐藏了几只；点一行，详情里五档与财务块都在', async () => {
     const total = await rows.count()
-    // 窄格子里数值筛选收在「更多工具」里
+    // 数值筛选在窄格子里收进「更多工具」，放得下时直接在工具条上（#2551 去掉格子外框后这一格宽了几像素，现在放得下）：两条路都认。
     // 行情一推自选就重画，菜单项可能在点下去的那一刻被换掉（element was detached）：点不中就重开菜单再点。
     const dialog = page.getByRole('dialog', { name: '数值筛选' })
     await expect(async () => {
-      const menu = page.getByRole('menu', { name: '更多工具' })
-      if (!(await menu.isVisible())) await watchlist.getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
-      await menu.getByRole('menuitem', { name: '数值筛选…' }).click({ timeout: 2_000 })
+      const direct = watchlist.getByRole('button', { name: '数值筛选' })
+      if (await direct.isVisible()) {
+        await direct.click({ timeout: 2_000 })
+      } else {
+        const menu = page.getByRole('menu', { name: '更多工具' })
+        if (!(await menu.isVisible()))
+          await watchlist.getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+        await menu.getByRole('menuitem', { name: '数值筛选…' }).click({ timeout: 2_000 })
+      }
       await expect(dialog).toBeVisible({ timeout: 2_000 })
     }).toPass({ timeout: 15_000 })
     await dialog.getByRole('textbox', { name: '换手下限' }).fill('5')
@@ -209,7 +214,9 @@ test('J02 自选与看图', async ({ page, lane }) => {
     const details = page.getByRole('region', { name: /^品种详情/ })
     await expect(details.getByTestId('sd-depth')).toHaveAttribute('data-state', 'ready')
     await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
-    await expect(details.getByTestId('sd-financials')).toContainText('未接数据源')
+    // 财务块接上了模拟源的财务数据集（#2756）：写出按公告日对齐，不再是「未接数据源」
+    await expect(details.getByTestId('sd-financials')).toContainText('按公告日对齐')
+    await expect(details.getByTestId('sd-financials')).not.toContainText('未接数据源')
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
   })
 
@@ -261,8 +268,7 @@ test('J02 自选与看图', async ({ page, lane }) => {
   })
 })
 
-test('J02 自选里正开在图上的那一行，左边的条跟着联动组的颜色走（#1647）', async ({ page, lane }) => {
-  void lane
+test('J02 自选里正开在图上的那一行，左边的条跟着联动组的颜色走（#1647）', async ({ page, lane: _lane }) => {
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const opened = watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })
 
@@ -309,8 +315,7 @@ test('J02 自选里正开在图上的那一行，左边的条跟着联动组的�
   })
 })
 
-test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理开着时不办（#2289 审查）', async ({ page, lane }) => {
-  void lane
+test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理开着时不办（#2289 审查）', async ({ page, lane: _lane }) => {
   const details = page.getByRole('region', { name: /^品种详情/ })
   // 从页面主体发 F10，不经焦点：真按 F10 时焦点在菜单或对话框里，监听里的 closest 已经挡住；
   // 这里证明挡住它的是「快捷菜单、管理窗口开着」这件事本身（跟键盘精灵那一支同一套条件）。
@@ -359,5 +364,64 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await page.keyboard.press('F10')
     await expect(details.getByRole('button', { name: '联动组 A' })).toBeVisible()
+  })
+})
+
+test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane: _lane }) => {
+  test.setTimeout(90_000)
+  const watchlist = page.getByRole('region', { name: /^自选/ })
+  const details = page.getByRole('region', { name: /^品种详情/ })
+  const code = details.locator('.kc-sd-code b')
+  const nav = details.getByRole('navigation', { name: /里切换品种$/ })
+  /** 自选此刻从上到下显示的品种名（跟详情品种头上的名字同一种写法）。 */
+  const shown = () => watchlist.locator('.kc-wl-pair-text').allTextContents()
+
+  await test.step('1. 连上模拟行情，点自选的第一行：详情是它，写「第 1 / N 只」，上一只禁用', async () => {
+    await openAndConnect(page)
+    await expect(watchlist.locator('.kc-wl-pair-text').nth(2)).toBeVisible()
+    const order = await shown()
+    await watchlist.getByRole('row').filter({ hasText: order[0] }).first().click()
+    await expect(code).toHaveText(order[0])
+    await expect(nav).toContainText(`第 1 / ${order.length} 只`)
+    await expect(nav.getByRole('button', { name: '上一只' })).toBeDisabled()
+  })
+
+  await test.step('2. 焦点在详情里按 ]：换到自选的下一行；按 [ 回来；同组的自选也跟着选中', async () => {
+    const order = await shown()
+    await details.locator('.kc-sd-quote').click()
+    await page.keyboard.press(']')
+    await expect(code).toHaveText(order[1])
+    await expect(nav).toContainText(`第 2 / ${order.length} 只`)
+    await expect(watchlist.getByRole('row').filter({ hasText: order[1] }).first()).toHaveClass(/is-opened/)
+    await page.keyboard.press('[')
+    await expect(code).toHaveText(order[0])
+  })
+
+  await test.step('3. 自选按「品种」列排序：顺序跟着变，] 走的是排序后的下一只', async () => {
+    const before = await shown()
+    await watchlist.getByRole('columnheader', { name: '品种' }).click()
+    await expect.poll(shown).not.toEqual(before)
+    const sorted = await shown()
+    const at = sorted.indexOf(before[0])
+    await expect(nav).toContainText(`第 ${at + 1} / ${sorted.length} 只`)
+    expect(at).toBeLessThan(sorted.length - 1)
+    await details.locator('.kc-sd-quote').click()
+    await page.keyboard.press(']')
+    await expect(code).toHaveText(sorted[at + 1])
+  })
+
+  await test.step('4. 走到最后一只：下一只禁用，再按 ] 停住不循环', async () => {
+    const sorted = await shown()
+    await watchlist
+      .getByRole('row')
+      .filter({ hasText: sorted.at(-1)! })
+      .first()
+      .click()
+    await expect(code).toHaveText(sorted.at(-1)!)
+    await expect(nav.getByRole('button', { name: '下一只' })).toBeDisabled()
+    await details.locator('.kc-sd-quote').click()
+    await page.keyboard.press(']')
+    await expect(nav).toContainText(`第 ${sorted.length} / ${sorted.length} 只`)
+    await expect(code).toHaveText(sorted.at(-1)!)
   })
 })

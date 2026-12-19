@@ -128,6 +128,8 @@ export type BookRow = {
   sources: { accountId: string; instrument: string }[]
   /** 这行排在哪（没有指定排序时）。 */
   order: string
+  /** 浮盈在同层、同币种的行里的相对大小（−1…1），浮盈格里画一道横条；只有一个币种的行才有。 */
+  pnlShare?: number
 }
 
 export type BookTotals = {
@@ -458,3 +460,20 @@ export function visibleRows(tree: BookTree, sort: SortSpec | null, isExpanded: (
 
 /** 全部分组行的 id（展开全部 / 折叠全部用）。 */
 export const groupIds = (tree: BookTree): string[] => tree.groups.map(({ row }) => row.id)
+
+/** 给浮盈横条算相对大小：同一层（分组 / 子行）、同一币种里按绝对值最大的那个归一。 */
+export function withPnlShare(rows: readonly BookRow[]): BookRow[] {
+  const single = (row: BookRow) => (row.holdings > 0 && row.openPnl?.length === 1 ? row.openPnl[0] : null)
+  const extent = new Map<string, number>()
+  for (const row of rows) {
+    const pnl = single(row)
+    if (!pnl) continue
+    const key = `${row.level}\u0000${pnl.currency}`
+    extent.set(key, Math.max(extent.get(key) ?? 0, Math.abs(Number(pnl.amount))))
+  }
+  return rows.map((row) => {
+    const pnl = single(row)
+    const max = pnl ? (extent.get(`${row.level}\u0000${pnl.currency}`) ?? 0) : 0
+    return pnl && max > 0 ? { ...row, pnlShare: Number(pnl.amount) / max } : row
+  })
+}

@@ -9,7 +9,8 @@ const reply = (status: number, body: unknown) => Promise.resolve(new Response(JS
 
 describe('本地通达信连接', () => {
   it('提供方：读本机文件夹，没有密钥；名字就是提供方的名字，不写「公开行情」「实盘」', () => {
-    expect(providerInfo('tdx-local')).toMatchObject({ secrets: [], localPath: true })
+    expect(providerInfo('tdx-local')).toMatchObject({ localPath: true })
+    expect(providerInfo('tdx-local').fields.some((field) => field.secret)).toBe(false)
     expect(providerInfo('binance').localPath).toBeUndefined()
     expect(providerName('tdx-local')).toBe('本地通达信')
     expect(defaultName('tdx-local', 'live')).toBe('本地通达信')

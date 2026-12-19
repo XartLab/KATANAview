@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createRemoteSource, setReplay } from '@katanaview/market/wire/remote'
 import { generateToken } from '../access.ts'
 import { createService, type Service } from '../server.ts'
-import { createScope, systemClock } from '../sources.ts'
+import { createScope, systemClock, type AdapterSet, type SourceAdapter } from '../sources.ts'
 import { closedWith, connectLink, getTicket, goodHeaders, send, upgrade } from '../test-support.ts'
 import { createLanes } from './lanes.ts'
 import { simAdapter, simSourceInfo } from './sim-source.ts'
@@ -201,5 +201,39 @@ describe('车道隔离', () => {
       opened: false,
       status: 401,
     })
+  })
+})
+
+describe('装进来的扩展包的运行器（PR #2433，j13 第 1 步）', () => {
+  it('运行器登记的数据源并进每条车道的数据源清单，装上以后才出现，清单变了通知订阅的', async () => {
+    const adapters = [simAdapter()]
+    // 一组会变的适配器，代替运行器宿主的 adapters（runners/host.ts）：装包时往里加一个。
+    const loaded: SourceAdapter[] = []
+    const listeners = new Set<() => void>()
+    const runners: AdapterSet = {
+      list: () => loaded,
+      watch: (listener) => {
+        listeners.add(listener)
+        return () => void listeners.delete(listener)
+      },
+    }
+    const lanes = createLanes({ adapters, runners, main: createScope(adapters, systemClock), adminToken: ADMIN })
+    const service = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: '1.2.3', hub: lanes, dev: lanes })
+    running.push(service)
+    const port = await service.listen()
+    const lane = await newLane(port, T1)
+    const ids = () =>
+      lanes
+        .scope(lane.lane)!
+        .sources.list()
+        .map((info) => info.id)
+    expect(ids()).toEqual(['sim'])
+    let changed = 0
+    const stop = lanes.scope(lane.lane)!.sources.subscribe(() => changed++)
+    loaded.push({ info: () => ({ ...simSourceInfo(), id: 'news:news' }), open: () => ({}) } as unknown as SourceAdapter)
+    for (const listener of listeners) listener()
+    expect(ids()).toEqual(['sim', 'news:news'])
+    expect(changed).toBe(1)
+    stop()
   })
 })

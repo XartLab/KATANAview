@@ -6,11 +6,14 @@ import {
   type ReasoningMessagePartProps,
   type TextMessagePartProps,
 } from '@assistant-ui/react'
-import { Trans } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { splitReply } from '../../analysis/reply-tools'
 import type { AssistantCustom } from './chat-messages'
 import { ReplyText } from './ReplyText'
 import { BriefCard } from './BriefCard'
+import { DataBasis } from './DataBasis'
+import { RangeBriefCard } from './RangeBriefCard'
+import { moduleOfSource, RANGE_MODULE } from '../../analysis/brief/doc'
 import { ScriptCard } from './ScriptCard'
 import { ToolCard } from './ToolCard'
 import { ToolStep } from './ToolStep'
@@ -22,8 +25,13 @@ import { TurnTrace } from './TurnTrace'
 // ```katana-script 是指标脚本，画成脚本卡（决策记录 0036）；```katana-brief 是 A 股看板的稿，落进看板、这里画结果小卡（#1802）。
 
 export function ChatTurn() {
+  const { t } = useLingui()
   const streaming = useAuiState((state) => state.message.status?.type === 'running')
-  const trace = useAuiState((state) => (state.message.metadata.custom as Partial<AssistantCustom>).trace)
+  const custom = useAuiState((state) => state.message.metadata.custom as Partial<AssistantCustom>)
+  const { trace, basis } = custom
+  const answered = useAuiState((state) =>
+    state.message.content.some((part) => part.type === 'text' && part.text !== ''),
+  )
   return (
     <MessagePrimitive.Root className="kc-chat-turn" aria-busy={streaming}>
       <MessagePrimitive.Parts
@@ -31,6 +39,14 @@ export function ChatTurn() {
       />
       {streaming && <span className="kc-chat-caret" aria-hidden="true" />}
       {trace && <TurnTrace trace={trace} />}
+      {/* 固定的合规提示（TSP H07）：回答写完才出，是界面写的，不靠模型自己写；Agent 的话只作带来源的建议（产品底线）。 */}
+      {answered && !streaming && !trace?.running && (
+        <>
+          <p className="kc-chat-disclaimer">{t`AI 生成，仅供参考，不构成投资建议`}</p>
+          {/* 数据口径（TSP H07，#2773）：按这一轮的调用记录写，没调用数据集工具就没有这一行。 */}
+          {basis && <DataBasis entries={basis} />}
+        </>
+      )}
     </MessagePrimitive.Root>
   )
 }
@@ -44,7 +60,11 @@ function Text({ text }: TextMessagePartProps) {
     ) : segment.kind === 'script' ? (
       <ScriptCard key={index} source={segment.source} check={segment.check} />
     ) : segment.kind === 'brief' ? (
-      <BriefCard key={index} source={segment.source} index={segment.index} />
+      moduleOfSource(segment.source) === RANGE_MODULE ? (
+        <RangeBriefCard key={index} source={segment.source} index={segment.index} />
+      ) : (
+        <BriefCard key={index} source={segment.source} index={segment.index} />
+      )
     ) : (
       <p key={index} className="kc-chat-status" role="status">
         {segment.of === 'script' ? (

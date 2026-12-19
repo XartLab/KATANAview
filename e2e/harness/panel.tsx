@@ -39,6 +39,7 @@ import { createBriefBook } from '../../src/analysis/brief/book'
 import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
   createLocalServiceMonitor,
+  discoverEndpoint,
   type LocalServiceMonitor,
   type ServiceEndpoint,
 } from '../../src/connections/local-service'
@@ -286,13 +287,17 @@ type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint 
 
 // 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
 // 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
-// 换票据、WebSocket、断线重连——都是真的。
+// 换票据、WebSocket、断线重连——都是真的。组件工作台（workbench.html，pnpm dev:workbench）里没有测试，才退回开发服务器的交接文件。
+const discover = async () => {
+  const fromTest = (window as DiscoverWindow).katanaDiscover
+  return fromTest ? await fromTest() : discoverEndpoint()
+}
 const serviceMonitor = connected
   ? createLocalServiceMonitor({
       intervalMs: 300,
       timeoutMs: 1000,
       available: () => true,
-      discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+      discover,
     })
   : null
 const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
@@ -446,7 +451,8 @@ const store = createStore({
     // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
     // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
     appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
-    oneTap: false,
+    confirmAbove: '',
+    nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -520,6 +526,9 @@ const execution = createExecutionClient({
 })
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
+// Agent 读数据集按控制器自己偏好里开着的连接选来源（跟应用一样，同一个控制器）：这个控制器与面板用的 store 是两份，
+// 让它跟面板连着同一批数据源，会话里读 A 股数据集（#2378）才读得到。
+agentController.receiveConnections(store.state.prefs.connections)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
 Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
 // 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
@@ -589,7 +598,8 @@ const host: PanelHost = {
   },
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
-  setOneTap: (on) => setPrefs({ oneTap: on }),
+  setConfirmAbove: (value) => setPrefs({ confirmAbove: value }),
+  setNativeBracketAttach: (on) => setPrefs({ nativeBracketAttach: on }),
   setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
@@ -987,6 +997,8 @@ function Harness({ init }: { init: PanelInit }) {
     drawingSync,
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
+    // 单面板的测试页不进全屏。
+    pane: { fullscreen: false, toggleFullscreen: () => {} },
     ...settingsOpeners(dispatch),
     settingsDock:
       docked && dockTarget !== null
@@ -1244,8 +1256,8 @@ export type PanelHarness = {
   execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
   setAppearance(patch: Partial<Appearance>): void
-  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
-  setOneTap: (on: boolean) => void
+  /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
+  setConfirmAbove: (value: string) => void
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
@@ -1286,7 +1298,7 @@ const harness: PanelHarness = {
     })
   },
   publishAccountNames: async (accountConnections) => {
-    const endpoint = await (window as DiscoverWindow).katanaDiscover?.()
+    const endpoint = await discover()
     if (!endpoint) throw new Error('测试没给本机服务的地址（katanaDiscover）')
     const result = await createConnectionVault(endpoint).list()
     if (!result.ok) throw new Error(result.message)
@@ -1340,8 +1352,8 @@ const harness: PanelHarness = {
     setPrefs({ appearance })
     applyAppearance(document.documentElement, appearance, false)
   },
-  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
-  setOneTap: (on: boolean) => host.setOneTap(on),
+  /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
+  setConfirmAbove: (value: string) => host.setConfirmAbove(value),
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),

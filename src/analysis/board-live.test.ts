@@ -15,17 +15,15 @@ describe('待接清单空了以后', () => {
     const board = await import('./board')
     const byId = (id: string) => board.BUILT_IN_BOARDS.find((item) => item.id === id)!
     expect(byId('cn-fear-greed-desk').board.tiles.map((item) => [item.tools[0], item.x, item.w])).toEqual([
-      ['cn-fear-greed', 0, 14],
-      ['cn-market-breadth', 14, 26],
-      ['cn-sentiment-history', 0, 40],
+      ['cn-fear-greed', 0, 20],
+      ['cn-market-breadth', 20, 20],
+      ['cn-sentiment-history', 20, 20],
     ])
     expect(byId('cn-screen').board.tiles[1].tools).toEqual(['cn-bull-history', 'cn-new-high'])
-    expect(byId('cn-pre').board.tiles.find((item) => item.id === 'overseas')!.tools).toEqual([
-      'cn-overseas',
-      'cn-us-themes',
-    ])
+    const pre = board.pageView(byId('cn-review').board, 'pre')!
+    expect(pre.tiles.find((item) => item.id === 'pre-overseas')!.tools).toEqual(['cn-overseas', 'cn-us-themes'])
     expect(board.BUILT_IN_BOARDS.map((item) => item.id)).toContain('cn-funds')
     for (const item of board.AUTHORED_BOARDS) expect(item.waiting).toEqual([])
-    expect(board.boardWaiting(byId('cn-pre').board)).toEqual([])
+    expect(board.boardWaiting(byId('cn-review').board)).toEqual([])
   })
 })

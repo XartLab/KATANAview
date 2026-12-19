@@ -28,6 +28,12 @@ msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 
+#. placeholder {0}: stats.trades
+#: src/panels/journal/StatCards.tsx
+msgctxt "交易"
+msgid "{0, plural, other {每笔，共 # 笔}}"
+msgstr "{0, plural, other {每笔，共 # 笔}}"
+
 #. placeholder {0}: state.length
 #. placeholder {1}: state.limit
 #: src/panels/journal/trip-review-view.ts
@@ -51,10 +57,11 @@ msgstr "{0} 盈 / {1} 亏 / {2} 平"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
+#. placeholder {4}: wins.get(day.day) ?? 0
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
-msgid "{0}：{1} {2}，{3, plural, other {# 笔}}"
-msgstr "{0}：{1} {2}，{3, plural, other {# 笔}}"
+msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
+msgstr "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "{hiddenEstimated, plural, other {# 笔按 K 线估算的回放交易没进统计}}"
@@ -255,6 +262,14 @@ msgstr "最好一笔"
 msgid "最差一笔"
 msgstr "最差一笔"
 
+#: src/panels/journal/spec.tsx
+msgid "净值的基准"
+msgstr "净值的基准"
+
+#: src/panels/journal/spec.tsx
+msgid "净值页的账户"
+msgstr "净值页的账户"
+
 #: src/panels/journal/StatCards.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -269,6 +284,11 @@ msgstr "净盈亏 ÷ 交易日数（有平仓的天）"
 msgctxt "tooltip"
 msgid "净盈亏 ÷ 最大回撤；没有回撤时算不出"
 msgstr "净盈亏 ÷ 最大回撤；没有回撤时算不出"
+
+#: src/panels/journal/StatCards.tsx
+msgctxt "tooltip"
+msgid "净盈亏 ÷ 总笔数：平均每笔赚多少（Expectancy）"
+msgstr "净盈亏 ÷ 总笔数：平均每笔赚多少（Expectancy）"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -353,14 +373,6 @@ msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "台账里没有这个品种的合约规格，算不了"
 
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。"
-msgstr "台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。"
-
-#: src/panels/journal/OrdersPage.tsx
-msgid "台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
-msgstr "台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
-
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "名字不超过 {MAX_TAG_NAME} 个字"
@@ -412,6 +424,24 @@ msgctxt "星期"
 msgid "四"
 msgstr "四"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
+msgstr "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
+
+#: src/panels/journal/spec.tsx
+msgid "回合排序"
+msgstr "回合排序"
+
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "回放交易 · 初始 {0} {1}"
+msgstr "回放交易 · 初始 {0} {1}"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回放最新价"
+msgstr "回放最新价"
+
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
 msgstr "图标"
@@ -459,9 +489,9 @@ msgstr "它可能被删掉了，或者所在的账户已归档。"
 msgid "完成"
 msgstr "完成"
 
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "导入 CSV…"
-msgstr "导入 CSV…"
+#: src/panels/journal/AccountNav.tsx
+msgid "实时最新价"
+msgstr "实时最新价"
 
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
@@ -567,6 +597,16 @@ msgstr "当前过滤条件下有"
 msgctxt "tooltip"
 msgid "当天净盈亏大于 0 的天数 / 交易日数"
 msgstr "当天净盈亏大于 0 的天数 / 交易日数"
+
+#. placeholder {0}: last.missing.map(nameOf).join('、')
+#: src/panels/journal/AccountNav.tsx
+msgid "当日估算点不画：{0} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）"
+msgstr "当日估算点不画：{0} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）"
+
+#. placeholder {0}: last.missing.map(nameOf).join('、')
+#: src/panels/journal/AccountNav.tsx
+msgid "当日估算点不画：{0} 还没有实时价（实时数据源没连上或还没报价）"
+msgstr "当日估算点不画：{0} 还没有实时价（实时数据源没连上或还没报价）"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "恢复系数"
@@ -749,6 +789,10 @@ msgctxt "tooltip"
 msgid "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
 msgstr "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
 
+#: src/panels/journal/StatCards.tsx
+msgid "期望值"
+msgstr "期望值"
+
 #: src/panels/journal/TradingCalendar.tsx
 msgid "本月"
 msgstr "本月"
@@ -765,6 +809,12 @@ msgstr "本笔成交表"
 #: src/panels/journal/spec.tsx
 msgid "来源"
 msgstr "来源"
+
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "模拟盘 · 初始 {0} {1}"
+msgstr "模拟盘 · 初始 {0} {1}"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
@@ -802,6 +852,10 @@ msgstr "没有符合过滤条件的交易"
 #: src/panels/journal/JournalBody.tsx
 msgid "没有符合过滤条件的平仓成交"
 msgstr "没有符合过滤条件的平仓成交"
+
+#: src/panels/journal/NavPage.tsx
+msgid "没有能算净值的账户"
+msgstr "没有能算净值的账户"
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "没有订单记录"
@@ -978,10 +1032,6 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "补录成交…"
-msgstr "补录成交…"
-
 #: src/panels/journal/OrdersPage.tsx
 msgid "订单表"
 msgstr "订单表"
@@ -994,6 +1044,7 @@ msgstr "订单表排序"
 msgid "说明"
 msgstr "说明"
 
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx

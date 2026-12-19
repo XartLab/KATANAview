@@ -23,17 +23,31 @@ describe('连接的保险箱调用', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
   })
 
-  it('QMT：桥地址与授权 token 按 url、token 字段交给服务，不带 OKX 的三段密钥', async () => {
+  it('按提供方声明交字段：QMT 只有 command，不带 OKX 的三段密钥', async () => {
     const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { warnings: [] }))
     const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
     const qmt = newConnection({ id: 'q1', provider: 'qmt' })
-    await vault.save(qmt, { apiKey: 'ws://10.0.0.2:8765', apiSecret: 'T'.repeat(20), passphrase: '' })
+    await vault.save(qmt, { command: 'qmtcli', apiKey: 'stray' })
     expect(JSON.parse(fetchImpl.mock.calls[0]![1]?.body as string)).toEqual({
       provider: 'qmt',
-      env: 'demo',
-      url: 'ws://10.0.0.2:8765',
-      token: 'T'.repeat(20),
+      env: qmt.env,
+      command: 'qmtcli',
     })
+  })
+
+  it('策略引擎：只填文件夹时可选项不交，服务用默认值；服务指回的字段原样给表单', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) =>
+      reply(422, { error: 'rejected', message: 'no scripts/katana.py', field: 'folder' }),
+    )
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    const engine = newConnection({ id: 'e1', provider: 'engine' })
+    const result = await vault.save(engine, { folder: 'D:/k-atana', config: '', python: '' })
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1]?.body as string)).toEqual({
+      provider: 'engine',
+      env: 'live',
+      folder: 'D:/k-atana',
+    })
+    expect(result).toMatchObject({ ok: false, error: 'rejected', field: 'folder' })
   })
 
   it('验不过不存：服务回 422 的分类和原因原样给表单，连接不返回', async () => {

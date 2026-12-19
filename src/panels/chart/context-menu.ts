@@ -4,6 +4,7 @@ import { hotkeyKeys } from '../../hotkeys/match'
 import { askAgentEntry } from '../kit/ask-agent'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import { removeAllDrawings } from './chart-drawings'
 import { drawingEntries, type DrawingMenuEnv } from './drawing-context-menu'
 import { isCompare } from './compare'
 import { rescaledHint } from './adjust-mode'
@@ -60,7 +61,7 @@ export const goToDateEntry = (ctx: PanelContext, label = t`转到日期`): MenuE
  * 「删除 N 个绘图」要等绘图有了数据模型（现在图上画不出绘图，数量恒为 0）才有，等有了在这里加一项。
  */
 function removeEntries(ctx: PanelContext): MenuEntry[] {
-  const indicators = ctx.instance.config.layers.filter((layer) => !isCompare(layer))
+  const indicators = indicatorLayers(ctx)
   if (indicators.length === 0) return []
   return [
     {
@@ -71,6 +72,19 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
       },
     },
   ]
+}
+
+/** 图上的指标（比较的品种不算，它们在图例里自己移除）。 */
+export const indicatorLayers = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer))
+
+/**
+ * 绘图栏「清除 › 删除全部绘图和指标」（照 TradingView 的 Remove 菜单「Remove drawings & indicators」）：
+ * 删掉没锁定的绘图（开着「锁定全部绘图」时一个也不删）和全部指标，比较的品种留着（同右键「删除 N 个指标」）。
+ * 撤销时绘图一步、每个指标各一步：指标是逐个删的（面板动作里没有「只删这几个图层」的一步，加它要改枢纽文件 kit/types.ts，排在 #2528）。
+ */
+export function removeDrawingsAndIndicators(ctx: PanelContext): void {
+  if (ctx.settings.lockDrawings !== true) removeAllDrawings(ctx.instance.id)
+  for (const layer of indicatorLayers(ctx)) ctx.dispatch({ type: 'layer', id: layer.id, remove: true })
 }
 
 export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {

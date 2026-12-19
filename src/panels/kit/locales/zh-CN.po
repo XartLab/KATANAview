@@ -83,6 +83,11 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}：点一下排序，再点反过来"
 
+#. placeholder {0}: tool.description
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "{0}。"
+msgstr "{0}。"
+
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx
 msgid "{0}宽度"
@@ -191,6 +196,10 @@ msgstr "{mode}（最小比最大大）"
 msgid "{mode}（没设量）"
 msgstr "{mode}（没设量）"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "{name} 已配置，没连上"
+msgstr "{name} 已配置，没连上"
+
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，{duration}"
 msgstr "{name}，{state}，{duration}"
@@ -208,11 +217,10 @@ msgid "{panelName}设置"
 msgstr "{panelName}设置"
 
 #. placeholder {0}: request.qty
-#. placeholder {1}: typeName(request.type)
-#. placeholder {2}: bracket ? t`（${bracket}）` : ''
+#. placeholder {1}: bracket ? t`（${bracket}）` : ''
 #: src/panels/kit/order-ticket-model.ts
-msgid "{side} {0} · {1}{price}{2}"
-msgstr "{side} {0} · {1}{price}{2}"
+msgid "{side} {0} · {name}{price}{1}"
+msgstr "{side} {0} · {name}{price}{1}"
 
 #: src/panels/kit/ask-text.ts
 msgid "{text}（{tag}）"
@@ -276,6 +284,15 @@ msgstr "Bid（主动卖）"
 msgid "ETF"
 msgstr "ETF"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "k-atana 引擎"
+msgstr "k-atana 引擎"
+
+#. placeholder {0}: suggestion.summary
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "QMT 账户 {0}"
+msgstr "QMT 账户 {0}"
+
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape 提醒"
@@ -287,10 +304,6 @@ msgstr "一个目标组合只能放同一个币种的账户（权重不跨币种
 #: src/panels/kit/alerts.ts
 msgid "一次"
 msgstr "一次"
-
-#: src/panels/kit/one-tap.ts
-msgid "一键交易"
-msgstr "一键交易"
 
 #: src/panels/kit/alerts.ts
 msgid "上涨"
@@ -321,6 +334,10 @@ msgstr "下跌"
 msgid "下跌 %"
 msgstr "下跌 %"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "不再提示"
+msgstr "不再提示"
+
 #: src/panels/kit/common-tools.tsx
 msgid "不联动"
 msgstr "不联动"
@@ -334,13 +351,29 @@ msgstr "不联动：这个面板自己换品种，不带动别的面板；点开
 msgid "不认识的旗标颜色"
 msgstr "不认识的旗标颜色"
 
+#: src/panels/kit/watchlists.ts
+msgid "不认识的颜色"
+msgstr "不认识的颜色"
+
+#: src/panels/kit/provider-name.ts
+msgid "东方财富"
+msgstr "东方财富"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "丢弃并应用"
 msgstr "丢弃并应用"
 
+#: src/panels/kit/news-data.ts
+msgid "中性"
+msgstr "中性"
+
 #: src/panels/kit/alert-sound.ts
 msgid "中音"
 msgstr "中音"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "为什么出现这一行"
+msgstr "为什么出现这一行"
 
 #: src/panels/kit/cn-columns.ts
 msgid "主板"
@@ -353,6 +386,11 @@ msgstr "主题色"
 #: src/panels/kit/order-ticket-model.ts
 msgid "买"
 msgstr "买"
+
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "买一"
+msgstr "买一"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "买一或卖一挂单量"
@@ -386,13 +424,13 @@ msgstr "从图上移除"
 msgid "代码、拼音首字母或名称…"
 msgstr "代码、拼音首字母或名称…"
 
-#. placeholder {0}: label(step)
+#. placeholder {0}: label(shown)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
 msgid "价位合并：{0}"
 msgstr "价位合并：{0}"
 
-#. placeholder {0}: label(step)
+#. placeholder {0}: label(shown)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
 msgid "价位合并：{0}（自动）"
@@ -417,6 +455,7 @@ msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "休市"
 msgstr "休市"
 
@@ -488,6 +527,11 @@ msgstr "先选中或新建一个模板"
 msgid "全部"
 msgstr "全部"
 
+#: src/panels/kit/watchlist-name.ts
+msgctxt "自选视图"
+msgid "全部"
+msgstr "全部"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
 msgstr "全部显示"
@@ -495,11 +539,6 @@ msgstr "全部显示"
 #: src/panels/kit/SymbolState.tsx
 msgid "全部连接…"
 msgstr "全部连接…"
-
-#: src/panels/kit/one-tap.ts
-msgctxt "tooltip"
-msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
-msgstr "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
@@ -526,6 +565,15 @@ msgstr "最大量（0 不设上限）"
 msgid "最小量"
 msgstr "最小量"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "最新"
+msgstr "最新"
+
+#: src/panels/kit/trigger-names.ts
+msgid "最新价"
+msgstr "最新价"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近"
 msgstr "最近"
@@ -533,6 +581,14 @@ msgstr "最近"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近品种"
 msgstr "最近品种"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近成功"
+msgstr "最近成功"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近错误"
+msgstr "最近错误"
 
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/FreezeTool.tsx
@@ -553,6 +609,14 @@ msgstr "冻结：画面停住，成交照收"
 msgid "出错"
 msgstr "出错"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "分析组件"
+msgstr "分析组件"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
+msgstr "分析组件的数都由行情现算，没连接时不显示任何数字。"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "分类"
 msgstr "分类"
@@ -562,9 +626,18 @@ msgctxt "newdata"
 msgid "分组 {n}"
 msgstr "分组 {n}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "分组 {name}"
+msgstr "分组 {name}"
+
 #: src/panels/kit/watchlists.ts
 msgid "分组不存在"
 msgstr "分组不存在"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgctxt "绘图分组"
+msgid "分组名"
+msgstr "分组名"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "列"
@@ -613,6 +686,18 @@ msgstr "删除：{name}"
 msgid "删除「{name}」？不可撤销。"
 msgstr "删除「{name}」？不可撤销。"
 
+#: src/panels/kit/news-data.ts
+msgid "利好"
+msgstr "利好"
+
+#: src/panels/kit/news-data.ts
+msgid "利空"
+msgstr "利空"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "刷新周期"
+msgstr "刷新周期"
+
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "加载中"
@@ -627,6 +712,7 @@ msgid "十字线"
 msgstr "十字线"
 
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "午休"
 msgstr "午休"
 
@@ -639,6 +725,11 @@ msgstr "单位同成交量列（当前：{unit}）"
 msgid "卖"
 msgstr "卖"
 
+#: src/panels/kit/order-ticket-offset.ts
+msgctxt "offset ref"
+msgid "卖一"
+msgstr "卖一"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "卖一挂单量"
 msgstr "卖一挂单量"
@@ -650,6 +741,14 @@ msgstr "卖出"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "原因在上面，修好连接后点「重试」。"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "原生随单止盈止损"
+msgstr "原生随单止盈止损"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "去连接"
+msgstr "去连接"
 
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "去连接修"
@@ -671,6 +770,10 @@ msgstr "参数不合法"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "参照"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "发现 {found}"
+msgstr "发现 {found}"
 
 #: src/panels/kit/use-cn-columns.ts
 msgid "取数失败，服务没有说原因"
@@ -708,6 +811,10 @@ msgstr "取消新建默认：{name}"
 msgid "另存为新模板…"
 msgstr "另存为新模板…"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "只取一次（不定时刷新）"
+msgstr "只取一次（不定时刷新）"
+
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -733,14 +840,26 @@ msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 
+#: src/panels/kit/provider-name.ts
+msgid "同花顺"
+msgstr "同花顺"
+
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
 msgid "名义价值"
 msgstr "名义价值"
 
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "名义价值超过设置里的确认门槛，确认后经执行网关下单。"
+msgstr "名义价值超过设置里的确认门槛，确认后经执行网关下单。"
+
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
 msgstr "名字不能为空"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "名字不能留空，也不能跟别的分组重名"
+msgstr "名字不能留空，也不能跟别的分组重名"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字最多 {MAX_WATCHLIST_NAME} 字"
@@ -837,6 +956,10 @@ msgstr "在其他市场里找"
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
 msgstr "在图上显示"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
+msgstr "在自选面板里往这个列表加品种，这里就按它们现算。"
 
 #: src/panels/kit/alerts.ts
 msgid "在通道内"
@@ -985,6 +1108,10 @@ msgstr "左组"
 msgid "已不存在的账户"
 msgstr "已不存在的账户"
 
+#: src/panels/kit/watchlists.ts
+msgid "已从 {touched, plural, other {# 个列表}}去掉"
+msgstr "已从 {touched, plural, other {# 个列表}}去掉"
+
 #. placeholder {0}: watchlistName(list)
 #: src/panels/kit/watchlists.ts
 msgid "已从「{0}」去掉 {ref}"
@@ -1114,6 +1241,10 @@ msgstr "已触发"
 msgid "已过期"
 msgstr "已过期"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "已连上 {found}"
+msgstr "已连上 {found}"
+
 #: src/panels/kit/sound-events.ts
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
@@ -1175,6 +1306,11 @@ msgstr "延迟 {seconds} 秒"
 #: src/panels/kit/market-status.ts
 msgid "开盘"
 msgstr "开盘"
+
+#: src/panels/kit/confirm-rule.ts
+msgctxt "tooltip"
+msgid "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
+msgstr "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
 
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
@@ -1246,6 +1382,10 @@ msgstr "挂单量"
 msgid "挂单量 ({base})"
 msgstr "挂单量 ({base})"
 
+#: src/panels/kit/trigger-names.ts
+msgid "指数价"
+msgstr "指数价"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
@@ -1261,6 +1401,11 @@ msgstr "按 K 线估算"
 #: src/panels/kit/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "按提醒自己的音高"
+
+#: src/panels/kit/confirm-rule.ts
+msgctxt "tooltip"
+msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
+msgstr "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 
 #: src/panels/kit/SymbolBlock.tsx
 msgid "换成 {item}"
@@ -1300,6 +1445,10 @@ msgstr "收起"
 msgid "收起 {name}"
 msgstr "收起 {name}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "改名"
+msgstr "改名"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "改名"
@@ -1312,6 +1461,10 @@ msgstr "改名：{name}"
 #: src/panels/kit/targets.ts
 msgid "数值不对"
 msgstr "数值不对"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据"
+msgstr "数据"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
@@ -1329,6 +1482,14 @@ msgstr "数据源没连上。"
 #: src/panels/kit/sound-events.ts
 msgid "数据源连上"
 msgstr "数据源连上"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据集"
+msgstr "数据集"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
+msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 
 #: src/panels/kit/table-appearance.ts
 msgid "数量小数位"
@@ -1397,11 +1558,20 @@ msgstr "新建默认"
 msgid "新模板名字"
 msgstr "新模板名字"
 
+#: src/panels/kit/provider-name.ts
+msgid "新浪"
+msgstr "新浪"
+
 #: src/panels/kit/watchlists.ts
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "旗标列表的名字跟着颜色，不能改"
 
+#: src/panels/kit/watchlists.ts
+msgid "旗标列表的颜色跟着旗，不能改"
+msgstr "旗标列表的颜色跟着旗，不能改"
+
 #: src/panels/kit/ask-text.ts
+#: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
 msgstr "无"
 
@@ -1464,21 +1634,67 @@ msgstr "有账户不在台账里"
 msgid "服务说：{0}"
 msgstr "服务说：{0}"
 
+#: src/panels/kit/watchlist-name.ts
+msgctxt "自选视图"
+msgid "未分组"
+msgstr "未分组"
+
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
 msgstr "未实装"
+
+#: src/panels/kit/news-data.ts
+msgid "未标"
+msgstr "未标"
 
 #: src/panels/kit/SymbolState.tsx
 msgid "未激活"
 msgstr "未激活"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "未知"
+msgstr "未知"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "未连接"
+msgstr "未连接"
+
 #: src/panels/kit/common-tools.tsx
 msgid "未选择"
 msgstr "未选择"
 
+#. placeholder {0}: suggestion.summary
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
+msgstr "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
+msgstr "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
+msgstr "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
+msgstr "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务探到了 {name}。"
+msgstr "本机服务探到了 {name}。"
+
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
 msgstr "本机服务断开"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "本机服务没探到 {name}。"
+msgstr "本机服务没探到 {name}。"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "本机服务的连接里没有这个数据集。"
+msgstr "本机服务的连接里没有这个数据集。"
 
 #: src/panels/kit/sound-events.ts
 msgid "本机服务连上"
@@ -1497,11 +1713,7 @@ msgstr "权重最多 {WEIGHT_PLACES} 位小数"
 msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "权重合计不能超过 100%（现在是 {0}%）"
 
-#: src/panels/kit/order-ticket-model.ts
-msgctxt "order"
-msgid "条件"
-msgstr "条件"
-
+#: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "来源"
@@ -1525,6 +1737,10 @@ msgstr "查看全部 {0, plural, other {# 个合约}}"
 msgid "flow.tooDenseBars"
 msgstr "柱太密：一天超过 {max} 根。把柱子调大一些。"
 
+#: src/panels/kit/trigger-names.ts
+msgid "标记价"
+msgstr "标记价"
+
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "模型"
@@ -1538,10 +1754,19 @@ msgstr "模型调用"
 msgid "模式不对"
 msgstr "模式不对"
 
+#: src/panels/kit/provider-name.ts
+msgid "模拟行情"
+msgstr "模拟行情"
+
 #: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "模板"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "橙"
+msgstr "橙"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1574,9 +1799,18 @@ msgstr "正在取品种信息"
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "正在载入分析组件"
+msgstr "正在载入分析组件"
+
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "步骤"
+
+#. placeholder {0}: Math.round(source.periodMs / 1000)
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "每 {0} 秒"
+msgstr "每 {0} 秒"
 
 #: src/panels/kit/alerts.ts
 msgid "每分钟"
@@ -1594,6 +1828,10 @@ msgstr "比较的品种"
 msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "永续合约（.P）"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没发现 {name}"
+msgstr "没发现 {name}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1636,6 +1874,10 @@ msgstr "没有模板 {name}"
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "没有结果：这一轮结束时它还没回来。"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "没有行情"
+msgstr "没有行情"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noTab"
@@ -1664,6 +1906,11 @@ msgstr "没有这个筛选方案"
 msgid "paint.noPainter"
 msgstr "没有这种面板的画家：{kind}"
 
+#. placeholder {0}: datasetName(i18n, missing, known.spec.name)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "没有连接提供「{0}」"
+msgstr "没有连接提供「{0}」"
+
 #. placeholder {0}: known.spec.name
 #. placeholder {1}: known.source
 #: src/panels/kit/use-cn-columns.ts
@@ -1673,6 +1920,19 @@ msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
 #: src/panels/kit/use-cn-columns.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "没有连接提供数据集 {dataset}"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "没有连接提供数据集 {missing}"
+msgstr "没有连接提供数据集 {missing}"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没连上 {found}"
+msgstr "没连上 {found}"
+
+#. placeholder {0}: phase.message
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "没连上：{0}"
+msgstr "没连上：{0}"
 
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
@@ -1694,6 +1954,14 @@ msgstr "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgid "源列表和目标列表是同一个"
 msgstr "源列表和目标列表是同一个"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "点 × 这次打开页面期间不再出。"
+msgstr "点 × 这次打开页面期间不再出。"
+
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
+msgstr "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
+
 #: src/panels/kit/alerts.ts
 msgid "生效"
 msgstr "生效"
@@ -1703,7 +1971,16 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "留空用主题色"
 
+#: src/panels/kit/news-data.ts
+msgid "盘中"
+msgstr "盘中"
+
+#: src/panels/kit/news-data.ts
+msgid "盘前"
+msgstr "盘前"
+
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "盘后"
 msgstr "盘后"
 
@@ -1731,10 +2008,6 @@ msgstr "看什么"
 msgid "确认"
 msgstr "确认"
 
-#: src/panels/kit/ConfirmOrder.tsx
-msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "确认改名"
 msgstr "确认改名"
@@ -1755,6 +2028,10 @@ msgstr "科创板"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
 msgstr "移除"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "空着不确认"
+msgstr "空着不确认"
 
 #: src/panels/kit/alerts.ts
 msgid "穿越"
@@ -1785,9 +2062,19 @@ msgid "管理模板…"
 msgstr "管理模板…"
 
 #: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "粉"
+msgstr "粉"
+
+#: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "粉旗"
 msgstr "粉旗"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "红"
+msgstr "红"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1797,6 +2084,11 @@ msgstr "红旗"
 #: src/panels/kit/sound-events.ts
 msgid "紧急警告"
 msgstr "紧急警告"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "紫"
+msgstr "紫"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1823,6 +2115,15 @@ msgstr "绘图"
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/panels/kit/confirm-rule.ts
+msgid "给还没成交的挂单加止盈止损时，撤了重挂、止盈止损随单发给交易所"
+msgstr "给还没成交的挂单加止盈止损时，撤了重挂、止盈止损随单发给交易所"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "绿"
+msgstr "绿"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1877,6 +2178,10 @@ msgstr "背景"
 msgid "config.scriptTooLong"
 msgstr "脚本太长（最多 {max} 个字）"
 
+#: src/panels/kit/provider-name.ts
+msgid "腾讯"
+msgstr "腾讯"
+
 #: src/panels/kit/GroupingTool.tsx
 #: src/panels/kit/SettingsContent.tsx
 #: src/panels/kit/table-appearance.ts
@@ -1904,6 +2209,11 @@ msgctxt "tooltip"
 msgid "自选列表：{0}"
 msgstr "自选列表：{0}"
 
+#. placeholder {0}: watchlistName(list)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "自选列表「{0}」里还没有品种"
+msgstr "自选列表「{0}」里还没有品种"
+
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
 msgid "至少比字号高 {ROW_GAP}px"
@@ -1912,6 +2222,11 @@ msgstr "至少比字号高 {ROW_GAP}px"
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"
 msgstr "至少要选一个账户"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "蓝"
+msgstr "蓝"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1931,12 +2246,20 @@ msgid "表头背景"
 msgstr "表头背景"
 
 #: src/panels/kit/ObjectTreeList.tsx
+msgid "解散分组"
+msgstr "解散分组"
+
+#: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "解锁"
 
 #: src/panels/kit/symbol-identity.ts
 msgid "计价 {quote}"
 msgstr "计价 {quote}"
+
+#: src/panels/kit/order-ticket-model.ts
+msgid "计划委托"
+msgstr "计划委托"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"
@@ -1982,6 +2305,10 @@ msgstr "调整设置栏宽度"
 msgid "资产代码不对"
 msgstr "资产代码不对"
 
+#: src/panels/kit/confirm-rule.ts
+msgid "超过这个名义价值要确认"
+msgstr "超过这个名义价值要确认"
+
 #: src/panels/kit/sound-events.ts
 msgid "轻提醒 · 中音"
 msgstr "轻提醒 · 中音"
@@ -2014,6 +2341,10 @@ msgstr "输出"
 msgid "运行时间线"
 msgstr "运行时间线"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "还没取到"
+msgstr "还没取到"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板"
 msgstr "还没有模板"
@@ -2021,6 +2352,15 @@ msgstr "还没有模板"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板。填个名字，把当前设置存成第一个。"
 msgstr "还没有模板。填个名字，把当前设置存成第一个。"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "这一格共 {datasets} 个，徽标写最不新鲜的一个"
+msgstr "这一格共 {datasets} 个，徽标写最不新鲜的一个"
+
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "这一格要「{0}」，没有数据源提供"
+msgstr "这一格要「{0}」，没有数据源提供"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
@@ -2073,6 +2413,11 @@ msgstr "这个面板的入口已经就位，界面骨架还没做。"
 msgid "这些词可以直接输入，顺序不限"
 msgstr "这些词可以直接输入，顺序不限"
 
+#. placeholder {0}: known.source
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+
 #: src/panels/kit/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"
@@ -2099,6 +2444,15 @@ msgstr "连上后直接打开第一个品种。"
 msgid "连上行情后显示"
 msgstr "连上行情后显示"
 
+#: src/panels/kit/ConnectSuggestion.tsx
+msgctxt "verb"
+msgid "连接"
+msgstr "连接"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "连接…"
+msgstr "连接…"
+
 #: src/panels/kit/SymbolState.tsx
 msgctxt "button"
 msgid "连接…"
@@ -2109,6 +2463,11 @@ msgstr "连接…"
 msgid "连接{0}"
 msgstr "连接{0}"
 
+#. placeholder {0}: connections.find((item) => item.id === suggestion.id)?.name ?? name
+#: src/panels/kit/ConnectSuggestion.tsx
+msgid "连接列表里有「{0}」，现在没连上。"
+msgstr "连接列表里有「{0}」，现在没连上。"
+
 #: src/panels/kit/SymbolState.tsx
 msgid "连接行情，开始看图"
 msgstr "连接行情，开始看图"
@@ -2118,6 +2477,17 @@ msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "连着的本机服务断开时"
 
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "选定的来源取不到「{0}」"
+msgstr "选定的来源取不到「{0}」"
+
+#. placeholder {0}: tool.name
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "选择一个品种看「{0}」"
+msgstr "选择一个品种看「{0}」"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "选择品种"
@@ -2131,6 +2501,7 @@ msgstr "重置"
 msgid "重置列"
 msgstr "重置列"
 
+#: src/panels/kit/ConnectSuggestion.tsx
 #: src/panels/kit/DirectoryFailures.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "重试"
@@ -2170,6 +2541,11 @@ msgid "集合竞价"
 msgstr "集合竞价"
 
 #: src/panels/kit/watchlist-name.ts
+msgctxt "列表颜色"
+msgid "青"
+msgstr "青"
+
+#: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "青旗"
 msgstr "青旗"
@@ -2190,6 +2566,11 @@ msgstr "面板菜单"
 #: src/panels/kit/SettingsContent.tsx
 msgid "顺序"
 msgstr "顺序"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "风险金额"
+msgstr "风险金额"
 
 #: src/panels/kit/alerts.ts
 msgid "高于"

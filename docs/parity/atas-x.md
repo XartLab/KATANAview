@@ -3,12 +3,11 @@
 ATAS X 的全部功能（模块、图表、指标逐个、绘图对象、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器）逐行对 KatanaConsole。
 ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只有说明里写了「建议不做」、等用户确认的除外。
 
-- 参照版本：ATAS X / Classic 共用的 8.0.x 内核，最新正式条目 Beta 8.0.15（2026-09-04）与 Options X-Ray Suite 公告（2026-10-02）；调研于 2026-10-09。
+- 参照版本：ATAS X / Classic 共用的 8.0.x 内核，最新正式条目 Beta 8.0.15（2026-09-04）与 Options X-Ray Suite 公告（2026-10-02）；调研于 2026-10-09。2026-11-28 按 main `c6038a4f` 与 Beta 8.0.16（2026-11-11）重判第 1、2、4–11 节并补新增条目（[#2439](https://github.com/XartLab/KATANAview/issues/2439)）；第 3、12、13、14 节本次不判。
 - 来源：help.atas.net、feedback.atas.net 更新日志、atas.net、docs.atas.net 与开源指标仓 AtasPlatform/Indicators（指标表逐个从源码导出，闭源的按帮助中心文件夹补）。
 - 第 14 节是调研时没能从一手来源核实的项。
 - 状态口径见 [对齐表说明](README.md#状态怎么定)；「issue」列是这一行归属的工作包，「—」表示已经有了。
-- 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。状态是 2026-10-09 读代码判定的，没有逐项在浏览器里跑过。
-- **2026-11-28 重判了第 3 节（指标）以外的缺口行里的 272 行**（main `c6038a4`，读代码判，没有在浏览器里跑）：画图、交易、智能盘口、连接器、热力图、告警与杂项。这些行**不再用「等后端」**（用户定：数据与下单通道不是问题，看前端有没有这个功能），改成有 / 部分 / 没有并写清差哪个入口；只剩写着「建议不做」的 3 行与第 3 节的行还留着「等后端」，没有重判。下面「统计」表是旧数，由工作流重算。
+- 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。第 1、2、4–11 节的状态是 2026-11-28 读代码重判的，第 3、12、13、14 节仍是 2026-10-09 判定的，都没有逐项在浏览器里跑过。「等后端」状态已取消（2026-11-28 用户定），重判过的节里没有这个状态。
 
 ## 统计
 
@@ -32,52 +31,62 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 1. Modules / widgets（模块与小组件）
 
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 9 行，新增 6 行（出处 [CL-16]），已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M4 小组件与热力图指标：1.32、1.33、1.34、1.35、1.38、新增「Floating widget type」；M6 交易交互补齐（只对加密账户）：1.27。还没排进模块：新增「Script Editor」、新增「Instrument Studio」、新增「Economic Calendar module (X)」、新增「Portfolio window (X)」。
+
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Chart | 图表（Home tab 模块；默认蜡烛图；Instruments Manager 选品种） | 有 | 图表面板（新面板 › 图表，src/panels/chart/）；选品种走品种搜索 | — | [KB-home]; [KB-charting] |
-| 2 | Smart DOM | 智能盘口（下单与盘口分析；KB 列出 21 列，另有 Sessions 列（第 5 节）） | 部分 | 市场深度面板（dom）：6 列（买挂单/主动买/价格/主动卖/卖挂单/Delta，列头有说明）加可选列（我的挂单、成交量、最新成交、挂单增减、价差内等）、价位合并、回到中间；有能下单的账户（不含回放账户）时有点价下单、拖单改价、撤单、平仓、反手的交易条；缺 Queue、Notes、流动性地图、足迹、Sessions 列，没有布局选择与设计模式 | [#880] | [KB-home]; [KB-domov] |
+| 2 | Smart DOM | 智能盘口（下单与盘口分析；KB 列出 21 列，另有 Sessions 列（第 5 节）） | 部分 | dom 现 15 列（spec.tsx 列表：买挂单…盈亏）、盘口下单条（DomTradeBar.tsx）；缺足迹 / 笔记 / 时段 / 流动性地图 / 订单流 / 排队列 | [#880] | [KB-home]; [KB-domov] |
 | 3 | Smart Tape | 智能成交带（聚合逐笔为真实市价单，按量过滤） | 有 | 智能磁带面板（smartTape）：累计成交（同毫秒同方向合并）、量范围过滤；细项见第 6 节 | — | [KB-home]; [KB-tape] |
 | 4 | Bid/Ask Tape | 买卖价成交带（按价差记录 Bid/Ask 与成交量；X 8.0.14.602 独立模块） | 有 | Bid/Ask Tape 面板（bidAskTape） | — | [KB-batape]; [CL-X] |
 | 5 | All Prices | 全价位统计（按价位统计 Volume/Trades/Bid/Ask/Delta；已迁入 X） | 有 | 所有价格面板（allPrices） | — | [KB-allprices]; [CL-X] |
 | 6 | Heatmap (Beta) | 流动性热力图（GPU 渲染；Stage 2 X 先发（2026-05-27）） | 有 | Heatmap 面板（heatmap，2D/3D，GPU 层 @katanaview/chart/gpu） | — | [KB-heatmap]; [CL-X] |
-| 7 | Option Board (Options Board Beta) | 期权报价板（Calls/Puts、Greeks；需 Rithmic 或 IB） | 没有 | 没有期权数据（行情源里没有期权链、希腊值），也没有这个面板 | [#173] | [KB-optboard]; [CL-MBO] |
-| 8 | Options Strategy Analyzer (Beta) | 期权策略分析（从 Option Board 打开；P&L 曲线、情景价） | 没有 | 没有期权数据，也没有这个面板 | [#173] | [KB-optstrat]; [CL-MBO] |
+| 7 | Option Board (Options Board Beta) | 期权报价板（Calls/Puts、Greeks；需 Rithmic 或 IB） | 没有 | 目录无期权报价板（KatanaUI 有 options-chain 件，应用没接） | — | [KB-optboard]; [CL-MBO] |
+| 8 | Options Strategy Analyzer (Beta) | 期权策略分析（从 Option Board 打开；P&L 曲线、情景价） | 没有 | 同上，无期权策略分析 | — | [KB-optstrat]; [CL-MBO] |
 | 9 | Alerts | 告警窗口（Home → Alerts，显示全部已触发告警） | 有 | 告警面板（alerts）「触发记录」页列出全部已触发告警，另有告警列表与磁带提醒页 | — | [KB-alerts] |
-| 10 | Following Manager | 跟单管理（Provider → Followers；Positions/Orders 模式） | 没有 | 目录「复制交易」是未实装卡（正式构建的菜单不列）；没有跟单组、Positions 与 Orders 模式 | [#934] | [KB-follow] |
+| 10 | Following Manager | 跟单管理（Provider → Followers；Positions/Orders 模式） | 没有 | 目录「复制交易」仍是未实装卡（catalog.ts copyTrading） | [#934] | [KB-follow] |
 | 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 有 | 图表回放（照 TradingView 的 Bar Replay，#251）：图表工具条的回放按钮、底部控制条；单图或全部图表；回放模拟市场和币安、OKX 的真实历史（经本机服务，#394），取过的历史缓存在本机（设置 › 回放）；回放交易：回放账户、下单面板、图上下单，按逐笔撮合，没有逐笔的那段按 K 线估算并永久标出来 | [#163] | [KB-home]; [ATAS-replay] |
-| 12 | Connection | 连接管理（配置交易账户与行情源） | 有 | 菜单 › 连接 打开「连接管理」窗：连接列表一行一个（行情、账户、能否下单三盏灯），能添加（OKX、币安、QMT、Alpaca、本地通达信、自定义 API）、测试、设置、删除、连接 / 断开、自动连接；密钥存本机服务的保险箱；另有「模拟盘」账户与 Agent 页。缺哪些厂商见第 12 节 | — | [KB-home]; [KB-connwin] |
+| 12 | Connection | 连接管理（配置交易账户与行情源） | 部分 | 连接窗已有 OKX 交易账户与 A 股通道（shell/use-okx-account.ts、AshareRoutingPane.tsx）；没有 ATAS 式连接列表搜索、收藏、Basic/Advanced 页 | [#380] | [KB-home]; [KB-connwin] |
 | 13 | Workspaces | 工作区窗口（保存工作层与窗口集合） | 有 | 工作区：分格、标签、联动组；菜单 › 工作区 › 工作区管理（添加、加载、导入、导出） | — | [KB-home]; [KB-ws] |
 | 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常（含画图、订单流、脚本 Worker 里没接住的异常，来源「Worker」下分三个）。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私） | [#917] | [KB-home]; [CL-12] |
-| 15 | Forward Curve | 远期曲线（各交割月价格曲线；可入颜色联动组） | 没有 | 没有这个面板，也没有期货各交割月合约行情（只有加密现货与永续、A 股、Alpaca 美股）；国内期货只有盘前看板里的主连报价表，画不出曲线 | [#173] | [KB-fwd]; [KB-link] |
+| 15 | Forward Curve | 远期曲线（各交割月价格曲线；可入颜色联动组） | 没有 | 无期货交割月数据与远期曲线面板 | — | [KB-fwd]; [KB-link] |
 | 16 | Watchlist | 自选表（多列表、Quote Filter、拖到模块） | 部分 | 自选面板（watchlist）：多列表、资产类/交易所/市场类型筛选、联动组换图；不能拖到别的面板（用联动组代替），没有 Quote Filter 原样功能 | [#888] | [KB-watch] |
-| 17 | News (Market News tab) | 新闻（FinancialJuice 实时新闻；7.0.10 Market News 页） | 部分 | A 股有新闻：分析工具「大盘直播」（A 股组，东方财富 7×24 快讯，60 秒刷新，带关联证券）；外部小组件能嵌 TradingView 头条新闻（只做参考）；目录「新闻」与品种详情的新闻节仍是未实装；没有加密、期货的新闻源，也不是 FinancialJuice | [#636] | [KB-news]; [CL-7010] |
-| 18 | Economic Calendar | 经济日历（Market News 页；FinancialJuice 数据） | 部分 | 经济日历工具（随应用发的内置扩展 macro-calendar，加进来是一个分析组件）：按日分组，列时间、国家、事件、重要度、前值、预测、实际，实际对预测按涨跌色；起点、天数、国家、重要度可选；数据来自本机服务的纳斯达克免 Key 日历（macro.calendar）；重要度是按事件名分的关键词档，不是 FinancialJuice 口径；没有 FinancialJuice 新闻流 | [#634] | [KB-ecocal] |
+| 17 | News (Market News tab) | 新闻（FinancialJuice 实时新闻；7.0.10 Market News 页） | 没有 | 目录「新闻」仍是未实装卡（catalog.ts om news）；KatanaUI 有 news-feed 件 | [#636] | [KB-news]; [CL-7010] |
+| 18 | Economic Calendar | 经济日历（Market News 页；FinancialJuice 数据） | 部分 | 经济日历工具（目录「研究」组「经济日历」，分析面板）：按日分组，列时间、国家、事件、重要度、前值、预测、实际，实际对预测按涨跌色；数据来自本机服务的纳斯达克免 Key 日历（macro.calendar）；重要度是关键词启发式，不是 FinancialJuice 口径；没有新闻流 | [#634] | [KB-ecocal] |
 | 19 | RSS Reader | RSS 阅读器（Update / Settings / Add 频道） | 没有 | 目录里没有 | [#918] | [KB-rss] |
 | 20 | Traders Talk | 德语直播解盘（TradersTalk.LIVE 第三方节目表） | 没有 | 建议不做：德语第三方节目表，只属于 ATAS 生态 | [#171] | [KB-traderstalk] |
-| 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、交易、日志、剧本、委托、成交六页，数据来自本机台账；「交易」页按一笔（空仓到空仓）列出，点进一笔是单笔复盘页（笔记、剧本、错误类型；#390）；没有券商实时账户，实时统计没接 | [#902] | [KB-journal]; [KB-stats] |
-| 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 部分 | 目录「表格 › 风险管理」（亏损限额面板）：按账户设日亏、日盈上限、连亏、笔数、总名义敞口、集中度，使用度条，触发历史，放宽有 24 小时冷却；所有经 Gateway 的账户（回放、本地模拟盘、OKX 模拟盘）由 Gateway 拦下，手工 / 导入账户只显示；另有「量化 › 风险看板」格子总览；日界线不可设，没有跨账户主表 | [#338] | [KB-risk]; [CL-15] |
-| 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额（台账算）、权益 USD、各币种余额、可用（连着的 OKX 账户由交易所账户通道给，标更新时间）、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；购买力、占用保证金、杠杆三列固定写「—」；手工和导入账户没有交易所那几列 | [#902] | [CL-7010]; [CL-12] |
-| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖（写「多 3」「空 3」，多空上涨跌色）、在途、均价、现价、浮盈、浮盈 %（默认收起，价差 ÷ 均价）、止盈、止损（只读，读持仓上的保护单，没设写「—」；ATAS 把 SL/TP 合在一列，我们分两列，和 TradingView 一致）、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；行尾 ✕（平仓）、右键平仓 / 反手，回放账户与 OKX 模拟盘账户经 Gateway 市价平并撤挂单（一键交易关着先确认，可部分平仓），手工 / 导入账户打开补录成交；本地模拟盘账户在仓位簿里平仓、反手、保护目前灰着（写「实盘账户的下单还没接」），要到图上或盘口操作；行尾 ✎ 与右键「保护仓位…」打开保护框设止盈止损（只回放账户，经 Gateway；OKX 不支持给已有持仓单独加，#1732） | [#902] | [KB-tradingmain]; [CL-7010] |
-| 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注、来源，终态灰显；能下单的账户（回放、OKX 模拟盘、本地模拟盘）的挂单行尾有「撤单」，右键「追踪这笔单…」看完整经过，发出后没回话的标「待核实」；没有改价、改量，没有批量撤单 | [#902] | [KB-tradingmain]; [CL-12] |
-| 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；经 Gateway 下的单成交自动进来；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置 | [#902] | [CL-7010]; [CL-12] |
-| 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 没有 | 目录里没有交易活动表；批量平仓在仓位簿（多选与分组行），撤单在订单表逐行、图与盘口按方向或全部撤 | [#901] | [CL-12] |
-| 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 这一格做成了「外部小组件」（#727，决策记录 0040）：嵌 TradingView 官方小组件 13 种（热力图、筛选器、经济日历、头条新闻……），常驻标来源、只做参考；不能打开任意网页 | [#918] | [CL-12] |
-| 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 帮助：快速上手、帮助文档（应用内「帮助」面板读随应用打包的用户文档，带目录与章节，离线可看）、工作区教程（贴着真实界面的分步引导）、训练场 demo；工作区管理「从模板新建」是模板库（A 股看板与交易所布局）；没有书籍 | [#918] | [KB-mainwin]; [CL-12]; [CL-13] |
-| 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索（代码、拼音、名称、比值）、分类页签、已保存视图、交易所 / 计价货币 / 产品类型筛选、资产列表每行一颗星收藏与「只看收藏」、右栏列各交易所合约；另有品种详情面板（行情摘要）；没有 Favorites / All / Info 分页与合约规格页，没有连续合约 | [#885] | [KB-instr] |
-| 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 部分 | 图上脚本（声明了 strategy）在本机服务的回放撮合上跑，结果进目录「回测」面板的报告；外部引擎（Nautilus）的策略实例在运行中心看、暂停、停止；没有让图上脚本策略自动下单，没有策略表启停钮 | [#637] | [KB-strat] |
-| 32 | Market Pressure (widget) | 市场压力（Widgets 菜单（第 3.9 节）） | 部分 | 没有独立小组件；智能磁带头部有买方强弱条（「主动买 N%」，主动买卖量按半衰期指数衰减，半衰期可设，照 ATAS Market Pressure 公开的做法）；没有压力 / 失衡阈值与声音告警 | [#864] | [KB-mp] |
+| 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、交易、日志、剧本、委托、成交六页，数据来自本机台账；「交易」页按一笔（空仓到空仓）列出，点进一笔是单笔复盘页（笔记、剧本、错误类型；#390）；没有券商实时账户，实时统计等后端 | [#902] | [KB-journal]; [KB-stats] |
+| 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 部分 | 目录「表格 › 风险管理」（亏损限额面板）：按账户设日亏、日盈上限、连亏、笔数、敞口、集中度，使用度条，触发历史，放宽有 24 小时冷却；回放账户由执行网关拦下，手工 / 导入账户只显示；另有我们自己的「量化 › 风险看板」格子总览 | [#338] | [KB-risk]; [CL-15] |
+| 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；可用、购买力、占用保证金、杠杆台账算不出，手工和导入账户写「—」；没有券商账户 | [#902] | [CL-7010]; [CL-12] |
+| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖（写「多 3」「空 3」，多空上涨跌色）、在途、均价、现价、浮盈、浮盈 %（默认收起，价差 ÷ 均价）、止盈、止损（只读，读持仓上的保护单，没设写「—」；ATAS 把 SL/TP 合在一列，我们分两列，和 TradingView 一致）、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；行尾 ✕（平仓）、右键平仓 / 反手，回放账户经 Gateway 市价平并撤挂单，手工 / 导入账户打开补录成交；行尾 ✎ 与右键「保护仓位…」打开保护框设止盈止损（回放账户，经 Gateway；对应 ATAS 的 Settings SL/TP，#1732） | [#902] | [KB-tradingmain]; [CL-7010] |
+| 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 有 | 订单表读网关的活动委托，行内撤单（orders/OrdersBody.tsx cancel → host.execution.cancel） | — | [KB-tradingmain]; [CL-12] |
+| 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#902] | [CL-7010]; [CL-12] |
+| 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 没有 | 无交易活动表（ATAS X 8.0.16 已加）；批量撤平见 7.61 | [#901] | [CL-12] |
+| 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 这一格做成了「外部小组件」（嵌 TradingView 小组件，#727）；不能打开任意网页 | [#918] | [CL-12] |
+| 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 帮助 › 快速上手（在应用里打开随应用打包的帮助面板，#1462）、训练场（demo，#395，src/shell/MainMenu.tsx）；没有学习中心窗口、书籍、模板库 | [#918] | [KB-mainwin]; [CL-12]; [CL-13] |
+| 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索、收藏、交易所/计价货币/产品类型筛选；没有 Info 页与连续合约 | [#885] | [KB-instr] |
+| 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 部分 | Pine 策略在图上回测（chart/StrategyOverlay.tsx、kit/strategy-runs.ts、回测面板）、运行中心管外部引擎实例（run-center/）；没有在图上启停的实盘策略 | [#637] | [KB-strat] |
+| 32 | Market Pressure (widget) | 市场压力（Widgets 菜单（第 3.9 节）） | 没有 | 没有（逐笔、盘口数据够）；见 3.9 | [#864] | [KB-mp] |
 | 33 | Price Change (widget) | 价格变动强度（Widgets → Price Change） | 没有 | 没有（数据够）；见 3.9 | [#864] | [KB-pc] |
 | 34 | DOM Pressure (widget) | 盘口压力（Widgets → DOM Pressure） | 部分 | 没有独立小组件；市场深度面板顶上有「净买卖压力」条：画出来的各档里买单量合计与卖单量合计各占几成（不看累计）；没有阈值与声音告警 | [#864] | [KB-domp] |
 | 35 | Delta Divergence (widget) | Delta 背离（多周期价格/Delta 背离表） | 没有 | 没有多周期背离表；指标库「发现」页有「Delta 背离」组合（CVD、Delta、Delta Turnaround 成套加到图上，看价格新高新低时主动买卖跟不跟） | [#864] | [KB-dd] |
 | 36 | License Information tab (About License) | 许可证信息（主窗口菜单页） | 没有 | 建议不做：ATAS 授权页 | [#171] | [KB-mainwin]; [KB-license] |
 | 37 | Custom Modules | 自定义模块管理（列出第三方模块、禁用自动加载、更新（8.0.13）） | 没有 | 建议不做：ATAS 第三方模块生态（C# DLL） | [#171] | [KB-settings]; [CL-13] |
-| 38 | Indicators window (standalone) | 独立指标窗口（Heatmap Stage 2 指标目录） | 没有 | 没有独立的指标窗；图表有自己的指标库对话框；热力图的指标在它设置的「叠加」页（CVD、成交量、买一卖一、盘口条）；图表指标库「热力」分类六个（heat-*）仍只有目录 | [#863] | [CL-X] |
-| 39 | Trading Panel | 交易面板（Chart/Smart DOM/Heatmap 共用设置（8.0.15）） | 部分 | 目录「终端 › 下单面板」：账户选择、市价 / 限价 / 条件（止损、止损限价）、数量单位与百分比滑块、有效期（OKX）、出场、预估保证金、杠杆与保证金模式、仓位读数、一键交易；对 OKX 模拟盘、回放与本地模拟盘账户；图表工具条「交易面板」只管仓位线与连接提示，没有图表、盘口、热力图共用的内嵌交易面板 | [#844] | [KB-tpclass]; [CL-15] |
-| 40 | Screenshots (My Screenshots) | 截图服务（链接/图片/分享；8.0.15 免 VPN） | 部分 | 图表工具条「截图」菜单：下载图片（⌘/Ctrl+Shift+S）、复制图片（写进剪贴板）；没有截图服务（链接、分享、我的截图） | [#919] | [KB-shots]; [CL-15] |
+| 38 | Indicators window (standalone) | 独立指标窗口（Heatmap Stage 2 指标目录） | 没有 | 热力图面板没有指标；指标窗只给图表用 | [#863] | [CL-X] |
+| 39 | Trading Panel | 交易面板（Chart/Smart DOM/Heatmap 共用设置（8.0.15）） | 有 | 下单面板（order-ticket/，照 OKX 加 ATAS）：市价/限价/条件、TIF、杠杆与保证金模式、止盈止损，OKX 与回放账户 | — | [KB-tpclass]; [CL-15] |
+| 40 | Screenshots (My Screenshots) | 截图服务（链接/图片/分享；8.0.15 免 VPN） | 部分 | 图表工具条「截图」/ Ctrl+Shift+S 存 PNG 到本机；没有截图服务（链接、分享、我的截图） | [#919] | [KB-shots]; [CL-15] |
 | 41 | Online Statistics for ATAS sim | 模拟盘网页统计（网页查看/分享/重置 Sim 账户统计） | 没有 | 建议不做：ATAS 自家模拟盘网页统计 | [#171] | [KB-simstats] |
-| 42 | DOM Trader | 盘口交易热力（从 Indicators 窗口添加的盘口交易模块） | 部分 | 图表上没有 DOM Trader 模块（图表工具条与设置里已经没有「盘口交易」）；功能在「市场深度」面板里：点价下单、拖单改价、撤单、平仓、反手 | [#899] | [KB-domtrader] |
+| 42 | DOM Trader | 盘口交易热力（从 Indicators 窗口添加的盘口交易模块） | 没有 | 有入口：图表工具条「盘口交易」按钮、设置 domTrader 没人读；下单部分等后端 | [#899] | [KB-domtrader] |
+| 43 | AI Connect (MCP server) | AI 接入（桌面 Agent 经内置 MCP 搭工作区、图、价位、告警，写指标） | 有 | 本机服务带 MCP（packages/service/src/mcp/）、Agent 令牌（shell/McpTokens.tsx）；Agent 交整个工作区（workspace/workspace-spec.ts），改动经待确认 | — | [CL-16] |
+| 44 | Script Editor | 脚本编辑器（图表右键打开，C# / ATAS Script，即写即上图） | 部分 | 编辑器面板（panels/editor/，Pine）与「我的脚本」；不从图表右键打开 | — | [CL-16] |
+| 45 | Instrument Studio | 合成品种（多所均价、价差、按大单过滤；X 开发中） | 没有 | 没有 | — | [CL-16] |
+| 46 | Economic Calendar module (X) | 经济日历模块（X 加入） | 部分 | 同 1.18 | — | [CL-16] |
+| 47 | Portfolio window (X) | 组合窗口（X 加入） | 部分 | 仓位簿五种视角、风险看板（positions/、risk-board/）；不是 ATAS 的 Portfolio 窗 | — | [CL-16] |
+| 48 | Floating widget type | 浮动小组件（X） | 没有 | KatanaUI 有 floating-window（Document PiP，退页内浮层），应用没接 | — | [CL-16] |
 
 ## 2. Chart（图表）
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 6 行，新增 8 行（出处 [CL-16]），已无「等后端」。issue 列：[#2447] = M2 模块联动（2.79、2.81、2.113、2.114、2.118、新增「Create dependent window」）。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M5 图表与绘图收尾：2.10、2.58、2.61、2.62、2.63、2.64、2.65、2.66、2.67、2.68、2.69、2.105、2.117、2.119、新增「Magnifier toolbar button (X)」、新增「Visible Range Volume Profile & TPO (drawing)」。还没排进模块：新增「Timeframe switch locks days count」、新增「Real-time Bid/Ask lines」、新增「No label overlap」、新增「Calculation timeframe (EMA/SMA/RSI/ATR/SuperTrend)」。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -111,7 +120,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 28 | Favorite timeframes | 收藏周期（顶栏快捷组（8.0.13；X 8.0.14.602）） | 有 | 周期面板每行一颗星（非时间柱也能收藏）；工具条「收藏的时间框架」分段按钮 | — | [CL-13]; [CL-X] |
 | 29 | Timeframe hotkey groups | 周期热键组（自定义周期切换热键（8.0.13）） | 部分 | 图上按 Alt+1–0 切第 1–10 个收藏周期（快捷键表 `hotkey-table.ts`），键能在菜单 › 设置 › 快捷键里改；没有 ATAS 的热键组 | [#874] | [CL-13] |
 | 30 | Chart time settings (Auto / Days / date range) | 历史加载范围（关 Auto 后设天数或自定义区间 → Apply） | 部分 | 时间柱往左滚自动补历史；周期面板底下一行「加载天数」1–30（跟设置 › 来源是同一项，只在图从逐笔建柱时出现）；没有自定日期区间 | [#872] | [KB-charting] |
-| 31 | Continuous contract | 连续合约（按日成交量自动换月；Instruments Manager 可选 "Continuous"） | 没有 | 没有；数据源里没有期货各交割月合约（只有加密现货与永续、A 股、Alpaca 美股），没有换月；国内期货主连只在盘前看板里有报价表，不能画图 | [#173] | [KB-charting]; [KB-instr] |
+| 31 | Continuous contract | 连续合约（按日成交量自动换月；Instruments Manager 可选 "Continuous"） | 没有 | 建议不做：加密永续不换月，A 股无连续合约 | [#171] | [KB-charting]; [KB-instr] |
 | 32 | Footprint Content: Volume | 足迹内容：成交量（`FootprintContentModes`） | 有 | Footprint 设置 › 显示 › 内容（render/footprint.ts） | — | [KB-fp] |
 | 33 | Footprint Content: Trades | 内容：笔数 | 有 | Footprint 设置 › 显示 › 内容（render/footprint.ts） | — | [KB-fp] |
 | 34 | Footprint Content: Volume and Trades | 内容：量+笔数 | 有 | Footprint 设置 › 显示 › 内容（render/footprint.ts） | — | [KB-fp] |
@@ -159,9 +168,9 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 76 | Exponential base Y-axis scaling | 指数纵轴缩放（8.0.14） | 部分 | 价格轴 › 对数（Alt+L）；ATAS 这项的具体行为未核，拿不准 | [#871] | [CL-14] |
 | 77 | Pointer | 指针（十字线菜单） | 有 | 工具条「鼠标」› 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
 | 78 | Crosshair | 十字线 | 有 | 工具条「鼠标」› 十字线（默认） | — | [KB-crosshair] |
-| 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 部分 | 工具条「鼠标 ▸ 同步十字线」就是联动组的「组内同步：十字线」（第 80 行）的开关；只在同一联动组里同步，不是跨所有图表 | [#873] | [KB-crosshair] |
+| 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 部分 | 工具条「鼠标 ▸ 同步十字线」就是联动组的「组内同步：十字线」（第 80 行）的开关；只在同一联动组里同步，不是跨所有图表 | [#2447] | [KB-crosshair] |
 | 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成圆点或箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
-| 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#873] | [CL-13] |
+| 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#2447] | [CL-13] |
 | 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 部分 | 绘图栏「磁吸」（设置 › 绘图「磁吸」）关 / 弱 / 强：十字线横线吸到指着那根柱最近的开高低收（弱：10px 内才吸；线、面积类只吸收盘价），价格标签与联动组里别的图的价格线都是吸附后的价；ATAS 的 Snap 具体吸什么（价位格还是开高低收）没核实到（2026-10-10 帮助页没打开），这里按 TradingView 的磁吸做，没有单独的 Snap 开关 | [#170] | [KB-visual] |
 | 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts）；工具条「鼠标」里滚轮只放这一项 | — | [KB-crosshair] |
 | 84 | Mouse wheel: Scroll | 滚轮平移 | 有 | 设置 › 画布 › 鼠标滚轮选「平移」：滚轮平移，按住 Ctrl 才缩放；触控板横滑照旧（`view/wheel.ts`，e2e/chart-navigation.spec.ts） | — | [KB-crosshair] |
@@ -176,10 +185,10 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
 | 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 样式：美国线线宽（1–4px）、十字星色（开收相等）、开盘短横与收盘短横各一个开关；缺独立的涨 / 跌色（美国线涨跌色仍跟蜡烛共用） | [#161] | [KB-visual] |
 | 95 | Visual settings: Line Chart | 折线外观（Color） | 有 | 设置 › 样式「线类图颜色」（折线、带标记折线、阶梯线、面积图；留空用主题橙），另有「线类图线宽」 | — | [KB-visual] |
-| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 没有 | 没有自定义时段设置；日内日界按 UTC 0 点切（设置 › 时间轴「时段分隔线」）；A 股时段规则在市场包、美股盘前盘后在 Alpaca 的 us.sessions 数据集，目前只用来给图例标开盘 / 休市，不影响图上的柱 | [#193] | [KB-visual] |
-| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 没有 | 没有盘中 / 全时段切换，也没有自定义时段（同第 96 行）；TPO 只有「日、周从几点开始（UTC）」 | [#193] | [CL-709]; [CL-14] |
+| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 没有 | 无自定义交易时段（ATAS 8.0.16 已删 Session time 改用自定义时段） | [#193] | [KB-visual] |
+| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 没有 | 同上 | [#193] | [CL-709]; [CL-14] |
 | 98 | Visual settings: Volume Visualization | 量值显示（Minimize Values、Digits After Comma、Volumes in USDT（7.0.9 加 USD）） | 部分 | 量自动缩写 K/M（model/format.ts）；不能关、不能设小数位、不能按 USDT 显示 | [#870] | [KB-visual]; [CL-709] |
-| 99 | Visual settings: Drawing Objects | 绘图对象外观（Keep Selected Objects、Selection 色、Magnet Sensitivity） | 部分 | 设置 › 绘图页：磁吸（关 / 弱 / 强）、磁吸范围（10–100px，只管绘图落点与拖锚点）、吸附主图指标、保持绘图模式、锁定全部绘图、隐藏绘图、收藏条；没有 Keep Selected Objects 与选中色 | [#692] | [KB-visual] |
+| 99 | Visual settings: Drawing Objects | 绘图对象外观（Keep Selected Objects、Selection 色、Magnet Sensitivity） | 部分 | 磁吸灵敏度有（4.2.17）、选中工具条（SelectedToolbar.tsx）；没有 Keep Selected Objects、选中色 | [#692] | [KB-visual] |
 | 100 | Visual settings: Other | 其他（Indicators Values on Mouse Over、Price Offset、Chart Vertical Offset、Smoothing、Mouse Wheel Behavior、Show Indicators List 等） | 部分 | 有：图例显示十字线那根的指标值、隐藏指标、上/下边距；缺 Price Offset、Smoothing、滚轮行为设置 | [#870] | [KB-visual] |
 | 101 | Visual settings: Update Intervals | 刷新率（Use Optimization Mode、Custom Update Intervals、Chart Custom FPS） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#870] | [KB-visual] |
 | 102 | High-performance mode | 高性能模式（小比例下合并柱与指标值（7.0.9）） | 没有 | 有入口：来源 › 轻量图表（lightCharts）没人读 | [#722] | [CL-709] |
@@ -192,19 +201,29 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、⋮ 菜单「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按这张图的时区，对话框里写明）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期与时刻是统一的分段输入（年-月-日、24 小时制，不随浏览器语言变），日期旁有单月日历；没有双月日历 | [#874] | [KB-chartwin]; [CL-15] |
 | 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 面板菜单「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#873] | [KB-chartwin]; [CL-7010] |
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
-| 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#873] | [KB-gallery] |
-| 113 | Linked Windows (Create Linked Window) | 关联窗口（链出 Smart Tape、Bid/Ask Tape；Real-Time / Historical Mode） | 没有 | 只能手动开磁带放进同一联动组；没有一键链出与历史模式 | [#873] | [KB-chartwin]; [KB-histmode] |
-| 114 | Link Price Axis | 价格轴联动（同价同高；Display Price Panel；8.0.14 同品种多图） | 部分 | 工具条「链接价格轴」、设置 `linkPriceAxis`：同联动组、两边都开了、同品种的图，拖价格轴或缩放，价格范围一起变（同价同高要两张图一样高）；ATAS 是在一个窗口里手动选邻居去链，我们按联动组；没有 Display Price Panel（只留一张图的价格轴），热力图、SmartDOM 不参与 | [#881] | [KB-lpa]; [CL-14] |
-| 115 | Screenshot (chart toolbar) | 图表截图（见第 11 节截图服务） | 部分 | 工具条「截图」菜单：下载图片（PNG）、复制图片到剪贴板；Ctrl+Shift+S 直接存 PNG；没有链接、分享服务 | [#699] | [KB-chartwin]; [KB-shots] |
-| 116 | Volume selector | 下单数量选择（预设/自定义/热键） | 部分 | 图上买卖条中间的数量框（回放与本地模拟盘账户在图上下单用，设置 › 交易 › 数量，没填用品种的默认数量）；盘口交易条有「min、×2、×5、×10」预设，下单面板有百分比滑块；图上没有预设与数量热键 | [#842] | [KB-chartwin] |
-| 117 | Quick lines from scales | 坐标轴速画线（价格轴右键 = 水平线/射线；时间轴右键 = 竖线（8.0.14）） | 没有 | 没有：价格轴与时间轴的右键菜单里没有画线项；水平线、水平射线、竖线要从绘图栏拿工具画 | [#896] | [KB-quicklines]; [CL-14] |
-| 118 | Instrument drag & drop between windows | 拖拽换品种（Chart→Chart/DOM/Tape、Watchlist→Chart） | 没有 | 用联动组换品种，不能拖 | [#913] | [KB-quicklines] |
+| 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 部分 | 工作区模板库有（workspace/templates.ts：A 股看板、加密 OKX 布局等）；没有图表 / Smart DOM / 磁带的推荐模板 | [#873] | [KB-gallery] |
+| 113 | Linked Windows (Create Linked Window) | 关联窗口（链出 Smart Tape、Bid/Ask Tape；Real-Time / Historical Mode） | 没有 | 只能手动开磁带放进同一联动组；没有一键链出与历史模式 | [#2447] | [KB-chartwin]; [KB-histmode] |
+| 114 | Link Price Axis | 价格轴联动（同价同高；Display Price Panel；8.0.14 同品种多图） | 部分 | 工具条「链接价格轴」、设置 `linkPriceAxis`：同联动组、两边都开了、同品种的图，拖价格轴或缩放，价格范围一起变（同价同高要两张图一样高）；ATAS 是在一个窗口里手动选邻居去链，我们按联动组；没有 Display Price Panel（只留一张图的价格轴），热力图、SmartDOM 不参与 | [#2447] | [KB-lpa]; [CL-14] |
+| 115 | Screenshot (chart toolbar) | 图表截图（见第 11 节截图服务） | 部分 | 工具条「截图」/ Ctrl+Shift+S 存 PNG（LiveChart saveScreenshot）；没有链接、分享服务 | [#699] | [KB-chartwin]; [KB-shots] |
+| 116 | Volume selector | 下单数量选择（预设/自定义/热键） | 部分 | 工具条数量框（orderQty）是回放交易时图上下单的数量，没填用品种的默认数量；没有预设和热键 | [#842] | [KB-chartwin] |
+| 117 | Quick lines from scales | 坐标轴速画线（价格轴右键 = 水平线/射线；时间轴右键 = 竖线（8.0.14）） | 没有 | 坐标轴右键没有画线菜单；绘图还画不了 | [#896] | [KB-quicklines]; [CL-14] |
+| 118 | Instrument drag & drop between windows | 拖拽换品种（Chart→Chart/DOM/Tape、Watchlist→Chart） | 没有 | 用联动组换品种，不能拖 | [#2447] | [KB-quicklines] |
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#870] | [KB-common] |
-| 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 部分 | 图上每张挂单一条线，同价的不合并也不叠起来，没有「分组 / 分开」选项 | [#841] | [CL-709] |
+| 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 没有 | 图上委托线未按同价分组（order-layer/trade-lines.ts，待核） | [#841] | [CL-709] |
 | 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#874] | [KB-indnav] |
-| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Templates → 「模板 ▸」，Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 价 添加告警…」；Go to date（工具条与 ⋮ 的「转到日期」Alt+G）、Mode（工具条图表类型，Shift 键同 ATAS）、Mouse（工具条鼠标）、Clone（格子标题右键「克隆面板」）、Add replay template（回放栏「回放模板」）移出了右键，菜单最多两层（#1832）；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放与本地模拟盘账户时可用，当前下单账户是 OKX 模拟盘或没有账户时置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data | [#836] | [KB-chartwin] |
+| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Templates → 「模板 ▸」，Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 <价> 添加告警…」；Go to date（工具条与 ⋮ 的「转到日期」Alt+G）、Mode（工具条图表类型，Shift 键同 ATAS）、Mouse（工具条鼠标）、Clone（格子标题右键「克隆面板」）、Add replay template（回放栏「回放模板」）移出了右键，菜单最多两层（#1832）；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放交易时可用，别的时候置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data | [#836] | [KB-chartwin] |
+| 123 | Magnifier toolbar button (X) | 放大镜工具条按钮（X 8.0.16） | 没有 | 同 2.10；我们有「框选放大」（ZoomBox.tsx），不是放大镜 | — | [CL-16] |
+| 124 | Create dependent window | 链出依赖窗（图旁开 Smart Tape / Bid-Ask Tape，实时或历史） | 没有 | 同 2.113 | [#2447] | [CL-16] |
+| 125 | Timeframe switch locks days count | 换周期锁定天数 | 没有 | 没有 | — | [CL-16] |
+| 126 | Undo button in chart settings | 图表设置里的撤销钮 | 有 | 设置栏「撤销本次修改」（#1837），图表 Ctrl+Z | — | [CL-16] |
+| 127 | Real-time Bid/Ask lines | 实时买一卖一线（与最新价线分开开关） | 部分 | 图表有 bid-ask.ts 价格线，与最新价线是否分开开关待核 | — | [CL-16] |
+| 128 | No label overlap | 价格标签防重叠 | 没有 | 待核 | — | [CL-16] |
+| 129 | Calculation timeframe (EMA/SMA/RSI/ATR/SuperTrend) | 指标计算周期（高周期算、低周期画） | 没有 | 指标不急，本次只登记 | — | [CL-16] |
+| 130 | Visible Range Volume Profile & TPO (drawing) | 可见范围轮廓（随滚动缩放重建） | 没有 | 绘图没有；指标「可见范围成交量分布」见第 3 节 | — | [CL-16] |
 
 ## 3. Indicators（指标，逐个列出）
+
+2026-11-28 本次不判（#2439）：状态与 issue 列照 2026-10-09 原样，本节里残留的「等后端」行待后续重判，按「没有」或「部分」读。
 
 
 ### 3.1 Order flow & volume（订单流与成交量）
@@ -596,33 +615,35 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 4. Drawing objects（绘图对象）
 
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 41 行，新增 0 行，已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M3 Smart DOM 补齐：4.2.22；M5 图表与绘图收尾：4.1.10、4.1.17、4.1.18、4.1.19、4.1.33、4.2.5、4.2.16、4.2.18、4.2.19、4.2.20、4.2.21、4.2.26。
+
 KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其中 Chart Markers 三篇各含多个对象、Long/Short Position 一篇含两个，所以逐个列出共 39 个对象。
 
-我们这边总的情况（2026-11-28 重判）：绘图已经实装。图表左侧绘图栏（`src/panels/chart/drawings.ts`）的工具大多能画，绘图对象在 `packages/chart/src/drawings/`；有设置窗（样式、文字、坐标、可见性四页）、选中后的编辑条、右键菜单、复制粘贴克隆、多选与框选、锁定与隐藏、图层顺序、模板与默认样式、对象树，按品种存进工作区。下表「有入口」= 绘图栏里有这个工具但画不了；「绘图栏里没有」= 连入口都没有。
+我们这边总的情况：绘图引擎与设置窗已经落地（2026-11-28 重判，依据见各行：`DrawingSettingsDialog.tsx`、`drawings.ts`、`model.ts` 的 writeDrawings），能画的对象能改样式、文字、坐标与可见周期，存进工作区；绘图栏里还有只剩入口、画不了的（如标尺、Market Profile 与 TPO）。下表「有入口」= 绘图栏里有这个工具但没有对应的绘图种类；「绘图栏里没有」= 连入口都没有。
 
 ### 4.1 对象
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Trend Line | 趋势线 | 部分 | 绘图栏「线条 · 通道 › 趋势线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗（双击、右键「绘图设置」或编辑条齿轮）有线与端点、延长、中点、价格标签、统计、坐标、可见性；按品种存进工作区；磁吸与 Shift 约束 45° 已有；没有键（Alt+T 让给了足迹 Trades） | [#840] | [KB-do-p1] |
-| 2 | Trend angle | 角度线 | 有 | 绘图栏「线条 · 通道 › 趋势角」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；起点右边写着角度读数（如 23.71º）；设置窗有线、延长、中点、价格标签、统计、坐标、可见性；按品种存进工作区；磁吸与 Shift 约束已有 | — | [KB-do-p1] |
-| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 部分 | 绘图栏「垂直线」能画：单击落点（落点在最后一根 K 线之后也行，时间按 K 线间隔外推）、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有线、延长、时间标签（落在时间轴上）、坐标、可见性；按品种存进工作区；磁吸已有；没有键（Alt+V 让给了足迹 Volume） | [#840] | [KB-do-p1]; [CL-709] |
-| 4 | Horizontal Line | 水平线（可设接近告警；可转入 Smart DOM） | 部分 | 绘图栏「线条 · 通道 › 水平线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+H 可选中；设置窗有线、价格标签、坐标、可见性；按品种存进工作区；磁吸已有；图上的价格告警线见 `alert-lines.ts`；水平线自己不能设接近告警，也不能转入 Smart DOM | [#840] | [KB-do-p1]; [KB-alerts] |
-| 5 | Horizontal Ray | 水平射线（可转入 Smart DOM） | 部分 | 绘图栏「线条 · 通道 › 水平射线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+J 可选中；设置窗有线、价格标签、坐标、可见性；按品种存进工作区；磁吸已有；不能转入 Smart DOM | [#840] | [KB-do-p1]; [CL-15] |
-| 6 | Cross Line | 十字线对象 | 有 | 绘图栏「线条 · 通道 › 十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 可选中；设置窗有线、价格标签、时间标签、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p1] |
-| 7 | Fibonacci Retracements ("Fibo") | 斐波回撤（7.0.9 改名 Fibo） | 有 | 绘图栏「斐波那契 › 斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 可选中；设置窗有趋势线、各档位（价位、颜色）、反向、标签、对数、延长、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p1]; [CL-709] |
-| 8 | Fibonacci Extensions | 斐波扩展 | 有 | 绘图栏「斐波那契 › 斐波那契趋势扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有趋势线、各档位、反向、标签、对数、延长、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p1] |
-| 9 | Fibo Fan | 斐波扇形 | 有 | 绘图栏「斐波那契 › 斐波那契速度阻力扇」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有扇形线与档位、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p1] |
-| 10 | Ruler | 标尺（Leave Ruler on Mouse Release；中键触发） | 部分 | 有入口：「测量与标尺 › 标尺」，工具本身画不了（开发构建标未实装，正式构建不列）；图上按住 Shift 单击空白处再单击一下，能临时量一段（价格差、百分比、点数、K 线数、时间跨度、成交量），不存进绘图、下一次单击收掉，作用近似标尺；没有中键触发，也没有「松开后保留」 | [#687] | [KB-do-p2]; [KB-visual] |
-| 11 | Measure | 测量（可存模板；无 K 区也能算时间，7.0.9） | 有 | 绘图栏「测量与标尺 › 测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；标签写价格差、百分比、点数、K 线数、时间跨度、成交量（设置窗里按项开关），落点在最后一根之后时间也照 K 线间隔外推；设置窗有线、边框、背景、统计、文字、坐标、可见性；可存模板；按品种存进工作区；磁吸已有 | — | [KB-do-p2]; [CL-709] |
-| 12 | Channel | 价格通道（7.0.9 可延伸到 DOM Trader 区） | 部分 | 绘图栏「线条 · 通道 › 平行通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有各档位、延长、背景、坐标、可见性；按品种存进工作区；磁吸已有；不能延伸到 DOM Trader 区（我们没有 DOM Trader，见第 5 节盘口交易） | [#840] | [KB-do-p2]; [CL-709] |
-| 13 | Triangle | 三角形 | 有 | 绘图栏「形状 › 三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有边框线、背景、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p2] |
-| 14 | Rectangle | 矩形（精确价格选项；可转入 Smart DOM） | 部分 | 绘图栏「形状 › 矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 可选中；设置窗有延长、边框、中线、背景、文字、坐标（可填精确价格）、可见性；按品种存进工作区；磁吸与 Shift 画正方形已有；不能转入 Smart DOM | [#840] | [KB-do-p2]; [CL-15] |
-| 15 | Ellipse ("Elipse") | 椭圆 | 有 | 绘图栏「形状 › 椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有边框、背景、文字、可见性；按品种存进工作区；磁吸已有，Shift 收成圆 | — | [KB-do-p2] |
-| 16 | Anchored VWAP | 锚定 VWAP（偏差带填充 7.0.9；量类型可选 7.0.10） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 锚定 VWAP」能画：单击锚点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 可选中；设置窗输入页有价格来源、偏差带算法（标准差或百分比），样式页有 VWAP 线、三对上下轨与背景填充（偏差带填充）；按品种存进工作区；磁吸已有；缺量类型选项；指标里的 VWAP（`vwap-twap`）只能按日 / 周 / 月重置，不能锚定到一根 K 线 | [#840] | [KB-do-p2]; [CL-709]; [CL-7010] |
-| 17 | Market profile and TPO | 区间轮廓/TPO（固定/锚定区间；可拖动直方图；TPO 开收标记；Keep selection） | 没有 | 有入口：「预测 · 成交量 · 区间 › Market Profile」，画不了（正式构建里不列）；固定范围 / 锚定成交量分布图能按自选区间画成交量分布，但不是 TPO；指标「成交量分布与 TPO」与按时段成交量分布不能按自选区间画 | [#679] | [KB-do-p2]; [KB-chartwin]; [CL-14] |
-| 18 | Dynamic POC | 动态 POC 线 | 部分 | 有入口：「预测 · 成交量 · 区间 › 动态 POC」，作为独立工具画不了（正式构建里不列）；固定范围 / 锚定成交量分布图的样式页有「动态 POC」线（勾加线），能按自选区间画出来 | [#679] | [KB-do-p2]; [CL-709] |
-| 19 | CVD correlation | CVD 相关性 | 没有 | 有入口：「预测 · 成交量 · 区间 › CVD 相关性」，画不了（正式构建里不列） | [#927] | [KB-do-p2] |
+| 1 | Trend Line | 趋势线 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1] |
+| 2 | Trend angle | 角度线 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1] |
+| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1]; [CL-709] |
+| 4 | Horizontal Line | 水平线（可设接近告警；可转入 Smart DOM） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1]; [KB-alerts] |
+| 5 | Horizontal Ray | 水平射线（可转入 Smart DOM） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1]; [CL-15] |
+| 6 | Cross Line | 十字线对象 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1] |
+| 7 | Fibonacci Retracements ("Fibo") | 斐波回撤（7.0.9 改名 Fibo） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1]; [CL-709] |
+| 8 | Fibonacci Extensions | 斐波扩展 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1] |
+| 9 | Fibo Fan | 斐波扇形 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p1] |
+| 10 | Ruler | 标尺（Leave Ruler on Mouse Release；中键触发） | 没有 | 绘图栏「标尺」是没有 kind 的入口（chart/drawings.ts MEASURE_GROUP），画不了；中键触发没有 | [#687] | [KB-do-p2]; [KB-visual] |
+| 11 | Measure | 测量（可存模板；无 K 区也能算时间，7.0.9） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p2]; [CL-709] |
+| 12 | Channel | 价格通道（7.0.9 可延伸到 DOM Trader 区） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p2]; [CL-709] |
+| 13 | Triangle | 三角形 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p2] |
+| 14 | Rectangle | 矩形（精确价格选项；可转入 Smart DOM） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p2]; [CL-15] |
+| 15 | Ellipse ("Elipse") | 椭圆 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p2] |
+| 16 | Anchored VWAP | 锚定 VWAP（偏差带填充 7.0.9；量类型可选 7.0.10） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p2]; [CL-709]; [CL-7010] |
+| 17 | Market profile and TPO | 区间轮廓/TPO（固定/锚定区间；可拖动直方图；TPO 开收标记；Keep selection） | 部分 | 固定范围 / 锚定成交量分布能画（fixed-range-volume-profile、anchored-volume-profile）；Market Profile 与 TPO 是入口（drawings.ts named 无 kind） | [#679] | [KB-do-p2]; [KB-chartwin]; [CL-14] |
+| 18 | Dynamic POC | 动态 POC 线 | 没有 | 有入口：「动态 POC」，画不了 | [#679] | [KB-do-p2]; [CL-709] |
+| 19 | CVD correlation | CVD 相关性 | 没有 | 有入口：「CVD 相关性」，画不了 | [#927] | [KB-do-p2] |
 | 20 | Highlight Y | 价格带高亮（可转入 Smart DOM） | 有 | 绘图栏「标签 · 高亮 › 价格带高亮」：两次单击框出价格带，带子横贯整个绘图区，两条边线在窗格中线上有把手、拖动只改价格；价格轴上标出两条边的价格；选中、Delete 删、Esc 取消 | — | [KB-do-p3]; [CL-15] |
 | 21 | Highlight X | 时间带高亮 | 有 | 绘图栏「标签 · 高亮 › 时间带高亮」：两次单击框出时间带，带子竖贯整个绘图区，两条边线有把手、拖动只改时间；选中、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 22 | Chart Marker: Dot | 圆点标记 | 有 | 绘图栏「标记 › 圆点标记」：单击落一个以落点为中心的实心圆点，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
@@ -630,56 +651,58 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 24 | Chart Marker: Square | 方块标记 | 有 | 绘图栏「标记 › 方块标记」：单击落一个以落点为中心的实心方块，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 25 | Chart Marker: Up Arrow | 上箭头 | 有 | 绘图栏「标记 › 上箭头标记」：单击落一个尖端在落点的绿色上箭头，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 26 | Chart Marker: Down Arrow | 下箭头 | 有 | 绘图栏「标记 › 下箭头标记」：单击落一个尖端在落点的红色下箭头，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
-| 27 | Chart Marker: Text | 文字 | 有 | 绘图栏「文本 › 文本」：单击落点后行内输入文字，双击改字；设置窗有文字（字号、颜色、粗斜体）、背景、边框、坐标、可见性；能锚定到窗格；按品种存进工作区；磁吸已有 | — | [KB-do-p3] |
-| 28 | Chart Marker: Label | 标签 | 部分 | 绘图栏「标签 · 高亮 › 标签」：单击在落点上方落一个带尾巴的文字框，选中、拖动、Delete 删，按品种存进工作区；文字固定写 Label，双击不开编辑框、设置窗也没有文字页，不能改字；设置窗只有默认的线色 / 线宽，字号与文字颜色没有入口 | [#156] | [KB-do-p3] |
+| 27 | Chart Marker: Text | 文字 | 有 | 文本（kind text，DrawingTextEdit.tsx 改字） | — | [KB-do-p3] |
+| 28 | Chart Marker: Label | 标签 | 有 | 标签能改字（DrawingTextEdit.tsx）、设置窗改色号（TextTab.tsx） | — | [KB-do-p3] |
 | 29 | Chart Marker: Right Price Label | 右侧价格签 | 有 | 绘图栏「标签 · 高亮 › 右侧价格签」：单击在落点右边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3] |
 | 30 | Chart Marker: Left Price Label | 左侧价格签 | 有 | 绘图栏「标签 · 高亮 › 左侧价格签」：单击在落点左边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3] |
-| 31 | Long Position | 多头仓位工具（量与风险控制、账户管理、一键反转；全局，7.0.9） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 多头仓位」单击落一个完整的盒（止盈、止损、入场）、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页有账户规模、风险（百分比或金额）、手数、入场价，量与风险控制有，样式页有止损 / 止盈色与统计；按品种存进工作区；磁吸已有；缺账户管理与一键反转（没有券商账户与下单，账户还没开放） | [#833] | [KB-do-p3]; [CL-709] |
-| 32 | Short Position | 空头仓位工具（同上） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 空头仓位」：同多头仓位，能画、设置窗输入页有账户规模、风险、手数，样式页有止损 / 止盈色与统计，按品种存进工作区，磁吸已有；缺账户管理与一键反转 | [#833] | [KB-do-p3]; [CL-709] |
-| 33 | ZigZag TPO and Profile | 波段 TPO/轮廓（波段自动建 TPO；相对量/速度/密度三种刻度，8.0.12） | 没有 | 有入口：「预测 · 成交量 · 区间 › ZigZag TPO 与 Market Profile」，画不了（正式构建里不列） | [#927] | [KB-do-p3]; [CL-12] |
-| 34 | Brush | 画笔（自由手绘，颜色/粗细，8.0.12） | 有 | 绘图栏「形状 › 画笔」：按住拖动画，松手落下（不吸磁）；选中、整体移动、Delete 删；设置窗样式页有线（颜色、粗细）与背景，另有可见性页；按品种存进工作区 | — | [KB-do-p3]; [CL-12] |
-| 35 | Elliott Impulse Wave (12345) | 艾略特推动浪 | 有 | 绘图栏「形态 · 艾略特 › 艾略特波浪」能画推动浪（12345），其余四种同在「艾略特波浪」小节；单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有颜色、波浪（线宽、标签）、级别、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p3] |
-| 36 | Elliott Correction Wave (ABC) | 艾略特调整浪 | 有 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有颜色、波浪、级别、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p3] |
-| 37 | Elliott Triangle Wave (ABCDE) | 艾略特三角浪 | 有 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有颜色、波浪、级别、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p4] |
-| 38 | Elliott Double Combo Wave (WXY) | 艾略特双重组合 | 有 | 绘图栏「形态 · 艾略特 › 艾略特双重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有颜色、波浪、级别、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p4] |
-| 39 | Elliott Triple Combo Wave (WXYXZ) | 艾略特三重组合 | 有 | 绘图栏「形态 · 艾略特 › 艾略特三重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗有颜色、波浪、级别、坐标、可见性；按品种存进工作区；磁吸已有 | — | [KB-do-p4] |
+| 31 | Long Position | 多头仓位工具（量与风险控制、账户管理、一键反转；全局，7.0.9） | 部分 | 多头仓位能画、能设（PositionStyleRows.tsx）；ATAS 的账户管理与一键反转没有 | [#833] | [KB-do-p3]; [CL-709] |
+| 32 | Short Position | 空头仓位工具（同上） | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p3]; [CL-709] |
+| 33 | ZigZag TPO and Profile | 波段 TPO/轮廓（波段自动建 TPO；相对量/速度/密度三种刻度，8.0.12） | 没有 | 有入口：「ZigZag TPO 与轮廓」，画不了 | [#927] | [KB-do-p3]; [CL-12] |
+| 34 | Brush | 画笔（自由手绘，颜色/粗细，8.0.12） | 有 | 画笔能画，设置窗改颜色粗细 | — | [KB-do-p3]; [CL-12] |
+| 35 | Elliott Impulse Wave (12345) | 艾略特推动浪 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p3] |
+| 36 | Elliott Correction Wave (ABC) | 艾略特调整浪 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p3] |
+| 37 | Elliott Triangle Wave (ABCDE) | 艾略特三角浪 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p4] |
+| 38 | Elliott Double Combo Wave (WXY) | 艾略特双重组合 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p4] |
+| 39 | Elliott Triple Combo Wave (WXYXZ) | 艾略特三重组合 | 有 | 能画、设置窗（样式/文字/坐标/可见周期）、存进工作区、磁吸与 Shift 约束（DrawingSettingsDialog.tsx、model.ts writeDrawings、interact/shift.ts） | — | [KB-do-p4] |
 
 ### 4.2 管理功能
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Global | 全局对象（同品种所有图表共享；存入快照） | 部分 | 绘图栏「同步绘图」的布局内 / 全局同步让同品种的图共用全部画图；没有单个绘图的 Global 开关 | [#694] | [KB-domgmt]; [CL-709] |
-| 2 | Locked | 锁定 | 有 | 单个绘图：右键「锁定 / 解锁」、选中后编辑条的锁、对象树的锁；锁定的拖不动、删不掉（Delete、清除都跳过）；绘图栏「锁定全部绘图」一键锁整张图（`lockDrawings`）；锁状态跟着绘图存进工作区 | — | [KB-domgmt] |
-| 3 | Hidden | 隐藏 | 有 | 单个绘图：右键「隐藏 / 显示」、选中后编辑条、对象树的眼睛；绘图栏「隐藏 › 隐藏绘图」与 Ctrl+Alt+H 一键隐藏整张图的绘图（同一菜单的「隐藏指标」另算）；隐藏的不画、点不中，状态跟着绘图存进工作区 | — | [KB-domgmt] |
-| 4 | Delete Selected / Delete All | 删除选中/全部 | 有 | 选中后按 Delete 或 Backspace 删（可多选，锁定的不删）；右键「删除」；对象树每行有删除；绘图栏「清除 › 删除全部绘图」删全部没锁定的（置灰时写数量，整张图锁着时写已锁定） | — | [KB-domgmt] |
-| 5 | Select All / Remove Selection | 全选/取消选择 | 部分 | 有多选：Shift 或 Ctrl 单击加选，Ctrl / Cmd 在空白处拖框选；Esc 取消选择（点空白处也取消）；没有「全选」 | [#896] | [KB-domgmt] |
-| 6 | Copy All / Copy Selected / Paste | 复制粘贴（7.0.9 可粘贴到下方指标面板） | 部分 | 选中后 Ctrl / ⌘+C 复制（多选复制整组）、Ctrl / ⌘+V 粘贴（落在同样的时间与价格上，跨品种也是），Ctrl / ⌘+D 或右键「克隆」；粘贴的都落在主图的主价格轴上，不能粘到下方指标面板；没有「复制全部」 | [#896] | [KB-domgmt]; [CL-709] |
+| 2 | Locked | 锁定 | 有 | 右键「锁定 / 解锁」（drawing-context-menu.tsx）、types.ts locked | — | [KB-domgmt] |
+| 3 | Hidden | 隐藏 | 有 | 右键「隐藏 / 显示」、types.ts hidden | — | [KB-domgmt] |
+| 4 | Delete Selected / Delete All | 删除选中/全部 | 有 | 右键「删除」、Delete 键、绘图栏「删除全部绘图」 | — | [KB-domgmt] |
+| 5 | Select All / Remove Selection | 全选/取消选择 | 没有 | 没有 | [#896] | [KB-domgmt] |
+| 6 | Copy All / Copy Selected / Paste | 复制粘贴（7.0.9 可粘贴到下方指标面板） | 有 | 复制 / 克隆 / 粘贴（drawing-clipboard.ts） | — | [KB-domgmt]; [CL-709] |
 | 7 | Undo | 撤销 | 有 | 图表 Ctrl+Z 撤销、Ctrl+Y 重做（顶栏也有按钮）：画图、指标、设置的改动，每张图一份历史 | [#696] | [KB-domgmt] |
-| 8 | Common visual settings (Color, Style, Width, behind chart) | 通用外观（置于图表之后） | 部分 | 颜色、线型、线宽、背景等在设置窗样式页与选中后的编辑条里改，改完记成这种工具的默认；层次能调（右键「层次」：置顶、置底、上移、下移，只在绘图之间）；没有「置于图表之后」 | [#692] | [KB-domgmt] |
-| 9 | Save As Default / Reset / Remove / OK | 设为默认等（对象设置窗按钮） | 部分 | 设置窗脚注的「模板」菜单有存为默认、保存绘图模板、恢复默认模板，另有「取消」（退回打开时的样子）与「确定」；窗内没有「删除」按钮（删除走 Delete、右键、对象树） | [#692] | [KB-domgmt] |
-| 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 部分 | 图表 › 对象树（Alt+Shift+O）与目录「对象树」面板逐个列出数据源、指标、绘图，能隐藏、锁定、删除，每行有设置入口（打开绘图设置窗）；没有全选、批量删除（删全部要用绘图栏「清除」） | [#896] | [KB-domgmt]; [KB-chartwin] |
-| 11 | Keep Drawing Mode (Continue Drawing) | 连续绘制（每次点击放置下一个；8.0.13 热键） | 部分 | 绘图栏「保持绘图模式」按钮（也在设置 › 绘图）：开着时画完一个工具不放下，接着画下一个；组按钮双击也能让这一个工具常驻；没有热键 | [#691] | [KB-quicklines]; [CL-12]; [CL-13] |
-| 12 | Drawing Object Timeframes | 对象周期掩码（选择在哪些周期显示；可存模板，8.0.14） | 部分 | 设置窗「可见性」页：逐笔、秒 1–59、分钟 1–59、小时 1–24、日 1–366、周 1–52、月 1–12 各一行（勾加起止），另有「范围」；图表周期不在勾选范围内的绘图不画；模板（只存样式与文字）不带这一页 | [#692] | [KB-quicklines]; [CL-12]; [CL-14] |
-| 13 | Drawing object templates | 对象模板（保存粗细/颜色等；最近模板自动套用） | 有 | 设置窗脚注与选中后编辑条里的「模板」：保存绘图模板（带名字，按工具种类分）、套用、删除、恢复默认；改样式时自动记成这种工具的默认，下一个同种绘图从它起步（相当于最近一次的样式自动套用）；存在个人偏好里 | — | [CL-709]; [KB-quicklines] |
-| 14 | Drawing panel (toolbar) | 绘图面板（选择工具、收藏、模板、尺寸 Small/Medium/Large） | 部分 | 左侧绘图栏：分组悬停展开选工具、工具菜单里点星收藏、可收起 / 展开，设置「绘图」页能隐藏；模板在设置窗与编辑条里（不在栏上）；没有 Small / Medium / Large 尺寸 | [#912] | [KB-quicklines] |
-| 15 | Favorites quick access toolbar | 收藏快捷条（全局、可拖动、图标大小与宽度可调，8.0.14） | 部分 | 绘图栏「收藏条」开关：浮在图上，列出收藏的工具，点一下拿起；能拖动（位置存进个人偏好，所有图共用），右键可横放 / 竖放、隐藏；不能调图标大小与宽度 | [#912] | [CL-14] |
-| 16 | Drawing on several charts | 跨图绘制（一处选工具，在另一图上画） | 没有 | 没有：拿起的工具只作用在这一张图上；「同步绘图」共用的是画好的图，不是工具 | [#926] | [KB-quicklines] |
+| 8 | Common visual settings (Color, Style, Width, behind chart) | 通用外观（置于图表之后） | 有 | 设置窗样式页与「层次」置前置后（drawing-context-menu.tsx order） | — | [KB-domgmt] |
+| 9 | Save As Default / Reset / Remove / OK | 设为默认等（对象设置窗按钮） | 部分 | 设置窗有模板菜单（存 / 套用，TemplatesMenu）；没有「设为默认」「重置」 | [#692] | [KB-domgmt] |
+| 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 部分 | 图表 › 对象树（Alt+Shift+O）与目录「对象树」面板逐个列出绘图，能隐藏、锁定、删除（#633）；没有全选、批量删除 | [#896] | [KB-domgmt]; [KB-chartwin] |
+| 11 | Keep Drawing Mode (Continue Drawing) | 连续绘制（每次点击放置下一个；8.0.13 热键） | 有 | 保持绘图模式（use-drawings.ts keepDrawing） | — | [KB-quicklines]; [CL-12]; [CL-13] |
+| 12 | Drawing Object Timeframes | 对象周期掩码（选择在哪些周期显示；可存模板，8.0.14） | 有 | 设置窗「可见性」按周期显示（VisibilityTab.tsx、types.ts IntervalVisibility） | — | [KB-quicklines]; [CL-12]; [CL-14] |
+| 13 | Drawing object templates | 对象模板（保存粗细/颜色等；最近模板自动套用） | 有 | 绘图模板按种类存（kit/drawing-tools.ts DrawingTemplate） | — | [CL-709]; [KB-quicklines] |
+| 14 | Drawing panel (toolbar) | 绘图面板（选择工具、收藏、模板、尺寸 Small/Medium/Large） | 部分 | 绘图栏分组、收藏、模板；没有 Small/Medium/Large 尺寸 | [#912] | [KB-quicklines] |
+| 15 | Favorites quick access toolbar | 收藏快捷条（全局、可拖动、图标大小与宽度可调，8.0.14） | 部分 | 浮动收藏条可拖、可竖放（FavoritesToolbar.tsx）；不能调图标大小与宽度 | [#912] | [CL-14] |
+| 16 | Drawing on several charts | 跨图绘制（一处选工具，在另一图上画） | 没有 | 没有 | [#926] | [KB-quicklines] |
 | 17 | Magnet Sensitivity | 磁吸灵敏度 | 有 | 设置 › 绘图「磁吸范围」（10–100px，默认 50，磁吸选「弱」时能改）：只管绘图的落点和拖锚点，十字线的弱吸附固定 10px 不变；绘图栏「磁吸 关/弱/强」，Shift 临时关、Ctrl 反转 | — | [KB-visual] |
 | 18 | Keep Selected Objects / Selection colors | 保持选中/选中色 | 没有 | 没有 | [#896] | [KB-visual] |
 | 19 | Auto Transform Horizontal / Vertical Lines | 线自动变换 | 没有 | 没有 | [#896] | [KB-visual] |
-| 20 | Grouping | 对象分组（右键菜单或 Drawing Objects 按钮，7.0.9） | 没有 | 没有：对象树与右键菜单都没有「分组」（绘图数据里有 group 字段，没有界面去设它） | [#896] | [CL-709] |
-| 21 | Drag-by-area | 按区域拖动（去掉中心点，8.0.13） | 有 | 带填充的图形（矩形、椭圆、三角形、通道、形态等）点内部就能整体拖动，不必找中心点 | — | [CL-13] |
-| 22 | Transfer global objects to Smart DOM | 全局对象转盘口（Horizontal line、ray、Highlight Y、Rectangle；价上/价下放置，8.0.15） | 没有 | 没有：盘口（市场深度）面板没有对象层，图上的水平线、水平射线、价格带高亮、矩形不能转过去 | [#926] | [CL-15] |
+| 20 | Grouping | 对象分组（右键菜单或 Drawing Objects 按钮，7.0.9） | 没有 | 没有 | [#896] | [CL-709] |
+| 21 | Drag-by-area | 按区域拖动（去掉中心点，8.0.13） | 没有 | 没有 | [#896] | [CL-13] |
+| 22 | Transfer global objects to Smart DOM | 全局对象转盘口（Horizontal line、ray、Highlight Y、Rectangle；价上/价下放置，8.0.15） | 部分 | 开着的 #2091 把同品种告警线与水平线画进市场深度价格列；没合，矩形 / Highlight Y 不在内 | [#926] | [CL-15] |
 | 23 | Drawing objects in Heatmap (incl. 3D) | 热力图中绘图（Stage 2；3D 可用） | 没有 | 热力图面板没有绘图栏 | [#926] | [CL-X]; [CL-14] |
 | 24 | Horizontal price alert line (context menu) | 右键加告警线（7.0.9） | 有 | 图上右键「在 <价> 添加告警…」或 Alt+A → 琥珀色告警虚线，能拖着改价、双击编辑（`ChartBody.tsx`、`alert-lines.ts`） | — | [CL-709] |
-| 25 | Alert sound library with preview | 告警音库（8.0.12） | 部分 | 菜单 › 设置 › 声音：「按事件」列出价格提醒、Smart Tape 提醒、数据源与本机服务连上 / 断开，每个能单独开关、选音、试听，另有三种音高「轻提醒」的试听；音是现合成的几种，不能导入自己的音频文件；订单类事件等交易接入再出开关 | [#744] | [CL-12] |
-| 26 | Quick-line delete button | 速画线删除钮（悬停/选中显示） | 部分 | 没有速画线（见第 2 节「Quick lines from scales」）；选中任一绘图时，编辑条上有删除钮（选中才显示，悬停不出） | [#896] | [KB-quicklines] |
-| 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 部分 | Alt+H / J / C / F / W、Alt+Shift+R 选中水平线、水平射线、十字线、斐波回撤、锚定 VWAP、矩形；Ctrl+C / V / D 复制粘贴克隆，Delete 删，Esc 取消，Alt+Shift+O 开对象树；都能在菜单 › 设置 › 快捷键里改键；趋势线、垂直线的 Alt+T、Alt+V 让给了足迹内容；其他工具没有键 | [#698] | [KB-domgmt]; [KB-hotkeys] |
-| 28 | Double-click opens clicked object's settings | 双击开对应设置（与指标重叠时，8.0.15） | 有 | 双击图上的绘图开它的设置窗（折线类双击是结束、文字类双击是改字，不开设置窗）；双击告警线打开告警编辑 | — | [CL-15] |
-| 29 | Drawings survive instrument outages | 断供保留（8.0.15） | 有 | 绘图按品种存在工作区里，不依赖行情连接：断线、换数据源再连上，画好的图还在 | — | [CL-15] |
-| 30 | Line thickness scales with DPI | 线宽随 DPI（8.0.14） | 有 | 绘图层按设备像素比缩放后再画，线宽用 CSS 像素，高分屏上线宽跟着 DPI 变粗 | — | [CL-14] |
+| 25 | Alert sound library with preview | 告警音库（8.0.12） | 部分 | 菜单 › 设置 › 声音 能试听「告警」与三种「轻提醒」；音色固定，价格告警只有一种声，不能从音库里选 | [#744] | [CL-12] |
+| 26 | Quick-line delete button | 速画线删除钮（悬停/选中显示） | 没有 | 没有 | [#896] | [KB-quicklines] |
+| 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 有 | 11 个绘图热键在快捷键表 drawing 类，能改键（hotkeys/hotkey-table.ts） | — | [KB-domgmt]; [KB-hotkeys] |
+| 28 | Double-click opens clicked object's settings | 双击开对应设置（与指标重叠时，8.0.15） | 有 | 双击开对应设置（chart/use-settings-on-double-click.ts） | — | [CL-15] |
+| 29 | Drawings survive instrument outages | 断供保留（8.0.15） | 有 | 绘图按品种存在工作区，断线不丢（model.ts writeDrawings；未在浏览器验） | — | [CL-15] |
+| 30 | Line thickness scales with DPI | 线宽随 DPI（8.0.14） | 部分 | 画布按 DPR 缩放，线宽是否随 DPI 未核 | [#897] | [CL-14] |
 
 ## 5. Smart DOM（智能盘口）
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 21 行，新增 3 行（出处 [CL-16]），已无「等后端」。issue 列：[#2446] = M1 工作区外壳（5.28）；[#2447] = M2 模块联动（新增「Sync scale with chart」）。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M3 Smart DOM 补齐：5.18、5.19、5.20、5.21、5.22、5.23、5.43、5.45、5.47、5.48、5.49、5.50、5.53、5.54、5.57、5.59、5.72、新增「Global lines snap to row edge」；M6 交易交互补齐（只对加密账户）：5.41、5.42。
 
 我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买挂单、主动买、价格、主动卖、卖挂单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
 
@@ -692,7 +715,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 5 | My orders | 我的订单（全部活动限价/止损单） | 有 | 盘口「我的挂单」列（有交易账户时出现）：这个账户在这个品种上全部挂着的限价 / 止损单，按档位归行写未成交数量（止损前加 S），买绿卖红；读屏摘要里写「我的挂单」；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
 | 6 | My buy orders | 我的买单（X 钮撤买单） | 有 | 挂单列里买单格最右一截是叉，点它撤这一档的买单；中键或 Ctrl+点某一档撤那一档全部挂单；顶部「撤全部」撤这个品种全部；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols]; [KB-tfdom] |
 | 7 | My sell orders | 我的卖单（X 钮撤卖单） | 有 | 同第 6 行，卖单（挂单列买卖共用一列，按买卖着色） | [#899] | [KB-cols]; [KB-tfdom] |
-| 8 | Queue | 排队量（模拟估算，不保证成交顺序；加密缩写 8.0.12） | 没有 | 没有排队量列：「我的挂单」列只写未成交数量，不估排队位置 | [#899] | [KB-cols]; [CL-12] |
+| 8 | Queue | 排队量（模拟估算，不保证成交顺序；加密缩写 8.0.12） | 没有 | 排队位置要逐单（MBO）；建议不做（加密无 MBO） | [#171] | [KB-cols]; [CL-12] |
 | 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 部分 | 市场深度「盈亏」列（默认收起）：每一档写在那个价平仓的浮盈（金额，涨跌色）；Price / Ticks 等显示方式与订单没有（#1732）；证据 e2e/dom-position.spec.ts | [#899] | [KB-cols]; [ATAS-domupd] |
 | 10 | Latest trade quantity | 最新成交量 | 有 | 「最新成交」列（默认隐藏，设置 › 列打开）：最后一笔成交的量写在它按方向归到的那一档，按买卖着色加粗 | [#164] | [KB-cols] |
 | 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 部分 | 「我的挂单」列加顶部交易条：数量预设（最小量、×2、×5、×10）与数量框（按品种记住）、持仓读数（数量、均价、浮动盈亏）、平仓 / 撤全部 / 反手；拖挂单到另一档改价（OKX 走改单，QMT 撤了重下）；没有 FIFO / LIFO、点最优价市价成交、热键下单；市价另一侧点下止损单，OKX 走条件单（order-algo），挂着可拖动改触发价、可撤（#1702）；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
@@ -712,22 +735,22 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 25 | Toolbar: Instrument ticker | 品种 | 有 | 工具条品种块 | — | [KB-domov] |
 | 26 | Toolbar: Scale function | 价格档合并 | 有 | 工具条「价位合并」（`GroupingTool`） | — | [KB-domov]; [KB-scale] |
 | 27 | Toolbar: Clone window | 克隆窗口 | 有 | 格子头右键「克隆」（`PaneFrame.tsx`）；不在 DOM 工具条上 | — | [KB-domov] |
-| 28 | Toolbar: Layout selection | 布局选择 | 没有 | 没有工作区内多布局 | [#883] | [KB-domov] |
+| 28 | Toolbar: Layout selection | 布局选择 | 没有 | 没有工作区内多布局 | [#2446] | [KB-domov] |
 | 29 | Toolbar: Window grouping | 窗口联动组 | 有 | 工具条 Group（A–D） | — | [KB-domov] |
 | 30 | Toolbar: Smart DOM settings | 设置 | 有 | 工具条设置 | — | [KB-domov] |
-| 31 | Toolbar: Trading panel | 交易面板开关 | 没有 | 交易条（数量预设、持仓读数、平仓、撤全部、反手）一直在盘口顶部，没有显隐开关；没有账户时灰着并给「连接交易账户」 | [#900] | [KB-domov] |
+| 31 | Toolbar: Trading panel | 交易面板开关 | 部分 | 有交易账户时自动出交易条（DomTradeBar.tsx）；没有手动开关 | [#900] | [KB-domov] |
 | 32 | Toolbar: Topmost | 置顶 | 没有 | 建议不做：浏览器里没有窗口置顶 | [#171] | [KB-domov] |
-| 33 | Toolbar: Trading account | 交易账户（与面板账户同步） | 有 | 交易条里「下单账户」下拉（能下单的账户多于一个时出现），跟下单面板共用同一个选择（偏好 tradeAccount）；盘口不含回放账户 | — | [KB-domov]; [KB-domtp] |
-| 34 | Toolbar: Fast volume input | 快速数量 | 有 | 交易条数量框加「min、×2、×5、×10」预设，数量按品种记住上次用的 | — | [KB-domov] |
-| 35 | Toolbar: Flatten | 全平（撤全部单并市价平仓） | 有 | 交易条「平仓」：撤这个品种的挂单再市价平；「撤全部」撤这个品种全部挂单；一键交易关着时平仓先确认 | — | [KB-domov]; [KB-tfdom] |
-| 36 | Toolbar: Lock trading | 锁定交易（防误点） | 部分 | 顶栏的全局交易锁对盘口生效：锁着时新单与反手灰着并写原因，撤单、平仓照常（Gateway 只拒加风险的）；盘口工具条与右键菜单里没有单独的锁钮 | [#900] | [KB-domov] |
+| 33 | Toolbar: Trading account | 交易账户（与面板账户同步） | 有 | 交易条账户选择（DomTradeBar.tsx pickAccount），账户跨模块共享（#1702） | — | [KB-domov]; [KB-domtp] |
+| 34 | Toolbar: Fast volume input | 快速数量 | 有 | 数量预设（最小量、×2、×5、×10）与数量框，按品种记住 | — | [KB-domov] |
+| 35 | Toolbar: Flatten | 全平（撤全部单并市价平仓） | 有 | 「平仓」先撤这个品种挂单再市价平（网关），另有「撤全部」 | — | [KB-domov]; [KB-tfdom] |
+| 36 | Toolbar: Lock trading | 锁定交易（防误点） | 有 | 全局交易锁在盘口生效：锁着只灰加风险的动作（DomTradeBar.tsx 注释，#1702） | — | [KB-domov] |
 | 37 | Toolbar: Center | 居中（单个或全部 DOM；双击价格列居中） | 有 | 工具条「回到中间」、右键「回到中间」「全部回到中间」、双击表格回到中间、热键 | [#164] | [KB-domov] |
-| 38 | Context menu (Lock trading / Trading Panel / Settings / Clone window / Layouts / Working layers / Module information) | 右键菜单 | 部分 | DOM 表上右键：回到中间、全部回到中间、清空主动买卖、清空挂单增减、复制面板、设置；没有交易项（锁定交易、交易面板），也没有布局、工作层、模块信息 | [#880] | [KB-domov]; [KB-domtp] |
-| 39 | One-Click Mode | 一键下单（关闭时弹确认） | 有 | 一键交易开关是全局的（图表设置与仓位表设置的「交易」页里改）：关着（默认）时点价下单、平仓、反手先弹确认框，打开后直接发；盘口自己的设置里没有这个开关 | — | [KB-domset] |
-| 40 | Close Outstanding Orders when position is closed | 平仓撤余单 | 部分 | 平仓与反手时 Gateway 先撤这个品种的全部挂单，是固定做法，没有可开关的选项；括号单与保护单一边成交后对侧自动撤 | [#900] | [KB-domset] |
-| 41 | Stop Limit Slippage | 止损限价滑点 | 没有 | 盘口下的止损单触发后是市价（OKX 条件单委托价为 -1），没有止损限价的滑点设置；回放账户开户时的滑点跳数只管模拟撮合 | [#900] | [KB-domset] |
-| 42 | Stop as StopLimit | 止损转止损限价 | 没有 | 盘口点价只下止损单，没有「止损转止损限价」开关；止损限价要在下单面板「条件」页下 | [#900] | [KB-domset] |
-| 43 | Visual: Rows Height / Background / Active Orders Border / Header / Button | 外观设置 | 没有 | 设置只有主题（Ocean / KATANA）与热力灵敏度；行高固定 20px，背景、表头、订单边框、按钮样式都不可调 | [#739] | [KB-domset] |
+| 38 | Context menu (Lock trading / Trading Panel / Settings / Clone window / Layouts / Working layers / Module information) | 右键菜单 | 部分 | DOM 表上右键：回到中间、全部回到中间、清空主动买卖、清空挂单增减、复制面板、设置；交易项等后端，没有布局、工作层、模块信息 | [#880] | [KB-domov]; [KB-domtp] |
+| 39 | One-Click Mode | 一键下单（关闭时弹确认） | 有 | 一键交易关着时平仓、反手先确认（kit/one-tap.ts、use-dom-trading.ts confirming） | — | [KB-domset] |
+| 40 | Close Outstanding Orders when position is closed | 平仓撤余单 | 部分 | 平仓时网关先撤挂单；不是可关的选项 | [#900] | [KB-domset] |
+| 41 | Stop Limit Slippage | 止损限价滑点 | 没有 | 止损限价滑点没有 | [#900] | [KB-domset] |
+| 42 | Stop as StopLimit | 止损转止损限价 | 没有 | 止损转止损限价没有 | [#900] | [KB-domset] |
+| 43 | Visual: Rows Height / Background / Active Orders Border / Header / Button | 外观设置 | 没有 | 设置只有主题（Ocean / KATANA）与热力灵敏度；行高固定 20px，背景、表头不可调；订单边框、按钮等后端 | [#739] | [KB-domset] |
 | 44 | Volume Display (Minimize volume values, digits) | 量值缩写 | 有 | 「数字缩写」开关（K / M / B）与「数量小数位」；可切币或美元 | [#164] | [KB-domset] |
 | 45 | Auto-Center (interval ≤10h, speed) | 自动居中（偏离 10 tick 自动居中） | 部分 | 没滚过时买一一直停在中间行；滚过之后，买一离中间超过「自动回中」设的行数就自动回中；没有间隔与速度参数 | [#739] | [KB-domset]; [ATAS-domupd] |
 | 46 | Center Line (Show / Width / Color) | 中心线 | 有 | 「中心线」开关、粗细（1–5 px）、颜色（留空用主题色），画在中间那一行上沿 | [#164] | [KB-domset] |
@@ -737,16 +760,16 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 50 | Design mode | 设计模式（按钮尺寸/颜色/文字/位置、列宽/对齐/显隐） | 没有 | 只有设置 › 列的显隐与列宽 | [#880] | [KB-design] |
 | 51 | Templates (Load / Reset / Defaults / Add / Save / Delete / Rename / Export / Import) | 盘口模板 | 有 | 工具条模板 + 管理模板窗，九个动作都在（`kit/templates.ts`、`TemplatesDialog.tsx`） | — | [KB-domtpl] |
 | 52 | Simple Order Entry | 简单下单（现价下点=Buy Limit、上点=Buy Stop、点最优 Ask=Buy Market） | 部分 | 左键点价挂限价（现价下买、上卖），市价另一侧点是止损单（OKX 走条件单 order-algo，#1702）；没有点最优 Ask 市价成交；证据 e2e/dom-trading.spec.ts | [#900] | [KB-tfdom] |
-| 53 | Manual Order Entry | 手动下单（左键 Limit、右键 Stop） | 部分 | 左键点价按价在市价哪一边自动挂限价或止损单（同第 52 行）；右键是菜单，不下止损，也没有按住 V 点击；手动指定类型的模式没有 | [#900] | [KB-tfdom] |
-| 54 | MKT button | 市价按钮（Bids 列买、Asks 列卖） | 没有 | 没有市价按钮；点买挂单列、卖挂单列下的是那一档价的限价单或止损单 | [#900] | [KB-tfdom] |
-| 55 | Move order (click / Drag & Drop) | 改价（选中后点新价或拖拽） | 部分 | 拖「我的挂单」格子到另一档改价（OKX 走改单，QMT 撤了重下并先预检；止损单改触发价）；没有「选中后点新价」的点选方式 | [#900] | [KB-tfdom] |
-| 56 | Cancel by right-click / Cancel All | 撤单 | 部分 | 买挂单列格子最右一截的叉撤这一档的单，中键或 Ctrl+点撤这一档全部，交易条「撤全部」撤这个品种全部挂单；右键是菜单，不撤单 | [#900] | [KB-tfdom] |
-| 57 | SL / TP placement mode | 止损止盈放置（悬停行显示 SL/TP 钮） | 没有 | 悬停行没有 SL/TP 按钮；盘口下的单不带止盈止损，持仓后在图上拖线或仓位簿「保护仓位…」设 | [#900] | [KB-tfdom] |
-| 58 | Reverse | 反手 | 有 | 交易条「反手」（有持仓时可点）：平掉再反向开同样多，反向那一半要过风控与保证金；双向持仓账户没有反手 | — | [KB-tfdom] |
-| 59 | Stop Orders Mode (hold V) | 止损下单模式（按住 V 点击下 Stop） | 没有 | 没有按住 V 的止损模式；点到市价另一侧时自动下止损单（第 4、52 行） | [#900] | [KB-tfdom] |
-| 60 | Exit Strategy (SL/TP) in DOM | 盘口出场策略（见第 7 节） | 没有 | 盘口里没有出场策略设置；下单面板「出场」随单带止盈止损，持仓后在保护仓位框或图上拖线设 | [#900] | [KB-aes]; [KB-sltp] |
-| 61 | Smart DOM Trading panel | 盘口交易面板（Account、Volume、TIF、Route、Order Type、Stop/Limit Price、Order Flags、Cross-Trading Instrument） | 部分 | 盘口顶部交易条：账户选择、数量与预设、持仓读数、平仓、撤全部、反手；没有有效期、路由、订单类型、价格框、下单标记（Order Flags）、交叉交易品种；这些在下单面板里（第 7 节） | [#899] | [KB-domtp] |
-| 62 | Close All (emergency) | 紧急全平（底栏） | 部分 | 盘口交易条「平仓」平这个品种并撤其挂单；运行中心有「急停」（锁交易、撤挂单，保护单留着）；盘口底栏没有一键平全部账户全部品种 | [#900] | [KB-domtp] |
+| 53 | Manual Order Entry | 手动下单（左键 Limit、右键 Stop） | 部分 | 左键限价、市价另一侧止损；没有右键 Stop | [#900] | [KB-tfdom] |
+| 54 | MKT button | 市价按钮（Bids 列买、Asks 列卖） | 没有 | 没有 MKT 按钮 | [#900] | [KB-tfdom] |
+| 55 | Move order (click / Drag & Drop) | 改价（选中后点新价或拖拽） | 有 | 拖挂单到另一档改价（OKX 改单、QMT 撤了重下） | — | [KB-tfdom] |
+| 56 | Cancel by right-click / Cancel All | 撤单 | 有 | 叉撤一档、中键 / Ctrl+点撤一档全部、「撤全部」 | — | [KB-tfdom] |
+| 57 | SL / TP placement mode | 止损止盈放置（悬停行显示 SL/TP 钮） | 没有 | 没有悬停行的 SL/TP 钮 | [#900] | [KB-tfdom] |
+| 58 | Reverse | 反手 | 有 | 交易条「反手」 | — | [KB-tfdom] |
+| 59 | Stop Orders Mode (hold V) | 止损下单模式（按住 V 点击下 Stop） | 没有 | 没有按住 V 下止损 | [#900] | [KB-tfdom] |
+| 60 | Exit Strategy (SL/TP) in DOM | 盘口出场策略（见第 7 节） | 没有 | 盘口里没有出场策略 | [#900] | [KB-aes]; [KB-sltp] |
+| 61 | Smart DOM Trading panel | 盘口交易面板（Account、Volume、TIF、Route、Order Type、Stop/Limit Price、Order Flags、Cross-Trading Instrument） | 部分 | 账户、数量、持仓读数有；TIF、单类型、Order Flags 在下单面板，不在盘口 | [#899] | [KB-domtp] |
+| 62 | Close All (emergency) | 紧急全平（底栏） | 部分 | 这个品种的平仓 / 撤全部有；跨品种紧急全平在运行中心「一键全停」 | [#900] | [KB-domtp] |
 | 63 | Hotkey: Center Smart DOM | 热键：居中 | 有 | 热键 C（表有焦点时），也在右键菜单里标着 | [#164] | [KB-hotkeys] |
 | 64 | Hotkey: Center All Smart DOM Windows | 热键：全部居中 | 有 | 热键 Shift+C，右键「全部回到中间」 | [#164] | [KB-hotkeys] |
 | 65 | Hotkey: Clear Current Trades | 热键：清当前成交 | 有 | 热键 Ctrl/Cmd+R 清空主动买卖与最新成交 | [#164] | [KB-hotkeys] |
@@ -756,10 +779,15 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 69 | Hotkey: Apply Auto Scale | 热键：自动档距（Ctrl/Cmd+A） | 有 | 热键 Ctrl/Cmd+A：价位合并回到自动 | [#164] | [KB-hotkeys] |
 | 70 | Hotkey: Change Scale / Large Scale Change | 热键：改档距（Ctrl；Shift+Ctrl） | 有 | Ctrl/Cmd+滚轮换一档，再按 Shift 一次换三档 | [#164] | [KB-hotkeys] |
 | 71 | Hotkey: Increase / Decrease Scale | 热键：档距 ±（+ / −） | 有 | 热键 = / −：价位合并加大 / 减小一档 | [#164] | [KB-hotkeys] |
-| 72 | Global drawing objects in DOM | 全局对象入盘口（H line、ray、Highlight Y、Rectangle，8.0.15） | 没有 | 没有：盘口（市场深度）面板没有对象层，图上的水平线、水平射线、价格带高亮、矩形不能转过去 | [#926] | [CL-15] |
-| 73 | Right-click Bid/Ask stop-order guard | 防右键误下止损（8.0.15） | 部分 | 右键不下单，不会误下止损；左键点到市价另一侧会下止损单，一键交易关着时先弹确认框；没有单独的防误点开关 | [#900] | [CL-15] |
+| 72 | Global drawing objects in DOM | 全局对象入盘口（H line、ray、Highlight Y、Rectangle，8.0.15） | 没有 | 没有绘图 | [#926] | [CL-15] |
+| 73 | Right-click Bid/Ask stop-order guard | 防右键误下止损（8.0.15） | 没有 | 建议不做：我们右键不下单，没有误下止损的路径 | [#171] | [CL-15] |
+| 74 | Existing orders shown on open | 打开即显示已有挂单与保护单 | 有 | 我的挂单列读网关现有委托 | — | [CL-16] |
+| 75 | Global lines snap to row edge | 全局线吸附行边 | 没有 | 盘口没有对象层；#2091 在做 | — | [CL-16] |
+| 76 | Sync scale with chart | 与图表同步档距 | 没有 | 见 11.12、#881 | [#2447] | [CL-16] |
 
 ## 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 0 行，新增 0 行，已无「等后端」。issue 列：[#2446] = M1 工作区外壳（6.38、6.47）；[#2447] = M2 模块联动（6.28）。
 
 对应面板：智能磁带（`src/panels/tape/`）、Bid/Ask Tape（`src/panels/bid-ask-tape/`）、所有价格（`src/panels/all-prices/`）。设置项都核对过有人读（`tape-settings.ts`、`tape-alerts.ts`、各 Body）。
 
@@ -792,7 +820,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 25 | Alerts: Selection Background Color / Highlight full row | 告警高亮 | 有 | 每条的底色、整行高亮开关 | — | [KB-tapealert] |
 | 26 | Alerts: Enable Sound Alert / Sound File | 告警声音（sounds 文件夹） | 部分 | 每条可「响一声」，选低 / 中 / 高三个音高；不能选声音文件 | [#915] | [KB-tapealert] |
 | 27 | Templates (Add / Save) | 成交带模板 | 有 | 工具条模板（九个动作） | — | [KB-tape] |
-| 28 | Historical mode (via Linked Windows) | 历史模式（图上两点选区间、Esc 重选、←→ 平移） | 没有 | 不能在图上选一段看那段的成交；行情回放时全部图表范围内磁带跟着回放走是另一回事 | [#915] | [KB-histmode] |
+| 28 | Historical mode (via Linked Windows) | 历史模式（图上两点选区间、Esc 重选、←→ 平移） | 没有 | 不能在图上选一段看那段的成交；行情回放时全部图表范围内磁带跟着回放走是另一回事 | [#2447] | [KB-histmode] |
 | 29 | Real Time mode (Linked Windows) | 实时模式 | 有 | 默认实时；同联动组换品种跟着换 | — | [KB-histmode] |
 | 30 | Freeze Feature (plan) | 冻结功能（Plus 起） | 有 | 工具条「冻结」（画面停住、成交照收）；不分资费 | — | [ATAS-pricing] |
 | 31 | Bid/Ask Tape: Time | 时间 | 有 | Bid/Ask Tape › 时间列 | — | [KB-batape] |
@@ -802,7 +830,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 35 | Bid/Ask Tape: Bid Trades Size | Bid 成交量 | 有 | 「Bid 成交」列 | — | [KB-batape] |
 | 36 | Bid/Ask Tape: Between Trades Size | 价差内成交量 | 有 | 「价差内」列 | — | [KB-batape] |
 | 37 | Bid/Ask Tape: Ask Trades Size | Ask 成交量 | 有 | 「Ask 成交」列 | — | [KB-batape] |
-| 38 | Bid/Ask Tape toolbar (Linked window / Instruments manager / Freeze / Clone / Layouts / Settings / Topmost) | 工具条 | 部分 | 有 Group、品种、冻结、清空、模板、设置，克隆在右键「复制面板」；没有布局、置顶 | [#915] | [KB-batape] |
+| 38 | Bid/Ask Tape toolbar (Linked window / Instruments manager / Freeze / Clone / Layouts / Settings / Topmost) | 工具条 | 部分 | 有 Group、品种、冻结、清空、模板、设置，克隆在右键「复制面板」；没有布局、置顶 | [#2446] | [KB-batape] |
 | 39 | Bid/Ask Tape: Save to file (CSV) | 导出 CSV | 有 | 右键「导出 CSV」 | — | [KB-batape] |
 | 40 | Bid/Ask Tape: Reset (Ctrl+R in X) | 重置（清数据保留列设置，8.0.15） | 有 | 工具条「清空」/ Ctrl+R，清表与 Delta、设置不动 | — | [KB-batape]; [CL-15] |
 | 41 | Bid/Ask Tape colors (Background / Buy / Sell / Between / Font size) | 配色 | 有 | 设置配色（背景、买、卖、价差内、价差外）与字号行高 | — | [KB-batape] |
@@ -811,117 +839,126 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 44 | All Prices: Price Scale | 价格档 | 有 | 工具条 / 设置「价位合并」 | — | [KB-allprices] |
 | 45 | All Prices: max-value highlighting | 极值着色（Volume/Trades 最大红；Delta 正负极值绿/红） | 有 | 最大成交量与笔数高亮、Delta 正负极值绿红；另有 Bid / Ask 大的亮小的暗 | — | [KB-allprices] |
 | 46 | All Prices: Save to File (CSV) / Reset / Change Instrument / Clone Window / Settings toggle | 右键操作 | 有 | 右键：导出 CSV、重置、复制面板、换品种、设置 | — | [KB-allprices] |
-| 47 | All Prices: Linked Window / Layouts / Topmost | 窗口控件 | 部分 | 有联动组；没有布局、置顶 | [#915] | [KB-allprices] |
+| 47 | All Prices: Linked Window / Layouts / Topmost | 窗口控件 | 部分 | 有联动组；没有布局、置顶 | [#2446] | [KB-allprices] |
 
 ## 7. Trading（交易）
 
-下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016、0029）。2026-11-28 重判时能经网关下单的账户有三类：回放账户、本地模拟盘、OKX 模拟盘（决策记录 0048；下单、改单、撤单、平仓、带止盈止损，回报对账进台账），QMT 另经自己的通道；OKX 实盘密钥只存不连，实盘下单没有。入口有下单面板、市场深度的交易条与点价下单、图上的委托线与持仓线、仓位簿；Agent 只能提交待确认订单，人在顶栏接受。各入口对哪类账户生效不一样，逐行写明。
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 69 行，新增 5 行（出处 [CL-16]），已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M6 交易交互补齐（只对加密账户）：7.12、7.15、7.23、7.24、7.34、7.35、7.46、7.47、7.48、7.49、7.50、7.51、7.87、7.88、7.91、7.92、新增「Position size from monetary risk」、新增「OCO first-leg badge」、新增「Flatten Account」。还没排进模块：新增「Ten display currencies」、新增「Ctrl+O change instrument」。
+
+下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和「待确认 N」入口（Agent 提交的订单、台账补录、改面板等动作都在这里等人确认），Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键菜单里平铺的买卖两项、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键菜单里平铺的买卖两项（随价在现价的哪一边：下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；回放交易时可用，别的时候置灰写「没有账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「盘口交易」（ATAS 的 DOM Trader）；图表设置「交易」页（数量、交易面板、盘口交易；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「交易账户」一块写明实盘账户还没开放（没有置灰按钮，#380）；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Market order | 市价单 | 有 | 下单面板「市价」页、图上买卖条（回放与本地模拟盘账户）、盘口平仓与反手都走 Gateway 的市价单；回放、本地模拟盘、OKX 模拟盘能下，OKX 实盘账户未开放下单；Agent 只能提交待确认订单，人在顶栏接受 | — | [KB-tpclass] |
-| 2 | Limit order | 限价单 | 有 | 下单面板「限价」页能下，可随单带有效期与止盈止损；盘口点价、图上「+」菜单与右键菜单也下限价单；回放、本地模拟盘、OKX 模拟盘能下，实盘账户未开放 | — | [KB-tpclass] |
-| 3 | Stop order | 止损单 | 有 | 下单面板「条件 › 止损」页能下止损单（触发后变市价单）；OKX 模拟盘走条件单（order-algo，按最新价触发）；图上右键、「+」菜单与盘口点价在市价另一侧也下止损单 | — | [KB-tfchart] |
-| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 有 | 下单面板「条件 › 止损限价」页能下（触发后变限价单，OKX 走条件单并带委托价）；回放账户开户时可设市价与止损单的滑点跳数；盘口与图上没有止损限价入口，要在下单面板下 | — | [KB-tradeset]; [KB-domset] |
-| 5 | Conditional order | 条件单（Stop Price / Limit Price） | 有 | 下单面板「条件」页：止损、止损限价，填触发价（与限价）；OKX 模拟盘的条件单在盘口能拖触发价改价、能撤；条件单不带止盈止损（照 TradingView） | — | [KB-domtp] |
-| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 下单面板「出场」开止盈止损，随入场单一起挂、二选一（一边成交另一边撤；回放与本地模拟盘由场所模拟，OKX 随单带 attachAlgoOrds 由交易所侧撮合）；回放账户还能给持仓补设止盈止损（保护仓位框、图上拖线），同样二选一；没有任意两张单的 OCO | [#843] | [KB-tfchart]; [KB-tpclass] |
-| 7 | TIF: Day | 当日有效 | 没有 | 有效期只有 GTC、IOC、FOK、只做 Maker 四种（Tif 类型），没有当日有效 | [#843] | [KB-tpclass] |
-| 8 | TIF: GTC | 撤销前有效 | 有 | 不选就是 GTC，所有账户都支持；下单面板限价单「更多设置 › 有效期」里可见，回放与本地模拟盘账户只有 GTC，写成文字不给下拉 | — | [KB-tpclass] |
-| 9 | TIF: FOK | 全成或撤（Replay 支持 FOK，7.0.9） | 部分 | OKX 模拟盘：下单面板限价单「更多设置 › 有效期」可选 FOK，随单发给 OKX（ordType fok）；回放与本地模拟盘账户只有 GTC，没有 FOK；市价与条件单没有有效期选项 | [#843] | [KB-tpclass]; [CL-709] |
-| 10 | TIF: IOC | 即成余撤 | 有 | OKX 模拟盘：下单面板限价单「更多设置 › 有效期」可选 IOC，随单发给 OKX（ordType ioc）；回放与本地模拟盘账户只有 GTC；市价与条件单没有有效期选项 | — | [KB-tpclass] |
-| 11 | GTD (Binance futures limits) | 指定日有效（7.0.9 连接器项） | 没有 | 有效期类型里没有 GTD（Tif 只有 GTC、IOC、FOK、post_only） | [#843] | [CL-709] |
-| 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 没有 | 下单面板与下单请求里都没有「只减仓」开关；网关只在平仓、反手的平仓半边与止盈止损单上自动按只减仓发给 OKX；风控限额的响应有「只许减仓」档（第 70 行）；没有热键 | [#843] | [KB-tpcrypto]; [KB-thk] |
-| 13 | Order Flags: Post-Only | 只做 maker | 有 | OKX 模拟盘：下单面板限价单「更多设置 › 有效期」选「只做 Maker（post-only）」，随单发给 OKX（ordType post_only）；回放与本地模拟盘账户没有；没有热键切换 | — | [KB-tpcrypto]; [KB-thk] |
-| 14 | Order Flags: Close On Trigger | 触发即平 | 没有 | 下单请求与下单面板里没有「触发即平」选项 | [#843] | [KB-tpcrypto] |
-| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 没有 | OKX 条件单固定按最新价触发（triggerPxType 写死 last），没有标记价、指数价可选 | [#843] | [KB-tpcrypto] |
-| 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 部分 | 下单面板永续品种标题行的「全仓 / 逐仓」点开弹层改（按品种）；确定后经 Gateway 记进账户设置、用于保证金预检，下单时作为 tdMode 发给 OKX；有仓位或挂单时不让切；没有热键切换 | [#844] | [KB-tpcrypto]; [KB-thk] |
-| 17 | Leverage control | 杠杆 | 部分 | 弹层里滑块与数字框改杠杆（1 到品种最大杠杆）；Gateway 用它算所需保证金、预估强平价，保证金不够就拒单；只记在本机账户设置里，没有把杠杆发给 OKX 去改交易所那边的设置（OKX 场所没有这类请求） | [#844] | [KB-tpcrypto] |
-| 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 有 | 下单面板数量行的单位下拉：永续有张、币、名义价值、保证金，现货有币、名义价值；下面 5 档百分比滑块按可用保证金（现货按可用余额）填数量；提交前换回张并向下取整到最小下单量 | — | [KB-tpcrypto]; [KB-domtp] |
-| 19 | Balance / Available Funds | 余额/可用（加密面板） | 有 | 下单面板估算块写所需保证金、可用保证金（永续）；账户表有 OKX 账户的权益、各币种余额与可用，来自交易所账户通道，标更新时间与是否过期；手工和导入账户写「—」 | — | [KB-tpcrypto] |
-| 20 | Trading panel: Account Selector / Connections button | 账户选择 | 有 | 下单面板能下单的账户多于一个时出现账户下拉（盘口交易条共用同一个选择）；没有账户时给「连接交易账户」按钮 | — | [KB-tpclass] |
-| 21 | Trading panel: Qty + saved volumes | 数量与预设（Volume presets 1–5） | 部分 | 下单面板数量框带单位与百分比滑块，数量按品种记住上次用的；盘口交易条有「min、×2、×5、×10」预设（最小量的倍数）；没有可存的 1 到 5 号预设 | [#844] | [KB-tpclass]; [KB-thk] |
-| 22 | Buy Market / Sell Market | 市价买/卖 | 有 | 下单面板「市价」页买入、卖出；图上买卖条（回放与本地模拟盘账户） | — | [KB-tpclass] |
-| 23 | Buy Ask / Sell Ask | 挂卖一价（最优 Ask 限价） | 没有 | 没有「挂卖一价」「挂买一价」的一键按钮；下单面板限价框占位写最新价；要挂在卖一价上，在盘口点卖一那一档，或图上「+」菜单点价 | [#844] | [KB-tpclass] |
-| 24 | Buy Bid / Sell Bid | 挂买一价（最优 Bid 限价） | 没有 | 没有「挂买一价」的一键按钮，同第 23 行：盘口点买一那一档能挂在买一价上 | [#844] | [KB-tpclass] |
+| 1 | Market order | 市价单 | 有 | 下单面板市价（OKX 实盘与回放，order-ticket/OrderTicketBody.tsx） | — | [KB-tpclass] |
+| 2 | Limit order | 限价单 | 有 | 下单面板限价、盘口点价、图上右键 | — | [KB-tpclass] |
+| 3 | Stop order | 止损单 | 有 | 下单面板「条件」页止损（order-ticket-model.ts CONDITIONAL_TYPES） | — | [KB-tfchart] |
+| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 有 | 同上，止损限价 | — | [KB-tradeset]; [KB-domset] |
+| 5 | Conditional order | 条件单（Stop Price / Limit Price） | 有 | 条件单：OKX 走 order-algo（#1702） | — | [KB-domtp] |
+| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 括号单里止盈止损二选一（一边成交另一边撤），做在回放场所里；没有任意两张单的 OCO，没有界面入口 | [#843] | [KB-tfchart]; [KB-tpclass] |
+| 7 | TIF: Day | 当日有效 | 没有 | 网关 Tif 只有 GTC/IOC/FOK/post_only（packages/execution/src/types.ts） | [#843] | [KB-tpclass] |
+| 8 | TIF: GTC | 撤销前有效 | 有 | GTC 默认 | — | [KB-tpclass] |
+| 9 | TIF: FOK | 全成或撤（Replay 支持 FOK，7.0.9） | 有 | FOK（OKX venue tifs，下单面板可选） | — | [KB-tpclass]; [CL-709] |
+| 10 | TIF: IOC | 即成余撤 | 有 | IOC | — | [KB-tpclass] |
+| 11 | GTD (Binance futures limits) | 指定日有效（7.0.9 连接器项） | 没有 | 建议不做：币安期货专属 | [#171] | [CL-709] |
+| 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 部分 | 网关有 reduceOnly（出场单恒为只减仓，gateway.ts）；下单面板没有开关 | [#843] | [KB-tpcrypto]; [KB-thk] |
+| 13 | Order Flags: Post-Only | 只做 maker | 有 | post_only 作 TIF 可选 | — | [KB-tpcrypto]; [KB-thk] |
+| 14 | Order Flags: Close On Trigger | 触发即平 | 没有 | 没有 | [#843] | [KB-tpcrypto] |
+| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 没有 | 触发价来源（最新 / 标记 / 指数）没有 | [#843] | [KB-tpcrypto] |
+| 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 有 | 保证金模式切换（order-ticket/LeverageDialog.tsx、margin-change.ts） | — | [KB-tpcrypto]; [KB-thk] |
+| 17 | Leverage control | 杠杆 | 有 | 杠杆（LeverageDialog.tsx） | — | [KB-tpcrypto] |
+| 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 有 | 数量单位与 0–100% 滑块（QtyBlock.tsx） | — | [KB-tpcrypto]; [KB-domtp] |
+| 19 | Balance / Available Funds | 余额/可用（加密面板） | 有 | 下单面板读可用与所需保证金（use-margin-read.ts） | — | [KB-tpcrypto] |
+| 20 | Trading panel: Account Selector / Connections button | 账户选择 | 有 | 下单面板、盘口交易条选账户 | — | [KB-tpclass] |
+| 21 | Trading panel: Qty + saved volumes | 数量与预设（Volume presets 1–5） | 部分 | 盘口数量预设有；没有 ATAS 的 1–5 档存量与热键 | [#844] | [KB-tpclass]; [KB-thk] |
+| 22 | Buy Market / Sell Market | 市价买/卖 | 有 | 下单面板买 / 卖市价 | — | [KB-tpclass] |
+| 23 | Buy Ask / Sell Ask | 挂卖一价（最优 Ask 限价） | 没有 | 没有挂卖一的一键钮 | [#844] | [KB-tpclass] |
+| 24 | Buy Bid / Sell Bid | 挂买一价（最优 Bid 限价） | 没有 | 没有挂买一的一键钮 | [#844] | [KB-tpclass] |
 | 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 有 | 右键图上的委托线或仓位线：撤全部买单、撤全部卖单、撤全部挂单（这个品种）；Gateway 的 cancelAll 可按方向、类型过滤（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts | [#901] | [KB-tpclass] |
-| 26 | Reverse | 反手 | 有 | 仓位簿行尾右键「反手」、盘口交易条「反手」、图上持仓线 ⇅（热键 R 在回放与本地模拟盘账户）；Gateway 平掉再反向开同样多，反向那一半要过风控与保证金；一键交易关着先确认；双向持仓账户没有反手 | — | [KB-tpclass] |
-| 27 | Close | 平仓（可同时撤单） | 有 | 仓位簿行尾 ✕、右键与分组行（多条一起平，也能部分平仓）、盘口交易条「平仓」、图上持仓线 ✕ 与热键 Q；Gateway 先撤这个品种的挂单再市价平，OKX 按只减仓发；一键交易关着先确认 | — | [KB-tpclass] |
+| 26 | Reverse | 反手 | 有 | 图上持仓线 ⇅、盘口「反手」、仓位簿右键 | — | [KB-tpclass] |
+| 27 | Close | 平仓（可同时撤单） | 有 | 图上持仓线 ✕、盘口「平仓」、仓位簿 | — | [KB-tpclass] |
 | 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 图上持仓线的盈亏有「金额 / 跳数 / 百分比 / 隐藏」四个选项（百分比 = 价差 ÷ 开仓均价，空头取反）；点仓位标签依次循环（#1732）；证据 e2e/chart-position-settings.spec.ts | [#844] | [KB-tpclass] |
-| 29 | Flat / Position Size / Entry | 持仓与均价 | 有 | 下单面板底部「仓位」行（多空、数量、均价、浮动盈亏）、盘口交易条持仓读数、图上持仓线、仓位表都有持仓数量与均价 | — | [KB-tpclass] |
+| 29 | Flat / Position Size / Entry | 持仓与均价 | 有 | 盘口交易条与图上账户条写持仓、均价（DomTradeBar.tsx、ChartAccountStrip.tsx） | — | [KB-tpclass] |
 | 30 | Breakeven button | 保本按钮 | 有 | 右键图上仓位线、仓位簿行「保本（止损移到开仓价）」，保护框里止损旁「设为开仓价」；只是手动一次，不是自动保本（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts、e2e/position-protect.spec.ts | [#845] | [KB-tpclass] |
-| 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 没有 | 没有路由、T+ 选项；A 股通道的 T+1、涨跌停、申报数量由 Gateway 按规则校验（ashare-rules.ts），不是下单时可选的项 | [#844] | [KB-tpclass] |
-| 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 没有 | 没有追价与回撤设置；挂着的限价单只能手动改价或撤 | [#844] | [CL-709] |
-| 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 部分 | 回放与本地模拟盘账户在图上自动有买卖条、「+」菜单与右键下单项，没有开关，也没有按住 Space 临时启用或 T 键开面板；工具条「交易面板」只管仓位线显隐与「连接您的交易账户」提示条；OKX 模拟盘账户不能在图上下新单，只有挂单线与持仓线 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
-| 34 | Trading From Chart Mode: Auto-Detection | 自动识别（按点击价与键判方向/类型） | 部分 | 图上右键与「+」菜单按指针在现价哪一边给两项（下方买入限价与卖出止损，上方卖出限价与买入止损）；盘口点价按点的价在买卖价哪一边自动判买卖与限价、止损；没有按键切换下单类型 | [#842] | [KB-tradeset] |
-| 35 | Trading From Chart Mode: "Lclick: Buy. Rclick: Sell" | 左买右卖 | 没有 | 图上点击不下单；盘口左键按价位自动判买卖，右键是菜单，没有「左键买、右键卖」模式 | [#842] | [KB-tradeset] |
-| 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 部分 | 图上能直接下新单的是回放与本地模拟盘账户：买卖条、「+」菜单与右键菜单（限价或止损，价是指针那一价），没有左键点击直接下单。OKX 模拟盘账户的挂单线可拖动改价（标签条显示放在新价的预估盈亏）、点线上 ✕ 撤单，持仓线 ✕ 平仓、⇅ 反手；持仓线不能往外拖出止盈止损（OKX 不支持给已有持仓单独加）；证据 e2e/dom-trading.spec.ts | [#842] | [KB-tfchart] |
-| 37 | Drag order label to move | 拖签改价 | 有 | 图上委托线可拖动改价（回放、本地模拟盘、能下单的 OKX 模拟盘账户）；拖着时标签条写放在这个价的预估盈亏，松手经 Gateway 改单；OKX 随单挂的止盈止损不能拖（交易所不让改，撤了重挂） | — | [KB-tfchart] |
-| 38 | X on order / position label | 签上撤单/平仓 | 有 | 委托线标签条上 ✕ 撤单，持仓线上 ✕ 平仓、⇅ 反手；对回放、本地模拟盘、能下单的 OKX 模拟盘账户都有 | — | [KB-tfchart] |
-| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放与本地模拟盘账户时，图上右键菜单里的买卖两项能在指针那一价挂限价或止损单（方向随价：现价下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；数量用图头数量框）；当前下单账户是 OKX 模拟盘或没有账户时置灰写「没有账户」 | [#842] | [KB-tfchart] |
-| 40 | Cursor tooltip (order type preview) | 下单类型提示 | 没有 | 光标旁不预览下单类型；类型只写在右键菜单项的文字里（买入、数量、价、限价或止损） | [#842] | [KB-tfchart] |
-| 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 部分 | 设置 › 交易有「成交标记」「成交标签」两个开关和「成交与委托账户」；成交箭头颜色固定，没有大小与买卖颜色设置，也没有「开着交易面板时才显示」档 | [#841] | [KB-tradeset] |
-| 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 部分 | 图上按账户画挂着的委托线（买卖着色，止盈止损标出），能拖能撤；设置里没有委托线的显隐、偏移、颜色 | [#841] | [KB-tradeset] |
+| 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 没有 | 建议不做：美股路由 | [#171] | [KB-tpclass] |
+| 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 没有 | 没有 | [#844] | [CL-709] |
+| 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 部分 | 图头买卖条（ChartTradeBar.tsx）随账户出现；没有按住 Space 临时开、T 键 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
+| 34 | Trading From Chart Mode: Auto-Detection | 自动识别（按点击价与键判方向/类型） | 没有 | 图上点击不直接下单 | [#842] | [KB-tradeset] |
+| 35 | Trading From Chart Mode: "Lclick: Buy. Rclick: Sell" | 左买右卖 | 没有 | 同上 | [#842] | [KB-tradeset] |
+| 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 部分 | 图上交易所账户的挂单线可拖动改价（标签条显示放在新价的预估盈亏）、点线上 ✕ 撤单，持仓线 ✕ 平仓、⇅ 反手；没有在图上点击直接下单（回放交易的「+」菜单与右键菜单照旧），持仓线不能往外拖出止盈止损（OKX 不支持给已有持仓单独加）；证据 e2e/dom-trading.spec.ts | [#842] | [KB-tfchart] |
+| 37 | Drag order label to move | 拖签改价 | 有 | 挂单线可拖改价（7.36 同证据） | — | [KB-tfchart] |
+| 38 | X on order / position label | 签上撤单/平仓 | 有 | 线上 ✕ 撤单、持仓线 ✕ 平仓 | — | [KB-tfchart] |
+| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键菜单里的买卖两项能在指针那一价挂限价或止损单（方向随价：现价下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；数量用图头数量框）；没有回放交易时置灰写「没有账户」 | [#842] | [KB-tfchart] |
+| 40 | Cursor tooltip (order type preview) | 下单类型提示 | 没有 | 没有 | [#842] | [KB-tfchart] |
+| 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 部分 | 图上成交箭头有（#253）；没有显示与颜色设置 | [#841] | [KB-tradeset] |
+| 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 部分 | 委托线有；仓位线有设置（7.43），委托线的显示与颜色设置没有 | [#841] | [KB-tradeset] |
 | 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 设置 › 交易：仓位线（显示 / 隐藏 / 开着交易面板时显示）、仓位标签偏移（像素）、仓位线颜色、标签底色、盈利色、亏损色（留空跟主题；名字块的字色按底色自动取可读的，不单设 Text Color）（#1732）；证据 e2e/chart-position-settings.spec.ts | [#841] | [KB-tradeset] |
-| 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 部分 | 下单账户（偏好 tradeAccount）、一键交易开关、按品种记住的数量在下单面板、盘口之间共用；图上买卖条数量（orderQty）单独一份；热力图没有交易面板 | [#842] | [CL-15] |
-| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 下单面板「出场」里止盈、止损各一个开关，按价格填，下面写到了赚 / 亏多少与盈亏比；括号单随入场单挂，入场成交后才生效；保护仓位框同样按价格，另写距均价几跳；没有按 ticks、百分比填 | [#845] | [KB-sltp]; [KB-aes] |
-| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 没有 | 出场只有止盈、止损各一档，没有分批出场的多档（Exit Levels）与按量或按比例分配 | [#845] | [KB-sltp] |
-| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 没有随盈利自动把止损移到开仓价（含偏移）的功能；手动保本有（第 30 行：右键仓位线、仓位簿行，保护框「设为开仓价」） | [#845] | [KB-sltp] |
-| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 没有移动止损与步长；止损只能手动改价或拖线 | [#845] | [KB-sltp] |
-| 49 | SL/TP: Watch Mode | 观察模式（手动改保护单后进入） | 没有 | 没有观察模式；手动改过保护单后，网关按台账里的保护单照常管 | [#845] | [KB-sltp]; [KB-aes] |
-| 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 部分 | 止损、止盈：保护仓位框（仓位簿行尾 ✎ 与右键，只回放账户）、图上拖线、下单面板「出场」；保本：右键仓位线与仓位簿行；没有 F、J、H 这几个热键 | [#845] | [KB-sltp]; [KB-thk] |
-| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 没有 | 没有出场模板；每次在下单面板或保护框里重填 | [#845] | [KB-sltp]; [CL-14] |
-| 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 没有 | 没有出错处理选项；保护单没挂上时，委托标「已拒绝」并写交易所给的原因，要自己重挂 | [#845] | [KB-sltp]; [KB-aes] |
-| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单面板「出场」在开仓前填止盈止损，随入场单一起提交（回放、本地模拟盘由场所模拟，OKX 随单带 attachAlgoOrds 由交易所侧挂）；持仓后能从图上持仓线往外拖出止盈止损（回放与本地模拟盘；OKX 不支持给已有持仓单独加）；图上开仓前预先配置没有 | [#845] | [CL-12]; [ATAS-8012] |
-| 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 平仓、反手时 Gateway 先撤这个品种的全部挂单，是固定做法（OKX、回放、本地模拟盘一样），部分平仓不撤；做成可开关的选项没有 | [#845] | [CL-709] |
-| 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 有 | 图上止盈止损线的标签条写成交在那个价上的盈亏（设置「止盈止损盈亏显示」：金额、跳数、百分比），拖着时实时变；止盈止损放在现价错的一边时 Gateway 拒并写原因，不是弹警告 | — | [CL-709] |
-| 56 | Skip SL/TP confirmations / Do Not Show Warnings / Skip Confirmations in Tables | 跳过确认 | 有 | 设置「一键交易」（全局一个开关，图表设置与仓位表设置里都有）：关着（默认）时下单面板提交、盘口点价、平仓、反手先弹确认框，打开后直接发 | — | [CL-709]; [KB-common] |
+| 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 部分 | 一键交易全局共用一个开关；图、盘口、热力图没有统一的交易面板设置 | [#842] | [CL-15] |
+| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；下单面板「出场」里各一个开关按价格填（回放账户）；没有 ticks、百分比 | [#845] | [KB-sltp]; [KB-aes] |
+| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 没有 | 只有一级止盈止损 | [#845] | [KB-sltp] |
+| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 只有手动保本（7.30） | [#845] | [KB-sltp] |
+| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 下单面板没有移动止损（运行中心外部引擎的移动止损不算） | [#845] | [KB-sltp] |
+| 49 | SL/TP: Watch Mode | 观察模式（手动改保护单后进入） | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
+| 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 部分 | 保护框能设止盈止损、设为开仓价；没有 F / J / H 热键 | [#845] | [KB-sltp]; [KB-thk] |
+| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 没有 | 应用没有出场模板（KatanaUI OrderTicket 有出场模板件，应用未接） | [#845] | [KB-sltp]; [CL-14] |
+| 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
+| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单请求可带止盈止损，随入场单一起提交（回放场所）；持仓后能从图上持仓线往外拖出止盈止损；开仓前在图上预先配置没有 | [#845] | [CL-12]; [ATAS-8012] |
+| 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 平仓、反手时 Gateway 先撤这个品种的挂单；做成选项没有 | [#845] | [CL-709] |
+| 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 部分 | 拖挂单时标签写放在新价的预估盈亏；没有即时成交警告 | [#845] | [CL-709] |
+| 56 | Skip SL/TP confirmations / Do Not Show Warnings / Skip Confirmations in Tables | 跳过确认 | 有 | 一键交易关掉确认（kit/one-tap.ts） | — | [CL-709]; [KB-common] |
 | 57 | Lock trading (+ status indicator) | 锁定交易（7.0.9 状态指示） | 有 | 顶栏的交易锁开关与状态灯（决策记录 0016）：锁上时下单、改单、撤单、平仓、反手、接受待确认订单全拒；ATAS 具体拦哪些读不到，选了更安全的做法，待核对 | — | [KB-domov]; [CL-709] |
 | 58 | Privacy mode | 隐私模式（隐藏余额/盈亏/佣金；X 账户表头开关） | 有 | 账户表工具条的眼睛：金额遮成圆点，复制与导出的也是遮住的 | — | [CL-709]; [CL-15]; [KB-tpclass] |
-| 59 | Close warning with active trades/orders | 退出持仓提醒（X 8.0.15） | 没有 | 关闭窗口或页签时不检查有没有挂单和持仓，没有提醒 | [#845] | [CL-15] |
-| 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 部分 | 订单表行尾「撤单」（能下单的账户）；仓位簿的平仓、反手、部分平仓、保护仓位、保本；订单表没有改价、改量 | [#901] | [KB-tradingmain] |
-| 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 部分 | 目录里没有「交易活动」表；仓位簿多选或分组行点平仓就是批量全平；订单表只能逐行撤单，没有批量撤；图上与盘口有按买单、卖单、全部撤单 | [#901] | [CL-12] |
-| 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 部分 | 目录「表格 › 风险管理」按账户分节：限额、额度、使用度条、当前值、越限时动作、状态，节头写今日盈亏、开仓笔数与被锁状态；没有跨账户的一张主表，没有「Reset In」倒计时列；另有「量化 › 风险看板」格子总览 | [#933] | [KB-risk] |
-| 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 有 | 每条限额有「正常 / 接近 / 越限」状态，账户被锁写「只许减仓」或「已锁定」加哪条越限，不经网关的账户标「仅提示 · 拦不住下单」，没设限额写「这个账户还没有限额」；叫法与 ATAS 的 Active、Blocked、Target、No RMS 不同，意思对得上 | — | [KB-risk] |
-| 64 | Risk Management: Loss Limit | 日亏损上限 | 有 | 日亏限额按账户设，口径含手续费；Gateway 里拦，对所有经网关的账户生效（回放、本地模拟盘、OKX 模拟盘）；手工、导入账户只显示不拦；目录「表格 › 风险管理」里设 | — | [KB-risk] |
-| 65 | Risk Management: Profit Target | 日盈利目标 | 有 | 日盈上限（ATAS 叫目标）：越限就不让再开新仓，动作可选仅通知、只许减仓、锁定；对所有经网关的账户生效；目录「表格 › 风险管理」里设 | — | [KB-risk] |
+| 59 | Close warning with active trades/orders | 退出持仓提醒（X 8.0.15） | 没有 | 关窗不提醒有持仓（关窗不撤单，0029） | [#845] | [CL-15] |
+| 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 部分 | 仓位表平仓 / 反手、订单表撤单；订单表不能改价 | [#901] | [KB-tradingmain] |
+| 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 部分 | 目录里没有交易活动表；仓位簿分组行 / 多选的平仓 = 全平已有；批量撤单没有 | [#901] | [CL-12] |
+| 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 部分 | 亏损限额面板有使用度条、触发历史（loss-limits/）；没有 ATAS 的账户状态主表 | [#933] | [KB-risk] |
+| 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 部分 | 触发即锁 / 只许减仓有状态；没有 Active / Blocked / Target 四态列 | [#933] | [KB-risk] |
+| 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | Gateway 已按账户拦（只回放账户经网关；口径含手续费，隔夜浮动不计）；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
+| 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 日盈上限：越限同样锁（ATAS 叫目标）；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
 | 66 | Risk Management: Include commissions | 计入佣金 | 有 | 日亏一律按净值（含手续费），不提供开关 | — | [KB-risk] |
 | 67 | Risk Management: Max Trades per Day | 日最大笔数 | 有 | 最大笔数（今日开仓成交的委托数加还挂着的开仓单）：Gateway 拦，对所有经网关的账户生效；目录「表格 › 风险管理」里设 | — | [KB-risk] |
 | 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 有 | 连亏阈值带亏损阈值（一次平仓亏损达阈值才算一次亏，小亏、盈利、平局断开）：Gateway 拦，对所有经网关的账户生效；目录「表格 › 风险管理」里设 | — | [KB-risk] |
 | 69 | Risk Management: Reset Time (CT) | 日重置时间 | 没有 | 日界线固定为时钟 0 点，不可设（决策记录 0021） | [#933] | [KB-risk] |
 | 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 有 | 越限动作三档：仅通知、只许减仓（禁新开、加仓、反向开，平仓与撤单照常）、锁定（拒下单、改单，平仓与撤单放行）；每条限额各选一档 | — | [KB-risk] |
 | 71 | Risk Management: Settings change modes (AnyTime / Passphrase When Blocked / Disabled When Blocked) | 改设置锁（纪律口令） | 不做 | 不做口令；放宽限额有 24 小时冷却加二次确认，收紧立即生效（决策记录 0021） | [#338] | [KB-risk] |
-| 72 | Risk Management: Immediate Block / Protection Mode warnings | 风控警告 | 有 | 设限额时对话框按现在的使用度提醒：这条一生效就已经越限，并写会提示、马上只许减仓或锁到当天 24:00；放宽限额写明 24 小时冷却 | — | [KB-risk] |
-| 73 | Risk Management: View Event Log | 风控事件日志 | 有 | 「触发历史」弹窗列触发时间、账户、限额、当前值、动作与解除时间；设置的改动记进日志面板 | — | [KB-risk] |
-| 74 | Risk Manager asset limits | 风控资产数（Plus 6 / Pro 20 / Ultra ∞） | 没有 | 没有分档：风控不限账户或品种个数（无收费分级）；这行是 Claude 建议不做，用户未逐条定，归 #171（2026-10-26 的不做决定只覆盖 OpenMarket 表那 33 行） | [#171] | [ATAS-pricing] |
-| 75 | Cross-Trading | 交叉交易（看主合约下微型合约；PnL 按交易合约 tick；CFD 支持 8.0.14） | 没有 | 没有交叉交易（看主合约、下微型合约）；下单面板只按当前品种下单 | [#934] | [KB-cross]; [CL-14] |
-| 76 | Cross-Trading pairs (19) | 交叉配对表（ES→MES、NQ→MNQ 等 19 对） | 没有 | 没有交叉配对表 | [#934] | [KB-cross] |
-| 77 | Cross-Trading volume memory per CFD/micro/standard | 分合约记忆数量（8.0.15） | 没有 | 没有分合约记忆数量；数量只按品种记住上次用的 | [#934] | [CL-15] |
-| 78 | Following Manager: Provider / Followers | 跟单组（+/Delete 钮；开始/停止） | 没有 | 目录「复制交易」是未实装卡（正式构建的菜单不列），没有跟单组、提供方与跟随方设置；Agent 提交的订单走顶栏「待确认」，不是跟单 | [#934] | [KB-follow] |
-| 79 | Following Manager: Positions mode | 跟持仓（市价跟随） | 没有 | 没有跟持仓模式；复制交易面板未实装 | [#934] | [KB-follow] |
-| 80 | Following Manager: Orders mode | 跟委托（下/改/撤同步） | 没有 | 没有跟委托模式（下、改、撤同步）；复制交易面板未实装 | [#934] | [KB-follow] |
-| 81 | Following Manager: Notifications / Manual Confirmation | 通知/人工确认 | 没有 | 没有跟单的通知与人工确认；Agent 订单的人工确认只在「待确认」里 | [#934] | [KB-follow] |
-| 82 | Following Manager: Ratio (integer) | 数量倍数（8.0.15 改整数） | 没有 | 没有数量倍数；复制交易面板未实装 | [#934] | [KB-follow]; [CL-15] |
-| 83 | Following Manager: Reverse (inverse copying) | 反向跟单（7.0.9） | 没有 | 没有反向跟单；复制交易面板未实装 | [#934] | [KB-follow]; [CL-709] |
-| 84 | Following Manager: multiple providers per follower | 多来源跟单（7.0.9） | 没有 | 没有多来源跟单；复制交易面板未实装 | [#934] | [CL-709] |
-| 85 | Trading Commissions (Unified / per-instrument) | 佣金设置（单边填写；PnL 含费） | 部分 | 回放账户开户前设佣金（按成交额比例，加每单位固定额）与滑点，写进每笔成交的费用；本地模拟盘开户用默认费率（A 股含印花税、过户费，加密 0.1%），开户表单里不能改；OKX 账户的手续费取自交易所成交回报；按品种分别设置没有 | [#902] | [KB-comm] |
-| 86 | Chart Strategies (C# ChartStrategy) | 图表策略（Strategies 文件夹；参数经 API；策略表启停钮） | 部分 | 图上脚本（声明了 strategy）在本机服务的回放撮合上跑，结果进目录「回测」面板的报告；外部引擎（Nautilus）的策略实例在运行中心看、暂停、停止；没有让图上脚本策略在 OKX 模拟盘或本地模拟盘上自动下单，没有策略表启停钮 | [#932] | [KB-strat]; [CL-709] |
-| 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 没有 | 快捷键表「交易」组只有平仓、反手、撤单五项，没有买入、卖出市价的热键 | [#901] | [KB-thk]; [KB-hotkeys] |
-| 88 | Trading hotkeys: Buy/Sell Ask, Buy/Sell Bid | 热键：挂单（A / D） | 没有 | 没有挂卖一价、买一价的热键 | [#901] | [KB-thk] |
-| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 部分 | 图有焦点、当前下单账户是回放或本地模拟盘时：E 撤全部、Z 撤限价、X 撤止损（含止损限价），快捷键表「交易」组可改；Cancel Asks、Bids 没有默认键，没加；OKX 模拟盘账户的图上不响应（这几个字母照旧开品种搜索）；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
+| 72 | Risk Management: Immediate Block / Protection Mode warnings | 风控警告 | 部分 | 触发时进通知；没有 Immediate Block 预警 | [#933] | [KB-risk] |
+| 73 | Risk Management: View Event Log | 风控事件日志 | 有 | 亏损限额面板「触发历史」 | — | [KB-risk] |
+| 74 | Risk Manager asset limits | 风控资产数（Plus 6 / Pro 20 / Ultra ∞） | 没有 | 建议不做：资费分档 | [#171] | [ATAS-pricing] |
+| 75 | Cross-Trading | 交叉交易（看主合约下微型合约；PnL 按交易合约 tick；CFD 支持 8.0.14） | 没有 | 建议不做：期货主合约 / 微型合约 | [#171] | [KB-cross]; [CL-14] |
+| 76 | Cross-Trading pairs (19) | 交叉配对表（ES→MES、NQ→MNQ 等 19 对） | 没有 | 建议不做：同上 | [#171] | [KB-cross] |
+| 77 | Cross-Trading volume memory per CFD/micro/standard | 分合约记忆数量（8.0.15） | 没有 | 建议不做：同上 | [#171] | [CL-15] |
+| 78 | Following Manager: Provider / Followers | 跟单组（+/Delete 钮；开始/停止） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow] |
+| 79 | Following Manager: Positions mode | 跟持仓（市价跟随） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow] |
+| 80 | Following Manager: Orders mode | 跟委托（下/改/撤同步） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow] |
+| 81 | Following Manager: Notifications / Manual Confirmation | 通知/人工确认 | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow] |
+| 82 | Following Manager: Ratio (integer) | 数量倍数（8.0.15 改整数） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow]; [CL-15] |
+| 83 | Following Manager: Reverse (inverse copying) | 反向跟单（7.0.9） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow]; [CL-709] |
+| 84 | Following Manager: multiple providers per follower | 多来源跟单（7.0.9） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [CL-709] |
+| 85 | Trading Commissions (Unified / per-instrument) | 佣金设置（单边填写；PnL 含费） | 部分 | 回放账户开时设佣金（按成交额的比例加每单位固定额），写进每笔成交的费用；按品种分别设置没有 | [#902] | [KB-comm] |
+| 86 | Chart Strategies (C# ChartStrategy) | 图表策略（Strategies 文件夹；参数经 API；策略表启停钮） | 部分 | 同 1.31 | [#932] | [KB-strat]; [CL-709] |
+| 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 没有 | 没有市价热键 | [#901] | [KB-thk]; [KB-hotkeys] |
+| 88 | Trading hotkeys: Buy/Sell Ask, Buy/Sell Bid | 热键：挂单（A / D） | 没有 | 没有挂单热键 | [#901] | [KB-thk] |
+| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 部分 | 图有焦点、在回放交易里：E 撤全部、Z 撤限价、X 撤止损（含止损限价），快捷键表「交易」组可改（#1732）；Cancel Asks / Bids 没有默认键，没加；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
 | 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 有 | 图有焦点、在回放交易里：Q 平仓、R 反手，走和按钮同一个确认（一键交易开着直接发），可改键（#1732）；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
-| 91 | Trading hotkeys: Volume Presets 1–5 / increase / decrease size | 热键：数量（8.0.13 增减仓位热键） | 没有 | 没有数量预设热键，也没有加减数量的热键 | [#901] | [KB-thk]; [CL-13] |
-| 92 | Hotkey: close all positions & cancel all orders across accounts | 热键：全账户清仓（8.0.13） | 没有 | 没有这个热键；仓位簿选分组行点平仓，能一次平多个账户的仓位（平仓时一并撤各品种的挂单），但是点出来的，不是热键 | [#901] | [CL-13] |
-| 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 部分 | 「市场深度」面板就是我们的盘口交易：左键点价按价判买卖与限价、止损，拖挂单改价（OKX 走改单，QMT 撤了重下），点叉或中键撤单，交易条平仓、反手；没有右键卖、按住 V 点击下止损、FIFO / LIFO；图表上没有 DOM Trader 模块（图表工具条与设置里已经没有「盘口交易」） | [#900] | [KB-domtrader] |
-| 94 | ATAS SIM / Crypto Sim accounts (reset, starting balance) | 模拟账户（7.0.9 可设起始资金） | 有 | 本地模拟盘（连接窗「模拟盘」，A 股或加密）：初始资金自己填、按实时行情撮合，一键重置清空持仓与成交、资金回到初始；回放账户另可设起始资金、佣金、滑点 | — | [KB-atassim]; [KB-cryptosim]; [CL-709] |
+| 91 | Trading hotkeys: Volume Presets 1–5 / increase / decrease size | 热键：数量（8.0.13 增减仓位热键） | 没有 | 没有数量热键 | [#901] | [KB-thk]; [CL-13] |
+| 92 | Hotkey: close all positions & cancel all orders across accounts | 热键：全账户清仓（8.0.13） | 没有 | 没有全账户清仓热键 | [#901] | [CL-13] |
+| 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 没有 | 设置 domTrader 仍没人读 | [#900] | [KB-domtrader] |
+| 94 | ATAS SIM / Crypto Sim accounts (reset, starting balance) | 模拟账户（7.0.9 可设起始资金） | 部分 | 回放账户（决策记录 0016）：起始资金、佣金、滑点可设，成交写台账；ATAS SIM 账户本身（重置等）没有 | [#902] | [KB-atassim]; [KB-cryptosim]; [CL-709] |
+| 95 | Position size from monetary risk | 按金额风险算仓位（图上标止损） | 没有 | KatanaUI 有 position-calculator 件，应用没接 | — | [CL-16] |
+| 96 | OCO first-leg badge | OCO 第一腿待发标记 | 没有 | 只有括号单 | — | [CL-16] |
+| 97 | Flatten Account | 按账户全平（表格、右键、热键） | 部分 | 仓位簿分组行 / 多选全平；没有热键 | — | [CL-16] |
+| 98 | Ten display currencies | 十种显示币种 | 没有 | 账户币种原样显示，不换算 | — | [CL-16] |
+| 99 | Ctrl+O change instrument | Ctrl+O 换面板品种 | 部分 | 面板上直接打字搜品种；没有 Ctrl+O | — | [CL-16] |
 
 ## 8. Market Replay; Statistics / Trading Journal（回放与交易统计）
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 4 行，新增 3 行（出处 [CL-16]），已无「等后端」。还没排进模块：新增「Replay minimalist interface (X)」。
 
 回放对应图表工具条上的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx` 等，照 TradingView 的 Bar Replay，#251）与 `src/connections/replay.ts`：点图上一根 K 线、选日期或随机 K 线定起点（UTC），模拟市场按 ×1–×60 一步一步重放；范围选「单图」只有这张图走，选「全部图表」时模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Data mode: Generated ticks and the DOM | 全生成数据（最快，深度不限） | 不做 | 生成的逐笔与盘口会让磁带、足迹显示假成交（决策记录 0005）；没有逐笔的那段只在撮合里按 K 线估算成交，面板不显示合成数据，界面标「按 K 线估算」（0032） | [#163] | [ATAS-replay] |
-| 2 | Data mode: Ticks + generated DOM | 真实逐笔+生成盘口 | 没有 | 没有这个模式：真实历史逐笔有（币安、OKX），但不生成盘口，生成的盘口是假数据（决策记录 0005、0032）；回放里盘口显示不支持，没有逐笔的那段只在撮合里按 K 线估算 | [#173] | [ATAS-replay] |
+| 2 | Data mode: Ticks + generated DOM | 真实逐笔+生成盘口 | 不做 | 生成盘口是合成数据，同第 1 行（决策记录 0005：不画假数据） | — | [ATAS-replay] |
 | 3 | Data mode: Ticks + DOM | 真实逐笔+L2（最精确） | 部分 | 回放模拟市场的逐笔 + 盘口，币安、OKX 的真实历史逐笔（逐笔能取多久看交易所，选日期时写明）；交易所不提供盘口历史，回放里盘口显示不支持 | [#877] | [ATAS-replay] |
 | 4 | Playback speed x1–x1000 | 回放倍速 | 有 | ×1、×2、×5、×10、×30、×60、×100、×300、×1000（`REPLAY_SPEEDS`）；×100 以上只给秒级的回放周期（每秒最多走 1 小时市场时间，再快逐笔会被跳过、回放撮合漏单），周期换大了速度自动退到 ×60 | [#163] | [ATAS-replay] |
 | 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
@@ -934,13 +971,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 12 | Progress bar navigation | 进度条 | 部分 | 有进度条（起点到现在），只显示，不能拖动跳转 | [#878] | [CL-15] |
 | 13 | Replay in ATAS X (standard view) | X 中回放（8.0.15） | 有 | 回放就在主界面里，面板照常布局 | — | [CL-15] |
 | 14 | Cross-trading in replay | 回放交叉交易（8.0.15） | 部分 | 回放里能下单了（下单面板、回放交易面板），但一个回放账户只交易发起回放那张图的品种；ATAS 的 cross-trading 具体指什么：待核对 | [#902] | [CL-15] |
-| 15 | Open Interest streaming in replay | 回放 OI 流（8.0.15） | 没有 | 没有；持仓量历史序列现在有（币安、OKX 永续，数据集 crypto.openInterest，图上持仓量指标用），但回放里没有按回放时刻放的 OI 流 | [#903] | [CL-15] |
+| 15 | Open Interest streaming in replay | 回放 OI 流（8.0.15） | 没有 | 没有持仓量历史序列 | [#903] | [CL-15] |
 | 16 | Historical status in chart header | 标题历史状态（8.0.15） | 有 | 图表状态区写「回放 · 暂停 / ×速度」，指上去看回放时刻 UTC，跟随回放的每张图都有 | — | [CL-15] |
 | 17 | Connection settings locked during replay | 回放锁连接（8.0.15；8.0.14 回放中禁换品种） | 没有 | 建议不做：回放源独立于实时连接，回放中换品种、开关连接都不影响回放 | [#171] | [CL-15]; [CL-14] |
 | 18 | Loop playback | 循环播放（8.0.12） | 没有 | 放到追上现在就停 | [#878] | [CL-12] |
 | 19 | Replay time zone selection | 回放时区（8.0.12） | 有 | 回放起点的输入与读数都按这张图的时区（跟随全局显示时区 / 交易所 / UTC / 本地），输入框旁写明时区名；回放交易面板里的时刻同一个时区（#193） | [#163] | [CL-12] |
 | 20 | Replay templates | 回放模板（7.0.10 回放中用模板；8.0.13 图表段存为回放模板） | 有 | 回放控制条「模板」存下这一段（品种、周期、起点、回放周期、速度、单图 / 全部图表）；从模板「从头开始」换回模板的设置、暂停在起点。模板跟账户走，不属于工作区；回放中照常能用图表模板（右键「模板 ▸」）。ATAS 模板里具体存哪些项没读到原文，待核对 | [#163] | [CL-7010]; [CL-13] |
-| 21 | Drawing tools during replay | 回放中绘图（7.0.9） | 有 | 回放中图表照常带绘图栏与全部绘图工具，画的图按品种存进工作区；绘图栏与绘图层不看是不是回放 | — | [CL-709] |
+| 21 | Drawing tools during replay | 回放中绘图（7.0.9） | 有 | 绘图不受回放限制（use-drawings.ts 无回放分支；未在浏览器验） | — | [CL-709] |
 | 22 | Alerts routed via AlertManager in fast replay | 快放告警限流（8.0.14） | 部分 | 价格告警回放时不判断（只看实时）；磁带提醒在回放成交上照常高亮，同一音高 0.4 秒内只响一次 | [#877] | [CL-14] |
 | 23 | Trading statistics: RealTime / History modes | 实时/历史模式（History：时间/账户/品种 + Load） | 部分 | 交易日志面板的过滤行：时段（全部、今天、7 天、30 天、3 月、1 年、自定义起止日）、账户、品种、剧本，选好立即算；没有实时 / 历史两种模式与 Load 按钮（台账里的成交一直在） | [#890] | [KB-stats] |
 | 24 | Statistics metrics (17) | 统计指标（Total trades、PnL、回撤、Recovery/Profit factor、盈亏笔数与金额、交易日、佣金） | 部分 | 统计页五张卡与「高级统计」（按一笔算：空仓到空仓，只算已平的笔，与回放报告同一口径，#579）：净盈亏、笔数、胜率、盈亏比、均盈 / 均亏、最大回撤（金额，不含浮动）、恢复系数、最好 / 最差一笔、盈利天数、佣金合计、夏普、日均笔数、平均持仓时长、最多连赢 / 连亏、活跃周期、最后交易日；没有百分比回撤，不含浮动盈亏 | [#890] | [KB-stats] |
@@ -962,9 +999,14 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 40 | Breakdown by day / instrument / account / trading time / playbook | 维度分析 | 部分 | 按日（日历）、按品种、按小时（平仓的本地小时）、按星期、按剧本、按错误类型都有；没有按账户拆分（账户是过滤项；币种不同的账户分开看，不换算） | [#890] | [KB-journal] |
 | 41 | Volume distribution by instrument, hour and weekday | 量分布（X 8.0.14.602 按品种拆分） | 部分 | 按品种的成交额占比有（开仓与平仓两边，同一币种内）；小时、星期两张图画的是净盈亏，不是成交量 | [#890] | [ATAS-journal]; [CL-X] |
 | 42 | Remove accounts from statistics list | 移除账户（8.0.13） | 部分 | 过滤行能选账户；台账可归档账户（归档的不进日志与统计），面板里没有归档入口 | [#890] | [CL-13] |
-| 43 | Online Statistics for ATAS sim | 网页统计（网站查看/分享/重置） | 没有 | 没做：网页统计（网站查看、分享、重置）；这是 ATAS 自家网站的功能，没有对应服务；统计在交易日志面板里本地看；建议不做 | [#902] | [KB-simstats] |
+| 43 | Online Statistics for ATAS sim | 网页统计（网站查看/分享/重置） | 没有 | 建议不做：ATAS 自家网站 | [#171] | [KB-simstats] |
+| 44 | Replay minimalist interface (X) | X 回放极简界面与热键 | 部分 | 回放控制条在图底部；回放热键待核 | — | [CL-16] |
+| 45 | Anchored Volume Profile during replay | 回放中画锚定轮廓 | 有 | 绘图不受回放限制（同 8.21） | — | [CL-16] |
+| 46 | Speed caps by data type | 按数据类型限倍速（K 线 1000、逐笔 100、带盘口 10） | 有 | ×100 以上只给秒级回放周期（同 8.4） | — | [CL-16] |
 
 ## 9. Heatmap module（热力图模块）
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 4 行，新增 6 行（出处 [CL-16]），已无「等后端」。issue 列：[#2447] = M2 模块联动（9.14、9.15）。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M4 小组件与热力图指标：9.11、9.13、9.16、9.17、9.20、新增「VWAP/TWAP on Heatmap」、新增「Drawings linked chart↔Heatmap」、新增「Undo/redo on Heatmap」、新增「History depth 12h–14d (crypto/dxFeed)」。还没排进模块：新增「By lower level rounding」、新增「Disk monitoring」。
 
 对应「Heatmap」面板（`src/panels/heatmap/`，WebGL2，2D 与 3D）。
 
@@ -975,20 +1017,20 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 3 | 3D mode | 3D 模式（8.0.14 绘图可用于 3D） | 有 | 工具条「2D / 3D」：挂单立成地形，拖动环绕、滚轮推拉、右拖平移、双击复位；3D 里没有绘图 | — | [KB-heatmap]; [CL-X]; [CL-14] |
 | 4 | Color palettes (20+) | 配色方案 | 有 | 21 套色板（冷到热、单色系、分叉三组，含 ATAS 原色；后加 Inferno、Cividis、Turbo、Thermal、Haline、Ice） | — | [KB-heatmap]; [ATAS-heatmap] |
 | 5 | Volume bubbles | 成交气泡（大小=量，颜色=主动方向） | 有 | 气泡页：显示、大小、聚合、大小按成交量或 Delta、扇形或只用多的一边 | — | [KB-heatmap] |
-| 6 | Stop bubbles | 止损触发气泡（需 MBO + Stops Tracker，8.0.15） | 没有 | 没有逐单（MBO）数据：行情标准里 mbo 只定义没实现，没有哪家连接提供 | [#172] | [KB-heatmap]; [CL-15] |
+| 6 | Stop bubbles | 止损触发气泡（需 MBO + Stops Tracker，8.0.15） | 没有 | 要逐单（MBO） | — | [KB-heatmap]; [CL-15] |
 | 7 | DOM bars (right of price axis) | 盘口横条 | 有 | 叠加页「盘口条」 | — | [KB-heatmap] |
 | 8 | Current price line | 现价线 | 有 | 叠加页「最新成交价线」（默认开）：横贯热力区的虚线加价格轴上同价的标签；买一 / 卖一线与红绿标签仍在「买一卖一」 | — | [KB-heatmap] |
 | 9 | Volume indicator (Total / Asks / Bids / ticks) | 量柱（按 delta 着色） | 有 | 叠加页「成交量显示」：总量 / 买卖分开 / 只看主动买 / 只看主动卖 / 笔数；「按 Delta 着色」让总量与笔数那一根柱按买卖之差的正负着色 | — | [KB-heatmap] |
 | 10 | CVD indicator | CVD | 有 | 叠加页「CVD」（默认关）：成交量条上面一条阶梯折线，累计主动买减主动卖，从面板拿到的第一笔成交起算，左上角标最新读数；图表指标库里的 `heat-cvd` 仍只有目录 | — | [KB-heatmap]; [CL-X] |
-| 11 | Indicators catalog (standalone Indicators window) | 指标目录（CVD、Market Pressure、Price Change、OHLC Plus、Value Area） | 部分 | 热力图「叠加」页有 CVD（成交量条上的累计 delta 折线）、成交量、买一卖一、最新价线、盘口条；没有独立指标窗，没有 Market Pressure、Price Change、OHLC Plus、Value Area；图表指标库「热力」分类六个（heat-*）仍只有目录 | [#863] | [CL-X]; [CL-14] |
-| 12 | MBO Bundle in Heatmap | MBO 叠加（Icebergs/Stops/Sweeps；Display Mode Chart/Panel） | 没有 | 没有逐单（MBO）数据，没有 Icebergs / Stops / Sweeps 叠加 | [#173] | [CL-15]; [KB-heatmap] |
-| 13 | Crypto overlays (Aggregated Liquidations, Coinglass OI) | 加密叠加 | 没有 | 热力图没有叠加；数据已有：币安、OKX 永续的强平（实时，成交与强平面板在用）、资金费率与持仓量历史（crypto.openInterest），只差画到热力图上；没有 Coinglass 聚合 | [#916] | [KB-heatmap] |
-| 14 | Price-axis synchronization (Perfect Sync) | 价格轴联动（与 Footprint/DOM 同价位范围） | 没有 | 没有 | [#881] | [KB-heatmap]; [ATAS-heatmap] |
-| 15 | Chart & SmartDOM axis linking | 图表/DOM 轴联（Stage 1 起） | 没有 | 图表与图表之间的价格轴联动已有（见 2.114）；图表与热力图、SmartDOM 之间没有 | [#881] | [CL-X] |
+| 11 | Indicators catalog (standalone Indicators window) | 指标目录（CVD、Market Pressure、Price Change、OHLC Plus、Value Area） | 没有 | 有入口：图表指标库「热力」分类六个（`heat-*`）只有目录；热力图面板没有指标窗 | [#863] | [CL-X]; [CL-14] |
+| 12 | MBO Bundle in Heatmap | MBO 叠加（Icebergs/Stops/Sweeps；Display Mode Chart/Panel） | 没有 | 要逐单（MBO） | — | [CL-15]; [KB-heatmap] |
+| 13 | Crypto overlays (Aggregated Liquidations, Coinglass OI) | 加密叠加 | 没有 | 热力图没有叠加；强平数据模拟市场有（成交与强平面板在用），OI 历史等后端 | [#916] | [KB-heatmap] |
+| 14 | Price-axis synchronization (Perfect Sync) | 价格轴联动（与 Footprint/DOM 同价位范围） | 没有 | 没有 | [#2447] | [KB-heatmap]; [ATAS-heatmap] |
+| 15 | Chart & SmartDOM axis linking | 图表/DOM 轴联（Stage 1 起） | 没有 | 图表与图表之间的价格轴联动已有（见 2.114）；图表与热力图、SmartDOM 之间没有 | [#2447] | [CL-X] |
 | 16 | Automatic history recording | 自动历史录制（Stage 2） | 部分 | 打开时从数据源补最近 15 分钟盘口，开着时持续记；关掉面板就没了，不跨会话 | [#916] | [CL-X] |
 | 17 | History depth by plan | 历史天数（Start 1 / Plus 2 / Pro 7 天 / Ultra 1 月） | 部分 | 固定回填 15 分钟（`HISTORY_MS`）+ 打开后的；建议不做资费分档 | [#171] | [ATAS-tariff] |
-| 18 | Stocks and dxFeed (incl. delay) support | 股票/dxFeed（Stage 2） | 没有 | 没有股票的多档盘口：Alpaca 美股只给买一卖一（决策记录 0051），热力图要 L2 深度；没有 dxFeed 连接 | [#172] | [CL-X] |
-| 19 | Futures & crypto support | 期货/加密（Binance/Bybit/OKX 自动 L2） | 部分 | 币安、OKX 的现货与永续真实 L2 有（币安快照加差量；OKX books 通道 400 档，带序号与校验和）；Bybit 等其他交易所没有，没有期货 | [#916] | [CL-X]; [ATAS-heatmap] |
+| 18 | Stocks and dxFeed (incl. delay) support | 股票/dxFeed（Stage 2） | 没有 | 数据节不重判；面板本身不分股票与加密 | — | [CL-X] |
+| 19 | Futures & crypto support | 期货/加密（Binance/Bybit/OKX 自动 L2） | 部分 | 币安现货与永续的真实 L2 有（快照加差量，#325）；Bybit、OKX 没有 | [#916] | [CL-X]; [ATAS-heatmap] |
 | 20 | Drawing tools (global, draggable toolbar) | 绘图工具（可在部分关联窗显示，8.0.14） | 没有 | 热力图面板没有绘图栏 | [#926] | [CL-X]; [CL-14] |
 | 21 | Settings templates | 设置模板 | 有 | 工具条模板（九个动作） | — | [CL-X] |
 | 22 | Price scale zoom | 价格轴缩放（Zoom/depth 调节） | 有 | 价格轴上滚轮或拖动缩放价格（每档像素） | — | [CL-X]; [KB-heatmap] |
@@ -999,13 +1041,21 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 27 | Hotkey section (toggle Heatmap, Best Price) | 热力图热键区（8.0.15） | 有 | 热力图面板有焦点时 Alt+H 开关热力、Alt+B 开关买一卖一（快捷键表的「热力图」分类，设置里可改键） | — | [CL-15] |
 | 28 | Mouse scrolling | 鼠标滚动（8.0.15） | 有 | 滚轮缩放时间，Shift+滚轮平移时间（往下滚看更新的，滚回「现在」就重新跟随），拖动平移 | — | [CL-15] |
 | 29 | Automatic current-price tracking | 自动跟踪现价（8.0.15） | 有 | 跟随实时时中间价走出中间一半就平滑带回（`heatmap-viewport.ts`）；「回到实时」/ 双击回到实时 | — | [CL-15] |
-| 30 | Trading from Heatmap (unified trading panel, volume hotkeys) | 热力图交易（8.0.15） | 没有 | 热力图面板没有下单入口，也没有交易面板与数量热键 | [#842] | [CL-15] |
+| 30 | Trading from Heatmap (unified trading panel, volume hotkeys) | 热力图交易（8.0.15） | 没有 | 热力图上不能下单 | [#842] | [CL-15] |
 | 31 | Heatmap rendering settings | 渲染设置（Video adapter、FPS cap mode、Manual FPS cap、Startup levels） | 没有 | 帧率内部固定最高 240，不可设；建议不做显卡选择 | [#171] | [KB-common] |
 | 32 | Delay indicator colors | 延迟指示颜色（8.0.14） | 没有 | 热力图没有延迟指示；图表图例有「延迟 N 分钟」标记（数据源声明了行情延迟才写）；运行中心「监控」页能看每个连接的行情到达延迟 | [#746] | [CL-14] |
 | 33 | Multi-module workspace | 组合工作区（与 Smart DOM、Smart Tape、footprint、Watchlist、widgets 同窗） | 有 | 工作区分格，热力图与市场深度、磁带、图表、自选并排 | — | [KB-heatmap] |
 | 34 | Heatmap inside DOM Trader / DOM Levels | 内嵌热力（DOM Trader Liquidity Map；DOM levels 指标） | 没有 | 有入口：图表「订单簿热力层」开关与 Alt+Shift+H（`heatmapLayer` 没人读）、指标「盘口价位」（`dom-levels`）只有目录 | [#838] | [KB-heatmap]; [KB-domtrader] |
+| 35 | VWAP/TWAP on Heatmap | 热力图 VWAP/TWAP | 没有 | 热力图没有指标（#863） | — | [CL-16] |
+| 36 | Drawings linked chart↔Heatmap | 图表与热力图共享全局绘图 | 没有 | #926 | — | [CL-16] |
+| 37 | Undo/redo on Heatmap | 热力图撤销重做 | 没有 | 撤销只在图表与布局 | — | [CL-16] |
+| 38 | History depth 12h–14d (crypto/dxFeed) | 打开即载 12 小时、可到 14 天 | 部分 | 固定回填 15 分钟（heatmap-painter.ts HISTORY_MS） | — | [CL-16] |
+| 39 | By lower level rounding | 按下档合并 | 没有 | 同 2.73 | — | [CL-16] |
+| 40 | Disk monitoring | 磁盘余量警告与暂停 | 没有 | 浏览器内存储，不适用；桌面壳待核 | — | [CL-16] |
 
 ## 10. Alerts（告警）
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 5 行，新增 1 行（出处 [CL-16]），已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M4 小组件与热力图指标：10.12。还没排进模块：新增「Drawing-object price alerts」。
 
 对应：价格告警（`src/panels/kit/alerts.ts`、`src/workspace/alert-monitor.ts`、`src/shell/AlertDialog.tsx`、`AlertToasts.tsx`）、告警面板（`src/panels/alerts/`）、磁带提醒（`tape-alerts.ts`）、提示音（`alert-sound.ts`、菜单 › 声音）。
 
@@ -1018,70 +1068,73 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 5 | Delta reversal alerts / Delta Turnaround new-bar-only | Delta 告警（7.0.9） | 没有 | Delta、Delta Turnaround 指标都有，但指标没有告警 | [#743] | [CL-709] |
 | 6 | MA/band indicator alerts (Keltner, T3, TEMA, WMA, Std Dev Bands) | 均线通道告警（7.0.9） | 没有 | 没有 | [#743] | [CL-709] |
 | 7 | Market Profile VAH/VAL/POC alerts | 轮廓水平告警（8.0.14） | 没有 | 成交量分布有价值区与 POC，没有告警 | [#743] | [CL-14] |
-| 8 | MBO Icebergs: Alert Filled Volume | 冰山成交告警 | 没有 | 没有逐单（MBO）数据，也没有冰山指标 | [#173] | [KB-mbo] |
+| 8 | MBO Icebergs: Alert Filled Volume | 冰山成交告警 | 没有 | 要逐单（MBO） | — | [KB-mbo] |
 | 9 | Order Book Alerts (indicator) | 盘口告警（见 3.2 节） | 没有 | 没有 | [#895] | [KB-obalerts] |
 | 10 | Horizontal Line approximation alert | 接近水平线告警（Approximation alert → Use alert；Approximation filter tick） | 没有 | 没有「接近 N tick」；价格告警是图上右键「在 <价> 添加告警」或 Alt+A 按价添加的，不挂在水平线对象上；条件有穿越、上穿、下穿、高于、低于、进出通道、涨跌幅 | [#876] | [KB-alerts] |
 | 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 图上右键「在 <价> 添加告警…」、Alt+A；告警线可拖改价、双击编辑 | — | [CL-709]; [ATAS-alerts] |
 | 12 | Widget sound alerts | 小组件声音告警（DOM Pressure 阈值、Market Pressure 压力/失衡、Price Change 阈值） | 没有 | 这三个小组件我们没有；成交与强平面板有新行提示音（另一回事） | [#864] | [KB-domp]; [KB-mp]; [KB-pc] |
-| 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 部分 | 越限动作有「仅通知」档：只记进触发历史、限额状态标出，不拦单，对话框里写明；没有弹窗或提示条通知 | [#933] | [KB-risk] |
-| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务连上（断开后恢复）与断开有声音，10 秒内的抖动只响一次；账户连 / 断没有登记；订单类声音（下单、成交、撤单、拒单）在事件表里登记了，但标「待接」没有响、设置页不列，OKX 模拟盘与回放已经能下单，还没接上 | [#744] | [KB-sound] |
-| 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 服务端的监控规则支持「延迟 p95（毫秒）」阈值，到了出事件并经通知渠道推（行情到达延迟 = 本机时钟减成交时间）；但运行中心「告警」页现在只能加「错误数超限」规则，加不出延迟规则；没有 Warning / Critical 两档与通知周期，没有 NTP 校时 | [#746] | [KB-common] |
+| 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 部分 | 亏损限额触发进通知中心（服务端路由，packages/service/src/alerts/router.ts）；仅通知模式见 7.70 | [#933] | [KB-risk] |
+| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务连上（断开后恢复，#1307）与断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
+| 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#746] | [KB-common] |
 | 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
 | 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
-| 18 | Channel: Telegram | Telegram | 部分 | 运行中心 › 告警 › 通知渠道可加 Telegram（机器人地址加 chatId，存进服务的保险箱），服务端判定的价格提醒与监控规则里要人处理的事推过去，页面关着也推；提醒面板里的提醒仍在页面里判断、不走渠道；没有指标告警 | [#733] | [KB-alerts]; [ATAS-alerts] |
-| 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 部分 | 运行中心 › 告警 › 通知渠道：通用 JSON Webhook（另有飞书、Discord、Telegram 预设），服务端判定、页面关着也发，同类事件 10 秒内合并一条，失败重试两次、渠道互相隔离；没有指标信号外发，没有按条件组合并 | [#733] | [KB-webhooks]; [CL-7010] |
-| 20 | Webhook targets: Discord / personal servers / n8n | Webhook 目标 | 有 | 通知渠道预设有 Discord、飞书、Telegram 与通用 JSON（自己的服务、n8n 之类收 JSON 的都能接），地址存进服务的保险箱，只显示主机名；可发测试消息 | — | [ATAS-alerts] |
+| 18 | Channel: Telegram | Telegram | 有 | 运行中心「告警路由」渠道含 Telegram（run-center/AlertRouting.tsx、service/alerts/webhook.ts） | — | [KB-alerts]; [ATAS-alerts] |
+| 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 有 | Webhook 渠道（飞书、Discord、Telegram、通用 JSON），分组合并、静默、重复升级（alerts/router.ts） | — | [KB-webhooks]; [CL-7010] |
+| 20 | Webhook targets: Discord / personal servers / n8n | Webhook 目标 | 有 | 同上；n8n 用通用 JSON | — | [ATAS-alerts] |
 | 21 | Desktop notifications (Show / Duration / Max. Count / Position) | 桌面通知（8.0.12 左右侧、一键清除） | 有 | 触发时弹页内提示框（每个标签页都弹），两条以上有「全部关掉」；可开系统通知、可关自动收起（#535）；设置 › 告警可设显示时长（3–60 秒）、最多同时几条（1–10，超出的最旧一条先收起）、位置（右下 / 左下 / 右上 / 左上，比 ATAS 的左右多上下；#747） | [#747] | [KB-common]; [CL-12] |
 | 22 | Email alerts (discontinued) | 邮件（已停） | 没有 | 建议不做：ATAS 已停用 | [#171] | [KB-alerts] |
-| 23 | Limitation: no alerts when ATAS closed / PC asleep | 关机不触发 | 有 | 同样的限制：只在页面开着时按逐笔判断（多个标签页只一个判断）；服务端判断没接 | — | [KB-alerts] |
+| 23 | Limitation: no alerts when ATAS closed / PC asleep | 关机不触发 | 有 | 比 ATAS 好：价格告警在本机服务里判，页面关着也触发（service/monitor/service.ts，决策记录 0041） | — | [KB-alerts] |
+| 24 | Drawing-object price alerts | 绘图对象告警（按对象自己的品种） | 没有 | 告警包（packages/alerts）只有价格条件，没有画线告警 | — | [CL-16] |
 
 ## 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell
+
+2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 9 行，新增 9 行（出处 [CL-16]），已无「等后端」。issue 列：[#2446] = M1 工作区外壳（11.2、11.6、11.7、11.8、11.18、11.40、11.41、11.43、新增「Workspace snapshots restore」、新增「Connector status on tab bar」、新增「Context help button (KB in UI language)」、新增「Tear-off / pop-out window to another monitor」）；[#2447] = M2 模块联动（11.12）。还没排进模块：新增「Unsafe-content check on import」。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Workspace: Load / Add / Save / Delete / Rename / Copy | 工作区操作 | 有 | 菜单 › 工作区 › 直接列出工作区、点击切换、每行可在新窗口打开；后面是「工作区管理…」：加载、添加、保存；顶栏标签右键：重命名、关闭、克隆（`MainMenu.tsx`、`WorkspaceMenu.tsx`、`App.tsx`） | — | [KB-ws] |
-| 2 | Workspace: Edit (without opening) / Workspace editor | 离线编辑（X 中 Workspace Editor 在登录窗） | 没有 | 工作区管理只能看列表，不能不打开就改 | [#887] | [KB-ws]; [CL-15] |
+| 2 | Workspace: Edit (without opening) / Workspace editor | 离线编辑（X 中 Workspace Editor 在登录窗） | 没有 | 工作区管理只能看列表，不能不打开就改 | [#2446] | [KB-ws]; [CL-15] |
 | 3 | Workspace: Export / Import (.ws) | 导入导出（文件夹或界面导入） | 有 | 工作区管理「导出…」「导入…」（JSON 文件） | — | [KB-ws]; [KB-wsimport] |
 | 4 | Load at launch / Save and close | 启动加载/关时保存（X 记住并预选上次工作区） | 有 | 每次改动自动存本机；重开回到上次的工作区（`router.tsx`） | — | [KB-ws]; [CL-15] |
 | 5 | Save workspace hotkey / choose target workspace | 保存工作区（7.0.9 热键；8.0.12 默认名含日期时间） | 没有 | 没有保存热键、不能另存到别的工作区；建议不做：已经每次改动自动存 | [#171] | [CL-709]; [CL-12] |
-| 6 | Layouts (Add / Clone / switch via Select Layouts panel) | 布局（8.0.15 窗口更紧凑） | 部分 | 工作区标签相当于布局：添加、克隆、⌘1–9 / Ctrl+Tab 切换、拖动排序；没有工作区里的多套布局 | [#883] | [KB-layout]; [CL-15] |
-| 7 | Working layers (Load / Add / Delete / Rename / Clone / Up / Down) | 工作层 | 没有 | 没有 | [#883] | [KB-layout] |
-| 8 | Universal layer | 通用层（跨所有层可见） | 没有 | 没有 | [#883] | [KB-layout] |
+| 6 | Layouts (Add / Clone / switch via Select Layouts panel) | 布局（8.0.15 窗口更紧凑） | 部分 | 工作区标签相当于布局：添加、克隆、⌘1–9 / Ctrl+Tab 切换、拖动排序；没有工作区里的多套布局 | [#2446] | [KB-layout]; [CL-15] |
+| 7 | Working layers (Load / Add / Delete / Rename / Clone / Up / Down) | 工作层 | 没有 | 没有 | [#2446] | [KB-layout] |
+| 8 | Universal layer | 通用层（跨所有层可见） | 没有 | 没有 | [#2446] | [KB-layout] |
 | 9 | Windows arranging (merge / dock left-right-top-bottom / tabs) | 窗口合并停靠（Classic） | 有 | 分格可拖分隔条；按住面板标题或格子底部的标签拖到别的格子：边上（离边 ≤25%）拆成两格各一半，中间并成标签，落点有预览块、Esc 取消、松手后格子弹簧滑到位（`pane-drag.ts`、`movePanel` 动作，Agent 也能调）；最大化、关闭其他 | — | [KB-arrange] |
 | 10 | Tab architecture (ATAS X) | 标签页架构（任意数量图表与 widget） | 有 | 最多 8 个工作区标签、每个 16 格，格子里可叠多个面板标签；有上限 | — | [ATAS-X] |
 | 11 | Windows Linking (color groups) | 颜色联动组（同步品种；Chart、Smart DOM、Smart Tape、Bid/Ask Tape、All Prices、Heatmap、Forward Curve、Options Board） | 有 | 每个面板工具条 Group：A–D 四组，组内同步品种，可选同步周期 | — | [KB-link] |
-| 12 | Link Price Axis | 价格轴联动（见 2.114） | 部分 | 图表之间已联（见 2.114）；热力图、SmartDOM 不参与，没有 Display Price Panel | [#881] | [KB-lpa] |
+| 12 | Link Price Axis | 价格轴联动（见 2.114） | 部分 | 图表之间已联（见 2.114）；热力图、SmartDOM 不参与，没有 Display Price Panel | [#2447] | [KB-lpa] |
 | 13 | Instruments Manager: Favorites / All / Info tabs | 合约管理器（搜索、加收藏、点开图表） | 部分 | 品种搜索：分类页签、交易所与产品筛选、右栏列出各交易所合约；资产列表每行一颗星收藏 / 取消，「只看收藏」只列收藏的资产（账户级 symbolFavorites，Agent 经 `symbolFavorite` 也能改）；收藏的是资产不分交易所；没有 Favorites / All / Info 分页与信息页 | [#885] | [KB-instr] |
 | 14 | Instrument search by ID / load unlisted instruments | 按 ID 搜索（8.0.15；CQG 从首字母） | 没有 | 只搜数据源目录里有的；目录里没有的品种标「无此品种」 | [#885] | [CL-15] |
 | 15 | Search ranking / wrong-layout tolerance / dynamic category filter | 搜索优化（8.0.14） | 部分 | 有按匹配度再按 24h 成交额排序、分类与交易所筛选（`searchInstruments`）；没有错键盘布局容错 | [#885] | [CL-14] |
-| 16 | Symbol Info panel | 合约信息（8.0.13） | 有 | 图例品种行的 i 按钮「品种信息」打开信息窗：代码、名称、交易所、类型、最小变动价位、合约乘数、交易时段、时区、数据源；数据源没连上时只写一句空态 | — | [CL-13] |
-| 17 | Single Stock Futures (SSF) | 个股期货（8.0.15） | 没有 | 没有个股期货行情（没有期货数据源） | [#173] | [CL-15] |
-| 18 | Hotkeys: Global category | 全局热键（模块/布局/回放/告警/工作区；X 8.0.14.602 加 Global 与 Screenshot 类） | 部分 | 有 ⌘/Ctrl+1–9、Ctrl+Tab 切工作区；全应用的键收在一张表里（动作、中文名、分类、范围、默认键）；菜单 › 设置 › 快捷键按分类列出全部，能改键、清除、恢复默认，撞键时提示并不存，改过的跟账户走；没有模块、布局、回放、告警的全局热键 | [#884] | [KB-hotkeys]; [CL-X] |
-| 19 | Hotkeys: Trading category | 交易热键（第 7 节） | 部分 | 快捷键表「交易」组 5 项：平仓 Q、反手 R、撤全部 E、撤限价 Z、撤止损 X（图有焦点、回放或本地模拟盘时生效），可改；没有买卖市价、挂买卖一价、数量预设等热键（第 7 节） | [#901] | [KB-hotkeys] |
-| 20 | Hotkeys: Smart DOM category | 盘口热键（第 5 节） | 有 | 快捷键表「市场深度」组：回到中间 C、全部回到中间 Shift+C、清空主动买卖、清空挂单增减、恢复主动买卖 R、重置轮廓 Alt+R、价位合并自动 / 加大 / 减小；下单类热键没有（第 7 节） | — | [KB-hotkeys] |
-| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、⌘/Ctrl+↑↓ 缩放、Alt+R 重置、Alt+G 转到日期、Alt+数字收藏周期、Alt+P/L/I 价格轴、Alt+A 加告警、/ 指标、? 设置、Shift+C/K/T/L/B/H/M 切图型、Alt+V/T/B/D 切足迹内容、Alt+Shift+O 对象树、⌘/Ctrl+Alt+H 隐藏、Ctrl+Shift+S 截图；绘图：Alt+H/J/C/F/W、Alt+Shift+R 选工具，Ctrl+C/V/D 复制粘贴克隆，Delete 删，Esc 取消；回放交易时 Shift+↓ 播放、Shift+→ 步进，Q/R/E/Z/X 平仓、反手、撤单；都能在菜单 › 设置 › 快捷键里改；缺刷新全部图表、显隐面板 | [#698] | [KB-hotkeys]; [CL-13] |
+| 16 | Symbol Info panel | 合约信息（8.0.13） | 有 | 品种信息窗 F10（chart/SymbolInfoDialog.tsx）与品种详情面板（symbol-details/） | — | [CL-13] |
+| 17 | Single Stock Futures (SSF) | 个股期货（8.0.15） | 没有 | 建议不做：个股期货 | [#171] | [CL-15] |
+| 18 | Hotkeys: Global category | 全局热键（模块/布局/回放/告警/工作区；X 8.0.14.602 加 Global 与 Screenshot 类） | 部分 | 有 ⌘/Ctrl+1–9、Ctrl+Tab 切工作区；全应用的键收在一张表里（动作、中文名、分类、范围、默认键）；菜单 › 设置 › 快捷键按分类列出全部，能改键、清除、恢复默认，撞键时提示并不存，改过的跟账户走；没有模块、布局、回放、告警的全局热键 | [#2446] | [KB-hotkeys]; [CL-X] |
+| 19 | Hotkeys: Trading category | 交易热键（第 7 节） | 部分 | 交易热键 Q / R / E / Z / X（快捷键表 trading 类）；市价、挂单、数量热键没有 | [#901] | [KB-hotkeys] |
+| 20 | Hotkeys: Smart DOM category | 盘口热键（第 5 节） | 有 | 市场深度 9 个热键在快捷键表 dom 类，能改键 | — | [KB-hotkeys] |
+| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、⌘/Ctrl+↑↓ 缩放、Alt+R 重置、Alt+数字收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C/K/T/L/B/H/M 切图型、Alt+V/T/B/D 切足迹内容、Alt+Shift+O 对象树、⌘/Ctrl+Alt+H 隐藏，都能在菜单 › 设置 › 快捷键里改；绘图热键画不了 | [#698] | [KB-hotkeys]; [CL-13] |
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 ⌘/Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#884] | [KB-hotkeys] |
-| 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表 Alt+数字切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#884] | [CL-15]; [CL-13] |
+| 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 有 | 热力图 Alt+H / Alt+B、足迹 Alt+V/T/B/D、自选方向键；周期热键组见 2.29 | — | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 有 | 键表里写 Mod：Mac 上是 ⌘，别处是 Ctrl——切工作区、图表截图 / 缩放 / 隐藏全部、表格复制 / 导出 / 重置列、磁带清空都一样；Ctrl+Tab 保持 Ctrl。映射有单测，没在真 Mac 上按过 | [#160] | [KB-hotkeys] |
 | 25 | Settings: Sound Settings | 声音设置（第 10 节） | 有 | 菜单 › 设置 › 声音（设置窗口的一页，#397）：总开关、音量、试听，跟账户走；「按事件」一节每个事件一行，开关、选音、试听（#744）；不能上传自己的声音文件（ATAS 每个事件一个 WAV，#99 定第一版不做） | — | [KB-sound] |
 | 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 全局显示时区（菜单 › 设置 › 时区，默认本地，可选任意 IANA 时区）；图表时间轴可单独设 跟随全局 / 交易所 / UTC / 本地（交易所取品种所在交易所的时区）；磁带、热力图、所有价格的读数、回放都按显示时区。交易时段与按交易所日历切日在 #193 的下一步 | [#917] | [KB-tz]; [CL-15]; [CL-X] |
-| 27 | Settings: Commission | 佣金（第 7 节） | 部分 | 回放账户开户前设佣金（按成交额比例，加每单位固定额）；本地模拟盘开户用默认费率，表单里不能改；OKX 账户的手续费取自交易所成交回报；按品种分别设置没有（同第 7 节第 85 行） | [#902] | [KB-comm] |
+| 27 | Settings: Commission | 佣金（第 7 节） | 部分 | 回放账户设佣金；按品种不分 | [#902] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#350] | [KB-settings] |
 | 29 | Common Settings: Value Area (Percent / Levels at a Time / Update Interval) | 价值区参数（默认 70%） | 部分 | 成交量分布指标能设价值区比例；足迹、TPO 固定 70%；没有全局设置，没有 Levels at a Time、更新间隔 | [#917] | [KB-common] |
 | 30 | Common Settings: Continuous Profile Source | 连续合约轮廓源（Current Contract / Continuous） | 没有 | 建议不做：加密永续不换月；期货没接 | [#171] | [KB-common] |
 | 31 | Common Settings: Depth of Market Levels Count | 盘口档数（0 = 全部） | 没有 | 数据源给多少档用多少，不可设 | [#917] | [KB-common] |
 | 32 | Common Settings: Rendering (Direct2D / GDI / OpenGLSkia, threads, debug, hidden windows) | 渲染设置（7.0.9 多线程 Skia） | 没有 | 建议不做：浏览器里没有这些后端，我们固定用 Worker + Canvas / WebGL2 | [#171] | [KB-common]; [CL-709] |
-| 33 | Common Settings: Strategies storage days | 策略保留天数 | 没有 | 图上脚本策略的运行结果只留在内存里，图层删了或图关了就摘掉，没有保留天数设置 | [#932] | [KB-common] |
+| 33 | Common Settings: Strategies storage days | 策略保留天数 | 没有 | 没有 | [#932] | [KB-common] |
 | 34 | Common Settings: Database backups | 数据库备份（Backup Period、Maximum Store Backups） | 没有 | 没有自动备份；工作区能手动导出 JSON | [#751] | [KB-common] |
 | 35 | Common Settings: Closing Modules (Don't Ask Again / Today) | 关闭确认 | 有 | 关改过的面板（设置、指标、画图）先问，可勾「不再询问」选以后都不问或今天不再问；原样的直接关；关闭其他、关闭所有、关工作区标签只问一次；Agent 关面板不问；设置 › 通用里重新打开（`close-confirm.ts`、`CloseConfirmDialog.tsx`） | — | [KB-common] |
 | 36 | Clear Cache / Open Settings Folder | 清缓存/设置目录 | 没有 | 只有存档损坏时工作区管理里出「重置存档」 | [#917] | [KB-common] |
 | 37 | Dialog keep-alive time | 对话框驻留（8.0.12） | 没有 | 没有 | [#917] | [CL-12] |
-| 38 | Platform language | 界面语言（Profile → Language；8.0.15 加意/日/韩/葡/印地语） | 部分 | 设置 › 外观 › 界面语言：简体中文、English，或跟随系统，切换不刷新；设置 › 翻译能改任一条译文、导入导出 .po、新建语言；没有意、日、韩、葡、印地语的内置翻译 | [#382] | [KB-lang]; [CL-15] |
-| 39 | Themes menu | 主题菜单（8.0.12 显示当前选择勾选） | 有 | 设置 › 外观：主题（Console、Graphite，默认 Graphite）、扩展配色（扩展包带的）、涨跌颜色（绿涨红跌 / 红涨绿跌）；选中项有标记，立即生效；不在主菜单里单列主题菜单 | — | [CL-12] |
-| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的面板（快捷栏）、回放徽标、右上角本机服务与连接状态药丸、喇叭、交易锁；菜单里有版本信息块（版本号、构建类型）、帮助 ›（快速上手、工作区教程、帮助文档、训练场、日志、新功能、反馈问题）、关于窗口（版本、版权、源码）；没有底部状态栏、置顶、许可证与第三方开源软件清单（#378） | [#886] | [KB-mainwin] |
-| 41 | Connection status in status bar / Connection Status Monitor | 连接状态（服务器与数据源） | 部分 | 右上角药丸：本机服务与行情通道的状态灯加一句话，点开列每个连接一行、出问题写怎么办，点一行进它的设置；菜单 › 连接 每行行情、账户、能否下单三盏灯；运行中心「监控」页每个连接一块（延迟、最后心跳、六个方面）；数据面板列每个数据集的来源与缺口；没有底部状态栏 | [#749] | [KB-mainwin]; [KB-connmon] |
-| 42 | Screenshots: Copy link / Open in browser / Copy image / Download image / Share | 截图（分享 Facebook、X、Telegram、LinkedIn；My Screenshots） | 部分 | 图表工具条「截图」菜单：下载图片（⌘/Ctrl+Shift+S）、复制图片（写进剪贴板）；没有复制链接、在浏览器打开、分享、截图库 | [#919] | [KB-shots] |
-| 43 | Help button on window headers | 窗口帮助钮（7.0.10） | 没有 | 没有 | [#918] | [CL-7010] |
+| 38 | Platform language | 界面语言（Profile → Language；8.0.15 加意/日/韩/葡/印地语） | 有 | 设置 › 外观「界面语言」、翻译编辑（AppearanceSettingsPage.tsx、TranslationsSettingsPage.tsx） | — | [KB-lang]; [CL-15] |
+| 39 | Themes menu | 主题菜单（8.0.12 显示当前选择勾选） | 有 | 设置 › 外观选 Graphite / Console（styles/graphite.css） | — | [CL-12] |
+| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的面板（快捷栏）、回放徽标、喇叭；菜单里有版本信息块（版本号、构建类型、本机服务状态）、帮助 ›（日志、帮助文档、新功能、反馈问题）、关于窗口（#397）；没有状态栏、置顶、许可证与第三方开源软件清单（#378） | [#2446] | [KB-mainwin] |
+| 41 | Connection status in status bar / Connection Status Monitor | 连接状态（服务器与数据源） | 部分 | 菜单 › 连接 每行状态灯；面板空态写「未连接」「实时盘口未连上」；没有状态栏与连接监视器 | [#2446] | [KB-mainwin]; [KB-connmon] |
+| 42 | Screenshots: Copy link / Open in browser / Copy image / Download image / Share | 截图（分享 Facebook、X、Telegram、LinkedIn；My Screenshots） | 部分 | 图表工具条「截图」/ Ctrl+Shift+S 下载 PNG；没有复制、链接、分享、截图库 | [#919] | [KB-shots] |
+| 43 | Help button on window headers | 窗口帮助钮（7.0.10） | 没有 | 没有 | [#2446] | [CL-7010] |
 | 44 | Module settings save & sync instantly | 设置即时同步（8.0.15） | 有 | 设置改了马上生效、自动存档；个人偏好在打开的标签页之间同步 | — | [CL-15] |
 | 45 | Unified modal and dialog windows | 统一对话框（X 8.0.14.602） | 有 | 对话框都用同一个 `ConsoleDialog` | — | [CL-X] |
 | 46 | Prevention of duplicate launches | 单实例启动（X 8.0.15） | 没有 | 建议不做：多开浏览器标签是特性，已有跨标签同步、告警只一个标签判断 | [#171] | [CL-15] |
@@ -1089,13 +1142,24 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 48 | Run concurrently with Classic | 与 Classic 并行（同 IP；Sim 连接只能一处） | 没有 | 建议不做：我们没有 Classic | [#171] | [ATAS-X] |
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |
-| 51 | Classic modules migrated to X | 已迁入 X 的模块（Statistics、SmartTape、All Prices、Bid/Ask Tape、Heatmap Stage 2、Drawing objects、Indicators window、Replay、Risk Management、Overlay Mode） | 部分 | 智能磁带、所有价格、Bid/Ask Tape、热力图、指标库、回放、交易日志（统计）、风险管理（亏损限额）都有；绘图有一部分种类；叠加品种有（比较品种，缺透明度）；没有独立的指标窗 | [#156] | [CL-X]; [CL-15] |
-| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 脚本编辑器面板（目录「面板」组，Pine：边写边检查、加到图上、跳转定义、改名，没有语法高亮）；脚本运行时（Pine 引擎与 WASM 脚本，0036）与「我的脚本」；不转换 ATAS 的 C# 指标 | [#939] | [DOCS-X]; [CL-15] |
-| 53 | API & Webhooks / Marketplace / Become a Vendor | 开发生态（C# 自定义指标与保护策略） | 部分 | `window.katana` Agent 接口能读状态、改面板、改自选与告警，本机服务有 MCP 端点（令牌按 Agent 发，决策记录 0060）；告警能经 Webhook 外发；扩展包可装（本地目录或 github，装前列权限，设置 › 扩展）；没有市场与开发者分发 | [#451] | [ATAS-api]; [KB-custom] |
+| 51 | Classic modules migrated to X | 已迁入 X 的模块（Statistics、SmartTape、All Prices、Bid/Ask Tape、Heatmap Stage 2、Drawing objects、Indicators window、Replay、Risk Management、Overlay Mode） | 部分 | 绘图、统计、指标库、回放、Overlay（比较品种）都有；风控只是亏损限额 | [#156] | [CL-X]; [CL-15] |
+| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 有脚本运行时与「我的脚本」（0036、#714）；写脚本只能在对话里交给 Agent，编辑器是未实装卡 | [#939] | [DOCS-X]; [CL-15] |
+| 53 | API & Webhooks / Marketplace / Become a Vendor | 开发生态（C# 自定义指标与保护策略） | 部分 | `window.katana` Agent 接口能读状态、改面板、改自选与告警；没有 Webhook、市场、开发者分发 | [#451] | [ATAS-api]; [KB-custom] |
+| 54 | Workspace snapshots restore | 工作区快照恢复（坏了从快照恢复） | 没有 | 只有存档坏时「重置存档」；布局撤销（layout-history.ts）只在内存、不跨会话 | [#2446] | [CL-16] |
+| 55 | Unsafe-content check on import | 导入模板与工作区先查 | 部分 | 导入整份校验（decodeWorkspaceState、workspace-spec.ts）；不查「不安全内容」，我们不执行导入里的代码 | — | [CL-16] |
+| 56 | Connector status on tab bar | 标签栏显示连接状态 | 没有 | 连接状态只在菜单 › 连接 | [#2446] | [CL-16] |
+| 57 | Account sync across modules | 选中账户跨模块同步 | 有 | 账户共享（#1702） | — | [CL-16] |
+| 58 | Linked-widget sync indicator | 联动组同步标识 | 有 | 面板工具条 Group 色标 | — | [CL-16] |
+| 59 | Watchlist presets/filters/saved lists/drag reorder (X) | X 自选：预设、筛选、保存列表、拖动排序、面板组同步 | 有 | 自选多列表、筛选、拖动排序、联动组（watchlist/） | — | [CL-16] |
+| 60 | Hotkey editor: arrows, F2, sound preview | 热键编辑支持方向键、F2；声音试听 | 有 | 快捷键设置能录任意键（HotkeySettingsPage.tsx）；声音页能试听 | — | [CL-16] |
+| 61 | Context help button (KB in UI language) | 上下文帮助钮 | 没有 | 同 11.43 | [#2446] | [CL-16] |
+| 62 | Tear-off / pop-out window to another monitor | 把格子弹到另一块屏 | 部分 | 整个工作区能开新窗口（App.tsx openWindow，决策记录 0028）；单格弹出是 #400，未做。ATAS X 具体怎么拆窗待核 | [#2446] | [CL-16] |
 
 ## 12. Connectors & data（连接器与数据）
 
-「菜单 › 连接」打开连接管理窗，数据源与账户都经本机服务（2026-11-28 重判）：币安公开行情（现货与 U 本位永续，只读，#325）、OKX（行情、账户只读、模拟盘下单）、Alpaca、QMT、本地通达信、自定义 API、本地模拟盘，以及开发与测试构建才有的模拟行情。下面各行写的是 ATAS 的那家连接我们有没有。
+2026-11-28 本次不判（#2439）：状态与 issue 列照 2026-10-09 原样，本节里残留的「等后端」行待后续重判，按「没有」或「部分」读。
+
+「菜单 › 连接」里的数据源都经本机服务：内置免 Key 的币安公开行情（现货与 U 本位永续，只读，#325），以及开发与测试构建才有的模拟行情（确定的模拟市场，不能下单）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -1132,6 +1196,8 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09）
 
+2026-11-28 本次不判（#2439）：状态与 issue 列照 2026-10-09 原样，本节里残留的「等后端」行待后续重判，按「没有」或「部分」读。Beta 8.0.16 的新增条目（41 行）没有放在本节，已按所属并进第 1、2、5、7、8、9、10、11 节末尾，出处 [CL-16]。
+
 feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有一条：2026-10-02 的 Options X-Ray Suite 公告；Hotfixes 分类为空；atas.net 博客 9-04 之后三篇均为交易教学文，无版本发布。公告未写 Classic / X 的可用范围。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
@@ -1142,6 +1208,8 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 | 4 | How to use option analytics indicators in ATAS | 期权指标使用指南（KB 新文章） | 没有 | 期权指标本身没有，也没有对应的使用指南 | [#173] | [KB-optguide] |
 
 ## 14. Unverified（未能核实的条目）
+
+2026-11-28 本次不判（#2439）：状态与 issue 列照 2026-10-09 原样，本节里残留的「等后端」行待后续重判，按「没有」或「部分」读。
 
 原表列为「条目 / 为什么未核实 / 已有线索」；这里「原名」放条目，「中文」压缩未核实原因，「出处」放已有线索。
 
@@ -1224,6 +1292,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 - **KB-strat** — <https://help.atas.net/en/support/solutions/articles/72000602352-chart-strategies>
 - **KB-tradingmain** — <https://help.atas.net/en/support/solutions/articles/72000637160-trading-from-main-window>
 - **KB-connwin** — <https://help.atas.net/en/support/solutions/articles/72000612212-connection-settings-window>
+- **CL-16** — <https://feedback.atas.net/changelog/beta-8016>
 - **CL-15** — <https://feedback.atas.net/changelog/beta-8015>
 - **CL-MBO** — <https://feedback.atas.net/changelog/new-mbo-bundle-and-options-analysis-are-now-in-atas>
 - **CL-14** — <https://feedback.atas.net/changelog/latest-8014>
@@ -1341,6 +1410,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [KB-strat]: https://help.atas.net/en/support/solutions/articles/72000602352-chart-strategies
 [KB-tradingmain]: https://help.atas.net/en/support/solutions/articles/72000637160-trading-from-main-window
 [KB-connwin]: https://help.atas.net/en/support/solutions/articles/72000612212-connection-settings-window
+[CL-16]: https://feedback.atas.net/changelog/beta-8016
 [CL-15]: https://feedback.atas.net/changelog/beta-8015
 [CL-MBO]: https://feedback.atas.net/changelog/new-mbo-bundle-and-options-analysis-are-now-in-atas
 [CL-14]: https://feedback.atas.net/changelog/latest-8014
@@ -1414,6 +1484,8 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#171]: https://github.com/XartLab/KATANAview/issues/171
 [#172]: https://github.com/XartLab/KATANAview/issues/172
 [#173]: https://github.com/XartLab/KATANAview/issues/173
+[#2446]: https://github.com/XartLab/KATANAview/issues/2446
+[#2447]: https://github.com/XartLab/KATANAview/issues/2447
 [#193]: https://github.com/XartLab/KATANAview/issues/193
 [#338]: https://github.com/XartLab/KATANAview/issues/338
 [#350]: https://github.com/XartLab/KATANAview/issues/350

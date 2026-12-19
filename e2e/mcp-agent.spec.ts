@@ -79,6 +79,9 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   await expect
     .poll(async () => (await agent.listTools()).tools.map((tool: { name: string }) => tool.name), { timeout: 20_000 })
     .toContain('describe')
+  // 读 A 股数据集的通用工具（#2378）：同一张工具表，自动有 datasets_list 与 datasets_read。
+  const names = (await agent.listTools()).tools.map((tool: { name: string }) => tool.name)
+  expect(names).toEqual(expect.arrayContaining(['datasets_list', 'datasets_read']))
   // 读：在这个页面里经 guard 执行，拿到这个页面的工作区。
   await expect
     .poll(
@@ -114,5 +117,4 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   await expect(connectAgent(url, token)).rejects.toThrow(/401|Unauthorized|unauthorized/)
   // 授权不删：登记还在，要删在 Agent 行里点。
   await expect(agents.getByText('claude-code')).toBeVisible()
-  void agent
 })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { z } from 'zod'
+import { NEXT_DAY_COMPARES, type NextDayCompare } from '@katanaview/market/cn-next-day'
 import type { Problem } from '../../i18n/problem'
 import { MAX_DEFINITION_CHARS } from '../definition'
 import { HEADLINE_FORMATS, HEADLINE_TONES } from '../headline'
@@ -65,8 +66,7 @@ const sentenceSchema = z
   })
   .strict()
 
-const COMPARE = ['>=', '<=', '>', '<', '==', '!='] as const
-export type Compare = (typeof COMPARE)[number]
+export type Compare = NextDayCompare
 
 const checkSchema = z
   .object({
@@ -75,12 +75,14 @@ const checkSchema = z
     subject: z
       .object({
         dataset: z.string().regex(DATASET_ID),
+        /** 除交易日以外还要的参数（板块的 type：concept / industry）；交易日由判的时候填目标日。 */
+        params: z.record(z.string().regex(NAME), z.union([z.string(), z.number()])).optional(),
         key: z.string().min(1).optional(),
         column: z.string().min(1).optional(),
         exists: z.boolean().optional(),
       })
       .strict(),
-    op: z.enum(COMPARE).optional(),
+    op: z.enum(NEXT_DAY_COMPARES).optional(),
     value: z
       .union([z.number().finite(), z.object({ cite: z.string().regex(NAME), column: z.string().min(1) }).strict()])
       .optional(),
@@ -88,15 +90,29 @@ const checkSchema = z
   })
   .strict()
 
+const sectionSchema = z.object({ title: z.string().min(1), sentences: z.array(sentenceSchema) }).strict()
+
 const docSchema = z
   .object({
     module: z.enum(BRIEF_MODULES),
     tradeDate: z.string().regex(DATE),
-    sections: z
-      .array(z.object({ title: z.string().min(1), sentences: z.array(sentenceSchema) }).strict())
-
-      .default([]),
+    sections: z.array(sectionSchema).default([]),
     checks: z.array(checkSchema).default([]),
+    cites: z.record(z.string().regex(NAME), citeSchema).default({}),
+  })
+  .strict()
+
+/**
+ * 区间总结（#2189 第 6 节）：K 线上日期范围工具的「区间事件」栏里，用户点「让 Agent 总结」，Agent 交的一份稿。句式规则同看板的稿，
+ * 但不进稿件库、不落看板、不存：只显示在那一栏里给人看和复制（不变量「Agent 输出是带来源的建议」）。tradeDate 写区间的最后一天。
+ * 没有 checks：区间总结不判对错。
+ */
+export const RANGE_MODULE = 'range'
+const rangeDocSchema = z
+  .object({
+    module: z.literal(RANGE_MODULE),
+    tradeDate: z.string().regex(DATE),
+    sections: z.array(sectionSchema).min(1),
     cites: z.record(z.string().regex(NAME), citeSchema).default({}),
   })
   .strict()
@@ -109,7 +125,44 @@ export type Slot = ColumnSlot | CountSlot | ThresholdSlot
 export type CheckSpec = z.infer<typeof checkSchema>
 export type BriefDoc = z.infer<typeof docSchema>
 
+export type RangeDoc = z.infer<typeof rangeDocSchema>
+/** 收稿只用这几项：看板的稿与区间总结共用同一条取数与逐句判的路（resolve.ts）。 */
+export type Resolvable = Pick<BriefDoc, 'tradeDate' | 'sections' | 'cites'> & { checks?: BriefDoc['checks'] }
+
 export type DocCheck = { ok: true; doc: BriefDoc } | { ok: false; problems: Problem[] }
+export type RangeCheck = { ok: true; doc: RangeDoc } | { ok: false; problems: Problem[] }
+
+/** 代码块里的 JSON 写的是哪个模块（认不出是 null）：对话卡按它分给看板的稿或区间总结。 */
+export function moduleOfSource(source: string): string | null {
+  try {
+    const value: unknown = JSON.parse(source)
+    const name = typeof value === 'object' && value !== null ? (value as { module?: unknown }).module : null
+    return typeof name === 'string' ? name : null
+  } catch {
+    return null
+  }
+}
+
+/** 认一份区间总结：JSON 与形状；引用能不能引由 resolve.ts 的区间规则逐句判。 */
+export function parseRangeBrief(source: string): RangeCheck {
+  if (source.length > MAX_DEFINITION_CHARS)
+    return { ok: false, problems: [msg`稿太大（超过 ${MAX_DEFINITION_CHARS} 个字符）`] }
+  let value: unknown
+  try {
+    value = JSON.parse(source)
+  } catch {
+    return { ok: false, problems: [msg`不是合法的 JSON`] }
+  }
+  const parsed = rangeDocSchema.safeParse(value)
+  if (parsed.success) return { ok: true, doc: parsed.data }
+  return {
+    ok: false,
+    problems: parsed.error.issues.slice(0, 5).map((issue): Problem => {
+      const path = issue.path.join('.') || '(root)'
+      return msg`格式不对：${path}`
+    }),
+  }
+}
 
 /** 认一个代码块：JSON、形状、模块与内容配不配（早报与复盘要有节，明日验证要有条件）。引用名对不上的不在这里拦，留给 resolve 逐句说原因。 */
 export function parseBrief(source: string): DocCheck {

@@ -7,13 +7,13 @@ import { hasUrl } from '../definition'
 import {
   hasLiteralNumber,
   placeholdersOf,
-  type BriefDoc,
   type CheckSpec,
   type CiteSpec,
   type Compare,
+  type Resolvable,
   type Slot,
 } from './doc'
-import { JUDGEABLE, nextTradingDay } from './judge'
+import { JUDGEABLE, nextTradingDay, subjectParamsProblem } from './judge'
 
 // 收稿（规格 #1802）：按稿里的引用取数、冻结被引的那几行，逐句判能不能显示。
 // - 每处引用由我们自己取（同一个数据集 + 参数只取一次），取到的表只留被引的那一行（或整表的行数），连同时点与来源冻结进稿里：
@@ -60,6 +60,8 @@ export type StoredCheck = {
   thresholdFrom: string | null
   /** 比的那一列单位是 %：阈值与实际值都是数据源的原值（50 是 50%），写成百分比时换成小数。 */
   percent: boolean
+  /** 比的那一列的单位（CNY 是金额，按万 / 亿写；没有单位不写）。#2755 之前存的条件没有这一项。 */
+  unit?: string
 }
 
 export type ResolvedBrief = {
@@ -77,6 +79,31 @@ export type BriefLookup = (dataset: string) => {
 } | null
 
 type Failed = { problem: Problem }
+
+/** 收稿时多加的一条引用规则（区间总结用）：返回原因就是这处引用不让引，不去取数。 */
+export type CiteRule = (spec: CiteSpec) => Problem | null
+
+/** 区间总结的查询：事件栏列表的查询参数原样，和这次列表里每一条的键。 */
+export type RangeQuery = { params: Readonly<Record<string, unknown>>; keys: ReadonlySet<string> }
+
+const stable = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    item !== null && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : item,
+  )
+
+/**
+ * 区间总结只能引事件栏列表里的某一条新闻（#2189 第 6 节）：数据集是 news.feed、参数跟栏里的查询一样、键在这次列表里。
+ * 引整张表（不写 key）不行：整张表只给行数，而列表只取了第一页，行数会比栏头写的少。
+ */
+export const rangeCiteRule =
+  (query: RangeQuery): CiteRule =>
+  (spec) => {
+    if (spec.dataset !== 'news.feed' || stable(spec.params) !== stable(query.params)) return msg`引用了区间外的条目`
+    if (spec.key === undefined) return msg`区间总结只能引某一条新闻，不能引整张表`
+    return query.keys.has(spec.key) ? null : msg`引用了区间外的条目`
+  }
 
 const keyFieldOf = (spec: DatasetSpec): string | null => spec.fields.find((field) => field.role === 'key')?.name ?? null
 
@@ -205,6 +232,8 @@ function resolveCheck(
   if (!JUDGEABLE.has(subject.dataset))
     problems.push(msg`数据集 ${subject.dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数`)
   else if (!provider) problems.push(msg`没有连接提供数据集 ${subject.dataset}`)
+  const missing = subjectParamsProblem(subject)
+  if (missing) problems.push(missing)
   const exists = subject.exists !== undefined
   if (exists && subject.column !== undefined) problems.push(msg`条件只能二选一：比某一列，或看那一行在不在`)
   if (!exists && subject.column === undefined) problems.push(msg`条件要写比哪一列，或写 exists`)
@@ -244,17 +273,26 @@ function resolveCheck(
       threshold,
       thresholdFrom,
       percent: provider?.spec.fields.find((field) => field.name === subject.column)?.unit === '%',
+      ...unitOf(provider?.spec.fields.find((field) => field.name === subject.column)?.unit),
     },
   }
 }
 
+/** 列的单位进条件（%、CNY）；没有就不写这一项。 */
+export const unitOf = (unit: string | undefined): { unit?: string } => (unit ? { unit } : {})
+
 /** 收稿：取数、冻结、逐句判。取数失败不抛，写进那几句的原因。 */
-export async function resolveBrief(doc: BriefDoc, lookup: BriefLookup): Promise<ResolvedBrief> {
+export async function resolveBrief(doc: Resolvable, lookup: BriefLookup, rule?: CiteRule): Promise<ResolvedBrief> {
   const tables = new Map<string, Promise<DatasetTable>>()
   const cites: Record<string, FrozenCite> = {}
   const failed: Record<string, Problem> = {}
   await Promise.all(
     Object.entries(doc.cites).map(async ([name, spec]) => {
+      const refused = rule?.(spec) ?? null
+      if (refused) {
+        failed[name] = refused
+        return
+      }
       const result = await freeze(spec, lookup, tables)
       if (isFailed(result)) failed[name] = result.problem
       else cites[name] = result
@@ -281,7 +319,7 @@ export async function resolveBrief(doc: BriefDoc, lookup: BriefLookup): Promise<
       }),
     }))
     .filter((section) => section.sentences.length > 0)
-  const checks = doc.checks.flatMap((spec): StoredCheck[] => {
+  const checks = (doc.checks ?? []).flatMap((spec): StoredCheck[] => {
     const result = resolveCheck(spec, lookup, cites, failed)
     if ('problems' in result) {
       hidden.push({ text: spec.text, reasons: result.problems })

@@ -13,6 +13,7 @@ import {
   type BoardAction,
 } from '../../analysis/board'
 import { TableDensityContext } from '../../analysis/adapters/density'
+import { toolSize } from '../../analysis/tool-meta'
 import { activeTool } from '../../analysis/tools'
 import { openSourceIds } from '../../connections/connection'
 import { datasetProvider } from '../../connections/sources'
@@ -25,6 +26,7 @@ import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
+import { BoardPages } from './BoardPages'
 import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
@@ -162,6 +164,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             </Button>
           </div>
         ) : null}
+        <BoardPages board={board} onAct={act} />
         {sources.header ? <div className="kc-board-sources">{sources.header}</div> : null}
         <div
           className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
@@ -221,7 +224,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             used={used}
             into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
             onAdd={(tool) => {
-              act({ type: 'add', tool, ...(target ? { into: target.id } : {}) })
+              act({ type: 'add', tool, ...(target ? { into: target.id } : { size: toolSize(tool) }) })
               // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
               if (target) setBoardUi(id, { library: null })
             }}

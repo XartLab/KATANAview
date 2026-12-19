@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
+import { LogoSources } from './ui/LogoSources'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { attachWorkerLogging, installGlobalLogging } from './logging/global'
@@ -48,6 +49,7 @@ import './styles/shell.css'
 import './styles/panel.css'
 import './styles/symbol.css'
 import './styles/connections.css'
+import './styles/top-menu.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
@@ -202,7 +204,9 @@ createRoot(root).render(
   <I18nProvider i18n={i18n}>
     <PaintContext value={paint}>
       <FlowContext value={flow}>
-        <RouterProvider router={createConsoleRouter(controller)} />
+        <LogoSources>
+          <RouterProvider router={createConsoleRouter(controller)} />
+        </LogoSources>
       </FlowContext>
     </PaintContext>
   </I18nProvider>,

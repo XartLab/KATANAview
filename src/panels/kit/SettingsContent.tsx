@@ -48,7 +48,7 @@ function AccountSelect({
     ...accounts.map((account) => [account.id, account.name] as const),
   ]
   if (!options.some(([id]) => id === value)) options.push([value, t`已不存在的账户`])
-  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} width={220} />
+  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} />
 }
 
 export function SettingsContent({
@@ -92,16 +92,17 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
   const named = tab.groups.length > 1
   return (
     <div className="kc-settings-section" data-section={group.id}>
-      <div className="kc-settings-section-head">
-        <span className="k-label">{named ? group.name : ''}</span>
-        {/* 只有一组的页签，「重置」就是底栏的「恢复默认」（#1832），不在页里再放一个；分了几组的才按组重置。 */}
-        {named && (
+      {/* 没有名字的小节不画标题行，内容跟左侧第一个页签齐平（#2556）。 */}
+      {/* 只有一组的页签，「重置」就是底栏的「恢复默认」（#1832），不在页里再放一个；分了几组的才按组重置。 */}
+      {named && (
+        <div className="kc-settings-section-head">
+          <span className="k-label">{group.name}</span>
           <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
             <RotateCcw />
             {t`重置`}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {fields.map((field) => (
         <FieldRow key={field.key} ctx={ctx} field={field} />
       ))}
@@ -242,7 +243,8 @@ function LayerInputRow({
 }
 
 /** 数字框与下拉在设置栏里的宽度（栏默认 280px，去掉两侧 16px 的边距还剩 248px，名称占一半左右）。 */
-const FIELD_NUMBER_WIDTH = 96
+// 132 = 下拉的宽：数字框与下拉同宽，左右两边都对齐（#2556；原来 96，左边缘比下拉靠右 36px）。开关与色块照旧靠右，名称那一侧才放得下长名字。
+const FIELD_NUMBER_WIDTH = 132
 const FIELD_SELECT_WIDTH = 132
 /** 选项名长的下拉（半数以上字放不进 132px 的触发器）改成名称在上、下拉占满一行。 */
 const isWide = (options: readonly (readonly [string, Text])[]) => options.some(([, text]) => textOf(text).length > 9)
@@ -257,11 +259,27 @@ function ResetItem({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** 全局设置的开关：值在个人偏好里，所有带这个字段的面板共用。 */
-function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
+/** 全局设置的文本框：值在个人偏好里，所有带这个字段的面板共用。 */
+function PrefText({ pref, label, placeholder }: { pref: 'confirmAbove'; label: string; placeholder?: string }) {
   const host = usePanelHost()
-  const on = useSelector(host.store, (state) => state.prefs[pref])
-  return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
+  const value = useSelector(host.store, (state) => state.prefs[pref])
+  return (
+    <TextInput
+      aria-label={label}
+      value={value}
+      maxLength={24}
+      placeholder={placeholder}
+      inputMode="decimal"
+      onChange={(event) => host.setConfirmAbove(event.target.value)}
+    />
+  )
+}
+
+/** 全局设置的开关：值在个人偏好里。 */
+function PrefToggle({ label }: { label: string }) {
+  const host = usePanelHost()
+  const value = useSelector(host.store, (state) => state.prefs.nativeBracketAttach)
+  return <Toggle checked={value} onChange={host.setNativeBracketAttach} label={label} />
 }
 
 /** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
@@ -291,7 +309,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   switch (field.type) {
     case 'bool':
       control = field.pref ? (
-        <PrefToggle pref={field.pref} label={label} />
+        <PrefToggle label={label} />
       ) : (
         <Toggle checked={value === true} onChange={set} label={label} disabled={field.disabledWhen?.(ctx.settings)} />
       )
@@ -315,7 +333,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       )
       break
     case 'enum':
-      stacked = isWide(field.options)
+      stacked = field.accounts !== undefined || isWide(field.options)
       control = field.accounts ? (
         <AccountSelect field={field} value={String(value)} onValue={set} />
       ) : (
@@ -329,7 +347,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           )}
           swatches={field.swatches}
           onValue={set}
-          disabled={blocked !== null}
+          disabled={blocked !== null || field.disabledWhen?.(ctx.settings) === true}
           width={stacked ? undefined : FIELD_SELECT_WIDTH}
         />
       )
@@ -366,15 +384,22 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     }
     case 'text':
       stacked = true
-      control = (
-        <TextInput
-          aria-label={label}
-          value={String(value)}
-          maxLength={field.maxLength ?? 200}
-          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
-          onChange={(event) => set(event.target.value)}
-        />
-      )
+      control =
+        field.pref === 'confirmAbove' ? (
+          <PrefText
+            pref={field.pref}
+            label={label}
+            placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
+          />
+        ) : (
+          <TextInput
+            aria-label={label}
+            value={String(value)}
+            maxLength={field.maxLength ?? 200}
+            placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
+            onChange={(event) => set(event.target.value)}
+          />
+        )
       break
     case 'color':
       control = (

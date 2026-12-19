@@ -113,6 +113,80 @@ export function approach(current: number, target: number, rate: number, dt: numb
 
 export const easeOutCubic = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
 
+/** CSS 的 cubic-bezier(x1, y1, x2, y2)：t 是时间进度 0–1，返回值的进度（按 x 二分解出参数，再取 y）。 */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3
+  return (t) => {
+    const x = Math.min(1, Math.max(0, t))
+    let lo = 0
+    let hi = 1
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (lo + hi) / 2
+      if (at(x1, x2, mid) < x) lo = mid
+      else hi = mid
+    }
+    return at(y1, y2, (lo + hi) / 2)
+  }
+}
+
+/** 悬停与按下：@katana-ui/tokens 的 --ease-hover、--dur-hover。 */
+export const HOVER = { ms: 120, ease: cubicBezier(0, 0, 0.58, 1) }
+
+/** 0–1 之间朝目标走的补间：目标中途变了从当前值重新起步（可打断，不跳）。 */
+export class Ramp {
+  private from: number
+  private target: number
+  private start = 0
+  constructor(
+    value: number,
+    private readonly ms: number,
+    private readonly ease: (t: number) => number,
+  ) {
+    this.from = value
+    this.target = value
+  }
+  set(target: number, now: number) {
+    if (target === this.target) return
+    this.from = this.value(now)
+    this.target = target
+    this.start = now
+  }
+  value(now: number): number {
+    const t = this.ms > 0 ? (now - this.start) / this.ms : 1
+    return t >= 1 ? this.target : this.from + (this.target - this.from) * this.ease(t)
+  }
+  moving(now: number): boolean {
+    return this.value(now) !== this.target
+  }
+}
+
+/**
+ * 弹簧（@katana-ui/tokens 的 motion.tokens.json：snappy 刚度 520、阻尼 38、质量 0.8，阻尼比约 0.93，几乎不过冲）：
+ * 按 dt 秒走一步，一步拆成不超过 4ms 的小步积分；离目标与速度都够小时到位，返回 false。
+ */
+export const SNAPPY = { stiffness: 520, damping: 38, mass: 0.8 }
+export function springStep(
+  state: { value: number; velocity: number },
+  target: number,
+  spring: { stiffness: number; damping: number; mass: number },
+  dt: number,
+  rest = 0.002,
+): boolean {
+  const steps = Math.max(1, Math.ceil(dt / 0.004))
+  for (let i = 0; i < steps; i += 1) {
+    const h = dt / steps
+    const force = -spring.stiffness * (state.value - target) - spring.damping * state.velocity
+    state.velocity += (force / spring.mass) * h
+    state.value += state.velocity * h
+  }
+  if (Math.abs(state.value - target) < rest && Math.abs(state.velocity) < rest * 10) {
+    state.value = target
+    state.velocity = 0
+    return false
+  }
+  return true
+}
+
 /** 拖动速度：取松手前 100ms 内的位移；松手前停顿超过 50ms 视为静止（不甩）。 */
 export class VelocityTracker {
   private samples: { x: number; t: number }[] = []

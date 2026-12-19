@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Drawing tools catch up with TradingView: eraser, object tree groups and position reverse.** The cursor menu on the drawing rail now has an Eraser: click any drawing to delete it (locked drawings stay), and Ctrl/Cmd+Z brings it back. Select several drawings and choose *Create group* from the right-click menu or the edit bar; the object tree then lists them under the group, where you can rename it, show or hide, lock or unlock, delete or ungroup the whole group at once. Long and short position tools get *Reverse*, which turns a long into a short (and back) with the profit level becoming the stop level and vice versa. Ctrl/Cmd + middle-click on a Fibonacci retracement or trend-based extension level removes just that level; tick it again in the settings to bring it back. The *Clear* menu on the rail also gets *Remove drawings & indicators*.'
+time: 2026-11-15T06:03:02.194989592Z

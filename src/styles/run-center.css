@@ -6,17 +6,22 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  overflow: auto;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   line-height: 18px;
 }
 .kc-run-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   padding: 8px var(--inset-x);
+  background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
 .kc-run-light {
@@ -67,12 +72,10 @@
 }
 .kc-run-body {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
   padding: 8px var(--inset-x) 12px;
-  overflow: auto;
 }
 .kc-run-title {
   display: flex;
@@ -287,6 +290,12 @@
   font: var(--text-caption) var(--font-mono);
   font-style: normal;
 }
+.kc-run-field-help {
+  margin: 2px 0 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  line-height: 1.35;
+}
 .kc-run-field-error {
   margin: 2px 0 0;
   color: var(--signal-red);
@@ -469,21 +478,27 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+/* 连接卡不描边（2026-12-02 用户定：面板里的卡片边框「太难看了」，#2552）：卡与卡之间靠间距加一条细竖线；
+   断线的那张原来靠红色描边，改成左侧一条红色竖条。 */
 .kc-mon-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 0;
 }
 .kc-mon-block {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 190px;
-  padding: 6px 8px;
-  border: 1px solid var(--line-100);
+  padding: 2px 16px 2px 0;
+}
+.kc-mon-block + .kc-mon-block {
+  padding-left: 16px;
+  border-left: 1px solid var(--line-100);
 }
 .kc-mon-block[data-state='down'] {
-  border-color: var(--danger, var(--line-100));
+  padding-left: 16px;
+  border-left: 2px solid var(--danger, var(--line-200));
 }
 .kc-mon-block-head {
   display: flex;
@@ -617,4 +632,93 @@
   margin: 0;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
+}
+.kc-run > .kc-suggest > .kc-suggest-line {
+  justify-content: flex-start;
+  padding: 2px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+/* 灯与字跟上面「引擎没在运行」那一行的灯（8px 宽）和字对齐 */
+.kc-run > .kc-suggest .kc-suggest-mark {
+  width: 8px;
+  margin-right: calc(6px - var(--space-2));
+}
+
+/* 实例的今日盈亏：正涨色、负跌色（同自选的涨跌色）。 */
+.kc-run-pnl {
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-pnl.is-up {
+  color: var(--pnl-up);
+}
+.kc-run-pnl.is-down {
+  color: var(--pnl-down);
+}
+/* 有新成交时笔数闪一下（同自选价格变动的闪，0.8 秒退掉）：告诉人「刚成交了」，不是装饰。 */
+.kc-run-fills {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-fills.is-new {
+  animation: kc-run-fill-new 800ms var(--ease-out);
+}
+@keyframes kc-run-fill-new {
+  from {
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+/* 挂策略的表单（AttachStrategyForm）：头一行策略、品种、实例名，下面参数与额度各一组，紧凑排。 */
+.kc-run-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.kc-run-attach-head {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr;
+  gap: 8px 12px;
+  align-items: start;
+}
+.kc-run-attach > .kc-run-strategy-summary {
+  margin: 0;
+}
+label.kc-run-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-run-attach fieldset.kc-run-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.kc-run-attach legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+/* 刚挂上的实例行进场：从上方轻落、底色带一下强调色后退掉（挂上了的回执，不是装饰）。用 translate，不碰虚拟列表定位用的 transform。 */
+.kc-run-grid [data-new] {
+  animation: kc-run-row-in var(--dur-settle) var(--ease-settle) both;
+}
+@keyframes kc-run-row-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    background: transparent;
+  }
 }

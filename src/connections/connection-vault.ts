@@ -3,14 +3,15 @@ import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../i18n/translate-message'
-import { needsSecrets, type Connection, type SecretField } from './connection'
+import { needsSecrets, providerInfo, type Connection } from './connection'
+import { draftValues, type FieldDraft } from './connection-list'
 import type { ServiceEndpoint } from './local-service'
 
 // 连接的密钥怎么交给本机服务（#1455 实现决定 4，#1457）：每个连接一个保险箱（名字见 vaultNameOf），
 // Key / Secret / Passphrase 只经 PUT 写一次，之后谁也读不回来（GET 只有元数据，连末四位也没有）。
 // 前端不存密钥：不进偏好、不进日志、不进 URL；这里的函数只在调用时把它们放进请求体。
 // 线上的接口形状是 #1456 定的（packages/service/src/credential-admin.ts 的注释，服务的包不进前端依赖图，响应的形状在这里自己校验）：
-//   PUT /connections/<id>        {provider, env, apiKey, apiSecret, passphrase} → 服务先验一次，没过什么也不存：422 {error, message}
+//   PUT /connections/<id>        {provider, env, ...提供方声明的各项（connection.ts 的 fields）} → 服务先验一次，没过什么也不存：422 {error, message}
 //   POST /connections/validate   同上，只验不存 → {ok: true, permissions, warnings} 或 {ok: false, error, message}
 //   连上 / 断开账户通道不在这里：由连接列表的 on 驱动（connection-registry.ts，#1688）
 //   DELETE /connections/<id>     删密钥
@@ -31,11 +32,11 @@ export const VAULT_ERRORS = [
 ] as const
 export type VaultErrorClass = (typeof VAULT_ERRORS)[number]
 
-export type SecretInput = Readonly<Record<SecretField, string>>
+export type SecretInput = FieldDraft
 
-/** 出错指向的输入（服务按交易所的错误码映射，#1650）：三个密钥框、环境、网络（IP 白名单、地区）。 */
-export const FAILURE_FIELDS = ['apiKey', 'apiSecret', 'passphrase', 'env', 'network'] as const
-export type FailureField = (typeof FAILURE_FIELDS)[number]
+/** 出错指向的输入（服务按错误映射，#1650）：提供方声明里某一项的 key、环境、网络（IP 白名单、地区）。 */
+export type FailureField = string
+const FIELD_NAME = /^[A-Za-z][A-Za-z0-9]{0,31}$/
 
 export type VaultFailure = {
   ok: false
@@ -180,7 +181,7 @@ export function createConnectionVault(
   // 服务的错误回答是 { error, message }，message 只讲哪一项不对，不含填的内容。
   const failure = (status: number, json: unknown): VaultFailure => {
     const body = isRecord(json) ? json : {}
-    const field = FAILURE_FIELDS.find((item) => item === body.field)
+    const field = typeof body.field === 'string' && FIELD_NAME.test(body.field) ? body.field : undefined
     return {
       ok: false,
       error: asClass(body.error, STATUS_CLASS[status] ?? 'other'),
@@ -191,10 +192,11 @@ export function createConnectionVault(
     }
   }
 
-  const payload = (connection: Connection, secrets: SecretInput) =>
-    connection.provider === 'qmt'
-      ? { provider: connection.provider, env: connection.env, url: secrets.apiKey, token: secrets.apiSecret }
-      : { provider: connection.provider, env: connection.env, ...secrets }
+  const payload = (connection: Connection, values: SecretInput) => ({
+    provider: connection.provider,
+    env: connection.env,
+    ...draftValues(providerInfo(connection.provider).fields, values),
+  })
 
   return {
     async list() {

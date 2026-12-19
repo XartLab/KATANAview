@@ -1,47 +1,49 @@
 // SPDX-License-Identifier: MIT
-// 新闻运行器：stdio 上的 MCP 服务，一个工具交一张数据集表 news.feed。
-// 它自己不抓新闻：向一台自建的新闻服务（newsnow 的 fork）要已经采好、存好的时间流。服务的地址由清单里的环境变量 NEWSNOW_URL 给。
+// 新闻运行器：stdio 上的 MCP 服务，四个工具各交一张数据集表：news.feed（时间流）、news.days（按交易日的条数分布）、
+// news.themes（一个交易日的新闻按题材拆行）、news.meta（影响类型表与模型配没配）。
+// 它自己不抓新闻：向一台自建的新闻服务（newsnow 的 fork）要已经采好、存好的结果。服务的地址由清单里的环境变量 NEWSNOW_URL 给。
 // 取不到就抛错，不回空表冒充「没有新闻」（决策记录 0005）。
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { z } from 'zod'
-import { LIMIT_MAX, baseUrl, fetchFeed, providerOf } from './client.mjs'
-import { FIELDS, asOfOf, incompleteOf, parseFeed } from './map.mjs'
+import { LIMIT_MAX, PAGES_MAX, baseUrl, fetchDays, fetchFeed, fetchMeta, providerOf } from './client.mjs'
+import {
+  DAYS_FIELDS,
+  FIELDS,
+  META_FIELDS,
+  THEMES_FIELDS,
+  asOfOf,
+  incompleteOf,
+  parseDays,
+  parseFeed,
+  parseMeta,
+  themeRows,
+} from './map.mjs'
+import { daysParams, feedParams, themesParams } from './params.mjs'
+
+const server = new McpServer({ name: 'news-runner', version: '0.2.0' })
+
+/** 一张表的返回：宿主只留 rows 与 source，所以不全的话写进 source.incomplete。 */
+function table({ base, fields, rows, asOf, incomplete, extra = {} }) {
+  const now = Date.now()
+  return {
+    structuredContent: {
+      asOf: asOf ?? now,
+      availableAt: now,
+      fields,
+      rows,
+      ...extra,
+      source: { provider: providerOf(base), fallback: false, ...(incomplete ? { incomplete } : {}) },
+    },
+    content: [{ type: 'text', text: `${rows.length} rows` }],
+  }
+}
 
 const NAME = 'News time stream'
-const server = new McpServer({ name: 'news-runner', version: '0.1.0' })
 server.registerTool(
   'feed',
   {
     description: NAME,
-    inputSchema: {
-      limit: z.number().int().min(1).max(LIMIT_MAX).optional(),
-      /**
-       * 只要这几个来源，逗号分隔（新闻服务的来源编号，如 jin10,cls-telegraph）。用户订阅源的编号是 user:<slug>，
-       * 服务还认带 * 的前缀（user:*），所以冒号与星号放行（server/registry/registry.ts、server/feed/params.ts，提交 06acca5）。
-       * 值只进查询串（URLSearchParams），不进路径。
-       */
-      source: z
-        .string()
-        .max(512)
-        .regex(/^[a-z0-9_:*-]+(,[a-z0-9_:*-]+)*$/i)
-        .optional(),
-      /** 只要带这些标的的新闻，逗号分隔，写成「代码.场所」（600519.XSHG、AAPL.XNAS）；服务按条目或它所在组的任一成员命中（server/feed/params.ts）。 */
-      symbol: z
-        .string()
-        .max(512)
-        .regex(/^[a-z0-9][a-z0-9.-]*\.[a-z]{3,12}(,[a-z0-9][a-z0-9.-]*\.[a-z]{3,12})*$/i)
-        .optional(),
-      /** 排序时间的范围，毫秒 epoch；from 含、to 不含，from 须早于 to（服务不合就回 400，原因进错误信息）。 */
-      from: z.number().int().min(0).optional(),
-      to: z.number().int().min(0).optional(),
-      /** 上一页返回的 nextCursor，原样传回。 */
-      cursor: z
-        .string()
-        .max(1024)
-        .regex(/^[A-Za-z0-9_-]+$/)
-        .optional(),
-    },
+    inputSchema: feedParams,
     _meta: {
       'katana/dataset': {
         id: 'news.feed',
@@ -54,29 +56,120 @@ server.registerTool(
       },
     },
   },
-  async ({ limit, source, symbol, from, to, cursor }) => {
+  async ({ limit, ...rest }) => {
     const base = baseUrl()
-    const parsed = parseFeed(await fetchFeed(base, { limit: limit ?? LIMIT_MAX, source, symbol, from, to, cursor }))
-    const rows = parsed.rows
-    const now = Date.now()
-    return {
-      structuredContent: {
-        asOf: asOfOf(rows, now),
-        availableAt: now,
-        fields: FIELDS,
-        rows,
-        // 宿主只留 rows 与 source，游标也写进 source.incomplete；这里单列是给直接调工具的人
-        nextCursor: parsed.nextCursor,
-        source: {
-          provider: providerOf(base),
-          fallback: false,
-          ...(incompleteOf(parsed) ? { incomplete: incompleteOf(parsed) } : {}),
-        },
+    const parsed = parseFeed(await fetchFeed(base, { limit: limit ?? LIMIT_MAX, ...rest }), { market: rest.market })
+    const incomplete = incompleteOf(parsed)
+    const result = table({
+      base,
+      fields: FIELDS,
+      rows: parsed.rows,
+      asOf: asOfOf(parsed.rows, Date.now()),
+      incomplete,
+      // 宿主只留 rows 与 source，游标也写进最后一行与 source.incomplete；这里单列是给直接调工具的人
+      extra: { nextCursor: parsed.nextCursor },
+    })
+    result.content = [
+      {
+        type: 'text',
+        text: `${parsed.rows.length} rows${parsed.nextCursor ? `, next cursor ${parsed.nextCursor}` : ''}`,
       },
-      content: [
-        { type: 'text', text: `${rows.length} rows${parsed.nextCursor ? `, next cursor ${parsed.nextCursor}` : ''}` },
-      ],
-    }
+    ]
+    return result
   },
 )
+
+const DAYS_NAME = 'News per trading day'
+server.registerTool(
+  'days',
+  {
+    description: DAYS_NAME,
+    inputSchema: daysParams,
+    _meta: {
+      'katana/dataset': {
+        id: 'news.days',
+        name: DAYS_NAME,
+        fields: DAYS_FIELDS,
+        shape: 'table',
+        refresh: { kind: 'interval', seconds: 60 },
+      },
+    },
+  },
+  async (args) => {
+    const base = baseUrl()
+    const payload = await fetchDays(base, args)
+    return table({ base, fields: DAYS_FIELDS, rows: parseDays(payload).rows, asOf: payload.now })
+  },
+)
+
+const THEMES_NAME = 'News of a trading day, one row per theme'
+server.registerTool(
+  'themes',
+  {
+    description: THEMES_NAME,
+    inputSchema: themesParams,
+    _meta: {
+      'katana/dataset': {
+        id: 'news.themes',
+        name: THEMES_NAME,
+        fields: THEMES_FIELDS,
+        shape: 'event',
+        refresh: { kind: 'interval', seconds: 60 },
+      },
+    },
+  },
+  async ({ market, tradeDate, symbol, impact, direction }) => {
+    const base = baseUrl()
+    const items = []
+    let cursor
+    let pages = 0
+    do {
+      const page = await fetchFeed(base, { limit: LIMIT_MAX, market, tradeDate, symbol, impact, direction, cursor })
+      if (!Array.isArray(page?.items))
+        throw new Error('news service answered an unexpected shape: items is not an array')
+      items.push(...page.items)
+      cursor = page.nextCursor ?? undefined
+      pages += 1
+    } while (cursor !== undefined && pages < PAGES_MAX)
+    const rows = themeRows(items, market)
+    let incomplete
+    if (cursor !== undefined) {
+      // 翻满 PAGES_MAX 页还没到底：用同参数的 days 数出一共有多少条，写明还差多少
+      const days = await fetchDays(base, {
+        market,
+        symbol,
+        impact,
+        direction,
+        tradeDateFrom: tradeDate,
+        tradeDateTo: tradeDate,
+      })
+      const total = parseDays(days).rows.find((row) => row.dimension === 'total')?.count ?? items.length
+      incomplete = `另有约 ${Math.max(0, total - items.length)} 条没取`
+    }
+    return table({ base, fields: THEMES_FIELDS, rows, asOf: asOfOf(rows, Date.now()), incomplete })
+  },
+)
+
+const META_NAME = 'News impact types'
+server.registerTool(
+  'meta',
+  {
+    description: META_NAME,
+    inputSchema: {},
+    _meta: {
+      'katana/dataset': {
+        id: 'news.meta',
+        name: META_NAME,
+        fields: META_FIELDS,
+        shape: 'table',
+        refresh: { kind: 'once' },
+      },
+    },
+  },
+  async () => {
+    const base = baseUrl()
+    return table({ base, fields: META_FIELDS, rows: parseMeta(await fetchMeta(base)).rows })
+  },
+)
+
 await server.connect(new StdioServerTransport())

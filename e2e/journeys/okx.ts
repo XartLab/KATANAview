@@ -99,10 +99,7 @@ export type { Page }
 /** 账户页签 › 空态「连接交易账户」› OKX 模拟盘卡片 › 填假密钥 › 连接。连上以后连接窗自己关掉。 */
 export async function connectOkx(page: Page) {
   await page.getByRole('tab', { name: /^账户/ }).click()
-  await page
-    .getByRole('region', { name: /^账户/ })
-    .getByRole('button', { name: '连接交易账户' })
-    .click()
+  await page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
   await dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true }).click()
   const form = dialog.getByRole('form', { name: '添加连接' })

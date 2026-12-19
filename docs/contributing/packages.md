@@ -33,6 +33,8 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | `@katanaview/attention` | 否，`private` | 注意力路由的纯核心（事件推不推、用哪条渠道的打分，每小时打断预算的对偶调节，处理概率的计数），前端与本机服务共用（决策记录 0057）；接口随第 2 步接进服务而变，没有外部使用者。 |
 | `@katanaview/ledger` | 否，`private` | 交易台账的纯核心，前端与本机服务共用（决策记录 0029）；接口还在随网关搬进服务而变，没有外部使用者。 |
 | `@katanaview/execution` | 否，`private` | 执行网关、交易锁、风控的纯核心，前端与本机服务共用（决策记录 0029）；理由同上。 |
+| `@katanaview/volume-field` | 否，`private` | 成交量场（#2819）：我们自己的 Rust 库 katana-volume-field（MIT）的源码快照、编好的 WebAssembly 与加载器，只给应用的画图 Worker 用；整包 MIT。 |
+| `@katanaview/data-engine` | 否，`private` | 本机历史数据层（决策记录 0061）：Rust 写的本地湖与计算，编成 Node 原生模块，只给本机服务用；产物是平台相关的二进制，不是给别人 `import` 的库。 |
 | `@katanaview/service` | 否，`private` | 本机服务，只听 127.0.0.1，协议还在变；用户拿到的是桌面安装包，不是 npm 包。要做成独立命令行工具时再单独立项。 |
 | `@katanaview/desktop` | 否，`private` | Electron 壳，产物是安装包（electron-builder），发在 GitHub Releases，不是库。 |
 | `katana-console`（根） | 否，`private` | 应用本体。 |

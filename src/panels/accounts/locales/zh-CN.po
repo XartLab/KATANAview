@@ -40,6 +40,10 @@ msgid "各币种余额"
 msgstr "各币种余额"
 
 #: src/panels/accounts/accounts-columns.tsx
+msgid "已平净盈亏"
+msgstr "已平净盈亏"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "已平盈亏"
 msgstr "已平盈亏"
 

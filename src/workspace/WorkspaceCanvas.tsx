@@ -2,8 +2,10 @@
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { animate } from 'motion/react'
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -45,12 +47,14 @@ import {
   type WorkspacePane,
 } from './model'
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
+import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from './catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
+import { gentle } from '../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
 import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
@@ -163,6 +167,12 @@ function ActivePanel({
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
   // 面板自己的对话框关上以后焦点回到打开它的控件（#471）。
   const dialogOpener = useRef<HTMLElement | null>(null)
+  const fullscreen = useFullscreen()
+  // 退出全屏是之后才发生的事，那时要读最新的「这一格是不是最大化着」，不是点下去那一刻的。
+  const maximizedNow = useRef(frame.maximized)
+  useEffect(() => {
+    maximizedNow.current = frame.maximized
+  })
   const spec = specFor(widget.kind)
   const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
   const ctx: PanelContext = {
@@ -186,6 +196,15 @@ function ActivePanel({
       // 从一个面板对话框里再开另一个（平仓确认里点别的）不改记录。
       if (panelDialog === null) dialogOpener.current = activeOpener()
       setPanelDialog({ name, params })
+    },
+    pane: {
+      fullscreen,
+      toggleFullscreen: () =>
+        togglePaneFullscreen({
+          maximized: () => maximizedNow.current,
+          canMaximize: frame.canMaximize,
+          toggleMaximize: frame.actions.onMaximize,
+        }),
     },
   }
   const Body = spec.Body
@@ -265,7 +284,37 @@ export function WorkspaceCanvas({
   useEffect(() => () => stopDrag.current?.(), [workspace.id])
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
-  const flip = usePaneFlip(mainRef, layout)
+  const flip = usePaneFlip(mainRef, layout, workspace.id)
+  // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
+  // 旧工作区的格子已卸载，只做进场这一半。中途再切会从起点重新滑（不是从当前位置续）；旧工作区被关掉的那次不滑。
+  const workspaceIds = useSelector(controller.store, (state) =>
+    state.workspace.workspaces.map((item) => item.id).join(),
+  )
+  const idsRef = useRef(workspaceIds)
+  const shownWorkspace = useRef(workspace.id)
+  useLayoutEffect(() => {
+    const previousId = shownWorkspace.current
+    const previousIds = idsRef.current.split(',')
+    shownWorkspace.current = workspace.id
+    idsRef.current = workspaceIds
+    const canvas = canvasRef.current
+    const index = workspaceIds.split(',').indexOf(workspace.id)
+    const from = previousIds.indexOf(previousId)
+    if (
+      !canvas ||
+      previousId === workspace.id ||
+      from < 0 ||
+      index < 0 ||
+      !workspaceIds.split(',').includes(previousId)
+    )
+      return
+    const distance = Math.min(48, 16 + Math.abs(index - from) * 8) * Math.sign(index - from)
+    const controls = animate(canvas, { x: [distance, 0], opacity: [0.6, 1] }, gentle)
+    void controls.then(() => {
+      canvas.style.transform = ''
+      canvas.style.opacity = ''
+    })
+  }, [workspace.id, workspaceIds])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (visiblePaneId !== null) return

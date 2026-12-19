@@ -42,8 +42,8 @@ import { clientOrderIdOf } from './client-order-id.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
-  provider: 'okx' | 'qmt'
-  /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）。 */
+  provider: 'okx' | 'qmt' | 'engine'
+  /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）；外部引擎是 engine:<引擎账户>:<demo|live>。 */
   ref: string
   env: 'demo' | 'live'
   /** 台账里的账户名（语言中立：只含交易所名与账号）。 */
@@ -71,6 +71,8 @@ export type ReportedOrder = {
   updatedAt: number
   /** 不是 KATANA 下的（交易所 App、别的程序）：委托的 by 记成 external。 */
   external: boolean
+  /** 外部引擎的策略下的（委托的 by 记成 strategy，备注是实例号）。 */
+  strategy?: boolean
   /** 外部单的来源说明（A 股 QMT 是它的策略名）：记进委托的备注，委托表按它分组（#1697）。 */
   note?: string
 }
@@ -184,8 +186,11 @@ export type VenueReportsDeps = {
 
 const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim' : 'live')
 
-/** 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>）。 */
-const PLACEHOLDER = /^(bracket|oco):/
+/**
+ * 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>；网关代管的括号单腿 held: / emul:<入场单>）：
+ * 对账时不拿交易所的委托号盖掉，腿靠它找到入场单。
+ */
+const PLACEHOLDER = /^(bracket|oco|held|emul):/
 
 const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
 
@@ -447,7 +452,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
               endedAt: terminal(item.state) ? item.updatedAt : null,
               exchangeOrderId: item.exchangeOrderId,
               ...(item.clientId ? { clientId: item.clientId } : {}),
-              ...(item.external ? { by: 'external' as const } : {}),
+              ...(item.external ? { by: 'external' as const } : item.strategy ? { by: 'strategy' as const } : {}),
               ...(item.note ? { comment: item.note } : {}),
             },
           ],

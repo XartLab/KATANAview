@@ -22,6 +22,8 @@ import type { Money } from './types.ts'
 // - 盈亏比（Profit factor）= 盈利笔的净盈亏合计 ÷ 亏损笔的净盈亏合计的绝对值（TradingView、quantstats 的 profit_factor 同义）。
 //   没有亏损笔而有盈利时是无穷大（Infinity，界面写 ∞），没有盈利也没有亏损时是 null。
 // - 平均盈 / 平均亏 = 盈利（亏损）笔净盈亏的平均；平均盈亏比 = 平均盈 ÷ |平均亏|（Payoff ratio，quantstats 的 payoff_ratio）。
+// - 期望值 = 净盈亏 ÷ 总笔数，每笔平均赚多少（TradingView 账户管理器 Analytics 页的 Expectancy；2026-12-17 截图里 −31,413.40 ÷ 20 = −1,570.67，
+//   跟它对得上；等价于 胜率 × 平均盈 + 败率 × 平均亏，平局笔算 0）。
 // - 最大回撤：已平盈亏的权益曲线（每笔平仓后累计净盈亏，起点 0，按平仓时间排）上从高点到之后低点的最大跌幅，金额。
 //   只含已平，不含浮动（台账没有行情）；没有入金 / 本金时算不出百分比，所以只给金额（quantstats、empyrical 的 max_drawdown 是按
 //   累计收益率算的百分比，这里没有收益率）。
@@ -149,6 +151,8 @@ export type JournalStats = {
   /** 负数。 */
   avgLoss: Dec | null
   payoffRatio: number | null
+  /** 每笔平均净盈亏；没有已平的笔是 null。 */
+  expectancy: Dec | null
   best: Dec | null
   worst: Dec | null
   maxDrawdown: Dec
@@ -306,6 +310,7 @@ export function computeStats(currency: string, trips: readonly StatTrip[], optio
     avgLoss: losses.length ? grossLoss.div(losses.length).negated() : null,
     payoffRatio:
       wins.length && losses.length ? grossProfit.div(wins.length).div(grossLoss.div(losses.length)).toNumber() : null,
+    expectancy: results.length ? netPnl.div(results.length) : null,
     best: results.length ? results.reduce((top, r) => (r.net.gt(top) ? r.net : top), results[0].net) : null,
     worst: results.length ? results.reduce((low, r) => (r.net.lt(low) ? r.net : low), results[0].net) : null,
     maxDrawdown,

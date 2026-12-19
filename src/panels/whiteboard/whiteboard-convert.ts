@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Board, BoardElement, Proposal } from '../kit/whiteboard-model'
+import { nodeElement, nodeOf, type Board, type BoardElement, type Proposal } from '../kit/whiteboard-model'
 import { asSuggestion, bounds, remapIds, removalMarks, translate } from './whiteboard-scene'
 
 // 建议 → 完整元素。mermaid 与元素骨架要在浏览器里转（库要测文字、画布），所以 Excalidraw 与 mermaid 转换器都按需加载。
@@ -47,7 +47,14 @@ export function resolveProposal(proposal: Proposal, board: Board, taken: number)
 async function resolveNow(proposal: Proposal, board: Board, taken: number): Promise<BoardElement[]> {
   if (proposal.mermaid === undefined && proposal.elements === undefined) return []
   const { convertToExcalidrawElements } = await import('@excalidraw/excalidraw')
-  let skeleton: unknown[] = proposal.elements ?? []
+  // 白板节点（#2402）不交给库的骨架转换（它不认 customData）：按节点外形自己补全，位置照骨架。
+  const nodes = (proposal.elements ?? []).flatMap((element) => {
+    const node = nodeOf(element)
+    if (!node) return []
+    const at = { x: typeof element.x === 'number' ? element.x : 0, y: typeof element.y === 'number' ? element.y : 0 }
+    return [nodeElement(node, element.id, at)]
+  })
+  let skeleton: unknown[] = (proposal.elements ?? []).filter((element) => nodeOf(element) === null)
   let moved = false
   if (proposal.mermaid !== undefined) {
     const { parseMermaidToExcalidraw } = await import('@excalidraw/mermaid-to-excalidraw')
@@ -56,9 +63,12 @@ async function resolveNow(proposal: Proposal, board: Board, taken: number): Prom
     moved = true
   }
   // 图片要文件表，建议里不收。
-  const converted = (convertToExcalidrawElements(plain(skeleton) as never) as unknown as BoardElement[]).filter(
-    (element) => element.type !== 'image',
-  )
+  const converted = [
+    ...nodes,
+    ...(convertToExcalidrawElements(plain(skeleton) as never) as unknown as BoardElement[]).filter(
+      (element) => element.type !== 'image',
+    ),
+  ]
   if (!moved) return converted
   // mermaid 转出来从 (0,0) 起：摆到已有内容（含前面几条建议）的右边，顶部对齐，不压在旧内容上。
   const box = bounds(converted)

@@ -7,9 +7,37 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
-#: src/panels/order-ticket/ExitRow.tsx
-msgid "{label} · 价格"
-msgstr "{label} · 价格"
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "— {baseName}"
+msgstr "— {baseName}"
+
+#. placeholder {0}: textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])
+#. placeholder {1}: filled(leg.price)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. placeholder {0}: Math.abs(ticks)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{0} 跳"
+msgstr "{0} 跳"
+
+#. placeholder {0}: textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])
+#. placeholder {1}: sideName('buy')
+#. placeholder {2}: filled(buy.price)
+#. placeholder {3}: sideName('sell')
+#. placeholder {4}: filled(sell.price)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{0}：{1} {2} · {3} {4}"
+msgstr "{0}：{1} {2} · {3} {4}"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "{label} · 跳数"
+msgstr "{label} · 跳数"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}：换主输入"
+msgstr "{label}：换主输入"
 
 #: src/panels/order-ticket/StepField.tsx
 msgid "{label}减一格"
@@ -19,17 +47,17 @@ msgstr "{label}减一格"
 msgid "{label}加一格"
 msgstr "{label}加一格"
 
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "{label}触发价"
+msgstr "{label}触发价"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "{label}触发价类型"
+msgstr "{label}触发价类型"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
-
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "GTC（回放账户只支持 GTC）"
-msgstr "GTC（回放账户只支持 GTC）"
-
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "GTC（该场所只支持 GTC）"
-msgstr "GTC（该场所只支持 GTC）"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
@@ -43,17 +71,11 @@ msgstr "下单账户"
 msgid "下单面板"
 msgstr "下单面板"
 
-#. placeholder {0}: account.name
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
-msgstr "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
-
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"
 msgstr "不能下单"
 
-#: src/panels/order-ticket/DirectionPicker.tsx
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/ticket-actions.ts
 msgid "买入"
 msgstr "买入"
 
@@ -69,13 +91,18 @@ msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先
 msgid "仓位"
 msgstr "仓位"
 
-#: src/panels/order-ticket/TicketEstimate.tsx
-msgid "估算"
-msgstr "估算"
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "价格"
+msgstr "价格"
 
-#: src/panels/order-ticket/TicketEstimate.tsx
-msgid "估算，不是成交价"
-msgstr "估算，不是成交价"
+#: src/panels/order-ticket/PricePicks.tsx
+msgid "价格快选"
+msgstr "价格快选"
+
+#. placeholder {0}: read.estimate ? money(dec(read.estimate.initialMargin)) : '—'
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "保证金 {0}"
+msgstr "保证金 {0}"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "保证金模式"
@@ -90,83 +117,136 @@ msgstr "保证金模式与杠杆"
 msgid "全仓"
 msgstr "全仓"
 
+#. placeholder {0}: requestText(closeBase.toFixed(), closeUnit, neutral, qtyStep)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "出场"
-msgstr "出场"
+msgid "全部 {0}"
+msgstr "全部 {0}"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgctxt "price pick"
+msgid "最新"
+msgstr "最新"
 
 #: src/panels/order-ticket/no-account.ts
 msgid "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
 msgstr "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
 
-#: src/panels/order-ticket/DirectionPicker.tsx
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/ticket-actions.ts
 msgid "卖出"
 msgstr "卖出"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "占仓位的百分比"
+msgstr "占仓位的百分比"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "占可用保证金的百分比"
+msgstr "占可用保证金的百分比"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "取消"
 msgstr "取消"
 
-#: src/panels/order-ticket/MoreSettings.tsx
+#: src/panels/order-ticket/TifRow.tsx
 msgid "只做 Maker（post-only）"
 msgstr "只做 Maker（post-only）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "可用保证金"
-msgstr "可用保证金"
+msgid "只减仓"
+msgstr "只减仓"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "名义价值"
-msgstr "名义价值"
+msgid "只减仓：不会开出反向仓位"
+msgstr "只减仓：不会开出反向仓位"
 
-#. placeholder {0}: money(notional)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "只减仓（平仓固定）"
+msgstr "只减仓（平仓固定）"
+
+#. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可减 {0} {baseName}"
+msgstr "可减 {0} {baseName}"
+
+#. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可平 {0} {baseName}"
+msgstr "可平 {0} {baseName}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可平多"
+msgstr "可平多"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可平空"
+msgstr "可平空"
+
+#. placeholder {0}: most ? formatQty(most.times(dec(contractSize)).toFixed(), qtyPlaces) : '—'
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可开 {0}"
+msgstr "可开 {0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可开多"
+msgstr "可开多"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可开空"
+msgstr "可开空"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可用"
+msgstr "可用"
+
+#. placeholder {0}: money(buy.notional) ?? '—'
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "名义价值约 {0} {currency}"
+msgstr "名义价值约 {0} {currency}"
+
+#. placeholder {0}: money(leg.notional)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "名义价值约 {0} {currency}（估算）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "品种还没就绪"
-msgstr "品种还没就绪"
+msgid "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
+msgstr "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-msgstr "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+msgid "品种还没就绪"
+msgstr "品种还没就绪"
 
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
-msgstr "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "填止损价，或者关掉止损"
-msgstr "填止损价，或者关掉止损"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "填止盈价，或者关掉止盈"
-msgstr "填止盈价，或者关掉止盈"
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
+msgstr "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "多"
 msgstr "多"
 
-#. placeholder {0}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "委托价"
+msgstr "委托价"
+
+#. placeholder {0}: formatQty(buy.coins.toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "实际下单 {0} {baseName}"
 msgstr "实际下单 {0} {baseName}"
 
-#. placeholder {0}: formatQty(contractsPlaced.toFixed(), qtyPlaces)
-#. placeholder {1}: coins.toFixed()
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "实际下单 {0} 张 · {1} {baseName}"
-msgstr "实际下单 {0} 张 · {1} {baseName}"
+#: src/panels/order-ticket/ticket-actions.ts
+msgctxt "price pick"
+msgid "对手价"
+msgstr "对手价"
 
-#. placeholder {0}: describeRequest(request)
+#. placeholder {0}: sideName(side)
+#. placeholder {1}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "已提交：{0}"
-msgstr "已提交：{0}"
+msgid "已提交：{0} {1}"
+msgstr "已提交：{0} {1}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "币"
@@ -176,29 +256,101 @@ msgstr "币"
 msgid "市价"
 msgstr "市价"
 
+#. placeholder {0}: formatPrice(String(leg.side === 'buy' ? book.ask : book.bid), pricePlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "市价 ≈ {0}"
+msgstr "市价 ≈ {0}"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgctxt "ticket action"
+msgid "平仓"
+msgstr "平仓"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgid "平多"
+msgstr "平多"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgid "平空"
+msgstr "平空"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgctxt "ticket action"
+msgid "开仓"
+msgstr "开仓"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开仓或平仓"
+msgstr "开仓或平仓"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgid "开多"
+msgstr "开多"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "开始回放"
 msgstr "开始回放"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "所需保证金"
-msgstr "所需保证金"
+msgid "开止盈止损、填止损才能按风险金额算数量"
+msgstr "开止盈止损、填止损才能按风险金额算数量"
 
+#: src/panels/order-ticket/ticket-actions.ts
+msgid "开空"
+msgstr "开空"
+
+#. placeholder {0}: read.estimate?.liquidationPrice ? formatPrice(read.estimate.liquidationPrice, pricePlaces) : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "手续费"
-msgstr "手续费"
+msgid "强平 {0}"
+msgstr "强平 {0}"
+
+#. placeholder {0}: fee ? `${money(fee)} ${currency}` : '—'
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "手续费约 {0}"
+msgstr "手续费约 {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "打开回放交易"
 msgstr "打开回放交易"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "挂策略：到运行中心"
+msgstr "挂策略：到运行中心"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "按最新价触发；成交后止盈止损只减仓"
+msgstr "按最新价触发；成交后止盈止损只减仓"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "按所选价触发；成交后止盈止损只减仓"
+msgstr "按所选价触发；成交后止盈止损只减仓"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "按风险金额：开多、开空各按自己的止损算"
+msgstr "按风险金额：开多、开空各按自己的止损算"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "换算不出数量：缺价格，或不足一个最小下单量"
 msgstr "换算不出数量：缺价格，或不足一个最小下单量"
+
+#: src/panels/order-ticket/ticket-actions.ts
+msgctxt "price pick"
+msgid "排队价"
+msgstr "排队价"
+
+#. placeholder {0}: names[leg]
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "撤掉{0}"
+msgstr "撤掉{0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改保证金模式"
 msgstr "改保证金模式"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgctxt "下单面板的改单模式"
+msgid "改单"
+msgstr "改单"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改杠杆"
@@ -207,6 +359,10 @@ msgstr "改杠杆"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "放弃"
+msgstr "放弃"
 
 #: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
@@ -218,21 +374,18 @@ msgstr "数量"
 msgid "数量单位"
 msgstr "数量单位"
 
-#: src/panels/order-ticket/QtyBlock.tsx
-msgid "数量占可用额的百分比"
-msgstr "数量占可用额的百分比"
+#: src/panels/order-ticket/spec.tsx
+msgctxt "tooltip"
+msgid "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
+msgstr "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
 
-#: src/panels/order-ticket/DirectionPicker.tsx
-msgid "方向"
-msgstr "方向"
-
-#: src/panels/order-ticket/MoreSettings.tsx
-msgid "更多设置"
-msgstr "更多设置"
-
-#: src/panels/order-ticket/MoreSettings.tsx
+#: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"
 msgstr "有效期"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "未设"
+msgstr "未设"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"
@@ -255,14 +408,6 @@ msgstr "杠杆倍数"
 msgid "杠杆滑块"
 msgstr "杠杆滑块"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
-msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "条件单类型"
-msgstr "条件单类型"
-
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgctxt "paper"
 msgid "模拟"
@@ -276,23 +421,77 @@ msgstr "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
 msgstr "模拟盘账户：用实时行情在本机撮合，不是实盘"
 
-#: src/panels/order-ticket/ExitRow.tsx
+#: src/panels/order-ticket/ExitFields.tsx
 msgid "止损"
 msgstr "止损"
 
-#. placeholder {0}: priceText(prices.stopLoss)
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "止损"
+
+#. placeholder {0}: priceText(leg.request.stopLoss)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止损 {0}"
 msgstr "止损 {0}"
 
-#: src/panels/order-ticket/ExitRow.tsx
+#: src/panels/order-ticket/spec.tsx
+msgid "止损决定数量"
+msgstr "止损决定数量"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止损要低于入场价"
+msgstr "止损要低于入场价"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止损要高于入场价"
+msgstr "止损要高于入场价"
+
+#: src/panels/order-ticket/ExitFields.tsx
+#: src/panels/order-ticket/OrderEditCard.tsx
 msgid "止盈"
 msgstr "止盈"
 
-#. placeholder {0}: priceText(prices.takeProfit)
+#. placeholder {0}: priceText(leg.request.takeProfit)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈 {0}"
 msgstr "止盈 {0}"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "止盈止损"
+msgstr "止盈止损"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈止损已改"
+msgstr "止盈止损已改"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈要低于入场价"
+msgstr "止盈要低于入场价"
+
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
+msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈要高于入场价"
+msgstr "止盈要高于入场价"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有多仓可减"
+msgstr "没有多仓可减"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有多仓可平"
+msgstr "没有多仓可平"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有空仓可减"
+msgstr "没有空仓可减"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有空仓可平"
+msgstr "没有空仓可平"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "没有能下单的账户"
@@ -306,7 +505,11 @@ msgstr "百分比读数"
 msgid "确定"
 msgstr "确定"
 
-#. placeholder {0}: sideName(side)
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "确认"
+msgstr "确认"
+
+#. placeholder {0}: sideName(confirming.side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
 msgstr "确认{0} {code}"
@@ -314,6 +517,10 @@ msgstr "确认{0} {code}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "空"
 msgstr "空"
+
+#: src/panels/order-ticket/ExitFields.tsx
+msgid "空着不设"
+msgstr "空着不设"
 
 #: src/panels/order-ticket/spec.tsx
 msgctxt "tooltip"
@@ -324,13 +531,13 @@ msgstr "空着是品种的默认数量。写的是下面「数量单位」里选
 msgid "股"
 msgstr "股"
 
-#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "触发 {0}"
-msgstr "触发 {0}"
+msgid "触发 {0} 后市价"
+msgstr "触发 {0} 后市价"
 
-#. placeholder {0}: filled(prices.stopPrice)
-#. placeholder {1}: filled(prices.price)
+#. placeholder {0}: filled(stopPrice)
+#. placeholder {1}: filled(leg.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0} 限价 {1}"
 msgstr "触发 {0} 限价 {1}"
@@ -340,44 +547,59 @@ msgid "触发价"
 msgstr "触发价"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "计划：填止损价才算得出风险和 R"
-msgstr "计划：填止损价才算得出风险和 R"
+msgid "触发价（按最新价）"
+msgstr "触发价（按最新价）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "计划：开止损才算得出风险和 R"
-msgstr "计划：开止损才算得出风险和 R"
+msgid "触发后按市价成交"
+msgstr "触发后按市价成交"
+
+#. placeholder {0}: text(buy)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：{0}"
+msgstr "计划：{0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：填止损才算得出风险和 R"
+msgstr "计划：填止损才算得出风险和 R"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "计划：止损在入场价错的一边"
 msgstr "计划：止损在入场价错的一边"
 
+#. placeholder {0}: sideName(leg.side)
+#. placeholder {1}: text(leg)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "计划：还没有入场价，算不出风险"
-msgstr "计划：还没有入场价，算不出风险"
+msgid "计划（{0}）：{1}"
+msgstr "计划（{0}）：{1}"
 
-#. placeholder {0}: signed(plan.risk.negated())
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "计划：风险 {0}"
-msgstr "计划：风险 {0}"
-
-#. placeholder {0}: signed(plan.risk.negated())
-#. placeholder {1}: plan.r.toFixed(2)
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "计划：风险 {0} · 盈亏比 {1}R"
-msgstr "计划：风险 {0} · 盈亏比 {1}R"
+msgid "计划委托不带止盈止损；触发成交后从图上仓位线拖出来"
+msgstr "计划委托不带止盈止损；触发成交后从图上仓位线拖出来"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "订单类型"
 msgstr "订单类型"
 
-#: src/panels/order-ticket/ExitRow.tsx
-msgid "设{label}"
-msgstr "设{label}"
-
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "账户"
 msgstr "账户"
+
+#. placeholder {0}: formatQty(canClose.toFixed(), qtyPlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "超过可减 {0}"
+msgstr "超过可减 {0}"
+
+#. placeholder {0}: formatQty(canClose.toFixed(), qtyPlaces)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "超过可平 {0}"
+msgstr "超过可平 {0}"
+
+#: src/panels/order-ticket/ExitFields.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "跳数"
+msgstr "跳数"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"
@@ -395,34 +617,39 @@ msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 
+#: src/panels/order-ticket/OrderEditCard.tsx
+msgid "这张单的止盈止损"
+msgstr "这张单的止盈止损"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
-msgstr "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
-msgstr "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
-
-#: src/panels/order-ticket/no-account.ts
-msgid "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
-msgstr "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"
 msgstr "逐仓"
 
+#. placeholder {0}: money(leg.notional) ?? '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "限价"
-msgstr "限价"
+msgid "金额 {0}"
+msgstr "金额 {0}"
 
+#. placeholder {0}: filled(leg.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "预估强平价"
-msgstr "预估强平价"
+msgid "限价 {0}"
+msgstr "限价 {0}"
+
+#. placeholder {0}: signed(leg.plan.risk!.negated())
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "风险 {0}"
+msgstr "风险 {0}"
+
+#. placeholder {0}: signed(leg.plan.risk!.negated())
+#. placeholder {1}: leg.plan.r.toFixed(2)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "风险 {0} · 盈亏比 {1}R"
+msgstr "风险 {0} · 盈亏比 {1}R"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "默认"

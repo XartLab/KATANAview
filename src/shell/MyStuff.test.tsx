@@ -73,7 +73,8 @@ beforeAll(() => activateLocale('zh-CN'))
 describe('「我的」', () => {
   it('三个标签：脚本、图表模板、工作区', () => {
     const { html } = render('scripts')
-    expect(html).toMatch(/role="tablist"[^>]*aria-label="我的东西"/)
+    // KatanaUI 的标签页把 aria-label 写在 role 前面：两个属性在同一个标签上就行，不管次序。
+    expect(html).toMatch(/<div(?=[^>]*role="tablist")(?=[^>]*aria-label="我的东西")[^>]*>/)
     for (const name of ['脚本', '图表模板', '工作区']) expect(html).toMatch(new RegExp(`role="tab"[^>]*>${name}<`))
   })
 

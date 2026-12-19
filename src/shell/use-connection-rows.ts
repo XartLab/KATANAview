@@ -44,6 +44,15 @@ export function useConnectionRows(): ServerRows {
   // 连接列表的操作做完了（或列表换新了）：服务里谁连着、谁占着账户通道变了，重新问一次。
   useEffect(() => onConnectionsSettled(() => void refresh()), [refresh])
 
+  // 本机进程（策略引擎）在起、在重启的那一会儿服务不推变化：过一会儿再问一次，稳定下来（running / failed / stopped）就不再问。
+  // 3 秒是起步值（待定，没有实测）：python 起引擎通常要几秒。
+  const settling = state.rows?.rows.some((row) => row.link === 'starting' || row.link === 'restarting') ?? false
+  useEffect(() => {
+    if (!connected || !settling) return
+    const timer = setTimeout(() => void refresh(), 3000)
+    return () => clearTimeout(timer)
+  }, [connected, settling, state, refresh])
+
   // 服务没连上时上次问到的不算数。
   return connected ? { ...state, refresh } : { rows: null, failure: null, refresh }
 }

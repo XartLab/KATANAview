@@ -23,6 +23,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.changes': msg`盘中异动`,
   'cn.dragonTiger': msg`龙虎榜`,
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
+  'cn.dragonTigerDay': msg`龙虎榜全日席位`,
+  'cn.dragonTigerStocks': msg`龙虎榜上榜个股`,
   'cn.fundFlow': msg`板块资金流向`,
   'cn.stockFlow': msg`个股资金流向`,
   'cn.hotStocks': msg`个股人气排行`,
@@ -39,6 +41,18 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.newHigh': msg`百日新高`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
+  'cn.marketPhase': msg`情绪周期`,
+  'cn.mainline': msg`市场主线`,
+  'cn.abnormalEdge': msg`异动边缘`,
+  'cn.phaseSegments': msg`情绪周期阶段段`,
+  'cn.mainlineLeaders': msg`主线排行`,
+  'cn.limitLadder': msg`日线梯队`,
+  'cn.boardRankRotation': msg`板块涨幅轮动`,
+  'cn.themeMembers': msg`题材成分`,
+  'cn.boardIntraday': msg`板块盘中曲线`,
+  'cn.boardRotation': msg`板块切换走势`,
+  'cn.boardIntradayRank': msg`盘中板块榜`,
+  'cn.financials': msg`财务报表`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

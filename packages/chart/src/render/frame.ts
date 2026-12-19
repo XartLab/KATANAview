@@ -4,7 +4,7 @@ import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
 import { isDayBars } from '../model/session'
 import { TimeMarks } from '../model/time-ticks'
-import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
+import type { AxisLabelMode, Bar, ChartOptions, LegendBox } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
 import type { StudyOutput, StudyTable } from '../studies/types'
 import { CANDLE, candleWidth, wickWidth } from './candle-geometry'
@@ -107,6 +107,11 @@ export type Frame = {
   primitives?: readonly ChartPrimitive[]
   /** 动画时钟（performance.now）；省略时用 now。 */
   clock?: number
+  /**
+   * 引擎自己摆在图上、此刻看得见的 DOM 按钮（导航按钮组、回到最新）的矩形，相对图表左上角的 CSS 像素。
+   * 它们盖在画布上面，可画层画的临时东西（悬停牌）要躲开它们，跟躲宿主的图例（options.legendBox）是一回事。省略时没有。
+   */
+  covers?: readonly LegendBox[]
 }
 
 export type FadedPriceTick = { price: number; alpha: number }

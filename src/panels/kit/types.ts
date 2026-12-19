@@ -33,10 +33,10 @@ type FieldBase = {
   /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
   needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
-  pref?: 'oneTap'
+  pref?: 'confirmAbove' | 'nativeBracketAttach'
   /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
   authored?: true
-  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
+  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。数字、开关、下拉认。 */
   disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
   /** 这一项只在当前品种满足条件时显示（设置里的值照样存、Agent 照样能改）：priceLimit 是品种的交易规则设了涨跌幅（A 股），加密货币等没有。 */
   requires?: 'priceLimit'
@@ -186,6 +186,11 @@ export type PanelAction =
    */
   | { type: 'drawingTool'; tool: string | null }
   /**
+   * 图左上角的快捷市价买 / 卖（Shift+B / Shift+S，照 TradingView 新版的 Buy Market / Sell Market）：宿主只递给这一个图表面板，
+   * 面板按「超过这个名义价值要确认」那一条规则下单或先弹确认框。是一次交易，不存档、不进撤销；Agent 不能发（只能给建议）。
+   */
+  | { type: 'quickTrade'; side: 'buy' | 'sell' }
+  /**
    * 看不见的页签上有事（#2291，KatanaUI#107「注意力」）：on 为 true 给这个面板记一笔 topic 那类事，false 撤掉这一类（断线恢复了）。
    * 只给工作台自己的事件源发（workspace/follow-tab-attention.ts）；面板正在前面时不记，成了格子里的当前页就清掉。不存档、不进撤销，Agent 不能发。
    */
@@ -263,6 +268,8 @@ export type PanelContext = {
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
   openPanelDialog: (name: string, params?: unknown) => void
+  /** 这个面板所在的格子：现在是不是全屏着，以及切换全屏（这一格占满整个屏幕；workspace/pane-fullscreen.ts）。 */
+  pane: { fullscreen: boolean; toggleFullscreen: () => void }
 }
 
 /** 「连接」窗的三块。 */
@@ -312,6 +319,8 @@ export type MenuEntry =
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
+      /** 选了菜单不关（多选的勾选项：板块筛选、搜索窗里勾进几个列表）。 */
+      keep?: boolean
       hint?: string
       keys?: string
       favorite?: MenuFavorite

@@ -22,8 +22,7 @@ const plot = (page: Page) =>
 // 视口要够高：市场深度那一格要放得下上下对半分（每半 ≥ 分隔线最小高 160px，motion.tokens.json），900 高时那一格只有 300，拖到下边缘放不下、分不出成交带。
 test.use({ viewport: { width: 1600, height: 1200 } })
 
-test('J04 订单流盯盘', async ({ page, lane }) => {
-  void lane
+test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   const depth = (code: string) => page.getByRole('region', { name: new RegExp(`^市场深度 ${code}`) })
   const tape = (code: string) => page.getByRole('region', { name: new RegExp(`^Smart Tape ${code}`) })
@@ -87,11 +86,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
   })
 
   await test.step('4. 换品种，四块一起换。', async () => {
-    await page
-      .getByRole('region', { name: /^自选/ })
-      .getByRole('row')
-      .filter({ hasText: 'SIM2USDT' })
-      .click()
+    await page.getByRole('region', { name: /^自选/ }).getByRole('row').filter({ hasText: 'SIM2USDT' }).click()
     await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     await expect(depth('SIM2USDT.P')).toBeVisible()
     await expect(tape('SIM2USDT.P')).toBeVisible()
@@ -154,11 +149,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
       )
       .toBe(0)
 
-    await page
-      .getByRole('region', { name: /^自选/ })
-      .getByRole('row')
-      .filter({ hasText: 'SIM1USDT' })
-      .click()
+    await page.getByRole('region', { name: /^自选/ }).getByRole('row').filter({ hasText: 'SIM1USDT' }).click()
     await expect(depth('SIM1USDT.P')).toBeVisible()
     await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
     await expect(heatmap('SIM1USDT.P')).toBeVisible()

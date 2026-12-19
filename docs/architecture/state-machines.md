@@ -395,7 +395,7 @@
 代价：数据（面板配置、自选、告警、台账账户元数据被改），钱间接（`ledger.action` 开账户）；把握：7
 
 ### W5 图上委托线拖动改价
-位置：`src/panels/chart/TradeOverlay.tsx:169-230`
+位置：`src/panels/chart/order-layer/OrderLayer.tsx`（`onDrag`，2026-12-18 从 TradeOverlay.tsx 拆出）
 问题：松手后 `entry.dragging=false`，回答前任何 `lineSignature` 变化（回放里浮动盈亏每 250 毫秒变一次）触发 `sync`，`now.price !== spec.price && !dragging` 为真，线弹回旧价，可能再拖一次发出第二个改单。
 没有的守卫/测试：没有测试覆盖松手后到回答前的 sync。
 代价：钱（轻度：重复改单、显示价与实际不一致）；把握：6

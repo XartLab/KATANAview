@@ -14,6 +14,8 @@ export class TimeScale {
   barSpacing: number
   rightOffset: number
   private defaults: TimeScaleOptions
+  /** 宿主要求「宽度变了也保住这段逻辑范围」（宿主把图挤窄又要首根末根不变）：宽度一变就压缩 / 放开柱宽把它写回去。 */
+  private held: { from: number; to: number } | null = null
 
   constructor(options: TimeScaleOptions) {
     this.defaults = { ...options }
@@ -31,8 +33,20 @@ export class TimeScale {
   }
 
   setWidth(width: number) {
+    const previous = this.width
     this.width = Math.max(0, width)
-    this.clamp()
+    if (this.held && previous > 0 && this.width > 0 && this.width !== previous && this.count > 0)
+      this.setLogicalRange(this.held.from, this.held.to)
+    else this.clamp()
+  }
+
+  /** 从现在起宽度变了就把当前的逻辑范围写回去，直到 release；返回放开它的函数（只放开自己这一次）。 */
+  holdRange(): () => void {
+    const held = this.logicalRange()
+    this.held = held
+    return () => {
+      if (this.held === held) this.held = null
+    }
   }
 
   /** prepended：往左补了几根（视图不动）；不传时，多出来的算新 K 线。 */

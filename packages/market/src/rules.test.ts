@@ -13,6 +13,8 @@ import {
   sellableQty,
   sessionOf,
 } from './rules'
+import type { InstrumentFlag } from './rules'
+import vectors from './cn-limits.vectors.json'
 
 // 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
 
@@ -141,6 +143,42 @@ describe('交易时段（深 2.3.2、3.3.1、3.6.x）', () => {
     expect(previousTradingDay('2026-10-08', 'cn')).toBe('2026-09-30')
     expect(previousTradingDay('2026-10-26', 'cn')).toBe('2026-10-23')
   })
+
+  // 国办发明电〔2026〕10号（2026-11-05）的放假安排换算成休市的工作日（#2791）；交易所公告出来后以公告为准。
+  it('2027 年：法定节假日的工作日休市，调休上班的周末不开市', () => {
+    const closedWeekdays: string[] = []
+    for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 86_400_000) {
+      const date = new Date(t).toISOString().slice(0, 10)
+      const weekday = new Date(t).getUTCDay()
+      if (weekday !== 0 && weekday !== 6 && !isTradingDay(date, 'cn')) closedWeekdays.push(date)
+    }
+    expect(closedWeekdays).toEqual([
+      '2027-01-01',
+      '2027-02-05',
+      '2027-02-08',
+      '2027-02-09',
+      '2027-02-10',
+      '2027-02-11',
+      '2027-02-12',
+      '2027-04-05',
+      '2027-05-03',
+      '2027-05-04',
+      '2027-05-05',
+      '2027-06-09',
+      '2027-09-15',
+      '2027-10-01',
+      '2027-10-04',
+      '2027-10-05',
+      '2027-10-06',
+      '2027-10-07',
+    ])
+    for (const makeUpWorkday of ['2027-01-31', '2027-02-14', '2027-05-08', '2027-09-26', '2027-10-09']) {
+      expect(isTradingDay(makeUpWorkday, 'cn')).toBe(false)
+    }
+    expect(previousTradingDay('2027-02-15', 'cn')).toBe('2027-02-04')
+    expect(previousTradingDay('2027-10-08', 'cn')).toBe('2027-09-30')
+    expect(previousTradingDay('2027-01-04', 'cn')).toBe('2026-12-31')
+  })
 })
 
 const plain = (list: ReturnType<typeof badgesOf>) =>
@@ -208,5 +246,47 @@ describe('可卖数量（#461）', () => {
   it('交易所没有规则时是 null', () => {
     const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
     expect(sellableQty(btc, DAY, 1, buys)).toBeNull()
+  })
+})
+
+describe('涨跌幅沿革与上市初期窗口（金样例，TSP price_limits.py 逐位一致）', () => {
+  const vectorInstrument = (row: { code: string; venue: string; board: string; flags?: string[]; listedOn?: string }) =>
+    stock({
+      symbol: row.code,
+      venue: row.venue,
+      board: row.board as Instrument['board'],
+      flags: (row.flags ?? []) as InstrumentFlag[],
+      listedOn: row.listedOn,
+    })
+
+  it.each(vectors.priceLimitPercent)('$code $board 在 $date（ST=$flags）涨跌幅 $priceLimitPercent%', (row) => {
+    const instrument = vectorInstrument(row)
+    expect(rulesFor(instrument, at(row.date, '10:00'))!.priceLimitPercent).toBe(row.priceLimitPercent)
+  })
+
+  it.each(vectors.noLimitListingDays)('$code $board 上市于 $listedOn：窗口 $noLimitListingDays 个交易日', (row) => {
+    const instrument = vectorInstrument(row)
+    const limit = rulesFor(instrument, at(row.listedOn, '10:00'))!.priceLimitPercent
+    expect(limit === null).toBe(row.noLimitListingDays > 0)
+  })
+
+  it.each(vectors.limitPrices)('前收 $prevClose、涨跌幅 $priceLimitPercent% 的涨跌停价', (row) => {
+    expect(limitPrices({ priceLimitPercent: row.priceLimitPercent }, row.prevClose, row.tickSize)).toEqual({
+      up: row.up,
+      down: row.down,
+    })
+  })
+
+  it('创业板 2020-08-24 以前：非 ST 10%，ST 与 *ST 5%；之后 20%', () => {
+    const gem = (flags: InstrumentFlag[] = []) => ({ ...CHINEXT, flags })
+    expect(rulesFor(gem(), at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(10)
+    expect(rulesFor(gem(['st']), at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(5)
+    expect(rulesFor(gem(['delist_risk']), at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(5)
+    expect(rulesFor(gem(), at('2020-08-24', '10:00'))!.priceLimitPercent).toBe(20)
+  })
+
+  it('没有 listedOn 的品种不匹配 listedBefore 层：窗口仍是默认的 5 天（rulesFor 只在有上市日时才数窗口）', () => {
+    expect(rulesFor(MAOTAI, at('2019-07-22', '10:00'))!.noLimitListingDays).toBe(5)
+    expect(rulesFor(MAOTAI, at('2019-07-22', '10:00'))!.priceLimitPercent).toBe(10)
   })
 })

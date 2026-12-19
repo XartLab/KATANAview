@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Amplitude and Volume Ratio indicators for A-shares.** Amplitude plots each bar's high-low range as a percent of the previous close, with a dashed line at the limit-down-to-limit-up range for the stock's board (20% on the main board, 40% on ChiNext and STAR, 60% on the Beijing exchange). Volume Ratio compares today's volume with the average of the previous five days; during the session the running volume is projected to a full day by trading minutes elapsed (the lunch break does not count), and the legend marks the bar as projected with the minutes elapsed. Volume Ratio is shown on daily bars only. The Volume indicator gains a second moving average (set the two to 5 and 10 for the usual MA5 / MA10), and its bars now follow the chart's up and down colors, including red-up."
+time: 2026-12-06T12:00:00Z

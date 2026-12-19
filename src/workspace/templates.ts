@@ -63,8 +63,32 @@ const tradingName = () => t({ message: '交易', context: '工作区模板名' }
 const templateName = (id: string, boardName: string): string => (id === 'cn-overview' ? t`A 股复盘` : boardName)
 
 // 看板模板的工作区里就放这一个面板，进联动组 A（用户 2026-11-11 定：一个面板里的组件网格，不是七个面板各带一套头）。
+// 带「万能格」的看板（#2468）：左边看板，右边上面主图、下面品种详情，三个面板同一联动组——点看板里任何一行，图与详情一起换。
+// 版式照「个股盯盘」（右列主图在上、详情在下）；看板占七成是 1600 宽下估的（池子明细十几列要宽），没有逐格实测。
+// 哪些看板带：要一路点到个股、又没有整屏宽报头的那几份（寻龙看盘、龙虎榜、选股分析）。带「市场状态」报头条的看板（涨停复盘、板块涨跌、
+// A 股复盘、短线盯盘……）先不带：报头是按整屏宽排的一行，挤到七成宽会折成两行、上一行被裁（2026-11-30 在 1760 宽下看到），等报头能自己换行再加。
+const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong', 'cn-dragon-tiger-desk', 'cn-screen'])
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
+  if (WITH_DETAILS.has(id))
+    return {
+      name: found ? templateName(id, found.name) : undefined,
+      layout: {
+        split: 'row',
+        ratio: 0.7,
+        children: [
+          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          {
+            split: 'column',
+            ratio: 0.5,
+            children: [
+              { panels: [{ kind: 'chart', group: 'A' }] },
+              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
+            ],
+          },
+        ],
+      },
+    }
   return {
     name: found ? templateName(id, found.name) : undefined,
     layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
@@ -147,7 +171,6 @@ const watch = (): WorkspaceSpec => ({
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
-
  * 监控（#2355）只管首屏、不管新标签：加密与跨市场的新标签保持原来的空白，见下面的 FIRST_SCREEN_TEMPLATE。
  * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
  * 市场范围里没有「美股」（MarketScope 只有美国期货）：等有了再把它加在这里，不拿美国期货顶。
@@ -220,6 +243,24 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
+// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上台账四个页签——账户（概览）、订单、成交、日志，
+// 右下交易日志（默认统计页，带盈亏日历 TradingCalendar）。都是现成面板，不进联动组（它们不看单一品种）。
+// 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
+// 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
+// 下面给统计与日历；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+const strategyRun = (): WorkspaceSpec => ({
+  name: t`策略运行`,
+  layout: row(
+    0.45,
+    alone('runCenter'),
+    column(
+      0.58,
+      { panels: [{ kind: 'accounts' }, { kind: 'orders' }, { kind: 'trades' }, { kind: 'logs' }] },
+      row(0.66, alone('journal'), cell('orderTicket')),
+    ),
+  ),
+})
+
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
   exchange(
     'crypto-standard',
@@ -239,11 +280,18 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
     () => t`左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
     () => column(0.72, row(0.8, row(0.25, cell('orderTicket'), cell('chart')), book()), account()),
   ),
+  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边下单面板与市场深度叠成两个页签（它的 Order | DOM），
+  // 底栏是仓位、订单、账户与交易日志（它的账户管理器；交易日志的统计页是它的 Analytics）
   exchange(
     'crypto-kline',
     () => t`K 线交易`,
-    () => t`一张大图表，右边是下单面板`,
-    () => row(0.78, cell('chart'), cell('orderTicket')),
+    () => t`一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志`,
+    () =>
+      column(
+        0.72,
+        row(0.78, cell('chart'), cell('orderTicket', 'dom')),
+        cell('positions', 'orders', 'accounts', 'journal'),
+      ),
   ),
   exchange(
     'crypto-4-charts',
@@ -284,6 +332,13 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     name: tradingName,
     description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
     spec: tradingDesk,
+  },
+  {
+    id: 'strategy-run',
+    group: 'general',
+    name: () => t`策略运行`,
+    description: () => t`左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历`,
+    spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({
     id: item.id,

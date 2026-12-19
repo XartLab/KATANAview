@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartLabelId } from '../model/labels'
-import type { ButtonsMode, ChartColors } from '../model/types'
+import type { ButtonsMode, ChartColors, LegendBox } from '../model/types'
 import { BUTTON, createButton, createGroup, ICONS, paintGroup, setLabel, showGroup } from './button-kit'
 
 // 导航按钮（照 TradingView 的 Canvas › Buttons，2026-10-10 读自帮助中心「How to configure your Supercharts」：
@@ -38,8 +38,18 @@ export type NavButtons = {
   /** 宿主换了界面文字：就地重写按钮的提示与读屏名。 */
   relabel(): void
   sync(state: NavState): void
+  /**
+   * 按钮组此刻盖在图上的矩形（相对图表左上角的 CSS 像素，chartHeight 是图表的高）；藏起或「隐藏」时是 null。
+   * 按钮是 DOM、盖在画布上，画在上层画布的悬停牌据此躲开它（见 render/frame.ts 的 covers）。按常量算，不读 DOM 的尺寸（每帧都问，不触发排版）。
+   */
+  cover(chartHeight: number): LegendBox | null
   dispose(): void
 }
+
+/** 五个按钮；成组的底的宽高 = 按钮 + 缝 + 内边距 + 1px 的边（box-sizing 是 content-box，见 button-kit.ts 的 createGroup）。 */
+const NAV_COUNT = 5
+const GROUP_WIDTH = NAV_COUNT * BUTTON.nav + (NAV_COUNT - 1) * BUTTON.gap + 2 * BUTTON.padding + 2
+const GROUP_HEIGHT = BUTTON.nav + 2 * BUTTON.padding + 2
 
 /** 放大 / 缩小一次的倍数：跟键盘 Ctrl+↑ / Ctrl+↓ 一样。 */
 export const NAV_ZOOM = 1.25
@@ -52,6 +62,7 @@ export function createNavButtons(
   let group: HTMLDivElement | null = null
   const buttons: [HTMLButtonElement, ChartLabelId][] = []
   let colors: ChartColors | null = null
+  let shown: { center: number; bottom: number } | null = null
 
   function mount(): HTMLDivElement {
     const element = createGroup(text('nav.group'))
@@ -85,16 +96,29 @@ export function createNavButtons(
       if (state.mode === 'hidden') {
         group?.remove()
         group = null
+        shown = null
         return
       }
       group ??= mount()
       group.style.left = `${state.center}px`
       group.style.bottom = `${state.bottom}px`
-      showGroup(group, state.data && (state.mode === 'always' || state.hover))
+      const visible = state.data && (state.mode === 'always' || state.hover)
+      shown = visible ? { center: state.center, bottom: state.bottom } : null
+      showGroup(group, visible)
+    },
+    cover(chartHeight) {
+      if (!shown) return null
+      return {
+        left: shown.center - GROUP_WIDTH / 2,
+        top: chartHeight - shown.bottom - GROUP_HEIGHT,
+        width: GROUP_WIDTH,
+        height: GROUP_HEIGHT,
+      }
     },
     dispose() {
       group?.remove()
       group = null
+      shown = null
     },
   }
 }

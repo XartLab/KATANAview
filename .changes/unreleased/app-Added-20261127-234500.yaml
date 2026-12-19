@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Day events by theme.** The news pack now includes a Day events by theme tool that lists one trading day's news grouped by theme, with time, title, impact type and number of sources. Place it as an analysis tool and it follows the board's trade date."
+time: 2026-11-27T23:45:00Z

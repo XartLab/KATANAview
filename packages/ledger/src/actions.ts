@@ -15,6 +15,7 @@ import {
   SNAPSHOT_SOURCES,
   TERMINAL_ORDER_STATES,
   TAG_GROUPS,
+  TRIGGER_PX_TYPES,
   type Account,
   type AccountSnapshot,
   type AccountSource,
@@ -38,6 +39,7 @@ import {
   type Order,
   type OrderEvent,
   type OrderState,
+  type TriggerPxType,
   type OrderType,
   type Origin,
   type PositionMode,
@@ -114,6 +116,8 @@ export type OrderInput = {
   qty: string
   price?: string | null
   stopPrice?: string | null
+  /** 止盈止损腿的触发价看哪种价；不给是最新价（不落字段）。 */
+  triggerPxType?: TriggerPxType | null
   state: OrderState
   filledQty?: string
   avgPrice?: string | null
@@ -137,6 +141,8 @@ export type OrderPatch = {
   qty?: string
   price?: string | null
   stopPrice?: string | null
+  /** 改触发价看哪种价；null 回到最新价。 */
+  triggerPxType?: TriggerPxType | null
   endedAt?: number | null
   comment?: string
   /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
@@ -1033,6 +1039,14 @@ function parseOrder(
       message: '{where}：parentId 要是不超过 {MAX_ID} 字的字符串',
       values: { where, MAX_ID },
     }
+  const triggerPxType =
+    input.triggerPxType === undefined || input.triggerPxType === null ? null : (input.triggerPxType as TriggerPxType)
+  if (triggerPxType !== null && !TRIGGER_PX_TYPES.includes(triggerPxType))
+    return /*i18n*/ {
+      id: 'ledger.order.badTriggerPxType',
+      message: '{where}：triggerPxType 是 {list}',
+      values: { where, list: TRIGGER_PX_TYPES.join(', ') },
+    }
   if (intentId !== null && !data.intents.has(intentId))
     return /*i18n*/ {
       id: 'ledger.order.unknownIntent',
@@ -1044,6 +1058,7 @@ function parseOrder(
     ...(intentId !== null ? { intentId } : {}),
     ...(clientId !== null ? { clientId } : {}),
     ...(parentId !== null ? { parentId } : {}),
+    ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -1227,6 +1242,18 @@ function updateOrders(
         )
       next[field] = value
     }
+    if (patch.triggerPxType !== undefined) {
+      if (patch.triggerPxType !== null && !TRIGGER_PX_TYPES.includes(patch.triggerPxType as TriggerPxType))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.update.badTriggerPxType',
+            message: 'triggerPxType 是 {list} 或 null',
+            values: { list: TRIGGER_PX_TYPES.join(', ') },
+          },
+        )
+      if (patch.triggerPxType === null || patch.triggerPxType === 'last') delete next.triggerPxType
+      else next.triggerPxType = patch.triggerPxType as TriggerPxType
+    }
     if (patch.endedAt !== undefined) {
       if (patch.endedAt !== null && (typeof patch.endedAt !== 'number' || !Number.isSafeInteger(patch.endedAt)))
         return fail(/*i18n*/ { id: 'ledger.update.badEndedAt', message: 'endedAt 是 UTC 毫秒或 null' })
@@ -1281,6 +1308,8 @@ function orderSteps(before: Order, after: Order, patch: Record<string, unknown>,
     ['stopPrice', 'stop'],
   ] as const)
     if (before[field] !== after[field]) changes.push(`${name} ${before[field] ?? '-'} → ${after[field] ?? '-'}`)
+  if ((before.triggerPxType ?? 'last') !== (after.triggerPxType ?? 'last'))
+    changes.push(`trigger ${before.triggerPxType ?? 'last'} → ${after.triggerPxType ?? 'last'}`)
   if (changes.length > 0) steps.push({ time: at, kind: 'amended', note: changes.join('; ') })
   if (before.state !== after.state && after.state !== 'working') {
     const note = after.state === 'rejected' || after.state === 'canceled' ? after.comment : ''
@@ -2460,12 +2489,15 @@ export function applyLedgerAction(
       if (patch.margin !== undefined) {
         if (
           !isAdapter(ctx.origin) ||
-          (account.source !== 'replay' && account.source !== 'sim' && account.source !== 'live')
+          (account.source !== 'replay' &&
+            account.source !== 'sim' &&
+            account.source !== 'paper' &&
+            account.source !== 'live')
         )
           return fail(
             /*i18n*/ {
               id: 'ledger.account.marginByAdapter',
-              message: '保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上',
+              message: '保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上',
             },
           )
         const setting = marginSettingFrom(patch.margin)

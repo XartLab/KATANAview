@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { isTradingDay, previousTradingDay } from '../rules'
-import { cnLadderRows, cnSentimentRow, type CnMarket } from '../cn-pools-derived'
+import { cnLadderRows, cnSentimentRow, type CnMarket, type CnPools } from '../cn-pools-derived'
 import { querySimCnBoards } from './cn-boards'
 import { at, simPoolRows } from './cn-pool-rows'
 import { querySimCnSnapshot, simCnIndexRows } from './cn-snapshot'
@@ -11,6 +11,7 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
 import { CN_THEME_MATRIX, CN_THEMES } from '../wire/cn/themes'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的涨停四池（#627）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/pools.ts），前端的 A 股看板与浏览器测试拿它当夹具：模拟 A 股品种各放进一个池，
@@ -51,12 +52,61 @@ export function simTradeDate(now: number, requested: string | undefined): string
   return date
 }
 
+/** 梯队的题材（#2463）：模拟涨停原因表里每只票的第一条原因。 */
+type PoolRows = SimAshareRows['poolRows']
+
+function simThemes(date: string, rowsOf: PoolRows = simPoolRows): Map<string, string> {
+  return new Map(
+    rowsOf('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+      typeof row.reasons === 'string' && row.reasons
+        ? [[String(row.symbol), row.reasons.split(/[+,]/)[0]!.trim()]]
+        : [],
+    ),
+  )
+}
+
+/** 梯队的涨停原因全文：模拟涨停原因表的 reasons 原样。 */
+function simReasons(date: string, rowsOf: PoolRows = simPoolRows): Map<string, string> {
+  return new Map(
+    rowsOf('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+      typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+    ),
+  )
+}
+
+/**
+ * 梯队的分时小图（#2463）：每只票 24 个点的涨跌幅走势，由代码的字符定死的锯齿，最后一点落在这只票今天的涨跌幅上（封住的收在涨停、炸板的冲高回落）。
+ * 故意留的形状：昨日涨停里今天没接上的最后一只没有分时（null），界面那一格要写「—」。
+ */
+function simSparks(pools: CnPools) {
+  const sparks = new Map<string, number[]>()
+  const all = [...pools.limitUp, ...pools.broken, ...pools.limitDown, ...pools.prevLimitUp]
+  const skip = pools.prevLimitUp.at(-1)?.symbol
+  for (const row of all) {
+    const symbol = String(row.symbol)
+    if (symbol === skip || sparks.has(symbol)) continue
+    const end = typeof row.changePercent === 'number' ? row.changePercent : 0
+    let seed = 0
+    for (let index = 0; index < symbol.length; index++) seed += symbol.charCodeAt(index)
+    const peakAt = 6 + (seed % 10)
+    const points = Array.from({ length: 24 }, (_, index) => {
+      const ramp = index <= peakAt ? index / peakAt : 1
+      const wobble = (((seed * (index + 3)) % 7) - 3) * 0.15
+      return Math.round((end * ramp + (index === 23 ? 0 : wobble)) * 100) / 100
+    })
+    sparks.set(symbol, points)
+  }
+  return sparks
+}
+
 /** 取一个模拟池；参数不对抛 invalid_request。 */
 export async function querySimCnPool(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
+  source?: SimAshareRows,
 ): Promise<DatasetTable> {
+  const rowsOf: PoolRows = source ? (name, day) => source.poolRows(name, day) : simPoolRows
   const definition = SIM_DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = definition.params.safeParse(params)
@@ -65,30 +115,34 @@ export async function querySimCnPool(
   const date = simTradeDate(now, (parsed.data as { date?: string }).date)
   const asOf = Math.min(now, at(date, 15, 0))
   const pools = {
-    limitUp: simPoolRows('cn.limitUp', date),
-    broken: simPoolRows('cn.broken', date),
-    limitDown: simPoolRows('cn.limitDown', date),
-    prevLimitUp: simPoolRows('cn.prevLimitUp', date),
+    limitUp: rowsOf('cn.limitUp', date),
+    broken: rowsOf('cn.broken', date),
+    limitDown: rowsOf('cn.limitDown', date),
+    prevLimitUp: rowsOf('cn.prevLimitUp', date),
   }
   const today = new Date(now + BEIJING).toISOString().slice(0, 10)
   const market: CnMarket | undefined =
     dataset === 'cn.sentiment' && date === today
       ? {
-          snapshot: (await querySimCnSnapshot(clock, {})).rows,
+          snapshot: (await querySimCnSnapshot(clock, {}, undefined, source)).rows,
           indices: simCnIndexRows(now),
-          concepts: (await querySimCnBoards(clock, 'cn.boards', { type: 'concept' })).rows,
-          industries: (await querySimCnBoards(clock, 'cn.boards', { type: 'industry' })).rows,
+          concepts: (await querySimCnBoards(clock, 'cn.boards', { type: 'concept' }, source)).rows,
+          industries: (await querySimCnBoards(clock, 'cn.boards', { type: 'industry' }, source)).rows,
         }
       : undefined
   const table =
     dataset === 'cn.ladder'
-      ? cnLadderRows(pools)
+      ? cnLadderRows(pools, {
+          themes: simThemes(date, rowsOf),
+          reasons: simReasons(date, rowsOf),
+          sparks: simSparks(pools),
+        })
       : dataset === 'cn.sentiment'
         ? [cnSentimentRow(date, pools, { market })]
         : dataset === 'cn.themes'
-          ? cnThemeRows(simPoolRows('cn.limitUpReasons', date))
+          ? cnThemeRows(rowsOf('cn.limitUpReasons', date))
           : dataset === 'cn.themeMatrix'
-            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => simPoolRows('cn.limitUpReasons', day)))
-            : simPoolRows(dataset, date)
+            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => rowsOf('cn.limitUpReasons', day)))
+            : rowsOf(dataset, date)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }

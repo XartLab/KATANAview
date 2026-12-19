@@ -114,9 +114,12 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - **A 股龙虎榜**：[`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney datacenter-web 报表名称、列、筛选与排序参数、分页和行字段映射（上游文件 `src/providers/eastmoney/dragonTiger.ts`、`datacenter.ts`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk：它会把缺少 `result` 的响应当作空表，不符合本项目数据契约。龙虎榜拆分为全部、机构、游资席位视图，以及机构席位单独标记的做法参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/dragon_tiger.py`（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-26 查阅）；未采用其代码或列名，因为它读取的是另一数据源。
 - **A 股异动**：[`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 异动类型代码、请求参数、分页和行字段映射（上游 `src/providers/eastmoney/topicData.ts` 的 `getStockChanges`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
 - **A 股板块**：[`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 板块列表查询参数、字段列表、行字段映射和分页（上游 `src/providers/eastmoney/boardCommon.ts` 的 `fetchBoardList`，以及 `utils.ts` 的 `fetchPaginatedData`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
+- **关键价位**：[`packages/chart/src/studies/key-levels.ts`](packages/chart/src/studies/key-levels.ts) 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/indicators/levels.py`（成交密集区、枢轴点、前高前低、布林带、三条 Keltner、ATR 波动带、缺口、斐波那契、整数关口，以及相近价位合并）移植为 TypeScript；价位组开关、同价合并与标签稀疏的做法参考其 `frontend/src/components/stock-analysis/analysis-chart-model.ts`，点位提醒的交互参考 `PriceAlertDialog.tsx`（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-12-01 查阅，提交 a8d1ae5）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明；金样例是用它的 Python 在同一组日 K 上跑出的期望值。与上游不同：日 K 没有换手率时成交密集区不衰减，ATR、布林由日 K 现算，取整的位数可调，价位多带稳定 id。
 - **A 股数据源能力路由**：[`packages/service/src/exchanges/ashare/routing.ts`](packages/service/src/exchanges/ashare/routing.ts)、[`router.ts`](packages/service/src/exchanges/ashare/router.ts) 参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/data_providers/capabilities.py`（能力注册表、候选 / 未就绪 / 生效源 / usable 的矩阵、`capability_gate` 的「日K ← 源名」标签；MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-11-06 查阅）。只参考结构与行为，代码是 TypeScript 自己写的，没有采用其代码；与它不同，选定的源取不到时不回退默认源。
+- **由日线推算涨停统计**：[`packages/service/src/exchanges/ashare/day-bars-calc.ts`](packages/service/src/exchanges/ashare/day-bars-calc.ts) 的 `limitStates`、`limitStatsAt` 参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的做法：不依赖上游涨停池的历史，由本机存的全市场日线按涨跌停规则判涨停、炸板与连板（上游文件 `backend/app/price_limits.py`、`backend/app/indicators/pipeline.py` 的 `limit_up_price`、`consecutive_limit_ups`，以及 `backend/app/services/market_overview_builder.py` 的封板率算法；MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-11-30 查阅，提交 d3322e5）。只参考做法与口径（收盘 ≥ 涨停价减半分钱的容差），涨跌幅规则与取整用本项目的 `rulesFor` / `limitPrices`，代码是 TypeScript 自己写的，没有采用其代码。
 - **情绪分数**：[`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/emotion_score.py` 移植为 TypeScript，移植内容包括维度、术语、范围、权重、等级阈值和舍入方式（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-23 查阅）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
 - **情绪分数的指标**：[`packages/market/src/cn-pools-derived.ts`](packages/market/src/cn-pools-derived.ts) 的 `cnMarketMetrics` 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/market_overview_builder.py`（`build_overview` 里由全市场行情算上涨占比、平均与中位涨跌、强涨强跌占比、平均量比、放量占比、指数平均涨跌、主线涨幅与覆盖率的部分）移植为 TypeScript（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-11-11 查阅 commit `487eab5`）。数据口径有三处不同（量比、主线、指数），写在该文件的注释里。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
+- **情绪周期阶段、市场主线、异动边缘**：[`packages/data-engine/src/ashare/phase.rs`](packages/data-engine/src/ashare/phase.rs)、[`mainline.rs`](packages/data-engine/src/ashare/mainline.rs)、[`abnormal.rs`](packages/data-engine/src/ashare/abnormal.rs) 照 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/market_phase.py`、`market_mainline.py`、`abnormal_moves.py`（`build_overview`）的功能与口径用 Rust 重写：阶段的驱动量、阈值、判定优先级、EMA 平滑、两日确认与大盘弱档否决；主线的权重、最少涨停数、前 30、行业两级、成分数 4–600 的过滤与剔除 ST；异动的各板块阈值、偏离值与接近度分档（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-12-18 查阅，提交 `bdf6d4e`）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）含 MIT 声明。只照算法与字段，代码按本项目的结构写；它的数据读写、缓存与调度没有搬。
 - **强平分桶与连环强平判定**：[`packages/market/src/liquidation-buckets.ts`](packages/market/src/liquidation-buckets.ts) 照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，2026-11-12 读）`lib/engine/derivatives.ts` 的 `bucketLiquidations`、`summarizeLiquidations`、`isLiquidationCascade` 改写为 TypeScript，输入换成本项目的强平类型，阈值改成可配置参数。版权行待核对（上游 LICENSE 末尾的版权行没填）。上游没有 NOTICE 文件，本项目不依赖该仓库。
 
 - **OKX 强平**：[`packages/service/src/exchanges/okx/liquidations.ts`](packages/service/src/exchanges/okx/liquidations.ts) 的订阅形状、方向判定、张数乘合约面值、按品种过滤，照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，版权行待核对：其 LICENSE 末尾的版权行没填；2026-11-12 读 `lib/adapters/exchanges.ts` 的 `OKXFuturesAdapter`）的做法用 TypeScript 重新写出，字段口径以 OKX 官方文档为准。文件头部说明出处。本项目不依赖该仓库。
@@ -204,6 +207,46 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
 
 构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。
+
+## Rust 依赖（本机历史数据层 `packages/data-engine`）
+
+本机历史数据层（[决策记录 0061](docs/architecture/adr/0061-local-lake-parquet-ducklake-polars.md)）是 Rust 写的，编成 Node 原生模块随应用分发。清单来自
+`cargo tree --features node -e normal,build`（2026-11-30，Linux x64，共 327 个包，版本锁在 `packages/data-engine/Cargo.lock`）；依赖变更时重新生成。
+
+直接依赖：
+
+| 包 | 版本 | 许可证 | 用来做什么 |
+| --- | --- | --- | --- |
+| [`polars`](https://github.com/pola-rs/polars)、`polars-parquet`、`polars-arrow` | 0.55.2 | MIT | 帧、惰性查询、Parquet 读写 |
+| [`ducklake-storage`、`ducklake-catalog`](https://github.com/tobilg/datafusion-ducklake-provider) | 0.2.0 | MIT | DuckLake 目录库（SQLite）的读写 |
+| [`napi`、`napi-derive`、`napi-build`](https://github.com/napi-rs/napi-rs) | 3.16.3 / 3.7.2 / 2.7.0 | MIT | Node 原生模块绑定 |
+| [`tokio`](https://github.com/tokio-rs/tokio) | 1.52 | MIT | 目录库接口要的异步运行时 |
+| [`uuid`](https://github.com/uuid-rs/uuid)、[`thiserror`](https://github.com/dtolnay/thiserror) | 1.23 / 2 | Apache-2.0 OR MIT | 文件名、错误类型 |
+
+`ducklake-storage` 带进来的 `rusqlite`（MIT）自带 SQLite 的源码（公有领域），Apache Arrow 与 Parquet 的 Rust 实现（`arrow`、`parquet`，Apache-2.0）也由它带进来。
+
+全部 327 个包按许可证分：
+
+| 许可证 | 数量 |
+| --- | ---: |
+| Apache-2.0 OR MIT（含另可选 Zlib、ISC、BSD-2-Clause、0BSD、LLVM-exception 的） | 175 |
+| MIT | 81 |
+| Apache-2.0（含 WITH LLVM-exception 1 个） | 21 |
+| Unicode-3.0（ICU4X 的各个包；含 1 个与 MIT OR Apache-2.0 并用的） | 19 |
+| MIT OR Unlicense | 6 |
+| BSD-3-Clause（含与 MIT、BSD-2-Clause 并用或可选的 3 个） | 9 |
+| Zlib | 4 |
+| ISC | 3 |
+| MIT AND Apache-2.0（含 Apache-2.0 AND MIT、Apache-2.0 AND ISC） | 5 |
+| CC0-1.0 可选（另可选 Apache-2.0 或 MIT-0） | 2 |
+| BSL-1.0（`xxhash-rust`；另 1 个可选 Apache-2.0） | 2 |
+
+没有 GPL、LGPL、MPL 等著佐权许可证的包。
+
+测试里用 [`@uwdata/flechette`](https://github.com/uwdata/flechette) 2.8.1（BSD-3-Clause，只是开发依赖，不随应用分发）解 Arrow IPC，核对 `scanArrow` 的输出。
+
+做法参照 [shy3130/tick-stock-panel](https://github.com/shy3130/tick-stock-panel)（MIT，提交 `4b2d154`，2026-11-30 读）的 `backend/app/tickflow/repository.py` 与 `backend/app/services/kline_sync.py`：
+按日分区的 Parquet、先写暂存再整批提交、原子替换。只照做法，没有复制代码。日期与天数互转用 Howard Hinnant 的 `days_from_civil` / `civil_from_days`（公有领域）。
 
 ## 组件框架 `@katana-ui/react` 与 `@katana-ui/tokens`
 

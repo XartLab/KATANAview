@@ -19,6 +19,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "assemblyscript": "0.28.20"
+    "assemblyscript": "0.28.21"
   }
 }

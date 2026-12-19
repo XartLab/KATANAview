@@ -7,7 +7,7 @@ import { formatValue, isStaleValue, isUnavailable, plainText, type Stale } from 
 // A2UI 自带的 formatString 只能把值拼成一串字，不能给其中某个数单独上色，也不认我们的百分比、价格写法，所以这里自己做。
 // 纯函数：parts 是解析完的值（函数调用已经变成了结果），产出一段一段带颜色的字。
 
-export const HEADLINE_FORMATS = ['percent', 'price', 'number', 'compact', 'text'] as const
+export const HEADLINE_FORMATS = ['percent', 'price', 'number', 'compact', 'cnAmount', 'text'] as const
 export const HEADLINE_TONES = ['auto', 'up', 'down', 'accent'] as const
 
 export type HeadlineSegment = {
@@ -16,6 +16,8 @@ export type HeadlineSegment = {
   value: boolean
   tone?: 'up' | 'down' | 'accent'
   unavailable?: boolean
+  /** 取不到的原因（只在 unavailable 时有）：数的位置写「—」，原因由整句写一次（sentenceReasons），不跟着每个数重复（#2863）。 */
+  reason?: string
   /** 这个值来自停住的表（最后一次的结果）：句子下面写停在什么时候和原因（决策记录 0037）。 */
   stale?: Stale
 }
@@ -35,22 +37,22 @@ function valueSegments(part: Record<string, unknown>): HeadlineSegment[] {
   // 停住的值是 { stale, value }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
   const stale = isStaleValue(part.value) ? part.value.stale : undefined
   const raw = isStaleValue(part.value) ? part.value.value : part.value
-  if (isUnavailable(raw)) return [{ text: plainText(raw), value: true, unavailable: true }]
-  if (format === 'text')
-    return [
-      {
-        text: raw === undefined || raw === null ? '—' : plainText(raw),
-        value: true,
-        tone: tone === 'auto' ? undefined : tone,
-        stale,
-      },
-    ]
+  // 取不到是数据源的事，不是这个数的事：一句话里从同一张表取的几个数原因相同，写进数的位置就重复几遍（#2863）。
+  // 数的位置写「—」，原因带在片段上，整句写一次。
+  if (isUnavailable(raw)) return [{ text: '—', value: true, unavailable: true, reason: plainText(raw) }]
+  // 语气色说的是这个数（涨、跌、要留意），缺值的「—」没有数可说，一律中性（第 98 轮：「情绪」没值时「—」是橙色）。
+  if (format === 'text') {
+    const text = raw === undefined || raw === null ? '' : plainText(raw)
+    if (text === '') return [{ text: '—', value: true, tone: undefined, stale }]
+    return [{ text, value: true, tone: tone === 'auto' ? undefined : tone, stale }]
+  }
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return [{ text: '—', value: true, tone: undefined, stale }]
   const digits = typeof part.digits === 'number' ? part.digits : undefined
   const formatted = formatValue(raw, format, {
     digits,
     signed: typeof part.signed === 'boolean' ? part.signed : undefined,
   })
-  const sign = typeof raw === 'number' ? Math.sign(raw) : 0
+  const sign = Math.sign(raw)
   const colour = tone === 'auto' ? (sign > 0 ? 'up' : sign < 0 ? 'down' : undefined) : tone
   return [{ text: formatted.text, value: true, tone: colour, stale }]
 }
@@ -76,4 +78,9 @@ export function headlineSegments(parts: unknown): HeadlineSegment[] {
     if (!('value' in part)) return []
     return valueSegments(part)
   })
+}
+
+/** 一句话里取不到的原因：按出现的先后，同一条只算一次（几个数取自同一张表时原因相同，#2863）。 */
+export function sentenceReasons(segments: readonly HeadlineSegment[]): string[] {
+  return [...new Set(segments.flatMap((segment) => (segment.reason === undefined ? [] : [segment.reason])))]
 }

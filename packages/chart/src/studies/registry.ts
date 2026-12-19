@@ -3,6 +3,7 @@ import type { Bar } from '../model/types'
 import { ABSORPTION } from './absorption'
 import { ADL } from './adl'
 import { ADX } from './adx'
+import { AMPLITUDE } from './amplitude'
 import { AUTO_LEVEL_STUDIES } from './auto-level-studies'
 import { BALANCE_OF_POWER } from './balance-of-power'
 import { BARS_PATTERN } from './bars-pattern'
@@ -23,6 +24,7 @@ import { DYNAMIC_LEVELS } from './dynamic-levels'
 import { DYNAMIC_LEVELS_CHANNEL } from './dynamic-levels-channel'
 import { ICHIMOKU } from './ichimoku'
 import { INITIAL_BALANCE } from './initial-balance'
+import { KEY_LEVELS } from './key-level-studies'
 import { MACD } from './macd'
 import { MFI } from './mfi'
 import { MOVING_AVERAGE_STUDIES } from './moving-average-studies'
@@ -39,6 +41,7 @@ import { emptyOutput, type StudyDef, type StudyEnv, type StudyInputs, type Study
 import { VOLUME } from './volume'
 import { VOLUME_BAR_RANGE_RATIO } from './volume-bar-range-ratio'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
+import { VOLUME_RATIO } from './volume-ratio'
 import { VOLUME_SPIKE } from './volume-spike-study'
 import { VSA_BETTER_VOLUME } from './vsa-better-volume'
 import { VSA_WSD } from './vsa-wsd'
@@ -51,6 +54,7 @@ export const STUDIES: readonly StudyDef[] = [
   ABSORPTION,
   ADL,
   ADX,
+  AMPLITUDE,
   ...AUTO_LEVEL_STUDIES,
   BALANCE_OF_POWER,
   BARS_PATTERN,
@@ -71,6 +75,7 @@ export const STUDIES: readonly StudyDef[] = [
   DYNAMIC_LEVELS_CHANNEL,
   ICHIMOKU,
   INITIAL_BALANCE,
+  KEY_LEVELS,
   MACD,
   MFI,
   ...MOVING_AVERAGE_STUDIES,
@@ -86,6 +91,7 @@ export const STUDIES: readonly StudyDef[] = [
   VOLUME,
   VOLUME_BAR_RANGE_RATIO,
   ...VOLUME_PROFILE_STUDIES,
+  VOLUME_RATIO,
   VOLUME_SPIKE,
   VSA_BETTER_VOLUME,
   VSA_WSD,

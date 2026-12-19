@@ -71,6 +71,8 @@ describe('热力图摘要', () => {
     gpuError: null,
     legend: null,
     summary: { price: 99.5, amount: 40, side: 'bid' },
+    step: null,
+    clipped: 0,
   }
 
   it('先说明是挂单热度不是成交，再给最大挂单价位与现价', () => {

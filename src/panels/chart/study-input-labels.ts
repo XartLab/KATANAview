@@ -32,6 +32,11 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.ama.input.length': () => i18n._({ id: 'study.ama.input.length', message: '周期' }),
   'study.ama.input.slow': () => i18n._({ id: 'study.ama.input.slow', message: '慢常数' }),
   'study.ama.input.source': () => i18n._({ id: 'study.ama.input.source', message: '来源' }),
+  'study.amplitude.input.limitLine': () =>
+    i18n._({ id: 'study.amplitude.input.limitLine', message: '跌停到涨停参考线' }),
+  'study.amplitude.plot.amplitude': (values) =>
+    i18n._({ id: 'study.amplitude.plot.amplitude', message: '振幅', values }),
+  'study.amplitude.short': () => i18n._({ id: 'study.amplitude.short', message: '振幅' }),
   'study.ask-bid-volume-difference.short': () =>
     i18n._({ id: 'study.ask-bid-volume-difference.short', message: '量差柱' }),
   'study.atr.plot.smoothingLower': (values) =>
@@ -639,6 +644,40 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.kdj.input.lower': () => i18n._({ id: 'study.kdj.input.lower', message: '超卖线' }),
   'study.kdj.input.slow': () => i18n._({ id: 'study.kdj.input.slow', message: '慢 %D 周期' }),
   'study.kdj.input.upper': () => i18n._({ id: 'study.kdj.input.upper', message: '超买线' }),
+  'study.key-levels.input.showSr': () => i18n._({ id: 'study.key-levels.input.showSr', message: '成交密集区' }),
+  'study.key-levels.input.showPivot': () => i18n._({ id: 'study.key-levels.input.showPivot', message: '枢轴点' }),
+  'study.key-levels.input.showExtreme': () => i18n._({ id: 'study.key-levels.input.showExtreme', message: '前高前低' }),
+  'study.key-levels.input.showBoll': () => i18n._({ id: 'study.key-levels.input.showBoll', message: '布林带' }),
+  'study.key-levels.input.showKeltnerS': () =>
+    i18n._({ id: 'study.key-levels.input.showKeltnerS', message: 'Keltner 短期' }),
+  'study.key-levels.input.showKeltnerM': () =>
+    i18n._({ id: 'study.key-levels.input.showKeltnerM', message: 'Keltner 中期' }),
+  'study.key-levels.input.showKeltnerL': () =>
+    i18n._({ id: 'study.key-levels.input.showKeltnerL', message: 'Keltner 长期' }),
+  'study.key-levels.input.showAtr': () => i18n._({ id: 'study.key-levels.input.showAtr', message: 'ATR 波动通道' }),
+  'study.key-levels.input.showGap': () => i18n._({ id: 'study.key-levels.input.showGap', message: '缺口位' }),
+  'study.key-levels.input.showFib': () => i18n._({ id: 'study.key-levels.input.showFib', message: '斐波那契' }),
+  'study.key-levels.input.showRound': () => i18n._({ id: 'study.key-levels.input.showRound', message: '整数关口' }),
+  'study.key-levels.input.pivotRank': () =>
+    i18n._({ id: 'study.key-levels.input.pivotRank', message: '枢轴点画到第几档' }),
+  'study.key-levels.short': () => i18n._({ id: 'study.key-levels.short', message: '价位组' }),
+  'study.key-levels.plot.boll-upper': () => i18n._({ id: 'study.key-levels.plot.boll-upper', message: '布林上轨' }),
+  'study.key-levels.plot.boll-basis': () => i18n._({ id: 'study.key-levels.plot.boll-basis', message: '布林中轨' }),
+  'study.key-levels.plot.boll-lower': () => i18n._({ id: 'study.key-levels.plot.boll-lower', message: '布林下轨' }),
+  'study.key-levels.plot.keltner-s-upper': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-s-upper', message: 'Keltner 短期上轨' }),
+  'study.key-levels.plot.keltner-s-lower': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-s-lower', message: 'Keltner 短期下轨' }),
+  'study.key-levels.plot.keltner-m-upper': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-m-upper', message: 'Keltner 中期上轨' }),
+  'study.key-levels.plot.keltner-m-lower': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-m-lower', message: 'Keltner 中期下轨' }),
+  'study.key-levels.plot.keltner-l-upper': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-l-upper', message: 'Keltner 长期上轨' }),
+  'study.key-levels.plot.keltner-l-lower': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-l-lower', message: 'Keltner 长期下轨' }),
+  'study.key-levels.plot.atr-upper': () => i18n._({ id: 'study.key-levels.plot.atr-upper', message: 'ATR 上轨 +2' }),
+  'study.key-levels.plot.atr-lower': () => i18n._({ id: 'study.key-levels.plot.atr-lower', message: 'ATR 下轨 −2' }),
   'study.linear-regression.input.count': () => i18n._({ id: 'study.linear-regression.input.count', message: '根数' }),
   'study.linear-regression.input.lowerDeviation': () =>
     i18n._({ id: 'study.linear-regression.input.lowerDeviation', message: '下轨偏差' }),
@@ -1162,6 +1201,13 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.volume-profile-visible.plot.developingVal', message: '动态价值区下沿' }),
   'study.volume-profile-visible.short': () =>
     i18n._({ id: 'study.volume-profile-visible.short', message: '可见范围分布' }),
+  'study.volume-ratio.input.length': () => i18n._({ id: 'study.volume-ratio.input.length', message: '前几天的均量' }),
+  'study.volume-ratio.plot.ratio': (values) => i18n._({ id: 'study.volume-ratio.plot.ratio', message: '量比', values }),
+  'study.volume-ratio.short': () => i18n._({ id: 'study.volume-ratio.short', message: '量比' }),
+  'study.volume-ratio.text.dailyOnly': () =>
+    i18n._({ id: 'study.volume-ratio.text.dailyOnly', message: '只在日 K 上算' }),
+  'study.volume-ratio.text.projected': (values) =>
+    i18n._({ id: 'study.volume-ratio.text.projected', message: '折算中 · 已过 {n} 分钟', values }),
   'study.volume-spike.input.histogram': () =>
     i18n._({ id: 'study.volume-spike.input.histogram', message: '副图画 z 柱' }),
   'study.volume-spike.input.length': () => i18n._({ id: 'study.volume-spike.input.length', message: '回看根数' }),
@@ -1174,7 +1220,9 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.volume-spike.input.threshold', message: '阈值（z）' }),
   'study.volume-spike.short': () => i18n._({ id: 'study.volume-spike.short', message: '量异动' }),
   'study.volume.input.ma': () => i18n._({ id: 'study.volume.input.ma', message: '均线长度（0 = 不画）' }),
+  'study.volume.input.ma2': () => i18n._({ id: 'study.volume.input.ma2', message: '第二条均线长度（0 = 不画）' }),
   'study.volume.plot.ma': (values) => i18n._({ id: 'study.volume.plot.ma', message: '均量', values }),
+  'study.volume.plot.ma2': (values) => i18n._({ id: 'study.volume.plot.ma2', message: '均量 2', values }),
   'study.volume.plot.volume': (values) => i18n._({ id: 'study.volume.plot.volume', message: '量', values }),
   'study.vsa-better-volume.input.blue': () => i18n._({ id: 'study.vsa-better-volume.input.blue', message: '普通' }),
   'study.vsa-better-volume.input.green': () =>

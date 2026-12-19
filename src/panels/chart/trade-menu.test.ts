@@ -18,7 +18,7 @@ const CHART = 'chart-1'
 beforeAll(() => activateLocale('zh-CN'))
 afterEach(() => setReplay(null))
 
-async function menuEnv(follow = true, oneTap = true) {
+async function menuEnv(follow = true, confirmAbove = '') {
   const env = await tradeEnv()
   env.fake.feed(PERP, [rawPrint(t(1), 100, 9)])
   await env.settle()
@@ -27,7 +27,7 @@ async function menuEnv(follow = true, oneTap = true) {
   const host = {
     execution: env.gateway,
     ledger: env.ledger,
-    store: { get: () => ({ prefs: { oneTap } }) },
+    store: { get: () => ({ prefs: { confirmAbove } }) },
   } as unknown as PanelHost
   const opened: Array<{ name: string; params: unknown }> = []
   const ctx = {
@@ -157,6 +157,43 @@ describe('线上的右键菜单', () => {
     expect(ordersOf(ledger)[0].state).toBe('canceled')
   })
 
+  it('止盈止损腿：多一项「触发价」（最新价 / 标记价），选了改这条腿，只有一种价的场所不出这一项', async () => {
+    const { ledger, gateway, host, ctx, account, settle } = await menuEnv()
+    const placed = await gateway.place({
+      account,
+      instrument: PERP,
+      side: 'buy',
+      type: 'limit',
+      qty: '1',
+      price: '95',
+      takeProfit: '110',
+    })
+    await settle()
+    const tp = ordersOf(ledger).find((order) => order.price === '110')!
+    expect(placed.ok).toBe(true)
+    const entries = tradeLineEntries(host, ctx, orderLineId(tp.id, 'price'))!
+    const submenu = entries.find((entry) => entry.type === 'submenu') as Extract<MenuEntry, { type: 'submenu' }>
+    expect(submenu.label).toBe('触发价')
+    expect(submenu.entries.map((entry) => entry.type === 'item' && [entry.label, entry.checked])).toEqual([
+      ['最新价', true],
+      ['标记价', false],
+    ])
+    ;(submenu.entries[1] as Extract<MenuEntry, { type: 'item' }>).onSelect()
+    await settle()
+    expect(ordersOf(ledger).find((order) => order.id === tp.id)?.triggerPxType).toBe('mark')
+    const after = tradeLineEntries(host, ctx, orderLineId(tp.id, 'price'))!.find(
+      (entry) => entry.type === 'submenu',
+    ) as Extract<MenuEntry, { type: 'submenu' }>
+    expect(after.entries.map((entry) => entry.type === 'item' && entry.checked)).toEqual([false, true])
+    // 普通委托没有这一项
+    await gateway.place({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '94' })
+    await settle()
+    const plain = ordersOf(ledger).find((order) => order.price === '94')!
+    expect(tradeLineEntries(host, ctx, orderLineId(plain.id, 'price'))!.some((entry) => entry.type === 'submenu')).toBe(
+      false,
+    )
+  })
+
   it('仓位线：平仓、反手，有止盈止损再各加一项「取消止盈 / 止损」', async () => {
     const { ledger, gateway, fake, host, ctx, account, settle } = await menuEnv()
     const scope = { accountId: account, instrument: PERP }
@@ -187,8 +224,8 @@ describe('线上的右键菜单', () => {
     expect(gateway.positions(account)[0].qty).toBe('-1')
   })
 
-  it('一键交易关着：平仓、反手先开确认对话框，不直接下单；开着才直接成交', async () => {
-    const { gateway, fake, host, ctx, account, opened, settle } = await menuEnv(true, false)
+  it('确认门槛设了、仓位名义价值超过它：平仓、反手先开确认对话框，不直接下单', async () => {
+    const { gateway, fake, host, ctx, account, opened, settle } = await menuEnv(true, '50')
     await placeMarket(gateway, { accountId: account, instrument: PERP }, 'buy', '1')
     fake.feed(PERP, [rawPrint(t(2), 100, 9)])
     await settle()
@@ -199,6 +236,33 @@ describe('线上的右键菜单', () => {
     await settle()
     expect(opened.map((o) => o.name)).toEqual(['close'])
     expect(gateway.positions(account)[0].qty).toBe('1')
+  })
+
+  it('确认门槛设了、仓位名义价值没超过它：平仓直接成交，不开对话框', async () => {
+    const { gateway, fake, host, ctx, account, opened, settle } = await menuEnv(true, '500')
+    await placeMarket(gateway, { accountId: account, instrument: PERP }, 'buy', '1')
+    fake.feed(PERP, [rawPrint(t(2), 100, 9)])
+    await settle()
+    items(tradeLineEntries(host, ctx, POSITION_LINE))[0].onSelect()
+    await settle()
+    fake.feed(PERP, [rawPrint(t(3), 100, 9)])
+    await settle()
+    expect(opened).toEqual([])
+    expect(gateway.positions(account)[0].qty).toBe('0')
+  })
+
+  it('图上右键下单：门槛设了、名义价值超过它先开确认框，没超过直接挂单', async () => {
+    const small = await menuEnv(true, '1000')
+    items(tradeOrderEntries(small.host, small.ctx, 95, 100, false))[0].onSelect()
+    await small.settle()
+    expect(small.opened).toEqual([])
+    expect(ordersOf(small.ledger)).toHaveLength(1)
+    disposeEnvs()
+    const big = await menuEnv(true, '50')
+    items(tradeOrderEntries(big.host, big.ctx, 95, 100, false))[0].onSelect()
+    await big.settle()
+    expect(big.opened.map((o) => o.name)).toEqual(['orderConfirm'])
+    expect(ordersOf(big.ledger)).toHaveLength(0)
   })
 
   it('出场单的右键菜单写「取消止盈」；不是交易线、不在回放交易都没有菜单', async () => {

@@ -4,7 +4,7 @@ import { activateLocale } from '../../i18n/i18n'
 import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { COMPARE_REF } from './compare'
-import { contextEntries, goToDateEntry, type ContextEnv } from './context-menu'
+import { contextEntries, goToDateEntry, removeDrawingsAndIndicators, type ContextEnv } from './context-menu'
 import { overflowEntries } from '../kit/toolbar-fit'
 import { cursorEntries } from './shared'
 import { chartSpec } from './spec'
@@ -248,6 +248,15 @@ describe('删除、导出、重置', () => {
   it('删除 N 个指标：只删指标，比较的品种留着', () => {
     const { ctx, actions } = setup({ layers: [indicator('a'), compare, indicator('b')] })
     find(contextEntries(ctx, env()), '删除 2 个指标').onSelect()
+    expect(actions).toEqual([
+      { type: 'layer', id: 'a', remove: true },
+      { type: 'layer', id: 'b', remove: true },
+    ])
+  })
+
+  it('删除全部绘图和指标：只删指标，比较的品种留着（#2021 审查）', () => {
+    const { ctx, actions } = setup({ layers: [indicator('a'), compare, indicator('b')] })
+    removeDrawingsAndIndicators(ctx)
     expect(actions).toEqual([
       { type: 'layer', id: 'a', remove: true },
       { type: 'layer', id: 'b', remove: true },

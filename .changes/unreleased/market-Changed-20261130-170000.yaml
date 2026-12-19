@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: "**A-share sentiment history now reaches back as far as the daily-bar archive.** Limit-up, broken-board and limit-down counts, seal rate, highest tier and promotion rates used to exist only for the roughly 30 days the upstream pool keeps. Days without a stored pool are now worked out from the local whole-market daily bars using the exchange price-limit rules, up to the most recent 260 trading days. Rows computed this way say so in the Missing column; they have no seal amounts or first-seal times."
+time: 2026-11-30T17:00:00Z

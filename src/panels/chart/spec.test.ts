@@ -4,6 +4,7 @@ import { catalogs } from '../../i18n/i18n'
 import { emptyConfig, orderedTools, resolveSettings, setSetting } from '../kit/config'
 import { textOf } from '../../i18n/text'
 import { chartSpec } from './spec'
+import type { PanelContext, ShellDialog } from '../kit/types'
 
 // 数据源给不了的入口（交易时段、盘前盘后、市场事件、交易所时区）已经拿掉（#200）；
 // 旧存档里还带着这些键，读的时候直接忽略，不写迁移。
@@ -21,11 +22,11 @@ const oldSave = {
 }
 
 describe('图表设置里没有数据源给不了的入口', () => {
-  it('设置页每一页都有字段：没有「市场时段」「事件」这种空页', () => {
+  it('设置页每一页都有字段：没有「市场时段」这种空页', () => {
     // 只断言拿掉的页不在、每页都有字段，不列全页名：别的改动加页（如「画布」）不该让这条测试红。
+    // 「事件」页后来回来了，装的是新闻标记的设置（#2189），不再是空页；每页都有字段的断言守着它。
     const tabs = chartSpec.tabs.map(([id]) => id)
     expect(tabs).not.toContain('sessions')
-    expect(tabs).not.toContain('events')
     for (const [id] of chartSpec.tabs) expect(chartSpec.fields.some((field) => field.tab === id)).toBe(true)
   })
 
@@ -118,11 +119,11 @@ describe('图表工具条（#352）', () => {
     }
   })
 
-  it('价格与统计块排在图型后面，是只读的信息块：放不下就隐藏，不进 ⋮；而且最先收', () => {
+  it('统计块排在图型后面，是只读的信息块：放不下就隐藏，不进 ⋮；而且最先收。标题栏没有最新价（2026-12-02 用户定）', () => {
     const ids = tools.map((tool) => tool.id)
-    expect(ids.indexOf('price')).toBeGreaterThan(ids.indexOf('chartType'))
-    expect(ids.indexOf('marketStats')).toBe(ids.indexOf('price') + 1)
-    for (const id of ['price', 'marketStats']) expect(tools.find((tool) => tool.id === id)!.menu).toBeUndefined()
+    expect(ids).not.toContain('price')
+    expect(ids.indexOf('marketStats')).toBeGreaterThan(ids.indexOf('chartType'))
+    expect(tools.find((tool) => tool.id === 'marketStats')!.menu).toBeUndefined()
     const folds = tools.filter((tool) => !tool.keep).map((tool) => tool.fold ?? 5)
     expect(tools.find((tool) => tool.id === 'marketStats')!.fold).toBe(Math.max(...folds))
   })
@@ -195,5 +196,52 @@ describe('图表设置切到英文', () => {
     expect(textOf(magnet.label)).toBe('Magnet')
     expect(magnet.options.map(([, name]) => textOf(name))).toEqual(['Off', 'Weak', 'Strong'])
     expect(textOf(magnet.tip ?? '')).toContain('snaps to the open, high, low or close')
+  })
+})
+
+describe('工具条的提醒与全屏入口（2026-12-02 用户定，照 TradingView 顶栏）', () => {
+  const tool = (id: string) => chartSpec.tools!.find((entry) => entry.id === id)!
+  const ctxWith = (patch: Record<string, unknown>) => {
+    const opened: ShellDialog[] = []
+    const toggled: number[] = []
+    const ctx = {
+      instance: { id: 'w-alert', symbol: 'SIM1USDT-PERP.SIM' },
+      openDialog: (dialog: ShellDialog) => opened.push(dialog),
+      pane: { fullscreen: false, toggleFullscreen: () => toggled.push(1) },
+      ...patch,
+    } as unknown as PanelContext
+    return { ctx, opened, toggled }
+  }
+  const item = (entry: ReturnType<NonNullable<ReturnType<typeof tool>['menu']>>) => {
+    if (entry.type !== 'item') throw new Error('应是一个菜单项')
+    return entry
+  }
+
+  it('「提醒」排在指标之后、回放之前；开建提醒窗只带这张图的品种，价由窗自己按现价填（后复权的图上收盘不是真实价）', () => {
+    const ids = chartSpec.tools!.map((entry) => entry.id)
+    expect(ids.indexOf('alert')).toBeGreaterThan(ids.indexOf('indicators'))
+    expect(ids.indexOf('alert')).toBeLessThan(ids.indexOf('replay'))
+    const { ctx, opened } = ctxWith({})
+    item(tool('alert').menu!(ctx)).onSelect!()
+    expect(opened).toEqual([{ type: 'alert', symbol: 'SIM1USDT-PERP.SIM' }])
+  })
+
+  it('没有品种：「提醒」不可点，也不开窗', () => {
+    const { ctx, opened } = ctxWith({ instance: { id: 'w-alert', symbol: null } })
+    const entry = item(tool('alert').menu!(ctx))
+    expect(entry.disabled).toBe(true)
+    entry.onSelect!()
+    expect(opened).toEqual([])
+  })
+
+  it('「全屏」走格子的全屏动作；全屏着的时候改叫「退出全屏」。工具条不再有「最大化」（面板菜单与双击头部照旧）', () => {
+    expect(chartSpec.tools!.map((entry) => entry.id)).not.toContain('maximize')
+    const normal = ctxWith({})
+    const entry = item(tool('fullscreen').menu!(normal.ctx))
+    expect(entry.label).toBe('全屏')
+    entry.onSelect!()
+    expect(normal.toggled).toHaveLength(1)
+    const on = ctxWith({ pane: { fullscreen: true, toggleFullscreen: () => {} } })
+    expect(item(tool('fullscreen').menu!(on.ctx)).label).toBe('退出全屏')
   })
 })

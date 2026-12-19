@@ -84,6 +84,7 @@ export {
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
+  type StudyMarket,
   type LegendBox,
   type ChartRegion,
   type FillMarker,
@@ -91,6 +92,11 @@ export {
   type SeriesMarker,
   type SeriesMarkerPosition,
   type SeriesMarkerShape,
+  type TimescaleMark,
+  type TimescaleGroupStyle,
+  type TipLine,
+  type TipRun,
+  type Tooltip,
   type TradeLink,
   type CrosshairEvent,
   type CrosshairMode,
@@ -119,6 +125,8 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
+export { tooltipText } from './primitives/hover-tip'
+export { TIMESCALE_BAND, timescaleGroupIds } from './primitives/timescale-marks'
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
@@ -161,6 +169,7 @@ export {
   positionLevels,
   positionRiskSize,
   positionStatOn,
+  reversePosition,
 } from './drawings/kinds/position'
 export { DEFAULT_VISIBILITY } from './drawings/types'
 export type { Coords } from './drawings/coords'
@@ -193,8 +202,10 @@ export {
 } from './primitives/drawings'
 export type {
   PriceLine,
+  PriceLineButton,
   PriceLineChip,
   PriceLineDragEvent,
+  PriceLineGhost,
   PriceLineInput,
   PriceLineOptions,
 } from './primitives/price-line'
@@ -208,6 +219,18 @@ export type {
   PrimitiveScope,
   StudyShapeBox,
 } from './primitives/primitive'
+export {
+  computeKeyLevels,
+  KEY_LEVEL_GROUPS,
+  nearbyLevels,
+  type KeyLevel,
+  type KeyLevelGroup,
+  type KeyLevelOptions,
+  type KeyLevels,
+  type KeyLevelSide,
+  type KeyLevelStrength,
+  type NearbyLevel,
+} from './studies/key-levels'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'

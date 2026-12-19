@@ -6,6 +6,7 @@ import { isTradingDay } from '../rules'
 import { CN_BOARDS, CN_BREADTH, type CnBoardType } from '../wire/cn/boards'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的板块行情与涨跌分布（#629）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/boards.ts），前端的 A 股看板与浏览器测试拿它当夹具：
@@ -140,6 +141,7 @@ export async function querySimCnBoards(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
+  rows?: SimAshareRows,
 ): Promise<DatasetTable> {
   const definition = DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
@@ -150,8 +152,9 @@ export async function querySimCnBoards(
   const today = local.toISOString().slice(0, 10)
   const source = { provider: PROVIDER, fallback: false } as const
   if (definition === CN_BOARDS) {
-    const rows = simBoardRows((parsed.data as { type: CnBoardType }).type, today)
-    return { dataset, asOf: now, availableAt: now, source, rows }
+    const type = (parsed.data as { type: CnBoardType }).type
+    const boardRows = rows ? rows.boardRows(type, today) : simBoardRows(type, today)
+    return { dataset, asOf: now, availableAt: now, source, rows: boardRows }
   }
   const date = (parsed.data as { date?: string }).date ?? today
   if (date < today) throw new BreadthUnavailableError('source_unsupported', `涨跌分布只有当天的，没有 ${date} 的`)
@@ -165,6 +168,6 @@ export async function querySimCnBoards(
     asOf,
     availableAt: asOf,
     source,
-    rows: [simBreadthRow(date)],
+    rows: [rows ? rows.breadthRow(date) : simBreadthRow(date)],
   }
 }

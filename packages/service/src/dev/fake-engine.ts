@@ -33,6 +33,50 @@ export const INSTANCE_TRANSITIONS: Record<
   stop_entries: { running: 'entries_stopped' },
   resume: { paused: 'running', entries_stopped: 'running', risk_paused: 'running' },
   stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
+  // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
+  remove: { stopped: 'stopped', error: 'stopped' },
+}
+
+/** 挂策略的 catalog 回答（k-atana attach.catalog_reply 的样子）：一个能挂、一个市场不对挂不了。 */
+export function catalogFrame(): Frame {
+  return {
+    v: 2,
+    type: 'catalog',
+    strategies: [
+      {
+        id: 'trend_donchian',
+        name: 'Donchian breakout trend',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['crypto'],
+        summary: 'Close breaks the prior N-bar channel; initial stop 2 ATR, trailing stop 3 ATR',
+        params_schema: FAKE_PARAMS_SCHEMA,
+        instrument_param: 'instrument_id',
+        attachable: true,
+      },
+      {
+        id: 'gold_tsmom',
+        name: 'Gold ETF momentum',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['ashare'],
+        summary: 'Hold the gold ETF while its N-day return is positive',
+        params_schema: { type: 'object', properties: {} },
+        instrument_param: 'instrument_id',
+        attachable: false,
+        reason: 'market is ashare, this node only attaches crypto',
+      },
+    ],
+    venues: [
+      {
+        account: 'OKX-001',
+        exec: 'replay',
+        venue: 'OKX',
+        market: 'crypto',
+        instruments: ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'],
+      },
+    ],
+  }
 }
 
 /** 桥上的实例（snake_case）。 */
@@ -85,12 +129,16 @@ export type FakeEngine = {
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
+  /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
+  fillHistory: Frame[]
   /** 引擎发一个下单帧（order.submit / amend / cancel）给本机服务（#1490）。 */
   send(frame: Frame): void
   /** 服务回的 order.ack / order.reject（原样）。 */
   orderReplies: Frame[]
   /** 服务发来的 order.update / order.fill（原样，按收到的次序，#1493）。 */
   orderUpdates: Frame[]
+  /** catalog 查询回什么（整帧原样发）；默认 catalogFrame()。 */
+  catalog: Frame
   /** 断开所有客户端（测重连）。 */
   drop(): void
   close(): Promise<void>
@@ -137,6 +185,9 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
       },
     ],
     instances: defaultInstances(),
+    instruments: [
+      { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '1', price_increment: '0.1', size_increment: '0.001' },
+    ],
     orders: [
       {
         client_order_id: 'O-1',
@@ -238,6 +289,27 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       reason: (typeof reason === 'string' ? reason.trim() : '') || `panel ${action} (未填)`,
       ...extra,
     })
+  /** 挂策略：实例名不重、品种没被占就挂上（编号照真引擎的 <策略类>-<实例名>）。 */
+  const create = (
+    command: Record<string, unknown>,
+  ): { ok: true; instance: string } | { ok: false; message: string } => {
+    const id = `Trend-${String(command.id)}`
+    const instrument = typeof command.instrument === 'string' ? command.instrument : 'BTC-USDT-SWAP.OKX'
+    if (fake.instances.some((item) => item.id === id)) return { ok: false, message: `instance ${id} already exists` }
+    const owner = fake.instances.find((item) => item.symbols.includes(instrument))
+    if (owner) return { ok: false, message: `${instrument} already belongs to instance ${owner.id}` }
+    fake.instances.push({
+      id,
+      catalog_id: String(command.catalog_id),
+      catalog_version: '1.0.0',
+      account: 'OKX-001',
+      symbols: [instrument],
+      params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },
+      state: 'running',
+    })
+    record('instance.create', id, command.reason)
+    return { ok: true, instance: id }
+  }
   /** 实例指令：按迁移表改状态，非法迁移回失败原因；成功的记一条干预。 */
   const applyInstance = (command: Record<string, unknown>): { ok: true } | { ok: false; message: string } => {
     const id = String(command.id)
@@ -261,6 +333,11 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     const next = INSTANCE_TRANSITIONS[name as EngineInstanceCommand]?.[instance.state]
     if (!next) return { ok: false, message: `cannot ${name} instance "${id}" while it is ${instance.state}` }
     const from = instance.state
+    if (name === 'remove') {
+      fake.instances = fake.instances.filter((item) => item !== instance)
+      record(command.type as string, id, command.reason)
+      return { ok: true }
+    }
     instance.state = next
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
@@ -274,6 +351,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     ack: { mode: 'ok' },
     orderReplies: [],
     orderUpdates: [],
+    fillHistory: [],
+    catalog: catalogFrame(),
     send(frame) {
       for (const client of clients) client.send(JSON.stringify(frame))
     },
@@ -306,6 +385,33 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return
       }
       fake.commands.push(command)
+      if (command.type === 'fills') {
+        const { after = 0, limit = 1000 } = command as { after?: number; limit?: number }
+        const next = after + limit
+        client.send(
+          JSON.stringify({
+            v: 2,
+            type: 'fills',
+            fills: fake.fillHistory.slice(after, next),
+            after,
+            next: next < fake.fillHistory.length ? next : null,
+            total: fake.fillHistory.length,
+          }),
+        )
+        return
+      }
+      if (command.type === 'catalog') {
+        client.send(JSON.stringify(fake.catalog))
+        return
+      }
+      if (command.type === 'instance.create') {
+        const created = fake.ack.mode === 'ok' ? create(command) : null
+        if (fake.ack.mode === 'silent') return
+        const reply = created ?? { ok: false, message: fake.ack.message ?? 'refused' }
+        client.send(JSON.stringify({ v: 2, type: 'ack', cmd: 'instance.create', id: command.id, ...reply }))
+        if (lastFrame) emit(lastFrame)
+        return
+      }
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
       // v1 的引擎不认实例指令：不改状态也不回执。
       if (isInstance && fake.protocol === 1) return
