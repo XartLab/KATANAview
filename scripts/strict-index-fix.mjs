@@ -18,6 +18,7 @@ const ts = createRequire(import.meta.url)(path.join(store, six, 'node_modules/ty
 const [dir, ...flags] = process.argv.slice(2)
 if (!dir) throw new Error('用法: node scripts/strict-index-fix.mjs <包目录> [--dry]')
 const dry = flags.includes('--dry')
+const skipTests = flags.includes('--skip-tests')
 const root = path.resolve(dir)
 const configPath = path.join(root, 'tsconfig.json')
 const config = ts.readConfigFile(configPath, ts.sys.readFile)
@@ -62,8 +63,33 @@ function isIndexable(access) {
       checker.getIndexTypeOfType(apparent, ts.IndexKind.Number) !== undefined)
   )
 }
+// 写入目标（a[i] = x、a[i] += x、a[i]++、delete a[i]、解构赋值）不能换成函数调用
+function isWriteTarget(access) {
+  const parent = access.parent
+  if (ts.isBinaryExpression(parent) && parent.left === access) {
+    return (
+      parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+    )
+  }
+  if (
+    (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) &&
+    [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(parent.operator)
+  )
+    return true
+  if (ts.isDeleteExpression(parent)) return true
+  return false
+}
+// 作用域里已经有别的叫 at 的东西（局部变量、参数）：包上去会撞名，留给人
+function shadowsAt(access) {
+  return checker.getSymbolsInScope(access, ts.SymbolFlags.Value).some((symbol) => {
+    if (symbol.name !== 'at') return false
+    const declaration = symbol.declarations?.[0]
+    return !(declaration && ts.isImportSpecifier(declaration))
+  })
+}
 function wrap(file, access) {
-  if (!isIndexable(access)) return false
+  if (!isIndexable(access) || isWriteTarget(access) || shadowsAt(access)) return false
   const list = edits.get(file.fileName) ?? []
   const start = access.getStart(file)
   const end = access.getEnd()
@@ -113,7 +139,12 @@ const helperPath = path.join(root, 'src', 'at.ts')
 let changed = 0
 for (const [fileName, list] of edits) {
   let source = readFileSync(fileName, 'utf8')
-  for (const edit of list.sort((a, b) => b.start - a.start)) {
+  // a[b[i]] 这种嵌套：只改最外层，里层留给下一轮（脚本可以重复跑，直到不再有可改的）
+  const outer = list.filter(
+    (e) =>
+      !list.some((o) => o !== e && o.start <= e.start && e.end <= o.end && (o.start !== e.start || o.end !== e.end)),
+  )
+  for (const edit of outer.sort((a, b) => b.start - a.start)) {
     source = source.slice(0, edit.start) + edit.text + source.slice(edit.end)
     changed++
   }
