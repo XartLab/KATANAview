@@ -48,6 +48,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
+  ['cn.financials', { symbol: '600519.XSHG' }],
 ]
 
 // 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；

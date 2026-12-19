@@ -18,6 +18,10 @@ import type { PanelContext } from '../kit/types'
 import { BriefBody } from './BriefBody'
 import { briefDate, briefRequest } from './brief-request'
 import { NextDayBody } from './NextDayBody'
+import { newsOverflow } from './news-overflow'
+// 稿件格画的是分析组件的样式（kc-an-*）。那份样式按需加载，平常由同一块看板里的 A2UI 格（AnalysisSurface）带进来；
+// 看板里只有稿件格时没人带，字号、间距全掉回浏览器默认（#2755 截图发现），所以这里自己引一次（同一份 CSS 只进一次）。
+import '../../styles/analysis.css'
 
 // A 股看板的稿件格（规格 #1802）：早报、复盘总结、明日验证。不走 A2UI：稿的状态（草稿、已接受、等 Agent 写）与接受、改、退回要交互，
 // 画法用分析组件已有的件与样式（结论句的分段、来源角标、读数字体、状态灯），不另加样式（已定：先用现有的看板组件）。
@@ -53,13 +57,25 @@ export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefMod
     )
   const ready = agent.connected !== null && agentReady(host)
   const ask = (note?: string) => {
-    const request = briefRequest(module, date, briefToolName(module), provided)
-    const text = note
-      ? `${request}
+    void (async () => {
+      // 新闻一天可能不止一次给的行数：先问一共几条，多出来的写进请求（取不到也照实写）。
+      const feed = module !== 'nextDay' ? datasetProvider('news.feed', connections, choices) : null
+      const days = feed ? datasetProvider('news.days', connections, choices) : null
+      const overflow = feed
+        ? await newsOverflow(
+            days && ((dataset, params, signal) => days.query(dataset, params, signal)),
+            date,
+            new AbortController().signal,
+          )
+        : 0
+      const request = briefRequest(module, date, briefToolName(module), provided, overflow)
+      const text = note
+        ? `${request}
 ${note}`
-      : request
-    const result = askAgent(host, ctx.openDialog, text)
-    if (ready && result.ok) host.briefs.act({ type: 'wait', module, date })
+        : request
+      const result = askAgent(host, ctx.openDialog, text)
+      if (ready && result.ok) host.briefs.act({ type: 'wait', module, date })
+    })()
   }
   const connectAgent = () => ctx.openDialog({ type: 'connections', page: 'agent' })
   // 来源角标的「打开原表」：在这块看板旁边开一个只含那张表的分析组件面板，用写稿时的参数（#1069 的做法）。

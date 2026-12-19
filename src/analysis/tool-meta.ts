@@ -23,7 +23,8 @@ export const TOOL_CATEGORIES: readonly { id: ToolCategory; name: () => string }[
   { id: 'screen', name: () => t`选股与回顾` },
 ]
 
-type Meta = { category: ToolCategory; size?: { w: number; h: number } }
+/** category 不写：不归 A 股的哪一类（组件库收在「通用」），只登记默认大小。 */
+type Meta = { category?: ToolCategory; size?: { w: number; h: number } }
 
 const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category, ...(size ? { size } : {}) })
 
@@ -33,6 +34,7 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
  * - 题材卡 20 × 10：一行两张卡（「题材涨停」里整宽 40 列时一行放三四张）；涨停时间线 20 × 9：站点两三排；
  * - 涨停梯队 16 × 11：「盘前盘中盘后」盘中页头条带里它那一格；
  * - 市场宽度 20 × 11：指数表、全景条、情绪温度叠在一起，「盘前盘中盘后」盘后页里 10 × 11 放不下（2026-11-26 在浏览器里看到全景条的读数收成「+3」），取两倍宽；
+ * - 恐贪指数 20 × 24：「情绪恐贪」左列那一格，读数、走势与成分拆解竖排；右列留 20 列给市场宽度（它的全景条 18 列时分布柱被裁，2026-12-05 截图看到）（#2679）；
  * - 表格类的榜单、池子、指数、快讯 10 × 11：盘前页、盘后页里这几类表格那一格的大小。
  */
 const META: Readonly<Record<string, Meta>> = {
@@ -45,7 +47,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-intraday': meta('market'),
   'cn-sentiment-history': meta('market'),
   'cn-similar-days': meta('market', { w: 20, h: 12 }),
-  'cn-fear-greed': meta('market', { w: 14, h: 12 }),
+  'cn-fear-greed': meta('market', { w: 20, h: 24 }),
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-ladder-groups': meta('limit', { w: 16, h: 11 }),
   'cn-limit-pools': meta('limit', { w: 10, h: 11 }),
@@ -80,6 +82,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-dragon-tiger-top': meta('flow'),
   'cn-dragon-tiger-seat-view': meta('flow'),
   'cn-fund-flow': meta('flow'),
+  // 24 × 14：「盘中资金动向」里它整宽 40 × 14；单独加进别的看板时取一半多的宽，右端标签与右栏榜单放得下（BoardRotationView 的 WIDE_MIN）。
+  'cn-board-rotation': meta('theme', { w: 24, h: 14 }),
   'cn-stock-flow': meta('flow'),
   'cn-news': meta('news', { w: 10, h: 11 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
@@ -93,7 +97,17 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures': meta('global'),
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
+  'cn-market-phase': meta('market'),
+  'cn-mainline': meta('theme'),
+  'cn-day-ladder': meta('limit'),
+  'cn-board-rank-rotation': meta('theme'),
+  'cn-theme-members': meta('theme'),
+  'cn-abnormal-edge': meta('screen'),
+  // 20 × 14：指标卡三排加一张六七期的表放得下；窄到 380px 的格件自己降级（financials.css 的容器查询）。
+  'cn-financials': meta('screen', { w: 20, h: 14 }),
   'cn-new-high': meta('screen'),
+  // 网页格（#2746）20 × 12：半宽、24 行网格的一半高，网页的标题与几屏正文看得清；看板默认的 8 × 6 只放得下地址条。没实测，照这个推。
+  'web-page': { size: { w: 20, h: 12 } },
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

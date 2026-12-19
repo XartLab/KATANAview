@@ -25,7 +25,8 @@ describe('symbol 列', () => {
       </I18nProvider>,
     )
     expect(html.match(/class="kc-an-symbol"/g)).toHaveLength(2)
-    expect(html).toContain('<span class="kc-an-symbol-name">药明康德</span>')
+    // 名称带悬停提示：名称列设了最宽时长名省略号，悬停看全名（#2678）。
+    expect(html).toContain('<span class="kc-an-symbol-name" title="药明康德">药明康德</span>')
     // 代码的交易所后缀（SH、SZ）不当成品种的字母。
     expect(html.match(/data-kind="letters"/g)).toHaveLength(2)
     expect(html).toContain('<span aria-hidden="true">药</span>')

@@ -35,4 +35,6 @@ export type AshareEndpoints = {
   cninfo: string
   /** 新浪板块成分（Market_Center.getHQNodeData）。 */
   sinaMembers: string
+  /** 东方财富 F10 的数据中心（财务报表，datacenter.eastmoney.com/securities）。 */
+  eastmoneyF10: string
 }

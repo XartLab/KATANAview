@@ -8,6 +8,10 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "{code} 成交量场"
+msgstr "{code} 成交量场"
+
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "{code} 订单簿热力图"
 msgstr "{code} 订单簿热力图"
 
@@ -20,6 +24,41 @@ msgstr "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
 msgctxt "tooltip"
 msgid "3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。"
 msgstr "3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。"
+
+#: src/panels/heatmap/spec.tsx
+msgid "K 线周期"
+msgstr "K 线周期"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "K 线重取失败，画的是之前取到的"
+msgstr "K 线重取失败，画的是之前取到的"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "K 线重取失败：画的是之前取到的，实时照常更新"
+msgstr "K 线重取失败：画的是之前取到的，实时照常更新"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "POC"
+msgstr "POC"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "POC 与价值区按最近这么多根 K 线的量算，每一根都往前滚"
+msgstr "POC 与价值区按最近这么多根 K 线的量算，每一根都往前滚"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "VAH"
+msgstr "VAH"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "VAL"
+msgstr "VAL"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "一根 K 线的量按实体密度 1、影线密度这个数摊到价位上；0 是只摊在实体上，1 是整根均匀"
+msgstr "一根 K 线的量按实体密度 1、影线密度这个数摊到价位上；0 是只摊在实体上，1 是整根均匀"
 
 #: src/panels/heatmap/spec.tsx
 msgid "上截断 %（Cut-off Upper）"
@@ -78,6 +117,19 @@ msgstr "价位合并"
 msgid "价位合并…"
 msgstr "价位合并…"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "价值区"
+msgstr "价值区"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "价值区从 POC 起往上下扩，直到占剖面总量的这个比例"
+msgstr "价值区从 POC 起往上下扩，直到占剖面总量的这个比例"
+
+#: src/panels/heatmap/spec.tsx
+msgid "价值区比例"
+msgstr "价值区比例"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "最大挂单在 {level}（买单），量 {size}"
@@ -93,8 +145,8 @@ msgstr "最大的气泡的半径；半径不到 3 像素的不画"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
-msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgid "最小变动价位的倍数；自动（最小值）= 挂单按价格选一档，成交量场按 K 线的振幅选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "最小变动价位的倍数；自动（最小值）= 挂单按价格选一档，成交量场按 K 线的振幅选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "最新"
@@ -152,6 +204,10 @@ msgstr "冷到热 · 熔岩"
 msgid "冷到热 · 霓虹"
 msgstr "冷到热 · 霓虹"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "出错"
+msgstr "出错"
+
 #: src/panels/heatmap/palettes.ts
 msgid "分叉 · 橙 → 暗 → 蓝 → 绿"
 msgstr "分叉 · 橙 → 暗 → 蓝 → 绿"
@@ -163,6 +219,14 @@ msgstr "分叉 · 红 → 白 → 绿"
 #: src/panels/heatmap/palettes.ts
 msgid "分叉 · 红 → 黑 → 绿"
 msgstr "分叉 · 红 → 黑 → 绿"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "剖面"
+msgstr "剖面"
+
+#: src/panels/heatmap/spec.tsx
+msgid "剖面根数"
+msgstr "剖面根数"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "加载中"
@@ -209,6 +273,11 @@ msgstr "卖一"
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "卖挂单"
 msgstr "卖挂单"
+
+#: src/panels/heatmap/heatmap-summary.ts
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "取不到 K 线"
+msgstr "取不到 K 线"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "设置页签"
@@ -284,6 +353,11 @@ msgstr "大小按（Calc）"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgctxt "tooltip"
+msgid "实时 K 线未连上"
+msgstr "实时 K 线未连上"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgctxt "tooltip"
 msgid "实时订单簿未连上"
 msgstr "实时订单簿未连上"
 
@@ -310,6 +384,10 @@ msgid "当前盘口深度：右侧横条是此刻各价位的挂单量，条长�
 msgstr "当前盘口深度：右侧横条是此刻各价位的挂单量，条长按可见价位里最大的一档归一。"
 
 #: src/panels/heatmap/spec.tsx
+msgid "影线权重"
+msgstr "影线权重"
+
+#: src/panels/heatmap/spec.tsx
 msgid "总量（Total）"
 msgstr "总量（Total）"
 
@@ -328,9 +406,35 @@ msgctxt "tooltip"
 msgid "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
 msgstr "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "成交量"
+msgstr "成交量"
+
 #: src/panels/heatmap/spec.tsx
 msgid "成交量（Volume）"
 msgstr "成交量（Volume）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量场"
+msgstr "成交量场"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "成交量场：每列是一根 K 线，它的成交量按实体与影线（影线按「影线权重」）摊到各价位格子上，由 K 线估算，不是逐笔、不分主动买卖。按可见格子的第 {lower}–{upper} 百分位归一，低于左端不画，高于右端取最热色。"
+msgstr "成交量场：每列是一根 K 线，它的成交量按实体与影线（影线按「影线权重」）摊到各价位格子上，由 K 线估算，不是逐笔、不分主动买卖。按可见格子的第 {lower}–{upper} 百分位归一，低于左端不画，高于右端取最热色。"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "成交量场（估算）"
+msgstr "成交量场（估算）"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "成交量场每一列是这个周期的一根 K 线"
+msgstr "成交量场每一列是这个周期的一根 K 线"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。"
+msgstr "成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。"
 
 #: src/panels/heatmap/spec.tsx
 msgid "成交量按 Delta 着色"
@@ -343,6 +447,16 @@ msgstr "成交量显示（Volume mode）"
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "挂单"
 msgstr "挂单"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "数据源"
+msgid "挂单"
+msgstr "挂单"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖"
+msgstr "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "挂单流动性（历史）"
@@ -363,6 +477,14 @@ msgid "收起图例"
 msgstr "收起图例"
 
 #: src/panels/heatmap/spec.tsx
+msgid "数据源"
+msgstr "数据源"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "数据源没有 {code} 的 {interval} K 线；有新的一根时自动画出来，也可以换个 K 线周期。"
+msgstr "数据源没有 {code} 的 {interval} K 线；有新的一根时自动画出来，也可以换个 K 线周期。"
+
+#: src/panels/heatmap/spec.tsx
 msgid "显示图例"
 msgstr "显示图例"
 
@@ -373,6 +495,10 @@ msgstr "显示气泡（Bubbles）"
 #: src/panels/heatmap/spec.tsx
 msgid "显示热力（Heatmap）"
 msgstr "显示热力（Heatmap）"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "有 {count} 根没画全；价位合并调粗些或用自动可画全"
+msgstr "有 {count} 根没画全；价位合并调粗些或用自动可画全"
 
 #: src/panels/heatmap/spec.tsx
 msgid "未命名"
@@ -394,12 +520,26 @@ msgstr "横贯热力区的虚线，价格轴上有同价的标签，标签前写
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "正在取 K 线"
+msgstr "正在取 K 线"
+
+#: src/panels/heatmap/heatmap-summary.ts
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
 #: src/panels/heatmap/spec.tsx
 msgid "气泡"
 msgstr "气泡"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "没有 K 线"
+msgstr "没有 K 线"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "滚动剖面：最近若干根（设置里的「剖面根数」）逐格相加。POC 是量最大的那一格；价值区从 POC 起往上下并入量大的格，直到占总量的「价值区比例」。线随每一根走，价格轴上标的是最新一根的。"
+msgstr "滚动剖面：最近若干根（设置里的「剖面根数」）逐格相加。POC 是量最大的那一格；价值区从 POC 起往上下并入量大的格，直到占总量的「价值区比例」。线随每一根走，价格轴上标的是最新一根的。"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
@@ -429,6 +569,10 @@ msgstr "热力图要实时订单簿。"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
 msgstr "现价 {now}"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "由 K 线估算，不是逐笔，不分主动买卖"
+msgstr "由 K 线估算，不是逐笔，不分主动买卖"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
@@ -468,6 +612,11 @@ msgstr "设置"
 msgid "设置…"
 msgstr "设置…"
 
+#: src/panels/heatmap/heatmap-summary.ts
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个周期还没有 K 线"
+msgstr "这个周期还没有 K 线"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个数据源不提供订单簿"
 msgstr "这个数据源不提供订单簿"
@@ -475,6 +624,10 @@ msgstr "这个数据源不提供订单簿"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个浏览器画不了热力图"
 msgstr "这个浏览器画不了热力图"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "这是由 K 线估算的各价位成交量，不是逐笔，不分主动买卖"
+msgstr "这是由 K 线估算的各价位成交量，不是逐笔，不分主动买卖"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是订单簿挂单的热度，不是成交"

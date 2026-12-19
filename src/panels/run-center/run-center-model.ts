@@ -96,6 +96,38 @@ export function recentFills(snapshot: EngineSnapshot, limit = 50): EngineFill[] 
   return [...snapshot.fills].sort((a, b) => (b.tsEvent ?? 0) - (a.tsEvent ?? 0)).slice(0, limit)
 }
 
+/** 只看一个实例：计划、订单、成交、仓位按 strategy_id（引擎里就是实例号）筛；null 是全部。 */
+export function scopedTo(snapshot: EngineSnapshot, id: string | null): EngineSnapshot {
+  if (id === null) return snapshot
+  const mine = <T extends { strategyId: string }>(items: readonly T[]) => items.filter((item) => item.strategyId === id)
+  return {
+    ...snapshot,
+    strategies: mine(snapshot.strategies),
+    orders: mine(snapshot.orders),
+    fills: mine(snapshot.fills),
+    positions: mine(snapshot.positions),
+  }
+}
+
+/** 全部订单（含已结束的），最近动过的在前。 */
+export function allOrders(snapshot: EngineSnapshot, limit = 50): EngineOrder[] {
+  return [...snapshot.orders].sort((a, b) => (b.tsLast ?? 0) - (a.tsLast ?? 0)).slice(0, limit)
+}
+
+/** 成交均价按品种的最小变动价的小数位显示（均价是多笔成交的加权，小数位比价格多）；不知道最小变动价就原样。只用于显示。 */
+export function onTick(value: string, tick: string | null): string {
+  if (tick === null) return value
+  const n = Number(value)
+  return Number.isFinite(n) ? n.toFixed(decimals(tick)) : value
+}
+
+/** 盈亏的颜色：正涨色、负跌色，零和没有不上色。 */
+export function pnlTone(value: string | null): 'up' | 'down' | null {
+  if (value === null) return null
+  const n = Number(value)
+  return n > 0 ? 'up' : n < 0 ? 'down' : null
+}
+
 /** 最近一次下单的时刻（#409「下单了吗」）：任一订单最后变化的时间。 */
 export function lastOrderAt(snapshot: EngineSnapshot): number | null {
   let latest: number | null = null
@@ -282,8 +314,10 @@ const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
   stop: ['running', 'paused', 'entries_stopped', 'risk_paused', 'error'],
+  // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
+  remove: ['stopped', 'error'],
 }
-const ORDER: readonly EngineInstanceCommand[] = ['pause', 'stop_entries', 'resume', 'stop']
+const ORDER: readonly EngineInstanceCommand[] = ['pause', 'stop_entries', 'resume', 'stop', 'remove']
 
 export const instanceActions = (state: EngineInstanceState): EngineInstanceCommand[] =>
   ORDER.filter((command) => LEGAL[command].includes(state))
@@ -298,6 +332,8 @@ export function instanceActionName(command: EngineInstanceCommand): string {
       return t`恢复`
     case 'stop':
       return t`停止`
+    case 'remove':
+      return t`删除`
   }
 }
 
@@ -326,6 +362,12 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
 
 /** 引擎的执行端是实盘（真钱）；回放、模拟撮合、交易所模拟盘都不是。 */
 export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
+
+/** 参数的标签：引擎给的中文标题接单位；没有标题露出键名。 */
+export function paramLabel(key: string, property: Pick<ParamProperty, 'title' | 'unit'>): string {
+  const title = property.title ?? key
+  return property.unit ? t`${title}（${property.unit}）` : title
+}
 
 /** 表单里一个属性的草稿：数字、字符串用文本（原样给人改），勾选用布尔。 */
 export type ParamDraft = string | boolean
@@ -405,6 +447,8 @@ export function instanceCommandHint(command: EngineInstanceCommand, id: string):
       return t`实例 ${id} 恢复运行。`
     case 'stop':
       return t`实例 ${id} 停下来，之后不能从这里恢复。`
+    case 'remove':
+      return t`实例 ${id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。`
   }
 }
 
@@ -508,4 +552,63 @@ export function engineIdle(state: Pick<EngineState, 'view' | 'code'>): EngineIdl
   if (view.link === 'off') return 'not-configured'
   if (view.snapshot || view.protocolMismatch) return null
   return view.link === 'connecting' && view.message ? 'not-running' : 'connecting'
+}
+
+// ---- 挂策略（k-atana attach.py）：表单的纯逻辑 ----
+
+/**
+ * 图表的品种（我们的写法，BTCUSDT-PERP.OKX / BTCUSDT.OKX）换成引擎认的那个（BTC-USDT-SWAP.OKX / BTC-USDT.OKX），
+ * 只在引擎给的品种里找（不猜基础币与计价币怎么切）；不是 OKX 或找不到是 null。
+ */
+export function engineInstrumentFor(ref: string | null, instruments: readonly string[]): string | null {
+  if (!ref) return null
+  const dot = ref.lastIndexOf('.')
+  if (dot <= 0 || ref.slice(dot + 1) !== 'OKX') return null
+  const code = ref.slice(0, dot)
+  const perp = code.endsWith('-PERP')
+  const raw = perp ? code.slice(0, -'-PERP'.length) : code
+  return (
+    instruments.find((id) => {
+      if (!id.endsWith('.OKX')) return false
+      const parts = id.slice(0, -'.OKX'.length).split('-')
+      const shape = perp ? parts.length === 3 && parts[2] === 'SWAP' : parts.length === 2
+      return shape && `${parts[0]}${parts[1]}` === raw
+    }) ?? null
+  )
+}
+
+/** 实例名的建议：策略编号每段的首字母 + 基础币（trend_donchian + BTC-USDT-SWAP.OKX → td_btc），重了加序号。 */
+export function suggestInstanceName(catalogId: string, instrument: string | null, taken: readonly string[]): string {
+  const initials = catalogId
+    .split('_')
+    .map((part) => part[0] ?? '')
+    .join('')
+  const base =
+    instrument
+      ?.split(/[-.]/)[0]
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]/g, '') ?? ''
+  const stem = (base ? `${initials}_${base}` : catalogId).slice(0, 17)
+  const used = new Set(taken)
+  if (!used.has(stem)) return stem
+  for (let index = 2; ; index++) if (!used.has(`${stem}_${index}`)) return `${stem}_${index}`
+}
+
+/** 实例编号里的实例名（引擎的编号是 <策略类>-<实例名>，如 Trend-td_btc）。 */
+export const instanceNameOf = (id: string): string => id.slice(id.indexOf('-') + 1)
+
+/** 挂策略时的额度：三项都空是不设；填了就三项都要合格。 */
+export function parseOptionalBudget(
+  draft: BudgetDraft,
+): { ok: true; budget: InstanceBudget | undefined } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
+  if (BUDGET_FIELDS.every((field) => draft[field].trim() === '')) return { ok: true, budget: undefined }
+  return parseBudgetDraft(draft)
+}
+
+/** 挂策略的字段错误（服务回的英文，按字段）翻成界面的话；参数的照 paramErrors 的译法。 */
+export function attachFieldError(field: string, text: string): string {
+  if (field === 'name') return t`只能用字母、数字、下划线，1–20 个`
+  if (field === 'instrument') return text === 'pick an instrument' ? t`选一个品种` : t`引擎的品种里没有它`
+  if (field === 'account') return t`引擎只有一个账户`
+  return paramErrorText(text)
 }

@@ -18,6 +18,7 @@ import {
 } from '@katanaview/market/wire/protocol'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
+import type { Quote24h } from '@katanaview/market/instruments'
 import {
   createSimFeed,
   isSimCnChanges,
@@ -56,6 +57,11 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
+import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
+import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
+import { hasNativeEngine } from '@katanaview/data-engine'
+import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -110,8 +116,11 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
       ...simCnHistorySpecs(),
+      ...simCnCycleSpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
+      ...simCnBoardIntradaySpecs(),
+      ...simCnFinancialsSpecs(),
     ],
   }
 }
@@ -132,38 +141,108 @@ const barsOnlyFeed = (full: NonNullable<ServedSource['feed']>): NonNullable<Serv
  * barsOnly：同一个 sim 数据源，只留 K 线——能力声明如实写缺逐笔与盘口，数据源对象上也没有对应的方法。
  * 只有测试车道开得出来（dev/lanes.ts），用来走「数据源只有 K 线」的流程（J01 第 5 步）。
  */
+let shared: AshareUniverse | undefined
+/**
+ * 开发入口的模拟 A 股：data-engine 的原生模块编出来了就用 Rust 的模拟全市场（唯一的一套，sim-ashare-universe.ts），
+ * 没编出来、或设了 KATANA_SIM_ASHARE=fixture，用这个包里写死的几只（单测与浏览器测试车道一直用它）。
+ */
+export function mainAshareUniverse(env: NodeJS.ProcessEnv = process.env): AshareUniverse | undefined {
+  if (env.KATANA_SIM_ASHARE === 'fixture' || !hasNativeEngine()) return undefined
+  return (shared ??= createAshareUniverse())
+}
+
+/** 模拟全市场的票走它自己的 K 线，别的模拟品种照旧。 */
+function routedFeed(
+  base: NonNullable<ServedSource['feed']>,
+  universe: AshareUniverse,
+  clock: ServiceClock,
+): NonNullable<ServedSource['feed']> {
+  const own = universe.feed(clock)
+  return {
+    ...base,
+    getBars: (request) => (universe.has(request.symbol) ? own.getBars(request) : base.getBars(request)),
+    subscribeBars: (request, onBar, onStatus, onReset) =>
+      universe.has(request.symbol)
+        ? own.subscribeBars(request, onBar, onStatus, onReset)
+        : base.subscribeBars(request, onBar, onStatus, onReset),
+  }
+}
+
 export function simAdapter({
   barsOnly = false,
   fault,
+  universe,
 }: {
   barsOnly?: boolean
   /** 测试车道让数据集取不到：reason 是 null 时照常取，否则每次 query 都抛这个原因（测「一格坏了留着最后的画面」，决策记录 0037）。 */
   fault?: SimFault
+  /** 模拟 A 股用的全市场；不给是写死的几只。 */
+  universe?: AshareUniverse
 } = {}): SourceAdapter {
   const info = simSourceInfo({ barsOnly })
+  const source = universe
   return {
     info: () => info,
     open: (clock) => ({
-      feed: barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock),
+      feed: (() => {
+        const base = barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock)
+        return universe ? routedFeed(base, universe, clock) : base
+      })(),
       directory: async () => {
         // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
         const found = loadSimDirectory(clock)
-        return { ...found, instruments: found.instruments.map(withPinyin) }
+        if (!universe) return { ...found, instruments: found.instruments.map(withPinyin) }
+        const own = universe.instruments()
+        const refs = new Set(own.map((item) => item.ref))
+        const instruments = [...found.instruments.filter((item) => !refs.has(item.ref)), ...own].map(withPinyin)
+        const quotes = new Map([...found.quotes].filter(([ref]) => !refs.has(ref)))
+        for (const [ref, quote] of universe.dayQuotes(clock.now())) quotes.set(ref, quote)
+        return { instruments, quotes }
       },
-      subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
+      subscribeQuotes: (refs, onQuotes) => {
+        if (!universe) return subscribeSimQuotes(refs, onQuotes, clock)
+        const own = refs.filter((ref) => universe.has(ref))
+        const stopBase = subscribeSimQuotes(
+          refs.filter((ref) => !universe.has(ref)),
+          onQuotes,
+          clock,
+        )
+        if (!own.length) return stopBase
+        const push = () => {
+          const now = clock.now()
+          const quotes = new Map<string, Quote24h>()
+          for (const ref of own) {
+            const quote = universe.quote(ref, now)
+            if (quote) quotes.set(ref, quote)
+          }
+          if (quotes.size) onQuotes(quotes)
+        }
+        push()
+        const stop = clock.every(3_000, push)
+        return () => {
+          stop()
+          stopBase()
+        }
+      },
       query: (dataset, params) => {
         if (fault?.reason) {
           const { code, text } = fault.reason
           throw new WireError('source_error', textOf(text), { code, text })
         }
+        // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
+        if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
+        if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
+        // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
+        if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
         return isSimCnPool(dataset)
-          ? querySimCnPool(clock, dataset, params)
+          ? querySimCnPool(clock, dataset, params, source)
           : isSimCnChanges(dataset)
-            ? querySimCnChanges(clock, dataset, params)
+            ? querySimCnChanges(clock, dataset, params, source)
             : isSimCnBoards(dataset)
-              ? querySimCnBoards(clock, dataset, params)
+              ? querySimCnBoards(clock, dataset, params, source)
               : isSimCnSnapshot(dataset)
-                ? querySimCnSnapshot(clock, params, dataset)
+                ? querySimCnSnapshot(clock, params, dataset, source)
                 : isSimCnDragonTiger(dataset)
                   ? querySimCnDragonTiger(clock, dataset, params)
                   : isSimCnPremarket(dataset)
@@ -171,17 +250,18 @@ export function simAdapter({
                     : isSimCnHistory(dataset)
                       ? querySimCnHistory(clock, dataset, params)
                       : isSimCnAttention(dataset)
-                        ? querySimCnAttention(clock, dataset, params)
+                        ? querySimCnAttention(clock, dataset, params, source)
                         : isSimCnIntraday(dataset)
-                          ? querySimCnIntraday(clock, dataset, params)
+                          ? querySimCnIntraday(clock, dataset, params, source)
                           : querySimDataset(clock, dataset, params)
       },
     }),
   }
 }
 
-/** 模拟行情里没有的 A 股报 not_found（模拟的 A 股只有几只）。 */
-function known(ref: string): string {
+/** 模拟行情里没有的 A 股报 not_found（没有模拟全市场时，模拟的 A 股只有几只）。 */
+function known(ref: string, universe?: AshareUniverse): string {
+  if (universe?.has(ref)) return ref
   if (!SIM_INSTRUMENTS.some((item) => item.ref === ref))
     throw new WireError('not_found', `模拟行情里没有 ${ref} 这只 A 股`)
   return ref
@@ -194,11 +274,16 @@ const isAshareVenue = (venue: string) => (ASHARE_VENUES as readonly string[]).in
  * 浏览器测试用它认「选了别的源以后图上的价格真的来自那个源」。模拟的 A 股品种用真实场所（XSHG / XSHE / BJSE，决策记录 0047），
  * 品种 id 就是「代码.场所」，和内置的 A 股公开数据同一套写法，所以不用换 ref；目录里只留这几个场所的品种。
  */
-export function simAshareProvider(adapter: SourceAdapter = simAdapter()): AshareProvider {
+export function simAshareProvider(
+  universe?: AshareUniverse,
+  adapter: SourceAdapter = simAdapter({ universe }),
+): AshareProvider {
   const info = adapter.info()
   return {
     id: SIM_SOURCE_ID,
     name: info.name,
+    // 「重新检测」（#2784）拿模拟的沪主板 605990 试（贵州茅台不在模拟市场里）；模拟行情在本机算，没有请求口限频。
+    sample: '605990.XSHG',
     provides: [
       'directory',
       'bars.daily',
@@ -212,13 +297,13 @@ export function simAshareProvider(adapter: SourceAdapter = simAdapter()): Ashare
       const feed = source.feed
       return {
         feed: feed && {
-          getBars: async (request) => feed.getBars({ ...request, symbol: known(request.symbol) }),
+          getBars: async (request) => feed.getBars({ ...request, symbol: known(request.symbol, universe) }),
           subscribeBars: (request, onBar, onStatus, onReset) =>
-            feed.subscribeBars({ ...request, symbol: known(request.symbol) }, onBar, onStatus, onReset),
+            feed.subscribeBars({ ...request, symbol: known(request.symbol, universe) }, onBar, onStatus, onReset),
           subscribeDepth:
             feed.subscribeDepth &&
             ((request, onDepth, onStatus) =>
-              feed.subscribeDepth!({ ...request, symbol: known(request.symbol) }, onDepth, onStatus)),
+              feed.subscribeDepth!({ ...request, symbol: known(request.symbol, universe) }, onDepth, onStatus)),
         },
         directory:
           source.directory &&
@@ -229,7 +314,7 @@ export function simAshareProvider(adapter: SourceAdapter = simAdapter()): Ashare
             return { instruments: own, quotes: new Map([...found.quotes].filter(([ref]) => refs.has(ref))) }
           }),
         subscribeQuotes: source.subscribeQuotes,
-        factors: async (symbol) => simFactors(symbol),
+        factors: async (symbol) => (universe?.has(symbol) ? [] : simFactors(symbol)),
       }
     },
   }

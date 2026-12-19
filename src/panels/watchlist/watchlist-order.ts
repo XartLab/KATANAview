@@ -10,9 +10,15 @@ import type { WatchlistGroup } from '../kit/watchlists'
 // 这里只算挪到哪（place 动作要的分组与 before），改列表走 kit/watchlists.ts 的 place 动作。
 
 /** 挡住手动排序的原因：按列排序时显示的先后由排序定，筛选、合并时看到的邻居不是列表里的邻居，挪了对不上。 */
-export type OrderBlock = 'sorted' | 'filtered' | 'aggregated'
+export type OrderBlock = 'sorted' | 'filtered' | 'aggregated' | 'virtual'
 
-export function orderBlock(state: { sorted: boolean; filtered: boolean; aggregated: boolean }): OrderBlock | null {
+export function orderBlock(state: {
+  sorted: boolean
+  filtered: boolean
+  aggregated: boolean
+  virtual?: boolean
+}): OrderBlock | null {
+  if (state.virtual) return 'virtual'
   if (state.sorted) return 'sorted'
   if (state.aggregated) return 'aggregated'
   if (state.filtered) return 'filtered'
@@ -28,6 +34,8 @@ export function orderBlockText(block: OrderBlock): string {
       return t`合并行时不能手动排顺序：先在设置里把行模式换回普通`
     case 'filtered':
       return t`搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选`
+    case 'virtual':
+      return t`「全部」「未分组」是几个列表合起来的，不能手动排顺序：切到一个列表里排`
   }
 }
 

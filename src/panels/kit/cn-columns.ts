@@ -49,7 +49,6 @@ export function cnFieldsOf(
 }
 
 /** 板块的名字（板块筛选与板块列）：主板、创业板、科创板、北交所照规则表的叫法（packages/market/src/rules.ts），ETF 是 kind 为基金的品种。 */
-export const BOARD_KEYS: readonly BoardKey[] = ['main', 'chinext', 'star', 'bse', 'etf']
 export const BOARD_NAME: Record<BoardKey, MessageDescriptor> = {
   main: msg`主板`,
   chinext: msg`创业板`,

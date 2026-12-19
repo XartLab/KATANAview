@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! A 股盘面计算：情绪周期阶段、市场主线、异动边缘（功能与口径照 tick-stock-panel，见各文件头），加给开发与测试用的模拟全市场。
+
+pub mod abnormal;
+pub mod ladder;
+pub mod mainline;
+pub mod market;
+pub mod phase;
+pub mod rotation;
+pub mod sim;

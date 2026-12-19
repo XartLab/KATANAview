@@ -69,6 +69,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               key={index}
               checked={entry.checked}
               disabled={entry.disabled}
+              onSelect={entry.keep ? (event) => event.preventDefault() : undefined}
               onCheckedChange={() => entry.onSelect()}
             >
               <MenuItemLabel>

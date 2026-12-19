@@ -66,12 +66,20 @@ describe('A 股的内置工具', () => {
       'cn-reminders',
       'cn-auction',
       'cn-sentiment-history',
+      'cn-market-phase',
+      'cn-mainline',
+      'cn-day-ladder',
+      'cn-board-rank-rotation',
+      'cn-theme-members',
+      'cn-abnormal-edge',
       'cn-similar-days',
       'cn-period-rank',
       'cn-rps',
       'cn-new-high',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-board-rotation',
+      'cn-financials',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

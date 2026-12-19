@@ -480,7 +480,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 3 | Arrow | 箭头光标 | 有 | 光标「箭头」：鼠标指针是系统箭头，不画十字线；图例仍读指到的那根柱 | — | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 4 | Demonstration | 演示光标（画上去的笔迹几秒后自动消失；按住 Alt 画自由线，单击放点） | 没有 | — | [#836] | https://www.tradingview.com/support/solutions/43000747626-how-to-draw-temporarily-on-the-chart-demonstration-cursor/ |
 | 5 | Magic | 魔术光标（帮助中心列在 Cursors 下，没有单独说明） | 没有 | — | [#836] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 没有 | 绘图栏「清除」是删全部的菜单，不是橡皮擦光标 | [#836] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 有 | 绘图栏「光标 › 橡皮擦」（工具条「鼠标」同一项）：主图里指针换成橡皮擦，单击删掉点到的最上面那个绘图，锁定的、锁定全部时不删；不画十字线，空白处拖动、右键拖照旧，Ctrl+Z 撤回（2026-11-15） | [#836] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 7 | Values tooltip (floating data window) toggle | 浮动数据窗开关（在 Cursors 菜单里） | 有 | 绘图栏「光标」菜单（工具条「鼠标」、右键「鼠标 ▸」、设置 › 样式里同一项）的「长按显示数值浮窗」，默认开 | — | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 
 ### 3.2 Trend tools（趋势线工具：线、通道、叉子线）
@@ -590,15 +590,15 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 84 | Text | 文字 | 部分 | 绘图栏「文本」能放默认文字（还没有文字编辑器）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#689] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
 | 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 有 | 文字、图钉、表格的右键菜单与编辑条「更多」里有「锚定到窗格」（勾选开关）：锚定后平移、缩放图表它留在窗格同一位置，再点一次回到时间价格点 | — | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
-| 86 | Note | 便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
-| 87 | Anchored note | 锚定便签（库） | 没有 | — | [#689] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 88 | Price note | 价格便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
-| 89 | Pin | 图钉 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791743-pin-drawing-tool/ |
+| 86 | Note | 便签 | 有 | 绘图栏「文本 › 注释」：落点后开行内编辑框，双击改字；样式、文字页在设置窗（2026-11-15 核对） | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
+| 87 | Anchored note | 锚定便签（库） | 部分 | 图钉（TradingView 的 Note，LineToolNote）右键或编辑条「更多 › 锚定到窗格」后固定在窗格上，不随图走；「注释」不能锚定（2026-11-15 核对） | [#689] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 88 | Price note | 价格便签 | 有 | 绘图栏「文本 › 价格便签」：两点（价格点加文字框），文字可编辑，价格标签样式在设置窗（2026-11-15 核对） | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
+| 89 | Pin | 图钉 | 有 | 绘图栏「文本 › 图钉」：单击落点，文字可编辑，可锚定到窗格（2026-11-15 核对） | [#689] | https://www.tradingview.com/support/solutions/43000791743-pin-drawing-tool/ |
 | 90 | Table | 表格（在图上画表格） | 没有 | — | [#911] | https://www.tradingview.com/support/solutions/43000744162-table-drawing-tool/ |
-| 91 | Callout | 标注气泡 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000516978-callout-drawing-tool/ |
-| 92 | Comment | 评论气泡 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000516981-comment-drawing-tool/ |
+| 91 | Callout | 标注气泡 | 有 | 绘图栏「文本 › 标注」：两点（指向点加气泡），文字可编辑、可换行（2026-11-15 核对） | [#689] | https://www.tradingview.com/support/solutions/43000516978-callout-drawing-tool/ |
+| 92 | Comment | 评论气泡 | 有 | 绘图栏「文本 › 评论」：单击落点，文字可编辑（2026-11-15 核对） | [#689] | https://www.tradingview.com/support/solutions/43000516981-comment-drawing-tool/ |
 | 93 | Price label | 价格标签 | 部分 | 绘图栏「标签 · 高亮 › 价格标签」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518083-price-label-drawing-tool/ |
-| 94 | Signpost | 路标 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
+| 94 | Signpost | 路标 | 有 | 绘图栏「文本 › 指示牌」：单击落点，文字可编辑，表情图钉与位置在设置窗（2026-11-15 核对） | [#689] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
 | 95 | Flag mark | 旗标 | 部分 | 绘图栏「标签 · 高亮 › 旗帜标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518085-flag-mark-drawing-tool/ |
 | 96 | Image | 插入图片 | 没有 | — | [#911] | https://www.tradingview.com/support/solutions/43000632957/ |
 | 97 | X posts and ideas | 粘贴 X 帖子/观点（粘贴链接即在图上生成卡片） | 没有 | 建议不做：社交平台卡片，跟交易分析无关 | [#171] | https://www.tradingview.com/support/solutions/43000662394-how-to-paste-x-posts-or-ideas-onto-the-chart/ |
@@ -620,18 +620,18 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 有 | 绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」：十字线横线、绘图的落点和拖锚点一律吸到指着那根柱最近的开高低收；Shift 在落了第一个点后临时关，Ctrl 反转 | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 有 | 绘图栏「磁吸 › 弱」：十字线横线离开高低收不到 10px 才吸；绘图的落点和拖锚点不到「磁吸范围」（设置 › 绘图，10–100px，默认 50）才吸（TradingView 没公布距离，这两个数是我们定的） | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 有 | 设置 › 绘图「吸附到指标」（默认关，磁吸为弱或强时可开）：画图的落点和拖锚点也吸主图上叠加的均线、布林带轨、VWAP 等在那根 K 线的值（副图指标不算），十字线不变；开关在设置页，不在绘图栏的磁吸菜单里 | — | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
-| 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 没有 | 有入口：绘图栏「保持绘图模式」、双击工具常驻 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 107 | Lock all drawings | 锁定全部画图 | 没有 | 有入口：绘图栏「锁定全部绘图」 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 没有 | 有入口：隐藏菜单「隐藏绘图」；没有绘图可隐藏 | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 有 | 绘图栏「保持绘图模式」（设置 › 绘图同一项）、双击工具常驻：画完不放下工具（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 107 | Lock all drawings | 锁定全部画图 | 有 | 绘图栏「锁定全部绘图」：能选中，不能拖、不能删（Delete、中键、橡皮擦、删除全部都不删）（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 有 | 绘图栏「隐藏 › 隐藏绘图」：绘图不画、点不中，再点恢复（绘图层单测 + 手点截图 #2021，2026-12-01 核对） | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 111 | Hide all | 全部隐藏（Hide 菜单） | 部分 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：只有指标真被隐藏，绘图未实装 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
-| 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 没有 | 没有绘图 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 没有 | 有入口：联动组菜单「组内同步：绘图」（标「有绘图后生效」） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」置灰；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 111 | Hide all | 全部隐藏（Hide 菜单） | 有 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：绘图与指标一起隐藏（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
+| 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 有 | 绘图栏「同步绘图 › 不同步」（默认）：画图只属于这张图的这个品种（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 有 | 绘图栏「同步绘图 › 布局内同步」：同一工作区里同品种的图显示同一份画图，一张图改了别的图跟着换（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 部分 | 绘图栏「同步绘图 › 全局同步」：开了全局同步的工作区之间同品种共用一份画图；关掉同步时每张图留着自己那一份，不像 TradingView 那样删掉别的布局里的（workspace/model.ts 的取舍，宁可多留）（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图」：锁定的留下；图上右键还没有「删除 N 个绘图」（2026-12-01 核对） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」（clearLayers，比较品种一起删）、图上右键「删除 N 个指标」（只删指标，比较品种不算、留着；没有指标时这一项不出现） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 部分 | 只能分别删；没有合并的一项，绘图未实装 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图和指标」：绘图与指标一起删，比较的品种留着；撤销时绘图一步、每个指标各一步（同右键「删除 N 个指标」），合成一步待 #2528（2026-12-01） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 118 | Favorite drawings toolbar | 收藏画图工具栏（点工具旁的星标收藏；可拖动的浮动工具条） | 部分 | 绘图栏组菜单点星收藏，「收藏条」列出并点选（ChartBody.tsx FavoritesStrip）；工具本身画不了，条不能拖 | [#912] | https://www.tradingview.com/support/solutions/43000662392/ |
 | 119 | Show/hide drawing toolbar | 显示/隐藏左侧工具栏（库：全屏时默认隐藏） | 有 | 工具条「绘制对象」开关绘图栏；栏底「收起」；设置 › 绘图「显示绘图栏」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 
@@ -639,10 +639,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 120 | Settings → Style | 样式页（颜色、粗细、线型、延长、背景等，按工具而异） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
-| 121 | Settings → Text | 文字页（圆、椭圆、区间工具、通道都能加文字） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000710744-how-to-add-text-to-channel-drawing-tools/ |
-| 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
-| 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
+| 120 | Settings → Style | 样式页（颜色、粗细、线型、延长、背景等，按工具而异） | 有 | 设置窗（双击绘图、编辑条齿轮、右键「绘图设置…」、对象树「设置」）的「样式」页：颜色、粗细、线型、延长、背景、填充，按工具显示字段；改样式同时记成这种工具的默认（2026-11-15 核对） | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
+| 121 | Settings → Text | 文字页（圆、椭圆、区间工具、通道都能加文字） | 有 | 设置窗「文字」页：文字、颜色、字号、粗斜体、对齐，有文字的工具才有这一页（哪些工具有见 drawing-settings/settings-tabs.ts）（2026-11-15 核对） | [#692] | https://www.tradingview.com/support/solutions/43000710744-how-to-add-text-to-channel-drawing-tools/ |
+| 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 有 | 设置窗「坐标」页：每个点的 K 线序号与价格，输入后图上跟着挪（2026-11-15 核对） | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
+| 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 有 | 设置窗「可见性」页：逐笔、秒、分钟、小时、日、周、月、范围各一项，前六项带起止范围，不在范围里的周期不画（2026-11-15 核对） | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
 | 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 有 | 选中画图后图上方出现编辑条（模板、颜色、线宽、线型、字号、设置、锁定、隐藏、删除、更多）；能拖到别处，位置记在偏好；多选时只留选中的全都有的样式按钮 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
 | 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 部分 | 编辑条「模板」：保存绘图模板、套用、恢复默认、删除，按工具种类存进个人偏好；没有多选后一次套用到几个同类绘图（多选批量改没做） | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
 | 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 有 | Shift / Ctrl 点选加选减选；按住 Ctrl / Cmd 在空白处拖框，框住的加进选中；多选整组拖动、Delete 批量删 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
@@ -652,11 +652,11 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 130 | Lock (single drawing) | 锁定单个画图（库 action `lineToggleLock`） | 有 | 编辑条、右键菜单、对象树都能锁定 / 解锁单个画图；锁定的不能拖、不能删 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 131 | Hide (single drawing) | 隐藏单个画图（库 action `lineHide`） | 有 | 编辑条、右键菜单、对象树都能隐藏 / 显示单个画图 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 132 | Delete by middle-click | 中键删除（在画图上点鼠标中键） | 有 | 鼠标中键点在画图上删掉它；点空白处不动，锁定的不删 | — | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
-| 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 没有 | — | [#692] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 有 | Ctrl / Cmd + 中键点在斐波那契回撤、趋势斐波那契扩展的一档上：只去掉那一档（设置窗里那一档的勾去掉，能勾回来）；锁定的不动（2026-11-15） | [#692] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 134 | Add alert on drawing | 在画图上设警报（线：Crossing / Crossing up / down / Greater / Less；通道：Entering / Exiting / Inside / Outside channel；矩形：Entering / Exiting / Inside / Outside rectangle；Anchored VWAP；Fib retracement；Trend-based fib extension） | 没有 | — | [#695] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
-| 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐；2026-10-15 起可嵌套任意层、拖拽成组、选组即选中全部子项、删组连子项、空组自动消失） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#896] | https://www.tradingview.com/blog/en/nested-drawings-groups-61714/ |
+| 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐；2026-10-15 起可嵌套任意层、拖拽成组、选组即选中全部子项、删组连子项、空组自动消失） | 部分 | 右键或编辑条「更多 › 创建分组」把选中的画图放进「分组 N」，「移出分组」；对象树里组名一行带组员，可改名、整组选中、显隐、锁定、解散、删除；还不能嵌套、在对象树里拖动排序或拖拽成组、批量改样式（2026-11-15） | [#896] | https://www.tradingview.com/blog/en/nested-drawings-groups-61714/ |
 | 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 等后端 | 要账户与下单 | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
-| 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 没有 | 有入口：多头 / 空头仓位工具画不了 | [#833] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
+| 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 有 | 多头 / 空头仓位右键或编辑条「更多 › 反转」：多头换空头（反过来也行），目标变止损、止损变目标，两块区域的价位不动（照 TradingView 博客 "Reversing long and short positions"，2026-11-15 读） | [#833] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
 | 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 有 | 图表 › 画图按品种存进面板，跟着工作区存档（use-drawings.ts、PanelInstance.drawings），刷新后还在（流程测试 J03） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 139 | Drawings in Bar Replay | 回放中画图（回放时可画，退出后保留） | 没有 | — | [#897] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 
@@ -968,14 +968,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；账户表有权益（折美元）与各币种余额，只存最新一份，不存净值曲线（#1660）；持仓行 ✎ 与右键「保护仓位…」设止盈止损（Protect Position，回放账户，#1732）；实盘未开（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；账户表有权益（折美元）与各币种余额，只存最新一份，不存净值曲线（#1660）；持仓行 ✎ 与右键「保护仓位…」设止盈止损（Protect Position，回放账户，#1732）；四张表顶上一排账户读数（浮动 / 已平盈亏、权益、占用保证金、可用资金、保证金余量，照新版账户管理器 2026-12-17）；Analytics 在交易日志的统计页（多了期望值）；实盘未开（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型；照新版（2026-12-17 截图）：两块写买一卖一与价差，价格 ⇄ 跳数（Ask + N），有效期直接一行，「止损决定数量」（SL enables quantity in risk）多「风险金额」单位；Order / DOM 两页签是同一格里的下单面板与市场深度（「K 线交易」模板） | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 3 | Trailing stop | 移动止损单 | 没有 | — | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；只有回放账户；按跳数、百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
+| 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格或跳数（⇄）填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；回放、模拟盘账户；按百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
 | 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 图表交易条 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 8 | DOM order placement | 在深度表里下单 | 没有 | 「市场深度」面板只看不下单 | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 8 | DOM order placement | 在深度表里下单 | 有 | 「市场深度」点价下单、拖单改价（#1700），交易条有平仓、撤全部、反手与市价买 / 市价卖（照新版 Buy Mkt / Sell Mkt，2026-12-17） | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 9 | Broker integrations | 券商接入 | 部分 | OKX 模拟盘；A 股与期货券商排在后面（产品稿「待定」第 5 条） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 10 | Paper Trading | 本地纸面交易 | 不做 | 产品稿「待定」第 6 条建议不做本地撮合，模拟用交易所模拟盘；回放里有回放账户 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 

@@ -32,7 +32,7 @@ async function connect(page: Page) {
 
 async function openBoard(page: Page, template = 'A 股复盘') {
   await connect(page)
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: template }).click()
 }
@@ -230,7 +230,8 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   // 涨停时间线是蛇形时刻轴，按封板的分钟聚合；第二个页签是连板梯队。
   await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
   await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
-  await expect(tile(page, '涨停梯队').getByText('模拟沪主板')).toBeVisible()
+  // 梯队的报头「龙头」也写这只票的名字（#2463），数据先到时同名的有两处：取表里那一行（名字列）。
+  await expect(tile(page, '涨停梯队').locator('.kc-an-symbol-name', { hasText: '模拟沪主板' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -289,7 +290,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   }
   // 候选：原来的表格标「默认」排第一，后面按目录顺序。
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜'])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜', '矩形树'])
   await expect(page.getByRole('menuitemradio', { name: '表格（默认）' })).toBeChecked()
   await page.getByRole('menuitemradio', { name: '条形榜' }).click()
 
@@ -316,11 +317,22 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
   await expect(pool.locator('.kc-an-barlist')).toHaveCount(0)
 
-  // 矩形树与贡献条不出：字段角色区分不了能相加的量与价格，按「第一个 value」会绑到现价上。
+  // 矩形树有、贡献条没有（#2231）：大小只从数据集标了「可相加」的字段里挑（成交额、市值），按「第一个 value」会绑到现价上；
+  // 贡献条要能正能负的量，可相加区分不了，仍不出。
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
-  await expect(page.getByRole('menuitemradio', { name: '矩形树' })).toHaveCount(0)
   await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
+  await page.getByRole('menuitemradio', { name: '矩形树' }).click()
+  await expect(pool.locator('[role="columnheader"]')).toHaveCount(0)
+  const sizes = pool.getByRole('combobox', { name: '大小来自' })
+  await expect(sizes).toBeVisible()
+  await expect(sizes).toHaveText(/成交额/)
+  await sizes.click()
+  const sizeOptions = page.getByRole('option')
+  await expect(sizeOptions.filter({ hasText: '成交额' })).toHaveCount(1)
+  await expect(sizeOptions.filter({ hasText: /现价|价格/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await choose(pool, '涨停池', '表格（默认）')
+  await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
 
   // 快讯：右边栏的「大盘直播」，消息流换成时间线；换的是这一个页签，别的页签不动。
   const rail = board(page).locator('.kc-board-tile.is-rail')
@@ -346,14 +358,14 @@ test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换�
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await connect(page)
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: '新面板' }).click()
   await page.getByRole('menuitem', { name: '涨幅榜', exact: true }).click()
   const pane = page.locator('.kc-pane', { has: page.getByRole('button', { name: '「涨幅榜」的画法' }) })
   await expect(pane.locator('[data-row]').first()).toBeVisible({ timeout: 40_000 })
 
   await pane.getByRole('button', { name: '「涨幅榜」的画法' }).click()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '条形榜', '分组列表'])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '条形榜', '分组列表', '矩形树'])
   await page.getByRole('menuitemradio', { name: '条形榜' }).click()
   await expect(pane.locator('[role="columnheader"]')).toHaveCount(0)
   await expect(pane.locator('.kc-an-barlist li').first()).toBeVisible()
@@ -394,8 +406,8 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(detail).toContainText('还没有能给的连接')
   await page.keyboard.press('Escape')
 
-  // 「情绪恐贪」里的恐贪指数接上了（#2483）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
-  await page.getByRole('button', { name: '新建' }).click()
+  // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   const menu = page.getByRole('menu', { name: '从模板新建' })
   await expect(menu.getByRole('menuitem', { name: '基金与 ETF' })).toHaveCount(0)
@@ -403,8 +415,8 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await menu.getByRole('menuitem', { name: '情绪恐贪' }).click()
   await expect(tile(page, '市场宽度')).toBeVisible()
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
-  await expect(tile(page, '恐贪指数')).toContainText(/规则评分 · 未历史校准/)
-  await expect(tile(page, '恐贪指数')).toContainText(/\d{1,3}/)
+  await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
+  await expect(tile(page, '恐贪指数').locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
   await expect(board(page).getByRole('group', { name: '还没接上的组件' })).toHaveCount(0)
   expect(errors).toEqual([])
 })

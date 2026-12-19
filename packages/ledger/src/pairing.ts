@@ -48,6 +48,8 @@ export type Match = {
   pnlCurrency: string
   /** 这一段分摊到的手续费（开仓那笔的一份加平仓那笔的一份），按币种。 */
   fees: Money[]
+  /** fees 里开仓那笔的一份（FIFO 是这一批分到的；均价法是均价仓位里按数量分到的；缺开仓数据是空）。平仓那笔的一份 = fees − openFees。 */
+  openFees: Money[]
   flags: MatchFlag[]
 }
 
@@ -196,6 +198,7 @@ export function pairFills(
           const lot = lots[0]
           const m = left.lt(lot.qty) ? left : lot.qty
           const lotFees = takeShare(lot.bag, m, lot.qty)
+          const openFees = moneyOf(lotFees)
           const closeFees = takeShare(bag, m, left)
           addBag(lotFees, closeFees)
           const { pnl, currency } = pnlOf(spec, lot.direction, lot.price, price, m)
@@ -213,6 +216,7 @@ export function pairFills(
               pnl: canon(pnl),
               pnlCurrency: currency,
               fees: moneyOf(lotFees),
+              openFees,
               flags: [],
             },
             pnl,
@@ -222,9 +226,10 @@ export function pairFills(
           if (lot.qty.isZero()) lots.shift()
         } else if (avg) {
           const m = left.lt(avg.qty) ? left : avg.qty
-          const openFees = takeShare(avg.bag, m, avg.qty)
+          const openBag = takeShare(avg.bag, m, avg.qty)
+          const openFees = moneyOf(openBag)
           const closeFees = takeShare(bag, m, left)
-          addBag(openFees, closeFees)
+          addBag(openBag, closeFees)
           const { pnl, currency } = pnlOf(spec, avg.direction, avg.price, price, m)
           record(
             {
@@ -239,7 +244,8 @@ export function pairFills(
               ticks: ticksOf(spec, avg.direction, avg.price, price),
               pnl: canon(pnl),
               pnlCurrency: currency,
-              fees: moneyOf(openFees),
+              fees: moneyOf(openBag),
+              openFees,
               flags: ['averaged'],
             },
             pnl,
@@ -267,6 +273,7 @@ export function pairFills(
               pnl: null,
               pnlCurrency: spec.kind === 'inverse' ? spec.base : spec.quote,
               fees: moneyOf(takeShare(bag, left, left)),
+              openFees: [],
               flags: ['missingOpen'],
             },
             null,

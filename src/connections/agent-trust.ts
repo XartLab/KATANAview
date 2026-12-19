@@ -67,6 +67,12 @@ export const DATASET_TRUST = {
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。
   'news.items': { trust: 'external', name: msg`新闻` },
+  // 板块盘中轮动：本机服务存的板块资金流向分钟快照算出来的，跟 cn.fundFlow 同一个上游。
+  'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
+  'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
+  'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
+  'cn.financials': { trust: 'platform', name: msg`财务报表` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

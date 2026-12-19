@@ -44,6 +44,7 @@ const accounts = new Map(
     account('replay', 'replay'),
     account('old', 'replay'),
     account('sim', 'sim'),
+    account('paper', 'paper'),
     account('live', 'live'),
     account('gone', 'manual', { archivedAt: 5 }),
   ].map((item) => [item.id, item]),
@@ -74,6 +75,11 @@ describe('一条仓位去哪', () => {
       side: 'sell',
       qty: '3',
     })
+    // 本机服务的模拟盘：场所装配了就经网关平，不是「实盘还没接」
+    expect(
+      planLeg(leg('paper', '3'), 'reverse', accounts, { accountId: null, tradable: (a) => a.id === 'paper' }),
+    ).toMatchObject({ route: 'gateway', side: 'sell', qty: '6' })
+    expect(route('paper')).toMatchObject({ route: 'blocked', reason: expect.stringContaining('模拟盘场所') })
     expect(route('live')).toMatchObject({ route: 'blocked', reason: expect.stringContaining('实盘') })
     expect(route('gone')).toMatchObject({ route: 'blocked', reason: '账户已归档' })
     expect(route('nobody')).toMatchObject({ route: 'blocked', reason: '没有这个账户' })

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Time-scale marks merge into a count bubble when they would overlap.** On dense or narrow charts, neighbouring marks are grouped into one bubble showing the combined count, and they split apart again as you zoom in or the chart gets wider. Hovering always describes the bubble or mark under the pointer."
+time: 2026-12-17T12:30:00Z

@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["import"],
+  "ignoreBinaries": ["import", "uv"],
   "ignoreDependencies": ["agent-browser"],
   "workspaces": {
     ".": {
@@ -10,7 +10,9 @@
         "e2e/vite.config.ts",
         "e2e/vite.app.config.ts",
         "scripts/list-related-tests.mjs",
+        "scripts/record-news-fixtures.mjs",
         "happo.config.ts",
+        "e2e/visual/*.visual.ts",
         "e2e/fixtures/extensions/build.mjs",
         "e2e/fixtures/extensions/*/src/*.{ts,tsx}"
       ],

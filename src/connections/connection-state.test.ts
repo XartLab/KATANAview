@@ -205,10 +205,13 @@ describe('连接的状态机', () => {
     expect(kinds(channels)).toEqual(['connected', 'verifying', 'verifying'])
   })
 
-  it('实盘要密钥的连接灰着，三条通道都写开放条件，连着也一样', () => {
-    const channels = describeConnection(on({ env: 'live', on: true }), context())
-    expect(kinds(channels)).toEqual(['unavailable', 'unavailable', 'unavailable'])
-    expect(channels.trading.detail).toContain('实盘账户还没开放')
+  it('实盘连接不拦：连着就按服务的现状画，能下单时写「可以下单」', () => {
+    const channels = describeConnection(
+      on({ env: 'live', on: true }),
+      context({ info: info({ trading: { ok: true } }) }),
+    )
+    expect(kinds(channels)).toEqual(['connected', 'connected', 'connected'])
+    expect(channels.trading.text).toBe('可以下单')
   })
 })
 
@@ -224,5 +227,37 @@ describe('Alpaca（只读行情）', () => {
       context({ info: info({}, { id: 'alpaca', state: 'needs_setup', note: '还没有配置 Alpaca 的密钥' }) }),
     )
     expect(kinds(bare)).toEqual(['unconfigured', 'unavailable', 'unavailable'])
+  })
+})
+
+describe('策略引擎（本机进程）', () => {
+  const engine = (patch: Partial<Connection> = {}) =>
+    on({ ...newConnection({ id: 'e1', provider: 'engine' }), on: true, ...patch })
+  const row = (link: string, reason?: string) => ({
+    id: 'e1',
+    stored: 'ok' as const,
+    active: link === 'running',
+    connected: true,
+    link,
+    ...(reason ? { reason } : {}),
+    warnings: [],
+  })
+  it('实盘环境也不算「实盘没开放」：状态只看服务里这一行，账户与下单不适用', () => {
+    const running = describeConnection(engine(), context({ info: null, server: row('running') }))
+    expect(kinds(running)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(running.account.text).toBe('不适用')
+  })
+  it('退出了在重启：写重连和最后几行错误输出；起不来是出错', () => {
+    const again = describeConnection(
+      engine(),
+      context({ info: null, server: row('restarting', 'ModuleNotFoundError: nautilus_trader') }),
+    )
+    expect(again.market.status.kind).toBe('reconnecting')
+    expect(again.market.detail).toContain('nautilus_trader')
+    const failed = describeConnection(engine(), context({ info: null, server: row('failed', 'no scripts/katana.py') }))
+    expect(failed.market.status.kind).toBe('error')
+    expect(describeConnection(engine({ on: false }), context({ server: row('stopped') })).market.status.kind).toBe(
+      'idle',
+    )
   })
 })

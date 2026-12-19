@@ -2,7 +2,6 @@
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
 import { MAX_CONNECTIONS, type Connection } from './connection'
-import { isLiveClosed, liveClosedReason } from './connection-state'
 
 // 连接列表的唯一修改入口（#1458）：连接窗里的「添加、设置、连接 / 断开、删除」都变成这几个动作，经 controller.connectionAction 改偏好。
 // 纯函数，不碰 React：输入现有列表和动作，输出新列表或一句不能做的原因。
@@ -47,7 +46,7 @@ export function applyConnectionAction(connections: readonly Connection[], action
       const added: Connection = {
         ...connection,
         name: connection.name.trim().slice(0, NAME_MAX),
-        autoConnect: isLiveClosed(connection) ? false : connection.autoConnect,
+        autoConnect: connection.autoConnect,
         on: false,
         manual: false,
       }
@@ -62,7 +61,7 @@ export function applyConnectionAction(connections: readonly Connection[], action
       // 改了名（patch 里带 name）就是用户写的名字，不再跟着语言变；没带 name 的保持。
       const { autoName: _auto, ...rest } = found
       const kept = action.patch.name === undefined ? found : rest
-      const autoConnect = isLiveClosed(found) ? false : (action.patch.autoConnect ?? found.autoConnect)
+      const autoConnect = action.patch.autoConnect ?? found.autoConnect
       return {
         ok: true,
         connections: connections.map((item) => (item.id === action.id ? { ...kept, name, autoConnect } : item)),
@@ -71,7 +70,6 @@ export function applyConnectionAction(connections: readonly Connection[], action
     case 'setOn': {
       const found = connections.find((item) => item.id === action.id)
       if (!found) return fail(t`没有这个连接`)
-      if (action.on && isLiveClosed(found)) return fail(liveClosedReason())
       if (found.on === action.on) return { ok: true, connections: [...connections] }
       return {
         ok: true,

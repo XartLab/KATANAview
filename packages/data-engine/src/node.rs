@@ -332,3 +332,590 @@ fn encode<T: std::hash::Hash + Eq + Copy>(values: impl Iterator<Item = Option<T>
         .collect();
     (dictionary, codes)
 }
+
+// A 股盘面计算的模拟全市场（ashare::sim），只给本机服务的模拟行情源用。比例都是小数。
+
+/// 主线的标签过滤（不给的项用 TSP 的默认：成分 4–600、黑名单空）。
+#[napi(object)]
+pub struct NativeMainlineFilter {
+    pub min_members: Option<u32>,
+    pub max_members: Option<u32>,
+    pub blacklist: Option<Vec<String>>,
+}
+
+fn filter_of(filter: Option<NativeMainlineFilter>) -> crate::ashare::mainline::Filter {
+    let mut out = crate::ashare::mainline::Filter::default();
+    if let Some(f) = filter {
+        if let Some(v) = f.min_members {
+            out.min_members = v as usize;
+        }
+        if let Some(v) = f.max_members {
+            out.max_members = v as usize;
+        }
+        if let Some(v) = f.blacklist {
+            out.blacklist = v;
+        }
+    }
+    out
+}
+
+#[napi(object)]
+pub struct NativePhaseDay {
+    pub date: String,
+    pub phase: String,
+    pub state: Option<String>,
+    pub height: u32,
+    pub first_board: u32,
+    pub ge2: u32,
+    pub ge3: u32,
+    pub ge5: u32,
+    pub ladder_completeness: Option<f64>,
+    pub promo_pool: u32,
+    pub promo_rate: Option<f64>,
+    pub seal_rate: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeMainlineRow {
+    pub rank: u32,
+    pub member: String,
+    pub score: f64,
+    pub limit_up_count: u32,
+    pub ge2_count: u32,
+    pub max_boards: u32,
+    pub boards_sum: u32,
+    pub rungs_filled: u32,
+    pub leader_symbol: String,
+    pub leader_name: Option<String>,
+}
+
+#[napi(object)]
+pub struct NativeEdgeRow {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub st: bool,
+    pub close: Option<f64>,
+    pub change: Option<f64>,
+    pub deviate3: Option<f64>,
+    pub threshold3: Option<f64>,
+    pub closeness3: Option<f64>,
+    pub deviate10: Option<f64>,
+    pub threshold10: Option<f64>,
+    pub closeness10: Option<f64>,
+    pub deviate30: Option<f64>,
+    pub threshold30: Option<f64>,
+    pub closeness30: Option<f64>,
+    pub max_closeness: f64,
+    pub status: String,
+}
+
+/// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
+#[napi]
+pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
+    Ok(crate::ashare::sim::market_phase(&dates, keep as usize)?
+        .into_iter()
+        .map(|(day, phase)| NativePhaseDay {
+            date: day.date,
+            phase: phase.key().to_string(),
+            state: day.state,
+            height: day.height,
+            first_board: day.first_board,
+            ge2: day.ge2,
+            ge3: day.ge3,
+            ge5: day.ge5,
+            ladder_completeness: day.completeness,
+            promo_pool: day.promo_pool,
+            promo_rate: day.promo_rate,
+            seal_rate: day.seal_rate,
+        })
+        .collect())
+}
+
+/// `dates` 的最后一天的主线排行；`kind` 是 concept 或 industry。
+#[napi]
+pub fn sim_ashare_mainline(
+    dates: Vec<String>,
+    kind: String,
+    filter: Option<NativeMainlineFilter>,
+) -> napi::Result<Vec<NativeMainlineRow>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的主线维度：{other}")).into()),
+    };
+    let (rows, names) = crate::ashare::sim::mainline(&dates, kind, &filter_of(filter))?;
+    Ok(rows
+        .into_iter()
+        .map(|row| NativeMainlineRow {
+            leader_name: names.get(&row.leader_symbol).cloned(),
+            rank: row.rank,
+            member: row.member,
+            score: row.score,
+            limit_up_count: row.limit_up_count,
+            ge2_count: row.ge2_count,
+            max_boards: row.max_boards,
+            boards_sum: row.boards_sum,
+            rungs_filled: row.rungs_filled,
+            leader_symbol: row.leader_symbol,
+        })
+        .collect())
+}
+
+#[napi]
+pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEdgeRow>> {
+    Ok(crate::ashare::sim::abnormal_edge(&dates)?
+        .into_iter()
+        .map(|row| {
+            let [w3, w10, w30] = row.windows;
+            NativeEdgeRow {
+                symbol: row.symbol,
+                name: row.name,
+                board: row.board.key().to_string(),
+                st: row.st,
+                close: row.close,
+                change: row.change,
+                deviate3: w3.map(|w| w.value),
+                threshold3: w3.map(|w| w.threshold),
+                closeness3: w3.map(|w| w.closeness),
+                deviate10: w10.map(|w| w.value),
+                threshold10: w10.map(|w| w.threshold),
+                closeness10: w10.map(|w| w.closeness),
+                deviate30: w30.map(|w| w.value),
+                threshold30: w30.map(|w| w.threshold),
+                closeness30: w30.map(|w| w.closeness),
+                max_closeness: row.max_closeness,
+                status: row.status.to_string(),
+            }
+        })
+        .collect())
+}
+
+#[napi(object)]
+pub struct NativePhaseSegment {
+    pub phase: String,
+    pub start: String,
+    pub end: String,
+    pub days: u32,
+    pub avg_height: f64,
+    pub avg_first_board: f64,
+    pub avg_ge2: f64,
+    pub avg_promo: Option<f64>,
+    pub avg_seal_rate: f64,
+    pub next_phase: Option<String>,
+    /// 段内主导主线前 3，「名字（进前 5 的天数）」用「 · 」连起来。
+    pub mainlines: String,
+    pub leader_symbol: Option<String>,
+    pub leader_name: Option<String>,
+}
+
+#[napi(object)]
+pub struct NativeMainlineLeader {
+    pub rank: u32,
+    pub member: String,
+    pub top1_days: u32,
+    pub avg_score: f64,
+    pub max_boards: u32,
+}
+
+/// 最后 `keep` 天的阶段段（`dates` 含预热的日子）。
+#[napi]
+pub fn sim_ashare_phase_segments(
+    dates: Vec<String>,
+    keep: u32,
+    filter: Option<NativeMainlineFilter>,
+) -> napi::Result<Vec<NativePhaseSegment>> {
+    let names = crate::ashare::sim::names();
+    Ok(
+        crate::ashare::sim::phase_segments(&dates, keep as usize, &filter_of(filter))?
+            .into_iter()
+            .map(|(segment, top)| NativePhaseSegment {
+                phase: segment.phase.key().to_string(),
+                start: segment.start,
+                end: segment.end,
+                days: segment.days,
+                avg_height: segment.avg_height,
+                avg_first_board: segment.avg_first_board,
+                avg_ge2: segment.avg_ge2,
+                avg_promo: segment.avg_promo,
+                avg_seal_rate: segment.avg_seal_rate,
+                next_phase: segment.next.map(|p| p.key().to_string()),
+                mainlines: top
+                    .iter()
+                    .map(|m| format!("{}（{}）", m.member, m.top5_days))
+                    .collect::<Vec<_>>()
+                    .join(" · "),
+                leader_name: top.first().and_then(|m| names.get(&m.leader_symbol).cloned()),
+                leader_symbol: top.first().map(|m| m.leader_symbol.clone()),
+            })
+            .collect(),
+    )
+}
+
+/// 最后 `keep` 天里当过第一的主线。
+#[napi]
+pub fn sim_ashare_mainline_leaders(
+    dates: Vec<String>,
+    keep: u32,
+    kind: String,
+    filter: Option<NativeMainlineFilter>,
+) -> napi::Result<Vec<NativeMainlineLeader>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的主线维度：{other}")).into()),
+    };
+    Ok(
+        crate::ashare::sim::mainline_leaders(&dates, keep as usize, kind, &filter_of(filter))?
+            .into_iter()
+            .enumerate()
+            .map(|(i, leader)| NativeMainlineLeader {
+                rank: i as u32 + 1,
+                member: leader.member,
+                top1_days: leader.top1_days,
+                avg_score: leader.avg_score,
+                max_boards: leader.max_boards,
+            })
+            .collect(),
+    )
+}
+
+#[napi(object)]
+pub struct NativeLadderRow {
+    pub symbol: String,
+    pub name: String,
+    pub boards: u32,
+    pub status: String,
+    pub change: Option<f64>,
+    pub close: f64,
+    pub one_word: bool,
+    pub tier_sealed: u32,
+    pub tier_candidates: Option<u32>,
+}
+
+/// `dates` 最后一天的连板（up）或连跌（down）梯队。
+#[napi]
+pub fn sim_ashare_limit_ladder(dates: Vec<String>, direction: String) -> napi::Result<Vec<NativeLadderRow>> {
+    let direction = match direction.as_str() {
+        "up" => crate::ashare::ladder::Direction::Up,
+        "down" => crate::ashare::ladder::Direction::Down,
+        other => return Err(EngineError::Invalid(format!("不认识的方向：{other}")).into()),
+    };
+    Ok(crate::ashare::sim::limit_ladder(&dates, direction)?
+        .into_iter()
+        .map(|row| NativeLadderRow {
+            symbol: row.symbol,
+            name: row.name,
+            boards: row.boards,
+            status: row.status.to_string(),
+            change: row.change,
+            close: row.close,
+            one_word: row.one_word,
+            tier_sealed: row.tier_sealed,
+            tier_candidates: row.tier_candidates,
+        })
+        .collect())
+}
+
+#[napi(object)]
+pub struct NativeRotationRow {
+    pub member: String,
+    pub latest_rank: u32,
+    pub earliest_rank: u32,
+    pub rank_change: i32,
+    pub avg_rank: f64,
+    pub rank_std: f64,
+    pub latest_change: f64,
+    /// 进了哪几类（persistent、rising、fading、institutional、hot_money），逗号连起来；第一个是主信号。
+    pub signals: String,
+    pub signal: Option<String>,
+    /// 从早到晚的平均涨幅（小数），JSON 数组。
+    pub pcts: String,
+    /// 从区间首日起的累计涨幅（小数），JSON 数组，给行内迷你线。
+    pub cumulative: String,
+    pub ranks: String,
+}
+
+#[napi(object)]
+pub struct NativeMemberStock {
+    pub symbol: String,
+    pub name: String,
+    pub change: f64,
+    pub boards: u32,
+    pub amount: f64,
+}
+
+/// 最后 `keep` 天的板块涨幅轮动（`dates` 含前面走连板的日子）。
+#[napi]
+pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) -> napi::Result<Vec<NativeRotationRow>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的板块维度：{other}")).into()),
+    };
+    let json = |values: Vec<String>| format!("[{}]", values.join(","));
+    Ok(crate::ashare::sim::board_rotation(&dates, keep as usize, kind)?
+        .into_iter()
+        .map(|t| {
+            let latest = *t.ranks.last().unwrap_or(&0);
+            let earliest = *t.ranks.first().unwrap_or(&0);
+            NativeRotationRow {
+                latest_rank: latest,
+                earliest_rank: earliest,
+                rank_change: earliest as i32 - latest as i32,
+                avg_rank: t.avg_rank,
+                rank_std: t.rank_std,
+                latest_change: *t.pcts.last().unwrap_or(&0.0),
+                signals: t.signals.iter().map(|s| s.key()).collect::<Vec<_>>().join(","),
+                signal: t.signals.first().map(|s| s.key().to_string()),
+                pcts: json(t.pcts.iter().map(|p| p.to_string()).collect()),
+                cumulative: json(
+                    t.pcts
+                        .iter()
+                        .scan(1.0, |acc, p| {
+                            *acc *= 1.0 + p;
+                            Some(((*acc - 1.0) * 10_000.0).round() / 10_000.0)
+                        })
+                        .map(|v: f64| v.to_string())
+                        .collect(),
+                ),
+                ranks: json(t.ranks.iter().map(|r| r.to_string()).collect()),
+                member: t.member,
+            }
+        })
+        .collect())
+}
+
+/// `dates` 最后一天一个概念（行业）的成分股。
+#[napi]
+pub fn sim_ashare_board_members(dates: Vec<String>, member: String) -> napi::Result<Vec<NativeMemberStock>> {
+    Ok(crate::ashare::sim::board_members(&dates, &member)?
+        .into_iter()
+        .map(|m| NativeMemberStock {
+            symbol: m.symbol,
+            name: m.name,
+            change: m.change,
+            boards: m.boards,
+            amount: m.amount,
+        })
+        .collect())
+}
+
+// 模拟行情的 A 股（ashare::market）：目录、当天全市场、板块、涨跌分布、日 K、分钟 K。价格是元，涨跌幅是小数。
+
+#[napi(object)]
+pub struct NativeListing {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub industry: String,
+    pub concept: String,
+    pub float_shares: f64,
+}
+
+#[napi]
+pub fn sim_ashare_listing() -> Vec<NativeListing> {
+    use crate::ashare::market::{concepts, universe};
+    universe()
+        .iter()
+        .map(|s| NativeListing {
+            symbol: s.symbol.clone(),
+            name: s.name.clone(),
+            board: s.board.key().to_string(),
+            industry: crate::ashare::sim::industry_name(s).to_string(),
+            concept: concepts()[s.concepts[0]].clone(),
+            float_shares: s.float_shares,
+        })
+        .collect()
+}
+
+#[napi(object)]
+pub struct NativeDayBar {
+    pub date: String,
+    pub prev_close: f64,
+    pub open: f64,
+    pub high: f64,
+    pub low: f64,
+    pub close: f64,
+    pub volume: f64,
+    pub amount: f64,
+}
+
+#[napi(object)]
+pub struct NativeUniverseRow {
+    pub symbol: String,
+    pub prev_close: f64,
+    pub open: f64,
+    pub high: f64,
+    pub low: f64,
+    pub close: f64,
+    pub volume: f64,
+    pub amount: f64,
+    pub change: f64,
+    pub limit_up: f64,
+    pub limit_down: f64,
+    /// limit_up、broken、limit_down、recovery 或空。
+    pub status: Option<String>,
+    pub one_word: bool,
+    pub up_streak: u32,
+    pub down_streak: u32,
+    pub prev_up_streak: u32,
+    pub prev_status: Option<String>,
+    /// 第一次摸到涨停（跌停）价是第几分钟（0–239）。
+    pub touch_minute: u32,
+    pub breaks: u32,
+}
+
+fn status_key(status: crate::ashare::market::Status) -> Option<String> {
+    use crate::ashare::market::Status;
+    match status {
+        Status::None => None,
+        Status::LimitUp => Some("limit_up".into()),
+        Status::Broken => Some("broken".into()),
+        Status::LimitDown => Some("limit_down".into()),
+        Status::Recovery => Some("recovery".into()),
+    }
+}
+
+/// `dates`（模拟市场起点到那天）最后一天的全市场。
+#[napi]
+pub fn sim_ashare_universe_day(dates: Vec<String>) -> napi::Result<Vec<NativeUniverseRow>> {
+    let stocks = crate::ashare::market::universe();
+    Ok(crate::ashare::sim::universe_day(&dates)?
+        .into_iter()
+        .map(|row| {
+            let b = row.bar;
+            NativeUniverseRow {
+                symbol: stocks[row.index].symbol.clone(),
+                prev_close: b.prev_close,
+                open: b.open,
+                high: b.high,
+                low: b.low,
+                close: b.close,
+                volume: b.volume,
+                amount: b.amount,
+                change: crate::ashare::market::round4(b.change()),
+                limit_up: row.limit_up,
+                limit_down: row.limit_down,
+                status: status_key(b.status),
+                one_word: b.one_word,
+                up_streak: u32::from(b.up),
+                down_streak: u32::from(b.down),
+                prev_up_streak: row.prev.map_or(0, |p| u32::from(p.up)),
+                prev_status: row.prev.and_then(|p| status_key(p.status)),
+                touch_minute: u32::from(b.touch),
+                breaks: u32::from(b.breaks),
+            }
+        })
+        .collect())
+}
+
+#[napi(object)]
+pub struct NativeBoardRow {
+    pub code: String,
+    pub name: String,
+    pub change: f64,
+    pub rising: u32,
+    pub falling: u32,
+    pub leader_symbol: String,
+    pub leader_name: String,
+    pub leader_change: f64,
+    pub amount: f64,
+    pub float_cap: f64,
+    pub turnover: f64,
+    pub net_inflow: f64,
+    pub limit_ups: u32,
+}
+
+#[napi]
+pub fn sim_ashare_boards(dates: Vec<String>, kind: String) -> napi::Result<Vec<NativeBoardRow>> {
+    let kind = match kind.as_str() {
+        "concept" => crate::ashare::mainline::Kind::Concept,
+        "industry" => crate::ashare::mainline::Kind::Industry,
+        other => return Err(EngineError::Invalid(format!("不认识的板块类型：{other}")).into()),
+    };
+    let stocks = crate::ashare::market::universe();
+    Ok(crate::ashare::sim::boards(&dates, kind)?
+        .into_iter()
+        .map(|b| NativeBoardRow {
+            leader_symbol: stocks[b.leader].symbol.clone(),
+            leader_name: stocks[b.leader].name.clone(),
+            code: b.code,
+            name: b.name,
+            change: b.change,
+            rising: b.rising,
+            falling: b.falling,
+            leader_change: b.leader_change,
+            amount: b.amount,
+            float_cap: b.float_cap,
+            turnover: b.turnover,
+            net_inflow: b.net_inflow,
+            limit_ups: b.limit_ups,
+        })
+        .collect())
+}
+
+#[napi(object)]
+pub struct NativeBreadth {
+    /// 涨停、>7%、5–7%、3–5%、0–3%、平、0–3%、3–5%、5–7%、<−7%、跌停。
+    pub buckets: Vec<u32>,
+    pub amount: f64,
+}
+
+#[napi]
+pub fn sim_ashare_breadth(dates: Vec<String>) -> napi::Result<NativeBreadth> {
+    let (buckets, amount) = crate::ashare::sim::breadth(&dates)?;
+    Ok(NativeBreadth {
+        buckets: buckets.to_vec(),
+        amount,
+    })
+}
+
+fn stock_index(symbol: &str) -> napi::Result<usize> {
+    crate::ashare::market::index_of(symbol)
+        .ok_or_else(|| EngineError::Invalid(format!("模拟市场里没有 {symbol}")).into())
+}
+
+/// 一只票从 `dates` 第一天起的全部日 K。
+#[napi]
+pub fn sim_ashare_history(symbol: String, dates: Vec<String>) -> napi::Result<Vec<NativeDayBar>> {
+    let s = stock_index(&symbol)?;
+    Ok(crate::ashare::market::history(s, &dates)?
+        .into_iter()
+        .zip(dates)
+        .map(|(b, date)| NativeDayBar {
+            date,
+            prev_close: b.prev_close,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+            volume: b.volume,
+            amount: b.amount,
+        })
+        .collect())
+}
+
+/// 一只票 `dates` 最后一天的 240 根分钟 K，按列：开、高、低、收、量。
+#[napi(object)]
+pub struct NativeMinutes {
+    pub open: Float64Array,
+    pub high: Float64Array,
+    pub low: Float64Array,
+    pub close: Float64Array,
+    pub volume: Float64Array,
+}
+
+#[napi]
+pub fn sim_ashare_minutes(symbol: String, dates: Vec<String>) -> napi::Result<NativeMinutes> {
+    let s = stock_index(&symbol)?;
+    let rows = crate::ashare::market::minutes(s, &dates)?;
+    let col = |i: usize| Float64Array::new(rows.iter().map(|r| r[i]).collect());
+    Ok(NativeMinutes {
+        open: col(0),
+        high: col(1),
+        low: col(2),
+        close: col(3),
+        volume: col(4),
+    })
+}

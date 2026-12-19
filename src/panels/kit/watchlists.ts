@@ -46,6 +46,15 @@ export type FlagColor = (typeof FLAG_COLORS)[number]
 const isFlagColor = (value: unknown): value is FlagColor => FLAG_COLORS.includes(value as FlagColor)
 
 /**
+ * 列表颜色（W12，TSP 的分组颜色：`frontend/src/lib/watchlist-group-colors.ts`，MIT，2026-12-04 读）：TSP 是 12 种 Tailwind 色，
+ * 我们用旗标同一套七色（token 里的分类色，CVD 下相邻可分），一个界面里不多一套颜色语义。旗标列表的颜色就是它的旗，不另设。
+ */
+export type ListColor = FlagColor
+
+/** 列表显示用的颜色：旗标列表是旗的颜色，其余是设的颜色，没设是 null。 */
+export const listColor = (list: Pick<Watchlist, 'flag' | 'color'>): ListColor | null => list.flag ?? list.color ?? null
+
+/**
  * favorite：收藏的列表（照 TradingView 的 starred watchlists），切换列表时排在最前。
  * flag：这张是某种颜色的旗标列表（打旗时自动建，名字跟着颜色，不能改名）；每种颜色最多一张。
  */
@@ -56,6 +65,8 @@ export type Watchlist = {
   sort: WatchlistSort | null
   favorite?: true
   flag?: FlagColor
+  /** 列表颜色（W12）；旗标列表不存这个（颜色就是旗）。 */
+  color?: ListColor
   /** 自动起的名字的标记（新建的「自选」「列表 N」、复制的「<原名> 副本」）：界面按当前语言显示，name 只是兜底。 */
   autoName?: ListAutoName
 }
@@ -87,6 +98,8 @@ export type WatchlistAction =
   | { type: 'favorite'; list: string; on: boolean }
   /** 给品种打旗（color 是 null 时摘旗）：先从所有旗标列表里摘掉，再加进这种颜色的列表（没有就建）。 */
   | { type: 'flag'; symbols: string[]; color: FlagColor | null }
+  /** 设列表颜色（W12）；null 去掉颜色。旗标列表的颜色跟着旗，不能设。 */
+  | { type: 'color'; list: string; color: ListColor | null }
 
 /** 新账户有一个空列表。 */
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [
@@ -185,6 +198,9 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
         : null
     const flag = isFlagColor(entry.flag) && !out.some((list) => list.flag === entry.flag) ? entry.flag : null
     const autoName = decodeListAutoName(entry.autoName)
+    // 虚拟视图的标记（全部、未分组）只在内存里，存档里有也不认
+    const stored = autoName && autoName.kind !== 'all' && autoName.kind !== 'ungrouped' ? autoName : undefined
+    const color = !flag && isFlagColor(entry.color) ? entry.color : null
     out.push({
       id: entry.id,
       name: entry.name.trim(),
@@ -192,7 +208,8 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       sort,
       ...(entry.favorite === true ? { favorite: true as const } : {}),
       ...(flag ? { flag } : {}),
-      ...(autoName ? { autoName } : {}),
+      ...(color ? { color } : {}),
+      ...(stored ? { autoName: stored } : {}),
     })
   }
   return out.length ? out : [...DEFAULT_WATCHLISTS]
@@ -460,6 +477,18 @@ export function applyWatchlistAction(
       return added ? flagged(replace(list.id, next)) : same(ok(t`已经在列表里`))
     }
     case 'remove': {
+      // 「全部」「未分组」里移除：从所有列表里去掉（W12）
+      if (isVirtualView(action.list)) {
+        const drop = new Set(action.symbols)
+        let touched = 0
+        const next = lists.map((list) => {
+          const items = list.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref))
+          if (items.length === list.items.length) return list
+          touched++
+          return { ...list, items }
+        })
+        return touched ? { lists: next, result: ok(t`已从 ${plural(touched, { other: '# 个列表' })}去掉`) } : same(ok())
+      }
       const list = find(action.list)
       if (!list) return same(fail(t`列表不存在`))
       const drop = new Set(action.symbols)
@@ -571,6 +600,15 @@ export function applyWatchlistAction(
       const { favorite: _old, ...rest } = list
       return replace(list.id, action.on ? { ...rest, favorite: true } : rest)
     }
+    case 'color': {
+      const list = find(action.list)
+      if (!list) return same(fail(t`列表不存在`))
+      if (list.flag) return same(fail(t`旗标列表的颜色跟着旗，不能改`))
+      if (action.color !== null && !isFlagColor(action.color)) return same(fail(t`不认识的颜色`))
+      if ((list.color ?? null) === action.color) return same(ok())
+      const { color: _old, ...rest } = list
+      return replace(list.id, action.color ? { ...rest, color: action.color } : rest)
+    }
     case 'flag': {
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
@@ -608,3 +646,73 @@ export function toggleSymbol(list: Watchlist, ref: string): { action: WatchlistA
     ? { action: { type: 'remove', list: list.id, symbols: [ref] }, done: t`已从「${watchlistName(list)}」去掉 ${ref}` }
     : { action: { type: 'add', list: list.id, symbols: [ref] }, done: t`已加进「${watchlistName(list)}」：${ref}` }
 }
+
+/**
+ * 自选面板的两个虚拟视图（W12，照 TSP `frontend/src/components/WatchlistGroups.tsx` 的「全部」「未分组」页签，MIT，2026-12-04 读）。
+ * TSP 的「分组」是我们的「列表」（一个品种本来就能在几个列表里），所以：
+ * - 全部：所有列表按列表顺序去重合并，加入时间与价取最先出现的那一条；
+ * - 未分组：全部里，在任何列表里都没归进分组标题行（#468）下面的品种。
+ * 现算、不进存档；面板设置 list 存这两个 id。排序没有列表可存，记在面板设置 viewSort 里。
+ */
+export const ALL_VIEW = '@all'
+export const UNGROUPED_VIEW = '@ungrouped'
+export type VirtualView = typeof ALL_VIEW | typeof UNGROUPED_VIEW
+export const isVirtualView = (id: unknown): id is VirtualView => id === ALL_VIEW || id === UNGROUPED_VIEW
+
+export function virtualWatchlist(
+  lists: readonly Watchlist[],
+  view: VirtualView,
+  sort: WatchlistSort | null,
+): Watchlist {
+  const sectioned = new Set<string>()
+  if (view === UNGROUPED_VIEW)
+    for (const list of lists)
+      for (const group of watchlistGroups(list)) if (group.section) for (const ref of group.refs) sectioned.add(ref)
+  const seen = new Set<string>()
+  const items: WatchlistItem[] = []
+  for (const list of lists)
+    for (const item of list.items) {
+      if (item.type !== 'symbol' || seen.has(item.ref) || sectioned.has(item.ref)) continue
+      seen.add(item.ref)
+      items.push(item)
+    }
+  return {
+    id: view,
+    name: view,
+    autoName: { kind: view === ALL_VIEW ? 'all' : 'ungrouped' },
+    items,
+    sort,
+  }
+}
+
+/** 虚拟视图的排序存成 'column:d' / 'column:a'；空或认不出是不排序。 */
+export function parseViewSort(value: unknown): WatchlistSort | null {
+  if (typeof value !== 'string') return null
+  const match = /^([A-Za-z]{1,32}):([ad])$/.exec(value)
+  return match ? { column: match[1], descending: match[2] === 'd' } : null
+}
+export const encodeViewSort = (sort: WatchlistSort | null): string =>
+  sort ? `${sort.column}:${sort.descending ? 'd' : 'a'}` : ''
+
+/** 自选面板看的东西：列表 id 或虚拟视图；找不到的列表显示第一个（同 resolveWatchlist）。 */
+export const resolveView = (lists: readonly Watchlist[], id: unknown, viewSort?: unknown): Watchlist =>
+  isVirtualView(id) ? virtualWatchlist(lists, id, parseViewSort(viewSort)) : resolveWatchlist(lists, id)
+
+/** 在虚拟视图里加品种、导入时落到哪个列表：第一个不是旗标的列表（都是旗标就第一个）。 */
+export const homeList = (lists: readonly Watchlist[]): Watchlist =>
+  lists.find((list) => !list.flag) ?? lists[0] ?? DEFAULT_WATCHLISTS[0]
+
+/** 一个品种在哪些有颜色的列表里（行上画小圆点用）：旗标列表不算（行上已经有旗），except 是不算的那个列表（当前列表）。 */
+export const colorsOf = (
+  lists: readonly Watchlist[],
+  ref: string,
+  except?: string,
+): { list: Watchlist; color: ListColor }[] =>
+  lists.flatMap((list) =>
+    list.id !== except &&
+    !list.flag &&
+    list.color &&
+    list.items.some((item) => item.type === 'symbol' && item.ref === ref)
+      ? [{ list, color: list.color }]
+      : [],
+  )

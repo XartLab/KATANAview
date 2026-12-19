@@ -37,6 +37,8 @@ export function listAutoNameText(auto: ListAutoName): string {
   }
   if (auto.kind === 'default') return t({ message: '自选', context: 'newdata' })
   if (auto.kind === 'flag') return flagText(auto.color)
+  if (auto.kind === 'all') return t({ message: '全部', context: '自选视图' })
+  if (auto.kind === 'ungrouped') return t({ message: '未分组', context: '自选视图' })
   if (auto.kind === 'list') {
     const n = auto.n
     return t({ message: `列表 ${n}`, context: 'newdata' })
@@ -51,3 +53,25 @@ export const flagName = (color: string): string => listAutoNameText({ kind: 'fla
 /** 界面、日志里显示的名字：有自动名标记就按当前语言翻，否则就是存的名字。 */
 export const watchlistName = (entry: { name: string; autoName?: ListAutoName }): string =>
   entry.autoName ? listAutoNameText(entry.autoName) : entry.name
+
+/** 列表颜色的名字（W12，「列表颜色」菜单里写）：七色同旗标。 */
+export function listColorName(color: string): string {
+  switch (color) {
+    case 'red':
+      return t({ message: '红', context: '列表颜色' })
+    case 'blue':
+      return t({ message: '蓝', context: '列表颜色' })
+    case 'green':
+      return t({ message: '绿', context: '列表颜色' })
+    case 'orange':
+      return t({ message: '橙', context: '列表颜色' })
+    case 'purple':
+      return t({ message: '紫', context: '列表颜色' })
+    case 'cyan':
+      return t({ message: '青', context: '列表颜色' })
+    case 'pink':
+      return t({ message: '粉', context: '列表颜色' })
+    default:
+      return color
+  }
+}

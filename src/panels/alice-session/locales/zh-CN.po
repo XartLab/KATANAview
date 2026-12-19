@@ -7,10 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/alice-session/DataBasis.tsx
 #: src/panels/alice-session/ToolCard.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgctxt "分组的分隔符"
+msgid "；"
+msgstr "；"
 
 #. placeholder {0}: progress.n
 #. placeholder {1}: progress.total
@@ -18,11 +24,29 @@ msgstr "、"
 msgid "· 第 {0} 题，共 {1} 题"
 msgstr "· 第 {0} 题，共 {1} 题"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "（{name}，{when}）"
+msgstr "（{name}，{when}）"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "（{when}）"
+msgstr "（{when}）"
+
 #. placeholder {0}: rows.shown
 #. placeholder {1}: rows.total
 #: src/panels/alice-session/ToolStep.tsx
 msgid "{0} / {1} 行"
 msgstr "{0} / {1} 行"
+
+#. placeholder {0}: lookup.skipped
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 张没扫"
+msgstr "{0} 张没扫"
+
+#. placeholder {0}: lookup.tables
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 张表有"
+msgstr "{0} 张表有"
 
 #. placeholder {0}: rows.shown
 #: src/panels/alice-session/ToolStep.tsx
@@ -53,6 +77,10 @@ msgstr "{tools} 次工具调用"
 #: src/panels/alice-session/BriefCard.tsx
 msgid "「{where}」· {0}"
 msgstr "「{where}」· {0}"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "Agent 交的区间总结"
+msgstr "Agent 交的区间总结"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "Agent 交的稿"
@@ -147,6 +175,18 @@ msgstr "加到哪张图"
 msgid "加到图上"
 msgstr "加到图上"
 
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结"
+msgstr "区间总结"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结没收下"
+msgstr "区间总结没收下"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结认不出"
+msgstr "区间总结认不出"
+
 #: src/panels/alice-session/ToolStep.tsx
 msgid "参数"
 msgstr "参数"
@@ -228,6 +268,10 @@ msgstr "已接受"
 msgid "已放到工作区"
 msgstr "已放到工作区"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到白板"
+msgstr "已放到白板"
+
 #. placeholder {0}: parsed.doc.tradeDate
 #. placeholder {1}: STATES[placed.state]
 #: src/panels/alice-session/BriefCard.tsx
@@ -250,6 +294,10 @@ msgstr "开一格副图，画："
 msgid "思考"
 msgstr "思考"
 
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgstr "总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
 msgstr "指标脚本（不合规）"
@@ -271,9 +319,17 @@ msgstr "按 {0}–{1} 选，{2} 回答"
 msgid "接着问 {name}"
 msgstr "接着问 {name}"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "收起"
+msgstr "收起"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "放到工作区"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到白板"
+msgstr "放到白板"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "放进看板"
@@ -282,6 +338,14 @@ msgstr "放进看板"
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "数据"
 msgstr "数据"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "数据口径"
+msgstr "数据口径"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "数据时刻读不出"
+msgstr "数据时刻读不出"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 #: src/panels/alice-session/spec.tsx
@@ -302,6 +366,10 @@ msgstr "无时间"
 #: src/panels/alice-session/BriefCard.tsx
 msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
 msgstr "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgstr "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 
 #: src/panels/alice-session/agent-name.ts
 msgid "模拟 Agent"
@@ -331,9 +399,17 @@ msgstr "正在打开会话…"
 msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 msgstr "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "没取到，无数据时刻"
+msgstr "没取到，无数据时刻"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "没有连 Agent"
 msgstr "没有连 Agent"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "没能打开研究白板"
+msgstr "没能打开研究白板"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
@@ -342,6 +418,10 @@ msgstr "点「放进看板」才作为草稿落进那一格；不点就只留在
 #: src/panels/alice-session/BriefCard.tsx
 msgid "稿认不出，放不进看板"
 msgstr "稿认不出，放不进看板"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "等 {more} 个"
+msgstr "等 {more} 个"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"

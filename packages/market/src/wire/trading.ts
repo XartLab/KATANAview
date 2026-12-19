@@ -82,12 +82,15 @@ export type EstopResult =
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
 export type MarginSettingResult = { ok: true; setting: MarginSettingView | null } | Rejected
 export type MarginEstimateResult = { ok: true; estimate: MarginEstimate } | Rejected
+export type MarginAccountResult = { ok: true; account: AccountMarginView | null } | Rejected
 
 // ---- 参数 ----
 
 const text = (max: number) => z.string().min(1).max(max)
 const decimal = text(40)
 const optionalDecimal = decimal.nullable().optional()
+/** 止盈止损触发价看哪种价（场所有哪几种见 venues[].triggerPxTypes）。 */
+const triggerPxType = z.enum(['last', 'mark', 'index'])
 /** 客户端生成的意图 id（uuid）：服务按它去重，重试得到的是第一次的结果。 */
 const cid = text(64)
 const account = text(128)
@@ -105,8 +108,12 @@ export const orderRequestSchema = z
     stopPrice: optionalDecimal,
     takeProfit: optionalDecimal,
     stopLoss: optionalDecimal,
+    takeProfitTrigger: triggerPxType.nullable().optional(),
+    stopLossTrigger: triggerPxType.nullable().optional(),
     /** 有效期（#407）：账户绑的场所支持哪几种由网关校验；不给是 GTC。 */
     tif: z.enum(['GTC', 'IOC', 'FOK', 'post_only']).optional(),
+    /** 只减仓：会加仓或开出反向仓位的由网关拒。 */
+    reduceOnly: z.boolean().optional(),
     comment: z.string().max(400).optional(),
   })
   .strict()
@@ -181,7 +188,13 @@ export const paperAccountInputSchema = z
 export type PaperAccountInput = z.input<typeof paperAccountInputSchema>
 
 const amendPatch = z
-  .object({ qty: decimal.optional(), price: decimal.optional(), stopPrice: decimal.optional() })
+  .object({
+    qty: decimal.optional(),
+    price: decimal.optional(),
+    stopPrice: decimal.optional(),
+    /** 止盈止损腿的触发价看哪种价（止盈止损单才能改）。 */
+    triggerPxType: triggerPxType.optional(),
+  })
   .strict()
 const target = z.object({ accountId: account, instrument }).strict()
 const marginChange = z.discriminatedUnion('kind', [
@@ -227,7 +240,34 @@ export const TRADING_OPS = {
   'protection.set': {
     kind: 'request',
     roles: UI,
-    params: z.object({ cid, account, instrument, takeProfit: optionalDecimal, stopLoss: optionalDecimal }).strict(),
+    params: z
+      .object({
+        cid,
+        account,
+        instrument,
+        takeProfit: optionalDecimal,
+        stopLoss: optionalDecimal,
+        takeProfitTrigger: triggerPxType.optional(),
+        stopLossTrigger: triggerPxType.optional(),
+      })
+      .strict(),
+  },
+  // 挂着的入场单上挂、改、撤止盈止损（图上从委托药丸拖出 TP / SL）：给价是设置，null 撤那一边，不给不动
+  'order.brackets': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        order: text(128),
+        takeProfit: optionalDecimal,
+        stopLoss: optionalDecimal,
+        takeProfitTrigger: triggerPxType.optional(),
+        stopLossTrigger: triggerPxType.optional(),
+        /** 「原生随单止盈止损」设置开着：交易所能随单挂、这张单没成交时撤了带随单止盈止损重挂。 */
+        nativeAttach: z.boolean().optional(),
+      })
+      .strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
   'account.paper.open': {
@@ -279,6 +319,8 @@ export const TRADING_OPS = {
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
   'margin.setting': { kind: 'request', roles: UI, params: z.object({ account, instrument }).strict() },
   'margin.estimate': { kind: 'request', roles: UI, params: z.object({ request: orderRequestSchema }).strict() },
+  // 账户的保证金读数（余额、权益、占用、可用、维持保证金）：台账面板顶上的账户条读；没有场所的账户（手工、导入）回 null。
+  'margin.account': { kind: 'request', roles: UI, params: z.object({ account }).strict() },
   'ledger.annotate': {
     kind: 'request',
     roles: UI,
@@ -442,6 +484,22 @@ export type MarginEstimate = {
   liquidationPrice: string | null
 }
 
+/** 账户的保证金读数；金额是账户币种的十进制串，算不出（缺最新价、没记过资金）是 null。 */
+export type AccountMarginView = {
+  accountId: string
+  currency: string
+  balance: string | null
+  equity: string | null
+  crossMargin: string | null
+  isolatedMargin: string | null
+  reserved: string | null
+  available: string | null
+  maintenance: string | null
+  unrealized: string | null
+  missingPrice: string[]
+  fundsKnown: boolean
+}
+
 /** trading.watch 里「待核实」的订单：发出去以后没收到场所的回话，不自动重发。 */
 export type UnverifiedOrder = { orderId: string; accountId: string; venue: string; since: number }
 
@@ -465,6 +523,10 @@ export type TradingState = {
     provider?: string
     amend: boolean
     tifs: ('GTC' | 'IOC' | 'FOK' | 'post_only')[]
+    /** 止盈止损触发价能选哪几种价：模拟盘最新价与标记价，OKX 再加指数价。 */
+    triggerPxTypes?: ('last' | 'mark' | 'index')[]
+    /** false：挂单上不能后挂止盈止损（QMT）；不给是能。 */
+    brackets?: false
     state: 'ready'
   }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */

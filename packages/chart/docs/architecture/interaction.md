@@ -20,18 +20,23 @@
   按钮是图表根元素里的 DOM，不是画布，键盘、读屏、测试都认得；颜色走 `ChartColors`。选项 `buttons.navigation` / `buttons.pane` 定显示：
   `always`、`hover`、`hidden`（不在 DOM 里）。`hover` 时导航按钮在「人在图上」时出现：指针进了图根元素（按钮也是根元素的子节点，指到按钮上不算离开）、手指按下（触屏没有悬停，抬起后再留 `TOUCH_HOLD_MS` = 3 秒才淡出）、
   或键盘焦点在图上（焦点在根元素里，或在包着根元素的可聚焦元素上，且是键盘引起的 `:focus-visible`；点按钮点出来的焦点不算，不然点一下就再也不收起），逻辑在 `src/view/engagement.ts`；窗格按钮只出现指针所在那一格的；
-  指针移到按钮上时十字线藏起。导航按钮：缩小 / 放大一次 1.25 倍（跟键盘 Ctrl + ↑ / ↓ 一样）、向左 / 右滚可见宽度的四分之一（补间，连点接着上一次的目标滚）、
+  指针移到按钮上时十字线藏起。按钮盖在画布上，看得见的导航按钮组与「回到最新」的矩形每帧经 `Frame.covers` 交给可画层（按常量算，不读 DOM），上层画布的悬停牌据此躲开，不被按钮盖住。导航按钮：缩小 / 放大一次 1.25 倍（跟键盘 Ctrl + ↑ / ↓ 一样）、向左 / 右滚可见宽度的四分之一（补间，连点接着上一次的目标滚）、
   重置（同 `resetView`）。窗格按钮：上移 / 下移（跟相邻的副图换位）、折叠 / 展开、最大化 / 还原；首格不能上移，末格不能下移。
   点按钮时图先改、再发 `PaneChange` 给宿主存；折叠的细条两边的分隔线拖不动，细条上的价格轴不响应。
 - **单击 / 双击**：拖过 3px 的松手不算单击；坐标轴上不发事件。**中键**点一下发 `subscribeMiddleClick`（松手时的 auxclick，同样 3px 容差、坐标轴上不发），中键不拖图表。
 - **拖可画层**（照 TradingView 拖委托线、告警线）：按在命中结果带 `drag` 的可画层上（如开了 `draggable` 的价格线），
   挪过 3px 才算拖，这时不平移图表，指针的位置交给它（限在窗格里）；松手调 `end`，Esc 或指针被打断调 `cancel`。没挪过算单击。
+  价格线标签条上开了 `draggable` 的小块是**把手**（照 TradingView 新版从持仓标签条上拖出 TP / SL）：线不动，拖动事件带 `handle`；
+  给了 `step`（最小价位）的线，拖到的价吸附到它的整数倍。拖的时候 1:1 跟手，不走动画。
+  标签条上下的虚线小块（`ghosts`）同样是把手，悬停才露、才命中。药丸样式（`tagStyle: 'pill'`）的价格线：悬停的命中变了（`hoverChanged`，id 是线的或以 `线 id:` 开头）就露出握把与 ⊖；
+  ⊖ 命中 `线 id:close`，左边的圆钮（`buttons`）命中 `线 id:key`。圆钮收起时指针还在线上，⊖ 等指针离开一次才露、才命中（⊖ 与 ⟲ 同一个位置）。
+  悬停或拖着的药丸经 `crosshairGaps` 报它占的矩形（含圆钮、⊖），上层画十字线时按奇偶规则挖掉这些矩形，横线竖线都不穿过药丸（照 TradingView）。
 - **光标**（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：绘图区里的鼠标指针由
   `crosshair.mode` 定（`src/view/cursors.ts`）。`normal` 是十字线，指针是十字；`hidden` 是帮助中心说的 "The classic arrow without a crosshair"，
   系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取
   `colors.crosshairLabel`，随主题走）。圆点用 CSS 图片指针而不画在画布上：指针本身就是点，没有画布晚一帧的拖尾。
   三种都不影响其余区域：命中的可画层用它自己的指针，拖图是抓手，价格轴、时间轴、分隔线照旧；选项改了（`optionsChanged`），
-  鼠标停着不动也马上换（`Interaction.refreshCursor`）。`dot`、`hidden` 不画十字线，十字线事件（图例读数）照常发。
+  鼠标停着不动也马上换（`Interaction.refreshCursor`）。`dot`、`hidden`、`eraser` 不画十字线，十字线事件（图例读数）照常发。
 - **十字线吸附**（`crosshair.snap`，取价在 `src/model/crosshair-snap.ts`，应用在 `chart-view.ts` 的 `snapped`）：只在画着十字线（`normal`）、
   指针在主图里时吸；横线挪到指针所在那根柱的开高低收之一，竖线仍在柱的正中。候选价全换成像素、按离指针的像素距离取最近的
   （照 lightweight-charts 5.2.1 的 `Magnet` / `MagnetOHLC`，2026-10-10 读自它的 `src/model/magnet.ts`）；画着开高低收的图型候选是四个价，

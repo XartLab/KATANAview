@@ -83,16 +83,23 @@ async function rendered(id: string): Promise<{ tables: string[]; values: string[
 }
 
 describe('A 股工具的渲染输出：金额与读数写万 / 亿，不出现 M / B', () => {
-  it('每个 A 股工具渲染出来的表与读数里没有英文量级写法', async () => {
+  // 一个工具一条（#2743）：原来 54 个工具挤在一条里约 2.6 秒，CI 负载下翻倍就越过 5 秒默认超时；
+  // 拆开后单条最慢的 cn-similar-days 本机约 0.5 秒。各条按声明顺序串行跑，下面的汇总条读它们记下的数。
+  const amountsByTool = new Map<string, number>()
+
+  it.each(ashareTools.map((tool) => tool.id))('%s 渲染出来的表与读数里没有英文量级写法', async (id) => {
+    const out = await rendered(id)
     let amounts = 0
-    for (const tool of ashareTools) {
-      const out = await rendered(tool.id)
-      for (const chunk of [...out.tables, ...out.values]) {
-        expect(chunk, `${tool.id}: ${chunk.slice(0, 200)}`).not.toMatch(ENGLISH_UNIT)
-        if (/[万亿]/.test(chunk)) amounts += 1
-      }
+    for (const chunk of [...out.tables, ...out.values]) {
+      expect(chunk, `${id}: ${chunk.slice(0, 200)}`).not.toMatch(ENGLISH_UNIT)
+      if (/[万亿]/.test(chunk)) amounts += 1
     }
-    // 防的是整个扫描什么都没扫到：好几个工具的表与读数里真有万 / 亿。
+    amountsByTool.set(id, amounts)
+  })
+
+  it('上面每个工具都扫到了，且好几个工具的表与读数里真有万 / 亿（防整个扫描什么都没扫到）', () => {
+    expect(amountsByTool.size).toBe(ashareTools.length)
+    const amounts = [...amountsByTool.values()].reduce((sum, count) => sum + count, 0)
     expect(amounts).toBeGreaterThan(8)
   })
 

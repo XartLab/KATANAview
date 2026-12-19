@@ -844,6 +844,60 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-phase.title', message: '情绪周期' }),
+        'cn-market-phase',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-phase.reference',
+            message: 'KATANA 内置分析工具 · 冰点到高潮的周期阶段与驱动量（照 tick-stock-panel 的 market_phase）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-mainline.title', message: '市场主线' }),
+        'cn-mainline',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-mainline.reference',
+            message: 'KATANA 内置分析工具 · 按题材聚合涨停梯队的主线分排行（照 tick-stock-panel 的 market_mainline）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-day-ladder.title', message: '日线梯队' }),
+        'cn-day-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-day-ladder.reference',
+            message: 'KATANA 内置分析工具 · 由日线推的连板与连跌梯队（照 tick-stock-panel 的 limit_ladder）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rank-rotation.title', message: '板块涨幅轮动' }),
+        'cn-board-rank-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
+            message: 'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-members.title', message: '题材成分' }),
+        'cn-theme-members',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-members.reference',
+            message: 'KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-panel 的板块成分）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-abnormal-edge.title', message: '异动边缘' }),
+        'cn-abnormal-edge',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-abnormal-edge.reference',
+            message: 'KATANA 内置分析工具 · 离交易所异常波动阈值近的票（照 tick-stock-panel 的 abnormal_moves）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-similar-days.title', message: '历史上类似的日子' }),
         'cn-similar-days',
         () =>
@@ -901,6 +955,26 @@ export const CATALOG: readonly CatalogEntry[] = [
             id: 'panel.analysis-tool.cn-board-members.reference',
             message:
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rotation.title', message: '板块盘中轮动' }),
+        'cn-board-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rotation.reference',
+            message:
+              'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-financials.title', message: '财务分析' }),
+        'cn-financials',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-financials.reference',
+            message:
+              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）',
           }),
       ),
     ],

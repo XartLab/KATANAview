@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // A 股龙虎榜的标准数据集（#628，跟踪票 #626）：日榜 cn.dragonTiger 与一只票的买卖前五席位 cn.dragonTigerSeats。字段与单位只在这里定义。
@@ -36,15 +36,15 @@ export const CN_DRAGON_TIGER: DatasetDefinition = {
     field('price', 'Close', 'number', 'value', CNY),
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
     field('netBuyAmount', 'Net buy', 'number', 'value', CNY),
-    field('buyAmount', 'Buy', 'number', 'value', CNY),
-    field('sellAmount', 'Sell', 'number', 'value', CNY),
-    field('dealAmount', 'Board turnover', 'number', 'value', CNY),
+    additive(field('buyAmount', 'Buy', 'number', 'value', CNY)),
+    additive(field('sellAmount', 'Sell', 'number', 'value', CNY)),
+    additive(field('dealAmount', 'Board turnover', 'number', 'value', CNY)),
     /** 那只票当天的总成交额（上游的 ACCUM_AMOUNT）。 */
-    field('amount', 'Turnover value', 'number', 'value', CNY),
+    additive(field('amount', 'Turnover value', 'number', 'value', CNY)),
     field('netBuyRatio', 'Net buy / turnover', 'number', 'percent', PERCENT),
     field('dealRatio', 'Board turnover / turnover', 'number', 'percent', PERCENT),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
-    field('floatMarketCap', 'Float market cap', 'number', 'value', CNY),
+    additive(field('floatMarketCap', 'Float market cap', 'number', 'value', CNY)),
     field('change1d', 'Change after 1 day', 'number', 'percent', PERCENT),
     field('change2d', 'Change after 2 days', 'number', 'percent', PERCENT),
     field('change5d', 'Change after 5 days', 'number', 'percent', PERCENT),
@@ -92,9 +92,9 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
     field('seatCode', 'Seat code', 'text', 'category'),
     /** 机构专用席位（上游不给具体机构）。 */
     field('institution', 'Institution', 'boolean', 'category'),
-    field('buyAmount', 'Buy', 'number', 'value', CNY),
+    additive(field('buyAmount', 'Buy', 'number', 'value', CNY)),
     field('buyRatio', 'Buy / turnover', 'number', 'percent', PERCENT),
-    field('sellAmount', 'Sell', 'number', 'value', CNY),
+    additive(field('sellAmount', 'Sell', 'number', 'value', CNY)),
     field('sellRatio', 'Sell / turnover', 'number', 'percent', PERCENT),
     field('netAmount', 'Net', 'number', 'value', CNY),
     field('reason', 'Listing reason', 'text', 'category'),

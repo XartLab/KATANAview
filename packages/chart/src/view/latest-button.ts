@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartLabelId } from '../model/labels'
-import type { ChartColors } from '../model/types'
+import type { ChartColors, LegendBox } from '../model/types'
 
 // 回到最新（照 TradingView 的「滚动到最新的 K 线」）：最新一根滚出视野时在主图右下角淡入，点了平滑滚回去。
 
@@ -15,6 +15,8 @@ export type LatestButton = {
   relabel(): void
   /** away：最新一根在不在视野外；axisWidth / axisHeight 决定它离右下角多远。 */
   sync(away: boolean, axisWidth: number, axisHeight: number): void
+  /** 按钮此刻盖在图上的矩形（相对图表左上角的 CSS 像素，传图表的宽高）；藏起时是 null。悬停牌据此躲开它，同导航按钮的 cover。 */
+  cover(chartWidth: number, chartHeight: number): LegendBox | null
 }
 
 /** onEnter：鼠标移上按钮时（外面藏起十字线）。 */
@@ -44,6 +46,7 @@ export function createLatestButton(
     button.style.filter = ''
   })
   let shown = false
+  let place = { right: 0, bottom: 0 }
 
   return {
     relabel,
@@ -54,14 +57,26 @@ export function createLatestButton(
       button.style.boxShadow = '0 2px 8px rgba(0,0,0,.35)'
     },
     sync(away, axisWidth, axisHeight) {
-      button.style.right = `${axisWidth + BUTTON.gap}px`
-      button.style.bottom = `${axisHeight + BUTTON.gap}px`
+      place = { right: axisWidth + BUTTON.gap, bottom: axisHeight + BUTTON.gap }
+      button.style.right = `${place.right}px`
+      button.style.bottom = `${place.bottom}px`
       if (away === shown) return
       shown = away
       button.style.opacity = away ? '1' : '0'
       button.style.transform = away ? 'scale(1)' : 'scale(.85)'
       button.style.pointerEvents = away ? 'auto' : 'none'
       button.tabIndex = away ? 0 : -1
+    },
+    cover(chartWidth, chartHeight) {
+      if (!shown) return null
+      // 28px 的圆加 1px 的边（content-box）。
+      const size = BUTTON.size + 2
+      return {
+        left: chartWidth - place.right - size,
+        top: chartHeight - place.bottom - size,
+        width: size,
+        height: size,
+      }
     },
   }
 }

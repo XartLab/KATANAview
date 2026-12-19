@@ -11,7 +11,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { inputClass } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { homeList, isVirtualView, resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { watchlistName } from '../kit/watchlist-name'
 import { parseImport } from './import-codes'
 
@@ -52,7 +52,8 @@ function ImportForm({ ctx, onClose }: { ctx: PanelDialogProps['ctx']; onClose: (
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
-  const list = resolveWatchlist(lists, ctx.settings.list)
+  // 在「全部」「未分组」里导入：加进第一个普通列表
+  const list = isVirtualView(ctx.settings.list) ? homeList(lists) : resolveWatchlist(lists, ctx.settings.list)
   const listName = watchlistName(list)
   const [text, setText] = useState('')
   const [error, setError] = useState('')

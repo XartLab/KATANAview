@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import {
+  attachFieldError,
+  budgetDraftOf,
+  engineInstrumentFor,
+  instanceActions,
+  instanceNameOf,
+  paramLabel,
+  parseOptionalBudget,
+  suggestInstanceName,
+} from './run-center-model'
+
+// 挂策略的表单逻辑（k-atana attach.py）：图表品种换成引擎的品种、实例名的建议、可不填的额度、删除只给停了的实例。
+// 点击路径（挂上两个、停一个、重启引擎后恢复、删掉）在真浏览器里验过，截图在 PR。
+
+void activateLocale('zh-CN')
+
+const INSTRUMENTS = ['BTC-USDT-SWAP.OKX', 'BTC-USDT.OKX', 'ETH-USDT-SWAP.OKX', 'ETH-USDC.OKX', '1INCH-USDT-SWAP.OKX']
+
+describe('图表品种 → 引擎品种', () => {
+  it('永续认 -PERP，现货认没有后缀的，只在引擎给的品种里找', () => {
+    expect(engineInstrumentFor('BTCUSDT-PERP.OKX', INSTRUMENTS)).toBe('BTC-USDT-SWAP.OKX')
+    expect(engineInstrumentFor('BTCUSDT.OKX', INSTRUMENTS)).toBe('BTC-USDT.OKX')
+    expect(engineInstrumentFor('1INCHUSDT-PERP.OKX', INSTRUMENTS)).toBe('1INCH-USDT-SWAP.OKX')
+    expect(engineInstrumentFor('ETHUSDC.OKX', INSTRUMENTS)).toBe('ETH-USDC.OKX')
+  })
+
+  it('别的交易所、引擎没有的、没有品种都是 null（不跨交易所猜）', () => {
+    expect(engineInstrumentFor('BTCUSDT.BINANCE', INSTRUMENTS)).toBeNull()
+    expect(engineInstrumentFor('SOLUSDT-PERP.OKX', INSTRUMENTS)).toBeNull()
+    expect(engineInstrumentFor('ETHUSDC-PERP.OKX', INSTRUMENTS)).toBeNull()
+    expect(engineInstrumentFor(null, INSTRUMENTS)).toBeNull()
+  })
+})
+
+describe('实例名', () => {
+  it('策略编号每段首字母 + 基础币；重了加序号；不超过 20 个字', () => {
+    expect(suggestInstanceName('trend_donchian', 'BTC-USDT-SWAP.OKX', [])).toBe('td_btc')
+    expect(suggestInstanceName('trend_donchian', 'BTC-USDT-SWAP.OKX', ['td_btc', 'td_btc_2'])).toBe('td_btc_3')
+    expect(suggestInstanceName('funding_arb', null, [])).toBe('funding_arb')
+    const long = suggestInstanceName('a_b', 'VERYLONGTOKENNAME123-USDT-SWAP.OKX', [])
+    expect(long.length).toBeLessThanOrEqual(20)
+    expect(long).toMatch(/^[A-Za-z0-9_]{1,20}$/)
+  })
+
+  it('实例编号里取实例名（Trend-td_btc → td_btc）', () => {
+    expect(instanceNameOf('Trend-td_btc')).toBe('td_btc')
+  })
+})
+
+describe('额度可不填', () => {
+  it('三项都空是不设；填了就三项都要大于 0', () => {
+    expect(parseOptionalBudget(budgetDraftOf(null))).toEqual({ ok: true, budget: undefined })
+    expect(parseOptionalBudget({ maxPosition: '1', maxOrderNotional: '3000', drawdownStop: '50' })).toEqual({
+      ok: true,
+      budget: { maxPosition: '1', maxOrderNotional: '3000', drawdownStop: '50' },
+    })
+    const partial = parseOptionalBudget({ maxPosition: '1', maxOrderNotional: '', drawdownStop: '0' })
+    expect(partial.ok).toBe(false)
+    expect(!partial.ok && Object.keys(partial.errors).sort()).toEqual(['drawdownStop', 'maxOrderNotional'])
+  })
+})
+
+describe('删除与字段错误', () => {
+  it('只有停了的、出错的实例能删', () => {
+    expect(instanceActions('stopped')).toEqual(['remove'])
+    expect(instanceActions('error')).toEqual(['stop', 'remove'])
+    expect(instanceActions('running')).not.toContain('remove')
+    expect(instanceActions('paused')).not.toContain('remove')
+  })
+
+  it('服务回的英文按字段翻成界面的话', () => {
+    expect(attachFieldError('instrument', 'pick an instrument')).toBe('选一个品种')
+    expect(attachFieldError('instrument', '"X" is not tradable on this engine')).toBe('引擎的品种里没有它')
+    expect(attachFieldError('entry_period', 'must be >= 2')).toBe('不能小于 2')
+  })
+})
+
+describe('paramLabel', () => {
+  it('中文标题接单位，没有标题露出键名', () => {
+    expect(paramLabel('risk', { title: '单笔风险', unit: 'USDT' })).toBe('单笔风险（USDT）')
+    expect(paramLabel('sides', { title: '方向' })).toBe('方向')
+    expect(paramLabel('bar', {})).toBe('bar')
+  })
+})

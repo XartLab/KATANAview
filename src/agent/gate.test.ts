@@ -77,6 +77,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'packs.get': { args: ['macro-calendar'] },
   'datasets.list': { args: [] },
   'datasets.read': { args: ['sim.movers'] },
+  'datasets.lookup': { args: ['600519'] },
+  'datasets.health': { args: [] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },

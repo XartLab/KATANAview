@@ -818,6 +818,27 @@ describe('控制台状态', () => {
     expect(got).toHaveLength(2)
   })
 
+  it('quickTrade：快捷买卖只递给这一张图、不进存档；不是图表的面板不收；Agent 不能发（只能给建议）', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const peer = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(chart, { type: 'group', group: 'A' })
+    controller.panelAction(peer, { type: 'group', group: 'A' })
+    const got: unknown[] = []
+    const peerGot: unknown[] = []
+    controller.link.subscribe(chart, (message) => got.push(message))
+    controller.link.subscribe(peer, (message) => peerGot.push(message))
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'quickTrade', side: 'buy' })).toEqual({ ok: true })
+    expect(got).toEqual([{ type: 'quickTrade', side: 'buy' }])
+    expect(peerGot).toEqual([])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
+    expect(controller.panelAction(chart, { type: 'quickTrade', side: 'sell' }, { agent: 'claude' }).ok).toBe(false)
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'quickTrade', side: 'buy' }).ok).toBe(false)
+    expect(got).toHaveLength(1)
+  })
+
   it('最近品种：面板换品种成功就记进个人偏好，最新的在前、不重复、最多 5 个；失败的与清空不记', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -1005,7 +1026,7 @@ describe('控制台状态', () => {
     })
     const before = controller.store.state.prefs.connections.find((c) => c.id === 'cabc')
     expect(before?.on).toBe(false)
-    controller.setOneTap(true)
+    controller.setConfirmAbove('100')
     expect(controller.store.state.prefs.connections.find((c) => c.id === 'cabc')?.on).toBe(false)
   })
 
@@ -1322,17 +1343,17 @@ describe('控制台状态', () => {
     })
   })
 
-  it('一键交易开关：默认关、存进个人偏好（跨标签页现读）、存档里不是 true 的一律当关', () => {
+  it('确认门槛：默认空（不确认）、存进个人偏好（跨标签页现读）、存档里不是字符串的当空', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
-    expect(controller.store.state.prefs.oneTap).toBe(false)
-    controller.setOneTap(true)
-    expect(controller.store.state.prefs.oneTap).toBe(true)
-    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(true)
-    controller.setOneTap(false)
-    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: 'yes' }))
-    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
+    expect(controller.store.state.prefs.confirmAbove).toBe('')
+    controller.setConfirmAbove(' 1000 ')
+    expect(controller.store.state.prefs.confirmAbove).toBe('1000')
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('1000')
+    controller.setConfirmAbove('')
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('')
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ confirmAbove: 5 }))
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('')
   })
 
   it('当前交易账户（#1702）：下单面板与盘口共用，存进个人偏好（跨标签页现读）、存档里不是字符串的当没选', () => {
@@ -1360,7 +1381,7 @@ describe('控制台状态', () => {
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ displayZone: 'Mars/Olympus' }))
     expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
     // 旧存档里没有这一项：直接用默认，不写迁移
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: true }))
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ confirmAbove: '5' }))
     expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
   })
 

@@ -1,31 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 研究工作流的 HTTP 接口（M3，#1993；决策记录 2026-11-15「脚本策略接口」），只给 ui 角色（agent 角色 403）：
-//   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep}
-//                            → {trades, fills, equity, skipped}；脚本编译不过、超时 → 422 {error: 'script', message}
-//   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol}], interval}
-//                            → {rows: [{symbol, time, values, previous} | {symbol, error}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null）
+//   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep, ashare?, benchmark?}
+//                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
+//                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
+//                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
+//   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?, asset?}], interval, asOf?}
+//                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
+//                            last 是最后一根的行情（开高低收量、前收、成交额）；asOf（'YYYY-MM-DD'，只配日线）是看哪个交易日，取到那天为止、那天没有就是那一行取不到
+//   POST /research/universe  {dataSource, universe: {kind: 'limitUp' | 'all', asset: 'stock' | 'fund'}, asOf?}
+//                            → {ok: true, members: [{symbol, name}], asOf, note?} | {ok: false, error, message}；页面拿名单自己分批发 /research/scan（进度、可取消）
 // 回测的 K 线随请求交来（图上同一段，交易标记与图上的根一一对得上）；扫描由服务按品种自己取 K 线（这个人看得到的数据源，测试车道是车道的模拟行情）。
 // 脚本与模拟成交都在 Worker 线程里跑（script-runner.ts，超时结束线程），成交交给执行包的回放撮合（simulateStrategy → matchBar），不碰任何账户。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import { PAPER_DEFAULTS } from '@katanaview/execution/paper-defaults'
+import type { AshareSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import { type Frame, parseFrame } from '@katanaview/market/frames'
+import { limitPrices } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
 import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { SourceHub } from '../sources.ts'
+import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
+import { scanSet } from './scan-set.ts'
 import type { ScriptRunner } from './script-runner.ts'
+import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
 export const RESEARCH_PATH = '/research'
 /** 一次回测最多几根（起步值，待定，#2017）：0036 实测 10 万根 EMA 19 ms，卡的是请求体大小（2 万根约 1.2 MB 的 JSON）。 */
 export const MAX_BACKTEST_BARS = 20_000
-/** 一次扫描最多几个品种、每个品种取几根（起步值，待定，#2017）。 */
-export const MAX_SCAN_SYMBOLS = 100
+/** 一次请求最多扫几个品种、每个品种取几根（起步值，待定，#2017）：TradingView 自选列表上限 1000（帮助中心「How many symbols can I add to the watchlist」，2026-11-27 读），
+ * Pine Screener 只看最后 500 根（Pine Screener 的要求与限制页，同日读）；一次请求的 500 只是我们定的批大小，全市场由页面分批发。 */
+export const MAX_SCAN_SYMBOLS = 500
 export const SCAN_BARS = 500
 /** 请求体上限：2 万根 × 6 个数约 1.2 MB，加上源码（最多 32,000 字，见 definition.ts 的 MAX_SCRIPT_CHARS）。 */
 const MAX_REQUEST = 4 * 1024 * 1024
-/** 扫描时取一个品种的 K 线最多等多久（起步值，待定，#2017）：一个品种卡住不拖住整张表，超时的那行写原因。 */
-const SCAN_FETCH_TIMEOUT = 15_000
 /** 输出槽、参数的个数上限：同 definition.ts 的 MAX_OUTPUTS、MAX_INPUTS。 */
 const MAX_SLOTS = 16
 const MAX_INPUTS = 16
@@ -33,10 +43,20 @@ const MAX_SOURCE = 32_000
 const QTY_TYPES = ['fixed', 'percent_of_equity', 'cash'] as const
 const DECIMAL = /^\d+(\.\d+)?$/
 const INTERVAL = /^[A-Za-z0-9]{1,8}$/
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+/** 取品种集合（涨停池、全市场名单）最多等多久（起步值，待定，测量票 #2391）。 */
+const UNIVERSE_TIMEOUT = 30_000
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+function readUniverse(value: unknown, asOf: string | null): UniverseRequest | null {
+  if (!isRecord(value)) return null
+  if (value.kind !== 'limitUp' && value.kind !== 'all') return null
+  if (value.asset !== 'stock' && value.asset !== 'fund') return null
+  return { kind: value.kind, asset: value.asset, asOf }
+}
 
 type ScriptJob = { source: string; slots: number; inputs: Float64Array }
 
@@ -81,6 +101,120 @@ function readSettings(body: Record<string, unknown>): StrategySettings | null {
   }
 }
 
+/** 涨跌幅随日期变（规则表按日期分层：ST 主板 2026-07-06 起由 5% 改 10% 之类）：from 起适用 percent，按 from 升序；第一段之前用 priceLimitPercent。 */
+export type LimitSchedule = { from: number; percent: number | null }[]
+
+type AshareIn = {
+  settlement: 'T+0' | 'T+1'
+  priceLimitPercent: number | null
+  limitSchedule: LimitSchedule
+  lot: { min: number; step: number; max?: number }
+  /** 卖出收不收印花税：只对股票收，ETF 与可转债不收（来源待核对）。 */
+  stampDuty: boolean
+}
+
+/** 费率取模拟盘默认值（execution/paper-defaults.ts，页面碰不到执行包，数从这里来）；不收印花税时印花税率为 0。 */
+export function ashareFees(stampDuty: boolean): AshareSettings['fees'] {
+  const { commissionRate, commissionMin, stampRate, transferRate } = PAPER_DEFAULTS.ashare
+  return {
+    commissionRate: Number(commissionRate),
+    commissionMin: Number(commissionMin),
+    stampRate: stampDuty ? Number(stampRate) : 0,
+    transferRate: Number(transferRate),
+  }
+}
+
+const isLimitSchedule = (value: unknown): value is LimitSchedule =>
+  Array.isArray(value) &&
+  value.length <= 10_000 &&
+  value.every(
+    (entry, index) =>
+      isRecord(entry) &&
+      isFiniteNumber(entry.from) &&
+      (entry.percent === null || (isFiniteNumber(entry.percent) && entry.percent > 0)) &&
+      (index === 0 || entry.from > (value[index - 1] as { from: number }).from),
+  )
+
+/** 请求里的 A 股约束：没写是 undefined（不约束），写坏了是 null。 */
+function readAshare(body: Record<string, unknown>): AshareIn | null | undefined {
+  const { ashare } = body
+  if (ashare === undefined) return undefined
+  if (!isRecord(ashare) || !isRecord(ashare.lot)) return null
+  const { settlement, priceLimitPercent, lot, stampDuty, limitSchedule } = ashare
+  if (typeof stampDuty !== 'boolean') return null
+  if (limitSchedule !== undefined && !isLimitSchedule(limitSchedule)) return null
+  if (settlement !== 'T+0' && settlement !== 'T+1') return null
+  if (priceLimitPercent !== null && (!isFiniteNumber(priceLimitPercent) || priceLimitPercent <= 0)) return null
+  if (!isFiniteNumber(lot.min) || lot.min < 1 || !isFiniteNumber(lot.step) || lot.step < 1) return null
+  if (lot.max !== undefined && (!isFiniteNumber(lot.max) || lot.max < lot.min)) return null
+  return {
+    settlement,
+    priceLimitPercent,
+    limitSchedule: limitSchedule ?? [],
+    lot: { min: lot.min, step: lot.step, ...(lot.max === undefined ? {} : { max: lot.max }) },
+    stampDuty,
+  }
+}
+
+const BEIJING = 8 * 3_600_000
+const beijingDay = (time: number) => Math.floor((time + BEIJING) / 86_400_000)
+
+/**
+ * 每根 K 线的涨跌停价与交易日序号（北京时间的日历日，周末与休市日本来就没有 K 线）。前收盘取上一个交易日最后一根的收盘价：
+ * 不是交易所口径的前收（除权除息日会差），也没法从 K 线推新股前几天不设涨跌幅，所以第一天与前收不明的天是 null（不拦）；
+ * 图上开了复权时价格是复权价，涨跌停价会跟着偏，报告里写明（页面一侧）。
+ */
+export function ashareBarLimits(
+  bars: readonly StrategyBar[],
+  tickSize: number,
+  priceLimitPercent: number | null,
+  schedule: LimitSchedule = [],
+): { limits: ({ up: number; down: number } | null)[]; days: number[] } {
+  const days: number[] = []
+  const limits: ({ up: number; down: number } | null)[] = []
+  let previousClose: number | null = null
+  let lastClose: number | null = null
+  let day = Number.NaN
+  let index = -1
+  let percent = priceLimitPercent
+  let next = 0
+  for (const bar of bars) {
+    while (next < schedule.length && schedule[next]!.from <= bar.time) percent = schedule[next++]!.percent
+    const today = beijingDay(bar.time)
+    if (today !== day) {
+      day = today
+      index++
+      previousClose = lastClose
+    }
+    days.push(index)
+    limits.push(previousClose === null ? null : limitPrices({ priceLimitPercent: percent }, previousClose, tickSize))
+    lastClose = bar.close
+  }
+  return { limits, days }
+}
+
+/**
+ * 日线基准（沪深 300）：取回来的日线对齐到每根 K 线；日线及更粗的图（周期单位 D、W、MN）取当天的收盘，日内的图取上一个交易日的收盘（当天的还没收）。
+ * 周期按图表实际周期定，不按相邻 K 线间距猜：跨周末、停牌的稀疏分钟柱间距很大，按间距会误判成日线而看到当天还没收的收盘；
+ * 周期未知（null，如非时间柱）时保守取上一个交易日的收盘。
+ */
+export function alignBenchmark(
+  bars: readonly { time: number }[],
+  daily: readonly { time: number; close: number }[],
+  frame: Frame | null,
+): { closes: (number | null)[]; mode: 'same-day' | 'previous-close' } {
+  const mode =
+    frame && (frame.unit === 'D' || frame.unit === 'W' || frame.unit === 'MN') ? 'same-day' : 'previous-close'
+  const closes: (number | null)[] = []
+  let at = -1
+  for (const bar of bars) {
+    const limit = beijingDay(bar.time) - (mode === 'same-day' ? 0 : 1)
+    while (at + 1 < daily.length && beijingDay(daily[at + 1]!.time) <= limit) at++
+    closes.push(at >= 0 ? daily[at]!.close : null)
+  }
+  return { closes, mode }
+}
+
 const pack = (
   bars: readonly { time: number; open: number; high: number; low: number; close: number; volume: number }[],
 ) => {
@@ -91,9 +225,46 @@ const pack = (
   return out
 }
 
-const valueAt = (column: Float64Array, index: number): number | null => {
-  const value = index >= 0 ? column[index] : undefined
-  return value === undefined || Number.isNaN(value) ? null : value
+type BenchmarkIn = { source: string; symbol: string; frame: Frame | null }
+function readBenchmark(value: unknown): BenchmarkIn | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value) || typeof value.source !== 'string' || typeof value.symbol !== 'string') return null
+  // interval：图表实际周期（非时间柱、没给是 null）；给了却不是合法周期 id 就是请求错。
+  const { interval } = value
+  if (interval !== undefined && interval !== null && typeof interval !== 'string') return null
+  const frame = typeof interval === 'string' ? parseFrame(interval) : null
+  if (typeof interval === 'string' && !frame) return null
+  return { source: value.source, symbol: value.symbol, frame }
+}
+
+/** 一次最多取几根基准日线（起步值，待定，测量票 #2391）：回测最多 2 万根，日线图 2 万根是 80 年，够用；日内图取到起点前后即可。 */
+const BENCHMARK_BARS = 5000
+const BENCHMARK_TIMEOUT = 15_000
+
+async function loadBenchmark(
+  scope: ReturnType<SourceHub['scope']>,
+  benchmark: BenchmarkIn,
+  bars: readonly StrategyBar[],
+) {
+  const fail = (error: string) => ({ symbol: benchmark.symbol, error })
+  const feed = scope?.resolve(benchmark.source, scope.clock)?.feed
+  if (benchmark.frame && (benchmark.frame.unit === 'W' || benchmark.frame.unit === 'MN')) return fail('coarse_cadence')
+  if (!feed || bars.length === 0) return fail('no_source')
+  try {
+    // 起点往前留几天：日内的图要上一个交易日的收盘；取不到的日子（周末、休市）本来就没有。
+    const daily = await feed.getBars({
+      symbol: benchmark.symbol,
+      interval: 'D',
+      start: bars[0]!.time - 10 * 86_400_000,
+      end: bars[bars.length - 1]!.time,
+      limit: BENCHMARK_BARS,
+      signal: AbortSignal.timeout(BENCHMARK_TIMEOUT),
+    })
+    if (daily.length === 0) return fail('no_bars')
+    return { symbol: benchmark.symbol, ...alignBenchmark(bars, daily, benchmark.frame) }
+  } catch (error) {
+    return { symbol: benchmark.symbol, error: 'bars', message: error instanceof Error ? error.message : String(error) }
+  }
 }
 
 export async function routeResearch(
@@ -118,12 +289,24 @@ export async function routeResearch(
   }
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
   if (!runner) return reply(404, { error: 'not_found' })
-  if (pathname !== `${RESEARCH_PATH}/backtest` && pathname !== `${RESEARCH_PATH}/scan`)
+  if (![`backtest`, `scan`, `universe`].some((name) => pathname === `${RESEARCH_PATH}/${name}`))
     return reply(404, { error: 'not_found' })
   if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
   try {
     const body = await readJson(request, MAX_REQUEST)
     if (!isRecord(body)) return reply(400, { error: 'invalid' })
+    if (pathname === `${RESEARCH_PATH}/universe`) {
+      const scope = hub?.scope(principal)
+      if (!scope) return reply(404, { error: 'not_found' })
+      const asOf = body.asOf === undefined ? null : body.asOf
+      if (asOf !== null && (typeof asOf !== 'string' || !DATE.test(asOf)))
+        return reply(400, { error: 'invalid', field: 'asOf' })
+      const universe = readUniverse(body.universe, asOf)
+      if (!universe || typeof body.dataSource !== 'string') return reply(400, { error: 'invalid', field: 'universe' })
+      const source = scope.resolve(body.dataSource, scope.clock) as ResearchSource | null
+      if (!source) return reply(200, { ok: false, error: 'no_source', message: '' })
+      return reply(200, await resolveUniverse(source, universe, AbortSignal.timeout(UNIVERSE_TIMEOUT)))
+    }
     const job = readJob(body)
     if (!job) return reply(400, { error: 'invalid', field: 'script' })
 
@@ -132,58 +315,74 @@ export async function routeResearch(
       if (!bars) return reply(400, { error: 'invalid', field: 'bars' })
       const settings = readSettings(body)
       if (!settings) return reply(400, { error: 'invalid', field: 'strategy' })
+      const rules = readAshare(body)
+      if (rules === null) return reply(400, { error: 'invalid', field: 'ashare' })
+      const fees = rules ? ashareFees(rules.stampDuty) : undefined
+      if (rules && fees) {
+        const { limits, days } = ashareBarLimits(
+          bars,
+          Number(settings.tickSize),
+          rules.priceLimitPercent,
+          rules.limitSchedule,
+        )
+        settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees, limits, days }
+        settings.qtyStep = String(rules.lot.step)
+      }
+      const benchmark = readBenchmark(body.benchmark)
+      if (benchmark === null) return reply(400, { error: 'invalid', field: 'benchmark' })
       // 模拟成交也在脚本线程里跑（script-thread.ts），受同一个超时管住，不占服务的主线程。
-      const run = await runner.backtest(job.source, pack(bars), job.slots, job.inputs, settings)
+      const [run, aligned] = await Promise.all([
+        runner.backtest(job.source, pack(bars), job.slots, job.inputs, settings),
+        benchmark ? loadBenchmark(hub?.scope(principal) ?? null, benchmark, bars) : Promise.resolve(undefined),
+      ])
       if (!run.ok) return reply(422, { error: 'script', message: run.error })
-      return reply(200, run.result)
+      return reply(200, { ...run.result, ...(fees ? { fees } : {}), ...(aligned ? { benchmark: aligned } : {}) })
     }
 
-    // 扫描：挨个品种取 K 线、跑同一份脚本，交回最后两根的输出（条件在页面上判，上穿下穿要前一根）。
+    // 扫描：成员的 K 线并发取（scan-set.ts）、同一份脚本挨个跑，交回最后两根的输出与最后一根的行情（条件在页面上判，上穿下穿要前一根）。
     const { symbols, interval } = body
     if (typeof interval !== 'string' || !INTERVAL.test(interval))
       return reply(400, { error: 'invalid', field: 'interval' })
+    const asOf = body.asOf === undefined ? null : body.asOf
+    if (asOf !== null && (typeof asOf !== 'string' || !DATE.test(asOf) || interval !== 'D'))
+      return reply(400, { error: 'invalid', field: 'asOf' })
+    const scope = hub?.scope(principal)
+    if (!scope) return reply(404, { error: 'not_found' })
+
     if (
       !Array.isArray(symbols) ||
       symbols.length > MAX_SCAN_SYMBOLS ||
-      !symbols.every((item) => isRecord(item) && typeof item.source === 'string' && typeof item.symbol === 'string')
+      !symbols.every(
+        (item) =>
+          isRecord(item) &&
+          typeof item.source === 'string' &&
+          typeof item.symbol === 'string' &&
+          (item.name === undefined || item.name === null || typeof item.name === 'string') &&
+          (item.asset === undefined || item.asset === 'stock' || item.asset === 'fund'),
+      )
     )
       return reply(400, { error: 'invalid', field: 'symbols' })
-    const scope = hub?.scope(principal)
-    if (!scope) return reply(404, { error: 'not_found' })
-    const rows: unknown[] = []
-    for (const { source, symbol } of symbols as { source: string; symbol: string }[]) {
-      const feed = scope.resolve(source, scope.clock)?.feed
-      if (!feed) {
-        rows.push({ symbol, error: 'no_source' })
-        continue
-      }
-      let bars
-      try {
-        bars = await feed.getBars({
-          symbol,
-          interval,
-          limit: SCAN_BARS,
-          signal: AbortSignal.timeout(SCAN_FETCH_TIMEOUT),
-        })
-      } catch (error) {
-        rows.push({ symbol, error: 'bars', message: error instanceof Error ? error.message : String(error) })
-        continue
-      }
-      if (bars.length === 0) {
-        rows.push({ symbol, error: 'no_bars' })
-        continue
-      }
-      const run = await runner.run(job.source, pack(bars), job.slots, job.inputs)
-      if (!run.ok) return reply(422, { error: 'script', message: run.error })
-      const last = bars.length - 1
-      rows.push({
-        symbol,
-        time: bars[last]!.time,
-        values: run.outputs.map((column) => valueAt(column, last)),
-        previous: run.outputs.map((column) => valueAt(column, last - 1)),
-      })
+    const picked = symbols as { source: string; symbol: string; name?: string | null; asset?: ScanAsset }[]
+    // 成员对象与它的数据源一一对应（不按代码做键：同一个代码挂在两个数据源下时各算各的，不互相覆盖）。
+    const members = picked.map((item): ScanMember => ({
+      symbol: item.symbol,
+      name: item.name ?? null,
+      ...(item.asset ? { asset: item.asset } : {}),
+    }))
+    const sources = new Map(members.map((member, index) => [member, picked[index]!.source]))
+    const load = async (member: ScanMember, signal: AbortSignal) => {
+      const source = scope.resolve(sources.get(member)!, scope.clock) as ResearchSource | null
+      if (!source) return { ok: false, error: 'no_source' } as const
+      return loaderFor(source, { interval, asOf, limit: SCAN_BARS })(member, signal)
     }
-    return reply(200, { rows })
+    // 页面取消（或关了页面）连接就断了：响应还没写完就断，中止还没开始取数的成员，不让这一批接着向上游问。
+    const aborted = new AbortController()
+    response.once('close', () => {
+      if (!response.writableFinished) aborted.abort()
+    })
+    const scanned = await scanSet({ runner, job, members, load, signal: aborted.signal })
+    if (!scanned.ok) return reply(422, { error: 'script', message: scanned.scriptError })
+    return reply(200, { rows: scanned.rows })
   } catch (error) {
     if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
     throw error

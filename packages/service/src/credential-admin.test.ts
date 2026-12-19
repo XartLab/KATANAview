@@ -169,19 +169,18 @@ describe('PUT /connections/<id>：存', () => {
     await until(() => rig.manager.status().link === 'live', 'demo-a 连上')
   })
 
-  it('实盘连接：存下来（环境对得上才存得下），账户通道不接它，说明实盘暂未开放', async () => {
+  it('实盘连接：存下来（环境对得上才存得下），点连接以后账户通道接它，走实盘登录', async () => {
     const { call, put, json, rig } = await start()
     rig.fake.account.environment = 'live'
     const reply = await put('live-main', { ...DEMO, env: 'live' })
     expect(reply.status).toBe(200)
     expect(json(reply).connection).toMatchObject({ id: 'live-main', env: 'live', active: false, link: 'idle' })
-    expect(textOf(json(reply).connection.reason)).toContain('实盘')
     expect(rig.vault.names()).toEqual(['conn-live-main'])
-    expect(rig.manager.status()).toMatchObject({ connection: null, link: 'not_configured' })
-    await new Promise((resolve) => setTimeout(resolve, 60))
-    // 只发过验证用的那一次 REST，没有登录私有 WebSocket
-    expect(rig.fake.account.counts.loginOk).toBe(0)
-    expect(json(await call('GET', '/connections/live-main'))).toMatchObject({ env: 'live', active: false })
+    expect((await call('POST', '/connections/live-main/connect')).status).toBe(200)
+    await until(() => rig.manager.status().link === 'live', '实盘连上')
+    expect(rig.manager.status()).toMatchObject({ connection: 'live-main' })
+    expect(rig.fake.account.counts.loginOk).toBeGreaterThan(0)
+    expect(json(await call('GET', '/connections/live-main'))).toMatchObject({ env: 'live', active: true })
   })
 
   it('密钥带交易或提现权限：照旧警告', async () => {
@@ -486,11 +485,11 @@ describe('POST /connections/<id>/connect、disconnect：连上与断开账户通
     expect(rig.vault.names().sort()).toEqual(['conn-demo-a', 'conn-demo-b'])
   })
 
-  it('实盘连接不能连（409）；没存过的 404；断开没连过的也 200；agent 角色 403', async () => {
+  it('实盘连接能连（200）；没存过的 404；断开没连过的也 200；agent 角色 403', async () => {
     const { port, call, put, connect, disconnect } = await start()
     rig!.fake.account.environment = 'live'
     expect((await put('live-main', { ...DEMO, env: 'live' })).status).toBe(200)
-    expect((await connect('live-main')).status).toBe(409)
+    expect((await connect('live-main')).status).toBe(200)
     expect((await connect('never-saved')).status).toBe(404)
     expect((await disconnect('live-main')).status).toBe(200)
     expect((await call('GET', '/connections/demo-main/connect')).status).toBe(405)

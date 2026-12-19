@@ -82,9 +82,10 @@ describe('交易表四个面板的契约', () => {
     expect(resolveSettings(positionsSpec, {}).sort).toBe('')
   })
 
-  it('交易表默认只显示 6 列，手续费和备注要在设置里打开', () => {
+  it('交易表默认显示 7 列（账户后面是策略），手续费和备注要在设置里打开', () => {
     expect(tradesSpec.columns!.filter((column) => column.visible !== false).map((column) => column.id)).toEqual([
       'account',
+      'strategy',
       'instrument',
       'side',
       'qty',

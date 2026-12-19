@@ -339,6 +339,7 @@ describe('数据集', () => {
       'cn.newHigh',
       'cn.boardMembers',
       'cn.sentimentHistory',
+      'cn.financials',
     ])
   })
 

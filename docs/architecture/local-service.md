@@ -539,7 +539,14 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - `open(clock)` 回 `AshareProviderSource`：`directory`、`feed`（`getBars` / `subscribeBars`，五档的 `subscribeDepth`）、`subscribeQuotes`、`factors(symbol, signal)`，只写声明了的那几项；
   形状同 `ServedSource`。**价格一律不复权**，量是股，日线时间是交易日 UTC 0 点（同 `periods.ts` 的约定），ref 是 A 股数据源的写法「代码.场所」（`600519.XSHG`，决策记录 0047）；缺的字段给空、不猜；
   取不到抛带原因的 `WireError`，组合层原样传出去。同一个（provider，时钟）组合层只调一次 `open`。
+- 可选 `sample`、`limits`、`probes`：「重新检测」（下一节）拿哪只品种试取（不写是 `600519.XSHG`）、每项能力的请求口限频与一次最多几只（`{ rpm, batch }`，不知道的不写）、能力之外还要检测的数据集（内置的龙虎榜）。
 - 开发 / 测试入口里的模拟行情就是这样接进来的（`dev/sim-source.ts` 的 `simAshareProvider`）；正式构建里没有。
+
+**重新检测（#2784，`ashare/probe.ts`）**：对能力路由里的一个源，声明了的能力加它自带的检测逐个**真取一次**（串行，同一个源的请求口本来就排队），每项记结果（成功 / 失败）、开始时刻、耗时、取到了什么、错误原文（不翻）与建议；
+没声明的不取，行上写原因；声明了没就绪的照样记一次失败，原文就是没就绪的原因。实时行情与五档在 A 股非交易时段只验连通（取到一次快照就算通，结果带 `connectivityOnly`）。每项最多等 30 秒（品种目录 100 秒，见 `PROBE_TIMEOUT_MS` 的推导）。
+结果按源记：每行最近一次、上次成功的时刻，加最近 200 条检测日志（新的在前）；有数据目录就存在 `ashare/probe.json`，没有只在内存里。
+接口同在 `ashareRouting` 口子上（`ashare/probe-admin.ts`，只给 ui 角色）：`GET /ashare/probe` 列能检测的源，`GET /ashare/probe/<源编号>` 读检测表，`POST /ashare/probe/<源编号>` 检测一次、跑完回检测表（同一个源正在检测时等那一次）。
+界面在「连接 › A 股数据源」的「检测」里（`src/shell/SourceProbePane.tsx`）。
 
 ## 本地通达信目录（#1616）
 

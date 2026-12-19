@@ -206,6 +206,13 @@ import {
   withFirstScreen,
   WORKSPACE_TEMPLATES,
 } from './templates'
+import {
+  decodeTemplateFavorites,
+  decodeTemplateRecents,
+  forgetTemplate,
+  recordTemplateUse,
+  toggleTemplateFavorite,
+} from './template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
@@ -280,7 +287,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
-    oneTap: false,
+    confirmAbove: '',
+    nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -299,6 +307,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     symbolNotes: {},
     screens: [],
     workspaceTemplates: [],
+    templateFavorites: [],
+    templateRecents: {},
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -323,7 +333,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
-      oneTap: value.oneTap === true,
+      confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
+      nativeBracketAttach: value.nativeBracketAttach !== false,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
@@ -342,6 +353,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
       workspaceTemplates: decodeMyTemplates(value.workspaceTemplates),
+      templateFavorites: decodeTemplateFavorites(value.templateFavorites),
+      templateRecents: decodeTemplateRecents(value.templateRecents),
     }
   } catch {
     return empty
@@ -1134,13 +1147,15 @@ export function createConsoleController(
     // 页签上的灯只认工作台自己的事件源（#2291）：Agent 要提醒人，走它自己的对话与收件箱。
     by && action.type === 'attention'
       ? fail(t`Agent 不能给页签点灯`)
-      : action.type === 'whiteboard'
-        ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-            whiteboardAction(widgetId, action, by),
-          )
-        : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-            recordedPanelAction(widgetId, action),
-          )
+      : by && action.type === 'quickTrade'
+        ? fail(t`Agent 不能下单：只能给出建议，由人确认后下`)
+        : action.type === 'whiteboard'
+          ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+              whiteboardAction(widgetId, action, by),
+            )
+          : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+              recordedPanelAction(widgetId, action),
+            )
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -1366,6 +1381,12 @@ export function createConsoleController(
         link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
         return ok()
       }
+      case 'quickTrade': {
+        if (widget.kind !== 'chart') return fail(t`只有图表有快捷买卖`)
+        // 是一次交易，不是面板的状态：不进存档、不进撤销，只递给这一个面板（它按确认门槛下单）。
+        link.deliver([widgetId], { type: 'quickTrade', side: action.side })
+        return ok()
+      }
       case 'attention': {
         // 看不见的页签才记（tab-attention.ts）；是视图状态，不进存档。
         const next = markTab(store.state.attention, store.state.workspace, widgetId, action.topic, action.on)
@@ -1411,12 +1432,18 @@ export function createConsoleController(
    * 每次发都现查工作区，开关或联动组刚改过就按新的来。
    */
   const link = createLinkBus(
-    (from, flag) => {
+    (from, flag, across) => {
       const state = store.state.workspace
       const found = findWidget(state, from)
-      return found && (flag === null || found.workspace.sync[flag])
-        ? groupPeers(state, from).map((peer) => peer.id)
-        : []
+      if (!found || (flag !== null && !found.workspace.sync[flag])) return []
+      if (!across) return groupPeers(state, from).map((peer) => peer.id)
+      const group = found.widget.group
+      return group === null
+        ? []
+        : found.workspace.layout.panes
+            .flatMap((pane) => pane.widgets)
+            .filter((item) => item.id !== from && item.group === group)
+            .map((item) => item.id)
     },
     // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
     (from, message) => {
@@ -1664,7 +1691,23 @@ export function createConsoleController(
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: createFromTemplate,
+    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
+      const made = createFromTemplate(id, templateId)
+      // 模板库的「最近用过」（#2723）：只记人从菜单或模板库选的；新标签的默认首屏也走 createFromTemplate，不算。
+      if (made) {
+        const prefs = freshPrefs()
+        commitPrefs({
+          ...prefs,
+          templateRecents: recordTemplateUse(prefs.templateRecents ?? {}, templateId, Date.now()),
+        })
+      }
+      return made
+    },
+    /** 模板库里收藏 / 取消收藏一份模板（#2723），存进个人偏好（跟我的模板同一份）。 */
+    toggleTemplateFavorite: (templateId: string) => {
+      const prefs = freshPrefs()
+      commitPrefs({ ...prefs, templateFavorites: toggleTemplateFavorite(prefs.templateFavorites ?? [], templateId) })
+    },
     /** 把工作区存成我的模板（#2279，工作区标签右键「存为模板…」）：存进个人偏好，「从模板新建」的「我的模板」里列出来。 */
     saveWorkspaceTemplate: (workspaceId: string, name: string): ActionResult => {
       const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
@@ -1683,7 +1726,18 @@ export function createConsoleController(
     removeWorkspaceTemplate: (templateId: string) => {
       const prefs = freshPrefs()
       const result = applyMyTemplateAction(prefs.workspaceTemplates ?? [], { type: 'remove', id: templateId }, () => '')
-      if (result.ok) commitPrefs({ ...prefs, workspaceTemplates: result.list })
+      if (!result.ok) return
+      // 删掉的模板也从模板库的收藏与最近用过里去掉（#2723）。
+      const memory = forgetTemplate(
+        { favorites: prefs.templateFavorites ?? [], recents: prefs.templateRecents ?? {} },
+        templateId,
+      )
+      commitPrefs({
+        ...prefs,
+        workspaceTemplates: result.list,
+        templateFavorites: memory.favorites,
+        templateRecents: memory.recents,
+      })
     },
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
@@ -1868,10 +1922,16 @@ export function createConsoleController(
         if (alert) log.warn('alerts', `提醒过期：${alert.symbol} ${describeRule(alert, String)}`)
       }
     },
-    /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
-    setOneTap: (on: boolean) => {
+    /** 确认门槛（全局一个，图、盘口、仓位簿、下单面板共用）：从存储现读再改。 */
+    setConfirmAbove: (value: string) => {
       const prefs = freshPrefs()
-      if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+      const next = value.trim().slice(0, 24)
+      if (prefs.confirmAbove !== next) commitPrefs({ ...prefs, confirmAbove: next })
+    },
+    /** 「原生随单止盈止损」（全局唯一）：从存储现读再改。 */
+    setNativeBracketAttach: (on: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.nativeBracketAttach !== on) commitPrefs({ ...prefs, nativeBracketAttach: on })
     },
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {

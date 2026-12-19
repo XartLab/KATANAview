@@ -9,6 +9,8 @@ export type ParamType = 'number' | 'integer' | 'string' | 'boolean'
 export type ParamProperty = {
   type: ParamType
   title?: string
+  /** 单位或取值含义，如 USDT、根 K 线；界面接在标题后面。 */
+  unit?: string
   description?: string
   enum?: ParamValue[]
   minimum?: number
@@ -26,7 +28,7 @@ export type ParamsSchema = {
 export type ParamsSchemaCheck = { ok: true; schema: ParamsSchema } | { ok: false; errors: string[] }
 export type ParamsCheck = { ok: true; params: Record<string, ParamValue> } | { ok: false; errors: string[] }
 
-const PROPERTY_KEYS = new Set(['type', 'title', 'description', 'enum', 'minimum', 'maximum', 'default'])
+const PROPERTY_KEYS = new Set(['type', 'title', 'unit', 'description', 'enum', 'minimum', 'maximum', 'default'])
 const TOP_KEYS = new Set(['type', 'title', 'description', 'properties'])
 const TYPES: readonly string[] = ['number', 'integer', 'string', 'boolean']
 const MAX_PROPERTIES = 100
@@ -78,7 +80,7 @@ function parseProperty(name: string, raw: unknown, errors: string[]): ParamPrope
     return null
   }
   const property: ParamProperty = { type: type as ParamType }
-  for (const key of ['title', 'description'] as const) {
+  for (const key of ['title', 'unit', 'description'] as const) {
     const text = raw[key]
     if (text === undefined) continue
     if (typeof text !== 'string' || text.length > MAX_TEXT)
