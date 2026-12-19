@@ -16,4 +16,6 @@ export { createSimDataSource, simInstrumentId } from './standard'
 export { isSimCnHistory, querySimCnHistory, simCnHistorySpecs } from './cn-history'
 export { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from './cn-board-intraday'
 export { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs, simFinancialRows } from './cn-financials'
-export type { SimAshareRows } from './ashare-rows'
+export type { SimAshareRows, SimChangeEvent } from './ashare-rows'
+// 本机服务的开发入口（不依赖图表包）按这几个类型实现模拟数据源，经市场包的出口拿。
+export type { Bar, BarsRequest, BarsSubscription } from '@katanaview/chart/datafeed'
