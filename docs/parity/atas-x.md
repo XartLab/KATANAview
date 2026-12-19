@@ -11,23 +11,23 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
-|---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 8 | 14 | 13 | 7 | 0 |
-| 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 42 | 41 | 214 | 34 | 0 |
-| 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
-| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
-| 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
-| 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
-| 10. Alerts（告警） | 23 | 6 | 1 | 11 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 11 | 17 | 21 | 4 | 0 |
-| 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
-| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
-| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **242** | **198** | **350** | **190** | **2** |
+| 节 | 行数 | 有 | 部分 | 没有 | 不做 |
+|---|---|---|---|---|---|
+| 1. Modules / widgets（模块与小组件） | 48 | 11 | 18 | 19 | 0 |
+| 2. Chart（图表） | 130 | 65 | 37 | 28 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 42 | 45 | 244 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 47 | 10 | 12 | 0 |
+| 5. Smart DOM（智能盘口） | 76 | 37 | 15 | 24 | 0 |
+| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 |
+| 7. Trading（交易） | 99 | 33 | 27 | 38 | 1 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 46 | 18 | 21 | 5 | 2 |
+| 9. Heatmap module（热力图模块） | 40 | 15 | 6 | 19 | 0 |
+| 10. Alerts（告警） | 24 | 9 | 2 | 13 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 62 | 22 | 19 | 21 | 0 |
+| 12. Connectors & data（连接器与数据） | 30 | 0 | 6 | 24 | 0 |
+| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 4 | 0 |
+| 14. Unverified（未能核实的条目） | 17 | 2 | 8 | 7 | 0 |
+| **合计** | **1023** | **341** | **220** | **459** | **3** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -68,8 +68,8 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 部分 | Pine 策略在图上回测（chart/StrategyOverlay.tsx、kit/strategy-runs.ts、回测面板）、运行中心管外部引擎实例（run-center/）；没有在图上启停的实盘策略 | [#637] | [KB-strat] |
 | 32 | Market Pressure (widget) | 市场压力（Widgets 菜单（第 3.9 节）） | 没有 | 没有（逐笔、盘口数据够）；见 3.9 | [#864] | [KB-mp] |
 | 33 | Price Change (widget) | 价格变动强度（Widgets → Price Change） | 没有 | 没有（数据够）；见 3.9 | [#864] | [KB-pc] |
-| 34 | DOM Pressure (widget) | 盘口压力（Widgets → DOM Pressure） | 没有 | 没有（数据够）；见 3.9 | [#864] | [KB-domp] |
-| 35 | Delta Divergence (widget) | Delta 背离（多周期价格/Delta 背离表） | 没有 | 没有（数据够）；见 3.9 | [#864] | [KB-dd] |
+| 34 | DOM Pressure (widget) | 盘口压力（Widgets → DOM Pressure） | 部分 | 没有独立小组件；市场深度面板顶上有「净买卖压力」条：画出来的各档里买单量合计与卖单量合计各占几成（不看累计）；没有阈值与声音告警 | [#864] | [KB-domp] |
+| 35 | Delta Divergence (widget) | Delta 背离（多周期价格/Delta 背离表） | 没有 | 没有多周期背离表；指标库「发现」页有「Delta 背离」组合（CVD、Delta、Delta Turnaround 成套加到图上，看价格新高新低时主动买卖跟不跟） | [#864] | [KB-dd] |
 | 36 | License Information tab (About License) | 许可证信息（主窗口菜单页） | 没有 | 建议不做：ATAS 授权页 | [#171] | [KB-mainwin]; [KB-license] |
 | 37 | Custom Modules | 自定义模块管理（列出第三方模块、禁用自动加载、更新（8.0.13）） | 没有 | 建议不做：ATAS 第三方模块生态（C# DLL） | [#171] | [KB-settings]; [CL-13] |
 | 38 | Indicators window (standalone) | 独立指标窗口（Heatmap Stage 2 指标目录） | 没有 | 热力图面板没有指标；指标窗只给图表用 | [#863] | [CL-X] |
@@ -100,7 +100,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 设置 › 样式「K 线着色方式」：收盘比开盘、收盘比上一根收盘两种，蜡烛、美国线、高低柱、成交量柱都按它着色；ATAS 8.0.12 的其余模式名帮助页没列全，待核对 | [#161] | [KB-visual]; [CL-12] |
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#868] | [KB-dispmodes]; [KB-visual] |
 | 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项）；#835 里还没动，要先定放大镜的形态 | [#161] | [KB-chartwin] |
-| 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin] |
+| 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线 / 面积 / 蜡烛 / 美国线、放在主图价格轴、新价格坐标轴（左轴）或新面板；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin] |
 | 12 | Minute | 分钟周期（例 3 = 3 分钟） | 有 | 周期面板「分钟」一节：1/2/3/5/10/15/30/45 分钟，「添加自定义…」能加 1–1439 分钟的任意分钟数（60 分钟并成 1 小时） | — | [KB-periods] |
 | 13 | Seconds | 秒周期（例 45 秒） | 有 | 周期面板「秒」一节：1/5/10/15/30/45 秒，「添加自定义…」能加 1–299 秒（整分的并成分钟） | — | [KB-periods] |
 | 14 | Tick | 笔数周期（例 144 笔一根） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000，「添加自定义…」任意大小（大小 = 笔数，trade-bars.ts） | — | [KB-periods] |
@@ -194,8 +194,8 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 102 | High-performance mode | 高性能模式（小比例下合并柱与指标值（7.0.9）） | 没有 | 有入口：来源 › 轻量图表（lightCharts）没人读 | [#722] | [CL-709] |
 | 103 | OHLC info toggle / status line colors | OHLC 信息条（可关闭；状态行数字可着色（7.0.9/8.0.13）） | 有 | 状态栏 › 开高低收（关了就隐藏开高低收）；涨跌按涨跌色 | — | [CL-709]; [CL-13] |
 | 104 | Instrument selector + window group | 品种选择/联动组（换品种时同组窗口同步） | 有 | 工具条品种块 + Group 联动组，同组换品种 | — | [KB-chartwin]; [KB-link] |
-| 105 | Instrument full name in header | 标题显示全名（8.0.13） | 没有 | 品种块与图例只写交易所 + 代码 | [#700] | [CL-13] |
-| 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时图表状态区写「回放 · 暂停 / ×速度」（顶栏不再挂徽标）；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#877] | [CL-15]; [KB-cross]; [CL-14] |
+| 105 | Instrument full name in header | 标题显示全名（8.0.13） | 部分 | 设置 › 状态栏「标题」可选代码、描述、代码加描述；描述写交易对加品种类型（如 BTC / USDT 永续），品种目录里没有更长的名字；品种信息窗（图例品种行的 i 按钮）里有「名称」一行 | [#700] | [CL-13] |
+| 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时图表状态区写「回放 · 暂停 / ×速度」；延迟行情在图例写「延迟 N 分钟」；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading、TradingLocked 徽标（交易锁只在顶栏），延迟指示颜色不可配 | [#877] | [CL-15]; [KB-cross]; [CL-14] |
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
 | 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、⋮ 菜单「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按这张图的时区，对话框里写明）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期与时刻是统一的分段输入（年-月-日、24 小时制，不随浏览器语言变），日期旁有单月日历；没有双月日历 | [#874] | [KB-chartwin]; [CL-15] |
@@ -255,9 +255,9 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 23 | Initial Balance | 初始平衡区（Minutes/Bars） | 部分 | 指标 initial-balance：按分钟或根数、UTC 日或自定整点开始的会话，IBH / IBL / IBM 三条线、1–3 倍延伸线、开盘区间底色、只算最近几个会话；缺线上文字、会话中点 Mid 线、自定会话结束时刻；TPO 图型左边另有初始平衡竖线 | [#859] | [`Technical/InitialBalance.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/InitialBalance.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602294) |
 | 24 | Maximum Levels | 最大量水平（Bid/Ask/±Delta/Volume/Ticks/Time） | 部分 | 指标 maximum-levels：今天…上月/全部 × 成交量/Bid/Ask/±Delta/笔数；缺 Time 类型、告警 | [#859] | [`Technical/MaxLevels.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MaxLevels.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602426) |
 | 25 | OHLC Plus | OHLC 增强水平（O/H/L/C/Equilibrium/POC/VWAP/VAH/VAL；日/周/月/合约（8.0.14）） | 没有 | 指标库只有热力层的「OHLC+ 热力」条目（未实装），图表版没有 | [#620] | [`Technical/OHLCPlus.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OHLCPlus.cs) |
-| 26 | OI Analyzer | 持仓量分析（Cumulative/Separated；Buys/Sells） | 等后端 | 有入口：指标库「持仓量分析」（oi-analyzer，没有算法）；要逐笔持仓量变化 | [#903] | [`Technical/OIAnalyzer.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OIAnalyzer.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602437) |
-| 27 | On Balance Open Interest | 能量潮持仓 | 等后端 | 有入口：指标库「能量持仓量」（on-balance-oi，没有算法）；要持仓量历史 | [#903] | [`Technical/BalanceOI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BalanceOI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602438) |
-| 28 | Open Interest | 持仓量（By Bar/Session/Cumulative） | 等后端 | 有入口：指标库「持仓量」（open-interest，没有算法）；要持仓量历史 | [#903] | [`Technical/OpenInterest.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OpenInterest.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602439) |
+| 26 | OI Analyzer | 持仓量分析（Cumulative/Separated；Buys/Sells） | 没有 | 有入口：指标库「持仓量分析」（oi-analyzer，没有算法，src/panels/chart/indicators.ts）；没做：算法；Buys / Sells 拆分要逐笔持仓量变化，现在接口里的持仓量是按取样点的序列（crypto.openInterest，见第 28 行），没有逐笔变化的 schema | [#903] | [`Technical/OIAnalyzer.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OIAnalyzer.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602437) |
+| 27 | On Balance Open Interest | 能量潮持仓 | 没有 | 有入口：指标库「能量持仓量」（on-balance-oi，没有算法）；没做：算法；输入（柱上的持仓量，见第 28 行）已有 | [#903] | [`Technical/BalanceOI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BalanceOI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602438) |
+| 28 | Open Interest | 持仓量（By Bar/Session/Cumulative） | 部分 | 副图一根线读柱上的持仓量（packages/chart/src/studies/derivatives.ts，数据经 src/panels/chart/derivatives-feed.ts 对到柱上；永续才有，币安约 1 个月、OKX 最近 1440 条，再加本机累积 packages/service/src/exchanges/derivatives-store.ts）；缺：By Bar / Session / Cumulative 三种模式 | [#903] | [`Technical/OpenInterest.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OpenInterest.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602439) |
 | 29 | Order Flow Indicator | 逐笔成交气泡（Cumulative/Separated；Circles/Rectangles；告警） | 部分 | 指标库「订单流」没有算法；同样画法做成了图表类型 Order Flow（一笔一根），不能叠在 K 线上 | [#861] | [`Technical/OrderFlow.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OrderFlow.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602441) |
 | 30 | Order Flow Rhythm | 订单流节奏（KB 正文为空（Loading），参数未核） | 没有 | 建议不做：闭源、KB 无正文 | [#171] | [KB](https://help.atas.net/en/support/solutions/articles/72000610718-order-flow-rhythm) |
 | 31 | RTIndicator | RT 指标（Alerts 文章列为告警源；KB 正文为空） | 没有 | 建议不做：闭源、KB 无正文 | [#171] | [KB](https://help.atas.net/en/support/solutions/articles/72000602460-rtindicator) |
@@ -283,8 +283,8 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 2 | DOM levels | 盘口水平热力（图下盘口热力；Ctrl 悬停放大显示收盘时盘口值） | 没有 | 有入口：指标库「盘口价位」（dom-levels，没有算法）；覆盖层「订单簿热力」（heatmapLayer）也没人读 | [#862] | [KB](https://help.atas.net/en/support/solutions/articles/72000602241-dom-levels) |
 | 3 | DOM Power | 盘口力量 | 没有 | 有入口：指标库「盘口力量」（dom-power，没有算法） | [#895] | [`Technical/DomPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DomPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602374) |
 | 4 | DOM Strength | 盘口强度 | 没有 | 有入口：指标库「盘口强度」（dom-strength，没有算法） | [#895] | [`Technical/DomStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DomStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602375) |
-| 5 | DOM Trader | 盘口交易热力（Liquidity Map / Order Flow Ellipses / Order Flow Blocks / Only DOM；左键买右键卖、V=Stop；FIFO/LIFO；从 Indicators 窗口添加） | 没有 | 有入口：图表工具条「盘口交易」没人读；下单部分等后端 | [#899] | [KB](https://help.atas.net/en/support/solutions/articles/72000602463-dom-trader) |
-| 6 | MBO DOM | 逐单盘口（逐单（Order ID）盘口量与排队顺序（7.0.9 MBO 指标）） | 等后端 | 要 MBO（逐单）数据 | [#172] | [`Technical/DomV3/MainIndicator.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DomV3/MainIndicator.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000633231) |
+| 5 | DOM Trader | 盘口交易热力（Liquidity Map / Order Flow Ellipses / Order Flow Blocks / Only DOM；左键买右键卖、V=Stop；FIFO/LIFO；从 Indicators 窗口添加） | 没有 | 有入口：图表工具条「盘口交易」没人读；下单部分没接 | [#899] | [KB](https://help.atas.net/en/support/solutions/articles/72000602463-dom-trader) |
+| 6 | MBO DOM | 逐单盘口（逐单（Order ID）盘口量与排队顺序（7.0.9 MBO 指标）） | 没有 | 没做：MBO DOM 视图（逐单盘口）；接口：mbo 记录只定义、没有源实现（0044 写明套件不测、能力声明里写它会被判不合格），标准里只有聚合盘口 mbp-1 / mbp-10 与 x-book-delta，用户接不进逐单 | [#172] | [`Technical/DomV3/MainIndicator.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DomV3/MainIndicator.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000633231) |
 | 7 | Order Book Alerts | 盘口告警（盘口量阈值告警） | 没有 | 没有（L2 数据有） | [#895] | [`Technical/OrderBookAlerts.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OrderBookAlerts.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619055) |
 | 8 | Scalping DOM | 剥头皮盘口（与 DOM Trader 同列于 Indicators 窗口；独立文档未见） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#895] | [KB](https://help.atas.net/en/support/solutions/articles/72000602463-dom-trader) |
 
@@ -345,11 +345,11 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 51 | Color Bar Open/Close | 开收着色 K | 没有 | 指标库里没有 | [#852] | [`Technical/ColorBarOpenClose.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ColorBarOpenClose.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618541) |
 | 52 | Connie Brown Composite Index | 布朗综合指数 | 没有 | 指标库里没有 | [#910] | [`Technical/CBI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CBI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602601) |
 | 53 | Coppock Curve | 估波曲线 | 没有 | 指标库里没有 | [#827] | [`Technical/CoppockCurve.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CoppockCurve.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602602) |
-| 54 | COT High/Low | COT 高低 | 等后端 | 要 CFTC COT 持仓报告数据 | [#173] | [`Technical/CotHigh.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CotHigh.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602603) |
-| 55 | COT Index | COT 指数（持仓报告类） | 等后端 | 要 CFTC COT 持仓报告数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000602604) |
-| 56 | COT Net positions | COT 净持仓（持仓报告类） | 等后端 | 要 CFTC COT 持仓报告数据 | [#172] | [KB](https://help.atas.net/en/support/solutions/articles/72000602605) |
-| 57 | COT Open Interest | COT 持仓量（持仓报告类） | 等后端 | 要 CFTC COT 持仓报告数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000602275) |
-| 58 | COT Williams Index | COT 威廉指数（持仓报告类） | 等后端 | 要 CFTC COT 持仓报告数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000602606) |
+| 54 | COT High/Low | COT 高低 | 没有 | 没做：COT 指标（持仓报告类）；接口：没有 COT 数据集的标准定义（packages/market/src/wire 下没有 cot.*，要先定持仓报告的字段与单位），用户接不进来 | [#173] | [`Technical/CotHigh.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CotHigh.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602603) |
+| 55 | COT Index | COT 指数（持仓报告类） | 没有 | 没做：COT 指标（持仓报告类）；接口：没有 COT 数据集的标准定义（packages/market/src/wire 下没有 cot.*，要先定持仓报告的字段与单位），用户接不进来 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000602604) |
+| 56 | COT Net positions | COT 净持仓（持仓报告类） | 没有 | 没做：COT 指标（持仓报告类）；接口：没有 COT 数据集的标准定义（packages/market/src/wire 下没有 cot.*，要先定持仓报告的字段与单位），用户接不进来 | [#172] | [KB](https://help.atas.net/en/support/solutions/articles/72000602605) |
+| 57 | COT Open Interest | COT 持仓量（持仓报告类） | 没有 | 没做：COT 指标（持仓报告类）；接口：没有 COT 数据集的标准定义（packages/market/src/wire 下没有 cot.*，要先定持仓报告的字段与单位），用户接不进来 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000602275) |
+| 58 | COT Williams Index | COT 威廉指数（持仓报告类） | 没有 | 没做：COT 指标（持仓报告类）；接口：没有 COT 数据集的标准定义（packages/market/src/wire 下没有 cot.*，要先定持仓报告的字段与单位），用户接不进来 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000602606) |
 | 59 | Cumulative Adjusted Value | 累积调整值 | 没有 | 指标库里没有 | [#851] | [`Technical/CAV.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CAV.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602359) |
 | 60 | Current price | 当前价标签 | 有 | 内建：现价线与价格轴现价标签（不是指标） | — | [`Technical/CurrentPrice.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CurrentPrice.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602361) |
 | 61 | Daily Change | 日涨跌 | 没有 | 指标库里没有 | [#907] | [`Technical/DailyChange.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyChange.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602542) |
@@ -429,7 +429,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 135 | Moving Median | 移动中位数 | 有 | 指标 moving-median：窗口是最近 period+1 根（默认周期 10），开头不足时输出已有根的中位数，下标取法逐点照 ATAS（偶数周期取中间两个的平均，奇数周期取下标 ⌊period/2⌋ 的一个，与教科书中位数不尽相同） | — | [`Technical/MMed.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MMed.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602433) |
 | 136 | Murrey Math | 默里数学线 | 没有 | 指标库里没有 | [#892] | [`Technical/MurrayMath.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MurrayMath.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602435) |
 | 137 | Mutual Fund Bars | 基金式 K 线 | 没有 | 指标库里没有 | [#908] | [`Technical/MutualFundBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MutualFundBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619006) |
-| 138 | News on Chart | 图上新闻（KB 指标目录新文章（ID 晚于 X-Ray 系列）；Economic calendar 文章链接到它；**new since 8.0.15**） | 等后端 | 没有新闻数据 | [#636] | [KB](https://help.atas.net/en/support/solutions/articles/72000662599) · [Economic calendar](https://help.atas.net/en/support/solutions/articles/72000641536-economic-calendar) |
+| 138 | News on Chart | 图上新闻（KB 指标目录新文章（ID 晚于 X-Ray 系列）；Economic calendar 文章链接到它；**new since 8.0.15**） | 没有 | 没做：图上新闻层（新闻信源模块总览 #2183；现在图表没有新闻层）；接口：A 股快讯已有标准数据集 cn.news（event 形状），其他市场的新闻没有 | [#2183] | [KB](https://help.atas.net/en/support/solutions/articles/72000662599) · [Economic calendar](https://help.atas.net/en/support/solutions/articles/72000641536-economic-calendar) |
 | 139 | OBV | 能量潮 OBV | 部分 | 指标 obv；缺 Period 选项 | [#850] | [`Technical/OBV.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OBV.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602436) |
 | 140 | Open Line | 开盘线 | 没有 | 指标库里没有 | [#907] | [`Technical/OpenLine.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OpenLine.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602440) |
 | 141 | Order Block | 订单块 | 没有 | 有入口：指标库「订单块」（order-block，没有算法） | [#892] | [`Technical/OrderBlock.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OrderBlock.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000641186) |
@@ -452,7 +452,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 158 | Relative Vigor Index | 相对活力指数 | 没有 | 指标库里没有 | [#827] | [`Technical/RelativeVigorIndex.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RelativeVigorIndex.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619101) |
 | 159 | Relative Volume | 相对成交量 | 没有 | 指标库里没有 | [#827] | [`Technical/RelativeVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RelativeVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602457) |
 | 160 | Repulse | Repulse | 没有 | 指标库里没有 | [#905] | [`Technical/Repulse.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Repulse.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602283) |
-| 161 | Rollover Dates | 换月日期（7.0.10 新增） | 等后端 | 要期货合约到期数据 | [#173] | [`Technical/RolloverDates.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RolloverDates.cs) |
+| 161 | Rollover Dates | 换月日期（7.0.10 新增） | 没有 | 没做：展期日指标（画合约到期、换月日期）；到期时间来自 definition 的 expiration（标准接口已有），到期规则见 #2253 | [#2253] | [`Technical/RolloverDates.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RolloverDates.cs) |
 | 162 | Round Numbers | 整数关口 | 没有 | 有入口：指标库「整数关口」（round-numbers，没有算法） | [#908] | [`Technical/RoundNr.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RoundNr.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602459) |
 | 163 | RSI | 相对强弱 RSI | 部分 | 指标 rsi：长度、来源、超买线、中线、超卖线；缺告警 | [#157] | [`Technical/RSI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RSI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602531) |
 | 164 | RVI V1 | RVI V1 | 没有 | 指标库里没有 | [#905] | [`Technical/RVI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RVI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602461) |
@@ -517,18 +517,18 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Aggregated Liquidations | 聚合爆仓（Crypto Metrics；部分币种不可用；Heatmap 可用） | 没有 | 图上没有；强平数据有（成交与强平面板在用），多交易所聚合要后端 | [#832] | [KB](https://help.atas.net/en/support/solutions/articles/72000660311) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
-| 2 | Crypto Open Interest (Coinglass Open Interest) | 加密持仓量（Coinglass 数据（8.0.13）；Heatmap 可用） | 等后端 | 只有品种目录里的当前持仓量，没有历史序列 | [#903] | [KB](https://help.atas.net/en/support/solutions/articles/72000660310) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
+| 2 | Crypto Open Interest (Coinglass Open Interest) | 加密持仓量（Coinglass 数据（8.0.13）；Heatmap 可用） | 部分 | 币安、OKX 永续的持仓量历史序列已有，画成副图（指标库「持仓量」，见第 3 节 Open Interest 行），数据经标准数据集 crypto.openInterest（packages/market/src/wire/crypto.ts），数据用户自接；缺的一半：多交易所汇总持仓量（Coinglass 口径）与热力图里叠持仓量，都没做 | [#903] | [KB](https://help.atas.net/en/support/solutions/articles/72000660310) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
 | 3 | Liquidation Orders | 爆仓单（8.0.13 changelog：可处理历史事件） | 没有 | 图上没有；强平数据有 | [#832] | [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
-| 4 | Long/Short Ratio (Coinglass) | 多空比（Coinglass 数据（8.0.13）） | 等后端 | 没有多空比数据 | [#904] | [KB](https://help.atas.net/en/support/solutions/articles/72000660312) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
+| 4 | Long/Short Ratio (Coinglass) | 多空比（Coinglass 数据（8.0.13）） | 没有 | 没做：多空账户比指标，与它的标准数据集 crypto.longShortRatio（packages/market/src/wire/crypto.ts 里还没有定义，币安、OKX 免 key 公共接口有，#891 待做） | [#904] | [KB](https://help.atas.net/en/support/solutions/articles/72000660312) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
 
 ### 3.5 Trading-on-chart（图上交易类指标）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Account Info Display | 图上账户信息（账户名/币种/余额/杠杆/保证金/盈亏（8.0.12）） | 等后端 | 要账户 | [#841] | [`Technical/AccountInfoDisplay.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AccountInfoDisplay.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000648751) |
-| 2 | Cross Trading Best Prices | 交叉交易最优价（开启 Cross-Trading 时自动加/移除（Common Settings；8.0.13 AutoAddCrossTradingIndicator）） | 等后端 | 要账户与交叉交易 | [#842] | [KB Common Settings](https://help.atas.net/en/support/solutions/articles/72000602625-common-settings) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
-| 3 | Trades On Chart | 图上成交标记（出场标记 Full/Short/Hide（8.0.12）） | 等后端 | 要账户成交 | [#841] | [`Technical/TradesOnChart.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TradesOnChart.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000633119) |
-| 4 | Trading Panel | 交易面板（KB 把交易面板归在指标目录） | 等后端 | 有入口：图表工具条「交易面板」；要账户 | [#842] | [KB](https://help.atas.net/en/support/solutions/articles/72000642455) |
+| 1 | Account Info Display | 图上账户信息（账户名/币种/余额/杠杆/保证金/盈亏（8.0.12）） | 没有 | 没做：图上账户信息指标（账户名 / 币种 / 余额 / 杠杆 / 保证金 / 盈亏）；账户数据已有（账户表 src/panels/accounts，下单面板头有账户名与杠杆），图上没有这个显示层 | [#841] | [`Technical/AccountInfoDisplay.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AccountInfoDisplay.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000648751) |
+| 2 | Cross Trading Best Prices | 交叉交易最优价（开启 Cross-Trading 时自动加/移除（Common Settings；8.0.13 AutoAddCrossTradingIndicator）） | 没有 | 没做：交叉交易（看大合约、下微型合约）与期货合约；加密永续没有大小合约配对 | [#842] | [KB Common Settings](https://help.atas.net/en/support/solutions/articles/72000602625-common-settings) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
+| 3 | Trades On Chart | 图上成交标记（出场标记 Full/Short/Hide（8.0.12）） | 部分 | 图上成交箭头与「数量 @ 价」标签已有（设置 › 交易 › 成交标记、成交标签，src/panels/chart/TradeOverlay.tsx）；缺：出场标记 Full / Short / Hide 三档，成交标记的大小与买卖颜色 | [#841] | [`Technical/TradesOnChart.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TradesOnChart.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000633119) |
+| 4 | Trading Panel | 交易面板（KB 把交易面板归在指标目录） | 部分 | 图表工具条「交易面板」开关有，只管仓位线显隐与连账户提示条（src/panels/chart/spec.tsx）；下单在独立的下单面板与图上买卖条；缺：ATAS 那样图内的交易面板 | [#842] | [KB](https://help.atas.net/en/support/solutions/articles/72000642455) |
 
 ### 3.6 Heatmap indicators（热力图模块指标）
 
@@ -545,28 +545,28 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Icebergs Tracker (Iceberg Tracker) | 冰山单追踪（Min Hidden/Total Volume、Min Duration、置信度 Absolute/Medium、Activity Panel、Alert Filled Volume；需 MBO 数据（Rithmic；dxFeed 开发中）；Ultra） | 等后端 | 要 MBO（逐单）数据 | [#173] | [KB MBO](https://help.atas.net/en/support/solutions/articles/72000660331-mbo-indicators-icebergs-stops-sweeps) · [MBO 公告](https://feedback.atas.net/changelog/new-mbo-bundle-and-options-analysis-are-now-in-atas) |
-| 2 | Stops Tracker (Stop Runs Tracker) | 止损连锁追踪（Min Volume、Max Window ms、Min Range ticks、Min/Max Stops Count、5 种高亮；Heatmap 内 Stop bubbles） | 等后端 | 要 MBO（逐单）数据 | [#173] | [KB MBO](https://help.atas.net/en/support/solutions/articles/72000660331-mbo-indicators-icebergs-stops-sweeps) · [8.0.15](https://feedback.atas.net/changelog/beta-8015) |
-| 3 | Sweeps Tracker | 扫单追踪（Min Volume、Max Window ms、Min Range、Min/Max Aggressors Count、Include Stops；Display Mode Chart/Panel） | 等后端 | 要 MBO（逐单）数据 | [#173] | [KB MBO](https://help.atas.net/en/support/solutions/articles/72000660331-mbo-indicators-icebergs-stops-sweeps) · [KB Heatmap](https://help.atas.net/en/support/solutions/articles/72000660059-heatmap) |
+| 1 | Icebergs Tracker (Iceberg Tracker) | 冰山单追踪（Min Hidden/Total Volume、Min Duration、置信度 Absolute/Medium、Activity Panel、Alert Filled Volume；需 MBO 数据（Rithmic；dxFeed 开发中）；Ultra） | 没有 | 没做：冰山追踪指标；接口：mbo 记录只定义、没有源实现（0044 写明套件不测、能力声明里写它会被判不合格），标准里只有聚合盘口 mbp-1 / mbp-10 与 x-book-delta，用户接不进逐单；另有不靠 MBO 的启发式冰山检测，要不要做先在 #1784 定 | [#1784] | [KB MBO](https://help.atas.net/en/support/solutions/articles/72000660331-mbo-indicators-icebergs-stops-sweeps) · [MBO 公告](https://feedback.atas.net/changelog/new-mbo-bundle-and-options-analysis-are-now-in-atas) |
+| 2 | Stops Tracker (Stop Runs Tracker) | 止损连锁追踪（Min Volume、Max Window ms、Min Range ticks、Min/Max Stops Count、5 种高亮；Heatmap 内 Stop bubbles） | 没有 | 没做：止损追踪指标；接口：mbo 记录只定义、没有源实现（0044 写明套件不测、能力声明里写它会被判不合格），标准里只有聚合盘口 mbp-1 / mbp-10 与 x-book-delta，用户接不进逐单 | [#173] | [KB MBO](https://help.atas.net/en/support/solutions/articles/72000660331-mbo-indicators-icebergs-stops-sweeps) · [8.0.15](https://feedback.atas.net/changelog/beta-8015) |
+| 3 | Sweeps Tracker | 扫单追踪（Min Volume、Max Window ms、Min Range、Min/Max Aggressors Count、Include Stops；Display Mode Chart/Panel） | 没有 | 没做：扫单追踪指标；接口：mbo 记录只定义、没有源实现（0044 写明套件不测、能力声明里写它会被判不合格），标准里只有聚合盘口 mbp-1 / mbp-10 与 x-book-delta，用户接不进逐单 | [#173] | [KB MBO](https://help.atas.net/en/support/solutions/articles/72000660331-mbo-indicators-icebergs-stops-sweeps) · [KB Heatmap](https://help.atas.net/en/support/solutions/articles/72000660059-heatmap) |
 
 ### 3.8 Options（Options Chain Suite 4 + Options X-Ray Suite 10）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Options Expected Move | 期权预期波幅（Chain Suite；隐波推预期区间；Pro/Ultra；Rithmic 或 IB 期权链；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661535) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 2 | Options GEX Profile | Gamma 敞口轮廓（Chain Suite；做市商对冲区；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661536) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 3 | Options Key Levels | 期权关键位（Chain Suite；图上关键期权水平；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661534) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 4 | Options OI Profile | 期权持仓轮廓（Chain Suite；按行权价 OI 与成交量；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661533) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 5 | Options X-Ray: Big Trades | 期权大单（X-Ray；方向+参与者类型；Ultra；CBOE SPX 1 分钟，画在 ES 上；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662220) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 6 | Options X-Ray: Charm Heatmap | Charm 热力（X-Ray；临近到期的对冲区；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662221) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 7 | Options X-Ray: Expected Move | 预期波幅（X-Ray；波动率推区间；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662222) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 8 | Options X-Ray: Flow | 期权资金流（X-Ray；按参与者买卖量；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662223) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 9 | Options X-Ray: Flow Delta | 期权流 Delta（X-Ray；各参与者需求方向；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662224) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 10 | Options X-Ray: GEX Heatmap | GEX 热力（X-Ray；对冲减速/加速区；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662225) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 11 | Options X-Ray: Market State | 市场状态面板（X-Ray；汇总全部读数，区分观测/模型；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662226) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 12 | Options X-Ray: Strike Heatmap | 行权价热力（X-Ray；日内各行权价敞口变化；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662227) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 13 | Options X-Ray: Strike Profile | 行权价轮廓（X-Ray；各行权价敞口与墙；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662228) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
-| 14 | Options X-Ray: Surface Profile | 反应曲面轮廓（X-Ray；对冲阻尼/放大区与翻转点；**new since 8.0.15**（2026-10-02）） | 等后端 | 没有期权数据 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662229) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 1 | Options Expected Move | 期权预期波幅（Chain Suite；隐波推预期区间；Pro/Ultra；Rithmic 或 IB 期权链；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661535) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 2 | Options GEX Profile | Gamma 敞口轮廓（Chain Suite；做市商对冲区；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661536) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 3 | Options Key Levels | 期权关键位（Chain Suite；图上关键期权水平；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661534) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 4 | Options OI Profile | 期权持仓轮廓（Chain Suite；按行权价 OI 与成交量；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000661533) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 5 | Options X-Ray: Big Trades | 期权大单（X-Ray；方向+参与者类型；Ultra；CBOE SPX 1 分钟，画在 ES 上；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权大单指标（画在 ES 上）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状，期权成交也要定；ES 要期货品种，场所登记表（packages/market/src/wire/standard/venue.ts）没有期货交易所 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662220) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 6 | Options X-Ray: Charm Heatmap | Charm 热力（X-Ray；临近到期的对冲区；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662221) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 7 | Options X-Ray: Expected Move | 预期波幅（X-Ray；波动率推区间；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662222) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 8 | Options X-Ray: Flow | 期权资金流（X-Ray；按参与者买卖量；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662223) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 9 | Options X-Ray: Flow Delta | 期权流 Delta（X-Ray；各参与者需求方向；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662224) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 10 | Options X-Ray: GEX Heatmap | GEX 热力（X-Ray；对冲减速/加速区；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662225) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 11 | Options X-Ray: Market State | 市场状态面板（X-Ray；汇总全部读数，区分观测/模型；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662226) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 12 | Options X-Ray: Strike Heatmap | 行权价热力（X-Ray；日内各行权价敞口变化；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662227) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 13 | Options X-Ray: Strike Profile | 行权价轮廓（X-Ray；各行权价敞口与墙；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662228) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
+| 14 | Options X-Ray: Surface Profile | 反应曲面轮廓（X-Ray；对冲阻尼/放大区与翻转点；**new since 8.0.15**（2026-10-02）） | 没有 | 没做：期权指标（见 3.8 节标题）；期权没有标准接口：definition（packages/market/src/wire/standard/records.ts）只有 DBN 的看涨 / 看跌类别码，没有行权价、标的、Greeks 字段，数据集契约里也没有期权链，要先定形状 | [#173] | [KB](https://help.atas.net/en/support/solutions/articles/72000662229) · [X-Ray 公告](https://feedback.atas.net/changelog/a-new-era-of-analysis-with-options-x-ray-suite) |
 
 ### 3.9 Widgets（小组件，8.0.12）
 
@@ -709,7 +709,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；有持仓时开仓均价那一档描一圈蓝框、写「多 3」（#1732，证据 e2e/dom-position.spec.ts）；按最优价算 PnL 没有 | [#738] | [KB-cols]; [CL-709] |
-| 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买挂单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
+| 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买挂单列，只有量（币或美元），带热力条；没有挂单笔数、平均量两种显示 | [#164] | [KB-cols] |
 | 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖挂单列，同上 | [#164] | [KB-cols] |
 | 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 部分 | 买卖仍分两列，左键点价下单：点买单列 / 卖单列、或点别的列时按价在市价哪一边定买卖，市价另一侧是止损单（买止损在上、卖止损在下）；没有右键卖、单列梯、Show Unavailable Rows；证据 e2e/dom-trading.spec.ts | [#742] | [KB-cols]; [ATAS-domupd] |
 | 5 | My orders | 我的订单（全部活动限价/止损单） | 有 | 盘口「我的挂单」列（有交易账户时出现）：这个账户在这个品种上全部挂着的限价 / 止损单，按档位归行写未成交数量（止损前加 S），买绿卖红；读屏摘要里写「我的挂单」；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
@@ -845,7 +845,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 69 行，新增 5 行（出处 [CL-16]），已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M6 交易交互补齐（只对加密账户）：7.12、7.15、7.23、7.24、7.34、7.35、7.46、7.47、7.48、7.49、7.50、7.51、7.87、7.88、7.91、7.92、新增「Position size from monetary risk」、新增「OCO first-leg badge」、新增「Flatten Account」。还没排进模块：新增「Ten display currencies」、新增「Ctrl+O change instrument」。
 
-下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和「待确认 N」入口（Agent 提交的订单、台账补录、改面板等动作都在这里等人确认），Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键菜单里平铺的买卖两项、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键菜单里平铺的买卖两项（随价在现价的哪一边：下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；回放交易时可用，别的时候置灰写「没有账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「盘口交易」（ATAS 的 DOM Trader）；图表设置「交易」页（数量、交易面板、盘口交易；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「交易账户」一块写明实盘账户还没开放（没有置灰按钮，#380）；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
+下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和「待确认 N」入口（Agent 提交的订单、台账补录、改面板等动作都在这里等人确认），Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），能经网关下单的账户：回放账户、本地模拟盘（#1108：币安、OKX 的逐笔与 A 股腾讯行情）、OKX 模拟盘（决策记录 0048；下单、改单、撤单、平仓、带止盈止损，回报对账进台账）；QMT 场所工厂也注册进同一个交易服务（`packages/service/src/production.ts` 的 `venues` 追加 `qmtVenueFactories`，回报经 `attachLedger` 进台账）——那是网关后面的券商桥：桥默认可下单、实盘直接连、不设默认锁（2026-12-17 用户定，#2894），只读锁移到连接设置（连接记录可带 `trading: 'locked'`）；集成测试 `qmt-trading.test.ts` 用假桥走网关；OKX 实盘密钥只存不连，实盘下单没有；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键菜单里平铺的买卖两项、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键菜单里平铺的买卖两项（随价在现价的哪一边：下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；回放交易时可用，别的时候置灰写「没有账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「盘口交易」（ATAS 的 DOM Trader）；图表设置「交易」页（数量、交易面板、盘口交易；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「交易账户」一块写明实盘账户还没开放（没有置灰按钮，#380）；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -915,10 +915,10 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | Gateway 已按账户拦（只回放账户经网关；口径含手续费，隔夜浮动不计）；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
 | 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 日盈上限：越限同样锁（ATAS 叫目标）；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
 | 66 | Risk Management: Include commissions | 计入佣金 | 有 | 日亏一律按净值（含手续费），不提供开关 | — | [KB-risk] |
-| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 部分 | Gateway 已按「开仓成交的委托数」拦；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
-| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 部分 | Gateway 已拦；一次平仓算一笔，亏损达阈值才算一次亏；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
+| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 有 | 最大笔数（今日开仓成交的委托数加还挂着的开仓单）：Gateway 拦，对所有经网关的账户生效；目录「表格 › 风险管理」里设 | — | [KB-risk] |
+| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 有 | 连亏阈值带亏损阈值（一次平仓亏损达阈值才算一次亏，小亏、盈利、平局断开）：Gateway 拦，对所有经网关的账户生效；目录「表格 › 风险管理」里设 | — | [KB-risk] |
 | 69 | Risk Management: Reset Time (CT) | 日重置时间 | 没有 | 日界线固定为时钟 0 点，不可设（决策记录 0021） | [#933] | [KB-risk] |
-| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 部分 | 只许减仓与锁定（锁定也放行平仓与撤单）已接入 Gateway；仅通知也有；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
+| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 有 | 越限动作三档：仅通知、只许减仓（禁新开、加仓、反向开，平仓与撤单照常）、锁定（拒下单、改单，平仓与撤单放行）；每条限额各选一档 | — | [KB-risk] |
 | 71 | Risk Management: Settings change modes (AnyTime / Passphrase When Blocked / Disabled When Blocked) | 改设置锁（纪律口令） | 不做 | 不做口令；放宽限额有 24 小时冷却加二次确认，收紧立即生效（决策记录 0021） | [#338] | [KB-risk] |
 | 72 | Risk Management: Immediate Block / Protection Mode warnings | 风控警告 | 部分 | 触发时进通知；没有 Immediate Block 预警 | [#933] | [KB-risk] |
 | 73 | Risk Management: View Event Log | 风控事件日志 | 有 | 亏损限额面板「触发历史」 | — | [KB-risk] |
@@ -1043,7 +1043,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 29 | Automatic current-price tracking | 自动跟踪现价（8.0.15） | 有 | 跟随实时时中间价走出中间一半就平滑带回（`heatmap-viewport.ts`）；「回到实时」/ 双击回到实时 | — | [CL-15] |
 | 30 | Trading from Heatmap (unified trading panel, volume hotkeys) | 热力图交易（8.0.15） | 没有 | 热力图上不能下单 | [#842] | [CL-15] |
 | 31 | Heatmap rendering settings | 渲染设置（Video adapter、FPS cap mode、Manual FPS cap、Startup levels） | 没有 | 帧率内部固定最高 240，不可设；建议不做显卡选择 | [#171] | [KB-common] |
-| 32 | Delay indicator colors | 延迟指示颜色（8.0.14） | 没有 | 没有延迟指示 | [#746] | [CL-14] |
+| 32 | Delay indicator colors | 延迟指示颜色（8.0.14） | 没有 | 热力图没有延迟指示；图表图例有「延迟 N 分钟」标记（数据源声明了行情延迟才写）；运行中心「监控」页能看每个连接的行情到达延迟 | [#746] | [CL-14] |
 | 33 | Multi-module workspace | 组合工作区（与 Smart DOM、Smart Tape、footprint、Watchlist、widgets 同窗） | 有 | 工作区分格，热力图与市场深度、磁带、图表、自选并排 | — | [KB-heatmap] |
 | 34 | Heatmap inside DOM Trader / DOM Levels | 内嵌热力（DOM Trader Liquidity Map；DOM levels 指标） | 没有 | 有入口：图表「订单簿热力层」开关与 Alt+Shift+H（`heatmapLayer` 没人读）、指标「盘口价位」（`dom-levels`）只有目录 | [#838] | [KB-heatmap]; [KB-domtrader] |
 | 35 | VWAP/TWAP on Heatmap | 热力图 VWAP/TWAP | 没有 | 热力图没有指标（#863） | — | [CL-16] |
@@ -1065,12 +1065,12 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 2 | Indicator alerts (Alerts tab) | 指标告警（Order Flow Indicator、Cluster Search、Dynamic Levels、Big Trades、RTIndicator 等） | 没有 | 指标没有告警页 | [#743] | [KB-alerts]; [KB-indset] |
 | 3 | Cluster Statistics alerts (14 metrics) | 统计行告警 | 没有 | 集群统计指标有，没有告警 | [#743] | [KB-clstat] |
 | 4 | Adaptive Big Trades alerts | 自适应大单告警（8.0.14） | 没有 | 自适应大单只有目录 | [#743] | [CL-14] |
-| 5 | Delta reversal alerts / Delta Turnaround new-bar-only | Delta 告警（7.0.9） | 没有 | Delta 有算法，没有告警；Delta Turnaround 只有目录 | [#743] | [CL-709] |
+| 5 | Delta reversal alerts / Delta Turnaround new-bar-only | Delta 告警（7.0.9） | 没有 | Delta、Delta Turnaround 指标都有，但指标没有告警 | [#743] | [CL-709] |
 | 6 | MA/band indicator alerts (Keltner, T3, TEMA, WMA, Std Dev Bands) | 均线通道告警（7.0.9） | 没有 | 没有 | [#743] | [CL-709] |
 | 7 | Market Profile VAH/VAL/POC alerts | 轮廓水平告警（8.0.14） | 没有 | 成交量分布有价值区与 POC，没有告警 | [#743] | [CL-14] |
 | 8 | MBO Icebergs: Alert Filled Volume | 冰山成交告警 | 没有 | 要逐单（MBO） | — | [KB-mbo] |
 | 9 | Order Book Alerts (indicator) | 盘口告警（见 3.2 节） | 没有 | 没有 | [#895] | [KB-obalerts] |
-| 10 | Horizontal Line approximation alert | 接近水平线告警（Approximation alert → Use alert；Approximation filter tick） | 没有 | 没有绘图；价格告警只有上穿 / 下穿，没有「接近 N tick」 | [#876] | [KB-alerts] |
+| 10 | Horizontal Line approximation alert | 接近水平线告警（Approximation alert → Use alert；Approximation filter tick） | 没有 | 没有「接近 N tick」；价格告警是图上右键「在 <价> 添加告警」或 Alt+A 按价添加的，不挂在水平线对象上；条件有穿越、上穿、下穿、高于、低于、进出通道、涨跌幅 | [#876] | [KB-alerts] |
 | 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 图上右键「在 <价> 添加告警…」、Alt+A；告警线可拖改价、双击编辑 | — | [CL-709]; [ATAS-alerts] |
 | 12 | Widget sound alerts | 小组件声音告警（DOM Pressure 阈值、Market Pressure 压力/失衡、Price Change 阈值） | 没有 | 这三个小组件我们没有；成交与强平面板有新行提示音（另一回事） | [#864] | [KB-domp]; [KB-mp]; [KB-pc] |
 | 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 部分 | 亏损限额触发进通知中心（服务端路由，packages/service/src/alerts/router.ts）；仅通知模式见 7.70 | [#933] | [KB-risk] |
@@ -1121,7 +1121,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 27 | Settings: Commission | 佣金（第 7 节） | 部分 | 回放账户设佣金；按品种不分 | [#902] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#350] | [KB-settings] |
 | 29 | Common Settings: Value Area (Percent / Levels at a Time / Update Interval) | 价值区参数（默认 70%） | 部分 | 成交量分布指标能设价值区比例；足迹、TPO 固定 70%；没有全局设置，没有 Levels at a Time、更新间隔 | [#917] | [KB-common] |
-| 30 | Common Settings: Continuous Profile Source | 连续合约轮廓源（Current Contract / Continuous） | 没有 | 建议不做：加密永续不换月；期货等后端 | [#171] | [KB-common] |
+| 30 | Common Settings: Continuous Profile Source | 连续合约轮廓源（Current Contract / Continuous） | 没有 | 建议不做：加密永续不换月；期货没接 | [#171] | [KB-common] |
 | 31 | Common Settings: Depth of Market Levels Count | 盘口档数（0 = 全部） | 没有 | 数据源给多少档用多少，不可设 | [#917] | [KB-common] |
 | 32 | Common Settings: Rendering (Direct2D / GDI / OpenGLSkia, threads, debug, hidden windows) | 渲染设置（7.0.9 多线程 Skia） | 没有 | 建议不做：浏览器里没有这些后端，我们固定用 Worker + Canvas / WebGL2 | [#171] | [KB-common]; [CL-709] |
 | 33 | Common Settings: Strategies storage days | 策略保留天数 | 没有 | 没有 | [#932] | [KB-common] |
@@ -1138,7 +1138,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 44 | Module settings save & sync instantly | 设置即时同步（8.0.15） | 有 | 设置改了马上生效、自动存档；个人偏好在打开的标签页之间同步 | — | [CL-15] |
 | 45 | Unified modal and dialog windows | 统一对话框（X 8.0.14.602） | 有 | 对话框都用同一个 `ConsoleDialog` | — | [CL-X] |
 | 46 | Prevention of duplicate launches | 单实例启动（X 8.0.15） | 没有 | 建议不做：多开浏览器标签是特性，已有跨标签同步、告警只一个标签判断 | [#171] | [CL-15] |
-| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它出错，留着出错前最后一次的画面、顶上写「停在 14:32 · 原因」和「重新加载」（`PanelBoundary.tsx`，决策记录 0037；第一次渲染就出错的退回错误页），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
+| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 有 | 面板级错误边界：一个面板出错只它出错，留着出错前的画面，顶上写「停在 14:32 · 原因」和「重新加载」（决策记录 0037），并记进日志；没人接住的异常与 Promise 拒绝由入口统一记进日志（来源「全局」）；画图、订单流、脚本、Pine 四个 Worker 里的异常也转回主线程记进日志（来源 worker.<名字>） | — | [CL-X] |
 | 48 | Run concurrently with Classic | 与 Classic 并行（同 IP；Sim 连接只能一处） | 没有 | 建议不做：我们没有 Classic | [#171] | [ATAS-X] |
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |
@@ -1163,35 +1163,35 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Rithmic | Rithmic（服务器列表；RMS Commission；MBO 数据源） | 等后端 | 要后端接券商 / 行情 | [#935] | [KB-conn]; [CL-13] |
-| 2 | CQG / Continuum | CQG（WebAPI 2.297；缺失合约搜索） | 等后端 | 要后端 | [#173] | [KB-conn]; [CL-15] |
-| 3 | dxFeed (real-time / 15-min delayed / prop) | dxFeed（Graal API；limited order book；DPrimeVU、DataFeed Prime） | 等后端 | 要后端 | [#935] | [KB-conn]; [CL-709]; [CL-14] |
-| 4 | Interactive Brokers | 盈透（股票期权与 OI 8.0.15；期权模块所需） | 等后端 | 要后端 | [#935] | [KB-conn]; [CL-15] |
-| 5 | Binance (Futures) | 币安（需 one-way 持仓；GTD；BNFCR） | 部分 | 行情有：本机服务内置免 Key 的币安公开行情（现货与 U 本位永续，菜单 › 连接里有开关，#325）；账户、下单、GTD 没有，要 Execution Gateway 接交易所 | [#173] | [KB-conn]; [CL-709] |
-| 6 | Bybit | Bybit（Unified Trading Account v2） | 等后端 | 要后端 | [#935] | [KB-conn]; [CL-709] |
-| 7 | Bitget | Bitget | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 8 | MetaTrader 5 | MT5（Ava Futures；自动 FillingMode） | 等后端 | 要后端 | [#173] | [KB-conn]; [CL-14] |
-| 9 | Bitfinex | Bitfinex | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 10 | NinjaTrader | NinjaTrader | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 11 | WhiteBit | WhiteBit | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 12 | Exante | Exante（可选账户币种；无行情连接） | 等后端 | 要后端 | [#935] | [KB-conn]; [CL-15]; [CL-12] |
-| 13 | OKX | OKX | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 14 | Phemex | Phemex | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 15 | IQFeed | IQFeed | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 16 | T4 (CTS) | CTS T4 | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 17 | Trading Technologies | TT | 等后端 | 要后端 | [#935] | [KB-conn] |
-| 18 | Tai Pan | Tai-Pan | 等后端 | 要后端 | [#173] | [KB-conn] |
-| 19 | Kraken | Kraken（7.0.10 新增） | 等后端 | 要后端 | [#173] | [KB-conn]; [CL-7010] |
-| 20 | Plus500 / CG Fintech | Plus500 等（7.0.10 新增） | 等后端 | 要后端 | [#173] | [CL-7010] |
-| 21 | Transaq / Quik | Transaq/Quik（X 页列为数据连接） | 等后端 | 要后端 | [#935] | [ATAS-X]; [CL-15] |
-| 22 | Hong Kong Exchange instruments | 港交所合约（7.0.10） | 等后端 | 品种搜索有港股视图入口，行情要后端 | [#173] | [CL-7010] |
-| 23 | ATAS SIM | ATAS 模拟（15 分钟延迟） | 等后端 | 我们的「模拟行情」是合成的模拟市场，不是延迟的真实行情，也没有模拟账户 | [#935] | [KB-atassim] |
-| 24 | Crypto Sim / Crypto Data | 加密模拟/数据（免 API key 收行情，7.0.9） | 部分 | 币安公开行情已内置（免 Key，现货与永续，#325）；Bybit、OKX 等还没有；模拟账户要 Execution Gateway | [#935] | [KB-cryptosim]; [KB-cryptodata]; [CL-709] |
-| 25 | Demo feeds (CTS, IQFeed, Rithmic demo) | 演示行情 | 等后端 | 要后端接这些厂商的演示源 | [#173] | [KB-root] |
-| 26 | Prop-firm connection guides (~30) | 自营公司连接（TheTradingPit、BluSky、FunderPro 等） | 等后端 | 要后端接券商；建议不做：属于 ATAS 生态的接入指南 | [#935] | [KB-conn] |
-| 27 | Connection Settings Window | 连接设置窗（可取消连接中状态 8.0.12；同凭证重复阻止 8.0.13） | 部分 | 菜单 › 连接：每个数据源一行，状态灯 + 开关；没有「连接中」可取消、没有凭证（只有模拟行情）；「添加交易账户…」置灰 | [#380] | [KB-connwin]; [CL-12]; [CL-13] |
-| 28 | Connector delay display | 连接延迟显示（7.0.9） | 没有 | 没有 | [#746] | [CL-709] |
-| 29 | Prop connectors grouped in Add Connection | 自营连接分组（7.0.9） | 等后端 | 要后端接券商 | [#935] | [CL-709] |
+| 1 | Rithmic | Rithmic（服务器列表；RMS Commission；MBO 数据源） | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#935] | [KB-conn]; [CL-13] |
+| 2 | CQG / Continuum | CQG（WebAPI 2.297；缺失合约搜索） | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#173] | [KB-conn]; [CL-15] |
+| 3 | dxFeed (real-time / 15-min delayed / prop) | dxFeed（Graal API；limited order book；DPrimeVU、DataFeed Prime） | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#935] | [KB-conn]; [CL-709]; [CL-14] |
+| 4 | Interactive Brokers | 盈透（股票期权与 OI 8.0.15；期权模块所需） | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#935] | [KB-conn]; [CL-15] |
+| 5 | Binance (Futures) | 币安（需 one-way 持仓；GTD；BNFCR） | 部分 | 行情有：本机服务内置免 Key 的币安公开行情（现货与 U 本位永续，菜单 › 连接里有开关）：K 线、逐笔、实时盘口、24 小时行情，永续另有资金费率、持仓量、强平（实时）；账户、下单（含 GTD）没有，网关里没有币安的场所 | [#173] | [KB-conn]; [CL-709] |
+| 6 | Bybit | Bybit（Unified Trading Account v2） | 没有 | 没有这家的连接（加密目前只有币安与 OKX） | [#935] | [KB-conn]; [CL-709] |
+| 7 | Bitget | Bitget | 没有 | 没有这家的连接（加密目前只有币安与 OKX） | [#173] | [KB-conn] |
+| 8 | MetaTrader 5 | MT5（Ava Futures；自动 FillingMode） | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#173] | [KB-conn]; [CL-14] |
+| 9 | Bitfinex | Bitfinex | 没有 | 没有这家的连接（加密目前只有币安与 OKX） | [#173] | [KB-conn] |
+| 10 | NinjaTrader | NinjaTrader | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#173] | [KB-conn] |
+| 11 | WhiteBit | WhiteBit | 没有 | 没有这家的连接（加密目前只有币安与 OKX） | [#173] | [KB-conn] |
+| 12 | Exante | Exante（可选账户币种；无行情连接） | 没有 | 没有这家的连接 | [#935] | [KB-conn]; [CL-15]; [CL-12] |
+| 13 | OKX | OKX | 部分 | 行情有（现货与永续：品种、K 线、逐笔、400 档盘口、资金费率、持仓量、强平，免 Key）；账户只读与模拟盘下单有（用 OKX 模拟盘密钥：下单、撤单、改单、平仓、带止盈止损，经网关与全局交易锁，回报对账进台账）；实盘密钥只存不连、实盘下单没有；没有期权与交割合约 | [#173] | [KB-conn] |
+| 14 | Phemex | Phemex | 没有 | 没有这家的连接（加密目前只有币安与 OKX） | [#173] | [KB-conn] |
+| 15 | IQFeed | IQFeed | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#173] | [KB-conn] |
+| 16 | T4 (CTS) | CTS T4 | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#173] | [KB-conn] |
+| 17 | Trading Technologies | TT | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#935] | [KB-conn] |
+| 18 | Tai Pan | Tai-Pan | 没有 | 没有这家的连接 | [#173] | [KB-conn] |
+| 19 | Kraken | Kraken（7.0.10 新增） | 没有 | 没有这家的连接（加密目前只有币安与 OKX） | [#173] | [KB-conn]; [CL-7010] |
+| 20 | Plus500 / CG Fintech | Plus500 等（7.0.10 新增） | 没有 | 没有这家的连接；海外期货连接族还没排期（先接哪家待定） | [#173] | [CL-7010] |
+| 21 | Transaq / Quik | Transaq/Quik（X 页列为数据连接） | 没有 | 没有这家的连接 | [#935] | [ATAS-X]; [CL-15] |
+| 22 | Hong Kong Exchange instruments | 港交所合约（7.0.10） | 没有 | 没有港股行情；品种搜索有「港股」视图入口，但没有哪家连接给港股品种；国际行情看板只有恒生指数、恒生科技等几个指数的报价 | [#173] | [CL-7010] |
+| 23 | ATAS SIM | ATAS 模拟（15 分钟延迟） | 部分 | 模拟盘账户（菜单 › 连接 › 模拟盘）：A 股或加密，初始资金自己填，用实时行情按逐笔撮合、不用真钱；回放账户另算；没有 ATAS 那种 15 分钟延迟的期货行情；我们的「模拟行情」是合成的模拟市场，只在开发与测试构建里 | [#935] | [KB-atassim] |
+| 24 | Crypto Sim / Crypto Data | 加密模拟/数据（免 API key 收行情，7.0.9） | 部分 | 币安、OKX 的公开行情免 Key（现货与永续：K 线、逐笔、盘口、资金费率、持仓量、强平）；模拟盘账户可交易加密（实时行情撮合），OKX 模拟盘账户还能下到交易所的模拟盘；Bybit 等其他交易所没有 | [#935] | [KB-cryptosim]; [KB-cryptodata]; [CL-709] |
+| 25 | Demo feeds (CTS, IQFeed, Rithmic demo) | 演示行情 | 没有 | 没有这些厂商的连接，也就没有它们的演示源 | [#173] | [KB-root] |
+| 26 | Prop-firm connection guides (~30) | 自营公司连接（TheTradingPit、BluSky、FunderPro 等） | 没有 | 没做：这些自营公司的连接器（本质是 Rithmic、Tradovate 等券商接口的入口，见第 1 行）；建议不做：属于 ATAS 生态的接入指南，用户未逐条定 | [#935] | [KB-conn] |
+| 27 | Connection Settings Window | 连接设置窗（可取消连接中状态 8.0.12；同凭证重复阻止 8.0.13） | 部分 | 菜单 › 连接 打开「连接管理」窗：每个连接一行，行情、账户、能否下单三盏灯，自动连接、测试、设置、删除、连接 / 断开；添加表单有密钥（存进本机服务的保险箱，OKX、Alpaca、QMT）；没有「连接中」可取消（行里的「取消」只是删除确认），没有同凭证重复拦截（只有本地通达信限一份） | [#380] | [KB-connwin]; [CL-12]; [CL-13] |
+| 28 | Connector delay display | 连接延迟显示（7.0.9） | 部分 | 运行中心「监控」页每个连接一块，显示行情到达延迟 p50 / p95（毫秒，本机时钟减成交时间，只当量级看）与最后心跳；本机服务的往返毫秒在开屏页；图表图例有「延迟 N 分钟」标记（数据源声明了延迟才写）；没有状态栏或连接窗里的实时延迟读数，没有按延迟分级的颜色 | [#746] | [CL-709] |
+| 29 | Prop connectors grouped in Add Connection | 自营连接分组（7.0.9） | 没有 | 没有自营公司连接，也就没有分组；添加表单里的提供方是平铺的几家 | [#935] | [CL-709] |
 | 30 | Active connections / assets per plan | 资费限制（连接 1/1/3/∞；资产 2/6/20/∞；期货 15 分钟延迟） | 没有 | 建议不做：资费分档 | [#171] | [ATAS-pricing] |
 
 ## 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09）
@@ -1202,10 +1202,10 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Options X-Ray Suite (10 indicators) | 0DTE 期权透视（CBOE SPX 1 分钟数据，画在 ES 图上；每 60 秒重算；Ultra） | 等后端 | 要期权数据；指标库里没有 | [#173] | [CL-XR]; [KB-optfolder] |
-| 2 | Options Chain Suite (4 indicators) | 期权链套件（Expected Move、OI Profile、Key Levels、GEX Profile；需 Rithmic 或 IB） | 等后端 | 要期权链与 OI | [#173] | [CL-XR]; [KB-optfolder] |
-| 3 | News on Chart | 图上新闻（按文章 ID 推断为新增） | 等后端 | 要新闻数据；目录「新闻」是未实装卡 | [#636] | [KB-newsonchart]; [KB-ecocal] |
-| 4 | How to use option analytics indicators in ATAS | 期权指标使用指南（KB 新文章） | 等后端 | 期权指标本身等后端 | [#173] | [KB-optguide] |
+| 1 | Options X-Ray Suite (10 indicators) | 0DTE 期权透视（CBOE SPX 1 分钟数据，画在 ES 图上；每 60 秒重算；Ultra） | 没有 | 没有期权数据，指标库里没有 | [#173] | [CL-XR]; [KB-optfolder] |
+| 2 | Options Chain Suite (4 indicators) | 期权链套件（Expected Move、OI Profile、Key Levels、GEX Profile；需 Rithmic 或 IB） | 没有 | 没有期权链与 OI（持仓量历史只有加密永续） | [#173] | [CL-XR]; [KB-optfolder] |
+| 3 | News on Chart | 图上新闻（按文章 ID 推断为新增） | 没有 | 图上没有新闻标记；A 股快讯（大盘直播工具）带关联证券，但没画到图上；目录「新闻」是未实装卡 | [#636] | [KB-newsonchart]; [KB-ecocal] |
+| 4 | How to use option analytics indicators in ATAS | 期权指标使用指南（KB 新文章） | 没有 | 期权指标本身没有，也没有对应的使用指南 | [#173] | [KB-optguide] |
 
 ## 14. Unverified（未能核实的条目）
 
@@ -1218,18 +1218,18 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 | 1 | ATAS X "New widget" 对话框的原样清单 | 官方无文字文档，视频与帖文抓取被拦 | 部分 | 「+」与空格子「选择一个面板」按 ATAS X 新面板列了 15 个：图表、市场深度、智能磁带、Bid/Ask Tape、所有价格、Heatmap、市场回放已实装；复制交易、账户、仓位、订单、交易、交易日志、风险管理是未实装卡；「网页」一格做成了外部小组件（#727） | [#170] | 第 1 节按 Home tab、Market News、Widgets 菜单与 changelog 合成 |
 | 2 | Heatmap VWAP 指标（`HeatmapVwapIndicator`） | docs.atas.net 未获授权，开源仓与 changelog 只有 5 个 | 没有 | 有入口：指标库「VWAP 热力」（`heat-vwap`）只有目录 | [#170] | 前次报告 |
 | 3 | Order Flow Rhythm、RTIndicator、Trades Track 的功能与参数 | KB 正文动态加载，只拿到标题 | 没有 | 指标库里没有 | [#170] | KB 订单流文件夹列表 |
-| 4 | AD indicator（72000659578）、Bionic Candle（72000606744）、Trading Panel（72000642455，归在指标目录） | 只拿到标题与 ID | 部分 | ADL 累积派发线（`adl`）有算法；Bionic Candle 没有；Trading Panel 等后端 | [#170] | KB 经典指标文件夹 |
+| 4 | AD indicator（72000659578）、Bionic Candle（72000606744）、Trading Panel（72000642455，归在指标目录） | 只拿到标题与 ID | 部分 | ADL 累积派发线（`adl`）有算法；Bionic Candle 没有；Trading Panel 没接 | [#170] | KB 经典指标文件夹 |
 | 5 | Squeeze Momentum 的 KB 文章 | 文件夹列表里未见 | 没有 | 指标库里没有 | [#170] | `Technical/SqueezeMomentum.cs` |
-| 6 | Scalping DOM | 仅在 DOM Trader 文章中提及 | 等后端 | 是下单用的 DOM；我们的市场深度不下单 | [#170] | [KB-domtrader] |
+| 6 | Scalping DOM | 仅在 DOM Trader 文章中提及 | 没有 | 没有叫「剥头皮盘口」的独立模块；盘口下单在「市场深度」面板里（第 5 节），图表上没有 DOM Trader | [#170] | [KB-domtrader] |
 | 7 | TTW Iceberg Detector | 疑为第三方（Marketplace） | 没有 | 建议不做：第三方插件；冰山识别本身要逐单（MBO） | [#171] | [KB-heatmap] |
 | 8 | ATAS Web (Prototype) 浏览器版 | 来自 Telegram 频道，日期不一致，本次未复核 | 有 | 我们本身是浏览器应用；热力图设置照 ATAS Web 实测（`heatmap/spec.tsx`） | — | 前次笔记 t.me/s/ATAS_trader_EN/1613 |
 | 9 | Heatmap 模块的 "Heatmap by Volume / Trades / Delta" 数据模式 | KB 写的是 Footprint 配色，Heatmap 模块自身未证实 | 部分 | 图表足迹的配色里有 Heatmap by Volume / Trades / Delta；热力图面板只画挂单一种 | [#170] | [KB-heatmap]; [KB-fp] |
 | 10 | Smart DOM Design mode 细项、Depth Count / Flash Settings 等显示参数 | 来自前次笔记，本次未重抓 | 没有 | 同第 5 节 #48、#50：都没有 | [#170] | [KB-design]; [ATAS-domupd] |
-| 11 | 各模块在 ATAS X 中的实际可用性（Following Manager、Chart Strategies、Options Board X 版、策略回测） | 无官方对照表 | 等后端 | 复制交易、图表策略要下单通道，期权板要期权数据；目录「回测」是未实装卡 | [#170] | [CL-MBO]; completetradersedge 评测（前次笔记） |
-| 12 | 交易热键默认键 | 两篇 KB 互相矛盾 | 等后端 | 要下单通道 | [#170] | [KB-thk]; [KB-hotkeys] |
+| 11 | 各模块在 ATAS X 中的实际可用性（Following Manager、Chart Strategies、Options Board X 版、策略回测） | 无官方对照表 | 部分 | 复制交易没有（目录里是未实装卡）；图表策略有一部分（图上脚本在回放撮合上回测，目录「回测」出报告，不自动下单）；期权板没有（没有期权面板） | [#170] | [CL-MBO]; completetradersedge 评测（前次笔记） |
+| 12 | 交易热键默认键 | 两篇 KB 互相矛盾 | 部分 | 已有的 5 个交易热键默认 Q、R、E、Z、X（照 help.atas.net trading-with-hotkeys，2026-10-17 读），可在快捷键表改；买卖市价等热键没有，两篇资料矛盾的那几个键没得选 | [#170] | [KB-thk]; [KB-hotkeys] |
 | 13 | Windows Linking 颜色组数量与可同步内容 | KB 只写同步品种 | 部分 | 我们 4 组（A–D），组内同步品种、可选同步周期、十字线、时间；「绘图」同步开关在，没人读 | [#170] | [KB-link] |
 | 14 | 资费门控数字（每图指标数、连接数、资产数、Heatmap/Big Trades 历史天数、Freeze 自 Plus 起） | 来自前次笔记，本次未重抓 | 没有 | 建议不做：资费分档 | [#171] | [ATAS-pricing]; [ATAS-tariff] |
-| 15 | Replay Account、T 键开 Chart Trader、回放许可的品种数与历史长度 | 来自较早的博文 | 等后端 | 回放账户、Chart Trader 要下单通道；我们回放整个模拟市场，起点不早于模拟市场的起点 | [#170] | [ATAS-replay-blog] |
+| 15 | Replay Account、T 键开 Chart Trader、回放许可的品种数与历史长度 | 来自较早的博文 | 部分 | 回放账户有：每次回放交易在台账里建一个回放账户，图上有买卖条、委托线、持仓线可下单改单，「回放交易」面板出统计；没有 T 键开 Chart Trader；回放不限品种数与历史长度，起点看数据源能给多早的历史（决策记录 0031） | [#170] | [ATAS-replay-blog] |
 | 16 | Daily / Weekly 周期类型 | 来自 docs.atas.net 枚举，KB 只写日内 | 有 | 图表周期有 1 日、3 日、1 周、1 月、3 月、1 年 | — | [DOCS-enum] |
 | 17 | Three-panel Indicator Manager 的原始描述 | 出自 X.com 帖文搜索摘要 | 部分 | 指标库照 OpenMarket：搜索、内置 / 我的脚本、分类、发现 / 全部、收藏、最近使用；不是三栏，没有预览 | [#170] | [X-709]; [CL-709] |
 
@@ -1629,3 +1629,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#939]: https://github.com/XartLab/KATANAview/issues/939
 [#940]: https://github.com/XartLab/KATANAview/issues/940
 [#157]: https://github.com/XartLab/KATANAview/issues/157
+[#1784]: https://github.com/XartLab/KATANAview/issues/1784
+[#2183]: https://github.com/XartLab/KATANAview/issues/2183
+[#2189]: https://github.com/XartLab/KATANAview/issues/2189
+[#2253]: https://github.com/XartLab/KATANAview/issues/2253

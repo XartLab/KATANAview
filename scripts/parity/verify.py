@@ -6,8 +6,8 @@ import re, sys, collections
 args = [a for a in sys.argv[1:] if a != '--counts']
 root = args[0]
 counts = '--counts' in sys.argv[1:]
-STATUS = ['有', '部分', '没有', '等后端', '不做']
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST'}
+STATUS = ['有', '部分', '没有', '不做']  # 2026-11-21 用户定取消「等后端」
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST', 'fupanba': 'FPB'}
 def rows(f):
     out = []
     sec = None
@@ -39,19 +39,19 @@ for f in files:
     for n, why in row_problems(f):
         bad += 1; print('ROW', f'{f}.md:{n}', why)
 allrows = {}
+countedrows = {}
 if not counts:
     print('rows problems:', bad)
     sys.exit(1 if bad else 0)
 for f, tag in files.items():
     r = rows(f); allrows[tag] = r
-    c = collections.Counter(x[1] for x in r)
     # file stats table
     text = open(f'{root}/docs/parity/{f}.md', encoding='utf-8').read()
-    m = re.search(r'\| \*\*合计\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \|', text)
+    m = re.search(r'\| \*\*合计\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \|', text)
     got = list(map(int, m.groups()))
-    want = [len(r)] + [c[s] for s in STATUS]
-    if got != want: bad += 1; print('FILE TOTAL MISMATCH', f, got, want)
     # per-section rows in stats table (top-level sections: those starting with number or name)
+    # 计数范围 = 统计表列出的节：复盘吧只列第 1–5 节，第 6 节重读行不计（fupanba.md 头部的约定），其余表列出全部节
+    counted = []
     stats = re.search(r'## 统计\n\n(.*?)\n\n', text, re.S).group(1).split('\n')[2:-1]
     for line in stats:
         cols = [x.strip() for x in line.strip().strip('|').split('|')]
@@ -62,19 +62,25 @@ for f, tag in files.items():
             sel = [x for x in r if x[0] and (x[0].startswith(prefix + '.') or x[0].startswith(prefix + ' '))]
         else:
             sel = [x for x in r if x[0] and x[0].startswith(name[:6])]
+        counted.extend(sel)
         cc = collections.Counter(x[1] for x in sel)
         want = [len(sel)] + [cc[s] for s in STATUS]
         if nums != want: bad += 1; print('SECTION MISMATCH', f, name[:40], nums, want)
+    countedrows[tag] = counted
+    cc = collections.Counter(x[1] for x in counted)
+    want = [len(counted)] + [cc[s] for s in STATUS]
+    if got != want: bad += 1; print('FILE TOTAL MISMATCH', f, got, want)
 # README
 readme = open(f'{root}/docs/parity/README.md', encoding='utf-8').read()
 for f, tag in files.items():
-    r = allrows[tag]; c = collections.Counter(x[1] for x in r)
-    m = re.search(rf'\[[^\]]*\]\({f}\.md\)[^\n]*\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme)
+    r = countedrows[tag]  # README 展示行与文件统计表同一口径：统计表列出的节（复盘吧只算第 1–5 节）
+    c = collections.Counter(x[1] for x in r)
+    m = re.search(rf'\[[^\]]*\]\({f}\.md\)[^\n]*\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme)
     got = list(map(int, m.groups())); want = [len(r)] + [c[s] for s in STATUS]
     if got != want: bad += 1; print('README FILE MISMATCH', f, got, want)
 pk = collections.defaultdict(collections.Counter)
 for tag, r in allrows.items():
-    if tag in ('QMT', 'INST'): continue  # QMT 表的缺口行暂归跟踪票 #1642、机构级表的缺口行归 #2047 与各专属票，工作包表没有这两列
+    if tag in ('QMT', 'INST', 'FPB'): continue  # QMT 表的缺口行暂归跟踪票 #1642、机构级表的缺口行归 #2047 与各专属票；复盘吧的缺口行归 #2164 等六个模块票，但按 fupanba.md 头部的约定暂不计入跨表工作包表
     for sec, st, p in r: pk[p][tag] += 1
 for m in re.finditer(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme):
     p = m.group(1); got = list(map(int, m.groups()[2:]))
