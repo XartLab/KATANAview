@@ -7,7 +7,7 @@
 
 import { z } from 'zod'
 
-export const QMT_PROTOCOL_VERSION = 1
+export const QMT_PROTOCOL_VERSION = 2
 
 const decimal = z.string().regex(/^-?\d+(\.\d+)?$/)
 const side = z.enum(['buy', 'sell', 'unknown'])
@@ -70,7 +70,6 @@ const helloSchema = z.object({
   v: z.number(),
   account: z.string(),
   env: z.enum(['sim', 'live']),
-  trading: z.enum(['enabled', 'locked']),
   xt: z.enum(['connected', 'disconnected']),
   time: z.number(),
 })

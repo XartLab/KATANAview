@@ -7699,6 +7699,11 @@ msgstr "只许减仓"
 msgid "只读"
 msgstr "只读"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badTrading"
+msgstr "只读锁的值只能是 locked 或 enabled"
+
 #: src/shell/ProbeMatrix.tsx
 #: src/shell/SourceProbePane.tsx
 msgid "只验连通"
@@ -13489,11 +13494,6 @@ msgstr "桥拒绝了这个 token：和启动桥时用的对不上"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
-msgid "service.qmt.locked"
-msgstr "桥是锁住的，只能看不能下单：启动桥时加 --enable-trading，并设环境变量 KATANA_QMT_ALLOW_TRADING=1"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.xtDown"
 msgstr "桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登录（极简模式）"
 
@@ -19278,6 +19278,11 @@ msgstr "这条放宽已经作废，重新设一次"
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.gatewayOwned"
 msgstr "这条记录归本机服务里的交易网关所有，界面不能改"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.locked"
+msgstr "这条连接设了只读锁，只能看不能下单：在连接里去掉只读锁（trading: locked）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

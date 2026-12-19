@@ -35,7 +35,8 @@ import {
 import { signCommand } from './token.ts'
 
 /** 两种接法：桥（ws 地址 + token，能下单）；qmtcli（填命令，经大 QMT 的策略桥读账户、下单、撤单）。 */
-export type QmtBridgeRecord = { url: string; token: string; env: 'demo' | 'live' }
+/** 只读锁：设了 'locked' 这条连接只能看不能下单（默认不设 = 可下单，decisions 2026-12-17）。 */
+export type QmtBridgeRecord = { url: string; token: string; env: 'demo' | 'live'; trading?: 'locked' }
 export type QmtcliRecord = { command: string; env: 'demo' | 'live' }
 export type QmtRecord = QmtBridgeRecord | QmtcliRecord
 const isCli = (record: QmtRecord): record is QmtcliRecord => 'command' in record
@@ -54,7 +55,7 @@ export type QmtConnectionStatus = {
   connected: boolean
   /** 桥给的资金账号：台账里账户的 external.ref 是 qmt:<它>。连上过才有。 */
   uid?: string
-  /** 桥是否开了下单（锁住的桥只能看）。 */
+  /** 这条连接是否设了只读锁（设了只能看不能下单，默认不设）。 */
   trading?: 'enabled' | 'locked'
   warnings: Message[]
 }
@@ -73,7 +74,7 @@ export type QmtCancelOutcome =
 /** 下单要用的一个会话的视图；场所（venue.ts）经它下单、撤单、查当天的涨跌停价与可用数量。桥与 qmtcli 两种接法各自实现。 */
 export type QmtSessionView = {
   id: string
-  /** 现在能不能下单：ok 能；offline 会话没连上；xt_offline 桥连着但 QMT 客户端没连上；locked 桥是锁住的。 */
+  /** 现在能不能下单：ok 能；offline 会话没连上；xt_offline 桥连着但 QMT 客户端没连上；locked 这条连接设了只读锁。 */
   readiness(): 'ok' | 'offline' | 'xt_offline' | 'locked'
   /** 账户通道连着（核实待核实的单的前提）。 */
   xtConnected(): boolean
@@ -155,6 +156,7 @@ const BAD_COMMAND: Message = /*i18n*/ {
   id: 'service.qmt.badCommand',
   message: '填 qmtcli 的命令，例如 qmtcli 或 C:/tools/qmtcli.exe（一行，不超过 300 个字符）',
 }
+const BAD_TRADING: Message = /*i18n*/ { id: 'service.qmt.badTrading', message: '只读锁的值只能是 locked 或 enabled' }
 const CLI_SPAWN: Message = /*i18n*/ {
   id: 'service.qmt.cliSpawn',
   message: '跑不起 qmtcli：确认本机装了 qmtcli，命令或路径填得对',
@@ -166,14 +168,14 @@ const CLI_BRIDGE: Message = /*i18n*/ {
 
 export const LOCKED: Message = /*i18n*/ {
   id: 'service.qmt.locked',
-  message: '桥是锁住的，只能看不能下单：启动桥时加 --enable-trading，并设环境变量 KATANA_QMT_ALLOW_TRADING=1',
+  message: '这条连接设了只读锁，只能看不能下单：在连接里去掉只读锁（trading: locked）',
 }
 
 /** 地址只认 ws / wss，防止把别的协议或带路径的东西当桥地址。 */
 export function parseRecord(body: unknown): { ok: true; record: QmtRecord } | { ok: false; message: Message } {
   if (typeof body !== 'object' || body === null || Array.isArray(body))
     return { ok: false, message: /*i18n*/ { id: 'service.credentials.badBody', message: '请求体不对' } }
-  const { url, token, env, command } = body as Record<string, unknown>
+  const { url, token, env, command, trading } = body as Record<string, unknown>
   if (command !== undefined) {
     if (typeof command !== 'string' || !command.trim() || command.length > 300 || /[\r\n]/.test(command))
       return { ok: false, message: BAD_COMMAND }
@@ -186,7 +188,16 @@ export function parseRecord(body: unknown): { ok: true; record: QmtRecord } | { 
     return { ok: false, message: BAD_TOKEN }
   if (env !== 'demo' && env !== 'live')
     return { ok: false, message: /*i18n*/ { id: 'service.qmt.badEnv', message: '要选模拟或实盘' } }
-  return { ok: true, record: { url: url.trim(), token: token.trim(), env } }
+  if (trading !== undefined && trading !== 'locked' && trading !== 'enabled') return { ok: false, message: BAD_TRADING }
+  return {
+    ok: true,
+    record: {
+      url: url.trim(),
+      token: token.trim(),
+      env,
+      ...(trading === 'locked' ? { trading: 'locked' as const } : {}),
+    },
+  }
 }
 
 type CliSession = {
@@ -521,6 +532,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
     }
     const session = sessions.get(id)
     const hello = session?.client.hello() ?? null
+    const locked = stored.record.trading === 'locked'
     return {
       id,
       provider: 'qmt',
@@ -530,8 +542,9 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       link: session ? session.link : 'idle',
       ...(session?.reason ? { reason: session.reason } : {}),
       connected: session !== undefined,
-      ...(hello ? { uid: hello.account, trading: hello.trading } : {}),
-      warnings: hello?.trading === 'locked' ? [LOCKED] : [],
+      ...(hello ? { uid: hello.account } : {}),
+      trading: locked ? ('locked' as const) : ('enabled' as const),
+      warnings: locked ? [LOCKED] : [],
     }
   }
 
@@ -570,8 +583,8 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
         ok: true as const,
         account: hello.account,
         env: hello.env,
-        trading: hello.trading,
-        warnings: [...(hello.trading === 'locked' ? [LOCKED] : []), ...(hello.xt === 'disconnected' ? [XT_DOWN] : [])],
+        trading: record.trading === 'locked' ? ('locked' as const) : ('enabled' as const),
+        warnings: [...(record.trading === 'locked' ? [LOCKED] : []), ...(hello.xt === 'disconnected' ? [XT_DOWN] : [])],
       }
     } finally {
       probe.stop()
@@ -587,7 +600,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
           ? 'offline'
           : session.link !== 'live'
             ? 'xt_offline'
-            : client.hello()?.trading !== 'enabled'
+            : session.record.trading === 'locked'
               ? 'locked'
               : 'ok',
       xtConnected: () => session.link === 'live',
