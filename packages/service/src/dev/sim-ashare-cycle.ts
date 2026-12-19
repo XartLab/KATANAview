@@ -9,9 +9,9 @@ import {
   simAshareMarketPhase,
   simAsharePhaseSegments,
   type AshareLadderDirection,
+  type AshareMainlineFilter,
   type AshareMainlineKind,
 } from '@katanaview/data-engine'
-import { previousTradingDay } from '@katanaview/market/rules'
 import { simTradeDate } from '@katanaview/market/sim'
 import { CN_CYCLE_DATASETS } from '@katanaview/market/wire/cn/cycle'
 import {
@@ -22,16 +22,13 @@ import {
   type DatasetTable,
 } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
+import { datesUntil } from './sim-ashare-universe.ts'
 
-// 模拟行情的情绪周期阶段、主线、异动边缘（wire/cn/cycle.ts）：数与计算都在 Rust（data-engine 的 src/ashare/），这里只排交易日、转成表。
+// 模拟行情的情绪周期阶段、主线、梯队、轮动、异动边缘（wire/cn/cycle.ts）：数与计算都在 Rust（data-engine 的 src/ashare/），这里只排交易日、转成表。
+// 交易日一律从模拟市场的起点数起（sim-ashare-universe.ts），跟模拟行情的涨停池、K 线是同一个市场。
 // 原生模块没编时照实报错，不拿别的数顶。
 
 const PROVIDER = 'sim'
-/** 情绪周期的预热天数：EMA 约 5 日、阶段确认 2 日、回看 5 日，再加连板要从头走出来；40 天够（sim 的单测里周期约 41 天）。 */
-const WARMUP = 40
-/** 主线与梯队要先走出连板数：最高连板在模拟里很少超过 15 板，往前走 30 天。 */
-const MAINLINE_RUN = 30
-
 export const simCnCycleSpecs = (): DatasetSpec[] =>
   CN_CYCLE_DATASETS.map((definition) =>
     describeDataset(definition, {
@@ -42,12 +39,6 @@ export const simCnCycleSpecs = (): DatasetSpec[] =>
 
 export const isSimCnCycle = (dataset: string): boolean =>
   CN_CYCLE_DATASETS.some((definition) => definition.id === dataset)
-
-function tradingDays(end: string, count: number): string[] {
-  const dates = [end]
-  while (dates.length < count) dates.unshift(previousTradingDay(dates[0], 'cn'))
-  return dates
-}
 
 /** 按字段表出行：napi 把 Rust 的 None 给成没有这个键，表里缺数一律是 null。 */
 const filled = (definition: DatasetDefinition, rows: readonly Record<string, unknown>[]): DatasetRow[] =>
@@ -60,6 +51,18 @@ function native(definition: DatasetDefinition, work: () => readonly Record<strin
     const text = error instanceof Error ? error.message : String(error)
     throw new WireError('source_error', text, { code: 'not_configured', text })
   }
+}
+
+/** 同一天同一组参数的表是定的：留最近的几十张，看板几格同时刷新、60 秒一轮都不重算（一张要把模拟市场从起点跑一遍）。 */
+const cache = new Map<string, DatasetRow[]>()
+const CACHE_SIZE = 64
+function remembered(key: string, make: () => DatasetRow[]): DatasetRow[] {
+  const hit = cache.get(key)
+  if (hit) return hit
+  const rows = make()
+  cache.set(key, rows)
+  if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!)
+  return rows
 }
 
 export async function querySimCnCycle(
@@ -77,64 +80,80 @@ export async function querySimCnCycle(
     kind?: AshareMainlineKind
     direction?: AshareLadderDirection
     board?: string
+    minMembers?: number
+    maxMembers?: number
+    blacklist?: string
+  }
+  const filter: AshareMainlineFilter = {
+    ...(input.minMembers === undefined ? {} : { minMembers: input.minMembers }),
+    ...(input.maxMembers === undefined ? {} : { maxMembers: input.maxMembers }),
+    ...(input.blacklist === undefined
+      ? {}
+      : {
+          blacklist: input.blacklist
+            .split(/[,，、;；\s]+/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+        }),
   }
   const now = clock.now()
   const date = simTradeDate(now, input.date)
-  let rows: DatasetRow[]
-  switch (dataset) {
-    case 'cn.marketPhase': {
-      const days = input.days ?? 60
-      rows = native(definition, () => simAshareMarketPhase(tradingDays(date, days + WARMUP), days))
-      break
-    }
-    case 'cn.phaseSegments': {
-      const days = input.days ?? 120
-      rows = native(definition, () =>
-        simAsharePhaseSegments(tradingDays(date, days + WARMUP), days).map(({ leaderSymbol, leaderName, ...row }) => ({
-          ...row,
-          symbol: leaderSymbol,
-          name: leaderName,
-        })),
-      )
-      break
-    }
-    case 'cn.mainlineLeaders': {
-      const days = input.days ?? 20
-      rows = native(definition, () =>
-        simAshareMainlineLeaders(tradingDays(date, days + MAINLINE_RUN), days, input.kind ?? 'concept'),
-      )
-      break
-    }
-    case 'cn.limitLadder':
-      rows = native(definition, () => simAshareLimitLadder(tradingDays(date, MAINLINE_RUN), input.direction ?? 'up'))
-      break
-    case 'cn.boardRankRotation': {
-      const days = input.days ?? 12
-      rows = native(definition, () =>
-        simAshareBoardRotation(tradingDays(date, days + MAINLINE_RUN), days, input.kind ?? 'concept'),
-      )
-      break
-    }
-    case 'cn.themeMembers':
-      rows = input.board
-        ? native(definition, () => simAshareBoardMembers(tradingDays(date, MAINLINE_RUN), input.board!))
-        : []
-      break
-    case 'cn.mainline':
-      rows = native(definition, () =>
-        simAshareMainline(tradingDays(date, MAINLINE_RUN), input.kind ?? 'concept').map(
-          ({ leaderSymbol, leaderName, ...row }) => ({ ...row, symbol: leaderSymbol, name: leaderName }),
-        ),
-      )
-      break
-    default:
-      rows = native(definition, () => simAshareAbnormalEdge(date))
-  }
+  const rows = remembered(JSON.stringify([dataset, date, input]), () => build(definition))
   return {
     dataset,
     asOf: Math.min(now, Date.parse(`${date}T07:00:00Z`)),
     availableAt: now,
     source: { provider: PROVIDER, fallback: false },
     rows,
+  }
+
+  function build(definition: DatasetDefinition): DatasetRow[] {
+    let rows: DatasetRow[]
+    switch (dataset) {
+      case 'cn.marketPhase': {
+        const days = input.days ?? 60
+        rows = native(definition, () => simAshareMarketPhase(datesUntil(date), days))
+        break
+      }
+      case 'cn.phaseSegments': {
+        const days = input.days ?? 120
+        rows = native(definition, () =>
+          simAsharePhaseSegments(datesUntil(date), days, filter).map(({ leaderSymbol, leaderName, ...row }) => ({
+            ...row,
+            symbol: leaderSymbol,
+            name: leaderName,
+          })),
+        )
+        break
+      }
+      case 'cn.mainlineLeaders': {
+        const days = input.days ?? 20
+        rows = native(definition, () =>
+          simAshareMainlineLeaders(datesUntil(date), days, input.kind ?? 'concept', filter),
+        )
+        break
+      }
+      case 'cn.limitLadder':
+        rows = native(definition, () => simAshareLimitLadder(datesUntil(date), input.direction ?? 'up'))
+        break
+      case 'cn.boardRankRotation': {
+        const days = input.days ?? 12
+        rows = native(definition, () => simAshareBoardRotation(datesUntil(date), days, input.kind ?? 'concept'))
+        break
+      }
+      case 'cn.themeMembers':
+        rows = input.board ? native(definition, () => simAshareBoardMembers(datesUntil(date), input.board!)) : []
+        break
+      case 'cn.mainline':
+        rows = native(definition, () =>
+          simAshareMainline(datesUntil(date), input.kind ?? 'concept', filter).map(
+            ({ leaderSymbol, leaderName, ...row }) => ({ ...row, symbol: leaderSymbol, name: leaderName }),
+          ),
+        )
+        break
+      default:
+        rows = native(definition, () => simAshareAbnormalEdge(datesUntil(date)))
+    }
+    return rows
   }
 }

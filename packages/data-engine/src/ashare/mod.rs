@@ -4,6 +4,7 @@
 pub mod abnormal;
 pub mod ladder;
 pub mod mainline;
+pub mod market;
 pub mod phase;
 pub mod rotation;
 pub mod sim;

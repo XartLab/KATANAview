@@ -18,6 +18,16 @@ const field = (
 const RATIO = 'ratio'
 const CNY = 'CNY'
 
+/**
+ * 主线的标签过滤（照 TSP 的 mainline filter）：成分数不在 [minMembers, maxMembers] 里的标签（宽基、风格）与 blacklist 里的不参与排名；
+ * 不写用 TSP 的默认（4、600、空）。blacklist 是逗号（顿号、分号、空格也行）分开的标签名。
+ */
+const mainlineFilter = {
+  minMembers: z.coerce.number().int().min(1).max(10_000).optional(),
+  maxMembers: z.coerce.number().int().min(1).max(10_000).optional(),
+  blacklist: z.string().max(1_000).optional(),
+}
+
 export const CN_PHASES = ['ice', 'ignite', 'rally', 'climax', 'ebb', 'repair'] as const
 export type CnPhase = (typeof CN_PHASES)[number]
 
@@ -52,12 +62,12 @@ export const CN_MARKET_PHASE: DatasetDefinition<typeof cnMarketPhaseParams> = {
 }
 
 export const cnMainlineParams = z
-  .object({ kind: z.enum(['concept', 'industry']).optional(), date: cnTradeDateParams.shape.date })
+  .object({ kind: z.enum(['concept', 'industry']).optional(), date: cnTradeDateParams.shape.date, ...mainlineFilter })
   .strict()
 
 /**
  * 市场主线：一个交易日里按概念（或前两级行业）聚合的涨停梯队，主线分 = 涨停家数、最高连板、梯队档位数、二板以上家数各自的截面名次归一后
- * 按 0.35、0.25、0.25、0.15 加权（0–100）。当天至少 3 家涨停的才排，只给前 30；成分数不在 4–600 之间的标签（宽基、风格）与 ST 不算。
+ * 按 0.35、0.25、0.25、0.15 加权（0–100）。当天至少 3 家涨停的才排，只给前 30；ST 不算；标签过滤见 mainlineFilter（默认成分数 4–600、黑名单空）。
  */
 export const CN_MAINLINE: DatasetDefinition<typeof cnMainlineParams> = {
   id: 'cn.mainline',
@@ -83,11 +93,13 @@ export const CN_MAINLINE: DatasetDefinition<typeof cnMainlineParams> = {
  * 封板率缺数按 0 算；nextPhase 是下一段的阶段（最后一段没有）。mainlines 是段内主导的概念主线前 3：进当天前 5 的天数多的在前，
  * 同天数比累计主线分，写成「名字（天数）」用「 · 」连起来；symbol、name 是第一条主线的龙头。
  */
-export const CN_PHASE_SEGMENTS: DatasetDefinition<typeof cnMarketPhaseParams> = {
+export const cnPhaseSegmentsParams = cnMarketPhaseParams.extend(mainlineFilter).strict()
+
+export const CN_PHASE_SEGMENTS: DatasetDefinition<typeof cnPhaseSegmentsParams> = {
   id: 'cn.phaseSegments',
   name: 'Market phase segments',
   shape: 'table',
-  params: cnMarketPhaseParams,
+  params: cnPhaseSegmentsParams,
   fields: [
     field('start', 'Start', 'text', 'key'),
     field('end', 'End', 'text', 'category'),
@@ -110,6 +122,7 @@ export const cnMainlineLeadersParams = z
     days: z.coerce.number().int().min(1).max(250).optional(),
     kind: z.enum(['concept', 'industry']).optional(),
     date: cnTradeDateParams.shape.date,
+    ...mainlineFilter,
   })
   .strict()
 

@@ -24,6 +24,24 @@ const MIN_LIMIT_UP: u32 = 3;
 pub const MIN_MEMBERS: usize = 4;
 pub const MAX_MEMBERS: usize = 600;
 
+/// 主线的标签过滤（TSP 的 mainline filter，默认 4–600、黑名单空）：成分数不在区间里的标签与黑名单里的不参与排名。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Filter {
+    pub min_members: usize,
+    pub max_members: usize,
+    pub blacklist: Vec<String>,
+}
+
+impl Default for Filter {
+    fn default() -> Self {
+        Filter {
+            min_members: MIN_MEMBERS,
+            max_members: MAX_MEMBERS,
+            blacklist: Vec::new(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Concept,
@@ -189,7 +207,7 @@ pub fn rank_mainline(
 }
 
 /// 成分表：同一票在同一标签里只算一次；成分数不在 4–600 之间的标签（宽基、风格）去掉。
-pub fn membership_frame(pairs: &[(String, String)]) -> Result<DataFrame> {
+pub fn membership_frame(pairs: &[(String, String)], filter: &Filter) -> Result<DataFrame> {
     let mut seen = HashSet::new();
     let unique: Vec<&(String, String)> = pairs
         .iter()
@@ -201,7 +219,10 @@ pub fn membership_frame(pairs: &[(String, String)]) -> Result<DataFrame> {
     }
     let unique: Vec<&(String, String)> = unique
         .into_iter()
-        .filter(|pair| (MIN_MEMBERS..=MAX_MEMBERS).contains(&sizes[pair.1.as_str()]))
+        .filter(|pair| {
+            (filter.min_members..=filter.max_members).contains(&sizes[pair.1.as_str()])
+                && !filter.blacklist.iter().any(|b| b == &pair.1)
+        })
         .collect();
     Ok(DataFrame::new_infer_height(vec![
         Column::new("symbol".into(), unique.iter().map(|p| p.0.as_str()).collect::<Vec<_>>()),
@@ -318,7 +339,13 @@ mod tests {
         for s in &symbols[4..10] {
             pairs.push((s.clone(), "warm".to_string()));
         }
-        let rows = rank_mainline(limit_ups, membership_frame(&pairs).unwrap(), Kind::Concept, true).unwrap();
+        let rows = rank_mainline(
+            limit_ups,
+            membership_frame(&pairs, &Filter::default()).unwrap(),
+            Kind::Concept,
+            true,
+        )
+        .unwrap();
         assert_eq!(rows[0].member, "hot");
         assert_eq!(
             (
@@ -375,6 +402,54 @@ mod tests {
                 .map(|l| (l.member.as_str(), l.top1_days, l.avg_score))
                 .collect::<Vec<_>>(),
             vec![("b", 2, 90.0), ("a", 1, 90.0)]
+        );
+    }
+
+    #[test]
+    fn filter_drops_small_big_and_blacklisted() {
+        let pairs: Vec<(String, String)> = (0..10)
+            .flat_map(|i| {
+                let s = format!("s{i}");
+                let mut out = vec![(s.clone(), "all".to_string())];
+                if i < 5 {
+                    out.push((s.clone(), "five".to_string()));
+                }
+                if i < 2 {
+                    out.push((s, "two".to_string()));
+                }
+                out
+            })
+            .collect();
+        let members = |f: Filter| {
+            let frame = membership_frame(&pairs, &f).unwrap();
+            let mut names: Vec<String> = frame
+                .column("member")
+                .unwrap()
+                .str()
+                .unwrap()
+                .iter()
+                .flatten()
+                .map(String::from)
+                .collect();
+            names.sort();
+            names.dedup();
+            names
+        };
+        assert_eq!(members(Filter::default()), vec!["all", "five"]);
+        assert_eq!(
+            members(Filter {
+                max_members: 6,
+                ..Filter::default()
+            }),
+            vec!["five"]
+        );
+        assert_eq!(
+            members(Filter {
+                min_members: 1,
+                blacklist: vec!["five".into()],
+                ..Filter::default()
+            }),
+            vec!["all", "two"]
         );
     }
 

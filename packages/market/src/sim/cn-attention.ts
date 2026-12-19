@@ -10,6 +10,7 @@ import { CN_FUND_FLOW, CN_STOCK_FLOW, type CnStockFlowSide } from '../wire/cn/fl
 import type { CnBoardType } from '../wire/cn/boards'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的资金流向、人气榜与财经快讯（#2204）：板块资金流向 cn.fundFlow、个股资金流向 cn.stockFlow、人气榜与飙升榜 cn.hotStocks、
 // 财经快讯 cn.news。只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
@@ -36,11 +37,14 @@ export const isSimCnAttention = (dataset: string): boolean =>
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits
 
 /** 板块资金流向：一个板块一行，净流入从多到少。净流入 = 涨跌幅（%）× 20 亿，流入流出各在 500 亿上下分，占比 = 涨跌幅 × 0.8（%）。 */
-function fundFlow(type: CnBoardType, date: string): DatasetRow[] {
-  const rows = simBoardRows(type, date).map((board) => {
+function fundFlow(type: CnBoardType, date: string, source?: SimAshareRows): DatasetRow[] {
+  const rows = (source ? source.boardRows(type, date) : simBoardRows(type, date)).map((board) => {
     const changePercent = board.changePercent as number
     const net = Math.round(changePercent * 2e9)
-    const leader = SIM_INSTRUMENTS.find((item) => item.name === board.leader)
+    const leader =
+      typeof board.leaderSymbol === 'string'
+        ? { ref: board.leaderSymbol }
+        : SIM_INSTRUMENTS.find((item) => item.name === board.leader)
     return {
       code: board.code,
       name: board.name,
@@ -71,19 +75,23 @@ const MAIN_RATIO: Readonly<Record<string, number>> = {
 }
 
 /** 涨停池、炸板池、跌停池与昨日涨停池里的票，按代码去重：同一只在几个池里只算一行，取最先出现的（涨停 > 炸板 > 跌停 > 昨日涨停）。 */
-function poolStocks(date: string): DatasetRow[] {
+function poolStocks(date: string, source?: SimAshareRows): DatasetRow[] {
   const seen = new Map<string, DatasetRow>()
   for (const dataset of ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'])
-    for (const row of simPoolRows(dataset, date)) if (!seen.has(String(row.symbol))) seen.set(String(row.symbol), row)
+    for (const row of source ? source.poolRows(dataset, date) : simPoolRows(dataset, date))
+      if (!seen.has(String(row.symbol))) seen.set(String(row.symbol), row)
   return [...seen.values()]
 }
 
 const codeOf = (symbol: unknown) => String(symbol).split('.')[0]!
 
 /** 个股资金流向：净流入一侧是主力净流入为正的、从多到少；净流出一侧是为负的、从多到少（最负的在最前）。 */
-function stockFlow(side: CnStockFlowSide, date: string): DatasetRow[] {
-  const rows = poolStocks(date).flatMap((row) => {
-    const ratio = MAIN_RATIO[codeOf(row.symbol)]
+function stockFlow(side: CnStockFlowSide, date: string, source?: SimAshareRows): DatasetRow[] {
+  const rows = poolStocks(date, source).flatMap((row) => {
+    // 模拟全市场里的票：主力净占比跟着涨跌走，再按代码错开一点（−6% 到 +6%）。
+    const ratio = source
+      ? round((row.changePercent as number) * 0.8 + ((Number(codeOf(row.symbol)) % 13) - 6))
+      : MAIN_RATIO[codeOf(row.symbol)]
     if (ratio === undefined) return []
     const amount = row.amount as number
     const main = Math.round((amount * ratio) / 100)
@@ -126,10 +134,11 @@ function conceptsOf(row: DatasetRow, reasons: ReadonlyMap<string, DatasetRow>): 
  * 人气榜（热度从高到低）与飙升榜（热度升幅从高到低）：涨停四池里的那几只，热度、升幅由代码的种子写死，
  * 名次变化是比上一期升了几名（降是负数）。
  */
-function hotStocks(list: CnHotList, date: string): DatasetRow[] {
-  const limitUp = new Map(simPoolRows('cn.limitUp', date).map((row) => [String(row.symbol), row]))
-  const reasons = new Map(simPoolRows('cn.limitUpReasons', date).map((row) => [String(row.symbol), row]))
-  const rows = poolStocks(date).map((row) => {
+function hotStocks(list: CnHotList, date: string, source?: SimAshareRows): DatasetRow[] {
+  const rowsOf = source ? source.poolRows : simPoolRows
+  const limitUp = new Map(rowsOf('cn.limitUp', date).map((row) => [String(row.symbol), row]))
+  const reasons = new Map(rowsOf('cn.limitUpReasons', date).map((row) => [String(row.symbol), row]))
+  const rows = poolStocks(date, source).map((row) => {
     const seed = Number(codeOf(row.symbol)) % 97
     // 人气：热度 = 基数 + 涨幅越大越热；飙升：升幅与种子有关，跟涨幅没有直接关系（飙升榜上的不一定是涨得最多的）。
     const popularity = Math.round(50_000 + Math.abs(row.changePercent as number) * 8_000 + seed * 300)
@@ -247,6 +256,7 @@ export async function querySimCnAttention(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
+  source?: SimAshareRows,
 ): Promise<DatasetTable> {
   const definition = DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
@@ -260,13 +270,13 @@ export async function querySimCnAttention(
   switch (dataset) {
     case 'cn.fundFlow':
       requireToday(now, args.date)
-      rows = fundFlow(args.type!, date)
+      rows = fundFlow(args.type!, date, source)
       break
     case 'cn.stockFlow':
-      rows = stockFlow(args.side ?? 'inflow', date)
+      rows = stockFlow(args.side ?? 'inflow', date, source)
       break
     case 'cn.hotStocks':
-      rows = hotStocks(args.list!, date)
+      rows = hotStocks(args.list!, date, source)
       break
     default:
       rows = news(now)

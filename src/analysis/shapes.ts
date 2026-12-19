@@ -20,6 +20,7 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Headline: 'text',
   Badge: 'text',
   NumberInput: 'input',
+  TextInput: 'input',
   Select: 'input',
   DateRange: 'input',
   FilterPills: 'input',

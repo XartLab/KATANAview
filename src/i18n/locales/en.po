@@ -10878,6 +10878,14 @@ msgstr "Top by turnover value"
 msgid "成分"
 msgstr "Component"
 
+#: src/analysis/cycle-tools.ts
+msgid "成分上限（只）"
+msgstr ""
+
+#: src/analysis/cycle-tools.ts
+msgid "成分下限（只）"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "成分拆解"
 msgstr "Component breakdown"
@@ -11484,6 +11492,10 @@ msgstr ""
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
 msgstr "Exclude ST and BSE"
+
+#: src/analysis/cycle-tools.ts
+msgid "排除题材"
+msgstr ""
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -15396,7 +15408,7 @@ msgid "热门板块"
 msgstr "Hot sectors"
 
 #: src/analysis/cycle-tools.ts
-msgid "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分不在 4–600 只之间的标签（融资融券这类宽基）和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。"
+msgid "照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分数不在上下限之间的标签（融资融券这类宽基，默认 4–600 只，照 TSP）、填在「排除题材」里的和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。"
 msgstr ""
 
 #: src/analysis/cycle-tools.ts
@@ -16403,6 +16415,11 @@ msgstr "Component \"{0}\": dataModel.params.{name} must be the value of one opti
 #: src/analysis/definition.ts
 msgid "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
 msgstr "Component \"{0}\": dataModel.params.{name} must have a number as its default"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要有一段文字作默认值（可以是空串）"
+msgstr ""
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
@@ -19743,6 +19760,10 @@ msgstr "Daily trend"
 
 #: src/analysis/cycle-tools.ts
 msgid "逐日驱动量"
+msgstr ""
+
+#: src/analysis/cycle-tools.ts
+msgid "逗号分开，如 融资融券"
 msgstr ""
 
 #. placeholder {0}: tested.latencyMs
