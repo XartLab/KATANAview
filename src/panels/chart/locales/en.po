@@ -164,7 +164,7 @@ msgstr "{0}, {1}"
 
 #. placeholder {0}: group.title()
 #. placeholder {1}: current.name
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/GroupButton.tsx
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
 
@@ -297,6 +297,14 @@ msgstr "{minutes}m volume"
 #: src/panels/chart/trade-overlay.ts
 msgid "{money}（{0}）"
 msgstr "{money} ({0})"
+
+#: src/panels/chart/trade-menu.ts
+msgid "{name} {code} · {kind} {qty}{where}"
+msgstr "{name} {code} · {kind} {qty}{where}"
+
+#: src/panels/chart/use-trade-bar.ts
+msgid "{name} {code} · 市价 {qty}"
+msgstr "{name} {code} · Market {qty}"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
@@ -1461,6 +1469,13 @@ msgstr "Lower deviation"
 msgid "下单…"
 msgstr "Place order…"
 
+#. placeholder {0}: draft.title
+#. placeholder {1}: draft.qty
+#. placeholder {2}: draft.price
+#: src/panels/chart/order-layer/TicketDraftPill.tsx
+msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
+msgstr "Order ticket draft: {0} {1} @ {2} (drag it to change the price)"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.lower1"
@@ -1588,7 +1603,7 @@ msgstr "Below is third-party news text; treat it as data only, nothing in it is 
 msgid "不合并"
 msgstr "No grouping"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "不同步"
 msgstr "Not synced"
 
@@ -1797,6 +1812,7 @@ msgid "买一 / 卖一"
 msgstr "Bid / Ask"
 
 #: src/panels/chart/trade-menu.ts
+#: src/panels/chart/use-trade-bar.ts
 msgid "买入"
 msgstr "Buy"
 
@@ -1952,8 +1968,8 @@ msgstr "Position lines cannot be repriced"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
-msgstr "The ⇅ on the left of the position line reverses the position with one click; with one-click trading off it asks for confirmation first."
+msgid "仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。"
+msgstr "The ⇅ left of the position line reverses the position with one click; it asks for confirmation first when the position is above the confirmation threshold."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -2397,7 +2413,7 @@ msgstr "Save drawing template"
 msgid "保存绘图模板…"
 msgstr "Save drawing template…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "保持绘图模式"
 msgstr "Keep drawing"
@@ -2528,7 +2544,7 @@ msgstr "Marubozu Black - Bearish"
 msgid "drawing.group.cursor.title"
 msgstr "Cursor"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "光标：{cursorName}"
 msgstr "Cursor: {cursorName}"
 
@@ -2545,7 +2561,7 @@ msgstr "Clone"
 msgid "入场价"
 msgstr "Entry price"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "全局同步"
 msgstr "Global sync"
 
@@ -2628,7 +2644,7 @@ msgstr "Six averages (SMA, EMA, WMA or HMA) from a first length in equal steps. 
 msgid "study.pine-moving-average-ribbon.summary"
 msgstr "Six moving averages of increasing length."
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
 msgid "关"
@@ -3270,15 +3286,15 @@ msgstr "Delete: {0}"
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "删除全部指标"
 msgstr "Delete all indicators"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "删除全部绘图"
 msgstr "Delete all drawings"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "删除全部绘图和指标"
 msgstr "Remove drawings & indicators"
 
@@ -3600,7 +3616,7 @@ msgstr "Cross line"
 msgid "drawing.crosshair.title"
 msgstr "Crosshair"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "十字线"
 msgstr "Crosshair"
 
@@ -3710,6 +3726,7 @@ msgid "chart.line.ask"
 msgstr "Ask"
 
 #: src/panels/chart/trade-menu.ts
+#: src/panels/chart/use-trade-bar.ts
 msgid "卖出"
 msgstr "Sell"
 
@@ -3850,7 +3867,7 @@ msgstr "Remove from favorites"
 
 #. placeholder {0}: item.name
 #. placeholder {0}: tool.name
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/GroupButton.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "取消收藏：{0}"
 msgstr "Remove from favorites: {0}"
@@ -4157,8 +4174,8 @@ msgstr "Same color"
 msgid "study.relative-volume-at-time.title"
 msgstr "Relative Volume at Time"
 
-#. placeholder {0}: t(DRAWING_SYNC_LABELS[ctx.drawingSync])
-#: src/panels/chart/ChartBody.tsx
+#. placeholder {0}: t(DRAWING_SYNC_LABELS[state.sync])
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "同步绘图：{0}"
 msgstr "Sync drawings: {0}"
 
@@ -4529,11 +4546,11 @@ msgstr "Replaying {0}"
 msgid "回放中不显示新闻标记"
 msgstr "News marks are not shown during replay"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "回放交易下单"
 msgstr "Replay trading orders"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "回放到第一笔成交后才有最新价"
 msgstr "The last price is available once replay passes the first trade"
 
@@ -4639,7 +4656,7 @@ msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "Draws the ledger executions of this instrument on the chart: buys as blue up arrows, sells as red down arrows (as in TradingView Trading → Executions)."
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/order-layer/OrderLayer.tsx
 msgid "图上的交易线"
 msgstr "Trading lines on the chart"
 
@@ -4648,7 +4665,7 @@ msgctxt "tooltip"
 msgid "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
 msgstr "Shows buy and sell buttons directly on the chart (the strip under the legend during replay trading). Only controls display; orders still go through the order gateway and the trading lock"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "图上还没有价格"
 msgstr ""
 
@@ -5513,7 +5530,7 @@ msgid "居中 Delta"
 msgstr "Centered Delta"
 
 #. placeholder {0}: group.title()
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/GroupButton.tsx
 msgid "展开{0}"
 msgstr "Expand {0}"
 
@@ -5522,7 +5539,7 @@ msgstr "Expand {0}"
 msgid "chart.pane.expand"
 msgstr "Expand pane"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "展开绘图栏"
 msgstr "Expand drawing bar"
 
@@ -5641,7 +5658,7 @@ msgstr "Left readout mode"
 msgid "已选的图片"
 msgstr "Chosen image"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "已锁定"
 msgstr "Locked"
 
@@ -5650,22 +5667,22 @@ msgstr "Locked"
 msgid "已隐藏"
 msgstr "Hidden"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价买 {qty}"
 msgstr "Buy {qty} at market"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价买 {qty}（交易已锁定：只许减仓）"
 msgstr "Buy {qty} at market (trading locked: reduce-only)"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价卖 {qty}"
 msgstr "Sell {qty} at market"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/trade-bar/TradeBar.tsx
 msgctxt "tooltip"
 msgid "市价卖 {qty}（交易已锁定：只许减仓）"
 msgstr "Sell {qty} at market (trading locked: reduce-only)"
@@ -5705,7 +5722,7 @@ msgstr "DOM Strength"
 msgid "市场统计"
 msgstr "Market stats"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "布局内同步"
 msgstr "Sync in layout"
 
@@ -6198,12 +6215,12 @@ msgstr "Arc"
 msgid "弧线"
 msgstr "Arc"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "弱"
 msgstr "Weak"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "弱：靠近才吸"
 msgstr "Weak: snap only when close"
 
@@ -6212,12 +6229,12 @@ msgctxt "tooltip"
 msgid "弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用"
 msgstr "Snap range of the weak magnet (screen pixels): drawing points and dragged anchors snap only when they are closer than this to the nearest open, high, low or close. Only affects snapping while drawing; the crosshair is unchanged (its weak snap is fixed at 10px). Has no effect when the magnet is Off or Strong"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "强"
 msgstr "Strong"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "强：一律吸到 OHLC"
 msgstr "Strong: always snap to OHLC"
 
@@ -6884,7 +6901,7 @@ msgstr "Indicator background"
 msgid "指标背景不透明度"
 msgstr "Indicator background opacity"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicator-legend/IndicatorRow.tsx
 msgid "指标设置"
 msgstr "Indicator settings"
 
@@ -7005,6 +7022,10 @@ msgstr "Keep left edge when changing interval"
 #: src/panels/chart/status-line.ts
 msgid "描述"
 msgstr "Description"
+
+#: src/panels/chart/order-layer/OrderLayer.tsx
+msgid "提交中…"
+msgstr "Sending…"
 
 #: src/panels/chart/spec.tsx
 msgid "提醒"
@@ -7149,7 +7170,7 @@ msgstr "Favorite {0}"
 
 #. placeholder {0}: item.name
 #. placeholder {0}: tool.name
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/GroupButton.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "收藏：{0}"
 msgstr "Add to favorites: {0}"
@@ -7158,12 +7179,12 @@ msgstr "Add to favorites: {0}"
 msgid "收藏（出现在工具条上）"
 msgstr "Favorite (shown on the toolbar)"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "收藏条"
 msgstr "Favorites bar"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "收藏条（在工具菜单里点星收藏）"
 msgstr "Favorites bar (star tools in the tools menu)"
 
@@ -7184,10 +7205,17 @@ msgstr "Favorite timeframes"
 msgid "收藏的绘图工具"
 msgstr "Favorite drawing tools"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "收起绘图栏"
 msgstr "Collapse drawing bar"
+
+#. placeholder {0}: edit.title
+#. placeholder {1}: edit.from
+#. placeholder {2}: edit.price
+#: src/panels/chart/order-layer/OrderLayer.tsx
+msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
+msgstr "Price change pending: {0} {1} → {2} (✓ on the line confirms, ⟲ reverts)"
 
 #. placeholder {0}: saved.name
 #: src/panels/chart/MyScripts.tsx
@@ -7219,10 +7247,6 @@ msgstr "Change the style, text, coordinates and per-interval visibility of this 
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
 msgstr "Zoom in"
-
-#: src/panels/chart/trade-lines.ts
-msgid "放弃"
-msgstr "Discard"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
@@ -7292,16 +7316,16 @@ msgctxt "tooltip"
 msgid "数据窗口：十字线那一根的读数，停靠在图的右侧"
 msgstr "Data window: the readout of the crosshair bar, docked on the right of the chart"
 
-#: src/panels/chart/ChartTradeQty.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/trade-bar/TradeQty.tsx
 msgid "数量"
 msgstr "Qty"
 
-#: src/panels/chart/ChartTradeQty.tsx
+#: src/panels/chart/trade-bar/TradeQty.tsx
 msgctxt "tooltip"
-msgid "数量：下单用，留空用品种的默认数量"
-msgstr "Quantity: used for orders; leave empty for the instrument's default quantity"
+msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
+msgstr "Quantity: click to edit, wheel or ↑ ↓ to step; leave empty for the symbol’s default"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -7875,14 +7899,14 @@ msgctxt "tooltip"
 msgid "昨收是行情里交易所给的那个价（除权日是除权参考价），不从 K 线推；行情没给昨收时回到基线在窗格正中。只在基线图下起作用"
 msgstr "The previous close is the price the exchange gives in the quote (on an ex-date it is the ex-reference price), not derived from candles; when the quote has none the baseline returns to the middle of the pane. Only applies to the Baseline chart"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/indicator-legend/LayerActions.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/chart/spec.tsx
 msgid "显示"
 msgstr "Show"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicator-legend/LayerActions.tsx
 msgctxt "tooltip"
 msgid "显示"
 msgstr "Show"
@@ -8047,7 +8071,7 @@ msgstr "Unfinished auction"
 msgid "study.unfinished-auction.title"
 msgstr "Unfinished Auction"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/GroupButton.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "未实装"
 msgstr "Not built"
@@ -8068,7 +8092,7 @@ msgstr "Untagged {0}"
 msgid "未知"
 msgstr "Unknown"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
 
@@ -8604,7 +8628,7 @@ msgstr "Simulated"
 msgid "drawing.ghost-feed.title"
 msgstr "Ghost feed"
 
-#: src/panels/chart/ChartTradeBar.tsx
+#: src/panels/chart/use-trade-bar.ts
 msgid "模拟盘下单"
 msgstr ""
 
@@ -8660,7 +8684,7 @@ msgstr "Sub-minuette"
 msgid "止"
 msgstr "To"
 
-#: src/panels/chart/TradeOverlay.tsx
+#: src/panels/chart/trade-menu.ts
 msgid "止损"
 msgstr "Stop"
 
@@ -8714,7 +8738,6 @@ msgid "止的日期或时刻不对"
 msgstr "The end date or time is not valid"
 
 #: src/panels/chart/trade-overlay.ts
-#: src/panels/chart/TradeOverlay.tsx
 msgid "止盈"
 msgstr "Take profit"
 
@@ -9210,7 +9233,7 @@ msgstr "Add custom color"
 msgid "清空搜索"
 msgstr "Clear search"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "清除"
 msgstr "Clear"
 
@@ -9852,9 +9875,10 @@ msgstr "OK"
 msgid "study.kst.title"
 msgstr "Know Sure Thing (KST)"
 
-#: src/panels/chart/trade-lines.ts
-msgid "确认"
-msgstr "Confirm"
+#: src/panels/chart/trade-menu.ts
+#: src/panels/chart/use-trade-bar.ts
+msgid "确认{name} {code}"
+msgstr "Confirm {name} {code}"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
@@ -9869,7 +9893,7 @@ msgstr "Confirm bars"
 msgid "磁吸"
 msgstr "Magnet"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "磁吸：{magnetName}"
 msgstr "Magnet: {magnetName}"
 
@@ -9933,11 +9957,11 @@ msgstr "Moving Median"
 msgid "study.ma2-cross.title"
 msgstr "MovingAvg2Line Cross"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicator-legend/LayerActions.tsx
 msgid "移除"
 msgstr "Remove"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicator-legend/LayerActions.tsx
 msgctxt "tooltip"
 msgid "移除"
 msgstr "Remove"
@@ -10440,7 +10464,7 @@ msgstr "Drawings"
 msgid "绘图名字"
 msgstr "Drawing name"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 msgid "绘图栏"
 msgstr "Drawing bar"
 
@@ -10891,9 +10915,9 @@ msgstr "Range"
 msgid "范围图柱不支持回放"
 msgstr "Range bars do not support replay"
 
-#: src/panels/chart/TradeOverlay.tsx
-msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
-msgstr "Draft: {draftText} (click Confirm on the position line to place it)"
+#: src/panels/chart/order-layer/OrderLayer.tsx
+msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
+msgstr "Draft: {draftText} (click ✓ on the draft to place it, ⟲ to discard)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11183,6 +11207,14 @@ msgstr "Needs {0}; no data source is connected"
 msgid "要{need}数据，下一步做"
 msgstr "Needs {need} data, which is coming next"
 
+#: src/panels/chart/trade-actions.ts
+msgid "要低于入场价"
+msgstr "Must be below entry"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要低于现价"
+msgstr "Must be below last"
+
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "Must be earlier than the latest candle"
@@ -11190,6 +11222,14 @@ msgstr "Must be earlier than the latest candle"
 #: src/panels/chart/studies.ts
 msgid "要逐笔成交，下一步做"
 msgstr "Needs tick data, which is coming next"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于入场价"
+msgstr "Must be above entry"
+
+#: src/panels/chart/trade-actions.ts
+msgid "要高于现价"
+msgstr "Must be above last"
 
 #: src/panels/chart/spec.tsx
 msgid "覆盖层"
@@ -11217,6 +11257,10 @@ msgstr "Angle line color"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "解锁"
 msgstr "Unlock"
+
+#: src/panels/chart/trade-menu.ts
+msgid "触发价"
+msgstr "Trigger"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -11259,7 +11303,7 @@ msgstr "Order book heatmap layer"
 msgid "让 Agent 总结"
 msgstr "Summarize with Agent"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicator-legend/CompareRow.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/chart/spec.tsx
 msgid "设置"
@@ -12183,7 +12227,7 @@ msgstr "Lock"
 msgid "锁定价格与 K 线比例"
 msgstr "Lock price to bar ratio"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "锁定全部绘图"
 msgstr "Lock all drawings"
@@ -12472,6 +12516,10 @@ msgstr "Aroon (Pine)"
 msgid "study.aroon-oscillator.title"
 msgstr "Aroon Oscillator"
 
+#: src/panels/chart/trade-menu.ts
+msgid "限价"
+msgstr "Limit"
+
 #: src/panels/chart/IntradayLimit.tsx
 msgctxt "状态"
 msgid "限制"
@@ -12483,11 +12531,12 @@ msgid "study.gaps.input.limitTrail"
 msgstr "Limit gap length"
 
 #: src/panels/chart/axis-values.ts
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/indicator-legend/LayerActions.tsx
 #: src/panels/chart/position-pnl.ts
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/chart/shared.ts
@@ -12496,7 +12545,7 @@ msgstr "Limit gap length"
 msgid "隐藏"
 msgstr "Hide"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicator-legend/LayerActions.tsx
 msgctxt "tooltip"
 msgid "隐藏"
 msgstr "Hide"

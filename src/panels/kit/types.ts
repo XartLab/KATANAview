@@ -33,7 +33,7 @@ type FieldBase = {
   /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
   needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
-  pref?: 'oneTap'
+  pref?: 'confirmAbove' | 'nativeBracketAttach'
   /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
   authored?: true
   /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。数字、开关、下拉认。 */
@@ -185,6 +185,11 @@ export type PanelAction =
    * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
    */
   | { type: 'drawingTool'; tool: string | null }
+  /**
+   * 图左上角的快捷市价买 / 卖（Shift+B / Shift+S，照 TradingView 新版的 Buy Market / Sell Market）：宿主只递给这一个图表面板，
+   * 面板按「超过这个名义价值要确认」那一条规则下单或先弹确认框。是一次交易，不存档、不进撤销；Agent 不能发（只能给建议）。
+   */
+  | { type: 'quickTrade'; side: 'buy' | 'sell' }
   /**
    * 看不见的页签上有事（#2291，KatanaUI#107「注意力」）：on 为 true 给这个面板记一笔 topic 那类事，false 撤掉这一类（断线恢复了）。
    * 只给工作台自己的事件源发（workspace/follow-tab-attention.ts）；面板正在前面时不记，成了格子里的当前页就清掉。不存档、不进撤销，Agent 不能发。

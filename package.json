@@ -8,6 +8,7 @@
     "dev": "vp dev",
     "dev:service": "pnpm --filter @katanaview/service start",
     "dev:all": "node scripts/dev-all.mjs",
+    "dev:workbench": "node scripts/dev-all.mjs --workbench",
     "dev:live": "node scripts/dev-live.mjs",
     "bench:workspace": "node scripts/bench/workspace.mjs",
     "desktop:setup": "pnpm --filter @katanaview/desktop run setup",

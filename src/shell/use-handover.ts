@@ -66,6 +66,7 @@ export function useHandover(
 
   const accounts = useMemo(() => {
     // 版本是读的输入（台账是可变的 store）。
+    // oxlint-disable-next-line typescript/no-meaningless-void-operator -- 声明对版本号的依赖，不是丢返回值
     void ledgerVersion
     const list = controller.ledger.queryAll({ kind: 'accounts' }) as Account[]
     const snapshots = controller.ledger.queryAll({ kind: 'accountSnapshots' }) as AccountSnapshot[]

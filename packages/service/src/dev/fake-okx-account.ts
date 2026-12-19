@@ -589,12 +589,36 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         return success({ ordId: found.ordId, clOrdId: found.clOrdId })
       }
       case '/api/v5/trade/amend-order': {
-        const raw = parsed as { clOrdId?: string; ordId?: string; newSz?: string; newPx?: string }
+        const raw = parsed as {
+          clOrdId?: string
+          ordId?: string
+          newSz?: string
+          newPx?: string
+          attachAlgoOrds?: { attachAlgoClOrdId?: string; newTpTriggerPx?: string; newSlTriggerPx?: string }[]
+        }
         const found = [...orders.values()].find(
           (item) => (raw.clOrdId && item.clOrdId === raw.clOrdId) || item.ordId === raw.ordId,
         )
         if (!found || !isOpen(found))
           return failure('51503', 'Order amendment failed as the order does not exist or has ended')
+        // 改随单挂的止盈止损（attachAlgoOrds）：下单时没带的不收（OKX 51538），触发价给 0 是删那一边
+        for (const item of raw.attachAlgoOrds ?? []) {
+          const key = item.attachAlgoClOrdId ?? ''
+          const algo = algos.get(key)
+          if (!algo || algo.parent !== found.ordId)
+            return failure(
+              '51538',
+              'You need to use attachAlgoOrds if you used attachAlgoOrds when placing an order. attachAlgoOrds is not supported if you did not use attachAlgoOrds when placing this order.',
+            )
+          const next = { ...algo }
+          if (item.newTpTriggerPx !== undefined)
+            if (item.newTpTriggerPx === '0') delete next.tpTriggerPx
+            else next.tpTriggerPx = item.newTpTriggerPx
+          if (item.newSlTriggerPx !== undefined)
+            if (item.newSlTriggerPx === '0') delete next.slTriggerPx
+            else next.slTriggerPx = item.newSlTriggerPx
+          algos.set(key, next)
+        }
         const updated = {
           ...found,
           ...(raw.newSz ? { sz: raw.newSz } : {}),

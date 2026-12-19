@@ -318,3 +318,36 @@ describe('批量撤单的过滤', () => {
     expect(live()).toEqual([])
   })
 })
+
+describe('请求里的只减仓（下单面板「平仓」页签）', () => {
+  it('多 2：只减仓卖 1 放行、场所收到 reduceOnly；再卖 2（超过 2 − 1）拒；空仓上只减仓买拒', async () => {
+    const env = await withLong()
+    expect(env.gateway.check(limit(env.account, 'sell', '1', '120', { reduceOnly: true }))).toMatchObject({ ok: true })
+    expect(env.gateway.place(limit(env.account, 'sell', '1', '120', { reduceOnly: true }), 'ui')).toMatchObject({
+      ok: true,
+    })
+    expect(env.spy.calls.submit.at(-1)).toMatchObject({ side: 'sell', reduceOnly: true })
+    const before = env.spy.calls.submit.length
+    expect(env.gateway.check(req(env.account, 'sell', '2', { reduceOnly: true }))).toMatchObject({
+      ok: false,
+      code: 'position',
+    })
+    expect(env.gateway.place(req(env.account, 'sell', '2', { reduceOnly: true }), 'ui')).toMatchObject({
+      ok: false,
+      code: 'position',
+    })
+    expect(env.gateway.place(req(env.account, 'buy', '1', { reduceOnly: true }), 'ui')).toMatchObject({
+      ok: false,
+      code: 'position',
+    })
+    expect(env.spy.calls.submit).toHaveLength(before)
+  })
+
+  it('只减仓不能带止盈止损；不带只减仓的同一张反向单照常下（会开空）', async () => {
+    const env = await withLong()
+    expect(
+      env.gateway.place(limit(env.account, 'sell', '1', '120', { reduceOnly: true, stopLoss: '130' }), 'ui'),
+    ).toMatchObject({ ok: false, code: 'invalid' })
+    expect(env.gateway.place(req(env.account, 'sell', '3'), 'ui')).toMatchObject({ ok: true })
+  })
+})

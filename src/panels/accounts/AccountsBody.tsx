@@ -35,6 +35,7 @@ export function AccountsBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame
       ctx={ctx}
+      strip
       notes={rows
         .filter((row) => row.hedge && !row.archived)
         .map((row) => (

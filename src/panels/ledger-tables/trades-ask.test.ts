@@ -21,6 +21,7 @@ const row = (patch: Partial<TradeTableRow> = {}): TradeTableRow => ({
   fees: [],
   note: '',
   origin: 'import',
+  owner: { kind: 'unknown', name: null },
   places: { price: 1, qty: 3 },
   ...patch,
 })

@@ -25,6 +25,9 @@ function fakeChart() {
           listeners.set(String(input.id), listener)
           return () => listeners.delete(String(input.id))
         },
+        glideTo: (price) => {
+          options = { ...options, price }
+        },
         remove: () => removed.push(String(input.id)),
       }
     },

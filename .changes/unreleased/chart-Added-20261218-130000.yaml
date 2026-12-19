@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Price lines can be drawn as order pills.** `tagStyle: 'pill'` draws a compact outlined pill pointing at the price axis that reveals a grip, a cancel button and a line handle on hover; `buttons` adds round revert / confirm buttons that pop in, `tagDashed` marks a pending change, and `ghosts` adds dashed TP / SL handles above and below a label that stretch a guide while dragged. Opacity changes now fade."
+time: 2026-12-18T13:00:00Z

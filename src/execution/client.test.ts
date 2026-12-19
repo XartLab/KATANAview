@@ -78,9 +78,10 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     const id = await env.openReplay({ initialCash: '10000' })
     const replay = env.ledger.queryAll({ kind: 'accounts' }).find((item) => (item as Account).id === id) as Account
     expect(env.client.store.state.venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], state: 'ready' },
+      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
     ])
     expect(env.client.canAmend(replay)).toBe(true)
+    expect(env.client.triggerTypesOf(replay)).toEqual(['last', 'mark'])
     const qmt = { ...replay, source: 'sim', external: { provider: 'qmt', ref: 'qmt:1' } } as Account
     const okx = { ...qmt, external: { provider: 'okx', ref: 'okx:1:demo' } } as Account
     env.client.store.setState((state) => ({
@@ -97,6 +98,9 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.client.tifsOf(replay)).toEqual(['GTC'])
     expect(env.client.tifsOf(okx)).toEqual(['GTC', 'IOC', 'FOK', 'post_only'])
     expect(env.client.tifsOf({ ...okx, source: 'live' })).toEqual(['GTC'])
+    // 止盈止损触发价能选哪几种价同样读场所能力：回放最新价与标记价，没报的场所与实盘没有场所只有最新价
+    expect(env.client.triggerTypesOf(okx)).toEqual(['last'])
+    expect(env.client.triggerTypesOf({ ...okx, source: 'live' })).toEqual(['last'])
   })
 
   it('服务换了一份库（epoch 变了）：镜像清空重来，不留旧记录', async () => {

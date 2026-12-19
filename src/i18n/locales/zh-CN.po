@@ -1762,6 +1762,11 @@ msgstr "{where}：time 是 UTC 毫秒时间戳"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badTriggerPxType"
+msgstr "{where}：triggerPxType 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.order.badType"
 msgstr "{where}：type 不合法"
 
@@ -2493,6 +2498,10 @@ msgstr "Agent {agent} 交的稿认不出"
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+
+#: src/workspace/store.ts
+msgid "Agent 不能下单：只能给出建议，由人确认后下"
+msgstr "Agent 不能下单：只能给出建议，由人确认后下"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3490,6 +3499,11 @@ msgid "service.okx.noSpotLiquidations"
 msgstr "OKX 现货没有强平推送，只有永续有"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.spotTriggerLast"
+msgstr "OKX 现货的止盈止损只能按最新价触发；标记价、指数价只有永续可选"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noTradeQuotes"
 msgstr "OKX 的公开逐笔不带成交前后的买一卖一"
@@ -3982,6 +3996,11 @@ msgid "ledger.backup.tradeNoPlaybook"
 msgstr "trades 里的成交 {id} 指着不存在的剧本"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badTriggerPxType"
+msgstr "triggerPxType 是 {list} 或 null"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badReview"
 msgstr "tripReviews 里有不合法的复盘（缺 id，或账户对不上）"
@@ -4080,8 +4099,8 @@ msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与�
 msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 
 #: src/workspace/templates.ts
-msgid "一张大图表，右边是下单面板"
-msgstr "一张大图表，右边是下单面板"
+msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
+msgstr "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -5625,7 +5644,7 @@ msgstr "保证金不够：这张单要多押 {need} {currency}，可用保证金
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.marginByAdapter"
-msgstr "保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上"
+msgstr "保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7542,6 +7561,16 @@ msgstr "只"
 msgid "execution.engine.state.entriesStopped"
 msgstr "只停开仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.grows"
+msgstr "只减仓：这张单会加仓或开出反向仓位（{instrument} 可平的不够），没下"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.noExits"
+msgstr "只减仓的单不能带止盈止损"
+
 #: src/analysis/premarket-tools.ts
 msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
 msgstr "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
@@ -7578,6 +7607,10 @@ msgstr "只数"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 
+#: src/workspace/store.ts
+msgid "只有图表有快捷买卖"
+msgstr "只有图表有快捷买卖"
+
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
@@ -7585,6 +7618,11 @@ msgstr "只有已接受的稿能改"
 #: src/analysis/ashare-tools.ts
 msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.triggerOnlyLegs"
+msgstr "只有止盈止损单能选触发价类型"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -9983,6 +10021,16 @@ msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有�
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
 msgstr "市价"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.buy.name"
+msgstr "市价买"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.sell.name"
+msgstr "市价卖"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
@@ -13798,6 +13846,11 @@ msgstr "止盈 {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.brackets.onExit"
+msgstr "止盈止损单上不能再挂止盈止损"
+
 #: src/analysis/cycle-tools.ts
 msgid "止跌"
 msgstr "止跌"
@@ -16571,6 +16624,11 @@ msgstr "缺账户"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "缺账户或限额类型"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.brackets.heldTriggerLast"
+msgstr "网关代管的止盈是只减仓限价单，只能按最新价；要按标记价、指数价触发，得随单挂（打开「原生随单止盈止损」，且这张单没成交）"
+
 #. placeholder {0}: raw.length
 #. placeholder {0}: template.length
 #: src/analysis/web-page.ts
@@ -18890,6 +18948,16 @@ msgstr "这个账户没有所选行情源的权限（SIP 要订阅 Algo Trader P
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+msgid "execution.brackets.unsupported"
+msgstr "这个账户的场所不能给挂单挂止盈止损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.triggerPxType"
+msgstr "这个账户的场所的 {field} 触发价不能选 {type}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
 
@@ -19030,6 +19098,11 @@ msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API �
 #: src/connections/exchange-errors.ts
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAttached"
+msgstr "这张单下单时没带止盈止损，OKX 不让后加（51538）：由网关代管"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

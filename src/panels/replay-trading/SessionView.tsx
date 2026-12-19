@@ -22,6 +22,7 @@ import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { ConfirmButton } from '../ledger-tables/ConfirmButton'
 import { annualDaysOf, formatDateTimeOrDash, pnlClass } from '../ledger-tables/journal-view'
+import { needsConfirm, positionNotional } from '../kit/confirm-rule'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { textOptions } from '../../i18n/text'
@@ -108,10 +109,12 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const position = trading.position
   const run = (pending: Promise<{ ok: boolean; message?: string }>) =>
     void pending.then((result) => setProblem(result.ok ? null : (result.message ?? t`没做成`)))
-  // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
-  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  // 平仓、反手和图上、仓位簿共用「超过这个名义价值要确认」：超过才弹同一个确认框
   const confirmed = (action: 'close' | 'reverse') => {
-    if (oneTap || !position)
+    if (
+      !position ||
+      !needsConfirm(host, positionNotional(host, account.id, meta.instrument, action === 'reverse' ? 2 : 1))
+    )
       return run(
         action === 'close'
           ? host.execution.close(account.id, meta.instrument)

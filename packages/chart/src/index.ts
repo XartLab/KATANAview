@@ -202,8 +202,10 @@ export {
 } from './primitives/drawings'
 export type {
   PriceLine,
+  PriceLineButton,
   PriceLineChip,
   PriceLineDragEvent,
+  PriceLineGhost,
   PriceLineInput,
   PriceLineOptions,
 } from './primitives/price-line'

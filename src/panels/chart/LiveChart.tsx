@@ -60,6 +60,7 @@ import type { ChartStatus } from './trade-feed'
 import { PineStrategyOverlay } from './PineStrategyOverlay'
 import { StrategyOverlay } from './StrategyOverlay'
 import { TradeOverlay } from './TradeOverlay'
+import { TicketDraftLines } from './TicketDraftLines'
 import { NewsMarks } from './NewsMarks'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
@@ -458,7 +459,9 @@ export function LiveChart({
   // 设置「换周期时图表靠左」开着：连接换掉（换了周期）时记下图的左边缘，新连接的数据到了（第一次 ready）把左边缘放回去。
   // 区间快捷键、转到日期自己定可见范围，在它们之后用（见 go-to.ts 的 connectChart），所以它们优先。
   const latest = useRef(ctx)
-  latest.current = ctx
+  useLayoutEffect(() => {
+    latest.current = ctx
+  })
   useEffect(() => {
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
@@ -502,7 +505,9 @@ export function LiveChart({
 
   // 比较的品种（#146）：每个一条加上的序列，接它自己的数据源（往左补到主序列最早那一根）。数据到了刷新一次图例。
   const compareStatus = useRef(onCompareStatus)
-  compareStatus.current = onCompareStatus
+  useLayoutEffect(() => {
+    compareStatus.current = onCompareStatus
+  })
   useEffect(() => {
     if (!api) return
     const entries = series.current
@@ -637,6 +642,7 @@ export function LiveChart({
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <TicketDraftLines api={api} widgetId={ctx.instance.id} symbol={symbol} />
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
       <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
