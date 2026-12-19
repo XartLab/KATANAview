@@ -70,6 +70,16 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 周期与主线（cycle.ts）：阶段、阶段段、连板梯队、异动边缘是本机按行情算出来的枚举与数；板块名与简称是上游的行情分类名，同 cn.boards。
+  'cn.marketPhase': { trust: 'platform', name: msg`市场阶段` },
+  'cn.phaseSegments': { trust: 'platform', name: msg`阶段分段` },
+  'cn.limitLadder': { trust: 'platform', name: msg`日线连板梯队` },
+  'cn.boardRankRotation': { trust: 'platform', name: msg`板块排名轮动` },
+  'cn.abnormalEdge': { trust: 'platform', name: msg`异动边缘` },
+  // 主线、龙头、题材成分的「题材」就是同花顺写的题材名（来自 cn.themes），跟 cn.themes / cn.themeMatrix 一样算外部内容。
+  'cn.mainline': { trust: 'external', name: msg`主线题材` },
+  'cn.mainlineLeaders': { trust: 'external', name: msg`主线龙头` },
+  'cn.themeMembers': { trust: 'external', name: msg`题材成分` },
   // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
   'cn.financials': { trust: 'platform', name: msg`财务报表` },
 } as const satisfies Record<string, DatasetTrust>

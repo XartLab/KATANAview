@@ -4870,6 +4870,14 @@ msgstr "主线分"
 msgid "主线排行"
 msgstr "主线排行"
 
+#: src/connections/agent-trust.ts
+msgid "主线题材"
+msgstr "主线题材"
+
+#: src/connections/agent-trust.ts
+msgid "主线龙头"
+msgstr "主线龙头"
+
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
 msgstr "主菜单"
@@ -10119,6 +10127,10 @@ msgstr "市场状态"
 msgid "panel.marketStats.title"
 msgstr "市场统计"
 
+#: src/connections/agent-trust.ts
+msgid "市场阶段"
+msgstr "市场阶段"
+
 #: src/analysis/history-tools.ts
 msgid "市场高度（最高连板）"
 msgstr "市场高度（最高连板）"
@@ -10348,6 +10360,7 @@ msgstr "异动"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "异动边缘"
 msgstr "异动边缘"
@@ -12435,6 +12448,10 @@ msgstr "日线梯队"
 msgid "日线梯队"
 msgstr "日线梯队"
 
+#: src/connections/agent-trust.ts
+msgid "日线连板梯队"
+msgstr "日线连板梯队"
+
 #: src/analysis/tools.ts
 msgid "早报"
 msgstr "早报"
@@ -13278,6 +13295,10 @@ msgstr "板块成分"
 #: src/connections/dataset-names.ts
 msgid "板块成分"
 msgstr "板块成分"
+
+#: src/connections/agent-trust.ts
+msgid "板块排名轮动"
+msgstr "板块排名轮动"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -20038,6 +20059,10 @@ msgstr "阶段"
 msgid "阶段与主线"
 msgstr "阶段与主线"
 
+#: src/connections/agent-trust.ts
+msgid "阶段分段"
+msgstr "阶段分段"
+
 #: src/analysis/cycle-tools.ts
 msgid "阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。上表把连续同阶段合成一段，主导主线是段内进当天前 5 天数最多的概念（同天数比累计分）；下表是逐日的驱动量，梯队完整度在最高板不到 3 板时是「—」。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
 msgstr "阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。上表把连续同阶段合成一段，主导主线是段内进当天前 5 天数最多的概念（同天数比累计分）；下表是逐日的驱动量，梯队完整度在最高板不到 3 板时是「—」。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
@@ -20268,6 +20293,7 @@ msgstr "题材成分"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "题材成分"
 msgstr "题材成分"

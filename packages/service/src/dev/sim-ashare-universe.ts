@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, BarsRequest, BarsSubscription } from '@katanaview/chart/datafeed'
 import {
   simAshareBoards,
   simAshareBreadth,
@@ -13,7 +12,7 @@ import {
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { withResample } from '@katanaview/market/resample-feed'
 import { flagsOf, isTradingDay } from '@katanaview/market/rules'
-import type { SimAshareRows, SimChangeEvent } from '@katanaview/market/sim/ashare-rows'
+import type { Bar, BarsRequest, BarsSubscription, SimAshareRows, SimChangeEvent } from '@katanaview/market/sim'
 import type { CnBoardType } from '@katanaview/market/wire/cn/boards'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
