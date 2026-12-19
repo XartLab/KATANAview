@@ -23,7 +23,7 @@ test('token 对了收到 hello，错了被拒且不重连', async () => {
   client = createBridgeClient({ url: fake.url, token: fake.token })
   client.start()
   await upIn(client, 'up')
-  expect(client.hello()).toMatchObject({ account: fake.account, trading: 'enabled', env: 'sim' })
+  expect(client.hello()).toMatchObject({ account: fake.account, env: 'sim' })
   client.stop()
   const bad = createBridgeClient({ url: fake.url, token: 'wrong-token-wrong-token' })
   bad.start()

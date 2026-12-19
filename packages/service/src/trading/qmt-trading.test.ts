@@ -32,8 +32,8 @@ afterEach(async () => {
   bridge = live = qmt = abort = null
 })
 
-async function start(options: { trading?: 'enabled' | 'locked'; seed?: boolean } = {}) {
-  bridge = await startFakeQmtBridge({ trading: options.trading ?? 'enabled' })
+async function start(options: { lock?: boolean; seed?: boolean } = {}) {
+  bridge = await startFakeQmtBridge({})
   bridge.setPrice('600000.SH', '10')
   if (options.seed) bridge.seedPosition({ code: '600000.SH', volume: 500, can_use: 300, avg_price: '9.8' })
   const manager = createQmtManager({ vault: createMemoryVault(), now: () => clockAt })
@@ -75,7 +75,12 @@ async function start(options: { trading?: 'enabled' | 'locked'; seed?: boolean }
     },
   } as never)
   trading.host.stream('trading.watch', {}, { ...call, data: (_body: TradingWatchItem[]) => {} } as never)
-  const configured = await manager.configure('q1', { url: bridge.url, token: bridge.token, env: 'demo' })
+  const configured = await manager.configure('q1', {
+    url: bridge.url,
+    token: bridge.token,
+    env: 'demo',
+    ...(options.lock ? { trading: 'locked' as const } : {}),
+  })
   expect(configured.ok).toBe(true)
   manager.connect('q1')
   await until(
@@ -208,8 +213,8 @@ describe('QMT 通道（假桥）', () => {
     expect(t.bridge.commands).toHaveLength(before)
   })
 
-  it('桥是锁住的：下单被拒并说明，桥没有收到命令', async () => {
-    const t = await start({ trading: 'locked' })
+  it('连接设了只读锁：下单被拒并说明，桥没有收到命令', async () => {
+    const t = await start({ lock: true })
     const result = await t.place({})
     expect(result).toMatchObject({ ok: false, message: { id: 'service.qmt.locked' } })
     expect(t.bridge.commands).toHaveLength(0)
