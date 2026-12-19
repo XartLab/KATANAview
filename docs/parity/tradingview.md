@@ -9,18 +9,18 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
-|---|---|---|---|---|---|---|
-| 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 165 | 18 | 101 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 12 | 3 | 17 | 0 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 57 | 16 | 12 | 5 | 1 |
-| 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
-| 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **383** | **141** | **185** | **115** | **2** |
+| 节 | 行数 | 有 | 部分 | 没有 | 不做 |
+|---|---|---|---|---|---|
+| 1. Chart types（图表类型） | 27 | 17 | 9 | 1 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 367 | 180 | 16 | 171 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 73 | 55 | 11 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 23 | 9 | 0 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 10 | 4 | 0 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 58 | 18 | 14 | 1 |
+| 7. Other chart experience（其他） | 27 | 14 | 4 | 9 | 0 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 25 | 25 | 14 | 0 |
+| 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 4 | 5 | 11 | 0 |
+| **合计** | **833** | **423** | **165** | **244** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -243,7 +243,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 176 | Median transfer volume | 转账额中位数（链上） | 没有 | 没做：「Median transfer volume」指标，及链上数据集契约（wire 里没有链上数据集，crypto.ts 只有 tickers、funding、openInterest；图表包 studies/ 里没有链上类指标）；数据用户自接，要做的是契约加指标 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 177 | Median UTXO value created | 新建 UTXO 价值中位数（链上） | 没有 | 没做：「Median UTXO value created」指标，及链上数据集契约（wire 里没有链上数据集，crypto.ts 只有 tickers、funding、openInterest；图表包 studies/ 里没有链上类指标）；数据用户自接，要做的是契约加指标 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 178 | Median UTXO value spent | 花费 UTXO 价值中位数（链上） | 没有 | 没做：「Median UTXO value spent」指标，及链上数据集契约（wire 里没有链上数据集，crypto.ts 只有 tickers、funding、openInterest；图表包 studies/ 里没有链上类指标）；数据用户自接，要做的是契约加指标 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 179 | Open Interest | 持仓量（衍生品（另有文章 "Understanding crypto open interest"）） | 部分 | 指标库「持仓量」（open-interest）：副图线，数据是标准数据集 crypto.openInterest（币安 openInterestHist、OKX rubik），按柱长选 5 分钟到 4 小时的取样周期对到柱上；只对永续。历史深度是数据问题、不算我们的缺口（2026-11-21 口径）；缺的是用户自己的源供不进 `crypto.openInterest`（自定义源只映射 `cn.*`，见 #2258） | [#903] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 179 | Open Interest | 持仓量（衍生品（另有文章 "Understanding crypto open interest"）） | 有 | 指标库「持仓量」（open-interest）：副图线，数据是标准数据集 crypto.openInterest（币安 openInterestHist、OKX rubik），按柱长选 5 分钟到 4 小时的取样周期对到柱上；只对永续。历史深度是数据问题、不算我们的缺口（2026-11-21 口径）；用户的源供得进来：YAML 自定义源能映射 crypto.openInterest（custom/datasets.ts 的 STANDARD_DATASETS 登记了它，v2-config.test.ts:429 从解析成功的自定义配置取出它并构造历史请求） | [#903] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 180 | Power-Law Model | 幂律模型（加密价格模型） | 没有 | 只用价格和日期，有长期日线即可算 | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 181 | Premium | 溢价（衍生品） | 没有 | 没做：溢价指标，及指数价历史的标准接口（同「Index price」，STAT_TYPES 没有指数价类型）；读第二个品种的机制也没有（同「Basis」）；数据用户自接，要做的是接口加指标 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 182 | Price target - indicator | 目标价（分析师数据） | 没有 | 没做：目标价指标，及分析师目标价的数据集契约（wire 里没有分析师数据集，图表包没有对应指标）；数据用户自接，要做的是契约加指标 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -624,7 +624,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 107 | Lock all drawings | 锁定全部画图 | 有 | 绘图栏「锁定全部绘图」：能选中，不能拖、不能删（Delete、中键、橡皮擦、删除全部都不删）（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 有 | 绘图栏「隐藏 › 隐藏绘图」：绘图不画、点不中，再点恢复（绘图层单测 + 手点截图 #2021，2026-12-01 核对） | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
-| 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 部分 | 设置 › 交易「仓位线」可选显示 / 隐藏 / 开着交易面板时显示（positionVisible，TradeOverlay.tsx），隐藏时连标签条、⇅、✕ 一起不画；缺：隐藏菜单里没有「隐藏仓位与订单」一项，挂单线没有单独的显示开关（止盈止损、挂单线不受仓位线这一项管） | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 111 | Hide all | 全部隐藏（Hide 菜单） | 有 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：绘图与指标一起隐藏（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 有 | 绘图栏「同步绘图 › 不同步」（默认）：画图只属于这张图的这个品种（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 有 | 绘图栏「同步绘图 › 布局内同步」：同一工作区里同品种的图显示同一份画图，一张图改了别的图跟着换（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -655,7 +655,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 有 | Ctrl / Cmd + 中键点在斐波那契回撤、趋势斐波那契扩展的一档上：只去掉那一档（设置窗里那一档的勾去掉，能勾回来）；锁定的不动（2026-11-15） | [#692] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 134 | Add alert on drawing | 在画图上设警报（线：Crossing / Crossing up / down / Greater / Less；通道：Entering / Exiting / Inside / Outside channel；矩形：Entering / Exiting / Inside / Outside rectangle；Anchored VWAP；Fib retracement；Trend-based fib extension） | 没有 | — | [#695] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐；2026-10-15 起可嵌套任意层、拖拽成组、选组即选中全部子项、删组连子项、空组自动消失） | 部分 | 右键或编辑条「更多 › 创建分组」把选中的画图放进「分组 N」，「移出分组」；对象树里组名一行带组员，可改名、整组选中、显隐、锁定、解散、删除；还不能嵌套、在对象树里拖动排序或拖拽成组、批量改样式（2026-11-15） | [#896] | https://www.tradingview.com/blog/en/nested-drawings-groups-61714/ |
-| 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 等后端 | 要账户与下单 | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
+| 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 没有 | 没做：仓位工具（Long / Short position）右键里的「下限价单」，没有把工具上的入场、止盈、止损价带进下单；下单经网关已有（图上右键与「+」菜单能在光标价挂限价单、止损单，trade-menu.ts） | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
 | 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 有 | 多头 / 空头仓位右键或编辑条「更多 › 反转」：多头换空头（反过来也行），目标变止损、止损变目标，两块区域的价位不动（照 TradingView 博客 "Reversing long and short positions"，2026-11-15 读） | [#833] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
 | 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 有 | 图表 › 画图按品种存进面板，跟着工作区存档（use-drawings.ts、PanelInstance.drawings），刷新后还在（流程测试 J03） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 139 | Drawings in Bar Replay | 回放中画图（回放时可画，退出后保留） | 没有 | — | [#897] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
@@ -668,7 +668,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Open settings (gear / double-click) | 打开设置 | 有 | 工具条齿轮、? 键、右键「设置…」、双击 K 线或现价线（帮助页 2026-10-15 读到「双击价格线或柱打开设置」；打开「样式」页、几像素的容差是我们定的，待核对；双击空白处、隐藏图型的图不开） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 2 | Symbol → chart style | 主图样式（按图表类型不同：颜色、透明度、线宽等） | 有 | 设置 › 样式：上涨/下跌的实体、边框、影线颜色；线类图（折线、带标记折线、阶梯线、面积图）的颜色、线宽（1–4px）、透明度（0–100%）；基线图的上涨线色、下跌线色（留空跟涨跌色） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 部分 | 接口有了：交易时段边界是标准数据集 us.sessions（packages/market/src/wire/us.ts，常规与盘前盘后，Alpaca 已供），柱走标准 ohlcv-*，数据用户自接；功能没做：图表按交易时段区分柱，常规 / 延长时段切换（图表没有常规 / 延长时段的区分，Bar 不带时段标记，前端没有读 us.sessions 的地方）。缺的是功能那一半；品种信息窗只按交易规则写交易时段文字（symbol-info.ts）。（非 cn.* 的数据集走服务里的数据源适配器，YAML 自定义源现只认 cn.*，custom/config.ts） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 部分 | 接口有了：交易时段边界是标准数据集 us.sessions（packages/market/src/wire/us.ts，常规与盘前盘后，Alpaca 已供），柱走标准 ohlcv-*，数据用户自接；功能没做：图表按交易时段区分柱，常规 / 延长时段切换（图表没有常规 / 延长时段的区分，Bar 不带时段标记，前端没有读 us.sessions 的地方）。缺的是功能那一半；品种信息窗只按交易规则写交易时段文字（symbol-info.ts）。（非 cn.* 的标准数据集也能在 YAML 自定义源里映射：custom/datasets.ts 的 STANDARD_DATASETS 含 us.sessions、macro.* 与 crypto.*，config.ts 按 definitionOf 认这些 id） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 没有 | 没做：连续合约拼接与换月回补（图表没有 back-adjustment 开关，规格待写 #2253）；标准接口里 definition 有到期日（expiration）与品种类别，没有连续合约的约定（wire/standard/records.ts），要先定接口再做；数据用户自接 | [#2253] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 5 | Symbol → Use settlement as close on daily interval | 日线用结算价当收盘（期货默认开；日内周期不受影响） | 部分 | 接口有了：结算价是标准统计 SETTLEMENT_PRICE（wire/standard/records.ts 的 STAT_TYPES 3，price 字段，按 ts_ref 日），数据用户自接。功能没做：日线用结算价当收盘（Bar 只有开高低收与量，没有取结算价替换收盘的开关）。缺的是功能那一半 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 6 | Symbol → Dividends adjustment | 分红复权 | 有 | 设置 › 来源 › 复权（不复权 / 前复权 / 后复权）与底栏 ADJ 开关；按比例复权，A 股个股的因子取自新浪后复权因子，数据源声明能复权才出 | — | https://www.tradingview.com/support/solutions/43000590597-how-can-i-enable-data-adjustment-for-dividends/ |
@@ -758,7 +758,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 21 | Plus button on price scale | 价格轴 + 按钮（在该价位快速建警报（交易时也可下单）） | 有 | 图表价格轴边上的「+」：菜单「在某价添加告警…」，回放交易时还有下单项（`TradePlus.tsx`） | — | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 22 | Price scale settings button | 价格轴齿轮（图表右下角） | 部分 | 工具条右侧「比例」菜单和设置齿轮；图上没有价格轴齿轮 | [#871] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 菜单 › 设置 › 时区选任意 IANA 时区（搜索；夏令时由浏览器时区库管，不手写偏移），图上可单独设；图表底部没有时钟，没有自定义时区 | [#872] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
-| 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 部分 | 接口有了：交易时段边界是标准数据集 us.sessions（packages/market/src/wire/us.ts，常规与盘前盘后，Alpaca 已供），柱走标准 ohlcv-*，数据用户自接；功能没做：Settings → Symbol → Session 的常规 / 延长时段切换（图表没有常规 / 延长时段的区分，Bar 不带时段标记，前端没有读 us.sessions 的地方）。缺的是功能那一半。（非 cn.* 的数据集走服务里的数据源适配器，YAML 自定义源现只认 cn.*，custom/config.ts） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 部分 | 接口有了：交易时段边界是标准数据集 us.sessions（packages/market/src/wire/us.ts，常规与盘前盘后，Alpaca 已供），柱走标准 ohlcv-*，数据用户自接；功能没做：Settings → Symbol → Session 的常规 / 延长时段切换（图表没有常规 / 延长时段的区分，Bar 不带时段标记，前端没有读 us.sessions 的地方）。缺的是功能那一半。（非 cn.* 的标准数据集也能在 YAML 自定义源里映射：custom/datasets.ts 的 STANDARD_DATASETS 含 us.sessions、macro.* 与 crypto.*，config.ts 按 definitionOf 认这些 id） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Session breaks | 时段分隔线 | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；按交易所日历切日（#193 的下一步）落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的「交易日间隔」勾选项就是它（#294） | [#872] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 有 | 图下方一排 1D 5D 1M 3M 6M YTD 1Y 5Y All，点了周期与范围一起变（RangeBar.tsx、go-to-date.ts）；区间 → 周期照按钮悬停提示的原文（2026-10-10 读自 tradingview.com：1D 1 分钟、5D 5 分钟、1M 30 分钟、3M 1 小时、6M 2 小时、YTD 与 1Y 日线、5Y 周线、All 月线） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 有 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻，往前补历史，落到最近的一根并说明，十字线停在那根 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
@@ -1015,7 +1015,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 参数 / 值、指标背景（「紧凑图例」并进了「开高低收」） | [#170] | 只有第三方博客 |
 | 9 | Fullscreen mode | 全屏（快捷键 Shift+F 是二手说法） | 部分 | 工作区格子能最大化；没有浏览器全屏、没有 Shift+F | [#170] | 未找到 |
 | 10 | Alt+R reset chart; Ctrl+Z / Ctrl+Y | 重置图表、撤销重做快捷键 | 部分 | Alt+R 重置视图有；Ctrl+Z / Ctrl+Y 没有 | [#170] | 未找到 |
-| 11 | Economic events on chart | 图上经济事件标记（只找到社区脚本） | 部分 | 接口有了：经济日历是标准数据集 macro.calendar（wire/macro.ts，event 形状，Nasdaq 接口已供），数据用户自接（非 cn.* 的数据集走服务里的数据源适配器，YAML 自定义源现只认 cn.*，custom/config.ts）。功能没做：图上经济事件标记（图表没读它）。缺的是功能那一半 | [#170] | 未找到 |
+| 11 | Economic events on chart | 图上经济事件标记（只找到社区脚本） | 部分 | 接口有了：经济日历是标准数据集 macro.calendar（wire/macro.ts，event 形状，Nasdaq 接口已供），数据用户自接（非 cn.* 的标准数据集也能在 YAML 自定义源里映射：custom/datasets.ts 的 STANDARD_DATASETS 含 us.sessions、macro.* 与 crypto.*，config.ts 按 definitionOf 认这些 id）。功能没做：图上经济事件标记（图表没读它）。缺的是功能那一半 | [#170] | 未找到 |
 | 12 | Drawing copy/paste (Ctrl+C / Ctrl+V) | 画图复制粘贴（库的右键菜单例子里有 "Paste" 项） | 没有 | — | [#170] | 部分（库） |
 | 13 | Drawing context-menu sub-items of Visual Order | 图层子菜单项（Bring to front / Send to back / Bring forward / Send backward） | 没有 | — | [#170] | 未找到 |
 | 14 | Projection (drawing) | 投影工具（库 v27 列表有，latest 改为 Sector，可能是改名） | 没有 | — | [#170] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |

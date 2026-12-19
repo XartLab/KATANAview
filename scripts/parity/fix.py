@@ -6,7 +6,7 @@ import sys
 
 root = sys.argv[1]
 STATUS = ['有', '部分', '没有', '不做']  # 2026-11-21 用户定取消「等后端」
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST'}
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST', 'fupanba': 'FPB'}
 
 
 def rows(text):
@@ -31,11 +31,13 @@ def nums(sel):
 
 
 allrows = {}
+counted = {}
 for f, tag in files.items():
     path = f'{root}/docs/parity/{f}.md'
     text = open(path, encoding='utf-8').read()
     r = rows(text)
     allrows[tag] = r
+    counted[tag] = []  # 计数范围 = 统计表列出的节（复盘吧只列第 1–5 节，第 6 节重读行不计，fupanba.md 头部的约定）
     block = re.search(r'## 统计\n\n(.*?)\n\n', text, re.S)
     lines = block.group(1).split('\n')
     out = ['| 节 | 行数 | 有 | 部分 | 没有 | 不做 |', '|---|---|---|---|---|---|']
@@ -43,7 +45,7 @@ for f, tag in files.items():
         cols = [x.strip() for x in line.strip().strip('|').split('|')]
         name = cols[0]
         if name.startswith('**'):
-            want = nums(r)
+            want = nums(counted[tag])
             out.append('| ' + name + ' | ' + ' | '.join(f'**{n}**' for n in want) + ' |')
             continue
         if name[0].isdigit():
@@ -51,6 +53,7 @@ for f, tag in files.items():
             sel = [x for x in r if x[0] and (x[0].startswith(prefix + '.') or x[0].startswith(prefix + ' '))]
         else:
             sel = [x for x in r if x[0] and x[0].startswith(name[:6])]
+        counted[tag].extend(sel)
         out.append('| ' + name + ' | ' + ' | '.join(str(n) for n in nums(sel)) + ' |')
     text = text[: block.start(1)] + '\n'.join(out) + text[block.end(1) :]
     open(path, 'w', encoding='utf-8').write(text)
@@ -59,8 +62,9 @@ path = f'{root}/docs/parity/README.md'
 readme = open(path, encoding='utf-8').read()
 total = [0] * 5
 for f, tag in files.items():
-    want = nums(allrows[tag])
-    total = [a + b for a, b in zip(total, want)]
+    want = nums(counted[tag])
+    if tag != 'FPB':  # 复盘吧暂不计入跨表合计（fupanba.md 头部与 README 展示行的约定），展示行照常重算
+        total = [a + b for a, b in zip(total, want)]
     readme = re.sub(
         rf'(\[[^\]]*\]\({f}\.md\)[^\n]*?\| )\d+ \| \d+ \| \d+ \| \d+ \| \d+ \|(?: \d+ \|)?',
         lambda m: m.group(1) + ' | '.join(str(n) for n in want) + ' |',
@@ -73,8 +77,8 @@ readme = re.sub(
 )
 pk = collections.defaultdict(collections.Counter)
 for tag, r in allrows.items():
-    if tag in ('QMT', 'INST'):
-        continue  # QMT 表的缺口行暂归跟踪票 #1642、机构级表的缺口行归 #2047 与各专属票，工作包表没有这两列
+    if tag in ('QMT', 'INST', 'FPB'):
+        continue  # QMT 表的缺口行暂归跟踪票 #1642、机构级表的缺口行归 #2047 与各专属票；复盘吧的缺口行归 #2164 等六个模块票，但按 fupanba.md 头部的约定暂不计入跨表工作包表
     for _, _, p in r:
         pk[p][tag] += 1
 
