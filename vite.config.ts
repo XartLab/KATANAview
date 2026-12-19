@@ -15,10 +15,17 @@ const ISOLATED = [
     'packages/service',
     'src/connections',
     'src/execution',
-    'src/panels/chart',
     'src/panels/loss-limits',
     'src/panels/risk-board',
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
+  // 图表面板里 vi.mock 的六个留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
+  // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
+  'src/panels/chart/copy-price.test.ts',
+  'src/panels/chart/settings-adjust.test.tsx',
+  'src/panels/chart/ChartStats.test.tsx',
+  'src/panels/chart/ChartTradeBar.test.tsx',
+  'src/panels/chart/export-data.test.ts',
+  'src/panels/chart/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
   'src/workspace/alert-monitor.test.ts',

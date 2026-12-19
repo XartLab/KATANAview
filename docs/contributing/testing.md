@@ -6,9 +6,12 @@
   跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
   不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
-  **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（100，`scripts/quick-related.mjs`）个的枢纽文件
+  **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（80，`scripts/quick-related.mjs`）个的枢纽文件
   （经 `export *` 总出口导出的文件会让 `vitest related` 退化成近全量，2026-11-21 实测 `packages/market/src/wire/dataset.ts` 是 340 个、494 s）只跑同目录与同名的测试，汇总标「部分（超预算）」，并打印被削的枢纽文件；
   其余改动文件照旧全跑相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 不设预算。
+  **慢测试不跑（2026-12-20）**：`scripts/quick-slow-tests.json` 列着单文件 5 s 以上的测试（全量按文件计时得出，多是带真实等待的 service 集成测试）；
+  只有改到它自己、或同目录、同名的源文件时快门禁才跑它，其余跳过，汇总标「部分（跳过慢测试 N 个）」，留给全量与 `merge:batch`。`TEST_QUICK_SLOW=include` 把它们放回来。
+  汇总末尾打印总耗时，超过一分钟会点名（不拦推送）。新出现的慢测试（全量里单文件超过 5 s）补进清单。
   **不许假绿（#2294）**：改动的测试文件不论预算都跑；改动的测试文件在列举里认不出它自己算失败（列举坏了，原来 Windows 上的反斜杠路径就是这样一个都对不上、报「跳过」）；
   列不出相关测试算失败（不再退回 `vitest related --passWithNoTests`）；基准找不到、git 出错直接停（不再退回只看未提交的改动）；
   没有单测引到的改动文件会点名列出。文件多时按命令行长度分批（Windows 经 `vp.cmd` 走 cmd.exe，上限 8191 字符）。
