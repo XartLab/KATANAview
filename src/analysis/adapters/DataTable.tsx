@@ -2,7 +2,16 @@
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
 import { cnLabelsFor } from './cn-labels'
-import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
+import {
+  cnItemColumn,
+  DAY_STRIP_STEP,
+  SEAT_LABEL_EM,
+  SEAT_NAME_EM,
+  seatChipLabel,
+  seatMoreText,
+  SEATS_SHOWN,
+} from './cn-columns'
+import { STOCKS_SHOWN, stockTouches } from './dragon-tiger-cells'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
@@ -96,7 +105,7 @@ function gridColumns(
         </button>
       )
     }
-    const market = cnItemColumn<Item>(column, labels, linked)
+    const market = cnItemColumn<Item>(column, labels, linked, pick)
     if (market) return market
     if (column.item === 'symbol')
       // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
@@ -317,13 +326,34 @@ export function columnWidths(
       return Math.min(column.maxWidth ?? TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
     // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
+    // 营业部碰过的票（#2663）：「N 只」按钮加最多 STOCKS_SHOWN 个票名小块，同 seats 按屏幕上那一排量。
+    if (column.item === 'stocks') {
+      let row = 0
+      for (const item of items) {
+        const touches = stockTouches(item.row[column.key])
+        const shown = touches.slice(0, STOCKS_SHOWN)
+        const width = shown.reduce(
+          (total, touch) => total + measure(touch.name) + 20,
+          // 按钮上的字是「N 只」：数字加一个汉字宽，量成两个字符多一点（这里不放中文字面量）。
+          touches.length > 0 ? measure(`${touches.length}MM`) + 20 : 0,
+        )
+        row = Math.max(row, width)
+      }
+      return Math.ceil(Math.max(head, row) + pad)
+    }
+    // 营业部名（#2663）：按 SEAT_NAME_EM 个字宽封顶，屏幕上多的省略。
+    if (column.item === 'seatName') return Math.ceil(Math.max(head, Math.min(cells, SEAT_NAME_EM * em)) + pad)
     if (column.item === 'seats') {
       let row = 0
       for (const item of items) {
         const chips = parseSeatChips(item.row[column.key])
         const shown = chips.slice(0, SEATS_SHOWN)
         const more = chips.length > shown.length ? measure(seatMoreText(chips.length - shown.length)) + 16 : 0
-        const width = shown.reduce((total, chip) => total + measure(seatChipText(chip, column.map)) + 20, more)
+        // 小块只写名字，按 SEAT_LABEL_EM 个字宽封顶（屏幕上多的省略）。
+        const width = shown.reduce(
+          (total, chip) => total + Math.min(measure(seatChipLabel(chip, column.map)), SEAT_LABEL_EM * em) + 20,
+          more,
+        )
         row = Math.max(row, width)
       }
       return Math.ceil(Math.max(head, row) + pad)

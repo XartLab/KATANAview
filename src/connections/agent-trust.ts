@@ -37,6 +37,7 @@ export const DATASET_TRUST = {
   'cn.dragonTigerSeats': { trust: 'platform', name: msg`龙虎榜席位` },
   'cn.dragonTigerDay': { trust: 'platform', name: msg`龙虎榜全日席位` },
   'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
+  'cn.dragonTigerSeatTrades': { trust: 'platform', name: msg`营业部近一月上榜` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
   'cn.boards': { trust: 'platform', name: msg`板块` },

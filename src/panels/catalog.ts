@@ -546,6 +546,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-top.title', message: '龙虎榜 Top5' }),
+        'cn-dragon-tiger-top',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-top.reference',
+            message:
+              'KATANA 内置分析工具 · 机构净买前五的票与营业部净买前五的席位，营业部带它碰的票（功能参照 tick-stock-panel 复盘的龙虎榜卡片）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-seat-view.title', message: '龙虎榜席位透视' }),
+        'cn-dragon-tiger-seat-view',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-seat-view.reference',
+            message:
+              'KATANA 内置分析工具 · 一个营业部当天的票、近三月战绩与近 30 天的上榜（功能参照复盘吧的游资席位透视，不编游资外号）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-fund-flow.title', message: '资金流向' }),
         'cn-fund-flow',
         () =>
@@ -856,7 +876,8 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
-            message: 'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+            message:
+              'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
           }),
       ),
       cnTool(

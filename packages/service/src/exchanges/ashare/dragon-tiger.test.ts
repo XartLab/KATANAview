@@ -8,7 +8,7 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createArchive } from './archive.ts'
-import { createDragonTiger, dailyRow, parseDatacenter, seatRow } from './dragon-tiger.ts'
+import { createDragonTiger, dailyRow, parseDatacenter, rankSeats, seatRow, seatTradeRow } from './dragon-tiger.ts'
 import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -135,6 +135,7 @@ describe('席位一行', () => {
       side: 'buy',
       rank: 1,
       seat: 'Institutional seat',
+      seatShort: '',
       seatCode: '0',
       institution: true,
       buyAmount: 50_000_000,
@@ -143,6 +144,9 @@ describe('席位一行', () => {
       sellRatio: 0.05,
       netAmount: 49_000_000,
       reason: 'Daily rise deviation above 7%',
+      kind: 'institution',
+      buyTimes3m: null,
+      riseRate3d: null,
     })
     const branch = seatRow('2026-10-22', '600519.XSHG', 'sell', 2, {
       OPERATEDEPT_NAME: 'Sample branch',
@@ -150,13 +154,15 @@ describe('席位一行', () => {
       BUY: 1,
       SELL: 40_000_000,
       NET: -39_999_999,
-      TOTAL_BUYRIO: 0.1,
-      TOTAL_SELLRIO: 2,
+      TOTAL_BUYRIO: 0.001,
+      TOTAL_SELLRIO: 0.02,
     })
     expect(branch).toMatchObject({
       rank: 3,
       institution: false,
       sellAmount: 40_000_000,
+      // TOTAL_*RIO 是小数（2026-12-05 实测真实上游），换成百分数：0.02 → 2。
+      buyRatio: 0.1,
       sellRatio: 2,
       netAmount: -39_999_999,
       reason: null,
@@ -166,6 +172,41 @@ describe('席位一行', () => {
         OPERATEDEPT_NAME: String.fromCodePoint(0x673a, 0x6784, 0x4e13, 0x7528),
       }).institution,
     ).toBe(true)
+  })
+
+  it('类别与战绩（#2663）：北向按名字认；近三月买入上榜次数、上榜后 3 天上涨概率照上游的两列（2026-12-05 实测的列名）', () => {
+    const northbound = seatRow('2026-10-22', '600519.XSHG', 'sell', 0, {
+      OPERATEDEPT_NAME: String.fromCodePoint(0x6df1, 0x80a1, 0x901a, 0x4e13, 0x7528),
+      OPERATEDEPT_CODE: '10634757',
+      TOTAL_BUYER_SALESTIMES_3DAY: 875,
+      RISE_PROBABILITY_3DAY: 38.4,
+    })
+    expect(northbound).toMatchObject({ kind: 'northbound', buyTimes3m: 875, riseRate3d: 38.4 })
+    const branch = seatRow('2026-10-22', '600519.XSHG', 'buy', 0, {
+      OPERATEDEPT_NAME: 'Sample branch',
+      OPERATEDEPT_CODE: '10026937',
+      TOTAL_BUYER_SALESTIMES_3DAY: 86,
+      RISE_PROBABILITY_3DAY: '45.348837209302',
+    })
+    expect(branch).toMatchObject({ kind: 'branch', buyTimes3m: 86, riseRate3d: 45.348837209302 })
+  })
+
+  it('上游没给名次：同一只票、同一边、同一条原因里按金额排，几条原因各自从 1 数（原来会数到 6 以后）', () => {
+    const raw = [
+      { OPERATEDEPT_NAME: 'A', BUY: 1e6, SELL: 0, EXPLANATION: 'one' },
+      { OPERATEDEPT_NAME: 'B', BUY: 3e6, SELL: 0, EXPLANATION: 'one' },
+      { OPERATEDEPT_NAME: 'C', BUY: 2e6, SELL: 0, EXPLANATION: 'three' },
+      { OPERATEDEPT_NAME: 'D', BUY: 0, SELL: 5e6, EXPLANATION: 'one' },
+      { OPERATEDEPT_NAME: 'E', BUY: 0, SELL: 9e6, EXPLANATION: 'one' },
+    ]
+    const rows = raw.map((item, at) => seatRow('2026-10-22', '600519.XSHG', at < 3 ? 'buy' : 'sell', at, item))
+    expect(rankSeats(rows, raw).map((row) => [row.seat, row.rank])).toEqual([
+      ['A', 2],
+      ['B', 1],
+      ['C', 1],
+      ['D', 2],
+      ['E', 1],
+    ])
   })
 
   it('席位行的上榜日对不上是失败', () => {
@@ -230,6 +271,93 @@ describe('请求与分页', () => {
       ['buy', 2, false],
       ['sell', 1, false],
     ])
+  })
+
+  it('全日席位（#2463 → #2663）：买入榜、卖出榜各一次、不带代码只按日过滤（2026-12-05 实测可行），按票分组；日榜上有、席位里没有的票写进 incomplete、不存档', async () => {
+    const other = { ...DAILY, SECURITY_CODE: '300750', SECUCODE: '300750.SZ' }
+    const seatOf = (code: string, name: string, buy: number, sell: number) => ({
+      SECURITY_CODE: code,
+      TRADE_DATE: '2026-10-22 00:00:00',
+      OPERATEDEPT_NAME: name,
+      OPERATEDEPT_CODE: name === 'Institutional seat' ? '0' : '9' + name.length,
+      BUY: buy,
+      SELL: sell,
+      NET: buy - sell,
+      EXPLANATION: DAILY.EXPLANATION,
+    })
+    const { urls, dragon } = make([
+      ok([DAILY, other, { ...DAILY, SECURITY_CODE: '000001' }]),
+      ok([seatOf('600519', 'Institutional seat', 5e7, 0), seatOf('600519', 'Branch', 1e7, 0)]),
+      // 目录外的证券（B 股）在席位里也跳过，不让整张表倒。
+      ok([seatOf('600519', 'Seller', 0, 4e7), seatOf('900948', 'B share', 0, 1)]),
+    ])
+    const table = await dragon.day('2026-10-22', signal)
+    const seatCalls = urls.filter((url) => url.searchParams.get('reportName')?.startsWith('RPT_BILLBOARD_DAILYDETAILS'))
+    expect(seatCalls.map((url) => [url.searchParams.get('reportName'), url.searchParams.get('filter')])).toEqual([
+      ['RPT_BILLBOARD_DAILYDETAILSBUY', "(TRADE_DATE='2026-10-22')"],
+      ['RPT_BILLBOARD_DAILYDETAILSSELL', "(TRADE_DATE='2026-10-22')"],
+    ])
+    expect(table.rows.map((row) => [row.symbol, row.seat, row.buyRank, row.sellRank])).toEqual([
+      ['600519.XSHG', 'Institutional seat', 1, null],
+      ['600519.XSHG', 'Branch', 2, null],
+      ['600519.XSHG', 'Seller', null, 1],
+    ])
+    expect(table.source.incomplete).toContain('300750.XSHE')
+    expect(table.source.incomplete).toContain('000001.XSHE')
+  })
+
+  it('席位透视（#2663）：营业部明细报表按代码与近 30 个自然日过滤，新的在前；同一天同一只票几条原因数一样的只留一条；不写营业部不发请求', async () => {
+    // 列名与写法照 2026-12-05 实测的 RPT_OPERATEDEPT_TRADE_DETAILSNEW 一行（金额、名称换成了自己写的）。
+    const trade = {
+      OPERATEDEPT_CODE: '10025080',
+      OPERATEDEPT_NAME: 'Sample branch',
+      TRADE_DATE: '2026-10-22 00:00:00',
+      SECURITY_CODE: '300366',
+      SECUCODE: '300366.SZ',
+      SECURITY_NAME_ABBR: 'Sample B',
+      ACT_BUY: 42_157_470,
+      ACT_SELL: 2_732_649,
+      NET_AMT: 39_424_821,
+      EXPLANATION: 'Daily rise above 15%',
+      CHANGE_RATE: 20,
+      D1_CLOSE_ADJCHRATE: null,
+    }
+    const { urls, dragon } = make([
+      ok([
+        trade,
+        { ...trade, EXPLANATION: 'Three-day deviation above 30%' },
+        { ...trade, TRADE_DATE: '2026-10-21 00:00:00', SECURITY_CODE: '900948' },
+      ]),
+    ])
+    expect((await dragon.seatTrades('2026-10-22', undefined, signal)).rows).toEqual([])
+    expect(urls).toHaveLength(0)
+    const table = await dragon.seatTrades('2026-10-22', '10025080', signal)
+    expect(urls[0]!.searchParams.get('reportName')).toBe('RPT_OPERATEDEPT_TRADE_DETAILSNEW')
+    expect(urls[0]!.searchParams.get('filter')).toBe(
+      `(OPERATEDEPT_CODE="10025080")(TRADE_DATE<='2026-10-22')(TRADE_DATE>='2026-09-22')`,
+    )
+    expect(table.rows).toEqual([
+      {
+        date: '2026-10-22',
+        symbol: '300366.XSHE',
+        name: 'Sample B',
+        reason: 'Daily rise above 15%',
+        changePercent: 20,
+        buyAmount: 42_157_470,
+        sellAmount: 2_732_649,
+        netAmount: 39_424_821,
+        seat: 'Sample branch',
+        seatCode: '10025080',
+      },
+    ])
+    expect(table.source.incomplete).toContain('900948')
+    expect(seatTradeRow({ ...trade, SECURITY_CODE: '900948' })).toBeNull()
+  })
+
+  it('全日席位：日榜有票、席位一只都没有是失败，不回空表', async () => {
+    const { dragon } = make([ok([DAILY]), ok([]), ok([])])
+    const error = await dragon.day('2026-10-22', signal).catch((caught) => caught)
+    expect(error).toBeInstanceOf(UpstreamError)
   })
 
   it('空表：往日的 9201 是空表；当天傍晚 18:00 前的空表是 not_ready（龙虎榜还没出），不说成没人上榜', async () => {

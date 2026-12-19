@@ -68,16 +68,47 @@ const templateName = (id: string, boardName: string): string => (id === 'cn-over
 // 哪些看板带：要一路点到个股、又没有整屏宽报头的那几份（寻龙看盘、龙虎榜、选股分析）。带「市场状态」报头条的看板（涨停复盘、板块涨跌、
 // A 股复盘、短线盯盘……）先不带：报头是按整屏宽排的一行，挤到七成宽会折成两行、上一行被裁（2026-11-30 在 1760 宽下看到），等报头能自己换行再加。
 const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong', 'cn-dragon-tiger-desk', 'cn-screen'])
+/**
+ * 龙虎榜看板下面再放两份工具（#2663）：龙虎榜 Top5 与席位透视，并排，同一联动组（交易日、品种一起跟）。
+ * 本该是看板里的两格（analysis/board.ts 的 cn-dragon-tiger-desk），那是枢纽文件、这一单不改，先在模板里放成两个分析面板。
+ * 看板占上面 55%：上榜个股六七行加报头约 330px，900 高的屏上下各留四百多像素（2026-12-05 在 1600×900 的浏览器里看的）。
+ */
+const BELOW_BOARD: Readonly<Record<string, readonly [string, string]>> = {
+  'cn-dragon-tiger-desk': ['cn-dragon-tiger-top', 'cn-dragon-tiger-seat-view'],
+}
+/**
+ * 带下方两份工具的看板，左右分得宽一点：76%。依据：上榜个股表要放名称、净买入与一排四个席位小块才看得到席位（点开是买卖前五），
+ * 2026-12-05 在 1600×900 的浏览器里量，七成宽时那一格约 660px、席位整列被收进「+N 列」；76% 时约 720px。
+ */
+const BELOW_BOARD_RATIO = 0.76
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
+  const below = BELOW_BOARD[id]
+  const main: LayoutSpec = below
+    ? {
+        split: 'column',
+        ratio: 0.55,
+        children: [
+          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          {
+            split: 'row',
+            ratio: 0.5,
+            children: [
+              { panels: [{ kind: 'analysis', tool: below[0], group: 'A' }] },
+              { panels: [{ kind: 'analysis', tool: below[1], group: 'A' }] },
+            ],
+          },
+        ],
+      }
+    : { panels: [{ kind: 'analysis', board: id, group: 'A' }] }
   if (WITH_DETAILS.has(id))
     return {
       name: found ? templateName(id, found.name) : undefined,
       layout: {
         split: 'row',
-        ratio: 0.7,
+        ratio: below ? BELOW_BOARD_RATIO : 0.7,
         children: [
-          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          main,
           {
             split: 'column',
             ratio: 0.5,

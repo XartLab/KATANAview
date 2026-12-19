@@ -275,7 +275,7 @@ describe('分析组件的画法', () => {
         mutedLabel="Missed"
       />,
     )
-    const titles = [...html.matchAll(/kc-an-group-title">([^<]+)</g)].map((match) => match[1])
+    const titles = [...html.matchAll(/kc-an-group-title"[^>]*>([^<]+)</g)].map((match) => match[1])
     expect(titles).toEqual(['2 up', '1 up'])
     expect(html).toContain('Promoted 1/4')
     expect(html).toContain('Missed · 1')

@@ -23,6 +23,7 @@ const ENGLISH_UNIT = /\d(?:[.,]\d+)*\s?[KMB](?![A-Za-z])/
 const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ')
 
 /** 一个工具渲染出来的字：每张表一段 HTML 的文字，每个读数、结论句一段。 */
+
 async function rendered(id: string): Promise<{ tables: string[]; values: string[] }> {
   const { context, component } = open(id)
   const tool = ashareTools.find((item) => item.id === id)!

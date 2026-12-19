@@ -67,7 +67,9 @@ export function GroupedTable({
       <div className="kc-an-group kc-an-group-head">
         <button type="button" aria-expanded={open} onClick={() => toggle(title)}>
           <span className="kc-an-group-chevron" aria-hidden="true" />
-          <span className="kc-an-group-title">{title}</span>
+          <span className="kc-an-group-title" title={title}>
+            {title}
+          </span>
           <span className="kc-an-group-count">· {group.rows.length}</span>
           {progress && done !== null && total !== null && (
             <span className="kc-an-group-progress">

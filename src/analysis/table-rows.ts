@@ -20,6 +20,8 @@ export const CELL_ITEMS = [
   'limitStatus',
   'board',
   'seats',
+  'seatName',
+  'stocks',
   'spark',
   'symbol',
   'dayStrip',
@@ -47,7 +49,7 @@ export type TableColumn = {
   toneVs?: string
   /** 点这一格把它的值写进联动组的哪个通道（#444）：题材列写板块。只用在文字与徽标列上。 */
   channel?: CellChannel
-  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。 */
+  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。seats 列：弹层头上的票名字段（默认 name）；stocks 列：席位名字段（默认 seat）。 */
   nameKey?: string
   /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
   codeKey?: string
@@ -77,8 +79,8 @@ export function ruleFor(rules: readonly ColumnRule[] | undefined, value: unknown
       (rule.lte === undefined || value <= rule.lte),
   )
 }
-/** 一格能写的联动通道：品种走行的 link，这里是板块与交易日。 */
-export const CELL_CHANNELS = ['sector', 'tradeDate'] as const
+/** 一格能写的联动通道：板块与交易日；品种一般走行的 link，营业部 Top5 那一格的票名小块（#2663）写品种。 */
+export const CELL_CHANNELS = ['sector', 'tradeDate', 'symbol'] as const
 export type CellChannel = (typeof CELL_CHANNELS)[number]
 /** 点了一格：通道与那一格的值。 */
 export type CellPick = {

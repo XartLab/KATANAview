@@ -39,6 +39,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   // 龙虎榜做深（#2463）：全日席位与上榜个股。
   ['cn.dragonTigerDay', {}],
   ['cn.dragonTigerStocks', {}],
+  // 席位透视（#2663）：营业部近一月上榜（不写营业部是空表）。
+  ['cn.dragonTigerSeatTrades', {}],
   // 盘前与场外（#2166）：基线之后新增的六个。
   ['cn.overseas', {}],
   ['cn.globalIndices', {}],
@@ -76,9 +78,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（31 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(31)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(31)
+  it('基线名单与能力声明里的数据集一致（32 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(32)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(32)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)
