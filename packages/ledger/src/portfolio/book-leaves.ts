@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { splitPair } from '../at.ts'
 import type { PositionRow } from '../derive.ts'
 import { exitLegOf } from '../legs.ts'
 import { qtyPlaces, tickPlaces } from '../format.ts'
@@ -233,7 +234,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
   // 只有在途委托、还没有仓位的品种也要看得见：那是已接受的 Plan
   for (const [key] of flight) {
     if (flightTaken.has(key)) continue
-    const [accountId, instrument] = key.split('\u0000')
+    const [accountId, instrument] = splitPair(key)
     const head = base(accountId, instrument, `${key}\u0000flight`, 'net')
     if (!head) continue
     leaves.push({

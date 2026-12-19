@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { splitPair } from './at.ts'
 import { groupKey, isEffective, type LedgerData } from './data.ts'
 import { canon, dec, ZERO } from './num.ts'
 import {
@@ -133,7 +134,7 @@ export function createDerivation(data: LedgerData) {
   const groupsOf = (accountId?: string): GroupResult[] => {
     const out: GroupResult[] = []
     for (const key of data.groups.keys()) {
-      const [id, instrument] = key.split('\u0000')
+      const [id, instrument] = splitPair(key)
       if (accountId && id !== accountId) continue
       const account = data.accounts.get(id)
       const result = account ? group(account, instrument) : null
@@ -178,7 +179,7 @@ export function createDerivation(data: LedgerData) {
   const trips = (accountId?: string, instrument?: string): Trip[] => {
     const out: Trip[] = []
     for (const key of data.groups.keys()) {
-      const [id, symbol] = key.split('\u0000')
+      const [id, symbol] = splitPair(key)
       if ((accountId && id !== accountId) || (instrument && symbol !== instrument)) continue
       const account = data.accounts.get(id)
       if (account) out.push(...groupTrips(account, symbol))

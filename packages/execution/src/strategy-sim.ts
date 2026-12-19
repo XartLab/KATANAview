@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec, D, ZERO, type Dec, type Side } from '@katanaview/ledger'
 import { matchBar, type BarPrint, type EngineOrder, type MatchRules } from './matching.ts'
+import { at } from './at.ts'
 
 // 脚本策略的成交（决策记录 2026-11-15「脚本策略接口」）：脚本只交「意图序列」（第几根、进 / 平 / 全平、信号号、方向、数量），
 // 这里把意图换成市价委托，交给回放撮合的 K 线估算（matching.ts 的 matchBar，决策记录 0032 的 B1、B2）成交，不另写撮合规则。
@@ -180,13 +181,13 @@ export function simulateStrategy(
     const next = bars[index + 1]
     if (next) return next.time
     const previous = bars[index - 1]
-    return bars[index].time + (previous ? bars[index].time - previous.time : 60_000)
+    return at(bars, index).time + (previous ? at(bars, index).time - previous.time : 60_000)
   }
 
   /** S3：已成交的仓位加上还没成交完的委托。 */
   const expected = (): { qty: Dec; signal: number | null } => {
     let qty = position
-    let signal = activeTrade === null ? null : trades[activeTrade].signal
+    let signal = activeTrade === null ? null : at(trades, activeTrade).signal
     for (const item of pending) {
       const left = item.order.qty.minus(item.order.filled)
       qty = item.order.side === 'buy' ? qty.plus(left) : qty.minus(left)
@@ -230,7 +231,7 @@ export function simulateStrategy(
       skipped.push({ bar: index, reason: 'last-bar' })
       return
     }
-    const close = bars[index].close
+    const close = at(bars, index).close
     for (const intent of list) {
       let now = expected()
       const holding = !now.qty.isZero()
@@ -242,7 +243,7 @@ export function simulateStrategy(
         now = expected()
         if (now.qty.isZero()) return
         if (activeTrade === null) return
-        trades[activeTrade].exitSignal = exitSignal
+        at(trades, activeTrade).exitSignal = exitSignal
         submit(now.qty.gt(0) ? 'sell' : 'buy', now.qty.abs(), next.time, 'exit', activeTrade, exitSignal)
       }
       if (intent.kind === 'entry') {
@@ -306,7 +307,7 @@ export function simulateStrategy(
       costs.stamp += stamp
       costs.transfer += transfer
       commission = broker + stamp + transfer
-      if (buy) bought.set(ashare.days[bar], (bought.get(ashare.days[bar]) ?? 0) + amount)
+      if (buy) bought.set(at(ashare.days, bar), (bought.get(at(ashare.days, bar)) ?? 0) + amount)
     } else {
       commission = value * rate
       costs.commission += commission
@@ -316,7 +317,7 @@ export function simulateStrategy(
     fills.push({ bar, time, side: item.order.side, qty: amount, price, commission, trade: item.trade, role: item.role })
     let holding = open.get(item.trade)
     if (item.role === 'entry') {
-      const trade = trades[item.trade]
+      const trade = at(trades, item.trade)
       if (!holding) {
         holding = { trade, entered: ZERO, exited: ZERO, entryCost: 0, exitValue: 0 }
         open.set(item.trade, holding)

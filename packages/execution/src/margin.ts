@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { at } from './at.ts'
 import { canon, dec, ZERO, type Dec, type MarginMode, type Side } from '@katanaview/ledger'
 import type { MaintenanceBracket } from './margin-rules.ts'
 
@@ -38,7 +39,8 @@ export const initialMarginOf = (notional: string, leverage: number): string => c
 export function bracketFor(brackets: readonly MaintenanceBracket[], notional: string): MaintenanceBracket {
   const value = dec(notional)
   return (
-    brackets.find((bracket) => bracket.upTo === null || value.lte(dec(bracket.upTo))) ?? brackets[brackets.length - 1]
+    brackets.find((bracket) => bracket.upTo === null || value.lte(dec(bracket.upTo))) ??
+    at(brackets, brackets.length - 1)
   )
 }
 

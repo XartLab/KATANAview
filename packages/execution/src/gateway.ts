@@ -90,6 +90,7 @@ import {
   type VenueRestoreIn,
   type VenueUpdate,
 } from './types.ts'
+import { at, splitPair } from './at.ts'
 
 // Execution Gateway（决策记录 0006、0016）：仓库里唯一能下单、改单、撤单的地方。界面和 Agent 都只经它：
 // - 全局交易锁：锁上时一切下单、改单、撤单、平仓、反手都拒（已经挂在场所里的单照常撮合：锁拦的是进口，不冻结市场）。
@@ -1411,7 +1412,7 @@ export function createGateway(deps: GatewayDeps) {
     // 成交改了持仓：持仓平了或者反向了，原来的保护单（止盈止损）不再有意义，量比持仓大的缩到持仓那么大。
     const swept = new Set(update.fills.map((fill) => `${fill.accountId}|${fill.instrument}`))
     for (const key of swept) {
-      const [accountId, instrument] = key.split('|')
+      const [accountId, instrument] = splitPair(key, '|')
       sweepProtection(accountId, instrument)
     }
     // 成交改了盈亏与敞口：看看有没有限额越线（越线就给这个账户下锁）。
@@ -1674,7 +1675,7 @@ export function createGateway(deps: GatewayDeps) {
     const instrument = prepared.spec.ref
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
-    const [entry] = entries
+    const entry = at(entries, 0)
     const wantsLegs = withBracket && (takeProfit !== null || stopLoss !== null)
     const mode = wantsLegs ? legModeOf(target, null) : null
     if (wantsLegs && mode === null)
@@ -1725,7 +1726,10 @@ export function createGateway(deps: GatewayDeps) {
         type: 'order.update',
         updates: ids
           .slice(1)
-          .map((id) => ({ id, patch: { exchangeOrderId: legGroup(mode ?? 'venue', ids[0]), parentId: ids[0] } })),
+          .map((id) => ({
+            id,
+            patch: { exchangeOrderId: legGroup(mode ?? 'venue', at(ids, 0)), parentId: at(ids, 0) },
+          })),
       })
     // 订单先落盘，再发给场所：在途记录和事务提交都在 before 里；回话之后 after 清掉
     deps.inflight?.before(ids.map((id) => ({ id, accountId: account.id, venue: target.id })))
@@ -1737,10 +1741,10 @@ export function createGateway(deps: GatewayDeps) {
     const sendCount = nativeExits || mode === 'held' ? 1 : inputs.length
     const pendingIds: string[] = []
     for (let index = 0; index < sendCount; index += 1) {
-      const input = inputs[index]
+      const input = at(inputs, index)
       const sent = target.submit(
         {
-          id: ids[index],
+          id: at(ids, index),
           accountId: account.id,
           instrument,
           side: input.side,
@@ -1749,7 +1753,7 @@ export function createGateway(deps: GatewayDeps) {
           price: input.price,
           stopPrice: input.stopPrice,
           ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
-          parentId: index === 0 ? null : ids[0],
+          parentId: index === 0 ? null : at(ids, 0),
           link: index === 0 ? null : 'bracket',
           ...(index === 0 && fillCheck ? { fillCheck: true } : {}),
           ...(index === 0 ? { tif: prepared.tif } : {}),
@@ -1762,7 +1766,7 @@ export function createGateway(deps: GatewayDeps) {
                   ...(takeProfit !== null
                     ? {
                         takeProfit: {
-                          id: ids[1],
+                          id: at(ids, 1),
                           price: takeProfit,
                           ...(takeProfitTrigger ? { triggerPxType: takeProfitTrigger } : {}),
                         },
@@ -1771,7 +1775,7 @@ export function createGateway(deps: GatewayDeps) {
                   ...(stopLoss !== null
                     ? {
                         stopLoss: {
-                          id: ids[takeProfit !== null ? 2 : 1],
+                          id: at(ids, takeProfit !== null ? 2 : 1),
                           stopPrice: stopLoss,
                           ...(stopLossTrigger ? { triggerPxType: stopLossTrigger } : {}),
                         },
@@ -1783,10 +1787,10 @@ export function createGateway(deps: GatewayDeps) {
         },
         account,
       )
-      if (sent.ok && sent.pending) pendingIds.push(ids[index])
+      if (sent.ok && sent.pending) pendingIds.push(at(ids, index))
       if (!sent.ok) {
         // 场所没收：把已经写进台账的这几张标成被拒绝（理由写在备注里），已经交给场所的撤掉。
-        for (let done = 0; done < index; done += 1) target.cancel(ids[done], messageText(sent.message))
+        for (let done = 0; done < index; done += 1) target.cancel(at(ids, done), messageText(sent.message))
         write({
           type: 'order.update',
           updates: ids.map((id) => ({
@@ -1805,7 +1809,7 @@ export function createGateway(deps: GatewayDeps) {
       'execution',
       `${account.name} ${entry.side === 'buy' ? '买' : '卖'} ${entry.qty} ${instrument}（${entry.type}${entry.price ? ` @${entry.price}` : ''}${entry.stopPrice ? ` 触发 ${entry.stopPrice}` : ''}）已提交${inputs.length > 1 ? '，带括号单' : ''}`,
     )
-    return { ok: true, id: ids[0], ids }
+    return { ok: true, id: at(ids, 0), ids }
   }
 
   type By = 'ui' | 'accepted'
@@ -2756,7 +2760,7 @@ export function createGateway(deps: GatewayDeps) {
           ? /*i18n*/ {
               id: 'execution.position.closeFailed',
               message: '没有平掉：{message}',
-              values: { message: legs[0].message },
+              values: { message: at(legs, 0).message },
             }
           : /*i18n*/ {
               id: 'execution.position.closePartial',
@@ -3127,7 +3131,7 @@ export function createGateway(deps: GatewayDeps) {
           'ledger',
           added.ok ? /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' } : added.message,
         )
-      const id = added.ids[0]
+      const id = at(added.ids, 0)
       if (root) write({ type: 'order.update', updates: [{ id, patch: { exchangeOrderId: `oco:${root}` } }] })
       deps.inflight?.before([{ id, accountId, venue: target.id }])
       const sent = target.submit(
@@ -3293,7 +3297,7 @@ export function createGateway(deps: GatewayDeps) {
           'ledger',
           wrote.ok ? /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' } : wrote.message,
         )
-      const id = wrote.ids[0]
+      const id = at(wrote.ids, 0)
       write({
         type: 'order.update',
         updates: [{ id, patch: { exchangeOrderId: legGroup(mode, entry.id), parentId: entry.id } }],

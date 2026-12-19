@@ -31,5 +31,5 @@ export function exitLegOf(order: { comment: string }): { leg: ExitLegName; prote
  */
 export function bracketEntryOf(order: { exchangeOrderId: string | null; parentId?: string | null }): string | null {
   const match = /^(bracket|held|emul):(.+)$/.exec(order.exchangeOrderId ?? '')
-  return match ? (order.parentId ?? match[2]) : null
+  return match ? (order.parentId ?? match[2] ?? null) : null
 }

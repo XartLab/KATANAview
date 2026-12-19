@@ -203,7 +203,7 @@ export function createLedger(deps: LedgerDeps) {
     kind === 'instruments'
       ? mirroredSpecs.has(key)
       : (MIRROR_KINDS as readonly string[]).includes(kind) &&
-        (mirror as Record<string, Map<string, unknown>>)[kind].has(key)
+        (mirror as Record<string, Map<string, unknown> | undefined>)[kind]?.has(key) === true
 
   /** 镜像的写入口，每本台账只能占一次。 */
   function claimMirror(): MirrorWriter {

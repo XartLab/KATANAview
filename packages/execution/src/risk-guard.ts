@@ -424,6 +424,6 @@ const limitText = (limit: Limit, account: Account): Message | string => {
 const plain = (text: Message | string): string => (typeof text === 'string' ? text : messageText(text))
 
 const shortNumber = (value: string): string => {
-  const [whole, fraction] = value.split('.')
+  const [whole = '', fraction] = value.split('.')
   return fraction ? `${whole}.${fraction.slice(0, 2)}` : whole
 }
