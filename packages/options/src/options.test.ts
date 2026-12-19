@@ -11,6 +11,7 @@ import {
   greeks,
   higherGreeks,
   impliedVol,
+  MIN_VOL,
   normCdf,
   positionGreeks,
   positionPnl,
@@ -272,6 +273,17 @@ describe('仓位：买入跨式（#2450 金样例）', () => {
     expect(Math.abs(grid[1][1].delta - 0.05713768)).toBeLessThan(1e-8)
   })
 
+  it('情景把波动率平移到非正：按 MIN_VOL 算，与明确取 MIN_VOL 的那一格相等', () => {
+    // 契约（types.ts 的 Scenario.volShift 与 PR 的「兜底」）：平移后非正的波动率按 MIN_VOL 估值，
+    // 即 σ→0 的极限——折现内在价值附近，不当作算不出来（#2457 审查）。
+    // 撤掉 optionInput 里的下限这条测试就红：−0.7 那格会按内在价值算，与 MIN_VOL 那格差出权利金的量级。
+    const far = scenarioGrid(straddle(), now, [0], [-0.7])[0][0]
+    const floor = scenarioGrid(straddle(), now, [0], [MIN_VOL - 0.5])[0][0]
+    expect(Math.abs(far.pnl - floor.pnl)).toBeLessThan(1e-9)
+    expect(Math.abs(far.delta - floor.delta)).toBeLessThan(1e-12)
+    expect(Math.abs(far.vega - floor.vega)).toBeLessThan(1e-9)
+  })
+
   it('时间推进到到期日：当前盈亏等于到期盈亏', () => {
     for (const spot of [80000, 100000, 125000]) {
       const atExpiry = positionPnl(straddle(), { spot, rate: 0, yearsForward: 30 * DAY })
@@ -363,9 +375,23 @@ describe('仓位：其他形状', () => {
     expect(profile.value.maxProfit).toBe(Number.POSITIVE_INFINITY)
   })
 
+  it('线性腿的盈亏平衡点恰好在最末取样点上时也收得到', () => {
+    // 开仓价 2 的线性多头：到期盈亏是 现价 − 2，没有行权价，取样点只有 [0⁺, 2]，
+    // 盈亏平衡点 2 落在最末一个取样点上；区间循环只收每段左端点，这里必须补收（#2457 审查）。
+    const legs: Leg[] = [{ type: 'linear', side: 1, quantity: 1, multiplier: 1, entryPrice: 2 }]
+    const profile = expiryProfile(legs)
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    expect(profile.value.breakevens).toEqual([2])
+    expect(profile.value.maxLoss).toBeCloseTo(-2, 10)
+    expect(profile.value.maxProfit).toBe(Number.POSITIVE_INFINITY)
+  })
+
   it('到期日不止一个：到期盈亏的形状没有定义', () => {
     const legs = straddle()
-    const calendar: Leg[] = [legs[0], { ...legs[1], years: 60 * DAY }]
+    const putLeg = legs[1]
+    // 先收窄再平铺：Leg 是看涨看跌期权与线性腿的联合，直接 {...legs[1], years} 会被按线性腿判多余属性。
+    const calendar: Leg[] = [legs[0], putLeg.type === 'option' ? { ...putLeg, years: 60 * DAY } : putLeg]
     expect(expiryProfile(calendar)).toEqual({ ok: false, reason: 'mixed-expiries' })
   })
 
@@ -468,6 +494,17 @@ describe('做市商 Gamma 敞口（#2451 金样例）', () => {
     expect(gammaFlip(callsOnly, 80000, 120000)).toEqual({ ok: false, reason: 'no-sign-change' })
     expect(gammaFlip(chain, 99000, 120000)).toEqual({ ok: false, reason: 'no-sign-change' })
     expect(gammaFlip(chain, 120000, 80000)).toEqual({ ok: false, reason: 'bad-input' })
+  })
+  it('整条链看涨看跌持仓相抵：全区间无敞口不是翻转', () => {
+    // 一个行权价、看涨看跌持仓各 5：任何现价下合计敞口都是 0。敞口为零不是「由负转正」，
+    // 按 #2448 的不变号契约带原因失败，不能报成功还给出区间端点（#2457 审查）。
+    const balanced: ChainInput = {
+      strikes: [{ strike: 100, vol: 0.5, callOpenInterest: 5, putOpenInterest: 5 }],
+      years: 1,
+      rate: 0,
+      multiplier: 1,
+    }
+    expect(gammaFlip(balanced, 90, 110)).toEqual({ ok: false, reason: 'no-sign-change' })
   })
 })
 

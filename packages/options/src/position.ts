@@ -16,6 +16,8 @@ function optionInput(leg: OptionLeg, scenario: Scenario) {
     strike: leg.strike,
     years: leg.years - (scenario.yearsForward ?? 0),
     rate: scenario.rate,
+    // 越界情景的契约：平移后非正的波动率取 MIN_VOL（σ→0 的极限是折现内在价值），
+    // 声明在 types.ts 的 Scenario.volShift 与本 PR 的「兜底」。
     vol: Math.max(leg.vol + (scenario.volShift ?? 0), MIN_VOL),
     kind: leg.kind,
   }
@@ -111,7 +113,12 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
   }
   // 取样点之上还是同一条直线：它在更高处过零的话也是盈亏平衡点。
   const far = ys[ys.length - 1]
-  if (tailSlope !== 0 && far !== 0 && far / tailSlope < 0) breakevens.push(beyond - far / tailSlope)
+  if (far === 0) {
+    // 最末取样点自己就是盈亏平衡点：上面的循环只收每段的左端点，这一段没人收（#2457 审查）。
+    if (ys[ys.length - 2] !== 0) breakevens.push(beyond)
+  } else if (tailSlope !== 0 && far / tailSlope < 0) {
+    breakevens.push(beyond - far / tailSlope)
+  }
   const inner = ys.slice(0, -1)
   return {
     ok: true,
@@ -127,7 +134,7 @@ export type ScenarioCell = PositionGreeks & { pnl: number }
 
 /**
  * 情景网格：行是现价变动（比例，0.1 是涨 10%），列是波动率变动（绝对值，0.1 是加 10 个波动率点）。
- * 档位由调用方给，包里不写死；返回 cells[行][列]。
+ * 档位由调用方给，包里不写死；返回 cells[行][列]。波动率平移到非正的那一格按 MIN_VOL 算（契约见 Scenario.volShift）。
  */
 export function scenarioGrid(
   legs: readonly Leg[],

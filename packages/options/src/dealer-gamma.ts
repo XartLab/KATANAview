@@ -55,15 +55,16 @@ const FLIP_ITERATIONS = 60
 
 /**
  * 零 Gamma 位：合计敞口变号的现价，在 [low, high] 里用二分法找。
- * 区间两端同号（区间里不翻转，或翻转了偶数次）返回 no-sign-change，不猜。
+ * 区间两端同号，或端点敞口为零（全区间无敞口、区间里不翻转，或翻转了偶数次）返回 no-sign-change，不猜。
  */
 export function gammaFlip(chain: ChainInput, low: number, high: number): Result<number> {
   if (!(low > 0) || !(high > low)) return { ok: false, reason: 'bad-input' }
   let [a, b] = [low, high]
   let fa = dealerGamma(chain, a).total
   const fb = dealerGamma(chain, b).total
-  if (fa === 0) return { ok: true, value: a }
-  if (fb === 0) return { ok: true, value: b }
+  // 敞口为零不是翻转：端点取到零说明这一侧没有敞口（常是整条链的看涨与看跌持仓相抵），
+  // 区间里没有可证的「由负转正」，照 #2448 的不变号契约带原因失败，不猜（#2457 审查）。
+  if (fa === 0 || fb === 0) return { ok: false, reason: 'no-sign-change' }
   if (fa > 0 === fb > 0) return { ok: false, reason: 'no-sign-change' }
   for (let step = 0; step < FLIP_ITERATIONS; step++) {
     const middle = 0.5 * (a + b)
