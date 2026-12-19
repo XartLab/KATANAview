@@ -7,11 +7,7 @@ args = [a for a in sys.argv[1:] if a != '--counts']
 root = args[0]
 counts = '--counts' in sys.argv[1:]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
-<<<<<<< HEAD
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'dsa': 'DSA'}
-=======
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST'}
->>>>>>> origin/main
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'dsa': 'DSA', 'institutional': 'INST'}
 def rows(f):
     out = []
     sec = None
