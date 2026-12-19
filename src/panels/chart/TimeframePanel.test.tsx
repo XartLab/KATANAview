@@ -18,7 +18,7 @@ const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18
 
 function render(settings: Settings, prefs: Partial<Prefs> = {}) {
   const store = createStore({
-    prefs: { timeframeFolds: [], customIntervals: [], ...prefs } as Prefs,
+    prefs: { timeframeFolds: [], customIntervals: [], connections: [], ...prefs } as Prefs,
     workspace: { workspaces: [] },
   })
   const host = { store } as unknown as PanelHost
