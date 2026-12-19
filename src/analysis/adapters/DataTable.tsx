@@ -2,7 +2,15 @@
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
 import { cnLabelsFor } from './cn-labels'
-import { cnItemColumn, DAY_STRIP_STEP, SEAT_LABEL_EM, SEAT_NAME_EM, seatChipLabel, seatMoreText, SEATS_SHOWN } from './cn-columns'
+import {
+  cnItemColumn,
+  DAY_STRIP_STEP,
+  SEAT_LABEL_EM,
+  SEAT_NAME_EM,
+  seatChipLabel,
+  seatMoreText,
+  SEATS_SHOWN,
+} from './cn-columns'
 import { STOCKS_SHOWN, stockTouches } from './dragon-tiger-cells'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
