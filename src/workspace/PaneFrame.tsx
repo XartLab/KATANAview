@@ -316,6 +316,7 @@ export function PaneFrame({
     <PaneTabs
       label={t`格子内的面板`}
       inline={!stacked}
+      toolsInRow={!stacked && !!toolbar}
       items={tabItems}
       active={activeWidgetIndex}
       onSelect={actions.onSelectTab}

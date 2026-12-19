@@ -14,10 +14,10 @@ const render = (props: { unsupported: string[]; connectable: string[]; how?: str
   )
 
 describe('没有数据源的一行灰字（#2357）', () => {
-  it('没有任何源能提供的：写「尚未支持」，不引人去连接', () => {
+  it('没有任何源能提供的：写「尚未支持」，行尾一样有「去连接」打开连接管理（#2357 实现决定 3）', () => {
     const html = render({ unsupported: ['新闻', '关键统计'], connectable: [] })
     expect(html).toContain('新闻、关键统计：尚未支持')
-    expect(html).not.toContain('去连接')
+    expect(html).toContain('去连接')
     expect(html).not.toContain('未实装')
   })
 

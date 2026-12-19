@@ -212,10 +212,10 @@ test('J02 自选与看图', async ({ page, lane }) => {
     const details = page.getByRole('region', { name: /^品种详情/ })
     await expect(details.getByTestId('sd-depth')).toHaveAttribute('data-state', 'ready')
     await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
-    // 没有数据源的块（新闻、财务：尚未支持，没有「去连接」）不占版面，底部一行灰字（#2357）。
+    // 没有数据源的块（新闻、财务：尚未支持）不占版面，底部一行灰字，行尾「去连接」打开连接管理（#2357 实现决定 3）。
     await expect(details.getByTestId('no-source-line')).toContainText('新闻、财务：尚未支持')
     await expect(details.getByText('未实装')).toHaveCount(0)
-    await expect(details.getByRole('button', { name: '去连接' })).toHaveCount(0)
+    await expect(details.getByRole('button', { name: '去连接' })).toHaveCount(1)
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
   })
 

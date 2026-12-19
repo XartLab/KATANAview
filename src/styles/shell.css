@@ -1095,6 +1095,10 @@ html.is-pane-dragging * {
   min-width: 0;
   margin-left: calc(-1 * var(--inset-x));
 }
+/* 没有工具条的一行（未实装面板、tools 为空的面板，#2357 审查）：页签条也占满这一行，PaneTabs 才量得出可用宽度，放不下时收进「…N」。 */
+.kc-pane-tabrow.is-toolless {
+  flex: 1 1 0;
+}
 /* 两行时第一行只有页签，页签条占满这一行；一行时只占页签自己的宽，右边是工具条。 */
 .kc-panel-header.is-stacked .kc-pane-tabrow {
   flex: 1 1 0;

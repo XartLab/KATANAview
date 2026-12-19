@@ -25,6 +25,7 @@ export type PaneTabItem = {
 export function PaneTabs({
   label,
   inline,
+  toolsInRow,
   items,
   active,
   onSelect,
@@ -33,6 +34,8 @@ export function PaneTabs({
   label: string
   /** 页签与工具条在同一行（use-stacked-head.ts 判过全放得下）：不收，全画。 */
   inline: boolean
+  /** 同一行里有没有工具条：没有工具条的格子（未实装面板、tools 为空的面板，#2357 审查）页签自己也放不下，要按可用宽度收进「…」。 */
+  toolsInRow: boolean
   items: readonly PaneTabItem[]
   active: number
   onSelect: (index: number) => void
@@ -70,12 +73,14 @@ export function PaneTabs({
   }, [])
 
   const all = items.map((_, index) => index)
-  const visible = inline ? all : (shown ?? all).filter((index) => index < items.length)
+  // 一行且同一行里有工具条：头部量过页签加工具放得下（use-stacked-head.ts），全画不收（#2138）。
+  // 两行，或一行但没有工具条（未实装面板、tools 为空的面板，#2357 审查）：页签自己也可能放不下，按量出的可用宽度收进「…」，当前页签始终可见。
+  const visible = inline && toolsInRow ? all : (shown ?? all).filter((index) => index < items.length)
   const folded = all.filter((index) => !visible.includes(index))
 
   const moreLabel = t`更多页签（${folded.length}）`
   return (
-    <div ref={row} className="kc-pane-tabrow">
+    <div ref={row} className={`kc-pane-tabrow${inline && !toolsInRow ? ' is-toolless' : ''}`}>
       <div role="tablist" className="kc-widget-tabs" aria-label={label}>
         {visible.map((index) => renderTab(index))}
       </div>
