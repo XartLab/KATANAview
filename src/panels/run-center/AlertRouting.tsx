@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { monitorClient, type Destination, type MonitorView } from '../../connections/service/monitor'
 import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
@@ -18,6 +18,8 @@ import { describeRule } from '../kit/alerts/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { detectChannel } from './channel-detect'
+import { ChannelMark } from '../../ui/ChannelMark'
+import { Toggle } from '../../ui/Toggle'
 import { TextInput } from '../../ui/TextInput'
 
 // 告警路由（#1991 M1）：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）、监控规则、价格提醒、静默、最近的投递。
@@ -64,15 +66,18 @@ function SecretInput({
   value,
   onValue,
   placeholder,
+  lead,
 }: {
   value: string
   onValue: (value: string) => void
   placeholder?: string
+  lead?: ReactNode
 }) {
   const { t } = useLingui()
   const [shown, setShown] = useState(false)
   return (
     <span className="kc-mon-secret">
+      {lead}
       <TextInput
         type={shown ? 'text' : 'password'}
         autoComplete="off"
@@ -87,7 +92,7 @@ function SecretInput({
   )
 }
 
-// 版式照 Grafana 的 contact point（列表加新建按钮、保存后发测试）与 Uptime Kuma（字段下一句怎么拿、密钥隐藏输入）；
+// 版式照手机 App 的设置页（iOS 设置：带图标方块的分组行，右边开关，次要操作收进菜单）；添加时输入框前的图标随识别结果换成对应品牌（同银行卡输入框认卡组织）。
 // 填法照 Apprise：只贴一个地址或 token，类型从地址认出，Telegram 的对话号从机器人收到的消息里找，名称自动取。
 function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
@@ -99,12 +104,18 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const [finding, setFinding] = useState(false)
   const [lookupNote, setLookupNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [help, setHelp] = useState<'feishu' | 'discord' | 'telegram' | null>(null)
   const open = adding || list.length === 0
   const names: Record<Destination['preset'], string> = {
     feishu: t`飞书`,
     discord: 'Discord',
     telegram: 'Telegram',
     json: t`通用 JSON 地址`,
+  }
+  const how = {
+    feishu: t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。`,
+    discord: t`Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
+    telegram: t`Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。`,
   }
   const found = detectChannel(input)
   const preset = found.preset
@@ -187,35 +198,49 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
       </div>
       {list.length === 0 && <p className="kc-mon-empty">{t`还没有渠道，要人处理的事现在只进通知中心。`}</p>}
       {list.length > 0 && (
-        <ul>
+        <ul className="kc-chan-list">
           {list.map((item) => (
-            <li key={item.id}>
-              <strong>{item.name}</strong>
-              <span>{item.host ?? t`地址读不出来`}</span>
-              <span>{item.enabled ? t`开着` : t`关着`}</span>
-              <Button size="sm" onClick={() => void run(monitorClient.setDestinationEnabled(item.id, !item.enabled))}>
-                {item.enabled ? t`关掉` : t`打开`}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() =>
-                  void run(
-                    monitorClient
-                      .testDestination(item.id)
-                      .then((r) =>
-                        r.ok && (r.value as { ok?: boolean }).ok === false
-                          ? { ok: false, error: String((r.value as { reason?: string }).reason) }
-                          : r,
-                      ),
-                    t`测试消息已发出`,
-                  )
-                }
-              >
-                {t`发测试消息`}
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeDestination(item.id))}>
-                {t`删除`}
-              </Button>
+            <li key={item.id} className="kc-chan-row">
+              <ChannelMark preset={item.preset} />
+              <span className="kc-chan-text">
+                <strong>{item.name}</strong>
+                <small>
+                  {item.enabled ? t`已开启` : t`已关闭`} · {item.host ?? t`地址读不出来`}
+                </small>
+              </span>
+              <Toggle
+                checked={item.enabled}
+                label={t`开关：${item.name}`}
+                onChange={(next) => void run(monitorClient.setDestinationEnabled(item.id, next))}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" aria-label={t`更多：${item.name}`}>
+                    ⋯
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void run(
+                        monitorClient
+                          .testDestination(item.id)
+                          .then((r) =>
+                            r.ok && (r.value as { ok?: boolean }).ok === false
+                              ? { ok: false, error: String((r.value as { reason?: string }).reason) }
+                              : r,
+                          ),
+                        t`测试消息已发出`,
+                      )
+                    }
+                  >
+                    <MenuItemLabel>{t`发测试消息`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void run(monitorClient.removeDestination(item.id))}>
+                    <MenuItemLabel>{t`删除`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </li>
           ))}
         </ul>
@@ -234,6 +259,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               value={input}
               onValue={change}
               placeholder={t`飞书、Discord 的 Webhook 地址，或 Telegram 的 Bot Token`}
+              lead={<ChannelMark preset={preset} size={24} />}
             />
             <small>
               {input.trim() === ''
@@ -244,14 +270,23 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
             </small>
           </label>
           {input.trim() === '' && (
-            <details className="kc-mon-how">
-              <summary>{t`地址去哪拿`}</summary>
-              <ul>
-                <li>{t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。`}</li>
-                <li>{t`Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`}</li>
-                <li>{t`Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。`}</li>
-              </ul>
-            </details>
+            <div className="kc-chan-how">
+              <div className="kc-chan-picks" role="group" aria-label={t`地址去哪拿`}>
+                {(['feishu', 'discord', 'telegram'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="kc-chan-pick"
+                    aria-pressed={help === id}
+                    onClick={() => setHelp(help === id ? null : id)}
+                  >
+                    <ChannelMark preset={id} size={20} />
+                    {names[id]}
+                  </button>
+                ))}
+              </div>
+              {help && <small>{how[help]}</small>}
+            </div>
           )}
           {needChat && (
             <div className="kc-mon-field">

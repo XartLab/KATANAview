@@ -762,3 +762,104 @@ label.kc-run-field {
     background: transparent;
   }
 }
+
+/* 通知渠道：手机设置页式的分组行。品牌色是各家官方的主色，不走主题 token。 */
+.kc-chan-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--bg-500);
+  color: var(--ink-200);
+  font-weight: 600;
+  line-height: 1;
+}
+.kc-chan-mark[data-preset='none'],
+.kc-chan-mark[data-preset='json'] {
+  border: 1px solid var(--line-200);
+}
+.kc-chan-mark[data-preset='feishu'] {
+  background: #3370ff;
+  color: #fff;
+}
+.kc-chan-mark[data-preset='discord'] {
+  background: #5865f2;
+  color: #fff;
+}
+.kc-chan-mark[data-preset='telegram'] {
+  background: #26a5e4;
+  color: #fff;
+}
+.kc-chan-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line-100);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.kc-chan-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+}
+.kc-chan-row + .kc-chan-row {
+  border-top: 1px solid var(--line-100);
+}
+.kc-chan-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-chan-text strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-chan-text small {
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-chan-how {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: stretch;
+}
+.kc-chan-how small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-chan-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-chan-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--line-100);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-200);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-chan-pick[aria-pressed='true'] {
+  border-color: var(--line-200);
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-mon-secret {
+  align-items: center;
+}

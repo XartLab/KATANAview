@@ -344,14 +344,6 @@ msgstr ""
 msgid "全部恢复"
 msgstr ""
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "关掉"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "关着"
-msgstr ""
-
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "Other"
@@ -791,6 +783,10 @@ msgid "已停止 — 手动"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "已关闭"
+msgstr "Off"
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
 msgstr ""
 
@@ -809,6 +805,10 @@ msgstr ""
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "Realized"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已开启"
+msgstr "On"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
@@ -868,12 +868,13 @@ msgstr ""
 msgid "开仓均价"
 msgstr "Avg open price"
 
-#: src/panels/run-center/TaskForm.tsx
-msgid "开服务后补跑一次"
+#. placeholder {0}: item.name
+#: src/panels/run-center/AlertRouting.tsx
+msgid "开关：{0}"
 msgstr ""
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "开着"
+#: src/panels/run-center/TaskForm.tsx
+msgid "开服务后补跑一次"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -992,10 +993,6 @@ msgstr "Manual"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "Fee"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "打开"
-msgstr "Open"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
@@ -1249,6 +1246,11 @@ msgstr "Pause"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "暂停后才能改"
 msgstr "Pause first to edit"
+
+#. placeholder {0}: item.name
+#: src/panels/run-center/AlertRouting.tsx
+msgid "更多：{0}"
+msgstr "More: {0}"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "更多操作"
