@@ -416,6 +416,32 @@
 .kc-board .kc-an-stack.is-row {
   column-gap: var(--space-3);
 }
+/* 上面是图、最后是逐日表的格子（趋势强度、情绪走势这类，#2654）：表占图下面剩下的高、在表里滚，
+   不是整格连图带表一起滚、表只露出一两行。表至少留 144px（依据: 表头加 6 行，行高 20px），格子矮于图加这点时整格照旧滚。
+   分析块外面几层（.kc-an-view、A2UI 的元素）是 display: contents，所以这里不写直接子代，按「含图又含表的那一列」认。 */
+.kc-board .kc-an-stack.is-column:has(> .kc-an-slot .kc-an-plot):has(> .kc-an-slot .kc-an-table-wrap) {
+  flex: 1 1 0;
+  min-height: 0;
+  > .kc-an-slot {
+    flex-shrink: 0;
+  }
+  > .kc-an-slot:has(.kc-an-table-wrap) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 144px;
+  }
+  > .kc-an-slot :is(.k-loading-content, .kc-an-table-wrap) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+  > .kc-an-slot :is(.kc-an-grid, .k-grid-body, .k-grid-scroll) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
 /* 说明这个数怎么来的那一句，看板里不摊开（用户 2026-11-12：「说明都可以隐藏掉，不在这里」）：悬停仪表看提示，单开分析面板时照常写出来。 */
 .kc-an-gauge-hover {
   display: contents;
