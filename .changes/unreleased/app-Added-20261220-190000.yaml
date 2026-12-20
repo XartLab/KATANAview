@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share market indicators and trend strength.** Two new dashboard tools: Market indicators shows advance/decline and strong/weak split bars, average and median change, stocks moving more than 5%, turnover and volume ratio for any trading day (past days come from local archives, and days that were never stored say so); Trend strength shows the share of stocks above MA5 / MA20 / MA60 and 60-day new highs and lows with a daily chart and table."
+time: 2026-12-20T19:00:00Z
