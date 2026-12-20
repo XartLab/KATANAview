@@ -922,6 +922,10 @@ figure.kc-an-segbar {
 }
 
 /* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+/* 整句只有一个取不到的数（如大盘指标没存档那天的口径行）：只剩一个「—」，不说任何事，整行不画；原因照旧由这一句自己的原因行或所在的一排写（#2654 评审）。 */
+.kc-an-headline:has(> .kc-an-headline-value.is-unavailable:only-child) {
+  display: none;
+}
 .kc-an-headline {
   margin: 0;
   color: var(--ink-200);

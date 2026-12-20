@@ -227,7 +227,14 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
                   scale: { domain: [0, 1] },
                   axis: { title: null, values: [0, 0.5, 1], format: '.0%', grid: false, labelOverlap: false },
                 },
-                color: { field: 'line', type: 'nominal', sort: null, legend: { title: null, orient: 'bottom' } },
+                // 三条线只分「哪一条」，用不带涨跌意味的蓝紫青（plot-theme 的 range.neutral）：系列色的橙绿挨着涨红跌绿的读数会被读成涨跌。
+                color: {
+                  field: 'line',
+                  type: 'nominal',
+                  sort: null,
+                  scale: { range: 'neutral' },
+                  legend: { title: null, orient: 'bottom' },
+                },
               },
             },
             { mark: { type: 'rule', strokeDash: [3, 3], opacity: 0.4 }, encoding: { y: { datum: 0.5 } } },
