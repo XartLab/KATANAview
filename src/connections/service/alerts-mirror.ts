@@ -73,7 +73,7 @@ export function createAlertMirror(
       link: 'online',
       rev: view.rev,
     }))
-    if (fresh.length > 0) for (const listener of [...listeners]) listener(fresh)
+    if (fresh.length > 0) for (const listener of listeners) listener(fresh)
   }
 
   const refresh = (): Promise<void> => {
