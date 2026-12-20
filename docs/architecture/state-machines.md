@@ -228,7 +228,7 @@
 代价：用户可见 / 低钱；把握：6
 
 ### T12 价格告警：监控侧运行状态（last、held、trail）在源切换 / 重连时被重置
-位置：`packages/alerts/src/judge.ts:63-101`、`:73`、`src/workspace/monitors/alert-monitor.ts:50-88`
+位置：`packages/alerts/src/judge.ts:63-101`、`:73`、`packages/service/src/monitor/service.ts`（判定搬进服务后，#732；监控侧状态仍在源重连时重建，问题没变）
 问题：数据源切换 / 重连时旧 Watch 被丢弃，新 Watch 的 `held` 空，已成立的状态类告警（repeat=every）下一笔被当作「由不成立变成立」再触发一次，事件类（上穿）失去 `last`，可能漏掉重连间隔中的穿越。
 没有的守卫/测试：无源切换 / 重连 / 时钟偏差用例。
 代价：用户可见（漏报 / 重复报）；把握：6
@@ -426,9 +426,8 @@
 代价：钱（下到另一个账户里，可能分别是 OKX 模拟盘和 QMT）；把握：6
 
 ### W10 价格告警：`active` 同时代表"已布防"和"正在被盯"
-位置：`src/workspace/monitors/alert-monitor.ts:60-92`、`:94-103`
-问题：数据源没连接，或 `liveSourceFor` 返回 null（:78-79），或 `subscribeTrades` 抛异常被 `catch {}` 吞掉（:94-97），这个品种就不被盯，但告警界面上仍是 `active`，没有"未盯上"的标记。
-没有的守卫/测试：没有"断开后告警仍显示生效"的断言。
+位置：`packages/service/src/monitor/service.ts`（原 `src/workspace/monitors/alert-monitor.ts`，#732 删除）
+问题：数据源没连接、认不得品种或 `subscribeTrades` 抛异常，这个品种就不被盯，但告警仍是 `active`。#732 已处理：服务的告警镜像带 `unjudged`（生效但没有行情源可盯的告警 id），告警面板与运行中心在这些行上标「暂时没法判断」；建与恢复时认不得品种直接拒绝。
 代价：用户看到的（漏报警），间接是钱；把握：6
 
 ### W11 回放：两个模块级全局绑定到一个面板 id，没有随面板销毁

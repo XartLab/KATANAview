@@ -114,7 +114,7 @@
 | 策略报告 | TradingView Strategy Tester：概览、绩效、交易分析、风险比率、交易列表、属性；本地 KatanaUI `StrategyReport`（#35、#42，六页签，多空切换）加 `ParamScatter` | 部分：件有且演示数据；应用的「回放交易」面板有概览等页（旧表 8.6 第 1 行）；`backtest` 面板只有目录入口，未实装（#637）；结果包来源（脚本策略或 Nautilus V2，k-atana #231）未接 | 回放撮合或外部结果包 | P0 |
 | 深度回测与逐 bar 细化 | TradingView Deep Backtesting：全历史、选区间、结果只在报告里；Bar Magnifier 逐 bar 细化（主会话转述） | 没有（旧表 8.6 第 2 行） | 长历史 K 线与逐笔，回放已有逐笔窗口配置（`replayHistory`，`tradesWindowMs`）；A 股、美股长历史源待核对 | P1 |
 | 脚本扫一批品种（Pine Screener） | TradingView Pine Screener：拿任意指标扫自选表或指数成分，按指标输出过滤（主会话转述）；本地 `screener` 面板（加密 24 小时行情字段） | 没有（旧表 8.1 第 4 行「建议不做」，要改） | 批量 K 线读取，要限频与缓存（`history-cache`、`limiter` 已有）；A 股要全市场日线（#1988 缺口 25） | P0 |
-| 脚本条件挂告警 | TradingView 告警可挂在任意指标条件；告警动作：App 通知、弹窗、邮件、Webhook、声音（TradingView 告警帮助页） | 部分：价格告警在 `packages/alerts`，判定在页面里（`alert-monitor.ts`），服务端搬迁未完（#731–733）；脚本条件没有 | 判定要放服务端才能页面关着也触发 | P0（与 3.5 告警一起做） |
+| 脚本条件挂告警 | TradingView 告警可挂在任意指标条件；告警动作：App 通知、弹窗、邮件、Webhook、声音（TradingView 告警帮助页） | 部分：价格告警的存与判都在本机服务（`packages/service/src/monitor/`，#732），页面关着也触发；脚本条件没有 | 判定要放服务端才能页面关着也触发 | P0（与 3.5 告警一起做） |
 | 参数优化 | TradingView 没有内置时按通用做法；KatanaUI `ParamScatter` 已有 | 部分：件有；跑参数网格没有 | 回放撮合性能待测 | P1 |
 | 示例脚本与预设库 | 海龟、均线回踩、缠论、波浪、打板等 | 没有；做法：写成示例脚本放预设库，不进菜单 | 无 | P2 |
 | 因子与研究工件 | 设计稿 FactorIC、FactorDecay、FactorLibrary、DataQuality（KatanaUI coverage 标没做）；产品稿：因子不内置，由 Agent 与接口搭（#350、#1720 模块 B） | 没有 | 因子经接口写入 | P2 |

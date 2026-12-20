@@ -302,10 +302,6 @@ msgid "一个目标组合只能放同一个币种的账户（权重不跨币种�
 msgstr "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 
 #: src/panels/kit/alerts/alerts.ts
-msgid "一次"
-msgstr "一次"
-
-#: src/panels/kit/alerts/alerts.ts
 msgid "上涨"
 msgstr "上涨"
 
@@ -415,6 +411,10 @@ msgstr "交易所的原话"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "交易日"
 msgstr "交易日"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "仅一次"
+msgstr "仅一次"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "从图上移除"

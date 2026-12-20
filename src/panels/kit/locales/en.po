@@ -302,10 +302,6 @@ msgid "一个目标组合只能放同一个币种的账户（权重不跨币种�
 msgstr "A target portfolio can only hold accounts in one currency (weights are not summed across currencies)"
 
 #: src/panels/kit/alerts/alerts.ts
-msgid "一次"
-msgstr "Once"
-
-#: src/panels/kit/alerts/alerts.ts
 msgid "上涨"
 msgstr "Up"
 
@@ -415,6 +411,10 @@ msgstr "Exchange's original message"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "交易日"
 msgstr "Trade date"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "仅一次"
+msgstr "Only once"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "从图上移除"

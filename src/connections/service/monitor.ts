@@ -115,13 +115,10 @@ export type MonitorView = {
   instances: Instance[]
   events: MonitorEvent[]
   alerts: {
-    prices: { alerts: unknown[]; log: unknown[] }
     rules: HealthRule[]
     silences: Silence[]
     destinations: Destination[]
     deliveries: Delivery[]
-    /** 已升级通知（推送后 15 分钟没人确认）的价格告警 id。 */
-    escalated: string[]
   }
 }
 
@@ -187,8 +184,7 @@ export function parseMonitor(value: unknown): MonitorView | null {
     !Array.isArray(alerts.rules) ||
     !Array.isArray(alerts.silences) ||
     !Array.isArray(alerts.destinations) ||
-    !Array.isArray(alerts.deliveries) ||
-    !Array.isArray(alerts.escalated)
+    !Array.isArray(alerts.deliveries)
   )
     return null
   return value as unknown as MonitorView

@@ -63,10 +63,13 @@ function useTitles() {
 export function MonitorView({
   engineIdle = null,
   onOpenChannels,
+  onNewAlert,
 }: {
   engineIdle?: EngineIdle | null
   /** 打开「设置 › 推送渠道」；没有外壳（单测里只渲染面板）就不给。 */
   onOpenChannels?: () => void
+  /** 打开建价格提醒的窗（跟图上 Alt+A 同一个）；不给就不摆「新建提醒…」。 */
+  onNewAlert?: () => void
 }) {
   // 显示时区变了要重画（决策记录 0023）。
   useDisplayZone()
@@ -148,7 +151,18 @@ export function MonitorView({
         width={640}
       >
         <div className="kc-mon-dialog">
-          <AlertRouting view={view} refresh={monitor.refresh} />
+          <AlertRouting
+            view={view}
+            refresh={monitor.refresh}
+            // 告警规则窗是模态的：先关它，再开建提醒的窗，免得两层模态抢焦点。
+            onNewAlert={
+              onNewAlert &&
+              (() => {
+                setSettingsOpen(false)
+                onNewAlert()
+              })
+            }
+          />
         </div>
       </ConsoleDialog>
     </section>

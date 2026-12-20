@@ -159,10 +159,6 @@ msgstr "Telegram: message @BotFather in Telegram, send /newbot, and copy the tok
 msgid "Webhook 地址，或 Telegram 的 Bot Token"
 msgstr "Webhook address, or a Telegram Bot Token"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "上穿"
-msgstr "Crosses above"
-
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr ""
@@ -170,10 +166,6 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "下单前拦：超额的单进不了网关"
 msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "下穿"
-msgstr "Crosses below"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
@@ -251,7 +243,6 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 msgid "代码：<0>{0}</0>"
 msgstr "Symbol: <0>{0}</0>"
 
-#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
@@ -271,14 +262,6 @@ msgstr "Price alerts, monitoring rules and silences; channels are in Settings �
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格提醒、监控规则与静默"
 msgstr "Price alerts, monitoring rules and silences"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "价格提醒（服务端判定）"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "价格提醒已设"
-msgstr ""
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -307,10 +290,6 @@ msgstr "WeCom"
 #: src/panels/run-center/Channels.tsx
 msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
 msgstr "WeCom: in the group chat add a group bot → New, then copy the Webhook address. Each bot takes at most 20 messages a minute."
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "低于"
-msgstr "Less than"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
@@ -1169,15 +1148,7 @@ msgid "提醒"
 msgstr "Alert"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "提醒价格"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
 msgid "提醒列表"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒品种"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1186,10 +1157,6 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒条件"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1303,6 +1270,10 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "新建任务"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "新建提醒…"
+msgstr "New alert…"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "新建监控规则"
@@ -1506,6 +1477,10 @@ msgstr "Attaching…"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "正在读任务"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "正在读取提醒…"
+msgstr "Loading alerts…"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "正在读引擎的策略库…"
@@ -1860,10 +1835,6 @@ msgstr ""
 msgid "记录 {0}"
 msgstr ""
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "设提醒"
-msgstr ""
-
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
@@ -2196,7 +2167,3 @@ msgstr "Feishu: Group settings → Group bots → Add bot → Custom bot, then c
 #: src/panels/run-center/Channels.tsx
 msgid "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"
 msgstr "If the bot's security setting is “Signature verification”, put its key here; otherwise leave it empty."
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "高于"
-msgstr "Greater than"

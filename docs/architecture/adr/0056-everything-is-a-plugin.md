@@ -221,7 +221,7 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 | 下单前的检查 | 没有成文的守卫接口 | `risk-guard.ts`、`ashare-rules.ts`、`margin.ts` | `gateway.ts` | 守卫接口（只能拒绝或弃权） |
 | 脚本运行时 | 0036 的 WASM 接口只管 AssemblyScript | `packages/script`、`packages/pine-wasm` | `src/panels/chart/indicators/studies.ts`、`src/panels/backtest/`、`src/panels/script-screener/`、`packages/service/src/research/script-runner.ts` | 两个实现共同的规范 |
 | 存储 | 工作区与偏好：`StoragePort`（`src/workspace/model.ts`）；台账：`LedgerPort`（`packages/ledger/src/port.ts`） | 浏览器 `localStorage`、`src/ledger/idb-store.ts`（IndexedDB）；服务 `packages/service/src/trading/store.ts`（SQLite）、`warehouse/`（DBN 文件）、`secrets/vault.ts` | 控制器、网关、仓库 | 包自己的存储：没有 |
-| 告警投递 | `packages/alerts/src/types.ts`（`AlertTrigger`）；路由 `packages/service/src/alerts/router.ts` | Webhook、桌面通知、应用内提示、提示音、日志 | `packages/service/src/monitor/service.ts`、`src/workspace/monitors/alert-monitor.ts` | 渠道接口（现在只有 Webhook 的形状） |
+| 告警投递 | `packages/alerts/src/types.ts`（`AlertTrigger`）；路由 `packages/service/src/alerts/router.ts` | Webhook、桌面通知、应用内提示、提示音、日志 | `packages/service/src/monitor/service.ts` | 渠道接口（现在只有 Webhook 的形状） |
 | 面板 ↔ 宿主 | `src/panels/kit/host.ts`（`PanelHost`）、`kit/types.ts`（`PanelSpec`、`PanelAction`） | `src/workspace/store.ts` 的控制器 | 40 个面板、`src/agent/gate.ts` | 面板的登记口（第 2 步） |
 | 画布画法 | `src/panels/kit/paint/paint-protocol.ts` | 11 个画家 | `src/paint-worker.ts` | 登记口 |
 | 扩展包装载 | `packages/service/src/packs/types.ts`（`PackCategory`） | 9 个类别 | `packs/registry.ts` | 前端没有对应的一层 |

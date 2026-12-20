@@ -159,10 +159,6 @@ msgstr "Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给�
 msgid "Webhook 地址，或 Telegram 的 Bot Token"
 msgstr "Webhook 地址，或 Telegram 的 Bot Token"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "上穿"
-msgstr "上穿"
-
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr "上限（必填，超过就停并写明原因）"
@@ -170,10 +166,6 @@ msgstr "上限（必填，超过就停并写明原因）"
 #: src/panels/run-center/run-center-model.ts
 msgid "下单前拦：超额的单进不了网关"
 msgstr "下单前拦：超额的单进不了网关"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "下穿"
-msgstr "下穿"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
@@ -251,7 +243,6 @@ msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdown
 msgid "代码：<0>{0}</0>"
 msgstr "代码：<0>{0}</0>"
 
-#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "价格"
@@ -271,14 +262,6 @@ msgstr "价格提醒、监控规则、静默；渠道在「设置 › 推送渠�
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格提醒、监控规则与静默"
 msgstr "价格提醒、监控规则与静默"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "价格提醒（服务端判定）"
-msgstr "价格提醒（服务端判定）"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "价格提醒已设"
-msgstr "价格提醒已设"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -307,10 +290,6 @@ msgstr "企业微信"
 #: src/panels/run-center/Channels.tsx
 msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
 msgstr "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "低于"
-msgstr "低于"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
@@ -1169,16 +1148,8 @@ msgid "提醒"
 msgstr "提醒"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "提醒价格"
-msgstr "提醒价格"
-
-#: src/panels/run-center/AlertRouting.tsx
 msgid "提醒列表"
 msgstr "提醒列表"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒品种"
-msgstr "提醒品种"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒工具条"
@@ -1187,10 +1158,6 @@ msgstr "提醒工具条"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
 msgstr "提醒排序"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒条件"
-msgstr "提醒条件"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒视图"
@@ -1303,6 +1270,10 @@ msgstr "断线"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "新建任务"
 msgstr "新建任务"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "新建提醒…"
+msgstr "新建提醒…"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "新建监控规则"
@@ -1506,6 +1477,10 @@ msgstr "正在挂…"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "正在读任务"
 msgstr "正在读任务"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "正在读取提醒…"
+msgstr "正在读取提醒…"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "正在读引擎的策略库…"
@@ -1860,10 +1835,6 @@ msgstr "记录"
 msgid "记录 {0}"
 msgstr "记录 {0}"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "设提醒"
-msgstr "设提醒"
-
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
@@ -2196,7 +2167,3 @@ msgstr "飞书：群设置 → 群机器人 → 添加机器人 → 自定义机
 #: src/panels/run-center/Channels.tsx
 msgid "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"
 msgstr "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "高于"
-msgstr "高于"

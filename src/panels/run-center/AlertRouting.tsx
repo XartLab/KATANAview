@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
+import { alertsOffline } from '../../connections/service/alerts-mirror'
 import { monitorClient, type MonitorView } from '../../connections/service/monitor'
-import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
+import { useAlertMirror } from '../../connections/service/use-alert-mirror'
+import type { AlertAction, AlertRule } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import {
@@ -14,7 +16,9 @@ import {
 } from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
 import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
+import { usePanelHost } from '../kit/host'
 import { describeRule } from '../kit/alerts/alerts'
+import type { ActionResult } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { ChannelMark } from '../../ui/ChannelMark'
 import { Select } from '../../ui/Select'
@@ -38,10 +42,20 @@ import {
 import { PickRow } from './PickRow'
 
 // 告警规则（#1991 M1）：监控规则、价格提醒、静默。判定与推送都在本机服务里，页面只管配置与看结果。
+// 价格提醒这一块只有列表与日志（读告警镜像）；新建走「新建提醒…」，开的是图上 Alt+A 同一个窗（#732，决策记录 0041）。
 // 通知渠道在「设置 › 推送渠道」（Channels.tsx）：没选渠道的规则发给所有开着的渠道。
 // 监控规则与静默的建表单是分组行（照 iOS 设置，#2921）：点一行在下方展开选项；选项、规则名、校验在 alert-forms-model.ts。
 
-export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: () => void }) {
+export function AlertRouting({
+  view,
+  refresh,
+  onNewAlert,
+}: {
+  view: MonitorView
+  refresh: () => void
+  /** 打开建价格提醒的窗；不给就不摆「新建提醒…」。 */
+  onNewAlert?: () => void
+}) {
   // 显示时区变了要重画（决策记录 0023）。
   useDisplayZone()
   const { t } = useLingui()
@@ -59,7 +73,7 @@ export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: ()
           {note}
         </p>
       )}
-      <PriceAlerts view={view} run={run} />
+      <PriceAlerts view={view} run={run} onNewAlert={onNewAlert} />
       <Rules view={view} run={run} />
       <Silences view={view} run={run} />
     </section>
@@ -68,18 +82,9 @@ export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: ()
 
 type Run = (call: Promise<{ ok: boolean; error?: string }>, success?: string) => Promise<void>
 
-type PriceAlert = {
-  id: string
-  symbol: string
-  condition: AlertCondition
-  price: number
-  upper: number | null
-  window: number | null
-  status: AlertStatus
-  triggeredAt: number | null
-  createdAt: number
-}
-type PriceLog = PriceAlert & { alert: string; at: number; last: number }
+/** 控制器回的 ActionResult 转成这里 run 认的形状。 */
+const reply = (call: Promise<ActionResult>) =>
+  call.then((done): { ok: boolean; error?: string } => (done.ok ? { ok: true } : { ok: false, error: done.message }))
 
 const dayKey = (at: number) => formatDate(at)
 
@@ -93,12 +98,11 @@ function MutedIcon() {
   )
 }
 
-function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
+function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; onNewAlert?: () => void }) {
   const { t } = useLingui()
+  const host = usePanelHost()
+  const mirror = useAlertMirror()
   const [tab, setTab] = useState('alerts')
-  const [symbol, setSymbol] = useState('')
-  const [condition, setCondition] = useState('above')
-  const [price, setPrice] = useState('')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<AlertSort>('time')
   const words: Record<AlertState, string> = {
@@ -109,17 +113,15 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
     expired: t`已过期`,
     escalated: t`已升级（已升级通知）`,
   }
-  const conditions: readonly (readonly [string, string])[] = [
-    ['above', t`上穿`],
-    ['below', t`下穿`],
-    ['greater', t`高于`],
-    ['less', t`低于`],
-  ]
-  const alerts = view.alerts.prices.alerts as PriceAlert[]
-  const log = view.alerts.prices.log as PriceLog[]
+  // 连不上服务时不拿最后一次读到的旧列表冒充现在的（跟告警面板一样）。
+  const online = mirror.link === 'online'
+  const alerts = online ? mirror.book.alerts : []
+  const log = online ? mirror.book.log : []
+  const escalated = online ? mirror.escalated : []
+  const send = (action: AlertAction) => reply(host.alertAction(action))
   const format = (value: number) => String(value)
-  const name = (rule: PriceAlert) => `${rule.symbol} ${describeRule(rule, format)}`
-  const mutedNow = (alert: PriceAlert) =>
+  const name = (rule: AlertRule & { symbol: string }) => `${rule.symbol} ${describeRule(rule, format)}`
+  const mutedNow = (alert: { symbol: string }) =>
     view.alerts.silences.some(
       (silence) =>
         silence.from <= view.at &&
@@ -132,21 +134,30 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
       alert,
       name: name(alert),
       symbol: alert.symbol,
-      state: alertState(alert.status, mutedNow(alert), view.alerts.escalated.includes(alert.id)),
+      state: alertState(alert.status, mutedNow(alert), escalated.includes(alert.id)),
       time: alert.triggeredAt ?? alert.createdAt,
     })),
     query,
     sort,
   )
-  const everyone = (type: 'stop' | 'resume' | 'delete', pick: (alert: PriceAlert) => boolean) =>
-    void Promise.all(alerts.filter(pick).map((alert) => monitorClient.act({ type, id: alert.id }))).then(() =>
-      run(Promise.resolve({ ok: true })),
+  const everyone = (type: 'stop' | 'resume' | 'delete', pick: (alert: (typeof alerts)[number]) => boolean) =>
+    void run(
+      Promise.all(alerts.filter(pick).map((alert) => host.alertAction({ type, id: alert.id }))).then((done) =>
+        reply(Promise.resolve(done.find((item) => !item.ok) ?? { ok: true })),
+      ),
     )
-  const days = new Map<string, PriceLog[]>()
+  const days = new Map<string, typeof log>()
   for (const item of log) days.set(dayKey(item.at), [...(days.get(dayKey(item.at)) ?? []), item])
   return (
     <div className="kc-mon-group" role="group" aria-label={t`价格提醒`}>
-      <h5>{t`价格提醒（服务端判定）`}</h5>
+      <h5>{t`价格提醒`}</h5>
+      {onNewAlert && (
+        <div>
+          <Button size="sm" onClick={onNewAlert}>
+            {t`新建提醒…`}
+          </Button>
+        </div>
+      )}
       <Segmented
         label={t`提醒视图`}
         value={tab}
@@ -156,7 +167,11 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
         ]}
         onValue={setTab}
       />
-      {tab === 'alerts' ? (
+      {!online ? (
+        <p className="kc-mon-empty" role="status">
+          {mirror.link === 'offline' ? alertsOffline() : t`正在读取提醒…`}
+        </p>
+      ) : tab === 'alerts' ? (
         <>
           <div className="kc-mon-toolbar" role="toolbar" aria-label={t`提醒工具条`}>
             <TextInput
@@ -217,7 +232,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
                   <Button
                     size="sm"
                     variant="danger"
-                    onClick={() => void run(monitorClient.act({ type: 'delete', id: row.alert.id }))}
+                    onClick={() => void run(send({ type: 'delete', id: row.alert.id }))}
                   >
                     {t`删除`}
                   </Button>
@@ -229,7 +244,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
       ) : (
         <div aria-label={t`触发日志`} role="group">
           <div className="kc-mon-toolbar" role="toolbar" aria-label={t`日志工具条`}>
-            <Button size="sm" onClick={() => void run(monitorClient.act({ type: 'clearLog' }))}>
+            <Button size="sm" onClick={() => void run(send({ type: 'clearLog' }))}>
               {t`清空`}
             </Button>
             <DropdownMenu>
@@ -239,9 +254,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => void Promise.all(view.alerts.escalated.map((id) => monitorClient.ack(id)))}
-                >
+                <DropdownMenuItem onSelect={() => void Promise.all(escalated.map((id) => monitorClient.ack(id)))}>
                   <MenuItemLabel>{t`确认全部已升级的提醒`}</MenuItemLabel>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -271,40 +284,6 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
           ))}
         </div>
       )}
-      <form
-        className="kc-mon-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void run(
-            monitorClient.act({
-              type: 'create',
-              symbol: symbol.trim(),
-              condition,
-              price: Number(price),
-              repeat: 'once',
-            }),
-            t`价格提醒已设`,
-          )
-        }}
-      >
-        <TextInput
-          aria-label={t`提醒品种`}
-          placeholder="BTCUSDT.OKX"
-          value={symbol}
-          onChange={(event) => setSymbol(event.target.value)}
-        />
-        <Select label={t`提醒条件`} value={condition} options={conditions} onValue={setCondition} />
-        <TextInput
-          aria-label={t`提醒价格`}
-          inputMode="decimal"
-          placeholder={t`价格`}
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-        />
-        <Button type="submit" size="sm">
-          {t`设提醒`}
-        </Button>
-      </form>
     </div>
   )
 }

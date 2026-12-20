@@ -15,7 +15,6 @@ import {
   findTriggers,
   recordAlerts,
   type AlertAction,
-  type AlertBook,
   type AlertResult,
   type AlertTrigger,
   type Message,
@@ -53,13 +52,10 @@ export type MonitorServiceOptions = {
 
 export type MonitorView = MonitorSnapshot & {
   alerts: {
-    prices: AlertBook
     rules: readonly HealthRule[]
     silences: readonly Silence[]
     destinations: DestinationView[]
     deliveries: Delivery[]
-    /** 已升级通知（15 分钟没人确认）的价格告警 id。 */
-    escalated: string[]
   }
 }
 
@@ -311,12 +307,10 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     view: () => ({
       ...monitor.snapshot(),
       alerts: {
-        prices: store.prices(),
         rules: store.rules(),
         silences: store.silences(),
         destinations: store.destinations(),
         deliveries: router.deliveries(),
-        escalated: router.escalatedKeys().map((key) => key.slice('alert.price:'.length)),
       },
     }),
     alertsView() {
