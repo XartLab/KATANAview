@@ -6,6 +6,7 @@
 //   POST /packs/reconfirm {name}             权限变了的包重新确认的第一步，回 {id, inspection}，之后同样走 decision
 //   POST /packs/add/<id>/decision {approve}  人确认或拒绝 → {installed, name}
 //   POST /packs/remove {name}                按 npm 包名卸载 → {ok: true}
+//   POST /packs/enabled {id, enabled}        启停（#2783）：停用就卸下、下次启动也不装；启用就再装一次 → {ok: true}
 // 错误是 {error, message}：400 invalid（message 是给人看的中文原因）、404 not_found、409 busy、410 gone（确认的那一步找不到对应的安装）、503 unavailable。过的关同别的接口：Host、Origin、Bearer token。
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
@@ -96,6 +97,12 @@ export async function routePacks(
       if (!isRecord(body) || typeof body.approve !== 'boolean')
         return reply(400, { error: 'invalid', message: '要给 approve' })
       return reply(200, await packs.decide(parts[1]!, body.approve))
+    }
+    if (parts[0] === 'enabled' && parts.length === 1) {
+      if (!isRecord(body) || typeof body.id !== 'string' || body.id === '' || typeof body.enabled !== 'boolean')
+        return reply(400, { error: 'invalid', message: '要给包 id 与 enabled' })
+      await packs.setEnabled(body.id, body.enabled)
+      return reply(200, { ok: true })
     }
     if (parts[0] === 'remove' && parts.length === 1) {
       if (!isRecord(body) || typeof body.name !== 'string' || body.name === '')

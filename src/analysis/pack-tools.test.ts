@@ -21,6 +21,7 @@ const entry = (id: string, extra: Partial<PacksView['packs'][number]> = {}): Pac
   contributes: {},
   error: null,
   needsConfirmation: null,
+  disabledAt: null,
   ...extra,
 })
 const ready = (

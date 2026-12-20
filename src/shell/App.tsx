@@ -292,7 +292,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const catalog = usePackCatalog(MENU_CATALOG)
+  const userPages = useSelector(controller.store, (state) => state.prefs.userPages)
+  const catalog = usePackCatalog(MENU_CATALOG, userPages)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
   if (!workspace)

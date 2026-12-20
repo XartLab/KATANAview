@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createPackAdmin, PackGoneError, type PackAdmin } from './admin.ts'
 import type { PackManager } from './manager.ts'
@@ -60,5 +61,94 @@ describe('扩展包管理口', () => {
     const started = Date.now()
     await a.wait(view.revision, 0)
     expect(Date.now() - started).toBeLessThan(1000)
+  })
+})
+
+// 启停（#2783，TSP U02）：用内置包目录里放一份演示包（fixtures/demo-pack）走真的装载，停用就卸下、记住、重启也不装；启用再装；
+// 装载失败的自动算停用并写原因，改好了打开开关就装上。
+const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'demo-pack')
+describe('扩展包启停', () => {
+  let dirs: string[] = []
+  afterEach(() => {
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
+    dirs = []
+  })
+  const rig = () => {
+    const base = mkdtempSync(join(tmpdir(), 'katana-onoff-'))
+    dirs.push(base)
+    const builtinDir = join(base, 'builtin')
+    mkdirSync(builtinDir)
+    cpSync(FIXTURE, join(builtinDir, 'demo-pack'), { recursive: true })
+    const packRoot = join(base, 'packs')
+    mkdirSync(packRoot)
+    let clock = 1_000
+    const open = async () => {
+      const made = createPackAdmin({ root: packRoot, builtinDir, manager: () => fakeManager(), now: () => clock })
+      await made.start()
+      return made
+    }
+    return { builtinDir, packRoot, open, tick: (at: number) => (clock = at) }
+  }
+  const entry = async (a: PackAdmin) => (await a.view()).packs.find((pack) => pack.id === 'demo-pack')
+
+  it('停用：卸下、它登记的项不在了、写停用时刻；重启也不装；启用再装回来', async () => {
+    const { packRoot, open, tick } = rig()
+    let a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'active', builtin: true, disabledAt: null })
+    expect((await a.view()).items.tools?.some((item) => item.pack === 'demo-pack')).toBe(true)
+    tick(5_000)
+    await a.setEnabled('demo-pack', false)
+    expect(await entry(a)).toMatchObject({ state: 'disabled', version: '1.0.0', disabledAt: 5_000, error: null })
+    expect(
+      Object.values((await a.view()).items)
+        .flat()
+        .some((item) => item.pack === 'demo-pack'),
+    ).toBe(false)
+    expect(JSON.parse(readFileSync(join(packRoot, 'disabled.json'), 'utf8'))).toEqual({
+      packs: { 'demo-pack': { at: 5_000 } },
+    })
+
+    await a.close()
+    a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'disabled', disabledAt: 5_000 })
+    expect(a.registry.list().some((status) => status.id === 'demo-pack')).toBe(false)
+
+    await a.setEnabled('demo-pack', true)
+    expect(await entry(a)).toMatchObject({ state: 'active', disabledAt: null })
+    expect((await a.view()).items.tools?.some((item) => item.pack === 'demo-pack')).toBe(true)
+    expect(JSON.parse(readFileSync(join(packRoot, 'disabled.json'), 'utf8'))).toEqual({ packs: {} })
+  })
+
+  it('装载失败的自动停用并写原因；改好清单后打开开关就装上', async () => {
+    const { builtinDir, open } = rig()
+    const manifest = join(builtinDir, 'demo-pack', 'package.json')
+    const good = readFileSync(manifest, 'utf8')
+    const pkg = JSON.parse(good) as { katana: { contributes: { tools: { file: string }[] } } }
+    pkg.katana.contributes.tools[0]!.file = './tools/missing.json'
+    writeFileSync(manifest, JSON.stringify(pkg))
+    const a = await open()
+    admin = a
+    const failed = await entry(a)
+    expect(failed).toMatchObject({ state: 'failed', version: '1.0.0', disabledAt: null })
+    expect(failed?.error).toBeTruthy()
+    // 没改好就开：还是装载失败，原因照写。
+    await a.setEnabled('demo-pack', true)
+    expect(await entry(a)).toMatchObject({ state: 'failed' })
+    writeFileSync(manifest, good)
+    await a.setEnabled('demo-pack', true)
+    expect(await entry(a)).toMatchObject({ state: 'active', error: null })
+  })
+
+  it('没有数据目录时也能停用（只记在这次运行里）；没有的包报错', async () => {
+    const { builtinDir } = rig()
+    const a = createPackAdmin({ builtinDir })
+    admin = a
+    await a.start()
+    await a.setEnabled('demo-pack', false)
+    expect(await entry(a)).toMatchObject({ state: 'disabled' })
+    await expect(a.setEnabled('nope', false)).rejects.toThrow('没有扩展包 nope')
+    expect(existsSync(join(builtinDir, 'disabled.json'))).toBe(false)
   })
 })

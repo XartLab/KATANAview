@@ -1477,6 +1477,28 @@ html.is-pane-dragging * {
 .kc-packs-list > li + li {
   border-top: 1px solid var(--line-100);
 }
+/* 行首一个启停开关（#2783），行本身仍是进详情的按钮；装载失败的原因写在行下面一行。 */
+.kc-packs-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding-left: 4px;
+}
+.kc-packs-item > .kc-packs-row {
+  width: auto;
+  min-width: 0;
+}
+/* 装载失败的原因写在名字下面一行，跟名字左对齐（第二列）。 */
+.kc-packs-reason {
+  grid-column: 2;
+  overflow: hidden;
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-packs-row {
   display: flex;
   align-items: center;
@@ -1574,6 +1596,306 @@ html.is-pane-dragging * {
   display: flex;
   gap: 8px;
   padding-top: 8px;
+}
+/* 设置 › 自建页面：清单一行一张页；编辑器左表单右预览，中间一条细线。 */
+.kc-upage-page {
+  gap: var(--space-2);
+}
+.kc-upage-toolbar {
+  display: flex;
+  gap: var(--space-2);
+}
+.kc-upage-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.kc-upage-toolbar label:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-upage-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-upage-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.kc-upage-card b {
+  color: var(--ink-100);
+  font: 600 var(--text-body) var(--font-sans);
+}
+.kc-upage-card:hover:not(:disabled) {
+  border-color: var(--line-200, var(--line-100));
+  background: var(--bg-400);
+}
+.kc-upage-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.kc-upage-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-upage-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-1);
+}
+.kc-upage-list > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-upage-row-main {
+  display: flex;
+  flex: 1 1 160px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-upage-row-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-100);
+  font: 500 var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-upage-list > li.is-off .kc-upage-row-name {
+  color: var(--ink-300);
+}
+.kc-upage-row-meta {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-row-off {
+  flex-basis: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-row-off.is-bad {
+  color: var(--signal-red);
+}
+.kc-upage-row-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.kc-upage-editor {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 0;
+  min-height: 100%;
+}
+.kc-upage-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-4) 0;
+  border-right: 1px solid var(--line-100);
+}
+.kc-upage-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kc-upage-field > legend,
+.kc-upage-label {
+  padding: 0;
+  color: var(--ink-200);
+  font: 500 var(--text-caption) var(--font-sans);
+}
+.kc-upage-field > legend {
+  margin-bottom: var(--space-2);
+}
+.kc-upage-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.kc-upage-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-upage-error {
+  margin: 0;
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-upage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.kc-upage-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.kc-upage-chip:hover {
+  background: var(--bg-400);
+}
+.kc-upage-chip[aria-pressed='true'] {
+  border-color: var(--accent-edge);
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-upage-chip:active {
+  transform: scale(0.97);
+}
+.kc-upage-chip-order {
+  color: var(--accent);
+  font: 600 var(--text-caption) var(--font-mono);
+}
+.kc-upage-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-upage-chip-type {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-upage-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-upage-filter > .kc-upage-error {
+  grid-column: 1 / -1;
+}
+.kc-upage-filter .k-sel {
+  width: 100%;
+  min-width: 0;
+}
+.kc-upage-limit {
+  width: 120px;
+}
+.kc-upage-page .kc-packs-error {
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-filter-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 112px;
+}
+.kc-upage-unit {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-upage-field > .k-btn.sm {
+  align-self: flex-start;
+}
+.kc-upage-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-upage-preview {
+  /* 表单比窗口高：往下滚时预览停在顶上，改哪一项都看得见结果。 */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) 0 var(--space-4) var(--space-4);
+}
+.kc-upage-preview > header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-upage-preview h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: 600 var(--text-body) var(--font-sans);
+}
+.kc-upage-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-upage-state p,
+.kc-upage-state ul {
+  margin: 0;
+}
+.kc-upage-state ul {
+  padding-left: var(--space-4);
+}
+@media (max-width: 960px) {
+  .kc-upage-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-upage-form {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .kc-upage-preview {
+    position: static;
+    padding-left: 0;
+    border-top: 1px solid var(--line-100);
+  }
+  .kc-upage-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 /* 「设置 › 外观」页的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
 .kc-appearance-row {

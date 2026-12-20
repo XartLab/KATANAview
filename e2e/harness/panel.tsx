@@ -160,6 +160,7 @@ import '@katana-ui/react/ui.css'
 import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
+import { applyUserPageAction, type UserPage } from '../../src/analysis/user-page'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
@@ -485,6 +486,7 @@ const store = createStore({
     indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
     myTools: [] as MyTool[],
+    userPages: [] as UserPage[],
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {} as SymbolNotes,
     screens: [] as Screen[],
@@ -606,6 +608,16 @@ const host: PanelHost = {
     const outcome = applyMyToolAction(store.state.prefs.myTools, action, () => String(++savedScripts).padStart(5, '0'))
     if (!outcome.result.ok) return outcome.result
     setPrefs({ myTools: outcome.list })
+    return outcome.result
+  },
+  userPageAction: (action) => {
+    const outcome = applyUserPageAction(
+      store.state.prefs.userPages,
+      action,
+      () => String(++savedScripts).padStart(5, '0'),
+      Date.now(),
+    )
+    if (outcome.list !== store.state.prefs.userPages) setPrefs({ userPages: outcome.list })
     return outcome.result
   },
   screenAction: (action) => {

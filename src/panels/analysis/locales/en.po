@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/analysis/PageBody.tsx
+msgctxt "separator"
+msgid "；"
+msgstr "; "
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -112,6 +117,11 @@ msgstr ""
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
 msgstr "{name} (default)"
+
+#. placeholder {0}: off.reason
+#: src/panels/analysis/PageBody.tsx
+msgid "{when} 装载失败，自动停用：{0}"
+msgstr "{when} Failed to load, switched off: {0}"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{when}。板块异动不换联动品种"
@@ -267,6 +277,10 @@ msgstr "Price alerts and A-share moves show up here."
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
 msgstr "Less than"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "你在 {when} 停用"
+msgstr "Switched off by you at {when}"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
@@ -428,6 +442,10 @@ msgstr "places"
 msgid "名字"
 msgstr "Name"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "启用"
+msgstr "Switch on"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/analysis/spec.tsx
 msgid "周期"
@@ -462,6 +480,10 @@ msgstr ""
 msgid "在取板块榜…"
 msgstr "Loading sector boards…"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
+msgstr "Pick another tool in the toolbar, or build the page again in Settings › Custom pages."
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "在收件箱里看全部通知"
 msgstr "See everything in the inbox"
@@ -471,6 +493,10 @@ msgstr "See everything in the inbox"
 #: src/panels/analysis/WebPageTile.tsx
 msgid "在浏览器打开"
 msgstr ""
+
+#: src/panels/analysis/PageBody.tsx
+msgid "在设置里改…"
+msgstr "Edit in Settings…"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
@@ -542,6 +568,10 @@ msgstr "Tool parameters"
 #: src/panels/analysis/spec.tsx
 msgid "工具定义"
 msgstr "Tool definition"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "已停用"
+msgstr "Off"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "已在看板里"
@@ -815,6 +845,10 @@ msgstr "Concept"
 msgid "正在读取…"
 msgstr "Reading…"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "正在载入自建页面"
+msgstr "Loading custom page"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "Comparison"
@@ -1038,6 +1072,11 @@ msgstr "Sector"
 msgid "自己填网址"
 msgstr ""
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+#: src/panels/analysis/PageBody.tsx
+msgid "自建页面"
+msgstr "Custom pages"
+
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
 msgstr "Watchlist"
@@ -1067,6 +1106,10 @@ msgstr ""
 #: src/panels/analysis/CheckForm.tsx
 msgid "行业"
 msgstr "Industry"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "装载失败，已停用"
+msgstr "Failed to load, switched off"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -1150,6 +1193,10 @@ msgstr "Components in this tile"
 #: src/panels/analysis/WebPageTile.tsx
 msgid "这个网址嵌不了"
 msgstr ""
+
+#: src/panels/analysis/PageBody.tsx
+msgid "这张自建页面已经删了"
+msgstr "This custom page has been deleted"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

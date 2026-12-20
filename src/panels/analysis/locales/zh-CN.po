@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/analysis/PageBody.tsx
+msgctxt "separator"
+msgid "；"
+msgstr "；"
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -112,6 +117,11 @@ msgstr "{date} 还没有验证条件"
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
 msgstr "{name}（默认）"
+
+#. placeholder {0}: off.reason
+#: src/panels/analysis/PageBody.tsx
+msgid "{when} 装载失败，自动停用：{0}"
+msgstr "{when} 装载失败，自动停用：{0}"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{when}。板块异动不换联动品种"
@@ -267,6 +277,10 @@ msgstr "价格告警与 A 股异动会列在这里。"
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
 msgstr "低于"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "你在 {when} 停用"
+msgstr "你在 {when} 停用"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
@@ -428,6 +442,10 @@ msgstr "名"
 msgid "名字"
 msgstr "名字"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "启用"
+msgstr "启用"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/analysis/spec.tsx
 msgid "周期"
@@ -462,6 +480,10 @@ msgstr "在"
 msgid "在取板块榜…"
 msgstr "在取板块榜…"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
+msgstr "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "在收件箱里看全部通知"
 msgstr "在收件箱里看全部通知"
@@ -471,6 +493,10 @@ msgstr "在收件箱里看全部通知"
 #: src/panels/analysis/WebPageTile.tsx
 msgid "在浏览器打开"
 msgstr "在浏览器打开"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "在设置里改…"
+msgstr "在设置里改…"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
@@ -542,6 +568,10 @@ msgstr "工具参数"
 #: src/panels/analysis/spec.tsx
 msgid "工具定义"
 msgstr "工具定义"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "已停用"
+msgstr "已停用"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "已在看板里"
@@ -815,6 +845,10 @@ msgstr "概念"
 msgid "正在读取…"
 msgstr "正在读取…"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "正在载入自建页面"
+msgstr "正在载入自建页面"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "比较"
@@ -1038,6 +1072,11 @@ msgstr "联动板块"
 msgid "自己填网址"
 msgstr "自己填网址"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+#: src/panels/analysis/PageBody.tsx
+msgid "自建页面"
+msgstr "自建页面"
+
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
 msgstr "自选列表"
@@ -1067,6 +1106,10 @@ msgstr "行（键）；那天只有一行时不填"
 #: src/panels/analysis/CheckForm.tsx
 msgid "行业"
 msgstr "行业"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "装载失败，已停用"
+msgstr "装载失败，已停用"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -1150,6 +1193,10 @@ msgstr "这一格的组件"
 #: src/panels/analysis/WebPageTile.tsx
 msgid "这个网址嵌不了"
 msgstr "这个网址嵌不了"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "这张自建页面已经删了"
+msgstr "这张自建页面已经删了"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
