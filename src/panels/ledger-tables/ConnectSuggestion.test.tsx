@@ -53,9 +53,9 @@ it('探到 k-atana：「发现 k-atana 引擎 · 连接」，旁边有「为什�
   expect(html).toMatch(/aria-label="不再提示"/)
 })
 
-it('没探到：一行「没发现 QMT · 去连接」', async () => {
+it('没探到：不出建议，QMT 怎么配交给用户', async () => {
   await detect([])
-  expect(render(<ConnectSuggestion provider="qmt" ctx={ctx} />)).toMatch(/没发现 QMT.*去连接/)
+  expect(render(<ConnectSuggestion provider="qmt" ctx={ctx} />)).toBe('')
 })
 
 it('已经连着、或没给 ctx 的台账面板：不出建议', async () => {

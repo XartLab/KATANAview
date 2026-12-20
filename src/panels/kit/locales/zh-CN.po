@@ -1829,10 +1829,6 @@ msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "永续合约（.P）"
 
-#: src/panels/kit/market/ConnectSuggestion.tsx
-msgid "没发现 {name}"
-msgstr "没发现 {name}"
-
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"

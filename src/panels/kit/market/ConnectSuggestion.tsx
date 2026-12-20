@@ -41,7 +41,7 @@ export function ConnectSuggestion({ provider, ctx }: { provider: string; ctx: Pi
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [held, setHeld] = useState<Suggestion | null>(null)
   const rowRef = useRef<HTMLDivElement>(null)
-  // 页面刚打开时服务的地址还没拿到：等它连上（或确定没有）再问，免得先报「没发现」。
+  // 页面刚打开时服务的地址还没拿到：等它连上（或确定没有）再问。
   const serviceStatus = () => localService.get().status
   const service = useSyncExternalStore(localService.subscribe, serviceStatus, serviceStatus)
   useEffect(() => {
@@ -142,10 +142,7 @@ function SuggestionLine({
           : t`没连上 ${found}`
         : suggestion.kind === 'reconnect'
           ? t`${name} 已配置，没连上`
-          : suggestion.kind === 'manual'
-            ? t`没发现 ${name}`
-            : t`发现 ${found}`
-  const canConnect = suggestion.kind !== 'manual'
+          : t`发现 ${found}`
   const verb = t({ message: '连接', context: 'verb' })
 
   return (
@@ -167,7 +164,6 @@ function SuggestionLine({
             ) : (
               <Led
                 tone={suggestion.kind === 'detected' ? 'accent' : suggestion.kind === 'reconnect' ? 'warn' : 'off'}
-                bare={suggestion.kind === 'manual'}
                 small
                 label={text}
               />
@@ -198,22 +194,16 @@ function SuggestionLine({
         <Why suggestion={suggestion} connections={connections} />
         {phase.kind === 'failed' ? (
           <>
-            {canConnect && (
-              <Button size="sm" onClick={onConnect}>
-                {t`重试`}
-              </Button>
-            )}
+            <Button size="sm" onClick={onConnect}>
+              {t`重试`}
+            </Button>
             <Button size="sm" variant="ghost" onClick={onForm}>
               {t`去连接`}
             </Button>
           </>
-        ) : canConnect ? (
+        ) : (
           <Button size="sm" pending={phase.kind === 'busy'} onClick={onConnect}>
             {verb}
-          </Button>
-        ) : (
-          <Button size="sm" onClick={onForm}>
-            {t`去连接`}
           </Button>
         )}
         <IconButton label={t`不再提示`} className="kc-suggest-close" onClick={onDismiss}>

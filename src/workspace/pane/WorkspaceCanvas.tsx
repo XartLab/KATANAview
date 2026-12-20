@@ -38,6 +38,8 @@ import type { PanelContext, PanelInstance, ShellDialog } from '../../panels/kit/
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../../panels/registry'
 import { splitterTuning } from '../../styles/motion'
 import { activeOpener, FocusReturnContext } from '../../ui/focus-return'
+import { LoadingBoundary } from '../../ui/LoadingBoundary'
+import { DialogLoading } from './DialogLoading'
 import {
   canMergePane,
   chartNeighbour,
@@ -223,9 +225,9 @@ function ActivePanel({
       >
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
-            <Suspense fallback={null}>
+            <LoadingBoundary what={widgetLabel(widget)} fill>
               <Body ctx={ctx} />
-            </Suspense>
+            </LoadingBoundary>
           </PanelBoundary>
         </DockLayout>
       </PaneFrame>
@@ -235,7 +237,7 @@ function ActivePanel({
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) =>
           'deferred' in Dialog && panelDialog?.name !== name && !openedDialogs.has(name) ? null : (
-            <Suspense key={name} fallback={null}>
+            <Suspense key={name} fallback={<DialogLoading what={widgetLabel(widget)} />}>
               <Dialog
                 ctx={ctx}
                 open={panelDialog?.name === name}

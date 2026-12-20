@@ -34,14 +34,11 @@ describe('suggestionFor', () => {
     })
   })
 
-  it('没探到：指向这个提供方的连接表单', () => {
-    expect(suggestionFor('engine', { detected: [QMT], connections: [], dismissed: none })).toEqual({
-      kind: 'manual',
-      provider: 'engine',
-    })
+  it('没探到：不出，怎么配交给用户', () => {
+    expect(suggestionFor('engine', { detected: [QMT], connections: [], dismissed: none })).toBeNull()
   })
 
-  it('探测还没回来：不出，免得先闪一下「没发现」', () => {
+  it('探测还没回来：不出', () => {
     expect(suggestionFor('qmt', { detected: null, connections: [], dismissed: none })).toBeNull()
   })
 
