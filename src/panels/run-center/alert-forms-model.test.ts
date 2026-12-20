@@ -103,6 +103,13 @@ describe('silenceEnd', () => {
     // 纽约 01:30，当地零点是 UTC 05:00 次日
     expect(endOfDay(from, 'America/New_York')).toBe(Date.UTC(2026, 11, 21, 5))
   })
+  it('到今天结束跨月底、跨年和夏令时切换日', () => {
+    expect(endOfDay(Date.UTC(2026, 11, 31, 10), 'utc')).toBe(Date.UTC(2027, 0, 1))
+    // 上海 12-31 20:00，当地次日零点是 UTC 12-31 16:00
+    expect(endOfDay(Date.UTC(2026, 11, 31, 12), 'Asia/Shanghai')).toBe(Date.UTC(2026, 11, 31, 16))
+    // 纽约 2027-03-14 夏令时开始那天（02:00 跳到 03:00）：当地次日零点已是 EDT（UTC-4），即 UTC 04:00
+    expect(endOfDay(Date.UTC(2027, 2, 14, 12), 'America/New_York')).toBe(Date.UTC(2027, 2, 15, 4))
+  })
   it('自定义分钟数要校验', () => {
     expect(silenceEnd('custom', from, '45', 'utc')).toEqual({ ok: true, to: from + 45 * 60_000 })
     expect(silenceEnd('custom', from, '', 'utc')).toEqual({ ok: false, reason: '填一个数' })
