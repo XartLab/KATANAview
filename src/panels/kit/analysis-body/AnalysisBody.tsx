@@ -13,7 +13,13 @@ import { usePackTools } from '../../../analysis/pack-tools'
 import { activeTool } from '../../../analysis/tools'
 import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/sources/data-sources'
-import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../../connections/sources/sources'
+import {
+  datasetCandidates,
+  datasetProvider,
+  knownDataset,
+  sourceFor,
+  type DatasetChoices,
+} from '../../../connections/sources/sources'
 import { Button } from '../../../ui/Button'
 import { LoadingBoundary } from '../../../ui/LoadingBoundary'
 import { usePanelHost } from '../host'
@@ -26,11 +32,19 @@ import { useViewSource } from './view-source'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
 import { watchlistName } from '../symbol/watchlist-name'
+import { RowSequenceContext } from '../../../analysis/adapters/row-sequence'
+import { useTableSequence } from './table-sequence'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
 // 工具要的数据没有时停在空态，不画样本数据（决策记录 0005）：要品种或自选列表的看有没有行情连接，
 // 取数据集的（query）看有没有连接提供那个数据集（#442），缺哪个写哪个。
+
+/** 两份「数据集用哪个来源」的选择是不是一样（键与值都一样）。 */
+const sameChoices = (a: DatasetChoices, b: DatasetChoices): boolean => {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
 
 const AnalysisSurface = lazy(() =>
   import('../../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
@@ -49,7 +63,9 @@ export function AnalysisBody({
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
-  const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
+  // 按内容比：改任何个人偏好（换品种会记「最近的品种」）都从存储里现读一整份（store.ts 的 freshPrefs），这一项每次都是新对象；
+  // 按引用比的话 env 跟着变，看板每一格的 surface 整块重建、重新取数（#2843 里量到：点一行，四格各重建一次）。
+  const choices = useSelector(host.store, (state) => state.prefs.datasetSources, { compare: sameChoices })
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
   // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
@@ -90,6 +106,8 @@ export function AnalysisBody({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [shown, market, lingui.locale],
   )
+  // 表报给品种详情的上一只 / 下一只（#2843）：名字写工具名，跟格子标题一致。放在所有提前返回之前（hook 的次序不变）。
+  const sequence = useTableSequence(ctx.instance.id, ctx.instance.group, tool.name, ctx.instance.symbol)
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
 
@@ -250,16 +268,18 @@ export function AnalysisBody({
       fill
       onRetry={() => setAttempt((value) => value + 1)}
     >
-      <AnalysisSurface
-        key={replay?.session ?? ''}
-        definition={worded ?? tool.definition}
-        env={env}
-        data={data}
-        params={saved}
-        onParams={saveParams}
-        mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
-        onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
-      />
+      <RowSequenceContext value={sequence}>
+        <AnalysisSurface
+          key={replay?.session ?? ''}
+          definition={worded ?? tool.definition}
+          env={env}
+          data={data}
+          params={saved}
+          onParams={saveParams}
+          mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
+          onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
+        />
+      </RowSequenceContext>
     </LoadingBoundary>
   )
 }

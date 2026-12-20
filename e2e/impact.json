@@ -6,6 +6,7 @@
     "e2e/ashare-financials.spec.ts",
     "e2e/ashare-first-screen.spec.ts",
     "e2e/ashare-routing.spec.ts",
+    "e2e/ashare-table-sequence.spec.ts",
     "e2e/ashare-tools.spec.ts",
     "e2e/ashare-watch.spec.ts",
     "e2e/connect-from-empty.spec.ts",
