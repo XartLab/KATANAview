@@ -44,7 +44,7 @@ msgstr "{0} runs on live account {1}; the changed parameters will trade real mon
 #. placeholder {0}: age.value
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0} 小时前"
-msgstr ""
+msgstr "{0} h ago"
 
 #. placeholder {0}: run.stepCount
 #. placeholder {1}: run.tokens

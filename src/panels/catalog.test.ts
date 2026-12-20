@@ -91,10 +91,12 @@ describe('新面板目录', () => {
     }
   })
 
-  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id；还没接数据源的占位、稿件格与网页格（只在看板里）不列', () => {
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id；还没接数据源的占位、稿件格、网页格与监控通知格（只在看板里）不列', () => {
     const tools = CATALOG_ITEMS.filter((item) => item.tool)
     expect(tools.map((item) => item.tool)).toEqual(
-      BUILT_IN_TOOLS.filter((tool) => !tool.pending && !tool.brief && !tool.web).map((tool) => tool.id),
+      BUILT_IN_TOOLS.filter((tool) => !tool.pending && !tool.brief && !tool.web && !tool.monitor).map(
+        (tool) => tool.id,
+      ),
     )
     for (const item of tools) expect(item.kind).toBe('analysis')
   })

@@ -111,7 +111,7 @@ msgstr "More"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "未读"
-msgstr ""
+msgstr "Unread"
 
 #. placeholder {0}: inbox.page.unreadCount
 #: src/panels/inbox/InboxBody.tsx

@@ -66,15 +66,16 @@ const toolParts = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost
   const before: MenuEntry[] = tool.custom
     ? [{ type: 'item', label: tool.name, checked: true, onSelect: () => {} }, { type: 'separator' }]
     : []
-  // 还没接数据源的模块（pending）只在内置看板里占位、稿件格（brief，#1802）与网页格（web，#2746）只在看板里画，都不列在工具下拉里。
-  const rows = BUILT_IN_TOOLS.filter((builtIn) => !builtIn.pending && !builtIn.brief && !builtIn.web).map(
-    (builtIn): ToolRow => ({
-      id: builtIn.id,
-      name: builtIn.name,
-      checked: !tool.custom && !tool.mine && ctx.settings.tool === builtIn.id,
-      onSelect: () => choose(ctx, builtIn.id),
-    }),
-  )
+  // 还没接数据源的模块（pending）只在内置看板里占位、稿件格（brief，#1802）、网页格（web，#2746）与监控通知格（monitor）只在看板里画，
+  // 都不列在工具下拉里。
+  const rows = BUILT_IN_TOOLS.filter(
+    (builtIn) => !builtIn.pending && !builtIn.brief && !builtIn.web && !builtIn.monitor,
+  ).map((builtIn): ToolRow => ({
+    id: builtIn.id,
+    name: builtIn.name,
+    checked: !tool.custom && !tool.mine && ctx.settings.tool === builtIn.id,
+    onSelect: () => choose(ctx, builtIn.id),
+  }))
   // 扩展登记的工具（#2058）：每项标出来源；过不了校验的不列。
   const extensions = packTools()
     .filter((item) => item.definition !== null)

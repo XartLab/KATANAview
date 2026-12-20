@@ -5392,6 +5392,10 @@ msgstr "No change today"
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "What's in play today: concept word cloud, limit-up themes, sector ranking, sector constituents and latest limit-ups"
 
+#: src/analysis/tools.ts
+msgid "今天的价格告警触发与 A 股异动（涨停、炸板、回封、拉升、板块异动），同票同类合并计次，按类型筛，点一行联动品种"
+msgstr "Today's price alert triggers and A-share moves (limit up, broken, resealed, rocket, sector), merged by stock and kind, filterable, click a row to link the symbol"
+
 #: src/analysis/history-tools.ts
 msgid "今天的值 ±10%"
 msgstr "Within ±10% of the day's value"
@@ -15733,7 +15737,7 @@ msgstr "Could not connect"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgctxt "tooltip"
 msgid "没有连上本机服务"
-msgstr ""
+msgstr "Not connected to the local service"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没有连上本机服务：扩展包装在服务里，要先连上它。"
@@ -16824,6 +16828,14 @@ msgstr "Monitor"
 #: src/workspace/backup/backup-entries.ts
 msgid "监控规则"
 msgstr "Monitoring rules"
+
+#: src/analysis/tools.ts
+msgid "监控通知"
+msgstr "Monitor feed"
+
+#: src/analysis/tools.ts
+msgid "监控通知格只在看板里用：编辑布局，在组件库里添加「监控通知」。"
+msgstr "The monitor feed only works on dashboards: edit the layout and add \"Monitor feed\" from the library."
 
 #: src/analysis/premarket-tools.ts
 msgid "监管 / 异常波动"
