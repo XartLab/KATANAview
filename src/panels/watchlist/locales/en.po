@@ -1458,8 +1458,8 @@ msgstr "Pin to top"
 
 #. placeholder {0}: finColumns.length ? t`，${finKeys} 看财务格的出处` : ''
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
-msgstr "Watchlist \"{listName}\": Up/Down to pick a row and open it on the chart, Enter to open, Delete to remove, {moveUpKeys} or {moveDownKeys} to move, Shift or Ctrl-click to select several rows, right-click or {menuKeys} for the menu{0}"
+msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift/Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
+msgstr "Watchlist \"{listName}\": Up/Down to pick a row and open it on the chart, Enter to open, Delete to remove, {moveUpKeys} or {moveDownKeys} to move, Shift/Ctrl-click to select several rows, right-click or {menuKeys} for the menu{0}"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选分组菜单"

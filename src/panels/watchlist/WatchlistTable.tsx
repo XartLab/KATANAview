@@ -1106,7 +1106,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
             role="grid"
             aria-multiselectable="true"
             aria-rowcount={rowCount}
-            aria-label={t`自选「${listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${moveUpKeys} 或 ${moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${menuKeys} 打开菜单${finColumns.length ? t`，${finKeys} 看财务格的出处` : ''}`}
+            aria-label={t`自选「${listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${moveUpKeys} 或 ${moveDownKeys} 上下挪，Shift/Ctrl 点选多行，右键或 ${menuKeys} 打开菜单${finColumns.length ? t`，${finKeys} 看财务格的出处` : ''}`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
             aria-describedby={finOpen ? finCardId : undefined}
 
