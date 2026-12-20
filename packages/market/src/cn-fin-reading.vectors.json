@@ -1,0 +1,2694 @@
+{
+  "generator": "packages/market/scripts/cn_fin_reading_reference.py",
+  "companies": [
+    {
+      "symbol": "000100.XSHE",
+      "note": "Profitable; annual 2024 and Q1 2025 on the same day; the 2024 annual is corrected later.",
+      "reports": [
+        {
+          "periodEnd": "2023-09-30",
+          "announceDate": "2023-10-27",
+          "revised": false,
+          "values": {
+            "revenue": 300,
+            "operatingCost": 180,
+            "netIncome": 33,
+            "netIncomeParent": 30,
+            "totalAssets": 1000,
+            "totalLiabilities": 450,
+            "equityParent": 520,
+            "totalShares": 100,
+            "eps": 0.3,
+            "bps": 5.2,
+            "roe": 5.77
+          }
+        },
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false,
+          "values": {
+            "revenue": 410,
+            "operatingCost": 250,
+            "netIncome": 44,
+            "netIncomeParent": 41,
+            "totalAssets": 1020,
+            "totalLiabilities": 455,
+            "equityParent": 535,
+            "totalShares": 100,
+            "eps": 0.41,
+            "bps": 5.35,
+            "roe": 7.66
+          }
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "announceDate": "2024-04-26",
+          "revised": false,
+          "values": {
+            "revenue": 105,
+            "operatingCost": 64,
+            "netIncome": 12,
+            "netIncomeParent": 11,
+            "totalAssets": 1040,
+            "totalLiabilities": 460,
+            "equityParent": 548,
+            "totalShares": 100,
+            "eps": 0.11,
+            "bps": 5.48,
+            "roe": 2.01
+          }
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-23",
+          "revised": false,
+          "values": {
+            "revenue": 220,
+            "operatingCost": 133,
+            "netIncome": 25,
+            "netIncomeParent": 23,
+            "totalAssets": 1060,
+            "totalLiabilities": 465,
+            "equityParent": 560,
+            "totalShares": 100,
+            "eps": 0.23,
+            "bps": 5.6,
+            "roe": 4.11
+          }
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-25",
+          "revised": false,
+          "values": {
+            "revenue": 330,
+            "operatingCost": 200,
+            "netIncome": 37,
+            "netIncomeParent": 34,
+            "totalAssets": 1080,
+            "totalLiabilities": 470,
+            "equityParent": 571,
+            "totalShares": 100,
+            "eps": 0.34,
+            "bps": 5.71,
+            "roe": 5.95
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-25",
+          "revised": false,
+          "values": {
+            "revenue": 450,
+            "operatingCost": 272,
+            "netIncome": 50,
+            "netIncomeParent": 46.5,
+            "totalAssets": 1100,
+            "totalLiabilities": 480,
+            "equityParent": 583,
+            "totalShares": 100,
+            "eps": 0.465,
+            "bps": 5.83,
+            "roe": 7.98
+          }
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-25",
+          "revised": false,
+          "values": {
+            "revenue": 118,
+            "operatingCost": 70,
+            "netIncome": 14,
+            "netIncomeParent": 12.7,
+            "totalAssets": 1120,
+            "totalLiabilities": 490,
+            "equityParent": 595,
+            "totalShares": 100,
+            "eps": 0.127,
+            "bps": 5.95,
+            "roe": 2.13
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-06-10",
+          "revised": true,
+          "values": {
+            "revenue": 446,
+            "operatingCost": 272,
+            "netIncome": 48,
+            "netIncomeParent": 44.9,
+            "totalAssets": 1100,
+            "totalLiabilities": 480,
+            "equityParent": 581,
+            "totalShares": 100,
+            "eps": 0.449,
+            "bps": 5.81,
+            "roe": 7.71
+          }
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-22",
+          "revised": false,
+          "values": {
+            "revenue": 240,
+            "operatingCost": 141,
+            "netIncome": 28,
+            "netIncomeParent": 25.3,
+            "totalAssets": 1150,
+            "totalLiabilities": 500,
+            "equityParent": 608,
+            "totalShares": 110,
+            "eps": 0.23,
+            "bps": 5.53,
+            "roe": 4.18
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "000200.XSHE",
+      "note": "Loss-making: the trailing four quarters sum below zero; last year's base is negative too.",
+      "reports": [
+        {
+          "periodEnd": "2024-06-30",
+          "announceDate": "2024-08-29",
+          "revised": false,
+          "values": {
+            "revenue": 80,
+            "operatingCost": 70,
+            "netIncome": -6,
+            "netIncomeParent": -5,
+            "totalAssets": 600,
+            "totalLiabilities": 420,
+            "equityParent": 170,
+            "totalShares": 50,
+            "eps": -0.1,
+            "bps": 3.4,
+            "roe": -2.9
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-29",
+          "revised": false,
+          "values": {
+            "revenue": 150,
+            "operatingCost": 136,
+            "netIncome": -14,
+            "netIncomeParent": -12,
+            "totalAssets": 590,
+            "totalLiabilities": 428,
+            "equityParent": 152,
+            "totalShares": 50,
+            "eps": -0.24,
+            "bps": 3.04,
+            "roe": -7.6
+          }
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-28",
+          "revised": false,
+          "values": {
+            "revenue": 90,
+            "operatingCost": 75,
+            "netIncome": 2,
+            "netIncomeParent": 1.5,
+            "totalAssets": 585,
+            "totalLiabilities": 430,
+            "equityParent": 148,
+            "totalShares": 50,
+            "eps": 0.03,
+            "bps": 2.96,
+            "roe": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "000300.XSHE",
+      "note": "New listing: only one half-year report, no last-year annual or base; stale after the Q3 deadline.",
+      "reports": [
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-26",
+          "revised": false,
+          "values": {
+            "revenue": 46,
+            "operatingCost": 30,
+            "netIncome": 4.2,
+            "netIncomeParent": 4.1,
+            "totalAssets": 60,
+            "totalLiabilities": 24,
+            "equityParent": 35,
+            "totalShares": 9,
+            "eps": 0.4556,
+            "bps": 3.8889,
+            "roe": 11.71
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "000400.XSHE",
+      "note": "Upstream gives no BPS/ROE: derived BPS is negative (equity below zero) on the annual; latest Q1 has no revenue and no total shares.",
+      "reports": [
+        {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-04-20",
+          "revised": false,
+          "values": {
+            "revenue": 200,
+            "operatingCost": 150,
+            "netIncome": 8,
+            "netIncomeParent": 8,
+            "totalAssets": 500,
+            "totalLiabilities": 490,
+            "equityParent": 10,
+            "totalShares": 40,
+            "eps": 0.2,
+            "bps": null,
+            "roe": null
+          }
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-22",
+          "revised": false,
+          "values": {
+            "revenue": 210,
+            "operatingCost": 190,
+            "netIncome": -20,
+            "netIncomeParent": -20,
+            "totalAssets": 520,
+            "totalLiabilities": 530,
+            "equityParent": -10,
+            "totalShares": 40,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          }
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false,
+          "values": {
+            "revenue": null,
+            "operatingCost": null,
+            "netIncome": 3,
+            "netIncomeParent": 3,
+            "totalAssets": 525,
+            "totalLiabilities": 530,
+            "equityParent": -5,
+            "totalShares": null,
+            "eps": null,
+            "bps": null,
+            "roe": null
+          }
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "symbol": "000100.XSHE",
+      "date": "2024-03-28",
+      "price": 8.2,
+      "reading": {
+        "date": "2024-03-28",
+        "latest": {
+          "periodEnd": "2023-09-30",
+          "announceDate": "2023-10-27",
+          "revised": false,
+          "reportType": "q3"
+        },
+        "due": "2023-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.3,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.2,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.057699999999999994,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "ttmIncomplete",
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-12-31", "2022-09-30"]
+          },
+          "pb": {
+            "value": 1.5769230769230766,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-09-30"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-09-30"]
+          },
+          "debtRatio": {
+            "value": 0.45,
+            "sources": [
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2024-03-29",
+      "price": 8.2,
+      "reading": {
+        "date": "2024-03-29",
+        "latest": {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-03-28",
+          "revised": false,
+          "reportType": "annual"
+        },
+        "due": "2023-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.41,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.35,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0766,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 20.0,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 41,
+              "perShare": 0.41
+            }
+          },
+          "pb": {
+            "value": 1.5327102803738317,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.3902439024390244,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.1073170731707317,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-12-31"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-12-31"]
+          },
+          "debtRatio": {
+            "value": 0.44607843137254904,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2024-11-01",
+      "price": 9.1,
+      "reading": {
+        "date": "2024-11-01",
+        "latest": {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-25",
+          "revised": false,
+          "reportType": "q3"
+        },
+        "due": "2024-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.34,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.71,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.059500000000000004,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 20.22222222222222,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 45,
+              "perShare": 0.45
+            }
+          },
+          "pb": {
+            "value": 1.5936952714535901,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.3939393939393939,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11212121212121212,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.1,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.13333333333333333,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.4351851851851852,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2025-04-25",
+      "price": 9.5,
+      "reading": {
+        "date": "2025-04-25",
+        "latest": {
+          "periodEnd": "2024-09-30",
+          "announceDate": "2024-10-25",
+          "revised": false,
+          "reportType": "q3"
+        },
+        "due": "2024-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.34,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.71,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.059500000000000004,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 21.11111111111111,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-03-28",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 45,
+              "perShare": 0.45
+            }
+          },
+          "pb": {
+            "value": 1.6637478108581436,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.3939393939393939,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11212121212121212,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.1,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.13333333333333333,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-09-30",
+                "announceDate": "2023-10-27",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.4351851851851852,
+            "sources": [
+              {
+                "periodEnd": "2024-09-30",
+                "announceDate": "2024-10-25",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2025-04-26",
+      "price": 9.6,
+      "reading": {
+        "date": "2025-04-26",
+        "latest": {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-25",
+          "revised": false,
+          "reportType": "q1"
+        },
+        "due": "2024-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.127,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.95,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0213,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 19.917012448132777,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-03-31",
+                "announceDate": "2024-04-26",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 48.2,
+              "perShare": 0.48200000000000004
+            }
+          },
+          "pb": {
+            "value": 1.6134453781512603,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4067796610169492,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11864406779661017,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.12380952380952381,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-03-31",
+                "announceDate": "2024-04-26",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.15454545454545449,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-03-31",
+                "announceDate": "2024-04-26",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.4375,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2025-06-11",
+      "note": "Intentionally differs from TSP attach_fundamental_factors on PB: TSP takes the last-announced row (the 2024 annual correction of 2025-06-10, BPS 5.81); we take the newest report period (2025 Q1, BPS 5.95).",
+      "price": 9.6,
+      "reading": {
+        "date": "2025-06-11",
+        "latest": {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-25",
+          "revised": false,
+          "reportType": "q1"
+        },
+        "due": "2025-03-31",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.127,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.95,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0213,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 20.600858369098713,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-06-10",
+                "revised": true
+              },
+              {
+                "periodEnd": "2024-03-31",
+                "announceDate": "2024-04-26",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 46.599999999999994,
+              "perShare": 0.46599999999999997
+            }
+          },
+          "pb": {
+            "value": 1.6134453781512603,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4067796610169492,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11864406779661017,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.12380952380952381,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-03-31",
+                "announceDate": "2024-04-26",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.15454545454545449,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-03-31",
+                "announceDate": "2024-04-26",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.4375,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-25",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2025-09-01",
+      "price": 10.37,
+      "reading": {
+        "date": "2025-09-01",
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-22",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": "2025-06-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.23,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.53,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0418,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 24.167372881355927,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-06-10",
+                "revised": true
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 47.2,
+              "perShare": 0.42909090909090913
+            }
+          },
+          "pb": {
+            "value": 1.8752260397830016,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4125,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11666666666666667,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.10000000000000003,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.43478260869565216,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2025-11-03",
+      "price": 10.37,
+      "reading": {
+        "date": "2025-11-03",
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-22",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": "2025-09-30",
+        "stale": true,
+        "cells": {
+          "eps": {
+            "value": 0.23,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.53,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0418,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 24.167372881355927,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-06-10",
+                "revised": true
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 47.2,
+              "perShare": 0.42909090909090913
+            }
+          },
+          "pb": {
+            "value": 1.8752260397830016,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4125,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11666666666666667,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.10000000000000003,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.43478260869565216,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": "2025-09-01",
+      "price": null,
+      "reading": {
+        "date": "2025-09-01",
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-22",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": "2025-06-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.23,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.53,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0418,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "noPrice",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-06-10",
+                "revised": true
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 47.2,
+              "perShare": 0.42909090909090913
+            }
+          },
+          "pb": {
+            "value": null,
+            "reason": "noPrice",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4125,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11666666666666667,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.10000000000000003,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.43478260869565216,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000100.XSHE",
+      "date": null,
+      "price": 10.0,
+      "reading": {
+        "date": null,
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-22",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": null,
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.23,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 5.53,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.0418,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 23.30508474576271,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-06-10",
+                "revised": true
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 47.2,
+              "perShare": 0.42909090909090913
+            }
+          },
+          "pb": {
+            "value": 1.8083182640144664,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.4125,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.11666666666666667,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.09090909090909091,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": 0.10000000000000003,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-23",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.43478260869565216,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-22",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000200.XSHE",
+      "date": "2025-04-30",
+      "price": 3.3,
+      "reading": {
+        "date": "2025-04-30",
+        "latest": {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-29",
+          "revised": false,
+          "reportType": "annual"
+        },
+        "due": "2024-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": -0.24,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 3.04,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": -0.076,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "loss",
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": -12,
+              "perShare": -0.24
+            }
+          },
+          "pb": {
+            "value": 1.0855263157894737,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.09333333333333334,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": -0.09333333333333334,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2023-12-31"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2023-12-31"]
+          },
+          "debtRatio": {
+            "value": 0.7254237288135593,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000200.XSHE",
+      "date": "2025-09-01",
+      "price": 3.3,
+      "reading": {
+        "date": "2025-09-01",
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-28",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": "2025-06-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.03,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 2.96,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.01,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "loss",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-29",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-29",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": -5.5,
+              "perShare": -0.11
+            }
+          },
+          "pb": {
+            "value": 1.114864864864865,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.16666666666666666,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.022222222222222223,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.125,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-29",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "negativeBase",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-06-30",
+                "announceDate": "2024-08-29",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 0.7350427350427351,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-28",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000300.XSHE",
+      "date": "2025-08-26",
+      "price": 30.0,
+      "reading": {
+        "date": "2025-08-26",
+        "latest": null,
+        "due": "2025-03-31",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "bps": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "roe": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "pb": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "grossMargin": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "netMargin": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          },
+          "debtRatio": {
+            "value": null,
+            "reason": "noReports",
+            "sources": []
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000300.XSHE",
+      "date": "2025-09-01",
+      "price": 30.0,
+      "reading": {
+        "date": "2025-09-01",
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-26",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": "2025-06-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.4556,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 3.8889,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.11710000000000001,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "ttmIncomplete",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-12-31", "2024-06-30"]
+          },
+          "pb": {
+            "value": 7.714263673532361,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.09130434782608696,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-06-30"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-06-30"]
+          },
+          "debtRatio": {
+            "value": 0.4,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000300.XSHE",
+      "date": "2025-11-03",
+      "price": 31.5,
+      "reading": {
+        "date": "2025-11-03",
+        "latest": {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-26",
+          "revised": false,
+          "reportType": "h1"
+        },
+        "due": "2025-09-30",
+        "stale": true,
+        "cells": {
+          "eps": {
+            "value": 0.4556,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 3.8889,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.11710000000000001,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "ttmIncomplete",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-12-31", "2024-06-30"]
+          },
+          "pb": {
+            "value": 8.09997685720898,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.34782608695652173,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.09130434782608696,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-06-30"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-06-30"]
+          },
+          "debtRatio": {
+            "value": 0.4,
+            "sources": [
+              {
+                "periodEnd": "2025-06-30",
+                "announceDate": "2025-08-26",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000400.XSHE",
+      "date": "2024-04-21",
+      "note": "Intentionally differs from TSP on PB: upstream gave no BPS; we derive equity / shares (flagged derived), TSP leaves PB empty.",
+      "price": 2.5,
+      "reading": {
+        "date": "2024-04-21",
+        "latest": {
+          "periodEnd": "2023-12-31",
+          "announceDate": "2024-04-20",
+          "revised": false,
+          "reportType": "annual"
+        },
+        "due": "2023-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": 0.2,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": 0.25,
+            "derived": true,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": 0.8,
+            "derived": true,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": 12.5,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": 8,
+              "perShare": 0.2
+            }
+          },
+          "pb": {
+            "value": 10.0,
+            "derived": true,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.25,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": 0.04,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-12-31"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2022-12-31"]
+          },
+          "debtRatio": {
+            "value": 0.98,
+            "sources": [
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000400.XSHE",
+      "date": "2025-04-23",
+      "note": "Intentionally differs from TSP on PB: upstream gave no BPS; we derive it (negative here, so PB is empty with reason negativeBase), TSP leaves PB empty without a reason.",
+      "price": 2.5,
+      "reading": {
+        "date": "2025-04-23",
+        "latest": {
+          "periodEnd": "2024-12-31",
+          "announceDate": "2025-04-22",
+          "revised": false,
+          "reportType": "annual"
+        },
+        "due": "2024-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": -0.5,
+            "derived": true,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": -0.25,
+            "derived": true,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": null,
+            "reason": "negativeBase",
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "loss",
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ],
+            "ttm": {
+              "netIncomeParent": -20,
+              "perShare": -0.5
+            }
+          },
+          "pb": {
+            "value": null,
+            "reason": "negativeBase",
+            "derived": true,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": 0.09523809523809523,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": -0.09523809523809523,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": 0.05,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "netIncomeParentYoy": {
+            "value": -3.5,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              },
+              {
+                "periodEnd": "2023-12-31",
+                "announceDate": "2024-04-20",
+                "revised": false
+              }
+            ]
+          },
+          "debtRatio": {
+            "value": 1.0192307692307692,
+            "sources": [
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "symbol": "000400.XSHE",
+      "date": "2025-04-29",
+      "price": 2.5,
+      "reading": {
+        "date": "2025-04-29",
+        "latest": {
+          "periodEnd": "2025-03-31",
+          "announceDate": "2025-04-28",
+          "revised": false,
+          "reportType": "q1"
+        },
+        "due": "2024-09-30",
+        "stale": false,
+        "cells": {
+          "eps": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          },
+          "bps": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          },
+          "roe": {
+            "value": null,
+            "reason": "negativeBase",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          },
+          "peTtm": {
+            "value": null,
+            "reason": "ttmIncomplete",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              },
+              {
+                "periodEnd": "2024-12-31",
+                "announceDate": "2025-04-22",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-03-31"]
+          },
+          "pb": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          },
+          "grossMargin": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          },
+          "netMargin": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          },
+          "revenueYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-03-31"]
+          },
+          "netIncomeParentYoy": {
+            "value": null,
+            "reason": "missing",
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ],
+            "missingPeriods": ["2024-03-31"]
+          },
+          "debtRatio": {
+            "value": 1.0095238095238095,
+            "sources": [
+              {
+                "periodEnd": "2025-03-31",
+                "announceDate": "2025-04-28",
+                "revised": false
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

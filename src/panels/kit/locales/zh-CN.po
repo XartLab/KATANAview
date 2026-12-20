@@ -66,6 +66,12 @@ msgstr "{0} · 数据源里没有这个品种"
 msgid "{0} · 没有行情"
 msgstr "{0} · 没有行情"
 
+#. placeholder {0}: members.filter((item) => item.visible).length
+#. placeholder {1}: members.length
+#: src/panels/kit/settings/SettingsContent.tsx
+msgid "{0} / {1}"
+msgstr "{0} / {1}"
+
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
@@ -1507,6 +1513,11 @@ msgstr "数量小数位"
 msgid "数量缩写"
 msgstr "数量缩写"
 
+#. placeholder {0}: textOf(group)
+#: src/panels/kit/settings/SettingsContent.tsx
+msgid "整组显示：{0}"
+msgstr "整组显示：{0}"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "整行高亮"
 msgstr "整行高亮"
@@ -1918,6 +1929,7 @@ msgstr "没有连接提供「{0}」"
 #. placeholder {0}: known.spec.name
 #. placeholder {1}: known.source
 #: src/panels/kit/table/use-cn-columns.ts
+#: src/panels/kit/table/use-cn-financials.ts
 msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
 msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
 
@@ -1928,6 +1940,10 @@ msgstr "没有连接提供数据集 {dataset}"
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "没有连接提供数据集 {missing}"
 msgstr "没有连接提供数据集 {missing}"
+
+#: src/panels/kit/table/use-cn-financials.ts
+msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+msgstr "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上 {found}"

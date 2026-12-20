@@ -5926,3 +5926,34 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+
+/* 列设置里的分组行：组名比列名淡一档、上面留一道细线，跟列行分开；整组勾在同一格位置。 */
+.kc-list-row.is-group {
+  min-height: 32px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-list-row.is-group > span:nth-child(2) {
+  grid-column: 2 / -1;
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+/* 财务列：亏损的 PE 写字、淡一档（不是数，不跟数抢眼）；报告期比最新应披露期旧的格，数前一个小灰点（不吵，悬停卡写为什么）；
+   悬停卡指着的那一格垫一层底，看得出卡是哪一格的。 */
+.kc-wl-num.is-muted {
+  color: var(--ink-300);
+}
+.kc-wl-num.is-stale .kc-wl-value::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--ink-300);
+  vertical-align: middle;
+}
+.kc-wl-num.is-tip .kc-wl-value {
+  background: var(--bg-400);
+}
