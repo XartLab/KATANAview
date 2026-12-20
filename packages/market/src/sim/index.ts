@@ -16,6 +16,7 @@ export { isSimCnSnapshot, querySimCnSnapshot, simCnSnapshotSpecs } from './cn-sn
 export { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from './cn-adjust-factors'
 export { createSimDataSource, simInstrumentId } from './standard'
 export { isSimCnHistory, querySimCnHistory, simCnHistorySpecs } from './cn-history'
+export { isSimCnMarketStats, querySimCnMarketStats, simCnMarketStatsSpecs } from './cn-market-stats'
 export { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from './cn-board-intraday'
 export { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs, simFinancialRows } from './cn-financials'
 export type { SimAshareRows, SimChangeEvent } from './ashare-rows'

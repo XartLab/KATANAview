@@ -89,6 +89,8 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createMarketTrend, marketTrendSpecs } from './market-trend.ts'
+import { CN_MARKET_STATS, CN_MARKET_TREND } from '@katanaview/market/wire/cn/market-stats'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
@@ -252,6 +254,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        marketTrendSpecs(),
         financialsSpec(),
       ),
   }
@@ -576,6 +579,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       }
     },
   })
+  // 大盘指标与趋势强度（#2654）：当天读快照，往日读快照存档或日线存档。
+  const marketTrend = createMarketTrend({
+    snapshot: () => datasets.query(CN_SNAPSHOT.id, {}),
+    series: options.daySeries,
+    matrix: matrixOf,
+    now: options.now,
+  })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
     now: options.now,
@@ -763,6 +773,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
+    }
+    if (dataset === CN_MARKET_STATS.id) {
+      const parsed = CN_MARKET_STATS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => marketTrend.stats(parsed.data.date))
+    }
+    if (dataset === CN_MARKET_TREND.id) {
+      const parsed = CN_MARKET_TREND.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return marketTrend.trend(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
     if (dataset === CN_NEWS.id) {
