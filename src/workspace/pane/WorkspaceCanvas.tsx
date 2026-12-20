@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Splitter } from '@katana-ui/react'
+import { currentSymbol } from '../current-symbol'
 import { isHotkey } from '../../hotkeys/match'
 import { usePackCatalog } from '../../panels/pack-catalog'
 import type { CatalogItem } from '../../panels/catalog'
@@ -192,8 +193,15 @@ function ActivePanel({
     settingsDock: dock === null ? null : { target: dock.target, changed: !sameConfig(dock.snapshot, widget.config) },
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
-    openDialog: (dialog) =>
-      openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
+    openDialog: (dialog) => {
+      if (dialog.type === 'instruments') return openDialog({ ...dialog, widgetId: widget.id, symbol: widget.symbol })
+      // 建提醒没带品种（运行中心这类自己没有品种的面板）：用工作区里在看的品种；一个都没有就先开品种搜索。
+      if (dialog.type === 'alert' && !dialog.id && !dialog.symbol) {
+        const symbol = currentSymbol(workspace, widget)
+        return openDialog(symbol ? { ...dialog, symbol } : { type: 'instruments' })
+      }
+      openDialog(dialog)
+    },
     openPanelDialog: (name, params) => {
       if (!spec.dialogs?.[name]) return
       // 从一个面板对话框里再开另一个（平仓确认里点别的）不改记录。

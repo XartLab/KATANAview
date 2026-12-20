@@ -13,9 +13,9 @@
 - 跟账户走的数据放进个人偏好（`Prefs`，存储键 `katana.console.prefs.v1`），跟指标收藏、数据源连接在一起；后端有了之后整份搬过去。
 - 自选列表的任何修改都是一个 `WatchlistAction`，交给 `controller.watchlistAction`；面板经 `PanelHost.watchlistAction` 调它，
   Agent 经 `window.katana.watchlist` 调它，都留同样的结果，Agent 的另记日志。动作的纯函数在 `panels/kit/symbol/watchlists.ts`。
-- 价格告警一样：用户与 Agent 的修改是 `AlertAction`，走 `controller.alertAction`（面板经 `PanelHost.alertAction`，Agent 经
-  `window.katana.alert`）。判定的结果（触发、过期）不是用户的修改，由告警判定（`workspace/alert-monitor.ts`）经
-  `controller.recordAlerts` 记进来；开着几个标签页时只有一个在判定（Web Locks）。
+- 价格告警例外（#732，[0041](./0041-alerts-judged-in-local-service.md)）：告警簿存在本机服务里，不在个人偏好里；用户与 Agent 的修改仍是
+  `AlertAction`，走 `controller.alertAction`（面板经 `PanelHost.alertAction`，Agent 经 `window.katana.alert`），由它发给服务；
+  触发与到期由服务判定，页面只读 `GET /monitor/alerts` 的镜像。
 - 品种收藏（#234）同理：`SymbolFavoriteAction` 交给 `controller.symbolFavoriteAction`，品种搜索（外壳对话框）经控制器调它，Agent 经
   `window.katana.symbolFavorite` 调它；存在个人偏好的 `symbolFavorites`，纯函数在 `panels/kit/symbol/symbol-favorites.ts`。
 - 面板实例只记自己显示哪个列表（面板设置），不存列表的内容。
@@ -29,4 +29,4 @@
 
 ## 不变量
 
-**自选列表只经 `controller.watchlistAction` 修改，价格告警只经 `controller.alertAction`（判定结果经 `recordAlerts`）；面板不直接写个人偏好。**
+**自选列表只经 `controller.watchlistAction` 修改，价格告警只经 `controller.alertAction`（发给本机服务，页面不存告警簿）；面板不直接写个人偏好。**

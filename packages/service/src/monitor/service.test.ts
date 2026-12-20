@@ -50,9 +50,17 @@ function rig() {
     },
   } as unknown as ServedSource
   let engineListener: ((view: EngineView) => void) | null = null
+  let infos: SourceInfo[] = [info]
+  const listeners = new Set<() => void>()
   const scope = {
     clock,
-    sources: { list: () => [info], subscribe: () => () => {} },
+    sources: {
+      list: () => infos,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    },
     resolve: () => source,
     engine: {
       watch: (listener: (view: EngineView) => void) => {
@@ -66,6 +74,10 @@ function rig() {
     advance: (ms: number) => {
       now += ms
       for (const tick of ticks) tick()
+    },
+    setSources: (next: SourceInfo[]) => {
+      infos = next
+      for (const listener of listeners) listener()
     },
     trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
@@ -163,14 +175,14 @@ describe('服务端判定告警', () => {
     trade(69_000)
     trade(70_500)
     await flush(service)
-    expect(service.view().alerts.escalated).toEqual([])
+    expect(service.alertsView().escalated).toEqual([])
     advance(15 * 60_000 + 1000)
     await flush(service)
-    expect(service.view().alerts.escalated).toEqual([id])
+    expect(service.alertsView().escalated).toEqual([id])
     expect(hook.received).toHaveLength(2)
     expect(hook.received[1]?.body).toMatchObject({ escalated: true })
     expect(service.ack(id)).toBe(true)
-    expect(service.view().alerts.escalated).toEqual([])
+    expect(service.alertsView().escalated).toEqual([])
     advance(30 * 60_000)
     await flush(service)
     expect(hook.received).toHaveLength(2)
@@ -347,6 +359,51 @@ describe('服务端判定告警', () => {
     expect(second.received).toEqual([])
     service.destinations.removeDestination(a.id)
     expect(service.view().alerts.rules[0]).not.toHaveProperty('destinations')
+  })
+
+  it('页面读的告警镜像：没变指纹不变，变了才变；数据源掉线时生效的告警标「判断不了」', async () => {
+    const { service, setSources, trade, advance } = await build()
+    const empty = service.alertsView()
+    expect(empty).toMatchObject({ alerts: [], log: [], escalated: [], unjudged: [] })
+    expect(service.alertsView().rev).toBe(empty.rev)
+    const created = service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    const id = created.ok ? created.id! : ''
+    const armed = service.alertsView()
+    expect(armed.rev).not.toBe(empty.rev)
+    expect(armed.alerts.map((alert) => alert.id)).toEqual([id])
+    expect(armed.unjudged).toEqual([])
+    setSources([{ ...info, state: 'unavailable' }])
+    const down = service.alertsView()
+    expect(down.unjudged).toEqual([id])
+    expect(down.rev).not.toBe(armed.rev)
+    setSources([info])
+    expect(service.alertsView().unjudged).toEqual([])
+    advance(1000)
+    trade(90)
+    trade(110)
+    const fired = service.alertsView()
+    expect(fired.log).toHaveLength(1)
+    expect(fired.alerts[0]?.status).toBe('triggered')
+    expect(fired.unjudged).toEqual([])
+  })
+
+  it('建告警时服务没有这个品种的行情源：照实回答，不建成一条永远不触发的告警', async () => {
+    const { service, setSources } = await build()
+    const refused = service.act({ type: 'create', symbol: 'BTCUSDT.BINANCE', condition: 'above', price: 100 })
+    expect(refused).toMatchObject({ ok: false, message: { id: 'service.alerts.noSource' } })
+    expect(service.alertsView().alerts).toEqual([])
+    // 校验的问题先于行情源的问题说（价格不对不用先去看行情源）。
+    expect(service.act({ type: 'create', symbol: 'BTCUSDT.BINANCE', condition: 'above', price: 0 })).toMatchObject({
+      ok: false,
+      message: { id: 'alerts.rule.priceBelowZero' },
+    })
+    // 恢复一条停掉的告警时来源已经没了：同样的回答，告警保持停止。
+    const created = service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    const id = created.ok ? created.id! : ''
+    service.act({ type: 'stop', id })
+    setSources([])
+    expect(service.act({ type: 'resume', id })).toMatchObject({ ok: false, message: { id: 'service.alerts.noSource' } })
+    expect(service.alertsView().alerts[0]?.status).toBe('stopped')
   })
 
   it('没有任何数据时视图是空的，不编数', async () => {

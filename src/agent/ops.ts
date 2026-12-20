@@ -30,6 +30,7 @@ import { DROP_ZONES, isDropZone } from '../workspace/pane/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
+import { alertMirror } from '../connections/service/alerts-mirror'
 import { datasetHealth, lookupSymbol } from './dataset-lookup'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
@@ -483,8 +484,11 @@ export const OPS = {
     const setting = controller.store.state.prefs.agentReplyLanguage
     return { setting, language: resolveAgentReplyLanguage(setting, i18n.locale) }
   }),
-  /** 价格告警（跟账户走）与触发记录。 */
-  alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+  /** 价格告警与触发记录：本机服务里的那一份（页面读到的镜像）；连不上时是空簿，不拿旧的冒充现在的。 */
+  alerts: read('state', PLATFORM, () => {
+    const { book, link } = alertMirror.get()
+    return structuredClone(link === 'online' ? book : { alerts: [], log: [] })
+  }),
   i18n: {
     /**
      * 查一条界面文案（#1469，检查模式的对外一半）：传 id 或 zh-CN 源文，返回 `{ id, source, translation, origin }`，找不到是 null。
@@ -885,8 +889,8 @@ export const OPS = {
     entry: (action) => ({ symbolFavorites: true, action }),
     run: ({ controller }, action) => controller.symbolFavoriteAction(action),
   }),
-  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
-  alert: write<[action: AlertAction], ActionResult>({
+  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。告警在本机服务里判断，连不上本机服务时回失败。 */
+  alert: write<[action: AlertAction], Promise<ActionResult>>({
     resource: 'watch',
     queue: (_controller, action) => {
       const { type } = action

@@ -7,6 +7,7 @@ import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useSelector } from '@tanstack/react-store'
+import { useAlertBook } from '../../connections/service/use-alert-mirror'
 import { Bell, Flag, StickyNote } from 'lucide-react'
 import { productName, venueById } from '@katanaview/market/catalog'
 import {
@@ -298,7 +299,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const [dragging, setDragging] = useState<string[] | null>(null)
   const [over, setOver] = useState<DropOver | null>(null)
   const { flashes, done } = usePriceFlash(rows)
-  const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
+  const alertBook = useAlertBook()
   // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
   const armed = new Map<string, number>()
   for (const alert of alertBook.alerts)

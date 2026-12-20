@@ -23,7 +23,7 @@ import type { SoundEventPrefs } from './alerts/sound-events'
 import type { SymbolNotes } from './symbol/symbol-notes'
 import type { IndicatorTemplate } from './settings/indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing/drawing-tools'
-import type { AlertAction, AlertBook } from '@katanaview/alerts'
+import type { AlertAction } from '@katanaview/alerts'
 import type { LinkBus } from './link-bus'
 import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './order/targets'
@@ -69,7 +69,6 @@ export type Prefs = {
   /** 各个 Agent 的权限（决策记录 0018）：只有界面能改。 */
   agentPermissions: AgentPermissions
   watchlists: Watchlist[]
-  alerts: AlertBook
   /** 告警线的颜色、只画生效的、弹出提示与系统通知（设置 › 告警）。 */
   alertPrefs: AlertPrefs
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
@@ -184,8 +183,8 @@ export type PanelHost = {
   setSymbolNote: (symbol: string, text: string) => ActionResult
   /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
-  /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
-  alertAction: (action: AlertAction) => ActionResult
+  /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它；告警在本机服务里，所以是异步的，连不上回失败。 */
+  alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
   /**

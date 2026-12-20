@@ -1430,6 +1430,21 @@ html.is-pane-dragging * {
   flex: none;
   width: 260px;
 }
+/* 到期：「不过期」开关在上，关掉后下面出日期时间框。 */
+.kc-alert-expiry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-block: 8px;
+}
+.kc-alert-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
 /* 上涨下跌：幅度、单位、窗口排一行。 */
 .kc-alert-move {
   display: flex;

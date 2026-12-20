@@ -89,10 +89,6 @@ msgid "到期"
 msgstr "到期"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "只在页面开着时判断；关了页面不触发。"
-msgstr "只在页面开着时判断；关了页面不触发。"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "启用：{where} {code} {alertName}"
 
@@ -193,6 +189,10 @@ msgid "时刻"
 msgstr "时刻"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "暂时没法判断"
+msgstr "暂时没法判断"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "未选品种"
 msgstr "未选品种"
 
@@ -201,6 +201,10 @@ msgstr "未选品种"
 msgctxt "列头"
 msgid "条件"
 msgstr "条件"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "正在读取提醒…"
+msgstr "正在读取提醒…"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "每分钟最多一次"
@@ -250,6 +254,10 @@ msgid "生效"
 msgstr "生效"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "由本机服务判断，页面关着也触发。"
+msgstr "由本机服务判断，页面关着也触发。"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "看全部"
 
@@ -289,6 +297,10 @@ msgstr "还没有提醒"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有触发记录"
 msgstr "还没有触发记录"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "连上以后这里自己恢复；服务没开时提醒不会触发。"
+msgstr "连上以后这里自己恢复；服务没开时提醒不会触发。"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"

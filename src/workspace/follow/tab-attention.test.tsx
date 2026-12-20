@@ -3,6 +3,7 @@ import type { AlertTrigger } from '@katanaview/alerts'
 import type { Trade } from '@katanaview/ledger'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
+import type { AlertMirror } from '../../connections/service/alerts-mirror'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
@@ -100,11 +101,19 @@ describe('页签上的记号', () => {
 })
 
 const trigger = (id: string, symbol: string) => ({ id, alert: 'a1', symbol, at: 1, last: 1 }) as AlertTrigger
-const pushLog = (controller: ReturnType<typeof createConsoleController>, entries: AlertTrigger[]) =>
-  controller.store.setState((state) => ({
-    ...state,
-    prefs: { ...state.prefs, alerts: { ...state.prefs.alerts, log: [...entries, ...state.prefs.alerts.log] } },
-  }))
+/** 假的告警镜像：fire 把一批新触发报给订阅的人（真镜像第一次读到的旧记录不报，这里也就不报）。 */
+const alertFeed = () => {
+  const listeners = new Set<(fired: readonly AlertTrigger[]) => void>()
+  return {
+    onFired: (listener: (fired: readonly AlertTrigger[]) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    fire: (entries: AlertTrigger[]) => {
+      for (const listener of listeners) listener(entries)
+    },
+  }
+}
 
 /** 假的台账与执行客户端：只有成交这一路要的几样。 */
 function fakeFills() {
@@ -125,7 +134,11 @@ function fakeFills() {
   }
 }
 
-function follow(controller: ReturnType<typeof createConsoleController>, fills = fakeFills()) {
+function follow(
+  controller: ReturnType<typeof createConsoleController>,
+  fills = fakeFills(),
+  alerts: Pick<AlertMirror, 'onFired'> = alertFeed(),
+) {
   const tab = followTabAttention(
     {
       store: controller.store,
@@ -133,18 +146,19 @@ function follow(controller: ReturnType<typeof createConsoleController>, fills = 
       ledger: fills.ledger as never,
       execution: fills.execution as never,
     },
-    { sourceOf: (symbol) => (symbol === SYMBOL ? 'src-sim' : null) },
+    { sourceOf: (symbol) => (symbol === SYMBOL ? 'src-sim' : null), alerts },
   )
   return { tab, fills }
 }
 
 describe('事件源', () => {
-  it('告警：触发记录新长出来的条目点亮同品种的图表与告警面板；打开页面时已有的不算', () => {
+  it('告警：镜像报来的新触发点亮同品种的图表与告警面板；订之前的旧触发不算', () => {
     const { controller, chart, alerts, marks } = setup()
-    pushLog(controller, [trigger('t0', SYMBOL)])
-    const { tab } = follow(controller)
+    const feed = alertFeed()
+    feed.fire([trigger('t0', SYMBOL)])
+    const { tab } = follow(controller, fakeFills(), feed)
     expect(marks()).toEqual({})
-    pushLog(controller, [trigger('t1', SYMBOL), trigger('t2', 'OTHER.SIM')])
+    feed.fire([trigger('t1', SYMBOL), trigger('t2', 'OTHER.SIM')])
     expect(marks()).toEqual({ [chart]: { alert: 1 }, [alerts]: { alert: 2 } })
     tab.stop()
   })

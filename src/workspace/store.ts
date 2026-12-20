@@ -39,6 +39,7 @@ import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/a
 import { normalizeAliceUrl } from '../connections/agent/alice'
 import { applyWhiteboard } from '../panels/kit/whiteboard-model'
 import { alertActionResult } from '../panels/kit/alerts/alert-result'
+import { alertsOffline, runAlertAction } from '../connections/service/alerts-mirror'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
@@ -109,8 +110,7 @@ import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type Display
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import { decodeCloseMute, type CloseMute } from './close/close-confirm'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
-import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
-import { describeRule } from '../panels/kit/alerts/alerts'
+import type { AlertAction } from '@katanaview/alerts'
 import {
   applySymbolFavoriteAction,
   decodeSymbolFavorites,
@@ -290,7 +290,6 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
-    alerts: decodeAlerts(null),
     alertPrefs: decodeAlertPrefs(null),
     targets: [],
     sound: decodeSoundSettings(null),
@@ -338,7 +337,6 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
-      alerts: decodeAlerts(value.alerts),
       alertPrefs: decodeAlertPrefs(value.alertPrefs),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
@@ -1906,31 +1904,16 @@ export function createConsoleController(
      * （window.katana.risk.status），不能设、改、删限额。存储与越限状态的写入口在 Gateway 里。
      */
     riskAction: (action: RiskActionInput): Promise<RiskResult> => execution.risk.action(action),
-    /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
-    alertAction: (action: AlertAction): ActionResult => {
-      const prefs = freshPrefs()
-      const { book, result } = applyAlertAction(
-        prefs.alerts,
-        action,
-        Date.now(),
-        () => `a-${crypto.randomUUID().slice(0, 8)}`,
-      )
-      if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
-      return alertActionResult(result)
-    },
-    /** 判定那一侧记进来的结果：触发了的、到期了的（只给告警判定用，不是用户的修改）。 */
-    recordAlerts: (fired: readonly { id: string; at: number; last: number }[], expired: readonly string[]) => {
-      const prefs = freshPrefs()
-      const book = recordAlerts(prefs.alerts, fired, expired, () => `t-${crypto.randomUUID().slice(0, 8)}`)
-      if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
-      // 照 TradingView 的告警日志：触发记品种、条件和成交价，到期记品种。只记真的生效过的（recordAlerts 对不在生效的不改）。
-      for (const hit of fired) {
-        const alert = prefs.alerts.alerts.find((item) => item.id === hit.id && item.status === 'active')
-        if (alert) log.info('alerts', `提醒触发：${alert.symbol} ${describeRule(alert, String)}（成交价 ${hit.last}）`)
-      }
-      for (const id of expired) {
-        const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
-        if (alert) log.warn('alerts', `提醒过期：${alert.symbol} ${describeRule(alert, String)}`)
+    /**
+     * UI 与 Agent 共用：价格告警的任何修改都只走这里。告警簿与判定都在本机服务里（决策记录 0041），这里只把修改发过去；
+     * 连不上本机服务就回失败，不在页面里存一份。
+     */
+    alertAction: async (action: AlertAction): Promise<ActionResult> => {
+      const outcome = await runAlertAction(action)
+      if (outcome.ok) return alertActionResult(outcome.result)
+      return {
+        ok: false,
+        message: outcome.reason === 'offline' ? alertsOffline() : t`本机服务没有接受这次修改`,
       }
     },
     /** 确认门槛（全局一个，图、盘口、仓位簿、下单面板共用）：从存储现读再改。 */

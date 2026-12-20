@@ -20,8 +20,8 @@ import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/alerts/sound-events'
-import { startAlertMonitor } from './workspace/monitors/alert-monitor'
-import { publishAlerts } from './shell/alerts/alert-inbox'
+import { alertMirror } from './connections/service/alerts-mirror'
+import { followAlertLog } from './workspace/monitors/alert-log'
 import { notifyDesktop } from './shell/alerts/alert-notify'
 import { followAppearance } from './workspace/follow/follow-appearance'
 import { followDisplayZone } from './workspace/follow/follow-display-zone'
@@ -120,33 +120,34 @@ import.meta.hot?.dispose(stopHotkeys)
 // 扩展包登记的语言包、配色、帮助并进现有的目录（#2058）；分析工具与看板模板用到时才取，同一份清单。
 const stopPacks = followPacks()
 import.meta.hot?.dispose(stopPacks)
-// 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
-// 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
-let stopAlerts = () => {}
+// 价格告警只在本机服务里判断（决策记录 0041，页面关着也触发）；页面读一份镜像，触发了在日志里记一条、弹提示（AlertToasts）。
+// 提示音与系统通知几个标签页只发一遍：Web Locks 选一个（那一个关了下一个接上），在后台也发；没有 Web Locks 的浏览器每个标签页各发各的。
+const stopAlertMirror = alertMirror.start()
+import.meta.hot?.dispose(stopAlertMirror)
+const stopAlertLog = followAlertLog(alertMirror)
+import.meta.hot?.dispose(stopAlertLog)
+let stopAlertVoice = () => {}
 const releaseAlerts = new AbortController()
-const watchAlerts = () =>
-  startAlertMonitor(controller, {
-    onFire: (fired) => {
-      playEvent('priceAlert')
-      notifyDesktop(controller, fired)
-      publishAlerts(controller, fired)
-    },
+const announceAlerts = () =>
+  alertMirror.onFired((fired) => {
+    playEvent('priceAlert')
+    notifyDesktop(controller, fired)
   })
 if ('locks' in navigator) {
   const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
   navigator.locks
-    .request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {
-      stopAlerts = watchAlerts()
+    .request('katana.console.alert-voice', { signal: releaseAlerts.signal }, async () => {
+      stopAlertVoice = announceAlerts()
       await released
-      stopAlerts()
+      stopAlertVoice()
     })
     .catch((error: unknown) => {
-      if (!releaseAlerts.signal.aborted) console.error('提醒判定停了', error)
+      if (!releaseAlerts.signal.aborted) console.error('提醒的提示音与通知停了', error)
     })
-} else stopAlerts = watchAlerts()
+} else stopAlertVoice = announceAlerts()
 import.meta.hot?.dispose(() => {
   releaseAlerts.abort()
-  stopAlerts()
+  stopAlertVoice()
 })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })

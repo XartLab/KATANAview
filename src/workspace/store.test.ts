@@ -23,6 +23,9 @@ import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings/settings-model'
+import { alertMirror } from '../connections/service/alerts-mirror'
+import { monitorClient } from '../connections/service/monitor'
+import { createFakeAlertService } from '../connections/service/test-alert-service'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
@@ -1266,33 +1269,44 @@ describe('控制台状态', () => {
     expect(createConsoleController(old).store.state.prefs.targets).toEqual([])
   })
 
-  it('价格提醒跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
+  it('价格提醒的修改发给本机服务，不存进个人偏好；Agent 走同一个入口；连不上回那句话', async () => {
+    const fake = createFakeAlertService()
+    vi.spyOn(monitorClient, 'act').mockImplementation(fake.act)
+    vi.spyOn(monitorClient, 'alerts').mockImplementation(fake.read)
     const { storage, controller } = setup()
     const api = connectTestAgent(controller)
-    const created = api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
-    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^a-/) })
-    const id = created.ok ? created.id! : ''
-    controller.recordAlerts([{ id, at: 1, last: 101 }], [])
-    const reloaded = createConsoleController(storage).store.state.prefs.alerts
-    expect(reloaded.alerts[0]).toMatchObject({ id, status: 'triggered', triggeredAt: 1 })
-    expect(reloaded.log).toEqual([expect.objectContaining({ alert: id, last: 101 })])
-    expect(api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '提醒不存在' })
+    const created = await api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^x-/) })
+    expect(fake.book.alerts).toHaveLength(1)
+    // 写完镜像立刻跟上（界面不等下一次轮询）。
+    expect(alertMirror.get().book.alerts.map((item) => item.id)).toEqual([created.ok ? created.id : ''])
+    // 个人偏好里没有告警簿。
+    expect(storage.getItem(PREFS_STORAGE_KEY) ?? '').not.toContain('"alerts"')
+    expect(await api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '提醒不存在' })
     expect(api.history().map((entry) => entry.action.type)).toEqual(['create', 'resume'])
+    fake.down = true
+    expect(await controller.alertAction({ type: 'delete', id: 'x-1' })).toEqual({
+      ok: false,
+      message: '告警由本机服务判断，现在连不上',
+    })
+    expect(fake.book.alerts).toHaveLength(1)
+    // 旧存档里的 alerts 字段读档时忽略（不迁移、不保留兼容）。
+    const old = memory()
+    old.setItem(PREFS_STORAGE_KEY, JSON.stringify({ alerts: { alerts: [{ id: 'old' }], log: [] } }))
+    expect(createConsoleController(old).store.state.prefs).not.toHaveProperty('alerts')
   })
 
-  it('两个标签页都改提醒（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
-    const { storage, controller: a } = setup()
-    const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
-    const b = createConsoleController(storage)
-    // B 新建一条；A 还没收到存储事件就记进来一次触发。
-    b.alertAction({ type: 'create', symbol: 'SIM2USDT-PERP.SIM', condition: 'below', price: 50 })
-    a.recordAlerts([{ id: first.ok ? first.id! : '', at: 1, last: 101 }], [])
-    const saved = createConsoleController(storage).store.state.prefs.alerts
-    expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([
-      ['SIM1USDT-PERP.SIM', 'triggered'],
-      ['SIM2USDT-PERP.SIM', 'active'],
-    ])
-    expect(saved.log).toHaveLength(1)
+  it('服务没有这个品种的行情源：建告警时回服务的话，不建', async () => {
+    const fake = createFakeAlertService()
+    fake.unserved.add('NOPE.SIM')
+    vi.spyOn(monitorClient, 'act').mockImplementation(fake.act)
+    vi.spyOn(monitorClient, 'alerts').mockImplementation(fake.read)
+    const { controller } = setup()
+    expect(await controller.alertAction({ type: 'create', symbol: 'NOPE.SIM', condition: 'above', price: 1 })).toEqual({
+      ok: false,
+      message: '本机服务没有这个品种的行情源，没法判断',
+    })
+    expect(fake.book.alerts).toEqual([])
   })
 
   it('别的标签页改了个人偏好：收到后换成存储里的那份', () => {

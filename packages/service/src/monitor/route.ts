@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 监控与告警的 HTTP 接口（#1991 M1），只给 ui 角色（agent 角色一律 403：告警的渠道与静默是人的事），只有主范围有（测试车道没有）：
 //   GET    /monitor                          现状：连接与引擎的灯、实例表（含同步与额度）、事件流（异常在前）、告警（价格告警簿、规则、静默、渠道、投递记录）
+//   GET    /monitor/alerts[?rev=<指纹>]     页面只读的价格告警镜像（轻：{rev, at, alerts, log, escalated, unjudged}）；rev（或 If-None-Match）跟现在的一样回 304、没有正文
 //   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction），回 AlertResult
 //   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
@@ -64,6 +65,17 @@ export async function routeMonitor(
       return method === 'GET' ? reply(200, service.view()) : reply(405, { error: 'method_not_allowed' })
     const [kind, id, action] = parts
     if (kind === 'alerts' && parts.length === 1) {
+      if (method === 'GET') {
+        const view = service.alertsView()
+        const known = new URL(request.url ?? '', 'http://localhost').searchParams.get('rev')
+        const header = request.headers['if-none-match']
+        if (known === view.rev || header === view.rev || header === `"${view.rev}"`) {
+          response.writeHead(304, { 'cache-control': 'no-store', ...cors })
+          response.end()
+          return true
+        }
+        return reply(200, view)
+      }
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readJson(request, MAX_BODY)
       if (!isRecord(body) || !isRecord(body.action) || typeof body.action.type !== 'string')

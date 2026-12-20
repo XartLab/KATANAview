@@ -168,6 +168,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         <MonitorView
           engineIdle={idleKind}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
+          onNewAlert={() =>
+            ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
+          }
         />
       )}
       {hosted && <TaskRuns />}
