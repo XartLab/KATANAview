@@ -13,7 +13,8 @@ import { TIERS } from '../monitor/events.ts'
 import { checkDestination, type WebhookPreset } from './webhook.ts'
 import type { Destination, Silence } from './router.ts'
 
-const PRESETS: readonly WebhookPreset[] = ['feishu', 'discord', 'telegram', 'json']
+const PRESETS: readonly WebhookPreset[] = ['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram', 'json']
+const DESTINATION_ID = /^d[0-9a-f]{8}$/
 export const MAX_RULES = 50
 export const MAX_SILENCES = 50
 export const MAX_DESTINATIONS = 10
@@ -29,12 +30,14 @@ export type HealthRule = {
   /** 读数大于等于它就触发。 */
   threshold: number
   tier: Tier
+  /** 只发给这几个渠道（渠道 id）；不写是所有开着的渠道。 */
+  destinations?: string[]
 }
 
 export type DestinationMeta = { id: string; name: string; preset: WebhookPreset; chatId?: string; enabled: boolean }
 
-/** 界面看到的渠道：不含地址，只有主机名（认得出是哪个）。 */
-export type DestinationView = DestinationMeta & { host: string | null }
+/** 界面看到的渠道：不含地址与密钥，只有主机名（认得出是哪个）和有没有设签名密钥。 */
+export type DestinationView = DestinationMeta & { host: string | null; signed: boolean }
 
 type Stored = { v: 1; prices: AlertBook; rules: HealthRule[]; silences: Silence[]; destinations: DestinationMeta[] }
 
@@ -51,7 +54,22 @@ export function decodeRule(value: unknown): HealthRule | null {
   if (metric !== 'errors' && metric !== 'latencyP95') return null
   if (!finite(threshold) || threshold <= 0) return null
   if (!TIERS.includes(tier as Tier)) return null
-  return { id, name: name.trim(), target, metric, threshold, tier: tier as Tier }
+  const picked = Array.isArray(value.destinations)
+    ? [
+        ...new Set(
+          value.destinations.filter((item): item is string => typeof item === 'string' && DESTINATION_ID.test(item)),
+        ),
+      ]
+    : []
+  return {
+    id,
+    name: name.trim(),
+    target,
+    metric,
+    threshold,
+    tier: tier as Tier,
+    ...(picked.length > 0 ? { destinations: picked.slice(0, MAX_DESTINATIONS) } : {}),
+  }
 }
 
 export function decodeSilence(value: unknown): Silence | null {
@@ -73,8 +91,7 @@ export function decodeSilence(value: unknown): Silence | null {
 function decodeMeta(value: unknown): DestinationMeta | null {
   if (!isRecord(value)) return null
   const { id, name, preset, chatId, enabled } = value
-  if (typeof id !== 'string' || !/^d[0-9a-f]{8}$/.test(id) || typeof name !== 'string' || name.trim() === '')
-    return null
+  if (typeof id !== 'string' || !DESTINATION_ID.test(id) || typeof name !== 'string' || name.trim() === '') return null
   if (!PRESETS.includes(preset as WebhookPreset)) return null
   return {
     id,
@@ -102,6 +119,7 @@ export type AlertStore = {
     url: string
     preset: WebhookPreset
     chatId?: string
+    secret?: string
   }): DestinationView | { error: string }
   removeDestination(id: string): boolean
   setEnabled(id: string, enabled: boolean): boolean
@@ -151,6 +169,12 @@ export function createAlertStore(options: {
     const read = vault.read(vaultName(id))
     return read.ok && isRecord(read.value) && typeof read.value.url === 'string' ? read.value.url : null
   }
+  const secretOf = (id: string): string | null => {
+    const read = vault.read(vaultName(id))
+    return read.ok && isRecord(read.value) && typeof read.value.secret === 'string' && read.value.secret !== ''
+      ? read.value.secret
+      : null
+  }
   const hostOf = (id: string): string | null => {
     const url = urlOf(id)
     try {
@@ -169,8 +193,13 @@ export function createAlertStore(options: {
     rules: () => rules,
     addRule(input) {
       if (rules.length >= MAX_RULES) return { error: 'too_many' }
-      const rule = decodeRule({ ...input, id: newId() })
-      if (!rule) return { error: 'invalid' }
+      const decoded = decodeRule({ ...input, id: newId() })
+      if (!decoded) return { error: 'invalid' }
+      // 选的渠道要是存在的；选了却一个都对不上，是填错了，不悄悄改成「全发」。
+      const known = decoded.destinations?.filter((item) => metas.some((meta) => meta.id === item))
+      if (decoded.destinations && known?.length === 0) return { error: 'invalid' }
+      const { destinations: _picked, ...plain } = decoded
+      const rule: HealthRule = known && known.length > 0 ? { ...plain, destinations: known } : plain
       rules = [...rules, rule]
       save()
       return rule
@@ -198,20 +227,29 @@ export function createAlertStore(options: {
       save()
       return true
     },
-    destinations: () => metas.map((meta) => ({ ...meta, host: hostOf(meta.id) })),
+    destinations: () => metas.map((meta) => ({ ...meta, host: hostOf(meta.id), signed: secretOf(meta.id) !== null })),
     resolved: () =>
       metas.flatMap((meta) => {
         const url = urlOf(meta.id)
-        return url ? [{ ...meta, url }] : []
+        const secret = secretOf(meta.id)
+        return url ? [{ ...meta, url, ...(secret ? { secret } : {}) }] : []
       }),
     resolve(id) {
       const meta = metas.find((item) => item.id === id)
       const url = meta ? urlOf(id) : null
-      return meta && url ? { ...meta, url } : null
+      const secret = meta ? secretOf(id) : null
+      return meta && url ? { ...meta, url, ...(secret ? { secret } : {}) } : null
     },
     addDestination(input) {
       if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
-      const problem = checkDestination({ name: input.name, url: input.url, preset: input.preset, chatId: input.chatId })
+      const secret = input.secret?.trim() || undefined
+      const problem = checkDestination({
+        name: input.name,
+        url: input.url,
+        preset: input.preset,
+        chatId: input.chatId,
+        secret,
+      })
       if (problem) return { error: problem }
       if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
       const id = `d${newId()
@@ -222,7 +260,7 @@ export function createAlertStore(options: {
       const meta = decodeMeta({ id, name: input.name, preset: input.preset, chatId: input.chatId, enabled: true })
       if (!meta) return { error: 'invalid' }
       try {
-        vault.write(vaultName(id), { url: input.url })
+        vault.write(vaultName(id), { url: input.url, ...(secret ? { secret } : {}) })
       } catch {
         // 写失败：不存半截配置（有名字没地址）；不带异常内容，免得带出地址。
         vault.remove(vaultName(id))
@@ -230,13 +268,20 @@ export function createAlertStore(options: {
       }
       metas = [...metas, meta]
       save()
-      return { ...meta, host: hostOf(id) }
+      return { ...meta, host: hostOf(id), signed: secret !== undefined }
     },
     removeDestination(id) {
       const before = metas.length
       metas = metas.filter((meta) => meta.id !== id)
       if (metas.length === before) return false
       vault.remove(vaultName(id))
+      // 规则里选了它的：去掉这一项；选的渠道全没了就回到「所有开着的渠道」，不让告警没处可去。
+      rules = rules.map((rule) => {
+        if (!rule.destinations?.includes(id)) return rule
+        const { destinations, ...rest } = rule
+        const left = destinations.filter((item) => item !== id)
+        return left.length > 0 ? { ...rest, destinations: left } : rest
+      })
       save()
       return true
     },

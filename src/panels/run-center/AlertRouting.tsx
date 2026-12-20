@@ -16,6 +16,7 @@ import { Segmented } from '../../ui/Segmented'
 import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
 import { describeRule } from '../kit/alerts/alerts'
 import { Button } from '../../ui/Button'
+import { ChannelMark } from '../../ui/ChannelMark'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 
@@ -294,7 +295,10 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
   const [target, setTarget] = useState('instance:*')
   const [threshold, setThreshold] = useState('3')
+  const [only, setOnly] = useState<readonly string[]>([])
   const rules = view.alerts.rules
+  const channels = view.alerts.destinations
+  const nameOf = (id: string) => channels.find((channel) => channel.id === id)?.name
   return (
     <div className="kc-mon-group" role="group" aria-label={t`监控规则`}>
       <h5>{t`监控规则`}</h5>
@@ -307,6 +311,7 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
               <strong>{rule.name}</strong>
               <span>
                 {rule.target} · {rule.metric === 'errors' ? t`窗口内错误数` : t`延迟 p95`} ≥ {rule.threshold}
+                {rule.destinations && ` · ${t`只发给 ${rule.destinations.map(nameOf).filter(Boolean).join('、')}`}`}
               </span>
               <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
                 {t`删除`}
@@ -326,9 +331,11 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
               metric: 'errors',
               threshold: Number(threshold),
               tier: 'action',
+              ...(only.length > 0 ? { destinations: [...only] } : {}),
             }),
             t`规则已保存`,
           )
+          setOnly([])
         }}
       >
         <TextInput
@@ -344,6 +351,29 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
           value={threshold}
           onChange={(event) => setThreshold(event.target.value)}
         />
+        {channels.length > 0 && (
+          <div className="kc-chan-only" role="group" aria-label={t`这条规则发给哪些渠道`}>
+            <small>
+              {only.length === 0 ? t`发给所有开着的渠道；点下面的渠道可改成只发给它们` : t`只发给选中的渠道`}
+            </small>
+            <div className="kc-chan-picks">
+              {channels.map((channel) => (
+                <button
+                  key={channel.id}
+                  type="button"
+                  className="kc-chan-pick"
+                  aria-pressed={only.includes(channel.id)}
+                  onClick={() =>
+                    setOnly(only.includes(channel.id) ? only.filter((id) => id !== channel.id) : [...only, channel.id])
+                  }
+                >
+                  <ChannelMark preset={channel.preset} size={20} />
+                  {channel.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Button type="submit" size="sm">
           {t`加「错误率超限」规则`}
         </Button>

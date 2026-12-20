@@ -19,7 +19,7 @@ import { ChannelMark } from '../../ui/ChannelMark'
 import { Toggle } from '../../ui/Toggle'
 import { TextInput } from '../../ui/TextInput'
 
-// 「设置 › 推送渠道」的内容：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）和最近的推送。
+// 「设置 › 通知渠道」的内容：渠道（Webhook：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON）和最近的推送。
 // 渠道只管「发到哪」：开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用再逐条配；
 // 价格提醒、监控规则、静默在运行中心的「告警规则」里（AlertRouting.tsx）。渠道的地址是秘密：只存进服务的保险箱，
 // 保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。
@@ -110,27 +110,36 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const [finding, setFinding] = useState(false)
   const [lookupNote, setLookupNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [help, setHelp] = useState<'feishu' | 'discord' | 'telegram' | null>(null)
+  const [secret, setSecret] = useState('')
+  const [help, setHelp] = useState<Exclude<Destination['preset'], 'json'> | null>(null)
   const open = adding || list.length === 0
   const names: Record<Destination['preset'], string> = {
     feishu: t`飞书`,
+    wecom: t`企业微信`,
+    dingtalk: t`钉钉`,
+    slack: 'Slack',
     discord: 'Discord',
     telegram: 'Telegram',
     json: t`通用 JSON 地址`,
   }
   const how = {
-    feishu: t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。`,
+    feishu: t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。`,
+    wecom: t`企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。`,
+    dingtalk: t`钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安全设置选「加签」，复制 Webhook 地址和以 SEC 开头的密钥。`,
+    slack: t`Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。`,
     discord: t`Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
     telegram: t`Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。`,
   }
   const found = detectChannel(input)
   const preset = found.preset
   const needChat = preset === 'telegram'
+  const canSign = preset === 'feishu' || preset === 'dingtalk'
   const ready = preset !== null && (!needChat || chatId !== '')
   const reset = () => {
     setInput('')
     setChats(null)
     setChatId('')
+    setSecret('')
     setLookupNote(null)
     setAdding(false)
   }
@@ -138,6 +147,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
     setInput(value)
     setChats(null)
     setChatId('')
+    setSecret('')
     setLookupNote(null)
   }
   const findChats = async () => {
@@ -172,6 +182,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
       url: preset === 'telegram' ? `https://api.telegram.org/bot${found.secret}/sendMessage` : found.secret,
       preset,
       ...(preset === 'telegram' ? { chatId } : {}),
+      ...(canSign && secret.trim() !== '' ? { secret: secret.trim() } : {}),
     })
     const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
     if (!added.ok || !id) {
@@ -212,6 +223,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                 <strong>{item.name}</strong>
                 <small>
                   {item.enabled ? t`已开启` : t`已关闭`} · {item.host ?? t`地址读不出来`}
+                  {item.signed ? ` · ${t`已加签`}` : ''}
                 </small>
               </span>
               <Toggle
@@ -264,7 +276,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
             <SecretInput
               value={input}
               onValue={change}
-              placeholder={t`飞书、Discord 的 Webhook 地址，或 Telegram 的 Bot Token`}
+              placeholder={t`Webhook 地址，或 Telegram 的 Bot Token`}
               lead={<ChannelMark preset={preset} size={24} />}
             />
             <small>
@@ -278,7 +290,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
           {input.trim() === '' && (
             <div className="kc-chan-how">
               <div className="kc-chan-picks" role="group" aria-label={t`地址去哪拿`}>
-                {(['feishu', 'discord', 'telegram'] as const).map((id) => (
+                {(['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram'] as const).map((id) => (
                   <button
                     key={id}
                     type="button"
@@ -293,6 +305,17 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               </div>
               {help && <small>{how[help]}</small>}
             </div>
+          )}
+          {canSign && (
+            <label className="kc-mon-field">
+              <span>{t`签名密钥（可选）`}</span>
+              <SecretInput value={secret} onValue={setSecret} placeholder={t`机器人开了签名校验才要填`} />
+              <small>
+                {preset === 'feishu'
+                  ? t`飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。`
+                  : t`钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。`}
+              </small>
+            </label>
           )}
           {needChat && (
             <div className="kc-mon-field">

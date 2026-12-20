@@ -5,7 +5,7 @@
 //   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
-//   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations             {name, url, preset, chatId?, secret?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
 //   POST   /monitor/destinations/telegram-chats {token}       机器人收到过消息的对话 → {ok, chats:[{id,title}]} 或 {ok:false, reason}
 //   POST   /monitor/destinations/<id>/enabled {enabled}       开关
 //   POST   /monitor/destinations/<id>/test                    发一条测试消息，回 {ok, reason?}
@@ -116,6 +116,7 @@ export async function routeMonitor(
             url: body.url,
             preset: body.preset as never,
             ...(typeof body.chatId === 'string' && body.chatId !== '' ? { chatId: body.chatId } : {}),
+            ...(typeof body.secret === 'string' && body.secret !== '' ? { secret: body.secret } : {}),
           }),
         )
       }

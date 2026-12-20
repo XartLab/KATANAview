@@ -64,10 +64,11 @@ export type MonitorEvent = {
 export type Destination = {
   id: string
   name: string
-  preset: 'feishu' | 'discord' | 'telegram' | 'json'
+  preset: 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json'
   chatId?: string
   enabled: boolean
   host: string | null
+  signed: boolean
 }
 export type HealthRule = {
   id: string
@@ -76,6 +77,7 @@ export type HealthRule = {
   metric: 'errors' | 'latencyP95'
   threshold: number
   tier: Tier
+  destinations?: string[]
 }
 export type Silence = { id: string; from: number; to: number; code?: string; subject?: string; note: string }
 export type Delivery = {
@@ -191,8 +193,13 @@ export function createMonitorClient(
     ack: (id: string) => write(`/monitor/ack/${encodeURIComponent(id)}`, 'POST'),
     addSilence: (silence: Omit<Silence, 'id'>) => write('/monitor/silences', 'POST', silence),
     removeSilence: (id: string) => write(`/monitor/silences/${encodeURIComponent(id)}`, 'DELETE'),
-    addDestination: (input: { name: string; url: string; preset: Destination['preset']; chatId?: string }) =>
-      write('/monitor/destinations', 'POST', input),
+    addDestination: (input: {
+      name: string
+      url: string
+      preset: Destination['preset']
+      chatId?: string
+      secret?: string
+    }) => write('/monitor/destinations', 'POST', input),
     removeDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}`, 'DELETE'),
     setDestinationEnabled: (id: string, enabled: boolean) =>
       write(`/monitor/destinations/${encodeURIComponent(id)}/enabled`, 'POST', { enabled }),

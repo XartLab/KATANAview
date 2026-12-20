@@ -124,6 +124,11 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       }
     },
     isOpen: (key) => events.open(key),
+    // 监控规则的事件键是 alert.health:<规则号>:<组件>：规则选了渠道就只发给它们。
+    routeOf: (event) => {
+      const [code, ruleId] = event.key?.split(':') ?? []
+      return code === 'alert.health' ? store.rules().find((rule) => rule.id === ruleId)?.destinations : undefined
+    },
     sendOptions: options.sendOptions,
     failed: (destination, reason) =>
       events.append({ tier: 'notice', code: 'channel.failed', subject: destination, detail: reason }),

@@ -87,6 +87,8 @@ export type RouterOptions = {
   publish: (input: InboxInput) => void
   /** 这个事件的状况还没解除吗（升级前问）。 */
   isOpen: (key: string) => boolean
+  /** 这个事件只发给哪几个渠道（渠道 id，监控规则里选的）；返回 undefined 是所有开着的渠道。 */
+  routeOf?: (event: MonitorEvent) => readonly string[] | undefined
   send?: (destination: WebhookDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
   sendOptions?: SendOptions
   /** 渠道发送失败了，告诉事件流（notice 级，只进通知中心，不再推）。 */
@@ -95,7 +97,7 @@ export type RouterOptions = {
   escalateAfterMs?: number
 }
 
-type Group = { code: string; events: MonitorEvent[]; cancel: () => void }
+type Group = { code: string; route: readonly string[] | undefined; events: MonitorEvent[]; cancel: () => void }
 
 export function createRouter(options: RouterOptions): Router {
   const groupWait = options.groupWaitMs ?? GROUP_WAIT_MS
@@ -120,8 +122,10 @@ export function createRouter(options: RouterOptions): Router {
           (silence.subject === undefined || silence.subject === event.subject),
       )
 
-  const deliver = (events: readonly MonitorEvent[], escalated: boolean) => {
-    const targets = options.destinations().filter((destination) => destination.enabled)
+  const deliver = (events: readonly MonitorEvent[], escalated: boolean, route?: readonly string[]) => {
+    const targets = options
+      .destinations()
+      .filter((destination) => destination.enabled && (route === undefined || route.includes(destination.id)))
     const first = events[0]!
     const text = eventText(events, escalated)
     const data = {
@@ -166,7 +170,7 @@ export function createRouter(options: RouterOptions): Router {
     const group = groups.get(key)
     if (!group) return
     groups.delete(key)
-    deliver(group.events, false)
+    deliver(group.events, false, group.route)
     const at = options.now()
     for (const event of group.events)
       if (event.key) watching.set(event.key, { event, notifiedAt: at, escalated: false })
@@ -197,14 +201,17 @@ export function createRouter(options: RouterOptions): Router {
         ts: event.at,
       })
       if (event.tier !== 'action' || quiet) return
-      const existing = groups.get(event.code)
+      // 同一个事件码、同一批渠道的合并成一条；规则选了不同渠道的各发各的。
+      const route = options.routeOf?.(event)
+      const groupKey = route === undefined ? event.code : `${event.code}|${[...route].sort().join(',')}`
+      const existing = groups.get(groupKey)
       if (existing) {
         existing.events.push(event)
         return
       }
-      const group: Group = { code: event.code, events: [event], cancel: () => {} }
-      group.cancel = options.after(groupWait, () => flush(event.code))
-      groups.set(event.code, group)
+      const group: Group = { code: event.code, route, events: [event], cancel: () => {} }
+      group.cancel = options.after(groupWait, () => flush(groupKey))
+      groups.set(groupKey, group)
     },
     tick() {
       const now = options.now()
@@ -218,7 +225,7 @@ export function createRouter(options: RouterOptions): Router {
         if (silenced(item.event, now)) continue
         item.notifiedAt = now
         item.escalated = true
-        deliver([item.event], true)
+        deliver([item.event], true, options.routeOf?.(item.event))
       }
     },
     /** 推送后超时没人确认、已发过升级通知的事件键。 */

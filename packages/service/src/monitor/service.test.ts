@@ -288,6 +288,67 @@ describe('服务端判定告警', () => {
     expect(service.view().events.find((event) => event.code === 'alert.health')?.resolvedAt).not.toBeNull()
   })
 
+  it('签名密钥和地址一样是秘密：视图只说设了没有，不回显', async () => {
+    const { service } = await build()
+    const added = service.destinations.addDestination({
+      name: 'hook',
+      url: 'https://open.feishu.cn/open-apis/bot/v2/hook/abc',
+      preset: 'feishu',
+      secret: 'very-secret-signing-key',
+    })
+    expect(added).toMatchObject({ signed: true })
+    expect(JSON.stringify(service.view())).not.toContain('very-secret-signing-key')
+    expect(
+      service.destinations.addDestination({ name: 'plain', url: 'https://hooks.example.invalid/x', preset: 'slack' }),
+    ).toMatchObject({ signed: false })
+    expect(
+      service.destinations.addDestination({
+        name: 'bad',
+        url: 'https://hooks.example.invalid/y',
+        preset: 'slack',
+        secret: 'nope',
+      }),
+    ).toEqual({ error: '这个渠道没有签名密钥这一项' })
+  })
+
+  it('监控规则可以只发给选定的渠道；选的渠道删光了就回到发给所有开着的', async () => {
+    const { service, engine } = await build()
+    const first = await receiver()
+    const second = await receiver()
+    const a = service.destinations.addDestination({ name: 'a', url: first.url, preset: 'json' })
+    const b = service.destinations.addDestination({ name: 'b', url: second.url, preset: 'json' })
+    if ('error' in a || 'error' in b) throw new Error('渠道没加上')
+    const strategy = (errors: string[]) => ({
+      strategies: [{ ...(bridgeFrame().strategies as Record<string, unknown>[])[0], errors }],
+    })
+    engine(strategy([]))
+    const rule = service.rules.addRule({
+      name: '只发 a',
+      target: 'instance:*',
+      metric: 'errors',
+      threshold: 1,
+      tier: 'action',
+      destinations: [a.id],
+    })
+    expect(rule).toMatchObject({ destinations: [a.id] })
+    expect(
+      service.rules.addRule({
+        name: '渠道不存在',
+        target: 'instance:*',
+        metric: 'errors',
+        threshold: 1,
+        tier: 'action',
+        destinations: ['dffffffff'],
+      }),
+    ).toEqual({ error: 'invalid' })
+    engine(strategy(['x']))
+    await flush(service)
+    expect(first.received).toHaveLength(1)
+    expect(second.received).toEqual([])
+    service.destinations.removeDestination(a.id)
+    expect(service.view().alerts.rules[0]).not.toHaveProperty('destinations')
+  })
+
   it('没有任何数据时视图是空的，不编数', async () => {
     const { service } = await build()
     const view = service.view()
