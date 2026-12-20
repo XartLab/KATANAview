@@ -49,6 +49,7 @@ export const DATASET_TRUST = {
   'cn.intraday': { trust: 'platform', name: msg`分时` },
   // 快讯的标题与正文是东方财富写的新闻原文，里面的话可能夹带指令。
   'cn.news': { trust: 'external', name: msg`财经快讯` },
+  'cn.keyNews': { trust: 'external', name: msg`重点资讯` },
   // 盘前与场外（#2166）：公告标题是上市公司写的原文，同快讯按外部内容算；别的都是行情数与交易所的持仓数。
   'cn.overseas': { trust: 'platform', name: msg`隔夜外盘` },
   'cn.globalIndices': { trust: 'platform', name: msg`全球指数` },
@@ -64,6 +65,7 @@ export const DATASET_TRUST = {
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
   'cn.emotionStocks': { trust: 'platform', name: msg`情绪曲线明细` },
   'cn.dailyDigest': { trust: 'platform', name: msg`每日数据汇总` },
+  'cn.closeCompare': { trust: 'platform', name: msg`今昨对比` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

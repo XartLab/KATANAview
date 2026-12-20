@@ -93,6 +93,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-turnover-forecast': meta('theme', { w: 10, h: 5 }),
   'cn-stock-flow': meta('flow'),
   'cn-news': meta('news', { w: 10, h: 11 }),
+  // 20 × 16：半宽（40 列网格的 20 列），首屏两行卡片下面再露几行「更多」；起步值，没在不同屏宽下量过，同上表其他格子是取看板里的样子。
+  'cn-key-news': meta('news', { w: 20, h: 16 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
   'cn-reminders': meta('news', { w: 12, h: 11 }),
   'cn-morning-brief': meta('news'),
