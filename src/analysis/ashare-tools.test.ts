@@ -79,6 +79,8 @@ describe('A 股的内置工具', () => {
       'cn-board-rotation',
       'cn-board-strength',
       'cn-financials',
+      'cn-limit-desk',
+      'cn-turnover-forecast',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -318,7 +320,9 @@ describe('A 股的内置工具', () => {
       const value = await resolve<number>(context, call, (got) => typeof got === 'number')
       expect(value, key).toBeGreaterThanOrEqual(0)
     }
+    // 预测成交要本机服务的数据引擎，这里的前端测试环境没有它，下面单独核对绑定。
     for (const [key, call] of Object.entries(pulse.readings as Record<string, unknown>)) {
+      if (key === 'turnoverForecast') continue
       const value = await resolve<number>(context, call, (got) => typeof got === 'number')
       expect(Number.isFinite(value), key).toBe(true)
     }
@@ -342,7 +346,11 @@ describe('A 股的内置工具', () => {
       )
       expect(got).toBeGreaterThanOrEqual(0)
     }
-    expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow', 'turnoverForecast'])
+    // 预测成交绑 cn.turnoverProjection（算法在 data-engine，这里的前端测试环境没有原生模块，只核对绑定）。
+    expect(JSON.stringify((pulse.readings as Record<string, unknown>).turnoverForecast)).toContain(
+      'cn.turnoverProjection',
+    )
+    expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow'])
   })
 
   it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {

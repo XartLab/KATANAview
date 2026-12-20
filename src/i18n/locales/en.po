@@ -265,6 +265,11 @@ msgstr "Announced {0}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: card.count
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "{0} 家"
+msgstr "{0}"
+
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
 #: src/connections/agent/alice-sim.ts
@@ -508,6 +513,12 @@ msgstr "{0}/min"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "{0}填得不对。"
 msgstr "{0} is not valid."
+
+#. placeholder {0}: member.streak
+#. placeholder {0}: stock.streak
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "{0}板"
+msgstr "{0}B"
 
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/settings/MenuVersionInfo.tsx
@@ -3144,6 +3155,11 @@ msgstr "KATANA built-in analysis tool · Listed stocks each with their row of se
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-turnover-forecast.reference"
+msgstr "KATANA built-in analysis tool · Full-day two-market turnover estimated from the intraday pace of recent days, with how yesterday's limit-ups did today"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-stock-flow.reference"
 msgstr "KATANA built-in analysis tool · stocks ranked by main-force net inflow and outflow (modeled on the fupanba Stock Flow, data from Sina fund flow)"
 
@@ -3311,6 +3327,11 @@ msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-up
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and previous limit-up pools"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-desk.reference"
+msgstr "KATANA built-in analysis tool · Limit-ups grouped into theme cards (count, highest board, first boards, broken, catalyst) and a limit-up waterfall, searchable"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4533,8 +4554,8 @@ msgid "上边"
 msgstr "Above"
 
 #: src/analysis/board.ts
-msgid "上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队"
-msgstr "A market-pulse strip on top, theme cards in the middle (catalyst, members, limit-up reasons), and the limit-up timeline and board ladder below"
+msgid "上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里"
+msgstr "Market overview and turnover forecast on top, theme cards (count, highest board, first boards, broken, catalyst) and the limit-up waterfall below, searchable by stock, theme or reason; the limit-up timeline and ladder are in tabs"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4881,6 +4902,10 @@ msgstr "Total turnover"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "两市成交额 ÷ 近 20 个交易日均额"
 msgstr "Market turnover ÷ its 20-day average"
+
+#: src/analysis/ashare-tools.ts
+msgid "两市成交额按近几日分时节奏估全天，可悬停看任一分钟；附昨日涨停今日表现"
+msgstr "Full-day two-market turnover estimated from the intraday pace of recent days; hover to see any minute; with how yesterday's limit-ups trade today"
 
 #: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
@@ -5709,6 +5734,10 @@ msgstr "Transfer compression"
 msgid "伦敦"
 msgstr "London"
 
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "估算 · 按近 {days} 日分时节奏"
+msgstr "Estimate · pace of last {days} days"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -6017,6 +6046,10 @@ msgstr "Cross"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "全天"
 msgstr "Full day"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "全天每分钟的预测成交，虚线是上一个交易日全天"
+msgstr "Forecast turnover for every minute of the day; the dashed line is the previous trading day's total"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -6369,6 +6402,7 @@ msgid "关闭面板前确认"
 msgstr "Confirm before closing panels"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/connections/agent/agent-permissions.ts
 msgid "其他"
@@ -6377,6 +6411,10 @@ msgstr "Other"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "其他 {folded} 项"
 msgstr "Other ({folded} items)"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "典型完成"
+msgstr "Typical share"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/ui/loading-texts.ts
@@ -6424,6 +6462,7 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
 msgstr "Last seal"
@@ -6595,6 +6634,11 @@ msgstr "Recent pushes"
 #: src/analysis/RawDataView.tsx
 msgid "最近错误"
 msgstr "Last error"
+
+#. placeholder {0}: card.highest
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "最高 {0} 板"
+msgstr "Top {0}B"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -9428,6 +9472,10 @@ msgstr "Live or Demo Trading API keys; the environment must match the key. Choos
 msgid "实际"
 msgstr "Actual"
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "家数"
+msgstr "Count"
+
 #: src/workspace/store.ts
 msgid "宽度要是数"
 msgstr "Width must be a number"
@@ -9599,11 +9647,13 @@ msgid "导航"
 msgstr "Navigate"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "封住"
 msgstr "Sealed"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "封单额"
@@ -10104,6 +10154,10 @@ msgstr "Already open in this workspace; click to go to it"
 #: src/shell/workspace/MyStuff.tsx
 msgid "已恢复「{0}」"
 msgstr "Restored \"{0}\""
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "已成交"
+msgstr "Filled"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10783,6 +10837,7 @@ msgid "开始日期"
 msgstr "Start date"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "开板"
 msgstr "Opens"
@@ -10794,6 +10849,10 @@ msgstr ""
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "开模拟盘账户"
 msgstr "Open a paper account"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "开盘太早，暂不估算"
+msgstr "Too early after the open to estimate"
 
 #. placeholder {0}: slot('name')
 #: src/connections/agent/alice-sim.ts
@@ -10811,6 +10870,10 @@ msgstr "Opening auction"
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
 msgstr "Open account \"{name}\" ({currency})"
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "开过板"
+msgstr "Reopened"
 
 #: src/analysis/ashare-tools.ts
 msgid "开过板又封回涨停的票，最近封住的在上面"
@@ -12160,6 +12223,10 @@ msgstr "Search id, source, translation"
 msgid "搜模板名、说明或里面的工具，如「龙虎榜」"
 msgstr "Search names, descriptions or tools inside, e.g. \"Dragon-Tiger\""
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "搜涨停"
+msgstr "Search limit-ups"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "搜画图工具、指标、命令、设置…"
 msgstr "Search drawing tools, indicators, commands, settings…"
@@ -12228,6 +12295,10 @@ msgstr "Search settings"
 #: src/panels/CatalogItems.tsx
 msgid "搜索面板"
 msgstr "Search panels"
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "搜股票、代码、题材、原因"
+msgstr "Stock, code, theme or reason"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -13056,6 +13127,11 @@ msgstr "Session statistics"
 msgid "panel.analysis-tool.session-stats.title"
 msgstr "Session statistics"
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "时点未提供"
+msgstr "Time not provided"
+
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 #: src/shell/connections/SourceProbePane.tsx
@@ -13124,6 +13200,10 @@ msgstr "Previous limit-ups"
 #: src/connections/agent/alice-sim.ts
 msgid "昨日涨停今天平均 {0}，翻红率 {1}；首板晋级率 {2}。"
 msgstr ""
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "昨日涨停今日"
+msgstr "Yesterday's limit-ups today"
 
 #: src/connections/sources/dataset-names.ts
 msgid "昨日涨停今日平均涨幅"
@@ -14774,6 +14854,10 @@ msgstr "Nothing has resealed after opening yet"
 msgid "此刻没有炸板"
 msgstr "No broken limit-ups right now"
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "此刻还没有涨停"
+msgstr "No limit-ups yet"
+
 #: src/router.tsx
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
@@ -14867,6 +14951,10 @@ msgstr "EPS surprise"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益预期"
 msgstr "EPS estimate"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "比上一交易日"
+msgstr "vs previous day"
 
 #: src/analysis/view-switch.ts
 msgid "比例条"
@@ -15182,6 +15270,11 @@ msgstr "No changes are being previewed"
 msgid "没有安装"
 msgstr "Not installed"
 
+#. placeholder {0}: props.query.trim()
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "没有对得上「{0}」的涨停"
+msgstr "No limit-ups match “{0}”"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
 msgstr "No matching shortcuts."
@@ -15279,6 +15372,10 @@ msgstr "There is no standard dataset {detail}"
 #: src/analysis/definition.ts
 msgid "没有根组件（id 为 root 的那个）"
 msgstr "No root component (the one with id root)"
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "没有涨停原因"
+msgstr "No limit-up reason"
 
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "没有涨停股"
@@ -15586,10 +15683,6 @@ msgstr "No model is set up: add a model credential under Connections > Agent, or
 msgid "没有面板动作 {unknownType}"
 msgstr "No such panel action: {unknownType}"
 
-#: src/analysis/ashare-tools.ts
-msgid "没有预估成交额的来源，不用今天的累计外推"
-msgstr "No source for forecast turnover; not extrapolated from today's running total"
-
 #. placeholder {0}: result.status ?? '?'
 #: src/shell/connections/SourceProbePane.tsx
 msgid "没检测成（服务回了 {0}）"
@@ -15824,6 +15917,10 @@ msgstr "Limit-up · Broken · Limit-down"
 msgid "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最高 {4} 板。"
 msgstr ""
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "涨停 {sealed} · 炸板 {broken}"
+msgstr "Limit-up {sealed} · Broken {broken}"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 msgstr "The limit-up, broken, limit-down and previous limit-up pools in one drop-down; click a row to link"
@@ -15840,6 +15937,7 @@ msgstr "Limit-up price"
 msgid "涨停减跌停"
 msgstr "Limit-ups minus limit-downs"
 
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -15872,6 +15970,10 @@ msgstr "Share of limit-ups that held; lower when more break"
 #: src/analysis/ashare-tools.ts
 msgid "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
 msgstr "Limit-ups laid out on a timeline by the minute of the seal, with a stock card under each moment: boards, themes, turnover; hover for the limit-up reason"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停按题材归卡（家数、最高板、首板、炸板、一句催化），下面涨停瀑布图（午休折叠、开板断续、同题材同色），可搜股票、代码、题材、原因"
+msgstr "Limit-ups grouped into theme cards (count, highest board, first boards, broken, a catalyst line), with a limit-up waterfall below (lunch break folded, reopened stretches dashed, one color per theme); searchable by stock, code, theme or reason"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因"
@@ -15916,6 +16018,14 @@ msgstr "Limit-up pool unavailable ({why}); streaks missing"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "涨停池里没有它的连板数"
 msgstr "The limit-up pool has no streak for it"
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "涨停瀑布"
+msgstr "Limit-up waterfall"
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "涨停瀑布图"
+msgstr "Limit-up waterfall"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -16177,11 +16287,21 @@ msgstr "Waterfall"
 msgid "火箭发射"
 msgstr "Rocket launch"
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "炸"
+msgstr "Broke"
+
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "炸板"
 msgstr "Broken"
+
+#. placeholder {0}: card.brokenCount
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "炸板 {0}"
+msgstr "Broken {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "炸板回落"
@@ -16201,6 +16321,10 @@ msgstr "Broken limit-ups"
 #: src/connections/agent/alice-sim.ts
 msgid "炸板家数少于今天的 {0} 家"
 msgstr ""
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "炸板未回封"
+msgstr "Broken, not resealed"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -16309,6 +16433,7 @@ msgid "物价"
 msgstr "Prices"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/katana-catalog.tsx
@@ -17117,6 +17242,12 @@ msgstr "Strategy ID and version belong to strategy intents only (a manual order 
 msgid "策略运行"
 msgstr "Strategy runs"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: props.stocks.length
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "筛出 {0} / {1}"
+msgstr "{0} of {1}"
+
 #: src/analysis/ashare-tools.ts
 #: src/shell/menus/SymbolSearch.tsx
 msgid "筛选"
@@ -17222,6 +17353,10 @@ msgstr "The system keychain failed, so keys cannot be saved (see the desktop she
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "Red up, green down"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "红盘率"
+msgstr "Up share"
 
 #: src/analysis/history-tools.ts
 msgid "红线"
@@ -19511,6 +19646,10 @@ msgstr "30-min"
 msgid "ledger.filter.1y"
 msgstr "Last year"
 
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "近几日分时只有 {days} 天，暂不估算"
+msgstr "Only {days} recent days of intraday data, no estimate yet"
+
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "Recent fills"
@@ -19583,6 +19722,10 @@ msgstr "No bars yet"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.noDemo"
 msgstr "No OKX connection yet"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "还没有分时"
+msgstr "No intraday data yet"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "还没有发布过版本。"
@@ -19668,6 +19811,10 @@ msgstr "No limit-up themes in these 5 trading days"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 msgstr "This minute is compared with {0} min ago (under an hour since the open, so with the day's first snapshot)"
+
+#: src/analysis/adapters/TurnoverForecastView.tsx
+msgid "这一分钟的累计成交取不到"
+msgstr "Cumulative turnover for this minute is unavailable"
 
 #: src/analysis/brief/book.ts
 msgid "这一句已经不在了"
@@ -19775,6 +19922,10 @@ msgstr "This release has no notes."
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一组其余的线没标名字，悬停线或看十字线读数"
 msgstr "The rest of this group is unlabeled; hover a line or read the crosshair"
+
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "这一组都没有封板时点"
+msgstr "None of these have a seal time"
 
 #: src/connections/agent/alice-sim.ts
 #: src/connections/agent/builtin-chat.ts
@@ -20560,6 +20711,7 @@ msgid "连接要有名字"
 msgstr "A connection needs a name"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -21325,6 +21477,18 @@ msgstr "Pre-release"
 msgid "预期"
 msgstr "Forecast"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/limit-desk-tool.ts
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "预测成交"
+msgstr "Turnover forecast"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-turnover-forecast.title"
+msgstr "Turnover forecast"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "预览：顶栏"
 msgstr "Preview: top bar"
@@ -21368,6 +21532,7 @@ msgstr "Laggards"
 msgid "领跌方向"
 msgstr "Lagging"
 
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "题材"
@@ -21390,6 +21555,7 @@ msgstr "Themes and sectors"
 msgid "题材与梯队"
 msgstr ""
 
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/view-switch.ts
 msgid "题材卡"
 msgstr "Theme cards"
@@ -21410,6 +21576,10 @@ msgstr "Theme members"
 msgid "题材成分"
 msgstr "Theme members"
 
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "题材排序"
+msgstr "Sort themes"
+
 #: src/analysis/board.ts
 msgid "题材星图"
 msgstr "Theme star map"
@@ -21418,7 +21588,14 @@ msgstr "Theme star map"
 msgid "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
 msgstr "Theme ladder and fund support: advance-decline distribution, sentiment and fund flow. Themes ranked by number of limit-up stocks, with each limit-up stock on its own row and its reason."
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-desk.title"
+msgstr "Theme limit-ups"
+
+#: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
+#: src/analysis/limit-desk-tool.ts
 msgid "题材涨停"
 msgstr "Theme limit-ups"
 
@@ -21514,6 +21691,7 @@ msgid "飙升榜"
 msgstr "Soaring"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "First seal"
@@ -21521,6 +21699,11 @@ msgstr "First seal"
 #: src/analysis/cycle-tools.ts
 msgid "首板"
 msgstr ""
+
+#. placeholder {0}: card.firstBoards
+#: src/analysis/adapters/LimitDeskView.tsx
+msgid "首板 {0}"
+msgstr "First board {0}"
 
 #: src/time/zone.ts
 msgid "香港"

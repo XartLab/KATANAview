@@ -126,7 +126,13 @@ let cached: string | null = null
  * FearGreedBoard（#2679）同理：「恐贪指数」整格，只认 cn.sentimentHistory。
  * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）。定义里照样能用（checkDefinition 认它）。
  */
-const BUILT_IN_ONLY: ReadonlySet<string> = new Set(['RpsBoard', 'FearGreedBoard', 'BoardStrength'])
+const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
+  'RpsBoard',
+  'FearGreedBoard',
+  'BoardStrength',
+  'LimitDesk',
+  'TurnoverForecast',
+])
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
 export function analysisGuide(): string {

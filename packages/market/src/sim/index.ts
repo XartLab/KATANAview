@@ -9,7 +9,7 @@ export { isSimCnDragonTiger, querySimCnDragonTiger, simCnDragonTigerSpecs } from
 export { isSimCnChanges, querySimCnChanges, simCnChangesSpecs } from './cn-changes'
 export { isSimCnBoards, querySimCnBoards, simCnBoardSpecs } from './cn-boards'
 export { isSimCnAttention, querySimCnAttention, simCnAttentionSpecs } from './cn-attention'
-export { isSimCnIntraday, querySimCnIntraday, simCnIntradaySpecs } from './cn-intraday'
+export { isSimCnIntraday, querySimCnIntraday, simCnIntradaySpecs, simTwoMarketCum } from './cn-intraday'
 export { isSimCnPremarket, querySimCnPremarket, simCnPremarketSpecs } from './cn-premarket'
 export { isSimCnSnapshot, querySimCnSnapshot, simCnSnapshotSpecs } from './cn-snapshot'
 export { createSimDataSource, simInstrumentId } from './standard'

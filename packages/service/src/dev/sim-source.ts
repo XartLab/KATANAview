@@ -62,6 +62,7 @@ import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
+import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -121,6 +122,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
       ...simCnFinancialsSpecs(),
+      ...simCnTurnoverSpecs(),
     ],
   }
 }
@@ -235,6 +237,8 @@ export function simAdapter({
         if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
         // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
         if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
+        // 两市预测成交（sim-ashare-turnover.ts）：模拟分时同一份累计成交额，算法在 Rust。
+        if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params, source)
           : isSimCnChanges(dataset)

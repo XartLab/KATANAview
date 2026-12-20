@@ -35,6 +35,7 @@ import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
+import { CN_TURNOVER_PROJECTION } from '@katanaview/market/wire/cn/turnover'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
@@ -120,7 +121,7 @@ import {
   POOLS_REFRESH_SECONDS,
   type PoolId,
 } from './pools.ts'
-import { createIntraday, intradaySpec } from './intraday.ts'
+import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -239,6 +240,7 @@ export function ashareInfo(): SourceInfo {
         sinaFlowSpecs(),
         thsHotSpec(),
         intradaySpec(),
+        turnoverProjectionSpec(),
         newsSpec(),
         globalQuotesSpecs(),
         futuresOISpec(),
@@ -658,6 +660,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => intraday.query(parsed.data.symbol))
+    }
+    if (dataset === CN_TURNOVER_PROJECTION.id) {
+      const parsed = CN_TURNOVER_PROJECTION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => intraday.projection((parsed.data as { date?: string }).date))
     }
     if (dataset === CN_OVERSEAS.id || dataset === CN_GLOBAL_INDICES.id || dataset === CN_FUTURES.id) {
       const definition = [CN_OVERSEAS, CN_GLOBAL_INDICES, CN_FUTURES].find((item) => item.id === dataset)!

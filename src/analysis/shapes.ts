@@ -60,6 +60,9 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   BoardStrength: ['table'],
   // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。
   Financials: ['table'],
+  // 题材涨停（#2739）：四池一起画、预测成交只认 cn.turnoverProjection 的列，同上不进「换个画法」的候选。
+  LimitDesk: ['table'],
+  TurnoverForecast: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

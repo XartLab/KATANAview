@@ -82,6 +82,9 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-fund-flow': meta('flow'),
   // 24 × 14：「盘中资金动向」里它整宽 40 × 14；单独加进别的看板时取一半多的宽，右端标签与右栏榜单放得下（BoardRotationView 的 WIDE_MIN）。
   'cn-board-rotation': meta('theme', { w: 24, h: 14 }),
+  // 题材涨停 40 × 19：「题材涨停」里整宽；题材卡一排加瀑布图至少要 12 行才看得到二三十根条。预测成交 10 × 5：顶条右边那一格，大数、一行读数、小图、昨日涨停四行。
+  'cn-limit-desk': meta('theme', { w: 24, h: 14 }),
+  'cn-turnover-forecast': meta('theme', { w: 10, h: 5 }),
   'cn-stock-flow': meta('flow'),
   'cn-news': meta('news', { w: 10, h: 11 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),

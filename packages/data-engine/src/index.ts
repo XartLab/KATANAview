@@ -90,6 +90,8 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
+  ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
 }
 
 /** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
@@ -393,3 +395,22 @@ export const simAshareMinutes = (symbol: string, dates: readonly string[]): Asha
   native().simAshareMinutes(symbol, [...dates])
 /** 原生模块编出来了没有（模拟行情据此决定 A 股用不用 Rust 的模拟全市场）。 */
 export const hasNativeEngine = (): boolean => existsSync(nativeModulePath())
+
+// 两市预测成交（Rust 侧 src/ashare/turnover.rs）：此刻累计 ÷ 过去几个交易日同一分钟完成比例的中位数。
+
+export type AshareCumPoint = { clock: string; cum: number }
+export type AshareCumDay = { date: string; points: AshareCumPoint[] }
+export type AshareTurnoverRow = {
+  clock: string
+  cumAmount: number
+  ratio?: number | null
+  projected?: number | null
+  profileDays: number
+  status: 'ok' | 'too_early' | 'few_days' | 'no_data'
+  prevTotal?: number | null
+}
+
+export const ashareSumByClock = (a: readonly AshareCumPoint[], b: readonly AshareCumPoint[]): AshareCumPoint[] =>
+  native().ashareSumByClock([...a], [...b])
+export const ashareTurnoverProjection = (today: AshareCumDay, history: readonly AshareCumDay[]): AshareTurnoverRow[] =>
+  native().ashareTurnoverProjection(today, [...history])
