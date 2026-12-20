@@ -12,7 +12,7 @@
 }
 /* 开关与勾选的方块在 @katana-ui/react 里（src/primitives，#1838），皮肤是 Tailwind 的类，这里不再有 .k-sw、.k-ck-box。 */
 
-/* AgentMark「Agent · 未核对」（#712）：药丸外形同 .k-cite（20px 高、点阵字、全圆角），前面 StatusLED 的 6px 琥珀灯（warn：要人处理）。
+/* AgentMark「Agent · 未核对」（#712）：小圆角外形同 .k-cite（20px 高、点阵字、var(--radius-control)；文字按钮不做胶囊，2026-12-20 定），前面 StatusLED 的 6px 琥珀灯（warn：要人处理）。
    底与边是琥珀的淡色（同 .k-cite.is-external），字是正文灰：标记常驻，不发光、不闪（StatusLED 卡的预算）。 */
 .k-agent-mark {
   display: inline-flex;
@@ -24,7 +24,7 @@
   padding: 0 8px;
   background: color-mix(in srgb, var(--signal-amber) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--signal-amber) 35%, transparent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--ink-200);
   font-family: var(--font-dot);
   font-size: var(--text-caption-size);
@@ -67,7 +67,7 @@
   color: var(--ink-200);
 }
 
-/* Cite 来源角标（#1069）：药丸 20px 高、11px 点阵字、全圆角（尺寸照 Kobra inline-citations 2026-10-26 实测，皮肤是我们的）。
+/* Cite 来源角标（#1069）：20px 高、11px 点阵字、var(--radius-control) 小圆角（文字按钮不做胶囊，2026-12-20 定）（尺寸照 Kobra inline-citations 2026-10-26 实测，皮肤是我们的）。
    dataset 前一盏 6px 灯（官方绿 / 非官方琥珀；规格写 2px，2px 的灯看不见，WCAG 1.4.11）；external 底 signal-amber 10%，前面「外」字点阵标。 */
 .k-cite {
   display: inline-flex;
@@ -80,7 +80,7 @@
   vertical-align: middle;
   background: var(--bg-100);
   border: 1px solid var(--line-200);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--ink-200);
   font-family: var(--font-dot);
   font-size: var(--text-caption-size);

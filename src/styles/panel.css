@@ -1971,14 +1971,14 @@
   gap: 2px;
   padding: 4px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
 .kc-ib-source button {
   height: 26px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -2003,7 +2003,7 @@
   height: 25px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -2270,7 +2270,7 @@
 .kc-ib-preset-items span {
   padding: 2px 8px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   line-height: 1.4;
@@ -2326,7 +2326,7 @@
   margin: 0;
   padding: 6px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   background: var(--bg-300);
   color: var(--ink-200);
   font-size: var(--text-data-size);
@@ -3068,6 +3068,7 @@ button.kc-object-name:hover {
   color: var(--pnl-down);
 }
 .kc-share-track {
+  /* 全圆例外：进度条 */
   position: relative;
   width: 64px;
   height: 4px;
@@ -3076,6 +3077,7 @@ button.kc-object-name:hover {
   overflow: hidden;
 }
 .kc-share-fill {
+  /* 全圆例外：进度条 */
   position: absolute;
   top: 0;
   bottom: 0;
@@ -3209,6 +3211,7 @@ button.kc-object-name:hover {
   pointer-events: auto;
 }
 .kc-heatmap-legend-bar {
+  /* 全圆例外：色带 */
   flex: 0 1 100px;
   min-width: 40px;
   height: 6px;
@@ -4037,7 +4040,7 @@ button.kc-object-name:hover {
   height: 26px;
   padding: 0 12px;
   border: 1px solid var(--line-200);
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -4711,7 +4714,7 @@ button.kc-object-name:hover {
   display: inline-flex;
   align-items: center;
   height: 22px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--bg-300);
   color: var(--ink-100);
   font: var(--text-caption) var(--font-sans);
@@ -4737,7 +4740,7 @@ button.kc-object-name:hover {
   color: var(--ink-100);
 }
 .kc-scr-chip button:focus-visible {
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   outline: none;
   box-shadow: var(--focus-ring);
 }
