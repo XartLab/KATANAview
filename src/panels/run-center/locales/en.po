@@ -131,8 +131,16 @@ msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook
 msgstr "Discord: Edit Channel → Integrations → Webhooks → New Webhook, then copy the Webhook URL."
 
 #: src/panels/run-center/Channels.tsx
+msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
+msgstr "Slack: at api.slack.com/apps create an app → Incoming Webhooks → turn it on and add it to a channel, then copy the Webhook URL."
+
+#: src/panels/run-center/Channels.tsx
 msgid "Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。"
 msgstr "Telegram: message @BotFather in Telegram, send /newbot, and copy the token it gives you."
+
+#: src/panels/run-center/Channels.tsx
+msgid "Webhook 地址，或 Telegram 的 Bot Token"
+msgstr "Webhook address, or a Telegram Bot Token"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "上穿"
@@ -274,6 +282,14 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务运行"
 msgstr ""
+
+#: src/panels/run-center/Channels.tsx
+msgid "企业微信"
+msgstr "WeCom"
+
+#: src/panels/run-center/Channels.tsx
+msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
+msgstr "WeCom: in the group chat add a group bot → New, then copy the Webhook address. Each bot takes at most 20 messages a minute."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "低于"
@@ -519,6 +535,10 @@ msgid "发测试消息"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "发给所有开着的渠道；点下面的渠道可改成只发给它们"
+msgstr "Goes to every channel that is on; pick channels below to send only to them"
+
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
@@ -540,6 +560,15 @@ msgstr "Stop entries"
 #: src/panels/run-center/run-center-model.ts
 msgid "只减仓"
 msgstr "Reduce only"
+
+#. placeholder {0}: rule.destinations.map(nameOf).filter(Boolean).join('、')
+#: src/panels/run-center/AlertRouting.tsx
+msgid "只发给 {0}"
+msgstr "Only to {0}"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "只发给选中的渠道"
+msgstr "Only to the selected channels"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
@@ -796,6 +825,10 @@ msgstr ""
 #: src/panels/run-center/Channels.tsx
 msgid "已关闭"
 msgstr "Off"
+
+#: src/panels/run-center/Channels.tsx
+msgid "已加签"
+msgstr "Signed"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
@@ -1325,6 +1358,10 @@ msgid "本机服务没配外部引擎"
 msgstr "Local service has no external engine configured"
 
 #: src/panels/run-center/Channels.tsx
+msgid "机器人开了签名校验才要填"
+msgstr "Only needed if the bot has signature checking on"
+
+#: src/panels/run-center/Channels.tsx
 msgid "机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次"
 msgstr "The bot has not received any message yet. Send it one in Telegram, then try again."
 
@@ -1616,6 +1653,10 @@ msgstr "Strategy resumed"
 msgid "策略错误"
 msgstr "Strategy errors"
 
+#: src/panels/run-center/Channels.tsx
+msgid "签名密钥（可选）"
+msgstr "Signing key (optional)"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "Type"
@@ -1879,6 +1920,10 @@ msgstr "This strategy has no such parameter"
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "这条规则发给哪些渠道"
+msgstr "Channels for this rule"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr ""
@@ -1958,6 +2003,18 @@ msgstr ""
 msgid "重跑 {0}"
 msgstr ""
 
+#: src/panels/run-center/Channels.tsx
+msgid "钉钉"
+msgstr "DingTalk"
+
+#: src/panels/run-center/Channels.tsx
+msgid "钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安全设置选「加签」，复制 Webhook 地址和以 SEC 开头的密钥。"
+msgstr "DingTalk: Group settings → Bots → Add bot → Custom, choose “Sign” under security settings, then copy the Webhook address and the key that starts with SEC."
+
+#: src/panels/run-center/Channels.tsx
+msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
+msgstr "If the bot's security setting is “Sign”, put the key that starts with SEC here; otherwise leave it empty."
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "错误（5 分钟）"
 msgstr ""
@@ -2027,12 +2084,12 @@ msgid "飞书"
 msgstr ""
 
 #: src/panels/run-center/Channels.tsx
-msgid "飞书、Discord 的 Webhook 地址，或 Telegram 的 Bot Token"
-msgstr "Feishu or Discord Webhook address, or a Telegram Bot Token"
+msgid "飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。"
+msgstr "Feishu: Group settings → Group bots → Add bot → Custom bot, then copy the Webhook address. If you chose “Signature verification” in its security settings, put the key below."
 
 #: src/panels/run-center/Channels.tsx
-msgid "飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。"
-msgstr "Feishu: Group settings → Group bots → Add bot → Custom bot, then copy the Webhook address."
+msgid "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"
+msgstr "If the bot's security setting is “Signature verification”, put its key here; otherwise leave it empty."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "高于"

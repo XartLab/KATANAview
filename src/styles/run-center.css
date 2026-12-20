@@ -593,7 +593,8 @@
   display: flex;
   gap: 6px;
 }
-.kc-mon-secret > :first-child {
+.kc-mon-secret > :first-child:not(.kc-chan-mark),
+.kc-mon-secret > .kc-chan-mark + * {
   flex: 1;
 }
 .kc-mon-how {
@@ -779,8 +780,14 @@ label.kc-run-field {
 .kc-chan-mark[data-preset='json'] {
   border: 1px solid var(--line-200);
 }
-.kc-chan-mark[data-preset='feishu'] {
+.kc-chan-mark[data-preset='feishu'],
+.kc-chan-mark[data-preset='wecom'],
+.kc-chan-mark[data-preset='slack'] {
   background: #fff;
+}
+.kc-chan-mark[data-preset='dingtalk'] {
+  background: #3296fa;
+  color: #fff;
 }
 .kc-chan-mark[data-preset='discord'] {
   background: #5865f2;
@@ -834,6 +841,16 @@ label.kc-run-field {
   align-self: stretch;
 }
 .kc-chan-how small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-chan-only {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-chan-only small {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }

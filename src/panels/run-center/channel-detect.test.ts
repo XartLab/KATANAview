@@ -9,6 +9,14 @@ describe('detectChannel', () => {
     expect(detectChannel(' https://open.feishu.cn/open-apis/bot/v2/hook/abc ').preset).toBe('feishu')
     expect(detectChannel('https://open.larksuite.com/open-apis/bot/v2/hook/abc').preset).toBe('feishu')
   })
+  it('企业微信、钉钉、Slack 的机器人地址认得出，别的同域名地址不冒认', () => {
+    expect(detectChannel('https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc').preset).toBe('wecom')
+    expect(detectChannel('https://qyapi.weixin.qq.com/cgi-bin/gettoken').preset).toBe('json')
+    expect(detectChannel('https://oapi.dingtalk.com/robot/send?access_token=abc').preset).toBe('dingtalk')
+    expect(detectChannel('https://oapi.dingtalk.com/gettoken').preset).toBe('json')
+    expect(detectChannel('https://hooks.slack.com/services/T0/B0/xyz').preset).toBe('slack')
+    expect(detectChannel('https://slack.com/api/chat.postMessage').preset).toBe('json')
+  })
   it('Discord 只认 /api/webhooks/ 下的地址', () => {
     expect(detectChannel('https://discord.com/api/webhooks/1/x').preset).toBe('discord')
     expect(detectChannel('https://discord.com/channels/1/2').preset).toBe('json')
