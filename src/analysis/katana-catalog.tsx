@@ -1191,6 +1191,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           exchangeZone={data.exchangeZone}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
+          symbolOf={symbolOf(link, props.linkAs)}
         />
       )
     }),

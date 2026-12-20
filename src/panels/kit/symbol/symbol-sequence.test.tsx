@@ -21,7 +21,14 @@ const list = (panel: string, symbols: string[], group: 'A' | 'B' = 'A'): SymbolS
 describe('sequencePosition', () => {
   it('第几只、上一只与下一只；到头那一边是 null（不循环）', () => {
     const all = [list('自选', ['a', 'b', 'c'])]
-    expect(sequencePosition(all, 'A', 'b')).toEqual({ name: '自选', index: 1, total: 3, previous: 'a', next: 'c' })
+    expect(sequencePosition(all, 'A', 'b')).toEqual({
+      panel: '自选',
+      name: '自选',
+      index: 1,
+      total: 3,
+      previous: 'a',
+      next: 'c',
+    })
     expect(sequencePosition(all, 'A', 'a')).toMatchObject({ index: 0, previous: null, next: 'b' })
     expect(sequencePosition(all, 'A', 'c')).toMatchObject({ index: 2, previous: 'b', next: null })
   })
@@ -63,5 +70,11 @@ describe('来源列表报顺序', () => {
     expect(probe('b')).toBe('<i>自选 2/2</i>')
     publishSequence('p1', null, '自选', ['a', 'b'])
     expect(probe('b')).toBe('<i>热门 1/3</i>')
+  })
+  it('一张表里同一只出现几次只算第一次（#2843）：计数不虚高，] 不在两次之间来回', () => {
+    publishSequence('p1', 'A', '龙虎榜', ['a', 'b', 'a', 'c', 'b'])
+    expect(probe('a')).toBe('<i>龙虎榜 1/3</i>')
+    expect(sequencePosition([list('龙虎榜', ['a', 'b', 'c'])], 'A', 'b')).toMatchObject({ previous: 'a', next: 'c' })
+    expect(probe('c')).toBe('<i>龙虎榜 3/3</i>')
   })
 })

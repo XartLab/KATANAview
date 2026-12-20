@@ -849,7 +849,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-sentiment-history.reference',
             message:
-              'KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板、封板率、连板高度、上涨比例与百日新高，逐日攒下来（照复盘吧市场环境的情绪趋势，数据来自本机服务的每日存档）',
+              'KATANA 内置分析工具 · 每个交易日的最新高度、压力高度、大面、大肉，与涨停、跌停、炸板、封板率、上涨比例、百日新高，可叠指数日 K，点数看是哪几只票（照复盘吧情绪数据，数据来自本机服务的每日存档）',
           }),
       ),
       cnTool(
@@ -905,6 +905,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-abnormal-edge.reference',
             message: 'KATANA 内置分析工具 · 离交易所异常波动阈值近的票（照 tick-stock-panel 的 abnormal_moves）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-daily-digest.title', message: '每日数据汇总' }),
+        'cn-daily-digest',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-daily-digest.reference',
+            message:
+              'KATANA 内置分析工具 · 一个交易日一行的涨跌家数、涨停跌停、炸板率、赚钱效应、成交额、新高新低、三大指数、温度与前三题材，题材点开看个股、导出通达信板块',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-close-compare.title', message: '今昨对比' }),
+        'cn-close-compare',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-close-compare.reference',
+            message:
+              'KATANA 内置分析工具 · 今天与上一交易日的指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度并排，带差值与好坏',
           }),
       ),
       cnTool(

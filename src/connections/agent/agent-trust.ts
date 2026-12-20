@@ -63,6 +63,8 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  'cn.emotionStocks': { trust: 'platform', name: msg`情绪曲线明细` },
+  'cn.dailyDigest': { trust: 'platform', name: msg`每日数据汇总` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

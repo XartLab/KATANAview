@@ -179,6 +179,10 @@
   min-width: 0;
   overflow-x: auto;
 }
+/* 连板天梯外面的一层（#2843）：只为找「当前那一行」滚进视野，不占版面，天梯照旧是父布局的直接子项。 */
+.kc-an-ladder-scope {
+  display: contents;
+}
 /* 云图（MarketHeatmap）：件自己是 flex 列、画布 flex: 1，要有一个 flex 的父才撑得满。这层壳以前没有样式，是个按内容高的块，
    画布只剩件里写的最小高度 240px（车道里一格 748px，占 32%）；现在跟着一格的高度走，复盘吧的「大盘云图」铺满一屏。
    带「分组」下拉时下拉在上面，云图拿剩下的高。 */
@@ -585,6 +589,14 @@
 .kc-an-grid .is-muted .kc-an-cell-center {
   opacity: 0.5;
 }
+/* 品种详情按 [ ] 换了品种（#2843）：左边的强调线（is-opened）跟着走到新的一行，DataGrid 自己记的选中（点过的那一行的底色）留在原处，
+   一张表里就有两行像「当前」。打开着的那一行不在选中里时，选中的底色收掉，只留强调线；点一行时它既选中又打开，底色照常，Shift 多选也照常。
+   DataGrid 的选中是件里自己的状态、外面改不了，所以在皮上收（应搬到 KatanaUI：DataGrid 的打开行变了时让选中跟着）。 */
+.kc-an-table-wrap:has(.k-grid-row.is-opened):not(:has(.k-grid-row.is-opened.is-selected))
+  .k-grid-row.is-selected:not(:hover) {
+  --dt-tint: transparent;
+  background: transparent;
+}
 .kc-an-subgroup {
   margin: 0;
   padding: 0 8px;
@@ -790,6 +802,9 @@
 }
 .kc-an-feed > li.is-link:hover {
   background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-feed > li.is-opened {
+  box-shadow: inset 2px 0 0 var(--k-content-primary-foreground);
 }
 .kc-an-feed > li.is-new {
   animation: kc-an-feed-new 1.5s var(--ease-snappy);
@@ -2146,4 +2161,228 @@
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 每日数据汇总（#2681）：一天一行的表，日期带周几与缺档标；题材标签可点（选中的描涨色边）；强度淡底压到 DataGrid 默认的一半（最深约 12%），
+   只当同列相对强弱的提示，不抢数字（派活的「淡底条，但不能花」）。 */
+.kc-an-digest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-digest-grid .k-grid-cell[data-heat] {
+  background: color-mix(in srgb, var(--heat-color) calc(var(--heat, 0) * 12%), transparent);
+}
+.kc-an-digest-date {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-wd {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-digest-gap {
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-digest-none {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-an-digest-tags {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+.kc-an-digest-tag {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: var(--space-hair);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 var(--space-dense);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  cursor: pointer;
+}
+.kc-an-digest-tag:hover {
+  border-color: var(--ink-300);
+}
+.kc-an-digest-tag:focus-visible {
+  outline: var(--focus-ring);
+}
+.kc-an-digest-tag[aria-pressed='true'] {
+  border-color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 12%, transparent);
+}
+.kc-an-digest-tag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-digest-tag-count {
+  color: var(--pnl-up);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-pair {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: var(--space-hair);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-pair .is-up {
+  color: var(--pnl-up);
+}
+.kc-an-digest-pair .is-down {
+  color: var(--pnl-down);
+}
+.kc-an-digest-pair .is-flat,
+.kc-an-digest-sep {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-an-digest-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-an-digest-hint {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-digest-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-an-digest-member {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: var(--space-hair) var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-an-digest-member:hover {
+  border-color: var(--ink-300);
+}
+.kc-an-digest-member:focus-visible {
+  outline: var(--focus-ring);
+}
+.kc-an-digest-member-code,
+.kc-an-digest-member-streak {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-member-streak {
+  color: var(--pnl-up);
+}
+
+/* 收盘今昨对比（#2681）：头一行总评（变好几项、变差几项）与两个日子；差值的颜色是好坏（变好涨色、变差跌色、中性与没变弱色），箭头是方向。 */
+.kc-an-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.kc-an-compare-tally {
+  display: inline-flex;
+  gap: var(--space-3);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-compare-tally .is-better {
+  color: var(--pnl-up);
+}
+.kc-an-compare-tally .is-worse {
+  color: var(--pnl-down);
+}
+.kc-an-compare-tally .is-unknown {
+  color: var(--k-content-tertiary-foreground);
+  font-weight: 400;
+}
+.kc-an-compare-dates {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-compare-delta {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: var(--space-1);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-compare-arrow {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-compare-delta.is-better {
+  color: var(--pnl-up);
+}
+.kc-an-compare-delta.is-worse {
+  color: var(--pnl-down);
+}
+.kc-an-compare-delta.is-neutral,
+.kc-an-compare-delta.is-flat,
+.kc-an-compare-delta.is-unknown {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-an-compare-missing {
+  margin: 0;
+  padding: 0;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  list-style: none;
+}
+/* 今昨对比只有四列：宽格里拉满整宽，数离指标名太远（2026-12-05 截图），限一个能一眼扫完的宽度。依据：推导——四列内容约 410px，留五成余量。 */
+.kc-an-compare {
+  max-width: 640px;
+}
+/* 每日数据汇总的列组（#2685 评审）：指数、宽度、涨停生态、量能、温度、题材各组的第一列左边一条淡线，表头与格子一起画。 */
+.kc-an-digest-grid
+  :is(
+    [data-col='shChange'],
+    [data-col='breadth'],
+    [data-col='limitUp'],
+    [data-col='amount'],
+    [data-col='emotionScore'],
+    [data-col='themes']
+  ) {
+  box-shadow: inset 1px 0 0 var(--line-100);
+}
+.kc-an-digest-more {
+  flex: none;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }

@@ -361,9 +361,12 @@ describe('数据集', () => {
       'cn.periodRank',
       'cn.rps',
       'cn.newHigh',
+      'cn.emotionStocks',
       'cn.boardMembers',
       'cn.sentimentHistory',
       'cn.financials',
+      'cn.dailyDigest',
+      'cn.closeCompare',
     ])
   })
 

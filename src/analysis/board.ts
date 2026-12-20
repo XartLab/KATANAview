@@ -656,8 +656,9 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
         // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件。
         tiles: [
           MASTHEAD('after-masthead'),
-          tile('after-recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
-          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth']),
+          // 今昨对比放在盘后第一格的首个页签（#2681）：收盘后先看今天比昨天好还是差，再看复盘总结。
+          tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-recap'], 'lead'),
+          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth', 'cn-daily-digest']),
           tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
           tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
@@ -842,7 +843,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`情绪数据`,
     () => t`情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下`,
     () => [
-      tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-similar-days'], 'lead'),
+      tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-daily-digest', 'cn-similar-days'], 'lead'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
     ],
