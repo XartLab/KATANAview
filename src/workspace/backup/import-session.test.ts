@@ -108,6 +108,7 @@ const TASK: TaskInput = {
   trigger: { kind: 'afterClose' },
   missed: 'skip',
   caps: { maxSteps: 8, maxTokens: 20000, maxDurationSec: 300 },
+  push: { mode: 'off', channels: [] },
   enabled: true,
 }
 

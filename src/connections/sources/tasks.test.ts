@@ -34,7 +34,7 @@ describe('客户端', () => {
       return new Response(JSON.stringify({ tasks: [], runs: [] }))
     }
     const client = createTasksClient(async () => ENDPOINT, fetchImpl)
-    expect(await client.list()).toEqual({ tasks: [], runs: [] })
+    expect(await client.list()).toEqual({ tasks: [], runs: [], channels: [], pushAvailable: false })
     expect(calls[0]?.url).toBe('http://127.0.0.1:9/tasks')
     expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe('Bearer tok')
     const offline = createTasksClient(async () => null, fetchImpl)
