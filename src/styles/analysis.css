@@ -666,6 +666,9 @@
 .kc-an-feed > li.is-link:hover {
   background: rgba(255, 255, 255, 0.035);
 }
+.kc-an-feed > li.is-opened {
+  box-shadow: inset 2px 0 0 var(--k-content-primary-foreground);
+}
 .kc-an-feed > li.is-new {
   animation: kc-an-feed-new 1.5s var(--ease-snappy);
 }

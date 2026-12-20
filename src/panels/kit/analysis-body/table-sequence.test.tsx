@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { LinkGroup } from '../../../ui/Led'
-import { tableSymbols } from '../../../analysis/adapters/row-sequence'
+import { RowSequenceContext, tableSymbols, type RowSequenceHost } from '../../../analysis/adapters/row-sequence'
+import { FeedView } from '../../../analysis/views/FeedView'
 import { ladderOrder } from '../../../analysis/adapters/LadderBoard'
 import type { TableRow } from '../../../analysis/table-rows'
 import { retractSequence, sequencePosition, useSequencePosition, type SymbolSequence } from '../symbol/symbol-sequence'
@@ -113,5 +114,32 @@ describe('报的是屏幕上从上到下的顺序', () => {
     ]
     expect(sequencePosition(all, 'A', 'b')).toMatchObject({ index: 0, previous: null, next: 'c' })
     expect(sequencePosition(all, 'A', 'c')).toMatchObject({ index: 1, previous: 'b', next: 'a' })
+  })
+})
+
+describe('时间流', () => {
+  it('当前品种的行（同一只出现几次都算）标成打开着的', () => {
+    const rows: TableRow[] = [
+      { at: 100, name: '甲', symbol: 'a', kind: 'x' },
+      { at: 300, name: '乙', symbol: 'b', kind: 'x' },
+      { at: 200, name: '甲', symbol: 'a', kind: 'y' },
+    ]
+    const host: RowSequenceHost = {
+      actions: { publish: () => {}, retract: () => {}, touch: () => {} },
+      current: 'a',
+      source: null,
+    }
+    const html = renderToStaticMarkup(
+      <RowSequenceContext value={host}>
+        <FeedView
+          rows={rows}
+          fields={{ time: 'at', name: 'name', type: 'kind' }}
+          onRow={() => {}}
+          symbolOf={(row) => String(row.symbol)}
+        />
+      </RowSequenceContext>,
+    )
+    expect(html.match(/is-opened/g)).toHaveLength(2)
+    expect(html).toContain('is-link is-opened')
   })
 })

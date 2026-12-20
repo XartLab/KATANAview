@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from 'react'
+import { useRowSequence } from '../adapters/row-sequence'
 import { formatValue, plainText, type ValueFormat } from '../format'
 import type { TableRow } from '../table-rows'
 import { formatTime } from '../../time/format'
@@ -33,6 +34,7 @@ export function FeedView({
   reason,
   onRow,
   rowLabel,
+  symbolOf,
   exchangeZone,
 }: {
   rows: readonly TableRow[]
@@ -43,6 +45,8 @@ export function FeedView({
   reason?: string | Problem | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
+  /** 行的品种编号：给了就把此刻的顺序报给品种详情的上一只 / 下一只，当前品种那一行标成打开着的。 */
+  symbolOf?: (row: TableRow) => string | undefined
   /** 这张表的钟点属于哪个交易所时区（TableData.exchangeZone）：时间默认按它写，全局显示时区选了别的才听全局的。 */
   exchangeZone?: string | null
 }) {
@@ -50,6 +54,7 @@ export function FeedView({
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const keyOf = (row: TableRow) =>
     fields.key ? plainText(row[fields.key]) : `${plainText(row[fields.time])}|${plainText(row[fields.name])}`
+  const scope = useRef<HTMLOListElement>(null)
   const seen = useRef<Set<string> | null>(null)
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
   const keys = rows.map(keyOf).join('\n')
@@ -71,31 +76,52 @@ export function FeedView({
     const timer = setTimeout(() => setFresh(new Set()), FRESH_MS)
     return () => clearTimeout(timer)
   }, [fresh])
-  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const sorted = [...rows].sort((a, b) => Number(b[fields.time] ?? 0) - Number(a[fields.time] ?? 0))
+  const { current, touch } = useRowSequence(
+    onRow && symbolOf ? sorted.flatMap((row) => symbolOf(row) ?? []) : null,
+    scope,
+    '.is-opened',
+  )
+  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   return (
-    <ol className="kc-an-feed">
+    <ol className="kc-an-feed" ref={scope}>
       {sorted.map((row) => {
         const key = keyOf(row)
         const time = row[fields.time]
         const value = fields.value ? formatValue(row[fields.value], format, { zone }) : null
         const type = plainText(row[fields.type])
         const detail = fields.detail ? plainText(row[fields.detail]) : ''
+        const opened = current !== null && symbolOf?.(row) === current
         return (
           <li
             key={key}
             className={
-              [fresh.has(key) ? 'is-new' : '', onRow ? 'is-link' : '', detail ? 'has-detail' : '']
+              [
+                fresh.has(key) ? 'is-new' : '',
+                onRow ? 'is-link' : '',
+                detail ? 'has-detail' : '',
+                opened ? 'is-opened' : '',
+              ]
                 .filter(Boolean)
                 .join(' ') || undefined
             }
             tabIndex={onRow ? 0 : undefined}
             aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
-            onClick={onRow ? () => onRow(row) : undefined}
+            onClick={
+              onRow
+                ? () => {
+                    touch()
+                    onRow(row)
+                  }
+                : undefined
+            }
             onKeyDown={
               onRow
                 ? (event) => {
-                    if (event.key === 'Enter') onRow(row)
+                    if (event.key === 'Enter') {
+                      touch()
+                      onRow(row)
+                    }
                   }
                 : undefined
             }
