@@ -53,6 +53,7 @@ describe('给 Agent 看的分析工具说明', () => {
   it('够短：每个新对话都附一次', () => {
     // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
     // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
-    expect(guide.length).toBeLessThan(14550)
+    // 14550 → 14600（#2958）：FilterPills 多了 labelField（药丸写名字、值存代码），一句说明，加完是 14573。
+    expect(guide.length).toBeLessThan(14600)
   })
 })

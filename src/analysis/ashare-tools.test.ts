@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
+import { previousTradingDay } from '@katanaview/market/rules'
 import { open, resolve, table } from './ashare-test-env'
 import type { Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
@@ -328,7 +329,7 @@ describe('A 股的内置工具', () => {
     expect(new Set(twins.map((row) => row.pick)).size).toBe(2)
     for (const row of twins) expect(row.pick).toMatch(/^北京分公司（.{4}）$/)
     const other = twins.find((row) => row.seatCode === '90009')!
-    surface.dataModel.set('/seat', [other.pick])
+    surface.dataModel.set('/seat', [String(other.seatCode)])
     const today = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
     expect(today.every((row) => row.seatCode === '90009')).toBe(true)
     expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
@@ -342,6 +343,28 @@ describe('A 股的内置工具', () => {
     expect(pills.find((row) => row.seatCode === '90001')!.pick).toBe(
       pills.find((row) => row.seatCode === '90001')!.seatShort,
     )
+  }, 30_000)
+
+  it('龙虎榜席位透视（#2958 Codex P2）：选中的营业部按代码记，翻到它显示名变了的那天照样对得上', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    // 最近一天 90007 与 90009 简称都是「北京分公司」，药丸写「北京分公司（券商）」；往前第二个交易日 90007 没上榜（模拟源 listingsOn），
+    // 90009 那天不重名，显示名变回「北京分公司」。
+    const mine = pills.find((row) => row.seatCode === '90009')!
+    expect(mine.pick).toMatch(/^北京分公司（.{4}）$/)
+    surface.dataModel.set('/seat', [String(mine.seatCode)])
+    await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
+    const back = previousTradingDay(previousTradingDay('2026-09-30', 'cn'), 'cn')
+    surface.dataModel.set('/tradeDate', back)
+    const day = await table(
+      context,
+      component('seat').rows,
+      (got) => got.length > 0 && !got.some((row) => row.seatCode === '90007'),
+    )
+    expect(day.find((row) => row.seatCode === '90009')!.pick).toBe('北京分公司')
+    const today = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(Array.isArray(today) ? new Set(today.map((row) => row.seatCode)) : today).toEqual(new Set(['90009']))
+    expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
   }, 30_000)
 
   it('龙虎榜 Top5（#2663）：机构按票、营业部按席位各取前五；排序换的是取哪五个；营业部一行带它碰过的票', async () => {
@@ -411,7 +434,7 @@ describe('A 股的内置工具', () => {
     expect(before.every((row) => row.seatCode === '90001')).toBe(true)
     // 选「上海溧阳路」（90002）：当天、读数、近 30 天都换成它。
     const target = pills.find((row) => row.seatCode === '90002')!
-    surface.dataModel.set('/seat', [target.seatShort])
+    surface.dataModel.set('/seat', [String(target.seatCode)])
     const mine = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90002')
     expect(mine.every((row) => row.seatCode === '90002')).toBe(true)
     expect(await resolve<number>(context, component('times').value, (got) => got === 231)).toBe(231)

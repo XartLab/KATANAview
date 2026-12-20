@@ -308,13 +308,16 @@ const LISTINGS: readonly SimListing[] = [
  * 往前翻的日子换一份榜（#2663 浏览器里看到：原来每天是同一份，席位透视点日期翻过去，上面几张表一点没变）。
  * 最近一个模拟交易日（不写日期时给的那天）是 LISTINGS 原样；往前第 k 个交易日按 v = k mod 5 变：v 为 0 原样，
  * 否则少一只票（第 v 只）、席位金额与日榜净买入按 1 − 0.12v 缩（取整到万）。每天固定，同一天取两次逐项相等。
+ * v 为 2 的那天 B7（90007，「北京分公司」两家重名里的一家）整天没上榜：另一家 90009 那天简称不重名，药丸上只写「北京分公司」，
+ * 演示营业部的显示名随当天的榜变（#2958 Codex P2：选择按名字存，翻到这天就对不上）。
  */
 const SIM_VARIANTS = 5
 function listingsOn(variant: number): readonly SimListing[] {
   if (variant === 0) return LISTINGS
   const scale = 1 - 0.12 * variant
   const cut = (amount: number) => Math.round((amount * scale) / 1e4) * 1e4
-  const side = (list: SimListing['buy']) => list.map(([seat, amount]) => [seat, cut(amount)] as const)
+  const side = (list: SimListing['buy']) =>
+    list.filter(([seat]) => variant !== 2 || seat !== B7).map(([seat, amount]) => [seat, cut(amount)] as const)
   return LISTINGS.filter((_, at) => at !== variant).map((listing) => ({
     ...listing,
     net: cut(listing.net),

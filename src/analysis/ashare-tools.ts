@@ -761,7 +761,7 @@ const SEAT_PILLS = 12
 
 // 三之四、龙虎榜席位透视（#2663，对齐复盘吧 Z101「游资席位透视」）：当天净额绝对值最大的营业部一排药丸可选，没选时看排第一的那个
 // （设计评审：不让读数空着写「—」）；看它当天碰的票、近三月战绩，以及近 30 天的上榜记录。点记录里的日期把联动组的交易日翻到那天
-// （所有龙虎榜工具一起换），点一行联动图表。营业部按药丸上的名字选（简称，重名时括上券商名）；名字在当天的全日席位里只对上一家，当天的票、读数、近 30 天都按它的代码取。
+// （所有龙虎榜工具一起换），点一行联动图表。药丸上写名字（简称，重名时括上券商名），选中存的是营业部代码（#2958：名字随当天的榜变），当天的票、读数、近 30 天都按代码取。
 function dragonTigerSeatView(): AnalysisDefinition {
   const day = query('cn.dragonTigerDay', DATE)
   const seatParams = { seat: { '@path': '/seat' } }
@@ -797,7 +797,8 @@ function dragonTigerSeatView(): AnalysisDefinition {
       input: day,
       steps: [
         ...bySeat,
-        { filter: 'length(seat) > 0 ? indexof(seat, datum.pick) >= 0 : datum.place === 1' },
+        // 选择存的是营业部代码（#2958 Codex P2）：显示名 pick 随当天的榜变（重名时括上券商名），按名字存的话翻到它不重名的那天就对不上、全空。
+        { filter: 'length(seat) > 0 ? indexof(seat, datum.seatCode) >= 0 : datum.place === 1' },
         {
           calculate: `length(seat) > 0 ? datum.pick : datum.pick + ${literal(t`（默认：当天净额最大）`)}`,
           as: 'heading',
@@ -825,7 +826,8 @@ function dragonTigerSeatView(): AnalysisDefinition {
           '@call': 'transform',
           args: { input: day, steps: [...bySeat, { filter: `datum.place <= ${SEAT_PILLS}` }] },
         },
-        field: 'pick',
+        field: 'seatCode',
+        labelField: 'pick',
       },
       { id: 'todayTitle', component: 'Text', variant: 'title', text: t`当天` },
       {
