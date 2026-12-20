@@ -1,0 +1,595 @@
+{
+  "input": {
+    "limitUp": [
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "streak": 3,
+        "firstSealedAt": 1790731860000,
+        "lastSealedAt": 1790733720000,
+        "breaks": 2,
+        "sealAmount": 120000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "600002.XSHG",
+        "name": "乙科技",
+        "streak": 1,
+        "firstSealedAt": 1790731500000,
+        "lastSealedAt": 1790731500000,
+        "breaks": 0,
+        "sealAmount": 500000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "300003.XSHE",
+        "name": "丙智能",
+        "streak": 3,
+        "firstSealedAt": 1790732400000,
+        "lastSealedAt": 1790732400000,
+        "breaks": 0,
+        "sealAmount": 90000000.0,
+        "changePercent": 20
+      },
+      {
+        "symbol": "000004.XSHE",
+        "name": "丁电力",
+        "streak": 4,
+        "firstSealedAt": 1790744700000,
+        "lastSealedAt": 1790751000000,
+        "breaks": 1,
+        "sealAmount": 30000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "000005.XSHE",
+        "name": "*ST戊",
+        "streak": null,
+        "firstSealedAt": 1790735400000,
+        "lastSealedAt": null,
+        "breaks": 0,
+        "sealAmount": null,
+        "changePercent": 5
+      },
+      {
+        "symbol": "600006.XSHG",
+        "name": "己材料",
+        "streak": 1,
+        "firstSealedAt": null,
+        "lastSealedAt": null,
+        "breaks": null,
+        "sealAmount": 20000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "600007.XSHG",
+        "name": "庚重工",
+        "streak": 1,
+        "firstSealedAt": 1790737800000,
+        "lastSealedAt": 1790737800000,
+        "breaks": 0,
+        "sealAmount": 40000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "600012.XSHG",
+        "name": "丑光伏",
+        "streak": 1,
+        "firstSealedAt": 1790731560000,
+        "lastSealedAt": 1790731560000,
+        "breaks": 0,
+        "sealAmount": 60000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "600013.XSHG",
+        "name": "寅储能",
+        "streak": 1,
+        "firstSealedAt": 1790731620000,
+        "lastSealedAt": 1790731620000,
+        "breaks": 0,
+        "sealAmount": 70000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "600014.XSHG",
+        "name": "卯储能",
+        "streak": 2,
+        "firstSealedAt": 1790732100000,
+        "lastSealedAt": 1790732100000,
+        "breaks": 0,
+        "sealAmount": 80000000.0,
+        "changePercent": 10
+      },
+      {
+        "symbol": "600008.XSHG",
+        "name": "辛能源",
+        "streak": 1,
+        "firstSealedAt": 1790748000000,
+        "lastSealedAt": 1790746200000,
+        "breaks": 3,
+        "sealAmount": 10000000.0,
+        "changePercent": 10
+      }
+    ],
+    "broken": [
+      {
+        "symbol": "300009.XSHE",
+        "name": "壬芯片",
+        "firstSealedAt": 1790733600000,
+        "breaks": 4,
+        "changePercent": 6.1
+      },
+      {
+        "symbol": "300010.XSHE",
+        "name": "癸软件",
+        "firstSealedAt": null,
+        "breaks": 1,
+        "changePercent": 2
+      },
+      {
+        "symbol": "300011.XSHE",
+        "name": "子算力",
+        "firstSealedAt": 1790733000000,
+        "breaks": 2,
+        "changePercent": 3
+      }
+    ],
+    "reasons": [
+      {
+        "symbol": "600001.XSHG",
+        "reasons": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量产定点",
+        "streakLabel": "3天3板"
+      },
+      {
+        "symbol": "600002.XSHG",
+        "reasons": " 人形机器人 + 传感器",
+        "streakLabel": "首板"
+      },
+      {
+        "symbol": "300003.XSHE",
+        "reasons": "算力+液冷服务器",
+        "streakLabel": "3天3板"
+      },
+      {
+        "symbol": "000004.XSHE",
+        "reasons": "电力+绿电",
+        "streakLabel": "4天4板"
+      },
+      {
+        "symbol": "000005.XSHE",
+        "reasons": "",
+        "streakLabel": "4天2板"
+      },
+      {
+        "symbol": "600007.XSHG",
+        "reasons": "算力",
+        "streakLabel": "首板"
+      },
+      {
+        "symbol": "300011.XSHE",
+        "reasons": "算力+光模块",
+        "streakLabel": null
+      },
+      {
+        "symbol": "600012.XSHG",
+        "reasons": "光伏",
+        "streakLabel": "首板"
+      },
+      {
+        "symbol": "600013.XSHG",
+        "reasons": "储能+电池",
+        "streakLabel": "首板"
+      },
+      {
+        "symbol": "600014.XSHG",
+        "reasons": "储能",
+        "streakLabel": "2天2板"
+      }
+    ],
+    "prevLimitUp": [
+      {
+        "symbol": "300011.XSHE",
+        "prevStreak": 1
+      },
+      {
+        "symbol": "600006.XSHG",
+        "prevStreak": 2
+      }
+    ]
+  },
+  "themes": {
+    "count": [
+      {
+        "theme": "人形机器人",
+        "count": 2,
+        "highest": 3,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量…",
+        "catalystFull": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量产定点",
+        "firstSealedAt": 1790731500000,
+        "members": ["600002.XSHG", "600001.XSHG"]
+      },
+      {
+        "theme": "算力",
+        "count": 2,
+        "highest": 3,
+        "firstBoards": 1,
+        "brokenCount": 1,
+        "catalyst": "算力+液冷服务器",
+        "catalystFull": "算力+液冷服务器",
+        "firstSealedAt": 1790732400000,
+        "members": ["300003.XSHE", "600007.XSHG"]
+      },
+      {
+        "theme": "储能",
+        "count": 2,
+        "highest": 2,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "储能",
+        "catalystFull": "储能",
+        "firstSealedAt": 1790731620000,
+        "members": ["600013.XSHG", "600014.XSHG"]
+      },
+      {
+        "theme": "电力",
+        "count": 1,
+        "highest": 4,
+        "firstBoards": 0,
+        "brokenCount": 0,
+        "catalyst": "电力+绿电",
+        "catalystFull": "电力+绿电",
+        "firstSealedAt": 1790744700000,
+        "members": ["000004.XSHE"]
+      },
+      {
+        "theme": "光伏",
+        "count": 1,
+        "highest": 1,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "光伏",
+        "catalystFull": "光伏",
+        "firstSealedAt": 1790731560000,
+        "members": ["600012.XSHG"]
+      },
+      {
+        "theme": "",
+        "count": 3,
+        "highest": 2,
+        "firstBoards": 2,
+        "brokenCount": 2,
+        "catalyst": null,
+        "catalystFull": null,
+        "firstSealedAt": 1790735400000,
+        "members": ["000005.XSHE", "600008.XSHG", "600006.XSHG"]
+      }
+    ],
+    "streak": [
+      {
+        "theme": "电力",
+        "count": 1,
+        "highest": 4,
+        "firstBoards": 0,
+        "brokenCount": 0,
+        "catalyst": "电力+绿电",
+        "catalystFull": "电力+绿电",
+        "firstSealedAt": 1790744700000,
+        "members": ["000004.XSHE"]
+      },
+      {
+        "theme": "人形机器人",
+        "count": 2,
+        "highest": 3,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量…",
+        "catalystFull": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量产定点",
+        "firstSealedAt": 1790731500000,
+        "members": ["600002.XSHG", "600001.XSHG"]
+      },
+      {
+        "theme": "算力",
+        "count": 2,
+        "highest": 3,
+        "firstBoards": 1,
+        "brokenCount": 1,
+        "catalyst": "算力+液冷服务器",
+        "catalystFull": "算力+液冷服务器",
+        "firstSealedAt": 1790732400000,
+        "members": ["300003.XSHE", "600007.XSHG"]
+      },
+      {
+        "theme": "储能",
+        "count": 2,
+        "highest": 2,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "储能",
+        "catalystFull": "储能",
+        "firstSealedAt": 1790731620000,
+        "members": ["600013.XSHG", "600014.XSHG"]
+      },
+      {
+        "theme": "光伏",
+        "count": 1,
+        "highest": 1,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "光伏",
+        "catalystFull": "光伏",
+        "firstSealedAt": 1790731560000,
+        "members": ["600012.XSHG"]
+      },
+      {
+        "theme": "",
+        "count": 3,
+        "highest": 2,
+        "firstBoards": 2,
+        "brokenCount": 2,
+        "catalyst": null,
+        "catalystFull": null,
+        "firstSealedAt": 1790735400000,
+        "members": ["000005.XSHE", "600008.XSHG", "600006.XSHG"]
+      }
+    ],
+    "time": [
+      {
+        "theme": "人形机器人",
+        "count": 2,
+        "highest": 3,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量…",
+        "catalystFull": "人形机器人+减速器订单落地叠加公司与头部整车厂签署战略合作框架协议并获得首批量产定点",
+        "firstSealedAt": 1790731500000,
+        "members": ["600002.XSHG", "600001.XSHG"]
+      },
+      {
+        "theme": "光伏",
+        "count": 1,
+        "highest": 1,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "光伏",
+        "catalystFull": "光伏",
+        "firstSealedAt": 1790731560000,
+        "members": ["600012.XSHG"]
+      },
+      {
+        "theme": "储能",
+        "count": 2,
+        "highest": 2,
+        "firstBoards": 1,
+        "brokenCount": 0,
+        "catalyst": "储能",
+        "catalystFull": "储能",
+        "firstSealedAt": 1790731620000,
+        "members": ["600013.XSHG", "600014.XSHG"]
+      },
+      {
+        "theme": "算力",
+        "count": 2,
+        "highest": 3,
+        "firstBoards": 1,
+        "brokenCount": 1,
+        "catalyst": "算力+液冷服务器",
+        "catalystFull": "算力+液冷服务器",
+        "firstSealedAt": 1790732400000,
+        "members": ["300003.XSHE", "600007.XSHG"]
+      },
+      {
+        "theme": "电力",
+        "count": 1,
+        "highest": 4,
+        "firstBoards": 0,
+        "brokenCount": 0,
+        "catalyst": "电力+绿电",
+        "catalystFull": "电力+绿电",
+        "firstSealedAt": 1790744700000,
+        "members": ["000004.XSHE"]
+      },
+      {
+        "theme": "",
+        "count": 3,
+        "highest": 2,
+        "firstBoards": 2,
+        "brokenCount": 2,
+        "catalyst": null,
+        "catalystFull": null,
+        "firstSealedAt": 1790735400000,
+        "members": ["000005.XSHE", "600008.XSHG", "600006.XSHG"]
+      }
+    ]
+  },
+  "colors": {
+    "人形机器人": 0,
+    "算力": 1,
+    "储能": 2,
+    "电力": 3,
+    "光伏": 4
+  },
+  "waterfall": [
+    {
+      "asOf": null,
+      "bars": [
+        {
+          "symbol": "600002.XSHG",
+          "open": false,
+          "segments": [[1790731500000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "600012.XSHG",
+          "open": false,
+          "segments": [[1790731560000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "600013.XSHG",
+          "open": false,
+          "segments": [[1790731620000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "600001.XSHG",
+          "open": false,
+          "segments": [
+            [1790731860000, 1790733720000, "reopened"],
+            [1790733720000, 1790751600000, "sealed"]
+          ]
+        },
+        {
+          "symbol": "600014.XSHG",
+          "open": false,
+          "segments": [[1790732100000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "300003.XSHE",
+          "open": false,
+          "segments": [[1790732400000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "300011.XSHE",
+          "open": true,
+          "segments": []
+        },
+        {
+          "symbol": "300009.XSHE",
+          "open": true,
+          "segments": []
+        },
+        {
+          "symbol": "000005.XSHE",
+          "open": false,
+          "segments": [[1790735400000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "600007.XSHG",
+          "open": false,
+          "segments": [[1790737800000, 1790751600000, "sealed"]]
+        },
+        {
+          "symbol": "000004.XSHE",
+          "open": false,
+          "segments": [
+            [1790744700000, 1790751000000, "reopened"],
+            [1790751000000, 1790751600000, "sealed"]
+          ]
+        },
+        {
+          "symbol": "600008.XSHG",
+          "open": false,
+          "segments": [[1790748000000, 1790751600000, "reopened"]]
+        }
+      ],
+      "untimed": ["300010.XSHE", "600006.XSHG"]
+    },
+    {
+      "asOf": 1790746200000,
+      "bars": [
+        {
+          "symbol": "600002.XSHG",
+          "open": false,
+          "segments": [[1790731500000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "600012.XSHG",
+          "open": false,
+          "segments": [[1790731560000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "600013.XSHG",
+          "open": false,
+          "segments": [[1790731620000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "600001.XSHG",
+          "open": false,
+          "segments": [
+            [1790731860000, 1790733720000, "reopened"],
+            [1790733720000, 1790746200000, "sealed"]
+          ]
+        },
+        {
+          "symbol": "600014.XSHG",
+          "open": false,
+          "segments": [[1790732100000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "300003.XSHE",
+          "open": false,
+          "segments": [[1790732400000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "300011.XSHE",
+          "open": true,
+          "segments": []
+        },
+        {
+          "symbol": "300009.XSHE",
+          "open": true,
+          "segments": []
+        },
+        {
+          "symbol": "000005.XSHE",
+          "open": false,
+          "segments": [[1790735400000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "600007.XSHG",
+          "open": false,
+          "segments": [[1790737800000, 1790746200000, "sealed"]]
+        },
+        {
+          "symbol": "000004.XSHE",
+          "open": false,
+          "segments": [[1790744700000, 1790746200000, "reopened"]]
+        },
+        {
+          "symbol": "600008.XSHG",
+          "open": false,
+          "segments": [[1790748000000, 1790748000000, "reopened"]]
+        }
+      ],
+      "untimed": ["300010.XSHE", "600006.XSHG"]
+    }
+  ],
+  "axis": [
+    {
+      "time": 1790730000000,
+      "position": 0.0
+    },
+    {
+      "time": 1790731500000,
+      "position": 0.0
+    },
+    {
+      "time": 1790731800000,
+      "position": 0.02040816326530612
+    },
+    {
+      "time": 1790739000000,
+      "position": 0.5102040816326531
+    },
+    {
+      "time": 1790741700000,
+      "position": 0.5102040816326531
+    },
+    {
+      "time": 1790744400000,
+      "position": 0.5102040816326531
+    },
+    {
+      "time": 1790748000000,
+      "position": 0.7551020408163265
+    },
+    {
+      "time": 1790751600000,
+      "position": 1.0
+    },
+    {
+      "time": 1790753400000,
+      "position": 1.0
+    }
+  ]
+}

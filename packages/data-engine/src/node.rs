@@ -920,6 +920,58 @@ pub fn sim_ashare_minutes(symbol: String, dates: Vec<String>) -> napi::Result<Na
     })
 }
 
+// ---- 两市预测成交（ashare/turnover.rs） ----
+
+use crate::ashare::turnover;
+
+#[napi(object)]
+pub struct NativeCumPoint {
+    pub clock: String,
+    pub cum: f64,
+}
+
+#[napi(object)]
+pub struct NativeCumDay {
+    pub date: String,
+    pub points: Vec<NativeCumPoint>,
+}
+
+#[napi(object)]
+pub struct NativeTurnoverRow {
+    pub clock: String,
+    pub cum_amount: f64,
+    pub ratio: Option<f64>,
+    pub projected: Option<f64>,
+    pub profile_days: u32,
+    pub status: String,
+    pub prev_total: Option<f64>,
+}
+
+fn cum_points(points: Vec<NativeCumPoint>) -> Vec<turnover::CumPoint> {
+    points
+        .into_iter()
+        .map(|p| turnover::CumPoint {
+            clock: p.clock,
+            cum: p.cum,
+        })
+        .collect()
+}
+
+fn cum_day(day: NativeCumDay) -> turnover::CumDay {
+    turnover::CumDay {
+        date: day.date,
+        points: cum_points(day.points),
+    }
+}
+
+/// 两个品种的分钟累计按「HH:MM」相加（沪 + 深 = 两市），只留两边都有的分钟。
+#[napi]
+pub fn ashare_sum_by_clock(a: Vec<NativeCumPoint>, b: Vec<NativeCumPoint>) -> Vec<NativeCumPoint> {
+    turnover::sum_by_clock(&cum_points(a), &cum_points(b))
+        .into_iter()
+        .map(|p| NativeCumPoint {
+            clock: p.clock,
+            cum: p.cum,
 // ---- 封板盘口（ashare/seal.rs）：真实源与模拟源共用，服务按五档快照调 ----
 
 use crate::ashare::seal;
@@ -1057,6 +1109,22 @@ fn levels(levels: Vec<NativeSealLevel>) -> Vec<seal::Level> {
         .collect()
 }
 
+/// 所选那天每个已有的分钟一行：r(t)、预测全天、状态。节奏只用 history 里严格早于这天的。
+#[napi]
+pub fn ashare_turnover_projection(today: NativeCumDay, history: Vec<NativeCumDay>) -> Vec<NativeTurnoverRow> {
+    let history: Vec<turnover::CumDay> = history.into_iter().map(cum_day).collect();
+    turnover::rows(&cum_day(today), &history)
+        .into_iter()
+        .map(|row| NativeTurnoverRow {
+            clock: row.clock,
+            cum_amount: row.cum,
+            ratio: row.projection.ratio,
+            projected: row.projection.projected,
+            profile_days: row.projection.days as u32,
+            status: row.projection.status.as_str().to_string(),
+            prev_total: row.prev_total,
+        })
+        .collect()
 fn seal_input(input: NativeSealInput) -> napi::Result<seal::Input> {
     Ok(seal::Input {
         last: input.last.filter(|v| v.is_finite()),
