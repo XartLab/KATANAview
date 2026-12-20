@@ -9,6 +9,8 @@ import { createConsoleController } from '../../workspace/store'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { SETTINGS_PAGES, settingsPageGroups, settingsSearchable } from './settings-pages'
 import { searchPages } from './settings-search'
+import { UpdateStatus } from './AboutSettingsPage'
+import type { UpdateCheck } from './update-check'
 
 const text = (message: MessageDescriptor) => i18n._(message)
 
@@ -136,6 +138,114 @@ describe('设置窗口的页表', () => {
       expect(html).toContain('The local service is not connected')
       expect(html).toContain('Clear local history')
       expect(html).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+
+  it('左栏分组：关于是「数据与扩展」组的最后一页', () => {
+    const groups = settingsPageGroups(SETTINGS_PAGES)
+    const last = groups.at(-1)!
+    expect(text(last.name)).toBe('数据与扩展')
+    expect(last.pages.at(-1)?.id).toBe('about')
+    expect(SETTINGS_PAGES.at(-1)?.id).toBe('about')
+  })
+
+  it('关于页：版本、构建、本机服务、许可与第三方声明都画出来；没点过检查更新时不说已是最新', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'about')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('KATANA Console')
+    expect(html).toMatch(/\d+\.\d+\.\d+ · 开发构建/)
+    expect(html).toContain('AGPL-3.0-only')
+    for (const label of ['复制版本信息', '检查更新', '许可全文', '第三方声明', '源码']) expect(html).toContain(label)
+    expect(html).toMatch(/kc-about-service[^]*本机服务/)
+    expect(html).not.toContain('已是最新')
+    expect(html).not.toContain('role="dialog"')
+  })
+
+  it('关于页只显示一项时只画这一项，页头也收起', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'about')!
+    const controller = createConsoleController(memory())
+    const one = renderToStaticMarkup(<page.Page controller={controller} show={(id) => id === 'license'} />)
+    expect(one).toContain('许可全文')
+    expect(one).not.toContain('检查更新')
+    expect(one).not.toContain('kc-about-mark')
+  })
+
+  it('关于页切到英文：没有一个汉字', async () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'about')!
+    try {
+      await activateLocale('en')
+      const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+      expect(html).toContain('Check for updates')
+      expect(html).toContain('AGPL-3.0-only')
+      expect(html).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+
+  it('搜索：许可、AGPL、更新、第三方各命中关于页对应的项，英文界面里也能搜', async () => {
+    const hit = (query: string) => [...(searchPages(settingsSearchable(i18n), query).get('about') ?? [])]
+    expect(hit('AGPL')).toEqual(['license'])
+    expect(hit('检查更新')).toEqual(['update'])
+    expect(hit('第三方')).toEqual(['notices'])
+    expect(hit('版本')).toContain('version')
+    try {
+      await activateLocale('en')
+      expect(hit('updates')).toContain('update')
+      expect(hit('third-party')).toContain('notices')
+      expect(hit('第三方')).toEqual(['notices'])
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+})
+
+describe('关于页的检查更新结果', () => {
+  const release = {
+    version: '0.3.0',
+    url: 'https://github.com/XartLab/KATANAview/releases/tag/v0.3.0',
+    notes: '',
+    prerelease: true,
+    publishedAt: Date.UTC(2026, 11, 20),
+  }
+  const show = (update: 'checking' | UpdateCheck | null) => renderToStaticMarkup(<UpdateStatus update={update} />)
+
+  it('每种结果都是一句人话；没点过什么也不写', () => {
+    expect(show(null)).toBe('')
+    expect(show('checking')).toContain('正在检查')
+    expect(show({ kind: 'latest', release })).toContain('已是最新版本 0.3.0')
+    expect(show({ kind: 'ahead', release })).toContain('还新')
+    expect(show({ kind: 'none' })).toContain('还没有发布过版本')
+    const newer = show({ kind: 'newer', release })
+    expect(newer).toContain('有新版 0.3.0')
+    expect(newer).toContain('预发布')
+    expect(newer).toContain('发布于 2026-12-20')
+  })
+
+  it('失败各写原因，没有英文栈和状态码以外的数字', async () => {
+    const failures: UpdateCheck[] = [
+      { kind: 'failed', reason: 'offline' },
+      { kind: 'failed', reason: 'unreachable' },
+      { kind: 'failed', reason: 'timeout' },
+      { kind: 'failed', reason: 'limited' },
+      { kind: 'failed', reason: 'missing' },
+      { kind: 'failed', reason: 'status', status: 502 },
+      { kind: 'failed', reason: 'unreadable' },
+    ]
+    const zh = failures.map((failure) => show(failure))
+    expect(new Set(zh).size).toBe(failures.length)
+    expect(zh[0]).toContain('没有联网')
+    expect(zh[5]).toContain('502')
+    for (const html of zh) expect(html).toMatch(/[\u4e00-\u9fff]/)
+    try {
+      await activateLocale('en')
+      for (const failure of failures) {
+        const html = show(failure)
+        expect(html).not.toMatch(/[\u4e00-\u9fff]/)
+        expect(html).not.toMatch(/TypeError|Error:|Failed to fetch|undefined/)
+      }
     } finally {
       await activateLocale('zh-CN')
     }
