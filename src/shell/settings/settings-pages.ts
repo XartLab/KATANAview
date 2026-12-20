@@ -5,6 +5,7 @@ import {
   Bell,
   Globe,
   History,
+  Info,
   Keyboard,
   Languages,
   Network,
@@ -18,6 +19,7 @@ import {
 import { sourceText } from '../../i18n/names'
 import { AlertSettingsPage } from '../alerts/AlertSettingsPage'
 import { ChannelsSettingsPage } from '../alerts/ChannelsSettingsPage'
+import { AboutSettingsPage } from './AboutSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
@@ -363,6 +365,52 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'about',
+    group: msg`数据与扩展`,
+    title: msg`关于`,
+    icon: Info,
+    items: [
+      {
+        id: 'version',
+        title: msg`版本`,
+        description: msg({
+          message: '应用的版本号与构建类型（开发或正式），可以复制下来贴进反馈',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'service',
+        title: msg`本机服务`,
+        description: msg({ message: '本机服务有没有连上，和它的版本', context: 'tooltip' }),
+      },
+      {
+        id: 'update',
+        title: msg`检查更新`,
+        description: msg({
+          message: '查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'license',
+        title: msg`软件许可`,
+        description: msg({
+          message: 'AGPL-3.0-only 许可全文、版权与源码地址',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'notices',
+        title: msg`第三方声明`,
+        description: msg({
+          message: '随应用分发的字体、图标和借用的开源代码，各自的出处与许可证',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: AboutSettingsPage,
   },
 ]
 

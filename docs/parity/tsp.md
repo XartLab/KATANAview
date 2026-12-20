@@ -389,7 +389,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 |---|---|---|---|---|---|---|
 | Y01 | 桌面客户端安装包 | Windows、macOS 安装包，开箱即用 | 部分 | Electron 外壳已有（`packages/desktop`）；发布流水线 `.github/workflows/release.yml` 手动触发，出网页版发布包和桌面安装包（Windows NSIS、Linux AppImage），发 GitHub Release；包都是未签名的，macOS 的 dmg 没有（没有 macOS 的 runner，决策记录 0035） | [#160] | `README.md:468-487` |
 | Y02 | 内置后端随客户端启动 | 客户端拉起并监管后端 | 有 | 外壳以 utilityProcess 拉起本机服务并监管（`packages/desktop/src/service-supervisor.ts`） | — | `README.md:468-487` |
-| Y03 | 检查更新 | 设置 › 关于检查更新，基于发布的版本清单提示新版 | 没有 | 决策记录 0020 暂不做自动更新 | [#160] | `docs/features.md:368-370`；`pages/settings/About.tsx` |
+| Y03 | 检查更新 | 设置 › 关于检查更新，基于发布的版本清单提示新版 | 有 | 「设置 › 关于」（`src/shell/settings/AboutSettingsPage.tsx`、`update-check.ts`，#2928）：点「检查更新」才查一次，读本仓库 GitHub Releases 的公开列表，比版本号后写已是最新、有新版（版本、发布日期、预发布标记、更新说明、「查看新版」打开发布页）、还没有发布过版本；没联网、连不上、超时、被限流、回答读不懂各写一句原因；只提示，不下载不安装（决策记录 0020，decisions.md 2026-12-20）。release.yml 发的都是预发布，所以读 `/releases` 取版本最大的，不读 `/releases/latest`。与 TSP 不同：没有启动时的静默检查、24 小时缓存与侧栏 NEW 徽标，检查只在点按钮时发请求。同页还有版本与构建、本机服务状态、AGPL-3.0-only 许可全文、第三方声明（读仓库里的 `THIRD_PARTY_NOTICES.md`）；TSP 的打赏不做 | — | `docs/features.md:368-370`；`pages/settings/About.tsx` |
 | Y04 | Docker 与自托管部署 | 镜像、compose、反向代理、公网访问 | 不做 | 不做：桌面单机应用，产品文档写明不做服务器部署（docs/product/README.md「不做服务器部署」）；Docker、compose、反向代理、公网访问都不做。 | — | `README.md:355-426`；`操作说明书.md:126-154`；`docs/product/README.md` |
 | Y05 | 访问密码与首次引导 | 首次进入设密码、配置向导 | 不做 | 不做：桌面单机应用没有服务器登录，不做访问密码；首次引导另有工作区教程（#2290）。产品文档写明不做服务器部署（docs/product/README.md）。 | — | `操作说明书.md:167-184`；`pages/Auth.tsx`；`pages/Onboarding.tsx` |
 | Y06 | 低内存运行 | 低配机器的内存模式、分批 | 不做 | 不做：低内存模式是 TSP 全市场计算的负担，我们不做全市场计算；桌面单机、不做服务器部署（docs/product/README.md）。 | — | `README.md:488-524` |
@@ -400,7 +400,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| T01 | 设置页 | 分页：TickFlow、AI、实时监控、数据源、扩展页面、菜单、系统、开放接口、页面插件、关于 | 部分 | 设置有通用、声音、提醒、外观、翻译、时区、回放、网络、快捷键、扩展、菜单等页（`src/shell/settings/settings-pages.ts`，「菜单」#2784），各面板另有自己的设置窗；数据源的检测在「连接 › A 股数据源」与按配置接的连接里（#2784）；AI、实时监控两页不做（见 T02、T03） | [#155] | `pages/Settings.tsx`；`操作说明书.md:915-918` |
+| T01 | 设置页 | 分页：TickFlow、AI、实时监控、数据源、扩展页面、菜单、系统、开放接口、页面插件、关于 | 部分 | 设置有通用、声音、提醒、外观、翻译、时区、回放、网络、快捷键、扩展、菜单、关于（#2928）等页（`src/shell/settings/settings-pages.ts`，「菜单」#2784），各面板另有自己的设置窗；数据源的检测在「连接 › A 股数据源」与按配置接的连接里（#2784）；AI、实时监控两页不做（见 T02、T03） | [#155] | `pages/Settings.tsx`；`操作说明书.md:915-918` |
 | T02 | AI 设置 | OpenAI 兼容接口或 Codex CLI，DeepSeek 等预设，测试连接 | 不做 | 不做：模型与密钥放在 OpenAlice 一侧（docs/product/README.md），我们只管 Agent 的连接与权限（连接 › Agent）。 | — | `操作说明书.md:930-944`；`pages/settings/AI.tsx` |
 | T03 | 实时监控设置 | 实时行情开关、轮询间隔、各处刷新开关、连板五档修正 | 不做 | 不做：行情订阅由数据源连接管理，没有页面级刷新开关与连板五档修正选项；桌面单机、各面板的取数节奏写在各自的设置里。 | — | `操作说明书.md:945-962`；`pages/settings/Monitoring.tsx` |
 | T04 | 菜单设置 | 拖动排序、显示 / 隐藏菜单、数字徽标 | 有 | 「设置 › 菜单」（#2784）：顶栏固定的面板拖动或用键盘排序、显示 / 隐藏（仍固定着）、收件箱 / 提醒 / 运行中心可开数字徽标（未读、今天的监控事件，最多 99+，可静音），上方实时预览顶栏；所有工作区共用，顺序与显隐由纯函数算（`src/shell/menus/top-menu.ts`，金样例 `top-menu.golden.json`）。没有 TSP 的菜单分组（顶栏最多 6 项） | — | `操作说明书.md:981-986`；`pages/settings/MenuSettings.tsx` |

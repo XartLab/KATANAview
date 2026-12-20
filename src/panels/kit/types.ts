@@ -282,8 +282,6 @@ export type ShellDialog =
   | { type: 'connections'; page?: ConnectionsPage; connection?: string; add?: { provider?: string } }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
-  /** 关于窗口：标识、版本、版权、源码地址。 */
-  | { type: 'about' }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
   | {
       type: 'instruments'

@@ -21,7 +21,6 @@ import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
-import { AboutDialog } from './AboutDialog'
 import { AlertDialog } from './alerts/AlertDialog'
 import { AppSettingsDialog } from './settings/AppSettingsDialog'
 import { ConnectionsDialog } from './connections/ConnectionsDialog'
@@ -148,7 +147,6 @@ export function ShellDialogs({
           onClose={onClose}
         />
       )}
-      <AboutDialog open={dialog?.type === 'about'} onOpenChange={close} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}

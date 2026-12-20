@@ -469,7 +469,6 @@ msgid "{0}填得不对。"
 msgstr "{0}填得不对。"
 
 #. placeholder {0}: i18n._(APP_BUILD)
-#: src/shell/AboutDialog.tsx
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "{0}构建"
 msgstr "{0}构建"
@@ -497,6 +496,10 @@ msgstr "{agent} 做的或最后改的（{when}），还没人核对"
 #: packages/ledger/src/message.ts
 msgid "ledger.message.join"
 msgstr "{all}；{one}"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "{APP_VERSION} · {build}构建"
+msgstr "{APP_VERSION} · {build}构建"
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "{at} 测试通过：行情请求成功。"
@@ -874,6 +877,10 @@ msgstr "{label} 的数据源"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} 的走势，{points} 个点"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "{label}，版本 {serviceVersion}"
+msgstr "{label}，版本 {serviceVersion}"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -2613,6 +2620,20 @@ msgstr "agent、approvedBy、approvedAt 只属于 assistant_approved"
 msgid "Agent：{0}"
 msgstr "Agent：{0}"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgctxt "tooltip"
+msgid "AGPL-3.0 许可全文，随应用打包。"
+msgstr "AGPL-3.0 许可全文，随应用打包。"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "AGPL-3.0-only 许可全文、版权与源码地址"
+msgstr "AGPL-3.0-only 许可全文、版权与源码地址"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "AGPL-3.0-only：源码公开，许可全文可以在这里读"
+msgstr "AGPL-3.0-only：源码公开，许可全文可以在这里读"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.allPrices.title"
@@ -2878,6 +2899,26 @@ msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序�
 msgid "GDP"
 msgstr "GDP"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "GitHub 上找不到这个项目的发布页。"
+msgstr "GitHub 上找不到这个项目的发布页。"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "GitHub 回了 {code}，稍后再试。"
+msgstr "GitHub 回了 {code}，稍后再试。"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "GitHub 暂时不让查（短时间内查得太多），过一会儿再试。"
+msgstr "GitHub 暂时不让查（短时间内查得太多），过一会儿再试。"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "GitHub 没有及时回应，网络可能不通，稍后再试。"
+msgstr "GitHub 没有及时回应，网络可能不通，稍后再试。"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "GitHub 的回答读不懂，没法比较版本。"
+msgstr "GitHub 的回答读不懂，没法比较版本。"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑"
@@ -2969,15 +3010,14 @@ msgstr "KATANA · 通达信「多股同列」、TradingView 多图布局（自�
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "KATANA Console {APP_VERSION}（{build}构建）"
+msgstr "KATANA Console {APP_VERSION}（{build}构建）"
+
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
 msgid "desktop.boot.failed"
 msgstr "KATANA Console 没能启动"
-
-#: src/shell/AboutDialog.tsx
-msgctxt "tooltip"
-msgid "KATANA Console 的版本、版权与源码地址。"
-msgstr "KATANA Console 的版本、版权与源码地址。"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6082,8 +6122,8 @@ msgctxt "tooltip"
 msgid "关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些"
 msgstr "关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些"
 
-#: src/shell/AboutDialog.tsx
 #: src/shell/menus/MainMenu.tsx
+#: src/shell/settings/settings-pages.ts
 msgid "关于"
 msgstr "关于"
 
@@ -6122,9 +6162,9 @@ msgid "关联证券"
 msgstr "关联证券"
 
 #: src/panels/panel-menu.tsx
-#: src/shell/AboutDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 #: src/workspace/close/CloseConfirmDialog.tsx
 #: src/workspace/pane/PaneFrame.tsx
@@ -7399,6 +7439,10 @@ msgstr "发 MCP 令牌"
 msgid "发令牌"
 msgstr "发令牌"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "发布于 {date}"
+msgstr "发布于 {date}"
+
 #. placeholder {0}: formatDateTime(row.createdAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "发放于 {0}"
@@ -7607,6 +7651,10 @@ msgstr "只取一次"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "只导我改过的"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "只提示有没有新版，不会自动下载或安装"
+msgstr "只提示有没有新版，不会自动下载或安装"
 
 #: src/analysis/web-page.ts
 msgid "只收 https 网址，不收 {scheme} 开头的"
@@ -8720,6 +8768,10 @@ msgstr "复制命令"
 msgid "hotkey.table.copy.name"
 msgstr "复制所选行"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "复制版本信息"
+msgstr "复制版本信息"
+
 #: src/shell/agents/AgentInvite.tsx
 msgid "复制这句话"
 msgstr "复制这句话"
@@ -9576,6 +9628,7 @@ msgid "已在另一个窗口打开"
 msgstr "已在另一个窗口打开"
 
 #: src/shell/agents/AgentInvite.tsx
+#: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/McpTokens.tsx
 msgid "已复制"
 msgstr "已复制"
@@ -9803,6 +9856,10 @@ msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}，{2, plural, other
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "已是最新版本 {version}"
+msgstr "已是最新版本 {version}"
 
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
@@ -10290,6 +10347,11 @@ msgstr "应收账款"
 #: src/logging/log.ts
 msgid "应用"
 msgstr "应用"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "应用的版本号与构建类型（开发或正式），可以复制下来贴进反馈"
+msgstr "应用的版本号与构建类型（开发或正式），可以复制下来贴进反馈"
 
 #: src/connections/sources/freshness.ts
 #: src/shell/Gate.tsx
@@ -11056,6 +11118,10 @@ msgstr "打开最近的工作区"
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "打开原表"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "打开发布页"
+msgstr "打开发布页"
 
 #: src/shell/menus/quick-search-model.ts
 msgid "打开图表设置"
@@ -12693,6 +12759,10 @@ msgstr "更新 {size} 条{label}"
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "更新说明"
+msgstr "更新说明"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "更正"
 msgstr "更正"
@@ -12735,6 +12805,10 @@ msgstr "有数据源用到本机服务时才连"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "有数的票"
 msgstr "有数的票"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "有新版 {version}"
+msgstr "有新版 {version}"
 
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
@@ -12976,6 +13050,7 @@ msgstr "本机时间和 OKX 差得太多：校准系统时间后再试。"
 #: src/logging/log.ts
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/Gate.tsx
+#: src/shell/settings/settings-pages.ts
 msgid "本机服务"
 msgstr "本机服务"
 
@@ -13053,6 +13128,11 @@ msgstr "本机服务换票据的回答不对"
 #: src/shell/gate-model.ts
 msgid "本机服务断了"
 msgstr "本机服务断了"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "本机服务有没有连上，和它的版本"
+msgstr "本机服务有没有连上，和它的版本"
 
 #: src/connections/service/service-link.ts
 #: src/shell/settings/ReplaySettingsPage.tsx
@@ -13187,7 +13267,7 @@ msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "本次打开页面以来，这个 Agent 被拒绝的调用数"
 
-#: src/shell/AboutDialog.tsx
+#: src/shell/settings/AboutSettingsPage.tsx
 msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
@@ -13423,6 +13503,15 @@ msgstr "某个交易日上榜的股票：上榜数、机构与北向净买，一
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
 msgstr "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "查看"
+msgstr "查看"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装"
+msgstr "查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "查看并处理…"
 msgstr "查看并处理…"
@@ -13430,6 +13519,10 @@ msgstr "查看并处理…"
 #: src/shell/settings/PackDetail.tsx
 msgid "查看并确认…"
 msgstr "查看并确认…"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "查看新版"
+msgstr "查看新版"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -13564,6 +13657,11 @@ msgstr "梯队只能按行业筛，概念板块筛不了"
 #: src/analysis/cycle-tools.ts
 msgid "梯队完整度"
 msgstr "梯队完整度"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "检查更新"
+msgstr "检查更新"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -13951,6 +14049,10 @@ msgstr "正在找本机服务…"
 msgid "正在撤掉…"
 msgstr "正在撤掉…"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "正在检查…"
+msgstr "正在检查…"
+
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "正在测试…"
@@ -13976,6 +14078,7 @@ msgstr "正在等待你的 Agent"
 msgid "正在装进来并读清单…"
 msgstr "正在装进来并读清单…"
 
+#: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "正在读…"
@@ -14280,6 +14383,7 @@ msgid "没复制上，点一下上面的文字全选后手动复制。"
 msgstr "没复制上，点一下上面的文字全选后手动复制。"
 
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/shell/settings/AboutSettingsPage.tsx
 msgid "没复制上：浏览器不让写剪贴板"
 msgstr "没复制上：浏览器不让写剪贴板"
 
@@ -14867,6 +14971,10 @@ msgstr "没装上"
 msgid "没装上：连不上本机服务"
 msgstr "没装上：连不上本机服务"
 
+#: src/shell/settings/AboutDocDialog.tsx
+msgid "没读到：刷新页面再试一次。"
+msgstr "没读到：刷新页面再试一次。"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没连上本机服务"
 msgstr "没连上本机服务"
@@ -15363,7 +15471,7 @@ msgstr "源文"
 msgid "源文回退"
 msgstr "源文回退"
 
-#: src/shell/AboutDialog.tsx
+#: src/shell/settings/AboutSettingsPage.tsx
 msgid "源码"
 msgstr "源码"
 
@@ -15479,9 +15587,10 @@ msgid "热门板块"
 msgstr "热门板块"
 
 #: src/connections/connect/connection-view.ts
-#: src/shell/AboutDialog.tsx
 #: src/shell/Gate.tsx
+#: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/MenuVersionInfo.tsx
+#: src/shell/settings/settings-pages.ts
 msgid "版本"
 msgstr "版本"
 
@@ -15499,10 +15608,6 @@ msgstr "版本信息"
 #: src/connections/connect/connection-view.ts
 msgid "版本对不上"
 msgstr "版本对不上"
-
-#: src/shell/AboutDialog.tsx
-msgid "版权"
-msgstr "版权"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "物价"
@@ -15586,10 +15691,18 @@ msgstr "现在是盘后固定价格交易时段（15:05–15:30），按固定�
 msgid "service.qmt.notCancellable"
 msgstr "现在是集合竞价不能撤单的时段（开盘 09:20–09:30、收盘 14:57–15:00）"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "现在没有联网，联网以后再检查。"
+msgstr "现在没有联网，联网以后再检查。"
+
 #. placeholder {0}: usedName ?? used.source
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "现在用：{0}"
 msgstr "现在用：{0}"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "现在的版本比已发布的最新版（{version}）还新"
+msgstr "现在的版本比已发布的最新版（{version}）还新"
 
 #: src/shell/AccountSummary.tsx
 msgid "现状"
@@ -16218,6 +16331,11 @@ msgstr "第 {position} 步，共 {count} 步"
 #: src/ledger/csv.ts
 msgid "第 {row} 行"
 msgstr "第 {row} 行"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "第三方声明"
+msgstr "第三方声明"
 
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
@@ -17551,6 +17669,10 @@ msgstr "记录型 {0}（本地文件）"
 msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "许可全文"
+msgstr "许可全文"
+
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
 msgid "设置"
@@ -18295,6 +18417,11 @@ msgstr "转到日期"
 msgid "轮询，间隔 {0} 秒"
 msgstr "轮询，间隔 {0} 秒"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "软件许可"
+msgstr "软件许可"
+
 #: src/shell/settings/SoundSettingsPage.tsx
 msgid "轻提醒"
 msgstr "轻提醒"
@@ -18624,6 +18751,10 @@ msgstr "还没有 K 线"
 msgid "service.okx.noDemo"
 msgstr "还没有 OKX 连接"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "还没有发布过版本。"
+msgstr "还没有发布过版本。"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "还没有发过令牌。"
 msgstr "还没有发过令牌。"
@@ -18799,6 +18930,10 @@ msgstr "这一版只收 Alpaca 模拟盘（paper）的密钥：行情用不着�
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.notInThisVersion"
 msgstr "这一版没有"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "这一版没有写更新说明。"
+msgstr "这一版没有写更新说明。"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一组其余的线没标名字，悬停线或看十字线读数"
@@ -19437,6 +19572,10 @@ msgstr "连不上 Alpaca 行情（{error}）"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.network"
 msgstr "连不上 Alpaca：检查网络或代理设置"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "连不上 GitHub：可能没联网，或者网络被限制了。"
+msgstr "连不上 GitHub：可能没联网，或者网络被限制了。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -20160,6 +20299,20 @@ msgstr "隐藏全部绘图和指标"
 msgid "隐藏工具 {id}"
 msgstr "隐藏工具 {id}"
 
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"
+msgstr "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可证"
+msgstr "随应用分发的字体、图标和借用的开源代码，各自的出处与许可证"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgctxt "tooltip"
+msgid "随应用分发的第三方材料及其许可证，随应用打包。"
+msgstr "随应用分发的第三方材料及其许可证，随应用打包。"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "随应用发的内置扩展，卸不掉。"
 msgstr "随应用发的内置扩展，卸不掉。"
@@ -20268,6 +20421,10 @@ msgstr "顶栏菜单项"
 #: src/shell/AccountSummary.tsx
 msgid "项目"
 msgstr "项目"
+
+#: src/shell/settings/AboutSettingsPage.tsx
+msgid "预发布"
+msgstr "预发布"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "预期"

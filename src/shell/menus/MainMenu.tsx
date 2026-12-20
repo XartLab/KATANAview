@@ -153,7 +153,9 @@ export function MainMenu({
               <ExternalMenuItem href={NEW_ISSUE_URL}>{t`反馈问题`}</ExternalMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
-          <DropdownMenuItem onSelect={() => openDialog({ type: 'about' })}>{t`关于`}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => openDialog({ type: 'settings', page: 'about' })}
+          >{t`关于`}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

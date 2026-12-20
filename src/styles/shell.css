@@ -243,17 +243,16 @@
   font: var(--text-body) var(--font-sans);
 }
 
-/* 关于窗口（#397）。 */
+/* 「设置 › 关于」：页头是标识加名字与版权，下面是设置行；更新说明与长文窗在页里。 */
 .kc-about {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 24px 24px 12px;
-  text-align: center;
+  gap: 12px;
+  padding: 12px 0 4px;
 }
 .kc-about-mark {
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -264,19 +263,56 @@
   font-weight: 700;
   line-height: 1;
 }
+.kc-about-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .kc-about-name {
   margin: 0;
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
   line-height: 22px;
 }
-.kc-about-facts {
-  margin-top: 8px;
-  text-align: left;
-  font-size: var(--text-body-size);
+.kc-about-text small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
 }
-.kc-about-facts a {
-  color: var(--signal-orange);
+.kc-about-service {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-about-notes {
+  max-height: 160px;
+  margin: 2px 0 6px;
+  padding: 8px 12px;
+  overflow: auto;
+  border: 1px solid var(--line-100);
+  border-radius: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-about-note {
+  margin: 12px 0 0;
+}
+.kc-about-doc {
+  display: block;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-about-doc .k-md {
+  line-height: 1.7;
+}
+.kc-about-doc .k-md td,
+.kc-about-doc .k-md th {
+  white-space: normal;
+  vertical-align: top;
+}
+.kc-about-doc pre {
+  margin: 0;
+  font: var(--text-data) var(--font-mono);
+  white-space: pre-wrap;
 }
 .kc-topbar > .kc-workspaces {
   margin-bottom: 0;
