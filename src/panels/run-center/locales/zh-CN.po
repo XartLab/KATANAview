@@ -25,6 +25,11 @@ msgstr "{0} 个实例"
 msgid "{0} 个策略"
 msgstr "{0} 个策略"
 
+#. placeholder {0}: minutes.trim() || '—'
+#: src/panels/run-center/AlertRouting.tsx
+msgid "{0} 分钟"
+msgstr "{0} 分钟"
+
 #. placeholder {0}: age.value
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0} 分钟前"
@@ -103,8 +108,20 @@ msgid "{title}（{0}）"
 msgstr "{title}（{0}）"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "5 分钟内错误数"
-msgstr "5 分钟内错误数"
+msgid "1 小时"
+msgstr "1 小时"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "15 分钟"
+msgstr "15 分钟"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "4 小时"
+msgstr "4 小时"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "5 分钟内错误 ≥ {threshold} 次"
+msgstr "5 分钟内错误 ≥ {threshold} 次"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
@@ -320,6 +337,10 @@ msgstr "保存并发测试消息"
 msgid "保存并测试中…"
 msgstr "保存并测试中…"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "保存规则"
+msgstr "保存规则"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "保存额度"
 msgstr "保存额度"
@@ -456,6 +477,18 @@ msgid "出错：{said}"
 msgstr "出错：{said}"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "分钟"
+msgstr "分钟"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "分钟数"
+msgstr "分钟数"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "分钟数要填整数"
+msgstr "分钟数要填整数"
+
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
@@ -471,9 +504,14 @@ msgstr "删除 {0}"
 msgid "删除已停止"
 msgstr "删除已停止"
 
+#. placeholder {0}: formatDateTime(end.to)
 #: src/panels/run-center/AlertRouting.tsx
-msgid "加「错误率超限」规则"
-msgstr "加「错误率超限」规则"
+msgid "到 {0}"
+msgstr "到 {0}"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "到今天结束"
+msgstr "到今天结束"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
@@ -535,8 +573,8 @@ msgid "发测试消息"
 msgstr "发测试消息"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "发给所有开着的渠道；点下面的渠道可改成只发给它们"
-msgstr "发给所有开着的渠道；点下面的渠道可改成只发给它们"
+msgid "发给"
+msgstr "发给"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
@@ -561,14 +599,10 @@ msgstr "只停开仓"
 msgid "只减仓"
 msgstr "只减仓"
 
-#. placeholder {0}: rule.destinations.map(nameOf).filter(Boolean).join('、')
+#. placeholder {0}: joinNames(to.map(nameOf))
 #: src/panels/run-center/AlertRouting.tsx
 msgid "只发给 {0}"
 msgstr "只发给 {0}"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "只发给选中的渠道"
-msgstr "只发给选中的渠道"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
@@ -578,6 +612,10 @@ msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 msgid "只看最近几条"
 msgstr "只看最近几条"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "只能填数字"
+msgstr "只能填数字"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "只能用字母、数字、下划线，1–20 个"
@@ -585,6 +623,10 @@ msgstr "只能用字母、数字、下划线，1–20 个"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
 msgstr "叫引擎节点停下"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "可不填"
+msgstr "可不填"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "可以用写工具（只进待确认，人不点不生效）"
@@ -670,6 +712,10 @@ msgstr "场所"
 msgid "均价"
 msgstr "均价"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "填一个数"
+msgstr "填一个数"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
 msgstr "备注"
@@ -708,6 +754,7 @@ msgstr "定时 {0}{1}"
 msgid "定时 {0}{1}，只在 A 股交易日"
 msgstr "定时 {0}{1}，只在 A 股交易日"
 
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
@@ -763,10 +810,6 @@ msgstr "实例状态"
 msgid "实例状态变了"
 msgstr "实例状态变了"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "实例错误率超限"
-msgstr "实例错误率超限"
-
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
@@ -821,6 +864,10 @@ msgstr "已停止 — 已触发"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已停止 — 手动"
 msgstr "已停止 — 手动"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已关"
+msgstr "已关"
 
 #: src/panels/run-center/Channels.tsx
 msgid "已关闭"
@@ -904,9 +951,13 @@ msgstr "平仓"
 msgid "延迟"
 msgstr "延迟"
 
-#: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/alert-forms-model.ts
 msgid "延迟 p95"
 msgstr "延迟 p95"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "延迟 p95 ≥ {threshold} 毫秒"
+msgstr "延迟 p95 ≥ {threshold} 毫秒"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
@@ -925,6 +976,7 @@ msgstr "开服务后补跑一次"
 msgid "开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。"
 msgstr "开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。"
 
+#: src/panels/run-center/alert-forms-model.ts
 #: src/panels/run-center/MonitorView.tsx
 msgid "引擎"
 msgstr "引擎"
@@ -1034,6 +1086,14 @@ msgstr "成交量"
 msgid "成功"
 msgstr "成功"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "所有实例"
+msgstr "所有实例"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "所有开着的渠道"
+msgstr "所有开着的渠道"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "手动"
 msgstr "手动"
@@ -1079,6 +1139,10 @@ msgstr "挂策略"
 #: src/panels/run-center/MonitorView.tsx
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按最近 5 分钟计"
+msgstr "按最近 5 分钟计"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按名称"
@@ -1219,6 +1283,10 @@ msgstr "放宽要冷却 24 小时：期间旧额度继续管用，到点后还�
 msgid "放宽额度"
 msgstr "放宽额度"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "数据源"
+msgstr "数据源"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "数量"
@@ -1235,6 +1303,14 @@ msgstr "断线"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "新建任务"
 msgstr "新建任务"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "新建监控规则"
+msgstr "新建监控规则"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "新建静默"
+msgstr "新建静默"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
@@ -1267,6 +1343,10 @@ msgstr "日志更多操作"
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
 msgstr "时区"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "时长"
+msgstr "时长"
 
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1385,6 +1465,10 @@ msgstr "模拟"
 msgid "模拟盘"
 msgstr "模拟盘"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "次"
+msgstr "次"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损"
@@ -1442,6 +1526,10 @@ msgstr "正常"
 #: src/panels/run-center/TaskForm.tsx
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "毫秒"
+msgstr "毫秒"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
@@ -1592,6 +1680,14 @@ msgstr "监控规则"
 msgid "盘前早报（08:30）"
 msgstr "盘前早报（08:30）"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "看什么"
+msgstr "看什么"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "看谁"
+msgstr "看谁"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
@@ -1627,10 +1723,6 @@ msgstr "确认放宽限额"
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "窗口内错误数"
-msgstr "窗口内错误数"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -1678,6 +1770,10 @@ msgstr "耗时"
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "自定义"
+msgstr "自定义"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "行情"
 msgstr "行情"
@@ -1702,6 +1798,10 @@ msgstr "要填大于 0 的数"
 msgid "要处理"
 msgstr "要处理"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "要大于 0"
+msgstr "要大于 0"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
 msgstr "要是数"
@@ -1715,16 +1815,12 @@ msgid "要是文字"
 msgstr "要是文字"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "规则列表"
+msgstr "规则列表"
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "规则已保存"
 msgstr "规则已保存"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "规则目标"
-msgstr "规则目标"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "规则阈值"
-msgstr "规则阈值"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "解除停止"
@@ -1781,10 +1877,16 @@ msgstr "详情"
 msgid "请知悉"
 msgstr "请知悉"
 
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "账户"
+
+#. placeholder {0}: component.name
+#: src/panels/run-center/alert-forms-model.ts
+msgid "账户 {0}"
+msgstr "账户 {0}"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
@@ -1798,6 +1900,10 @@ msgstr "账户限制"
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过 token 上限（{0}），已停下"
 msgstr "超过 token 上限（{0}），已停下"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "超过多少"
+msgstr "超过多少"
 
 #. placeholder {0}: run.caps.maxDurationSec
 #: src/panels/run-center/task-runs-model.ts
@@ -1920,10 +2026,6 @@ msgstr "这个策略没有这项参数"
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "这条规则发给哪些渠道"
-msgstr "这条规则发给哪些渠道"
-
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr "这次运行没有调用工具"
@@ -2019,6 +2121,14 @@ msgstr "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开�
 msgid "错误（5 分钟）"
 msgstr "错误（5 分钟）"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "错误次数"
+msgstr "错误次数"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "错误次数要填整数"
+msgstr "错误次数要填整数"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "错过了怎么办"
 msgstr "错过了怎么办"
@@ -2036,12 +2146,8 @@ msgid "静默"
 msgstr "静默"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "静默分钟数"
-msgstr "静默分钟数"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "静默备注"
-msgstr "静默备注"
+msgid "静默列表"
+msgstr "静默列表"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "静默已设：这段时间内不推送，通知中心照常记录"

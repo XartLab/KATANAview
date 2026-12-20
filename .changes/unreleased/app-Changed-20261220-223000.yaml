@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Monitoring rules and silences are set up like a phone settings page.** Pick what to watch, the metric, the threshold and the channels from grouped rows instead of typing `instance:*`; rule names are written for you, bad numbers say why, and silences can run until the end of today."
+time: 2026-12-20T22:30:00Z

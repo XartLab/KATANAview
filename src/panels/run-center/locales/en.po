@@ -25,6 +25,11 @@ msgstr "{0} instances"
 msgid "{0} 个策略"
 msgstr "{0} strategies"
 
+#. placeholder {0}: minutes.trim() || '—'
+#: src/panels/run-center/AlertRouting.tsx
+msgid "{0} 分钟"
+msgstr "{0} min"
+
 #. placeholder {0}: age.value
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0} 分钟前"
@@ -103,8 +108,20 @@ msgid "{title}（{0}）"
 msgstr "{title} ({0})"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "5 分钟内错误数"
-msgstr ""
+msgid "1 小时"
+msgstr "1 hour"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "15 分钟"
+msgstr "15 minutes"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "4 小时"
+msgstr "4 hours"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "5 分钟内错误 ≥ {threshold} 次"
+msgstr "errors in 5 min ≥ {threshold}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
@@ -218,7 +235,7 @@ msgstr "Attach an instance from the engine's strategy library"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
-msgstr ""
+msgstr "Silence from now"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -319,6 +336,10 @@ msgstr ""
 #: src/panels/run-center/Channels.tsx
 msgid "保存并测试中…"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "保存规则"
+msgstr "Save rule"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "保存额度"
@@ -456,6 +477,18 @@ msgid "出错：{said}"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "分钟"
+msgstr "Minutes"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "分钟数"
+msgstr "Minutes"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "分钟数要填整数"
+msgstr "Enter whole minutes"
+
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
@@ -471,9 +504,14 @@ msgstr "Delete {0}"
 msgid "删除已停止"
 msgstr ""
 
+#. placeholder {0}: formatDateTime(end.to)
 #: src/panels/run-center/AlertRouting.tsx
-msgid "加「错误率超限」规则"
-msgstr ""
+msgid "到 {0}"
+msgstr "Until {0}"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "到今天结束"
+msgstr "Until end of today"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
@@ -535,8 +573,8 @@ msgid "发测试消息"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "发给所有开着的渠道；点下面的渠道可改成只发给它们"
-msgstr "Goes to every channel that is on; pick channels below to send only to them"
+msgid "发给"
+msgstr "Send to"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
@@ -561,14 +599,10 @@ msgstr "Stop entries"
 msgid "只减仓"
 msgstr "Reduce only"
 
-#. placeholder {0}: rule.destinations.map(nameOf).filter(Boolean).join('、')
+#. placeholder {0}: joinNames(to.map(nameOf))
 #: src/panels/run-center/AlertRouting.tsx
 msgid "只发给 {0}"
 msgstr "Only to {0}"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "只发给选中的渠道"
-msgstr "Only to the selected channels"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
@@ -578,6 +612,10 @@ msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 msgid "只看最近几条"
 msgstr "Show latest only"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "只能填数字"
+msgstr "Numbers only"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "Letters, digits and underscores only, 1–20 characters"
@@ -585,6 +623,10 @@ msgstr "Letters, digits and underscores only, 1–20 characters"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
 msgstr "Ask the engine node to stop"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "可不填"
+msgstr "Optional"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "可以用写工具（只进待确认，人不点不生效）"
@@ -670,6 +712,10 @@ msgstr "Exchange"
 msgid "均价"
 msgstr "Avg price"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "填一个数"
+msgstr "Enter a number"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
 msgstr "Note"
@@ -708,6 +754,7 @@ msgstr ""
 msgid "定时 {0}{1}，只在 A 股交易日"
 msgstr "Scheduled {0}{1}, A-share trading days only"
 
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
@@ -761,10 +808,6 @@ msgstr "Instance state"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例状态变了"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "实例错误率超限"
 msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
@@ -821,6 +864,10 @@ msgstr ""
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已停止 — 手动"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已关"
+msgstr "Off"
 
 #: src/panels/run-center/Channels.tsx
 msgid "已关闭"
@@ -904,9 +951,13 @@ msgstr "Close"
 msgid "延迟"
 msgstr "Latency"
 
-#: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/alert-forms-model.ts
 msgid "延迟 p95"
-msgstr ""
+msgstr "Latency p95"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "延迟 p95 ≥ {threshold} 毫秒"
+msgstr "latency p95 ≥ {threshold} ms"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
@@ -925,9 +976,10 @@ msgstr ""
 msgid "开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。"
 msgstr "Enabled channels automatically receive every alert that needs action (price, monitoring, disconnects, emergency stop); no per-alert setup."
 
+#: src/panels/run-center/alert-forms-model.ts
 #: src/panels/run-center/MonitorView.tsx
 msgid "引擎"
-msgstr ""
+msgstr "Engine"
 
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1034,6 +1086,14 @@ msgstr "Volume"
 msgid "成功"
 msgstr "Succeeded"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "所有实例"
+msgstr "All instances"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "所有开着的渠道"
+msgstr "All channels that are on"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "手动"
 msgstr "Manual"
@@ -1079,6 +1139,10 @@ msgstr "Attach strategy"
 #: src/panels/run-center/MonitorView.tsx
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按最近 5 分钟计"
+msgstr "Counted over the last 5 minutes"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按名称"
@@ -1219,6 +1283,10 @@ msgstr "Loosening has a 24-hour cooldown: the old budget stays in force, you con
 msgid "放宽额度"
 msgstr "Loosen budget"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "数据源"
+msgstr "Data source"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "Qty"
@@ -1235,6 +1303,14 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "新建任务"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "新建监控规则"
+msgstr "New monitoring rule"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "新建静默"
+msgstr "New silence"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
@@ -1267,6 +1343,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
 msgstr "Time zone"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "时长"
+msgstr "Duration"
 
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1385,6 +1465,10 @@ msgstr "Simulated"
 msgid "模拟盘"
 msgstr "Paper"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "次"
+msgstr "times"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损"
@@ -1442,6 +1526,10 @@ msgstr "Normal"
 #: src/panels/run-center/TaskForm.tsx
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "毫秒"
+msgstr "ms"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
@@ -1592,6 +1680,14 @@ msgstr ""
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "看什么"
+msgstr "Metric"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "看谁"
+msgstr "Watch"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
@@ -1627,10 +1723,6 @@ msgstr "Limits loosen confirmed"
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "窗口内错误数"
-msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -1678,6 +1770,10 @@ msgstr "Took"
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "自定义"
+msgstr "Custom"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "行情"
 msgstr "Market data"
@@ -1702,6 +1798,10 @@ msgstr "Enter a number greater than 0"
 msgid "要处理"
 msgstr ""
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "要大于 0"
+msgstr "Must be above 0"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
 msgstr "Must be a number"
@@ -1715,16 +1815,12 @@ msgid "要是文字"
 msgstr "Must be text"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "规则列表"
+msgstr "Rules"
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "规则已保存"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "规则目标"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "规则阈值"
-msgstr ""
+msgstr "Rule saved"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "解除停止"
@@ -1781,10 +1877,16 @@ msgstr "Details"
 msgid "请知悉"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "Account"
+
+#. placeholder {0}: component.name
+#: src/panels/run-center/alert-forms-model.ts
+msgid "账户 {0}"
+msgstr "Account {0}"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
@@ -1798,6 +1900,10 @@ msgstr "Account limits"
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过 token 上限（{0}），已停下"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "超过多少"
+msgstr "At or above"
 
 #. placeholder {0}: run.caps.maxDurationSec
 #: src/panels/run-center/task-runs-model.ts
@@ -1920,10 +2026,6 @@ msgstr "This strategy has no such parameter"
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr ""
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "这条规则发给哪些渠道"
-msgstr "Channels for this rule"
-
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr ""
@@ -2019,6 +2121,14 @@ msgstr "If the bot's security setting is “Sign”, put the key that starts wit
 msgid "错误（5 分钟）"
 msgstr ""
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "错误次数"
+msgstr "Error count"
+
+#: src/panels/run-center/alert-forms-model.ts
+msgid "错误次数要填整数"
+msgstr "Error count must be a whole number"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "错过了怎么办"
 msgstr ""
@@ -2036,12 +2146,8 @@ msgid "静默"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "静默分钟数"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "静默备注"
-msgstr ""
+msgid "静默列表"
+msgstr "Silences"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "静默已设：这段时间内不推送，通知中心照常记录"

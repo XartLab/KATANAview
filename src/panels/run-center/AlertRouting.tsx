@@ -19,9 +19,27 @@ import { Button } from '../../ui/Button'
 import { ChannelMark } from '../../ui/ChannelMark'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import {
+  ALL_INSTANCES,
+  DEFAULT_THRESHOLD,
+  joinNames,
+  metricName,
+  metricUnit,
+  parseThreshold,
+  pickedChannels,
+  ruleName,
+  silenceEnd,
+  targetLabel,
+  targetOptions,
+  type Metric,
+  type SilenceLength,
+  type TargetGroup,
+} from './alert-forms-model'
+import { PickRow } from './PickRow'
 
 // 告警规则（#1991 M1）：监控规则、价格提醒、静默。判定与推送都在本机服务里，页面只管配置与看结果。
-// 通知渠道在「设置 › 推送渠道」（Channels.tsx）：开着的渠道自动收到所有要处理的告警，规则里不用再选。
+// 通知渠道在「设置 › 推送渠道」（Channels.tsx）：没选渠道的规则发给所有开着的渠道。
+// 监控规则与静默的建表单是分组行（照 iOS 设置，#2921）：点一行在下方展开选项；选项、规则名、校验在 alert-forms-model.ts。
 
 export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: () => void }) {
   // 显示时区变了要重画（决策记录 0023）。
@@ -293,89 +311,134 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
 
 function Rules({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
-  const [target, setTarget] = useState('instance:*')
-  const [threshold, setThreshold] = useState('3')
+  const [target, setTarget] = useState(ALL_INSTANCES)
+  const [metric, setMetric] = useState<Metric>('errors')
+  const [threshold, setThreshold] = useState(String(DEFAULT_THRESHOLD.errors))
   const [only, setOnly] = useState<readonly string[]>([])
   const rules = view.alerts.rules
   const channels = view.alerts.destinations
-  const nameOf = (id: string) => channels.find((channel) => channel.id === id)?.name
+  const targets = targetOptions(view)
+  const sections: Record<TargetGroup, string | undefined> = {
+    all: undefined,
+    instance: t`实例`,
+    source: t`数据源`,
+    account: t`账户`,
+    engine: undefined,
+  }
+  const picked = pickedChannels(only, channels)
+  const nameOf = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id
+  const parsed = parseThreshold(threshold, metric)
+  const label = targetLabel(target, targets)
   return (
     <div className="kc-mon-group" role="group" aria-label={t`监控规则`}>
       <h5>{t`监控规则`}</h5>
       {rules.length === 0 ? (
         <p className="kc-mon-empty">{t`还没有规则`}</p>
       ) : (
-        <ul>
-          {rules.map((rule) => (
-            <li key={rule.id}>
-              <strong>{rule.name}</strong>
-              <span>
-                {rule.target} · {rule.metric === 'errors' ? t`窗口内错误数` : t`延迟 p95`} ≥ {rule.threshold}
-                {rule.destinations && ` · ${t`只发给 ${rule.destinations.map(nameOf).filter(Boolean).join('、')}`}`}
-              </span>
-              <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
-                {t`删除`}
-              </Button>
-            </li>
-          ))}
+        <ul aria-label={t`规则列表`}>
+          {rules.map((rule) => {
+            const to = pickedChannels(rule.destinations, channels)
+            return (
+              <li key={rule.id}>
+                <span>
+                  {ruleName(targetLabel(rule.target, targets), rule.metric, rule.threshold)}
+                  {to.length > 0 && ` · ${t`只发给 ${joinNames(to.map(nameOf))}`}`}
+                </span>
+                <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
+                  {t`删除`}
+                </Button>
+              </li>
+            )
+          })}
         </ul>
       )}
       <form
-        className="kc-mon-form"
+        className="kc-form"
+        aria-label={t`新建监控规则`}
         onSubmit={(event) => {
           event.preventDefault()
+          if (!parsed.ok) return
           void run(
             monitorClient.addRule({
-              name: t`实例错误率超限`,
+              name: ruleName(label, metric, parsed.value),
               target,
-              metric: 'errors',
-              threshold: Number(threshold),
+              metric,
+              threshold: parsed.value,
               tier: 'action',
-              ...(only.length > 0 ? { destinations: [...only] } : {}),
+              ...(picked.length > 0 ? { destinations: picked } : {}),
             }),
             t`规则已保存`,
           )
           setOnly([])
         }}
       >
-        <TextInput
-          aria-label={t`规则目标`}
-          placeholder="instance:*"
-          value={target}
-          onChange={(event) => setTarget(event.target.value)}
-        />
-        <TextInput
-          aria-label={t`规则阈值`}
-          inputMode="numeric"
-          placeholder={t`5 分钟内错误数`}
-          value={threshold}
-          onChange={(event) => setThreshold(event.target.value)}
-        />
-        {channels.length > 0 && (
-          <div className="kc-chan-only" role="group" aria-label={t`这条规则发给哪些渠道`}>
-            <small>
-              {only.length === 0 ? t`发给所有开着的渠道；点下面的渠道可改成只发给它们` : t`只发给选中的渠道`}
-            </small>
-            <div className="kc-chan-picks">
-              {channels.map((channel) => (
-                <button
-                  key={channel.id}
-                  type="button"
-                  className="kc-chan-pick"
-                  aria-pressed={only.includes(channel.id)}
-                  onClick={() =>
-                    setOnly(only.includes(channel.id) ? only.filter((id) => id !== channel.id) : [...only, channel.id])
-                  }
-                >
-                  <ChannelMark preset={channel.preset} size={20} />
-                  {channel.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <Button type="submit" size="sm">
-          {t`加「错误率超限」规则`}
+        <div className="kc-form-card">
+          <PickRow
+            label={t`看谁`}
+            value={label}
+            options={targets.map((option) => ({
+              id: option.target,
+              label: option.label,
+              section: sections[option.group],
+            }))}
+            selected={[target]}
+            onPick={setTarget}
+          />
+          <PickRow
+            label={t`看什么`}
+            value={metricName(metric)}
+            options={(['errors', 'latencyP95'] as const).map((id) => ({ id, label: metricName(id) }))}
+            selected={[metric]}
+            onPick={(next) => {
+              const value = next as Metric
+              if (value !== metric) setThreshold(String(DEFAULT_THRESHOLD[value]))
+              setMetric(value)
+            }}
+          />
+          <label className="kc-form-field">
+            <span className="kc-pick-label">{t`超过多少`}</span>
+            <TextInput
+              size="sm"
+              inputMode="decimal"
+              aria-invalid={!parsed.ok}
+              value={threshold}
+              onChange={(event) => setThreshold(event.target.value)}
+            />
+            <span className="kc-form-unit">{metricUnit(metric)}</span>
+          </label>
+          {!parsed.ok && (
+            <p className="kc-form-reason" role="alert">
+              {parsed.reason}
+            </p>
+          )}
+          {channels.length > 0 && (
+            <PickRow
+              multi
+              label={t`发给`}
+              value={picked.length === 0 ? t`所有开着的渠道` : joinNames(picked.map(nameOf))}
+              options={[
+                { id: '', label: t`所有开着的渠道` },
+                ...channels.map((channel) => ({
+                  id: channel.id,
+                  label: (
+                    <>
+                      <ChannelMark preset={channel.preset} size={20} />
+                      {channel.name}
+                    </>
+                  ),
+                  ...(channel.enabled ? {} : { note: t`已关` }),
+                })),
+              ]}
+              selected={picked.length === 0 ? [''] : picked}
+              onPick={(id) =>
+                setOnly(id === '' ? [] : picked.includes(id) ? picked.filter((item) => item !== id) : [...picked, id])
+              }
+            />
+          )}
+        </div>
+        <p className="kc-form-foot">{t`按最近 5 分钟计`}</p>
+        <Button type="submit" size="sm" disabled={!parsed.ok}>
+          {t`保存规则`}
         </Button>
       </form>
     </div>
@@ -384,21 +447,32 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
 
 function Silences({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
-  const [minutes, setMinutes] = useState('60')
+  const zone = useDisplayZone()
+  const [length, setLength] = useState<SilenceLength>('1h')
+  const [minutes, setMinutes] = useState('30')
   const [note, setNote] = useState('')
+  const lengths: readonly (readonly [SilenceLength, string])[] = [
+    ['15m', t`15 分钟`],
+    ['1h', t`1 小时`],
+    ['4h', t`4 小时`],
+    ['today', t`到今天结束`],
+    ['custom', t`自定义`],
+  ]
+  const end = silenceEnd(length, view.at, minutes, zone)
+  const lengthName = lengths.find(([id]) => id === length)![1]
   return (
     <div className="kc-mon-group" role="group" aria-label={t`静默`}>
       <h5>{t`静默`}</h5>
       {view.alerts.silences.length === 0 ? (
         <p className="kc-mon-empty">{t`没有静默`}</p>
       ) : (
-        <ul>
+        <ul aria-label={t`静默列表`}>
           {view.alerts.silences.map((silence) => (
             <li key={silence.id}>
               <span>
                 {formatDateTime(silence.from)} → {formatDateTime(silence.to)}
+                {silence.note && ` · ${silence.note}`}
               </span>
-              <span>{silence.note}</span>
               <Button size="sm" onClick={() => void run(monitorClient.removeSilence(silence.id))}>
                 {t`取消`}
               </Button>
@@ -407,29 +481,57 @@ function Silences({ view, run }: { view: MonitorView; run: Run }) {
         </ul>
       )}
       <form
-        className="kc-mon-form"
+        className="kc-form"
+        aria-label={t`新建静默`}
         onSubmit={(event) => {
           event.preventDefault()
-          const from = view.at
+          if (!end.ok) return
           void run(
-            monitorClient.addSilence({ from, to: from + Number(minutes) * 60_000, note }),
+            monitorClient.addSilence({ from: view.at, to: end.to, note: note.trim() }),
             t`静默已设：这段时间内不推送，通知中心照常记录`,
           )
+          setNote('')
         }}
       >
-        <TextInput
-          aria-label={t`静默分钟数`}
-          inputMode="numeric"
-          value={minutes}
-          onChange={(event) => setMinutes(event.target.value)}
-        />
-        <TextInput
-          aria-label={t`静默备注`}
-          placeholder={t`备注`}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-        <Button type="submit" size="sm">
+        <div className="kc-form-card">
+          <PickRow
+            label={t`时长`}
+            value={length === 'custom' ? t`${minutes.trim() || '—'} 分钟` : lengthName}
+            options={lengths.map(([id, label]) => ({ id, label }))}
+            selected={[length]}
+            onPick={(id) => setLength(id as SilenceLength)}
+          />
+          {length === 'custom' && (
+            <label className="kc-form-field">
+              <span className="kc-pick-label">{t`分钟数`}</span>
+              <TextInput
+                size="sm"
+                inputMode="numeric"
+                aria-invalid={!end.ok}
+                value={minutes}
+                onChange={(event) => setMinutes(event.target.value)}
+              />
+              <span className="kc-form-unit">{t`分钟`}</span>
+            </label>
+          )}
+          {!end.ok && (
+            <p className="kc-form-reason" role="alert">
+              {end.reason}
+            </p>
+          )}
+          <label className="kc-form-field is-wide">
+            <span className="kc-pick-label">{t`备注`}</span>
+            <TextInput
+              size="sm"
+              placeholder={t`可不填`}
+              maxLength={200}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+        </div>
+        {end.ok && <p className="kc-form-foot">{t`到 ${formatDateTime(end.to)}`}</p>}
+        <Button type="submit" size="sm" disabled={!end.ok}>
           {t`从现在起静默`}
         </Button>
       </form>
