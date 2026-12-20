@@ -16,7 +16,6 @@ export type Suggestion =
   | { kind: 'detected'; provider: string; summary: string; fields: Record<string, string> }
   /** 配过了、现在断开：点一下连上。 */
   | { kind: 'reconnect'; provider: string; id: string }
-  | { kind: 'manual'; provider: string }
 
 const PATH = '/connection-list/detected'
 /** 同服务端的缓存时长（connection-detect.ts 的 DETECT_TTL_MS）：几个面板同时挂上只问一次。 */
@@ -40,7 +39,7 @@ export function parseDetected(json: unknown): Detected[] {
 
 /**
  * 这一格要出的那一行：忽略过的不出；这个提供方有连着的不出；配过没连上的给「连接」；探到的给「发现 … · 连接」；
- * 没探到的给去表单的链接。探测还没回来（detected 是 null）不出，免得先闪一下「没发现」。
+ * 没探到的不出（没探到什么、怎么配由用户自己加）。探测还没回来（detected 是 null）也不出。
  */
 export function suggestionFor(
   provider: string,
@@ -52,7 +51,7 @@ export function suggestionFor(
   if (mine.length > 0) return { kind: 'reconnect', provider, id: mine[0]!.id }
   if (state.detected === null) return null
   const found = state.detected.find((item) => item.provider === provider)
-  return found ? { kind: 'detected', ...found } : { kind: 'manual', provider }
+  return found ? { kind: 'detected', ...found } : null
 }
 
 // ---- 这次打开页面期间的探测结果与忽略 ----
