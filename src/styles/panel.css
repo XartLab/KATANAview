@@ -4825,6 +4825,11 @@ button.kc-object-name:hover {
 .kc-pb-tag.is-warn {
   color: var(--signal-amber);
 }
+/* 可卖被卡住的原因（T+1、挂单）：中性提示，不用涨跌的红绿，比「估算」深一档；在数前面，右对齐的数字照样对齐 */
+.kc-pb-tag.is-hold {
+  margin: 0 4px 0 0;
+  color: var(--ink-200);
+}
 .kc-pb-tag.is-sim {
   color: var(--signal-blue);
 }
@@ -5238,6 +5243,52 @@ button.kc-object-name:hover {
 }
 .kc-lt-summary {
   color: var(--ink-100);
+}
+/* 交易表「导出 CSV」的预览：导出前写清行数、区间、文件名。块之间靠细线分开，不加框（不变量：版式） */
+.kc-lt-dash {
+  color: var(--ink-300);
+}
+/* 超长账户名（*ST 开头的券商对账单账户之类）：下拉的触发件不撑出对话框，名字截成省略号（下拉的选项里是全名） */
+.kc-lt-export .k-sel {
+  min-width: 0;
+  max-width: 100%;
+}
+.kc-lt-export .k-sel [data-slot='select-value'] {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.kc-lt-preview {
+  /* 不论一行（没有成交、起止颠倒）还是两行（行数区间 + 文件名），都占两行字的高：对话框居中，高度一变整个框会跳 */
+  box-sizing: content-box;
+  min-height: calc(2lh + 2px);
+  margin: 8px 0 4px;
+  padding: 8px 0;
+  border-top: var(--hairline);
+  border-bottom: var(--hairline);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lt-preview p {
+  margin: 0;
+}
+.kc-lt-preview p + p {
+  margin-top: 2px;
+}
+.kc-lt-preview strong {
+  color: var(--ink-100);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-lt-preview .is-warn {
+  color: var(--signal-amber);
+}
+.kc-lt-preview-file {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-lt-message {
   min-height: 16px;

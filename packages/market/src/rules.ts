@@ -175,24 +175,26 @@ export function sessionOf(instrument: Instrument, time: number): SessionSpan | n
   return rules.sessions.find((span) => clock >= span.from && clock < span.to) ?? { ...closed, from: clock, to: clock }
 }
 
+/** 这一天算哪个交易日：开市的日子是它自己，休市日（周末、节假日）算下一个交易日（休市时下的单要到那天才进场）。 */
+export function tradingDayOn(date: string, calendar?: string): string {
+  let at = Date.parse(`${date}T00:00:00Z`)
+  while (!isTradingDay(new Date(at).toISOString().slice(0, 10), calendar)) at += DAY
+  return new Date(at).toISOString().slice(0, 10)
+}
+
 /**
- * 可卖数量（#461，决策记录 0019：T+1 只在显示上体现，不碰执行）：T+1 时交易所当地今天买入的那部分不能卖，T+0 全都能卖。
- * held 是持仓数量，buys 是这个品种的买入成交（数量、时间戳），只看落在今天的。结果夹在 [0, held]；空仓、卖空不扣。
- * 交易所没有规则时是 null，调用方当「可卖等于持仓」。
+ * 算可卖数量要的交收口径（台账包 sellableOfTrades 的 SettlementBasis）：这个品种 T+0 还是 T+1（规则表，T+0 的基金由品种覆盖，不硬编码）、
+ * 当前交易日、一笔成交属于哪个交易日（交易所当地日期按交易日历换算）。周五买入，周一是下一个交易日，可卖；节假日同理。
+ * 算法本身（批次、FIFO、挂单占用）在台账包，下单校验与仓位表共用；这里只给口径。交易所没有规则时是 null，调用方当「可卖等于持仓」。
  */
-export function sellableQty(
+export function settlementBasis(
   instrument: Instrument,
   time: number,
-  held: number,
-  buys: readonly { qty: number; time: number }[],
-): number | null {
+): { settlement: 'T+0' | 'T+1'; today: string; tradeDateOf: (time: number) => string } | null {
   const rules = rulesFor(instrument, time)
   if (!rules) return null
-  if (rules.settlement === 'T+0' || held <= 0) return held
-  const { date } = localClock(time, rules.timeZone)
-  let today = 0
-  for (const buy of buys) if (localClock(buy.time, rules.timeZone).date === date) today += buy.qty
-  return Math.min(held, Math.max(0, held - today))
+  const tradeDateOf = (at: number) => tradingDayOn(localClock(at, rules.timeZone).date, rules.calendar)
+  return { settlement: rules.settlement, today: tradeDateOf(time), tradeDateOf }
 }
 
 /**

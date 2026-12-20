@@ -33,7 +33,7 @@ function setup() {
 describe('模拟盘 A 股规则', () => {
   it('没收到实时行情（没有昨收）前，规则判断拒绝并写原因', () => {
     const { paper } = setup()
-    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, buys: [], reserved: 0 })
+    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, fills: [], pendingSells: [] })
     expect(result).toMatchObject({ ok: false, code: 'venue' })
   })
 
@@ -50,7 +50,23 @@ describe('模拟盘 A 股规则', () => {
   it('行情到了，规则判断通过', () => {
     const { paper, quote } = setup()
     quote(20, 20)
-    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, buys: [], reserved: 0 })
+    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, fills: [], pendingSells: [] })
     expect(result.ok).toBe(true)
+  })
+
+  it('T+1 可卖由台账包的同一个函数算：今天买的锁住、挂着的卖单占用，次一交易日恢复', () => {
+    const { paper, quote } = setup()
+    quote(20, 20)
+    const yesterday = Date.parse('2026-09-30T10:00:00+08:00')
+    const fills = [
+      { side: 'buy' as const, qty: '500', time: yesterday },
+      { side: 'buy' as const, qty: '300', time: NOW - 60_000 },
+    ]
+    const today = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 800, fills, pendingSells: ['200'] })
+    expect(today.ok && today.context).toMatchObject({ held: '800', sellable: '300' })
+    // 国庆长假后的第一个交易日是 10-08：长假前买的那一批早就能卖
+    const nextDay = Date.parse('2026-10-09T10:30:00+08:00')
+    const later = paper.rules.ashare({ instrument: STOCK, now: nextDay, held: 800, fills, pendingSells: [] })
+    expect(later.ok && later.context).toMatchObject({ sellable: '800' })
   })
 })

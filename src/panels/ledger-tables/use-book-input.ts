@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDirectory } from '../../connections/sources/data-sources'
 import type { Ledger, BookInput } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
-import { readRecentBuys, sellableOf } from './book-sellable'
+import { readFills, sellableOf } from './book-sellable'
 import { positionStrategies, readIntentStrategies, ownersByOrder } from './attribution'
 import { readAccounts, readLiveOrders, readOrders, readPositions, readSpecs } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
@@ -39,7 +39,7 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
     return () => clearInterval(timer)
   }, [])
   const bundle = useLedgerRead(readBundle)
-  const buys = useLedgerRead(useCallback((ledger: Ledger) => readRecentBuys(ledger, now), [now]))
+  const fills = useLedgerRead(readFills)
   const extraKey = extra.join(SEP)
   const instruments = useMemo(
     () => [
@@ -65,9 +65,9 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
       classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
       // 价格位数：品种目录的精度优先，没有取台账里最小价位
       pricePlaces: (instrument) => places(instrument).price,
-      // 可卖（T+1）：规则跟着品种目录里的品种走，目录没连上就等于持仓
-      sellable: sellableOf(buys, (ref) => directory?.byRef.get(ref), now),
+      // 可卖（T+1 与挂单占用）：规则跟着品种目录里的品种走，目录没连上就等于持仓
+      sellable: sellableOf(fills, bundle.liveOrders, (ref) => directory?.byRef.get(ref), now),
     }),
-    [bundle, prices, ownQuote, directory, places, buys, now],
+    [bundle, prices, ownQuote, directory, places, fills, now],
   )
 }

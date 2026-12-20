@@ -382,7 +382,11 @@ describe('可卖量', () => {
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
     const input = base({
       positions: [position('a1', STOCK, '3000', '228.1'), position('a2', STOCK, '1800', '236.9')],
-      sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
+      sellable: ({ accountId, qty }) => ({
+        available: accountId === 'a2' ? '1000' : qty,
+        t1Locked: accountId === 'a2' ? '800' : '0',
+        reserved: '0',
+      }),
     })
     const [head, first, second] = flat(input, 'symbol')
     expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual([
