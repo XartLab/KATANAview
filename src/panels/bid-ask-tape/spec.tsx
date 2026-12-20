@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
-import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/common-tools'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
-import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/toolbar/common-tools'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table/table-appearance'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
 

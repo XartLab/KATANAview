@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { fetchNewsPage, type NewsPage, type NewsRow } from '../kit/news-data'
-import { useNewsProvider } from '../kit/use-news-provider'
+import { fetchNewsPage, type NewsPage, type NewsRow } from '../kit/news/news-data'
+import { useNewsProvider } from '../kit/news/use-news-provider'
 import { GAP_MAX_PAGES, NEWS_MAX_ROWS, mergeRows, needsBridge, refreshFeed, type FeedState } from './news-model'
 
 // 新闻面板的数据（#2189 第 4 节）：首屏取第一页（limit=200）、滚到底按游标取下一页、数据集每 60 s（清单的 refresh）重取第一页并按 key 合进已有的行、

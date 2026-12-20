@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
 import type { BacktestTrade } from '../../connections/research'
-import { symbolLabel, type StrategyRun } from '../kit/strategy-runs'
+import { symbolLabel, type StrategyRun } from '../kit/order/strategy-runs'
 
 // 策略报告的读数（M3，#1993）：从服务交回的交易与每根权益算。指标的口径照 KatanaUI StrategyReport 的 strategy-report-model.ts
 // （KatanaUI #35、#42：净盈亏、总盈利、总亏损、盈亏因子、胜率、最大回撤……），应用依赖的 KatanaUI v0.2.0 里还没有这个件，

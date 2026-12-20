@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-
 import { useLingui } from '@lingui/react/macro'
 import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { MenuEntries } from '../../kit/MenuEntries'
+import { MenuEntries } from '../../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { rescaledHint, useRescaled } from '../appearance/adjust-mode'
 import { tradeOrderEntries } from './trade-menu'

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { groupTool } from '../kit/common-tools'
+import { groupTool } from '../kit/toolbar/common-tools'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { ColumnsTool } from './ColumnsTool'
 import { ConditionDialog } from './ConditionDialog'

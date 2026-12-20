@@ -5,7 +5,7 @@ import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { COMPARE_REF } from './appearance/compare'
 import { contextEntries, goToDateEntry, removeDrawingsAndIndicators, type ContextEnv } from './context-menu'
-import { overflowEntries } from '../kit/toolbar-fit'
+import { overflowEntries } from '../kit/toolbar/toolbar-fit'
 import { cursorEntries } from './shared'
 import { chartSpec } from './spec'
 

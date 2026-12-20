@@ -10,7 +10,7 @@ import type {
   TradesRequest,
 } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import type { MarketPalette } from './market-stats-draw'
 import { SPARK_MS, SPARK_POINTS } from './market-stats-model'
 import { RETRY_MS, TRADES_LIMIT, createMarketStatsPainter, type MarketStatsStatus } from './market-stats-painter'

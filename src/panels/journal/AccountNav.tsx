@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
-import { symbolCode as nameOf } from '../kit/symbol-identity'
+import { symbolCode as nameOf } from '../kit/symbol/symbol-identity'
 import type { PanelContext } from '../kit/types'
 import { NavBenchmark } from '../ledger-tables/NavBenchmark'
 import {

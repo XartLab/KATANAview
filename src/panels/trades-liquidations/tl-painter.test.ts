@@ -2,7 +2,7 @@
 import type { Datafeed, Liquidation, Trade } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { AUTO_SIZE } from '@katana-ui/react/quant/format'
 import type { Settings } from '../kit/types'
 import { tradesLiquidationsSpec } from './spec'

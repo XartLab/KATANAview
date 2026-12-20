@@ -2,9 +2,9 @@
 import type { Datafeed, Quote, Trade } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '@katana-ui/react/quant/format'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { SPREAD_COLUMN_IDS } from './bid-ask-draw'
-import { CLEAR_COMMAND } from '../kit/clear-command'
+import { CLEAR_COMMAND } from '../kit/toolbar/clear-command'
 import { BID_ASK_EXPORT, createBidAskPainter, type BidAskPaintView, type BidAskStatus } from './bid-ask-painter'
 
 const quote = (bid: number, ask: number): Quote => ({ bid, bidSize: 1, ask, askSize: 1 })

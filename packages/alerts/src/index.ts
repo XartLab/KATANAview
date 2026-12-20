@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @katanaview/alerts 的出口（决策记录 0041）：价格告警的纯核心，不碰 DOM、浏览器存储、Node，浏览器与本机服务加载同一份。
 // 告警的格式与编解码、用户与 Agent 的修改（applyAlertAction）、判定（findTriggers）与结果的记录（recordAlerts）都在这里；
-// 界面上的中文名（条件、频率、窗口、状态）与条件的写法（describeRule）留在应用的 src/panels/kit/alerts.ts。
+// 界面上的中文名（条件、频率、窗口、状态）与条件的写法（describeRule）留在应用的 src/panels/kit/alerts/alerts.ts。
 export type * from './types.ts'
 export {
   ALERT_CONDITIONS,

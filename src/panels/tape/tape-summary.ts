@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { formatTime } from '../../time/format'
 import { formatQuantity } from '@katana-ui/react/quant/format'
-import { joinClauses } from '../kit/summary-text'
+import { joinClauses } from '../kit/table/summary-text'
 import type { TapeSummaryTrade } from './tape-painter'
 
 // 成交带的读屏摘要（#474，接在 #472 的状态描述后面）：现价（最新一笔的价）与最近 3 笔，最新的在前。没有成交读「还没有成交」。

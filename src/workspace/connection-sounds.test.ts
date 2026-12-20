@@ -161,8 +161,8 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
   // 每个测试重新载入模块：提示音与逐事件设置是模块里的状态。
   const load = async () => ({
     ...(await import('./connection-sounds')),
-    ...(await import('../panels/kit/sound-events')),
-    ...(await import('../panels/kit/alert-sound')),
+    ...(await import('../panels/kit/alerts/sound-events')),
+    ...(await import('../panels/kit/alerts/alert-sound')),
     ...(await import('./store')),
     ...(await import('./test-connections')),
   })

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { fetchNewsPage, newsMarketOf, type NewsRow } from '../kit/news-data'
-import { useNewsProvider } from '../kit/use-news-provider'
+import { fetchNewsPage, newsMarketOf, type NewsRow } from '../kit/news/news-data'
+import { useNewsProvider } from '../kit/news/use-news-provider'
 
 // 品种详情「新闻」一节的数据（#2189 第 8 节）：news.feed 带 { symbol, limit: 5 }，按数据集清单的刷新间隔重取。
 // 5 条照 TradingView 品种页的新闻区（2026-11-10 读，见 SymbolDetailsBody 头注），也是 #2273 第 2 条的建议。

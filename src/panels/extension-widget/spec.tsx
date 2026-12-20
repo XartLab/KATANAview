@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
-import { groupTool, symbolTool } from '../kit/common-tools'
-import { ToolButton } from '../kit/PanelToolbar'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { timeframes } from '../kit/timeframe-presets'
 import type { PanelSpec } from '../kit/types'
 import { MAX_PARAMS_CHARS } from './widget-params'

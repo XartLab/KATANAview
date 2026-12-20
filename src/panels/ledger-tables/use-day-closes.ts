@@ -5,7 +5,7 @@ import { openSourceIds } from '../../connections/connection'
 import { useServiceSources } from '../../connections/data-sources'
 import { liveSourceFor } from '../../connections/sources'
 import { usePanelHost } from '../kit/host'
-import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
+import { useResolvedSymbol, type ResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { dayCloses, type DayBar, type DayClosesStatus } from './nav-view'
 
 // 净值对基准要的日收盘（#2710、#2728）：从品种已连接的数据源取 from..to 之间的日 K（含 to 所在那根还没走完的；没收盘的那根由净值的纯函数按

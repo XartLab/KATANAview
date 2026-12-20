@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { Plus } from 'lucide-react'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { STATUS_FILTERS, newAlert } from './alerts-view'

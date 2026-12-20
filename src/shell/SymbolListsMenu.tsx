@@ -3,9 +3,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-
 import { useLingui } from '@lingui/react/macro'
 import { ListPlus } from 'lucide-react'
 import { useState } from 'react'
-import { MenuEntries } from '../panels/kit/MenuEntries'
+import { MenuEntries } from '../panels/kit/toolbar/MenuEntries'
 import type { MenuEntry } from '../panels/kit/types'
-import type { ListColor } from '../panels/kit/watchlists'
+import type { ListColor } from '../panels/kit/symbol/watchlists'
 
 // 品种搜索里一个品种同时勾进 / 勾出几个列表（TSP W09，照 TSP `frontend/src/components/WatchlistAddMenu.tsx` 的「按分组加入」，MIT，2026-12-04 读）：
 // 行尾一个小按钮，点开是所有列表的复选，勾一个菜单不关，可以连着勾几个。按钮左边画这个品种在哪几个有颜色的列表里（小圆点，最多 3 个再写 +N），

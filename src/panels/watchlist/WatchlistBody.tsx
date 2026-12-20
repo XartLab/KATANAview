@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { homeList, isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/watchlists'
+import { homeList, isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/symbol/watchlists'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { now as clockNow } from '../../connections/clock'
 import { resolveColumns } from '../kit/config'
@@ -21,11 +21,11 @@ import {
   withAdded,
   type RowFilter,
   type WatchRow,
-} from '../kit/watchlist-model'
-import { useCnColumns } from '../kit/use-cn-columns'
+} from '../kit/symbol/watchlist-model'
+import { useCnColumns } from '../kit/table/use-cn-columns'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
-import { watchlistName } from '../kit/watchlist-name'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 

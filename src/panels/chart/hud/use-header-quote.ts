@@ -8,7 +8,7 @@ import { usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { rescaledPrices } from '../appearance/adjust-mode'
 import { useLastClose, type LastClose } from './last-close'
-import { useReplayMode } from '../../kit/replay-mode'
+import { useReplayMode } from '../../kit/replay/replay-mode'
 
 export type HeaderQuote = {
   /** 24 小时行情（涨跌幅的基准、成交额、持仓量、资金费率）；没有是 null。 */

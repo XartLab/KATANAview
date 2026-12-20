@@ -2,7 +2,7 @@
 import { i18n } from '@lingui/core'
 import { PINE_CATALOG, studyDef } from '@katanaview/chart'
 import { otherNames } from '../../../i18n/names'
-import type { SearchMarket } from '../../kit/search-market'
+import type { SearchMarket } from '../../kit/symbol/search-market'
 import { PINE_BUNDLED } from './pine-bundled'
 import { PINE_TITLES } from './pine-titles'
 

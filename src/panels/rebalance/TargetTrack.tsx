@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { useRef, useState, type PointerEvent } from 'react'
 import { gentle } from '../../styles/motion'
 import type { ActionResult } from '../kit/types'
-import { WEIGHT_SNAP } from '../kit/targets'
+import { WEIGHT_SNAP } from '../kit/order/targets'
 
 // 双条的下条：目标空心框。权重模式下可以拖着改（#337 的第二个提交）：按下就跟着指针走（弹簧跟随），
 // 松手才提交，吸附 0.5%，其他没锁的行按比例缩放、锁住的不动（规则在 applyTargetAction 的 reweight）。

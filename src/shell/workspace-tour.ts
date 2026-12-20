@@ -33,7 +33,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     id: 'link',
-    // 联动组的色点在面板工具条最左边（panels/kit/common-tools.tsx 的 groupTool）；格子都空着时没有，退回格子头部。
+    // 联动组的色点在面板工具条最左边（panels/kit/toolbar/common-tools.tsx 的 groupTool）；格子都空着时没有，退回格子头部。
     targets: ['.kc-tool-group', PANE_HEAD],
     title: msg`联动组`,
     points: [

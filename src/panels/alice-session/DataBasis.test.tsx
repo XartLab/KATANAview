@@ -31,7 +31,7 @@ describe('数据口径一行', () => {
     const html = render([entry('cn.ladder'), entry('cn.boards', { provider: null, asOf: null, missing: 'failed' })])
     expect(html).toContain('数据口径')
     expect(html).toContain('<code>cn.ladder</code>')
-    // 来源写界面名（跟看板格子的来源行同一份映射，panels/kit/provider-name.ts），不写编号
+    // 来源写界面名（跟看板格子的来源行同一份映射，panels/kit/symbol/provider-name.ts），不写编号
     expect(html).toContain('东方财富')
     expect(html).not.toContain('eastmoney')
     expect(html).toMatch(/2026-11-27 \d\d:00/)

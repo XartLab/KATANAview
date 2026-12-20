@@ -3,7 +3,7 @@ import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { formatMoneyAmount } from '@katanaview/ledger'
 import { useEffect, useRef } from 'react'
 import type { CurveMode } from '../ledger-tables/journal-view'
-import { readStatsPalette } from '../kit/stats-chart'
+import { readStatsPalette } from '../kit/table/stats-chart'
 
 // 绩效曲线（照 ATAS X Trading Journal 的 Performance 图，#232 实测：「Your trading performance over time」，右上切换 PnL）。
 // 用图表包画：每个交易日一根「柱」，累计净盈亏用面积图（收盘价就是累计值），每日净盈亏用柱状。数据只有真的成交，没有成交不挂图。

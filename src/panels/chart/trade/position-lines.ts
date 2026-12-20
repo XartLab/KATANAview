@@ -7,7 +7,7 @@ import {
   type Order,
   type PositionRow,
 } from '@katanaview/ledger'
-import { isPositionLineAccount } from '../../kit/position-accounts'
+import { isPositionLineAccount } from '../../kit/order/position-accounts'
 import { NO_PNL, pnlText, type PnlText, type PnlUnit } from './position-pnl'
 import type { PositionInput } from './trade-overlay'
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { formatQuantity } from '@katana-ui/react/quant/format'
-import { joinClauses } from '../kit/summary-text'
+import { joinClauses } from '../kit/table/summary-text'
 import type { HeatmapStatus } from './heatmap-view'
 
 // 热力图的读屏摘要（#474）：热力图画的是盘口挂单随时间的热度，不是成交，读屏用户要先知道这一点；再给最大挂单所在价位和现价。

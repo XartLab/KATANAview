@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef } from 'react'
 import { intlLocale } from '../../../i18n/intl-locale'
-import { useResolvedSymbol } from '../../kit/resolve-symbol'
+import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import type { ChartFeatureEnv } from '../feature-env'
 import { loadChartHistory } from '../timeframe/go-to'
 import { intradayDaysOf, tradeDateOf, weekdayNames } from './intraday-days'

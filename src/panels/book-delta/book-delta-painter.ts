@@ -2,8 +2,8 @@
 import { OrderBook } from '@katanaview/chart'
 import { msg } from '@lingui/core/macro'
 import type { Text } from '../../i18n/text'
-import { bidBucket } from '../kit/grouping'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import { bidBucket } from '../kit/toolbar/grouping'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { QuantityUnits } from '@katana-ui/react/quant/format'
 import {
   CHART_HEIGHT,

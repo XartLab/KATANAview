@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { textOf } from '../../../i18n/text'
 import { emptyConfig } from '../../kit/config'
-import { settingsObjects } from '../../kit/settings-model'
+import { settingsObjects } from '../../kit/settings/settings-model'
 import { chartSpec } from '../spec'
 import {
   indicatorBackground,

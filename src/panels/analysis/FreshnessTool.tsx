@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { FreshnessIndicator } from '../kit/FreshnessIndicator'
+import { FreshnessIndicator } from '../kit/market/FreshnessIndicator'
 import type { PanelContext } from '../kit/types'
 import { usePanelFetch } from './panel-fetch'
 

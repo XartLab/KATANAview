@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { confirmAboveField } from './confirm-rule'
+import { confirmAboveField } from './order/confirm-rule'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   addLayer,

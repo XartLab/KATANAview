@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import { drawDepthChart, priceAtX, type DepthPalette } from './depth-chart-draw'
 import {
   bandDepths,

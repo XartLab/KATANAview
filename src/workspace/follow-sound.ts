@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { setSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
-import { sameSoundEvents, setSoundEvents, type SoundEventPrefs } from '../panels/kit/sound-events'
+import { setSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
+import { sameSoundEvents, setSoundEvents, type SoundEventPrefs } from '../panels/kit/alerts/sound-events'
 import type { ConsoleController } from './store'
 
 /**

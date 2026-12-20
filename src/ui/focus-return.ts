@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 
 // 对话框关上以后焦点回到打开它的控件（#471，WCAG 2.4.3）。打开的那一刻记下是谁点的（activeOpener），
 // 宿主用 FocusReturnContext 把「取回它」的函数递给下面的对话框，ConsoleDialog 与自己搭 Dialog 的品种搜索、指标库用 useFinalFocus 接上。
-// 做法跟图表设置栏一致（panels/kit/settings-opener.ts）：入口还在页面上就还给它，不在了交回 Radix 的默认（回到打开前拿着焦点的元素）。
+// 做法跟图表设置栏一致（panels/kit/settings/settings-opener.ts）：入口还在页面上就还给它，不在了交回 Radix 的默认（回到打开前拿着焦点的元素）。
 
 /**
  * 现在该记下的「入口」：拿着焦点的元素；点的是菜单项时菜单马上拆掉，改记打开这个菜单的按钮。

@@ -10,7 +10,7 @@ import {
 import { msg, plural, t } from '@lingui/core/macro'
 import { formatDateTime, formatMonthDayMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
-import type { DataColumn, Tone } from '../kit/DataTable'
+import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { signedPercent, type RoundRow, type RoundsModel } from './nav-view'
 

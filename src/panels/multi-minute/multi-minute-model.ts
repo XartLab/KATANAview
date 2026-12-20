@@ -2,8 +2,8 @@
 import type { Bar } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { localClock, rulesFor } from '@katanaview/market/rules'
-import { formatChange, formatPrice } from '../kit/watchlist-model'
-import { watchlistGroups, type Watchlist } from '../kit/watchlists'
+import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
+import { watchlistGroups, type Watchlist } from '../kit/symbol/watchlists'
 
 // 多股分时（#2236）的纯逻辑：哪些品种上屏、一屏怎么排格子、每格的分时线怎么画。
 // 出处：通达信的「多股同列」（一屏把一组股票的分时并排，每格标名称、现价、涨跌幅，点一格进个股；2026-11-21 凭用户描述与通用做法，

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
 import { HeatmapLayer } from '@katanaview/chart/gpu'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import { TradeLog, bookColumn, clusterWithStats, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
 import { drawOverlay, drawTicks3d, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
 import { Cutoffs, FrameClock, GroundCache, HeatmapReporter, VOLUME_BIN_PX, beginFrame } from './heatmap-frame'

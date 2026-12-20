@@ -292,7 +292,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 |---|---|---|---|---|---|---|
 | T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；交易密钥最长 180 天；2bps builder fee；地区限制） | 等后端 | Execution Gateway 已有（`packages/execution`），场所有回放、OKX 模拟盘（0048）、QMT 桥；差 Hyperliquid 场所与钱包连接；图表右键的买卖两项在没有回放交易时置灰（`panels/chart/trade/trade-menu.ts`） | [#935] | https://openmarket.xyz/terms |
 | T02 | Brokerage Execution | 券商交易（terms 写目前未开放、未点名 Alpaca；FAQ：CME 期货经 Rithmic；含 paper 账户） | 等后端 | 券商通道只有 A 股的 QMT 桥（`packages/service/src/exchanges/qmt/`、`docs/user/qmt-bridge.md`，只用假桥测过，实盘账号界面暂未开放）；没有美股与 CME 券商；账户、仓位、订单面板已实装（`panels/accounts/`、`positions/`、`orders/`） | [#935] | https://openmarket.xyz/terms |
-| T03 | 下单确认 | 每单发出前确认（terms 写每单确认；FAQ 写默认直发，设置里可开） | 部分 | 下单面板与盘口梯发单前确认（`panels/kit/ConfirmOrder.tsx`，「一键交易」开关控制弹不弹），对回放账户与 OKX 模拟盘账户；实盘账户网关一律拒（0048 第 8 条）；参照两处写法互相矛盾，我们照哪一种没有记决定 | [#935] | https://openmarket.xyz/terms |
+| T03 | 下单确认 | 每单发出前确认（terms 写每单确认；FAQ 写默认直发，设置里可开） | 部分 | 下单面板与盘口梯发单前确认（`panels/kit/order/ConfirmOrder.tsx`，「一键交易」开关控制弹不弹），对回放账户与 OKX 模拟盘账户；实盘账户网关一律拒（0048 第 8 条）；参照两处写法互相矛盾，我们照哪一种没有记决定 | [#935] | https://openmarket.xyz/terms |
 | T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 订单、仓位面板有（`panels/orders/`、`panels/positions/`），读回放账户、OKX 模拟盘账户与台账；差 Hyperliquid 钱包数据与「关注公开地址」 | [#935] | https://openmarket.xyz/privacy |
 | T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 部分 | 账户、仓位面板有（`panels/accounts/`、`panels/positions/`），读回放账户、OKX 模拟盘账户（`exchanges/okx/account/`）与 QMT 桥账户的余额与持仓，经网关写台账；没有美股与 CME 券商账户；QMT 只用假桥测过 | [#935] | https://openmarket.xyz/privacy |
 | T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 差预测市场数据与账户 | [#172] | https://openmarket.xyz/privacy |

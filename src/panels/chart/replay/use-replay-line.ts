@@ -6,7 +6,7 @@ import { usePanelHost } from '../../kit/host'
 import { token } from '../appearance/css-token'
 import type { ChartFeatureEnv } from '../feature-env'
 import { replayLine, scissorsCursor, type ReplayLine } from './replay-line'
-import { useReplayMode } from '../../kit/replay-mode'
+import { useReplayMode } from '../../kit/replay/replay-mode'
 import { beginReplay } from './replay-session'
 
 /**

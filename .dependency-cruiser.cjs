@@ -552,6 +552,14 @@ module.exports = {
       to: {},
     },
     {
+      name: 'chart-parts-not-import-entry',
+      severity: 'error',
+      comment:
+        '图表面板的子目录（drawings、indicators、trade 等）是被规格和主体用的零件，不许反过来引入口 spec.tsx；入口只被登记它的包引。',
+      from: { path: '^src/panels/chart/[^/]+/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/panels/chart/spec\\.tsx$' },
+    },
+    {
       name: 'panels-not-sibling',
       severity: 'error',
       comment:

@@ -5,11 +5,11 @@ import { reportFeedTraffic } from './connections/feed-traffic'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
 import { reportWorkerErrors } from './logging/worker-errors'
-import { createFlowHost } from './panels/kit/flow-host'
-import type { FromFlow, ToFlow } from './panels/kit/flow-protocol'
+import { createFlowHost } from './panels/kit/paint/flow-host'
+import type { FromFlow, ToFlow } from './panels/kit/paint/flow-protocol'
 
 // 订单流 Worker 的入口（#101、#102）：按数据源 id 自己建数据源，在后台取逐笔、建非时间柱，建好的柱报给主线程的图表。
-// 主线程由 main.tsx 在第一次用到时建这个 Worker，经 panels/kit/flow-client 说话。
+// 主线程由 main.tsx 在第一次用到时建这个 Worker，经 panels/kit/paint/flow-client 说话。
 
 type Scope = {
   postMessage(message: FromFlow): void

@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { Button } from '../../../ui/Button'
 import { ConsoleDialog } from '../../../ui/ConsoleDialog'
 import { TextInput } from '../../../ui/TextInput'
-import { MAX_TEMPLATE_NAME } from '../../kit/drawing-tools'
+import { MAX_TEMPLATE_NAME } from '../../kit/drawing/drawing-tools'
 
 export function TemplateNameDialog({
   names,

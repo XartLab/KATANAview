@@ -20,7 +20,7 @@ import {
 } from '@katanaview/ledger'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
-import type { SortSpec } from '../kit/data-table-model'
+import type { SortSpec } from '../kit/table/data-table-model'
 
 // 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
 // 规格：KATANAview 设计系统 components/PositionBook/README.md、portfolio.md §2–§3、product.md §3（读自该仓库，2026-10-16）。

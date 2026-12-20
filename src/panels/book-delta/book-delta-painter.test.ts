@@ -2,7 +2,7 @@
 import type { Datafeed, DepthHistoryRequest, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { textOf, type Text } from '../../i18n/text'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { CHART_HEIGHT, HEAD_HEIGHT, ROW_HEIGHT, type BookDeltaPalette } from './book-delta-draw'
 import { BUCKETS } from './book-delta-model'
 import {

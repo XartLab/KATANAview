@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { SquarePen } from 'lucide-react'
-import { ToolButton } from '../kit/PanelToolbar'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
 

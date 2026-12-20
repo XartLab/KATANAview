@@ -20,9 +20,9 @@ import {
   type Account,
   type TriggerPxType,
 } from '@katanaview/ledger'
-import { triggerName } from '../../kit/trigger-names'
-import { typeName } from '../../kit/order-ticket-model'
-import { isPositionLineAccount } from '../../kit/position-accounts'
+import { triggerName } from '../../kit/alerts/trigger-names'
+import { typeName } from '../../kit/order/order-ticket-model'
+import { isPositionLineAccount } from '../../kit/order/position-accounts'
 import { hasPnl, type PnlText } from './position-pnl'
 
 // 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。

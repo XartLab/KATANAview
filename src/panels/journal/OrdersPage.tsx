@@ -2,7 +2,7 @@
 import { useMemo } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { Account, Order } from '@katanaview/ledger'
-import { DataTable } from '../kit/DataTable'
+import { DataTable } from '../kit/table/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { orderRows } from '../ledger-tables/ledger-view'

@@ -22,7 +22,14 @@ import { resolveSettings } from '../../kit/config'
 import type { HostWorkspaces, PanelHost } from '../../kit/host'
 import type { PanelContext, Settings } from '../../kit/types'
 import { autoStep, autoStepAll, randomStart, replayBlocker, startAt, stepChoices } from './replay'
-import { currentMode, DEFAULT_SPEED, enterReplayMode, patchMode, setMode, type ReplayMode } from '../../kit/replay-mode'
+import {
+  currentMode,
+  DEFAULT_SPEED,
+  enterReplayMode,
+  patchMode,
+  setMode,
+  type ReplayMode,
+} from '../../kit/replay/replay-mode'
 import { currentInterval, intervalKey, intervalSettings, parseInterval, chooseInterval } from '../timeframe/timeframes'
 
 // 回放的操作（#251）：进入、选起点、播放、前进一根、改速度与回放周期、跳回实时、退出与继续。界面（ReplayBar、工具条、快捷键）都调这里。

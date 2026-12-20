@@ -2,7 +2,7 @@
 import type { Bar, ChartApi, ChartPrimitive, PrimitiveHost } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { PanelContext } from '../../kit/types'
-import { useReplayMode } from '../../kit/replay-mode'
+import { useReplayMode } from '../../kit/replay/replay-mode'
 import { drawingLayers } from '../drawings/chart-drawings'
 import type { ChartFeatureEnv } from '../feature-env'
 import { tradeDateOf } from '../intraday/intraday-days'

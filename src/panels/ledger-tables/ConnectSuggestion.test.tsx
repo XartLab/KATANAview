@@ -7,7 +7,7 @@ import { newConnection, type Connection } from '../../connections/connection'
 import { requestDetected, resetDetected, type Detected } from '../../connections/detected'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { NoAccountsHint } from './LedgerFrame'
-import { ConnectSuggestion } from '../kit/ConnectSuggestion'
+import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 
 // 空态里的就地建议（决策记录 0062）：探到了写「发现 … · 连接」，没探到指向表单，连着的不出。

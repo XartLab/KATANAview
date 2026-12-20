@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
-import { groupSide } from '../kit/grouping'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import { groupSide } from '../kit/toolbar/grouping'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import {
   ROW_HEIGHT,

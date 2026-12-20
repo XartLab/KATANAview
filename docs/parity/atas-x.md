@@ -1057,7 +1057,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 5 行，新增 1 行（出处 [CL-16]），已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M4 小组件与热力图指标：10.12。还没排进模块：新增「Drawing-object price alerts」。
 
-对应：价格告警（`src/panels/kit/alerts.ts`、`src/workspace/alert-monitor.ts`、`src/shell/AlertDialog.tsx`、`AlertToasts.tsx`）、告警面板（`src/panels/alerts/`）、磁带提醒（`tape-alerts.ts`）、提示音（`alert-sound.ts`、菜单 › 声音）。
+对应：价格告警（`src/panels/kit/alerts/alerts.ts`、`src/workspace/alert-monitor.ts`、`src/shell/AlertDialog.tsx`、`AlertToasts.tsx`）、告警面板（`src/panels/alerts/`）、磁带提醒（`tape-alerts.ts`）、提示音（`alert-sound.ts`、菜单 › 声音）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|

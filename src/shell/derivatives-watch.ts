@@ -4,7 +4,7 @@ import { watchDerivatives } from '@katanaview/market/wire/remote'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { serviceLink } from '../connections/service-sources'
-import { watchlistSymbols } from '../panels/kit/watchlists'
+import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import type { ConsoleController, ConsoleState } from '../workspace/store'
 import { useServiceLink } from './LocalServiceStatus'
 

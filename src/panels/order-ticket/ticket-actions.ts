@@ -2,7 +2,7 @@
 import { msg } from '@lingui/core/macro'
 import { dec, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
 import type { Text } from '../../i18n/text'
-import type { TopOfBook } from '../kit/order-ticket-offset'
+import type { TopOfBook } from '../kit/order/order-ticket-offset'
 
 // 下单面板照 OKX 网页交易页右侧下单区（用户 2026-12-18：「DOM 梯子、下单面板建议跟 OKX 做结合」「TradingView 容易下错单」）：
 // 开仓 | 平仓两个页签，底下开多 / 开空（平仓页是平空 / 平多）两颗按钮并排，按钮上直接写方向和数量，不先选方向再提交。

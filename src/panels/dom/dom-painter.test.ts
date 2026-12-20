@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
 import {
   DOM_CENTER,

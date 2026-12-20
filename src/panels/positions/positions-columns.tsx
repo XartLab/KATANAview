@@ -12,8 +12,8 @@ import {
   signedQty,
   type Money,
 } from '@katanaview/ledger'
-import { confirmAboveField } from '../kit/confirm-rule'
-import type { DataColumn } from '../kit/DataTable'
+import { confirmAboveField } from '../kit/order/confirm-rule'
+import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
 import { PnlFillsButton } from './PnlFillsButton'

@@ -28,12 +28,12 @@ import {
 } from 'lucide-react'
 import { parseFrame } from '@katanaview/market/frames'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { symbolCode } from '../kit/symbol-identity'
-import { NEWS_IMPACT_NAMES } from '../kit/news-data'
-import { DropdownTool } from '../kit/MenuEntries'
-import { templateEntries } from '../kit/TemplatesDialog'
-import { ToolButton } from '../kit/PanelToolbar'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { symbolCode } from '../kit/symbol/symbol-identity'
+import { NEWS_IMPACT_NAMES } from '../kit/news/news-data'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
@@ -71,7 +71,7 @@ import {
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
 import { replayBlocker } from './replay/replay'
-import { currentMode } from '../kit/replay-mode'
+import { currentMode } from '../kit/replay/replay-mode'
 import { enterReplay, exitReplay } from './replay/replay-session'
 import { ChartStats } from './hud/ChartStats'
 import { ReplayTool } from './replay/ReplayTool'
@@ -86,7 +86,7 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframe/timeframes'
-import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
+import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
 import { bidAskFields, highLowFields, studyLabelFields } from './appearance/axis-values'
 import {
@@ -117,11 +117,11 @@ const GoToDateDialog = lazyDialog(() => import('./timeframe/GoToDateDialog'), 'G
 const SymbolInfoDialog = lazyDialog(() => import('./SymbolInfoDialog'), 'SymbolInfoDialog')
 const ReplayDateDialog = lazyDialog(() => import('./replay/ReplayDateDialog'), 'ReplayDateDialog')
 const ReplayTemplatesDialog = lazyDialog(() => import('./replay/ReplayTemplatesDialog'), 'ReplayTemplatesDialog')
-const SymbolNoteDialog = lazyDialog(() => import('../kit/SymbolNoteDialog'), 'SymbolNoteDialog')
+const SymbolNoteDialog = lazyDialog(() => import('../kit/symbol/SymbolNoteDialog'), 'SymbolNoteDialog')
 const TimeframeDialog = lazyDialog(() => import('./timeframe/TimeframeDialog'), 'TimeframeDialog')
 const CustomIntervalDialog = lazyDialog(() => import('./timeframe/CustomIntervalDialog'), 'CustomIntervalDialog')
 const CloseDialog = lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog')
-const OrderConfirmDialog = lazyDialog(() => import('../kit/OrderConfirmDialog'), 'OrderConfirmDialog')
+const OrderConfirmDialog = lazyDialog(() => import('../kit/order/OrderConfirmDialog'), 'OrderConfirmDialog')
 const OrderTraceDialog = lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog')
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），

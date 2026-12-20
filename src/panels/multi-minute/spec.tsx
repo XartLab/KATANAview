@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
-import { groupTool } from '../kit/common-tools'
-import { ToolButton } from '../kit/PanelToolbar'
+import { groupTool } from '../kit/toolbar/common-tools'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { WatchlistPicker } from '../kit/WatchlistPicker'
+import { WatchlistPicker } from '../kit/symbol/WatchlistPicker'
 import { COLUMN_CHOICES } from './multi-minute-model'
 import { SectionPicker } from './SectionPicker'
 import { lazyBody } from '../kit/lazy-body'

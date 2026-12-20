@@ -4,7 +4,7 @@ import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
-import { safeNewsUrl } from '../kit/news-data'
+import { safeNewsUrl } from '../kit/news/news-data'
 import type { PanelContext } from '../kit/types'
 import { useSymbolNews } from './use-symbol-news'
 

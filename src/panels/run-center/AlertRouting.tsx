@@ -14,7 +14,7 @@ import {
 } from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
 import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
-import { describeRule } from '../kit/alerts'
+import { describeRule } from '../kit/alerts/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'

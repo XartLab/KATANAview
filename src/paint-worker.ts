@@ -8,15 +8,15 @@ import { reportWorkerErrors } from './logging/worker-errors'
 import { reportFeedTraffic } from './connections/feed-traffic'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
-import { cappedFrames } from './panels/kit/frame-cap'
-import { createPaintHost } from './panels/kit/paint-host'
-import type { FromPaint, ToPaint } from './panels/kit/paint-protocol'
-import { PaintScheduler } from './panels/kit/paint-scheduler'
+import { cappedFrames } from './panels/kit/market/frame-cap'
+import { createPaintHost } from './panels/kit/paint/paint-host'
+import type { FromPaint, ToPaint } from './panels/kit/paint/paint-protocol'
+import { PaintScheduler } from './panels/kit/paint/paint-scheduler'
 import { PAINTERS } from './painters'
 import { setDisplayZone, type ZoneMessage } from './time/current'
 
 // 画图 Worker 的入口（图表包决策记录 0006 第二轮）：DOM、磁带这类 Canvas2D 面板的画布交到这里画，行情也在这里收；
-// 主线程卡顿时，靠数据推着走的帧（新成交、盘口变化）照常出。主线程由 main.tsx 建这个 Worker，经 panels/kit/paint-client 说话。
+// 主线程卡顿时，靠数据推着走的帧（新成交、盘口变化）照常出。主线程由 main.tsx 建这个 Worker，经 panels/kit/paint/paint-client 说话。
 // Worker 里唯一的 GPU 上下文也在这里（热力图的热力与气泡）：画家画一层，画完拷进它自己的画布。
 
 type Scope = {

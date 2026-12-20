@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
-import { groupTool } from '../kit/common-tools'
+import { groupTool } from '../kit/toolbar/common-tools'
 import { lazyBody } from '../kit/lazy-body'
 
 const RunCenterBody = lazyBody(() => import('./RunCenterBody'), 'RunCenterBody')

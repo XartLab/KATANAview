@@ -8,7 +8,7 @@ import type { PanelContext } from '../../kit/types'
 import { ChartTradeBar } from './ChartTradeBar'
 import { noteLastClose } from '../hud/last-close'
 import { useTradeScope } from './use-trade-scope'
-import { useTopOfBook } from '../../kit/use-top-of-book'
+import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { activateLocale, i18n } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -17,8 +17,8 @@ beforeAll(() => activateLocale('zh-CN'))
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
-vi.mock('../../kit/resolve-symbol', () => ({ useResolvedSymbol: () => ({ state: 'loading' }) }))
-vi.mock('../../kit/use-top-of-book', () => ({ useTopOfBook: vi.fn(() => null) }))
+vi.mock('../../kit/symbol/resolve-symbol', () => ({ useResolvedSymbol: () => ({ state: 'loading' }) }))
+vi.mock('../../kit/symbol/use-top-of-book', () => ({ useTopOfBook: vi.fn(() => null) }))
 
 const ctx = {
   instance: { id: 'c1', symbol: 'SIM1USDT-PERP.SIM' },

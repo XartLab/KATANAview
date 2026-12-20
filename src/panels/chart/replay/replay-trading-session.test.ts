@@ -6,7 +6,7 @@ import type { PanelHost } from '../../kit/host'
 import { resolveSettings } from '../../kit/config'
 import type { PanelContext } from '../../kit/types'
 import { chartSpec } from '../spec'
-import { setMode } from '../../kit/replay-mode'
+import { setMode } from '../../kit/replay/replay-mode'
 import { continueReplay, exitReplay, jumpToRealtime, startTemplate, templateOf } from './replay-session'
 
 // 回放交易跟回放控制条的接线（决策记录 0029）：退出回放只是暂停（账户留着、之后能继续），跳回实时结束这次回放交易；继续回放时顺带接上同一个起点的暂停账户。

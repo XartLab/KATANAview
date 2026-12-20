@@ -8,7 +8,7 @@ import { useLiveQuotes } from '../../connections/data-sources'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { usePanelHost } from '../kit/host'
-import { safeNewsUrl, sessionLabel, type NewsRow } from '../kit/news-data'
+import { safeNewsUrl, sessionLabel, type NewsRow } from '../kit/news/news-data'
 import { LIVE_SYMBOLS } from './news-model'
 
 // 阅读窗（#2189 第 4 节）：标题；元信息「时间 · 来源 · 盘中（时段，有 market 时才写）」；要点只放一条 gist（没有就不画这一节，不写假要点）；

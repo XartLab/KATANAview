@@ -5,7 +5,7 @@ import { t } from '@lingui/core/macro'
 import { ADJUST_MODES } from '@katanaview/market/wire/protocol'
 import { sourceFor, type DataSource } from '../../../connections/sources'
 import type { PanelHost } from '../../kit/host'
-import { usePanelSource } from '../../kit/resolve-symbol'
+import { usePanelSource } from '../../kit/symbol/resolve-symbol'
 import type { Layer, PanelContext, Settings } from '../../kit/types'
 import { chartRule } from '../shared'
 

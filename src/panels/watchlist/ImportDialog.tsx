@@ -11,8 +11,8 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { inputClass } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { homeList, isVirtualView, resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
-import { watchlistName } from '../kit/watchlist-name'
+import { homeList, isVirtualView, resolveWatchlist, watchlistSymbols } from '../kit/symbol/watchlists'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 import { parseImport } from './import-codes'
 
 // 导入自选（#2168，TSP W02）：粘贴代码或选一个券商导出的 txt / csv / blk 文件，先预览（有效、无效、已在列表里）再确认加进当前列表。

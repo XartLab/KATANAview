@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { SoundSettings } from '../panels/kit/alert-sound'
-import type { SoundEventPrefs } from '../panels/kit/sound-events'
+import type { SoundSettings } from '../panels/kit/alerts/alert-sound'
+import type { SoundEventPrefs } from '../panels/kit/alerts/sound-events'
 import type { StoragePort } from './model'
 import { followSoundSettings } from './follow-sound'
 import { createConsoleController } from './store'

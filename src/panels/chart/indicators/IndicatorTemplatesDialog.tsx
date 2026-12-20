@@ -6,7 +6,7 @@ import { Button } from '../../../ui/Button'
 import { ConsoleDialog } from '../../../ui/ConsoleDialog'
 import { TextInput } from '../../../ui/TextInput'
 import { usePanelHost } from '../../kit/host'
-import { MAX_INDICATOR_TEMPLATE_NAME, templateLayers, type TemplateLayer } from '../../kit/indicator-templates'
+import { MAX_INDICATOR_TEMPLATE_NAME, templateLayers, type TemplateLayer } from '../../kit/settings/indicator-templates'
 import type { PanelDialogProps } from '../../kit/types'
 
 // 指标模板（#699，照 TradingView 顶栏的 Indicator templates：存一组指标与参数，在别的图上一键套用；规则见 kit/indicator-templates.ts）。

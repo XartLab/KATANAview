@@ -9,7 +9,7 @@ import {
   type Tag,
   type Trip,
 } from '@katanaview/ledger'
-import type { DataColumn, Tone } from '../kit/DataTable'
+import type { DataColumn, Tone } from '../kit/table/DataTable'
 import { t } from '@lingui/core/macro'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
