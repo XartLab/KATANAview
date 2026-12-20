@@ -65,6 +65,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const [url, setUrl] = useState('')
   const [preset, setPreset] = useState<Destination['preset']>('feishu')
   const [chatId, setChatId] = useState('')
+  const [busy, setBusy] = useState(false)
   const list = view.alerts.destinations
   const presets: readonly (readonly [Destination['preset'], string])[] = [
     ['feishu', t`飞书`],
@@ -72,11 +73,60 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
     ['telegram', 'Telegram'],
     ['json', 'JSON'],
   ]
+  const guide: Record<Destination['preset'], { how: string; placeholder: string }> = {
+    feishu: {
+      how: t`在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。`,
+      placeholder: 'https://open.feishu.cn/open-apis/bot/v2/hook/…',
+    },
+    discord: {
+      how: t`在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
+      placeholder: 'https://discord.com/api/webhooks/…',
+    },
+    telegram: {
+      how: t`先向 @BotFather 建一个机器人拿到 token，地址写成 https://api.telegram.org/bot<token>/sendMessage，再填对话号。`,
+      placeholder: 'https://api.telegram.org/bot…/sendMessage',
+    },
+    json: {
+      how: t`任何收 POST JSON 的地址都行，消息放在 text 字段里。`,
+      placeholder: 'https://…',
+    },
+  }
+  const label = presets.find(([id]) => id === preset)?.[1] ?? ''
+  const ready = url.trim() !== '' && (preset !== 'telegram' || chatId.trim() !== '')
+  const save = async () => {
+    setBusy(true)
+    const added = await monitorClient.addDestination({
+      name: name.trim() || label,
+      url: url.trim(),
+      preset,
+      ...(chatId ? { chatId: chatId.trim() } : {}),
+    })
+    const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
+    if (!added.ok || !id) {
+      await run(Promise.resolve(added))
+      setBusy(false)
+      return
+    }
+    setUrl('')
+    setName('')
+    setChatId('')
+    const tested = await monitorClient.testDestination(id)
+    const verdict = tested.ok
+      ? (tested.value as { ok?: boolean; reason?: string })
+      : { ok: false, reason: tested.error }
+    await run(
+      Promise.resolve({ ok: true }),
+      verdict.ok === false
+        ? t`已保存，但测试消息没发出去（${String(verdict.reason)}）。检查一下地址对不对`
+        : t`已保存，测试消息已发出，去看看有没有收到`,
+    )
+    setBusy(false)
+  }
   return (
     <div className="kc-mon-group" role="group" aria-label={t`通知渠道`}>
       <h5>{t`通知渠道`}</h5>
       {list.length === 0 ? (
-        <p className="kc-mon-empty">{t`还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心`}</p>
+        <p className="kc-mon-empty">{t`还没有渠道。接上飞书、Discord 或 Telegram，要人处理的事就会推到那里；没有渠道，只进通知中心。`}</p>
       ) : (
         <ul>
           {list.map((item) => (
@@ -112,47 +162,42 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
         </ul>
       )}
       <form
-        className="kc-mon-form"
+        className="kc-mon-add"
         onSubmit={(event) => {
           event.preventDefault()
-          void run(
-            monitorClient.addDestination({ name, url, preset, ...(chatId ? { chatId } : {}) }),
-            t`渠道已保存`,
-          ).then(() => {
-            setUrl('')
-          })
+          if (ready && !busy) void save()
         }}
       >
-        <TextInput
-          aria-label={t`渠道名称`}
-          placeholder={t`名称`}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Select
+        <Segmented
           label={t`渠道类型`}
           value={preset}
           options={presets}
-          onValue={(value) => setPreset(value as Destination['preset'])}
+          onValue={(value) => value && setPreset(value as Destination['preset'])}
         />
-        <TextInput
-          aria-label={t`渠道地址`}
-          placeholder={t`Webhook 地址（保存后不再显示）`}
-          type="password"
-          autoComplete="off"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-        />
-        {preset === 'telegram' && (
+        <p className="kc-mon-hint">{guide[preset].how}</p>
+        <label className="kc-mon-field">
+          <span>{t`Webhook 地址`}</span>
           <TextInput
-            aria-label={t`Telegram 对话号`}
-            placeholder="chat_id"
-            value={chatId}
-            onChange={(event) => setChatId(event.target.value)}
+            placeholder={guide[preset].placeholder}
+            type="password"
+            autoComplete="off"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
           />
+          <small>{t`地址等于密码，只存在本机保险箱，保存后不再显示。`}</small>
+        </label>
+        {preset === 'telegram' && (
+          <label className="kc-mon-field">
+            <span>{t`对话号`}</span>
+            <TextInput placeholder="chat_id" value={chatId} onChange={(event) => setChatId(event.target.value)} />
+          </label>
         )}
-        <Button type="submit" variant="primary" size="sm">
-          {t`保存渠道`}
+        <label className="kc-mon-field">
+          <span>{t`名称（可不填）`}</span>
+          <TextInput placeholder={label} value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>
+          {busy ? t`保存并测试中…` : t`保存并发测试消息`}
         </Button>
       </form>
     </div>

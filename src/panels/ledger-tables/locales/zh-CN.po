@@ -2294,6 +2294,7 @@ msgstr "进场时间"
 msgid "进度（已成 / 目标）"
 msgstr "进度（已成 / 目标）"
 
+#: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"

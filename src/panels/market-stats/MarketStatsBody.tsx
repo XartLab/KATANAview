@@ -9,6 +9,7 @@ import { bandGrouping } from '../kit/paint/book-band'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import { formatTime } from '../../time/format'
@@ -37,7 +38,11 @@ export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'trades', 'depth', 'depthHistory')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔或订单簿历史`}>
+      <PanelState
+        tag={t`不支持`}
+        title={t`这个数据源不提供逐笔或订单簿历史`}
+        actions={<ChangeSymbolButton ctx={ctx} />}
+      >
         <p>{t`市场统计要逐笔成交、实时订单簿与订单簿历史。`}</p>
         {why && <p>{why}</p>}
       </PanelState>

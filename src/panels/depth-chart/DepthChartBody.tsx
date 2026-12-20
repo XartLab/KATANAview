@@ -6,6 +6,7 @@ import { priceDecimals } from '../kit/toolbar/grouping'
 import { missingReason } from '../kit/market/missing-reason'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { formatQuantity } from '@katana-ui/react/quant'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
@@ -32,7 +33,7 @@ export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供实时订单簿`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供实时订单簿`} actions={<ChangeSymbolButton ctx={ctx} />}>
         <p>{t`深度曲线要实时订单簿。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
