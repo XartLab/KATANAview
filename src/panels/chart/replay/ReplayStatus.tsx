@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
-import { useReplay } from '../../../connections/data-sources'
-import { caughtUp, replayFollows, replayTime } from '../../../connections/replay'
+import { useReplay } from '../../../connections/sources/data-sources'
+import { caughtUp, replayFollows, replayTime } from '../../../connections/sources/replay'
 import { zoneShort, type DisplayZone } from '../../../time/zone'
 import { clockText, speedText } from './replay'
 

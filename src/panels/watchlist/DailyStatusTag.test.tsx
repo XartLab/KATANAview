@@ -3,7 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import type { DailyEntry } from '../../connections/daily-prepare'
+import type { DailyEntry } from '../../connections/sources/daily-prepare'
 import { DailyStatusTag } from './DailyStatusTag'
 
 // 行上的缺日 K 标记（W19）：三种字照 TSP（补齐中 / 待配置 / 待数据），悬停说原因，补齐中不能点。

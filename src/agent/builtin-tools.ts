@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { agentKey, clampLevel, type AgentGrant, type Resource } from '../connections/agent-permissions'
-import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/builtin-chat'
+import { agentKey, clampLevel, type AgentGrant, type Resource } from '../connections/agent/agent-permissions'
+import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/agent/builtin-chat'
 import { OPS, type Spec, type SpecTree } from './ops'
 import type { KatanaAgentApi } from './bridge'
 import { MAX_RESULT_CHARS } from './result-limit'

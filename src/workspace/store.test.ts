@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../connections/connection'
+import { openSourceIds } from '../connections/connect/connection'
 import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
-import { currentDirectory, loadDirectory } from '../connections/data-sources'
-import { liveSourceFor } from '../connections/sources'
+import { currentDirectory, loadDirectory } from '../connections/sources/data-sources'
+import { liveSourceFor } from '../connections/sources/sources'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import type { Drawing } from '@katanaview/chart'
@@ -24,17 +24,17 @@ import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
-import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates'
+import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { withServiceConnections } from './test-connections'
+import { withServiceConnections } from './monitors/test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import type { CatalogItem } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
-vi.mock('../connections/service-sources', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../connections/service-sources')>()
-  const { simWire } = await import('../connections/test-service')
+vi.mock('../connections/sources/service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/sources/service-sources')>()
+  const { simWire } = await import('../connections/service/test-service')
   const wire = simWire()
   const sources = actual.createServiceSources({ link: wire.link })
   sources.set([wire.info])

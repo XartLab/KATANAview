@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Rewind } from 'lucide-react'
-import { useServiceSources } from '../../../connections/data-sources'
+import { useServiceSources } from '../../../connections/sources/data-sources'
 import { usePanelHost } from '../../kit/host'
 import { ToolButton } from '../../kit/toolbar/PanelToolbar'
 import type { PanelContext } from '../../kit/types'

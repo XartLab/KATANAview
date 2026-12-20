@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../../i18n/i18n'
-import { setReplay, startReplay } from '../../../connections/replay'
+import { setReplay, startReplay } from '../../../connections/sources/replay'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { PanelHost } from '../../kit/host'
 import type { MenuEntry, PanelContext } from '../../kit/types'

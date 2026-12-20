@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
-import type { Run, Task, TaskCaps, TaskInput, TaskTrigger } from '../../connections/tasks'
+import type { Run, Task, TaskCaps, TaskInput, TaskTrigger } from '../../connections/sources/tasks'
 
 // 运行中心里「无人值守任务」那一块不碰 React 的事：触发方式与结束原因的说法、表单的校验。
 // 上限三项必填、没有默认值（用户 2026-11-14 在 #1915 第五刀定：数字由用户填，不替他猜）：空着就不让建。

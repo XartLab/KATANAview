@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
+import { useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { formatMoneyAmount, accountCode } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'

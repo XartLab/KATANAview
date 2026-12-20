@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { I18nProvider } from '@lingui/react'
 import { createRoot } from 'react-dom/client'
-import { createLocalServiceMonitor } from '../../src/connections/local-service'
+import { createLocalServiceMonitor } from '../../src/connections/service/local-service'
 import { i18n } from '../../src/i18n/i18n'
-import { LocalServiceStatus } from '../../src/shell/LocalServiceStatus'
+import { LocalServiceStatus } from '../../src/shell/connections/LocalServiceStatus'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import '@katana-ui/tokens/tokens.css'

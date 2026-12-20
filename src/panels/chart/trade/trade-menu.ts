@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { FILL_MARKER_HIT } from '@katanaview/chart'
-import { currentReplay, replayFollows } from '../../../connections/replay'
+import { currentReplay, replayFollows } from '../../../connections/sources/replay'
 import {
   bracketEntryOf,
   exitLegOf,

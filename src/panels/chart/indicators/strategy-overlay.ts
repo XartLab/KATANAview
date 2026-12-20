@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi, SeriesMarker } from '@katanaview/chart'
 import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../../analysis/script/definition'
-import type { BacktestResult } from '../../../connections/research'
+import type { BacktestResult } from '../../../connections/sources/research'
 import { parseFrame } from '@katanaview/market/frames'
 import type { Layer } from '../../kit/types'
 

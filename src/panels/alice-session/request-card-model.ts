@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChatRequest, ChatRequestOption } from '../../connections/chat-backend'
+import type { ChatRequest, ChatRequestOption } from '../../connections/agent/chat-backend'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { matchHotkey, type KeyEventLike } from '../../hotkeys/match'
 

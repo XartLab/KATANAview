@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { DirectoryFailure } from '../../../connections/data-sources'
-import { sourceShortName } from '../../../connections/connection-view'
-import { upstreamHint } from '../../../connections/exchange-errors'
-import { sourceById } from '../../../connections/sources'
+import type { DirectoryFailure } from '../../../connections/sources/data-sources'
+import { sourceShortName } from '../../../connections/connect/connection-view'
+import { upstreamHint } from '../../../connections/service/exchange-errors'
+import { sourceById } from '../../../connections/sources/sources'
 import { Button } from '../../../ui/Button'
 
 // 品种目录里没取到的数据源（#717，决策记录 0037「一格坏了只坏一格」）：别的源照常能搜，没取到的每个一行

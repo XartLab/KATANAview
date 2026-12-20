@@ -29,8 +29,8 @@ vi.mock('./use-ledger', async (importOriginal) => ({
 }))
 
 // 实时行情与品种目录的订阅（useSyncExternalStore，没有服务端快照）在这里用不上：测试里没有数据源
-vi.mock('../../connections/data-sources', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../connections/data-sources')>()),
+vi.mock('../../connections/sources/data-sources', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../connections/sources/data-sources')>()),
   useDirectory: () => null,
   useLiveQuotes: () => new Map(),
   useReplay: () => null,

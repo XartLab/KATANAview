@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { BacktestTrade } from '../../connections/research'
+import type { BacktestTrade } from '../../connections/sources/research'
 import { sectionsCsv, symbolRows } from './export-model'
 
 const trade = (pnl: number): BacktestTrade => ({

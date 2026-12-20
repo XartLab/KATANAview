@@ -121,7 +121,7 @@ go-stock（[ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock)�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | 出处 |
 |---|---|---|---|---|---|
-| I01 | 智能体三种模式 | React、PlanExecute、DeepAgents | 部分 | Agent 面板接 OpenAlice 或内置聊天（`src/connections/alice.ts`、`builtin-chat.ts`）；怎么规划由后端定 | 使用手册 9.3 |
+| I01 | 智能体三种模式 | React、PlanExecute、DeepAgents | 部分 | Agent 面板接 OpenAlice 或内置聊天（`src/connections/agent/alice.ts`、`builtin-chat.ts`）；怎么规划由后端定 | 使用手册 9.3 |
 | I02 | AI 数据工具 | 150 多个，行情、资金、公告、研报、宏观等 | 部分 | Agent 能取我们的数据集与工具（`src/agent/datasets.ts`、`src/analysis/agent-guide.ts`）；研报、宏观这些数据本身没有 | 使用手册 9.4 |
 | I03 | 自然语言选股 | 一句话选股（问财） | 没有 | 没有 | Agent 常驻选股工具说明二.1 |
 | I04 | 结构化指标筛选 | 按指标条件筛 | 有 | 筛选器面板与 `cn-screen` | 同上二.2 |

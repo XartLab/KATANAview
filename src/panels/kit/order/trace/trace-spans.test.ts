@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { ChatMessage } from '../../../../connections/chat-backend'
+import type { ChatMessage } from '../../../../connections/agent/chat-backend'
 import { latestStamp, spansFromMessages } from './trace-spans'
 
 const user = (timestamp?: number): ChatMessage => ({

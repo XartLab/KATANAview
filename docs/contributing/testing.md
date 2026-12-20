@@ -25,7 +25,7 @@
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
 - **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据，前端也没有内置的模拟行情（#324 PR5 删了进程内那套）。
   纯逻辑的单测直接调 `@katanaview/market/sim` 的纯函数（`createSimFeed`、`loadSimDirectory`，时钟可注入）；
-  要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
+  要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/service/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
   数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
   不要再起一套进程内的假 Datafeed。冒烟集一律经本机服务的测试车道收行情（下面「浏览器测试：只留冒烟集」）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { serviceSources } from '../connections/service-sources'
-import { simWire } from '../connections/test-service'
+import { serviceSources } from '../connections/sources/service-sources'
+import { simWire } from '../connections/service/test-service'
 import { activateLocale } from '../i18n/i18n'
 import {
   decodeWorkspaceState,
@@ -12,8 +12,8 @@ import {
   type StoragePort,
 } from './model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
-import { withServiceConnections } from './test-connections'
-import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace } from './templates'
+import { withServiceConnections } from './monitors/test-connections'
+import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace } from './templates/templates'
 
 // 我的模板（#2279）：把当前工作区存成模板，再从「从模板新建」里建出一个格子、面板、设置、联动组都一样的工作区。
 const memory = (): StoragePort => {

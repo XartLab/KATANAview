@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { BacktestTrade } from '../../connections/research'
+import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../chart/indicators/ExampleScripts'

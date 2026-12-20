@@ -404,7 +404,7 @@ Synthesized from this review's findings. Each task derives from a specific findi
 
 - [ ] **T19 (P2, human: 待规格拆分后估 / CC: 待估)** — 跨市场监控：先写规格，再按模块开发 — 来源：用户 2026-11-09 自述与决定（`docs/decisions.md` 同日条目）
   - Surfaced by: 用户需求（不是评审发现）
-  - Files: 规格是父 issue #1720（2026-11-09 已写，待你确认其中四项）；代码范围由规格定，预计涉及 `packages/alerts`、`src/workspace/alert-monitor.ts` 的判定搬进本机服务、通知渠道适配器（Webhook、Telegram、邮件，微信经 Webhook）、因子与新闻的写入接口、分组观察与对比的界面
+  - Files: 规格是父 issue #1720（2026-11-09 已写，待你确认其中四项）；代码范围由规格定，预计涉及 `packages/alerts`、`src/workspace/monitors/alert-monitor.ts` 的判定搬进本机服务、通知渠道适配器（Webhook、Telegram、邮件，微信经 Webhook）、因子与新闻的写入接口、分组观察与对比的界面
   - Verify: 规格里每条验收都对应一条浏览器测试或服务端测试；按「模块」一个分支一个 PR（AGENTS.md「规格与拆票」第 3 条）；J13 不新增（用户 2026-11-09 定，流程仍是 12 条）；是否进发布闸由你另行决定，未决之前不算在 12/12 里
   - 前置：M1 完成并重估 M2、M3 日期之后才排期；规格可以现在写，不占 M1 产能
 

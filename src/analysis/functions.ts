@@ -13,7 +13,7 @@ import {
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
-import type { DatasetProvider, DataSource } from '../connections/sources'
+import type { DatasetProvider, DataSource } from '../connections/sources/sources'
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'

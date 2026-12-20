@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ConsoleController } from '../workspace/store'
-import type { AgentKind } from '../connections/agent-permissions'
-import { setBuiltinToolHost } from '../connections/builtin-chat'
-import { startRunHost } from '../connections/tasks'
+import type { AgentKind } from '../connections/agent/agent-permissions'
+import { setBuiltinToolHost } from '../connections/agent/builtin-chat'
+import { startRunHost } from '../connections/sources/tasks'
 import { builtinToolHost } from './builtin-tools'
 import { createGate, type ConnectedAgent } from './gate'
 

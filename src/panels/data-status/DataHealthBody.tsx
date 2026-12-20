@@ -8,8 +8,8 @@ import {
   type HealthGroup,
   type HealthIssue,
   type HealthIssueKind,
-} from '../../connections/data-health'
-import { dataStatusClient } from '../../connections/data-status'
+} from '../../connections/sources/data-health'
+import { dataStatusClient } from '../../connections/sources/data-status'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { BatchProgress } from '../../ui/BatchProgress'

@@ -3,7 +3,7 @@
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import type { HealthIssue } from '../../connections/data-health'
+import type { HealthIssue } from '../../connections/sources/data-health'
 import { i18n } from '../../i18n/i18n'
 import { HealthIssueRow } from './HealthIssueRow'
 

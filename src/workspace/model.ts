@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { decodeReplaySave, type ReplaySave } from '../connections/replay'
+import { decodeReplaySave, type ReplaySave } from '../connections/sources/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isBoard } from '../panels/kit/whiteboard-model'
 import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
@@ -24,8 +24,8 @@ import {
   type LayoutPresetId,
   type PaneDirection,
   type SplitNode,
-} from './split-tree'
-import { DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
+} from './pane/split-tree'
+import { DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 

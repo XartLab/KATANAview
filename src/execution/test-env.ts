@@ -3,9 +3,9 @@ import { createFakeReplayPort, createTestTrading, type TestTrading } from '@kata
 import { endReplay, setReplay } from '@katanaview/market/wire/remote'
 import { createLedger, createMemoryPort, utcClock, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
-import { currentReplay, subscribeReplay, type Replay } from '../connections/replay'
-import { clockParams } from '../connections/service-sources'
-import { tradingWire } from '../connections/test-service'
+import { currentReplay, subscribeReplay, type Replay } from '../connections/sources/replay'
+import { clockParams } from '../connections/sources/service-sources'
+import { tradingWire } from '../connections/service/test-service'
 import { createExecutionClient, type ExecutionClient, type ExecutionHints, type ReplayAccountInput } from './client'
 
 // 前端执行相关单测共用的环境（不是产品代码，只被 .test 文件引入，依赖规则 no-test-data-in-product 放行）：

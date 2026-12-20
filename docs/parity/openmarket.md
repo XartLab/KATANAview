@@ -573,7 +573,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S136 | `alert(...)` 声明信号 | 文件里声明命名信号，告警对话框里直接选 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
 | S137 | every_bar | 默认只在收线时判断，every_bar 才在实时根判断 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
 | S138 | message / text slot | 通知文字（固定或脚本写的动态文字） | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
-| S139 | Sounds on the chart | 图上触发时的提示音 | 没有 | 无指标信号；提示音只按告警事件开关与选音（#744，`src/shell/SoundSettingsPage.tsx`） | [#744] | https://openmarket.xyz/wrun/functions/alerts |
+| S139 | Sounds on the chart | 图上触发时的提示音 | 没有 | 无指标信号；提示音只按告警事件开关与选音（#744，`src/shell/settings/SoundSettingsPage.tsx`） | [#744] | https://openmarket.xyz/wrun/functions/alerts |
 | S140 | Cloud evaluation | 告警在云端判断，关了页面也响 | 没有 | 判断放进本机服务（已定，#728） | [#728] | https://openmarket.xyz/wrun/functions/alerts |
 
 ### 9.8 策略与回测器

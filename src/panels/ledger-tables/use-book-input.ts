@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
+import { useDirectory } from '../../connections/sources/data-sources'
 import type { Ledger, BookInput } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
 import { readRecentBuys, sellableOf } from './book-sellable'

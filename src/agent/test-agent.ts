@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { agentKey, clampLevel, RESOURCES, type AgentKind, type Levels } from '../connections/agent-permissions'
+import { agentKey, clampLevel, RESOURCES, type AgentKind, type Levels } from '../connections/agent/agent-permissions'
 import type { ConsoleController } from '../workspace/store'
 import { createAgentApi, type ConnectedAgent } from './bridge'
 

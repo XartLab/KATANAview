@@ -61,10 +61,10 @@ module.exports = {
         '仓库内不引线上约定的总出口 @katanaview/market/wire，只引子路径（@katanaview/market/wire/dataset、.../cn/pools……，与 packages/market/src/wire 下的文件路径一一对应）。' +
         '总出口是几十个 export *：引了它的文件算依赖 wire 下的每一个文件，改一个文件 `vitest related` 就挑出几乎所有单测，并行的 PR 也更容易冲突（#2233，信息隐藏：模块只露窄接口）。' +
         '总出口只给仓库外的使用方（发布到 npm 的 ./wire）。已有的引入用 `pnpm codemod:wire-subpaths` 改。' +
-        '例外：src/connections/dataset-names.test.ts 要遍历整个出口的名字找出全部内置数据集，用的是 import * ，新加的数据集不用登记就被它盖住。',
+        '例外：src/connections/sources/dataset-names.test.ts 要遍历整个出口的名字找出全部内置数据集，用的是 import * ，新加的数据集不用登记就被它盖住。',
       from: {
         path: '^(src|packages/[^/]+/src|scripts|e2e)/',
-        pathNot: '^packages/market/src/wire/index\\.ts$|^src/connections/dataset-names\\.test\\.ts$',
+        pathNot: '^packages/market/src/wire/index\\.ts$|^src/connections/sources/dataset-names\\.test\\.ts$',
       },
       to: { path: '^packages/market/src/wire/index\\.ts$' },
     },
@@ -230,7 +230,7 @@ module.exports = {
       name: 'frontend-not-service',
       severity: 'error',
       comment:
-        '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
+        '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/service/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
       from: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution))/' },
       to: { path: '^packages/(service|desktop)/' },
     },
@@ -434,16 +434,16 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/service/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（服务一侧是内存里的交易主机，前端一侧是真的执行客户端，决策记录 0029），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
       // 服务包的 dev/（开发 / 测试入口：场所间谍 venue-spy.ts 包 test-port.ts 的间谍）和 trading/test-support.ts（协议测试的共用工具）是测试一侧的代码；
       // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
-        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$',
+        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$',
       },
     },
     {

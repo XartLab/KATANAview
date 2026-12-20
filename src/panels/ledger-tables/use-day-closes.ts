@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { openSourceIds } from '../../connections/connection'
-import { useServiceSources } from '../../connections/data-sources'
-import { liveSourceFor } from '../../connections/sources'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useServiceSources } from '../../connections/sources/data-sources'
+import { liveSourceFor } from '../../connections/sources/sources'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol, type ResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { dayCloses, type DayBar, type DayClosesStatus } from './nav-view'

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { withoutBrief, type ChatContentPart, type ChatMessage } from '../../connections/chat-backend'
+import { withoutBrief, type ChatContentPart, type ChatMessage } from '../../connections/agent/chat-backend'
 import { spansFromMessages } from '../kit/order/trace/trace-spans'
 
 // 对话的画法前一步：把 OpenAlice 的中性消息（决策记录 0011、#181）排成要画的条目。纯函数。

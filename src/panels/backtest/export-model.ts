@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BacktestTrade } from '../../connections/research'
+import type { BacktestTrade } from '../../connections/sources/research'
 import { reportStats, type ReportStats } from './report-model'
 
 // 策略报告的分标的统计与 CSV 导出（#2170；TSP B10、B13：概要、净值曲线、交易明细、分标的统计四段，带 BOM）。纯函数。

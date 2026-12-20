@@ -76,7 +76,7 @@ flowchart LR
 ```
 
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
-`src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
+`src/connections/service/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
 WebSocket 的子协议名带版本（`katana.v6`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
@@ -305,7 +305,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 ### 回放的时钟
 
-回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
+回放的状态仍在前端（`src/connections/sources/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
 
@@ -367,7 +367,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **账户目录（`account/`）里没有任何下单代码**（下单在 `exchanges/okx/trade/`，#407）：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
 假 OKX 在这一版只认 GET；#407 之后另有签名的下单端点（见「OKX 模拟盘下单」），`no-orders.test.ts` 的下单名字白名单只放行 `exchanges/okx/trade/rest.ts`。
 
-**三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接：先点「连接」的模拟盘连接拿到（服务按收到的先后排队，不看 id），其余连上的写「不可用」和被谁占着（`heldBy`），占着的断开或删掉后才轮到下一个。
+**三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connect/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接：先点「连接」的模拟盘连接拿到（服务按收到的先后排队，不看 id），其余连上的写「不可用」和被谁占着（`heldBy`），占着的断开或删掉后才轮到下一个。
 
 | 灯 | 来自 | 绿 | 灰 / 黄 / 红 |
 |---|---|---|---|
@@ -387,7 +387,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 - 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
 - 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
 
-**连接列表在服务里（#1688，0037）**：连接对象（id、提供方、环境、名字、自动连接、`on`、手动断开、不保密的设置）存在服务，界面只读它、经它改；浏览器偏好里没有连接列表（存档结构直接换，不迁移）。HTTP `/connection-list`（`packages/service/src/connection-list.ts`，只给 `ui` 角色）：`GET` 全部；`PUT /<id>` 加或改（新连接默认断开，已有的只改名字与自动连接）；`POST /<id>/on {on}` 连上 / 断开（断开记手动；OKX 模拟盘同时连上 / 断开账户通道，先连先得）；`DELETE /<id>`；每个调用都回全部连接。`KATANA_DATA_DIR` 给了就落到 `connections.json`（原子写），没给只在内存；`on` 启动时不信存档，按自动连接与手动断开重算，并据此把账户通道接上。全新安装自带一行币安公开行情。每个调用方（main 与测试车道）各有一份，只有 main 落盘。保险箱里存着而列表里没有的 OKX 连接（旧版本留下的、文件丢了）列表时补一行，所以占着账户通道的连接永远在列表里、可断开可删除。界面一侧 `src/connections/connection-registry.ts`（HTTP）与 `src/workspace/connection-sync.ts`（服务连上读一份；动作先在内存里改一份再按点的先后发给服务，发完用服务的回答整份换掉；服务没连上时列表是空的、`connectionAction` 直接说连不上服务：不在浏览器里另存一份）。
+**连接列表在服务里（#1688，0037）**：连接对象（id、提供方、环境、名字、自动连接、`on`、手动断开、不保密的设置）存在服务，界面只读它、经它改；浏览器偏好里没有连接列表（存档结构直接换，不迁移）。HTTP `/connection-list`（`packages/service/src/connection-list.ts`，只给 `ui` 角色）：`GET` 全部；`PUT /<id>` 加或改（新连接默认断开，已有的只改名字与自动连接）；`POST /<id>/on {on}` 连上 / 断开（断开记手动；OKX 模拟盘同时连上 / 断开账户通道，先连先得）；`DELETE /<id>`；每个调用都回全部连接。`KATANA_DATA_DIR` 给了就落到 `connections.json`（原子写），没给只在内存；`on` 启动时不信存档，按自动连接与手动断开重算，并据此把账户通道接上。全新安装自带一行币安公开行情。每个调用方（main 与测试车道）各有一份，只有 main 落盘。保险箱里存着而列表里没有的 OKX 连接（旧版本留下的、文件丢了）列表时补一行，所以占着账户通道的连接永远在列表里、可断开可删除。界面一侧 `src/connections/connect/connection-registry.ts`（HTTP）与 `src/workspace/monitors/connection-sync.ts`（服务连上读一份；动作先在内存里改一份再按点的先后发给服务，发完用服务的回答整份换掉；服务没连上时列表是空的、`connectionAction` 直接说连不上服务：不在浏览器里另存一份）。
 
 **密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存、POST `/connections/<id>/connect` 与 `/disconnect` 连上与断开账户通道（#1484：断开后不再用这个连接的密钥向交易所发请求，保险箱不动；存密钥本身不开通道；谁连着由连接列表的 `on` 驱动，见下一段，界面不再单独告诉它）；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
 
@@ -397,7 +397,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `PUT` | 填 / 换。请求体 JSON `{ apiKey, apiSecret, passphrase }`：先校验格式，再用这组密钥向 OKX 读一次账户配置，通过才加密存盘、开始连接。回现状 | 400 格式不对；409 保险箱不可用；413 请求体超过 4 KiB；415 不是 JSON；422 OKX 拒绝 |
 | `DELETE` | 删掉并断开，账户回到「未配置」，行情不受影响。回现状 | 200 |
 
-任何错误回答里都没有请求体的内容。界面只在点添加 / 设置表单的「保存」时发这一次 PUT（`src/connections/connection-vault.ts`），成功就清空输入框；界面不存密钥、不回显，也没有读回来的接口。
+任何错误回答里都没有请求体的内容。界面只在点添加 / 设置表单的「保存」时发这一次 PUT（`src/connections/connect/connection-vault.ts`），成功就清空输入框；界面不存密钥、不回显，也没有读回来的接口。
 
 **密钥不外露**：okx-api 的 WebSocket 登录失败时自己会把 `apiKey` 打进日志，所以服务只用我们的日志函数，它先过一道脱敏（`createRedactingLogger`）；REST 出错时 axios 的错误里带请求头，
 所以先整理成 `OkxApiError`（只留 OKX 的错误码与文案）再往外抛。`account-service.test.ts` 经真的 HTTP 与 WebSocket 填一组特别好认的密钥，扫线上所有帧（两个方向）、服务的控制台输出、HTTP 回答；
@@ -527,7 +527,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
   `{ id, label, default, defaultName, effective, effectiveName, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }] }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里）；
   `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
-  界面是「连接 › A 股数据源」（`src/shell/AshareRoutingPane.tsx`），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
+  界面是「连接 › A 股数据源」（`src/shell/connections/AshareRoutingPane.tsx`），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
 
@@ -546,7 +546,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 没声明的不取，行上写原因；声明了没就绪的照样记一次失败，原文就是没就绪的原因。实时行情与五档在 A 股非交易时段只验连通（取到一次快照就算通，结果带 `connectivityOnly`）。每项最多等 30 秒（品种目录 100 秒，见 `PROBE_TIMEOUT_MS` 的推导）。
 结果按源记：每行最近一次、上次成功的时刻，加最近 200 条检测日志（新的在前）；有数据目录就存在 `ashare/probe.json`，没有只在内存里。
 接口同在 `ashareRouting` 口子上（`ashare/probe-admin.ts`，只给 ui 角色）：`GET /ashare/probe` 列能检测的源，`GET /ashare/probe/<源编号>` 读检测表，`POST /ashare/probe/<源编号>` 检测一次、跑完回检测表（同一个源正在检测时等那一次）。
-界面在「连接 › A 股数据源」的「检测」里（`src/shell/SourceProbePane.tsx`）。
+界面在「连接 › A 股数据源」的「检测」里（`src/shell/connections/SourceProbePane.tsx`）。
 
 ## 本地通达信目录（#1616）
 
@@ -580,7 +580,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 
 ## 按配置接的数据源（#450）
 
-`exchanges/custom/`：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（市场包 `wire/cn/datasets.ts` 的 `CN_DATASETS`）。参照本项目当前的自定义数据源说明（[`docs/user/custom-data-sources.md`](../user/custom-data-sources.md)；上游 TSP 参考及其许可证见该文的来源说明）：键名沿用 `response_path`、`field_map`（上游字段 → 标准字段）、`rpm`、`timeout`。配置格式、校验、映射和取一次在 `config.ts`、`mapping.ts`、`query.ts`；进 hub 在 `sources.ts`。管理接口在 `admin.ts`。界面在「连接 › 行情数据源」下面的「按配置接的数据源」（`src/shell/CustomSourcesPane.tsx`、`CustomSourceEditor.tsx`，HTTP 调用在 `src/connections/custom-sources.ts`）。同一个数据集有几个来源时，按偏好 `datasetSources`（数据集 id → 数据源 id）选，选定的取不到就是没有、不换来源（`src/connections/sources.ts` 的 `datasetProvider`，界面 `src/shell/DatasetSourcesPane.tsx`）。用户文档见 [按配置接的数据源](../user/custom-data-sources.md)。
+`exchanges/custom/`：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（市场包 `wire/cn/datasets.ts` 的 `CN_DATASETS`）。参照本项目当前的自定义数据源说明（[`docs/user/custom-data-sources.md`](../user/custom-data-sources.md)；上游 TSP 参考及其许可证见该文的来源说明）：键名沿用 `response_path`、`field_map`（上游字段 → 标准字段）、`rpm`、`timeout`。配置格式、校验、映射和取一次在 `config.ts`、`mapping.ts`、`query.ts`；进 hub 在 `sources.ts`。管理接口在 `admin.ts`。界面在「连接 › 行情数据源」下面的「按配置接的数据源」（`src/shell/CustomSourcesPane.tsx`、`CustomSourceEditor.tsx`，HTTP 调用在 `src/connections/sources/custom-sources.ts`）。同一个数据集有几个来源时，按偏好 `datasetSources`（数据集 id → 数据源 id）选，选定的取不到就是没有、不换来源（`src/connections/sources/sources.ts` 的 `datasetProvider`，界面 `src/shell/connections/DatasetSourcesPane.tsx`）。用户文档见 [按配置接的数据源](../user/custom-data-sources.md)。
 
 ```yaml
 id: my-quotes            # 小写字母开头，字母、数字、短横线
@@ -626,7 +626,7 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 | Origin | **必须没有**：命令行 Agent 不带 Origin，浏览器里的网页发 POST 一定带 | 403，不带 CORS 头（连预检也是） |
 | 令牌 | `Authorization: Bearer <MCP 令牌>`；运行 token、测试车道 token 都不认 | 401 |
 
-地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/McpTokens.tsx`，调用在 `src/connections/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
+地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/settings/McpTokens.tsx`，调用在 `src/connections/service/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
 
 ## 监管
 
@@ -640,7 +640,7 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 
 ## 前端怎么连
 
-`src/connections/local-service.ts`（不碰 React 与 DOM）：找服务（外壳的桥 `window.katanaDesktop.service()`，或开发时的 `/__katana/service`）、
+`src/connections/service/local-service.ts`（不碰 React 与 DOM）：找服务（外壳的桥 `window.katanaDesktop.service()`，或开发时的 `/__katana/service`）、
 每 3 秒做一次健康检查、把状态报给界面。状态四种：
 
 | 状态 | 灯 | 文字 | 什么时候 |
@@ -708,7 +708,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 ```
 
 规则写成了 `.dependency-cruiser.cjs` 的 `frontend-not-service`、`service-standalone`、`desktop-standalone`，见[边界与不变量](boundaries.md)。
-前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
+前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/service/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
 
 ## A 股异动事件源（#2236）
 

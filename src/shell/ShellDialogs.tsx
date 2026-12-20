@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { openSourceIds } from '../connections/connection'
+import { openSourceIds } from '../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { loadDirectory, useDirectory } from '../connections/data-sources'
+import { loadDirectory, useDirectory } from '../connections/sources/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
 import { searchMarket } from '../panels/kit/symbol/search-market'
 import type { ShellDialog } from '../panels/kit/types'
@@ -22,11 +22,11 @@ import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
 import { AboutDialog } from './AboutDialog'
-import { AlertDialog } from './AlertDialog'
-import { AppSettingsDialog } from './AppSettingsDialog'
-import { ConnectionsDialog } from './ConnectionsDialog'
-import { SymbolSearch } from './SymbolSearch'
-import { placeWizardChart } from './keyboard-wizard'
+import { AlertDialog } from './alerts/AlertDialog'
+import { AppSettingsDialog } from './settings/AppSettingsDialog'
+import { ConnectionsDialog } from './connections/ConnectionsDialog'
+import { SymbolSearch } from './menus/SymbolSearch'
+import { placeWizardChart } from './settings/keyboard-wizard'
 
 // 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 

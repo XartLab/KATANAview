@@ -6,7 +6,7 @@ import { isPanelKind, type PanelKind } from '../panels/catalog'
 import type { PanelInstance, Settings } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import { DEFAULT_SYNC, MAX_PANES, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
-import type { SplitNode } from './split-tree'
+import type { SplitNode } from './pane/split-tree'
 
 // 工作区规格（#659，决策记录 0037）：Agent 一次交出整个工作区，分割树、每格放什么、哪几格同一联动组。
 // 照 Tern 的 `layout:tab(spec)` 一棵分割树搭好一个标签页（docs.stencil.so/tern 的 Layout 一章，2026-10-23 读）；

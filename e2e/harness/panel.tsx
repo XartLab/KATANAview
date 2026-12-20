@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyConnectionAction } from '../../src/connections/connection-actions'
-import { newConnection, openSourceIds, withSourceOn, type Connection } from '../../src/connections/connection'
+import { applyConnectionAction } from '../../src/connections/connect/connection-actions'
+import { newConnection, openSourceIds, withSourceOn, type Connection } from '../../src/connections/connect/connection'
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { activateLocale, i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
-import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connections/agent-permissions'
+import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connections/agent/agent-permissions'
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
@@ -23,7 +23,14 @@ import {
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
-import { EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History } from '../../src/workspace/undo'
+import {
+  EMPTY_HISTORY,
+  entryFor,
+  record,
+  restoredSettings,
+  step,
+  type History,
+} from '../../src/workspace/templates/undo'
 import {
   currentReplay,
   nextSession,
@@ -33,8 +40,8 @@ import {
   type Replay,
   type ReplaySave,
   type ReplayTemplate,
-} from '../../src/connections/replay'
-import { datasetProvider, sourceById } from '../../src/connections/sources'
+} from '../../src/connections/sources/replay'
+import { datasetProvider, sourceById } from '../../src/connections/sources/sources'
 import { createBriefBook } from '../../src/analysis/brief/book'
 import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
@@ -42,12 +49,12 @@ import {
   discoverEndpoint,
   type LocalServiceMonitor,
   type ServiceEndpoint,
-} from '../../src/connections/local-service'
-import { buildAccountNames, setAccountNames } from '../../src/connections/account-names'
-import { createConnectionVault } from '../../src/connections/connection-vault'
-import { startServiceFeeds } from '../../src/connections/service-feeds'
-import { serviceLink, serviceSources } from '../../src/connections/service-sources'
-import { decodeAgentPref } from '../../src/connections/agents'
+} from '../../src/connections/service/local-service'
+import { buildAccountNames, setAccountNames } from '../../src/connections/connect/account-names'
+import { createConnectionVault } from '../../src/connections/connect/connection-vault'
+import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
+import { serviceLink, serviceSources } from '../../src/connections/sources/service-sources'
+import { decodeAgentPref } from '../../src/connections/agent/agents'
 import { createBrowserLedger } from '../../src/ledger/browser'
 import { ledgerOutcome, type LedgerOutcome } from '../../src/ledger/outcome'
 import {
@@ -115,10 +122,10 @@ import { liveCharts } from '../../src/panels/chart/live-charts'
 import { recordSymbolChange } from '../../src/panels/kit/symbol/recent-symbols'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/symbol/watchlists'
-import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
-import { SymbolSearch } from '../../src/shell/SymbolSearch'
-import { AlertToasts } from '../../src/shell/AlertToasts'
-import { PendingQueue } from '../../src/shell/PendingQueue'
+import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/sources/data-sources'
+import { SymbolSearch } from '../../src/shell/menus/SymbolSearch'
+import { AlertToasts } from '../../src/shell/alerts/AlertToasts'
+import { PendingQueue } from '../../src/shell/agents/PendingQueue'
 import { TrialBar } from '../../src/shell/TrialBar'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
 import {
@@ -134,7 +141,7 @@ import { attachWorkerLogging } from '../../src/logging/global'
 import { log, type LogStore } from '../../src/logging/log'
 import { isWorkerError } from '../../src/logging/worker-errors'
 import { PAINTERS } from '../../src/painters'
-import { PanelBoundary } from '../../src/workspace/PanelBoundary'
+import { PanelBoundary } from '../../src/workspace/pane/PanelBoundary'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'

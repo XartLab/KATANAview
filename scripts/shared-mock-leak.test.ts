@@ -39,7 +39,7 @@ describe('shared 项目里不 vi.mock 全局的数据源清单（#2658）', () =
 
   it('认得出 isolated 的写法：列了文件的、在列了的目录下的', () => {
     expect(isolated('src/workspace/store.test.ts')).toBe(true)
-    expect(isolated('src/connections/replay.test.ts')).toBe(true)
+    expect(isolated('src/connections/sources/replay.test.ts')).toBe(true)
     expect(isolated('src/workspace/my-templates.test.ts')).toBe(false)
   })
 })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../../i18n/i18n'
-import type { DataSource } from '../../../connections/source-types'
+import type { DataSource } from '../../../connections/sources/source-types'
 import { missingReason } from './missing-reason'
 
 const source = (missing?: DataSource['missing']) => ({ missing }) as DataSource

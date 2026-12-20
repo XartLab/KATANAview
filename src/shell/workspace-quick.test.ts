@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { addWorkspace, emptyWorkspaceState } from '../workspace/model'
-import { recentWorkspaces } from './WorkspaceQuickMenu'
+import { recentWorkspaces } from './menus/WorkspaceQuickMenu'
 
 // 「.」快捷菜单的最近（#726）。
 describe('快捷菜单的最近', () => {

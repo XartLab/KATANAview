@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { monitorClient, type Destination, type MonitorView } from '../../connections/monitor'
+import { monitorClient, type Destination, type MonitorView } from '../../connections/service/monitor'
 import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'

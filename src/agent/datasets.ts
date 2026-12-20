@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 返回给 Agent 的结果与说明，不是界面文案（同 analysis/agent-guide.ts） */
-import { openSourceIds } from '../connections/connection'
+import { openSourceIds } from '../connections/connect/connection'
 import {
   shapeOfSpec,
   type DatasetRow,
@@ -9,9 +9,9 @@ import {
   type DatasetTable,
 } from '@katanaview/market/wire/dataset'
 import { viewsFor } from '../analysis/shapes'
-import { datasetTrust, type Trust } from '../connections/agent-trust'
-import { serviceSources } from '../connections/service-sources'
-import { datasetProvider } from '../connections/sources'
+import { datasetTrust, type Trust } from '../connections/agent/agent-trust'
+import { serviceSources } from '../connections/sources/service-sources'
+import { datasetProvider } from '../connections/sources/sources'
 import type { ConsoleController } from '../workspace/store'
 import { agentTime } from '../time/format'
 import { wrapExternal } from './external-text'

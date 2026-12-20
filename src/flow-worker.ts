@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { applyClockMessage, type ClockMessage } from './connections/clock'
-import { setReplay, type ReplayMessage } from './connections/replay'
-import { reportFeedTraffic } from './connections/feed-traffic'
-import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
-import { sourceById } from './connections/sources'
+import { setReplay, type ReplayMessage } from './connections/sources/replay'
+import { reportFeedTraffic } from './connections/sources/feed-traffic'
+import { applyServiceMessage, type ServiceMessage } from './connections/sources/service-feeds'
+import { sourceById } from './connections/sources/sources'
 import { reportWorkerErrors } from './logging/worker-errors'
 import { createFlowHost } from './panels/kit/paint/flow-host'
 import type { FromFlow, ToFlow } from './panels/kit/paint/flow-protocol'

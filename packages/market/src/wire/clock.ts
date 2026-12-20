@@ -12,7 +12,7 @@ export type ServiceClock = {
 /** 回放时钟的参数里算回放时刻用到的那几项（前端的 Replay 比它多几项，也满足它）。 */
 export type ReplayClockState = Pick<ReplayClockParams, 'step' | 'speed' | 'playing' | 'wall' | 'time'>
 
-/** 现在是回放的哪一刻：放着时一步一步往前走，追上现在就停在现在。前端的回放（src/connections/replay.ts）与服务共用这一个函数。 */
+/** 现在是回放的哪一刻：放着时一步一步往前走，追上现在就停在现在。前端的回放（src/connections/sources/replay.ts）与服务共用这一个函数。 */
 export function replayTime(replay: ReplayClockState, wall: number): number {
   const steps = replay.playing ? Math.floor(((wall - replay.wall) * replay.speed) / 1000) : 0
   return Math.min(replay.time + steps * replay.step, wall)

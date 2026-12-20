@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { CircleHelp, ShieldQuestion } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import type { ChatRequest } from '../../connections/chat-backend'
+import type { ChatRequest } from '../../connections/agent/chat-backend'
 import { hotkeyText } from '../../hotkeys/match'
 import { Button } from '../../ui/Button'
 import { inputClass } from '../../ui/TextInput'

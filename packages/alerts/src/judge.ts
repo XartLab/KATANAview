@@ -2,7 +2,7 @@
 import { ALERT_WINDOWS, EVENTS, MINUTE } from './rules.ts'
 import type { AlertRule, PriceAlert, Tick } from './types.ts'
 
-// 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。现在由前端的 src/workspace/alert-monitor.ts 调用，
+// 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。现在由前端的 src/workspace/monitors/alert-monitor.ts 调用，
 // 将来本机服务加载同一份（决策记录 0041）。
 
 /** 价格从 before 走到 after，有没有朝这个方向穿过这个价（碰到也算）。跳空直接越过的也算：只看前后两个价在线的哪一边。 */

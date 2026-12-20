@@ -9,7 +9,7 @@ import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTokenStore, type TokenStore } from './tokens.ts'
 import { createToolsStore, type ToolsStore } from './tools.ts'
 
-/** 页面最近一次来取在多久之内算「窗口开着」：页面的运行宿主每 1000 毫秒（src/connections/tasks.ts 的 HOST_POLL_MS）取一次，三次没来算没开（0060 第 1 节）。 */
+/** 页面最近一次来取在多久之内算「窗口开着」：页面的运行宿主每 1000 毫秒（src/connections/sources/tasks.ts 的 HOST_POLL_MS）取一次，三次没来算没开（0060 第 1 节）。 */
 export const WINDOW_MS = 3000
 /** 窗口开着但一次调用多久没交回就放弃：SDK 客户端的默认请求超时是 60 秒（shared/protocol 的 DEFAULT_REQUEST_TIMEOUT_MSEC），
  * 减 10 秒余量，让 Agent 先收到我们的原因而不是它自己的超时（0060 第 1 节，2026-11-24 读 SDK 1.32.2）。 */

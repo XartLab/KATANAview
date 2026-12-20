@@ -6,7 +6,7 @@ import type {
   HealthIssue,
   HealthIssueKind,
   HealthRefetchReply,
-} from '../../connections/data-health'
+} from '../../connections/sources/data-health'
 
 // 「数据 › 体检」的文字（#2787）：服务只回判据 id、停牌的样子、结果码，界面按语言拼成句子。
 // 判据原文照 tick-stock-panel daily_validation.py（ef7a9c9）的中文判据名，「非交易日」是我们按 A 股交易日历加的。

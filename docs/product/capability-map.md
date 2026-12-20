@@ -78,7 +78,7 @@
 | 盘口告警与盘口强度 | ATAS Order Book Alerts、DOM Power、DOM Strength（旧表 3.2 第 3、4、7 行，没有，#895） | 没有，指标库有入口无算法 | 加密 L2 有 | P1 |
 | 逐单盘口与冰山、止损链、扫单追踪 | Bookmap Stops & Icebergs Tracker、Market Pulse（需 MBO）；ATAS Icebergs/Stops/Sweeps Tracker（需 MBO，旧表 14 节） | 没有 | 需 MBO，三个市场当前都没有这种数据源 | P2（数据不到不做，写「等数据」，不当作缺功能挂着） |
 | 资金费率、持仓量、强平叠加 | ATAS OI 系列指标（旧表 3.1 第 26–28 行）；Bookmap 无此项（页面没写，待核对） | 部分：自选/品种详情有当前资金费率与 OI；强平有面板；历史序列与图上叠加没有 | 币安、OKX 当前值有；历史接口待核对 | P0 |
-| 连接与行情新鲜度 | 本地 `product/README.md`「连接能力」：行情、深度、交易、合约、保护单、恢复六维，分开显示 | 部分（`src/shell/ConnectionList.tsx`，延迟与今日拉取量没有；KatanaUI `UptimeBars` 已有） | 服务有连接状态 | P0（并入第 5 层健康面板） |
+| 连接与行情新鲜度 | 本地 `product/README.md`「连接能力」：行情、深度、交易、合约、保护单、恢复六维，分开显示 | 部分（`src/shell/connections/ConnectionList.tsx`，延迟与今日拉取量没有；KatanaUI `UptimeBars` 已有） | 服务有连接状态 | P0（并入第 5 层健康面板） |
 | 美股 L1 行情适配器 | Alpaca trades/quotes/bars，IEX 或 SIP（Alpaca 页） | 没有适配器 | 用户已有 Alpaca 类 API（用户 2026-11-15 述） | P0 |
 | 美股 L2 | Databento MBP-10 是 L2（schemas 页）；Alpaca 股票页未见 | 没有 | 待核对价格与权限 | P1 |
 | A 股五档与封单 | 开盘啦、TSP 用五档修正封板真假（`tsp.md` L06–L08） | 没有（旧表「等后端」）；腾讯快照有五档 | 公开快照 | P0 接盘口梯，封单预警 P1 |

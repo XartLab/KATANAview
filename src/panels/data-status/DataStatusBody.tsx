@@ -9,7 +9,7 @@ import {
   type DatasetStatus,
   type OutcomeStatus,
   type RefetchResult,
-} from '../../connections/data-status'
+} from '../../connections/sources/data-status'
 import { formatDate, formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'

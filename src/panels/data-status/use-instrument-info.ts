@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
-import { openSourceIds } from '../../connections/connection'
-import { useDirectory } from '../../connections/data-sources'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useDirectory } from '../../connections/sources/data-sources'
 import { usePanelHost } from '../kit/host'
 
 // 体检清单里品种的简称与价格精度（#2787 评审）：都取连着的数据源的品种目录（同台账表格的 useInstrumentPlaces 取精度的那份目录）。

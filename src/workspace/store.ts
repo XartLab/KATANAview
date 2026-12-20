@@ -2,22 +2,22 @@
 import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
-import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
-import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connection'
-import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
-import { mainInstruments } from '../connections/main-instruments'
-import { sourceHealth } from '../connections/source-health'
+import { isDataSourceId, unknownSymbol } from '../connections/sources/data-sources'
+import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connect/connection'
+import { applyConnectionAction, type ConnectionAction } from '../connections/connect/connection-actions'
+import { mainInstruments } from '../connections/sources/main-instruments'
+import { sourceHealth } from '../connections/sources/source-health'
 import {
   connectedSources,
   datasetProvider,
   decodeDatasetChoices,
   liveSourceFor,
   sourceById,
-} from '../connections/sources'
-import type { DataSource } from '../connections/source-types'
+} from '../connections/sources/sources'
+import type { DataSource } from '../connections/sources/source-types'
 import { now as clockNow } from '../connections/clock'
 import { createBriefBook, type BriefPort } from '../analysis/brief/book'
-import { markTab, NO_TAB_MARKS, pruneMarks, type TabMarks } from './tab-attention'
+import { markTab, NO_TAB_MARKS, pruneMarks, type TabMarks } from './follow/tab-attention'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -34,14 +34,14 @@ import {
   type Levels,
   type AgentScope,
   type Resource,
-} from '../connections/agent-permissions'
-import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
-import { normalizeAliceUrl } from '../connections/alice'
+} from '../connections/agent/agent-permissions'
+import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agent/agents'
+import { normalizeAliceUrl } from '../connections/agent/alice'
 import { applyWhiteboard } from '../panels/kit/whiteboard-model'
 import { alertActionResult } from '../panels/kit/alerts/alert-result'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
+import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
   decodeIndicatorTemplates,
@@ -65,7 +65,7 @@ import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
-import { serviceLink } from '../connections/service-sources'
+import { serviceLink } from '../connections/sources/service-sources'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import {
   createLedger,
@@ -84,7 +84,7 @@ import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
-import { placeWithRoom } from './room-for-panel'
+import { placeWithRoom } from './pane/room-for-panel'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
 import {
@@ -107,7 +107,7 @@ import { DEFAULT_LANGUAGE, INSPECT_LOCALE, decodeLanguage, type Language, type L
 import { decodeTranslationOverrides, setOverride, setOverrides } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
-import { decodeCloseMute, type CloseMute } from './close-confirm'
+import { decodeCloseMute, type CloseMute } from './close/close-confirm'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
 import { describeRule } from '../panels/kit/alerts/alerts'
@@ -135,7 +135,7 @@ import type {
   TemplateLibrary,
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
-import { placeNewPanel } from './catalog-drop'
+import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
   recentWorkspaces,
@@ -195,8 +195,8 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
-import { presetCount, type LayoutPresetId, type PaneDirection } from './split-tree'
-import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
+import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
+import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
   applyMyTemplateAction,
@@ -205,18 +205,27 @@ import {
   myTemplateWorkspace,
   withFirstScreen,
   WORKSPACE_TEMPLATES,
-} from './templates'
+} from './templates/templates'
 import {
   decodeTemplateFavorites,
   decodeTemplateRecents,
   forgetTemplate,
   recordTemplateUse,
   toggleTemplateFavorite,
-} from './template-library'
+} from './templates/template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
-import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
-import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './layout-history'
+import {
+  differs,
+  EMPTY_HISTORY,
+  entryFor,
+  record,
+  restoredSettings,
+  step,
+  type History,
+  type UndoEntry,
+} from './templates/undo'
+import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'

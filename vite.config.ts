@@ -29,12 +29,12 @@ const ISOLATED = [
   'src/panels/chart/hud/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
-  'src/workspace/alert-monitor.test.ts',
+  'src/workspace/monitors/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
-  'src/workspace/pane-drag.test.ts',
-  'src/shell/DatasetSourcesPane.test.tsx',
+  'src/workspace/pane/pane-drag.test.ts',
+  'src/shell/connections/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
 ]

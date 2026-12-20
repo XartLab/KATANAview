@@ -13,7 +13,7 @@ import {
   stepChoices,
   stepLabel,
 } from './replay'
-import { REPLAY_SPEEDS } from '../../../connections/replay'
+import { REPLAY_SPEEDS } from '../../../connections/sources/replay'
 
 const MINUTE = 60_000
 const DAY = 86_400_000

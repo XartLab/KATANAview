@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vite-plus/test'
+import { AUTHORED_BOARDS, BOARD_GROUPS, BUILT_IN_BOARDS } from '../../analysis/board'
+import { BUILT_IN_TOOLS } from '../../analysis/tools'
+import type { MarketScope, PanelKind } from '../../panels/catalog'
+import { emptyConfig } from '../../panels/kit/config'
+import type { PanelInstance } from '../../panels/kit/types'
+import { isBuilt } from '../../panels/registry'
+import { decodeWorkspaceState, WORKSPACE_STORAGE_KEY } from '../model'
+import { splitCells } from '../pane/split-tree'
+import {
+  DEFAULT_TEMPLATE,
+  FIRST_SCREEN_TEMPLATE,
+  specCells,
+  TEMPLATE_GROUPS,
+  templateGroupsFor,
+  WORKSPACE_TEMPLATES,
+} from './templates'
+import { buildLayout, parseWorkspaceSpec, type LayoutSpec } from '../workspace-spec'
+
+const make = (kind: PanelKind): PanelInstance => ({
+  id: `w-${kind}`,
+  kind,
+  symbol: null,
+  group: null,
+  config: emptyConfig(),
+})
+
+describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
+  it('每份模板的规格都过校验，编号不重复，都归在菜单的某一组里', () => {
+    const ids = WORKSPACE_TEMPLATES.map((template) => template.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const groups = new Set(TEMPLATE_GROUPS.map((group) => group.id))
+    for (const template of WORKSPACE_TEMPLATES) {
+      expect(groups.has(template.group)).toBe(true)
+      const parsed = parseWorkspaceSpec(template.spec())
+      expect(parsed.ok ? [] : parsed.problems).toEqual([])
+      expect(template.name()).not.toBe('')
+    }
+  })
+
+  it('每份内置看板都是一份模板；每个分组至少一份', () => {
+    for (const board of BUILT_IN_BOARDS) expect(WORKSPACE_TEMPLATES.some((item) => item.id === board.id)).toBe(true)
+    // 整份都没接上数据源的看板不进模板（#2271 第 1 条），所以分组也只数还有看板的（现在「实用工具」一组没有）。
+    for (const group of BOARD_GROUPS.filter((item) => BUILT_IN_BOARDS.some((board) => board.group === item.id)))
+      expect(WORKSPACE_TEMPLATES.filter((template) => template.group === group.id).length).toBeGreaterThan(0)
+  })
+
+  it('只剩没接上的块的看板不进「从模板新建」', () => {
+    const idle = AUTHORED_BOARDS.filter((board) => !BUILT_IN_BOARDS.includes(board)).map((board) => board.id)
+    expect(idle).toEqual(['cn-funds'])
+    for (const id of idle) expect(WORKSPACE_TEMPLATES.some((template) => template.id === id)).toBe(false)
+  })
+
+  it('还没接数据源的模块只在看板底下的「还没接上」里：标了 pending，写「未接数据源」，没有数据调用', () => {
+    const pending = BUILT_IN_TOOLS.filter((tool) => tool.pending)
+    expect(pending.length).toBeGreaterThan(0)
+    for (const tool of pending) {
+      const text = JSON.stringify(tool.definition)
+      expect(text).toContain('未接数据源')
+      expect(text).not.toContain('"call"')
+    }
+    // 每个占位都至少用在一份内置看板里：不用的占位是该删的。
+    const used = new Set(AUTHORED_BOARDS.flatMap((board) => board.waiting))
+    for (const tool of pending) expect(used.has(tool.id)).toBe(true)
+  })
+})
+
+describe('监控模板与按任务命名（#2355）', () => {
+  const byId = (id: string) => WORKSPACE_TEMPLATES.find((template) => template.id === id)!
+  const kinds = (layout: LayoutSpec): string[] =>
+    'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
+
+  it('监控：左上运行中心，左下仓位 / 订单 / 账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
+    const spec = byId('monitor').spec()
+    expect(spec.name).toBe('监控')
+    const parsed = parseWorkspaceSpec(spec)
+    expect(parsed.ok ? [] : parsed.problems).toEqual([])
+    expect(kinds(spec.layout)).toEqual(['runCenter', 'positions', 'orders', 'accounts', 'inbox', 'chart'])
+    for (const kind of kinds(spec.layout)) expect([kind, isBuilt(kind as PanelKind)]).toEqual([kind, true])
+    const layout = buildLayout(spec, make)
+    expect(layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
+      [['runCenter', null]],
+      [
+        ['positions', 'A'],
+        ['orders', 'A'],
+        ['accounts', 'A'],
+      ],
+      [['inbox', null]],
+      [['chart', 'A']],
+    ])
+  })
+
+  it('监控的格子：运行中心最大，图表是最小的一格；格子在单位正方形里铺满、不重叠', () => {
+    const cells = specCells(byId('monitor').spec())
+    expect(cells).toHaveLength(4)
+    const area = cells.map((cell) => cell.width * cell.height)
+    expect(area.reduce((sum, item) => sum + item, 0)).toBeCloseTo(1)
+    expect(Math.max(...area)).toBe(area[0])
+    expect(Math.min(...area)).toBe(area[3])
+    // 左上（运行中心）与右上（收件箱）并排，运行中心更宽。
+    expect(cells[0].x).toBe(0)
+    expect(cells[2].x).toBeCloseTo(cells[0].width)
+    expect(cells[0].width).toBeGreaterThan(cells[2].width)
+  })
+
+  it('模板按任务命名：监控、交易、A 股复盘、个股盯盘、多股同屏；新建菜单里监控在交易前面', () => {
+    const names = ['monitor', 'trading-desk', 'cn-overview', 'cn-watch', 'cn-compare'].map((id) => byId(id).name())
+    expect(names).toEqual(['监控', '交易', 'A 股复盘', '个股盯盘', '多股同屏'])
+    // 搭出来的工作区也用这个名字。
+    expect(
+      ['monitor', 'trading-desk', 'cn-overview', 'cn-watch', 'cn-compare'].map((id) => byId(id).spec().name),
+    ).toEqual(names)
+    const general = WORKSPACE_TEMPLATES.filter((template) => template.group === 'general').map((item) => item.id)
+    expect(general.slice(0, 2)).toEqual(['monitor', 'trading-desk'])
+    const order = WORKSPACE_TEMPLATES.map((template) => template.id)
+    expect(order.indexOf('cn-overview')).toBeLessThan(order.indexOf('cn-watch'))
+    expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
+  })
+
+  it('策略运行：左边运行中心，右上账户、订单、成交、日志四个页签，右下交易日志（盈亏日历在它的统计页）与下单面板', () => {
+    const spec = byId('strategy-run').spec()
+    const parsed = parseWorkspaceSpec(spec)
+    expect(parsed.ok ? [] : parsed.problems).toEqual([])
+    for (const kind of kinds(spec.layout)) expect([kind, isBuilt(kind as PanelKind)]).toEqual([kind, true])
+    const { tree, panes } = buildLayout(spec, make)
+    expect(byId('strategy-run').group).toBe('general')
+    expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
+      ['runCenter'],
+      ['accounts', 'orders', 'trades', 'logs'],
+      ['journal'],
+      ['orderTicket'],
+    ])
+    const cells = splitCells(tree)
+    expect(cells[0]).toMatchObject({ x: 0, y: 0, height: 1 })
+    expect(cells[1].x).toBeCloseTo(cells[0].width)
+    expect(cells[2].y).toBeCloseTo(cells[1].height)
+    expect(cells[3]).toMatchObject({ y: cells[2].y })
+    expect(cells[3].x).toBeCloseTo(cells[2].x + cells[2].width)
+  })
+
+  it('默认首屏：加密与跨市场（首屏）是监控；A 股仍是 A 股复盘；有这份模板', () => {
+    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'monitor', crypto: 'monitor', cn: 'cn-overview' })
+    for (const id of Object.values(FIRST_SCREEN_TEMPLATE))
+      expect(WORKSPACE_TEMPLATES.some((item) => item.id === id)).toBe(true)
+    expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview' })
+  })
+})
+
+describe('浏览器测试用的旧交易布局存档（#2355）', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
+
+  it('存档读得回来，仍是旧首屏的七个面板；版本变了读不回来就红，重新生成：把 initialWorkspaceState() 过 serializeWorkspaceState 写进 e2e/fixtures/trading-desk-archive.json', () => {
+    const state = decodeWorkspaceState(read('../../../e2e/fixtures/trading-desk-archive.json'))
+    expect(state?.workspaces).toHaveLength(1)
+    expect(state!.workspaces[0].layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
+      ['chart'],
+      ['watchlist'],
+      ['symbolDetails'],
+      ['dom', 'positions', 'orders', 'accounts'],
+    ])
+  })
+
+  it('e2e/enter-app.ts 放存档用的键跟应用的一样（它引不了 model.ts，照写了一份）', () => {
+    expect(read('../../../e2e/enter-app.ts')).toContain(`const WORKSPACE_STORAGE_KEY = '${WORKSPACE_STORAGE_KEY}'`)
+  })
+})
+
+describe('交易所 · 加密货币模板（#2279）', () => {
+  const exchange = WORKSPACE_TEMPLATES.filter((template) => template.group === 'crypto')
+  const kinds = (layout: LayoutSpec): string[] =>
+    'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
+
+  it('至少 5 份（标准、专业左 / 右、K 线交易、4 图），都只用已实装的面板，规格都过校验', () => {
+    expect(exchange.map((template) => template.id)).toEqual([
+      'crypto-standard',
+      'crypto-pro-left',
+      'crypto-pro-right',
+      'crypto-kline',
+      'crypto-4-charts',
+    ])
+    for (const template of exchange) {
+      const parsed = parseWorkspaceSpec(template.spec())
+      expect(parsed.ok ? [] : parsed.problems).toEqual([])
+      for (const kind of kinds(template.spec().layout))
+        expect([template.id, kind, isBuilt(kind)]).toEqual([template.id, kind, true])
+    }
+  })
+
+  it('4 图是 2×2，四张图表同在联动组 A', () => {
+    const spec = exchange.find((template) => template.id === 'crypto-4-charts')!.spec()
+    const layout = buildLayout(spec, make)
+    expect(layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
+      [['chart', 'A']],
+      [['chart', 'A']],
+      [['chart', 'A']],
+      [['chart', 'A']],
+    ])
+    expect(splitCells(layout.tree)).toEqual([
+      { x: 0, y: 0, width: 0.5, height: 0.5 },
+      { x: 0.5, y: 0, width: 0.5, height: 0.5 },
+      { x: 0, y: 0.5, width: 0.5, height: 0.5 },
+      { x: 0.5, y: 0.5, width: 0.5, height: 0.5 },
+    ])
+  })
+
+  it('排序：对口当前市场的组最前，不限市场的「通用」其次，别的市场的组最后；跨市场照原来的次序', () => {
+    const order = (market: MarketScope) => templateGroupsFor(market).map((group) => group.id)
+    const ashare = BOARD_GROUPS.map((group) => group.id)
+    const cnOnly = ashare.filter((id) => id !== 'general')
+    expect(order('crypto')).toEqual(['crypto', 'general', ...cnOnly])
+    expect(order('cn')).toEqual([...cnOnly, 'general', 'crypto'])
+    expect(order('all')).toEqual([...ashare, 'crypto'])
+  })
+})
+
+describe('模板缩略图（#2279）', () => {
+  it('每份模板的缩略图格子就是按同一份规格搭出来的布局的格子（比例、次序都一样）', () => {
+    for (const template of WORKSPACE_TEMPLATES) {
+      const spec = template.spec()
+      expect([template.id, specCells(spec)]).toEqual([template.id, splitCells(buildLayout(spec, make).tree)])
+    }
+  })
+
+  it('不对称的分割照规格的比例画（标准布局：自选在左一窄条，底栏占下面）', () => {
+    const spec = WORKSPACE_TEMPLATES.find((template) => template.id === 'crypto-standard')!.spec()
+    const cells = specCells(spec)
+    expect(cells.length).toBe(buildLayout(spec, make).panes.length)
+    // 底栏横跨整个宽度，占下面 28%
+    expect(cells[cells.length - 1].width).toBeCloseTo(1)
+    expect(cells[cells.length - 1].height).toBeCloseTo(0.28)
+    // 自选是最左一格
+    expect(cells[0].x).toBe(0)
+    expect(cells[0].width).toBeLessThan(0.25)
+  })
+})

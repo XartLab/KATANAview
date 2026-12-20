@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Account } from '@katanaview/ledger'
 import { useSelector } from '@tanstack/react-store'
-import { useReplay } from '../../../connections/data-sources'
-import { replayFollows } from '../../../connections/replay'
+import { useReplay } from '../../../connections/sources/data-sources'
+import { replayFollows } from '../../../connections/sources/replay'
 import { usePanelHost, type PanelHost } from '../../kit/host'
 import { pickTradeAccount, tradableAccounts } from '../../kit/order/trade-accounts'
 import { readAccounts } from '../../ledger-tables/ledger-view'

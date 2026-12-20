@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BacktestResult } from '../../connections/research'
+import type { BacktestResult } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import {
   benchmarkCurve,

@@ -28,7 +28,7 @@ import {
 import { frameMs } from '@katanaview/market/frames'
 import { symbolCode } from '../kit/symbol/symbol-identity'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { currentReplay } from '../../connections/replay'
+import { currentReplay } from '../../connections/sources/replay'
 import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'

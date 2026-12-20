@@ -2,7 +2,7 @@
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { FreshSource } from '../../../connections/freshness'
+import type { FreshSource } from '../../../connections/sources/freshness'
 import { i18n } from '../../../i18n/i18n'
 import '../../../i18n/test-locale'
 import { FreshnessBadge } from '../../../ui/FreshnessBadge'

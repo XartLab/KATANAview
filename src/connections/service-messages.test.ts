@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { messages as en } from '../i18n/locales/en.po'
 import { messages as zh } from '../i18n/locales/zh-CN.po'
 import { translateDeep, translateMessage, translateText } from '../i18n/translate-message'
-import { newConnection } from './connection'
-import { createConnectionVault } from './connection-vault'
+import { newConnection } from './connect/connection'
+import { createConnectionVault } from './connect/connection-vault'
 
 // 本机服务与市场包给的文字是消息描述符（#1541、#1542）：前端在到达的地方按当时的界面语言翻。
 // 英文断言的是英文目录里的译文，不是中文源文；中文那一组证明源文不变。
