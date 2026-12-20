@@ -107,7 +107,7 @@ function tradingDaysBetween(from: string, to: string, calendar?: string): number
   return count
 }
 
-const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolean => {
+const matches = (layer: RuleLayer, instrument: PricedInstrument, date: string): boolean => {
   const { when } = layer
   if (when.venues && !when.venues.includes(instrument.venue)) return false
   if (when.boards && (!instrument.board || !when.boards.includes(instrument.board))) return false
@@ -123,7 +123,7 @@ const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolea
  * 这个品种在这一刻（毫秒时间戳）适用的规则：交易所默认值，叠板块 / 标记 / 类别的分层，再叠数据源给的品种覆盖；
  * 新上市前几个交易日不设涨跌幅。交易所没有规则（加密货币交易所等）时是 null，调用方当「没有这些规则」处理。
  */
-export function rulesFor(instrument: Instrument, time: number): TradingRules | null {
+export function rulesFor(instrument: PricedInstrument, time: number): TradingRules | null {
   const base = venueById(instrument.venue)?.rules
   if (!base) return null
   const { date } = localClock(time, base.timeZone)
@@ -189,6 +189,24 @@ const decimals = (step: number) => {
   return dot < 0 ? 0 : text.length - dot - 1
 }
 
+/** 价格精度要读的品种字段（图表的 PriceGrid 只带这些也能算）。 */
+export type PricedInstrument = Pick<Instrument, 'venue' | 'precision' | 'tickSize'> &
+  Partial<Pick<Instrument, 'board' | 'flags' | 'kind' | 'rules' | 'listedOn'>>
+
+/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）与数据源的品种覆盖盖过目录里的；交易所没有规则的用目录的。 */
+export const tickSizeOf = (instrument: PricedInstrument, at: number = Date.now()): number =>
+  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
+
+/**
+ * 价格显示几位小数，全应用只从这里取：有交易规则的场所（A 股）按规则里的最小变动价位推（ETF 0.001 → 3 位、股票 0.01 → 2 位），
+ * 数据源目录写的 precision 不算数（自定义源、通达信目录给 ETF 写 2 位也照 3 位显示）；没有规则的场所（加密等）用目录的 precision：
+ * 那边精度与最小价位本来就不一一对应（币安有的合约精度 2、最小价位 0.1）。新出口忘了接，src/panels/price-precision.test.ts 会红。
+ */
+export function pricePrecision(instrument: PricedInstrument, at: number = Date.now()): number {
+  const rules = rulesFor(instrument, at)
+  return rules?.tickSize ? decimals(rules.tickSize) : instrument.precision
+}
+
 /**
  * 涨跌停价（深交所《交易规则（2026年修订）》3.3.14、3.3.19）：前收盘价 ×（1 ± 涨跌幅），四舍五入到最小变动价位；
  * 算出来离前收盘价不足一个价位时按一个价位。整数价位上算，避免浮点在 .5 处取错。没有涨跌幅时是 null。
@@ -220,24 +238,26 @@ export function sessionOf(instrument: Instrument, time: number): SessionSpan | n
   return rules.sessions.find((span) => clock >= span.from && clock < span.to) ?? { ...closed, from: clock, to: clock }
 }
 
+/** 这一天算哪个交易日：开市的日子是它自己，休市日（周末、节假日）算下一个交易日（休市时下的单要到那天才进场）。 */
+export function tradingDayOn(date: string, calendar?: string): string {
+  let at = Date.parse(`${date}T00:00:00Z`)
+  while (!isTradingDay(new Date(at).toISOString().slice(0, 10), calendar)) at += DAY
+  return new Date(at).toISOString().slice(0, 10)
+}
+
 /**
- * 可卖数量（#461，决策记录 0019：T+1 只在显示上体现，不碰执行）：T+1 时交易所当地今天买入的那部分不能卖，T+0 全都能卖。
- * held 是持仓数量，buys 是这个品种的买入成交（数量、时间戳），只看落在今天的。结果夹在 [0, held]；空仓、卖空不扣。
- * 交易所没有规则时是 null，调用方当「可卖等于持仓」。
+ * 算可卖数量要的交收口径（台账包 sellableOfTrades 的 SettlementBasis）：这个品种 T+0 还是 T+1（规则表，T+0 的基金由品种覆盖，不硬编码）、
+ * 当前交易日、一笔成交属于哪个交易日（交易所当地日期按交易日历换算）。周五买入，周一是下一个交易日，可卖；节假日同理。
+ * 算法本身（批次、FIFO、挂单占用）在台账包，下单校验与仓位表共用；这里只给口径。交易所没有规则时是 null，调用方当「可卖等于持仓」。
  */
-export function sellableQty(
+export function settlementBasis(
   instrument: Instrument,
   time: number,
-  held: number,
-  buys: readonly { qty: number; time: number }[],
-): number | null {
+): { settlement: 'T+0' | 'T+1'; today: string; tradeDateOf: (time: number) => string } | null {
   const rules = rulesFor(instrument, time)
   if (!rules) return null
-  if (rules.settlement === 'T+0' || held <= 0) return held
-  const { date } = localClock(time, rules.timeZone)
-  let today = 0
-  for (const buy of buys) if (localClock(buy.time, rules.timeZone).date === date) today += buy.qty
-  return Math.min(held, Math.max(0, held - today))
+  const tradeDateOf = (at: number) => tradingDayOn(localClock(at, rules.timeZone).date, rules.calendar)
+  return { settlement: rules.settlement, today: tradeDateOf(time), tradeDateOf }
 }
 
 /**

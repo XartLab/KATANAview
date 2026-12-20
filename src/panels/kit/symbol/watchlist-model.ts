@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type AssetClass, type ProductType } from '@katanaview/market/catalog'
 import { symbolCode } from './symbol-identity'
-import { limitPrices, rulesFor, type Board, type InstrumentFlag } from '@katanaview/market/rules'
+import {
+  limitPrices,
+  pricePrecision,
+  rulesFor,
+  tickSizeOf,
+  type Board,
+  type InstrumentFlag,
+} from '@katanaview/market/rules'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
+import { FIN_READING_KEYS, type FinReading, type FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
 import {
   watchlistGroups,
@@ -34,6 +42,8 @@ export const COLUMN_IDS = [
   // 列表条目自己带的：加入时间与加入以来涨幅
   'addedAt',
   'sinceAdded',
+  // 财务（默认都不显示，算法在市场包 cn-fin-reading.ts）
+  ...FIN_READING_KEYS,
 ] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
@@ -63,7 +73,14 @@ export type WatchRow = {
   /** 加入列表的时刻与那一刻的价（列表条目带的，旧条目没有）。 */
   addedAt?: number
   addedPrice?: number
+  /** 财务列的读数：按数据源时钟那天对齐，PE、PB 用这一行的现价；没有时 finWhy 说为什么（不是 A 股股票、取不到、还在取）。 */
+  fin?: FinReading
+  finWhy?: string
 }
+
+/** 这一列是不是财务列。 */
+export const isFinColumn = (column: string): column is FinReadingKey =>
+  (FIN_READING_KEYS as readonly string[]).includes(column)
 
 /** A 股快照（cn.snapshot）与涨停池（cn.limitUp）里一只票的数；连板数 0 是今天不在涨停池。 */
 export type CnFields = {
@@ -106,12 +123,8 @@ export function limitOf(
   if (!instrument || data?.prevClose === undefined) return undefined
   const rules = rulesFor(instrument, at)
   if (!rules) return undefined
-  return limitPrices(rules, data.prevClose, tickOf(instrument, at)) ?? undefined
+  return limitPrices(rules, data.prevClose, tickSizeOf(instrument, at)) ?? undefined
 }
-
-/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）盖过目录里的；涨跌停价与封板判断（sealOf）都用它，两边才对得上。 */
-export const tickOf = (instrument: Instrument, at: number): number =>
-  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
 
 export function watchRow(
   ref: string,
@@ -129,7 +142,7 @@ export function watchRow(
     venue: instrument?.venue ?? parsed.venue?.id ?? null,
     product: instrument?.product ?? null,
     category: instrument?.category ?? null,
-    precision: instrument?.precision ?? null,
+    precision: instrument ? pricePrecision(instrument, at) : null,
     data,
     board: instrument?.board,
     flags: instrument?.flags,
@@ -280,7 +293,8 @@ function sortValue(row: WatchRow, column: string): number | string | null {
     case 'sinceAdded':
       return sinceAdded(row)
     default:
-      return null
+      // 财务列：空的（亏损的 PE、算不出的、不是 A 股的）一律排最后。
+      return isFinColumn(column) ? (row.fin?.cells[column].value ?? null) : null
   }
 }
 

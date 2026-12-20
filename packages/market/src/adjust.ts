@@ -52,13 +52,107 @@ export function factorAt(factors: readonly AdjustFactor[], time: number): number
 
 /** 每一根都在一天之内的柱（日线、日内）按复权方式调价；none 原样返回。跨天的柱用 withAdjustment，不直接调。 */
 export function adjustBars(bars: readonly Bar[], factors: readonly AdjustFactor[], adjust: Adjust): Bar[] {
-  if (adjust === 'none' || factors.length === 0) return [...bars]
-  const base = adjust === 'forward' ? factors[factors.length - 1].factor : 1
+  return convertBars(bars, factors, 'none', adjust)
+}
+
+// 三种口径互转与 PIT：asOf 那一刻只认生效日 ≤ asOf 的因子，前复权以 asOf 当天的累计因子为基准。
+
+/** asOf 那一刻已经生效的因子（生效日 ≤ asOf）。factors 按时间从早到晚。 */
+export function factorsAsOf(factors: readonly AdjustFactor[], asOf: number): AdjustFactor[] {
+  return factors.filter((item) => item.time <= asOf)
+}
+
+/** 最近一次生效的因子（asOf 那一刻已知的最后一项）；没有就是 null。界面标注「因子日期」用它。 */
+export function latestFactor(factors: readonly AdjustFactor[], asOf = Infinity): AdjustFactor | null {
+  let latest: AdjustFactor | null = null
+  for (const item of factors) if (item.time <= asOf && item.factor !== 1) latest = item
+  return latest
+}
+
+/** time 那根柱从不复权价换到 adjust 口径要乘的数（asOf 见 factorsAsOf）。 */
+export function adjustRatio(factors: readonly AdjustFactor[], time: number, adjust: Adjust, asOf = Infinity): number {
+  if (adjust === 'none') return 1
+  const known = asOf === Infinity ? factors : factorsAsOf(factors, asOf)
+  if (known.length === 0 || time > asOf) return 1
+  const cum = factorAt(known, time)
+  return adjust === 'forward' ? cum / known[known.length - 1].factor : cum
+}
+
+/**
+ * 一天之内的柱在三种口径之间互转（不复权 / 前复权 / 后复权）：先除掉 from 口径的比例回到不复权，再乘 to 口径的。
+ * asOf（毫秒）给了就按 PIT 算：只用那一刻已生效的因子，asOf 之后的柱不调（那时还没有这些柱）。量不调。
+ */
+export function convertBars(
+  bars: readonly Bar[],
+  factors: readonly AdjustFactor[],
+  from: Adjust,
+  to: Adjust,
+  asOf = Infinity,
+): Bar[] {
+  if (from === to || factors.length === 0) return [...bars]
   return bars.map((bar) => {
-    const ratio = factorAt(factors, bar.time) / base
+    const ratio = adjustRatio(factors, bar.time, to, asOf) / adjustRatio(factors, bar.time, from, asOf)
     if (ratio === 1) return bar
     return { ...bar, open: bar.open * ratio, high: bar.high * ratio, low: bar.low * ratio, close: bar.close * ratio }
   })
+}
+
+/**
+ * 基金（ETF、LOF）的一次权益事件，日期都是交易所当地的 'YYYY-MM-DD'：
+ * - cash：每份派现（元），exDate 是除息日；
+ * - split：份额拆分 / 折算「1:split」（每 1 份变 split 份，折算 1:0.2803 是 0.2803），exDate 是拆分折算日，
+ *   新价从折算日之后的第一个交易日起（2022-08-26 折算的 510500，08-26 还是旧价、08-29 起是新价；2026-12-05 读腾讯不复权日线）。
+ */
+export type FundEvent = { exDate: string; cash?: number; split?: number }
+
+const DAY_MS = 86_400_000
+const dayTime = (date: string) => Date.parse(`${date}T00:00:00Z`)
+
+/**
+ * 基金的后复权因子（比例口径，跟股票的一样，见文件头）：派现一次的比例 = 前收 ÷（前收 − 每份派现）（交易所的除息参考价）；
+ * 拆分 / 折算一次的比例 = split（参考价 = 前收 ÷ split）。前收取生效日之前最后一根不复权日线的收盘价；
+ * 上市之前的事件（前面没有柱）调不到任何一根，跳过。同一天的几件事连乘。closes 是不复权日线，时间按从早到晚。
+ */
+export function fundFactors(
+  events: readonly FundEvent[],
+  closes: readonly Pick<Bar, 'time' | 'close'>[],
+): AdjustFactor[] {
+  const ratios = new Map<number, number>()
+  for (const event of events) {
+    // 拆分在折算日之后生效：生效时刻记成折算日的下一天零点，折算日那根还是旧因子，之后（不管隔了几天停牌）的柱都是新因子。
+    const time = event.split !== undefined ? dayTime(event.exDate) + DAY_MS : dayTime(event.exDate)
+    let ratio = 1
+    if (event.split !== undefined) {
+      if (!(event.split > 0)) throw new Error(`split ratio must be positive: ${event.exDate}`)
+      ratio *= event.split
+    }
+    if (event.cash) {
+      const prev = lastBefore(closes, time)
+      if (!prev) continue
+      if (!(prev.close > event.cash)) throw new Error(`cash ${event.cash} not below previous close on ${event.exDate}`)
+      ratio *= exRightsRatio({ prevClose: prev.close, cash: event.cash })
+    } else if (!lastBefore(closes, time)) continue
+    ratios.set(time, (ratios.get(time) ?? 1) * ratio)
+  }
+  let cum = 1
+  return [...ratios]
+    .sort(([a], [b]) => a - b)
+    .map(([time, ratio]) => {
+      cum *= ratio
+      return { time, factor: cum }
+    })
+}
+
+/** time 之前（不含）最后一根。closes 按时间从早到晚。 */
+function lastBefore<T extends { time: number }>(closes: readonly T[], time: number): T | null {
+  let low = 0
+  let high = closes.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (closes[mid].time < time) low = mid + 1
+    else high = mid
+  }
+  return low === 0 ? null : closes[low - 1]
 }
 
 /** 这个周期的一根会不会跨天（周、月、多日）：跨天的从复权好的日线合。 */

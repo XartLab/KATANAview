@@ -17,7 +17,7 @@ import { alertsOffline } from '../../connections/service/alerts-mirror'
 import { useAlertMirror } from '../../connections/service/use-alert-mirror'
 import { useDirectory, useLiveQuotes, useReplay } from '../../connections/sources/data-sources'
 import { liveSourceFor } from '../../connections/sources/sources'
-import { CONDITIONS, REPEATS, WINDOWS } from '../../panels/kit/alerts/alerts'
+import { CONDITIONS, REPEATS, WINDOWS, alertPrecision } from '../../panels/kit/alerts/alerts'
 import { textOf, textOptions } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -94,7 +94,7 @@ export function AlertDialog({
       ? (live.get(symbol)?.last ?? (replay ? null : directory?.quotes.get(symbol)?.last) ?? null)
       : null
   const instrument = symbol ? (directory?.byRef.get(symbol) ?? null) : null
-  const precision = instrument?.precision ?? null
+  const precision = alertPrecision(instrument)
 
   if (!shown || !draft || !symbol) return null
   const editing = editingId !== null

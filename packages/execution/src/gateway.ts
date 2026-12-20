@@ -1632,10 +1632,13 @@ export function createGateway(deps: GatewayDeps) {
     },
     unverified: () => ordersOf().filter((order) => isLiveOrder(order) && deps.isUnverified?.(order.id) === true),
     net: netQty,
-    buys: (accountId, instrument) =>
-      (ledger.queryAll({ kind: 'trades', account: accountId }) as Trade[])
-        .filter((trade) => trade.instrument === instrument && trade.side === 'buy')
-        .map((trade) => ({ qty: Number(trade.qty), time: trade.time })),
+    fills: (accountId, instrument) =>
+      (ledger.queryAll({ kind: 'trades', account: accountId, instrument }) as Trade[]).map((trade) => ({
+        side: trade.side,
+        qty: trade.qty,
+        time: trade.time,
+        opening: trade.kind === 'opening',
+      })),
   }
   // 模拟盘场所（#1108）：同回放场所一套撮合，接实时行情；成交经 persist 写台账，下单走同一条网关、锁、风控
   const paperMade = deps.paper

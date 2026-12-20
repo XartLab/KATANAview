@@ -170,7 +170,11 @@ function announcements(now: number, kind: string): DatasetRow[] {
 }
 
 function auction(): DatasetRow[] {
-  return SIM_INSTRUMENTS.filter((item) => item.venue === 'XSHG' || item.venue === 'XSHE').map((item, index) => {
+  // 集合竞价排行只列股票（模拟 ETF 不进，加它时不改这张表原来的行）。
+  const stocks = SIM_INSTRUMENTS.filter(
+    (item) => (item.venue === 'XSHG' || item.venue === 'XSHE') && item.kind !== 'fund',
+  )
+  return stocks.map((item, index) => {
     const changePercent = [4.2, -1.3, 9.9, -6.5][index % 4]
     return {
       symbol: item.ref,

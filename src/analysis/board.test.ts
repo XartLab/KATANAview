@@ -525,12 +525,15 @@ describe('内置看板', () => {
     }
   })
 
-  it('「题材涨停」：上面市场全景、中间题材卡、下面涨停时间线与连板梯队两个页签；全景条之外不再放同样的读数', () => {
+  it('「题材涨停」：顶条是市场全景与预测成交，下面题材卡加涨停瀑布图（时间线与梯队在页签里）；全景条之外不再放同样的读数', () => {
     const found = BUILT_IN_BOARDS.find((item) => item.id === 'cn-theme-limit')!.board
     const byId = new Map(found.tiles.map((item) => [item.id, item]))
-    expect(byId.get('pulse')).toMatchObject({ region: 'masthead', y: 0, w: BOARD_COLS, tools: ['cn-market-pulse'] })
-    expect(byId.get('themes')).toMatchObject({ region: 'lead', tools: ['cn-themes'] })
-    expect(byId.get('flow')?.tools).toEqual(['cn-limit-up-feed', 'cn-limit-ladder'])
+    expect(byId.get('pulse')).toMatchObject({ region: 'masthead', y: 0, tools: ['cn-market-pulse'] })
+    expect(byId.get('forecast')).toMatchObject({ y: 0, tools: ['cn-turnover-forecast'] })
+    expect(byId.get('desk')).toMatchObject({
+      region: 'lead',
+      tools: ['cn-limit-desk', 'cn-limit-up-feed', 'cn-limit-ladder'],
+    })
     expect(boardTools(found)).not.toContain('cn-market-strip')
     expect(checkBoard(found)).toEqual([])
   })

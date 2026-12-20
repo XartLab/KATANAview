@@ -226,6 +226,13 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
         ].join('\n'),
         key: event.key,
         ts: event.at,
+        facts: {
+          kind: event.code,
+          subject: event.subject,
+          name: event.name,
+          ...(event.price === null ? {} : { price: event.price }),
+          ...(event.changePercent === null ? {} : { changePercent: event.changePercent }),
+        },
       })
     } catch (error) {
       log('the cn watch notification could not be written to the inbox', error)

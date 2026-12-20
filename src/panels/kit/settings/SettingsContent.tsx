@@ -2,7 +2,7 @@
 import { textOf, textOptions, type Text } from '../../../i18n/text'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { Account } from '@katanaview/ledger'
 import { rulesFor } from '@katanaview/market/rules'
@@ -14,6 +14,7 @@ import { MultiSelect } from '../../../ui/MultiSelect'
 import { Select } from '../../../ui/Select'
 import { TextInput } from '../../../ui/TextInput'
 import { Toggle } from '../../../ui/Toggle'
+import { columnGroupOf } from '../table/column-groups'
 import { orderedTools, resolveColumns } from '../config'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
@@ -481,34 +482,59 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
       </div>
       {columns.map((column, index) => {
         const spec = specs.find((item) => item.id === column.id)!
+        // 分组：一组列前面一行组名，能整组勾；列被挪散了的，每段前面各一行。
+        const group = columnGroupOf(spec)
+        const previous = index > 0 ? columnGroupOf(specs.find((item) => item.id === columns[index - 1].id)) : undefined
+        const members = group
+          ? columns.filter((item) => columnGroupOf(specs.find((s) => s.id === item.id)) === group)
+          : []
+        const allShown = members.every((item) => item.visible)
         return (
-          <div className="kc-list-row" key={column.id}>
-            <Checkbox
-              checked={column.visible}
-              label={t`${textOf(spec.label)}显示`}
-              disabled={spec.fixed}
-              onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
-            />
-            <span>
-              {textOf(spec.label)}
-              {spec.fixed && <small>{t`固定`}</small>}
-            </span>
-            <NumberInput
-              label={t`${textOf(spec.label)}宽度`}
-              value={column.width}
-              min={24}
-              max={480}
-              onValue={(width) => ctx.dispatch({ type: 'column', id: column.id, width })}
-              width={64}
-              unit="px"
-            />
-            <MoveButtons
-              index={index}
-              count={columns.length}
-              onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })}
-              label={textOf(spec.label)}
-            />
-          </div>
+          <Fragment key={column.id}>
+            {group && group !== previous && (
+              <div className="kc-list-row is-group" data-testid="column-group">
+                <Checkbox
+                  checked={allShown}
+                  label={t`整组显示：${textOf(group)}`}
+                  onChange={(checked) => {
+                    for (const item of members)
+                      if (item.visible !== checked) ctx.dispatch({ type: 'column', id: item.id, visible: checked })
+                  }}
+                />
+                <span>
+                  {textOf(group)}
+                  <small>{t`${members.filter((item) => item.visible).length} / ${members.length}`}</small>
+                </span>
+              </div>
+            )}
+            <div className="kc-list-row">
+              <Checkbox
+                checked={column.visible}
+                label={t`${textOf(spec.label)}显示`}
+                disabled={spec.fixed}
+                onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
+              />
+              <span>
+                {textOf(spec.label)}
+                {spec.fixed && <small>{t`固定`}</small>}
+              </span>
+              <NumberInput
+                label={t`${textOf(spec.label)}宽度`}
+                value={column.width}
+                min={24}
+                max={480}
+                onValue={(width) => ctx.dispatch({ type: 'column', id: column.id, width })}
+                width={64}
+                unit="px"
+              />
+              <MoveButtons
+                index={index}
+                count={columns.length}
+                onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })}
+                label={textOf(spec.label)}
+              />
+            </div>
+          </Fragment>
         )
       })}
     </div>
