@@ -305,11 +305,144 @@
   gap: 4px;
   white-space: nowrap;
 }
+.kc-an-seat-name {
+  display: inline-block;
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.kc-an-seat-label {
+  display: inline-block;
+  max-width: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
 .kc-an-seat-net {
   margin-left: 4px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+}
+/* 席位一排是按钮（#2663）：去掉按钮的皮，悬停时小块整体提亮一档，告诉人点得开。 */
+.kc-an-seats-trigger {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-an-seats-trigger:hover .kc-an-badge {
+  filter: brightness(1.25);
+}
+.kc-an-seats-trigger:focus-visible {
+  outline: 1px solid var(--signal-orange);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+/* 席位弹层（#2663）：宽 480px，SeatTable 在 560px 以下上下排（它的容器查询），席位名约 240px 放得下营业部简称加「次 · %」标签。
+   高度随内容（两张五行的表约 440px），超出视口的部分滚。 */
+.kc-an-seat-pop {
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 32px));
+  overflow: auto;
+  padding: 12px;
+}
+.kc-an-seat-pop .k-seat {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.kc-an-seat-pop-title {
+  margin: 0 0 8px;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-an-seat-pop-note {
+  margin: 8px 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 营业部 Top5 那一格（#2663）：「N 只」按钮在前，票名小块在后，横着排不换行。弹层里的小表跟 SeatTable 同一套字：无衬线、等宽数字、右对齐。 */
+.kc-an-touches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-touches-count {
+  padding: 2px 6px;
+  border: var(--hairline);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-an-touches-count:hover {
+  color: var(--ink-100);
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-an-touch {
+  border: 0;
+  cursor: pointer;
+}
+.kc-an-touch:hover {
+  filter: brightness(1.25);
+}
+.kc-an-touches-count:focus-visible,
+.kc-an-touch:focus-visible {
+  outline: 1px solid var(--signal-orange);
+  outline-offset: 1px;
+}
+.kc-an-touch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-touch-table th,
+.kc-an-touch-table td {
+  height: 24px;
+  padding: 0 4px;
+  border-bottom: var(--hairline);
+  white-space: nowrap;
+}
+.kc-an-touch-table thead th {
+  color: var(--ink-300);
+  font-weight: 400;
+  text-align: right;
+}
+.kc-an-touch-table thead th:first-child,
+.kc-an-touch-table tbody th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink-100);
+}
+.kc-an-touch-table td {
+  color: var(--ink-300);
+  text-align: right;
+}
+.kc-an-touch-table td.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-touch-table td.is-down {
+  color: var(--pnl-down);
+}
+/* 席位一排里的机构、北向（#2663 设计评审）：圆角带框、底色淡，跟 SeatTable 里的类别标签（k-cn-chip，圆角）同一个形状；营业部是方角实底。 */
+.kc-an-badge.is-kind {
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px currentColor;
+  background: transparent;
+}
+.kc-an-seat-pop-note.is-legend {
+  margin: 0 0 8px;
 }
 .kc-an-badge.is-warn {
   color: var(--signal-amber);
@@ -422,10 +555,16 @@
 .kc-an-group button[aria-expanded='false'] .kc-an-group-chevron {
   transform: none;
 }
+/* 组名一行写不下就省略、悬停看全（#2663：龙虎榜席位的组名是「上榜原因 · 买入前五合计 · 卖出前五合计」，窄格子里折成两行压到表头上）。 */
 .kc-an-group-title {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-group-count {
+  flex: none;
   color: var(--ink-300);
 }
 .kc-an-group-progress {
@@ -1173,6 +1312,15 @@
    不跟 prefers-reduced-motion（AGENTS.md）。 */
 .kc-an {
   --kc-an-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 药丸上的名字封顶 10 个字宽，多的省略（#2663 设计评审：席位透视里一个超长营业部名的药丸占了一整行）。
+   分析件里的药丸是题材、类别、营业部简称，平常 2 到 8 个字，封顶碰不到；KatanaUI 的 ChipGroup 自己截断后（XartLab/KatanaUI#313）删掉这条。 */
+.kc-an .k-chip > span:first-child {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 药丸：选中的过渡比件自带的 120ms 稍长一点点，按下去微缩（件自带的 scale）也走同一条曲线。 */

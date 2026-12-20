@@ -81,6 +81,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-dragon-tiger': meta('flow'),
   'cn-dragon-tiger-traders': meta('flow'),
   'cn-dragon-tiger-seats': meta('flow'),
+  'cn-dragon-tiger-top': meta('flow'),
+  'cn-dragon-tiger-seat-view': meta('flow'),
   'cn-fund-flow': meta('flow'),
   // 24 × 14：「盘中资金动向」里它整宽 40 × 14；单独加进别的看板时取一半多的宽，右端标签与右栏榜单放得下（BoardRotationView 的 WIDE_MIN）。
   'cn-board-rotation': meta('theme', { w: 24, h: 14 }),

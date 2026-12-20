@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/analysis/ashare-tools.ts
+msgid " · 买入前五 "
+msgstr " · 买入前五 "
+
+#: src/analysis/ashare-tools.ts
+msgid " · 卖出前五 "
+msgstr " · 卖出前五 "
+
 #: src/shell/agents/AgentRow.tsx
 msgid " · 自定义权限"
 msgstr " · 自定义权限"
@@ -105,6 +113,10 @@ msgstr "…（太长，后面没列出）"
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…还有 {0, plural, other {# 条}}"
 
+#: src/analysis/ashare-tools.ts
+msgid "（"
+msgstr "（"
+
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
 msgstr "（{joined}）"
@@ -113,6 +125,10 @@ msgstr "（{joined}）"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
+
+#: src/analysis/ashare-tools.ts
+msgid "（当天净额绝对值最大的，没选时看它）"
+msgstr "（当天净额绝对值最大的，没选时看它）"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -130,6 +146,10 @@ msgstr "（自己写的）{0}"
 #: src/analysis/financials-model.ts
 msgid "（营业收入 − 营业成本）÷ 营业收入"
 msgstr "（营业收入 − 营业成本）÷ 营业收入"
+
+#: src/analysis/ashare-tools.ts
+msgid "）"
+msgstr "）"
 
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
@@ -265,10 +285,27 @@ msgstr "{0} 以前没有读数"
 msgid "{0} 公告"
 msgstr "{0} 公告"
 
+#. placeholder {0}: touch.name
+#. placeholder {1}: amount(touch.net, true)
+#: src/analysis/adapters/StockChipsCell.tsx
+msgid "{0} 净额 {1}"
+msgstr "{0} 净额 {1}"
+
+#. placeholder {0}: touch.name
+#. placeholder {1}: amount(touch.net, true)
+#: src/analysis/adapters/StockChipsCell.tsx
+msgid "{0} 净额 {1}，点了联动图表"
+msgstr "{0} 净额 {1}，点了联动图表"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
+
+#. placeholder {0}: touches.length
+#: src/analysis/adapters/StockChipsCell.tsx
+msgid "{0} 只"
+msgstr "{0} 只"
 
 #. placeholder {0}: row.streak
 #: src/analysis/adapters/SealBookView.tsx
@@ -329,6 +366,17 @@ msgstr "{0} 板"
 #: src/workspace/templates/template-library.ts
 msgid "{0} 格：{1}{2}"
 msgstr "{0} 格：{1}{2}"
+
+#. placeholder {0}: chip.times
+#: src/analysis/adapters/SeatsCell.tsx
+msgid "{0} 次"
+msgstr "{0} 次"
+
+#. placeholder {0}: chip.times
+#. placeholder {1}: Math.round(chip.rise)
+#: src/analysis/adapters/SeatsCell.tsx
+msgid "{0} 次 · {1}%"
+msgstr "{0} 次 · {1}%"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -477,6 +525,12 @@ msgstr "{0}。点「重新检查」重新连接。"
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
+
+#. placeholder {0}: chip.seat
+#. placeholder {1}: amount(chip)
+#: src/analysis/adapters/cn-columns.tsx
+msgid "{0}（{kind}）· {side} {1}"
+msgstr "{0}（{kind}）· {side} {1}"
 
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/connections/DatasetSourcesPane.tsx
@@ -1479,6 +1533,16 @@ msgstr "{running, plural, other {# 个在运行}}，没有异常"
 msgid "{said}，点一下重新取数"
 msgstr "{said}，点一下重新取数"
 
+#. placeholder {0}: touches.length
+#: src/analysis/adapters/StockChipsCell.tsx
+msgid "{seat} · {0} 只"
+msgstr "{seat} · {0} 只"
+
+#. placeholder {0}: touches.length
+#: src/analysis/adapters/StockChipsCell.tsx
+msgid "{seat} 这一天碰过的 {0} 只票"
+msgstr "{seat} 这一天碰过的 {0} 只票"
+
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
@@ -1535,6 +1599,10 @@ msgstr "{time} 成交 {last} · {note}"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "{title} 的来源"
 msgstr "{title} 的来源"
+
+#: src/analysis/adapters/SeatsCell.tsx
+msgid "{title}：买入前五与卖出前五席位"
+msgstr "{title}：买入前五与卖出前五席位"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "{title}（窗格 {position}）"
@@ -2300,6 +2368,10 @@ msgstr "3 列 × 2 行"
 #: src/analysis/premarket-tools.ts
 msgid "3 日"
 msgstr "3 日"
+
+#: src/analysis/ashare-tools.ts
+msgid "3 日上涨率"
+msgstr "3 日上涨率"
 
 #: src/analysis/cycle-tools.ts
 msgid "3 日偏离"
@@ -3145,6 +3217,11 @@ msgstr "KATANA 内置分析工具 · A 股主要指数的点位、涨跌幅、�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seat-view.reference"
+msgstr "KATANA 内置分析工具 · 一个营业部当天的票、近三月战绩与近 30 天的上榜（功能参照复盘吧的游资席位透视，不编游资外号）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-popularity.reference"
 msgstr "KATANA 内置分析工具 · 一小时热度前 100，带几天几板与概念（照复盘吧人气榜，数据来自同花顺热榜）"
 
@@ -3297,6 +3374,11 @@ msgstr "KATANA 内置分析工具 · 按题材聚合涨停梯队的主线分排�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-top.reference"
+msgstr "KATANA 内置分析工具 · 机构净买前五的票与营业部净买前五的席位，营业部带它碰的票（功能参照 tick-stock-panel 复盘的龙虎榜卡片）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4238,8 +4320,8 @@ msgid "一句话"
 msgstr "一句话"
 
 #: src/analysis/ashare-tools.ts
-msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条。席位按净额绝对值从大到小最多列四个，多的写「+N」；净买是涨色、净卖是跌色。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有；数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条。席位按净额绝对值从大到小最多列四个，多的写「+N」；净买是涨色、净卖是跌色。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有；数据来自东方财富的公开网页接口，不是官方 API。"
+msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个（只写名字，金额在悬停里），多的写「+N」；点这一排看这只票的买入前五、卖出前五，营业部后面写近三月买入上榜次数与上榜后 3 天上涨概率（东方财富给的）。净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称：游资外号没有可靠的公开来源，不编。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个（只写名字，金额在悬停里），多的写「+N」；点这一排看这只票的买入前五、卖出前五，营业部后面写近三月买入上榜次数与上榜后 3 天上涨概率（东方财富给的）。净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称：游资外号没有可靠的公开来源，不编。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "一周前"
@@ -4329,6 +4411,10 @@ msgstr "一进二晋级率（%）"
 #: src/analysis/ashare-tools.ts
 msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
 msgstr "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
+
+#: src/analysis/ashare-tools.ts
+msgid "万"
+msgstr "万"
 
 #: src/analysis/financials-model.ts
 msgid "三季报"
@@ -4439,6 +4525,10 @@ msgstr "上榜"
 #: src/analysis/ashare-tools.ts
 msgid "上榜原因"
 msgstr "上榜原因"
+
+#: src/analysis/ashare-tools.ts
+msgid "上榜原因没写"
+msgstr "上榜原因没写"
 
 #: src/connections/sources/dataset-names.ts
 msgid "上榜后一日涨幅"
@@ -5099,6 +5189,8 @@ msgid "买 {0}"
 msgstr "买 {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/adapters/StockChipsCell.tsx
+#: src/analysis/ashare-tools.ts
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "买入"
@@ -5350,6 +5442,10 @@ msgstr "人气榜"
 #: src/analysis/board.ts
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "人气榜、飙升榜与题材热点并排"
+
+#: src/analysis/ashare-tools.ts
+msgid "亿"
+msgstr "亿"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -6718,6 +6814,11 @@ msgstr "决策队列"
 msgid "execution.risk.cooldownNotOver"
 msgstr "冷却还没到"
 
+#: src/analysis/adapters/cn-columns.tsx
+#: src/analysis/ashare-tools.ts
+msgid "净买"
+msgstr "净买"
+
 #: src/analysis/ashare-tools.ts
 msgid "净买入"
 msgstr "净买入"
@@ -6725,6 +6826,10 @@ msgstr "净买入"
 #: src/connections/sources/dataset-names.ts
 msgid "净买入占成交"
 msgstr "净买入占成交"
+
+#: src/analysis/ashare-tools.ts
+msgid "净买最多"
+msgstr "净买最多"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -6747,6 +6852,14 @@ msgstr "净利润 ÷ 营业收入"
 msgid "净利率"
 msgstr "净利率"
 
+#: src/analysis/adapters/cn-columns.tsx
+msgid "净卖"
+msgstr "净卖"
+
+#: src/analysis/ashare-tools.ts
+msgid "净卖最多"
+msgstr "净卖最多"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6765,6 +6878,8 @@ msgstr "净资产收益率"
 msgid "净资产收益率（加权，年初累计，不年化）"
 msgstr "净资产收益率（加权，年初累计，不年化）"
 
+#: src/analysis/adapters/cn-columns.tsx
+#: src/analysis/adapters/StockChipsCell.tsx
 #: src/analysis/ashare-tools.ts
 msgid "净额"
 msgstr "净额"
@@ -7540,6 +7655,8 @@ msgid "卖 {0}"
 msgstr "卖 {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/adapters/StockChipsCell.tsx
+#: src/analysis/ashare-tools.ts
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "卖出"
@@ -8040,6 +8157,10 @@ msgstr "只看收藏"
 msgid "只看重要"
 msgstr "只看重要"
 
+#: src/analysis/ashare-tools.ts
+msgid "只票"
+msgstr "只票"
+
 #: src/analysis/board-strength-tool.ts
 msgid "只算涨跌两端的板块；缺的数不进分，按有值的项算。"
 msgstr "只算涨跌两端的板块；缺的数不进分，按有值的项算。"
@@ -8354,6 +8475,7 @@ msgstr "名次波动"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/StockChipsCell.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -11163,6 +11285,10 @@ msgid "hotkey.scope.panel"
 msgstr "当前聚焦的面板"
 
 #: src/analysis/ashare-tools.ts
+msgid "当天"
+msgstr "当天"
+
+#: src/analysis/ashare-tools.ts
 msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 
@@ -11197,6 +11323,10 @@ msgstr "当天涨停"
 #: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
 msgstr "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
+
+#: src/analysis/ashare-tools.ts
+msgid "当天涨跌"
+msgstr "当天涨跌"
 
 #: src/analysis/history-tools.ts
 msgid "当天炸板"
@@ -11589,6 +11719,10 @@ msgstr "截至 {0} 还没有已公布的报告：最早一份 {1} 公告，次�
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "截至 {date}"
 msgstr "截至 {date}"
+
+#: src/analysis/ashare-tools.ts
+msgid "所买个股上榜后 3 天上涨概率"
+msgstr "所买个股上榜后 3 天上涨概率"
 
 #: src/analysis/financials-model.ts
 msgid "所得税"
@@ -13172,6 +13306,7 @@ msgid "日志"
 msgstr "日志"
 
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "日期"
@@ -14021,8 +14156,28 @@ msgid "机构"
 msgstr "机构"
 
 #: src/analysis/ashare-tools.ts
+msgid "机构 · 前 5 只票"
+msgstr "机构 · 前 5 只票"
+
+#: src/analysis/ashare-tools.ts
+msgid "机构买入"
+msgstr "机构买入"
+
+#: src/analysis/ashare-tools.ts
 msgid "机构净买"
 msgstr "机构净买"
+
+#: src/analysis/ashare-tools.ts
+msgid "机构净买前五的票与营业部净买前五的席位，可切净卖最多、涉及最多；营业部一行列出它碰的票，点票联动"
+msgstr "机构净买前五的票与营业部净买前五的席位，可切净卖最多、涉及最多；营业部一行列出它碰的票，点票联动"
+
+#: src/analysis/ashare-tools.ts
+msgid "机构卖出"
+msgstr "机构卖出"
+
+#: src/analysis/ashare-tools.ts
+msgid "机构席位"
+msgstr "机构席位"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "权重"
@@ -16004,6 +16159,14 @@ msgstr "消息流"
 msgid "消费"
 msgstr "消费"
 
+#: src/analysis/ashare-tools.ts
+msgid "涉及"
+msgstr "涉及"
+
+#: src/analysis/ashare-tools.ts
+msgid "涉及最多"
+msgstr "涉及最多"
+
 #: src/analysis/premarket-tools.ts
 msgid "涉及类别"
 msgstr "涉及类别"
@@ -16495,6 +16658,10 @@ msgstr "点位"
 #: src/connections/agent/alice-sim.ts
 msgid "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
 msgstr "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
+
+#: src/analysis/adapters/SeatsCell.tsx
+msgid "点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。"
+msgstr "点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
@@ -16993,8 +17160,8 @@ msgid "看法"
 msgstr "看法"
 
 #: src/analysis/ashare-tools.ts
-msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
+msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/history-tools.ts
 msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
@@ -17118,6 +17285,10 @@ msgstr "确认清空"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "确认清空本地历史"
 msgstr "确认清空本地历史"
+
+#: src/analysis/ashare-tools.ts
+msgid "碰了"
+msgstr "碰了"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -18286,6 +18457,10 @@ msgctxt "scope"
 msgid "范围"
 msgstr "范围"
 
+#: src/analysis/ashare-tools.ts
+msgid "药丸是当天净额绝对值最大的 12 个营业部（写简称）；没选时看排第一的那个，再点一下选中的药丸也回到它。别的营业部在「龙虎榜席位榜」与上榜个股的席位弹层里。两个读数是近三月内它买入个股的上榜次数、所买个股上榜后 3 天的上涨概率，都是东方财富给的。近 30 天是截至联动组交易日往前 30 个自然日（东方财富营业部统计最短的一档「近一月」），新的在前；点日期把交易日翻到那天，所有龙虎榜工具一起换。不编游资外号：没有可靠的公开来源。机构与北向不在这里：上游把它们各合成一个席位。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "药丸是当天净额绝对值最大的 12 个营业部（写简称）；没选时看排第一的那个，再点一下选中的药丸也回到它。别的营业部在「龙虎榜席位榜」与上榜个股的席位弹层里。两个读数是近三月内它买入个股的上榜次数、所买个股上榜后 3 天的上涨概率，都是东方财富给的。近 30 天是截至联动组交易日往前 30 个自然日（东方财富营业部统计最短的一档「近一月」），新的在前；点日期把交易日翻到那天，所有龙虎榜工具一起换。不编游资外号：没有可靠的公开来源。机构与北向不在这里：上游把它们各合成一个席位。数据来自东方财富的公开网页接口，不是官方 API。"
+
 #: src/shell/settings/settings-pages.ts
 msgid "菜单"
 msgstr "菜单"
@@ -18321,9 +18496,14 @@ msgstr "营业总收入同比（累计对累计）"
 msgid "营业成本"
 msgstr "营业成本"
 
+#: src/analysis/adapters/cn-columns.tsx
 #: src/analysis/ashare-tools.ts
 msgid "营业部"
 msgstr "营业部"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部 · 前 5 个"
+msgstr "营业部 · 前 5 个"
 
 #: src/analysis/ashare-tools.ts
 msgid "营业部净买"
@@ -18332,6 +18512,10 @@ msgstr "营业部净买"
 #: src/analysis/ashare-tools.ts
 msgid "营业部净卖"
 msgstr "营业部净卖"
+
+#: src/analysis/adapters/SeatsCell.tsx
+msgid "营业部后面的「次 · %」：近三月内这个营业部买入个股的上榜次数，以及所买个股上榜后 3 天的上涨概率（东方财富给的）。没有游资外号：没有可靠的公开来源。"
+msgstr "营业部后面的「次 · %」：近三月内这个营业部买入个股的上榜次数，以及所买个股上榜后 3 天的上涨概率（东方财富给的）。没有游资外号：没有可靠的公开来源。"
 
 #: src/analysis/ashare-tools.ts
 msgid "营业部席位"
@@ -19486,6 +19670,10 @@ msgstr "跟左边的格子合并"
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
 
+#: src/analysis/ashare-tools.ts
+msgid "跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多只列净额为正的、净卖最多只列净额为负的（不足五个就少几行，不拿反方向的补），涉及最多按碰的票数、不看方向。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多只列净额为正的、净卖最多只列净额为负的（不足五个就少几行，不拿反方向的补），涉及最多按碰的票数、不看方向。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。"
+
 #: src/analysis/brief/display.ts
 msgid "跟阈值持平"
 msgstr "跟阈值持平"
@@ -19791,6 +19979,10 @@ msgstr "近 30 个交易日"
 msgid "ledger.filter.30d"
 msgstr "近 30 天"
 
+#: src/analysis/ashare-tools.ts
+msgid "近 30 天"
+msgstr "近 30 天"
+
 #: src/analysis/history-tools.ts
 msgid "近 30 日"
 msgstr "近 30 日"
@@ -19824,6 +20016,14 @@ msgstr "近30分"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.1y"
 msgstr "近一年"
+
+#: src/analysis/ashare-tools.ts
+msgid "近三月上榜"
+msgstr "近三月上榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "近三月买入上榜（次）"
+msgstr "近三月买入上榜（次）"
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "近几日分时只有 {days} 天，暂不估算"
@@ -20041,6 +20241,10 @@ msgstr "这一天没有涨停或跌停"
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
 
+#: src/analysis/ashare-tools.ts
+msgid "这一天没有营业部席位上榜"
+msgstr "这一天没有营业部席位上榜"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这一天没有读数，各成分照实列出"
 msgstr "这一天没有读数，各成分照实列出"
@@ -20050,8 +20254,16 @@ msgid "这一天没有跌停"
 msgstr "这一天没有跌停"
 
 #: src/analysis/ashare-tools.ts
+msgid "这一天这一档没有机构上榜的票"
+msgstr "这一天这一档没有机构上榜的票"
+
+#: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
 msgstr "这一天这一档没有票上榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这一档没有营业部"
+msgstr "这一天这一档没有营业部"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一类没有席位上榜"
@@ -20321,6 +20533,10 @@ msgstr "这个自定义数据源只有历史 K 线，没有实时更新"
 #: src/analysis/ashare-tools.ts
 msgid "这个范围里没有票"
 msgstr "这个范围里没有票"
+
+#: src/analysis/ashare-tools.ts
+msgid "这个营业部近 30 天没有别的上榜记录"
+msgstr "这个营业部近 30 天没有别的上榜记录"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -21013,6 +21229,10 @@ msgstr "选一个交易日看那天收盘后存下的涨跌分布。上游只给
 #: src/analysis/ashare-tools.ts
 msgid "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
 msgstr "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
+
+#: src/analysis/ashare-tools.ts
+msgid "选一个当天上榜的营业部：它当天的票、近三月上榜次数与 3 日上涨率、近 30 天的上榜记录，点日期翻到那天"
+msgstr "选一个当天上榜的营业部：它当天的票、近三月上榜次数与 3 日上涨率、近 30 天的上榜记录，点日期翻到那天"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "选一个提供方"
@@ -21992,6 +22212,15 @@ msgstr "龙虎榜"
 msgid "service.ashare.probe.dragonTiger"
 msgstr "龙虎榜"
 
+#: src/analysis/ashare-tools.ts
+msgid "龙虎榜 Top5"
+msgstr "龙虎榜 Top5"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-top.title"
+msgstr "龙虎榜 Top5"
+
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜上榜个股"
@@ -22037,6 +22266,15 @@ msgstr "龙虎榜席位榜"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-traders.title"
 msgstr "龙虎榜席位榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "龙虎榜席位透视"
+msgstr "龙虎榜席位透视"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seat-view.title"
+msgstr "龙虎榜席位透视"
 
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交占比"
