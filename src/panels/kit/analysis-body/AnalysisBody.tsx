@@ -11,6 +11,7 @@ import { sourceTableDefinition } from '../../../analysis/cite-wiring'
 import { marketWords } from '../../../analysis/market-words'
 import { usePackTools } from '../../../analysis/pack-tools'
 import { activeTool } from '../../../analysis/tools'
+import { callInputKeys } from '../../../analysis/definition'
 import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/sources/data-sources'
 import {
@@ -253,7 +254,13 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  if (keys.has('watchlist') && symbols.length === 0) {
+  // 自选只拿来置顶、排序（不喂给取数）时，空自选不拦。
+  if (
+    keys.has('watchlist') &&
+    symbols.length === 0 &&
+    tool.definition &&
+    callInputKeys(tool.definition).has('watchlist')
+  ) {
     return (
       <PanelState title={t`自选列表「${watchlistName(list)}」里还没有品种`}>
         <p>{t`在自选面板里往这个列表加品种，这里就按它们现算。`}</p>

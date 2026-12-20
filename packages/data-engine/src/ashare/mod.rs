@@ -3,6 +3,7 @@
 
 pub mod abnormal;
 pub mod emotion;
+pub mod events;
 pub mod ladder;
 pub mod mainline;
 pub mod market;

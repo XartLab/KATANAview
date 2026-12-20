@@ -35,6 +35,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.futures': msg`国内期货主连`,
   'cn.futuresOI': msg`期指会员持仓`,
   'cn.announcements': msg`上市公司公告`,
+  'cn.events': msg`A 股事件日历`,
   'cn.auction': msg`开盘集合竞价`,
   'cn.periodRank': msg`区间涨跌`,
   'cn.rps': msg`RPS 相对强度`,
