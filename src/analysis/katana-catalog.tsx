@@ -318,8 +318,8 @@ const FilterPillsApi = {
         .optional()
         .describe('药丸：显示的字与写进去的值'),
       rows: DynamicValueSchema.optional().describe('从数据里取药丸：一列对象或 query 的结果，配 field'),
-      field: z.string().optional().describe('rows 的哪个字段：每个不同的值一个药丸，按出现次数从多到少'),
-      labelField: z.string().optional().describe('药丸上写的字段（值仍取 field）'),
+      field: z.string().optional().describe('rows 的字段，每个值一个药丸'),
+      labelField: z.string().optional().describe('药丸上写的字段'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
       counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
