@@ -118,7 +118,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | S05 | 历史日期切换 | 看某个交易日当时的命中 | 有 | 扫描面板的「交易日」：日线的名单与最后一根取那一天，来自本机日线存档；这天不是交易日、存档没有这天、这只票这天停牌或还没上市都写原因，不拿别的日子顶、缺的天不插值；只配日线 | [#2170] | `操作说明书.md:321-334` |
 | S06 | 分钟策略 | 分钟周期策略与日线共用标的池，按周期路由 | 部分 | 自选列表范围可选分钟周期（M1 到 H4）；涨停池与全市场只有日线（存档与涨停池按日）；分钟线的全市场扫描没有 | [#2170] | `docs/features.md:35`；`pages/Screener.tsx:735-744` |
 | S07 | 结果表 | 评分排序、基础指标与策略字段筛选、列配置、点股看详情 | 部分 | 结果表用 KatanaUI DataGrid：代码、名称、收盘、涨跌幅、成交额（万 / 亿）加脚本输出，点表头排序、列显隐 / 固定 / 移动 / 调宽 / 重置、点行联动换品种；没有评分排序，基础指标只有收盘、涨跌幅、成交额 | [#2170] | `components/screener/ScreenerTable.tsx`；`pages/Screener.tsx:560-573` |
-| S08 | 基础过滤 | 现价、涨跌幅、5 日涨幅、成交额、总市值、流通市值、量比、RSI14 的范围过滤 | 部分 | 结果表上方「数值范围」：收盘、涨跌幅、成交额（亿元）各一个区间，两端含，没有值的格子不满足；没有 5 日涨幅、总市值、流通市值、量比、RSI14 | [#2170] | `components/screener/ScreenerFilter.tsx:130-138` |
+| S08 | 基础过滤 | 现价、涨跌幅、5 日涨幅、成交额、总市值、流通市值、量比、RSI14 的范围过滤 | 有 | 结果表上方「数值范围」按行情（收盘、涨跌幅、5 日涨幅、20 日涨幅、连板数）、成交与规模（成交额、换手率、量比、总市值、流通市值）、指标（RSI14）三组排，带单位，两端含，实时写「几项范围，留下 X / Y」，一键清空；结果表同名各一列，悬停表头文字写口径。涨幅、量比（分母前 5 日不含当天）、RSI14（Wilder）照 TSP compute_indicators 口径，在 Rust 数据层算（`packages/data-engine/src/ashare/basics.rs`，配 TSP 实跑的金样例；没编原生模块时这四列写原因），停牌、缺日、不足窗口是「—」不当 0；市值 = 收盘 × 由全市场快照推的股本；换手率只对快照那天；连板数沿用涨跌停规则。只在日线扫描有；TSP 的 60 日涨幅、权重与扩展表字段不做 | [#2170] [#2846] | `components/screener/ScreenerFilter.tsx:100-131` |
 | S09 | 「全部」合并结果 | 多个策略的命中合并成一张表 | 没有 | 【#1642 要做】同 S01 | [#2170] | `操作说明书.md:335-338` |
 | S10 | 批量加入自选 | 结果勾选后批量加到自选 | 有 | 结果表每行有勾选框与「全选」，工具条选目标自选列表、点「加入自选（N）」一次送进；右键也能对所选行加自选 | [#2170] | `pages/Screener.tsx:1203`；`components/screener/ScreenerTable.tsx:323` |
 | S11 | 策略监控开关 | 策略结果有新增命中时触发提醒 | 没有 | 告警只做价格告警（2026-10-08 记录），没有策略类告警 | [#2169] | `pages/Screener.tsx:829-856` |
@@ -444,6 +444,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2768]: https://github.com/XartLab/KATANAview/issues/2768
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
+[#2846]: https://github.com/XartLab/KATANAview/issues/2846
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
