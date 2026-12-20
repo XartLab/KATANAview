@@ -6,6 +6,7 @@
 // - 监控规则：目标组件的读数（窗口内错误数、延迟 p95）到了阈值，按规则的级别出事件；读数掉回去就解除。
 // 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
 
+import { findTelegramChats, type TelegramChats } from '../alerts/telegram-chats.ts'
 import {
   applyAlertAction,
   createWatch,
@@ -71,6 +72,8 @@ export type MonitorService = {
   destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
   /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
   test(id: string): Promise<SendResult | null>
+  /** 用机器人 token 找它收到过消息的对话（给 Telegram 渠道自动填对话号）。 */
+  telegramChats(token: string): Promise<TelegramChats>
   /** 等路由里在飞的发送完（测试用）。 */
   settled(): Promise<void>
   close(): void
@@ -322,6 +325,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         options.sendOptions,
       )
     },
+    telegramChats: (token) => findTelegramChats(token, options.sendOptions?.fetch),
     settled: () => router.settled(),
     close() {
       for (const stop of stops.splice(0)) stop()

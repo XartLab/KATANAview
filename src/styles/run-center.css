@@ -596,6 +596,13 @@
 .kc-mon-secret > :first-child {
   flex: 1;
 }
+.kc-mon-how {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-mon-how ul {
+  margin: 4px 0 0;
+}
 .kc-mon-field {
   display: flex;
   flex-direction: column;
