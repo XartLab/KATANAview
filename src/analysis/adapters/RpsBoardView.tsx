@@ -22,6 +22,7 @@ import { SelectView } from '../views/SelectView'
 import { DataTable } from './DataTable'
 import { RpsHoverCard, type CardAnchor } from './RpsHoverCard'
 import { RpsTrend } from './RpsTrend'
+import { download, writeClipboard } from './sheet-io'
 
 // RPS 强度的一格（#2674，复盘吧 Z62 / Z96）：个股视图是在池的票加池回溯（逐日小格、连续与近 N 日在池天数），停住一行出日 K 与分时卡；
 // 情绪视图是逐日三线 / 双线 / 一线红家数与新入池、出池，加一条在池家数的趋势线。表格是目录同一份 DataTable（列、行菜单、联动都同表格组件）。
@@ -52,25 +53,6 @@ function rowIndex(element: Element | null): { index: number; element: HTMLElemen
   const row = element?.closest?.('[data-row]') as HTMLElement | null
   const match = /^all:(\d+)$/.exec(row?.dataset.row ?? '')
   return row && match ? { index: Number(match[1]), element: row } : null
-}
-
-/** 写剪贴板；不在安全上下文里（没有 navigator.clipboard）或被拒回 false，如实说没复制上。 */
-async function writeClipboard(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    return false
-  }
-}
-
-function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
 }
 
 export function RpsBoardView({

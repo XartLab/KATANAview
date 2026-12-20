@@ -54,6 +54,8 @@ import {
   CN_SENTIMENT_HISTORY,
 } from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST } from '@katanaview/market/wire/cn/digest'
+import { cnThemeRows } from '@katanaview/market/cn-themes'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type Message } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
@@ -94,11 +96,12 @@ import {
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
+import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
-import { startDailyArchive, type DailyJob } from './daily.ts'
+import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
@@ -116,7 +119,7 @@ import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
-import { NATIVE_INTERVALS } from './periods.ts'
+import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
 import {
   closeOf,
   createPools,
@@ -257,6 +260,7 @@ export function ashareInfo(): SourceInfo {
         boardMembersSpec(),
         sentimentHistorySpec(),
         financialsSpec(),
+        dailyDigestSpecs(),
       ),
   }
 }
@@ -598,6 +602,40 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       }
     },
   })
+  // 每日数据汇总（#2681）：情绪走势的行加百日新低、三大指数、温度、题材。指数与温度读日序列存档里那天存的表；终点是今天而还没存上时，问一次当天的（只认描述的就是那天的表）。
+  const sameDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
+  const isToday = (date: string) => beijingDate((options.now ?? Date.now)()) === date
+  const dailyDigest = createDailyDigest({
+    history: (days, end) => sentimentHistory.query(days, end),
+    newLow: async (date) => {
+      const matrix = await matrixOf()
+      const end = endIndex(matrix, date)
+      return end === null ? null : newLowCount(matrix, end)
+    },
+    indices: async (date) => {
+      const stored = await options.daySeries?.get(date, 'cn.indices')
+      if (stored) return stored.table.rows
+      if (!isToday(date)) return null
+      const live = await datasets.query(CN_INDICES.id, {})
+      return sameDay(live, date) ? live.rows : null
+    },
+    emotion: async (date) => {
+      const stored = await options.daySeries?.get(date, 'cn.sentiment')
+      const table = stored?.table ?? (isToday(date) ? await pools.derived('cn.sentiment', date) : null)
+      if (!table || !sameDay(table, date)) return null
+      const score = table.rows[0]?.emotionScore
+      return typeof score === 'number' && Number.isFinite(score) ? score : null
+    },
+    themes: async (date) => (await reasons.themes(date)).rows,
+    storedThemes: async (date) => {
+      const stored = await archive.read(date, CN_LIMIT_UP_REASONS.id)
+      return stored ? cnThemeRows(stored.rows) : null
+    },
+    // 上游约留 30 个自然日（daily.ts 的 KEEP_DAYS，出处 #447 调研笔记第 3 节）：同 daily.ts 的补齐窗口，往前数 KEEP_DAYS 个自然日（含今天）。
+    inUpstream: (date) =>
+      Date.parse(`${date}T00:00:00Z`) >
+      Date.parse(`${beijingDate((options.now ?? Date.now)())}T00:00:00Z`) - UPSTREAM_KEEP_DAYS * 86_400_000,
+  })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
     now: options.now,
@@ -802,6 +840,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
+    if (dataset === CN_DAILY_DIGEST.id) {
+      const parsed = CN_DAILY_DIGEST.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return dailyDigest.query(parsed.data.days, parsed.data.date)
+    }
+    if (dataset === CN_CLOSE_COMPARE.id) {
+      const parsed = CN_CLOSE_COMPARE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return dailyDigest.compare(parsed.data.date)
+    }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
       return withReason(() => news.query())
