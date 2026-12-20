@@ -150,13 +150,15 @@ describe('席位一行', () => {
       BUY: 1,
       SELL: 40_000_000,
       NET: -39_999_999,
-      TOTAL_BUYRIO: 0.1,
-      TOTAL_SELLRIO: 2,
+      TOTAL_BUYRIO: 0.001,
+      TOTAL_SELLRIO: 0.02,
     })
     expect(branch).toMatchObject({
       rank: 3,
       institution: false,
       sellAmount: 40_000_000,
+      // TOTAL_*RIO 是小数（2026-12-05 实测真实上游），换成百分数：0.02 → 2。
+      buyRatio: 0.1,
       sellRatio: 2,
       netAmount: -39_999_999,
       reason: null,

@@ -87,6 +87,12 @@ const pick = (item: Record<string, unknown>, ...keys: string[]): number | null =
   return null
 }
 
+/** 小数写的比例（0.0212）→ 百分数（2.12）；取不到是 null。 */
+const percentOf = (value: unknown): number | null => {
+  const ratio = num(value)
+  return ratio === null ? null : ratio * 100
+}
+
 const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
 
 const plain = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
@@ -170,10 +176,12 @@ export function seatRow(
     seatCode: code === '' ? null : code,
     institution: code === '0' || seat === INSTITUTION_NAME,
     // 列名两套：stock-sdk 用的 *_REAL / *_RATIO_TOTAL，调研笔记（akshare）里的 BUY / SELL / NET / TOTAL_BUYRIO。
+    // 2026-12-05 实测真实上游（300366 在 2026-12-04 的买入榜、卖出榜，columns=ALL）只回 BUY / SELL / NET / TOTAL_BUYRIO / TOTAL_SELLRIO，
+    // 而且 TOTAL_BUYRIO 是小数（买入 7676 万、成交 36.19 亿，给的是 0.0212），要乘 100 才是「2.12 表示 2.12%」。
     buyAmount: pick(item, 'BUY_AMT_REAL', 'BUY_AMT', 'BUY'),
-    buyRatio: pick(item, 'BUY_RATIO_TOTAL', 'BUY_AMT_RATIO', 'TOTAL_BUYRIO'),
+    buyRatio: pick(item, 'BUY_RATIO_TOTAL', 'BUY_AMT_RATIO') ?? percentOf(item.TOTAL_BUYRIO),
     sellAmount: pick(item, 'SELL_AMT_REAL', 'SELL_AMT', 'SELL'),
-    sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO', 'TOTAL_SELLRIO'),
+    sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO') ?? percentOf(item.TOTAL_SELLRIO),
     netAmount: pick(item, 'NET_AMT', 'NET'),
     reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
   }
