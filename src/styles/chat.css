@@ -514,6 +514,7 @@
   line-height: 1;
 }
 .kc-chat-send {
+  /* 全圆例外：只有图标的圆形发送钮，没有文字 */
   display: inline-flex;
   flex: none;
   align-items: center;

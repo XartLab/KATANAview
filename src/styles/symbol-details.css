@@ -168,6 +168,7 @@
   font: var(--text-caption) var(--font-sans);
 }
 .kc-sd-track {
+  /* 全圆例外：进度条 */
   position: relative;
   height: 6px;
   border-radius: var(--radius-pill);

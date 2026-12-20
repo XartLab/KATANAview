@@ -128,7 +128,7 @@ if (changed.length === 0) step('vp check（全仓库）', ['exec', 'vp', 'check'
 else if (code.length > 0) step('vp check（改动文件）', ['exec', 'vp', 'check', '--no-error-on-unmatched-pattern'], code)
 else skip('vp check', '没有代码文件改动')
 
-step('结构检查（ls-lint、依赖方向、组件文件、排版）', ['lint:structure'])
+step('结构检查（ls-lint、依赖方向、组件文件、排版、外形）', ['lint:structure'])
 // 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
 step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
