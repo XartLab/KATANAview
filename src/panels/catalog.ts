@@ -949,6 +949,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-strength.title', message: '概念强度' }),
+        'cn-board-strength',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-strength.reference',
+            message: 'KATANA 内置分析工具 · 概念或行业板块的领涨与领跌两榜、板块矩阵、龙头分拆解',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-financials.title', message: '财务分析' }),
         'cn-financials',
         () =>
