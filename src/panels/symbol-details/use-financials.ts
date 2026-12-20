@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
+import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { datasetProvider, knownDataset } from '../../connections/sources/sources'
 import { usePanelHost } from '../kit/host'
@@ -52,6 +53,7 @@ export function useFinancials(symbol: string, clock: () => number): FinancialsDa
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const service = useServiceSources()
+  const auto = usePanelRefresh('details')
   const date = useClockDate(clock)
   const provider = datasetProvider(DATASET, connections, choices)
   const source = provider?.source ?? null
@@ -74,7 +76,7 @@ export function useFinancials(symbol: string, clock: () => number): FinancialsDa
         .then((table) => {
           if (controller.signal.aborted) return
           setLoaded({ key, rows: table.rows, reason: null })
-          const delay = nextFetchDelay(current.spec.refresh, false)
+          const delay = auto ? nextFetchDelay(current.spec.refresh, false) : null
           if (delay !== null) timer = setTimeout(load, delay)
         })
         .catch((error: unknown) => {
@@ -89,8 +91,8 @@ export function useFinancials(symbol: string, clock: () => number): FinancialsDa
       controller.abort()
       clearTimeout(timer)
     }
-    // service：本机服务的数据源清单变了（重连）也重取。
-  }, [key, source, symbol, service])
+    // service：本机服务的数据源清单变了（重连）也重取；auto：自动刷新开关变了重排定时。
+  }, [key, source, symbol, service, auto])
   if (!provider) {
     const known = knownDataset(DATASET)
     return {

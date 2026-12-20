@@ -68,6 +68,7 @@ import {
   type RoutingStore,
 } from './routing.ts'
 import { createArchive } from './archive.ts'
+import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
 import type { DailyArchive } from '../../research/market-data.ts'
@@ -175,6 +176,8 @@ export type AshareOptions = {
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
   daySeries?: SeriesStore
+  /** 实时行情与分钟线的轮询间隔、实时行情开关（#2926，设置页改的，每轮现读）；不给就是默认的 5 秒与 10 秒、开着。 */
+  polling?: PollingSettings
 }
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
@@ -377,8 +380,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     log: options.log,
   })
-  const bars = createBars({ tencent, eastmoney, now: options.now })
-  const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling })
+  const quotes = createQuotes({ tencent, now: options.now, log: options.log, polling: options.polling })
   const datasets = createDatasets({
     tencent,
     latestPackage: packages.latest,

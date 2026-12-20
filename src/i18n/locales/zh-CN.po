@@ -1391,6 +1391,10 @@ msgstr "{seconds} 秒前"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "{shown} 秒"
+msgstr "{shown} 秒"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.notDeclared"
@@ -5565,6 +5569,11 @@ msgstr "会删掉本机存的全部历史，不能恢复；之后再看要重新
 msgid "panel.aliceSession.title"
 msgstr "会话"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "传输压缩"
+msgstr "传输压缩"
+
 #: src/time/zone.ts
 msgid "伦敦"
 msgstr "伦敦"
@@ -6101,8 +6110,21 @@ msgstr "共 {n} 项"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
+msgid "关了不再定时取 A 股行情与分钟线，面板留着最后的值"
+msgstr "关了不再定时取 A 股行情与分钟线，面板留着最后的值"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "关了不再定时取，面板留着最后的值"
+msgstr "关了不再定时取，面板留着最后的值"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
 msgid "关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些"
 msgstr "关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "关了的面板只在打开时取一次"
+msgstr "关了的面板只在打开时取一次"
 
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
@@ -6551,6 +6573,7 @@ msgstr "分时"
 #: src/analysis/adapters/RpsHoverCard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent/agent-trust.ts
+#: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时"
 msgstr "分时"
 
@@ -6558,6 +6581,19 @@ msgstr "分时"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "分时 {0}"
 msgstr "分时 {0}"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "分时与日 K 从本机服务发给页面时压缩，本机使用可以关"
+msgstr "分时与日 K 从本机服务发给页面时压缩，本机使用可以关"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "分时与日 K 发给页面时压缩，本机使用可以关"
+msgstr "分时与日 K 发给页面时压缩，本机使用可以关"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "分时压缩"
+msgstr "分时压缩"
 
 #: src/connections/sources/dataset-names.ts
 msgid "分时数据"
@@ -6615,6 +6651,11 @@ msgstr "分钟"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.minute"
 msgstr "分钟K"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "分钟线间隔"
+msgstr "分钟线间隔"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "切入"
@@ -8214,6 +8255,10 @@ msgstr "品种规格"
 msgid "panel.symbolDetails.title"
 msgstr "品种详情"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "品种详情"
+msgstr "品种详情"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.symbol.details.name"
@@ -9095,6 +9140,11 @@ msgstr "实时"
 msgid "实时检查"
 msgstr "实时检查"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "实时行情"
+msgstr "实时行情"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.quotes"
@@ -9332,6 +9382,15 @@ msgstr "小时线：一天的开盘用第一根的开盘价，股票可能是盘
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "就业"
 msgstr "就业"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "屏幕"
+msgstr "屏幕"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次"
+msgstr "屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次"
 
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
@@ -12416,6 +12475,7 @@ msgid "新股"
 msgstr "新股"
 
 #: src/connections/agent/agent-trust.ts
+#: src/shell/settings/RefreshSettingsPage.tsx
 msgid "新闻"
 msgstr "新闻"
 
@@ -12474,6 +12534,14 @@ msgstr "无异常"
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
 msgstr "日"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "日 K"
+msgstr "日 K"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "日 K 压缩"
+msgstr "日 K 压缩"
 
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
@@ -13059,8 +13127,10 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PROTOCOL}）：请把两边更新到同一个版本"
 
 #. placeholder {0}: reply.status
+#. placeholder {0}: response.status
 #: src/connections/connect/ashare-routing.ts
 #: src/connections/service/local-service.ts
+#: src/connections/service/refresh-settings.ts
 #: src/connections/sources/custom-sources.ts
 #: src/connections/sources/tdx-local.ts
 msgid "本机服务回了 {0}"
@@ -13135,6 +13205,10 @@ msgstr "本机服务没有接受这次修改"
 msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 msgstr "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "本机服务没有数据目录：设置只在这次运行里有效"
+msgstr "本机服务没有数据目录：设置只在这次运行里有效"
+
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 msgstr "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
@@ -13186,6 +13260,10 @@ msgstr "本机服务没连上：{0}"
 #: src/shell/TradeLockToggle.tsx
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改。"
+msgstr "本机服务没连上：连上以后才能看和改。"
 
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改网络设置。"
@@ -14073,6 +14151,7 @@ msgstr "正在装进来并读清单…"
 
 #: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
+#: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "正在读…"
@@ -15274,6 +15353,10 @@ msgstr "涨跌分布（按日）"
 msgid "涨跌分布（按日）"
 msgstr "涨跌分布（按日）"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "涨跌列"
+msgstr "涨跌列"
+
 #: src/connections/agent/agent-trust.ts
 msgid "涨跌家数"
 msgstr "涨跌家数"
@@ -15880,6 +15963,24 @@ msgstr "盘中"
 msgctxt "模板分组短名"
 msgid "盘中"
 msgstr "盘中"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "盘中取分钟线的间隔"
+msgstr "盘中取分钟线的间隔"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "盘中取实时行情的间隔"
+msgstr "盘中取实时行情的间隔"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒"
+msgstr "盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒"
+msgstr "盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -17155,6 +17256,10 @@ msgstr "自选涨跌与波动散点"
 msgid "自选涨跌对波动的散点"
 msgstr "自选涨跌对波动的散点"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "自选热榜"
+msgstr "自选热榜"
+
 #: src/analysis/tools.ts
 msgid "自选的波动与回撤"
 msgstr "自选的波动与回撤"
@@ -17319,6 +17424,20 @@ msgstr "行情"
 msgid "desktop.service.crashed.detail"
 msgstr "行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。"
 
+#: src/shell/settings/settings-pages.ts
+msgid "行情刷新"
+msgstr "行情刷新"
+
+#. js-lingui-explicit-id
+#: packages/service/src/refresh/settings.ts
+msgid "service.refresh.invalid"
+msgstr "行情刷新设置不对：间隔是 3 到 60 之间的整数秒，开关是开或关"
+
+#. js-lingui-explicit-id
+#: packages/service/src/refresh/settings.ts
+msgid "service.refresh.writeFailed"
+msgstr "行情刷新设置没能写到本机"
+
 #: src/connections/sources/service-sources.ts
 msgid "行情回放"
 msgstr "行情回放"
@@ -17378,6 +17497,11 @@ msgstr "行情通道被本机服务拒绝"
 #: src/connections/service/service-link-view.ts
 msgid "行情通道连接中"
 msgstr "行情通道连接中"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "行情间隔"
+msgstr "行情间隔"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -19590,6 +19714,7 @@ msgstr "连不上币安行情（{error}）"
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts
 #: src/connections/service/network-proxy.ts
+#: src/connections/service/refresh-settings.ts
 #: src/connections/service/service-link.ts
 #: src/connections/sources/custom-sources.ts
 #: src/connections/sources/tdx-local.ts
@@ -20381,6 +20506,11 @@ msgstr "面板名称"
 #: src/shell/workspace/workspace-tour.ts
 msgid "面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」。"
 msgstr "面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」。"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "面板自动刷新"
+msgstr "面板自动刷新"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "面板菜单"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/refresh/settings 行情刷新的设置（#2926，refresh/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/ashare/routing A 股能力路由（#1614）、/connections 交易所连接与密钥、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
@@ -10,6 +10,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { MAX_CLIENT_FRAME_BYTES, SUBPROTOCOL, TICKET_SUBPROTOCOL_PREFIX } from '@katanaview/market/wire/protocol'
+import type { CompressKind } from '@katanaview/market/wire/compress'
 import { type HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { WebSocketServer } from 'ws'
 import {
@@ -28,6 +29,8 @@ import { routeConnections, routeCredentials, type ConnectionAdmin, type Credenti
 import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
+import { routeRefresh } from './refresh/admin.ts'
+import type { RefreshStore } from './refresh/settings.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
 import { routeDataHealth } from './data-status/health-route.ts'
@@ -76,6 +79,8 @@ export type ServiceOptions = {
   connectionList?: ConnectionListAdmin
   /** 出网代理的设置接口（#1609），挂在 /network/proxy；不给就没有这一族路由。 */
   network?: NetworkAdmin
+  /** 行情刷新的设置（#2926），挂在 /refresh/settings；也定分时、日 K 的帧压不压。不给就没有这一族路由，压缩按默认（都压）。 */
+  refresh?: RefreshStore
   /** 自带对话（#1915），挂在 /chat；不给就没有这一族路由。 */
   chat?: ChatService
   /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
@@ -178,10 +183,17 @@ export function createService(options: ServiceOptions): Service {
     console.error(message, error instanceof Error ? error.message : ''),
   )
   const maxConnections = tuning.maxConnections ?? MAX_CONNECTIONS
+  const { refresh } = options
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_CLIENT_FRAME_BYTES,
-    perMessageDeflate: false,
+    // 谈成了 permessage-deflate 也只压分时与日 K 的帧（connection.ts 逐帧按设置定），别的帧照旧不压；
+    // 两头都不带上下文（每帧各压各的），一条连接不留压缩窗口。门槛 1 KiB：ws 的默认值，更小的帧压了不划算。
+    perMessageDeflate: {
+      serverNoContextTakeover: true,
+      clientNoContextTakeover: true,
+      threshold: 1024,
+    },
     // 服务回的子协议只有 katana.vN，不回票据。
     handleProtocols: () => SUBPROTOCOL,
   })
@@ -262,6 +274,8 @@ export function createService(options: ServiceOptions): Service {
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
+    const refreshReply = await routeRefresh(options.refresh, request, pathname, decision.role)
+    if (refreshReply) return send(response, refreshReply.status, refreshReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
     // 体检（#2787）在 /data-status 下面，要排在 routeDataStatus 之前（它认整族路径）
@@ -310,6 +324,7 @@ export function createService(options: ServiceOptions): Service {
         ...(credential.principal === MAIN_PRINCIPAL
           ? { watchDerivatives: (symbols: readonly string[]) => derivativesWatch.set(symbols, scope) }
           : {}),
+        ...(refresh ? { compress: (kind: CompressKind) => refresh.get().compress[kind] } : {}),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })

@@ -4,6 +4,7 @@ import { symbolTimeZone } from '@katanaview/market/catalog'
 import { parseFrame } from '@katanaview/market/frames'
 import { timescaleGroupIds, type ChartApi, type TimescaleGroupStyle } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { usePanelRefresh } from '../../../connections/service/use-refresh-settings'
 import { filterParams, newsMarketOf } from '../../kit/news/news-data'
 import { useNewsProvider } from '../../kit/news/use-news-provider'
 import type { PanelContext } from '../../kit/types'
@@ -99,6 +100,7 @@ export function useNewsMarks(
 
   const source = provider?.source ?? null
   const key = `${source}|${symbol}|${market}|${span?.from}|${span?.to}|${filterKey}`
+  const auto = usePanelRefresh('news')
   const currentProvider = useEffectEvent(() => provider)
   useEffect(() => {
     if (!active || !source || !span || market === null) return
@@ -118,7 +120,7 @@ export function useNewsMarks(
         .then(([dayTable, metaTable]) => {
           if (controller.signal.aborted) return
           setLoaded({ key, days: parseNewsDays(dayTable.rows), order: impactOrder(metaTable.rows, market) })
-          if (seconds !== null) timer = setTimeout(load, seconds * 1000)
+          if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
@@ -131,9 +133,9 @@ export function useNewsMarks(
       controller.abort()
       clearTimeout(timer)
     }
-    // filter、span、market 都在 key 里，key 变了才重取
+    // filter、span、market 都在 key 里，key 变了才重取；auto 变了重排定时
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, source, key])
+  }, [active, source, key, auto])
 
   // 画：K 线与新闻都没变、只是窗口动了时，复用「哪天落在哪根」与逐日收盘（变没变按引用判断，见 markCache）。
   const cache = useRef<MarkCache | null>(null)
