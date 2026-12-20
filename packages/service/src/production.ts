@@ -259,7 +259,14 @@ export function createProductionSources({
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
   const pageCalls = createPageCallsService()
-  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  tasks = createTasksService({
+    ...(dataDir ? { dataDir } : {}),
+    chat,
+    inbox,
+    calls: pageCalls,
+    // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
+    channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
+  })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope

@@ -61,6 +61,7 @@ import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs 
 import { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from '@katanaview/market/sim'
 import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
+import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
@@ -122,6 +123,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnPremarketSpecs(),
       ...simCnHistorySpecs(),
       ...simCnCycleSpecs(),
+      ...simCnDigestSpecs(),
       ...simCnEmotionSpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
@@ -246,6 +248,8 @@ export function simAdapter({
         if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
         // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
         if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
+        // 每日数据汇总与今昨对比（sim-ashare-digest.ts）：合成与比较在 Rust。
+        if (isSimCnDigest(dataset)) return querySimCnDigest(clock, dataset, params)
         // 情绪曲线（sim-ashare-emotion.ts）：大面、大肉、压力高度与明细在 Rust 的模拟全市场上算。
         if (isSimCnEmotion(dataset)) return querySimCnEmotion(clock, params)
         if (dataset === 'cn.sentimentHistory' && hasNativeEngine())

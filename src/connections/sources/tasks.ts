@@ -18,6 +18,9 @@ export type TaskTrigger =
 
 export type TaskCaps = { maxSteps: number; maxTokens: number; maxDurationSec: number }
 
+/** 完成后推送（#2774）：off 不推；auto 报告归档后推到 channels（通知渠道的 id）。关掉时选过的渠道留着。 */
+export type TaskPush = { mode: 'off' | 'auto'; channels: string[] }
+
 export type ToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }
 
 export type TaskInput = {
@@ -29,6 +32,7 @@ export type TaskInput = {
   trigger: TaskTrigger
   missed: 'catchUp' | 'skip'
   caps: TaskCaps
+  push: TaskPush
   enabled: boolean
 }
 
@@ -44,6 +48,29 @@ export type RunStep = {
   startedAt: number
   ms: number | null
   isError: boolean | null
+}
+
+/** 报告推到一个渠道的结果（服务的 tasks/runs.ts PushRecord）。 */
+export type PushRecord = {
+  at: number
+  via: 'auto' | 'manual' | 'test'
+  destination: string
+  name: string
+  status: 'sent' | 'failed' | 'silenced' | 'missing' | 'disabled'
+  reason?: string
+  truncated?: { total: number; kept: number; limit: string }
+}
+
+/** 可选的推送渠道（「设置 › 推送渠道」里配的，不含地址）。preset 不限于已知的几种：新加的预设合进来自动能选。 */
+export type PushChannel = { id: string; name: string; preset: string; enabled: boolean; host: string | null }
+
+/** 预览：按一个渠道排好的消息（不发）。 */
+export type PushPreview = {
+  id: string
+  name: string
+  preset: string
+  body: unknown
+  truncated: { total: number; kept: number; limit: string } | null
 }
 
 export type Run = {
@@ -63,6 +90,9 @@ export type Run = {
   steps: RunStep[]
   turns: { tokens: number }[]
   inboxId: string | null
+  /** 这次有报告（推送、预览要用）。 */
+  hasReport: boolean
+  pushes: PushRecord[]
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
@@ -95,8 +125,50 @@ export function parseTask(value: unknown): Task | null {
     trigger: trigger as TaskTrigger,
     missed: value.missed === 'catchUp' ? 'catchUp' : 'skip',
     caps,
+    push: parsePush(value.push),
     enabled: value.enabled !== false,
     createdAt: num(value.createdAt),
+  }
+}
+
+function parsePush(value: unknown): TaskPush {
+  if (!isRecord(value) || !Array.isArray(value.channels)) return { mode: 'off', channels: [] }
+  return {
+    mode: value.mode === 'auto' ? 'auto' : 'off',
+    channels: value.channels.filter((id): id is string => typeof id === 'string'),
+  }
+}
+
+const PUSH_STATUS = ['sent', 'failed', 'silenced', 'missing', 'disabled'] as const
+const PUSH_VIA = ['auto', 'manual', 'test'] as const
+
+function parsePushRecord(value: unknown): PushRecord | null {
+  if (!isRecord(value) || typeof value.destination !== 'string' || typeof value.name !== 'string') return null
+  const status = PUSH_STATUS.find((item) => item === value.status)
+  const via = PUSH_VIA.find((item) => item === value.via)
+  if (!status || !via) return null
+  const cut = value.truncated
+  return {
+    at: num(value.at),
+    via,
+    destination: value.destination,
+    name: value.name,
+    status,
+    ...(typeof value.reason === 'string' ? { reason: value.reason } : {}),
+    ...(isRecord(cut) && typeof cut.total === 'number' && typeof cut.kept === 'number' && typeof cut.limit === 'string'
+      ? { truncated: { total: cut.total, kept: cut.kept, limit: cut.limit } }
+      : {}),
+  }
+}
+
+function parseChannel(value: unknown): PushChannel | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.name !== 'string') return null
+  return {
+    id: value.id,
+    name: value.name,
+    preset: typeof value.preset === 'string' ? value.preset : '',
+    enabled: value.enabled !== false,
+    host: typeof value.host === 'string' ? value.host : null,
   }
 }
 
@@ -124,13 +196,21 @@ export function parseRun(value: unknown): Run | null {
     steps,
     turns: Array.isArray(value.turns) ? (value.turns as Run['turns']) : [],
     inboxId: typeof value.inboxId === 'string' ? value.inboxId : null,
+    hasReport: value.hasReport === true || typeof value.report === 'string',
+    pushes: Array.isArray(value.pushes) ? value.pushes.flatMap((item) => parsePushRecord(item) ?? []) : [],
   }
 }
 
 /** 服务里等页面执行的一个调用。 */
 export type PageCall = { callId: string; caller: ToolCaller; name: string; args: unknown; unattended: boolean }
 
-export type TasksView = { tasks: Task[]; runs: Run[] }
+export type TasksView = {
+  tasks: Task[]
+  runs: Run[]
+  /** 可选的通知渠道；pushAvailable 为 false 是这个服务范围没有通知渠道（测试车道）。 */
+  channels: PushChannel[]
+  pushAvailable: boolean
+}
 export type TaskResult<T> = { ok: true; value: T } | { ok: false; field?: string; status: number }
 
 export function createTasksClient(
@@ -181,6 +261,8 @@ export function createTasksClient(
       return {
         tasks: data.tasks.flatMap((task) => parseTask(task) ?? []),
         runs: data.runs.flatMap((run) => parseRun(run) ?? []),
+        channels: Array.isArray(data.channels) ? data.channels.flatMap((item) => parseChannel(item) ?? []) : [],
+        pushAvailable: data.pushAvailable === true,
       }
     },
     create: (input: TaskInput) => send('/tasks', { method: 'POST', body: body(input) }, (data) => parseTask(data.task)),
@@ -199,6 +281,37 @@ export function createTasksClient(
     rerun: (runId: string) =>
       send(`/tasks/runs/${encodeURIComponent(runId)}/rerun`, { method: 'POST', body: '{}' }, (data) =>
         parseRun(data.run),
+      ),
+    /** 把这次的报告推到选的渠道（test：表单里的「测试发送」）；等各渠道有结果才回，结果在 run.pushes。 */
+    push: (runId: string, channels: readonly string[], test = false) =>
+      send(
+        `/tasks/runs/${encodeURIComponent(runId)}/push`,
+        { method: 'POST', body: JSON.stringify({ channels, ...(test ? { test: true } : {}) }) },
+        (data) => parseRun(data.run),
+      ),
+    /** 按渠道排好的消息，不发；taskName 是表单里正在改的名字（标题用它）。 */
+    preview: (runId: string, channels: readonly string[], taskName?: string) =>
+      send(
+        `/tasks/runs/${encodeURIComponent(runId)}/preview`,
+        { method: 'POST', body: JSON.stringify({ channels, ...(taskName ? { taskName } : {}) }) },
+        (data): PushPreview[] | null =>
+          Array.isArray(data.messages)
+            ? data.messages.flatMap((item): PushPreview[] =>
+                isRecord(item) && typeof item.id === 'string' && typeof item.name === 'string'
+                  ? [
+                      {
+                        id: item.id,
+                        name: item.name,
+                        preset: typeof item.preset === 'string' ? item.preset : '',
+                        body: item.body,
+                        truncated: isRecord(item.truncated)
+                          ? (item.truncated as NonNullable<PushPreview['truncated']>)
+                          : null,
+                      },
+                    ]
+                  : [],
+              )
+            : null,
       ),
     /** 取走服务里等页面执行的调用（每个调用只交给一个窗口）；读不到是空。 */
     pageCalls: async (): Promise<PageCall[]> => {

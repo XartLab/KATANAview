@@ -897,6 +897,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-daily-digest.title', message: '每日数据汇总' }),
+        'cn-daily-digest',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-daily-digest.reference',
+            message:
+              'KATANA 内置分析工具 · 一个交易日一行的涨跌家数、涨停跌停、炸板率、赚钱效应、成交额、新高新低、三大指数、温度与前三题材，题材点开看个股、导出通达信板块',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-close-compare.title', message: '今昨对比' }),
+        'cn-close-compare',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-close-compare.reference',
+            message:
+              'KATANA 内置分析工具 · 今天与上一交易日的指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度并排，带差值与好坏',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-similar-days.title', message: '历史上类似的日子' }),
         'cn-similar-days',
         () =>

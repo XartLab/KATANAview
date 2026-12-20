@@ -63,6 +63,8 @@ const ARCHIVE_BASED = [
   'cn.emotionStocks',
   'cn.boardMembers',
   'cn.sentimentHistory',
+  'cn.dailyDigest',
+  'cn.closeCompare',
 ]
 
 let fake: FakeAshare | undefined

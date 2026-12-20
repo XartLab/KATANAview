@@ -91,10 +91,13 @@ type NativeModule = {
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
+  ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
+  ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
   ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
   ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
+  ashareDailyBasics(closes: Float64Array, volumes: Float64Array, prevs: Float64Array): AshareDailyBasics
   ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
   ashareSealEvents(points: AshareSealPoint[], dropRatio?: number): AshareSealEvent[]
   NativeSealTracker: new (dropRatio?: number) => AshareSealTracker
@@ -420,6 +423,21 @@ export const ashareSumByClock = (a: readonly AshareCumPoint[], b: readonly Ashar
   native().ashareSumByClock([...a], [...b])
 export const ashareTurnoverProjection = (today: AshareCumDay, history: readonly AshareCumDay[]): AshareTurnoverRow[] =>
   native().ashareTurnoverProjection(today, [...history])
+// 日线基础读数（Rust 侧 src/ashare/basics.rs）：逐根的 5、20 日涨幅（小数）、5 日量比、RSI14；空是 NaN。
+
+export type AshareDailyBasics = {
+  momentum5: Float64Array
+  momentum20: Float64Array
+  volumeRatio5: Float64Array
+  rsi14: Float64Array
+}
+
+/** 收盘、成交量、交易所口径的前收（没有就全填 NaN）三列等长，NaN 是那天没有行情。 */
+export const ashareDailyBasics = (
+  closes: Float64Array,
+  volumes: Float64Array,
+  prevs: Float64Array,
+): AshareDailyBasics => native().ashareDailyBasics(closes, volumes, prevs)
 // 封板盘口（Rust 侧 src/ashare/seal.rs）：用五档判真封 / 假封、封单量与额，认首封、骤减、开板、回封。量是股，额是元。
 
 export type AshareSealSide = 'up' | 'down'
@@ -587,3 +605,53 @@ export const ashareEvents = (
   window: { from: string; to: string },
   anchor: string,
 ): AshareEvent[] => native().ashareEvents(raw.map(bareEvent), [...tradingDays], window.from, window.to, anchor)
+// 每日数据汇总与今昨对比（Rust 侧 src/ashare/digest.rs）：百分比是 %，差值是百分点。
+
+export type AshareDigestDay = {
+  date: string
+  rising?: number | null
+  unchanged?: number | null
+  falling?: number | null
+  limitUp?: number | null
+  limitDown?: number | null
+  broken?: number | null
+  sealRate?: number | null
+  maxStreak?: number | null
+  prevLimitUpChange?: number | null
+  amount?: number | null
+  newHigh100?: number | null
+  newLow100?: number | null
+  shChange?: number | null
+  szChange?: number | null
+  cybChange?: number | null
+  emotionScore?: number | null
+  themes: { name: string; count?: number | null }[]
+  missing: string[]
+  /** 输出才有：炸板率与成交额较前日（%）。 */
+  brokenRate?: number | null
+  amountChange?: number | null
+}
+export type AshareCompareItem = {
+  key: string
+  kind: 'count' | 'percent' | 'amount' | 'score'
+  higher: 'better' | 'worse' | 'neutral'
+  today?: number | null
+  before?: number | null
+  delta?: number | null
+  ratio?: number | null
+  verdict?: 'better' | 'worse' | 'flat' | 'neutral' | null
+}
+
+const bareDay = (day: AshareDigestDay): AshareDigestDay => ({
+  ...(Object.fromEntries(
+    Object.entries(day)
+      .filter(([, v]) => typeof v !== 'number' || Number.isFinite(v))
+      .filter(([, v]) => v !== null),
+  ) as AshareDigestDay),
+  themes: day.themes.map((theme) => (theme.count == null ? { name: theme.name } : theme)),
+})
+
+export const ashareDailyDigest = (history: readonly AshareDigestDay[], end: string, keep: number) =>
+  native().ashareDailyDigest(history.map(bareDay), end, keep)
+export const ashareCloseCompare = (history: readonly AshareDigestDay[], end: string) =>
+  native().ashareCloseCompare(history.map(bareDay), end)

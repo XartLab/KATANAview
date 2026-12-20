@@ -20,6 +20,8 @@ describe('给 Agent 看的分析工具说明', () => {
       'TurnoverForecast',
       'EmotionCurves',
       'CnEvents',
+      'DailyDigest',
+      'CloseCompare',
     ]
     for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
       expect(guide).toContain(`- ${name}：`)

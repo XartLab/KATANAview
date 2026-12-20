@@ -145,23 +145,171 @@ export function formatCnAmount(value: number | null): string {
   return value.toFixed(0)
 }
 
-/** 可以按范围过滤的列：收盘价（元）、涨跌幅（%）、成交额（输入的单位是亿元），以及脚本的每个输出。 */
-export type RangeColumn = 'close' | 'change' | 'amount' | `out${number}`
+// 基础过滤（#2846，TSP S08；字段、单位、分组照 tick-stock-panel ee36b0f frontend/src/components/screener/ScreenerFilter.tsx 的
+// BUILTIN_FILTER_FIELDS，MIT，2026-12-15 读，只照口径）：行情（收盘、涨跌幅、5 / 20 日涨幅、连板数）、成交与规模（成交额、换手率、量比、
+// 总市值、流通市值）、指标（RSI14）。TSP 还有 60 日涨幅与「权重」，这一版不做（对齐卡只列了这几项）。
+// 5 / 20 日涨幅、量比、RSI14、连板数是服务按日线算的（数据层 ashare/basics.rs 与市场包 cn-limit-streak.ts，随扫描结果的 basics 交回）；
+// 换手率、总市值、流通市值要股本，股本由全市场快照（cn.snapshot）推：总股本 = 快照的总市值 ÷ 快照的最新价，流通股本同理。
+// 跟 TSP 不同：缺数据的格子是「—」并写原因（TSP 把连板数缺值当 0）；范围设了一端，这一列没有值的行不留。
+
+/** 基础字段，按分组排好（界面照这个次序画）。 */
+export const BASIC_FIELDS = [
+  'close',
+  'change',
+  'momentum5',
+  'momentum20',
+  'limitStreak',
+  'amount',
+  'turnover',
+  'volumeRatio',
+  'marketCap',
+  'floatCap',
+  'rsi14',
+] as const
+export type BasicField = (typeof BASIC_FIELDS)[number]
+export const FIELD_GROUPS = ['quote', 'size', 'indicator'] as const
+export type FieldGroup = (typeof FIELD_GROUPS)[number]
+export const GROUP_OF: Record<BasicField, FieldGroup> = {
+  close: 'quote',
+  change: 'quote',
+  momentum5: 'quote',
+  momentum20: 'quote',
+  limitStreak: 'quote',
+  amount: 'size',
+  turnover: 'size',
+  volumeRatio: 'size',
+  marketCap: 'size',
+  floatCap: 'size',
+  rsi14: 'indicator',
+}
+/** 范围框里的单位（输入就是这个单位）：元、%、亿元、板；量比与 RSI 没有单位。 */
+export type FieldUnit = 'yuan' | 'percent' | 'yi' | 'boards' | null
+export const UNIT_OF: Record<BasicField, FieldUnit> = {
+  close: 'yuan',
+  change: 'percent',
+  momentum5: 'percent',
+  momentum20: 'percent',
+  limitStreak: 'boards',
+  amount: 'yi',
+  turnover: 'percent',
+  volumeRatio: null,
+  marketCap: 'yi',
+  floatCap: 'yi',
+  rsi14: null,
+}
+
+/** 可以按范围过滤的列：基础字段，以及脚本的每个输出。 */
+export type RangeColumn = BasicField | `out${number}`
 export const AMOUNT_UNIT = 1e8
 
-/** 一列在一行上的数；没有值是 null。amount 已经换成「亿」。 */
-export function columnValue(row: ScanHit, column: RangeColumn): number | null {
-  if (column === 'close') return row.last.close
-  if (column === 'change') return changePercent(row.last)
-  if (column === 'amount') return row.last.amount === null ? null : row.last.amount / AMOUNT_UNIT
-  return row.values[Number(column.slice(3))] ?? null
+/** 一只票的股本（股）与换手率（%），由全市场快照推出来；快照里这一项是空的是 null。 */
+export type Shares = { total: number | null; float: number | null; turnoverRate: number | null }
+/**
+ * 快照取到了什么：pending 还在取；missing 取不到（reason 是服务给的原因或「没有连接提供」）；
+ * ready 是每只票的股本与快照所在的交易日（北京时间，换手率只对这一天）。
+ */
+export type ShareData =
+  | { status: 'pending' }
+  | { status: 'missing'; reason: string }
+  | { status: 'ready'; byRef: ReadonlyMap<string, Shares>; day: string }
+
+const BEIJING = 8 * 3_600_000
+/** 时刻 → 北京时间的日期（日线的时间是那天 0 点，UTC 或北京都落在同一天）。 */
+export const beijingDay = (time: number) => new Date(time + BEIJING).toISOString().slice(0, 10)
+
+const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+/** 由快照的行推股本：总股本 = 总市值 ÷ 最新价，流通股本 = 流通市值 ÷ 最新价；最新价不大于 0 或市值是空的就不知道。 */
+export function sharesOf(rows: readonly Record<string, unknown>[]): Map<string, Shares> {
+  const out = new Map<string, Shares>()
+  for (const row of rows) {
+    if (typeof row.symbol !== 'string') continue
+    const last = finite(row.last)
+    const cap = finite(row.marketCap)
+    const floatCap = finite(row.floatMarketCap)
+    const priced = last !== null && last > 0
+    out.set(row.symbol, {
+      total: priced && cap !== null && cap > 0 ? cap / last : null,
+      float: priced && floatCap !== null && floatCap > 0 ? floatCap / last : null,
+      turnoverRate: finite(row.turnoverRate),
+    })
+  }
+  return out
+}
+
+/**
+ * 格子为什么是空的：notDaily 不是日线扫描；short 日线不够长、窗口里停牌或缺日（量比还有当天量为 0）；notAshare 不是 A 股（没有涨跌停规则）；
+ * noPrevClose 没有前收；noAmount 数据源没给成交额；snapshotPending / snapshotMissing 快照还在取、取不到；
+ * noEngine 服务没有原生数据层；notInSnapshot 快照里没有这只票或这一项（ETF、指数、停牌）；otherDay 快照不是这根 K 线那天的（换手率只对快照那天）。
+ */
+export type MissingReason =
+  | 'notDaily'
+  | 'short'
+  | 'notAshare'
+  | 'noEngine'
+  | 'noPrevClose'
+  | 'noAmount'
+  | 'snapshotPending'
+  | 'snapshotMissing'
+  | 'notInSnapshot'
+  | 'otherDay'
+
+export type Cell = { value: number; why?: undefined } | { value: null; why: MissingReason }
+
+const has = (value: number | null | undefined, why: MissingReason): Cell =>
+  value === null || value === undefined || !Number.isFinite(value) ? { value: null, why } : { value }
+
+/** 一个基础字段在一行上的数（已换成范围框的单位：% 是百分数、亿是亿元），没有值时带原因。 */
+export function basicCell(row: ScanHit, field: BasicField, shares: ShareData): Cell {
+  switch (field) {
+    case 'close':
+      return { value: row.last.close }
+    case 'change':
+      return has(changePercent(row.last), 'noPrevClose')
+    case 'amount':
+      return has(row.last.amount === null ? null : row.last.amount / AMOUNT_UNIT, 'noAmount')
+  }
+  if (
+    field === 'momentum5' ||
+    field === 'momentum20' ||
+    field === 'volumeRatio' ||
+    field === 'rsi14' ||
+    field === 'limitStreak'
+  ) {
+    const basics = row.basics
+    if (!basics) return { value: null, why: 'notDaily' }
+    if (field === 'limitStreak') return has(basics.limitStreak, 'notAshare')
+    if (basics.noEngine) return { value: null, why: 'noEngine' }
+    if (field === 'volumeRatio') return has(basics.volumeRatio5, 'short')
+    if (field === 'rsi14') return has(basics.rsi14, 'short')
+    const growth = field === 'momentum5' ? basics.momentum5 : basics.momentum20
+    return has(growth === null ? null : growth * 100, 'short')
+  }
+  if (shares.status === 'pending') return { value: null, why: 'snapshotPending' }
+  if (shares.status === 'missing') return { value: null, why: 'snapshotMissing' }
+  const found = shares.byRef.get(row.symbol)
+  if (!found) return { value: null, why: 'notInSnapshot' }
+  if (field === 'turnover') {
+    if (beijingDay(row.time) !== shares.day) return { value: null, why: 'otherDay' }
+    return has(found.turnoverRate, 'notInSnapshot')
+  }
+  const count = field === 'marketCap' ? found.total : found.float
+  return has(count === null ? null : (row.last.close * count) / AMOUNT_UNIT, 'notInSnapshot')
+}
+
+const NO_SHARES: ShareData = { status: 'pending' }
+
+/** 一列在一行上的数；没有值是 null。基础字段换成范围框的单位，脚本输出是原值。 */
+export function columnValue(row: ScanHit, column: RangeColumn, shares: ShareData = NO_SHARES): number | null {
+  if (column.startsWith('out')) return row.values[Number(column.slice(3))] ?? null
+  return basicCell(row, column as BasicField, shares).value
 }
 
 /** 数值范围：min、max 都可以空；两端都含。 */
 export type RangeFilter = { column: RangeColumn; min: number | null; max: number | null }
 
 const isColumn = (value: unknown): value is RangeColumn =>
-  value === 'close' || value === 'change' || value === 'amount' || (typeof value === 'string' && /^out\d+$/.test(value))
+  (BASIC_FIELDS as readonly unknown[]).includes(value) || (typeof value === 'string' && /^out\d+$/.test(value))
 const numOrNull = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
 /** 面板设置里存的范围（JSON 文本）；坏的项丢掉，同一列只留一条。 */
@@ -175,20 +323,28 @@ export function parseRanges(text: unknown): RangeFilter[] {
   }
   if (!Array.isArray(raw)) return []
   const seen = new Set<string>()
-  return raw.slice(0, MAX_CONDITIONS + 3).flatMap((item): RangeFilter[] => {
+  return raw.slice(0, MAX_CONDITIONS + BASIC_FIELDS.length).flatMap((item): RangeFilter[] => {
     if (!isRecord(item) || !isColumn(item.column) || seen.has(item.column)) return []
     seen.add(item.column)
     return [{ column: item.column, min: numOrNull(item.min), max: numOrNull(item.max) }]
   })
 }
 
+/** 设了至少一端的范围。 */
+export const activeRanges = (ranges: readonly RangeFilter[]) =>
+  ranges.filter((range) => range.min !== null || range.max !== null)
+
 /** 全部范围都满足才留；这一列没有值的行，范围设了任何一端就不留（缺值不算在范围里）。 */
-export function applyRanges(rows: readonly ScanHit[], ranges: readonly RangeFilter[]): ScanHit[] {
-  const active = ranges.filter((range) => range.min !== null || range.max !== null)
+export function applyRanges(
+  rows: readonly ScanHit[],
+  ranges: readonly RangeFilter[],
+  shares: ShareData = NO_SHARES,
+): ScanHit[] {
+  const active = activeRanges(ranges)
   if (active.length === 0) return [...rows]
   return rows.filter((row) =>
     active.every((range) => {
-      const value = columnValue(row, range.column)
+      const value = columnValue(row, range.column, shares)
       if (value === null) return false
       return (range.min === null || value >= range.min) && (range.max === null || value <= range.max)
     }),

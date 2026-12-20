@@ -66,6 +66,14 @@ describe('全市场日线存档的读口', () => {
     expect(fresh.ok && fresh.gaps).toBe(0)
   })
 
+  it('bars：每根带交易所口径的前收；跟前一根之间缺了日子的那根记 gapBefore（日线基础读数跨缺口不给数，#2846）', async () => {
+    const found = await archive.bars('600001.XSHG', null, 10)
+    expect(found.ok && found.bars.map((bar) => bar.prevClose)).toEqual([10, 10.5, 11, 11.2])
+    expect(found.ok && found.bars.map((bar) => bar.gapBefore ?? false)).toEqual([false, false, false, true])
+    const stopped = await archive.bars('600002.XSHG', null, 10)
+    expect(stopped.ok && stopped.bars.map((bar) => bar.gapBefore ?? false)).toEqual([false, false, true])
+  })
+
   it('bars：asOf 那天这只票没有行情是 not_in_archive（ETF、指数、停牌），不拿前一天顶', async () => {
     expect(await archive.bars('600002.XSHG', '2026-11-12', 10)).toMatchObject({ ok: false, error: 'not_in_archive' })
     expect(await archive.bars('510300.XSHG', null, 10)).toMatchObject({ ok: false, error: 'not_in_archive' })

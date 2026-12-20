@@ -27,6 +27,7 @@ import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
+import { createDigestComponents } from './digest-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
 import { createSealBookComponents } from './seal-book-catalog'
@@ -465,5 +466,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createEmotionCurvesComponents(env),
     // A 股事件日历（CnEvents）：登记与实现在 cn-events-catalog.tsx。
     ...createCnEventsComponents(env),
+    // 每日数据汇总与今昨对比（DailyDigest、CloseCompare）：登记在 digest-catalog.tsx。
+    ...createDigestComponents(env),
   ]
 }
