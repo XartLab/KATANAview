@@ -20397,10 +20397,6 @@ msgstr "飙升榜"
 msgid "飙升榜"
 msgstr "飙升榜"
 
-#: src/ui/ChannelMark.tsx
-msgid "飞"
-msgstr "飞"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "首封"

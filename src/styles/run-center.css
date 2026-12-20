@@ -780,8 +780,7 @@ label.kc-run-field {
   border: 1px solid var(--line-200);
 }
 .kc-chan-mark[data-preset='feishu'] {
-  background: #3370ff;
-  color: #fff;
+  background: #fff;
 }
 .kc-chan-mark[data-preset='discord'] {
   background: #5865f2;
@@ -847,7 +846,7 @@ label.kc-run-field {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px 4px 4px;
+  padding: 4px 8px 4px 4px;
   border: 1px solid var(--line-100);
   border-radius: 999px;
   background: transparent;
