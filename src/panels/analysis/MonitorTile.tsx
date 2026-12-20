@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { ChipGroup } from '@katana-ui/react'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import { Inbox } from 'lucide-react'
@@ -48,8 +49,10 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
   const mirror = useAlertMirror()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
-  const priceText = (ref: string, value: number) =>
-    formatPrice(value, { precision: directory?.byRef.get(ref)?.precision ?? null })
+  const priceText = (ref: string, value: number) => {
+    const instrument = directory?.byRef.get(ref)
+    return formatPrice(value, { precision: instrument ? pricePrecision(instrument) : null })
+  }
   const [tick, setTick] = useState(() => now())
   useEffect(() => {
     const timer = setInterval(() => setTick(now()), TICK_MS)

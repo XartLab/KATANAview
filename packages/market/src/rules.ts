@@ -107,7 +107,7 @@ function tradingDaysBetween(from: string, to: string, calendar?: string): number
   return count
 }
 
-const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolean => {
+const matches = (layer: RuleLayer, instrument: PricedInstrument, date: string): boolean => {
   const { when } = layer
   if (when.venues && !when.venues.includes(instrument.venue)) return false
   if (when.boards && (!instrument.board || !when.boards.includes(instrument.board))) return false
@@ -123,7 +123,7 @@ const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolea
  * 这个品种在这一刻（毫秒时间戳）适用的规则：交易所默认值，叠板块 / 标记 / 类别的分层，再叠数据源给的品种覆盖；
  * 新上市前几个交易日不设涨跌幅。交易所没有规则（加密货币交易所等）时是 null，调用方当「没有这些规则」处理。
  */
-export function rulesFor(instrument: Instrument, time: number): TradingRules | null {
+export function rulesFor(instrument: PricedInstrument, time: number): TradingRules | null {
   const base = venueById(instrument.venue)?.rules
   if (!base) return null
   const { date } = localClock(time, base.timeZone)
@@ -142,6 +142,24 @@ const decimals = (step: number) => {
   const text = String(step)
   const dot = text.indexOf('.')
   return dot < 0 ? 0 : text.length - dot - 1
+}
+
+/** 价格精度要读的品种字段（图表的 PriceGrid 只带这些也能算）。 */
+export type PricedInstrument = Pick<Instrument, 'venue' | 'precision' | 'tickSize'> &
+  Partial<Pick<Instrument, 'board' | 'flags' | 'kind' | 'rules' | 'listedOn'>>
+
+/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）与数据源的品种覆盖盖过目录里的；交易所没有规则的用目录的。 */
+export const tickSizeOf = (instrument: PricedInstrument, at: number = Date.now()): number =>
+  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
+
+/**
+ * 价格显示几位小数，全应用只从这里取：有交易规则的场所（A 股）按规则里的最小变动价位推（ETF 0.001 → 3 位、股票 0.01 → 2 位），
+ * 数据源目录写的 precision 不算数（自定义源、通达信目录给 ETF 写 2 位也照 3 位显示）；没有规则的场所（加密等）用目录的 precision：
+ * 那边精度与最小价位本来就不一一对应（币安有的合约精度 2、最小价位 0.1）。新出口忘了接，src/panels/price-precision.test.ts 会红。
+ */
+export function pricePrecision(instrument: PricedInstrument, at: number = Date.now()): number {
+  const rules = rulesFor(instrument, at)
+  return rules?.tickSize ? decimals(rules.tickSize) : instrument.precision
 }
 
 /**

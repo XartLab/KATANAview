@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
@@ -103,7 +104,7 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       unit={amountUnitOf(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}

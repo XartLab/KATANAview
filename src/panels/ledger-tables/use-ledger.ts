@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connect/connection'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
@@ -76,7 +77,10 @@ export function useInstrumentPlaces(): PlacesOf {
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   return useMemo(
-    () => (instrument) => placesFor(specs.get(instrument), directory?.byRef.get(instrument)?.precision ?? null),
+    () => (instrument) => {
+      const listed = directory?.byRef.get(instrument)
+      return placesFor(specs.get(instrument), listed ? pricePrecision(listed) : null)
+    },
     [specs, directory],
   )
 }
