@@ -6364,6 +6364,11 @@ msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水
 msgid "最近使用 {0}"
 msgstr "最近使用 {0}"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "最近发出的推送：发到哪个渠道、成没成功、失败的原因"
+msgstr "最近发出的推送：发到哪个渠道、成没成功、失败的原因"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "最近处理的"
@@ -6384,6 +6389,11 @@ msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "最近用过"
 msgstr "最近用过"
+
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "最近的推送"
+msgstr "最近的推送"
 
 #: src/analysis/RawDataView.tsx
 msgid "最近错误"
@@ -8060,6 +8070,11 @@ msgstr "启动时自动连接"
 msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
+msgstr "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -11555,6 +11570,10 @@ msgstr "推算"
 msgid "推荐"
 msgstr "推荐"
 
+#: src/shell/settings/settings-pages.ts
+msgid "推送渠道"
+msgstr "推送渠道"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "提交订单"
 msgstr "提交订单"
@@ -11623,6 +11642,10 @@ msgstr "提醒"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.notFound"
 msgstr "提醒不存在"
+
+#: src/shell/settings/settings-pages.ts
+msgid "提醒与通知"
+msgstr "提醒与通知"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -12034,6 +12057,10 @@ msgstr "数据"
 #: src/panels/catalog.ts
 msgid "panel.dataStatus.title"
 msgstr "数据"
+
+#: src/shell/settings/settings-pages.ts
+msgid "数据与扩展"
+msgstr "数据与扩展"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -13958,6 +13985,10 @@ msgstr "正在读…"
 msgid "正在读新权限…"
 msgstr "正在读新权限…"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "正在读通知渠道"
+msgstr "正在读通知渠道"
+
 #: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
@@ -14751,6 +14782,10 @@ msgstr "没有连上本机服务：自带助手跑在本机服务里"
 msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
 msgstr "没有连上本机服务：连接存在本机服务里，先启动或连上它"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "没有连上本机服务：通知渠道跑在本机服务里"
+msgstr "没有连上本机服务：通知渠道跑在本机服务里"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "没有连上本机服务。"
 msgstr "没有连上本机服务。"
@@ -15296,6 +15331,10 @@ msgstr "清除：{0}"
 msgid "清除筛选"
 msgstr "清除筛选"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "渠道与推送记录"
+msgstr "渠道与推送记录"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.hkex.mark"
@@ -15633,6 +15672,10 @@ msgstr "画图 Worker"
 #: src/shell/menus/QuickSearch.tsx
 msgid "画图工具"
 msgstr "画图工具"
+
+#: src/shell/settings/settings-pages.ts
+msgid "界面与操作"
+msgstr "界面与操作"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -19377,6 +19420,10 @@ msgstr "连"
 msgid "service.network.test.response"
 msgstr "连上了，但回来的不是 OKX 的时间接口"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "连上本机服务以后才有记录"
+msgstr "连上本机服务以后才有记录"
+
 #: src/connections/connect/connection-view.ts
 msgid "连不上"
 msgstr "连不上"
@@ -19802,6 +19849,11 @@ msgstr "通用"
 msgctxt "模板分组短名"
 msgid "通用"
 msgstr "通用"
+
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "通知渠道"
+msgstr "通知渠道"
 
 #: src/shell/connections/CapabilityTable.tsx
 #: src/shell/connections/ProbeMatrix.tsx

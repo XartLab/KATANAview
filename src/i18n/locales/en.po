@@ -6364,6 +6364,11 @@ msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block
 msgid "最近使用 {0}"
 msgstr ""
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "最近发出的推送：发到哪个渠道、成没成功、失败的原因"
+msgstr "Recent pushes: which channel, whether it went through, and why it failed"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "Recently handled"
@@ -6384,6 +6389,11 @@ msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "最近用过"
 msgstr "Recently used"
+
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "最近的推送"
+msgstr "Recent pushes"
 
 #: src/analysis/RawDataView.tsx
 msgid "最近错误"
@@ -8060,6 +8070,11 @@ msgstr "Connect automatically on startup"
 msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
+msgstr "Where alerts go: Feishu, Discord, Telegram or a generic JSON URL; enabled channels automatically receive every alert that needs action"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -11555,6 +11570,10 @@ msgstr "derived"
 msgid "推荐"
 msgstr "Recommended"
 
+#: src/shell/settings/settings-pages.ts
+msgid "推送渠道"
+msgstr "Push channels"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "提交订单"
 msgstr "Submit order"
@@ -11623,6 +11642,10 @@ msgstr "Alerts"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.notFound"
 msgstr "Alert not found"
+
+#: src/shell/settings/settings-pages.ts
+msgid "提醒与通知"
+msgstr "Alerts and notifications"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -12034,6 +12057,10 @@ msgstr "Data"
 #: src/panels/catalog.ts
 msgid "panel.dataStatus.title"
 msgstr "Data"
+
+#: src/shell/settings/settings-pages.ts
+msgid "数据与扩展"
+msgstr "Data and extensions"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -13958,6 +13985,10 @@ msgstr "Loading…"
 msgid "正在读新权限…"
 msgstr "Reading the new permissions…"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "正在读通知渠道"
+msgstr "Reading notification channels…"
+
 #: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
@@ -14751,6 +14782,10 @@ msgstr ""
 msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
 msgstr "Not connected to the local service: connections are stored there, so start it or connect to it first"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "没有连上本机服务：通知渠道跑在本机服务里"
+msgstr "Can't reach the local service: notification channels run in it"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "没有连上本机服务。"
 msgstr ""
@@ -15296,6 +15331,10 @@ msgstr "Clear: {0}"
 msgid "清除筛选"
 msgstr "Clear filters"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "渠道与推送记录"
+msgstr "Channels and push log"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.hkex.mark"
@@ -15633,6 +15672,10 @@ msgstr "Paint worker"
 #: src/shell/menus/QuickSearch.tsx
 msgid "画图工具"
 msgstr "Drawing tool"
+
+#: src/shell/settings/settings-pages.ts
+msgid "界面与操作"
+msgstr "Interface and controls"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -19377,6 +19420,10 @@ msgstr ""
 msgid "service.network.test.response"
 msgstr "Connected, but the reply is not the OKX time endpoint"
 
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+msgid "连上本机服务以后才有记录"
+msgstr "Records appear once the local service is connected"
+
 #: src/connections/connect/connection-view.ts
 msgid "连不上"
 msgstr "Can't connect"
@@ -19802,6 +19849,11 @@ msgstr "General"
 msgctxt "模板分组短名"
 msgid "通用"
 msgstr "General"
+
+#: src/shell/alerts/ChannelsSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "通知渠道"
+msgstr "Notification channels"
 
 #: src/shell/connections/CapabilityTable.tsx
 #: src/shell/connections/ProbeMatrix.tsx

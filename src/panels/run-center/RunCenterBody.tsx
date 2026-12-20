@@ -164,7 +164,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
       {hosted && idle && <ConnectSuggestion provider="engine" ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted && <MonitorView engineIdle={idleKind} />}
+      {hosted && (
+        <MonitorView
+          engineIdle={idleKind}
+          onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
+        />
+      )}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">

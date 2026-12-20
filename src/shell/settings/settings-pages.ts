@@ -11,11 +11,13 @@ import {
   Package,
   Palette,
   PanelTop,
+  Send,
   SlidersHorizontal,
   Volume2,
 } from 'lucide-react'
 import { sourceText } from '../../i18n/names'
 import { AlertSettingsPage } from '../alerts/AlertSettingsPage'
+import { ChannelsSettingsPage } from '../alerts/ChannelsSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
@@ -30,10 +32,11 @@ import type { SettingsPage } from './settings-types'
 import type { SearchItem, SettingsSearchable } from './settings-search'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「网络」「快捷键」；没有内容的页不放入口（#155）。
+// 页按 group 分组、同组挨着排，左栏在每组第一页上方写组名（#2920）；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'general',
+    group: msg`界面与操作`,
     title: msg`通用`,
     icon: SlidersHorizontal,
     items: [
@@ -49,79 +52,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     Page: GeneralSettingsPage,
   },
   {
-    id: 'sound',
-    title: msg`声音`,
-    icon: Volume2,
-    items: [
-      {
-        id: 'master',
-        title: msg`提示音`,
-        description: msg({
-          message: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧',
-          context: 'tooltip',
-        }),
-      },
-      { id: 'volume', title: msg`音量`, description: msg({ message: '提示音的大小', context: 'tooltip' }) },
-      { id: 'preview', title: msg`试听`, description: msg({ message: '试听提醒与各档轻提醒', context: 'tooltip' }) },
-      {
-        id: 'events',
-        title: msg`按事件`,
-        description: msg({
-          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
-          context: 'tooltip',
-        }),
-      },
-    ],
-    Page: SoundSettingsPage,
-  },
-  {
-    id: 'alerts',
-    title: msg`提醒`,
-    icon: Bell,
-    items: [
-      {
-        id: 'lineColor',
-        title: msg`提醒线颜色`,
-        description: msg({ message: '图上提醒线的颜色，默认跟主题的琥珀色', context: 'tooltip' }),
-      },
-      {
-        id: 'onlyActive',
-        title: msg`只画生效的提醒`,
-        description: msg({ message: '关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些', context: 'tooltip' }),
-      },
-      {
-        id: 'autoHide',
-        title: msg`提示自动收起`,
-        description: msg({ message: '提醒触发的弹出提示到时自己收起；关了一直留着', context: 'tooltip' }),
-      },
-      {
-        id: 'toastSeconds',
-        title: msg`提示显示时长`,
-        description: msg({ message: '自动收起开着时，一条提示显示几秒（3–60）', context: 'tooltip' }),
-      },
-      {
-        id: 'toastMax',
-        title: msg`最多同时显示`,
-        description: msg({
-          message: '同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响',
-          context: 'tooltip',
-        }),
-      },
-      {
-        id: 'toastPosition',
-        title: msg`提示位置`,
-        description: msg({ message: '弹出提示在窗口的哪个角：右下、左下、右上、左上', context: 'tooltip' }),
-      },
-      {
-        id: 'desktop',
-        title: msg`系统通知`,
-        description: msg({ message: '提醒触发时也发一条操作系统的通知，页面在后台也看得到', context: 'tooltip' }),
-      },
-    ],
-    Page: AlertSettingsPage,
-  },
-  {
     id: 'appearance',
+    group: msg`界面与操作`,
     title: msg`外观`,
     icon: Palette,
     items: [
@@ -210,6 +142,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   },
   {
     id: 'translations',
+    group: msg`界面与操作`,
     title: msg`翻译`,
     icon: Languages,
     items: [
@@ -228,6 +161,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   },
   {
     id: 'timezone',
+    group: msg`界面与操作`,
     title: msg`时区`,
     icon: Globe,
     items: [
@@ -243,70 +177,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     Page: TimeZoneSettingsPage,
   },
   {
-    id: 'replay',
-    title: msg`回放`,
-    icon: History,
-    items: [
-      {
-        id: 'cache',
-        title: msg`本地历史数据`,
-        description: msg({ message: '图表与回放取过的 K 线存在本机：看占用、清空本地历史', context: 'tooltip' }),
-      },
-    ],
-    Page: ReplaySettingsPage,
-  },
-  {
-    id: 'network',
-    title: msg`网络`,
-    icon: Network,
-    items: [
-      {
-        id: 'proxy',
-        title: msg`代理`,
-        description: msg({
-          message:
-            '本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存',
-          context: 'tooltip',
-        }),
-      },
-    ],
-    Page: NetworkSettingsPage,
-  },
-  {
-    id: 'hotkeys',
-    title: msg`快捷键`,
-    icon: Keyboard,
-    items: [
-      {
-        id: 'list',
-        title: msg`快捷键`,
-        description: msg({
-          message: '按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用',
-          context: 'tooltip',
-        }),
-      },
-    ],
-    Page: HotkeySettingsPage,
-  },
-  {
-    id: 'packs',
-    title: msg`扩展`,
-    icon: Package,
-    items: [
-      {
-        id: 'list',
-        title: msg`扩展`,
-        description: msg({
-          message:
-            '已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载',
-          context: 'tooltip',
-        }),
-      },
-    ],
-    Page: PacksSettingsPage,
-  },
-  {
     id: 'menu',
+    group: msg`界面与操作`,
     title: msg`菜单`,
     icon: PanelTop,
     items: [
@@ -329,6 +201,169 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     ],
     Page: MenuSettingsPage,
   },
+  {
+    id: 'hotkeys',
+    group: msg`界面与操作`,
+    title: msg`快捷键`,
+    icon: Keyboard,
+    items: [
+      {
+        id: 'list',
+        title: msg`快捷键`,
+        description: msg({
+          message: '按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: HotkeySettingsPage,
+  },
+  {
+    id: 'sound',
+    group: msg`提醒与通知`,
+    title: msg`声音`,
+    icon: Volume2,
+    items: [
+      {
+        id: 'master',
+        title: msg`提示音`,
+        description: msg({
+          message: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧',
+          context: 'tooltip',
+        }),
+      },
+      { id: 'volume', title: msg`音量`, description: msg({ message: '提示音的大小', context: 'tooltip' }) },
+      { id: 'preview', title: msg`试听`, description: msg({ message: '试听提醒与各档轻提醒', context: 'tooltip' }) },
+      {
+        id: 'events',
+        title: msg`按事件`,
+        description: msg({
+          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: SoundSettingsPage,
+  },
+  {
+    id: 'alerts',
+    group: msg`提醒与通知`,
+    title: msg`提醒`,
+    icon: Bell,
+    items: [
+      {
+        id: 'lineColor',
+        title: msg`提醒线颜色`,
+        description: msg({ message: '图上提醒线的颜色，默认跟主题的琥珀色', context: 'tooltip' }),
+      },
+      {
+        id: 'onlyActive',
+        title: msg`只画生效的提醒`,
+        description: msg({ message: '关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些', context: 'tooltip' }),
+      },
+      {
+        id: 'autoHide',
+        title: msg`提示自动收起`,
+        description: msg({ message: '提醒触发的弹出提示到时自己收起；关了一直留着', context: 'tooltip' }),
+      },
+      {
+        id: 'toastSeconds',
+        title: msg`提示显示时长`,
+        description: msg({ message: '自动收起开着时，一条提示显示几秒（3–60）', context: 'tooltip' }),
+      },
+      {
+        id: 'toastMax',
+        title: msg`最多同时显示`,
+        description: msg({
+          message: '同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'toastPosition',
+        title: msg`提示位置`,
+        description: msg({ message: '弹出提示在窗口的哪个角：右下、左下、右上、左上', context: 'tooltip' }),
+      },
+      {
+        id: 'desktop',
+        title: msg`系统通知`,
+        description: msg({ message: '提醒触发时也发一条操作系统的通知，页面在后台也看得到', context: 'tooltip' }),
+      },
+    ],
+    Page: AlertSettingsPage,
+  },
+  {
+    id: 'channels',
+    group: msg`提醒与通知`,
+    title: msg`推送渠道`,
+    icon: Send,
+    items: [
+      {
+        id: 'list',
+        title: msg`通知渠道`,
+        description: msg({
+          message: '告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'deliveries',
+        title: msg`最近的推送`,
+        description: msg({ message: '最近发出的推送：发到哪个渠道、成没成功、失败的原因', context: 'tooltip' }),
+      },
+    ],
+    Page: ChannelsSettingsPage,
+  },
+  {
+    id: 'replay',
+    group: msg`数据与扩展`,
+    title: msg`回放`,
+    icon: History,
+    items: [
+      {
+        id: 'cache',
+        title: msg`本地历史数据`,
+        description: msg({ message: '图表与回放取过的 K 线存在本机：看占用、清空本地历史', context: 'tooltip' }),
+      },
+    ],
+    Page: ReplaySettingsPage,
+  },
+  {
+    id: 'network',
+    group: msg`数据与扩展`,
+    title: msg`网络`,
+    icon: Network,
+    items: [
+      {
+        id: 'proxy',
+        title: msg`代理`,
+        description: msg({
+          message:
+            '本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: NetworkSettingsPage,
+  },
+  {
+    id: 'packs',
+    group: msg`数据与扩展`,
+    title: msg`扩展`,
+    icon: Package,
+    items: [
+      {
+        id: 'list',
+        title: msg`扩展`,
+        description: msg({
+          message:
+            '已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: PacksSettingsPage,
+  },
 ]
 
 /** 设置窗口与命令搜索用的可搜项：标题与说明按当前语言翻；别名是中文源文，英文界面里敲中文也能搜到。 */
@@ -342,4 +377,15 @@ export function settingsSearchable(i18n: I18n): SettingsSearchable[] {
       aliases: [sourceText(item.title), sourceText(item.description)],
     })),
   }))
+}
+
+/** 左栏的分组：相邻且同组的页并成一组，组的顺序就是页表里第一次出现的顺序。 */
+export function settingsPageGroups(pages: readonly SettingsPage[]) {
+  const groups: { id: string; name: SettingsPage['group']; pages: SettingsPage[] }[] = []
+  for (const page of pages) {
+    const last = groups.at(-1)
+    if (last && last.id === page.group.id) last.pages.push(page)
+    else groups.push({ id: page.group.id ?? '', name: page.group, pages: [page] })
+  }
+  return groups
 }

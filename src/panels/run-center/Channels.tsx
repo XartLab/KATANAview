@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import '../../styles/run-center.css'
+import { useLingui } from '@lingui/react/macro'
+import { useState, type ReactNode } from 'react'
+import { monitorClient, type Destination, type MonitorView } from '../../connections/service/monitor'
+import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  MenuItemLabel,
+} from '@katana-ui/react'
+import { Button } from '../../ui/Button'
+import { Segmented } from '../../ui/Segmented'
+import { detectChannel } from './channel-detect'
+import { ChannelMark } from '../../ui/ChannelMark'
+import { Toggle } from '../../ui/Toggle'
+import { TextInput } from '../../ui/TextInput'
+
+// 「设置 › 推送渠道」的内容：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）和最近的推送。
+// 渠道只管「发到哪」：开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用再逐条配；
+// 价格提醒、监控规则、静默在运行中心的「告警规则」里（AlertRouting.tsx）。渠道的地址是秘密：只存进服务的保险箱，
+// 保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。
+
+type Run = (call: Promise<{ ok: boolean; error?: string }>, success?: string) => Promise<void>
+
+export function Channels({
+  view,
+  refresh,
+  show = () => true,
+}: {
+  view: MonitorView
+  refresh: () => void
+  /** 设置搜索只留命中的项（项 id：list、deliveries）。 */
+  show?: (itemId: string) => boolean
+}) {
+  useDisplayZone()
+  const { t } = useLingui()
+  const [note, setNote] = useState<string | null>(null)
+  const run: Run = async (call, success) => {
+    const result = await call
+    setNote(
+      result.ok
+        ? (success ?? null)
+        : (result as { error: string }).error === 'vault_unavailable'
+          ? t`这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来`
+          : t`没有成功：${(result as { error: string }).error}`,
+    )
+    refresh()
+  }
+  return (
+    <section className="kc-mon-alerts" aria-label={t`渠道与推送记录`}>
+      {note && (
+        <p className="kc-mon-note" role="status">
+          {note}
+        </p>
+      )}
+      {show('list') && (
+        <>
+          <p className="kc-mon-note">{t`开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。`}</p>
+          <Destinations view={view} run={run} />
+        </>
+      )}
+      {show('deliveries') && <Deliveries view={view} />}
+    </section>
+  )
+}
+
+function SecretInput({
+  value,
+  onValue,
+  placeholder,
+  lead,
+}: {
+  value: string
+  onValue: (value: string) => void
+  placeholder?: string
+  lead?: ReactNode
+}) {
+  const { t } = useLingui()
+  const [shown, setShown] = useState(false)
+  return (
+    <span className="kc-mon-secret">
+      {lead}
+      <TextInput
+        type={shown ? 'text' : 'password'}
+        autoComplete="off"
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onValue(event.target.value)}
+      />
+      <Button size="sm" type="button" onClick={() => setShown(!shown)}>
+        {shown ? t`隐藏` : t`显示`}
+      </Button>
+    </span>
+  )
+}
+
+// 版式照手机 App 的设置页（iOS 设置：带图标方块的分组行，右边开关，次要操作收进菜单）；添加时输入框前的图标随识别结果换成对应品牌（同银行卡输入框认卡组织）。
+// 填法照 Apprise：只贴一个地址或 token，类型从地址认出，Telegram 的对话号从机器人收到的消息里找，名称自动取。
+function Destinations({ view, run }: { view: MonitorView; run: Run }) {
+  const { t } = useLingui()
+  const list = view.alerts.destinations
+  const [adding, setAdding] = useState(false)
+  const [input, setInput] = useState('')
+  const [chats, setChats] = useState<readonly { id: string; title: string }[] | null>(null)
+  const [chatId, setChatId] = useState('')
+  const [finding, setFinding] = useState(false)
+  const [lookupNote, setLookupNote] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [help, setHelp] = useState<'feishu' | 'discord' | 'telegram' | null>(null)
+  const open = adding || list.length === 0
+  const names: Record<Destination['preset'], string> = {
+    feishu: t`飞书`,
+    discord: 'Discord',
+    telegram: 'Telegram',
+    json: t`通用 JSON 地址`,
+  }
+  const how = {
+    feishu: t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。`,
+    discord: t`Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
+    telegram: t`Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。`,
+  }
+  const found = detectChannel(input)
+  const preset = found.preset
+  const needChat = preset === 'telegram'
+  const ready = preset !== null && (!needChat || chatId !== '')
+  const reset = () => {
+    setInput('')
+    setChats(null)
+    setChatId('')
+    setLookupNote(null)
+    setAdding(false)
+  }
+  const change = (value: string) => {
+    setInput(value)
+    setChats(null)
+    setChatId('')
+    setLookupNote(null)
+  }
+  const findChats = async () => {
+    setFinding(true)
+    const result = await monitorClient.telegramChats(found.secret)
+    setFinding(false)
+    const value = result.ok
+      ? (result.value as { ok?: boolean; chats?: { id: string; title: string }[]; reason?: string })
+      : null
+    if (!value?.ok || !value.chats) {
+      setLookupNote(
+        value?.reason === 'invalid_token' ? t`这个 token 不对，回 @BotFather 再复制一次` : t`连不上 Telegram，稍后再试`,
+      )
+      return
+    }
+    setChats(value.chats)
+    if (value.chats.length === 0) setLookupNote(t`机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次`)
+    else {
+      setLookupNote(null)
+      if (value.chats.length === 1) setChatId(value.chats[0]!.id)
+    }
+  }
+  const save = async () => {
+    if (!preset) return
+    setBusy(true)
+    const base = names[preset]
+    const taken = new Set(list.map((item) => item.name))
+    let name = base
+    for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`
+    const added = await monitorClient.addDestination({
+      name,
+      url: preset === 'telegram' ? `https://api.telegram.org/bot${found.secret}/sendMessage` : found.secret,
+      preset,
+      ...(preset === 'telegram' ? { chatId } : {}),
+    })
+    const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
+    if (!added.ok || !id) {
+      await run(Promise.resolve(added))
+      setBusy(false)
+      return
+    }
+    reset()
+    const tested = await monitorClient.testDestination(id)
+    const verdict = tested.ok
+      ? (tested.value as { ok?: boolean; reason?: string })
+      : { ok: false, reason: tested.error }
+    await run(
+      Promise.resolve({ ok: true }),
+      verdict.ok === false
+        ? t`已保存，但测试消息没发出去（${String(verdict.reason)}）。检查一下地址对不对`
+        : t`已保存，测试消息已发出，去看看有没有收到`,
+    )
+    setBusy(false)
+  }
+  return (
+    <div className="kc-mon-group" role="group" aria-label={t`通知渠道`}>
+      <div className="kc-mon-head">
+        <h5>{t`通知渠道`}</h5>
+        {!open && (
+          <Button size="sm" onClick={() => setAdding(true)}>
+            {t`添加渠道`}
+          </Button>
+        )}
+      </div>
+      {list.length === 0 && <p className="kc-mon-empty">{t`还没有渠道，要人处理的事现在只进通知中心。`}</p>}
+      {list.length > 0 && (
+        <ul className="kc-chan-list">
+          {list.map((item) => (
+            <li key={item.id} className="kc-chan-row">
+              <ChannelMark preset={item.preset} />
+              <span className="kc-chan-text">
+                <strong>{item.name}</strong>
+                <small>
+                  {item.enabled ? t`已开启` : t`已关闭`} · {item.host ?? t`地址读不出来`}
+                </small>
+              </span>
+              <Toggle
+                checked={item.enabled}
+                label={t`开关：${item.name}`}
+                onChange={(next) => void run(monitorClient.setDestinationEnabled(item.id, next))}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" aria-label={t`更多：${item.name}`}>
+                    ⋯
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void run(
+                        monitorClient
+                          .testDestination(item.id)
+                          .then((r) =>
+                            r.ok && (r.value as { ok?: boolean }).ok === false
+                              ? { ok: false, error: String((r.value as { reason?: string }).reason) }
+                              : r,
+                          ),
+                        t`测试消息已发出`,
+                      )
+                    }
+                  >
+                    <MenuItemLabel>{t`发测试消息`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void run(monitorClient.removeDestination(item.id))}>
+                    <MenuItemLabel>{t`删除`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && (
+        <form
+          className="kc-mon-add"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (ready && !busy) void save()
+          }}
+        >
+          <label className="kc-mon-field">
+            <span>{t`粘贴机器人地址`}</span>
+            <SecretInput
+              value={input}
+              onValue={change}
+              placeholder={t`飞书、Discord 的 Webhook 地址，或 Telegram 的 Bot Token`}
+              lead={<ChannelMark preset={preset} size={24} />}
+            />
+            <small>
+              {input.trim() === ''
+                ? t`地址等于密码，只存在本机保险箱。`
+                : preset
+                  ? t`识别为：${names[preset]}`
+                  : t`认不出这是什么，检查有没有复制完整`}
+            </small>
+          </label>
+          {input.trim() === '' && (
+            <div className="kc-chan-how">
+              <div className="kc-chan-picks" role="group" aria-label={t`地址去哪拿`}>
+                {(['feishu', 'discord', 'telegram'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="kc-chan-pick"
+                    aria-pressed={help === id}
+                    onClick={() => setHelp(help === id ? null : id)}
+                  >
+                    <ChannelMark preset={id} size={20} />
+                    {names[id]}
+                  </button>
+                ))}
+              </div>
+              {help && <small>{how[help]}</small>}
+            </div>
+          )}
+          {needChat && (
+            <div className="kc-mon-field">
+              <span>{t`发到哪个对话`}</span>
+              {chats && chats.length > 1 ? (
+                <Segmented
+                  label={t`对话`}
+                  value={chatId}
+                  options={chats.map((chat) => [chat.id, chat.title] as const)}
+                  onValue={setChatId}
+                />
+              ) : chatId ? (
+                <small>{chats?.find((chat) => chat.id === chatId)?.title}</small>
+              ) : (
+                <small>{t`先在 Telegram 里给这个机器人发一句话，再点下面的按钮。`}</small>
+              )}
+              {!chatId && (
+                <Button type="button" size="sm" disabled={finding} onClick={() => void findChats()}>
+                  {finding ? t`查找中…` : t`找到对话`}
+                </Button>
+              )}
+              {lookupNote && <small role="status">{lookupNote}</small>}
+            </div>
+          )}
+          <div className="kc-mon-actions">
+            <Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>
+              {busy ? t`保存并测试中…` : t`保存并发测试消息`}
+            </Button>
+            {list.length > 0 && (
+              <Button type="button" size="sm" onClick={reset}>
+                {t`取消`}
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
+
+function Deliveries({ view }: { view: MonitorView }) {
+  const { t } = useLingui()
+  const items = view.alerts.deliveries
+  return (
+    <div className="kc-mon-group" role="group" aria-label={t`最近的推送`}>
+      <h5>{t`最近的推送`}</h5>
+      {items.length === 0 ? (
+        <p className="kc-mon-empty">{t`还没有推送过`}</p>
+      ) : (
+        <ul>
+          {items.slice(0, 20).map((item, index) => (
+            <li key={`${item.at}|${item.destination}|${index}`} data-ok={item.ok}>
+              <time>{formatDateTime(item.at)}</time>
+              <strong>{item.destination}</strong>
+              <span>{item.ok ? t`已发送` : t`失败`}</span>
+              {item.reason && <span className="kc-mon-bad">{item.reason}</span>}
+              {item.count > 1 && <span>{t`合并了 ${item.count} 条`}</span>}
+              {item.escalated && <span>{t`升级`}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
