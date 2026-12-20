@@ -36,6 +36,7 @@ import {
 } from './cycle-tools'
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnSealBook } from './seal-book-tool'
+import { cnMarketStatsTool, cnMarketTrendTool } from './market-trend-tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -1925,6 +1926,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`市场宽度`,
     () => t`主要指数加市场全景条（涨跌家数、涨停炸板跌停、分布、成交额），再加情绪分与它的六个维度`,
     breadth,
+  ),
+  tool(
+    'cn-market-stats',
+    () => t`大盘指标`,
+    () => t`某个交易日的读数：涨平跌与强弱势（±3%）比例条、涨跌超 5% 家数、平均与中位涨跌、换手与量比；往日读存档`,
+    cnMarketStatsTool,
+  ),
+  tool(
+    'cn-market-trend',
+    () => t`趋势强度`,
+    () => t`站上 MA5 / MA20 / MA60 的占比、60 日新高新低与高低比，带逐日走势与逐日表，由本机全市场日线算`,
+    cnMarketTrendTool,
+    { intent: 'change' },
   ),
   tool(
     'cn-market-pulse',

@@ -62,6 +62,9 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。
+  'cn.marketStats': { trust: 'platform', name: msg`大盘指标` },
+  'cn.marketTrend': { trust: 'platform', name: msg`趋势强度` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

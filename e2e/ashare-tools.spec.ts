@@ -759,3 +759,58 @@ test('ashare-tools-board-strength', async ({ page }) => {
   await expect(card.locator('tr[data-factor="volume"]')).toContainText('数据源没有量比')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
+
+// 大盘指标与趋势强度（#2654，TSP D04 / D05 / D07）：数取模拟的 cn.marketStats / cn.marketTrend（packages/market/src/sim/cn-market-stats.ts，
+// 2026-09-30 有 4,980 只有成交，09-29 什么都没存）。断言的是用户看得见的：两根比例条的家数加起来是有成交的只数、涨的那段是涨色（语义 token）、
+// 读数是带号的百分数、没存档那天原因只写一次；趋势强度的逐日表一天一行、缺日那行写原因、换区间行数跟着换。
+test('ashare-tools-market-stats-trend', async ({ page }) => {
+  await open(page, 'cn-market-stats', { width: 1200, height: 420 })
+  await expect(page.locator('.kc-an-headline')).toHaveText('2026-09-30 · 全市场快照 · 有成交 4,980')
+  const legends = page.locator('.kc-an-segbar-legend')
+  await expect(legends).toHaveCount(2)
+  for (const legend of await legends.all()) {
+    const counts = (await legend.locator('li').allInnerTexts()).map((text) =>
+      Number(/ ([\d,]+) · /.exec(text)![1]!.replaceAll(',', '')),
+    )
+    expect(counts.reduce((sum, value) => sum + value, 0)).toBe(4980)
+  }
+  // 涨的那段读语义 token（跟着涨跌颜色的约定走），跌的那段是另一种颜色。
+  const color = (tone: string) =>
+    page
+      .locator(`.kc-an-segbar-track .k-gauge-seg[data-tone="${tone}"]`)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  const upToken = await page.evaluate(() => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--pnl-up)'
+    document.body.append(probe)
+    const value = getComputedStyle(probe).color
+    probe.remove()
+    return value
+  })
+  expect(await color('up')).toBe(upToken)
+  expect(await color('down')).not.toBe(upToken)
+  await expect(page.locator('.kc-an-readout').filter({ hasText: '中位涨跌幅' })).toContainText(/[+−]\d+\.\d\d%/)
+  await expect(page.locator('.kc-an-readout').filter({ hasText: '高换手' })).toContainText(/\d{1,3}(,\d{3})*/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+
+  // 没存档的那天：各格「—」，原因整格只写一次（不是每根条、每格读数各写一遍）。
+  await open(page, 'cn-market-stats', {
+    width: 1200,
+    height: 420,
+    settings: { tool: 'cn-market-stats', tradeDate: '2026-09-29' },
+  })
+  await expect(page.getByText(/2026-09-29 没有存档/)).toHaveCount(1)
+
+  await open(page, 'cn-market-trend', { width: 1200, height: 1000 })
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(60)
+  const gap = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: '2026-09-29' }) })
+  await expect(gap.locator('[data-col]').nth(1)).toHaveText('—')
+  await expect(gap.locator('[data-col]').last()).toHaveText('没有日线存档')
+  await expect(page.locator('.kc-an-readout').filter({ hasText: '站上 MA5' })).toContainText(/^\D*\d{1,3}\.\d%/)
+  await expect(page.locator('.kc-an-plot canvas')).toHaveCount(2)
+  await choose(page, '区间', '近 20 个交易日')
+  await expect(rows).toHaveCount(20)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

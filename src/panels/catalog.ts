@@ -409,6 +409,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-stats.title', message: '大盘指标' }),
+        'cn-market-stats',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-stats.reference',
+            message:
+              'KATANA 内置分析工具 · 涨平跌与强弱势比例条、平均与中位涨跌、涨跌超 5% 家数、换手与量比，可看往日（照 tick-stock-panel 看板的大盘指标）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-trend.title', message: '趋势强度' }),
+        'cn-market-trend',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-trend.reference',
+            message:
+              'KATANA 内置分析工具 · 站上均线占比与 60 日新高新低的逐日走势与逐日表，由本机全市场日线算（照 tick-stock-panel 看板的趋势强度）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-market-pulse.title', message: '市场全景' }),
         'cn-market-pulse',
         () =>

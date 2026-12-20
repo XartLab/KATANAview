@@ -19,6 +19,8 @@ describe('A 股的内置工具', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
       'cn-indices',
       'cn-market-breadth',
+      'cn-market-stats',
+      'cn-market-trend',
       'cn-market-pulse',
       'cn-breadth-distribution',
       'cn-breadth-day',
