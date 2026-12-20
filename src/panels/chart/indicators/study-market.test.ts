@@ -41,6 +41,18 @@ describe('studyMarket', () => {
     })
   })
 
+  it('给涨跌停标记的：最小价位与按日期生效的涨跌幅（创业板 2020-08-24 改制）', () => {
+    const market = studyMarket(
+      stock({ symbol: '300750', venue: 'XSHE', board: 'chinext', listedOn: '2018-06-11' }),
+      NOW,
+    )
+    expect(market?.tickSize).toBe(0.01)
+    expect(market?.priceLimits).toEqual([
+      { from: null, percent: 10 },
+      { from: '2020-08-24', percent: 20 },
+    ])
+  })
+
   it('没有品种、交易所没有规则（加密货币）是 null', () => {
     expect(studyMarket(null, NOW)).toBeNull()
     expect(studyMarket(stock({ symbol: 'BTCUSDT', venue: 'BINANCE' }), NOW)).toBeNull()
