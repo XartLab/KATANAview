@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**New Settings > Open API page: tokens, usage and API docs.** MCP tokens move here from Connections > Agent. Each token may make 120 calls a minute with a burst of 20; past that the agent gets HTTP 429 with Retry-After, and every token row shows its calls in the last minute as a bar plus how many were refused. When you issue a token you pick which events it receives. Agents can trade a token for a one-time ticket and open a Server-Sent Events stream of price alert triggers, monitor rule triggers and finished unattended tasks; reconnecting with Last-Event-ID resumes without losing events. GET /openapi.json describes this open surface as OpenAPI 3.1, and the page copies its address. Everything still listens on 127.0.0.1 only."
+time: 2026-12-20T23:10:00Z

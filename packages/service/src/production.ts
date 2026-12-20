@@ -47,7 +47,8 @@ import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
-import { createMcpService, type McpService } from './mcp/service.ts'
+import { createMcpService, mcpRateFromEnv, type McpService } from './mcp/service.ts'
+import { relayMonitorEvents, relayRun } from './mcp/events.ts'
 import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
@@ -259,6 +260,12 @@ export function createProductionSources({
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
   const pageCalls = createPageCallsService()
+  // 限流可配（同 TSP 的 OPEN_API_RATE_LIMIT_PER_MIN）：KATANA_MCP_RATE_PER_MINUTE、KATANA_MCP_RATE_BURST，不合规矩用默认（rate-limit.ts）。
+  const mcp = createMcpService({
+    ...(dataDir ? { dataDir } : {}),
+    pageCalls,
+    tuning: { rate: mcpRateFromEnv(process.env) },
+  })
   tasks = createTasksService({
     ...(dataDir ? { dataDir } : {}),
     chat,
@@ -266,8 +273,8 @@ export function createProductionSources({
     calls: pageCalls,
     // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
     channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
+    onRunFinished: relayRun(mcp),
   })
-  const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
     ? createMonitorService({
@@ -279,6 +286,8 @@ export function createProductionSources({
         log,
       })
     : null
+  // MCP 的事件流（#2778）：告警触发、监控规则触发从监控的事件流转过去（跟服务同寿，不另取消）。
+  if (monitor) relayMonitorEvents(mcp, monitor.monitor.events)
   // A 股异动事件源（#2236）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
   const cnWatch: CnWatchService | null =
     mainScope && cnWatchOption !== false

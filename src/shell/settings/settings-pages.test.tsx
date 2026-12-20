@@ -81,6 +81,14 @@ describe('设置窗口的页表', () => {
     expect(html).not.toContain('跟随系统')
   })
 
+  it('开放接口页：本机服务没连上时不画发令牌的表单，也不给接口文档的地址', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'openApi')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('本机服务没连上')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('openapi.json')
+  })
+
   it('行情刷新页：还没读到服务的设置时只写在读，不画开关与滑块，不拿默认值冒充读到的', () => {
     const page = SETTINGS_PAGES.find((item) => item.id === 'refresh')!
     const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)

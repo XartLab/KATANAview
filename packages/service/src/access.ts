@@ -102,21 +102,22 @@ export const TICKET_TTL_MS = 10_000
 /** 同时最多多少张没用掉的票据（挡着有人不停地换）：超了丢最旧的。 */
 const MAX_OUTSTANDING_TICKETS = 64
 
-export type TicketStore = {
+/** 票据带的凭据：WebSocket 的是说话的人与角色（Credential）；MCP 事件流的（#2778）是令牌名、范围与事件范围。 */
+export type TicketStore<C extends object = Credential> = {
   /** 发一张票据，绑定这个来源与说话的人、角色。 */
-  issue(origin: string, credential: Credential): { ticket: string; expiresIn: number }
+  issue(origin: string, credential: C): { ticket: string; expiresIn: number }
   /** 出示票据：只要出示过就作废（对不对来源都一样），所以猜、重放都没有第二次机会。来源与签发时一致、没过期才返回签发时的人与角色。 */
-  redeem(ticket: string, origin: string | undefined): Credential | null
+  redeem(ticket: string, origin: string | undefined): C | null
   /** 还没用掉的票据数（测试用）。 */
   size(): number
 }
 
-export function createTicketStore({
+export function createTicketStore<C extends object = Credential>({
   now = Date.now,
   ttlMs = TICKET_TTL_MS,
-}: { now?: () => number; ttlMs?: number } = {}): TicketStore {
+}: { now?: () => number; ttlMs?: number } = {}): TicketStore<C> {
   // 按票据的摘要存：查表的是摘要，不是出示的原文。Map 保持插入顺序，最旧的在前。
-  const tickets = new Map<string, { origin: string; credential: Credential; expires: number }>()
+  const tickets = new Map<string, { origin: string; credential: C; expires: number }>()
   const key = (ticket: string) => digest(ticket).toString('base64url')
   return {
     issue(origin, credential) {

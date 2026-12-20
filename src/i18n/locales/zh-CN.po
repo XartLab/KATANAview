@@ -60,6 +60,7 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
 #: src/shell/connections/ConnectionRow.tsx
+#: src/shell/settings/McpTokens.tsx
 #: src/ui/MultiSelect.tsx
 #: src/workspace/follow/tab-attention.ts
 msgid "、"
@@ -240,6 +241,13 @@ msgstr "{0} {1} {text}：看是哪几只票"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "{0} {1} 的涨停个股"
 msgstr "{0} {1} 的涨停个股"
+
+#. placeholder {0}: row.usage.used
+#. placeholder {1}: windowMax(row.usage)
+#. placeholder {2}: row.usage.denied
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} / {1} 次，被拒 {2} 次"
+msgstr "{0} / {1} 次，被拒 {2} 次"
 
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
@@ -428,6 +436,11 @@ msgstr "{0} 账户"
 #: src/workspace/backup/backup-entries.ts
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} 账户的记录由适配器写，不从文件导入"
+
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} 近一分钟用量"
+msgstr "{0} 近一分钟用量"
 
 #. placeholder {0}: preview.id
 #: src/shell/connections/ImportPreview.tsx
@@ -2179,8 +2192,8 @@ msgstr "{zone}（{0}）"
 
 #. placeholder {0}: issued.name
 #: src/shell/settings/McpTokens.tsx
-msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
-msgstr "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
+msgid "「{0}」的令牌只显示这一次：关掉设置窗或再发就看不到了。"
+msgstr "「{0}」的令牌只显示这一次：关掉设置窗或再发就看不到了。"
 
 #: src/shell/settings/ConflictRow.tsx
 msgid "「{label}」怎么处理"
@@ -3701,10 +3714,6 @@ msgstr "margin.mode 是 {list}"
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched 不能比任何一边的条数多"
 
-#: src/shell/settings/McpTokens.tsx
-msgid "MCP 令牌"
-msgstr "MCP 令牌"
-
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
@@ -3845,6 +3854,10 @@ msgstr "OpenAlice · 人工接受后才生效"
 #: src/shell/agents/ChatAgents.tsx
 msgid "OpenAlice 地址"
 msgstr "OpenAlice 地址"
+
+#: src/shell/settings/OpenApiSettingsPage.tsx
+msgid "OpenAPI 3.1，带令牌访问。"
+msgstr "OpenAPI 3.1，带令牌访问。"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4813,6 +4826,10 @@ msgstr "不带徽标"
 msgid "不按当前品种"
 msgstr "不按当前品种"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "不推事件"
+msgstr "不推事件"
+
 #: src/shell/connections/ProbeMatrix.tsx
 msgid "不提供"
 msgstr "不提供"
@@ -5775,6 +5792,11 @@ msgstr "代码、拼音首字母或名称，如 600519、gzmt"
 msgid "代码部件"
 msgstr "代码部件"
 
+#: src/shell/settings/OpenApiSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "令牌"
+msgstr "令牌"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "令牌已经发满了，先作废不用的。"
 msgstr "令牌已经发满了，先作废不用的。"
@@ -5892,6 +5914,10 @@ msgstr "价格轴：百分比"
 #: src/workspace/backup/backup-entries.ts
 msgid "任务"
 msgstr "任务"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "任务完成"
+msgstr "任务完成"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "任意交易所"
@@ -6376,6 +6402,10 @@ msgstr "全部"
 #: packages/market/src/catalog.ts
 msgid "market.view.all"
 msgstr "全部"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "全部事件"
+msgstr "全部事件"
 
 #: src/analysis/premarket-tools.ts
 msgid "全部公告"
@@ -7940,10 +7970,6 @@ msgid "反馈问题"
 msgstr "反馈问题"
 
 #: src/shell/settings/McpTokens.tsx
-msgid "发 MCP 令牌"
-msgstr "发 MCP 令牌"
-
-#: src/shell/settings/McpTokens.tsx
 msgid "发令牌"
 msgstr "发令牌"
 
@@ -8704,6 +8730,10 @@ msgstr "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；�
 msgid "告警由本机服务判断，现在连不上"
 msgstr "告警由本机服务判断，现在连不上"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "告警触发"
+msgstr "告警触发"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.W"
@@ -8774,6 +8804,10 @@ msgstr "命令搜索"
 #: src/connections/agent/agent-permissions.ts
 msgid "命令行 Agent"
 msgstr "命令行 Agent"
+
+#: src/shell/agents/AgentsPane.tsx
+msgid "命令行 Agent 的令牌在「设置 › 开放接口」里发。"
+msgstr "命令行 Agent 的令牌在「设置 › 开放接口」里发。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -9434,6 +9468,10 @@ msgstr "复制令牌"
 #: src/shell/settings/McpTokens.tsx
 msgid "复制命令"
 msgstr "复制命令"
+
+#: src/shell/settings/OpenApiSettingsPage.tsx
+msgid "复制地址"
+msgstr "复制地址"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10406,6 +10444,10 @@ msgstr "已删除「{0}」"
 msgid "已卸载 {0}"
 msgstr "已卸载 {0}"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "已发的令牌"
+msgstr "已发的令牌"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
@@ -10423,6 +10465,7 @@ msgstr "已在另一个窗口打开"
 #: src/shell/agents/AgentInvite.tsx
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/McpTokens.tsx
+#: src/shell/settings/OpenApiSettingsPage.tsx
 msgid "已复制"
 msgstr "已复制"
 
@@ -11244,6 +11287,10 @@ msgstr "开发版里的演示：按脚本回话，不是真的模型"
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
 msgstr "开始日期"
+
+#: src/shell/settings/settings-pages.ts
+msgid "开放接口"
+msgstr "开放接口"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -12529,6 +12576,11 @@ msgstr "接受了 {changed} 条明日验证"
 msgid "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 
+#: src/shell/settings/OpenApiSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "接口文档"
+msgstr "接口文档"
+
 #: src/connections/agent/alice-sim.ts
 msgid "接着查。"
 msgstr "接着查。"
@@ -12545,6 +12597,10 @@ msgstr "推向贪婪：{0}"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "推算"
 msgstr "推算"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "推给它的事件"
+msgstr "推给它的事件"
 
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "推荐"
@@ -14256,6 +14312,10 @@ msgstr "本机服务没连上：{0}"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "本机服务没连上：连上以后才能发令牌。"
+msgstr "本机服务没连上：连上以后才能发令牌。"
+
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改。"
 msgstr "本机服务没连上：连上以后才能看和改。"
@@ -14267,6 +14327,10 @@ msgstr "本机服务没连上：连上以后才能看和改网络设置。"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
+
+#: src/shell/settings/OpenApiSettingsPage.tsx
+msgid "本机服务没连上。"
+msgstr "本机服务没连上。"
 
 #: src/connections/service/local-service.ts
 msgid "本机服务的回答不是 JSON"
@@ -14369,6 +14433,11 @@ msgstr "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "机器可读的接口说明（OpenAPI 3.1），只含对外开放的接口；带令牌访问"
+msgstr "机器可读的接口说明（OpenAPI 3.1），只含对外开放的接口；带令牌访问"
 
 #: src/analysis/ashare-tools.ts
 msgid "机构"
@@ -14745,8 +14814,8 @@ msgid "格式不对：{path}"
 msgstr "格式不对：{path}"
 
 #: src/shell/settings/McpTokens.tsx
-msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
-msgstr "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
+msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定。"
+msgstr "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定。"
 
 #: src/analysis/cycle-tools.ts
 msgid "档位"
@@ -15256,6 +15325,10 @@ msgstr "正在装进来并读清单…"
 msgid "正在读…"
 msgstr "正在读…"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "正在读令牌…"
+msgstr "正在读令牌…"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在读新权限…"
 msgstr "正在读新权限…"
@@ -15589,6 +15662,7 @@ msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "没复制上，点一下上面的文字全选后手动复制"
 
 #: src/shell/settings/McpTokens.tsx
+#: src/shell/settings/OpenApiSettingsPage.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制。"
 msgstr "没复制上，点一下上面的文字全选后手动复制。"
 
@@ -17175,6 +17249,11 @@ msgstr "用户译文"
 msgid "service.alpaca.iexNote"
 msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（约 2.5%），成交量与 K 线会比全市场的小；要全市场行情需订阅 SIP"
 
+#. placeholder {0}: windowMax(limit)
+#: src/shell/settings/McpTokens.tsx
+msgid "用量是近一分钟的调用次数，满格 {0} 次；用完了 Agent 会收到「请求太多」，过几秒再试。"
+msgstr "用量是近一分钟的调用次数，满格 {0} 次；用完了 Agent 会收到「请求太多」，过几秒再试。"
+
 #: src/analysis/ashare-tools.ts
 msgid "由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动"
 msgstr "由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动"
@@ -17277,6 +17356,7 @@ msgid "监控"
 msgstr "监控"
 
 #: src/shell/settings/backup-texts.ts
+#: src/shell/settings/McpTokens.tsx
 #: src/workspace/backup/backup-entries.ts
 msgid "监控规则"
 msgstr "监控规则"
@@ -18176,6 +18256,11 @@ msgstr "绘图"
 msgid "绘图太多，存不下了"
 msgstr "绘图太多，存不下了"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "给 Claude Code、Codex 等命令行 Agent 发令牌：每个 Agent 一个名字，明文只显示一次，可随时作废；每个令牌每分钟限流，行上看得到近一分钟的用量与被拒次数，发令牌时选它收哪几类事件"
+msgstr "给 Claude Code、Codex 等命令行 Agent 发令牌：每个 Agent 一个名字，明文只显示一次，可随时作废；每个令牌每分钟限流，行上看得到近一分钟的用量与被拒次数，发令牌时选它收哪几类事件"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
@@ -19021,6 +19106,11 @@ msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串�
 msgid "service.ashare.probe.hint.rate"
 msgstr "被上游限频了：过一两分钟再检测，别连着点"
 
+#. placeholder {0}: row.usage.denied
+#: src/shell/settings/McpTokens.tsx
+msgid "被拒 {0}"
+msgstr "被拒 {0}"
+
 #: src/connections/connect/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "被本机服务拒绝"
@@ -19229,11 +19319,6 @@ msgstr "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 
 msgid "认不得的占位 {bad}：能用的是 {known}"
 msgstr "认不得的占位 {bad}：能用的是 {known}"
 
-#: src/shell/settings/McpTokens.tsx
-msgctxt "tooltip"
-msgid "让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具：每个 Agent 一个名字，发一个令牌。工具在开着的 KATANA 窗口里执行，权限同上面的 Agent；窗口没开时它什么都做不了。"
-msgstr "让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具：每个 Agent 一个名字，发一个令牌。工具在开着的 KATANA 窗口里执行，权限同上面的 Agent；窗口没开时它什么都做不了。"
-
 #: src/shell/menus/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "训练场 · 看盘快问（demo）"
@@ -19439,8 +19524,8 @@ msgid "读不到（等了 {ms} 毫秒还没答回来）"
 msgstr "读不到（等了 {ms} 毫秒还没答回来）"
 
 #: src/shell/settings/McpTokens.tsx
-msgid "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
-msgstr "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
+msgid "读不到令牌：本机服务没有答复，或不是这一版。"
+msgstr "读不到令牌：本机服务没有答复，或不是这一版。"
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
