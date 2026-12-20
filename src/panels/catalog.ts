@@ -955,7 +955,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-financials.reference',
             message:
-              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）',
+              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（数据来自东方财富 F10 或自接的同形数据）',
           }),
       ),
     ],

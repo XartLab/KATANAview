@@ -225,8 +225,7 @@ const RATIOS: Metric[] = [
     id: 'sharpe',
     label: msg`夏普比率`,
     hint: msg({
-      message:
-        '日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）',
+      message: '日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有',
       context: 'tooltip',
     }),
     of: (s) => plain(formatRatio(s.sharpe)),

@@ -882,8 +882,8 @@ msgid "引擎没在运行"
 msgstr "引擎没在运行"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
-msgstr "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
+msgid "引擎没有发来策略库"
+msgstr "引擎没有发来策略库"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"

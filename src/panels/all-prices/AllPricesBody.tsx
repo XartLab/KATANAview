@@ -50,9 +50,9 @@ const hint = (key: SortKey, symbols: UnitSymbols): string => {
     case 'trades':
       return t`笔数：这段时间在这一档成交了几笔`
     case 'bid':
-      return t`主动卖：这段时间在这一档打在买价上的成交量（ATAS 叫 Bid），不是买一的挂单量。${unit}`
+      return t`主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。${unit}`
     case 'ask':
-      return t`主动买：这段时间在这一档打在卖价上的成交量（ATAS 叫 Ask），不是卖一的挂单量。${unit}`
+      return t`主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。${unit}`
     case 'delta':
       return t`Delta = 主动买 − 主动卖，正数带 +。${unit}`
   }

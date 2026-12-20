@@ -62,7 +62,7 @@ const fields: FieldSpec[] = [
     tab: 'colors',
     type: 'color',
     default: '',
-    tip: msg({ message: '打在价差里的成交的价格（ATAS 的 Between Color）；留空用主题色', context: 'tooltip' }),
+    tip: msg({ message: '打在价差里的成交的价格；留空用主题色', context: 'tooltip' }),
   },
   {
     key: 'outsideColor',
@@ -71,7 +71,7 @@ const fields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '高于卖一、低于买一的成交（扫穿）的价格（ATAS 的 Above Ask and Below Bid）；留空用主题色',
+      message: '高于卖一、低于买一的成交（扫穿）的价格；留空用主题色',
       context: 'tooltip',
     }),
   },
@@ -93,7 +93,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的',
+      message: '买一、卖一、挂单量列用成交前的；默认是成交后的',
       context: 'tooltip',
     }),
   },
@@ -128,7 +128,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大（ATAS 的 Show Cumulative Ticks）',
+      message: '同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大',
       context: 'tooltip',
     }),
   },
@@ -164,8 +164,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message:
-        '不累计时，量在范围里的单笔成交加底色（ATAS 的 Separated Prints Filter）；0 关掉；按数量单位（美元或币）',
+      message: '不累计时，量在范围里的单笔成交加底色；0 关掉；按数量单位（美元或币）',
       context: 'tooltip',
     }),
   },
@@ -189,7 +188,7 @@ const fields: FieldSpec[] = [
     max: 120,
     step: 1,
     unit: msg({ message: '秒', context: '单位' }),
-    tip: msg({ message: '顶上那一行的笔/秒按最近几秒算（ATAS 的 Tape Speed Filter）', context: 'tooltip' }),
+    tip: msg({ message: '顶上那一行的笔/秒按最近几秒算', context: 'tooltip' }),
   },
   {
     key: 'speedThreshold',
@@ -202,7 +201,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg`笔/秒`,
     tip: msg({
-      message: '顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色（ATAS 的 Tape Speed Filter 速率指示）',
+      message: '顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色',
       context: 'tooltip',
     }),
   },
@@ -213,8 +212,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message:
-        '成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示',
+      message: '成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色；数据源没有订单簿时不显示',
       context: 'tooltip',
     }),
   },
@@ -224,7 +222,7 @@ const fields: FieldSpec[] = [
     tab: 'indicators',
     type: 'bool',
     default: true,
-    tip: msg({ message: '顶上那一行显示主动买占多少（ATAS 的 Buy/Sell Strength）', context: 'tooltip' }),
+    tip: msg({ message: '顶上那一行显示主动买占多少', context: 'tooltip' }),
   },
   {
     key: 'strengthWindow',
@@ -237,7 +235,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg({ message: '秒', context: '单位' }),
     tip: msg({
-      message: '主动买量、主动卖量按这个半衰期衰减（ATAS 的 Strength Filter；照 ATAS Market Pressure 公开的做法）',
+      message: '主动买量、主动卖量按这个半衰期衰减',
       context: 'tooltip',
     }),
   },
@@ -250,7 +248,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）',
+      message: '主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤',
       context: 'tooltip',
     }),
   },
@@ -263,7 +261,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）',
+      message: '主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤',
       context: 'tooltip',
     }),
   },

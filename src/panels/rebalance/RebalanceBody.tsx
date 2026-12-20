@@ -52,7 +52,7 @@ function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: bool
         title={
           summary.fee
             ? t({ message: '按费率表估的，不是实际扣费', context: 'tooltip' })
-            : t({ message: '来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数', context: 'tooltip' })
+            : t({ message: '来源缺失：现在没有费率表，不编数', context: 'tooltip' })
         }
       >
         {t`费用估`}{' '}

@@ -35,8 +35,7 @@ export const statusLineFields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message:
-        '品种后面的交易所图标（点它换品种）。TradingView 的 Logo 是品种自己的图标，我们没有品种图标的数据，只有交易所的',
+      message: '品种后面的交易所图标（点它换品种）',
       context: 'tooltip',
     }),
   },
@@ -82,7 +81,7 @@ export const statusLineFields: FieldSpec[] = [
     default: false,
     tip: msg({
       message:
-        '这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」',
+        '这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历之后再改；3 日以上的周期没有昨天，写「—」',
       context: 'tooltip',
     }),
   },

@@ -576,7 +576,7 @@ function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
         {t`策略库`} <span>{t`${rows.length} 个策略`}</span>
       </h4>
       {rows.length === 0 ? (
-        <p className="kc-run-empty">{t`引擎没有发来策略库（要 k-atana #197 以后的引擎）`}</p>
+        <p className="kc-run-empty">{t`引擎没有发来策略库`}</p>
       ) : (
         <ul className="kc-run-catalog">
           {rows.map(({ entry, running }) => (

@@ -53,8 +53,8 @@ msgstr "Not supported"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "不累计时，量在范围里的单笔成交加底色（ATAS 的 Separated Prints Filter）；0 关掉；按数量单位（美元或币）"
-msgstr "When not accumulating, single trades whose size is inside this range get a background (ATAS Separated Prints Filter); 0 turns it off; in the size unit (USD or coin)"
+msgid "不累计时，量在范围里的单笔成交加底色；0 关掉；按数量单位（美元或币）"
+msgstr "When not accumulating, single trades whose size is inside this range get a background; 0 turns it off; in the size unit (USD or coin)"
 
 #: src/panels/tape/spec.tsx
 msgid "不认识的图层"
@@ -70,8 +70,8 @@ msgstr "Aggressive buys {percent}%"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
-msgstr "Aggressive buys hit the Ask: trades are hidden when the Ask size at the time of the trade is below this; in coins; 0 = no filter (ATAS Level 1 Filters)"
+msgid "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤"
+msgstr "Aggressive buys hit the Ask: trades are hidden when the Ask size at the time of the trade is below this; in coins; 0 = no filter"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -80,13 +80,13 @@ msgstr "Price and strength bar of aggressive buys; leave empty to use the theme'
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "主动买量、主动卖量按这个半衰期衰减（ATAS 的 Strength Filter；照 ATAS Market Pressure 公开的做法）"
-msgstr "Aggressive buy and sell volume decay with this half-life (ATAS Strength Filter; follows the approach published for ATAS Market Pressure)"
+msgid "主动买量、主动卖量按这个半衰期衰减"
+msgstr "Aggressive buy and sell volume decay with this half-life"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
-msgstr "Aggressive sells hit the Bid: trades are hidden when the Bid size at the time of the trade is below this; in coins; 0 = no filter (ATAS Level 1 Filters)"
+msgid "主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤"
+msgstr "Aggressive sells hit the Bid: trades are hidden when the Bid size at the time of the trade is below this; in coins; 0 = no filter"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -105,8 +105,8 @@ msgstr "Bid"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的"
-msgstr "The Bid, Ask and resting-size columns use the values before the trade (ATAS Show Previous Level 1 Data); the default is after the trade"
+msgid "买一、卖一、挂单量列用成交前的；默认是成交后的"
+msgstr "The Bid, Ask and resting-size columns use the values before the trade; the default is after the trade"
 
 #: src/panels/tape/tape-hints.ts
 msgctxt "tooltip"
@@ -194,8 +194,8 @@ msgstr "Show only trades with an amount at or above this; the \"Whale\" preset i
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大（ATAS 的 Show Cumulative Ticks）"
-msgstr "Consecutive trades in the same millisecond and direction are merged into one, showing how big the original order was (ATAS Show Cumulative Ticks)"
+msgid "同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大"
+msgstr "Consecutive trades in the same millisecond and direction are merged into one, showing how big the original order was"
 
 #: src/panels/tape/spec.tsx
 msgid "启用这条提醒"
@@ -233,8 +233,8 @@ msgstr "trades"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示"
-msgstr "Pins two rows at the top of the tape: the current Ask and Bid price and size, colored like the buy and sell colors (ATAS Current Best Bid / Best Ask); hidden when the data source has no order book"
+msgid "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色；数据源没有订单簿时不显示"
+msgstr "Pins two rows at the top of the tape: the current Ask and Bid price and size, colored like the buy and sell colors; hidden when the data source has no order book"
 
 #: src/panels/tape/TapeBody.tsx
 msgctxt "tooltip"
@@ -253,8 +253,8 @@ msgstr "Turnover: amount of this trade = price × size, unit {unit}. The pinned 
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "打在价差里的成交的价格（ATAS 的 Between Color）；留空用主题色"
-msgstr "Price of trades inside the spread (ATAS Between Color); leave empty to use the theme color"
+msgid "打在价差里的成交的价格；留空用主题色"
+msgstr "Price of trades inside the spread; leave empty to use the theme color"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -455,23 +455,23 @@ msgstr "Colors"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色（ATAS 的 Tape Speed Filter 速率指示）"
-msgstr "The trades/s readout at the top turns orange at this value and the down color at twice this; 0 = no coloring (ATAS Tape Speed Filter indicator)"
+msgid "顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色"
+msgstr "The trades/s readout at the top turns orange at this value and the down color at twice this; 0 = no coloring"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "顶上那一行显示主动买占多少（ATAS 的 Buy/Sell Strength）"
-msgstr "The top row shows the share of aggressive buys (ATAS Buy/Sell Strength)"
+msgid "顶上那一行显示主动买占多少"
+msgstr "The top row shows the share of aggressive buys"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "顶上那一行的笔/秒按最近几秒算（ATAS 的 Tape Speed Filter）"
-msgstr "The trades/s on the top row is computed over the last few seconds (ATAS Tape Speed Filter)"
+msgid "顶上那一行的笔/秒按最近几秒算"
+msgstr "The trades/s on the top row is computed over the last few seconds"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "高于卖一、低于买一的成交（扫穿）的价格（ATAS 的 Above Ask and Below Bid）；留空用主题色"
-msgstr "Price of trades above the Ask or below the Bid (sweeps) (ATAS Above Ask and Below Bid); leave empty to use the theme color"
+msgid "高于卖一、低于买一的成交（扫穿）的价格；留空用主题色"
+msgstr "Price of trades above the Ask or below the Bid (sweeps); leave empty to use the theme color"
 
 #: src/panels/tape/spec.tsx
 msgid "鲸鱼 ≥ $200K"

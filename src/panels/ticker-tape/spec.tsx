@@ -28,7 +28,7 @@ const fields = (): FieldSpec[] => [
       ['scroll', t`滚动`],
       ['static', t`固定`],
     ],
-    tip: t`固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）`,
+    tip: t`固定：一排不滚，放不下的横着拖`,
   },
   {
     key: 'speed',

@@ -439,8 +439,8 @@ msgstr "币种"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对"
-msgstr "市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对"
+msgid "市价单、止损单比成交价多走几个最小价位（对自己不利）"
+msgstr "市价单、止损单比成交价多走几个最小价位（对自己不利）"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
@@ -515,8 +515,8 @@ msgstr "开始回放交易"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对"
-msgstr "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对"
+msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
+msgstr "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "总亏损"
@@ -588,8 +588,8 @@ msgstr "无亏损单"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
-msgstr "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
+msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有"
+msgstr "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有"
 
 #: src/panels/replay-trading/PausedList.tsx
 msgid "暂停着的回放交易"

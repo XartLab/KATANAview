@@ -20,8 +20,8 @@ msgid "固定"
 msgstr "固定"
 
 #: src/panels/ticker-tape/spec.tsx
-msgid "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
-msgstr "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
+msgid "固定：一排不滚，放不下的横着拖"
+msgstr "固定：一排不滚，放不下的横着拖"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "快"
