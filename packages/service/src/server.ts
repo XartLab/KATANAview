@@ -41,6 +41,7 @@ import type { McpService } from './mcp/service.ts'
 import { routePageCalls } from './page-calls/route.ts'
 import type { PageCallsService } from './page-calls/queue.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
+import { routeBackup, type BackupAdmin } from './backup/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
@@ -94,6 +95,8 @@ export type ServiceOptions = {
   monitor?: MonitorAdmin
   /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
   packs?: PacksAdmin
+  /** 备份里的密钥（#2925），挂在 /backup/secrets；不给就没有这一族路由。 */
+  backup?: BackupAdmin
   /** 研究工作流（脚本回测与扫描，#1993），挂在 /research：不给就用一个自己的脚本线程（第一次用到才起）；给 false 没有这一族路由。 */
   research?: ScriptRunner | false
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
@@ -272,6 +275,7 @@ export function createService(options: ServiceOptions): Service {
     if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
       return
     if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeBackup(options.backup, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routePageCalls(options.pageCalls, request, response, pathname, decision.role, decision.principal, cors))
       return
