@@ -289,6 +289,36 @@ const LISTINGS: readonly SimListing[] = [
   },
 ]
 
+/**
+ * 往前翻的日子换一份榜（#2663 浏览器里看到：原来每天是同一份，席位透视点日期翻过去，上面几张表一点没变）。
+ * 最近一个模拟交易日（不写日期时给的那天）是 LISTINGS 原样；往前第 k 个交易日按 v = k mod 5 变：v 为 0 原样，
+ * 否则少一只票（第 v 只）、席位金额与日榜净买入按 1 − 0.12v 缩（取整到万）。每天固定，同一天取两次逐项相等。
+ */
+const SIM_VARIANTS = 5
+function listingsOn(variant: number): readonly SimListing[] {
+  if (variant === 0) return LISTINGS
+  const scale = 1 - 0.12 * variant
+  const cut = (amount: number) => Math.round((amount * scale) / 1e4) * 1e4
+  const side = (list: SimListing['buy']) => list.map(([seat, amount]) => [seat, cut(amount)] as const)
+  return LISTINGS.filter((_, at) => at !== variant).map((listing) => ({
+    ...listing,
+    net: cut(listing.net),
+    buy: side(listing.buy),
+    sell: side(listing.sell),
+  }))
+}
+
+/** date 是最近一个模拟交易日 latest 往前第几个交易日（latest 本身是 0）；翻不到（比 latest 晚，或往前一年多）按 0 算。 */
+function daysBack(date: string, latest: string): number {
+  let at = latest
+  for (let k = 0; k < 400; k++) {
+    if (at === date) return k
+    if (at < date) return 0
+    at = previousTradingDay(at, 'cn')
+  }
+  return 0
+}
+
 function board(listing: SimListing, reason: string): DatasetRow {
   const instrument = byCode(listing.code)
   const price = instrument.sim.price
@@ -321,8 +351,8 @@ function board(listing: SimListing, reason: string): DatasetRow {
 /** 一个席位在另一边顺手的小额（真实源里买入榜的席位也常有一点卖出）：主额的 2%，取整到万。 */
 const minor = (amount: number) => Math.round((amount * 0.02) / 1e4) * 1e4
 
-function seatRows(symbol: string): DatasetRow[] {
-  const listing = LISTINGS.find((item) => byCode(item.code).ref === symbol)
+function seatRows(symbol: string, listings: readonly SimListing[] = LISTINGS): DatasetRow[] {
+  const listing = listings.find((item) => byCode(item.code).ref === symbol)
   if (!listing) return []
   const north = symbol.endsWith('.XSHG') ? NORTHBOUND_SH : NORTHBOUND_SZ
   // 同一个席位在两边都上了榜（第一只的 B2）：两行的买、卖、净额一样（买入额取买入榜的、卖出额取卖出榜的），照真实源。
@@ -365,41 +395,40 @@ function seatRows(symbol: string): DatasetRow[] {
 /** 席位透视往前看几个模拟交易日：五天（一周）够翻历史日、够把表撑出几屏，不追求跟真实源的 30 个自然日一样多。 */
 const SIM_TRADE_DAYS = 5
 
+/** 某个模拟交易日的日榜与全日席位（按 listingsOn 那天的榜）。 */
+function dayTables(date: string, latest: string): { daily: DatasetRow[]; day: DatasetRow[] } {
+  const listings = listingsOn(daysBack(date, latest) % SIM_VARIANTS)
+  const daily = listings.flatMap((listing) => listing.reasons.map((reason) => board(listing, reason)))
+  const refs = listings.map((listing) => byCode(listing.code).ref)
+  return { daily, day: dragonTigerDayRows(daily, new Map(refs.map((ref) => [ref, seatRows(ref, listings)]))) }
+}
+
 /**
- * 一个营业部近几个交易日的上榜（席位透视，#2663）：当天的就是全日席位里它的那几行（跟别的表对得上）；
- * 往前第 k 天取它碰过的票里 (位置 + k) 不是 3 的倍数的那几只，金额按 1 − 0.1k 缩，看得出是不同的日子。新的在前。
+ * 一个营业部近几个交易日的上榜（席位透视，#2663）：每一天都是那天的全日席位里它的那几行（跟那天的别的表对得上，点日期翻过去看到的一样）。新的在前。
  */
-function seatTrades(
-  date: string,
-  seat: string | undefined,
-  daily: readonly DatasetRow[],
-  day: readonly DatasetRow[],
-): DatasetRow[] {
+function seatTrades(date: string, latest: string, seat: string | undefined): DatasetRow[] {
   if (!seat) return []
-  const mine = day.filter((row) => row.seatCode === seat)
-  const changeOf = (symbol: unknown) => daily.find((row) => row.symbol === symbol)
   let at = date
   const rows: DatasetRow[] = []
   for (let k = 0; k < SIM_TRADE_DAYS; k++) {
     if (k > 0) at = previousTradingDay(at, 'cn')
-    const scale = 1 - 0.1 * k
-    mine.forEach((row, index) => {
-      if (k > 0 && (index + k) % 3 === 0) return
-      const stock = changeOf(row.symbol)
-      const money = (value: unknown) => (typeof value === 'number' ? Math.round(value * scale) : null)
+    const { daily, day } = dayTables(at, latest)
+    for (const row of day) {
+      if (row.seatCode !== seat) continue
+      const stock = daily.find((item) => item.symbol === row.symbol)
       rows.push({
         date: at,
         symbol: row.symbol,
         name: row.name,
         reason: stock?.reason ?? null,
         changePercent: stock?.changePercent ?? null,
-        buyAmount: money(row.buyAmount),
-        sellAmount: money(row.sellAmount),
-        netAmount: money(row.netAmount),
+        buyAmount: row.buyAmount,
+        sellAmount: row.sellAmount,
+        netAmount: row.netAmount,
         seat: row.seat,
         seatCode: row.seatCode,
       })
-    })
+    }
   }
   return rows
 }
@@ -419,11 +448,14 @@ export async function querySimCnDragonTiger(
   const date = simTradeDate(now, requested)
   const asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + 15 * 3_600_000)
   let rows: DatasetRow[]
-  const daily = LISTINGS.flatMap((listing) => listing.reasons.map((reason) => board(listing, reason)))
-  // 全日席位与上榜个股（#2463）：跟真实源同一份算法（cn-dragon-tiger-derived.ts），拼的是上面六只票的模拟席位。
+  // 往前的日子换一份榜（listingsOn）；最近一个模拟交易日是 LISTINGS 原样。
+  const latest = simTradeDate(now, undefined)
+  const variant = daysBack(date, latest) % SIM_VARIANTS
+  // 全日席位与上榜个股（#2463）：跟真实源同一份算法（cn-dragon-tiger-derived.ts），拼的是那天的模拟席位。
   // 第一只在模拟涨停池里（2 连板、有题材），第三只首板，别的不在：封板是 false、连板与题材是 null。
+  const { daily, day: seatsOfDay } = dayTables(date, latest)
   const listed = LISTINGS.map((listing) => byCode(listing.code).ref)
-  const day = () => dragonTigerDayRows(daily, new Map(listed.map((ref) => [ref, seatRows(ref)])))
+  const day = () => seatsOfDay
   if (dataset === CN_DRAGON_TIGER.id) rows = daily
   else if (dataset === CN_DRAGON_TIGER_DAY.id) rows = day()
   else if (dataset === CN_DRAGON_TIGER_STOCKS.id)
@@ -437,14 +469,14 @@ export async function querySimCnDragonTiger(
         [listed[2]!, 'Sim theme with a fairly long name for narrow cells'],
       ]),
     })
-  else if (dataset === CN_DRAGON_TIGER_SEAT_TRADES.id) rows = seatTrades(date, seat, daily, day())
+  else if (dataset === CN_DRAGON_TIGER_SEAT_TRADES.id) rows = seatTrades(date, latest, seat)
   else {
     const known = SIM_INSTRUMENTS.find((instrument) => instrument.ref === symbol)
     // 不是 A 股的品种（图表默认的模拟加密品种）：跟真实源一样回一句人话，不是校验库的报错。
     if (!symbol || !/^\d{6}\.(XSHG|XSHE|BJSE)$/.test(symbol))
       throw new WireError('invalid_request', `参数不对：${symbol ?? ''} 不是 A 股股票，龙虎榜只有 A 股`)
     // 模拟的席位只给上了日榜的票，别的票这一天没上榜，是空表（跟真实源一样，不编席位）。
-    rows = known ? seatRows(known.ref) : []
+    rows = known ? seatRows(known.ref, listingsOn(variant)) : []
   }
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows }
 }

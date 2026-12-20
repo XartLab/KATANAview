@@ -441,9 +441,6 @@
   box-shadow: inset 0 0 0 1px currentColor;
   background: transparent;
 }
-.kc-an-seat-pop-note.is-legend {
-  margin: 0 0 8px;
-}
 .kc-an-badge.is-warn {
   color: var(--signal-amber);
   background: color-mix(in srgb, var(--signal-amber) 14%, transparent);

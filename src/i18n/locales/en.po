@@ -126,10 +126,6 @@ msgstr " ({joined})"
 msgid "（之前 {0}）"
 msgstr " (was {0})"
 
-#: src/analysis/ashare-tools.ts
-msgid "（当天净额绝对值最大的，没选时看它）"
-msgstr " (largest absolute net that day, shown when none is picked)"
-
 #: src/agent/ops.ts
 msgid "（无）"
 msgstr "(none)"
@@ -146,6 +142,10 @@ msgstr "(self-written) {0}"
 #: src/analysis/financials-model.ts
 msgid "（营业收入 − 营业成本）÷ 营业收入"
 msgstr "(Revenue − cost of revenue) ÷ revenue"
+
+#: src/analysis/ashare-tools.ts
+msgid "（默认：当天净额最大）"
+msgstr " (default: largest net that day)"
 
 #: src/analysis/ashare-tools.ts
 msgid "）"
@@ -20535,7 +20535,7 @@ msgid "这个范围里没有票"
 msgstr "No stocks in this range"
 
 #: src/analysis/ashare-tools.ts
-msgid "这个营业部近 30 天没有别的上榜记录"
+msgid "这个营业部近 30 天没有上榜记录"
 msgstr "No listings for this branch in the last 30 days"
 
 #. js-lingui-explicit-id

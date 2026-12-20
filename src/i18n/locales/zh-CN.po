@@ -126,10 +126,6 @@ msgstr "（{joined}）"
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
 
-#: src/analysis/ashare-tools.ts
-msgid "（当天净额绝对值最大的，没选时看它）"
-msgstr "（当天净额绝对值最大的，没选时看它）"
-
 #: src/agent/ops.ts
 msgid "（无）"
 msgstr "（无）"
@@ -146,6 +142,10 @@ msgstr "（自己写的）{0}"
 #: src/analysis/financials-model.ts
 msgid "（营业收入 − 营业成本）÷ 营业收入"
 msgstr "（营业收入 − 营业成本）÷ 营业收入"
+
+#: src/analysis/ashare-tools.ts
+msgid "（默认：当天净额最大）"
+msgstr "（默认：当天净额最大）"
 
 #: src/analysis/ashare-tools.ts
 msgid "）"
@@ -20535,8 +20535,8 @@ msgid "这个范围里没有票"
 msgstr "这个范围里没有票"
 
 #: src/analysis/ashare-tools.ts
-msgid "这个营业部近 30 天没有别的上榜记录"
-msgstr "这个营业部近 30 天没有别的上榜记录"
+msgid "这个营业部近 30 天没有上榜记录"
+msgstr "这个营业部近 30 天没有上榜记录"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

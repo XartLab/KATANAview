@@ -785,7 +785,10 @@ function dragonTigerSeatView(): AnalysisDefinition {
     { calculate: 'abs(datum.net)', as: 'size' },
     { window: [{ op: 'row_number', as: 'place' }], sort: [{ field: 'size', order: 'descending' }] },
   ]
-  /** 正在看的那个营业部：选了就是选的，没选是净额绝对值最大的那个；howPicked 写给人看是怎么来的。 */
+  /**
+   * 正在看的那个营业部：选了就是选的，没选是净额绝对值最大的那个。heading 是标题上的名字：没选时后面写「（默认：当天净额最大）」。
+   * 写成一个字段，不拆成两段：标题的一段值是空串时画成「—」（浏览器里看到「上海溧阳路—」）。
+   */
   const current = {
     '@call': 'transform',
     args: {
@@ -793,7 +796,10 @@ function dragonTigerSeatView(): AnalysisDefinition {
       steps: [
         ...bySeat,
         { filter: 'length(seat) > 0 ? indexof(seat, datum.pick) >= 0 : datum.place === 1' },
-        { calculate: `length(seat) > 0 ? '' : ${literal(t`（当天净额绝对值最大的，没选时看它）`)}`, as: 'howPicked' },
+        {
+          calculate: `length(seat) > 0 ? datum.pick : datum.pick + ${literal(t`（默认：当天净额最大）`)}`,
+          as: 'heading',
+        },
       ],
       params: seatParams,
     },
@@ -824,8 +830,7 @@ function dragonTigerSeatView(): AnalysisDefinition {
         id: 'picked',
         component: 'Headline',
         parts: [
-          { value: field(current, 'pick'), format: 'text' },
-          { value: field(current, 'howPicked'), format: 'text' },
+          { value: field(current, 'heading'), format: 'text' },
           ` · ${t`净额`} `,
           { value: field(current, 'net'), format: 'cnAmount', tone: 'auto' },
           ` · ${t`碰了`} `,
@@ -878,7 +883,7 @@ function dragonTigerSeatView(): AnalysisDefinition {
         component: 'Table',
         rows: query('cn.dragonTigerSeatTrades', { ...DATE, seat: code }),
         link: 'symbol',
-        empty: t`这个营业部近 30 天没有别的上榜记录`,
+        empty: t`这个营业部近 30 天没有上榜记录`,
         columns: [
           { key: 'date', label: t`日期`, format: 'text', channel: 'tradeDate' },
           { key: 'name', label: t`名称`, item: 'symbol' },

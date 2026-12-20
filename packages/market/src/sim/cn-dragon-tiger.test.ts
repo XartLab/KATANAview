@@ -110,16 +110,21 @@ describe('模拟龙虎榜（#628）', () => {
     )
   })
 
-  it('席位透视（#2663）：不写营业部是空表；写了是它近五个模拟交易日的上榜，当天那几行跟全日席位对得上，新的在前', async () => {
+  it('席位透视（#2663）：不写营业部是空表；写了是它近五个模拟交易日的上榜，每天那几行跟那天的全日席位对得上、天天不一样，新的在前', async () => {
     expect((await querySimCnDragonTiger(clock, 'cn.dragonTigerSeatTrades', {})).rows).toEqual([])
     const trades = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeatTrades', { seat: '90001' })
     const dates = [...new Set(trades.rows.map((row) => row.date))]
     expect(dates).toEqual(['2026-10-22', '2026-10-21', '2026-10-20', '2026-10-19', '2026-10-16'])
-    const day = await querySimCnDragonTiger(clock, 'cn.dragonTigerDay', {})
-    const today = (row: Record<string, unknown>) => [row.symbol, row.netAmount]
-    expect(trades.rows.filter((row) => row.date === '2026-10-22').map(today)).toEqual(
-      day.rows.filter((row) => row.seatCode === '90001').map(today),
-    )
+    // 每一天都跟那天的全日席位对得上（点日期翻过去看到的一样）；往前的日子换了一份榜，不是同一份。
+    const pick = (row: Record<string, unknown>) => [row.symbol, row.netAmount]
+    const nets: string[] = []
+    for (const date of dates) {
+      const day = await querySimCnDragonTiger(clock, 'cn.dragonTigerDay', { date })
+      const mine = trades.rows.filter((row) => row.date === date).map(pick)
+      expect(mine).toEqual(day.rows.filter((row) => row.seatCode === '90001').map(pick))
+      nets.push(JSON.stringify(mine))
+    }
+    expect(new Set(nets).size).toBe(dates.length)
     for (const row of trades.rows)
       expect(Object.keys(row).sort()).toEqual(CN_DRAGON_TIGER_SEAT_TRADES.fields.map((field) => field.name).sort())
   })
