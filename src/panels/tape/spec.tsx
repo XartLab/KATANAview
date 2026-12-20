@@ -10,7 +10,9 @@ import { templateEntries } from '../kit/TemplatesDialog'
 import { textOf, type Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { ALERT_INPUTS, ALERT_REF, alertLabel } from '../kit/tape-alerts'
-import { TapeBody } from './TapeBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const TapeBody = lazyBody(() => import('./TapeBody'), 'TapeBody')
 
 // 逐笔成交带：目录里的「智能磁带」（ATAS Smart Tape）。功能照 OpenMarket 的 Tape：
 // 方向筛选、最小金额与「鲸鱼 $200k+」预设、$ / 币、大单加粗、强度条、速率。

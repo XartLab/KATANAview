@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
-import { EditorBody } from './EditorBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const EditorBody = lazyBody(() => import('./EditorBody'), 'EditorBody')
 
 // 脚本编辑器：目录「面板」组（#2151 第 3 步；功能参照 TradingView Pine 编辑器：检查、加到图上、跳转定义、改名）。
 // 脚本在面板设置里存（跟着工作区），设置页里不列。

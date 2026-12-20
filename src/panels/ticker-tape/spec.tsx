@@ -5,8 +5,10 @@ import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { WatchlistPicker } from '../kit/WatchlistPicker'
-import { TickerTapeBody } from './TickerTapeBody'
 import { SPEEDS, type Speed } from './ticker-tape-model'
+import { lazyBody } from '../kit/lazy-body'
+
+const TickerTapeBody = lazyBody(() => import('./TickerTapeBody'), 'TickerTapeBody')
 
 // 跑马灯（#707）：目录「面板 › 跑马灯」。一条横着滚的行情条，品种取一个自选列表；点一个品种，同一联动组跟着换。
 // 照 TradingView 的 Ticker Tape 小组件（见 TickerTapeBody.tsx 的出处），固定方式对应它的 Ticker 小组件。速度档是我们加的。

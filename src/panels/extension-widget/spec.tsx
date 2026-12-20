@@ -5,8 +5,10 @@ import { groupTool, symbolTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import { timeframes } from '../kit/timeframe-presets'
 import type { PanelSpec } from '../kit/types'
-import { ExtensionWidgetBody } from './ExtensionWidgetBody'
 import { MAX_PARAMS_CHARS } from './widget-params'
+import { lazyBody } from '../kit/lazy-body'
+
+const ExtensionWidgetBody = lazyBody(() => import('./ExtensionWidgetBody'), 'ExtensionWidgetBody')
 
 // 扩展部件（规格 #2056 第 10 条、决策记录 0053）：通用面板种类，设置里存「扩展 id + 部件 id + 参数」，跟联动组走（品种、周期都推给部件）。
 // 扩展包里写的前端代码在沙箱 iframe 里跑，只经带版本的 RPC 拿数据集与平台函数的数；改面板只经 ctx.dispatch。

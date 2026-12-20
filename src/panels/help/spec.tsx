@@ -3,7 +3,9 @@ import { t } from '@lingui/core/macro'
 import { List } from 'lucide-react'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { HelpBody } from './HelpBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const HelpBody = lazyBody(() => import('./HelpBody'), 'HelpBody')
 
 // 帮助（#1462）：目录「工具」组的「帮助」，菜单 › 帮助 › 快速上手 / 帮助文档打开它。只读：看的是随应用打包的用户文档（docs/user/）。
 // 设计：面板不是对话框，因为看帮助通常一边看一边操作（VS Code 的 Get Started 也开在编辑器标签页里，2026-10-30 按其文档核对）；

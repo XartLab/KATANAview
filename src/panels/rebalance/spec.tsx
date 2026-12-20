@@ -7,7 +7,9 @@ import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-ta
 import { EditTargetDialog } from './EditTargetDialog'
 import { NewTargetDialog } from './NewTargetDialog'
 import { rebalanceColumnSpecs, rebalanceFields } from './rebalance-columns'
-import { RebalanceBody } from './RebalanceBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const RebalanceBody = lazyBody(() => import('./RebalanceBody'), 'RebalanceBody')
 
 // 再平衡台：目录里挨着「仓位」（RebalanceDesk 卡，#337）。目标组合在个人偏好里（决策记录 0022），面板只记看哪个与漂移阈值。
 

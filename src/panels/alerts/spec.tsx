@@ -7,8 +7,10 @@ import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { AlertsBody } from './AlertsBody'
 import { STATUS_FILTERS, newAlert } from './alerts-view'
+import { lazyBody } from '../kit/lazy-body'
+
+const AlertsBody = lazyBody(() => import('./AlertsBody'), 'AlertsBody')
 
 // 告警：目录里的「告警」（OpenMarket Terminal › Alerts）。OpenMarket 的指南没写告警面板的列和状态，照 TradingView 的告警管理补上
 // （#40）：一行一条告警，四种状态（生效、已触发、已停止、已过期），停止、恢复、编辑、删除，双击编辑；另一页是触发记录。

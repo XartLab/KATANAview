@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
-import { OrderTicketBody } from './OrderTicketBody'
 import { ORDER_TYPES } from '../kit/order-ticket-model'
 import { UNIT_NAMES } from '../kit/order-ticket-qty'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
+import { lazyBody } from '../kit/lazy-body'
+
+const OrderTicketBody = lazyBody(() => import('./OrderTicketBody'), 'OrderTicketBody')
 
 // 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；默认数量照 TradingView Replay Trading，#253；排版与默认限价照 OKX 下单区，2026-12-18）。
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
