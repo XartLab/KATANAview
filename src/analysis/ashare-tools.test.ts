@@ -71,6 +71,8 @@ describe('A 股的内置工具', () => {
       'cn-board-rank-rotation',
       'cn-theme-members',
       'cn-abnormal-edge',
+      'cn-daily-digest',
+      'cn-close-compare',
       'cn-similar-days',
       'cn-period-rank',
       'cn-rps',
