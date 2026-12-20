@@ -344,14 +344,6 @@ msgstr "全部停止"
 msgid "全部恢复"
 msgstr "全部恢复"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "关掉"
-msgstr "关掉"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "关着"
-msgstr "关着"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "其他"
@@ -791,6 +783,10 @@ msgid "已停止 — 手动"
 msgstr "已停止 — 手动"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "已关闭"
+msgstr "已关闭"
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
 msgstr "已升级（已升级通知）"
 
@@ -809,6 +805,10 @@ msgstr "已同步"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "已实现"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已开启"
+msgstr "已开启"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
@@ -868,13 +868,14 @@ msgstr "延迟 p95"
 msgid "开仓均价"
 msgstr "开仓均价"
 
+#. placeholder {0}: item.name
+#: src/panels/run-center/AlertRouting.tsx
+msgid "开关：{0}"
+msgstr "开关：{0}"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "开服务后补跑一次"
 msgstr "开服务后补跑一次"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "开着"
-msgstr "开着"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "引擎"
@@ -992,10 +993,6 @@ msgstr "手动"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "手续费"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "打开"
-msgstr "打开"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
@@ -1249,6 +1246,11 @@ msgstr "暂停"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "暂停后才能改"
 msgstr "暂停后才能改"
+
+#. placeholder {0}: item.name
+#: src/panels/run-center/AlertRouting.tsx
+msgid "更多：{0}"
+msgstr "更多：{0}"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "更多操作"

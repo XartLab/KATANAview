@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Destination } from '../../connections/service/monitor'
 
 // 渠道地址贴进来就认类型，用户不选（Apprise 一个地址认出服务的做法）。
