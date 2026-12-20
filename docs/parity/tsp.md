@@ -266,9 +266,9 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | L03 | 板块与 ST 过滤 | A 主板、创业板、科创板、北交所、ST | 没有 | 同 L01；板块来自品种的交易规则（决策记录 0019），梯队工具里没有板块与 ST 的过滤（梯队行有状态可筛，没有板块与 ST） | [#2167] | `custom/limit-ladder/extension.tsx` |
 | L04 | 卡片信息 | 名称代码涨幅、连板高度、封单量额、概念行业标签、一字标签 | 部分 | 内置工具「涨停梯队」每行有名称、涨跌幅、首封时刻、封单额、开板次数、行业；一字标签、概念标签（`cn.limitUpReasons` 的题材）没有接到梯队 | [#2167] | `custom/limit-ladder/extension.tsx`；`操作说明书.md:604-615` |
 | L05 | 涨跌停价规则 | 按市场、板块、ST、日期算涨跌停价，不固定 10% | 有 | 品种交易规则按市场、板块、ST、日期算涨跌停价（`rules-cn.ts`，决策记录 0019），图表画涨停价线与跌停价线（#458）；不固定 10%。沿革已覆盖：创业板 2020-08-24 前 10% / ST 5%，新股上市前几日不设涨跌幅只对注册制以后上市的票生效（沪深主板 2023-02-17、创业板 2020-08-24、科创板 2019-07-22、北交所 2021-11-15），涨跌停价按品种最小变动价位取整（`limitPrices`，金样例 `cn-limits.vectors.json`）；主板 ST 2026-07-06 起 10% 已有 | [#2167] | `操作说明书.md:597-603` |
-| L06 | 五档盘口修正 | 用五档盘口修正封板真假 | 部分 | 品种详情里 A 股的「五档与封单」：数据源有盘口就订阅，现价在涨停（跌停）价上时用盘口判断封死还是没封死（`symbol-details-model.ts` 的 `sealOf`，#2168）；内置的 A 股公开数据没有盘口，要在「连接 › A 股数据源」把「五档盘口」指到有盘口的源（#1614）；真实盘口源未验证，只在测试车道的模拟盘口下跑过 | [#2371] | `操作说明书.md:616-621`；`custom/limit-ladder/extension.tsx` |
-| L07 | 封单量与封单额 | 切换显示封单量（手）或封单额 | 部分 | 同 L06：封死时可切换显示封单量与封单额（价 × 量）；数量的单位照数据源（A 股是股，待核对） | [#2371] | `custom/limit-ladder/extension.tsx` |
-| L08 | 封单监控与炸板预警 | 单只涨停股的封单监控、炸板 / 翘板预警，可推送 | 部分 | 服务端的 A 股异动事件源会报炸板与回封，写进收件箱（#2236，`cn-watch.ts`）；没有翘板，没有单只涨停股的封单监控（封单要五档盘口，见 L06）；打断级别还没接手机推送 | [#2169] | `custom/limit-ladder/extension.tsx` |
+| L06 | 五档盘口修正 | 用五档盘口修正封板真假 | 有 | 内置工具「封板盘口」（`cn-seal-book`，#2768）：本机服务在连续竞价时段（09:30–11:30、13:00–14:57）每 10 秒批量取涨停池、跌停池的五档（内置的 A 股公开数据默认用腾讯行情快照里的五档，用户另指的五档源优先），判真封 / 假封 / 待定（判定与当天记录在 Rust 数据层 `data-engine/src/ashare/seal.rs`，照 TSP `depth_service.py` 的口径重写，金样例直接跑 TSP 的判定）；比 TSP 严：真封还要本方在板价上有量，停牌、没有五档能力、历史日期、还没取到分开写原因；顶部计数真封、假封、待定；品种详情的「五档与封单」默认就有五档（仍用它自己的 `sealOf` 判定，没并到 Rust）。真实盘中的批量取没验证（腾讯回包的解析对真实样例跑过），腾讯限频余量与轮询间隔待测（#2769）；当天的走势只在内存里，往日补不回来 | [#2768] | `操作说明书.md:616-621`；`custom/limit-ladder/extension.tsx`；`backend/app/services/depth_service.py` |
+| L07 | 封单量与封单额 | 切换显示封单量（手）或封单额 | 有 | 同 L06：「封板盘口」可切封单额 / 封单量、按封单（额或量）排序，真封带同侧最大值为满的横条；量统一成股（腾讯五档是手，×100），封单额 = 封单量 × 板价（TSP 是手 × 100 × 收盘价）；上游的封单额另列一列对照 | [#2768] | `custom/limit-ladder/extension.tsx`；`custom/limit-ladder/Page.tsx`（`sealMode`） |
+| L08 | 封单监控与炸板预警 | 单只涨停股的封单监控、炸板 / 翘板预警，可推送 | 部分 | 服务端的 A 股异动事件源会报炸板与回封，写进收件箱（#2236，`cn-watch.ts`）；「封板盘口」（#2768）对涨停池、跌停池每只票记当天的首封、封单骤减（相邻两次降到一半以下，线待定 #2769）、炸板 / 翘板、回封与时刻，带封单额的当天走势；没有按单只票设阈值的封单监控规则，事件没进收件箱与推送 | [#2169]、[#2768] | `custom/limit-ladder/extension.tsx` |
 | L09 | 梯队总览条与日期 | 各层级数量的总览，选历史日期看当日梯队 | 部分 | 内置工具「涨停梯队」能选交易日（工具条的交易日），组头写每档只数与晋级 k/n，上面有涨停 · 炸板 · 跌停比例条；没有各层级数量的总览条 | [#2167] | `custom/limit-ladder/extension.tsx` |
 | L10 | 炸板与断板的统计配置 | N 板以上才计炸板，是否显示炸板股票 | 没有 | 面板设置里的字段：「涨停梯队」没有 N 板以上才计炸板、是否显示炸板股票这两个选项（炸板、跌停放组尾，能按状态筛） | [#2167] | `custom/limit-ladder/extension.tsx` |
 | L11 | 概念 / 行业分布 | 涨停股的概念、行业分布，点标签看成分股 | 部分 | 内置工具「题材热点」（`cn-themes`，当天涨停按题材归并）与「概念云图」「行业云图」（`cn-concept-map`、`cn-sector-map`：板块按市值铺开、按涨跌着色）；`cn.limitUpReasons` 北交所没有；概念、行业的分布占比图没有 | [#2167] | `custom/limit-ladder/extension.tsx`；`操作说明书.md:622-625` |
@@ -442,6 +442,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2746]: https://github.com/XartLab/KATANAview/issues/2746
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
+[#2768]: https://github.com/XartLab/KATANAview/issues/2768
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370

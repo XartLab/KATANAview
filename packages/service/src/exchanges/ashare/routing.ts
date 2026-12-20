@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AdjustFactor } from '@katanaview/market/adjust'
+import type { SealQuote } from '@katanaview/market/wire/cn/seals'
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
 import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
@@ -62,6 +63,11 @@ export type AshareProviderSource = Pick<ServedSource, 'directory' | 'subscribeQu
   feed?: ServedFeed
   /** adjustFactors：这个品种的后复权因子，按生效时间从早到晚，比例口径（见市场包 adjust.ts）；没有除权的品种给空表。 */
   factors?: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>
+  /**
+   * depth5 的批量取（#2768，涨跌停池的封板盘口用）：一批品种（ref）一次的五档快照，量是股；上游没给的品种没有条目。
+   * 只有 subscribeDepth 的源不写它：封板盘口那边照实写「选定的五档源不能批量取」。
+   */
+  depthBatch?: (refs: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, SealQuote>>
 }
 
 /** 一个能给 A 股提供能力的数据源。 */
@@ -229,7 +235,8 @@ export function resolveRoute(
       ok: false,
       effective,
       provider,
-      // depth5 默认的内置源本来就没有：source_unsupported 是实话；别的能力走不到这里（候选里没有它，API 选不上），库里留着旧选择时才会
+      // 别的源没声明这项能力：候选里没有它、API 选不上，库里留着旧选择时才会走到这里。depth5 写 source_unsupported（只是没有盘口，
+      // 别的能力照常；#2768 之前内置源没有五档时就是这样），别的写没配好
       reason: reason(
         capability === 'depth5' ? 'source_unsupported' : 'not_configured',
         /*i18n*/ {

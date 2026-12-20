@@ -51,6 +51,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-ladder-groups': meta('limit', { w: 16, h: 11 }),
   'cn-limit-pools': meta('limit', { w: 10, h: 11 }),
+  // 16 × 14：七列（状态、名称、连板、封单、走势、最近、池封单）放得下，窄了件自己收列（seal-book.css）。
+  'cn-seal-book': meta('limit', { w: 16, h: 14 }),
   'cn-theme-pool': meta('limit', { w: 28, h: 19 }),
   'cn-seal-times': meta('limit', { w: 12, h: 6 }),
   'cn-limit-up-feed': meta('limit', { w: 20, h: 9 }),

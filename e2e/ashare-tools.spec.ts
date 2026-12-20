@@ -629,3 +629,55 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
+
+// 封板盘口（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
+// 断言用户看得见的：计数一行跟列表对得上、真封排在假封前面并按封单额从大到小、切到封单量读数写股、跌停池的翘板带时刻且用跌停色、
+// 按异动排时最新的事在最前、往日整块写原因且不逐行重复。
+test('ashare-tools-seal-book', async ({ page }) => {
+  await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
+  const book = page.getByTestId('seal-book')
+  const rows = book.locator('tbody tr')
+  await expect(rows).toHaveCount(114)
+  const counts = page.getByTestId('seal-counts')
+  const real = await book.locator('tbody tr[data-status="real"]').count()
+  expect(real).toBeGreaterThan(0)
+  await expect(counts).toContainText(`真封 ${real}`)
+  await expect(counts).toContainText(/假封 \d+/)
+  await expect(counts).toContainText(/待定 \d+/)
+  await expect(book.locator('.kc-sb-asof')).toHaveText('盘口 14:56')
+  // 默认按封单额：真封在前，第一行的封单额不小于第二行（亿 / 万照写）。
+  await expect(rows.first()).toHaveAttribute('data-status', 'real')
+  await expect(rows.first().locator('.kc-sb-seal-text')).toHaveText(/^[\d,.]+(亿|万)$/)
+  // 假封写对面的挂单量，琥珀色的「卖 …股」。
+  await expect(
+    book
+      .locator('.kc-sb-against')
+      .filter({ hasText: /^卖 [\d,.]+万?股$/ })
+      .first(),
+  ).toBeVisible()
+  // 切到封单量：表头与读数都写股。
+  await page.getByRole('button', { name: '封单量', exact: true }).click()
+  await expect(book.locator('th.kc-sb-c-seal')).toHaveText('封单量')
+  await expect(rows.first().locator('.kc-sb-seal-text')).toHaveText(/股$/)
+  // 按异动排：最新的事（13:45 炸板）在最前。
+  await page.getByRole('button', { name: '异动', exact: true }).click()
+  await expect(rows.first().locator('.kc-sb-event')).toHaveText('炸板13:45')
+  // 跌停池：翘板 14:10，真封用跌停一侧的颜色。
+  await page.getByRole('button', { name: /^跌停 \d+$/ }).click()
+  await expect(rows).toHaveCount(9)
+  await expect(book.locator('.kc-sb-event').filter({ hasText: '翘板' }).first()).toHaveText('翘板14:10')
+  await expect(book.locator('.kc-sb-chip.is-down').first()).toHaveText('真封')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-seal-book-past-day', async ({ page }) => {
+  await open(page, 'cn-seal-book', {
+    width: 760,
+    height: 460,
+    time: Date.parse('2026-10-22T15:30:00+08:00'),
+    settings: { tool: 'cn-seal-book', tradeDate: '2026-10-21' },
+  })
+  await expect(page.getByTestId('seal-block')).toContainText('往日补不回来')
+  await expect(page.getByTestId('seal-counts')).toContainText('真封 0')
+  await expect(page.locator('.kc-sb-reason').filter({ hasText: '历史日期' })).toHaveCount(0)
+})

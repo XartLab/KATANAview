@@ -82,6 +82,8 @@ export const DATASET_TRUST = {
   'cn.themeMembers': { trust: 'external', name: msg`题材成分` },
   // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
   'cn.financials': { trust: 'platform', name: msg`财务报表` },
+  // 封板盘口：本机服务取的五档按 cn-seal.ts 判的，跟涨跌停池同一批票。
+  'cn.seals': { trust: 'platform', name: msg`封板盘口` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

@@ -70,10 +70,11 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行写「�
 }) => {
   const { upstream, lane } = await start()
   const table = await openConnections(page, lane)
-  // 默认：六项都是内置的；五档内置没有，灰着写原因。
+  // 默认：六项都是内置的；五档内置的也有（腾讯行情快照里的五档，#2768）。
   await expect(row(table, '日K')).toContainText('日K ← A 股公开数据')
   await expect(row(table, '分钟K')).toContainText('分钟K ← A 股公开数据')
-  await expect(row(table, '五档盘口')).toContainText('不能用')
+  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据')
+  await expect(row(table, '五档盘口')).not.toContainText('不能用')
 
   await choose(page, table, '品种目录', '模拟行情')
   await choose(page, table, '日K', '模拟行情')
@@ -123,7 +124,7 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行写「�
   expect(upstream.requests.filter((path) => path.includes('605990'))).toEqual([])
 })
 
-test('下拉里只列声明了这项能力的源：内置没有五档，那一行里内置的灰着、只能选模拟行情', async ({ page }) => {
+test('下拉里只列声明了这项能力的源：五档内置与模拟行情都能选，选走再恢复默认回到内置', async ({ page }) => {
   const { lane } = await start()
   const table = await openConnections(page, lane)
   await table.getByRole('combobox', { name: '日K 的数据源' }).click()
@@ -136,12 +137,13 @@ test('下拉里只列声明了这项能力的源：内置没有五档，那一�
   await expect(page.getByRole('option', { name: /本地通达信/ })).toHaveAttribute('aria-disabled', 'true')
   await page.keyboard.press('Escape')
   await table.getByRole('combobox', { name: '五档盘口 的数据源' }).click()
-  await expect(page.getByRole('option', { name: 'A 股公开数据' })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('option', { name: 'A 股公开数据' })).not.toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByRole('option', { name: '模拟行情' })).not.toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('option', { name: '模拟行情' }).click()
   await expect(row(table, '五档盘口')).toContainText('五档盘口 ← 模拟行情')
   await expect(row(table, '五档盘口').locator('[data-usable]')).toHaveAttribute('data-usable', 'true')
-  // 恢复默认：内置没有五档，那一行回到「不能用」，下拉里「A 股公开数据」又是当前项。
+  // 恢复默认：回到内置的五档（#2768 起内置也有），能用。
   await choose(page, table, '五档盘口', 'A 股公开数据')
-  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据（不能用')
+  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据')
+  await expect(row(table, '五档盘口').locator('[data-usable]')).toHaveAttribute('data-usable', 'true')
 })

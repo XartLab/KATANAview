@@ -27,6 +27,7 @@ import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createFinancialsComponents } from './financials-catalog'
+import { createSealBookComponents } from './seal-book-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -450,5 +451,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createBoardRotationComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
+    // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。
+    ...createSealBookComponents(env),
   ]
 }
