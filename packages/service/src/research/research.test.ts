@@ -169,7 +169,12 @@ describe('研究工作流的接口', () => {
       dataSource: SIM_SOURCE_ID,
       universe: { kind: 'all', asset: 'fund' },
     })
-    expect(funds.body).toMatchObject({ ok: true, members: [], note: expect.stringContaining('基金') })
+    // 模拟目录里有一只 ETF（589990）；目录里有基金时不写「没有基金」的说明。
+    expect(funds.body).toMatchObject({
+      ok: true,
+      members: [{ symbol: '589990.XSHG', name: '模拟ETF', asset: 'fund' }],
+    })
+    expect(funds.body.note).toBeUndefined()
     const pool = await post('/research/universe', {
       dataSource: SIM_SOURCE_ID,
       universe: { kind: 'limitUp', asset: 'stock' },

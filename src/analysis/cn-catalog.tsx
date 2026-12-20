@@ -28,6 +28,7 @@ import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
 import { createFinancialsComponents } from './financials-catalog'
+import { createLimitDeskComponents } from './limit-desk-catalog'
 import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 
@@ -455,6 +456,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createBoardStrengthComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
+    // 题材涨停（LimitDesk、TurnoverForecast，#2739）：登记与实现在 limit-desk-catalog.tsx。
+    ...createLimitDeskComponents(env),
     // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。
     ...createSealBookComponents(env),
     // 情绪走势（EmotionCurves，#2703）：登记与实现在 emotion-curves-catalog.tsx。

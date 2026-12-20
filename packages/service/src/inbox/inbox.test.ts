@@ -93,7 +93,7 @@ describe('存储', () => {
     const dir = tempDir()
     const one = createInboxStore({ dir })
     const kept = one.publish({ source: 'openalice', key: 'k', body: 'hello', title: 'T', ts: 1 }).entry
-    one.publish({ source: 'service', body: 'other', ts: 2 })
+    one.publish({ source: 'service', body: 'other', ts: 2, facts: { kind: 'cn.limit_up', subject: '605990.XSHG' } })
     one.markRead(kept.id, 99)
     const two = createInboxStore({ dir })
     const page = two.read()
@@ -102,6 +102,7 @@ describe('存储', () => {
       ['hello', 99],
     ])
     expect(page.entries[1]).toMatchObject({ title: 'T', origin: { kind: 'manual' }, files: [] })
+    expect(page.entries[0]?.facts).toEqual({ kind: 'cn.limit_up', subject: '605990.XSHG' })
     expect(two.publish({ source: 'openalice', key: 'k', body: 'hello' }).created).toBe(false)
   })
 })
@@ -159,6 +160,26 @@ describe('HTTP 接口', () => {
     expect((await call('/inbox/nope/read', 'POST')).status).toBe(404)
     expect((await call('/inbox/read-all', 'POST', {})).json).toEqual({ marked: 1 })
     expect((await call('/inbox?source=alerts')).json?.entries).toHaveLength(1)
+  })
+
+  it('结构化要点（#2847）：照收照回；形状不对整条拒', async () => {
+    const { call } = await start()
+    const facts = { kind: 'cn.limit_up', subject: '605990.XSHG', name: '模拟 A 股', price: 11, changePercent: 10 }
+    const made = await call('/inbox', 'POST', { source: 'cn-watch', title: '涨停', body: 'x', facts })
+    expect(made.json?.entry.facts).toEqual(facts)
+    expect((await call('/inbox?source=cn-watch')).json?.entries[0].facts).toEqual(facts)
+    expect((await call('/inbox', 'POST', { source: 'a', body: 'x' })).json?.entry.facts).toBeUndefined()
+    for (const bad of [
+      'x',
+      { subject: '605990.XSHG' },
+      { kind: 'cn.limit_up' },
+      { kind: 'cn.limit_up', subject: 'S', price: 'high' },
+      { kind: 'cn.limit_up', subject: 'S', changePercent: Number.NaN },
+      { kind: 'k'.repeat(200), subject: 'S' },
+    ])
+      expect((await call('/inbox', 'POST', { source: 'a', body: 'x', facts: bad })).status, JSON.stringify(bad)).toBe(
+        400,
+      )
   })
 
   it('坏请求 400；没有这一族路由的服务 404', async () => {

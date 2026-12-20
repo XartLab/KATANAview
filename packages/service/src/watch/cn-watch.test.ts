@@ -63,6 +63,11 @@ describe('A 股异动事件源', () => {
       expect(entry.body).toContain('- 推送：角标，不推送（与持仓无关）')
     }
     expect(found.map((entry) => entry.ts)).toEqual([at('10:15'), at('10:30'), at('10:45')])
+    // 结构化要点（#2847）：事件码、品种引用、涨跌幅，看板的「监控通知」格按它画，不拆正文。
+    expect(found.map((entry) => entry.facts?.kind)).toEqual(['cn.limit_up', 'cn.limit_broken', 'cn.resealed'])
+    expect(found.map((entry) => entry.facts?.subject)).toEqual(['605990.XSHG', '605990.XSHG', '605990.XSHG'])
+    expect(found.map((entry) => entry.facts?.changePercent)).toEqual([10, 8.7, 10])
+    expect(found[0]?.facts?.name).toBe(found[0]?.title?.replace('涨停：', ''))
   })
 
   it('一次拨过整段：三条一起进，按发生的先后；再拨一次不重复', async () => {

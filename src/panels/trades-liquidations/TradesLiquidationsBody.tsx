@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'
@@ -209,7 +210,7 @@ function FlowPane({
       fontSize: appearance.fontSize,
       family: css.getPropertyValue('--font-sans').trim() || 'sans-serif',
       palette: flowPalette((variable) => css.getPropertyValue(variable).trim(), settings.colors, appearance.altRow),
-      decimals: appearance.priceDigits ?? instrument.precision,
+      decimals: appearance.priceDigits ?? pricePrecision(instrument),
       size: appearance.size,
       venueMark: translateText(parseSymbolRef(symbol).venue?.mark ?? '?'),
       sideNames: { long: t`多头`, short: t`空头` },

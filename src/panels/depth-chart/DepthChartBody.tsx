@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useState } from 'react'
 import { canvasFont } from '../kit/paint/canvas-font'
 import { priceDecimals } from '../kit/toolbar/grouping'
@@ -44,7 +45,7 @@ export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
       key={symbol}
       source={source.id}
       symbol={symbol}
-      decimals={priceDecimals(instrument.tickSize, instrument.precision, 1)}
+      decimals={priceDecimals(instrument.tickSize, pricePrecision(instrument), 1)}
     />
   )
 }

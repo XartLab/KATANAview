@@ -298,6 +298,16 @@ msgstr "{minutes}m volume"
 msgid "{money}（{0}）"
 msgstr "{money} ({0})"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.boards"
+msgstr "{n} boards"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.downs"
+msgstr "{n} limit-downs"
+
 #: src/panels/chart/trade/trade-menu.ts
 msgid "{name} {code} · {kind} {qty}{where}"
 msgstr "{name} {code} · {kind} {qty}{where}"
@@ -370,6 +380,10 @@ msgstr "{start} open ({tag})"
 #: src/panels/chart/drawings/drawing-settings/VwapBandRows.tsx
 msgid "{title} 的线"
 msgstr "{title} line"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "{title}（{note}）"
+msgstr "{title} ({note})"
 
 #. placeholder {0}: timeframeLabel(ctx)
 #: src/panels/chart/ChartBody.tsx
@@ -3097,6 +3111,11 @@ msgstr "High"
 msgid "study.source.high"
 msgstr "High"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.bar"
+msgstr "High {high} · low {low} · close {close}"
+
 #: src/panels/chart/appearance/price-scale.ts
 msgid "最高 / 最低"
 msgstr "High / Low"
@@ -3363,6 +3382,11 @@ msgstr "Average of previous days"
 #: src/panels/chart/spec.tsx
 msgid "前复权"
 msgstr "Forward adjusted"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgctxt "adjust"
+msgid "前复权"
+msgstr "Forward-adjusted"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3936,6 +3960,11 @@ msgstr "Only {shown} days available: {why}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.dailyOnly"
+msgstr "Daily bars only"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-ratio.text.dailyOnly"
 msgstr "Daily bars only"
 
@@ -4212,6 +4241,11 @@ msgstr "Next trading day"
 #: src/panels/chart/spec.tsx
 msgid "后复权"
 msgstr "Backward adjusted"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgctxt "adjust"
+msgid "后复权"
+msgstr "Backward-adjusted"
 
 #: src/panels/chart/appearance/adjust-mode.ts
 msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
@@ -4620,6 +4654,14 @@ msgstr "Depth"
 msgid "回车切到 {0}"
 msgstr "Press Enter to switch to {0}"
 
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "因子 {day}"
+msgstr "factor {day}"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "因子日期未知"
+msgstr "factor date unknown"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.gann-square-fixed.title"
@@ -4913,6 +4955,16 @@ msgstr "Draws a vertical bar on the left of each bar marking the price range hol
 msgctxt "tooltip"
 msgid "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
 msgstr "Draws a vertical line on the left of the profile marking the high and low of the first blocks; 0 draws nothing"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.floorToCeiling"
+msgstr "Floor→ceiling"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictFloorToCeiling"
+msgstr "Floor to ceiling: hit limit down, closed limit up · board {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -5234,6 +5286,16 @@ msgstr "Size unit: Tick counts trades, Volume and Delta count volume, Line Break
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "Grand supercycle"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.ceilingToFloor"
+msgstr "Ceiling→floor"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictCeilingToFloor"
+msgstr "Ceiling to floor: hit limit up, closed limit down · {n} in a row"
 
 #: src/panels/chart/spec.tsx
 msgid "失衡"
@@ -7636,6 +7698,10 @@ msgstr "None"
 msgid "无此品种"
 msgstr "Unknown instrument"
 
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "无除权"
+msgstr "no corporate actions"
+
 #: src/panels/chart/drawings/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "日"
@@ -8443,6 +8509,11 @@ msgstr "Callout"
 msgid "标注内容"
 msgstr "Callout"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.input.opened"
+msgstr "Mark broken and pried boards"
+
 #: src/panels/chart/appearance/price-scale.ts
 #: src/panels/chart/drawings/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawings/drawing-settings/RangeStyleRows.tsx
@@ -8526,6 +8597,11 @@ msgstr "Marker position"
 #: src/panels/chart/drawings/SelectedToolbar.tsx
 msgid "标记颜色"
 msgstr "Marker color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.input.downSide"
+msgstr "Mark the limit-down side (limit down, pried, ceiling to floor)"
 
 #: src/panels/chart/hud/status-line.ts
 msgid "标题"
@@ -9192,6 +9268,16 @@ msgstr "Vortex Indicator"
 msgid "涨停"
 msgstr "Limit up"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictUp"
+msgstr "Limit up · board {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.upPrice"
+msgstr "Limit up {price} (close ≥ {at})"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
 msgid "涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画"
@@ -9208,6 +9294,11 @@ msgstr "Color of the limit-up and limit-down lines and their price scale labels;
 msgid "涨跌"
 msgstr "Change"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.short"
+msgstr "Limits"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "涨跌停价"
 msgstr "Limit up/down prices"
@@ -9215,6 +9306,11 @@ msgstr "Limit up/down prices"
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "涨跌停价颜色"
 msgstr "Limit up/down color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.limit-board.title"
+msgstr "Limit up / down marks and board streak"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -9280,6 +9376,16 @@ msgstr "The top color when the background is a gradient"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.ulcer-index.title"
 msgstr "Ulcer Index (UI)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.broken"
+msgstr "Broken"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictBroken"
+msgstr "Broken: touched limit up, closed below"
 
 #: src/panels/chart/replay/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
@@ -10596,6 +10702,16 @@ msgstr "Bars close tick"
 msgid "美国线线宽"
 msgstr "Bars width"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.recovery"
+msgstr "Pried"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictRecovery"
+msgstr "Pried: touched limit down, closed above"
+
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "Flip"
@@ -11610,6 +11726,21 @@ msgstr "Limit down"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.down"
+msgstr "Limit down"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictDown"
+msgstr "Limit down · {n} in a row"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.downPrice"
+msgstr "Limit down {price} (close ≤ {at}) · ±{percent}%"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.amplitude.input.limitLine"
 msgstr "Limit-to-limit line"
 
@@ -11839,6 +11970,11 @@ msgstr "News in this group: {0} entries · {total, plural, one {# item} other {#
 #: src/panels/chart/ChartBody.tsx
 msgid "这个周期没有数据"
 msgstr "No data for this timeframe"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.noLimits"
+msgstr "No price limits for this symbol"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
@@ -12735,6 +12871,11 @@ msgstr "Food & drink"
 #: src/panels/chart/intraday/intraday-view.ts
 msgid "首日之前没有柱，没有昨收：纵轴按可见范围"
 msgstr "No bars before the first day, so no previous close: the price axis fits the visible range"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.first"
+msgstr "Limit up"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "高"

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useState } from 'react'
 import { textOf } from '../../i18n/text'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
@@ -51,7 +52,7 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
     />

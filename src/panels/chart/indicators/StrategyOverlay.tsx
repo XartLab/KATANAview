@@ -19,6 +19,7 @@ import { exampleReportName } from './ExampleScripts'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
+import { tickSizeOf } from '@katanaview/market/rules'
 import { intervalCadence, setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
 import { currentInterval } from '../timeframe/timeframes'
 
@@ -52,7 +53,7 @@ export function StrategyOverlay({
   const chartId = ctx.instance.id
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => strategyLayers(layers), [layers])
-  const tick = tickText(grid?.tickSize ?? 0)
+  const tick = tickText(grid ? tickSizeOf(grid) : 0)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   // 回测面板里的「A 股约束」开关（#2170）；品种认出来了、开关变了都要重跑（下面 effect 的依赖）。

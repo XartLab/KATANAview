@@ -291,7 +291,7 @@ describe('整手、可卖、涨跌停、费率', () => {
   })
 
   it('卖出不超过可卖量，已挂的在途卖单先占掉一部分', () => {
-    const sellable = () => '300'
+    const sellable = () => ({ available: '300', t1Locked: '700', reserved: '0' })
     const input = book({ positions: [position('a1', S1, '1000')], sellable })
     // 目标 400：要卖 600，可卖 300
     const capped = rowOf(run(input, portfolio('qty', [[S1, '400']], ['a1'])), S1)
@@ -309,7 +309,10 @@ describe('整手、可卖、涨跌停、费率', () => {
   })
 
   it('可卖为 0（T+1 当天买入）：不出卖单，写没有可卖量', () => {
-    const input = book({ positions: [position('a1', S1, '1000')], sellable: () => '0' })
+    const input = book({
+      positions: [position('a1', S1, '1000')],
+      sellable: () => ({ available: '0', t1Locked: '1000', reserved: '0' }),
+    })
     const row = rowOf(run(input, portfolio('qty', [[S1, '400']], ['a1'])), S1)
     expect(row.trade).toBeNull()
     expect(row.noTrade).toBe('noAvail')
@@ -478,7 +481,11 @@ describe('多账户：按现有仓位分', () => {
   })
 
   it('每个账户的卖出不超过它自己的可卖量', () => {
-    const sellable = (p: { accountId: string }) => (p.accountId === 'a1' ? '100' : '400')
+    const sellable = (p: { accountId: string }) => ({
+      available: p.accountId === 'a1' ? '100' : '400',
+      t1Locked: '0',
+      reserved: '0',
+    })
     const row = rowOf(run(two({ sellable }), portfolio('qty', [[S1, '500']])), S1)
     // 总可卖 500，要卖 500：A 100、B 400
     expect(row.trade?.allocations.map((entry) => [entry.code, entry.qty])).toEqual([

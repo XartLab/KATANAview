@@ -298,6 +298,16 @@ msgstr "{minutes}分 成交量"
 msgid "{money}（{0}）"
 msgstr "{money}（{0}）"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.boards"
+msgstr "{n}板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.downs"
+msgstr "{n}连跌停"
+
 #: src/panels/chart/trade/trade-menu.ts
 msgid "{name} {code} · {kind} {qty}{where}"
 msgstr "{name} {code} · {kind} {qty}{where}"
@@ -370,6 +380,10 @@ msgstr "{start} 开（{tag}）"
 #: src/panels/chart/drawings/drawing-settings/VwapBandRows.tsx
 msgid "{title} 的线"
 msgstr "{title} 的线"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "{title}（{note}）"
+msgstr "{title}（{note}）"
 
 #. placeholder {0}: timeframeLabel(ctx)
 #: src/panels/chart/ChartBody.tsx
@@ -3097,6 +3111,11 @@ msgstr "最高"
 msgid "study.source.high"
 msgstr "最高"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.bar"
+msgstr "最高 {high} · 最低 {low} · 收盘 {close}"
+
 #: src/panels/chart/appearance/price-scale.ts
 msgid "最高 / 最低"
 msgstr "最高 / 最低"
@@ -3361,6 +3380,11 @@ msgid "study.volume-ratio.input.length"
 msgstr "前几天的均量"
 
 #: src/panels/chart/spec.tsx
+msgid "前复权"
+msgstr "前复权"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgctxt "adjust"
 msgid "前复权"
 msgstr "前复权"
 
@@ -3936,6 +3960,11 @@ msgstr "只取到 {shown} 日：{why}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.dailyOnly"
+msgstr "只在日 K 上标"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-ratio.text.dailyOnly"
 msgstr "只在日 K 上算"
 
@@ -4210,6 +4239,11 @@ msgid "后一个交易日"
 msgstr "后一个交易日"
 
 #: src/panels/chart/spec.tsx
+msgid "后复权"
+msgstr "后复权"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgctxt "adjust"
 msgid "后复权"
 msgstr "后复权"
 
@@ -4620,6 +4654,14 @@ msgstr "回看深度（Depth）"
 msgid "回车切到 {0}"
 msgstr "回车切到 {0}"
 
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "因子 {day}"
+msgstr "因子 {day}"
+
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "因子日期未知"
+msgstr "因子日期未知"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.gann-square-fixed.title"
@@ -4913,6 +4955,16 @@ msgstr "在每根柱左边画一道竖条，标出成交量占七成的那段价
 msgctxt "tooltip"
 msgid "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
 msgstr "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.floorToCeiling"
+msgstr "地天板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictFloorToCeiling"
+msgstr "地天板：盘中跌停，收在涨停 · 第 {n} 板"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -5234,6 +5286,16 @@ msgstr "大小的单位：Tick 是笔数，Volume、Delta 是成交量，新价�
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "大超级周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.ceilingToFloor"
+msgstr "天地板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictCeilingToFloor"
+msgstr "天地板：盘中涨停，收在跌停 · 连续第 {n} 个跌停"
 
 #: src/panels/chart/spec.tsx
 msgid "失衡"
@@ -7636,6 +7698,10 @@ msgstr "无"
 msgid "无此品种"
 msgstr "无此品种"
 
+#: src/panels/chart/timeframe/RangeBar.tsx
+msgid "无除权"
+msgstr "无除权"
+
 #: src/panels/chart/drawings/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "日"
@@ -8443,6 +8509,11 @@ msgstr "标注"
 msgid "标注内容"
 msgstr "标注内容"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.input.opened"
+msgstr "标炸板与翘板"
+
 #: src/panels/chart/appearance/price-scale.ts
 #: src/panels/chart/drawings/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawings/drawing-settings/RangeStyleRows.tsx
@@ -8526,6 +8597,11 @@ msgstr "标记位置"
 #: src/panels/chart/drawings/SelectedToolbar.tsx
 msgid "标记颜色"
 msgstr "标记颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.input.downSide"
+msgstr "标跌停一侧（跌停、翘板、天地板）"
 
 #: src/panels/chart/hud/status-line.ts
 msgid "标题"
@@ -9192,6 +9268,16 @@ msgstr "涡旋指标 VI"
 msgid "涨停"
 msgstr "涨停"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictUp"
+msgstr "涨停 · 第 {n} 板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.upPrice"
+msgstr "涨停价 {price}（收盘 ≥ {at} 算涨停）"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
 msgid "涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画"
@@ -9208,6 +9294,11 @@ msgstr "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色
 msgid "涨跌"
 msgstr "涨跌"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.short"
+msgstr "涨跌停"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "涨跌停价"
 msgstr "涨跌停价"
@@ -9215,6 +9306,11 @@ msgstr "涨跌停价"
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "涨跌停价颜色"
 msgstr "涨跌停价颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.limit-board.title"
+msgstr "涨跌停标记与连板"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -9280,6 +9376,16 @@ msgstr "渐变时是上端的颜色"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.broken"
+msgstr "炸板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictBroken"
+msgstr "炸板：最高触及涨停，收盘没封住"
 
 #: src/panels/chart/replay/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
@@ -10596,6 +10702,16 @@ msgstr "美国线收盘短横"
 msgid "美国线线宽"
 msgstr "美国线线宽"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.recovery"
+msgstr "翘板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictRecovery"
+msgstr "翘板：最低触及跌停，收盘打开"
+
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "翻转"
@@ -11610,6 +11726,21 @@ msgstr "跌停"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.down"
+msgstr "跌停"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.verdictDown"
+msgstr "跌停 · 连续第 {n} 个"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.downPrice"
+msgstr "跌停价 {price}（收盘 ≤ {at} 算跌停）· 涨跌幅 ±{percent}%"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.amplitude.input.limitLine"
 msgstr "跌停到涨停参考线"
 
@@ -11839,6 +11970,11 @@ msgstr "这一簇的新闻：{0} 项 · {total} 条"
 #: src/panels/chart/ChartBody.tsx
 msgid "这个周期没有数据"
 msgstr "这个周期没有数据"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.noLimits"
+msgstr "这个品种没有涨跌幅限制"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
@@ -12735,6 +12871,11 @@ msgstr "食物与饮料"
 #: src/panels/chart/intraday/intraday-view.ts
 msgid "首日之前没有柱，没有昨收：纵轴按可见范围"
 msgstr "首日之前没有柱，没有昨收：纵轴按可见范围"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.limit-board.text.first"
+msgstr "首板"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "高"

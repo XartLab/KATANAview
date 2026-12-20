@@ -16,7 +16,7 @@ msgstr ""
 #. placeholder {0}: count('t1')
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 次"
-msgstr ""
+msgstr "{0}×"
 
 #. placeholder {0}: analysis.sample.trades
 #. placeholder {1}: analysis.sample.heldDays

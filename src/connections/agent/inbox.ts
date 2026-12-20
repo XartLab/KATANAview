@@ -16,6 +16,17 @@ export type InboxOrigin = {
   runId?: string
 }
 
+/** 条目的结构化要点，形状同服务端的 InboxFacts；kind 是事件码（@katanaview/market/cn-watch 的 CN_WATCH_CODES）。 */
+export type InboxFacts = {
+  kind: string
+  /** 品种引用（600519.XSHG）或板块代码。 */
+  subject: string
+  name?: string
+  price?: number
+  /** 涨跌幅（%）。 */
+  changePercent?: number
+}
+
 export type InboxEntry = {
   id: string
   ts: number
@@ -25,6 +36,7 @@ export type InboxEntry = {
   files: readonly string[]
   readAt: number | null
   origin: InboxOrigin
+  facts?: InboxFacts
 }
 
 export type InboxInput = {
@@ -37,6 +49,7 @@ export type InboxInput = {
   key?: string
   /** 条目的时间（毫秒）；不给是现在。 */
   ts?: number
+  facts?: InboxFacts
 }
 
 export type InboxSourceCount = { source: string; count: number; unread: number }
@@ -68,6 +81,27 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const nonEmpty = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 
+const finite = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined
+
+/** 结构化要点：kind 与 subject 缺一个就当没有；别的字段形状不对的只丢那一项（服务收的时候已经校验过，这里只防旧版或别的实现）。 */
+export function parseFacts(value: unknown): InboxFacts | undefined {
+  if (!isRecord(value)) return undefined
+  const kind = nonEmpty(value.kind)
+  const subject = nonEmpty(value.subject)
+  if (!kind || !subject) return undefined
+  const name = nonEmpty(value.name)
+  const price = finite(value.price)
+  const changePercent = finite(value.changePercent)
+  return {
+    kind,
+    subject,
+    ...(name ? { name } : {}),
+    ...(price === undefined ? {} : { price }),
+    ...(changePercent === undefined ? {} : { changePercent }),
+  }
+}
+
 /** 一条：id、ts、source、body 缺一个就不认（不编）。 */
 export function parseEntry(value: unknown): InboxEntry | null {
   if (!isRecord(value)) return null
@@ -80,6 +114,7 @@ export function parseEntry(value: unknown): InboxEntry | null {
   const sessionId = nonEmpty(origin.sessionId)
   const workspaceId = nonEmpty(origin.workspaceId)
   const runId = nonEmpty(origin.runId)
+  const facts = parseFacts(value.facts)
   return {
     id,
     ts: value.ts,
@@ -94,6 +129,7 @@ export function parseEntry(value: unknown): InboxEntry | null {
       ...(workspaceId ? { workspaceId } : {}),
       ...(runId ? { runId } : {}),
     },
+    ...(facts ? { facts } : {}),
   }
 }
 

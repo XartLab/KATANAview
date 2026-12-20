@@ -91,6 +91,8 @@ export const COMPONENT_NAMES: readonly string[] = [
   'BoardRotation',
   'BoardStrength',
   'Financials',
+  'LimitDesk',
+  'TurnoverForecast',
   'SealBook',
   'EmotionCurves',
 ]
@@ -137,6 +139,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   BoardRotation: ['lines', 'rotation', 'rank'],
   BoardStrength: ['boards'],
   Financials: ['table'],
+  LimitDesk: ['limitUp'],
+  TurnoverForecast: ['rows'],
   SealBook: ['rows'],
   EmotionCurves: ['rows', 'members'],
 }
@@ -145,6 +149,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
 const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
   BoardRotation: ['index'],
+  LimitDesk: ['broken', 'reasons', 'prevLimitUp'],
+  TurnoverForecast: ['sentiment'],
 }
 
 /**

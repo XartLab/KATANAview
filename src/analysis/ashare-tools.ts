@@ -34,6 +34,7 @@ import {
   cnMarketPhase,
   cnThemeMembers,
 } from './cycle-tools'
+import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnSealBook } from './seal-book-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -713,9 +714,13 @@ const pulseComponent = (id: string) => {
       yesterdayLimitDown: field(dayBefore, 'limitDown'),
       yesterdayBroken: field(dayBefore, 'broken'),
       turnover: field(market, 'amount'),
+      // 预测成交（#2739）：cn.turnoverProjection 最后一行（此刻那一分钟）；开盘太早、节奏不足时是空，件写「—」。口径与「估算」字样在「预测成交」工具里。
+      turnoverForecast: {
+        '@call': 'field',
+        args: { table: query('cn.turnoverProjection', DATE), column: 'projected', row: -1 },
+      },
     },
     unavailable: {
-      turnoverForecast: t`没有预估成交额的来源，不用今天的累计外推`,
       mainNetInflow: t`没有主力净流入的来源，不补`,
     },
     distribution: {
@@ -2319,6 +2324,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`财务分析`,
     () => t`联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐`,
     cnFinancials,
+  ),
+  tool(
+    'cn-limit-desk',
+    () => t`题材涨停`,
+    () =>
+      t`涨停按题材归卡（家数、最高板、首板、炸板、一句催化），下面涨停瀑布图（午休折叠、开板断续、同题材同色），可搜股票、代码、题材、原因`,
+    cnLimitDesk,
+  ),
+  tool(
+    'cn-turnover-forecast',
+    () => t`预测成交`,
+    () => t`两市成交额按近几日分时节奏估全天，可悬停看任一分钟；附昨日涨停今日表现`,
+    cnTurnoverForecast,
   ),
 ]
 

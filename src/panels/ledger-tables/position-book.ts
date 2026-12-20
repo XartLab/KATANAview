@@ -94,7 +94,11 @@ export type BookRow = {
   instrument: string | null
   /** 有符号数量；非品种的分组行加不出有意义的总量，是 null。 */
   qty: string | null
+  /** T+1 下能卖的量（还没扣挂单）。 */
   avail: string | null
+  /** 今天买入、T+1 锁住的量与挂卖占用的量：可卖少于持仓时说清是哪一部分卡住的。 */
+  t1Locked: string | null
+  reserved: string | null
   /** 持有的仓位数（叶行 1 或 0）。 */
   holdings: number
   inflight: string | null
@@ -130,6 +134,15 @@ export type BookRow = {
   order: string
   /** 浮盈在同层、同币种的行里的相对大小（−1…1），浮盈格里画一道横条；只有一个币种的行才有。 */
   pnlShare?: number
+}
+
+/** 现在还能再下卖单的量：T+1 可卖减去挂卖占用，不足记 0（台账包 sellableBreakdown 的 sellable）；非品种的分组行是 null。 */
+export function sellableNow(row: Pick<BookRow, 'avail' | 'reserved'>): string | null {
+  if (row.avail === null) return null
+  const left = dec(row.avail)
+    .abs()
+    .minus(dec(row.reserved ?? '0'))
+  return canon(left.gt(0) ? left : ZERO)
 }
 
 export type BookTotals = {
@@ -211,6 +224,8 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
   return {
     qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
     avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
+    t1Locked: sameInstrument ? sum((leaf) => leaf.t1Locked) : null,
+    reserved: sameInstrument ? sum((leaf) => leaf.reserved) : null,
     inflight: sameInstrument ? sum((leaf) => leaf.inflight) : null,
     avgPrice,
     last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
@@ -259,6 +274,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     instrument: leaf.instrument,
     qty: leaf.qty,
     avail: leaf.avail,
+    t1Locked: leaf.t1Locked,
+    reserved: leaf.reserved,
     holdings: leaf.held ? 1 : 0,
     inflight: leaf.inflight,
     flightOrders: leaf.flightOrders,
