@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
-import { SETTINGS_PAGES, settingsSearchable } from './settings-pages'
+import { SETTINGS_PAGES, settingsPageGroups, settingsSearchable } from './settings-pages'
 import { lastSettingsPage, rememberSettingsPage } from './settings-memory'
 import { searchPages } from './settings-search'
 
@@ -31,6 +31,7 @@ export function AppSettingsDialog({
   const [query, setQuery] = useState('')
   const searching = query.trim() !== ''
   const hits = searchPages(settingsSearchable(i18n), query)
+  const pageGroups = settingsPageGroups(SETTINGS_PAGES)
   const picked = SETTINGS_PAGES.find((page) => page.id === selected) ?? SETTINGS_PAGES[0]
   const current = searching && !hits.has(picked.id) ? SETTINGS_PAGES.find((page) => hits.has(page.id)) : picked
   const visible = current ? hits.get(current.id) : undefined
@@ -63,18 +64,25 @@ export function AppSettingsDialog({
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          {SETTINGS_PAGES.map((page) => (
-            <button
-              type="button"
-              key={page.id}
-              className="k-rail-item"
-              aria-current={page.id === current?.id ? 'true' : undefined}
-              data-hit={searching && hits.has(page.id) ? 'true' : undefined}
-              onClick={() => setSelected(page.id)}
-            >
-              <page.icon size={16} aria-hidden="true" />
-              <span>{i18n._(page.title)}</span>
-            </button>
+          {pageGroups.map((group) => (
+            <div key={group.id} role="group" aria-label={i18n._(group.name)}>
+              <p className="kc-settings-nav-group" aria-hidden="true">
+                {i18n._(group.name)}
+              </p>
+              {group.pages.map((page) => (
+                <button
+                  type="button"
+                  key={page.id}
+                  className="k-rail-item"
+                  aria-current={page.id === current?.id ? 'true' : undefined}
+                  data-hit={searching && hits.has(page.id) ? 'true' : undefined}
+                  onClick={() => setSelected(page.id)}
+                >
+                  <page.icon size={16} aria-hidden="true" />
+                  <span>{i18n._(page.title)}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <section className="kc-settings-panel" aria-label={current ? i18n._(current.title) : t`设置`}>

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Settings are grouped, and notification channels have their own Settings page.** The left column of Settings is split into three groups (Interface and controls, Alerts and notifications, Data and extensions). Channels and recent pushes moved from the Run Center's alert dialog to Settings › Push channels; enabled channels receive every alert that needs action automatically. The dialog now only holds price alerts, monitoring rules and silences."
+time: 2026-12-20T19:00:00Z

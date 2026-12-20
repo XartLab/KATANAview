@@ -22,6 +22,8 @@ export type SettingsPageProps = {
 export type SettingsPage = {
   id: string
   title: MessageDescriptor
+  /** 左栏里的分组名；同一组的页在表里挨着排，左栏在组的第一页上方写一次组名。 */
+  group: MessageDescriptor
   /** 左栏里标题前的图标（lucide，ISC）。 */
   icon: LucideIcon
   /** 这一页的设置项：搜索按标题与说明过滤；页面组件用同样的 id 决定画不画。 */

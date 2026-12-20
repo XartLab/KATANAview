@@ -582,6 +582,15 @@
   flex: none;
   opacity: 0.8;
 }
+.kc-app-settings .kc-settings-nav-group {
+  margin: 0;
+  padding: 12px 12px 4px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-app-settings .kc-app-settings-search + [role='group'] .kc-settings-nav-group {
+  padding-top: 4px;
+}
 .k-rail-item > span {
   display: -webkit-box;
   min-width: 0;

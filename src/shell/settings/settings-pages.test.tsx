@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../../workspace/model'
 import { createConsoleController } from '../../workspace/store'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { SETTINGS_PAGES, settingsSearchable } from './settings-pages'
+import { SETTINGS_PAGES, settingsPageGroups, settingsSearchable } from './settings-pages'
 import { searchPages } from './settings-search'
 
 const text = (message: MessageDescriptor) => i18n._(message)
@@ -77,6 +77,21 @@ describe('设置窗口的页表', () => {
     expect(html).toContain('本机服务没连上')
     expect(html).not.toContain('<input')
     expect(html).not.toContain('跟随系统')
+  })
+
+  it('左栏分组：每页都有组，同一组的页挨着排，组名不重复出现', () => {
+    const groups = settingsPageGroups(SETTINGS_PAGES)
+    expect(new Set(groups.map((group) => group.id)).size).toBe(groups.length)
+    expect(groups.flatMap((group) => group.pages.map((page) => page.id))).toEqual(SETTINGS_PAGES.map((page) => page.id))
+    for (const group of groups) expect(text(group.name)).not.toBe('')
+  })
+
+  it('推送渠道页：没读到监控时只写在读或没连上，不画渠道表单', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'channels')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('正在读通知渠道')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('保存并发测试消息')
   })
 
   it('回放页：没连上本机服务时不假装有数，写明原因，清空按钮不能点', () => {
