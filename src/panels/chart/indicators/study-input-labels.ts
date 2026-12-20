@@ -694,6 +694,56 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.linear-regression.plot.middle', message: '回归线', values }),
   'study.linear-regression.plot.upper': (values) =>
     i18n._({ id: 'study.linear-regression.plot.upper', message: '上轨', values }),
+  'study.limit-board.input.downSide': () =>
+    i18n._({ id: 'study.limit-board.input.downSide', message: '标跌停一侧（跌停、翘板、天地板）' }),
+  'study.limit-board.input.opened': () => i18n._({ id: 'study.limit-board.input.opened', message: '标炸板与翘板' }),
+  'study.limit-board.short': () => i18n._({ id: 'study.limit-board.short', message: '涨跌停' }),
+  'study.limit-board.text.boards': (values) =>
+    i18n._({ id: 'study.limit-board.text.boards', message: '{n}板', values }),
+  'study.limit-board.text.upPrice': (values) =>
+    i18n._({ id: 'study.limit-board.text.upPrice', message: '涨停价 {price}（收盘 ≥ {at} 算涨停）', values }),
+  'study.limit-board.text.downPrice': (values) =>
+    i18n._({
+      id: 'study.limit-board.text.downPrice',
+      message: '跌停价 {price}（收盘 ≤ {at} 算跌停）· 涨跌幅 ±{percent}%',
+      values,
+    }),
+  'study.limit-board.text.bar': (values) =>
+    i18n._({ id: 'study.limit-board.text.bar', message: '最高 {high} · 最低 {low} · 收盘 {close}', values }),
+  'study.limit-board.text.broken': () => i18n._({ id: 'study.limit-board.text.broken', message: '炸板' }),
+  'study.limit-board.text.ceilingToFloor': () =>
+    i18n._({ id: 'study.limit-board.text.ceilingToFloor', message: '天地板' }),
+  'study.limit-board.text.dailyOnly': () =>
+    i18n._({ id: 'study.limit-board.text.dailyOnly', message: '只在日 K 上标' }),
+  'study.limit-board.text.down': () => i18n._({ id: 'study.limit-board.text.down', message: '跌停' }),
+  'study.limit-board.text.downs': (values) =>
+    i18n._({ id: 'study.limit-board.text.downs', message: '{n}连跌停', values }),
+  'study.limit-board.text.first': () => i18n._({ id: 'study.limit-board.text.first', message: '首板' }),
+  'study.limit-board.text.floorToCeiling': () =>
+    i18n._({ id: 'study.limit-board.text.floorToCeiling', message: '地天板' }),
+  'study.limit-board.text.noLimits': () =>
+    i18n._({ id: 'study.limit-board.text.noLimits', message: '这个品种没有涨跌幅限制' }),
+  'study.limit-board.text.recovery': () => i18n._({ id: 'study.limit-board.text.recovery', message: '翘板' }),
+  'study.limit-board.text.verdictBroken': () =>
+    i18n._({ id: 'study.limit-board.text.verdictBroken', message: '炸板：最高触及涨停，收盘没封住' }),
+  'study.limit-board.text.verdictCeilingToFloor': (values) =>
+    i18n._({
+      id: 'study.limit-board.text.verdictCeilingToFloor',
+      message: '天地板：盘中涨停，收在跌停 · 连续第 {n} 个跌停',
+      values,
+    }),
+  'study.limit-board.text.verdictDown': (values) =>
+    i18n._({ id: 'study.limit-board.text.verdictDown', message: '跌停 · 连续第 {n} 个', values }),
+  'study.limit-board.text.verdictFloorToCeiling': (values) =>
+    i18n._({
+      id: 'study.limit-board.text.verdictFloorToCeiling',
+      message: '地天板：盘中跌停，收在涨停 · 第 {n} 板',
+      values,
+    }),
+  'study.limit-board.text.verdictRecovery': () =>
+    i18n._({ id: 'study.limit-board.text.verdictRecovery', message: '翘板：最低触及跌停，收盘打开' }),
+  'study.limit-board.text.verdictUp': (values) =>
+    i18n._({ id: 'study.limit-board.text.verdictUp', message: '涨停 · 第 {n} 板', values }),
   'study.ma-channel.input.length': () => i18n._({ id: 'study.ma-channel.input.length', message: '长度' }),
   'study.ma-channel.input.source': () => i18n._({ id: 'study.ma-channel.input.source', message: '来源' }),
   'study.ma-channel.input.type': () => i18n._({ id: 'study.ma-channel.input.type', message: '均线类型' }),

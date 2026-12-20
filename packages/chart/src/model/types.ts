@@ -532,7 +532,18 @@ export type StudyMarket = {
   priceLimitPercent: number | null
   timeZone: string
   tradingSessions: readonly { from: string; to: string }[]
+  /** 最小变动价位：涨跌停价按它取整，判定容差是它的一半（涨跌停标记用）；不给按 0.01（A 股股票）。 */
+  tickSize?: number
+  /**
+   * 涨跌幅按日期生效的沿革（涨跌停标记逐根取用）：按 from 升序，每段管到下一段的 from 之前；from 是 null 的那段管最早的日子。
+   * 宿主照市场包的规则表逐段算好（板别、ST、创业板 2020-08-24 改制、新股上市初期不设涨跌幅的那几个交易日）。
+   * 不给时每一根都按 priceLimitPercent。
+   */
+  priceLimits?: readonly PriceLimitSpan[]
 }
+
+/** 一段涨跌幅：from（交易所当地 'YYYY-MM-DD'，含）起的日子用 percent（百分数，null 是不设涨跌幅）。 */
+export type PriceLimitSpan = { from: string | null; percent: number | null }
 
 export type ChartOptions = {
   seriesType: SeriesType

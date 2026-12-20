@@ -204,6 +204,8 @@ export type MarkProfile = {
   poc: { price: number; color: string; width: number; extend: boolean } | null
   valueArea: { low: number; high: number; color: string | null; extendHigh: boolean; extendLow: boolean } | null
 }
+/** 一句给人看的字：text 是英文默认；id（`study.<指标>.text.<键>`）有宿主翻译时换成当前语言，values 填进占位符。 */
+export type MarkText = { text: string; id?: StudyLabelId; values?: Readonly<Record<string, string | number>> }
 /**
  * 形状标注（照 Pine 的 plotshape / plotchar / plotarrow，TradingView 的 K 线形态标签）：画在第 index 根的高点之上（above）、
  * 低点之下（below）或 price 处（price）。label 是带尖角的文字框，尖角指向 K 线；别的形状有 text 时字写在形状外侧。
@@ -234,6 +236,8 @@ export type MarkShape = {
   id?: string
   tooltip?: string
   value?: number
+  /** 字与说明的多语言写法：宿主的 labels 有对应 id 时换成当前语言（text、tooltip 是英文默认），见 study-labels 的 localizeOutput。 */
+  localized?: { text?: MarkText; tooltip?: readonly MarkText[] }
 }
 /**
  * 区间框（照 Pine 的 box.new；OpenMarket wrun 的 box()）：从第 from 根的左沿到第 to 根的右沿（to 是 null 时到图的右边）、

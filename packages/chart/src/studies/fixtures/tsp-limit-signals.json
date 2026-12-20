@@ -1,0 +1,997 @@
+{
+  "source": "shy3130/tick-stock-panel@ee36b0f backend/app/indicators/pipeline.py compute_limit_signals(needed={limit_up_price, limit_down_price, consecutive_limit_ups, consecutive_limit_downs})；涨跌幅 backend/app/price_limits.py；信号 backend/app/strategy/signal_seeds.py",
+  "derived": "limitUpPrice / limitDownPrice 是 TSP 的判定价（生效价 ∓ 0.005）；limitUp / limitDown / broken 照 TSP 的信号种子在判定价上算；recovery 取 TSP 图表的口径（daily-candle-events.ts:26-29）；floorToCeiling（地天板）、ceilingToFloor（天地板）TSP 没有单列，在它的判定价上推；percent 是 TSP 这一天的涨跌幅（price_limit_pct × 100，上市初期窗口里是 null）",
+  "cases": [
+    {
+      "name": "main-board-streak",
+      "note": "沪深主板 ±10%：首板、2 板，停牌两天（03-06、03-07 没有 K 线）后一字 3 板，炸板，两连跌停，跌停翘板",
+      "instrument": {
+        "tsp": "600100.SH",
+        "venue": "XSHG",
+        "symbol": "600100",
+        "board": "main",
+        "name": "测试主板",
+        "listedOn": "2010-01-04"
+      },
+      "bars": [
+        {
+          "date": "2025-03-03",
+          "open": 10.0,
+          "high": 10.2,
+          "low": 9.9,
+          "close": 10.0
+        },
+        {
+          "date": "2025-03-04",
+          "open": 10.1,
+          "high": 11.0,
+          "low": 10.0,
+          "close": 11.0
+        },
+        {
+          "date": "2025-03-05",
+          "open": 11.5,
+          "high": 12.1,
+          "low": 11.4,
+          "close": 12.1
+        },
+        {
+          "date": "2025-03-10",
+          "open": 13.31,
+          "high": 13.31,
+          "low": 13.31,
+          "close": 13.31
+        },
+        {
+          "date": "2025-03-11",
+          "open": 13.6,
+          "high": 14.64,
+          "low": 13.5,
+          "close": 14.0
+        },
+        {
+          "date": "2025-03-12",
+          "open": 13.8,
+          "high": 13.9,
+          "low": 12.6,
+          "close": 12.6
+        },
+        {
+          "date": "2025-03-13",
+          "open": 11.34,
+          "high": 11.34,
+          "low": 11.34,
+          "close": 11.34
+        },
+        {
+          "date": "2025-03-14",
+          "open": 10.5,
+          "high": 10.9,
+          "low": 10.21,
+          "close": 10.8
+        },
+        {
+          "date": "2025-03-17",
+          "open": 10.8,
+          "high": 11.0,
+          "low": 10.7,
+          "close": 10.9
+        }
+      ],
+      "expected": [
+        {
+          "date": "2025-03-03",
+          "percent": 10.0,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-04",
+          "percent": 10.0,
+          "limitUpPrice": 10.995,
+          "limitDownPrice": 9.005,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-05",
+          "percent": 10.0,
+          "limitUpPrice": 12.095,
+          "limitDownPrice": 9.905,
+          "ups": 2,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-10",
+          "percent": 10.0,
+          "limitUpPrice": 13.305,
+          "limitDownPrice": 10.895,
+          "ups": 3,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-11",
+          "percent": 10.0,
+          "limitUpPrice": 14.635,
+          "limitDownPrice": 11.985,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": true,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-12",
+          "percent": 10.0,
+          "limitUpPrice": 15.395,
+          "limitDownPrice": 12.605,
+          "ups": 0,
+          "downs": 1,
+          "limitUp": false,
+          "limitDown": true,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-13",
+          "percent": 10.0,
+          "limitUpPrice": 13.855,
+          "limitDownPrice": 11.345,
+          "ups": 0,
+          "downs": 2,
+          "limitUp": false,
+          "limitDown": true,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-14",
+          "percent": 10.0,
+          "limitUpPrice": 12.465,
+          "limitDownPrice": 10.215,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": true,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-03-17",
+          "percent": 10.0,
+          "limitUpPrice": 11.875,
+          "limitDownPrice": 9.725,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "main-board-reversal",
+      "note": "沪深主板 ±10%：地天板（最低到跌停、收在涨停）、天地板（最高到涨停、收在跌停）；04-04 清明休市",
+      "instrument": {
+        "tsp": "600101.SH",
+        "venue": "XSHG",
+        "symbol": "600101",
+        "board": "main",
+        "name": "测试反转",
+        "listedOn": "2010-01-04"
+      },
+      "bars": [
+        {
+          "date": "2025-04-01",
+          "open": 10.0,
+          "high": 10.1,
+          "low": 9.9,
+          "close": 10.0
+        },
+        {
+          "date": "2025-04-02",
+          "open": 9.2,
+          "high": 11.0,
+          "low": 9.0,
+          "close": 11.0
+        },
+        {
+          "date": "2025-04-03",
+          "open": 12.0,
+          "high": 12.1,
+          "low": 9.9,
+          "close": 9.9
+        },
+        {
+          "date": "2025-04-07",
+          "open": 9.9,
+          "high": 10.1,
+          "low": 9.8,
+          "close": 10.0
+        }
+      ],
+      "expected": [
+        {
+          "date": "2025-04-01",
+          "percent": 10.0,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-04-02",
+          "percent": 10.0,
+          "limitUpPrice": 10.995,
+          "limitDownPrice": 9.005,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": true,
+          "floorToCeiling": true,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-04-03",
+          "percent": 10.0,
+          "limitUpPrice": 12.095,
+          "limitDownPrice": 9.905,
+          "ups": 0,
+          "downs": 1,
+          "limitUp": false,
+          "limitDown": true,
+          "broken": true,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": true
+        },
+        {
+          "date": "2025-04-07",
+          "percent": 10.0,
+          "limitUpPrice": 10.885,
+          "limitDownPrice": 8.915,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "main-board-st-2026",
+      "note": "沪深主板 *ST：2026-07-06 前 ±5%，当天起 ±10%（07-07 涨 4.95% 在 5% 时算涨停，10% 时不算）",
+      "instrument": {
+        "tsp": "600200.SH",
+        "venue": "XSHG",
+        "symbol": "600200",
+        "board": "main",
+        "flags": ["delist_risk"],
+        "name": "*ST测试",
+        "listedOn": "2010-01-04"
+      },
+      "bars": [
+        {
+          "date": "2026-07-01",
+          "open": 5.0,
+          "high": 5.05,
+          "low": 4.95,
+          "close": 5.0
+        },
+        {
+          "date": "2026-07-02",
+          "open": 5.05,
+          "high": 5.25,
+          "low": 5.0,
+          "close": 5.25
+        },
+        {
+          "date": "2026-07-03",
+          "open": 5.3,
+          "high": 5.51,
+          "low": 5.3,
+          "close": 5.51
+        },
+        {
+          "date": "2026-07-06",
+          "open": 5.8,
+          "high": 6.06,
+          "low": 5.7,
+          "close": 6.06
+        },
+        {
+          "date": "2026-07-07",
+          "open": 6.1,
+          "high": 6.36,
+          "low": 6.05,
+          "close": 6.36
+        }
+      ],
+      "expected": [
+        {
+          "date": "2026-07-01",
+          "percent": 5.0,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2026-07-02",
+          "percent": 5.0,
+          "limitUpPrice": 5.245,
+          "limitDownPrice": 4.755,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2026-07-03",
+          "percent": 5.0,
+          "limitUpPrice": 5.505,
+          "limitDownPrice": 4.995,
+          "ups": 2,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2026-07-06",
+          "percent": 10.0,
+          "limitUpPrice": 6.055,
+          "limitDownPrice": 4.965,
+          "ups": 3,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2026-07-07",
+          "percent": 10.0,
+          "limitUpPrice": 6.665,
+          "limitDownPrice": 5.455,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "chinext-reform",
+      "note": "创业板：2020-08-24 前 ±10%，当天起 ±20%（08-24 涨 10% 不再算涨停，08-25 涨 20% 才是）",
+      "instrument": {
+        "tsp": "300100.SZ",
+        "venue": "XSHE",
+        "symbol": "300100",
+        "board": "chinext",
+        "name": "测试创业",
+        "listedOn": "2015-06-01"
+      },
+      "bars": [
+        {
+          "date": "2020-08-20",
+          "open": 20.0,
+          "high": 20.2,
+          "low": 19.8,
+          "close": 20.0
+        },
+        {
+          "date": "2020-08-21",
+          "open": 20.5,
+          "high": 22.0,
+          "low": 20.4,
+          "close": 22.0
+        },
+        {
+          "date": "2020-08-24",
+          "open": 23.0,
+          "high": 24.5,
+          "low": 22.8,
+          "close": 24.2
+        },
+        {
+          "date": "2020-08-25",
+          "open": 25.0,
+          "high": 29.04,
+          "low": 24.9,
+          "close": 29.04
+        },
+        {
+          "date": "2020-08-26",
+          "open": 28.0,
+          "high": 28.5,
+          "low": 23.23,
+          "close": 23.23
+        }
+      ],
+      "expected": [
+        {
+          "date": "2020-08-20",
+          "percent": 10.0,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-21",
+          "percent": 10.0,
+          "limitUpPrice": 21.995,
+          "limitDownPrice": 18.005,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-24",
+          "percent": 20.0,
+          "limitUpPrice": 26.395,
+          "limitDownPrice": 17.605,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-25",
+          "percent": 20.0,
+          "limitUpPrice": 29.035,
+          "limitDownPrice": 19.365,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-26",
+          "percent": 20.0,
+          "limitUpPrice": 34.845,
+          "limitDownPrice": 23.235,
+          "ups": 0,
+          "downs": 1,
+          "limitUp": false,
+          "limitDown": true,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "chinext-st-reform",
+      "note": "创业板 ST：2020-08-24 前 ±5%（三连板），当天起 ±20%（08-24 涨 4.97% 不算）",
+      "instrument": {
+        "tsp": "300200.SZ",
+        "venue": "XSHE",
+        "symbol": "300200",
+        "board": "chinext",
+        "flags": ["st"],
+        "name": "ST测试创",
+        "listedOn": "2012-03-01"
+      },
+      "bars": [
+        {
+          "date": "2020-08-18",
+          "open": 4.0,
+          "high": 4.05,
+          "low": 3.95,
+          "close": 4.0
+        },
+        {
+          "date": "2020-08-19",
+          "open": 4.05,
+          "high": 4.2,
+          "low": 4.0,
+          "close": 4.2
+        },
+        {
+          "date": "2020-08-20",
+          "open": 4.3,
+          "high": 4.41,
+          "low": 4.25,
+          "close": 4.41
+        },
+        {
+          "date": "2020-08-21",
+          "open": 4.5,
+          "high": 4.63,
+          "low": 4.45,
+          "close": 4.63
+        },
+        {
+          "date": "2020-08-24",
+          "open": 4.7,
+          "high": 4.86,
+          "low": 4.6,
+          "close": 4.86
+        }
+      ],
+      "expected": [
+        {
+          "date": "2020-08-18",
+          "percent": 5.0,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-19",
+          "percent": 5.0,
+          "limitUpPrice": 4.195,
+          "limitDownPrice": 3.805,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-20",
+          "percent": 5.0,
+          "limitUpPrice": 4.405,
+          "limitDownPrice": 3.995,
+          "ups": 2,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-21",
+          "percent": 5.0,
+          "limitUpPrice": 4.625,
+          "limitDownPrice": 4.195,
+          "ups": 3,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2020-08-24",
+          "percent": 20.0,
+          "limitUpPrice": 5.555,
+          "limitDownPrice": 3.705,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "star-board",
+      "note": "科创板 ±20%：涨 20% 是涨停，涨 10% 不是",
+      "instrument": {
+        "tsp": "688100.SH",
+        "venue": "XSHG",
+        "symbol": "688100",
+        "board": "star",
+        "name": "测试科创",
+        "listedOn": "2019-07-22"
+      },
+      "bars": [
+        {
+          "date": "2025-05-06",
+          "open": 50.0,
+          "high": 50.5,
+          "low": 49.5,
+          "close": 50.0
+        },
+        {
+          "date": "2025-05-07",
+          "open": 52.0,
+          "high": 60.0,
+          "low": 51.0,
+          "close": 60.0
+        },
+        {
+          "date": "2025-05-08",
+          "open": 61.0,
+          "high": 66.5,
+          "low": 60.5,
+          "close": 66.0
+        }
+      ],
+      "expected": [
+        {
+          "date": "2025-05-06",
+          "percent": 20.0,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-05-07",
+          "percent": 20.0,
+          "limitUpPrice": 59.995,
+          "limitDownPrice": 40.005,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2025-05-08",
+          "percent": 20.0,
+          "limitUpPrice": 71.995,
+          "limitDownPrice": 48.005,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "bse-listing",
+      "note": "北交所：上市首日不设涨跌幅（也没有前收），次日起 ±30%：涨停、跌停、炸板",
+      "instrument": {
+        "tsp": "920100.BJ",
+        "venue": "BJSE",
+        "symbol": "920100",
+        "board": "bse",
+        "name": "测试北交",
+        "listedOn": "2024-05-06"
+      },
+      "bars": [
+        {
+          "date": "2024-05-06",
+          "open": 10.0,
+          "high": 25.0,
+          "low": 10.0,
+          "close": 20.0
+        },
+        {
+          "date": "2024-05-07",
+          "open": 21.0,
+          "high": 26.0,
+          "low": 20.5,
+          "close": 26.0
+        },
+        {
+          "date": "2024-05-08",
+          "open": 24.0,
+          "high": 25.0,
+          "low": 18.2,
+          "close": 18.2
+        },
+        {
+          "date": "2024-05-09",
+          "open": 19.0,
+          "high": 23.66,
+          "low": 18.8,
+          "close": 22.0
+        }
+      ],
+      "expected": [
+        {
+          "date": "2024-05-06",
+          "percent": null,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-05-07",
+          "percent": 30.0,
+          "limitUpPrice": 25.995,
+          "limitDownPrice": 14.005,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-05-08",
+          "percent": 30.0,
+          "limitUpPrice": 33.795,
+          "limitDownPrice": 18.205,
+          "ups": 0,
+          "downs": 1,
+          "limitUp": false,
+          "limitDown": true,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-05-09",
+          "percent": 30.0,
+          "limitUpPrice": 23.655,
+          "limitDownPrice": 12.745,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": true,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    },
+    {
+      "name": "main-board-ipo",
+      "note": "沪深主板注册制新股（2023-02-17 后上市）：前 5 个交易日不设涨跌幅（连涨 10% 不算），06-10 端午休市，第 6 个交易日 06-11 起 ±10%",
+      "instrument": {
+        "tsp": "603100.SH",
+        "venue": "XSHG",
+        "symbol": "603100",
+        "board": "main",
+        "name": "测试新股",
+        "listedOn": "2024-06-03"
+      },
+      "bars": [
+        {
+          "date": "2024-06-03",
+          "open": 25.0,
+          "high": 35.0,
+          "low": 24.0,
+          "close": 30.0
+        },
+        {
+          "date": "2024-06-04",
+          "open": 31.0,
+          "high": 41.0,
+          "low": 30.0,
+          "close": 40.0
+        },
+        {
+          "date": "2024-06-05",
+          "open": 40.5,
+          "high": 44.0,
+          "low": 40.0,
+          "close": 44.0
+        },
+        {
+          "date": "2024-06-06",
+          "open": 45.0,
+          "high": 48.4,
+          "low": 44.5,
+          "close": 48.4
+        },
+        {
+          "date": "2024-06-07",
+          "open": 49.0,
+          "high": 53.24,
+          "low": 48.0,
+          "close": 53.24
+        },
+        {
+          "date": "2024-06-11",
+          "open": 54.0,
+          "high": 58.56,
+          "low": 53.5,
+          "close": 58.56
+        }
+      ],
+      "expected": [
+        {
+          "date": "2024-06-03",
+          "percent": null,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-06-04",
+          "percent": null,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-06-05",
+          "percent": null,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-06-06",
+          "percent": null,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-06-07",
+          "percent": null,
+          "limitUpPrice": null,
+          "limitDownPrice": null,
+          "ups": 0,
+          "downs": 0,
+          "limitUp": false,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        },
+        {
+          "date": "2024-06-11",
+          "percent": 10.0,
+          "limitUpPrice": 58.555,
+          "limitDownPrice": 47.925,
+          "ups": 1,
+          "downs": 0,
+          "limitUp": true,
+          "limitDown": false,
+          "broken": false,
+          "recovery": false,
+          "floorToCeiling": false,
+          "ceilingToFloor": false
+        }
+      ]
+    }
+  ]
+}
