@@ -44,59 +44,195 @@
     {
       "name": "同票同边按金额从大到小",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "A", "reason": "日涨幅偏离值达7%", "buyAmount": 1000000, "sellAmount": 0, "rank": null },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "B", "reason": "日涨幅偏离值达7%", "buyAmount": 3000000, "sellAmount": 0, "rank": null },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "C", "reason": "日涨幅偏离值达7%", "buyAmount": 2000000, "sellAmount": 0, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "A",
+          "reason": "日涨幅偏离值达7%",
+          "buyAmount": 1000000,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "B",
+          "reason": "日涨幅偏离值达7%",
+          "buyAmount": 3000000,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "C",
+          "reason": "日涨幅偏离值达7%",
+          "buyAmount": 2000000,
+          "sellAmount": 0,
+          "rank": null
+        }
       ],
       "ranks": [3, 1, 2]
     },
     {
       "name": "卖出榜按卖出额排，不看买入额",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "sell", "seat": "D", "reason": "r", "buyAmount": 9000000, "sellAmount": 1000000, "rank": null },
-        { "symbol": "600001.XSHG", "side": "sell", "seat": "E", "reason": "r", "buyAmount": 0, "sellAmount": 5000000, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "sell",
+          "seat": "D",
+          "reason": "r",
+          "buyAmount": 9000000,
+          "sellAmount": 1000000,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "sell",
+          "seat": "E",
+          "reason": "r",
+          "buyAmount": 0,
+          "sellAmount": 5000000,
+          "rank": null
+        }
       ],
       "ranks": [2, 1]
     },
     {
       "name": "两条上榜原因各自从 1 数",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "A", "reason": "日涨幅偏离值达7%", "buyAmount": 1000000, "sellAmount": 0, "rank": null },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "B", "reason": "日涨幅偏离值达7%", "buyAmount": 2000000, "sellAmount": 0, "rank": null },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "C", "reason": "连续三个交易日内涨幅偏离值累计达20%", "buyAmount": 5000000, "sellAmount": 0, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "A",
+          "reason": "日涨幅偏离值达7%",
+          "buyAmount": 1000000,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "B",
+          "reason": "日涨幅偏离值达7%",
+          "buyAmount": 2000000,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "C",
+          "reason": "连续三个交易日内涨幅偏离值累计达20%",
+          "buyAmount": 5000000,
+          "sellAmount": 0,
+          "rank": null
+        }
       ],
       "ranks": [2, 1, 1]
     },
     {
       "name": "同额保持上游的次序",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "F", "reason": "r", "buyAmount": 2000000, "sellAmount": 0, "rank": null },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "G", "reason": "r", "buyAmount": 2000000, "sellAmount": 0, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "F",
+          "reason": "r",
+          "buyAmount": 2000000,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "G",
+          "reason": "r",
+          "buyAmount": 2000000,
+          "sellAmount": 0,
+          "rank": null
+        }
       ],
       "ranks": [1, 2]
     },
     {
       "name": "上游给了名次照上游，组里没给的按位置补",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "H", "reason": "r", "buyAmount": 9000000, "sellAmount": 0, "rank": 2 },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "I", "reason": "r", "buyAmount": 1000000, "sellAmount": 0, "rank": 1 },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "J", "reason": "r", "buyAmount": 5000000, "sellAmount": 0, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "H",
+          "reason": "r",
+          "buyAmount": 9000000,
+          "sellAmount": 0,
+          "rank": 2
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "I",
+          "reason": "r",
+          "buyAmount": 1000000,
+          "sellAmount": 0,
+          "rank": 1
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "J",
+          "reason": "r",
+          "buyAmount": 5000000,
+          "sellAmount": 0,
+          "rank": null
+        }
       ],
       "ranks": [2, 1, 3]
     },
     {
       "name": "不同票各排各的",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "K", "reason": "r", "buyAmount": 1000000, "sellAmount": 0, "rank": null },
-        { "symbol": "600002.XSHG", "side": "buy", "seat": "L", "reason": "r", "buyAmount": 5000000, "sellAmount": 0, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "K",
+          "reason": "r",
+          "buyAmount": 1000000,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600002.XSHG",
+          "side": "buy",
+          "seat": "L",
+          "reason": "r",
+          "buyAmount": 5000000,
+          "sellAmount": 0,
+          "rank": null
+        }
       ],
       "ranks": [1, 1]
     },
     {
       "name": "金额缺的排最后",
       "rows": [
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "M", "reason": "r", "buyAmount": null, "sellAmount": 0, "rank": null },
-        { "symbol": "600001.XSHG", "side": "buy", "seat": "N", "reason": "r", "buyAmount": 1000000, "sellAmount": 0, "rank": null }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "M",
+          "reason": "r",
+          "buyAmount": null,
+          "sellAmount": 0,
+          "rank": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "seat": "N",
+          "reason": "r",
+          "buyAmount": 1000000,
+          "sellAmount": 0,
+          "rank": null
+        }
       ],
       "ranks": [2, 1]
     }
@@ -104,27 +240,198 @@
   "day": {
     "name": "一只票两条原因只取第一条；机构两家各自留；又买又卖、净额 0 的营业部合成一行带两边名次；北向只在卖出榜；第二只票没取到席位",
     "daily": [
-      { "symbol": "600001.XSHG", "name": "甲股份", "reason": "日涨幅偏离值达7%", "changePercent": 10.01, "netBuyAmount": 80000000 },
-      { "symbol": "600001.XSHG", "name": "甲股份", "reason": "连续三个交易日内涨幅偏离值累计达20%", "changePercent": 10.01, "netBuyAmount": 120000000 },
-      { "symbol": "000002.XSHE", "name": "乙科技", "reason": "日跌幅偏离值达7%", "changePercent": -9.98, "netBuyAmount": -30000000 }
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "reason": "日涨幅偏离值达7%",
+        "changePercent": 10.01,
+        "netBuyAmount": 80000000
+      },
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "reason": "连续三个交易日内涨幅偏离值累计达20%",
+        "changePercent": 10.01,
+        "netBuyAmount": 120000000
+      },
+      {
+        "symbol": "000002.XSHE",
+        "name": "乙科技",
+        "reason": "日跌幅偏离值达7%",
+        "changePercent": -9.98,
+        "netBuyAmount": -30000000
+      }
     ],
     "seats": {
       "600001.XSHG": [
-        { "symbol": "600001.XSHG", "side": "buy", "rank": 1, "seat": "机构专用", "seatCode": "0", "institution": true, "buyAmount": 50000000, "sellAmount": 0, "netAmount": 50000000, "reason": "日涨幅偏离值达7%" },
-        { "symbol": "600001.XSHG", "side": "buy", "rank": 2, "seat": "机构专用", "seatCode": "0", "institution": true, "buyAmount": 30000000, "sellAmount": 10000000, "netAmount": 20000000, "reason": "日涨幅偏离值达7%" },
-        { "symbol": "600001.XSHG", "side": "buy", "rank": 3, "seat": "中信证券股份有限公司上海溧阳路证券营业部", "seatCode": "10026937", "institution": false, "buyAmount": 20000000, "sellAmount": 20000000, "netAmount": 0, "reason": "日涨幅偏离值达7%", "buyTimes3m": 86, "riseRate3d": 45.35 },
-        { "symbol": "600001.XSHG", "side": "buy", "rank": 4, "seat": "华泰证券股份有限公司北京分公司", "seatCode": "10025080", "institution": false, "buyAmount": 10000000, "sellAmount": 0, "netAmount": 10000000, "reason": "日涨幅偏离值达7%", "buyTimes3m": 12, "riseRate3d": null },
-        { "symbol": "600001.XSHG", "side": "sell", "rank": 1, "seat": "深股通专用", "seatCode": "10634757", "institution": false, "buyAmount": 0, "sellAmount": 40000000, "netAmount": -40000000, "reason": "日涨幅偏离值达7%" },
-        { "symbol": "600001.XSHG", "side": "sell", "rank": 2, "seat": "中信证券股份有限公司上海溧阳路证券营业部", "seatCode": "10026937", "institution": false, "buyAmount": 20000000, "sellAmount": 20000000, "netAmount": 0, "reason": "日涨幅偏离值达7%", "buyTimes3m": 86, "riseRate3d": 45.35 },
-        { "symbol": "600001.XSHG", "side": "buy", "rank": 1, "seat": "华泰证券股份有限公司北京分公司", "seatCode": "10025080", "institution": false, "buyAmount": 90000000, "sellAmount": 0, "netAmount": 90000000, "reason": "连续三个交易日内涨幅偏离值累计达20%" }
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "rank": 1,
+          "seat": "机构专用",
+          "seatCode": "0",
+          "institution": true,
+          "buyAmount": 50000000,
+          "sellAmount": 0,
+          "netAmount": 50000000,
+          "reason": "日涨幅偏离值达7%"
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "rank": 2,
+          "seat": "机构专用",
+          "seatCode": "0",
+          "institution": true,
+          "buyAmount": 30000000,
+          "sellAmount": 10000000,
+          "netAmount": 20000000,
+          "reason": "日涨幅偏离值达7%"
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "rank": 3,
+          "seat": "中信证券股份有限公司上海溧阳路证券营业部",
+          "seatCode": "10026937",
+          "institution": false,
+          "buyAmount": 20000000,
+          "sellAmount": 20000000,
+          "netAmount": 0,
+          "reason": "日涨幅偏离值达7%",
+          "buyTimes3m": 86,
+          "riseRate3d": 45.35
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "rank": 4,
+          "seat": "华泰证券股份有限公司北京分公司",
+          "seatCode": "10025080",
+          "institution": false,
+          "buyAmount": 10000000,
+          "sellAmount": 0,
+          "netAmount": 10000000,
+          "reason": "日涨幅偏离值达7%",
+          "buyTimes3m": 12,
+          "riseRate3d": null
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "sell",
+          "rank": 1,
+          "seat": "深股通专用",
+          "seatCode": "10634757",
+          "institution": false,
+          "buyAmount": 0,
+          "sellAmount": 40000000,
+          "netAmount": -40000000,
+          "reason": "日涨幅偏离值达7%"
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "sell",
+          "rank": 2,
+          "seat": "中信证券股份有限公司上海溧阳路证券营业部",
+          "seatCode": "10026937",
+          "institution": false,
+          "buyAmount": 20000000,
+          "sellAmount": 20000000,
+          "netAmount": 0,
+          "reason": "日涨幅偏离值达7%",
+          "buyTimes3m": 86,
+          "riseRate3d": 45.35
+        },
+        {
+          "symbol": "600001.XSHG",
+          "side": "buy",
+          "rank": 1,
+          "seat": "华泰证券股份有限公司北京分公司",
+          "seatCode": "10025080",
+          "institution": false,
+          "buyAmount": 90000000,
+          "sellAmount": 0,
+          "netAmount": 90000000,
+          "reason": "连续三个交易日内涨幅偏离值累计达20%"
+        }
       ]
     },
     "rows": [
-      { "symbol": "600001.XSHG", "name": "甲股份", "seat": "机构专用", "seatShort": "", "seatCode": "0", "buyAmount": 50000000, "sellAmount": 0, "netAmount": 50000000, "buyRank": 1, "sellRank": null, "kind": "institution", "buyTimes3m": null, "riseRate3d": null },
-      { "symbol": "600001.XSHG", "name": "甲股份", "seat": "机构专用", "seatShort": "", "seatCode": "0", "buyAmount": 30000000, "sellAmount": 10000000, "netAmount": 20000000, "buyRank": 2, "sellRank": null, "kind": "institution", "buyTimes3m": null, "riseRate3d": null },
-      { "symbol": "600001.XSHG", "name": "甲股份", "seat": "中信证券股份有限公司上海溧阳路证券营业部", "seatShort": "上海溧阳路", "seatCode": "10026937", "buyAmount": 20000000, "sellAmount": 20000000, "netAmount": 0, "buyRank": 3, "sellRank": 2, "kind": "branch", "buyTimes3m": 86, "riseRate3d": 45.35 },
-      { "symbol": "600001.XSHG", "name": "甲股份", "seat": "华泰证券股份有限公司北京分公司", "seatShort": "北京分公司", "seatCode": "10025080", "buyAmount": 10000000, "sellAmount": 0, "netAmount": 10000000, "buyRank": 4, "sellRank": null, "kind": "branch", "buyTimes3m": 12, "riseRate3d": null },
-      { "symbol": "600001.XSHG", "name": "甲股份", "seat": "深股通专用", "seatShort": "", "seatCode": "10634757", "buyAmount": 0, "sellAmount": 40000000, "netAmount": -40000000, "buyRank": null, "sellRank": 1, "kind": "northbound", "buyTimes3m": null, "riseRate3d": null }
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "seat": "机构专用",
+        "seatShort": "",
+        "seatCode": "0",
+        "buyAmount": 50000000,
+        "sellAmount": 0,
+        "netAmount": 50000000,
+        "buyRank": 1,
+        "sellRank": null,
+        "kind": "institution",
+        "buyTimes3m": null,
+        "riseRate3d": null
+      },
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "seat": "机构专用",
+        "seatShort": "",
+        "seatCode": "0",
+        "buyAmount": 30000000,
+        "sellAmount": 10000000,
+        "netAmount": 20000000,
+        "buyRank": 2,
+        "sellRank": null,
+        "kind": "institution",
+        "buyTimes3m": null,
+        "riseRate3d": null
+      },
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "seat": "中信证券股份有限公司上海溧阳路证券营业部",
+        "seatShort": "上海溧阳路",
+        "seatCode": "10026937",
+        "buyAmount": 20000000,
+        "sellAmount": 20000000,
+        "netAmount": 0,
+        "buyRank": 3,
+        "sellRank": 2,
+        "kind": "branch",
+        "buyTimes3m": 86,
+        "riseRate3d": 45.35
+      },
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "seat": "华泰证券股份有限公司北京分公司",
+        "seatShort": "北京分公司",
+        "seatCode": "10025080",
+        "buyAmount": 10000000,
+        "sellAmount": 0,
+        "netAmount": 10000000,
+        "buyRank": 4,
+        "sellRank": null,
+        "kind": "branch",
+        "buyTimes3m": 12,
+        "riseRate3d": null
+      },
+      {
+        "symbol": "600001.XSHG",
+        "name": "甲股份",
+        "seat": "深股通专用",
+        "seatShort": "",
+        "seatCode": "10634757",
+        "buyAmount": 0,
+        "sellAmount": 40000000,
+        "netAmount": -40000000,
+        "buyRank": null,
+        "sellRank": 1,
+        "kind": "northbound",
+        "buyTimes3m": null,
+        "riseRate3d": null
+      }
     ],
     "stocks": [
       {
@@ -138,8 +445,19 @@
         "institutionSeats": 2,
         "branchBuyers": 1,
         "seatCount": 5,
-        "chips": ["机构专用", "深股通专用", "机构专用", "华泰证券股份有限公司北京分公司", "中信证券股份有限公司上海溧阳路证券营业部"],
-        "buyTop": ["机构专用", "机构专用", "中信证券股份有限公司上海溧阳路证券营业部", "华泰证券股份有限公司北京分公司"],
+        "chips": [
+          "机构专用",
+          "深股通专用",
+          "机构专用",
+          "华泰证券股份有限公司北京分公司",
+          "中信证券股份有限公司上海溧阳路证券营业部"
+        ],
+        "buyTop": [
+          "机构专用",
+          "机构专用",
+          "中信证券股份有限公司上海溧阳路证券营业部",
+          "华泰证券股份有限公司北京分公司"
+        ],
         "sellTop": ["深股通专用", "中信证券股份有限公司上海溧阳路证券营业部"]
       },
       {

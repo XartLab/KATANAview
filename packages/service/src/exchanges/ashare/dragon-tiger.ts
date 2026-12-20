@@ -162,12 +162,7 @@ export function dailyRow(date: string, item: Record<string, unknown>): DatasetRo
 }
 
 /** 席位一行。机构专用：营业部代码是 "0"，或者名字就叫机构专用。 */
-export function seatRow(
-  date: string,
-  symbol: string,
-  side: 'buy' | 'sell',
-  item: Record<string, unknown>,
-): DatasetRow {
+export function seatRow(date: string, symbol: string, side: 'buy' | 'sell', item: Record<string, unknown>): DatasetRow {
   // 席位行带上榜日的话也核对，对不上就是上游拿别的日子顶上。
   if (item.TRADE_DATE !== undefined && dcDate(item.TRADE_DATE) !== date)
     throw new UpstreamError(

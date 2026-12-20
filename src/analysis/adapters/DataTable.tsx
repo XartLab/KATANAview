@@ -488,7 +488,11 @@ export function DataTable({
   }, [key, scalesKey, pick, zone, cn, labels])
   const items = all.map((row, index): Item => ({ index, row, muted: false }))
   // 席位、票名小块一排画几个：按容器宽算（fitChips）；量宽只用各列的 text，跟画几个无关，所以先用满个数的列量。
-  const fit = fitChips(columns, (chips) => columnWidths(columns, base, items, density, chips), containerWidth ?? hostWidth)
+  const fit = fitChips(
+    columns,
+    (chips) => columnWidths(columns, base, items, density, chips),
+    containerWidth ?? hostWidth,
+  )
   const full = fit.seats === FULL_CHIPS.seats && fit.stocks === FULL_CHIPS.stocks
   const grid = useMemo(() => {
     if (full) return base

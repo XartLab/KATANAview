@@ -437,6 +437,7 @@
 }
 /* 席位一排里的机构、北向（#2663 设计评审）：圆角带框、底色淡，跟 SeatTable 里的类别标签（k-cn-chip，圆角）同一个形状；营业部是方角实底。 */
 .kc-an-badge.is-kind {
+  /* 全圆例外：不是按钮，是席位类别的标记（机构、北向），形状本身就是信息：跟 KatanaUI SeatTable 里类别标签（k-cn-chip）同一个圆角，营业部是方角。 */
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 1px currentColor;
   background: transparent;

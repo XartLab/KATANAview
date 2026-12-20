@@ -41,13 +41,16 @@ describe('龙虎榜金样例：全日席位与上榜个股', () => {
     expect(day).toEqual(rows)
   })
 
-  it.each(stocks)('上榜个股 $symbol 的合计、席位次序与买入前五、卖出前五', ({ chips, buyTop, sellTop, ...expected }) => {
-    const row = dragonTigerStockRows(daily as DatasetRow[], day).find((item) => item.symbol === expected.symbol)
-    expect(row).toMatchObject(expected)
-    const parsed = parseSeatChips(row?.seats)
-    expect(parsed.map((chip) => chip.seat)).toEqual(chips)
-    const sides = seatSides(parsed)
-    expect(sides.buy.map((chip) => chip.seat)).toEqual(buyTop)
-    expect(sides.sell.map((chip) => chip.seat)).toEqual(sellTop)
-  })
+  it.each(stocks)(
+    '上榜个股 $symbol 的合计、席位次序与买入前五、卖出前五',
+    ({ chips, buyTop, sellTop, ...expected }) => {
+      const row = dragonTigerStockRows(daily as DatasetRow[], day).find((item) => item.symbol === expected.symbol)
+      expect(row).toMatchObject(expected)
+      const parsed = parseSeatChips(row?.seats)
+      expect(parsed.map((chip) => chip.seat)).toEqual(chips)
+      const sides = seatSides(parsed)
+      expect(sides.buy.map((chip) => chip.seat)).toEqual(buyTop)
+      expect(sides.sell.map((chip) => chip.seat)).toEqual(sellTop)
+    },
+  )
 })
