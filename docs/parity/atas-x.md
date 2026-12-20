@@ -953,7 +953,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 4 行，新增 3 行（出处 [CL-16]），已无「等后端」。还没排进模块：新增「Replay minimalist interface (X)」。
 
-回放对应图表工具条上的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx` 等，照 TradingView 的 Bar Replay，#251）与 `src/connections/replay.ts`：点图上一根 K 线、选日期或随机 K 线定起点（UTC），模拟市场按 ×1–×60 一步一步重放；范围选「单图」只有这张图走，选「全部图表」时模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
+回放对应图表工具条上的回放按钮与底部控制条（`src/panels/chart/replay/ReplayBar.tsx` 等，照 TradingView 的 Bar Replay，#251）与 `src/connections/replay.ts`：点图上一根 K 线、选日期或随机 K 线定起点（UTC），模拟市场按 ×1–×60 一步一步重放；范围选「单图」只有这张图走，选「全部图表」时模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|

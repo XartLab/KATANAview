@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import { formatDate } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import { clock, inZone, none, orNone, withUnit, zoneTag } from '../kit/ask-text'
-import { compactNumber } from './readout'
+import { compactNumber } from './hud/readout'
 
 // 图表「问 Agent」（#786）：鼠标下（十字光标下）那根 K 线和当前可见的时间范围，写成一段话放进 Agent 对话的输入框。格式：
 //   [图表] BTCUSDT 15m · 2026-10-24 09:45–10:00（UTC+8）

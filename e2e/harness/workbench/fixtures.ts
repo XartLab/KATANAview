@@ -2,7 +2,7 @@
 // 工作台的夹具：都从模拟行情的纯函数算（@katanaview/market/sim，时间固定），只在工作台里用，应用里没有。
 import { computeStudy, studyDef, type StudyReadout } from '@katanaview/chart'
 import { SIM_EPOCH, SIM_INSTRUMENTS, simBars } from '@katanaview/market/sim'
-import { COMPARE_REF } from '../../../src/panels/chart/compare'
+import { COMPARE_REF } from '../../../src/panels/chart/appearance/compare'
 import type { Layer } from '../../../src/panels/kit/types'
 
 /** 模拟行情起点后 30 天：够算出 MACD、布林带这类要几十根预热的指标。 */

@@ -197,21 +197,24 @@ describe('test:quick 在两个平台上都要真查', () => {
 describe('test:quick 的慢测试', () => {
   const slow = new Set([
     'packages/service/src/trading/trading-process.test.ts',
-    'src/panels/chart/trade-bar-parity.test.ts',
+    'src/panels/chart/trade/trade-bar-parity.test.ts',
   ])
   const related = {
     'src/connections/agent-trust.ts': [
       'src/connections/agent-trust.test.ts',
       'packages/service/src/trading/trading-process.test.ts',
     ],
-    'src/panels/chart/ChartTradeBar.tsx': ['src/panels/chart/trade-bar-parity.test.ts', 'src/panels/chart/x.test.ts'],
+    'src/panels/chart/trade/ChartTradeBar.tsx': [
+      'src/panels/chart/trade/trade-bar-parity.test.ts',
+      'src/panels/chart/x.test.ts',
+    ],
   }
 
   it('不近旁的慢测试不跑，近旁的（同目录）照跑；被跳过的点名', () => {
     const plan = planRun({ related, testFiles: [], budget: 100, slow })
     expect(plan.files).toEqual([
       'src/connections/agent-trust.test.ts',
-      'src/panels/chart/trade-bar-parity.test.ts',
+      'src/panels/chart/trade/trade-bar-parity.test.ts',
       'src/panels/chart/x.test.ts',
     ])
     expect(plan.skippedSlow).toEqual(['packages/service/src/trading/trading-process.test.ts'])

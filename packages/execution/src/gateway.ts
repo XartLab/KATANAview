@@ -1724,12 +1724,10 @@ export function createGateway(deps: GatewayDeps) {
     if (ids.length > 1)
       write({
         type: 'order.update',
-        updates: ids
-          .slice(1)
-          .map((id) => ({
-            id,
-            patch: { exchangeOrderId: legGroup(mode ?? 'venue', at(ids, 0)), parentId: at(ids, 0) },
-          })),
+        updates: ids.slice(1).map((id) => ({
+          id,
+          patch: { exchangeOrderId: legGroup(mode ?? 'venue', at(ids, 0)), parentId: at(ids, 0) },
+        })),
       })
     // 订单先落盘，再发给场所：在途记录和事务提交都在 before 里；回话之后 after 清掉
     deps.inflight?.before(ids.map((id) => ({ id, accountId: account.id, venue: target.id })))

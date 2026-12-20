@@ -196,7 +196,14 @@ export function runScript(
   for (index = 0; index < count; index++) {
     intentsHere = 0
     const bar = index * BAR_FIELDS
-    exports.onBar(at(bars, bar), at(bars, bar + 1), at(bars, bar + 2), at(bars, bar + 3), at(bars, bar + 4), at(bars, bar + 5))
+    exports.onBar(
+      at(bars, bar),
+      at(bars, bar + 1),
+      at(bars, bar + 2),
+      at(bars, bar + 3),
+      at(bars, bar + 4),
+      at(bars, bar + 5),
+    )
   }
   return { outputs, objects: tables.map((map) => [...map.values()]), intents }
 }

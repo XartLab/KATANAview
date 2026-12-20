@@ -44,10 +44,10 @@ go-stock（[ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock)�
 |---|---|---|---|---|---|
 | K01 | 复权切换 | 前复权、不复权、后复权 | 有 | `cn.adjustFactors` 加图表的复权设置 | 使用手册 5.2 |
 | K02 | 测量画框 | 框选一段算涨跌幅、根数、时间；框内带 Volume Profile | 部分 | 测量工具与成交量分布各自都有；测量框里直接带分布，待核对 | 使用手册 5.3；2026.11 新功能 12.3 |
-| K03 | 波浪理论绘图 | 五浪结构加斐波那契 | 有 | 艾略特波浪画线（`src/panels/chart/drawings.ts`） | 使用手册 5.4 |
+| K03 | 波浪理论绘图 | 五浪结构加斐波那契 | 有 | 艾略特波浪画线（`src/panels/chart/drawings/drawings.ts`） | 使用手册 5.4 |
 | K04 | 13 种绘图工具 | 趋势线、通道、斐波那契等 | 有 | 画图工具远多于 13 种，见 [TradingView 对齐表](tradingview.md) | 使用手册 5.5 |
-| K05 | 成交量分布 VPVR | 可见区间成交量分布 | 有 | 成交量分布（`src/panels/chart/toolbar-groups.ts`） | README「K 线六项技术指标」 |
-| K06 | 神奇九转 | TD 序列计数 | 有 | 内置指标（`src/panels/chart/indicators.ts`） | 同上 |
+| K05 | 成交量分布 VPVR | 可见区间成交量分布 | 有 | 成交量分布（`src/panels/chart/appearance/toolbar-groups.ts`） | README「K 线六项技术指标」 |
+| K06 | 神奇九转 | TD 序列计数 | 有 | 内置指标（`src/panels/chart/indicators/indicators.ts`） | 同上 |
 | K07 | 自动背离 | RSI、MACD、KDJ 三种背离自动标 | 部分 | 指标里有背离；三种是否都自动标在主图上，待核对 | 同上 |
 | K08 | 扩展指标 | BBI、威斯波浪、BIAS、K 线形态、获利盘、多周期共振 | 部分 | 指标库与内置 Pine 脚本覆盖大半，逐个待核对；获利盘要筹码数据，没有（同 A09） | 2026.11 新功能七 |
 | K09 | 涨跌停价位线 | 图上画当日涨停价、跌停价 | 部分 | 自选与调仓里算得出涨跌停价（`src/panels/kit/watchlist-model.ts`）；图上画成线，待核对 | README「K 线六项技术指标」 |

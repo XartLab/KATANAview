@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { frameMs } from '@katanaview/market/frames'
+import type { ReplayHistory } from '@katanaview/market/wire/protocol'
+import type { DisplayZone } from '../../../time/zone'
+import { clockText, stepLabel } from './replay'
+
+// 回放起点能选到哪、哪一段有逐笔（#394，决策记录 0032）：选日期的对话框按它限制日期范围，并标出「有逐笔 / 只有 K 线」。
+// 数据只来自数据源已经声明的两项：最早有数据的时刻（firstTime）和这类产品的逐笔能从现在往回取多久（replayHistory）。
+// 照 ATAS Replay 的做法把粒度摆在用户眼前（逐笔模式只能选最近几天，更早的是「生成」的），但不禁选：更早的起点照常回放，
+// 回放交易按 K 线估算并永久标出来（同 SetupForm 开账户前的说明）。
+
+export type ReplayCoverage = {
+  /** 最早有数据的时刻。 */
+  first: number
+  /** 逐笔从哪一刻起有；null 是全程都有。 */
+  tradesFrom: number | null
+  /** 没有逐笔时按哪个周期的 K 线估算（如「1 分钟」）。 */
+  finest: string | null
+}
+
+/** 数据源的声明 → 这个品种（product 是品种目录里的产品类型）在墙钟 wall 这一刻的覆盖范围。 */
+export function replayCoverage(
+  first: number,
+  history: readonly ReplayHistory[] | undefined,
+  product: string | undefined,
+  wall: number,
+): ReplayCoverage {
+  const entry = product ? history?.find((item) => item.product === product) : undefined
+  if (!entry || entry.tradesWindowMs === null) return { first, tradesFrom: null, finest: null }
+  const ms = frameMs(entry.finest)
+  return {
+    first,
+    tradesFrom: Math.max(first, wall - entry.tradesWindowMs),
+    finest: ms === null ? entry.finest : stepLabel(ms),
+  }
+}
+
+/** 从 start 起回放，回放交易会不会按 K 线估算。 */
+export const estimatedFrom = (coverage: ReplayCoverage, start: number): boolean =>
+  coverage.tradesFrom !== null && start < coverage.tradesFrom
+
+/** 对话框里那行覆盖范围的说明。 */
+export function coverageText(coverage: ReplayCoverage, zone: DisplayZone): string {
+  const first = clockText(coverage.first, zone)
+  if (coverage.tradesFrom === null) return t`数据从 ${first} 起。全程有逐笔，回放交易按逐笔撮合。`
+  const trades = clockText(coverage.tradesFrom, zone)
+  const finest = coverage.finest ?? ''
+  return t`数据从 ${first} 起。逐笔从 ${trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 ${finest} K 线估算。`
+}

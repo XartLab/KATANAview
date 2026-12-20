@@ -3,9 +3,9 @@ import { t } from '@lingui/core/macro'
 import type { Drawing } from '@katanaview/chart'
 import type { ChartObjectRow } from '../kit/chart-objects'
 import type { Layer } from '../kit/types'
-import { isCompare } from './compare'
-import { ALL_DRAWING_TOOLS } from './drawings'
-import { indicatorDef, placementName } from './indicators'
+import { isCompare } from './appearance/compare'
+import { ALL_DRAWING_TOOLS } from './drawings/drawings'
+import { indicatorDef, placementName } from './indicators/indicators'
 
 // 这张图的对象树行（照 TradingView Object tree）：数据源 · 比较的品种 · 指标 · 绘图。图表算好名字登记到 kit/chart-objects，
 // 对象树面板和图表自己的对象树对话框都画它。

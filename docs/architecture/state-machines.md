@@ -395,7 +395,7 @@
 代价：数据（面板配置、自选、告警、台账账户元数据被改），钱间接（`ledger.action` 开账户）；把握：7
 
 ### W5 图上委托线拖动改价
-位置：`src/panels/chart/order-layer/OrderLayer.tsx`（`onDrag`，2026-12-18 从 TradeOverlay.tsx 拆出）
+位置：`src/panels/chart/trade/order-layer/OrderLayer.tsx`（`onDrag`，2026-12-18 从 TradeOverlay.tsx 拆出）
 问题：松手后 `entry.dragging=false`，回答前任何 `lineSignature` 变化（回放里浮动盈亏每 250 毫秒变一次）触发 `sync`，`now.price !== spec.price && !dragging` 为真，线弹回旧价，可能再拖一次发出第二个改单。
 没有的守卫/测试：没有测试覆盖松手后到回答前的 sync。
 代价：钱（轻度：重复改单、显示价与实际不一致）；把握：6
@@ -431,7 +431,7 @@
 代价：用户看到的（漏报警），间接是钱；把握：6
 
 ### W11 回放：两个模块级全局绑定到一个面板 id，没有随面板销毁
-位置：`src/panels/kit/replay-mode.ts:25-44`、`src/panels/chart/ReplayBar.tsx:61-95`
+位置：`src/panels/kit/replay-mode.ts:25-44`、`src/panels/chart/replay/ReplayBar.tsx:61-95`
 问题：控制条只渲染在 owner 图表里（ReplayBar.tsx:60-62）。owner 图表被关、被替换或所在工作区被切走，`currentMode()` 和 `currentReplay()` 仍留在模块变量里，没有任何卸载清理；此后别的图表回放钮灰着，`startReplayFromPanel` 见到 `running` 直接返回成功什么也不做，要刷新页面才恢复。
 没有的守卫/测试：没有"owner 面板消失"这条。
 代价：用户看到的（回放无法停止或开始）；把握：6
@@ -505,13 +505,13 @@
 代价：用户看到的（吞一击、多出不想要的图形）；把握：a 7；b 5
 
 ### R6 回放：模式/时钟/会话/回放账户/服务端时钟五处手工同步
-位置：src/connections/service-sources.ts:203-226（:216-218）；src/panels/chart/replay-session.ts:101-122
+位置：src/connections/service-sources.ts:203-226（:216-218）；src/panels/chart/replay/replay-session.ts:101-122
 问题：a. syncReplay 的 `.catch` 只把 sent 置 null，一次瞬时失败后浏览器与服务各走各的时钟，直到用户下次点播放/暂停。b. jumpToRealtime 里 `void finishReplayAccount()` 不等就 setReplay(null)/setMode(null)，结束失败时账户留在「回放中」而时钟已没了；exitReplay 不碰账户，我没找到观察者，待核对 src/execution 与 panels/replay-trading。
 没有的守卫/测试：没读到服务同步失败、jumpToRealtime 失败的测试。
 代价：数据（回放账户撮合时钟与图错位；模拟账户，不是真钱）+ 用户看到的；把握：a 7；b 5
 
 ### R7 go-to：模块级 Map + 定时器拼出的协调器
-位置：src/panels/chart/go-to.ts:35-184（take :121）
+位置：src/panels/chart/timeframe/go-to.ts:35-184（take :121）
 问题：`take(id, frame)` 在新连接建立时就取走并删除等待的区间（:121），不等 ready；新连接若 error（数据源没有这个周期），区间静默丢掉。
 没有的守卫/测试：go-to.ts 本身没找到单测，仅间接靠 e2e。
 代价：用户看到的（视图没跳到要的位置，没有解释）；把握：5

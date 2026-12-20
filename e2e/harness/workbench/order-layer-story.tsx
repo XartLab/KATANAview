@@ -2,12 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { createChart, type ChartApi } from '@katanaview/chart'
 import type { ExitLegName, Order, OrderType, Side } from '@katanaview/ledger'
-import { OrderLayer } from '../../../src/panels/chart/order-layer/OrderLayer'
-import { TicketDraftPill } from '../../../src/panels/chart/order-layer/TicketDraftPill'
-import type { OrderLayerHandle, OrderLayerPorts } from '../../../src/panels/chart/order-layer/order-layer-contract'
-import type { PillState } from '../../../src/panels/chart/order-layer/pill-state'
-import { entryPnlAt, pnlAt, positionInput } from '../../../src/panels/chart/position-lines'
-import { orderLineId, planTradeLines, POSITION_LINE } from '../../../src/panels/chart/trade-overlay'
+import { OrderLayer } from '../../../src/panels/chart/trade/order-layer/OrderLayer'
+import { TicketDraftPill } from '../../../src/panels/chart/trade/order-layer/TicketDraftPill'
+import type {
+  OrderLayerHandle,
+  OrderLayerPorts,
+} from '../../../src/panels/chart/trade/order-layer/order-layer-contract'
+import type { PillState } from '../../../src/panels/chart/trade/order-layer/pill-state'
+import { entryPnlAt, pnlAt, positionInput } from '../../../src/panels/chart/trade/position-lines'
+import { orderLineId, planTradeLines, POSITION_LINE } from '../../../src/panels/chart/trade/trade-overlay'
 import { hoverLine, leaveChart } from './chart-pointer'
 import { Choice, GatewayControls, type Gateway } from './gateway-controls'
 import {

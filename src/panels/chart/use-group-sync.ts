@@ -5,7 +5,7 @@ import { usePanelHost } from '../kit/host'
 import type { ChartFeatureEnv } from './feature-env'
 import { barContaining, rangeToTimes, timesToRange } from './group-sync'
 import { crosshairOptions } from './shared'
-import { isIntradayMode } from './intraday-view'
+import { isIntradayMode } from './intraday/intraday-view'
 
 // 联动组内同步十字线与可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
 // 两样都是视图状态：十字线随鼠标每秒几十次，范围拖动时每帧一次，所以不进存档，也不走 ctx.dispatch / panelAction

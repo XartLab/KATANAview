@@ -22,7 +22,7 @@ import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 import { textOf, type Text } from '../../i18n/text'
 import { chartLabel } from './chart-labels'
-import { layerDef } from './studies'
+import { layerDef } from './indicators/studies'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 

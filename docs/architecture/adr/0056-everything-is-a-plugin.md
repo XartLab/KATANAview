@@ -160,13 +160,13 @@
 | 10 | 设置页 | 设置窗左栏的一页 | `SettingsPage`，`src/shell/settings-types.ts` | 10 页，`src/shell/settings-pages.ts` | `src/shell/AppSettingsDialog.tsx` | 不能 | 进程内 | 部分 |
 | 11 | 外壳对话框 | 面板能请外壳开的对话框 | `ShellDialog` 联合类型，`src/panels/kit/types.ts` | 写死在 `src/shell/ShellDialogs.tsx` | `ctx.openDialog` | 不能 | 进程内 | 没有 |
 | 12 | 顶栏与状态栏项 | 常驻的小件（服务状态、交易锁、声音） | 没有，要新写。仓库里没有状态栏组件 | 写死：`src/shell/LocalServiceStatus.tsx`、`TradeLockToggle.tsx`、`SoundToggle.tsx` | `src/shell/App.tsx` | 不能 | 进程内 | 没有 |
-| 13 | 指标（JS 内置） | 一个指标：参数、算法、画成什么 | `StudyDef`，`packages/chart/src/studies/types.ts`；目录项 `IndicatorDef`，`src/panels/chart/indicators.ts` | 引擎里 212 个（`packages/chart/src/studies/registry.ts`）；指标库 259 项、7 类 | `src/panels/chart/IndicatorDialog.tsx`、`src/panels/chart/studies.ts` | 不能 | 进程内 | 部分 |
-| 14 | 指标预设与指标模板 | 一组指标 | `IndicatorPreset`，`src/panels/chart/indicators.ts`；用户的在 `src/panels/kit/indicator-templates.ts` | 6 个预设 | 指标库、`src/panels/chart/IndicatorTemplatesDialog.tsx` | 不能 | 声明式 | 部分 |
+| 13 | 指标（JS 内置） | 一个指标：参数、算法、画成什么 | `StudyDef`，`packages/chart/src/studies/types.ts`；目录项 `IndicatorDef`，`src/panels/chart/indicators/indicators.ts` | 引擎里 212 个（`packages/chart/src/studies/registry.ts`）；指标库 259 项、7 类 | `src/panels/chart/indicators/IndicatorDialog.tsx`、`src/panels/chart/indicators/studies.ts` | 不能 | 进程内 | 部分 |
+| 14 | 指标预设与指标模板 | 一组指标 | `IndicatorPreset`，`src/panels/chart/indicators/indicators.ts`；用户的在 `src/panels/kit/indicator-templates.ts` | 6 个预设 | 指标库、`src/panels/chart/indicators/IndicatorTemplatesDialog.tsx` | 不能 | 声明式 | 部分 |
 | 15 | 脚本（AssemblyScript → WASM） | JSON 声明加 WASM 模块 | 0036；宿主 `packages/script/src/engine.ts`（9 个导入），声明 `src/analysis/script/definition.ts` | 6 个示例（`src/analysis/script/examples.ts`） | `src/script-worker.ts`、`src/analysis/script/study.ts`、`packages/service/src/research/script-runner.ts` | 能登记（`scripts` 类别），**没有使用方**；我的脚本只能存偏好 | WASM | 部分 |
-| 16 | 脚本（Pine） | `.pine` 源码 | `packages/pine-wasm`（GPL-3.0-only），协议 `src/analysis/pine/protocol.ts` | 20 个自带指标（`src/panels/chart/pine-bundled.ts`） | `src/pine-worker.ts`、`src/analysis/pine/study.ts`、`src/panels/editor/` | 不能（清单没有这一类） | WASM | 部分 |
-| 17 | 脚本运行时 | 一门脚本语言的编译与逐根执行 | 没有共同的规范：两个运行时各有协议（`src/analysis/script/protocol.ts`、`src/analysis/pine/protocol.ts`），要新写 | 2 个：AssemblyScript、Pine | `src/panels/chart/studies.ts` 按图层的 `ref`（`script`、`pine`）分支 | 不能 | WASM | 没有 |
-| 18 | 画图工具 | 一个绘图工具：名字、图标、几个点、画法 | 目录项 `DrawingTool`，`src/panels/chart/drawings.ts`；画法在 `packages/chart/src/drawings/kinds/` | 104 个工具、9 组 | 绘图栏、命令搜索、`PanelAction` 的 `drawingTool` | 不能 | 进程内 | 部分 |
-| 19 | 图表类型与柱型 | 一种主图画法；一种建柱方式 | `CHART_TYPES`、`BAR_TYPES`，`src/panels/chart/shared.ts`（数组，没有类型化的登记口） | 17 种图型、10 种柱型 | `src/panels/chart/chart-type-menu.tsx` | 不能 | 进程内 | 部分 |
+| 16 | 脚本（Pine） | `.pine` 源码 | `packages/pine-wasm`（GPL-3.0-only），协议 `src/analysis/pine/protocol.ts` | 20 个自带指标（`src/panels/chart/indicators/pine-bundled.ts`） | `src/pine-worker.ts`、`src/analysis/pine/study.ts`、`src/panels/editor/` | 不能（清单没有这一类） | WASM | 部分 |
+| 17 | 脚本运行时 | 一门脚本语言的编译与逐根执行 | 没有共同的规范：两个运行时各有协议（`src/analysis/script/protocol.ts`、`src/analysis/pine/protocol.ts`），要新写 | 2 个：AssemblyScript、Pine | `src/panels/chart/indicators/studies.ts` 按图层的 `ref`（`script`、`pine`）分支 | 不能 | WASM | 没有 |
+| 18 | 画图工具 | 一个绘图工具：名字、图标、几个点、画法 | 目录项 `DrawingTool`，`src/panels/chart/drawings/drawings.ts`；画法在 `packages/chart/src/drawings/kinds/` | 104 个工具、9 组 | 绘图栏、命令搜索、`PanelAction` 的 `drawingTool` | 不能 | 进程内 | 部分 |
+| 19 | 图表类型与柱型 | 一种主图画法；一种建柱方式 | `CHART_TYPES`、`BAR_TYPES`，`src/panels/chart/shared.ts`（数组，没有类型化的登记口） | 17 种图型、10 种柱型 | `src/panels/chart/appearance/chart-type-menu.tsx` | 不能 | 进程内 | 部分 |
 | 20 | 覆盖层 | 画在图上的一层（成交、持仓线、告警线、策略标记） | 引擎的可画层 `packages/chart/src/primitives/primitive.ts`；应用里没有登记口，要新写 | 写死在图表面板里：`TradeOverlay.tsx`、`StrategyOverlay.tsx`、`PineStrategyOverlay.tsx`、`alert-lines.ts`、`position-lines.ts`、`limit-lines.ts` | `src/panels/chart/ChartBody.tsx` | 不能（#2056 列为待定） | 进程内；外来的只能声明式 | 没有 |
 | 21 | 画家 | 画布面板在 Worker 里的画法 | `PainterFactory`，`src/panels/kit/paint-protocol.ts` | 11 个，`src/painters.ts` | `src/paint-worker.ts`、`e2e/harness/panel.tsx` | 不能 | 进程内（Worker） | 部分 |
 | 22 | 周期预设 | 工具条上的一个周期 | `src/panels/kit/timeframe-presets.ts` | 待核对（没数） | 图表的周期工具；用户能加自定义周期（偏好 `customIntervals`） | 不能 | 声明式 | 部分 |
@@ -219,7 +219,7 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 | 数据集（表） | `packages/market/src/wire/dataset.ts`（`DatasetSpec`、`DatasetTable`，0030） | `exchanges/ashare/datasets.ts`、`exchanges/custom/query.ts`、`exchanges/nasdaq/calendar.ts`、`runners/table.ts` | `src/analysis/functions.ts` 的 `query`、`src/agent/datasets.ts`、部件 SDK | 包的 `datasets` 类别没接上 |
 | 下单 | `packages/execution/src/types.ts`（`Venue`、`OrderRequest`、`GatewayResult`） | 回放、模拟盘、OKX、QMT 4 个场所 | `packages/execution/src/gateway.ts` ← `packages/service/src/trading/ops.ts` ← `src/execution/client.ts` | 不缺；这条缝只对内置包开 |
 | 下单前的检查 | 没有成文的守卫接口 | `risk-guard.ts`、`ashare-rules.ts`、`margin.ts` | `gateway.ts` | 守卫接口（只能拒绝或弃权） |
-| 脚本运行时 | 0036 的 WASM 接口只管 AssemblyScript | `packages/script`、`packages/pine-wasm` | `src/panels/chart/studies.ts`、`src/panels/backtest/`、`src/panels/script-screener/`、`packages/service/src/research/script-runner.ts` | 两个实现共同的规范 |
+| 脚本运行时 | 0036 的 WASM 接口只管 AssemblyScript | `packages/script`、`packages/pine-wasm` | `src/panels/chart/indicators/studies.ts`、`src/panels/backtest/`、`src/panels/script-screener/`、`packages/service/src/research/script-runner.ts` | 两个实现共同的规范 |
 | 存储 | 工作区与偏好：`StoragePort`（`src/workspace/model.ts`）；台账：`LedgerPort`（`packages/ledger/src/port.ts`） | 浏览器 `localStorage`、`src/ledger/idb-store.ts`（IndexedDB）；服务 `packages/service/src/trading/store.ts`（SQLite）、`warehouse/`（DBN 文件）、`secrets/vault.ts` | 控制器、网关、仓库 | 包自己的存储：没有 |
 | 告警投递 | `packages/alerts/src/types.ts`（`AlertTrigger`）；路由 `packages/service/src/alerts/router.ts` | Webhook、桌面通知、应用内提示、提示音、日志 | `packages/service/src/monitor/service.ts`、`src/workspace/alert-monitor.ts` | 渠道接口（现在只有 Webhook 的形状） |
 | 面板 ↔ 宿主 | `src/panels/kit/host.ts`（`PanelHost`）、`kit/types.ts`（`PanelSpec`、`PanelAction`） | `src/workspace/store.ts` 的控制器 | 40 个面板、`src/agent/gate.ts` | 面板的登记口（第 2 步） |
@@ -302,7 +302,7 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 | 2 | 前端插件宿主，面板登记搬上去 | 见下 | 不变 | 见下 | 新写约 20，改约 6 |
 | 3 | 命令这条缝 | 新的命令表；`src/hotkeys/hotkey-table.ts`、`src/shell/quick-search-model.ts`、`src/shell/MainMenu.tsx`、`src/panels/panel-menu.tsx`、`src/agent/ops.ts`、各 `spec.tsx` 的 `tools` | 不该变；改动面最大，先写规格 | `src/hotkeys/*.test.ts`、`e2e/keyboard-basics.spec.ts`、`e2e/main-menu.spec.ts` | 没估（要先写规格） |
 | 4 | 导出为扩展包、从文件安装 | `src/shell/MyStuff.tsx`、`src/shell/PacksSettingsPage.tsx`、`packages/service/src/packs/admin.ts`、`route.ts`；先把 `datasets`、`scripts` 两类接上使用方 | 新功能 | `e2e/pack-sdk.spec.ts` 加一条：导出 → 卸载 → 从文件装回 → 格子还在 | 没估 |
-| 5 | Pine 做成内置包 | `src/panels/chart/pine-bundled.ts`、`src/panels/chart/studies.ts`、`packs/categories/` 加 `.pine` 一类；写脚本运行时的共同规范 | 20 个指标照旧在指标库里 | 现有的 Pine 单测；`e2e/impact.json` 里 `packages/pine-wasm/**` 对应的 spec | 没估 |
+| 5 | Pine 做成内置包 | `src/panels/chart/indicators/pine-bundled.ts`、`src/panels/chart/indicators/studies.ts`、`packs/categories/` 加 `.pine` 一类；写脚本运行时的共同规范 | 20 个指标照旧在指标库里 | 现有的 Pine 单测；`e2e/impact.json` 里 `packages/pine-wasm/**` 对应的 spec | 没估 |
 | 6 | 其余内置功能分批搬 | 按「五」的表，一批一个包 | 不变 | 每批：该包面板的单测与 e2e | 没估 |
 
 ### 第 2 步的细节（能直接派工）

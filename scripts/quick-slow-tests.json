@@ -21,7 +21,7 @@
     "scripts/merge/merge-batch.test.ts": 7.3,
     "packages/service/src/exchanges/ashare/boards.test.ts": 7.2,
     "src/workspace/connection-sounds.test.ts": 6.4,
-    "src/panels/chart/trade-bar-parity.test.ts": 5.9,
+    "src/panels/chart/trade/trade-bar-parity.test.ts": 5.9,
     "packages/market/src/frames-parity.test.ts": 5
   }
 }
