@@ -103,7 +103,10 @@ export function FeedView({
             <span className="kc-an-feed-time">
               {typeof time === 'number' && Number.isFinite(time) ? formatTime(time, false, zone) : '—'}
             </span>
-            <span className="kc-an-feed-name">{plainText(row[fields.name]) || '—'}</span>
+            {/* 格子窄时名字先省略（#2878），完整名在悬停提示里。 */}
+            <span className="kc-an-feed-name" title={plainText(row[fields.name]) || undefined}>
+              {plainText(row[fields.name]) || '—'}
+            </span>
             <span className="kc-an-feed-type">{typeLabels?.[type] ?? type}</span>
             {value && <span className={`kc-an-feed-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>}
             {detail && <span className="kc-an-feed-detail">{detail}</span>}

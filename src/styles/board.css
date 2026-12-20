@@ -522,7 +522,7 @@
 }
 /* 时间流 */
 .kc-board .kc-an-feed > li {
-  grid-template-columns: 8ch minmax(56px, 1fr) minmax(40px, auto) 8ch;
+  grid-template-columns: 8ch minmax(0, 1fr) auto 8ch;
   gap: 6px;
   height: 22px;
   padding: 0 6px;
@@ -541,8 +541,26 @@
   .kc-an-grid .kc-an-cell-center {
     display: none;
   }
+  /* 告诉 DataTable 小条不画了，量列宽时不给它留地方（#2878，DataTable.tsx 读这个变量）。 */
+  .kc-an-table-wrap {
+    --kc-an-bars: none;
+  }
   .kc-an-barlist-detail {
     display: none;
+  }
+}
+/* 时间流的格子更窄（不到 280px，#2878）：收起时间列，名字、类型、数值留着。280 的来由（2026-12-18 在 1600×900 的看板里量）：
+   时间与数值各 8ch（62px）、常见的四五个字的类型约 60px、名字留 4 个字（48px），加行内距、三道间距与格子边共 38px，合 270，取整到 280。
+   最长的类型「60 日大幅上涨」约 79px，这一档以上那一行名字少几个字，但不会把数值挤出格子（窄到 241px 才挤）。 */
+@container board-tile (max-width: 280px) {
+  .kc-board .kc-an-feed > li {
+    grid-template-columns: minmax(0, 1fr) auto 8ch;
+  }
+  .kc-board .kc-an-feed-time {
+    display: none;
+  }
+  .kc-board .kc-an-feed-detail {
+    grid-column: 1 / -1;
   }
 }
 /* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点。 */

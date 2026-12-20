@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
+import { fitColumns, type NameShrink } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
@@ -17,7 +18,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -290,10 +291,12 @@ export function columnWidths(
   grid: readonly GridColumn<Item>[],
   items: readonly Item[],
   density: TableDensity,
+  /** 条形列的小条画不画：看板的窄格（board.css 420px 那一档）把小条藏了，这时不给它留宽（#2878）。 */
+  bars = true,
 ): number[] {
   const { measure, em } = textMeter()
   const pad = CELL_PAD[density]
-  const barPx = density === 'compact' ? 36 : 64
+  const barPx = !bars ? 0 : density === 'compact' ? 36 : 64
   return columns.map((column, i) => {
     const head = measure(column.label, true)
     let cells = 0
@@ -333,6 +336,26 @@ export function columnWidths(
     const wide = Math.ceil(widest + pad)
     return isText ? Math.min(TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
   })
+}
+
+/**
+ * 名称列放得下最长的真实 A 股简称：证券简称最长 4 个汉字，风险警示的票前面再加「*ST」（沪深交易所的证券简称规则，待核对：
+ * 2026-12-18 没读到交易所的原文，只有这条口径，#2878 主会话定）。按这一列的字体量这串字，不写死像素。
+ */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只拿来量宽、不上屏的字（四个汉字字宽一样，取哪个都行），不是界面文案
+const LONGEST_SHORT_NAME = '*ST国国国国'
+
+/**
+ * 名称列（第一列）挤不下时缩到哪（#2878）：floor 放得下 LONGEST_SHORT_NAME，真名在它以内不省略；min 是省略以后最窄的宽，2 个字。
+ * 都加内距，品种列再加圆标 18px 与 6px 间隔。第一列不是文字或品种列（数字、条形、徽标）时不缩，返回 null。
+ */
+function nameShrink(column: TableColumn | undefined, density: TableDensity): NameShrink | null {
+  if (!column) return null
+  const symbol = column.item === 'symbol'
+  if (!symbol && !(column.item === undefined && (!column.format || column.format === 'text'))) return null
+  const extra = CELL_PAD[density] + (symbol ? 24 : 0)
+  const { measure, em } = textMeter()
+  return { floor: Math.ceil(measure(LONGEST_SHORT_NAME) + extra), min: Math.ceil(em * 2 + extra) }
 }
 
 /**
@@ -412,17 +435,44 @@ export function DataTable({
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
-  const widths = columnWidths(
-    columns,
-    grid,
-    all.map((row, index): Item => ({ index, row, muted: false })),
-    density,
+  // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
+  const [measured, setMeasured] = useState(0)
+  // 条形列的小条画不画：看板窄格里 board.css 把它藏起来，同一档把 --kc-an-bars 设成 none，这里读它（420 只写在样式表一处）。
+  const [bars, setBars] = useState(true)
+  useLayoutEffect(() => {
+    const node = wrap.current
+    if (!node) return
+    const read = () => {
+      setBars(getComputedStyle(node).getPropertyValue('--kc-an-bars').trim() !== 'none')
+      if (containerWidth === undefined) setMeasured(node.clientWidth)
+    }
+    read()
+    const observer = new ResizeObserver(read)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [containerWidth])
+  // 有两节以上带行时 DataGrid 不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样；
+  // 这种表由 fitColumns 收，各节收同样的列（没有「+N 列」胶囊，放大格子就回来）。
+  const collapseColumns = sections.filter((section) => section.rows.length > 0).length <= 1
+  const fit = fitColumns(
+    columnWidths(
+      columns,
+      grid,
+      all.map((row, index): Item => ({ index, row, muted: false })),
+      density,
+      bars,
+    ),
+    columnPriorities(columns).map((rank) => rank.priority),
+    new Set(columns.flatMap((column, i) => (column.pin ? [i] : []))),
+    nameShrink(columns[0], density),
+    containerWidth ?? measured,
+    !collapseColumns,
   )
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
     label: column.label,
-    width: widths[i] ?? 100,
-    visible: true,
+    width: fit.widths[i] ?? 100,
+    visible: !fit.hidden.has(i),
     // 横向滚动时第一列粘在左边（分组列表的各节各是一张表，不固定）。
     fixed: i === 0 && className !== 'kc-an-grouped',
     align: column.format && column.format !== 'text' ? 'end' : 'start',
@@ -433,8 +483,6 @@ export function DataTable({
     ...(item.muted ? { className: 'is-muted' } : {}),
   })
   const visible = sections
-  // 有两节以上带行时不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样。
-  const collapseColumns = visible.filter((section) => section.rows.length > 0).length <= 1
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
