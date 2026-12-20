@@ -17009,6 +17009,11 @@ msgstr ""
 msgid "看表"
 msgstr "Show table"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.finInfo.name"
+msgstr "Show where a financial cell comes from"
+
 #: src/analysis/brief/resolve.ts
 msgid "看那一行在不在，要写 key"
 msgstr ""

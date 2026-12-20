@@ -3,6 +3,7 @@ import { parseSymbolRef, type AssetClass, type ProductType } from '@katanaview/m
 import { symbolCode } from './symbol-identity'
 import { limitPrices, rulesFor, type Board, type InstrumentFlag } from '@katanaview/market/rules'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
+import { FIN_READING_KEYS, type FinReading, type FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
 import {
   watchlistGroups,
@@ -34,6 +35,8 @@ export const COLUMN_IDS = [
   // 列表条目自己带的：加入时间与加入以来涨幅
   'addedAt',
   'sinceAdded',
+  // 财务（默认都不显示，算法在市场包 cn-fin-reading.ts）
+  ...FIN_READING_KEYS,
 ] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
@@ -63,7 +66,14 @@ export type WatchRow = {
   /** 加入列表的时刻与那一刻的价（列表条目带的，旧条目没有）。 */
   addedAt?: number
   addedPrice?: number
+  /** 财务列的读数：按数据源时钟那天对齐，PE、PB 用这一行的现价；没有时 finWhy 说为什么（不是 A 股股票、取不到、还在取）。 */
+  fin?: FinReading
+  finWhy?: string
 }
+
+/** 这一列是不是财务列。 */
+export const isFinColumn = (column: string): column is FinReadingKey =>
+  (FIN_READING_KEYS as readonly string[]).includes(column)
 
 /** A 股快照（cn.snapshot）与涨停池（cn.limitUp）里一只票的数；连板数 0 是今天不在涨停池。 */
 export type CnFields = {
@@ -280,7 +290,8 @@ function sortValue(row: WatchRow, column: string): number | string | null {
     case 'sinceAdded':
       return sinceAdded(row)
     default:
-      return null
+      // 财务列：空的（亏损的 PE、算不出的、不是 A 股的）一律排最后。
+      return isFinColumn(column) ? (row.fin?.cells[column].value ?? null) : null
   }
 }
 

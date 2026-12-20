@@ -91,7 +91,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | W03 | 批量导入：截图识别 | 上传最多 10 张截图，由服务端识别代码，确认后加入 | 没有 | 建议不做：要图像识别服务；粘贴代码已覆盖多数场景 | [#171] | `components/WatchlistImportDialog.tsx:25, 295-318` |
 | W04 | 表格视图 | 自选以表格显示，可排序、可选列 | 有 | 自选面板就是表：品种、现价、24 小时涨跌、24 小时成交额等（`src/panels/watchlist/`） | — | `pages/Watchlist.tsx` |
 | W05 | 卡片视图 | 每个标的一张卡片 | 没有 | 建议不做：自选照 TradingView 是表，不做卡片网格版式 | [#171] | `pages/Watchlist.tsx:466-700` |
-| W06 | 自定义列 | 勾选要显示的列，约 60 列：价格、成交、均线、区间、技术指标、动量、连板、信号、财务、加入信息 | 部分 | 自选设置里能显隐 16 列：品种、现价、24 小时涨跌、24 小时成交额、持仓量、资金费率，加 A 股的板块、换手、量比、总市值、流通市值、涨跌停价、距涨停、连板、加入日、加入以来（默认不显示；`cn.snapshot`、`cn.limitUp`，#2168）；TSP 约 60 列里的均线、动量等技术指标类列不搬（要的走指标），财务类列要财务数据集（见 C07） | [#2371] | `lib/watchlist-columns.ts:28-99` |
+| W06 | 自定义列 | 勾选要显示的列，约 60 列：价格、成交、均线、区间、技术指标、动量、连板、信号、财务、加入信息 | 部分 | 自选设置里能显隐 26 列：品种、现价、24 小时涨跌、24 小时成交额、持仓量、资金费率，加 A 股的板块、换手、量比、总市值、流通市值、涨跌停价、距涨停、连板、加入日、加入以来（默认不显示；`cn.snapshot`、`cn.limitUp`，#2168），以及成组的「财务」十列（见 C07）；列设置里能分组、整组勾；TSP 约 60 列里的均线、动量等技术指标类列不搬（要的走指标），信号、日 K、分时小图列没有 | [#2371] | `lib/watchlist-columns.ts:28-99` |
 | W07 | 行内迷你日 K 与分时列 | 表里每行带小 K 线、分时图 | 没有 | 建议不做：2026-10-15 记录自选不加行内小图，照 TradingView | [#171] | `lib/watchlist-columns.ts:83-84` |
 | W08 | 点列头排序 | 按任一字段升降序 | 有 | 点列头：名字先 A 到 Z、数字先大到小，再点反过来，第三下回到加入顺序，按列表各自记住 | — | `pages/Watchlist.tsx:1269-1293` |
 | W09 | 搜索结果里的分组勾选 | 搜索框里已在自选的标的显示对勾，并能在结果里勾选加入或移出其他分组 | 有 | 品种搜索里已在当前列表的打勾，点一下加、再点去掉；每行尾的「列表」按钮点开是所有列表的复选，勾一个菜单不关，一个品种能同时勾进、勾出几个列表，按钮左边画它所在的有颜色列表的小点（`src/shell/menus/SymbolListsMenu.tsx`，#2652）；搜索窗页脚能换回车加进哪个列表（#2168） | [#2652] | `pages/Watchlist.tsx:260, 388-431, 1549-1557` |
@@ -295,7 +295,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | C04 | 财务数据同步 | 全部同步、单表更新、进度 | 不做 | 不做：财务数据同步是数据平台的事，用户 2026-11-21 定：数据供给是用户的事，我们做 IDE（待记进 decisions.md；方向同 2026-10-20「不写引擎，把引擎、Agent、交易所接进来」）。 | — | `操作说明书.md:672-677`；`components/data/FinancialSyncPanel.tsx` |
 | C05 | 历史股本与换手率重算 | 用历史股本重算历史换手率 | 不做 | 不做：用历史股本重算换手率是数据平台的事，用户 2026-11-21 定：数据供给是用户的事，我们做 IDE（待记进 decisions.md；方向同 2026-10-20「不写引擎，把引擎、Agent、交易所接进来」）。 | — | `操作说明书.md:855-866` |
 | C06 | AI 财务分析 | 财务报告、关注点、风险摘要；复制、最小化、历史（本地最多 20 条） | 没有 | 数据集 `cn.financials` 已有（#2756），Agent 能用 `datasets.read` 读并写出处；「AI 财务分析」的报告、关注点、历史还没做 | [#2378] | `操作说明书.md:682-692`；`components/financials/AiAnalysisDialog.tsx`；`screenshots/财务分析报告.png` |
-| C07 | 自选里的财务列 | EPS、BPS、ROE、PE、PB、毛利率、净利率、营收和净利增速、负债率 | 没有 | 财务数据集 `cn.financials` 已有（#2756，一只票一张表）；自选的财务列要全市场的最新一期，还没做，见 W06 | [#2371] | `lib/watchlist-columns.ts:86-95` |
+| C07 | 自选里的财务列 | EPS、BPS、ROE、PE、PB、毛利率、净利率、营收和净利增速、负债率 | 有 | 自选「列」设置里的「财务」一组十列，默认不显示：读 `cn.financials`，按公告日对齐（公告次日生效、回放与拨时钟按那一天、同日年报与一季报取一季报、更正版公告后才换）；PE(TTM) 用单季拼近四季，拼不齐写原因、亏损写「亏损」；PB = 现价 ÷ 每股净资产，≤ 0 不算；每格悬停（键盘 I）写报告期、公告日、单位与口径，报告期比法定应披露期旧的格有标记；空值排序在末尾；算法在市场包 `cn-fin-reading.ts`，金样例由 Python 参考实现跑出、PB 与 TSP 的 `fundamentals.py` 对拍过（13 例相同，3 例有意不同：我们取这天看得到的报告期最新一期的每股净资产，不取公告日最新的那一行；上游没给每股净资产时按报表推算并标「推算」）。真实数据源（东方财富）未在浏览器里验证，只走了模拟行情 | [#2851] | `lib/watchlist-columns.ts:86-95` |
 
 ## 13. 复盘与 AI 复盘
 
@@ -447,6 +447,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
+[#2851]: https://github.com/XartLab/KATANAview/issues/2851
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2925]: https://github.com/XartLab/KATANAview/issues/2925
 [#2378]: https://github.com/XartLab/KATANAview/issues/2378
