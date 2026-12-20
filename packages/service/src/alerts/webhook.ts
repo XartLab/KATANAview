@@ -93,6 +93,13 @@ export function noticeText(notice: AlertNotice): string {
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
 }
 
+/** 飞书设了签名密钥时，请求体多带 timestamp 与 sign；别的预设（钉钉的签名在地址上）原样。 */
+export function signBody(destination: WebhookDestination, body: object, nowMs: number = Date.now()): object {
+  if (destination.preset !== 'feishu' || !destination.secret) return body
+  const seconds = Math.floor(nowMs / 1000)
+  return { timestamp: String(seconds), sign: feishuSign(destination.secret, seconds), ...body }
+}
+
 /** 预设的请求体（通用的一句话加附带的字段）。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦住）。飞书设了签名密钥时带上 timestamp 与 sign。 */
 export function buildTextBody(
   destination: WebhookDestination,
@@ -101,12 +108,8 @@ export function buildTextBody(
   nowMs: number = Date.now(),
 ): unknown {
   switch (destination.preset) {
-    case 'feishu': {
-      const body = { msg_type: 'text', content: { text } }
-      if (!destination.secret) return body
-      const seconds = Math.floor(nowMs / 1000)
-      return { timestamp: String(seconds), sign: feishuSign(destination.secret, seconds), ...body }
-    }
+    case 'feishu':
+      return signBody(destination, { msg_type: 'text', content: { text } }, nowMs)
     case 'wecom':
       return { msgtype: 'text', text: { content: cutBytes(text, WECOM_MAX_BYTES) } }
     case 'dingtalk':
@@ -293,11 +296,28 @@ export function sendWebhook(
 }
 
 /** 推一句话（加通用 JSON 预设里附带的字段）：监控事件、合并通知走这个。失败语义同 sendWebhook。 */
-export async function sendWebhookText(
+export function sendWebhookText(
   destination: WebhookDestination,
   text: string,
   data: Record<string, unknown>,
   options: SendOptions = {},
+): Promise<SendResult> {
+  return sendWebhookWith(destination, (at) => buildTextBody(destination, text, data, at), options)
+}
+
+/** 推一个排好的请求体（任务报告的飞书卡片等，#2774）：签名照预设补上，超时、重试、失败语义同 sendWebhookText。 */
+export function sendWebhookBody(
+  destination: WebhookDestination,
+  body: object,
+  options: SendOptions = {},
+): Promise<SendResult> {
+  return sendWebhookWith(destination, (at) => signBody(destination, body, at), options)
+}
+
+async function sendWebhookWith(
+  destination: WebhookDestination,
+  makeBody: (nowMs: number) => unknown,
+  options: SendOptions,
 ): Promise<SendResult> {
   const {
     fetch: doFetch = globalThis.fetch,
@@ -313,7 +333,7 @@ export async function sendWebhookText(
   for (let attempts = 1; attempts <= retries + 1; attempts++) {
     // 签名带时间戳，每次重试都按现在的时刻重算。
     const at = now()
-    const payload = JSON.stringify(buildTextBody(destination, text, data, at))
+    const payload = JSON.stringify(makeBody(at))
     const result = await attempt(destination, payload, doFetch, timeoutMs, at)
     if (result.ok) return { ok: true, attempts }
     last = `${destination.name}：${result.reason}`

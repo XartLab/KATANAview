@@ -31,6 +31,7 @@ const task = (patch: Partial<Task> = {}): Task => ({
   trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai' },
   missed: 'skip',
   caps,
+  push: { mode: 'off', channels: [] },
   enabled: true,
   createdAt: THURSDAY,
   ...patch,
@@ -84,6 +85,7 @@ describe('休市日不跑', () => {
       trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai', tradingDays },
       missed: 'skip',
       caps,
+      push: { mode: 'off', channels: [] },
     })
     expect(parseTask(body('cn'))).toMatchObject({ ok: true, task: { trigger: { tradingDays: 'cn' } } })
     expect(parseTask(body('us'))).toEqual({ ok: false, field: 'trigger' })
@@ -189,7 +191,23 @@ describe('任务的请求体', () => {
     trigger: { kind: 'manual' },
     missed: 'skip',
     caps: { maxSteps: 3, maxTokens: 100, maxDurationSec: 10 },
+    push: { mode: 'off', channels: [] },
   }
+  it('完成后推送必填：关或自动推，自动推至少一个渠道、不重复', () => {
+    expect(parseTask({ ...body, push: undefined })).toEqual({ ok: false, field: 'push' })
+    expect(parseTask({ ...body, push: { mode: 'auto', channels: [] } })).toEqual({ ok: false, field: 'push' })
+    expect(parseTask({ ...body, push: { mode: 'auto', channels: ['d1', 'd1'] } })).toEqual({ ok: false, field: 'push' })
+    expect(parseTask({ ...body, push: { mode: 'sometimes', channels: ['d1'] } })).toEqual({ ok: false, field: 'push' })
+    expect(parseTask({ ...body, push: { mode: 'auto', channels: ['d1', 'd2'] } })).toMatchObject({
+      ok: true,
+      task: { push: { mode: 'auto', channels: ['d1', 'd2'] } },
+    })
+    // 关掉时选过的渠道留着
+    expect(parseTask({ ...body, push: { mode: 'off', channels: ['d1'] } })).toMatchObject({
+      ok: true,
+      task: { push: { mode: 'off', channels: ['d1'] } },
+    })
+  })
   it('上限三项必填，没有默认值', () => {
     expect(parseTask(body)).toMatchObject({ ok: true })
     for (const key of ['maxSteps', 'maxTokens', 'maxDurationSec'])
@@ -362,6 +380,7 @@ describe('HTTP 接口', () => {
     trigger: { kind: 'manual' },
     missed: 'skip',
     caps,
+    push: { mode: 'off', channels: [] },
   }
 
   it('建任务、手动跑、页面取走工具调用并交回结果、报告进收件箱；没填上限 400', async () => {
