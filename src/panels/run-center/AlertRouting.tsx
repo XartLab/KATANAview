@@ -59,47 +59,73 @@ export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: ()
 
 type Run = (call: Promise<{ ok: boolean; error?: string }>, success?: string) => Promise<void>
 
+function SecretInput({
+  value,
+  onValue,
+  placeholder,
+}: {
+  value: string
+  onValue: (value: string) => void
+  placeholder?: string
+}) {
+  const { t } = useLingui()
+  const [shown, setShown] = useState(false)
+  return (
+    <span className="kc-mon-secret">
+      <TextInput
+        type={shown ? 'text' : 'password'}
+        autoComplete="off"
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onValue(event.target.value)}
+      />
+      <Button size="sm" type="button" onClick={() => setShown(!shown)}>
+        {shown ? t`隐藏` : t`显示`}
+      </Button>
+    </span>
+  )
+}
+
+// 表单版式照 Grafana 的 contact point 与 Uptime Kuma 的 Notification 对话框：列表 + 新增按钮，类型在上、每种类型只问它要的字段、
+// 每个字段下面一句怎么拿；Telegram 填 Bot Token 与 Chat ID，地址由我们拼（两家都这样）；保存后立刻发测试（Grafana 的 Send test notification）。
 function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
+  const list = view.alerts.destinations
+  const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [preset, setPreset] = useState<Destination['preset']>('feishu')
   const [chatId, setChatId] = useState('')
   const [busy, setBusy] = useState(false)
-  const list = view.alerts.destinations
+  const open = adding || list.length === 0
   const presets: readonly (readonly [Destination['preset'], string])[] = [
     ['feishu', t`飞书`],
     ['discord', 'Discord'],
     ['telegram', 'Telegram'],
     ['json', 'JSON'],
   ]
-  const guide: Record<Destination['preset'], { how: string; placeholder: string }> = {
-    feishu: {
-      how: t`在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。`,
-      placeholder: 'https://open.feishu.cn/open-apis/bot/v2/hook/…',
-    },
-    discord: {
-      how: t`在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
-      placeholder: 'https://discord.com/api/webhooks/…',
-    },
-    telegram: {
-      how: t`先向 @BotFather 建一个机器人拿到 token，地址写成 https://api.telegram.org/bot<token>/sendMessage，再填对话号。`,
-      placeholder: 'https://api.telegram.org/bot…/sendMessage',
-    },
-    json: {
-      how: t`任何收 POST JSON 的地址都行，消息放在 text 字段里。`,
-      placeholder: 'https://…',
-    },
+  const how: Record<Destination['preset'], string> = {
+    feishu: t`在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。`,
+    discord: t`在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
+    telegram: t`在 Telegram 里找 @BotFather，发 /newbot 建机器人，把给你的 token 贴在这里。`,
+    json: t`任何收 POST JSON 的地址都行，消息放在 text 字段里。`,
   }
   const label = presets.find(([id]) => id === preset)?.[1] ?? ''
-  const ready = url.trim() !== '' && (preset !== 'telegram' || chatId.trim() !== '')
+  const secret = url.trim()
+  const ready = secret !== '' && (preset !== 'telegram' || chatId.trim() !== '')
+  const reset = () => {
+    setUrl('')
+    setName('')
+    setChatId('')
+    setAdding(false)
+  }
   const save = async () => {
     setBusy(true)
     const added = await monitorClient.addDestination({
       name: name.trim() || label,
-      url: url.trim(),
+      url: preset === 'telegram' ? `https://api.telegram.org/bot${secret}/sendMessage` : secret,
       preset,
-      ...(chatId ? { chatId: chatId.trim() } : {}),
+      ...(preset === 'telegram' ? { chatId: chatId.trim() } : {}),
     })
     const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
     if (!added.ok || !id) {
@@ -107,9 +133,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
       setBusy(false)
       return
     }
-    setUrl('')
-    setName('')
-    setChatId('')
+    reset()
     const tested = await monitorClient.testDestination(id)
     const verdict = tested.ok
       ? (tested.value as { ok?: boolean; reason?: string })
@@ -124,10 +148,16 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   }
   return (
     <div className="kc-mon-group" role="group" aria-label={t`通知渠道`}>
-      <h5>{t`通知渠道`}</h5>
-      {list.length === 0 ? (
-        <p className="kc-mon-empty">{t`还没有渠道。接上飞书、Discord 或 Telegram，要人处理的事就会推到那里；没有渠道，只进通知中心。`}</p>
-      ) : (
+      <div className="kc-mon-head">
+        <h5>{t`通知渠道`}</h5>
+        {!open && (
+          <Button size="sm" onClick={() => setAdding(true)}>
+            {t`添加渠道`}
+          </Button>
+        )}
+      </div>
+      {list.length === 0 && <p className="kc-mon-empty">{t`还没有渠道，要人处理的事现在只进通知中心。`}</p>}
+      {list.length > 0 && (
         <ul>
           {list.map((item) => (
             <li key={item.id}>
@@ -161,45 +191,48 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
           ))}
         </ul>
       )}
-      <form
-        className="kc-mon-add"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (ready && !busy) void save()
-        }}
-      >
-        <Segmented
-          label={t`渠道类型`}
-          value={preset}
-          options={presets}
-          onValue={(value) => value && setPreset(value as Destination['preset'])}
-        />
-        <p className="kc-mon-hint">{guide[preset].how}</p>
-        <label className="kc-mon-field">
-          <span>{t`Webhook 地址`}</span>
-          <TextInput
-            placeholder={guide[preset].placeholder}
-            type="password"
-            autoComplete="off"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
+      {open && (
+        <form
+          className="kc-mon-add"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (ready && !busy) void save()
+          }}
+        >
+          <Segmented
+            label={t`渠道类型`}
+            value={preset}
+            options={presets}
+            onValue={(value) => value && setPreset(value as Destination['preset'])}
           />
-          <small>{t`地址等于密码，只存在本机保险箱，保存后不再显示。`}</small>
-        </label>
-        {preset === 'telegram' && (
           <label className="kc-mon-field">
-            <span>{t`对话号`}</span>
-            <TextInput placeholder="chat_id" value={chatId} onChange={(event) => setChatId(event.target.value)} />
+            <span>{preset === 'telegram' ? 'Bot Token' : t`Webhook 地址`}</span>
+            <SecretInput value={url} onValue={setUrl} />
+            <small>{how[preset]}</small>
           </label>
-        )}
-        <label className="kc-mon-field">
-          <span>{t`名称（可不填）`}</span>
-          <TextInput placeholder={label} value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>
-          {busy ? t`保存并测试中…` : t`保存并发测试消息`}
-        </Button>
-      </form>
+          {preset === 'telegram' && (
+            <label className="kc-mon-field">
+              <span>Chat ID</span>
+              <TextInput value={chatId} onChange={(event) => setChatId(event.target.value)} />
+              <small>{t`先给机器人发一条消息，再在浏览器打开 api.telegram.org/bot<token>/getUpdates，找到 chat 下的 id。`}</small>
+            </label>
+          )}
+          <label className="kc-mon-field">
+            <span>{t`渠道名称`}</span>
+            <TextInput placeholder={label} value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <div className="kc-mon-actions">
+            <Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>
+              {busy ? t`保存并测试中…` : t`保存并发测试消息`}
+            </Button>
+            {list.length > 0 && (
+              <Button type="button" size="sm" onClick={reset}>
+                {t`取消`}
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
     </div>
   )
 }
