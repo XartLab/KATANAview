@@ -72,6 +72,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   EmotionCurves: ['series'],
   // A 股事件日历（#2699）：周视图、列表、读数都在件里，只认 cn.events 的列，同上不进「换个画法」的候选。
   CnEvents: ['event'],
+  // 重点资讯：只认 cn.keyNews 的列，同上不进「换个画法」的候选。
+  KeyNews: ['event'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

@@ -22,6 +22,7 @@ describe('给 Agent 看的分析工具说明', () => {
       'CnEvents',
       'DailyDigest',
       'CloseCompare',
+      'KeyNews',
     ]
     for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
       expect(guide).toContain(`- ${name}：`)

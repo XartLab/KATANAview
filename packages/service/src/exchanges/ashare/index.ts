@@ -33,7 +33,7 @@ import {
   CN_DRAGON_TIGER_STOCKS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
-import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
+import { CN_HOT_STOCKS, CN_KEY_NEWS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { CN_TURNOVER_PROJECTION } from '@katanaview/market/wire/cn/turnover'
@@ -134,6 +134,7 @@ import {
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
+import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -255,6 +256,7 @@ export function ashareInfo(): SourceInfo {
         intradaySpec(),
         turnoverProjectionSpec(),
         newsSpec(),
+        keyNewsSpec('eastmoney+cninfo'),
         globalQuotesSpecs(),
         futuresOISpec(),
         announcementsSpec(),
@@ -475,6 +477,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const cninfo = createCninfo(createProvider({ ...common, name: '巨潮资讯', gapMs: 1000 }), {
     url: endpoints.cninfo,
     now: options.now,
+  })
+  const keyNews = createKeyNews({
+    news: () => withReason(() => news.query()),
+    announcements: () => withReason(() => cninfo.query('all', undefined)),
   })
   const auction = createAuction({ archive, now: options.now })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
@@ -860,6 +866,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_CLOSE_COMPARE.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return dailyDigest.compare(parsed.data.date)
+    }
+    if (dataset === CN_KEY_NEWS.id) {
+      if (!CN_KEY_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
+      return keyNews.query()
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')

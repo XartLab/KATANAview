@@ -56,6 +56,7 @@ msgid "ledger.import.skippedDuplicates"
 msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
@@ -347,6 +348,11 @@ msgstr ""
 #: src/shell/connections/ImportPreview.tsx
 msgid "{0} 是内置数据源的 id，不能用"
 msgstr "{0} is the id of a built-in source and cannot be used"
+
+#. placeholder {0}: clock(now)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{0} 更新"
+msgstr "Updated {0}"
 
 #. placeholder {0}: item.periodEnd
 #. placeholder {1}: item.announceDate
@@ -1176,6 +1182,10 @@ msgstr "{n, plural, one {# day} other {# days}}"
 msgid "market.frame.label.MN"
 msgstr "{n, plural, one {# month} other {# months}}"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{n} 条新消息"
+msgstr "{n, plural, one {# new item} other {# new items}}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
@@ -1561,6 +1571,10 @@ msgstr "{said}, click to fetch again"
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{shown} / {total} 条"
+msgstr "{shown} / {total}"
 
 #: src/shell/settings/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -3431,6 +3445,11 @@ msgstr "KATANA built-in analysis tool · archived days where one of the day's se
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-key-news.reference"
+msgstr "KATANA built-in analysis tool · News and announcements deduplicated and split into key and regular, six key cards up front plus more, filter by source, key only, watchlist and keyword"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fear-greed.reference"
 msgstr "KATANA built-in analysis tool · the sentiment score read as fear and greed, with level and six dimensions (method from tick-stock-panel)"
 
@@ -5094,6 +5113,10 @@ msgstr "N/A"
 msgid "不限市场"
 msgstr "Any market"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "不限自选"
+msgstr "Any"
+
 #: src/workspace/templates/templates.ts
 msgid "专业（盘口在右）"
 msgstr "Pro (order book right)"
@@ -5113,6 +5136,10 @@ msgstr "Earnings"
 #: src/time/zone.ts
 msgid "东京"
 msgstr "Tokyo"
+
+#: src/analysis/key-news-catalog.tsx
+msgid "东方财富"
+msgstr "Eastmoney"
 
 #: src/analysis/web-page.ts
 msgid "东方财富 · 个股公告"
@@ -5724,6 +5751,7 @@ msgstr "Today's Key Alerts"
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/digest-tools.ts
+#: src/connections/agent/agent-trust.ts
 msgid "今昨对比"
 msgstr "Today vs yesterday"
 
@@ -6457,6 +6485,7 @@ msgstr "Select all"
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6521,6 +6550,10 @@ msgstr "All are duplicates; nothing was added"
 msgid "全部未连接"
 msgstr "None connected"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "全部来源"
+msgstr "All sources"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "全部模板"
 msgstr "All templates"
@@ -6538,6 +6571,7 @@ msgid "公司"
 msgstr "Company"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/analysis/key-news-catalog.tsx
 #: src/analysis/premarket-tools.ts
 msgid "公告"
 msgstr "Announcement"
@@ -6556,6 +6590,10 @@ msgstr "Announcements and shareholding changes"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "Announcements and holdings changes"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "公告暂缺"
+msgstr "Announcements unavailable"
 
 #: src/analysis/ashare-tools.ts
 msgid "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
@@ -7084,6 +7122,10 @@ msgstr "Score"
 msgid "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
 msgstr "Percentile 50 is the median of the past year; contribution = (percentile − 50) ÷ components used, and the contributions plus 50 make the reading. Components with no data or too short a history are left out, not counted as 0 or neutral."
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "分层"
+msgstr "Tier"
+
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
@@ -7329,6 +7371,7 @@ msgid "切过去"
 msgstr "Switch to it"
 
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "列表"
 msgstr "List"
@@ -7891,6 +7934,7 @@ msgstr "of float —"
 msgid "占流通 {0}%"
 msgstr "{0}% of float"
 
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "卡片"
 msgstr "Cards"
@@ -8227,6 +8271,7 @@ msgid "口令至少 8 个字符"
 msgstr "The passphrase needs at least 8 characters"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 msgid "口径"
 msgstr "Basis"
 
@@ -8285,6 +8330,11 @@ msgstr "{hidden, plural, one {# more row} other {# more rows}}"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "另有更早的 {0} 件"
 msgstr "{0} earlier events not shown"
+
+#. placeholder {0}: names.join(t`、`)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "另见：{0}"
+msgstr "Also from: {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "只"
@@ -8590,6 +8640,10 @@ msgstr "All components near their median"
 #: src/analysis/ashare-tools.ts
 msgid "合力"
 msgstr "Joint buying"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "合并 {n} 条"
+msgstr "{n} merged"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
@@ -10443,6 +10497,10 @@ msgstr "Watchlist on the left, chart in the middle, order book and trades on the
 msgid "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
 msgstr ""
 
+#: src/analysis/key-news-catalog.tsx
+msgid "巨潮资讯"
+msgstr "CNINFO"
+
 #: src/analysis/web-page.ts
 msgid "巨潮资讯 · 个股公告"
 msgstr ""
@@ -11751,6 +11809,18 @@ msgstr "snapshot"
 msgid "service.binance.book.snapshotOld"
 msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 
+#: src/analysis/key-news-catalog.tsx
+msgid "快讯"
+msgstr "News"
+
+#: src/analysis/ashare-tools.ts
+msgid "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
+msgstr "News and announcements merged and split into key items (flagged by the source, regulatory or policy keywords, touching your watchlist or holdings): six cards up front plus more, filterable by source, key, watchlist and keyword; click a symbol to link it"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "快讯暂缺"
+msgstr "News unavailable"
+
 #: src/shell/menus/MainMenu.tsx
 msgid "快速上手"
 msgstr "Quick start"
@@ -12405,6 +12475,7 @@ msgstr "Pick up drawing tool {tool}"
 msgid "持买"
 msgstr "Long"
 
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "持仓"
 msgstr "Open interest"
@@ -12639,6 +12710,10 @@ msgstr ""
 msgid "排序"
 msgstr "Sort"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "排法"
+msgstr "Layout"
+
 #: src/analysis/cycle-tools.ts
 msgid "排行区间"
 msgstr ""
@@ -12848,6 +12923,10 @@ msgstr "Search time zones"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "搜索条目"
 msgstr "Search entries"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "搜索标题、正文、品种"
+msgstr "Search title, text, symbol"
 
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "搜索模板"
@@ -13191,6 +13270,10 @@ msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanw
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "Government"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "政策"
+msgstr "Policy"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "数值"
@@ -13900,6 +13983,10 @@ msgstr "Promotion rate = the share of yesterday's n-board stocks that sealed n +
 msgid "execution.engine.state.paused"
 msgstr "paused"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "暂停"
+msgstr "Pause"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "曲线"
@@ -13908,6 +13995,10 @@ msgstr "Series"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "曲线读数"
 msgstr "Curve readings"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "更多"
+msgstr "More"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -14615,6 +14706,7 @@ msgid "条形榜"
 msgstr "Bar ranking"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/RawDataView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/shell/settings/TranslationTable.tsx
@@ -14634,6 +14726,10 @@ msgstr "Source: {label}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.badSource"
 msgstr "source is one of {list}"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "来源重点"
+msgstr "Source flag"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "来自"
@@ -15089,6 +15185,7 @@ msgstr "Sim"
 msgid "market.venue.sim.name"
 msgstr "Simulated"
 
+#: src/analysis/key-news-catalog.tsx
 #: src/connections/agent/alice-sim.ts
 #: src/connections/connect/connection.ts
 msgid "模拟"
@@ -16071,6 +16168,10 @@ msgstr "no version line"
 msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
 msgstr "Not moved: the panel or cell does not exist, it is already there, it does not fit, or the cell is full"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "没有符合筛选的资讯"
+msgstr "No news matches the filters"
+
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.noKeychain"
@@ -16946,6 +17047,7 @@ msgstr "Clear"
 msgid "清除：{0}"
 msgstr "Clear: {0}"
 
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "清除筛选"
 msgstr "Clear filters"
@@ -17466,6 +17568,10 @@ msgstr "Monitor feed"
 #: src/analysis/tools.ts
 msgid "监控通知格只在看板里用：编辑布局，在组件库里添加「监控通知」。"
 msgstr "The monitor feed only works on dashboards: edit the layout and add \"Monitor feed\" from the library."
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "监管"
+msgstr "Regulation"
 
 #: src/analysis/premarket-tools.ts
 msgid "监管 / 异常波动"
@@ -18368,6 +18474,10 @@ msgstr "Add a note to trade {id}"
 msgid "统计天数"
 msgstr ""
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "继续"
+msgstr "Continue"
+
 #: src/analysis/cycle-tools.ts
 msgid "维度"
 msgstr ""
@@ -18831,6 +18941,7 @@ msgid "自带助手里没有这个会话了"
 msgstr ""
 
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/settings/backup-texts.ts
 msgid "自选"
 msgstr "Watchlists"
@@ -18897,6 +19008,10 @@ msgstr "Watchlist volatility and drawdown"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "Watchlist volatility & drawdown"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "自选相关"
+msgstr "Watchlist"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -19955,6 +20070,10 @@ msgstr "Balance sheet"
 msgid "资产负债表是期末时点数，不分累计与单季"
 msgstr "The balance sheet is a period-end snapshot; it has no YTD or quarterly basis"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "资讯"
+msgstr "News"
+
 #: src/analysis/tool-meta.ts
 msgid "资讯与稿件"
 msgstr "News and briefs"
@@ -20641,6 +20760,10 @@ msgstr "No starred templates yet: click the star next to a card's name"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
 msgstr "No paper accounts yet."
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "还没有资讯"
+msgstr "No news yet"
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "还没有连接"
@@ -22052,6 +22175,31 @@ msgstr "Recheck"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "重新检测"
 msgstr "Check again"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "重点"
+msgstr "Key"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "重点 {keyTotal} · 共 {total} 条"
+msgstr "{keyTotal} key · {total} total"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "重点按规则判：来源标红、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。首屏是最新的 6 条重点。"
+msgstr "Key items follow fixed rules: flagged by the source, a regulatory or policy keyword in the headline (CSRC, exchanges, the central bank, the State Council, RRR or rate cuts and so on), or a watchlist or holding symbol. Reports of the same event are merged when their headlines match without punctuation, or read alike with the same numbers. The top shows the latest 6 key items."
+
+#: src/analysis/adapters/KeyNewsView.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/key-news-tool.ts
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "重点资讯"
+msgstr "Key news"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-key-news.title"
+msgstr "Key news"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "重置"

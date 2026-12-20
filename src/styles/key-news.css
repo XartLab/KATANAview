@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 重点资讯件（KeyNewsView.tsx）：列表、卡片、筛选、悬停与按下都是 KatanaUI NewsFeed 的。
+   这里只排件上面那一行：左边条数与停更、右边口径 ⓘ。 */
+
+.kc-kn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+.kc-kn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-kn-info {
+  margin-left: auto;
+}
+.kc-kn-rule {
+  max-width: 320px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-kn-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* 来源、自选相关的芯片与卡上的品种都是能点的文字钮，照应用的控件圆角，不用胶囊。 */
+.kc-kn .k-chip,
+.kc-kn .k-news-symbol {
+  border-radius: var(--radius-control);
+}
+/* 列表排法的品种列是 auto 宽：一条带五只票时会把标题挤没，列表里只露前两只（卡片里照旧全列）。 */
+.kc-kn .k-news[data-layout='list'] .k-news-symbols {
+  flex-wrap: nowrap;
+}
+.kc-kn .k-news[data-layout='list'] .k-news-symbol:nth-child(n + 3) {
+  display: none;
+}

@@ -58,7 +58,7 @@
 | Z30 | 早报主线 | 题材强弱与逻辑、开盘观察方向、盘前催化与风险；复盘吧的早报约 80 句、十节，没有一句标来源 | 部分 | 看板格「早报」（`cn-morning-brief`）：Agent 写稿（对话或无人值守任务的报告里交 `katana-brief`）、数由平台按引用取、每句带来源、点「放进看板」成草稿、接受 / 改 / 退回、按（交易日，模块）存浏览器 IndexedDB、复制与下载 Markdown。外盘、要闻、公告、竞价等节要等数据集；真实 Agent 与真实数据源未验证 | [#2165] | #1802（2026-11-12 读 `/report?type=zaopan`）；`cn-pending.ts` |
 | Z31 | 隔夜市场 | VIX、外盘指数，逐项写报价时刻 | 有 | 内置工具「隔夜外盘」（`cn-overseas`，数据集 `cn.overseas`）：美股三指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，逐项写报价时刻。腾讯与新浪行情 2026-11-20 本机实测能取到；真实数据源只在本机实测过响应形状，未在界面里对真实上游验证（见文首） | [#2166] | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
 | Z32 | 美股主题 | 24 个主题按收盘涨跌，点开看成员 | 等后端 | 占位 `cn-us-themes`：没找到能用的公开来源 | [#2166] | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
-| Z33 | 重点资讯 | 按来源时间，Top6 加更多 | 部分 | 「大盘直播」（`cn-news`）有快讯流；重点资讯的筛选与分层没有，新闻授权另在 #1819 | [#2166] | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
+| Z33 | 重点资讯 | 按来源时间，Top6 加更多 | 有 | 内置工具「重点资讯」（`cn-key-news`，数据集 `cn.keyNews`）：东方财富快讯与巨潮公告两路去重归并（归并与分层在 data-engine），标出合并几条、几家来源；按来源标红、监管 / 政策关键字、涉及自选或持仓分出重点，首屏最新 6 张重点卡，其余进「更多」；来源、只看重点、只看自选相关、关键字搜索，点品种联动。口径见 [A 股指标口径](../user/ashare-metrics.md#重点资讯)。只用已接入的两路（新闻授权另在 #1819）；去重阈值只量过一批（复核在 #2713）；真实源下未走查 | [#2712] | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
 | Z34 | 公告与增减持 | 时间、公司、类型、要点 | 有 | 内置工具「公告与增减持」（`cn-announcements`，`cn.announcements`）：巨潮资讯，增减持取股权变动类再按标题筛；没有「要点」列（上游只给标题）。真实数据源只对响应形状，未验证 | [#2166] | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
 | Z35 | 集合竞价 | 竞价强度明细与统计：竞价金额、竞价涨幅、抢筹、未匹配量；评分与五档分组 | 部分 | 内置工具「竞价」（`cn-auction`，`cn.auction`）：服务在 09:15–09:25 每分钟存快照，明细榜与高开低开统计。未做：未匹配量、评分与五档分组（#1823 待定）。竞价时段腾讯给的是不是竞价撮合数**未验证**（开发时在盘外） | [#2166] | `cn-pending.ts`；`docs/product/capability-map.md` 3.1；示例包 `packages/service/example-packs/ashare-market`（竞价看板标「未实装」） |
 | Z36 | 昨日涨停今日 | 昨日涨停的票今天表现 | 有 | 「涨停池」预选 `cn.prevLimitUp`。真实数据源未验证（见文首） | — | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
@@ -117,6 +117,7 @@
 [#2699]: https://github.com/XartLab/KATANAview/issues/2699
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
+[#2712]: https://github.com/XartLab/KATANAview/issues/2712
 [#2703]: https://github.com/XartLab/KATANAview/issues/2703
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169

@@ -840,6 +840,80 @@ test('ashare-tools-board-strength', async ({ page }) => {
   const card = page.getByTestId('bs-card')
   await expect(card).toContainText(/按 [45]\/6 项算/)
   await expect(card.locator('tr[data-factor="volume"]')).toContainText('数据源没有量比')
+})
+
+// 重点资讯（#2712，复盘吧 Z33）：车道拨到 2026-10-22（周四）15:30，模拟快讯全天 14 条（两对重复各合成一条）加 8 条模拟公告，共 20 件事；
+// 自选里放模拟深主板（004998）：它的三条公告、一条快讯与那条超长快讯都算「涉及自选」。重点 9 件：「重点」组是最新的 6 件，其余 14 件在「更多」组。
+test('ashare-tools-key-news', async ({ page }) => {
+  await open(page, 'cn-key-news', {
+    width: 1000,
+    height: 720,
+    time: Date.parse('2026-10-22T15:30:00+08:00'),
+    displayZone: 'Asia/Shanghai',
+    watchlists: [{ id: 'w-default', name: '自选', items: [{ type: 'symbol', ref: '004998.XSHE' }], sort: null }],
+  })
+  const pane = page.locator('#pane')
+  const items = pane.locator('.k-news-item')
+  const groups = pane.locator('.k-news-group')
+  const count = pane.locator('.kc-kn-count')
+  const search = pane.getByRole('searchbox', { name: '搜索标题、正文、品种' })
+  await expect(count).toHaveText('重点 9 · 共 20 条', { timeout: 30_000 })
+  await expect(groups).toHaveText(['重点6', '更多14'])
+  await expect(items).toHaveCount(20)
+  await expect(pane.locator('.k-news-item[data-important]')).toHaveCount(9)
+  // 新的在前：15:00 的异常波动公告（涉及自选）打头，写钟点、来源、原因标签。
+  const first = items.first()
+  await expect(first.locator('.k-news-title')).toContainText('异常波动')
+  await expect(first.locator('.k-news-time')).toHaveText('15:00')
+  await expect(first.locator('.k-news-source')).toHaveText('模拟公告')
+  await expect(first.locator('.k-news-tag')).toHaveText(['自选'])
+  // 降准那条：来源标红加政策关键字，两个标签。
+  await expect(items.filter({ hasText: '存款准备金率' }).locator('.k-news-tag')).toHaveText(['来源重点', '政策'])
+  // 重复的合成一条：证监会那条重发、机器人板块换写法再报，各写「合并 2 条」。
+  await expect(pane.locator('.k-news-sources')).toHaveText(['合并 2 条', '合并 2 条'])
+  await expect(items.filter({ hasText: '证监会' })).toHaveCount(1)
+
+  // 只看自选相关（类别芯片）：只剩涉及模拟深主板的 5 件，都是重点。
+  const mine = pane.getByRole('button', { name: '自选相关', exact: true })
+  await mine.click()
+  await expect(count).toHaveText('5 / 20 条')
+  await expect(groups).toHaveText(['重点5'])
+  await mine.click()
+
+  // 只看重点（频道）：9 件，「重点」组 6 件、「更多」组 3 件。
+  const tiers = pane.getByRole('group', { name: '分层' })
+  await tiers.getByRole('button', { name: '重点', exact: true }).click()
+  await expect(count).toHaveText('9 / 20 条')
+  await expect(groups).toHaveText(['重点6', '更多3'])
+  await tiers.getByRole('button', { name: '全部', exact: true }).click()
+
+  // 来源只选公告：8 件，其中 3 件重点。
+  await pane.getByRole('button', { name: '模拟公告', exact: true }).click()
+  await expect(count).toHaveText('8 / 20 条')
+  await expect(groups).toHaveText(['重点3', '更多5'])
+  for (const source of await pane.locator('.k-news-source').allTextContents()) expect(source).toBe('模拟公告')
+
+  // 加上关键字：公告里没有「证监会」，筛空了给「清除筛选」，点了回到全部。
+  await search.fill('证监会')
+  await expect(pane.getByText('没有符合筛选的资讯')).toBeVisible()
+  await pane.getByRole('button', { name: '清除筛选' }).click()
+  await expect(count).toHaveText('重点 9 · 共 20 条')
+  await expect(search).toHaveValue('')
+  await search.fill('证监会')
+  await expect(items).toHaveCount(1)
+  await expect(items.first().locator('.k-news-tag')).toHaveText(['监管'])
+  await search.fill('')
+
+  // 口径收在 ⓘ 里。
+  await pane.getByRole('button', { name: '口径' }).click()
+  await expect(page.getByText(/重点按规则判，不用模型/)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 点条目上的品种：面板发出换品种（联动组跟着换）。
+  await first.getByRole('button', { name: '模拟深主板 004998' }).click()
+  await expect
+    .poll(() => page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'symbol')))
+    .toEqual([{ type: 'symbol', symbol: '004998.XSHE' }])
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

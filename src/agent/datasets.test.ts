@@ -60,7 +60,7 @@ describe('Agent 列数据集', () => {
     expect(byId['cn.indices'].views).toContain('Treemap')
     expect(byId['cn.news']).toMatchObject({
       shape: 'event',
-      views: ['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents'],
+      views: ['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews'],
     })
   })
 

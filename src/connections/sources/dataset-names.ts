@@ -30,6 +30,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.hotStocks': msg`个股人气排行`,
   'cn.intraday': msg`分时数据`,
   'cn.news': msg`财经快讯`,
+  'cn.keyNews': msg`重点资讯`,
   'cn.overseas': msg`隔夜外盘`,
   'cn.globalIndices': msg`全球指数`,
   'cn.futures': msg`国内期货主连`,

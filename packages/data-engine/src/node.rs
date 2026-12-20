@@ -1619,3 +1619,66 @@ pub fn ashare_daily_basics(closes: Float64Array, volumes: Float64Array, prevs: F
         rsi14: Float64Array::new(basics::rsi(closes, prevs, basics::RSI_PERIOD)),
     }
 }
+
+// ---- 重点资讯的归并与分层（ashare/news.rs） ----
+
+use crate::ashare::news;
+
+#[napi(object)]
+pub struct NativeNewsItem {
+    pub id: String,
+    pub time: f64,
+    pub title: String,
+    pub summary: String,
+    pub flagged: bool,
+    pub symbols: Vec<String>,
+    pub source: String,
+}
+
+#[napi(object)]
+pub struct NativeNewsEvent {
+    pub id: String,
+    pub time: f64,
+    pub first_time: f64,
+    pub title: String,
+    pub summary: String,
+    pub symbols: Vec<String>,
+    pub sources: Vec<String>,
+    pub count: u32,
+    pub ids: Vec<String>,
+    pub keywords: Vec<String>,
+    pub reasons: Vec<String>,
+}
+
+/// 快讯与公告归并成一件件的事，新的在前；reasons 是 flagged、regulation、policy 里命中的。
+#[napi]
+pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    let items: Vec<news::Item> = items
+        .into_iter()
+        .map(|item| news::Item {
+            id: item.id,
+            time: item.time,
+            title: item.title,
+            summary: item.summary,
+            flagged: item.flagged,
+            symbols: item.symbols,
+            source: item.source,
+        })
+        .collect();
+    news::key_news(&items)
+        .into_iter()
+        .map(|event| NativeNewsEvent {
+            id: event.id,
+            time: event.time,
+            first_time: event.first_time,
+            title: event.title,
+            summary: event.summary,
+            symbols: event.symbols,
+            sources: event.sources,
+            count: event.count,
+            ids: event.ids,
+            keywords: event.keywords,
+            reasons: event.reasons.into_iter().map(String::from).collect(),
+        })
+        .collect()
+}

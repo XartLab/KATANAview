@@ -93,6 +93,7 @@ type NativeModule = {
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
+  ashareKeyNews(items: AshareNewsItem[]): AshareNewsEvent[]
   ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
@@ -655,3 +656,31 @@ export const ashareDailyDigest = (history: readonly AshareDigestDay[], end: stri
   native().ashareDailyDigest(history.map(bareDay), end, keep)
 export const ashareCloseCompare = (history: readonly AshareDigestDay[], end: string) =>
   native().ashareCloseCompare(history.map(bareDay), end)
+
+// 重点资讯的归并与分层（Rust 侧 src/ashare/news.rs）：时刻是毫秒 epoch；reasons 只有来源标红与监管、政策关键字，自选与持仓在界面上判。
+
+export type AshareNewsItem = {
+  id: string
+  time: number
+  title: string
+  summary: string
+  flagged: boolean
+  symbols: string[]
+  source: string
+}
+export type AshareNewsEvent = {
+  id: string
+  time: number
+  firstTime: number
+  title: string
+  summary: string
+  symbols: string[]
+  sources: string[]
+  count: number
+  ids: string[]
+  keywords: string[]
+  reasons: ('flagged' | 'regulation' | 'policy')[]
+}
+
+export const ashareKeyNews = (items: readonly AshareNewsItem[]): AshareNewsEvent[] =>
+  native().ashareKeyNews(items.map((item) => ({ ...item, symbols: [...item.symbols] })))
