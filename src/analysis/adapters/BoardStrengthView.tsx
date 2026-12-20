@@ -264,9 +264,7 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
             </section>
             {selected === null && (
               <p className="kc-bs-empty" data-testid="bs-members-empty">
-                {linkedName
-                  ? t`联动板块「${linkedName}」不在这几个板块里`
-                  : t`点一个板块看成分`}
+                {linkedName ? t`联动板块「${linkedName}」不在这几个板块里` : t`点一个板块看成分`}
               </p>
             )}
             {selected && (

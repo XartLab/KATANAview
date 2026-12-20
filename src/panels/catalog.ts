@@ -954,8 +954,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-strength.reference',
-            message:
-              'KATANA 内置分析工具 · 概念或行业板块的领涨与领跌两榜、板块矩阵、龙头分拆解',
+            message: 'KATANA 内置分析工具 · 概念或行业板块的领涨与领跌两榜、板块矩阵、龙头分拆解',
           }),
       ),
       cnTool(
