@@ -90,6 +90,8 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
+  simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
   ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
   ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
@@ -486,3 +488,62 @@ export function createSealTracker(dropRatio?: number): AshareSealTracker {
     state: (symbol) => tracker.state(symbol) ?? null,
   }
 }
+
+// 情绪曲线（Rust 侧 src/ashare/emotion.rs）：大面、大肉、压力高度、最新高度。百分比是 %。
+
+export type AshareEmotionBar = {
+  symbol: string
+  name: string
+  board: string
+  /** 那天的涨跌幅限制（%）；不设涨跌幅或认不出是 null，不计入。 */
+  limitPercent: number | null
+  limitUp: number
+  limitDown: number
+  prevClose: number | null
+  high: number | null
+  low: number | null
+  close: number | null
+  /** 昨日连板数；不知道是 null。 */
+  prevStreak: number | null
+}
+export type AshareEmotionMember = {
+  symbol: string
+  name: string
+  board: string
+  limitPercent: number
+  changePercent: number
+  drawdownPercent: number
+  reboundPercent: number
+  prevStreak?: number | null
+  bigLoss: boolean
+  bigGain: boolean
+  limitDownClose: boolean
+  limitUpClose: boolean
+}
+export type AshareEmotionDay = {
+  date?: string | null
+  latestHeight?: number | null
+  bigLoss: number
+  bigGain: number
+  pressureHeight?: number | null
+  members: AshareEmotionMember[]
+}
+
+const bareRow = <T extends object>(value: T): T =>
+  Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== undefined)) as T
+
+/** napi 把 None 给成没有这个键：表里缺数一律补成 null。 */
+const filledDay = (day: AshareEmotionDay): AshareEmotionDay => ({
+  ...day,
+  date: day.date ?? null,
+  latestHeight: day.latestHeight ?? null,
+  pressureHeight: day.pressureHeight ?? null,
+  members: day.members.map((member) => ({ ...member, prevStreak: member.prevStreak ?? null })),
+})
+
+export const ashareEmotionDay = (rows: readonly AshareEmotionBar[], lossRatio?: number, gainRatio?: number) =>
+  filledDay(native().ashareEmotionDay(rows.map(bareRow), lossRatio, gainRatio))
+export const simAshareEmotion = (dates: readonly string[], keep: number): AshareEmotionDay[] =>
+  native()
+    .simAshareEmotion([...dates], keep)
+    .map(filledDay)

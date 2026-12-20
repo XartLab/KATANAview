@@ -12,7 +12,7 @@ describe('给 Agent 看的分析工具说明', () => {
   it('由目录生成：每个组件、每个函数都在，带我们写的中文说明与取值', () => {
     const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })
     // 只给内置工具用的件不写进说明（agent-guide.ts 的 BUILT_IN_ONLY）。
-    const builtInOnly = ['RpsBoard', 'FearGreedBoard', 'BoardStrength', 'LimitDesk', 'TurnoverForecast']
+    const builtInOnly = ['RpsBoard', 'FearGreedBoard', 'BoardStrength', 'LimitDesk', 'TurnoverForecast', 'EmotionCurves']
     for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
       expect(guide).toContain(`- ${name}：`)
     for (const name of builtInOnly) expect(guide).not.toContain(`- ${name}：`)

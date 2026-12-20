@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use polars::prelude::*;
 
 use super::abnormal::{self, EdgeRow, Snapshot, bench_key};
+use super::emotion;
 use super::ladder::{self, Direction, LadderRow};
 use super::mainline::{self, DayRanking, Filter, Kind, Leader, MainlineRow, SegmentMainline};
 use super::market::{
@@ -593,4 +594,43 @@ mod tests {
         assert!(rows.len() <= abnormal::LIMIT);
         assert!(rows.windows(2).all(|w| w[0].max_closeness >= w[1].max_closeness));
     }
+}
+
+/// 情绪曲线（大面、大肉、压力高度、最新高度）：最后 `keep` 天，每天一份，从早到晚。
+pub fn emotion(dates: &[String], keep: usize) -> Result<Vec<(String, emotion::Day)>> {
+    let market = Market::shared(dates)?;
+    let stocks = universe();
+    let start = market.tail(keep);
+    let kept = market.bars[0].len();
+    let offset = market.dates.len() - kept;
+    Ok((start..kept)
+        .map(|i| {
+            let d = offset + i;
+            let rows: Vec<emotion::Bar> = stocks
+                .iter()
+                .enumerate()
+                .map(|(s, stock)| {
+                    let bar = market.bars[s][i];
+                    let (limit_up, limit_down) = limit_prices(stock, bar.prev_close);
+                    emotion::Bar {
+                        symbol: stock.symbol.clone(),
+                        name: stock.name.clone(),
+                        board: stock.board.key().to_string(),
+                        limit_percent: Some(stock.limit() * 100.0),
+                        limit_up,
+                        limit_down,
+                        prev_close: Some(bar.prev_close),
+                        high: Some(bar.high),
+                        low: Some(bar.low),
+                        close: Some(bar.close),
+                        prev_streak: (d > 0).then(|| u32::from(market.up[d - 1][s])),
+                    }
+                })
+                .collect();
+            (
+                market.dates[d].clone(),
+                emotion::day(&rows, emotion::DEFAULT_RATIO, emotion::DEFAULT_RATIO),
+            )
+        })
+        .collect())
 }

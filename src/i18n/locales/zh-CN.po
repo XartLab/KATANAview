@@ -229,6 +229,12 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
+#. placeholder {0}: day.date
+#. placeholder {1}: kindNames[kind]
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "{0} {1} {text}：看是哪几只票"
+msgstr "{0} {1} {text}：看是哪几只票"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -440,6 +446,11 @@ msgstr "{0}，{seconds} 秒后重试"
 msgid "{0}，稍后自动重连"
 msgstr "{0}，稍后自动重连"
 
+#. placeholder {0}: series.name
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "{0}："
+msgstr "{0}："
+
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: grant.name
 #. placeholder {1}: channels[id].text
@@ -466,13 +477,14 @@ msgstr "{0}：还有 {1} 条"
 msgid "{0}。点「重新检查」重新连接。"
 msgstr "{0}。点「重新检查」重新连接。"
 
+#. placeholder {0}: names[curve.key]
 #. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
-#. placeholder {0}: translateText(item.name)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
 #. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/shell/AccountSummary.tsx
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
@@ -838,6 +850,19 @@ msgstr "{count} 行"
 #: src/workspace/backup/backup-entries.ts
 msgid "{count} 项"
 msgstr "{count} 项"
+
+#. placeholder {0}: fmtCount(total)
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "{date} 压力高度 {0}：大面或收跌停的票，按昨日连板排"
+msgstr "{date} 压力高度 {0}：大面或收跌停的票，按昨日连板排"
+
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "{date} 大肉：最低到收盘反弹 ≥ 该板涨跌幅"
+msgstr "{date} 大肉：最低到收盘反弹 ≥ 该板涨跌幅"
+
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
+msgstr "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{date} 的分时取不到"
@@ -2235,6 +2260,10 @@ msgstr "10 日接近度"
 msgid "15 分钟"
 msgstr "15 分钟"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "180 日"
+msgstr "180 日"
+
 #: src/analysis/tools.ts
 msgid "1R 目标价"
 msgstr "1R 目标价"
@@ -2325,6 +2354,7 @@ msgstr "3、10、30 日偏离值离交易所异常波动阈值多近：已触发
 msgid "3×3"
 msgstr "3×3"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/history-tools.ts
 msgid "30 日"
 msgstr "30 日"
@@ -2445,6 +2475,10 @@ msgstr "9 列"
 #: src/shell/workspace/layout-preset-names.ts
 msgid "9 行"
 msgstr "9 行"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "90 日"
+msgstr "90 日"
 
 #: src/analysis/tool-groups.ts
 #: src/shell/connections/PaperAccountsPane.tsx
@@ -4318,13 +4352,13 @@ msgstr "一线红+"
 msgid "一线红及以上"
 msgstr "一线红及以上"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "一进二"
+msgstr "一进二"
+
 #: src/connections/sources/dataset-names.ts
 msgid "一进二晋级率"
 msgstr "一进二晋级率"
-
-#: src/analysis/history-tools.ts
-msgid "一进二晋级率（%）"
-msgstr "一进二晋级率（%）"
 
 #: src/analysis/ashare-tools.ts
 msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
@@ -4500,14 +4534,11 @@ msgstr "上涨家数"
 msgid "上涨家数占全市场的比例"
 msgstr "上涨家数占全市场的比例"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "上涨比例"
 msgstr "上涨比例"
-
-#: src/analysis/history-tools.ts
-msgid "上涨比例（%）"
-msgstr "上涨比例（%）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
@@ -4562,6 +4593,7 @@ msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图�
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/emotion-curves-catalog.tsx
 msgid "上证指数"
 msgstr "上证指数"
 
@@ -4658,6 +4690,10 @@ msgstr "不再询问的期限"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "不分组"
 msgstr "不分组"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "不叠指数"
+msgstr "不叠指数"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
@@ -5031,6 +5067,7 @@ msgstr "主导主线（进前 5 天数）"
 msgid "主机"
 msgstr "主机"
 
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -5784,6 +5821,10 @@ msgstr "低开 5 日线"
 msgid "低开家数"
 msgstr "低开家数"
 
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "低点反弹"
+msgstr "低点反弹"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "住房"
 msgstr "住房"
@@ -6178,6 +6219,7 @@ msgid "全选"
 msgstr "全选"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
@@ -6203,10 +6245,6 @@ msgstr "全部"
 #: packages/market/src/catalog.ts
 msgid "market.view.all"
 msgstr "全部"
-
-#: src/analysis/history-tools.ts
-msgid "全部（图 400 个交易日，表最近 200 个）"
-msgstr "全部（图 400 个交易日，表最近 200 个）"
 
 #: src/analysis/premarket-tools.ts
 msgid "全部公告"
@@ -6622,6 +6660,10 @@ msgstr "最新涨停"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.title"
 msgstr "最新涨停"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "最新高度"
+msgstr "最新高度"
 
 #: src/analysis/adapters/SealBookView.tsx
 #: src/shell/menus/QuickSearch.tsx
@@ -7054,6 +7096,7 @@ msgstr "刚才"
 msgid "market.badge.chinext.label"
 msgstr "创"
 
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -7068,6 +7111,7 @@ msgstr "创业板"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/emotion-curves-catalog.tsx
 msgid "创业板指"
 msgstr "创业板指"
 
@@ -7381,6 +7425,7 @@ msgstr "北"
 msgid "market.venue.bse.mark"
 msgstr "北"
 
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -7414,11 +7459,17 @@ msgstr "北证 50"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "区间"
 msgstr "区间"
+
+#. placeholder {0}: fmtSigned(change)
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "区间 {0}"
+msgstr "区间 {0}"
 
 #: src/analysis/tools.ts
 msgid "区间上限"
@@ -7607,6 +7658,10 @@ msgstr "历史检查"
 msgid "历史牛股"
 msgstr "历史牛股"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "压力高度"
+msgstr "压力高度"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "原值"
 msgstr "原值"
@@ -7757,6 +7812,14 @@ msgstr "发行价区间"
 #: src/analysis/brief/resolve.ts
 msgid "取 {0} 失败：{reason}"
 msgstr "取 {0} 失败：{reason}"
+
+#: src/analysis/use-index-candles.ts
+msgid "取不到 {symbol} 的日 K"
+msgstr "取不到 {symbol} 的日 K"
+
+#: src/analysis/use-index-candles.ts
+msgid "取不到 {symbol} 的日 K：{text}"
+msgstr "取不到 {symbol} 的日 K：{text}"
 
 #: src/analysis/RawDataView.tsx
 msgid "取不到："
@@ -8351,6 +8414,7 @@ msgstr "名次变化"
 msgid "名次波动"
 msgstr "名次波动"
 
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -9364,6 +9428,18 @@ msgstr "大笔买入"
 msgid "大笔卖出"
 msgstr "大笔卖出"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "大肉"
+msgstr "大肉"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "大面"
+msgstr "大面"
+
+#: src/analysis/history-tools.ts
+msgid "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家数；压力高度：大面或跌停的票里昨日最高连板。缺档的日子断开。"
+msgstr "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家数；压力高度：大面或跌停的票里昨日最高连板。缺档的日子断开。"
+
 #: src/analysis/cycle-tools.ts
 msgid "天数"
 msgstr "天数"
@@ -9531,6 +9607,7 @@ msgstr "实盘或模拟交易（Demo Trading）的 API，环境要和密钥对�
 msgid "实际"
 msgstr "实际"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "家数"
 msgstr "家数"
@@ -9591,6 +9668,10 @@ msgstr "对照 {rankWindow} 分钟前（开盘不满 1 小时）"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "对照 1 小时前"
 msgstr "对照 1 小时前"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "对照指数（最多 {MAX_INDEXES} 个）"
+msgstr "对照指数（最多 {MAX_INDEXES} 个）"
 
 #: src/shell/agents/AgentsPane.tsx
 #: src/shell/agents/ChatAgents.tsx
@@ -9764,6 +9845,7 @@ msgstr "封板时点分布"
 msgid "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
 msgstr "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -9775,10 +9857,6 @@ msgstr "封板率"
 #: src/analysis/ashare-tools.ts
 msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 msgstr "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-
-#: src/analysis/history-tools.ts
-msgid "封板率（%）"
-msgstr "封板率（%）"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/seal-book-tool.ts
@@ -10722,10 +10800,6 @@ msgstr "市场统计"
 msgid "市场阶段"
 msgstr "市场阶段"
 
-#: src/analysis/history-tools.ts
-msgid "市场高度（最高连板）"
-msgstr "市场高度（最高连板）"
-
 #: src/shell/menus/LayoutMenu.tsx
 #: src/shell/menus/quick-search-model.ts
 #: src/shell/menus/QuickSearch.tsx
@@ -11434,6 +11508,16 @@ msgstr "情绪恐贪"
 msgid "情绪数据"
 msgstr "情绪数据"
 
+#. placeholder {0}: panes.map((pane) => pane.keys.map((key) => names[key]).join('、')).join('；')
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "情绪曲线：{0}"
+msgstr "情绪曲线：{0}"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "情绪曲线明细"
+msgstr "情绪曲线明细"
+
 #: src/analysis/view-switch.ts
 msgid "情绪温度"
 msgstr "情绪温度"
@@ -11449,10 +11533,6 @@ msgstr "情绪走势"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sentiment-history.title"
 msgstr "情绪走势"
-
-#: src/analysis/history-tools.ts
-msgid "情绪走势：每个交易日一根柱，缺存档的日子没有柱"
-msgstr "情绪走势：每个交易日一根柱，缺存档的日子没有柱"
 
 #: src/analysis/board.ts
 msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
@@ -12524,6 +12604,7 @@ msgstr "收益分布：当前在哪"
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
 
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/cycle-tools.ts
 msgid "收盘"
 msgstr "收盘"
@@ -12586,6 +12667,10 @@ msgstr "收藏的工作区"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "收藏里没有匹配的品种"
 msgstr "收藏里没有匹配的品种"
+
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "收起"
+msgstr "收起"
 
 #: src/ui/grid-texts.ts
 msgctxt "表头的列胶囊"
@@ -13171,6 +13256,7 @@ msgstr "日志"
 msgid "日志"
 msgstr "日志"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -13319,10 +13405,6 @@ msgstr "昨日涨停今日表现"
 msgid "昨日涨停翻红率"
 msgstr "昨日涨停翻红率"
 
-#: src/analysis/history-tools.ts
-msgid "昨日涨停翻红率（%）"
-msgstr "昨日涨停翻红率（%）"
-
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "昨日涨停表现"
 msgstr "昨日涨停表现"
@@ -13331,9 +13413,17 @@ msgstr "昨日涨停表现"
 msgid "昨日盘面"
 msgstr "昨日盘面"
 
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "昨日连板"
+msgstr "昨日连板"
+
 #: src/connections/sources/dataset-names.ts
 msgid "昨日连板数"
 msgstr "昨日连板数"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "昨涨停翻红"
+msgstr "昨涨停翻红"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "显示"
@@ -13399,9 +13489,13 @@ msgid "execution.engine.state.paused"
 msgstr "暂停"
 
 #: src/analysis/adapters/BoardRotationView.tsx
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "曲线"
 msgstr "曲线"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "曲线读数"
+msgstr "曲线读数"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -14133,6 +14227,7 @@ msgid "板上无单"
 msgstr "板上无单"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -14257,6 +14352,10 @@ msgstr "板块资金流向"
 #: src/analysis/ashare-tools.ts
 msgid "板型"
 msgstr "板型"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "板数"
+msgstr "板数"
 
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
@@ -14810,6 +14909,10 @@ msgstr "正在取 K 线…"
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "正在取情绪走势…"
+msgstr "正在取情绪走势…"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在取扩展清单…"
 msgstr "正在取扩展清单…"
@@ -14817,6 +14920,10 @@ msgstr "正在取扩展清单…"
 #: src/analysis/tools.ts
 msgid "正在取扩展登记的工具…"
 msgstr "正在取扩展登记的工具…"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "正在取日 K…"
+msgstr "正在取日 K…"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "正在取板块名单"
@@ -14834,6 +14941,10 @@ msgstr "正在取板块成分 {done} / {0}"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "正在取财务报表…"
 msgstr "正在取财务报表…"
+
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "正在取这一天的票…"
+msgstr "正在取这一天的票…"
 
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
@@ -14978,14 +15089,6 @@ msgstr "每 {0} 秒轮询"
 msgid "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 msgstr "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 
-#: src/analysis/ashare-tools.ts
-msgid "每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因"
-msgstr "每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因"
-
-#: src/analysis/history-tools.ts
-msgid "每个交易日一行，是本机服务自己存的：涨停、跌停、炸板、连板高度、晋级率读每日存档的涨停四池（上游只留约 30 天）；没有四池存档的日子由全市场日线按涨跌停规则推算，能回到日线存档的头（最近 260 个交易日），「缺什么」那一格写明是推算的；上涨比例读每天存的涨跌分布（从开始存的那天攒起）；百日新高由日线存档算（要 100 个交易日）。缺哪一块写「—」与原因，那一天的柱不画，不拿别的日子顶、不插值。周期阶段（冰点、启动、主升、高潮、退潮、修复）看「情绪周期」。"
-msgstr "每个交易日一行，是本机服务自己存的：涨停、跌停、炸板、连板高度、晋级率读每日存档的涨停四池（上游只留约 30 天）；没有四池存档的日子由全市场日线按涨跌停规则推算，能回到日线存档的头（最近 260 个交易日），「缺什么」那一格写明是推算的；上涨比例读每天存的涨跌分布（从开始存的那天攒起）；百日新高由日线存档算（要 100 个交易日）。缺哪一块写「—」与原因，那一天的柱不画，不拿别的日子顶、不插值。周期阶段（冰点、启动、主升、高潮、退潮、修复）看「情绪周期」。"
-
 #: src/shell/connections/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "每个连接可以同时给行情和交易账户用。"
@@ -15057,6 +15160,10 @@ msgstr "每股收益预期"
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "比上一交易日"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "比例"
+msgstr "比例"
 
 #: src/analysis/view-switch.ts
 msgid "比例条"
@@ -15763,6 +15870,10 @@ msgstr "没有连上本机服务。"
 msgid "没有连上的来源"
 msgstr "没有连上的来源"
 
+#: src/analysis/use-index-candles.ts
+msgid "没有连接提供 {symbol} 的日 K"
+msgstr "没有连接提供 {symbol} 的日 K"
+
 #: src/analysis/functions.ts
 msgid "没有连接提供 {symbol} 的行情"
 msgstr "没有连接提供 {symbol} 的行情"
@@ -16016,6 +16127,8 @@ msgstr "涉及股票"
 msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
@@ -16214,6 +16327,7 @@ msgstr "涨跌家数"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -16276,6 +16390,7 @@ msgstr "深成"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/emotion-curves-catalog.tsx
 msgid "深证成指"
 msgstr "深证成指"
 
@@ -16419,6 +16534,7 @@ msgstr "火箭发射"
 msgid "炸"
 msgstr "炸"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -16799,6 +16915,7 @@ msgstr "百分比要小于 100"
 msgid "百分点"
 msgstr "百分点"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -16811,10 +16928,6 @@ msgstr "百日新高"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-new-high.title"
 msgstr "百日新高"
-
-#: src/analysis/history-tools.ts
-msgid "百日新高家数"
-msgstr "百日新高家数"
 
 #: src/analysis/tools.ts
 msgid "的副本"
@@ -17157,9 +17270,11 @@ msgstr "科"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/emotion-curves-catalog.tsx
 msgid "科创 50"
 msgstr "科创 50"
 
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -17816,8 +17931,8 @@ msgstr "缺：{0}"
 msgid "缺上一期，单季算不出"
 msgstr "缺上一期，单季算不出"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/history-tools.ts
 msgid "缺什么"
 msgstr "缺什么"
 
@@ -19394,10 +19509,11 @@ msgstr "足迹内容：成交量"
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "足迹显示：Delta 分布"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/history-tools.ts
 msgid "跌停"
 msgstr "跌停"
 
@@ -19406,7 +19522,6 @@ msgid "跌停 {downCount}"
 msgstr "跌停 {downCount}"
 
 #: src/analysis/ashare-tools.ts
-#: src/analysis/history-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "跌停家数"
 msgstr "跌停家数"
@@ -19759,10 +19874,6 @@ msgstr "近 12 个交易日"
 msgid "近 120 个交易日"
 msgstr "近 120 个交易日"
 
-#: src/analysis/history-tools.ts
-msgid "近 180 个交易日"
-msgstr "近 180 个交易日"
-
 #: src/analysis/cycle-tools.ts
 msgid "近 20 个交易日"
 msgstr "近 20 个交易日"
@@ -19777,7 +19888,6 @@ msgid "ledger.filter.3m"
 msgstr "近 3 月"
 
 #: src/analysis/cycle-tools.ts
-#: src/analysis/history-tools.ts
 msgid "近 30 个交易日"
 msgstr "近 30 个交易日"
 
@@ -19806,10 +19916,6 @@ msgstr "近 7 个交易日"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.7d"
 msgstr "近 7 天"
-
-#: src/analysis/history-tools.ts
-msgid "近 90 个交易日"
-msgstr "近 90 个交易日"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "近30分"
@@ -19924,7 +20030,7 @@ msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存
 msgid "service.tdxLocal.notConfigured"
 msgstr "还没有填通达信的 vipdoc 路径"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "还没有存下来的交易日"
 msgstr "还没有存下来的交易日"
 
@@ -20043,6 +20149,10 @@ msgstr "这一天没有读数，各成分照实列出"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "这一天没有跌停"
 msgstr "这一天没有跌停"
+
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "这一天没有这类票"
+msgstr "这一天没有这类票"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -20691,6 +20801,14 @@ msgstr "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个
 msgid "这段时间没有公告"
 msgstr "这段时间没有公告"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "这段时间没有数"
+msgstr "这段时间没有数"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "这段时间没有日 K"
+msgstr "这段时间没有日 K"
+
 #: src/analysis/premarket-tools.ts
 msgid "这段时间没有重要提醒"
 msgstr "这段时间没有重要提醒"
@@ -20895,7 +21013,6 @@ msgstr "连接要有名字"
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
-#: src/analysis/history-tools.ts
 msgid "连板"
 msgstr "连板"
 
@@ -20907,7 +21024,7 @@ msgstr "连板（涨停）"
 msgid "连板天梯"
 msgstr "连板天梯"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "连板家数"
 msgstr "连板家数"
 
@@ -21163,6 +21280,10 @@ msgstr "逐仓"
 #: src/workspace/proposals.ts
 msgid "逐仓"
 msgstr "逐仓"
+
+#: src/analysis/ashare-tools.ts
+msgid "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
+msgstr "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "逐日红线数（31 天，从早到晚，- 是缺数）"
@@ -21931,6 +22052,10 @@ msgstr "高开家数"
 msgid "高潮"
 msgstr "高潮"
 
+#: src/analysis/adapters/EmotionMembers.tsx
+msgid "高点回撤"
+msgstr "高点回撤"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "高级"
 msgstr "高级"
@@ -21946,6 +22071,10 @@ msgstr "默认：k-atana 状态目录下的 engine/engine.toml"
 #: src/connections/connect/connection.ts
 msgid "默认：装了 uv 用 uv run python，否则 python"
 msgstr "默认：装了 uv 用 uv run python，否则 python"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "默认四条"
+msgstr "默认四条"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
