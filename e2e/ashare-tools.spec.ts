@@ -916,3 +916,54 @@ test('ashare-tools-key-news', async ({ page }) => {
     .toEqual([{ type: 'symbol', symbol: '004998.XSHE' }])
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
+
+// A 股事件日历（#2699）：模拟的事件按锚定日那两周排（market sim/cn-events.ts）。2026-12-08（周二）20:00：本周 12-07..12-11，下周 12-14..12-18，
+// 本周六（12-12）的解禁与业绩预约顺延到下周一，下周三一天 30 条解禁。断言用户看得见的：读数、周视图的格与计数、点格看当天明细、
+// 自选的票置顶带★、切列表、点类别药丸只剩那一类、顺延写明、点一行同组的龙虎榜席位换成这只票。
+test('ashare-tools-events', async ({ page }) => {
+  await open(page, 'cn-events', {
+    width: 900,
+    height: 720,
+    time: Date.parse('2026-12-08T20:00:00+08:00'),
+    group: 'A',
+    peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+    watchlists: [{ id: 'w-ev', name: '事件', items: [{ type: 'symbol', ref: '309790.XSHE' }], sort: null }],
+    settings: { tool: 'cn-events', list: 'w-ev' },
+  })
+  const board = page.locator('#pane')
+  const stat = (label: RegExp) =>
+    board.locator('.kc-an-readout').filter({ hasText: label }).locator('[data-slot="metric-value"]')
+  await expect(stat(/明日 12-09 事件/)).toHaveText(/^\d+ 件$/)
+  await expect(stat(/本周解禁市值/)).toHaveText(/^\d+(\.\d+)?(亿|万)$/)
+  await expect(stat(/本周新股申购/)).toHaveText('1 只')
+  // 周视图：两周各五格；今天那格默认选中，下面是当天明细，自选的票排第一、带★；科创板那只同一天两件事（解禁、业绩预约）。
+  const cells = board.locator('.kc-ev-cell')
+  await expect(cells).toHaveCount(10)
+  const today = board.getByRole('button', { name: /^2026-12-08 周二，\d+ 件$/ })
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await expect(today.locator('.kc-ev-cell-line.is-unlock .kc-ev-num')).toHaveText('2')
+  const detail = board.locator('.kc-ev-list .kc-ev-row')
+  // 自选的创业板那只解禁市值小，本来排在科创板那只后面，置顶后排第一。
+  await expect(detail.first()).toContainText('★')
+  await expect(detail.first()).toContainText('模拟创业板')
+  await expect(detail.filter({ hasText: '模拟科创板' })).toHaveCount(2)
+  // 点下周三：30 条解禁。
+  await board.getByRole('button', { name: /^2026-12-16 周三，30 件$/ }).click()
+  await expect(detail).toHaveCount(30)
+  // 切列表、只看解禁：每一行都是解禁；本周六的解禁写「顺延自 12-12 周六」，排在下周一那组。
+  await board
+    .getByRole('radio', { name: '列表' })
+    .or(board.getByRole('button', { name: '列表', exact: true }))
+    .click()
+  await board.getByRole('button', { name: /^解禁/ }).first().click()
+  const rows = board.locator('.kc-ev-row')
+  await expect(rows.first()).toBeVisible()
+  await expect(board.locator('.kc-ev-row:not(.is-unlock)')).toHaveCount(0)
+  const monday = board.locator('.kc-ev-day').filter({ hasText: '12-14 周一' })
+  await expect(monday.locator('.kc-ev-shifted')).toHaveText('顺延自 12-12 周六')
+  // 点一行：同一联动组里的龙虎榜席位换成这只票。
+  await expect(page.locator('#pane2 .kc-an-badge')).toHaveCount(0)
+  await monday.locator('.kc-ev-row').filter({ hasText: '模拟沪主板' }).click()
+  await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

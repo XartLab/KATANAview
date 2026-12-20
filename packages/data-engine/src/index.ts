@@ -90,6 +90,7 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
   ashareKeyNews(items: AshareNewsItem[]): AshareNewsEvent[]
@@ -567,6 +568,44 @@ export const simAshareEmotion = (dates: readonly string[], keep: number): Ashare
     .simAshareEmotion([...dates], keep)
     .map(filledDay)
 
+// 事件日历（Rust 侧 src/ashare/events.rs）：归到交易日、顺延、窗口、去重、解禁分档、相对锚定日分组。
+
+export type AshareRawEvent = {
+  kind: string
+  symbol: string
+  name: string
+  date: string
+  value?: number | null
+  unit?: string | null
+  shares?: number | null
+  ratio?: number | null
+  bonus?: number | null
+  period?: string | null
+  detail?: string | null
+  source: string
+}
+export type AshareEvent = AshareRawEvent & {
+  id: string
+  category: string
+  tradeDate: string
+  shifted: boolean
+  group: string
+  tier?: string | null
+}
+
+const bareEvent = (event: AshareRawEvent): AshareRawEvent =>
+  Object.fromEntries(
+    Object.entries(event).filter(
+      ([, v]) => v !== null && v !== undefined && (typeof v !== 'number' || Number.isFinite(v)),
+    ),
+  ) as AshareRawEvent
+
+export const ashareEvents = (
+  raw: readonly AshareRawEvent[],
+  tradingDays: readonly string[],
+  window: { from: string; to: string },
+  anchor: string,
+): AshareEvent[] => native().ashareEvents(raw.map(bareEvent), [...tradingDays], window.from, window.to, anchor)
 // 每日数据汇总与今昨对比（Rust 侧 src/ashare/digest.rs）：百分比是 %，差值是百分点。
 
 export type AshareDigestDay = {

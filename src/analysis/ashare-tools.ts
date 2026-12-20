@@ -37,6 +37,7 @@ import {
 } from './cycle-tools'
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnSealBook } from './seal-book-tool'
+import { cnEvents } from './cn-events-tool'
 import { cnKeyNews } from './key-news-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2216,6 +2217,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`今日重要提醒`,
     () => t`公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动`,
     cnReminders,
+  ),
+  tool(
+    'cn-events',
+    () => t`A 股事件日历`,
+    () => t`限售解禁、新股申购与上市、分红送转、业绩预约、停复牌，按交易日排的两周；周视图与列表，自选置顶，点一行联动`,
+    cnEvents,
   ),
   tool(
     'cn-auction',
