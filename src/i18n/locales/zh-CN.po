@@ -765,6 +765,10 @@ msgstr "{base}：规格里没有 data.name，图没有数据可画"
 msgid "service.ashare.note.route"
 msgstr "{capability} ← {source}"
 
+#: src/analysis/trade-advice.ts
+msgid "{category}：{why}"
+msgstr "{category}：{why}"
+
 #: src/shell/menus/SymbolListsMenu.tsx
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "{code} 加进哪些列表（在 {count} 个里）"
@@ -2182,6 +2186,26 @@ msgstr "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）
 #: src/shell/workspace/ResetLayoutDialog.tsx
 msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
 msgstr "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」前面有「{cue}」，是在劝人这样操作"
+msgstr "「{term}」前面有「{cue}」，是在劝人这样操作"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」后面跟着「{cue}」，是在劝人这样操作"
+msgstr "「{term}」后面跟着「{cue}」，是在劝人这样操作"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」在句首单独成句，是祈使"
+msgstr "「{term}」在句首单独成句，是祈使"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」是在承诺收益，行情没有稳赚的事"
+msgstr "「{term}」是在承诺收益，行情没有稳赚的事"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」本身就是在给价位或仓位"
+msgstr "「{term}」本身就是在给价位或仓位"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
@@ -6040,6 +6064,18 @@ msgstr "停用"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "健康"
 msgstr "健康"
+
+#: src/analysis/trade-advice.ts
+msgid "像价位或仓位指令"
+msgstr "像价位或仓位指令"
+
+#: src/analysis/trade-advice.ts
+msgid "像操作指令"
+msgstr "像操作指令"
+
+#: src/analysis/trade-advice.ts
+msgid "像收益承诺"
+msgstr "像收益承诺"
 
 #: src/connections/agent/agent-permissions.ts
 #: src/connections/agent/alice-sim.ts
@@ -16588,6 +16624,10 @@ msgstr "点「添加」，选一个提供方就能连。"
 msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
 msgstr "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
 
+#: src/ui/MarkCounter.tsx
+msgid "点一下到下一处，按住 Shift 点到上一处"
+msgstr "点一下到下一处，按住 Shift 点到上一处"
+
 #: src/shell/connections/ProviderCards.tsx
 msgid "点一下就连"
 msgstr "点一下就连"
@@ -17463,6 +17503,10 @@ msgstr "第 {n} 条"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.tradeNo"
 msgstr "第 {n} 笔"
+
+#: src/ui/MarkCounter.tsx
+msgid "第 {nth} / {count} 处"
+msgstr "第 {nth} / {count} 处"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "第 {position} 步，共 {count} 步"

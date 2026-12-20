@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { BriefEntry } from '../../analysis/brief/book'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { settledAt } from '../../analysis/brief/judge'
 import { briefMarkdown } from '../../analysis/brief/markdown'
 import type { OpenTable } from '../../analysis/functions'
 import { briefToolName } from '../../analysis/tools'
+import { adviceMarker } from '../../analysis/trade-advice'
+import { SegmentsView } from '../../analysis/views/SegmentsView'
 import { renderProblem } from '../../i18n/problem'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
+import { MarkCounter } from '../../ui/MarkCounter'
 import { TextInput } from '../../ui/TextInput'
 import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { usePanelHost } from '../kit/host'
@@ -22,6 +25,7 @@ import { BriefSentence } from './BriefSentence'
 // 早报与复盘总结（规格 #1802）：这一天的稿，草稿优先（人要处理的在上面），没有草稿看已接受的那一版。
 // 顶上一行写状态（状态灯 + 一句），旁边是这个状态能做的事：草稿「接受 / 改 / 退回」，已接受「改 / 重写」，等 Agent 时「取消」。
 // 草稿下面折着「n 句没显示」与原因，给审稿的人看；已接受的稿里只有显示出来的句子。
+// 像买卖指令的措辞（#2793，TSP H08）：句子上标出、悬停写理由，审稿条下面一行写个数、点它依次定位；只是提醒，不拦「接受」。
 
 export function BriefBody({
   module,
@@ -50,6 +54,8 @@ export function BriefBody({
   const waitingAt = useSelector(host.briefs.store, (state) => state.waiting[`${module}:${date}`] ?? null)
   const [mode, setMode] = useState<'view' | 'edit' | 'reject'>('view')
   const [reason, setReason] = useState('')
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算理由
+  const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
   const mine = entries.filter((entry) => entry.module === module && entry.tradeDate === date)
   const draft = mine.find((entry) => entry.state === 'draft') ?? null
   const accepted = mine.find((entry) => entry.state === 'accepted') ?? null
@@ -167,6 +173,13 @@ export function BriefBody({
           )
         )}
       </div>
+      <MarkCounter
+        key={shown.id}
+        scope=".kc-board-tile"
+        summary={(count) =>
+          shown === draft ? t`稿里有 ${count} 处像买卖指令的措辞，接受前看一眼` : t`稿里有 ${count} 处像买卖指令的措辞`
+        }
+      />
       {mode === 'reject' && draft && (
         <div className="kc-an-stack is-row gap-tight">
           <TextInput
@@ -200,11 +213,19 @@ export function BriefBody({
         <details>
           <summary className="kc-an-text is-note">{t`${draft.hidden.length} 句没显示`}</summary>
           <ul>
-            {draft.hidden.map((item, index) => (
-              <li key={index} className="kc-an-text is-note">
-                {t`「${item.text}」：${item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))}`}
-              </li>
-            ))}
+            {draft.hidden.map((item, index) => {
+              const why = item.reasons
+                .map((problem) => renderProblem(problem, i18n))
+                .join(t({ message: '；', context: '原因之间的分隔符' }))
+              return (
+                <li key={index} className="kc-an-text is-note">
+                  <Trans>
+                    「<SegmentsView segments={[{ text: item.text, value: false }]} marks={marks} />
+                    」：{why}
+                  </Trans>
+                </li>
+              )
+            })}
           </ul>
         </details>
       )}
