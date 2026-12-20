@@ -460,9 +460,18 @@ export function DataTable({
   useEffect(() => {
     const node = wrap.current
     if (!chipped || !node) return
-    const observer = new ResizeObserver(([entry]) => setHostWidth(Math.round(entry?.contentRect.width ?? 0)))
+    // 下一帧再记：在回调里直接改宽会让这一帧重新排版，浏览器报「ResizeObserver loop completed with undelivered notifications」。
+    let frame = 0
+    const observer = new ResizeObserver(([entry]) => {
+      cancelAnimationFrame(frame)
+      const width = Math.round(entry?.contentRect.width ?? 0)
+      frame = requestAnimationFrame(() => setHostWidth(width))
+    })
     observer.observe(node)
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
   }, [chipped])
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key
