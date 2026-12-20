@@ -90,6 +90,10 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
+  ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
+  ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
+  simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
   ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
   ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
@@ -486,3 +490,113 @@ export function createSealTracker(dropRatio?: number): AshareSealTracker {
     state: (symbol) => tracker.state(symbol) ?? null,
   }
 }
+
+// 情绪曲线（Rust 侧 src/ashare/emotion.rs）：大面、大肉、压力高度、最新高度。百分比是 %。
+
+export type AshareEmotionBar = {
+  symbol: string
+  name: string
+  board: string
+  /** 那天的涨跌幅限制（%）；不设涨跌幅或认不出是 null，不计入。 */
+  limitPercent: number | null
+  limitUp: number
+  limitDown: number
+  prevClose: number | null
+  high: number | null
+  low: number | null
+  close: number | null
+  /** 昨日连板数；不知道是 null。 */
+  prevStreak: number | null
+}
+export type AshareEmotionMember = {
+  symbol: string
+  name: string
+  board: string
+  limitPercent: number
+  changePercent: number
+  drawdownPercent: number
+  reboundPercent: number
+  prevStreak?: number | null
+  bigLoss: boolean
+  bigGain: boolean
+  limitDownClose: boolean
+  limitUpClose: boolean
+}
+export type AshareEmotionDay = {
+  date?: string | null
+  latestHeight?: number | null
+  bigLoss: number
+  bigGain: number
+  pressureHeight?: number | null
+  members: AshareEmotionMember[]
+}
+
+const bareRow = <T extends object>(value: T): T =>
+  Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== undefined)) as T
+
+/** napi 把 None 给成没有这个键：表里缺数一律补成 null。 */
+const filledDay = (day: AshareEmotionDay): AshareEmotionDay => ({
+  ...day,
+  date: day.date ?? null,
+  latestHeight: day.latestHeight ?? null,
+  pressureHeight: day.pressureHeight ?? null,
+  members: day.members.map((member) => ({ ...member, prevStreak: member.prevStreak ?? null })),
+})
+
+export const ashareEmotionDay = (rows: readonly AshareEmotionBar[], lossRatio?: number, gainRatio?: number) =>
+  filledDay(native().ashareEmotionDay(rows.map(bareRow), lossRatio, gainRatio))
+export const simAshareEmotion = (dates: readonly string[], keep: number): AshareEmotionDay[] =>
+  native()
+    .simAshareEmotion([...dates], keep)
+    .map(filledDay)
+
+// 每日数据汇总与今昨对比（Rust 侧 src/ashare/digest.rs）：百分比是 %，差值是百分点。
+
+export type AshareDigestDay = {
+  date: string
+  rising?: number | null
+  unchanged?: number | null
+  falling?: number | null
+  limitUp?: number | null
+  limitDown?: number | null
+  broken?: number | null
+  sealRate?: number | null
+  maxStreak?: number | null
+  prevLimitUpChange?: number | null
+  amount?: number | null
+  newHigh100?: number | null
+  newLow100?: number | null
+  shChange?: number | null
+  szChange?: number | null
+  cybChange?: number | null
+  emotionScore?: number | null
+  themes: { name: string; count?: number | null }[]
+  missing: string[]
+  /** 输出才有：炸板率与成交额较前日（%）。 */
+  brokenRate?: number | null
+  amountChange?: number | null
+}
+export type AshareCompareItem = {
+  key: string
+  kind: 'count' | 'percent' | 'amount' | 'score'
+  higher: 'better' | 'worse' | 'neutral'
+  today?: number | null
+  before?: number | null
+  delta?: number | null
+  ratio?: number | null
+  verdict?: 'better' | 'worse' | 'flat' | 'neutral' | null
+}
+
+const bareDay = (day: AshareDigestDay): AshareDigestDay => ({
+  ...(Object.fromEntries(
+    Object.entries(day)
+      .filter(([, v]) => typeof v !== 'number' || Number.isFinite(v))
+      .filter(([, v]) => v !== null),
+  ) as AshareDigestDay),
+  themes: day.themes.map((theme) => (theme.count == null ? { name: theme.name } : theme)),
+})
+
+export const ashareDailyDigest = (history: readonly AshareDigestDay[], end: string, keep: number) =>
+  native().ashareDailyDigest(history.map(bareDay), end, keep)
+export const ashareCloseCompare = (history: readonly AshareDigestDay[], end: string) =>
+  native().ashareCloseCompare(history.map(bareDay), end)

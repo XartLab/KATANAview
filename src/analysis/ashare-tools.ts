@@ -22,6 +22,7 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnCloseCompare, cnDailyDigest } from './digest-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnBoardStrength } from './board-strength-tool'
@@ -2239,7 +2240,8 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-sentiment-history',
     () => t`情绪走势`,
-    () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
+    () =>
+      t`逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因`,
     cnSentimentHistory,
   ),
   tool(
@@ -2281,6 +2283,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`3、10、30 日偏离值离交易所异常波动阈值多近：已触发、边缘、观察；点一行联动`,
     cnAbnormalEdge,
     { intent: 'ranking' },
+  ),
+  tool(
+    'cn-daily-digest',
+    () => t`每日数据汇总`,
+    () =>
+      t`一个交易日一行：涨跌家数、涨停跌停、炸板率、连板、赚钱效应、成交额与较前日、百日新高新低、三大指数、温度、前三题材；点题材看个股，可导出通达信板块`,
+    cnDailyDigest,
+  ),
+  tool(
+    'cn-close-compare',
+    () => t`今昨对比`,
+    () => t`今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏`,
+    cnCloseCompare,
   ),
   tool(
     'cn-similar-days',

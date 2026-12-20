@@ -52,14 +52,17 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.financials', { symbol: '600519.XSHG' }],
 ]
 
-// 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
+// 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
 // 它们的取数与报错在 history.test.ts 测。
 const ARCHIVE_BASED = [
   'cn.periodRank',
   'cn.rps',
   'cn.newHigh',
+  'cn.emotionStocks',
   'cn.boardMembers',
   'cn.sentimentHistory',
+  'cn.dailyDigest',
+  'cn.closeCompare',
   // 大盘指标与趋势强度（#2654）：往日与走势要本机存档，取数在 market-trend.test.ts 测。
   'cn.marketStats',
   'cn.marketTrend',

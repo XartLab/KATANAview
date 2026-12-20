@@ -920,58 +920,6 @@ pub fn sim_ashare_minutes(symbol: String, dates: Vec<String>) -> napi::Result<Na
     })
 }
 
-// ---- 两市预测成交（ashare/turnover.rs） ----
-
-use crate::ashare::turnover;
-
-#[napi(object)]
-pub struct NativeCumPoint {
-    pub clock: String,
-    pub cum: f64,
-}
-
-#[napi(object)]
-pub struct NativeCumDay {
-    pub date: String,
-    pub points: Vec<NativeCumPoint>,
-}
-
-#[napi(object)]
-pub struct NativeTurnoverRow {
-    pub clock: String,
-    pub cum_amount: f64,
-    pub ratio: Option<f64>,
-    pub projected: Option<f64>,
-    pub profile_days: u32,
-    pub status: String,
-    pub prev_total: Option<f64>,
-}
-
-fn cum_points(points: Vec<NativeCumPoint>) -> Vec<turnover::CumPoint> {
-    points
-        .into_iter()
-        .map(|p| turnover::CumPoint {
-            clock: p.clock,
-            cum: p.cum,
-        })
-        .collect()
-}
-
-fn cum_day(day: NativeCumDay) -> turnover::CumDay {
-    turnover::CumDay {
-        date: day.date,
-        points: cum_points(day.points),
-    }
-}
-
-/// 两个品种的分钟累计按「HH:MM」相加（沪 + 深 = 两市），只留两边都有的分钟。
-#[napi]
-pub fn ashare_sum_by_clock(a: Vec<NativeCumPoint>, b: Vec<NativeCumPoint>) -> Vec<NativeCumPoint> {
-    turnover::sum_by_clock(&cum_points(a), &cum_points(b))
-        .into_iter()
-        .map(|p| NativeCumPoint {
-            clock: p.clock,
-            cum: p.cum,
 // ---- 封板盘口（ashare/seal.rs）：真实源与模拟源共用，服务按五档快照调 ----
 
 use crate::ashare::seal;
@@ -1109,22 +1057,6 @@ fn levels(levels: Vec<NativeSealLevel>) -> Vec<seal::Level> {
         .collect()
 }
 
-/// 所选那天每个已有的分钟一行：r(t)、预测全天、状态。节奏只用 history 里严格早于这天的。
-#[napi]
-pub fn ashare_turnover_projection(today: NativeCumDay, history: Vec<NativeCumDay>) -> Vec<NativeTurnoverRow> {
-    let history: Vec<turnover::CumDay> = history.into_iter().map(cum_day).collect();
-    turnover::rows(&cum_day(today), &history)
-        .into_iter()
-        .map(|row| NativeTurnoverRow {
-            clock: row.clock,
-            cum_amount: row.cum,
-            ratio: row.projection.ratio,
-            projected: row.projection.projected,
-            profile_days: row.projection.days as u32,
-            status: row.projection.status.as_str().to_string(),
-            prev_total: row.prev_total,
-        })
-        .collect()
 fn seal_input(input: NativeSealInput) -> napi::Result<seal::Input> {
     Ok(seal::Input {
         last: input.last.filter(|v| v.is_finite()),
@@ -1240,4 +1172,333 @@ impl NativeSealTracker {
                 .collect(),
         })
     }
+}
+
+// ---- 两市预测成交（ashare/turnover.rs） ----
+
+use crate::ashare::turnover;
+
+#[napi(object)]
+pub struct NativeCumPoint {
+    pub clock: String,
+    pub cum: f64,
+}
+
+#[napi(object)]
+pub struct NativeCumDay {
+    pub date: String,
+    pub points: Vec<NativeCumPoint>,
+}
+
+#[napi(object)]
+pub struct NativeTurnoverRow {
+    pub clock: String,
+    pub cum_amount: f64,
+    pub ratio: Option<f64>,
+    pub projected: Option<f64>,
+    pub profile_days: u32,
+    pub status: String,
+    pub prev_total: Option<f64>,
+}
+
+fn cum_points(points: Vec<NativeCumPoint>) -> Vec<turnover::CumPoint> {
+    points
+        .into_iter()
+        .map(|p| turnover::CumPoint {
+            clock: p.clock,
+            cum: p.cum,
+        })
+        .collect()
+}
+
+fn cum_day(day: NativeCumDay) -> turnover::CumDay {
+    turnover::CumDay {
+        date: day.date,
+        points: cum_points(day.points),
+    }
+}
+
+/// 两个品种的分钟累计按「HH:MM」相加（沪 + 深 = 两市），只留两边都有的分钟。
+#[napi]
+pub fn ashare_sum_by_clock(a: Vec<NativeCumPoint>, b: Vec<NativeCumPoint>) -> Vec<NativeCumPoint> {
+    turnover::sum_by_clock(&cum_points(a), &cum_points(b))
+        .into_iter()
+        .map(|p| NativeCumPoint {
+            clock: p.clock,
+            cum: p.cum,
+        })
+        .collect()
+}
+
+/// 所选那天每个已有的分钟一行：r(t)、预测全天、状态。节奏只用 history 里严格早于这天的。
+#[napi]
+pub fn ashare_turnover_projection(today: NativeCumDay, history: Vec<NativeCumDay>) -> Vec<NativeTurnoverRow> {
+    let history: Vec<turnover::CumDay> = history.into_iter().map(cum_day).collect();
+    turnover::rows(&cum_day(today), &history)
+        .into_iter()
+        .map(|row| NativeTurnoverRow {
+            clock: row.clock,
+            cum_amount: row.cum,
+            ratio: row.projection.ratio,
+            projected: row.projection.projected,
+            profile_days: row.projection.days as u32,
+            status: row.projection.status.as_str().to_string(),
+            prev_total: row.prev_total,
+        })
+        .collect()
+}
+
+// ---- 情绪曲线（ashare/emotion.rs） ----
+
+use crate::ashare::emotion;
+
+#[napi(object)]
+pub struct NativeEmotionBar {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub limit_percent: Option<f64>,
+    pub limit_up: f64,
+    pub limit_down: f64,
+    pub prev_close: Option<f64>,
+    pub high: Option<f64>,
+    pub low: Option<f64>,
+    pub close: Option<f64>,
+    pub prev_streak: Option<u32>,
+}
+
+#[napi(object)]
+pub struct NativeEmotionMember {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub limit_percent: f64,
+    pub change_percent: f64,
+    pub drawdown_percent: f64,
+    pub rebound_percent: f64,
+    pub prev_streak: Option<u32>,
+    pub big_loss: bool,
+    pub big_gain: bool,
+    pub limit_down_close: bool,
+    pub limit_up_close: bool,
+}
+
+#[napi(object)]
+pub struct NativeEmotionDay {
+    pub date: Option<String>,
+    pub latest_height: Option<u32>,
+    pub big_loss: u32,
+    pub big_gain: u32,
+    pub pressure_height: Option<u32>,
+    pub members: Vec<NativeEmotionMember>,
+}
+
+fn emotion_out(date: Option<String>, day: emotion::Day) -> NativeEmotionDay {
+    NativeEmotionDay {
+        date,
+        latest_height: day.latest_height,
+        big_loss: day.big_loss,
+        big_gain: day.big_gain,
+        pressure_height: day.pressure_height,
+        members: day
+            .members
+            .into_iter()
+            .map(|m| NativeEmotionMember {
+                symbol: m.symbol,
+                name: m.name,
+                board: m.board,
+                limit_percent: m.limit_percent,
+                change_percent: m.change_percent,
+                drawdown_percent: m.drawdown_percent,
+                rebound_percent: m.rebound_percent,
+                prev_streak: m.prev_streak,
+                big_loss: m.big_loss,
+                big_gain: m.big_gain,
+                limit_down_close: m.limit_down_close,
+                limit_up_close: m.limit_up_close,
+            })
+            .collect(),
+    }
+}
+
+/// 一天的情绪曲线：全市场日线（涨跌幅限制与涨跌停价由调用方按规则表给）加昨日连板。
+#[napi]
+pub fn ashare_emotion_day(
+    rows: Vec<NativeEmotionBar>,
+    loss_ratio: Option<f64>,
+    gain_ratio: Option<f64>,
+) -> NativeEmotionDay {
+    let rows: Vec<emotion::Bar> = rows
+        .into_iter()
+        .map(|r| emotion::Bar {
+            symbol: r.symbol,
+            name: r.name,
+            board: r.board,
+            limit_percent: r.limit_percent,
+            limit_up: r.limit_up,
+            limit_down: r.limit_down,
+            prev_close: r.prev_close,
+            high: r.high,
+            low: r.low,
+            close: r.close,
+            prev_streak: r.prev_streak,
+        })
+        .collect();
+    let day = emotion::day(
+        &rows,
+        loss_ratio.unwrap_or(emotion::DEFAULT_RATIO),
+        gain_ratio.unwrap_or(emotion::DEFAULT_RATIO),
+    );
+    emotion_out(None, day)
+}
+
+/// 模拟全市场最后 `keep` 天的情绪曲线，从早到晚。
+#[napi]
+pub fn sim_ashare_emotion(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativeEmotionDay>> {
+    Ok(crate::ashare::sim::emotion(&dates, keep as usize)?
+        .into_iter()
+        .map(|(date, day)| emotion_out(Some(date), day))
+        .collect())
+}
+
+// ---- 每日数据汇总与今昨对比（ashare/digest.rs） ----
+
+use crate::ashare::digest;
+
+#[napi(object)]
+pub struct NativeDigestTheme {
+    pub name: String,
+    pub count: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeDigestDay {
+    pub date: String,
+    pub rising: Option<f64>,
+    pub unchanged: Option<f64>,
+    pub falling: Option<f64>,
+    pub limit_up: Option<f64>,
+    pub limit_down: Option<f64>,
+    pub broken: Option<f64>,
+    pub seal_rate: Option<f64>,
+    pub max_streak: Option<f64>,
+    pub prev_limit_up_change: Option<f64>,
+    pub amount: Option<f64>,
+    pub new_high100: Option<f64>,
+    pub new_low100: Option<f64>,
+    pub sh_change: Option<f64>,
+    pub sz_change: Option<f64>,
+    pub cyb_change: Option<f64>,
+    pub emotion_score: Option<f64>,
+    pub themes: Vec<NativeDigestTheme>,
+    pub missing: Vec<String>,
+    pub broken_rate: Option<f64>,
+    pub amount_change: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeCompareItem {
+    pub key: String,
+    pub kind: String,
+    pub higher: String,
+    pub today: Option<f64>,
+    pub before: Option<f64>,
+    pub delta: Option<f64>,
+    pub ratio: Option<f64>,
+    pub verdict: Option<String>,
+}
+
+fn digest_in(d: NativeDigestDay) -> digest::DayInput {
+    digest::DayInput {
+        date: d.date,
+        rising: d.rising,
+        unchanged: d.unchanged,
+        falling: d.falling,
+        limit_up: d.limit_up,
+        limit_down: d.limit_down,
+        broken: d.broken,
+        seal_rate: d.seal_rate,
+        max_streak: d.max_streak,
+        prev_limit_up_change: d.prev_limit_up_change,
+        amount: d.amount,
+        new_high100: d.new_high100,
+        new_low100: d.new_low100,
+        sh_change: d.sh_change,
+        sz_change: d.sz_change,
+        cyb_change: d.cyb_change,
+        emotion_score: d.emotion_score,
+        themes: d.themes.into_iter().map(|t| (t.name, t.count)).collect(),
+        missing: d.missing,
+    }
+}
+
+fn digest_out(row: digest::DigestRow) -> NativeDigestDay {
+    let d = row.day;
+    NativeDigestDay {
+        date: d.date,
+        rising: d.rising,
+        unchanged: d.unchanged,
+        falling: d.falling,
+        limit_up: d.limit_up,
+        limit_down: d.limit_down,
+        broken: d.broken,
+        seal_rate: d.seal_rate,
+        max_streak: d.max_streak,
+        prev_limit_up_change: d.prev_limit_up_change,
+        amount: d.amount,
+        new_high100: d.new_high100,
+        new_low100: d.new_low100,
+        sh_change: d.sh_change,
+        sz_change: d.sz_change,
+        cyb_change: d.cyb_change,
+        emotion_score: d.emotion_score,
+        themes: d
+            .themes
+            .into_iter()
+            .map(|(name, count)| NativeDigestTheme { name, count })
+            .collect(),
+        missing: d.missing,
+        broken_rate: row.broken_rate,
+        amount_change: row.amount_change,
+    }
+}
+
+/// 每日数据汇总：到 end 为止最后 keep 行，从早到晚（多给 end 之前一天算「较前日」）。
+#[napi]
+pub fn ashare_daily_digest(history: Vec<NativeDigestDay>, end: String, keep: u32) -> Vec<NativeDigestDay> {
+    let history: Vec<digest::DayInput> = history.into_iter().map(digest_in).collect();
+    digest::rows(&history, &end, keep as usize)
+        .into_iter()
+        .map(digest_out)
+        .collect()
+}
+
+/// 今昨对比：history 里到 end 为止的最后两天比 12 项。
+#[napi]
+pub fn ashare_close_compare(history: Vec<NativeDigestDay>, end: String) -> Vec<NativeCompareItem> {
+    let history: Vec<digest::DayInput> = history.into_iter().map(digest_in).collect();
+    let rows = digest::rows(&history, &end, 2);
+    let (today, before) = match rows.len() {
+        0 => (None, None),
+        1 => (rows.last(), None),
+        _ => (rows.last(), rows.first()),
+    };
+    digest::compare(today, before)
+        .into_iter()
+        .map(|item| NativeCompareItem {
+            key: item.key.to_string(),
+            kind: item.kind.as_str().to_string(),
+            higher: match item.higher {
+                digest::Higher::Better => "better",
+                digest::Higher::Worse => "worse",
+                digest::Higher::Neutral => "neutral",
+            }
+            .to_string(),
+            today: item.today,
+            before: item.before,
+            delta: item.delta,
+            ratio: item.ratio,
+            verdict: item.verdict.map(|v| v.as_str().to_string()),
+        })
+        .collect()
 }

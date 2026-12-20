@@ -62,6 +62,8 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  'cn.emotionStocks': { trust: 'platform', name: msg`情绪曲线明细` },
+  'cn.dailyDigest': { trust: 'platform', name: msg`每日数据汇总` },
   // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。
   'cn.marketStats': { trust: 'platform', name: msg`大盘指标` },
   'cn.marketTrend': { trust: 'platform', name: msg`趋势强度` },
