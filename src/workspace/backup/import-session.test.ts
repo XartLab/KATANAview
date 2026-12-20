@@ -1,0 +1,367 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { createLedger, createMemoryPort, type Trade } from '@katanaview/ledger'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import type { Task, TaskInput } from '../../connections/sources/tasks'
+import type { PackEntry } from '../../connections/service/packs'
+import { createFakeAlertService } from '../../connections/service/test-alert-service'
+import { activateLocale } from '../../i18n/i18n'
+import { alertActionResult } from '../../panels/kit/alerts/alert-result'
+import { workspaceName } from '../../panels/kit/workspace-name'
+import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
+import { createConsoleController } from '../store'
+import type { BackupServices } from './backup-sources'
+import { CATEGORY_IDS } from './backup-format'
+import { loadBatches } from './import-batches'
+import { commitImport, createBackup, previewImport, revertBatch, type Context } from './import-session'
+
+// 备份 → 换一台空的本机 → 导入同一个包 → 东西都回来；再导一次是冲突；按批次撤回只撤那一批（#2925）。
+// 用真的控制器（存储在内存里）与真的台账（内存库）；本机服务那几类换成内存里的假服务（任务），监控在这里「没有」（同测试车道）。
+
+beforeAll(() => activateLocale('zh-CN'))
+
+const memory = (): StoragePort => {
+  const data = new Map<string, string>()
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
+}
+
+function fakeTasks() {
+  const tasks: Task[] = []
+  let n = 0
+  return {
+    tasks,
+    list: () => Promise.resolve({ tasks: structuredClone(tasks), runs: [] }),
+    create: (input: TaskInput) => {
+      const task: Task = { ...structuredClone(input), id: `t${++n}`, createdAt: n }
+      tasks.push(task)
+      return Promise.resolve({ ok: true as const, value: task })
+    },
+    update: (id: string, input: TaskInput) => {
+      const index = tasks.findIndex((task) => task.id === id)
+      if (index < 0) return Promise.resolve({ ok: false as const, status: 404 })
+      tasks[index] = { ...tasks[index], ...structuredClone(input) }
+      return Promise.resolve({ ok: true as const, value: tasks[index] })
+    },
+    remove: (id: string) => {
+      const index = tasks.findIndex((task) => task.id === id)
+      if (index >= 0) tasks.splice(index, 1)
+      return Promise.resolve(index >= 0 ? { ok: true as const, value: true } : { ok: false as const, status: 404 })
+    },
+  }
+}
+
+type Machine = Context & {
+  tasks: ReturnType<typeof fakeTasks>
+  alerts: ReturnType<typeof createFakeAlertService>
+  packs: { packs: PackEntry[] }
+}
+
+const fakeSecrets: BackupServices['secrets'] = {
+  export: () => Promise.resolve({ ok: false, error: 'offline' }),
+  inspect: () => Promise.resolve({ ok: false, error: 'offline' }),
+  apply: () => Promise.resolve({ ok: false, error: 'offline' }),
+  undo: () => Promise.resolve({ ok: false, error: 'offline' }),
+}
+
+async function machine(): Promise<Machine> {
+  const packs = {
+    revision: 1,
+    installable: true,
+    packs: [] as PackEntry[],
+    items: {},
+  }
+  const storage = memory()
+  storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+  const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+  await ledger.ready
+  const controller = createConsoleController(storage, ledger)
+  const tasks = fakeTasks()
+  const alerts = createFakeAlertService(() => 1)
+  const services: BackupServices = {
+    alerts: {
+      book: () => Promise.resolve(alerts.book),
+      act: async (_controller, action) => {
+        const reply = await alerts.act(action)
+        if (!reply.ok) return { ok: false, message: reply.error }
+        return alertActionResult(reply.value as Parameters<typeof alertActionResult>[0])
+      },
+    },
+    tasks: tasks as unknown as BackupServices['tasks'],
+    monitor: {
+      viewOrAbsent: () => Promise.resolve('absent' as const),
+      addRule: () => Promise.resolve({ ok: false as const, error: 'absent' }),
+      removeRule: () => Promise.resolve({ ok: false as const, error: 'absent' }),
+    },
+    secrets: fakeSecrets,
+    packs: () => Promise.resolve(packs),
+    sources: () => null,
+    sourcesChanged: () => {},
+  }
+  return { controller, services, storage, tasks, alerts, packs }
+}
+
+const TASK: TaskInput = {
+  name: '盘后复盘',
+  prompt: '收盘后写复盘',
+  credential: null,
+  tools: [],
+  writes: false,
+  trigger: { kind: 'afterClose' },
+  missed: 'skip',
+  caps: { maxSteps: 8, maxTokens: 20000, maxDurationSec: 300 },
+  enabled: true,
+}
+
+async function seeded() {
+  const source = await machine()
+  const { controller } = source
+  const id = controller.createWorkspace('ws-review')!
+  controller.renameWorkspaceTab(id, '复盘台')
+  controller.setConfirmAbove('5000')
+  const list = controller.store.state.prefs.watchlists[0].id
+  controller.watchlistAction({ type: 'add', list, symbols: ['600519.XSHG', '300750.XSHE'] })
+  await source.services.alerts.act(controller, {
+    type: 'create',
+    symbol: '600519.XSHG',
+    condition: 'above',
+    price: 1800,
+  })
+  await source.services.tasks.create(TASK)
+  const account = controller.ledgerAction({
+    type: 'account.create',
+    name: '券商导入',
+    currency: 'CNY',
+    source: 'import',
+  })
+  controller.ledgerAction(
+    {
+      type: 'import.commit',
+      account: account.ok ? account.id! : '',
+      rows: [
+        { instrument: '600519@xshg', side: 'buy', qty: '100', price: '1700', time: Date.UTC(2026, 10, 2, 2) },
+        { instrument: '600519@xshg', side: 'sell', qty: '100', price: '1750', time: Date.UTC(2026, 10, 3, 2) },
+      ],
+      file: { name: 'broker.csv', rows: 2, profile: 'generic', timeZone: 'UTC' },
+      instruments: [{ ref: '600519@xshg', kind: 'stock', base: '600519', quote: 'CNY' }],
+    },
+    'import',
+  )
+  return source
+}
+
+const liveTrades = (context: Context) =>
+  (context.controller.ledger.queryAll({ kind: 'trades' }) as Trade[]).filter((trade) => trade.deletedAt === null)
+const names = (context: Context) => context.controller.store.state.workspace.workspaces.map(workspaceName)
+
+describe('备份与导入中心', () => {
+  it('备份 → 空的本机导入同一个包：工作区、自选、告警、任务、台账都回来；撤回这一批又都没了', async () => {
+    const source = await seeded()
+    const all = CATEGORY_IDS.filter((id) => id !== 'secrets')
+    const backup = await createBackup(source, all, Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    // 监控在这台本机上没有（同测试车道）：那一类不进包
+    expect(backup.missing).toEqual([{ id: 'monitorRules' }, { id: 'sources' }])
+    expect(backup.counts).toEqual([
+      { id: 'workspaces', count: 2 },
+      { id: 'prefs', count: 7 },
+      { id: 'watchlists', count: 1 },
+      { id: 'alerts', count: 1 },
+      { id: 'tasks', count: 1 },
+      { id: 'extensions', count: 0 },
+      { id: 'ledger', count: 1 },
+    ])
+
+    const target = await machine()
+    const shown = await previewImport(target, 'katana-backup.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    // 预览不写任何东西
+    expect(names(target)).toEqual(['工作区 1'])
+    expect(target.tasks.tasks).toEqual([])
+    const counts = Object.fromEntries(shown.preview.categories.map((item) => [item.id, item.counts]))
+    expect(counts).toEqual({
+      // 两边都有一个自动名「工作区 1」的工作区：同名，算冲突
+      workspaces: { added: 1, conflicts: 1, skipped: 0 },
+      // 默认的那张「自选」同名、内容不同：冲突
+      watchlists: { added: 0, conflicts: 1, skipped: 0 },
+      alerts: { added: 1, conflicts: 0, skipped: 0 },
+      tasks: { added: 1, conflicts: 0, skipped: 0 },
+      ledger: { added: 1, conflicts: 0, skipped: 0 },
+      // 空的本机没存过偏好：七组都是新增
+      prefs: { added: 7, conflicts: 0, skipped: 0 },
+      extensions: { added: 0, conflicts: 0, skipped: 0 },
+    })
+
+    // 本机那张默认的「自选」是空的：不用选，默认就换成导入的
+    const { batch } = await commitImport(target, shown.preview, {}, 1000)
+    expect(batch.failed).toEqual([])
+    expect(names(target)).toEqual(['工作区 1', '复盘台'])
+    expect(
+      target.controller.store.state.prefs.watchlists[0].items.map((item) => (item.type === 'symbol' ? item.ref : '')),
+    ).toEqual(['600519.XSHG', '300750.XSHE'])
+    expect(target.alerts.book.alerts).toMatchObject([{ symbol: '600519.XSHG', price: 1800 }])
+    expect(target.tasks.tasks).toMatchObject([{ name: '盘后复盘', trigger: { kind: 'afterClose' } }])
+    expect(liveTrades(target)).toHaveLength(2)
+    expect(target.controller.store.state.prefs.confirmAbove).toBe('5000')
+    expect(loadBatches(target.storage).map((item) => item.id)).toEqual([batch.id])
+
+    const reverted = await revertBatch(target, batch.id, 2000)
+    expect(reverted?.revertFailed).toEqual([])
+    expect(names(target)).toEqual(['工作区 1'])
+    // 换掉的那张列表换回原样（默认的空列表）
+    expect(target.controller.store.state.prefs.watchlists[0].items).toEqual([])
+    expect(target.alerts.book.alerts).toEqual([])
+    expect(target.tasks.tasks).toEqual([])
+    expect(target.controller.store.state.prefs.confirmAbove).toBe('')
+    // 台账：成交撤掉（行还在，盖了删除时刻），这一批建的账户归档
+    expect(liveTrades(target)).toHaveLength(0)
+    expect(loadBatches(target.storage)[0].revertedAt).toBe(2000)
+    // 撤过的不再撤
+    expect(await revertBatch(target, batch.id, 3000)).toBeNull()
+  })
+
+  it('同一个包导第二次：内容一样的跳过，同名的冲突逐条选；「两个都留」另起名字', async () => {
+    const source = await seeded()
+    const backup = await createBackup(source, ['workspaces', 'alerts', 'tasks'], Date.UTC(2026, 11, 7), {
+      appVersion: 'test',
+    })
+    const target = await machine()
+    const first = await previewImport(target, 'a.zip', backup.zip)
+    if (!first.ok) throw new Error(first.reason)
+    await commitImport(target, first.preview, {}, 1)
+    const again = await previewImport(target, 'a.zip', backup.zip)
+    if (!again.ok) throw new Error(again.reason)
+    const counts = Object.fromEntries(again.preview.categories.map((item) => [item.id, item.counts]))
+    expect(counts).toEqual({
+      workspaces: { added: 0, conflicts: 2, skipped: 0 },
+      alerts: { added: 0, conflicts: 0, skipped: 1 },
+      tasks: { added: 0, conflicts: 0, skipped: 1 },
+    })
+    const review = again.preview.categories[0].rows.find((row) => row.label === '复盘台')!
+    const { batch } = await commitImport(target, again.preview, { [review.id]: 'both' }, 2)
+    expect(batch.entries).toMatchObject([{ category: 'workspaces', op: 'created', label: '复盘台 (2)' }])
+    expect(names(target)).toEqual(['工作区 1', '复盘台', '复盘台 (2)'])
+  })
+
+  it('哈希对不上的包：坏的那一类不导，别的照常', async () => {
+    const source = await seeded()
+    const backup = await createBackup(source, ['alerts', 'tasks'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const { unzipSync, zipSync, strToU8 } = await import('fflate')
+    const files = unzipSync(backup.zip)
+    files['tasks.json'] = strToU8(new TextDecoder().decode(files['tasks.json']).replace('盘后复盘', '改过的'))
+    const target = await machine()
+    const shown = await previewImport(target, 'bad.zip', zipSync(files))
+    if (!shown.ok) throw new Error(shown.reason)
+    expect(shown.preview.categories.find((item) => item.id === 'tasks')!.problem).toMatchObject({
+      kind: 'hashMismatch',
+    })
+    await commitImport(target, shown.preview, {}, 1)
+    expect(target.tasks.tasks).toEqual([])
+    expect(target.alerts.book.alerts).toHaveLength(1)
+  })
+
+  it('密钥：备份要口令，包里是服务封好的信封；导入前要口令才看得到名字，口令错有说法；撤回交给服务的那一批', async () => {
+    const calls: string[] = []
+    const secrets: BackupServices['secrets'] = {
+      export: (passphrase) => {
+        calls.push(`export ${passphrase}`)
+        return Promise.resolve({
+          ok: true,
+          value: {
+            file: '{"format":"katana-secrets","version":1}',
+            count: 2,
+            envelope: { format: 'katana-secrets', version: 1 },
+          },
+        })
+      },
+      inspect: (_file, passphrase) =>
+        Promise.resolve(
+          passphrase === null
+            ? { ok: true, value: { locked: true as const } }
+            : passphrase === 'correct horse'
+              ? {
+                  ok: true,
+                  value: {
+                    items: [
+                      { name: 'source-a', state: 'new' as const },
+                      { name: 'source-b', state: 'changed' as const },
+                    ],
+                  },
+                }
+              : { ok: false, error: 'bad_passphrase' },
+        ),
+      apply: (_file, passphrase, names) => {
+        calls.push(`apply ${passphrase} ${names.join(',')}`)
+        return Promise.resolve({
+          ok: true,
+          value: { batch: 'svc-1', written: names.map((name) => ({ name, op: 'created' as const })), failed: [] },
+        })
+      },
+      undo: (batch) => {
+        calls.push(`undo ${batch}`)
+        return Promise.resolve({ ok: true, value: { restored: 1, failed: [] } })
+      },
+    }
+    const source = await machine()
+    source.services.secrets = secrets
+    const locked = await createBackup(source, ['secrets'], Date.UTC(2026, 11, 20), { appVersion: 'test' })
+    expect(locked.missing).toEqual([{ id: 'secrets' }])
+    const backup = await createBackup(source, ['secrets'], Date.UTC(2026, 11, 20), {
+      appVersion: 'test',
+      passphrase: 'correct horse',
+    })
+    expect(backup.counts).toEqual([{ id: 'secrets', count: 2 }])
+
+    const target = await machine()
+    target.services.secrets = secrets
+    const closed = await previewImport(target, 'a.zip', backup.zip)
+    if (!closed.ok) throw new Error(closed.reason)
+    expect(closed.preview.categories[0]!.problem).toEqual({ kind: 'locked' })
+    const wrong = await previewImport(target, 'a.zip', backup.zip, 'wrong horse')
+    if (!wrong.ok) throw new Error(wrong.reason)
+    expect(wrong.preview.categories[0]!.problem).toEqual({ kind: 'badPassphrase' })
+
+    const open = await previewImport(target, 'a.zip', backup.zip, 'correct horse')
+    if (!open.ok) throw new Error(open.reason)
+    expect(open.preview.categories[0]!.counts).toEqual({ added: 1, conflicts: 1, skipped: 0 })
+    const [, changed] = open.preview.categories[0]!.rows
+    // 保险箱里同一个名字只有一份：「两个都留」按保留处理
+    await commitImport(target, open.preview, { [changed!.id]: 'both' }, 1, { passphrase: 'correct horse' })
+    const { batch } = await commitImport(target, open.preview, { [changed!.id]: 'replace' }, 2, {
+      passphrase: 'correct horse',
+    })
+    expect(batch.entries).toEqual([{ category: 'secrets', op: 'secrets', ref: 'svc-1', label: 'source-a, source-b' }])
+    await revertBatch(target, batch.id, 3)
+    expect(calls).toEqual([
+      'export correct horse',
+      'apply correct horse source-a',
+      'apply correct horse source-a,source-b',
+      'undo svc-1',
+    ])
+  })
+
+  it('扩展只列清单：没装的标「要装」，不写；没勾的类不写', async () => {
+    const source = await machine()
+    source.packs.packs.push({
+      id: 'news',
+      version: '1.0.0',
+      state: 'active',
+      builtin: false,
+      name: '@acme/news',
+      markets: [],
+      permissions: { network: [], runner: [] },
+      contributes: {},
+      error: null,
+      needsConfirmation: null,
+    })
+    source.controller.setConfirmAbove('5000')
+    const backup = await createBackup(source, ['extensions', 'prefs'], Date.UTC(2026, 11, 20), { appVersion: 'test' })
+    const target = await machine()
+    const shown = await previewImport(target, 'a.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const extensions = shown.preview.categories.find((item) => item.id === 'extensions')!
+    expect(extensions.rows.map((row) => [row.label, row.state])).toEqual([
+      ['@acme/news', { status: 'skip', reason: 'install' }],
+    ])
+    const { batch } = await commitImport(target, shown.preview, {}, 1, { excluded: new Set(['prefs']) })
+    expect(batch.entries).toEqual([])
+    expect(target.controller.store.state.prefs.confirmAbove).toBe('')
+  })
+})

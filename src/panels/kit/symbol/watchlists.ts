@@ -98,6 +98,11 @@ export type WatchlistAction =
   | { type: 'favorite'; list: string; on: boolean }
   /** 给品种打旗（color 是 null 时摘旗）：先从所有旗标列表里摘掉，再加进这种颜色的列表（没有就建）。 */
   | { type: 'flag'; symbols: string[]; color: FlagColor | null }
+  /**
+   * 整张放进来（导入与备份，#2925）：同 id 的换掉，没有就加在最后。过一遍读存档的校验（decodeWatchlists），
+   * 跟别的列表撞了旗色的去掉旗（一种颜色只有一张旗标列表）。
+   */
+  | { type: 'put'; list: Watchlist }
   /** 设列表颜色（W12）；null 去掉颜色。旗标列表的颜色跟着旗，不能设。 */
   | { type: 'color'; list: string; color: ListColor | null }
 
@@ -444,6 +449,17 @@ export function applyWatchlistAction(
       if (!find(action.list)) return same(fail(t`列表不存在`))
       if (lists.length === 1) return same(fail(t`最后一个列表不能删`))
       return { lists: lists.filter((list) => list.id !== action.list), result: ok() }
+    }
+    case 'put': {
+      const decoded = decodeWatchlists([action.list])
+      const list = decoded.length === 1 && decoded[0].id === action.list.id ? decoded[0] : null
+      if (!list) return same(fail(t`列表的内容读不出`))
+      const flagTaken = list.flag && lists.some((other) => other.id !== list.id && other.flag === list.flag)
+      const { flag: _flag, ...unflagged } = list
+      const next = flagTaken ? unflagged : list
+      if (find(list.id)) return replace(list.id, next, ok(undefined, list.id))
+      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
+      return { lists: [...lists, next], result: ok(undefined, list.id) }
     }
     case 'add': {
       const list = find(action.list)
