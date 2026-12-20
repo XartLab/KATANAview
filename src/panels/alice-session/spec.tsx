@@ -3,7 +3,9 @@ import { msg, t } from '@lingui/core/macro'
 import { SquarePen } from 'lucide-react'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { PanelSpec } from '../kit/types'
-import { AliceSessionBody } from './AliceSessionBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const AliceSessionBody = lazyBody(() => import('./AliceSessionBody'), 'AliceSessionBody')
 
 // OpenAlice › 会话（#181）：跟连着的 Agent（OpenAlice，开发与测试里还有模拟 Agent）对话。功能照 OpenAlice 自己的网页对话，
 // 排版与小细节学 Claude 网站的对话界面（用户 2026-10-10 同意）。面板只记自己的会话；没有可调的设置。

@@ -9,7 +9,9 @@ import { templateEntries } from '../kit/TemplatesDialog'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { LIQUIDATION_TIERS, TRADE_TIERS } from './tl-model'
 import { DEFAULT_ROW_HEIGHT, DEFAULT_SPLIT, MAX_SPLIT, MIN_SPLIT, SECTIONS } from './tl-settings'
-import { TradesLiquidationsBody } from './TradesLiquidationsBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const TradesLiquidationsBody = lazyBody(() => import('./TradesLiquidationsBody'), 'TradesLiquidationsBody')
 
 // 成交与强平：目录里的「成交与强平」（OpenMarket Trade & Liquidations，2026-10-09 读自其用户指南）。
 // 设置照它的 T&L Settings：两段各自显示、门槛（成交、强平各四道）与倍数、两段各自的提示音；外观照表格面板共用的三组。

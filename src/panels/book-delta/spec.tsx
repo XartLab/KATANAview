@@ -8,8 +8,11 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { BookDeltaBody, bookDeltaViews } from './BookDeltaBody'
+import { bookDeltaViews } from './BookDeltaBody'
 import { PERIODS } from './book-delta-model'
+import { lazyBody } from '../kit/lazy-body'
+
+const BookDeltaBody = lazyBody(() => import('./BookDeltaBody'), 'BookDeltaBody')
 
 // 订单簿 Delta：功能照 OpenMarket 的 Order Book Delta（2026-10-08 读自其用户指南与演示视频）：
 // 时段（1 小时 / 4 小时 / 12 小时 / 1 天）、单位（币或美元）、价位合并、上下滚动与「回到中间」、点价位看直方图、品种与 Link。

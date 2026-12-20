@@ -13,7 +13,6 @@ import {
   tableSettingsTool,
 } from '../ledger-tables/ledger-tools'
 import { ExportDialog } from './ExportDialog'
-import { JournalBody } from './JournalBody'
 import {
   EXECUTIONS_SORT,
   executionsColumnSpecs,
@@ -29,6 +28,9 @@ import { FILLS_OPTIONS, PAGES } from '../ledger-tables/journal-view'
 import { BENCHMARKS, ROUND_SORT } from '../ledger-tables/nav-view'
 import { roundColumnSpecs } from '../ledger-tables/round-columns'
 import { messageText, PERIODS } from '@katanaview/ledger'
+import { lazyBody } from '../kit/lazy-body'
+
+const JournalBody = lazyBody(() => import('./JournalBody'), 'JournalBody')
 
 // 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
 // 六页：统计、交易、日志、剧本、委托、成交；顶上过滤一行。数据是台账（决策记录 0014），改动经 PanelHost.ledgerAction。

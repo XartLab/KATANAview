@@ -2,7 +2,9 @@
 import { msg } from '@lingui/core/macro'
 import { segmentTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
-import { DataPanelBody } from './DataPanelBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const DataPanelBody = lazyBody(() => import('./DataPanelBody'), 'DataPanelBody')
 
 // 数据（#2377）：本地仓库里每个数据集的来源、覆盖、缺口与最近取数，缺口旁有「重新取」；按配置接的数据源只列声明。
 // 「体检」页（#2787）：A 股日 K 自检、停牌、分钟缺口与批量重取。切页是设置 page（工具条上的分段按钮），不进设置窗（view 不在 tabs 里）。

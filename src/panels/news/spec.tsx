@@ -5,9 +5,11 @@ import { Link } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { NewsBody } from './NewsBody'
 import { NewsCopyTool } from './NewsCopyTool'
 import { DEFAULT_CATEGORIES, KEYWORD_LIMITS } from './news-model'
+import { lazyBody } from '../kit/lazy-body'
+
+const NewsBody = lazyBody(() => import('./NewsBody'), 'NewsBody')
 
 // 新闻（#2189 第 4 节）：目录「OpenMarket Panels › News」。数据只来自新闻包的 news.feed，面板是宿主里的画法；
 // 筛选条件（分类、来源、影响类型、方向、题材、标的、关键词）和「跟随品种」存在面板设置里，在列表的过滤条与工具条上改，设置页里不列。

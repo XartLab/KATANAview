@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { animate } from 'motion/react'
 import {
+  Suspense,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -218,7 +219,9 @@ function ActivePanel({
       >
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
-            <Body ctx={ctx} />
+            <Suspense fallback={null}>
+              <Body ctx={ctx} />
+            </Suspense>
           </PanelBoundary>
         </DockLayout>
       </PaneFrame>

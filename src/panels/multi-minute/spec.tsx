@@ -5,9 +5,11 @@ import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { WatchlistPicker } from '../kit/WatchlistPicker'
-import { MultiMinuteBody } from './MultiMinuteBody'
 import { COLUMN_CHOICES } from './multi-minute-model'
 import { SectionPicker } from './SectionPicker'
+import { lazyBody } from '../kit/lazy-body'
+
+const MultiMinuteBody = lazyBody(() => import('./MultiMinuteBody'), 'MultiMinuteBody')
 
 // 多股分时（#2236）：目录「面板 › 多股分时」。把一个自选列表或其中一个分组里的品种各画一格今日分时并排；点一格，联动组换到那只。
 // 出处见 multi-minute-model.ts。列表与分组在工具条上选，不进设置窗；设置窗里只有列数。
