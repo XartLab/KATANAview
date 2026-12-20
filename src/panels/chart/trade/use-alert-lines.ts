@@ -2,16 +2,18 @@
 import type { ChartApi } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef } from 'react'
+import { alertMirror } from '../../../connections/service/alerts-mirror'
+import { useAlertBook } from '../../../connections/service/use-alert-mirror'
 import { useThemeRevision } from '../../../styles/appearance'
 import { usePanelHost } from '../../kit/host'
 import { alertLineKey, alertOfLine, syncAlertLines, type AlertLine } from './alert-lines'
 import { token } from '../appearance/css-token'
 import type { ChartFeatureEnv } from '../feature-env'
 
-/** 图上的告警线（alert-lines.ts）：跟着这个品种的告警与「设置 › 告警」走；拖着松手存新价，双击打开编辑窗。 */
+/** 图上的告警线（alert-lines.ts）：跟着这个品种的告警（本机服务里的告警簿，读它的镜像）与「设置 › 告警」走；拖着松手存新价，双击打开编辑窗。 */
 export function useAlertLines({ api, symbol, ctx: { openDialog } }: ChartFeatureEnv) {
   const host = usePanelHost()
-  const alerts = useSelector(host.store, (state) => state.prefs.alerts.alerts)
+  const { alerts } = useAlertBook()
   const prefs = useSelector(host.store, (state) => state.prefs.alertPrefs)
   const theme = useThemeRevision()
   const lines = useRef(new Map<string, AlertLine>())
@@ -24,13 +26,16 @@ export function useAlertLines({ api, symbol, ctx: { openDialog } }: ChartFeature
       inactive: token('--ink-300', '#8f887a'),
     }
     syncAlertLines(lines.current, mine, chart, colors, (id, price, edge) => {
-      const result = host.alertAction({ type: 'edit', id, patch: edge === 'upper' ? { upper: price } : { price } })
-      if (result.ok) return
-      // 没存上（例：已经过了到期时间、上沿拖到了下沿下面）：线放回告警原来的价，打开编辑窗，在那里能看到为什么、改了再存。
-      const alert = host.store.get().prefs.alerts.alerts.find((item) => item.id === id)
-      const back = edge === 'upper' ? alert?.upper : alert?.price
-      if (back != null) lines.current.get(alertLineKey(id, edge))?.line.applyOptions({ price: back })
-      openDialog(edge === 'upper' ? { type: 'alert', id } : { type: 'alert', id, price })
+      void host
+        .alertAction({ type: 'edit', id, patch: edge === 'upper' ? { upper: price } : { price } })
+        .then((result) => {
+          if (result.ok) return
+          // 没存上（例：已经过了到期时间、上沿拖到了下沿下面、连不上本机服务）：线放回告警原来的价，打开编辑窗，在那里能看到为什么、改了再存。
+          const alert = alertMirror.get().book.alerts.find((item) => item.id === id)
+          const back = edge === 'upper' ? alert?.upper : alert?.price
+          if (back != null) lines.current.get(alertLineKey(id, edge))?.line.applyOptions({ price: back })
+          openDialog(edge === 'upper' ? { type: 'alert', id } : { type: 'alert', id, price })
+        })
     })
   })
   useEffect(() => {

@@ -2092,17 +2092,8 @@ msgstr "0 个合约"
 msgid "09:20 后新增"
 msgstr "09:20 后新增"
 
-#: src/shell/alerts/alert-form.ts
-msgid "1 周"
-msgstr "1 周"
-
-#: src/shell/alerts/alert-form.ts
-msgid "1 天"
-msgstr "1 天"
-
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
-#: src/shell/alerts/alert-form.ts
 msgid "1 小时"
 msgstr "1 小时"
 
@@ -2220,10 +2211,6 @@ msgstr "3、10、30 日偏离值离交易所异常波动阈值多近：已触发
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3×3"
 msgstr "3×3"
-
-#: src/shell/alerts/alert-form.ts
-msgid "30 天"
-msgstr "30 天"
 
 #: src/analysis/history-tools.ts
 msgid "30 日"
@@ -4530,11 +4517,6 @@ msgstr "不再询问的期限"
 msgid "不分组"
 msgstr "不分组"
 
-#. placeholder {0}: formatDayMinute(keep)
-#: src/shell/alerts/AlertDialog.tsx
-msgid "不变（{0} 到期）"
-msgstr "不变（{0} 到期）"
-
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不可判定"
@@ -4751,7 +4733,7 @@ msgstr "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgid "不载入"
 msgstr "不载入"
 
-#: src/shell/alerts/alert-form.ts
+#: src/shell/alerts/AlertDialog.tsx
 msgid "不过期"
 msgstr "不过期"
 
@@ -5531,8 +5513,8 @@ msgstr "价格提醒：{type}"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。"
-msgstr "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。"
+msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
+msgstr "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -6932,6 +6914,10 @@ msgstr "到期"
 msgid "alerts.draft.expiryPast"
 msgstr "到期时间要在现在之后"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "到期的日期不对"
+msgstr "到期的日期不对"
+
 #: src/analysis/RawDataView.tsx
 msgid "刷新周期"
 msgstr "刷新周期"
@@ -8124,6 +8110,10 @@ msgctxt "tooltip"
 msgid "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
 msgstr "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
 
+#: src/connections/service/alerts-mirror.ts
+msgid "告警由本机服务判断，现在连不上"
+msgstr "告警由本机服务判断，现在连不上"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.W"
@@ -8719,7 +8709,6 @@ msgid "ledger.backup.formatMismatch"
 msgstr "备份的格式版本是 {version}，这份代码读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移"
 
 #: src/ledger/csv.ts
-#: src/shell/alerts/AlertDialog.tsx
 msgid "备注"
 msgstr "备注"
 
@@ -10984,11 +10973,6 @@ msgstr "成分下限（只）"
 msgid "成分拆解"
 msgstr "成分拆解"
 
-#: src/shell/alerts/AlertDialog.tsx
-msgctxt "tooltip"
-msgid "成立期间每分钟一次"
-msgstr "成立期间每分钟一次"
-
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "我改过的"
 msgstr "我改过的"
@@ -13143,6 +13127,10 @@ msgstr "本机服务没有回应"
 msgid "本机服务没有打招呼"
 msgstr "本机服务没有打招呼"
 
+#: src/workspace/store.ts
+msgid "本机服务没有接受这次修改"
+msgstr "本机服务没有接受这次修改"
+
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 msgstr "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
@@ -13159,6 +13147,11 @@ msgstr "本机服务没有答回来"
 #: src/shell/settings/McpTokens.tsx
 msgid "本机服务没有答复。"
 msgstr "本机服务没有答复。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/monitor/service.ts
+msgid "service.alerts.noSource"
+msgstr "本机服务没有这个品种的行情源，没法判断"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机服务没有这个数据源"
@@ -14216,11 +14209,6 @@ msgctxt "tooltip"
 msgid "每次都触发"
 msgstr "每次都触发"
 
-#: src/shell/alerts/AlertDialog.tsx
-msgctxt "tooltip"
-msgid "每次都触发，最多每分钟一次"
-msgstr "每次都触发，最多每分钟一次"
-
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
@@ -15112,6 +15100,10 @@ msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "海外"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "消息"
+msgstr "消息"
 
 #: src/analysis/view-switch.ts
 msgid "消息流"

@@ -7,29 +7,25 @@ import {
   type AlertRule,
   type PriceAlert,
 } from '@katanaview/alerts'
-import { msg } from '@lingui/core/macro'
 import { WINDOWS } from '../../panels/kit/alerts/alerts'
+import { parseDateTime, toInputs } from '../../panels/chart/timeframe/go-to-date'
 import type { ShellDialog } from '../../panels/kit/types'
+import type { DisplayZone } from '../../time/zone'
 
 // 建 / 改告警窗（AlertDialog）的表单逻辑：草稿怎么填、条件怎么自动选、到期怎么换成时刻、价格的步进。
+// 字段与顺序照 TradingView 的创建提醒窗：品种、条件、触发（仅一次 / 每次）、到期（一个日期，或不过期）、消息。
 // 价格、条件用户没动过时跟着现价走：打开窗口时现价可能还没到、或者是目录里拉来的旧价，实时价到了要跟上。
 // 通道类、移动类（#535）：换过去的那一刻按当时的现价填好上下沿或幅度，之后不再跟。
 
 export type AlertTarget = Extract<ShellDialog, { type: 'alert' }>
 
-const HOUR = 3_600_000
 const DEFAULT_WINDOW = WINDOWS[3][0]
-export const EXPIRIES = [
-  ['never', msg`不过期`],
-  ['1h', msg`1 小时`],
-  ['1d', msg`1 天`],
-  ['1w', msg`1 周`],
-  ['30d', msg`30 天`],
-] as const
-const EXPIRY_MS: Record<string, number> = { '1h': HOUR, '1d': 24 * HOUR, '1w': 7 * 24 * HOUR, '30d': 30 * 24 * HOUR }
+/** 把「不过期」关掉时先填的到期：从现在起 30 天。起步值（待定）：沿用原来到期选项里最长的一档，TradingView 的帮助页没写默认到期。 */
+export const DEFAULT_EXPIRY_MS = 30 * 24 * 3_600_000
 
 /**
- * priceSet / conditionSet：是给定的或用户改过的；没有的话跟着现价走。expiry 'keep' 是改的时候不动原来的到期时间。
+ * priceSet / conditionSet：是给定的或用户改过的；没有的话跟着现价走。
+ * 到期：expiryOpen 是「不过期」；关掉时 expiryDate / expiryTime 是显示时区里的日期与时刻。改的时候没碰到期（expiryTouched 是 false）就不动原来的到期时间。
  * price 是价位或通道下沿；upper 是通道上沿，amount 是上涨下跌的幅度，没换到那一类之前是 null。
  */
 export type AlertDraft = {
@@ -41,7 +37,10 @@ export type AlertDraft = {
   amount: number | null
   window: number
   repeat: AlertRepeat
-  expiry: string
+  expiryOpen: boolean
+  expiryDate: string
+  expiryTime: string
+  expiryTouched: boolean
   note: string
 }
 
@@ -49,8 +48,9 @@ export type AlertDraft = {
 export const autoCondition = (price: number, last: number | null): AlertCondition =>
   last !== null && price < last ? 'below' : 'above'
 
-export function initialDraft(target: AlertTarget, editing: PriceAlert | null): AlertDraft {
+export function initialDraft(target: AlertTarget, editing: PriceAlert | null, zone: DisplayZone): AlertDraft {
   if (editing) {
+    const expiry = editing.expiresAt === null ? null : toInputs(editing.expiresAt, zone)
     const move = conditionKind(editing.condition) === 'move'
     return {
       condition: editing.condition,
@@ -61,7 +61,10 @@ export function initialDraft(target: AlertTarget, editing: PriceAlert | null): A
       amount: move ? editing.price : null,
       window: editing.window ?? DEFAULT_WINDOW,
       repeat: editing.repeat,
-      expiry: editing.expiresAt === null ? 'never' : 'keep',
+      expiryOpen: expiry === null,
+      expiryDate: expiry?.date ?? '',
+      expiryTime: expiry?.time ?? '',
+      expiryTouched: false,
       note: editing.note,
     }
   }
@@ -74,7 +77,10 @@ export function initialDraft(target: AlertTarget, editing: PriceAlert | null): A
     amount: null,
     window: DEFAULT_WINDOW,
     repeat: 'once',
-    expiry: 'never',
+    expiryOpen: true,
+    expiryDate: '',
+    expiryTime: '',
+    expiryTouched: false,
     note: '',
   }
 }
@@ -95,10 +101,25 @@ export function effectiveDraft(
   return { price, condition: draft.conditionSet ? draft.condition : autoCondition(price, now) }
 }
 
-/** 到期选项 → 到期时刻；null 不过期，undefined 不动（改的时候的「不变」）。 */
-export function expiryAt(choice: string, now: number): number | null | undefined {
-  if (choice === 'keep') return undefined
-  return choice in EXPIRY_MS ? now + EXPIRY_MS[choice] : null
+/** 关掉「不过期」：日期与时刻填成 now 往后 DEFAULT_EXPIRY_MS（已经有日期的，例如编辑时原来的到期，不动）。 */
+export function setExpiryOpen(draft: AlertDraft, open: boolean, now: number, zone: DisplayZone): AlertDraft {
+  if (open || draft.expiryDate !== '') return { ...draft, expiryOpen: open, expiryTouched: true }
+  const fill = toInputs(now + DEFAULT_EXPIRY_MS, zone)
+  return { ...draft, expiryOpen: false, expiryDate: fill.date, expiryTime: fill.time, expiryTouched: true }
+}
+
+/**
+ * 草稿的到期 → 要存的到期时刻：null 不过期，undefined 不动（改的时候没碰到期），'invalid' 是日期填得不对。
+ * 时刻留空是当天 0 点（日期时间框的规矩）；已经过了的由服务回答（建的时候就不让存）。
+ */
+export function expiryOf(
+  draft: AlertDraft,
+  editing: boolean,
+  zone: DisplayZone,
+): number | null | undefined | 'invalid' {
+  if (editing && !draft.expiryTouched) return undefined
+  if (draft.expiryOpen) return null
+  return parseDateTime(draft.expiryDate, draft.expiryTime, zone) ?? 'invalid'
 }
 
 /** 数字框的步进：品种的最小价位（品种目录的 tickSize）；不知道时按价格的量级取五位有效数字那一位。 */

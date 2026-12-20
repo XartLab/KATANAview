@@ -17,6 +17,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
+import type { AlertTrigger } from '@katanaview/alerts'
+import { alertMirror } from '../../connections/service/alerts-mirror'
 import { panelName } from '../../panels/registry'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
@@ -28,8 +30,8 @@ import { resumeAfterPause, toastsToClose, type QueuedToast } from '../toast-queu
 import { useOkxAccount } from '../connections/use-okx-account'
 
 // 告警触发时的弹出提示（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
-// 也能点 × 关掉。条目表、进出的过渡都在本文件里自管（原来用 Base UI 的 Toast，换 Radix 后不再依赖它；Radix Toast 的定时与滑动手势我们用不上）。看触发记录长出来的新条目，所以别的标签页判断出来的（存储同步过来的）这里也弹；打开页面时记录里已有的不弹。
-// 提示音由判断的那个标签页响（main.tsx），这里不响，免得开着几个标签页响几遍。
+// 也能点 × 关掉。条目表、进出的过渡都在本文件里自管（原来用 Base UI 的 Toast，换 Radix 后不再依赖它；Radix Toast 的定时与滑动手势我们用不上）。弹的是本机服务的告警簿里新长出来的触发记录（告警镜像，按记录 id 去重），每个标签页都弹；打开页面时记录里已有的不弹。
+// 提示音由 Web Locks 选出的那一个标签页响（main.tsx），这里不响，免得开着几个标签页响几遍。
 // 「设置 › 告警」关了自动收起时告警的提示一直留着（照 TradingView 的 Automatically hide toasts）；两条以上时有「全部关掉」（照 ATAS 8.0.12 的一键清除）。
 // 照 ATAS 桌面通知的 Duration、Max. Count、Position（Common Settings；8.0.12 加左右两侧，#747）：显示几秒、同时最多几条、在哪个角，
 // 也在「设置 › 告警」。去留由 toast-queue.ts 的纯函数算（超出条数的最旧一条先收）；
@@ -143,7 +145,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   }, [])
   return (
     <>
-      <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
+      <AlertFeed show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
       <PaneFullFeed controller={controller} show={show} />
@@ -172,26 +174,23 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   )
 }
 
-function AlertFeed({ controller, show, sticky }: { controller: ConsoleController; show: Show; sticky: boolean }) {
-  const log = useSelector(controller.store, (state) => state.prefs.alerts.log)
-  const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
-  const seen = useRef<Set<string> | null>(null)
-  // 弹提示时读最新的告警（拿备注）；只在触发记录变了时才看有没有新的。
-  const announce = useEffectEvent((item: (typeof log)[number]) => {
-    const note = alerts.find((alert) => alert.id === item.alert)?.note
-    show({ title: alertTitle(item), description: alertText(item, note) }, sticky)
+function AlertFeed({ show, sticky }: { show: Show; sticky: boolean }) {
+  // 弹提示时读最新的告警簿（拿备注）；新触发由镜像报来（按记录 id 去重，第一次读到的旧记录不报）。
+  const announce = useEffectEvent((fired: readonly AlertTrigger[]) => {
+    const { alerts } = alertMirror.get().book
+    for (const item of fired) {
+      const note = alerts.find((alert) => alert.id === item.alert)?.note
+      show({ title: alertTitle(item), description: alertText(item, note) }, sticky)
+    }
   })
   useEffect(() => {
-    if (seen.current === null) {
-      seen.current = new Set(log.map((item) => item.id))
-      return
+    const stop = alertMirror.start()
+    const off = alertMirror.onFired(announce)
+    return () => {
+      off()
+      stop()
     }
-    const fresh = log.filter((item) => !seen.current!.has(item.id)).reverse()
-    for (const item of fresh) {
-      seen.current.add(item.id)
-      announce(item)
-    }
-  }, [log])
+  }, [])
   return null
 }
 

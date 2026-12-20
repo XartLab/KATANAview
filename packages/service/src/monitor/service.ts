@@ -6,6 +6,7 @@
 // - 监控规则：目标组件的读数（窗口内错误数、延迟 p95）到了阈值，按规则的级别出事件；读数掉回去就解除。
 // 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
 
+import { createHash } from 'node:crypto'
 import { findTelegramChats, type TelegramChats } from '../alerts/telegram-chats.ts'
 import {
   applyAlertAction,
@@ -17,6 +18,8 @@ import {
   type AlertBook,
   type AlertResult,
   type AlertTrigger,
+  type Message,
+  type PriceAlert,
   type Tick,
   type Watch,
 } from '@katanaview/alerts'
@@ -60,8 +63,23 @@ export type MonitorView = MonitorSnapshot & {
   }
 }
 
+/**
+ * 页面只读的价格告警镜像（GET /monitor/alerts）：比整份 view() 轻（没有实例表、规则、渠道）。
+ * rev 是内容的指纹，没变就不用再传；at 是服务读这一份的时刻，不进指纹。
+ * unjudged 是生效中、但服务现在没有行情源可盯的告警 id（数据源掉线、认不得这个品种）：它们暂时判断不了，页面照实标出来。
+ */
+export type AlertsView = {
+  rev: string
+  at: number
+  alerts: PriceAlert[]
+  log: AlertTrigger[]
+  escalated: string[]
+  unjudged: string[]
+}
+
 export type MonitorService = {
   view(): MonitorView
+  alertsView(): AlertsView
   monitor: Monitor
   /** 价格告警的增删改（和前端的 AlertAction 同一份）。 */
   act(action: AlertAction): AlertResult
@@ -84,7 +102,9 @@ const priceKey = (id: string) => `alert.price:${id}`
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
-type Subscription = { source: string; stop: () => void; watch: Watch }
+type Subscription = { source: string; stop: () => void; watch: Watch; ok: boolean }
+
+const NO_SOURCE: Message = /*i18n*/ { id: 'service.alerts.noSource', message: '本机服务没有这个品种的行情源，没法判断' }
 
 export function createMonitorService(options: MonitorServiceOptions): MonitorService {
   const { scope, inbox } = options
@@ -153,14 +173,20 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   // ---- 价格告警的判定 ----
   const watches = new Map<string, Subscription>()
 
-  const sourceFor = (symbol: string): { info: SourceInfo; source: ServedSource } | null => {
+  const infoFor = (symbol: string): SourceInfo | null => {
     const venue = venueOf(symbol)
-    const info = scope.sources
-      .list()
-      .find(
-        (item) =>
-          item.state === 'ready' && servesBars(item) && item.venues.some((name) => name.toUpperCase() === venue),
-      )
+    return (
+      scope.sources
+        .list()
+        .find(
+          (item) =>
+            item.state === 'ready' && servesBars(item) && item.venues.some((name) => name.toUpperCase() === venue),
+        ) ?? null
+    )
+  }
+
+  const sourceFor = (symbol: string): { info: SourceInfo; source: ServedSource } | null => {
+    const info = infoFor(symbol)
     if (!info) return null
     const source = scope.resolve(info.id, scope.clock)
     return source ? { info, source } : null
@@ -216,7 +242,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       existing?.stop()
       watches.delete(symbol)
       if (!found) continue
-      const subscription: Subscription = { source: found.info.id, stop: () => {}, watch: createWatch() }
+      const subscription: Subscription = { source: found.info.id, stop: () => {}, watch: createWatch(), ok: true }
       watches.set(symbol, subscription)
       const latencyId = `source:${found.info.id}`
       try {
@@ -238,6 +264,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
             }) ?? (() => {}))
       } catch (error) {
         // 数据源认不得这个品种：不盯它，别的告警照常判断。
+        subscription.ok = false
         log(`price alert: cannot watch ${symbol}`, error)
       }
     }
@@ -292,8 +319,26 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         escalated: router.escalatedKeys().map((key) => key.slice('alert.price:'.length)),
       },
     }),
+    alertsView() {
+      const { alerts, log } = store.prices()
+      const escalated = router.escalatedKeys().map((key) => key.slice('alert.price:'.length))
+      const unjudged = alerts
+        .filter((alert) => alert.status === 'active' && !watches.get(alert.symbol)?.ok)
+        .map((alert) => alert.id)
+      const rev = createHash('sha1')
+        .update(JSON.stringify({ alerts, log, escalated, unjudged }))
+        .digest('hex')
+        .slice(0, 16)
+      return { rev, at: clock.now(), alerts, log, escalated, unjudged }
+    },
     act(action) {
       const outcome = applyAlertAction(store.prices(), action, clock.now(), newId)
+      // 建（或恢复）一条服务没有行情源可盯的告警：照实回答，不建成一条永远不触发的告警。
+      if (outcome.result.ok && (action.type === 'create' || action.type === 'resume')) {
+        const symbol =
+          action.type === 'create' ? action.symbol : outcome.book.alerts.find((item) => item.id === action.id)?.symbol
+        if (symbol !== undefined && !infoFor(symbol)) return { ok: false, message: NO_SOURCE }
+      }
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
       if (action.type === 'delete') events.resolve(priceKey(action.id))
       if (action.type === 'clearLog')

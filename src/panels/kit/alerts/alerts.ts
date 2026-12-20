@@ -26,7 +26,7 @@ export const CONDITIONS: readonly (readonly [AlertCondition, Text])[] = [
 ]
 
 export const REPEATS: readonly (readonly [AlertRepeat, Text])[] = [
-  ['once', msg`一次`],
+  ['once', msg`仅一次`],
   ['every', msg`每次`],
   ['minute', msg`每分钟`],
 ]
