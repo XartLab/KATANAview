@@ -2,7 +2,7 @@
 
 KATANA 的提示音是一套四级的声音。音色沿用最早的「叮咚」：干净、柔和。分级照告警声的心理学与人机工程学来定。
 用户 2026-10-08 在试听页上比过三个方向（金属铃、中性电子音、木琴）和原来的叮咚，选了叮咚这一路，再听过整套后定稿（#99）。
-实现在 `src/panels/kit/alert-sound.ts`，用 Web Audio 现合成，不带音频文件。
+实现在 `src/panels/kit/alerts/alert-sound.ts`，用 Web Audio 现合成，不带音频文件。
 
 ## 四级
 
@@ -46,7 +46,7 @@ KATANA 的提示音是一套四级的声音。音色沿用最早的「叮咚」�
 
 ## 按事件（#744）
 
-照 ATAS 的 Sound Settings：每个事件能单独开关、选音。事件表在 `src/panels/kit/sound-events.ts`，是纯数据，加事件只加一行。
+照 ATAS 的 Sound Settings：每个事件能单独开关、选音。事件表在 `src/panels/kit/alerts/sound-events.ts`，是纯数据，加事件只加一行。
 
 | 事件 | 什么时候响 | 默认的音 |
 | --- | --- | --- |

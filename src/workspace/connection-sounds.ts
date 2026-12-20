@@ -5,7 +5,7 @@ import { localService, type LocalServiceMonitor } from '../connections/local-ser
 import type { ServiceLinkState } from '../connections/service-link'
 import { serviceLink, serviceSources } from '../connections/service-sources'
 import type { DataSource } from '../connections/source-types'
-import { playEvent, type SoundEventId } from '../panels/kit/sound-events'
+import { playEvent, type SoundEventId } from '../panels/kit/alerts/sound-events'
 import type { ConsoleController } from './store'
 
 // 连接与断线的提示音（#744）：照 ATAS Sound Settings 的连上 / 断开服务器。

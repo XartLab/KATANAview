@@ -19,7 +19,7 @@ import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-
 import { translateMessage } from '../../i18n/translate-message'
 import { tableCsv } from '@katana-ui/react/blocks'
 import { textOf } from '../../i18n/text'
-import type { DataColumn } from '../kit/DataTable'
+import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 
 // 「回放交易」面板的纯函数（#253）：报告 → 四页指标表（绩效、交易分析、风险与绩效比率各三列：全部 / 多头 / 空头）、概览的数字、导出。

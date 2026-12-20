@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
-import { ORDER_TYPES } from '../kit/order-ticket-model'
-import { UNIT_NAMES } from '../kit/order-ticket-qty'
-import { groupTool, symbolTool } from '../kit/common-tools'
-import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
+import { ORDER_TYPES } from '../kit/order/order-ticket-model'
+import { UNIT_NAMES } from '../kit/order/order-ticket-qty'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
+import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { lazyBody } from '../kit/lazy-body'
 
 const OrderTicketBody = lazyBody(() => import('./OrderTicketBody'), 'OrderTicketBody')

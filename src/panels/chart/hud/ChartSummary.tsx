@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useThrottledText } from '../../kit/use-throttled-text'
+import { useThrottledText } from '../../kit/paint/use-throttled-text'
 import { chartSummary } from './chart-summary'
 import { useLegendLatest, type LegendStore } from './legend-store'
 

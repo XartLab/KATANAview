@@ -11,11 +11,11 @@ import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
-import { DataTable, type DataColumn } from '../kit/DataTable'
+import { DataTable, type DataColumn } from '../kit/table/DataTable'
 import { tableCsv } from '@katana-ui/react/blocks'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
@@ -30,7 +30,7 @@ import {
   sortRows,
 } from './screener-model'
 import { useTickers } from './use-tickers'
-import { watchlistName } from '../kit/watchlist-name'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 
 // 筛选器（#705）：标准数据集 crypto.tickers 的全市场行情，按筛选条过滤、按表头排，结果能导出 CSV、送进自选。
 // 上面一条是筛选条（照 TradingView 的 Filter panel：条件是一枚枚标签，点开改，× 删，「重置」清空）；右边是结果数、数据时刻与导出、送进自选。

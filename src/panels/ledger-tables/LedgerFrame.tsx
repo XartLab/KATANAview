@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button'
-import { ConnectSuggestion } from '../kit/ConnectSuggestion'
+import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useAccountsSyncing, useLedgerState } from './use-ledger'

@@ -29,7 +29,7 @@ import type { DailyView } from './use-daily-prepare'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
-import { MenuEntries } from '../kit/MenuEntries'
+import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
@@ -42,7 +42,7 @@ import {
   type FlagColor,
   type Watchlist,
   type WatchlistAction,
-} from '../kit/watchlists'
+} from '../kit/symbol/watchlists'
 import {
   EMPTY_SELECTION,
   dropPlace,
@@ -72,13 +72,13 @@ import {
   type Selection,
   type SummaryStat,
   type WatchRow,
-} from '../kit/watchlist-model'
+} from '../kit/symbol/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
-import { BOARD_NAME } from '../kit/cn-columns'
-import { watchlistName } from '../kit/watchlist-name'
-import { publishSequence, retractSequence, touchSequence } from '../kit/symbol-sequence'
-import { symbolTip } from '../kit/symbol-identity'
-import { flagName } from '../kit/watchlist-name'
+import { BOARD_NAME } from '../kit/table/cn-columns'
+import { watchlistName } from '../kit/symbol/watchlist-name'
+import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
+import { symbolTip } from '../kit/symbol/symbol-identity'
+import { flagName } from '../kit/symbol/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，

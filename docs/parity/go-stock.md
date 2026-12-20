@@ -26,7 +26,7 @@ go-stock（[ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock)�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | 出处 |
 |---|---|---|---|---|---|
-| A01 | 自选分组与概念标签 | 标签页分组；每只票可挂多个概念标签，按标签筛选、新建 | 部分 | 自选有分组（`src/panels/kit/watchlist-model.ts`）；一只票挂多个自定义标签并按标签筛，待核对 | 使用手册 4.1–4.3 |
+| A01 | 自选分组与概念标签 | 标签页分组；每只票可挂多个概念标签，按标签筛选、新建 | 部分 | 自选有分组（`src/panels/kit/symbol/watchlist-model.ts`）；一只票挂多个自定义标签并按标签筛，待核对 | 使用手册 4.1–4.3 |
 | A02 | 「全部」表格视图 | 全部自选一张表，排序、搜索 | 有 | 自选表（`src/panels/watchlist/WatchlistTable.tsx`） | 使用手册 4.2 |
 | A03 | 分组卡片视图 | 每只票一张卡：价格、行情、盘口五档、股东数据、操作按钮 | 没有 | 自选只有表格；个股信息在「品种详情」面板，不是自选里的卡片墙 | 使用手册 4.4 |
 | A04 | 成本设置与成本盈亏 | 手填成本价与数量，卡片上算盈亏 | 部分 | 持仓成本来自交易台账的成交（决策记录 0014）；自选里不能手填一笔成本 | 使用手册 4.6 |
@@ -50,7 +50,7 @@ go-stock（[ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock)�
 | K06 | 神奇九转 | TD 序列计数 | 有 | 内置指标（`src/panels/chart/indicators/indicators.ts`） | 同上 |
 | K07 | 自动背离 | RSI、MACD、KDJ 三种背离自动标 | 部分 | 指标里有背离；三种是否都自动标在主图上，待核对 | 同上 |
 | K08 | 扩展指标 | BBI、威斯波浪、BIAS、K 线形态、获利盘、多周期共振 | 部分 | 指标库与内置 Pine 脚本覆盖大半，逐个待核对；获利盘要筹码数据，没有（同 A09） | 2026.11 新功能七 |
-| K09 | 涨跌停价位线 | 图上画当日涨停价、跌停价 | 部分 | 自选与调仓里算得出涨跌停价（`src/panels/kit/watchlist-model.ts`）；图上画成线，待核对 | README「K 线六项技术指标」 |
+| K09 | 涨跌停价位线 | 图上画当日涨停价、跌停价 | 部分 | 自选与调仓里算得出涨跌停价（`src/panels/kit/symbol/watchlist-model.ts`）；图上画成线，待核对 | README「K 线六项技术指标」 |
 | K10 | 合约 K 线 | 永续合约的多周期 K 线 | 有 | 图表接 OKX、Binance 的品种 | 合约行情功能说明「K 线分析支持合约」 |
 | K11 | 15 路买卖点组合 | 15 路指标各出买卖点，按 score（共振分达标）、any（任一命中）、all（窗口内全部齐备）三种模式合成一个信号；日 K 加 4 路扩展 | 没有 | 没有「多个指标合成一个买卖点信号」这层；Pine 策略能出进出场（`src/analysis/pine/strategy.ts`），但不是可勾选的组合 | 2026.11 新功能五 |
 | K12 | SMI 区域信号 | 底部 / 顶部区域在主图画竖带并出预测买卖点，并入 K11 的打分 | 没有 | 没有 | 2026.11 新功能六 |
@@ -143,7 +143,7 @@ go-stock（[ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock)�
 | C01 | 永续合约榜单 | Binance、Bitget、OKX 的涨跌、成交额等榜单 | 部分 | 自选与筛选器里有 OKX、Binance 的品种；Bitget 没有；专门的榜单页待核对 | 合约行情功能说明「页面结构」 |
 | C02 | 合约衍生指标 | 资金费率、持仓量、多空比 | 部分 | 资金费率与持仓量有（`src/panels/dom/dom-funding.ts`、自选列）；多空比没有 | 同上「合约详情：衍生指标」 |
 | C03 | 信号自动下单 | 监控池出信号后在 OKX 模拟盘或实盘自动开平仓，两个实例各自配置 | 没有 | 面板里没有「信号 → 下单」；自动下单在外部引擎里，运行中心只显示它（`src/panels/run-center/`）；Pine 策略与模拟撮合有（`packages/execution/src/strategy-sim.ts`），没接成常驻的下单程序 | OKX 自动交易参数详解〇、二 |
-| C04 | 下单金额模式 | 固定金额、按仓位比例、按名义价值 | 部分 | 下单面板能按数量或按成本下（`src/panels/kit/order-ticket-model.ts`）；自动下单的金额规则没有 | 同上三 |
+| C04 | 下单金额模式 | 固定金额、按仓位比例、按名义价值 | 部分 | 下单面板能按数量或按成本下（`src/panels/kit/order/order-ticket-model.ts`）；自动下单的金额规则没有 | 同上三 |
 | C05 | 信号质量与频率过滤 | 最低信号分、止盈止损后冷却、开单最低 / 最高止盈、只多 / 只空 / 双向、顺 1 小时大势门控、单合约单日开仓上限、Mass Index 反转闸门 | 没有 | 没有 | 同上五 |
 | C06 | 防爆仓 | 最大持仓数、最大保证金率 | 部分 | 风控守卫与亏损限额面板（`packages/execution/src/risk-guard.ts`、`src/panels/loss-limits/`）；按保证金率拦开仓，待核对 | 同上六 |
 | C07 | 止盈止损 | 固定收益率或按波动率自适应；交易所侧条件单；孤儿单清理 | 部分 | 下单时带止盈止损，待核对；波动率自适应与孤儿单清理没有 | 同上七 |

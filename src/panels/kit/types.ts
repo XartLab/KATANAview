@@ -5,7 +5,7 @@ import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
-import type { AccountChoice } from './position-accounts'
+import type { AccountChoice } from './order/position-accounts'
 import type { Text } from '../../i18n/text'
 import type { Board, WhiteboardOp } from './whiteboard-model'
 

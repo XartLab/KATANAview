@@ -18,14 +18,14 @@ import { Button } from '../../../ui/Button'
 import { LoadingBoundary } from '../../../ui/LoadingBoundary'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
-import { searchMarket } from '../search-market'
+import { searchMarket } from '../symbol/search-market'
 import type { PanelContext } from '../types'
-import { resolveWatchlist, watchlistSymbols } from '../watchlists'
+import { resolveWatchlist, watchlistSymbols } from '../symbol/watchlists'
 import { TileLack } from './TileLack'
 import { useViewSource } from './view-source'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
-import { watchlistName } from '../watchlist-name'
+import { watchlistName } from '../symbol/watchlist-name'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。

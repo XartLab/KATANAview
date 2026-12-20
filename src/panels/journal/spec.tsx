@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Download } from 'lucide-react'
 import { msg, t } from '@lingui/core/macro'
-import { groupTool } from '../kit/common-tools'
-import { ToolButton } from '../kit/PanelToolbar'
+import { groupTool } from '../kit/toolbar/common-tools'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import {

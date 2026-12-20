@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { AlertTrigger } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { describeRule } from '../panels/kit/alerts'
+import { describeRule } from '../panels/kit/alerts/alerts'
 import { formatTime } from '../time/format'
 import type { ConsoleController } from '../workspace/store'
 

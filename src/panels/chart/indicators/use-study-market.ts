@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useEffectEvent } from 'react'
-import { useResolvedSymbol } from '../../kit/resolve-symbol'
+import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import type { ChartFeatureEnv } from '../feature-env'
 import { studyMarket } from './study-market'
 

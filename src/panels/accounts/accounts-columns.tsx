@@ -3,7 +3,7 @@ import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { Led } from '../../ui/Led'
 import { AccountBadge } from '../ledger-tables/AccountBadge'
-import type { DataColumn } from '../kit/DataTable'
+import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,

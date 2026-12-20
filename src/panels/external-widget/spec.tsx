@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
-import { ToolButton } from '../kit/PanelToolbar'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { DEFAULT_TV_SYMBOL, DEFAULT_WIDGET, WIDGET_IDS, widgetName } from './external-widget-model'
 import { lazyBody } from '../kit/lazy-body'

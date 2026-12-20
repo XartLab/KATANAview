@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import '../../i18n/test-locale'
 import { PanelHostContext, type PanelHost } from '../kit/host'
-import { publishSequence, retractSequence } from '../kit/symbol-sequence'
+import { publishSequence, retractSequence } from '../kit/symbol/symbol-sequence'
 import type { PanelContext } from '../kit/types'
 import { SymbolDetailsBody } from './SymbolDetailsBody'
 

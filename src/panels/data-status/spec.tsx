@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { segmentTool } from '../kit/common-tools'
+import { segmentTool } from '../kit/toolbar/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
 

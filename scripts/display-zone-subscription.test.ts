@@ -28,7 +28,7 @@ const INDIRECT = [
   'panels/alerts/AlertsBody.tsx',
   'panels/loss-limits/LossLimitsBody.tsx',
   'panels/loss-limits/AccountSection.tsx',
-  'panels/kit/DataTable.tsx',
+  'panels/kit/table/DataTable.tsx',
 ]
 
 const walk = (dir: string): string[] =>

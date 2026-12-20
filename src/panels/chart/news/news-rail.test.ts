@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { NewsRow } from '../../kit/news-data'
+import type { NewsRow } from '../../kit/news/news-data'
 import {
   daysParams,
   NEWS_NOTE_FULL_MIN,

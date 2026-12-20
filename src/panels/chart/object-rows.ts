@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { Drawing } from '@katanaview/chart'
-import type { ChartObjectRow } from '../kit/chart-objects'
+import type { ChartObjectRow } from '../kit/drawing/chart-objects'
 import type { Layer } from '../kit/types'
 import { isCompare } from './appearance/compare'
 import { ALL_DRAWING_TOOLS } from './drawings/drawings'

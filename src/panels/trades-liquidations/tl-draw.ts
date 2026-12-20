@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Context2D } from '../kit/paint-protocol'
+import type { Context2D } from '../kit/paint/paint-protocol'
 import { formatQuantity, type SizeFormat } from '@katana-ui/react/quant/format'
 import { agoText, bpsText, type FlowRow, type FlowSection } from './tl-model'
 

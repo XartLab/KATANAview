@@ -6,7 +6,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
 import type { PanelContext } from '../kit/types'
-import { formatAmount, formatChange, formatPrice } from '../kit/watchlist-model'
+import { formatAmount, formatChange, formatPrice } from '../kit/symbol/watchlist-model'
 import type { HotMetric, HotRanked } from './hot-lists'
 
 // 热门榜的表（#464，照 TradingView 自选表打开的热门榜：只读、不能增删、不能排序，名次就是榜单的顺序）。

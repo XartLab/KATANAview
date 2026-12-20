@@ -2,7 +2,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 import { useState, type ReactNode } from 'react'
 import { Tooltip } from '../../../../ui/Tooltip'
-import { MenuEntries } from '../../../kit/MenuEntries'
+import { MenuEntries } from '../../../kit/toolbar/MenuEntries'
 import type { MenuEntry } from '../../../kit/types'
 
 export function RailMenu({

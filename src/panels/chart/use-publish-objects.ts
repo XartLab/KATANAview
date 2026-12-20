@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { publishChartObjects, type ChartDrawingOps } from '../kit/chart-objects'
+import { publishChartObjects, type ChartDrawingOps } from '../kit/drawing/chart-objects'
 import type { PanelContext } from '../kit/types'
 import {
   dissolveGroup,

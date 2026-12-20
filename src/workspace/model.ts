@@ -4,7 +4,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import { isBoard } from '../panels/kit/whiteboard-model'
 import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import type { Drawing } from '@katanaview/chart'
-import { drawingScopeIds } from '../panels/kit/drawing-scope'
+import { drawingScopeIds } from '../panels/kit/drawing/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { autoNamed, decodeAutoName, derivedNamed, type AutoName } from '../panels/kit/workspace-auto-name'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'

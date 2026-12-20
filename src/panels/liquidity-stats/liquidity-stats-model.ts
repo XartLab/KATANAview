@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BandSides } from '../kit/book-band'
+import type { BandSides } from '../kit/paint/book-band'
 
 // 流动性统计（OpenMarket Liquidity Stats，2026-10-08 读自其用户指南与截图）的模型：离中间价 2.5% 以内的限价单有多少
 // （美元），买、卖各一条线，最近 24 小时、30 分钟一格。

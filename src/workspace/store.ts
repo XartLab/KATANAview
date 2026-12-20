@@ -38,8 +38,8 @@ import {
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { applyWhiteboard } from '../panels/kit/whiteboard-model'
-import { alertActionResult } from '../panels/kit/alert-result'
-import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
+import { alertActionResult } from '../panels/kit/alerts/alert-result'
+import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import {
@@ -47,7 +47,7 @@ import {
   decodeIndicatorTemplates,
   saveIndicatorTemplate,
   templateLayers,
-} from '../panels/kit/indicator-templates'
+} from '../panels/kit/settings/indicator-templates'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
@@ -60,8 +60,8 @@ import {
   updateColumn,
   updateLayer,
 } from '../panels/kit/config'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
-import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
+import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
+import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
@@ -85,21 +85,21 @@ import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
 import { placeWithRoom } from './room-for-panel'
-import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
-import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
+import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
 import {
   allowsSound,
   decodeSoundEvents,
   sameSoundEvents,
   type EventChoice,
   type SoundEventId,
-} from '../panels/kit/sound-events'
+} from '../panels/kit/alerts/sound-events'
 import {
   applyDrawingToolAction,
   decodeDrawingTools,
   EMPTY_DRAWING_TOOLS,
   type DrawingToolAction,
-} from '../panels/kit/drawing-tools'
+} from '../panels/kit/drawing/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_AGENT_REPLY_LANGUAGE, decodeAgentReplyLanguage, type AgentReplyLanguage } from '../i18n/agent-language'
 import { ALL_TRANSLATED, decodeTranslateFlags, MESSAGE_CLASSES, type MessageClass } from '../i18n/message-class'
@@ -110,21 +110,21 @@ import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import { decodeCloseMute, type CloseMute } from './close-confirm'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
-import { describeRule } from '../panels/kit/alerts'
+import { describeRule } from '../panels/kit/alerts/alerts'
 import {
   applySymbolFavoriteAction,
   decodeSymbolFavorites,
   type SymbolFavoriteAction,
-} from '../panels/kit/symbol-favorites'
-import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
-import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
+} from '../panels/kit/symbol/symbol-favorites'
+import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/symbol/recent-symbols'
+import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/order/targets'
 import {
   applyWatchlistAction,
   awaitingAddedPrice,
   decodeWatchlists,
   stampAddedPrices,
   type WatchlistAction,
-} from '../panels/kit/watchlists'
+} from '../panels/kit/symbol/watchlists'
 import type {
   ActionResult,
   AgentOrigin,

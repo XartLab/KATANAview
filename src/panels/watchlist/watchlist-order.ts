@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { WatchlistGroup } from '../kit/watchlists'
+import type { WatchlistGroup } from '../kit/symbol/watchlists'
 
 // 自选表里手动排顺序（#704）：Alt+↑ / Alt+↓ 与行菜单的上移、下移把选中的行挪一格，拖行不靠这里（落点在 kit/watchlist-model.ts 的
 // dropPlace，#468）。照 OpenMarket 自选的 Manual order（openmarket.xyz/learn/core/terminal/watchlist，2026-10-26 读：悬停行拖到想要的位置；

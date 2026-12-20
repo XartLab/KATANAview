@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { Quote24h } from '@katanaview/market/instruments'
-import { formatAmount, formatFunding } from '../../kit/watchlist-model'
+import { formatAmount, formatFunding } from '../../kit/symbol/watchlist-model'
 import { formatVolume24h, volume24hLabel, type Volume24h } from './volume-24h'
 
 // 图表头行情块的内容（纯函数）。照 OpenMarket 图表头（2026-10-17 读自其截图）：品种、周期、图型之后是几个「小标签在上、读数在下」的块（24H 成交额、持仓量、资金费率）。最新价不放标题栏（2026-12-02 用户定：本身就是看图，价在价格轴与图例上）；成交额、持仓量这类金额照自选的缩写加 K / M / B。

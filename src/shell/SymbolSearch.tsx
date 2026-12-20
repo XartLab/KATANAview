@@ -44,10 +44,10 @@ import { AssetIcon, rowName } from '../ui/AssetIcon'
 import { useServiceSources, type DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
-import { CnSegmentNav } from '../panels/kit/CnSegmentNav'
-import { DirectoryFailures } from '../panels/kit/DirectoryFailures'
-import { MenuEntries } from '../panels/kit/MenuEntries'
-import type { SearchMarket } from '../panels/kit/search-market'
+import { CnSegmentNav } from '../panels/kit/table/CnSegmentNav'
+import { DirectoryFailures } from '../panels/kit/market/DirectoryFailures'
+import { MenuEntries } from '../panels/kit/toolbar/MenuEntries'
+import type { SearchMarket } from '../panels/kit/symbol/search-market'
 import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
@@ -59,7 +59,7 @@ import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
 // 品种收藏（#234）：资产列表每行最左一颗星，点一下收藏、再点取消；列表头的星「只看收藏」打开时只列收藏的资产，没有收藏时说怎么收藏。
-// 收藏跟账户走，存在个人偏好里（见 panels/kit/symbol-favorites.ts）。
+// 收藏跟账户走，存在个人偏好里（见 panels/kit/symbol/symbol-favorites.ts）。
 // 往自选里加（mode = watchlist）时照 OpenMarket「tick what you want」：点一下加、再点一下去掉，窗口不关，已在列表里的打勾。
 // 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」「新面板」时选中的品种加到图上比较，不换品种。
 // 只有能对比的面板（图表）出这一栏。
@@ -96,7 +96,7 @@ export function SymbolSearch({
   dialog: Instruments | null
   /** null = 没有连接任何数据源 */
   directory: DirectoryState | null
-  /** 检索的市场语境（panels/kit/search-market.ts）：A 股语境里快捷筛选换成沪 / 深 / 北 / 指数 / ETF，不摆计价货币与产品类型。 */
+  /** 检索的市场语境（panels/kit/symbol/search-market.ts）：A 股语境里快捷筛选换成沪 / 深 / 北 / 指数 / ETF，不摆计价货币与产品类型。 */
   market: SearchMarket
   /** 往自选里加时：已经在列表里的品种（打勾）。 */
   picked?: ReadonlySet<string>

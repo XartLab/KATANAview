@@ -27,7 +27,7 @@ import { msg } from '@lingui/core/macro'
 import { settledAt } from '../../analysis/brief/judge'
 import { formatDate } from '../../time/format'
 import type { EquityCurveInputPoint, EquityCurveProps } from '@katana-ui/react/quant'
-import type { SortSpec } from '../kit/data-table-model'
+import type { SortSpec } from '../kit/table/data-table-model'
 
 // 「净值对基准」与「回合」（#2710、#2728，TSP P09 / P10）：日 K → 交易日收盘（DayClose），台账成交 → 净值与回合，
 // 都交给 @katanaview/ledger 的纯函数（daily-nav.ts、rounds.ts）算，这里只做行情换算、排序与文字。

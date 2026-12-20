@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
+import { tableAppearance, type TableAppearance } from '../kit/table/table-appearance'
 import type { Settings } from '../kit/types'
 import { LIQUIDATION_TIERS, scaledTiers, TRADE_TIERS, type FlowSection } from './tl-model'
 

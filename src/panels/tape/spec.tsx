@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, plural, t } from '@lingui/core/macro'
 import { Bell, LayoutGrid, Settings } from 'lucide-react'
-import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/common-tools'
+import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
 import { sameSymbol } from '../kit/attention'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
-import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table/table-appearance'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { textOf, type Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { ALERT_INPUTS, ALERT_REF, alertLabel } from '../kit/tape-alerts'
+import { ALERT_INPUTS, ALERT_REF, alertLabel } from '../kit/alerts/tape-alerts'
 import { lazyBody } from '../kit/lazy-body'
 
 const TapeBody = lazyBody(() => import('./TapeBody'), 'TapeBody')

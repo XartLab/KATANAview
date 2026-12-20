@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { mergeBar } from '../kit/bar-flow'
+import { mergeBar } from '../kit/paint/bar-flow'
 import { DAILY_BARS } from './symbol-details-model'
 
 // 品种详情要的日 K：先拉最近 DAILY_BARS 根，拉回来之前到的实时那一根先攒着（跟成交量统计一样，不漏）；之后实时的更新并进来。

@@ -6,16 +6,16 @@ import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import type { DataSource } from '../../connections/sources'
 import { PanelHostContext, type PanelHost } from '../kit/host'
-import { settingsObjects } from '../kit/settings-model'
-import { SettingsContent } from '../kit/SettingsContent'
+import { settingsObjects } from '../kit/settings/settings-model'
+import { SettingsContent } from '../kit/settings/SettingsContent'
 import type { PanelContext } from '../kit/types'
 import { chartSpec } from './spec'
 
 // 设置 › 来源里的「复权」（#460）：只在图上品种的数据源声明能复权时出现，跟底栏的 ADJ 开关同一个条件。
 
 let source: Pick<DataSource, 'adjust'> | null = null
-vi.mock('../kit/resolve-symbol', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../kit/resolve-symbol')>()),
+vi.mock('../kit/symbol/resolve-symbol', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../kit/symbol/resolve-symbol')>()),
   usePanelSource: () => source,
 }))
 

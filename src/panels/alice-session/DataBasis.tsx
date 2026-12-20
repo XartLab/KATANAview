@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Fragment, useState } from 'react'
 import { formatDate, formatHourMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { providerName } from '../kit/provider-name'
+import { providerName } from '../kit/symbol/provider-name'
 import type { BasisEntry } from './chat-items'
 
 // 回答尾注的「数据口径」一行（#2773，TSP H07）：固定合规行下面，按这一轮实际调用过的数据集工具（datasets_read、datasets_lookup）写，

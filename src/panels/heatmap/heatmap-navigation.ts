@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HeatCamera } from '@katanaview/chart/gpu'
-import type { PaintInput } from '../kit/paint-protocol'
+import type { PaintInput } from '../kit/paint/paint-protocol'
 import { defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
 import {
   DRAG_THRESHOLD,

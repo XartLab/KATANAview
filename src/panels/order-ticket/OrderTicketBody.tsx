@@ -4,10 +4,10 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { OrderRequest, Tif } from '../../execution/client'
 import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
-import { rememberedQty, rememberQty } from '../kit/last-qty'
+import { rememberedQty, rememberQty } from '../kit/order/last-qty'
 import {
   dec,
   formatMoneyAmount,
@@ -27,11 +27,11 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
-import { startReplayFromPanel } from '../kit/start-replay'
+import { startReplayFromPanel } from '../kit/replay/start-replay'
 import type { PanelContext } from '../kit/types'
 import { AccountModeTag } from './AccountModeTag'
-import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
-import { useTrading, type TradingState } from '../kit/use-trading'
+import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
+import { useTrading, type TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { instrumentCode, readAccounts, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
@@ -50,7 +50,7 @@ import {
   ticketRequest,
   typeName,
   type TicketDraft,
-} from '../kit/order-ticket-model'
+} from '../kit/order/order-ticket-model'
 import { textOf, textOptions } from '../../i18n/text'
 import {
   contractsForPct,
@@ -70,11 +70,11 @@ import {
   UNIT_NAMES,
   type QtyBasis,
   type QtyUnit,
-} from '../kit/order-ticket-qty'
+} from '../kit/order/order-ticket-qty'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
-import { ConfirmOrder } from '../kit/ConfirmOrder'
-import { needsConfirm } from '../kit/confirm-rule'
+import { ConfirmOrder } from '../kit/order/ConfirmOrder'
+import { needsConfirm } from '../kit/order/confirm-rule'
 import { Checkbox } from '../../ui/Checkbox'
 import { ExitFields } from './ExitFields'
 import { LeverageDialog } from './LeverageDialog'
@@ -104,8 +104,8 @@ import {
   signedTicks,
   ticksFrom,
   type TopOfBook,
-} from '../kit/order-ticket-offset'
-import { useTopOfBook } from '../kit/use-top-of-book'
+} from '../kit/order/order-ticket-offset'
+import { useTopOfBook } from '../kit/symbol/use-top-of-book'
 import { tradeEntry } from './no-account'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'

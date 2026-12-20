@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { triggerName } from '../kit/trigger-names'
+import { triggerName } from '../kit/alerts/trigger-names'
 import type { TriggerPxType } from '@katanaview/ledger'
 import { Checkbox } from '../../ui/Checkbox'
 import { Select } from '../../ui/Select'

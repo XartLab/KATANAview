@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, resolveSettings, setSetting } from '../../kit/config'
-import { settingsObjects } from '../../kit/settings-model'
+import { settingsObjects } from '../../kit/settings/settings-model'
 import { canvasFields, canvasOptions, withOpacity } from './canvas-appearance'
 import { chartSpec } from '../spec'
 

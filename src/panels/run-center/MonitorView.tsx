@@ -13,7 +13,7 @@ import { Led } from '../../ui/Led'
 import { PanelHostContext } from '../kit/host'
 import { readLiveOrders, readPositions } from '../ledger-tables/ledger-view'
 import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
-import { ListTable, type ListColumn } from '../kit/ListTable'
+import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { AlertRouting } from './AlertRouting'
 import {
   ageText,

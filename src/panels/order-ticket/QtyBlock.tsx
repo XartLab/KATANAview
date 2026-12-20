@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Select } from '../../ui/Select'
 import { Slider } from '../../ui/Slider'
-import { PCT_STOPS } from '../kit/order-ticket-qty'
+import { PCT_STOPS } from '../kit/order/order-ticket-qty'
 import { StepField } from './StepField'
 
 // 数量一行（#1044，#387 第二刀）：标签就是单位下拉（张 / 币 / 名义价值 / 保证金，照 TradingView 实看），下面是数量框，

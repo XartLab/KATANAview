@@ -5,7 +5,7 @@ import { hotkeyKeys } from '../../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { displayZone } from '../../../time/current'
 import { zoneHint } from '../../../time/zone'
-import { chartZoneOf } from '../../kit/chart-zone'
+import { chartZoneOf } from '../../kit/drawing/chart-zone'
 import { choice, timeZoneOptions, toggle } from '../shared'
 
 // 时间轴的右键菜单（#294）。TradingView 在时间轴上右键有自己的菜单，不是图表菜单；四项与顺序照它

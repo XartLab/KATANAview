@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatCompact } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { formatPrice } from '../kit/watchlist-model'
+import { formatPrice } from '../kit/symbol/watchlist-model'
 import type { Seal } from './symbol-details-model'
 
 // 五档下面那一行（TSP L06、L07）：现价在涨停（跌停）价上时写封死还是没封死，封死时可切换封单量与封单额。

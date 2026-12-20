@@ -34,7 +34,7 @@ import {
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import { useRovingToolbar } from '@katana-ui/react/blocks'
 import { usePanelHost } from '../../kit/host'
-import { MenuEntries } from '../../kit/MenuEntries'
+import { MenuEntries } from '../../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import {
   canAnchor,
@@ -45,7 +45,7 @@ import {
   setAnchored,
   subscribeDrawings,
 } from './chart-drawings'
-import type { DrawingTemplate } from '../../kit/drawing-tools'
+import type { DrawingTemplate } from '../../kit/drawing/drawing-tools'
 import { ColorPopover } from './ColorPopover'
 import { positionAndGroupEntries } from './drawing-context-menu'
 import { openRangeEvents, rangeEventsAvailable } from '../timeframe/range-events'

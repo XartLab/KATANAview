@@ -13,10 +13,10 @@ import {
   safeNewsUrl,
   sessionLabel,
   type NewsRow,
-} from '../../kit/news-data'
+} from '../../kit/news/news-data'
 import type { PanelContext } from '../../kit/types'
-import { useNewsProvider } from '../../kit/use-news-provider'
-import { useChartZone } from '../../kit/chart-zone'
+import { useNewsProvider } from '../../kit/news/use-news-provider'
+import { useChartZone } from '../../kit/drawing/chart-zone'
 import { liveCharts } from '../live-charts'
 import {
   daysParams,
@@ -30,7 +30,7 @@ import {
 import { chartPrecision } from '../LiveChart'
 import { impactOrder, parseNewsDays, signedPercent } from './news-marks'
 import { rangeTooLong } from '../timeframe/range-stats'
-import { useNewsMeta } from '../../kit/use-news-meta'
+import { useNewsMeta } from '../../kit/news/use-news-meta'
 import { RangeSummary } from '../timeframe/RangeSummary'
 
 // 图表右侧的事件栏（#2189 第 5 节）：点新闻标记开「那一天」的条目，查询参数跟 GET /api/feed?symbol=&market=&tradeDate= 完全一致，

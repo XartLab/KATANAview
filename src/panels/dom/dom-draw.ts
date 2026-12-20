@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { layoutColumns, type LaidColumn } from '../kit/column-layout'
-import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/legible-ink'
-import type { Context2D } from '../kit/paint-protocol'
+import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
+import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
+import type { Context2D } from '../kit/paint/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from './dom-model'
 import { CANCEL_ZONE } from './dom-orders'

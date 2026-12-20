@@ -8,7 +8,7 @@ import {
   type PriceAlert,
 } from '@katanaview/alerts'
 import { msg } from '@lingui/core/macro'
-import { WINDOWS } from '../panels/kit/alerts'
+import { WINDOWS } from '../panels/kit/alerts/alerts'
 import type { ShellDialog } from '../panels/kit/types'
 
 // 建 / 改告警窗（AlertDialog）的表单逻辑：草稿怎么填、条件怎么自动选、到期怎么换成时刻、价格的步进。

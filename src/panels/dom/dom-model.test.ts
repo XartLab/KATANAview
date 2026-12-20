@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Trade } from '@katanaview/chart'
-import { askBucket, bidBucket, groupSide } from '../kit/grouping'
+import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import { OrderBook } from '@katanaview/chart'
 import {
   DepthChanges,

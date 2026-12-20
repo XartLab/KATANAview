@@ -4,7 +4,7 @@ import { boardTools, isBoardPanel, MAX_BOARD_CHARS, parseBoard } from '../../ana
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { isPackToolKey } from '../../analysis/pack-tools'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
 import { BoardTools } from './BoardTools'
 import { setBoardUi } from './board-ui'

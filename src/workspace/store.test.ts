@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../connections/connection'
-import { watchlistSymbols } from '../panels/kit/watchlists'
+import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
@@ -22,7 +22,7 @@ import {
 import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
-import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
+import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'

@@ -2,7 +2,7 @@
 import type { Drawing } from '@katanaview/chart'
 import { parseFrame } from '@katanaview/market/frames'
 import { symbolTimeZone } from '@katanaview/market/catalog'
-import { newsMarketOf } from '../../kit/news-data'
+import { newsMarketOf } from '../../kit/news/news-data'
 import type { PanelContext } from '../../kit/types'
 import { liveCharts } from '../live-charts'
 import { rangeDates, rangeStats } from './range-stats'

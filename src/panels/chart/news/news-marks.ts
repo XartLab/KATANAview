@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import type { Bar, TimescaleGroupStyle, TimescaleMark, TipLine, TipRun } from '@katanaview/chart'
 import type { Frame } from '@katanaview/market/frames'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
-import { directionLabel } from '../../kit/news-data'
+import { directionLabel } from '../../kit/news/news-data'
 
 // K 线上的新闻标记（XartLab/KATANAview#2189 第 5 节）：把 news.days 的长表行与图上的 K 线变成图表包的 TimescaleMark。
 // 纯函数，不碰网络与画布；取数在 use-news-marks.ts，画在图表包的 timescale-marks 可画层里。

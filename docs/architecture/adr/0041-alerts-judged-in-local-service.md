@@ -22,7 +22,7 @@
 - **判定的纯核心是一个独立包 `@katanaview/alerts`**（`packages/alerts`）：告警的格式、编解码（`decodeAlerts`）、增删改校验（`applyAlertAction`）、
   判定（`crossed`、`createWatch`、`findTriggers`、`dueAlerts`）与结果的记录（`recordAlerts`）。照台账包的做法：不带 Node、DOM、浏览器存储，
   依赖规则 `alerts-standalone`、`alerts-no-node-builtins` 与 `scripts/execution-purity.test.ts` 守着；浏览器和服务的 Node 进程加载同一份，搬家期间两边判断的结果不会不一样。
-  界面上的中文名（条件、频率、窗口、状态）与条件的写法（`describeRule`）留在应用的 `src/panels/kit/alerts.ts`。
+  界面上的中文名（条件、频率、窗口、状态）与条件的写法（`describeRule`）留在应用的 `src/panels/kit/alerts/alerts.ts`。
 - **推送默认是本机桌面通知加日志**，不用配置就有；**Webhook 可选**，预设飞书、Discord、Telegram 与通用 JSON。不做邮件。
 - **分票落地**（#728 的子票）：
   1. #730：只搬代码，建 `@katanaview/alerts`，写这条记录。**行为一点不变**：这一票合了以后，告警仍在前端、页面开着时判断。

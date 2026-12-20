@@ -2,7 +2,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { activeTool } from '../../analysis/tools'
 import { usePanelHost } from '../kit/host'
-import { SymbolBlock } from '../kit/SymbolBlock'
+import { SymbolBlock } from '../kit/symbol/SymbolBlock'
 import type { PanelContext } from '../kit/types'
 
 // 分析面板工具条上的品种框：工具的定义里用到联动品种（/symbol）才出现。看全市场的工具（A 股盘面那几个）不用它，

@@ -2,8 +2,8 @@
 import { plural, t } from '@lingui/core/macro'
 import type { Bar, BarProgress, FeedStatus, UpdateKind } from '@katanaview/chart'
 import { formatQuantity } from '@katana-ui/react/quant/format'
-import type { FlowClient } from '../../kit/flow-client'
-import type { FlowOpen } from '../../kit/flow-protocol'
+import type { FlowClient } from '../../kit/paint/flow-client'
+import type { FlowOpen } from '../../kit/paint/flow-protocol'
 import { translateText } from '../../../i18n/translate-message'
 
 // 非时间柱接到图上（#102）：在订单流 Worker 里开一条柱序列，今天的柱建好了整份放上去，实时成交改了哪几根就更新哪几根，

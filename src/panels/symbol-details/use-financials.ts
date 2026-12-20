@@ -8,7 +8,7 @@ import { openSourceIds } from '../../connections/connection'
 import { useServiceSources } from '../../connections/data-sources'
 import { datasetProvider, knownDataset } from '../../connections/sources'
 import { usePanelHost } from '../kit/host'
-import { reasonText } from '../kit/use-cn-columns'
+import { reasonText } from '../kit/table/use-cn-columns'
 
 // 品种详情「财务」的取数（#2756）：数据集 cn.financials，参数是品种；按数据源的时钟（source.now：实时是墙上时间，回放与测试车道拨的时间也走它）
 // 那天的日子对齐（交易日 D 只看得到 D 之前公告的，算法在市场包 cn-financials.ts）。日子一变就重取一次：往后拨时上游才会有新公告的那几期，

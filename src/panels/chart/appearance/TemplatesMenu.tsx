@@ -9,8 +9,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-
 import { useLingui } from '@lingui/react/macro'
 import { buttonClass } from '../../../ui/Button'
 import { LayoutTemplate } from 'lucide-react'
-import type { DrawingTemplate } from '../../kit/drawing-tools'
-import { MenuEntries } from '../../kit/MenuEntries'
+import type { DrawingTemplate } from '../../kit/drawing/drawing-tools'
+import { MenuEntries } from '../../kit/toolbar/MenuEntries'
 import type { MenuEntry } from '../../kit/types'
 
 export function TemplatesMenu({

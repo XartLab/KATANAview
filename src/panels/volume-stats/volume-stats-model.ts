@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { type FlowBucket } from '../kit/bar-flow'
+import { type FlowBucket } from '../kit/paint/bar-flow'
 
 // 成交量统计（OpenMarket Volume Stats，2026-10-08 读自其用户指南与截图）的读数：最近 24 小时、30 分钟一格的主动买、
 // 主动卖成交额（kit/bar-flow.ts 算）。

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
-import type { NewsRow } from '../../kit/news-data'
+import type { NewsRow } from '../../kit/news/news-data'
 
 // 图表右侧事件栏要列哪些新闻（#2189 第 5、6 节）：点新闻标记开「某一天（或周线月线那一根包着的几天）」，选中日期范围工具再点「区间事件」开一段区间。
 // 按图记（一张图一份），视图状态不存档；换品种就关（栏头写着标的，换了就对不上了）。

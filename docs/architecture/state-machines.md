@@ -371,7 +371,7 @@
 方法：读源码和测试，未在浏览器复现；「把握」是读代码得到的。按代价从高到低排序。
 
 ### W1 盘口梯手势机：按下 / 拖动 / 松开
-位置：`src/panels/dom/dom-painter.ts:147-216`、`src/panels/kit/PaintSurface.tsx:113-160`
+位置：`src/panels/dom/dom-painter.ts:147-216`、`src/panels/kit/paint/PaintSurface.tsx:113-160`
 问题：`PaintSurface.tsx:153` 把 `pointercancel` 接到 `onUp`，走 dom-painter.ts:203-215 的提交路径：触摸或笔拖动时浏览器接管成滚动发 cancel，结果提交一次 `move` 或 `place`。下单方向和类型在 `up` 那一刻由 `touch()` 取最优买卖价算（:161-164、:214），按下到松开之间盘口移动，限价买可能变成止损买。
 没有的守卫/测试：pointercancel、Esc、blur、按下到松开之间盘口移动、双击。
 代价：钱（挂单被改到错价、方向或类型变了），是交易所模拟盘账户和 QMT；把握：7
@@ -419,7 +419,7 @@
 代价：数据（布局、面板配置）；把握：8
 
 ### W9 交易账户选择：全局偏好 + 静默回退
-位置：`src/panels/kit/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/dom/use-dom-trading.ts:62-65`
+位置：`src/panels/kit/order/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/dom/use-dom-trading.ts:62-65`
 问题：偏好 `prefs.tradeAccount` 指向的账户断了或被归档，`pickTradeAccount` 悄悄退回第一个可用账户，盘口点价和下单面板随即换账户，没有提示；一键交易下没有确认框。
 没有的守卫/测试：没有"选中账户断开后回退"。
 代价：钱（下到另一个账户里，可能分别是 OKX 模拟盘和 QMT）；把握：6
@@ -431,7 +431,7 @@
 代价：用户看到的（漏报警），间接是钱；把握：6
 
 ### W11 回放：两个模块级全局绑定到一个面板 id，没有随面板销毁
-位置：`src/panels/kit/replay-mode.ts:25-44`、`src/panels/chart/replay/ReplayBar.tsx:61-95`
+位置：`src/panels/kit/replay/replay-mode.ts:25-44`、`src/panels/chart/replay/ReplayBar.tsx:61-95`
 问题：控制条只渲染在 owner 图表里（ReplayBar.tsx:60-62）。owner 图表被关、被替换或所在工作区被切走，`currentMode()` 和 `currentReplay()` 仍留在模块变量里，没有任何卸载清理；此后别的图表回放钮灰着，`startReplayFromPanel` 见到 `running` 直接返回成功什么也不做，要刷新页面才恢复。
 没有的守卫/测试：没有"owner 面板消失"这条。
 代价：用户看到的（回放无法停止或开始）；把握：6
@@ -517,13 +517,13 @@
 代价：用户看到的（视图没跳到要的位置，没有解释）；把握：5
 
 ### R8 非时间柱（逐笔建柱）：阶段 + 队列
-位置：src/panels/kit/trade-series.ts:62-255；src/panels/kit/flow-client.ts:26-47
+位置：src/panels/kit/order/trade-series.ts:62-255；src/panels/kit/paint/flow-client.ts:26-47
 问题：a. 实时成交过量时 `today.trim(limit/2)` 后重发整份 `bars`（:116-118），trade-feed 做 `series.setData`，冲掉已 prepend 的「更早几天」（仅一天超过 MAX_BARS_PER_DAY（20000）根时）。c. flow-client 对 Worker 崩溃没有回调，图停在 loading/building 无错误。
 没有的守卫/测试：未见 trade-series.test.ts（待核对）。
 代价：数据（旧天消失）、用户看到的（永远在加载）；把握：a 6；c 7
 
 ### R9 画图 Worker 调度器：一个 draw 抛错，同帧其余脏面板不重画
-位置：src/panels/kit/paint-scheduler.ts:80-93；src/panels/kit/paint-host.ts:112-118
+位置：src/panels/kit/paint/paint-scheduler.ts:80-93；src/panels/kit/paint/paint-host.ts:112-118
 问题：run() 先 `pending=false`，`job.dirty=false` 后 `job.draw()`；draw 抛异常，同帧后面还脏的 job 保持 dirty=true 但没再挂帧，盘口/磁带无新数据时可能永远不重画。
 没有的守卫/测试：没读到 draw 抛错的用例。
 代价：用户看到的（面板冻结在旧盘口/旧磁带，没有「断开」标识）；把握：7

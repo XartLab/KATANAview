@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef } from 'react'
-import { noteToolbarCompact } from '../kit/toolbar-compact'
+import { noteToolbarCompact } from '../kit/toolbar/toolbar-compact'
 
 // 图表那一格小到什么程度算「小」（#2554）：小了且「边栏」是自动时，不画左侧绘图栏与底部区间条，只留图；
 // 再小一档，标题栏的工具也全收进「»」（2026-12-02 用户定：格子太小时只要看到行情就够）。

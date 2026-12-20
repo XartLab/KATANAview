@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
 

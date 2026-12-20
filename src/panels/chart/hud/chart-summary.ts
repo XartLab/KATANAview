@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { LegendValues } from '../LiveChart'
-import { joinSentences } from '../../kit/summary-text'
+import { joinSentences } from '../../kit/table/summary-text'
 import { barReadout } from './readout'
 
 // 图表的读屏摘要（#474）：绘图区对读屏只有名字（品种 + 面板），具体内容放在这段视觉隐藏的描述里：

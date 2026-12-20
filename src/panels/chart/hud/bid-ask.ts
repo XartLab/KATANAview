@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { attachBidAsk } from '@katanaview/chart'
 import { useEffect } from 'react'
-import { useResolvedSymbol } from '../../kit/resolve-symbol'
+import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { bidAskShown } from '../appearance/axis-values'
 import type { ChartFeatureEnv } from '../feature-env'
 

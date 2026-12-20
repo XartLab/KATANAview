@@ -5,9 +5,9 @@ import { openSourceIds } from '../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useDirectory } from '../connections/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
-import { searchMarket } from '../panels/kit/search-market'
+import { searchMarket } from '../panels/kit/symbol/search-market'
 import type { ShellDialog } from '../panels/kit/types'
-import { watchlistName } from '../panels/kit/watchlist-name'
+import { watchlistName } from '../panels/kit/symbol/watchlist-name'
 import {
   homeList,
   isVirtualView,
@@ -16,7 +16,7 @@ import {
   toggleSymbol,
   watchlistSymbols,
   type Watchlist,
-} from '../panels/kit/watchlists'
+} from '../panels/kit/symbol/watchlists'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HeatGrid } from '@katanaview/chart'
 import { groundProjector, type GroundProjector, type HeatCamera } from '@katanaview/chart/gpu'
-import type { PaintSize, PainterEnv } from '../kit/paint-protocol'
+import type { PaintSize, PainterEnv } from '../kit/paint/paint-protocol'
 import { priceAxisWidth } from './heatmap-draw'
 import {
   HEATMAP_LEGEND_MS,

@@ -14,7 +14,7 @@ import {
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../../time/zone'
-import { sharedDrawings } from '../../kit/drawing-scope'
+import { sharedDrawings } from '../../kit/drawing/drawing-scope'
 import { usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import {

@@ -26,7 +26,7 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { frameMs } from '@katanaview/market/frames'
-import { symbolCode } from '../kit/symbol-identity'
+import { symbolCode } from '../kit/symbol/symbol-identity'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { currentReplay } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
@@ -39,7 +39,7 @@ import { canvasOptions, colorOrNull, withOpacity } from './appearance/canvas-app
 import { token } from './appearance/css-token'
 import { chartCsv } from './chart-data-csv'
 import { chartLocalization } from './chart-labels'
-import { useChartZone } from '../kit/chart-zone'
+import { useChartZone } from '../kit/drawing/chart-zone'
 import type { CompareView } from './appearance/compare'
 import { paneChangeActions, storedPaneLayout } from './appearance/pane-layout'
 import { priceScaleOptions, syncAutoScale } from './appearance/price-scale'

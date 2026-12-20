@@ -2,7 +2,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import { askAgentEntry } from '../kit/ask-agent'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { removeAllDrawings } from './drawings/chart-drawings'
 import { drawingEntries, type DrawingMenuEnv } from './drawings/drawing-context-menu'
