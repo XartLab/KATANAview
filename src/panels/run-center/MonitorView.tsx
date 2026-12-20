@@ -151,18 +151,7 @@ export function MonitorView({
         width={640}
       >
         <div className="kc-mon-dialog">
-          <AlertRouting
-            view={view}
-            refresh={monitor.refresh}
-            // 告警规则窗是模态的：先关它，再开建提醒的窗，免得两层模态抢焦点。
-            onNewAlert={
-              onNewAlert &&
-              (() => {
-                setSettingsOpen(false)
-                onNewAlert()
-              })
-            }
-          />
+          <AlertRouting view={view} refresh={monitor.refresh} onNewAlert={onNewAlert} />
         </div>
       </ConsoleDialog>
     </section>

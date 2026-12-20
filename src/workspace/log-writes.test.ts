@@ -77,19 +77,28 @@ describe('日志：数据源与 Agent 连接', () => {
 
 describe('日志：提醒', () => {
   it('触发记信息；刷新页面时已有的旧触发不记', async () => {
-    const trigger = { id: 't-1', alert: 'a-1', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100, upper: null, window: null, at: 1, last: 101 } as const
+    const trigger = {
+      id: 't-1',
+      alert: 'a-1',
+      symbol: 'SIM1USDT-PERP.SIM',
+      condition: 'above',
+      price: 100,
+      upper: null,
+      window: null,
+      at: 1,
+      last: 101,
+    } as const
     const book = (ids: string[]) => ({
       alerts: [],
       log: ids.map((id) => ({ ...trigger, id })),
     })
     const reads = [book(['t-1']), book(['t-2', 't-1'])]
-    const mirror = createAlertMirror(
-      async () => {
-        const next = reads.shift()
-        return next ? { kind: 'changed', view: { rev: String(reads.length), at: 0, book: next, escalated: [], unjudged: [] } } : { kind: 'same' }
-      },
-      1000,
-    )
+    const mirror = createAlertMirror(async () => {
+      const next = reads.shift()
+      return next
+        ? { kind: 'changed', view: { rev: String(reads.length), at: 0, book: next, escalated: [], unjudged: [] } }
+        : { kind: 'same' }
+    }, 1000)
     const stop = followAlertLog(mirror)
     log.clear()
     await mirror.refresh()
