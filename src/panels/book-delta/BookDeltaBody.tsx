@@ -6,6 +6,7 @@ import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
@@ -38,7 +39,7 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'depth', 'depthHistory')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿历史`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿历史`} actions={<ChangeSymbolButton ctx={ctx} />}>
         <p>{t`订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。`}</p>
         {why && <p>{why}</p>}
       </PanelState>

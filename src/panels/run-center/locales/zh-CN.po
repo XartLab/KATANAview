@@ -127,12 +127,8 @@ msgid "cron 表达式（分 时 日 月 周）"
 msgstr "cron 表达式（分 时 日 月 周）"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "Telegram 对话号"
-msgstr "Telegram 对话号"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "Webhook 地址（保存后不再显示）"
-msgstr "Webhook 地址（保存后不再显示）"
+msgid "Webhook 地址"
+msgstr "Webhook 地址"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "上穿"
@@ -247,6 +243,10 @@ msgstr "价格提醒（服务端判定）"
 msgid "价格提醒已设"
 msgstr "价格提醒已设"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "任何收 POST JSON 的地址都行，消息放在 text 字段里。"
+msgstr "任何收 POST JSON 的地址都行，消息放在 text 字段里。"
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
 msgstr "任务"
@@ -289,8 +289,12 @@ msgid "保存参数"
 msgstr "保存参数"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "保存渠道"
-msgstr "保存渠道"
+msgid "保存并发测试消息"
+msgstr "保存并发测试消息"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "保存并测试中…"
+msgstr "保存并测试中…"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "保存额度"
@@ -322,6 +326,10 @@ msgstr "停止原因"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
 msgstr "停止引擎"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "先向 @BotFather 建一个机器人拿到 token，地址写成 https://api.telegram.org/bot<token>/sendMessage，再填对话号。"
+msgstr "先向 @BotFather 建一个机器人拿到 token，地址写成 https://api.telegram.org/bot<token>/sendMessage，再填对话号。"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -568,10 +576,13 @@ msgstr "合约"
 msgid "同步"
 msgstr "同步"
 
-#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
 msgstr "名称"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "名称（可不填）"
+msgstr "名称（可不填）"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "告警"
@@ -603,9 +614,21 @@ msgstr "回撤线"
 msgid "回补完成后"
 msgstr "回补完成后"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
+msgstr "在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "在线"
 msgstr "在线"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。"
+msgstr "在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "地址等于密码，只存在本机保险箱，保存后不再显示。"
+msgstr "地址等于密码，只存在本机保险箱，保存后不再显示。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "地址读不出来"
@@ -729,6 +752,10 @@ msgstr "实盘，真钱"
 msgid "对实例 {id} 发出{name}"
 msgstr "对实例 {id} 发出{name}"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "对话号"
+msgstr "对话号"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "就绪"
@@ -740,6 +767,15 @@ msgstr "工具"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "已了结"
+
+#. placeholder {0}: String(verdict.reason)
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已保存，但测试消息没发出去（{0}）。检查一下地址对不对"
+msgstr "已保存，但测试消息没发出去（{0}）。检查一下地址对不对"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已保存，测试消息已发出，去看看有没有收到"
+msgstr "已保存，测试消息已发出，去看看有没有收到"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
@@ -1428,18 +1464,6 @@ msgid "清空"
 msgstr "清空"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "渠道名称"
-msgstr "渠道名称"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "渠道地址"
-msgstr "渠道地址"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "渠道已保存"
-msgstr "渠道已保存"
-
-#: src/panels/run-center/AlertRouting.tsx
 msgid "渠道类型"
 msgstr "渠道类型"
 
@@ -1773,8 +1797,8 @@ msgid "还没有推送过"
 msgstr "还没有推送过"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心"
-msgstr "还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心"
+msgid "还没有渠道。接上飞书、Discord 或 Telegram，要人处理的事就会推到那里；没有渠道，只进通知中心。"
+msgstr "还没有渠道。接上飞书、Discord 或 Telegram，要人处理的事就会推到那里；没有渠道，只进通知中心。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"

@@ -12,6 +12,7 @@ import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -60,7 +61,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.subscribeTrades) {
     const why = missingReason(source, 'depth', 'trades')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿或逐笔`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿或逐笔`} actions={<ChangeSymbolButton ctx={ctx} />}>
         <p>{t`市场深度要实时订单簿与逐笔成交。`}</p>
         {why && <p>{why}</p>}
       </PanelState>

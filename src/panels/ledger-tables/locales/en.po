@@ -2245,7 +2245,7 @@ msgstr ""
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
-msgstr "No trading account connected"
+msgstr ""
 
 #. placeholder {0}: money.rounds
 #: src/panels/ledger-tables/RoundsTable.tsx
@@ -2294,6 +2294,7 @@ msgstr "Entry time"
 msgid "进度（已成 / 目标）"
 msgstr "Progress (filled / target)"
 
+#: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"

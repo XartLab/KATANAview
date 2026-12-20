@@ -1407,6 +1407,10 @@ msgctxt "tooltip"
 msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 msgstr "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 
+#: src/panels/kit/ChangeSymbolButton.tsx
+msgid "换一个品种"
+msgstr "换一个品种"
+
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "换成 {item}"
 msgstr "换成 {item}"

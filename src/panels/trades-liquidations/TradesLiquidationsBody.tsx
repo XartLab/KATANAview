@@ -11,6 +11,7 @@ import { formatQuantity } from '@katana-ui/react/quant'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import { tableStyle } from '../kit/table/table-appearance'
@@ -38,7 +39,7 @@ export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
   if (!resolved.feed.subscribeTrades) {
     const why = missingReason(resolved.source, 'trades')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔成交`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔成交`} actions={<ChangeSymbolButton ctx={ctx} />}>
         {why && <p>{why}</p>}
       </PanelState>
     )

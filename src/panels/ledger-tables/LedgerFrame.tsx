@@ -61,12 +61,28 @@ export function LedgerFrame({
 }
 
 /**
- * 账户面板以外的台账面板没有账户时的一行提示：入口都在账户面板，这里不放按钮（#1076）。
- * 给了 ctx 的（委托、成交、持仓、交易日志）再加一行就地建议（决策记录 0062）：探到 QMT 就点一下连上。
+ * 账户面板以外的台账面板没有账户时的提示。给了 ctx 的（委托、成交、持仓、交易日志）带「添加账户」按钮，
+ * 再加一行就地建议（决策记录 0062）：探到 QMT 就点一下连上。
  */
 export function NoAccountsHint({ ctx }: { ctx?: Pick<PanelContext, 'openDialog'> } = {}) {
   const { t } = useLingui()
   const syncing = useAccountsSyncing()
   if (syncing) return <PanelState title={t`正在同步账户…`} />
-  return <PanelState title={t`还没有账户`}>{ctx && <ConnectSuggestion provider="qmt" ctx={ctx} />}</PanelState>
+  return (
+    <PanelState
+      title={t`还没有账户`}
+      actions={
+        ctx && (
+          <Button
+            variant="primary"
+            onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}
+          >
+            {t`连接交易账户`}
+          </Button>
+        )
+      }
+    >
+      {ctx && <ConnectSuggestion provider="qmt" ctx={ctx} />}
+    </PanelState>
+  )
 }
