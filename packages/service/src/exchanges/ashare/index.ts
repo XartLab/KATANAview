@@ -106,6 +106,7 @@ import {
 } from './global-quotes.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
+import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
@@ -148,6 +149,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
+  eastmoneyFund: EASTMONEY_FUND_URL,
   thsLimitUp: THS_LIMIT_UP_URL,
   thsHot: THS_HOT_URL,
   sinaMoneyflow: SINA_MONEYFLOW_URL,
@@ -189,7 +191,7 @@ export function ashareInfo(): SourceInfo {
     capabilities[id] = unsupported(/*i18n*/ { id: 'service.ashare.noData', message: 'A 股公开数据没有这项数据' })
   capabilities.directory = { ok: true }
   // 复权（#460）：腾讯、东方财富取的都是不复权价，前、后复权由新浪的后复权因子（cn.adjustFactors）在服务里按比例算。
-  // 这一版只有股票有因子（ETF 的口径不同，复权时报原因）；指数没有除权，复权了也不变。
+  // 股票用新浪的因子，ETF、LOF 由东方财富的分红与拆分折算记录合成（factors.ts）；指数没有除权，复权了也不变。
   capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] }, adjust: true }
   capabilities.quotes = { ok: true }
   capabilities.query = { ok: true }
@@ -419,7 +421,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     jitterMs: 1000,
     headers: SINA_HEADERS,
   })
-  const factors = createFactors({ sina: createSina(sinaProvider, endpoints.sinaFactor), now: options.now })
+  const factors = createFactors({
+    sina: createSina(sinaProvider, endpoints.sinaFactor),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    fund: createEastmoneyFund(eastmoneyOf('东方财富基金资料'), endpoints.eastmoneyFund),
+    // 基金事件要前收：生效前最后一根不复权日线，不给起点，取数会一段段往前找到为止（走下面的块缓存）。plain 在下面建好，这里调用时它已经在了。
+    dailyBars: (ref, end) =>
+      plain.getBars({ symbol: ref, interval: 'D', end, limit: 1, signal: new AbortController().signal }),
+    now: options.now,
+  })
   const flows = createSinaFlow(sinaProvider, { url: endpoints.sinaMoneyflow, now: options.now })
   // 外盘、全球指数、国内期货用新浪行情接口（hq.sinajs.cn，与上面复权因子的 finance.sina.com.cn 不是同一个域名、限频另算）：一个请求口，
   // 串行、至少隔 250 毫秒加抖动（自定：这个域名没有限频文档，期货日线 42 个品种要一个一个取，5 秒一个要三分半；4 次每秒是公开接口里常见的礼貌上限）。

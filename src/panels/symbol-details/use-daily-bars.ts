@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, Datafeed } from '@katanaview/chart'
+import type { Adjust, Bar, Datafeed } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { mergeBar } from '../kit/paint/bar-flow'
 import { DAILY_BARS } from './symbol-details-model'
@@ -17,8 +17,14 @@ export type DailyBars =
 
 const LOADING: DailyBars = { state: 'loading' }
 
-export function useDailyBars(feed: Datafeed, now: () => number, sourceId: string, symbol: string): DailyBars {
-  const key = `${sourceId} ${symbol}`
+export function useDailyBars(
+  feed: Datafeed,
+  now: () => number,
+  sourceId: string,
+  symbol: string,
+  adjust: Adjust = 'none',
+): DailyBars {
+  const key = `${sourceId} ${symbol} ${adjust}`
   const [loaded, setLoaded] = useState<{ key: string; value: DailyBars }>({ key, value: LOADING })
   const current = useEffectEvent(() => ({ feed, now }))
   useEffect(() => {
@@ -28,7 +34,7 @@ export function useDailyBars(feed: Datafeed, now: () => number, sourceId: string
     let queued: Bar[] | null = []
     let retry: ReturnType<typeof setTimeout> | undefined
     const publish = () => setLoaded({ key, value: { state: 'ready', bars, at: now() } })
-    const stop = feed.subscribeBars({ symbol, interval: 'D' }, (bar) => {
+    const stop = feed.subscribeBars({ symbol, interval: 'D', adjust }, (bar) => {
       if (queued) {
         queued.push(bar)
         return
@@ -38,7 +44,7 @@ export function useDailyBars(feed: Datafeed, now: () => number, sourceId: string
     })
     const load = () => {
       feed
-        .getBars({ symbol, interval: 'D', limit: DAILY_BARS, signal: abort.signal })
+        .getBars({ symbol, interval: 'D', adjust, limit: DAILY_BARS, signal: abort.signal })
         .then((history) => {
           if (abort.signal.aborted) return
           bars = history.slice(-DAILY_BARS)
@@ -58,6 +64,6 @@ export function useDailyBars(feed: Datafeed, now: () => number, sourceId: string
       clearTimeout(retry)
       stop()
     }
-  }, [key, symbol])
+  }, [key, symbol, adjust])
   return loaded.key === key ? loaded.value : LOADING
 }

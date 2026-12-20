@@ -60,6 +60,19 @@ describe('底栏的 ADJ 开关', () => {
   })
 })
 
+describe('复权标注', () => {
+  const note = (html: string) => /data-testid="chart-adjust-note"[^>]*>([^<]*)</.exec(html)?.[1] ?? null
+  it('开着时 ADJ 左边写方式与因子日期；没有数据源可取因子时写「因子日期未知」，不猜；关着、灰着时不写', () => {
+    expect(note(render({ adjust: 'forward' }, true))).toBe('前复权 · 因子日期未知')
+    expect(note(render({ adjust: 'backward' }, true))).toBe('后复权 · 因子日期未知')
+    expect(adjButton(render({ adjust: 'forward' }, true))).toContain(
+      'title="复权：前复权。点一下关（前复权 · 因子日期未知）"',
+    )
+    expect(note(render({}, true))).toBeNull()
+    expect(note(render({ barType: 'range', adjust: 'forward' }, true))).toBeNull()
+  })
+})
+
 describe('复权方式', () => {
   it('开关：关着点开成前复权，开着（前或后复权）点一下关', () => {
     expect(toggledAdjust('none')).toBe('forward')

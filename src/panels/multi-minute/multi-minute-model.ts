@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
-import { localClock, rulesFor } from '@katanaview/market/rules'
+import { localClock, pricePrecision, rulesFor } from '@katanaview/market/rules'
 import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
 import { watchlistGroups, type Watchlist } from '../kit/symbol/watchlists'
 
@@ -186,7 +186,7 @@ export function cellView(
   const percent =
     last !== undefined && prevClose !== undefined && prevClose > 0 ? (last / prevClose - 1) * 100 : quote?.changePercent
   const tone: Tone = percent === undefined || percent === 0 ? 'flat' : percent > 0 ? 'up' : 'down'
-  const precision = instrument?.precision ?? null
+  const precision = instrument ? pricePrecision(instrument) : null
   const path = cellPath(points, prevClose ?? null)
   return {
     ref,

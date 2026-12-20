@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { tickSizeOf } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -14,7 +15,6 @@ import {
   rowBoard,
   sinceAdded,
   sortRows,
-  tickOf,
   watchRow,
   withAdded,
   type WatchRow,
@@ -141,9 +141,9 @@ describe('涨停价、距涨停、加入以来', () => {
     expect(watchRow('000001.XSHE', stock('000001', 'main'), quote, AT).limit).toBeUndefined()
   })
   it('最小变动价位：规则表的类别层盖过目录里的（基金 0.001 元）；没有规则的交易所用目录里的。涨跌停价与封板判断都用它（#2168 审查）', () => {
-    expect(tickOf({ ...stock('510300', undefined, 'fund'), tickSize: 0.01 }, AT)).toBe(0.001)
-    expect(tickOf(stock('000001', 'main'), AT)).toBe(0.01)
-    expect(tickOf({ ...stock('BTCUSDT', undefined), venue: 'NOWHERE', tickSize: 0.1 }, AT)).toBe(0.1)
+    expect(tickSizeOf({ ...stock('510300', undefined, 'fund'), tickSize: 0.01 }, AT)).toBe(0.001)
+    expect(tickSizeOf(stock('000001', 'main'), AT)).toBe(0.01)
+    expect(tickSizeOf({ ...stock('BTCUSDT', undefined), venue: 'NOWHERE', tickSize: 0.1 }, AT)).toBe(0.1)
   })
   it('没有昨收或规则表不认识就没有涨停价，不猜', () => {
     expect(row('000001', 'main', 10.5, 5).limit).toBeUndefined()

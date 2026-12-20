@@ -80,13 +80,36 @@ describe('复权（#460）', () => {
     expect(paths('/sina/')).toHaveLength(1)
   })
 
-  it('指数没有除权，复权了也不变、不问新浪；ETF 明说不支持', async () => {
+  it('指数没有除权，复权了也不变、不问新浪', async () => {
     const source = await connect()
     const request = { symbol: '000001.XSHG', interval: 'D', limit: 5, signal }
     expect(await source.feed!.getBars({ ...request, adjust: 'forward' })).toEqual(await source.feed!.getBars(request))
-    await expect(
-      source.feed!.getBars({ symbol: '510300.XSHG', interval: 'D', limit: 5, adjust: 'forward', signal }),
-    ).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+    expect(paths('/sina/')).toEqual([])
+  })
+
+  it('ETF：因子由东方财富的分红与拆分折算记录合成，不问新浪；拆分 1:2 从折算日的下一根起正好差一倍，最后一次之后不调', async () => {
+    // 假上游的东方财富：510300 在 2024-01-18、2025-06-18 派现，2024-09-20 折算 1:2。
+    const source = await connect()
+    const request = {
+      symbol: '510300.XSHG',
+      interval: 'D',
+      start: day('2023-12-01'),
+      end: day('2025-07-10'),
+      limit: 400,
+      signal,
+    }
+    const raw = await source.feed!.getBars(request)
+    const forward = await source.feed!.getBars({ ...request, adjust: 'forward' })
+    const ratio = (date: string, after: boolean) => {
+      const index = after
+        ? raw.findIndex((bar) => bar.time > day(date))
+        : raw.findLastIndex((bar) => bar.time <= day(date))
+      return forward[index].close / raw[index].close
+    }
+    expect(ratio('2024-09-20', false) / ratio('2024-09-20', true)).toBeCloseTo(0.5, 10)
+    expect(ratio('2025-06-18', true)).toBe(1)
+    expect(ratio('2024-01-17', false)).toBeLessThan(ratio('2024-01-18', true))
+    expect(paths('/emfund/')).toEqual(['/emfund/fhsp_510300.html'])
     expect(paths('/sina/')).toEqual([])
   })
 })

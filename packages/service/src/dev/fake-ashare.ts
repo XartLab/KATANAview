@@ -966,6 +966,26 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         'application/x-javascript',
       )
     }
+    if (upstream === 'emfund') {
+      /* oxlint-disable katana-i18n/no-cjk-literal -- 假上游照东方财富网页原样回中文，是测试夹具，不进界面 */
+      // 照东方财富 fundf10 分红送配页的两张表（2026-12-05 读 510500）：510300 派过两次、拆分过一次，别的没有记录。
+      const has = url.pathname.endsWith('/fhsp_510300.html')
+      const row = (cells: string[]) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr> `
+      const none = (text: string) => `<tr><td align='center' colspan='5'>${text}</td></tr>`
+      const dividends = has
+        ? row(['2025年', '2025-06-17', '2025-06-18', '每10份派现金0.7570元', '2025-06-23']) +
+          row(['2024年', '2024-01-17', '2024-01-18', '每10份派现金0.6690元', '2024-01-23'])
+        : none('暂无分红信息!')
+      const splits = has ? row(['2024年', '2024-09-20', '份额分拆', '1:2.0000']) : none('暂无拆分信息!')
+      return send(
+        response,
+        200,
+        `<html><body><table class='w782 comm cfxq'><thead><tr><th>年份</th></tr></thead><tbody>${dividends}</tbody></table>` +
+          `<table class='w782 comm fhxq'><thead><tr><th>年份</th></tr></thead><tbody>${splits}</tbody></table></body></html>`,
+        'text/html',
+      )
+      /* oxlint-enable katana-i18n/no-cjk-literal */
+    }
     if (upstream === 'emdc') return send(response, 200, datacenter(url.searchParams))
     // 财务报表（financials.ts）：假上游不造报表，回上游「没有数据」的码，服务照实报「没有这只票的财务报表」。
     if (upstream === 'emf10') return send(response, 200, { version: null, result: null, success: false, code: 9201 })
@@ -994,6 +1014,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,
       sinaFactor: `${base}/sina`,
+      eastmoneyFund: `${base}/emfund`,
       thsLimitUp: `${base}/ths/dataapi/limit_up/limit_up_pool`,
       thsHot: `${base}/thshot/fuyao/hot_list_data/out/hot_list/v1/stock`,
       sinaMoneyflow: `${base}/sinamf/MoneyFlow`,

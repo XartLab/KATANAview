@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type AssetClass, type ProductType } from '@katanaview/market/catalog'
 import { symbolCode } from './symbol-identity'
-import { limitPrices, rulesFor, type Board, type InstrumentFlag } from '@katanaview/market/rules'
+import {
+  limitPrices,
+  pricePrecision,
+  rulesFor,
+  tickSizeOf,
+  type Board,
+  type InstrumentFlag,
+} from '@katanaview/market/rules'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
 import {
@@ -106,12 +113,8 @@ export function limitOf(
   if (!instrument || data?.prevClose === undefined) return undefined
   const rules = rulesFor(instrument, at)
   if (!rules) return undefined
-  return limitPrices(rules, data.prevClose, tickOf(instrument, at)) ?? undefined
+  return limitPrices(rules, data.prevClose, tickSizeOf(instrument, at)) ?? undefined
 }
-
-/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）盖过目录里的；涨跌停价与封板判断（sealOf）都用它，两边才对得上。 */
-export const tickOf = (instrument: Instrument, at: number): number =>
-  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
 
 export function watchRow(
   ref: string,
@@ -129,7 +132,7 @@ export function watchRow(
     venue: instrument?.venue ?? parsed.venue?.id ?? null,
     product: instrument?.product ?? null,
     category: instrument?.category ?? null,
-    precision: instrument?.precision ?? null,
+    precision: instrument ? pricePrecision(instrument, at) : null,
     data,
     board: instrument?.board,
     flags: instrument?.flags,
