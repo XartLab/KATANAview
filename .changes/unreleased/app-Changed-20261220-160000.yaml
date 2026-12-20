@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Adding a notification channel is one paste.** Paste a Feishu or Discord webhook address or a Telegram bot token and the type is recognised; for Telegram the chat is found from the messages the bot received."
+time: 2026-12-20T16:00:00Z

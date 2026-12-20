@@ -196,6 +196,8 @@ export function createMonitorClient(
     removeDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}`, 'DELETE'),
     setDestinationEnabled: (id: string, enabled: boolean) =>
       write(`/monitor/destinations/${encodeURIComponent(id)}/enabled`, 'POST', { enabled }),
+    /** 机器人收到过消息的对话，给 Telegram 渠道自动填对话号。 */
+    telegramChats: (token: string) => write('/monitor/destinations/telegram-chats', 'POST', { token }),
     testDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}/test`, 'POST', {}),
   }
 }

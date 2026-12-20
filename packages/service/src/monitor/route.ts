@@ -6,6 +6,7 @@
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
 //   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations/telegram-chats {token}       机器人收到过消息的对话 → {ok, chats:[{id,title}]} 或 {ok:false, reason}
 //   POST   /monitor/destinations/<id>/enabled {enabled}       开关
 //   POST   /monitor/destinations/<id>/test                    发一条测试消息，回 {ok, reason?}
 // 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
@@ -95,6 +96,11 @@ export async function routeMonitor(
         return service.silences.removeSilence(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
     }
     if (kind === 'destinations') {
+      if (method === 'POST' && parts.length === 2 && parts[1] === 'telegram-chats') {
+        const body = await readJson(request, 1024)
+        if (!isRecord(body) || typeof body.token !== 'string') return reply(400, { error: 'invalid' })
+        return reply(200, await service.telegramChats(body.token))
+      }
       if (method === 'POST' && parts.length === 1) {
         const body = await readJson(request, MAX_BODY)
         if (

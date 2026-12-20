@@ -17,6 +17,7 @@ import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertSta
 import { describeRule } from '../kit/alerts/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
+import { detectChannel } from './channel-detect'
 import { TextInput } from '../../ui/TextInput'
 
 // 告警路由（#1991 M1）：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）、监控规则、价格提醒、静默、最近的投递。
@@ -86,46 +87,74 @@ function SecretInput({
   )
 }
 
-// 表单版式照 Grafana 的 contact point 与 Uptime Kuma 的 Notification 对话框：列表 + 新增按钮，类型在上、每种类型只问它要的字段、
-// 每个字段下面一句怎么拿；Telegram 填 Bot Token 与 Chat ID，地址由我们拼（两家都这样）；保存后立刻发测试（Grafana 的 Send test notification）。
+// 版式照 Grafana 的 contact point（列表加新建按钮、保存后发测试）与 Uptime Kuma（字段下一句怎么拿、密钥隐藏输入）；
+// 填法照 Apprise：只贴一个地址或 token，类型从地址认出，Telegram 的对话号从机器人收到的消息里找，名称自动取。
 function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
   const list = view.alerts.destinations
   const [adding, setAdding] = useState(false)
-  const [name, setName] = useState('')
-  const [url, setUrl] = useState('')
-  const [preset, setPreset] = useState<Destination['preset']>('feishu')
+  const [input, setInput] = useState('')
+  const [chats, setChats] = useState<readonly { id: string; title: string }[] | null>(null)
   const [chatId, setChatId] = useState('')
+  const [finding, setFinding] = useState(false)
+  const [lookupNote, setLookupNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const open = adding || list.length === 0
-  const presets: readonly (readonly [Destination['preset'], string])[] = [
-    ['feishu', t`飞书`],
-    ['discord', 'Discord'],
-    ['telegram', 'Telegram'],
-    ['json', 'JSON'],
-  ]
-  const how: Record<Destination['preset'], string> = {
-    feishu: t`在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。`,
-    discord: t`在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
-    telegram: t`在 Telegram 里找 @BotFather，发 /newbot 建机器人，把给你的 token 贴在这里。`,
-    json: t`任何收 POST JSON 的地址都行，消息放在 text 字段里。`,
+  const names: Record<Destination['preset'], string> = {
+    feishu: t`飞书`,
+    discord: 'Discord',
+    telegram: 'Telegram',
+    json: t`通用 JSON 地址`,
   }
-  const label = presets.find(([id]) => id === preset)?.[1] ?? ''
-  const secret = url.trim()
-  const ready = secret !== '' && (preset !== 'telegram' || chatId.trim() !== '')
+  const found = detectChannel(input)
+  const preset = found.preset
+  const needChat = preset === 'telegram'
+  const ready = preset !== null && (!needChat || chatId !== '')
   const reset = () => {
-    setUrl('')
-    setName('')
+    setInput('')
+    setChats(null)
     setChatId('')
+    setLookupNote(null)
     setAdding(false)
   }
+  const change = (value: string) => {
+    setInput(value)
+    setChats(null)
+    setChatId('')
+    setLookupNote(null)
+  }
+  const findChats = async () => {
+    setFinding(true)
+    const result = await monitorClient.telegramChats(found.secret)
+    setFinding(false)
+    const value = result.ok
+      ? (result.value as { ok?: boolean; chats?: { id: string; title: string }[]; reason?: string })
+      : null
+    if (!value?.ok || !value.chats) {
+      setLookupNote(
+        value?.reason === 'invalid_token' ? t`这个 token 不对，回 @BotFather 再复制一次` : t`连不上 Telegram，稍后再试`,
+      )
+      return
+    }
+    setChats(value.chats)
+    if (value.chats.length === 0) setLookupNote(t`机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次`)
+    else {
+      setLookupNote(null)
+      if (value.chats.length === 1) setChatId(value.chats[0]!.id)
+    }
+  }
   const save = async () => {
+    if (!preset) return
     setBusy(true)
+    const base = names[preset]
+    const taken = new Set(list.map((item) => item.name))
+    let name = base
+    for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`
     const added = await monitorClient.addDestination({
-      name: name.trim() || label,
-      url: preset === 'telegram' ? `https://api.telegram.org/bot${secret}/sendMessage` : secret,
+      name,
+      url: preset === 'telegram' ? `https://api.telegram.org/bot${found.secret}/sendMessage` : found.secret,
       preset,
-      ...(preset === 'telegram' ? { chatId: chatId.trim() } : {}),
+      ...(preset === 'telegram' ? { chatId } : {}),
     })
     const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
     if (!added.ok || !id) {
@@ -199,28 +228,54 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
             if (ready && !busy) void save()
           }}
         >
-          <Segmented
-            label={t`渠道类型`}
-            value={preset}
-            options={presets}
-            onValue={(value) => value && setPreset(value as Destination['preset'])}
-          />
           <label className="kc-mon-field">
-            <span>{preset === 'telegram' ? 'Bot Token' : t`Webhook 地址`}</span>
-            <SecretInput value={url} onValue={setUrl} />
-            <small>{how[preset]}</small>
+            <span>{t`粘贴机器人地址`}</span>
+            <SecretInput
+              value={input}
+              onValue={change}
+              placeholder={t`飞书、Discord 的 Webhook 地址，或 Telegram 的 Bot Token`}
+            />
+            <small>
+              {input.trim() === ''
+                ? t`地址等于密码，只存在本机保险箱。`
+                : preset
+                  ? t`识别为：${names[preset]}`
+                  : t`认不出这是什么，检查有没有复制完整`}
+            </small>
           </label>
-          {preset === 'telegram' && (
-            <label className="kc-mon-field">
-              <span>Chat ID</span>
-              <TextInput value={chatId} onChange={(event) => setChatId(event.target.value)} />
-              <small>{t`先给机器人发一条消息，再在浏览器打开 api.telegram.org/bot<token>/getUpdates，找到 chat 下的 id。`}</small>
-            </label>
+          {input.trim() === '' && (
+            <details className="kc-mon-how">
+              <summary>{t`地址去哪拿`}</summary>
+              <ul>
+                <li>{t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。`}</li>
+                <li>{t`Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`}</li>
+                <li>{t`Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。`}</li>
+              </ul>
+            </details>
           )}
-          <label className="kc-mon-field">
-            <span>{t`渠道名称`}</span>
-            <TextInput placeholder={label} value={name} onChange={(event) => setName(event.target.value)} />
-          </label>
+          {needChat && (
+            <div className="kc-mon-field">
+              <span>{t`发到哪个对话`}</span>
+              {chats && chats.length > 1 ? (
+                <Segmented
+                  label={t`对话`}
+                  value={chatId}
+                  options={chats.map((chat) => [chat.id, chat.title] as const)}
+                  onValue={setChatId}
+                />
+              ) : chatId ? (
+                <small>{chats?.find((chat) => chat.id === chatId)?.title}</small>
+              ) : (
+                <small>{t`先在 Telegram 里给这个机器人发一句话，再点下面的按钮。`}</small>
+              )}
+              {!chatId && (
+                <Button type="button" size="sm" disabled={finding} onClick={() => void findChats()}>
+                  {finding ? t`查找中…` : t`找到对话`}
+                </Button>
+              )}
+              {lookupNote && <small role="status">{lookupNote}</small>}
+            </div>
+          )}
           <div className="kc-mon-actions">
             <Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>
               {busy ? t`保存并测试中…` : t`保存并发测试消息`}
