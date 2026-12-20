@@ -328,8 +328,8 @@ msgid "停止引擎"
 msgstr "停止引擎"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "先向 @BotFather 建一个机器人拿到 token，地址写成 https://api.telegram.org/bot<token>/sendMessage，再填对话号。"
-msgstr "先向 @BotFather 建一个机器人拿到 token，地址写成 https://api.telegram.org/bot<token>/sendMessage，再填对话号。"
+msgid "先给机器人发一条消息，再在浏览器打开 api.telegram.org/bot<token>/getUpdates，找到 chat 下的 id。"
+msgstr "先给机器人发一条消息，再在浏览器打开 api.telegram.org/bot<token>/getUpdates，找到 chat 下的 id。"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -581,10 +581,6 @@ msgid "名称"
 msgstr "名称"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "名称（可不填）"
-msgstr "名称（可不填）"
-
-#: src/panels/run-center/AlertRouting.tsx
 msgid "告警"
 msgstr "告警"
 
@@ -618,6 +614,10 @@ msgstr "回补完成后"
 msgid "在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "在 Discord 频道里：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "在 Telegram 里找 @BotFather，发 /newbot 建机器人，把给你的 token 贴在这里。"
+msgstr "在 Telegram 里找 @BotFather，发 /newbot 建机器人，把给你的 token 贴在这里。"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "在线"
 msgstr "在线"
@@ -625,10 +625,6 @@ msgstr "在线"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。"
 msgstr "在飞书群里：设置 → 群机器人 → 添加机器人 → 自定义机器人，复制它给的 Webhook 地址。"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "地址等于密码，只存在本机保险箱，保存后不再显示。"
-msgstr "地址等于密码，只存在本机保险箱，保存后不再显示。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "地址读不出来"
@@ -751,10 +747,6 @@ msgstr "实盘，真钱"
 #: src/panels/run-center/InstancesView.tsx
 msgid "对实例 {id} 发出{name}"
 msgstr "对实例 {id} 发出{name}"
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "对话号"
-msgstr "对话号"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -1229,6 +1221,10 @@ msgstr "时区"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "显示"
+msgstr "显示"
+
 #. placeholder {0}: events.length
 #: src/panels/run-center/MonitorView.tsx
 msgid "显示全部 {0} 条"
@@ -1460,8 +1456,16 @@ msgid "深度"
 msgstr "深度"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "添加渠道"
+msgstr "添加渠道"
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "清空"
 msgstr "清空"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "渠道名称"
+msgstr "渠道名称"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "渠道类型"
@@ -1797,8 +1801,8 @@ msgid "还没有推送过"
 msgstr "还没有推送过"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "还没有渠道。接上飞书、Discord 或 Telegram，要人处理的事就会推到那里；没有渠道，只进通知中心。"
-msgstr "还没有渠道。接上飞书、Discord 或 Telegram，要人处理的事就会推到那里；没有渠道，只进通知中心。"
+msgid "还没有渠道，要人处理的事现在只进通知中心。"
+msgstr "还没有渠道，要人处理的事现在只进通知中心。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
@@ -1914,6 +1918,10 @@ msgstr "错过了怎么办"
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "降级"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "隐藏"
+msgstr "隐藏"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "静默"
