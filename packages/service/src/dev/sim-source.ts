@@ -63,6 +63,7 @@ import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cyc
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
+import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -123,6 +124,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnBoardIntradaySpecs(),
       ...simCnFinancialsSpecs(),
       ...simCnTurnoverSpecs(),
+      ...simCnSealsSpecs(),
     ],
   }
 }
@@ -239,6 +241,8 @@ export function simAdapter({
         if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
         // 两市预测成交（sim-ashare-turnover.ts）：模拟分时同一份累计成交额，算法在 Rust。
         if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
+        // 封板盘口（sim-ashare-seals.ts）：按脚本造五档，判定与记录在 Rust。
+        if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params, source)
           : isSimCnChanges(dataset)

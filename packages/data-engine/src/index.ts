@@ -92,6 +92,9 @@ type NativeModule = {
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
   ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
+  ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
+  ashareSealEvents(points: AshareSealPoint[], dropRatio?: number): AshareSealEvent[]
+  NativeSealTracker: new (dropRatio?: number) => AshareSealTracker
 }
 
 /** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
@@ -414,3 +417,72 @@ export const ashareSumByClock = (a: readonly AshareCumPoint[], b: readonly Ashar
   native().ashareSumByClock([...a], [...b])
 export const ashareTurnoverProjection = (today: AshareCumDay, history: readonly AshareCumDay[]): AshareTurnoverRow[] =>
   native().ashareTurnoverProjection(today, [...history])
+// 封板盘口（Rust 侧 src/ashare/seal.rs）：用五档判真封 / 假封、封单量与额，认首封、骤减、开板、回封。量是股，额是元。
+
+export type AshareSealSide = 'up' | 'down'
+export type AshareSealStatus = 'real' | 'fake' | 'pending' | 'none'
+export type AshareSealReason = 'no_depth' | 'historical' | 'not_fetched' | 'suspended'
+export type AshareSealLevel = { price: number; qty: number }
+export type AshareSealInput = {
+  last: number | null
+  /** 涨跌停价；不设涨跌幅的品种不写。 */
+  limitUp?: number
+  limitDown?: number
+  tick: number
+  book: { bids: AshareSealLevel[]; asks: AshareSealLevel[] } | null
+  pending?: AshareSealReason
+  side?: AshareSealSide
+}
+export type AshareSealVerdict = {
+  status: AshareSealStatus
+  side?: AshareSealSide | null
+  reason?: AshareSealReason | null
+  price?: number | null
+  against?: number | null
+  qty?: number | null
+  amount?: number | null
+}
+export type AshareSealPoint = {
+  time: number
+  status: AshareSealStatus
+  side: AshareSealSide | null
+  amount: number | null
+}
+export type AshareSealEvent = {
+  time: number
+  kind: 'seal' | 'drop' | 'open' | 'reseal'
+  side: AshareSealSide
+  amount?: number | null
+  before?: number | null
+}
+export type AshareSealState = {
+  verdict?: AshareSealVerdict | null
+  at?: number | null
+  events: AshareSealEvent[]
+  eventCount: number
+  trail: { minute: number; amount: number }[]
+}
+/** 当天每只票的记录；换日新建一个。 */
+export type AshareSealTracker = {
+  /** 判一次、记下来；快照时刻不晚于上次取到盘口的时刻时不记，返回 false。 */
+  observe(symbol: string, time: number, input: AshareSealInput): boolean
+  /** 这一轮上游没给这只票：记成待定，不动比较用的状态。 */
+  missing(symbol: string, time: number, side?: AshareSealSide): void
+  state(symbol: string): AshareSealState | null
+}
+
+/** napi 的可选字段只认 undefined：过界前把 null 去掉。 */
+const bare = <T extends object>(value: T): T =>
+  Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== undefined)) as T
+
+export const ashareSealVerdict = (input: AshareSealInput): AshareSealVerdict => native().ashareSealVerdict(bare(input))
+export const ashareSealEvents = (points: readonly AshareSealPoint[], dropRatio?: number): AshareSealEvent[] =>
+  native().ashareSealEvents(points.map(bare), dropRatio)
+export function createSealTracker(dropRatio?: number): AshareSealTracker {
+  const tracker = new (native().NativeSealTracker)(dropRatio)
+  return {
+    observe: (symbol, time, input) => tracker.observe(symbol, time, bare(input)),
+    missing: (symbol, time, side) => tracker.missing(symbol, time, side),
+    state: (symbol) => tracker.state(symbol) ?? null,
+  }
+}

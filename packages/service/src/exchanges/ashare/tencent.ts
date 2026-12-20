@@ -11,6 +11,11 @@
 //   成交额取 35 的第三段（精确到元）；没有才用 37 × 1 万（2026-10-23 实测 600519：35 是 5576216948，37 是 557622）。
 //   全市场快照另用：1 名称、36 成交量（手，科创板是股，与 K 线同）、38 换手率 %、44 流通市值（亿元）、45 总市值（亿元）、49 量比
 //   （2026-10-23 实测 600519：36 是 42491、38 是 0.34、44 与 45 是 16482.20、49 是 1.04）。
+//   五档（#2768，parseDepth）：9/10 买一价 / 量 … 17/18 买五，19/20 卖一价 / 量 … 27/28 卖五。量是「手」、四舍五入取整，科创板也是手
+//   （2026-12-07 实拉 qt.gtimg.cn 与新浪 hq.sinajs.cn 对照 2026-12-04 收盘的盘口：600000 卖一新浪 26175 股、腾讯 262；688981 买一新浪 4926 股、
+//   腾讯 49——科创板的成交量第 6、36 位是股，五档却是手），×100 换成股，零头（不足 100 股的部分）丢了。没有挂单的档写「0.00~0」：
+//   封涨停时卖盘五档全是 0（688709、300366），封跌停时买盘全是 0（600691），样例录在 fixtures/tencent-depth.gbk。
+//   停牌：开盘价（5）与成交量（6）都是 0 当停牌（待核对：没录到停牌票的真实回包，只在连续竞价时段用这一条）。
 // - 北交所：K 线只回最新 1 根、分钟线为空（2026-09-20 实测），北交所的 K 线不走这里（东方财富，见 eastmoney.ts）。
 // - 量：K 线是手，科创板是股（symbols.ts 的 volumeScale）。K 线没有成交额。
 
@@ -152,6 +157,57 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
   return quotes
 }
 
+/** 一只票的五档快照（#2768）：量换成股，没有挂单的档去掉。 */
+export type TencentDepth = {
+  last: number
+  prevClose: number
+  /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
+  stamp: string
+  /** 开盘价与成交量（第 6 位）都是 0：当停牌（待核对，见文件头）。 */
+  halted: boolean
+  bids: { price: number; qty: number }[]
+  asks: { price: number; qty: number }[]
+}
+
+/** 腾讯五档的量是手（科创板也是，见文件头），一手 100 股。 */
+const DEPTH_LOT = 100
+
+/** 行情快照的原文 → 每个品种的五档（键是腾讯写法）；同 parseQuotes 的格式检查。 */
+export function parseDepth(text: string): Map<string, TencentDepth> {
+  const out = new Map<string, TencentDepth>()
+  for (const line of text.split(';')) {
+    const match = /v_([a-z]{2}\d{6})="([^"]*)"/.exec(line)
+    if (!match) continue
+    const fields = match[2].split('~')
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    if (fields.length < 49) throw malformed('腾讯五档')
+    const last = optional(fields[3])
+    const prevClose = optional(fields[4])
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+    if (last === null || prevClose === null || !/^\d{14}$/.test(fields[30])) throw malformed('腾讯五档')
+    const side = (from: number) => {
+      const levels: { price: number; qty: number }[] = []
+      for (let at = from; at < from + 10; at += 2) {
+        const price = optional(fields[at])
+        const lots = optional(fields[at + 1])
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        if (price === null || lots === null) throw malformed('腾讯五档')
+        if (price > 0 && lots > 0) levels.push({ price, qty: lots * DEPTH_LOT })
+      }
+      return levels
+    }
+    out.set(match[1], {
+      last,
+      prevClose,
+      stamp: fields[30],
+      halted: optional(fields[5]) === 0 && optional(fields[6]) === 0,
+      bids: side(9),
+      asks: side(19),
+    })
+  }
+  return out
+}
+
 /** 一天的分时：日子（YYYY-MM-DD）、昨收、每分钟一点（HH:MM、价、累计成交额；上游不给成交额的品种是 null）。 */
 export type TencentDay = {
   date: string
@@ -221,6 +277,8 @@ export type Tencent = {
   days(symbol: AshareSymbol, signal?: AbortSignal): Promise<TencentDays>
   /** 一批品种的行情快照（调用方分批，每批不超过 QUOTE_BATCH）。 */
   quotes(symbols: readonly AshareSymbol[], signal?: AbortSignal): Promise<Map<string, TencentQuote>>
+  /** 一批品种的五档（同一个行情快照接口，调用方分批，每批不超过 QUOTE_BATCH）。 */
+  depth(symbols: readonly AshareSymbol[], signal?: AbortSignal): Promise<Map<string, TencentDepth>>
 }
 
 export type TencentUrls = { kline: readonly string[]; quote: string }
@@ -280,6 +338,11 @@ export function createTencent(
       ),
     quotes: (symbols, signal) =>
       provider.request(urls.quote + symbols.map(tencentSymbol).join(','), (body) => parseQuotes(decodeGbk(body)), {
+        signal,
+        headers: TENCENT_HEADERS,
+      }),
+    depth: (symbols, signal) =>
+      provider.request(urls.quote + symbols.map(tencentSymbol).join(','), (body) => parseDepth(decodeGbk(body)), {
         signal,
         headers: TENCENT_HEADERS,
       }),

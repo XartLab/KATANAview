@@ -124,6 +124,7 @@ import {
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
+import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
@@ -384,6 +385,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log, polling: options.polling })
+  // 五档（#2768）：腾讯行情快照里的五档，单只轮询与涨跌停池的批量取共用（depth.ts）。
+  const depth = createDepth({ tencent, now: options.now, log: options.log })
   const datasets = createDatasets({
     tencent,
     latestPackage: packages.latest,
@@ -591,7 +594,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const provider: AshareProvider = {
     id: ASHARE_SOURCE_ID,
     name: info.name,
-    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors'],
+    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5'],
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），
     // 行情一次最多 QUOTE_BATCH 只（tencent.ts），复权因子走新浪，品种目录走通达信盘后包。
     limits: {
@@ -617,7 +620,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       },
     ],
     open: () => ({
-      feed: plain,
+      feed: { ...plain, subscribeDepth: depth.subscribe },
+      depthBatch: depth.batch,
       directory: async () => directoryOf((await packages.latest()).rows),
       subscribeQuotes: quotes.subscribe,
       factors: async (symbol) =>

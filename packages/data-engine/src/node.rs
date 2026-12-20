@@ -972,6 +972,139 @@ pub fn ashare_sum_by_clock(a: Vec<NativeCumPoint>, b: Vec<NativeCumPoint>) -> Ve
         .map(|p| NativeCumPoint {
             clock: p.clock,
             cum: p.cum,
+// ---- 封板盘口（ashare/seal.rs）：真实源与模拟源共用，服务按五档快照调 ----
+
+use crate::ashare::seal;
+
+#[napi(object)]
+pub struct NativeSealLevel {
+    pub price: f64,
+    pub qty: f64,
+}
+
+#[napi(object)]
+pub struct NativeSealBook {
+    pub bids: Vec<NativeSealLevel>,
+    pub asks: Vec<NativeSealLevel>,
+}
+
+#[napi(object)]
+pub struct NativeSealInput {
+    pub last: Option<f64>,
+    pub limit_up: Option<f64>,
+    pub limit_down: Option<f64>,
+    pub tick: f64,
+    pub book: Option<NativeSealBook>,
+    pub pending: Option<String>,
+    pub side: Option<String>,
+}
+
+#[napi(object)]
+pub struct NativeSealVerdict {
+    pub status: String,
+    pub side: Option<String>,
+    pub reason: Option<String>,
+    pub price: Option<f64>,
+    pub against: Option<f64>,
+    pub qty: Option<f64>,
+    pub amount: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeSealPoint {
+    pub time: f64,
+    pub status: String,
+    pub side: Option<String>,
+    pub amount: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeSealEvent {
+    pub time: f64,
+    pub kind: String,
+    pub side: String,
+    pub amount: Option<f64>,
+    pub before: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeSealTrailPoint {
+    pub minute: f64,
+    pub amount: f64,
+}
+
+#[napi(object)]
+pub struct NativeSealState {
+    pub verdict: Option<NativeSealVerdict>,
+    pub at: Option<f64>,
+    pub events: Vec<NativeSealEvent>,
+    pub event_count: u32,
+    pub trail: Vec<NativeSealTrailPoint>,
+}
+
+fn side_of(text: Option<&str>) -> napi::Result<Option<seal::Side>> {
+    match text {
+        None => Ok(None),
+        Some("up") => Ok(Some(seal::Side::Up)),
+        Some("down") => Ok(Some(seal::Side::Down)),
+        Some(other) => Err(EngineError::Invalid(format!("不认识的方向：{other}")).into()),
+    }
+}
+
+fn side_text(side: seal::Side) -> String {
+    match side {
+        seal::Side::Up => "up",
+        seal::Side::Down => "down",
+    }
+    .to_string()
+}
+
+fn status_of(text: &str) -> napi::Result<seal::Status> {
+    Ok(match text {
+        "real" => seal::Status::Real,
+        "fake" => seal::Status::Fake,
+        "pending" => seal::Status::Pending,
+        "none" => seal::Status::None,
+        other => return Err(EngineError::Invalid(format!("不认识的封板状态：{other}")).into()),
+    })
+}
+
+fn status_text(status: seal::Status) -> String {
+    match status {
+        seal::Status::Real => "real",
+        seal::Status::Fake => "fake",
+        seal::Status::Pending => "pending",
+        seal::Status::None => "none",
+    }
+    .to_string()
+}
+
+fn reason_of(text: &str) -> napi::Result<seal::Reason> {
+    Ok(match text {
+        "no_depth" => seal::Reason::NoDepth,
+        "historical" => seal::Reason::Historical,
+        "not_fetched" => seal::Reason::NotFetched,
+        "suspended" => seal::Reason::Suspended,
+        other => return Err(EngineError::Invalid(format!("不认识的待定原因：{other}")).into()),
+    })
+}
+
+fn reason_text(reason: seal::Reason) -> String {
+    match reason {
+        seal::Reason::NoDepth => "no_depth",
+        seal::Reason::Historical => "historical",
+        seal::Reason::NotFetched => "not_fetched",
+        seal::Reason::Suspended => "suspended",
+    }
+    .to_string()
+}
+
+fn levels(levels: Vec<NativeSealLevel>) -> Vec<seal::Level> {
+    levels
+        .into_iter()
+        .map(|l| seal::Level {
+            price: l.price,
+            qty: l.qty,
         })
         .collect()
 }
@@ -992,4 +1125,119 @@ pub fn ashare_turnover_projection(today: NativeCumDay, history: Vec<NativeCumDay
             prev_total: row.prev_total,
         })
         .collect()
+fn seal_input(input: NativeSealInput) -> napi::Result<seal::Input> {
+    Ok(seal::Input {
+        last: input.last.filter(|v| v.is_finite()),
+        limit: input.limit_up.zip(input.limit_down),
+        tick: input.tick,
+        book: input.book.map(|b| seal::Book {
+            bids: levels(b.bids),
+            asks: levels(b.asks),
+        }),
+        pending: input.pending.as_deref().map(reason_of).transpose()?,
+        side: side_of(input.side.as_deref())?,
+    })
+}
+
+fn verdict_out(v: seal::Verdict) -> NativeSealVerdict {
+    NativeSealVerdict {
+        status: status_text(v.status),
+        side: v.side.map(side_text),
+        reason: v.reason.map(reason_text),
+        price: v.price,
+        against: v.against,
+        qty: v.qty,
+        amount: v.amount,
+    }
+}
+
+fn event_out(e: &seal::Event) -> NativeSealEvent {
+    NativeSealEvent {
+        time: e.time as f64,
+        kind: match e.kind {
+            seal::EventKind::Seal => "seal",
+            seal::EventKind::Drop => "drop",
+            seal::EventKind::Open => "open",
+            seal::EventKind::Reseal => "reseal",
+        }
+        .to_string(),
+        side: side_text(e.side),
+        amount: e.amount,
+        before: e.before,
+    }
+}
+
+/// 一只票一次五档快照的结论。
+#[napi]
+pub fn ashare_seal_verdict(input: NativeSealInput) -> napi::Result<NativeSealVerdict> {
+    Ok(verdict_out(seal::verdict(&seal_input(input)?)))
+}
+
+/// 一串快照的结论从头比，认出的事（首封、骤减、开板、回封）。
+#[napi]
+pub fn ashare_seal_events(points: Vec<NativeSealPoint>, drop_ratio: Option<f64>) -> napi::Result<Vec<NativeSealEvent>> {
+    let mut track = seal::Track::default();
+    let mut out = vec![];
+    for p in points {
+        let point = seal::Point {
+            time: p.time as i64,
+            status: status_of(&p.status)?,
+            side: side_of(p.side.as_deref())?,
+            amount: p.amount,
+        };
+        let (next, event) = seal::change(track, point, drop_ratio.unwrap_or(seal::DROP_RATIO));
+        track = next;
+        out.extend(event.as_ref().map(event_out));
+    }
+    Ok(out)
+}
+
+/// 当天每只票的封板记录（一个交易日一个，换日由服务新建）。
+#[napi]
+pub struct NativeSealTracker {
+    inner: seal::Tracker,
+}
+
+#[napi]
+impl NativeSealTracker {
+    #[napi(constructor)]
+    pub fn new(drop_ratio: Option<f64>) -> Self {
+        Self {
+            inner: seal::Tracker {
+                drop_ratio,
+                ..Default::default()
+            },
+        }
+    }
+
+    /// 判一次、记下来；快照时刻不晚于上次取到盘口的时刻时不记，返回 false。
+    #[napi]
+    pub fn observe(&mut self, symbol: String, time: f64, input: NativeSealInput) -> napi::Result<bool> {
+        Ok(self.inner.observe(&symbol, time as i64, &seal_input(input)?))
+    }
+
+    /// 这一轮上游没给这只票。
+    #[napi]
+    pub fn missing(&mut self, symbol: String, time: f64, side: Option<String>) -> napi::Result<()> {
+        self.inner.missing(&symbol, time as i64, side_of(side.as_deref())?);
+        Ok(())
+    }
+
+    #[napi]
+    pub fn state(&self, symbol: String) -> Option<NativeSealState> {
+        self.inner.histories.get(&symbol).map(|h| NativeSealState {
+            verdict: h.verdict.map(verdict_out),
+            at: h.at.map(|t| t as f64),
+            events: h.events.iter().map(event_out).collect(),
+            event_count: h.event_count,
+            trail: h
+                .trail
+                .iter()
+                .map(|&(minute, amount)| NativeSealTrailPoint {
+                    minute: minute as f64,
+                    amount,
+                })
+                .collect(),
+        })
+    }
 }

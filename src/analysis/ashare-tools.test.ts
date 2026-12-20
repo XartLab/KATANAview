@@ -29,6 +29,7 @@ describe('A 股的内置工具', () => {
       'cn-fear-greed',
       'cn-quotes',
       'cn-limit-pools',
+      'cn-seal-book',
       'cn-hot-boards',
       'cn-market-changes',
       'cn-dragon-tiger',

@@ -109,6 +109,11 @@ msgstr "…还有 {0, plural, other {# 条}}"
 msgid "（{joined}）"
 msgstr "（{joined}）"
 
+#. placeholder {0}: cnAmountText(event.before)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "（之前 {0}）"
+msgstr "（之前 {0}）"
+
 #: src/agent/ops.ts
 msgid "（无）"
 msgstr "（无）"
@@ -265,6 +270,11 @@ msgstr "{0} 公告"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
+#. placeholder {0}: row.streak
+#: src/analysis/adapters/SealBookView.tsx
+msgid "{0} 天"
+msgstr "{0} 天"
+
 #. placeholder {0}: card.count
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "{0} 家"
@@ -307,6 +317,11 @@ msgstr "{0} 期的更正公告 {1} 发布，次日起换成更正版"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
+
+#. placeholder {0}: row.streak
+#: src/analysis/adapters/SealBookView.tsx
+msgid "{0} 板"
+msgstr "{0} 板"
 
 #. placeholder {0}: ids.length
 #. placeholder {1}: tools.slice(0, 4).join('、')
@@ -3345,6 +3360,11 @@ msgstr "KATANA 内置分析工具 · 涨停梯队不画最高板与封板率（�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-seal-book.reference"
+msgstr "KATANA 内置分析工具 · 涨停池、跌停池用五档修正封板真假、封单额与量、骤减与炸板翘板"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.reference"
 msgstr "KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨停原因（照复盘吧看盘工作台）"
 
@@ -5073,6 +5093,11 @@ msgstr "买"
 msgid "买"
 msgstr "买"
 
+#. placeholder {0}: shares(row.against ?? 0)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "买 {0}"
+msgstr "买 {0}"
+
 #: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
@@ -5382,6 +5407,10 @@ msgstr "今天的值 ±30%"
 #: src/shell/menus/menu-badges.ts
 msgid "今天的监控事件"
 msgstr "今天的监控事件"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "今天还没取到五档，连续竞价时段每 10 秒取一轮。"
+msgstr "今天还没取到五档，连续竞价时段每 10 秒取一轮。"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "今天高 {delta}"
@@ -5902,6 +5931,10 @@ msgstr "倍"
 msgid "债券"
 msgstr "债券"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "假封"
+msgstr "假封"
+
 #: src/shell/settings/backup-texts.ts
 #: src/workspace/backup/backup-entries.ts
 msgid "偏好"
@@ -5950,6 +5983,7 @@ msgstr "停止、已触发、已过期的不画"
 msgid "停止重放"
 msgstr "停止重放"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "停牌"
 msgstr "停牌"
@@ -6462,6 +6496,10 @@ msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "最后一次取到盘口的时刻（北京时间）"
+msgstr "最后一次取到盘口的时刻（北京时间）"
+
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
@@ -6581,6 +6619,7 @@ msgstr "最新涨停"
 msgid "panel.analysis-tool.cn-limit-up-feed.title"
 msgstr "最新涨停"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/menus/WorkspaceQuickMenu.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
@@ -7491,6 +7530,11 @@ msgstr "卖"
 msgid "service.okx.external.sell"
 msgstr "卖"
 
+#. placeholder {0}: shares(row.against ?? 0)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "卖 {0}"
+msgstr "卖 {0}"
+
 #: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
@@ -7546,6 +7590,10 @@ msgstr "历史上类似的日子"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "历史值"
 msgstr "历史值"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "历史日期"
+msgstr "历史日期"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "历史检查"
@@ -7876,6 +7924,11 @@ msgstr "另有 {0} 行认不出报告期（不是季末或缺公告日），没�
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
+
+#. placeholder {0}: row.eventCount - row.events.length
+#: src/analysis/adapters/SealBookView.tsx
+msgid "另有更早的 {0} 件"
+msgstr "另有更早的 {0} 件"
 
 #: src/analysis/ashare-tools.ts
 msgid "只"
@@ -8296,6 +8349,7 @@ msgstr "名次波动"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -8548,6 +8602,7 @@ msgstr "回到最新一根"
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "回复里的脚注不带时点与参数，原表按默认参数打开。"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "回封"
 msgstr "回封"
@@ -9553,6 +9608,10 @@ msgstr "对象树"
 msgid "ledger.prov.reconcileRuns"
 msgstr "对账记录"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "对面在{board}价上还有挂单没清"
+msgstr "对面在{board}价上还有挂单没清"
+
 #: src/analysis/board.ts
 msgid "寻龙看盘"
 msgstr "寻龙看盘"
@@ -9652,8 +9711,21 @@ msgstr "导航"
 msgid "封住"
 msgstr "封住"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封单"
+msgstr "封单"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封单走势"
+msgstr "封单走势"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封单量"
+msgstr "封单量"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "封单额"
@@ -9703,6 +9775,18 @@ msgstr "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的
 #: src/analysis/history-tools.ts
 msgid "封板率（%）"
 msgstr "封板率（%）"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/seal-book-tool.ts
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "封板盘口"
+msgstr "封板盘口"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-seal-book.title"
+msgstr "封板盘口"
 
 #: src/analysis/ashare-tools.ts
 msgid "封涨停板"
@@ -10879,6 +10963,7 @@ msgstr "开过板"
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "开过板又封回涨停的票，最近封住的在上面"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "异动"
 msgstr "异动"
@@ -11128,6 +11213,14 @@ msgstr "当日涨幅"
 #: src/analysis/cycle-tools.ts
 msgid "当第一天数"
 msgstr "当第一天数"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
+msgstr "往日的盘口没有存，封板状态待定，往日补不回来。"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "待定"
+msgstr "待定"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -12064,6 +12157,7 @@ msgid "排名"
 msgstr "排名"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -14030,6 +14124,10 @@ msgstr "极度贪婪"
 msgid "板"
 msgstr "板"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "板上无单"
+msgstr "板上无单"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -15053,9 +15151,18 @@ msgstr "池回溯"
 msgid "池回溯不够两天，排不出逐日的表"
 msgstr "池回溯不够两天，排不出逐日的表"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "池子"
 msgstr "池子"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "池子上游给的封单额（快照值，不分真假）"
+msgstr "池子上游给的封单额（快照值，不分真假）"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "池封单"
+msgstr "池封单"
 
 #: src/shell/settings/ImportBatchRow.tsx
 msgid "没写进任何东西"
@@ -15151,6 +15258,14 @@ msgstr "没有主力净流入的来源，不补"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "没有事件"
 msgstr "没有事件"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "没有五档"
+msgstr "没有五档"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "没有五档盘口，封板状态待定。在「连接 › A 股数据源」里指定五档盘口的源。"
+msgstr "没有五档盘口，封板状态待定。在「连接 › A 股数据源」里指定五档盘口的源。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -15898,6 +16013,7 @@ msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -15920,6 +16036,10 @@ msgstr "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最�
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "涨停 {sealed} · 炸板 {broken}"
 msgstr "涨停 {sealed} · 炸板 {broken}"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "涨停 {upCount}"
+msgstr "涨停 {upCount}"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
@@ -16006,6 +16126,10 @@ msgstr "涨停池"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "涨停池"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停池、跌停池用五档修正：真封、假封、待定计数，封单额或量、骤减与炸板翘板的时刻、当天封单走势；点一行联动品种"
+msgstr "涨停池、跌停池用五档修正：真封、假封、待定计数，封单额或量、骤减与炸板翘板的时刻、当天封单走势；点一行联动品种"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "涨停池没取到，不知道是不是连板"
@@ -16293,6 +16417,7 @@ msgstr "炸"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "炸板"
@@ -16434,6 +16559,7 @@ msgstr "物价"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/katana-catalog.tsx
@@ -16786,6 +16912,11 @@ msgstr "盘前由 Agent 用前一交易日的数据写：盘面、题材与梯�
 msgid "盘前盘中盘后"
 msgstr "盘前盘中盘后"
 
+#. placeholder {0}: clock(props.asOf)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "盘口 {0}"
+msgstr "盘口 {0}"
+
 #: src/connections/agent/agent-trust.ts
 msgid "盘口异动"
 msgstr "盘口异动"
@@ -16879,6 +17010,14 @@ msgstr "看错误原文；一直失败就检查这个数据源的配置与网络
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.realFills"
 msgstr "真实成交"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "真封"
+msgstr "真封"
+
+#: src/analysis/seal-book-tool.ts
+msgid "真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
+msgstr "真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
 
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
@@ -16985,6 +17124,14 @@ msgstr "视图"
 #: src/analysis/tools.ts
 msgid "离入场价"
 msgstr "离入场价"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "离开{board}价"
+msgstr "离开{board}价"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "离板"
+msgstr "离板"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -17777,6 +17924,7 @@ msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
 msgid "美股主题"
 msgstr "美股主题"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "翘板"
 msgstr "翘板"
@@ -17884,6 +18032,10 @@ msgstr "联动组的交易日换到 {value}"
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的板块换到 {value}"
 msgstr "联动组的板块换到 {value}"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "股"
+msgstr "股"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "股息率"
@@ -19226,10 +19378,15 @@ msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "足迹显示：Delta 分布"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "跌停"
 msgstr "跌停"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "跌停 {downCount}"
+msgstr "跌停 {downCount}"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -19686,6 +19843,7 @@ msgstr "还有 {0} 条"
 msgid "还有数据源在用它：{usedBy}"
 msgstr "还有数据源在用它：{usedBy}"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "还没取到"
@@ -19848,6 +20006,7 @@ msgstr "这一天没有接近异常波动阈值的票"
 msgid "这一天没有板块盘中快照"
 msgstr "这一天没有板块盘中快照"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "这一天没有涨停"
 msgstr "这一天没有涨停"
@@ -19863,6 +20022,10 @@ msgstr "这一天没有竞价数据"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这一天没有读数，各成分照实列出"
 msgstr "这一天没有读数，各成分照实列出"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "这一天没有跌停"
+msgstr "这一天没有跌停"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -20712,6 +20875,7 @@ msgstr "连接要有名字"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -20769,6 +20933,7 @@ msgstr "连续在池（天）"
 msgid "连跌（跌停）"
 msgstr "连跌（跌停）"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"
 msgstr "连跌停"
@@ -20862,6 +21027,11 @@ msgstr "选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本�
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noDepthBatch"
+msgstr "选定的五档源 {source} 只能逐只订阅，不能批量取涨跌停池的五档"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -21692,6 +21862,7 @@ msgstr "飙升榜"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "首封"
@@ -21713,6 +21884,10 @@ msgstr "香港"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.unknown"
 msgstr "验证时出了意外"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "骤减"
+msgstr "骤减"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

@@ -1,0 +1,293 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 封板盘口件（SealBookView.tsx，#2768）。颜色只用 token：真封、回封跟这一侧的涨跌色（--pnl-up 涨停、--pnl-down 跌停，随「红涨绿跌」设置），
+   假封、骤减、开板这类风险用琥珀（--signal-amber），待定与离板用淡字。行情类的面不加装饰动效。
+   列宽：名称吃剩下的宽，封单定 120px（「1.23亿」或「卖 1.2万股」放得下）；窄格靠容器查询收列：不到 640px 收掉上游封单，
+   不到 480px 再收连板与走势（这时 状态 46 + 封单 120 + 最近 74 = 240px，名称还有 180px 以上，推导）；760px 以上名称定 200px、
+   整张表最宽 800px（见文件末的容器查询）。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格，列表在件里滚（同 board-rotation.css 的 .kc-br）。 */
+.kc-an-stack.is-column:has(.kc-sb) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-sb) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 「正在载入」那一层（TableLoading 的 .k-loading-content）也要跟着高走，不然列表撑开整格、滚的是外面那层。 */
+.kc-an-slot:has(.kc-sb) .k-loading-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-sb {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.kc-sb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-sb-spacer {
+  flex: 1;
+}
+.kc-sb-asof {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-sb-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-sb-count b {
+  margin-left: 2px;
+  font: var(--text-data) var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-sb-count.is-up b {
+  color: var(--pnl-up);
+}
+.kc-sb-count.is-down b {
+  color: var(--pnl-down);
+}
+.kc-sb-count.is-warn b {
+  color: var(--signal-amber);
+}
+.kc-sb-count.is-mute b {
+  color: var(--ink-200);
+}
+.kc-sb-block {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 2px solid var(--signal-amber);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-sb-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sb-note,
+.kc-sb-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-sb-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.kc-sb-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border-bottom: 1px solid var(--line-100);
+  background: var(--k-container-primary-background);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-sb-table td {
+  height: 26px;
+  padding: 0 var(--space-1);
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-sb-table tbody tr {
+  cursor: pointer;
+}
+.kc-sb-table tbody tr:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-sb-table tbody tr:focus-visible {
+  outline: 1px solid var(--line-200);
+  outline-offset: -1px;
+}
+.kc-sb-c-status {
+  width: 46px;
+}
+.kc-sb-c-streak {
+  width: 48px;
+  text-align: right;
+}
+.kc-sb-table .kc-sb-c-streak {
+  color: var(--ink-200);
+  font-family: var(--font-num);
+  text-align: right;
+}
+.kc-sb-c-seal {
+  width: 120px;
+}
+.kc-sb-c-trail {
+  width: 80px;
+}
+.kc-sb-c-event {
+  width: 92px;
+}
+.kc-sb-c-pool {
+  width: 72px;
+}
+.kc-sb-table .kc-sb-c-pool {
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  text-align: right;
+}
+.kc-sb-chip {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 3px;
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 16px;
+}
+.kc-sb-chip.is-up {
+  color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 16%, transparent);
+}
+.kc-sb-chip.is-down {
+  color: var(--pnl-down);
+  background: color-mix(in srgb, var(--pnl-down) 16%, transparent);
+}
+.kc-sb-chip.is-warn {
+  color: var(--signal-amber);
+  background: color-mix(in srgb, var(--signal-amber) 14%, transparent);
+}
+.kc-sb-chip.is-mute {
+  color: var(--ink-300);
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-sb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-sb-code {
+  margin-left: var(--space-1);
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-num);
+}
+/* 封单那一列吃掉剩下的宽；横条最长 240px：宽格里一条拉满整屏的条读不出比例，推导。 */
+.kc-sb-seal {
+  position: relative;
+  display: block;
+  max-width: 240px;
+  height: 18px;
+}
+.kc-sb-bar-fill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 1px;
+}
+.kc-sb-bar-fill.is-up {
+  background: color-mix(in srgb, var(--pnl-up) 22%, transparent);
+}
+.kc-sb-bar-fill.is-down {
+  background: color-mix(in srgb, var(--pnl-down) 22%, transparent);
+}
+.kc-sb-seal-text {
+  position: relative;
+  padding-left: 4px;
+  font-family: var(--font-num);
+  line-height: 18px;
+}
+.kc-sb-against {
+  color: var(--signal-amber);
+  font-family: var(--font-num);
+}
+.kc-sb-reason,
+.kc-sb-dash {
+  color: var(--ink-300);
+}
+.kc-sb-spark {
+  fill: none;
+  stroke-width: 1;
+}
+.kc-sb-spark.is-up {
+  stroke: var(--pnl-up);
+}
+.kc-sb-spark.is-down {
+  stroke: var(--pnl-down);
+}
+.kc-sb-event {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sb-event.is-warn {
+  color: var(--signal-amber);
+}
+.kc-sb-event.is-up {
+  color: var(--pnl-up);
+}
+.kc-sb-event.is-down {
+  color: var(--pnl-down);
+}
+.kc-sb-event.is-mute {
+  color: var(--ink-300);
+}
+.kc-sb-event-time {
+  margin-left: var(--space-1);
+  font-family: var(--font-num);
+}
+
+/* 760px 以上：名称定 200px（长的 *ST 简称省略、悬停看全名），封单吃剩下的宽；整张表最宽 800px，
+   连板、封单、走势、最近、池封单靠成紧凑的一组，读一行不用横跨整屏（#2771 评审）。800 = 定宽各列 538 + 封单列 262（最长横条 240 + 左右留白），推导。 */
+@container (min-width: 760px) {
+  .kc-sb-table {
+    max-width: 800px;
+  }
+  .kc-sb-c-name {
+    width: 200px;
+  }
+  .kc-sb-c-seal {
+    width: auto;
+  }
+}
+@container (max-width: 640px) {
+  .kc-sb-c-pool {
+    display: none;
+  }
+}
+@container (max-width: 480px) {
+  .kc-sb-c-streak,
+  .kc-sb-c-trail,
+  .kc-sb-code,
+  .kc-sb-asof {
+    display: none;
+  }
+  .kc-sb-c-event {
+    width: 74px;
+  }
+}
