@@ -241,6 +241,10 @@ function boardMembers(board: string, now: number): DatasetRow[] {
  */
 const SIM_ARCHIVE_DAYS = 260
 
+/** 模拟情绪走势的 days 行（终点 end，存档头同 query），给本机服务的模拟每日数据汇总用。 */
+export const simSentimentHistory = (end: string, days: number): DatasetRow[] =>
+  sentimentHistory(end, days, windowStart(end, SIM_ARCHIVE_DAYS))
+
 /** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存，存档头 head 以前也没存。 */
 function sentimentHistory(end: string, days: number, head: string): DatasetRow[] {
   const dates: string[] = [end]

@@ -282,14 +282,19 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   await expect(tile(page, '早报')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘后' }).click()
-  await expect(tile(page, '复盘总结')).toBeVisible()
+  // 盘后第一格先是「今昨对比」（#2681：收盘后先看今天比昨天好还是差），同一格里能切到「复盘总结」。
+  await expect(tile(page, '今昨对比')).toBeVisible()
   await expect(tile(page, '市场宽度')).toBeVisible()
-  // 刷新后还在盘后这一页。
+  await tile(page, '今昨对比').getByRole('tab', { name: '复盘总结' }).click()
+  await expect(tile(page, '复盘总结')).toBeVisible()
+  await expect(tile(page, '今昨对比')).toHaveCount(0)
+  // 刷新后还在盘后这一页，那一格停在切过去的「复盘总结」。
   await page.reload()
   await expect(
     board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }),
   ).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
   await expect(tile(page, '复盘总结')).toBeVisible()
+  await expect(tile(page, '市场宽度')).toBeVisible()
   expect(errors).toEqual([])
 })
 

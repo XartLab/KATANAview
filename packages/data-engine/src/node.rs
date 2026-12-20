@@ -1360,3 +1360,145 @@ pub fn sim_ashare_emotion(dates: Vec<String>, keep: u32) -> napi::Result<Vec<Nat
         .map(|(date, day)| emotion_out(Some(date), day))
         .collect())
 }
+
+// ---- 每日数据汇总与今昨对比（ashare/digest.rs） ----
+
+use crate::ashare::digest;
+
+#[napi(object)]
+pub struct NativeDigestTheme {
+    pub name: String,
+    pub count: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeDigestDay {
+    pub date: String,
+    pub rising: Option<f64>,
+    pub unchanged: Option<f64>,
+    pub falling: Option<f64>,
+    pub limit_up: Option<f64>,
+    pub limit_down: Option<f64>,
+    pub broken: Option<f64>,
+    pub seal_rate: Option<f64>,
+    pub max_streak: Option<f64>,
+    pub prev_limit_up_change: Option<f64>,
+    pub amount: Option<f64>,
+    pub new_high100: Option<f64>,
+    pub new_low100: Option<f64>,
+    pub sh_change: Option<f64>,
+    pub sz_change: Option<f64>,
+    pub cyb_change: Option<f64>,
+    pub emotion_score: Option<f64>,
+    pub themes: Vec<NativeDigestTheme>,
+    pub missing: Vec<String>,
+    pub broken_rate: Option<f64>,
+    pub amount_change: Option<f64>,
+}
+
+#[napi(object)]
+pub struct NativeCompareItem {
+    pub key: String,
+    pub kind: String,
+    pub higher: String,
+    pub today: Option<f64>,
+    pub before: Option<f64>,
+    pub delta: Option<f64>,
+    pub ratio: Option<f64>,
+    pub verdict: Option<String>,
+}
+
+fn digest_in(d: NativeDigestDay) -> digest::DayInput {
+    digest::DayInput {
+        date: d.date,
+        rising: d.rising,
+        unchanged: d.unchanged,
+        falling: d.falling,
+        limit_up: d.limit_up,
+        limit_down: d.limit_down,
+        broken: d.broken,
+        seal_rate: d.seal_rate,
+        max_streak: d.max_streak,
+        prev_limit_up_change: d.prev_limit_up_change,
+        amount: d.amount,
+        new_high100: d.new_high100,
+        new_low100: d.new_low100,
+        sh_change: d.sh_change,
+        sz_change: d.sz_change,
+        cyb_change: d.cyb_change,
+        emotion_score: d.emotion_score,
+        themes: d.themes.into_iter().map(|t| (t.name, t.count)).collect(),
+        missing: d.missing,
+    }
+}
+
+fn digest_out(row: digest::DigestRow) -> NativeDigestDay {
+    let d = row.day;
+    NativeDigestDay {
+        date: d.date,
+        rising: d.rising,
+        unchanged: d.unchanged,
+        falling: d.falling,
+        limit_up: d.limit_up,
+        limit_down: d.limit_down,
+        broken: d.broken,
+        seal_rate: d.seal_rate,
+        max_streak: d.max_streak,
+        prev_limit_up_change: d.prev_limit_up_change,
+        amount: d.amount,
+        new_high100: d.new_high100,
+        new_low100: d.new_low100,
+        sh_change: d.sh_change,
+        sz_change: d.sz_change,
+        cyb_change: d.cyb_change,
+        emotion_score: d.emotion_score,
+        themes: d
+            .themes
+            .into_iter()
+            .map(|(name, count)| NativeDigestTheme { name, count })
+            .collect(),
+        missing: d.missing,
+        broken_rate: row.broken_rate,
+        amount_change: row.amount_change,
+    }
+}
+
+/// 每日数据汇总：到 end 为止最后 keep 行，从早到晚（多给 end 之前一天算「较前日」）。
+#[napi]
+pub fn ashare_daily_digest(history: Vec<NativeDigestDay>, end: String, keep: u32) -> Vec<NativeDigestDay> {
+    let history: Vec<digest::DayInput> = history.into_iter().map(digest_in).collect();
+    digest::rows(&history, &end, keep as usize)
+        .into_iter()
+        .map(digest_out)
+        .collect()
+}
+
+/// 今昨对比：history 里到 end 为止的最后两天比 12 项。
+#[napi]
+pub fn ashare_close_compare(history: Vec<NativeDigestDay>, end: String) -> Vec<NativeCompareItem> {
+    let history: Vec<digest::DayInput> = history.into_iter().map(digest_in).collect();
+    let rows = digest::rows(&history, &end, 2);
+    let (today, before) = match rows.len() {
+        0 => (None, None),
+        1 => (rows.last(), None),
+        _ => (rows.last(), rows.first()),
+    };
+    digest::compare(today, before)
+        .into_iter()
+        .map(|item| NativeCompareItem {
+            key: item.key.to_string(),
+            kind: item.kind.as_str().to_string(),
+            higher: match item.higher {
+                digest::Higher::Better => "better",
+                digest::Higher::Worse => "worse",
+                digest::Higher::Neutral => "neutral",
+            }
+            .to_string(),
+            today: item.today,
+            before: item.before,
+            delta: item.delta,
+            ratio: item.ratio,
+            verdict: item.verdict.map(|v| v.as_str().to_string()),
+        })
+        .collect()
+}

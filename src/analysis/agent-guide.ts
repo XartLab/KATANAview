@@ -133,6 +133,8 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'LimitDesk',
   'TurnoverForecast',
   'EmotionCurves',
+  'DailyDigest',
+  'CloseCompare',
 ])
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */

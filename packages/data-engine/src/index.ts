@@ -90,6 +90,8 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
+  ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
   ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
@@ -547,3 +549,54 @@ export const simAshareEmotion = (dates: readonly string[], keep: number): Ashare
   native()
     .simAshareEmotion([...dates], keep)
     .map(filledDay)
+
+// 每日数据汇总与今昨对比（Rust 侧 src/ashare/digest.rs）：百分比是 %，差值是百分点。
+
+export type AshareDigestDay = {
+  date: string
+  rising?: number | null
+  unchanged?: number | null
+  falling?: number | null
+  limitUp?: number | null
+  limitDown?: number | null
+  broken?: number | null
+  sealRate?: number | null
+  maxStreak?: number | null
+  prevLimitUpChange?: number | null
+  amount?: number | null
+  newHigh100?: number | null
+  newLow100?: number | null
+  shChange?: number | null
+  szChange?: number | null
+  cybChange?: number | null
+  emotionScore?: number | null
+  themes: { name: string; count?: number | null }[]
+  missing: string[]
+  /** 输出才有：炸板率与成交额较前日（%）。 */
+  brokenRate?: number | null
+  amountChange?: number | null
+}
+export type AshareCompareItem = {
+  key: string
+  kind: 'count' | 'percent' | 'amount' | 'score'
+  higher: 'better' | 'worse' | 'neutral'
+  today?: number | null
+  before?: number | null
+  delta?: number | null
+  ratio?: number | null
+  verdict?: 'better' | 'worse' | 'flat' | 'neutral' | null
+}
+
+const bareDay = (day: AshareDigestDay): AshareDigestDay => ({
+  ...(Object.fromEntries(
+    Object.entries(day)
+      .filter(([, v]) => typeof v !== 'number' || Number.isFinite(v))
+      .filter(([, v]) => v !== null),
+  ) as AshareDigestDay),
+  themes: day.themes.map((theme) => (theme.count == null ? { name: theme.name } : theme)),
+})
+
+export const ashareDailyDigest = (history: readonly AshareDigestDay[], end: string, keep: number) =>
+  native().ashareDailyDigest(history.map(bareDay), end, keep)
+export const ashareCloseCompare = (history: readonly AshareDigestDay[], end: string) =>
+  native().ashareCloseCompare(history.map(bareDay), end)

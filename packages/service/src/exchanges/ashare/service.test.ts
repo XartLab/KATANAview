@@ -364,6 +364,8 @@ describe('数据集', () => {
       'cn.boardMembers',
       'cn.sentimentHistory',
       'cn.financials',
+      'cn.dailyDigest',
+      'cn.closeCompare',
     ])
   })
 
