@@ -844,16 +844,6 @@ label.kc-run-field {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-chan-only {
-  display: flex;
-  flex: 1 0 100%;
-  flex-direction: column;
-  gap: 6px;
-}
-.kc-chan-only small {
-  color: var(--ink-300);
-  font-size: var(--text-caption-size);
-}
 .kc-chan-picks {
   display: flex;
   flex-wrap: wrap;
@@ -878,4 +868,146 @@ label.kc-run-field {
 }
 .kc-mon-secret {
   align-items: center;
+}
+
+/* 监控规则、静默的建表单（#2921）：照 iOS 设置的分组行，一个圆角分组、行间细线；能点开的行右边是值和 chevron，选项在行下方，选中的打勾。 */
+.kc-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.kc-form-card {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  overflow: hidden;
+  border-radius: var(--radius-overlay);
+  background: var(--bg-300);
+}
+.kc-form-card > * + * {
+  border-top: 1px solid var(--line-100);
+}
+.kc-pick-head,
+.kc-form-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+}
+.kc-pick-head {
+  cursor: pointer;
+}
+.kc-pick-head:hover,
+.kc-pick-option:hover {
+  background: var(--bg-400);
+}
+.kc-pick-head:focus-visible,
+.kc-pick-option:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.kc-pick-label {
+  flex: none;
+  color: var(--ink-100);
+}
+.kc-pick-value {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pick-chevron {
+  flex: none;
+  color: var(--ink-400);
+  transition: transform 120ms ease-out;
+}
+.kc-pick[data-open='true'] .kc-pick-chevron {
+  transform: rotate(90deg);
+}
+.kc-pick-options {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-pick-item {
+  display: flex;
+  flex-direction: column;
+}
+.kc-pick-section {
+  padding: 8px 12px 2px 24px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-pick-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px 0 24px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-pick-option[aria-checked='true'] {
+  color: var(--ink-100);
+}
+.kc-pick-option-label {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-pick-option small {
+  color: var(--ink-400);
+  font-size: var(--text-caption-size);
+}
+.kc-pick-check {
+  flex: none;
+  color: var(--accent);
+}
+.kc-form-field .k-in {
+  flex: none;
+  width: 96px;
+  margin-left: auto;
+  text-align: right;
+}
+.kc-form-field.is-wide .k-in {
+  flex: 1;
+  width: auto;
+  text-align: left;
+}
+.kc-form-unit {
+  flex: none;
+  min-width: 24px;
+  color: var(--ink-300);
+}
+.kc-form-reason {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--signal-red);
+  font-size: var(--text-caption-size);
+}
+.kc-form-card > .kc-form-reason {
+  border-top: 0;
+}
+.kc-form-foot {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
 }
