@@ -63,6 +63,8 @@ import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
 import { createPackAdmin } from './packs/admin.ts'
 import { builtinPacksDir } from './packs/builtin-dir.ts'
 import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
+import { mainOnlyBackup, type BackupAdmin } from './backup/route.ts'
+import { createSecretsBackup } from './backup/service.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -112,6 +114,8 @@ export type ProductionSources = {
   widgets: WidgetsService
   /** 扩展包（#2058）：内置包随应用发，装进来的在数据目录的 packs/ 下；服务起来时装载。 */
   packs: PacksAdmin
+  /** 备份里的密钥（#2925）：口令信封导出导入，撤回用的旧值存在保险箱里。 */
+  backup: BackupAdmin
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
   closePacks(): Promise<void>
@@ -334,6 +338,7 @@ export function createProductionSources({
       monitor?.close()
     },
     packs: mainOnlyPacks(packAdmin),
+    backup: mainOnlyBackup(createSecretsBackup({ vault })),
     closePacks: () => packAdmin.close(),
     ashareRouting: firstAdmin(
       createAshareRoutingAdmin(ashare.routing),

@@ -41,7 +41,7 @@ msgstr "Download brief .md"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "价格告警"
-msgstr ""
+msgstr "Price alerts"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "全部"
@@ -103,7 +103,7 @@ msgstr ""
 
 #: src/panels/inbox/inbox-view.ts
 msgid "无人值守任务"
-msgstr ""
+msgstr "Unattended tasks"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "更多"

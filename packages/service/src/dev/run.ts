@@ -82,6 +82,8 @@ import { createMonitorService } from '../monitor/service.ts'
 import { createPackAdmin } from '../packs/admin.ts'
 import { builtinPacksDir } from '../packs/builtin-dir.ts'
 import { mainOnlyPacks } from '../packs/route.ts'
+import { mainOnlyBackup } from '../backup/route.ts'
+import { createSecretsBackup } from '../backup/service.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createEngineConnections } from '../engines/engine-process.ts'
@@ -349,7 +351,9 @@ async function main() {
     admins.alpaca = alpaca.admin
   }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
-  const tokens = createSourceTokens(createMemoryVault())
+  // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
+  const devVault = createMemoryVault()
+  const tokens = createSourceTokens(devVault)
   const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
   const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
   const custom = createCustomSources({
@@ -438,7 +442,7 @@ async function main() {
     ? createMonitorService({
         scope: mainScope,
         inbox: inbox.of(MAIN_PRINCIPAL),
-        vault: createMemoryVault(),
+        vault: devVault,
         ...(dataDir ? { dataDir } : {}),
         accounts: accountsOf(okxAccount, qmt),
         // 同上：合并窗口也可缩短（正式默认 GROUP_WAIT_MS 10 秒）。
@@ -468,6 +472,7 @@ async function main() {
     refresh,
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
+    backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
     credentials: () => tokens.admins(custom),
     connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({

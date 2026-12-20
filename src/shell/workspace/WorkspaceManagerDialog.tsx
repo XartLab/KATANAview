@@ -6,8 +6,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Star } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../../logging/log'
+import { liveServices } from '../../workspace/backup/backup-sources'
+import { browserStorage } from '../../workspace/backup/import-batches'
+import type { Choice } from '../../workspace/backup/import-plan'
+import { commitImport, previewImport } from '../../workspace/backup/import-session'
+import { identifyFailureText } from '../settings/backup-texts'
 import {
-  decodeWorkspaceState,
   MAX_WORKSPACES,
   serializeWorkspaceState,
   WORKSPACE_VERSION,
@@ -106,22 +110,31 @@ export function WorkspaceManagerDialog({
     setMessage(t`已按模板新建 ${workspace.name}`)
     onLoad(id)
   }
+  // 导入走导入中心的同一套模型（#2925）：认文件、按名字比同名，同名的「都留」（另起「名字 (2)」），记进导入记录、可以整批撤回。
   const importFromFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const imported = decodeWorkspaceState(await file.text())
-    const source =
-      imported?.workspaces.find((item) => item.id === imported.activeWorkspaceId) ?? imported?.workspaces[0]
-    const id = source ? controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, source) : null
-    if (!id) {
-      log.warn('workspace', `导入工作区失败：${file.name} 无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限`)
-      setMessage(t`文件无法读取，或已达到 ${plural(MAX_WORKSPACES, { other: '# 个工作区' })}上限。原工作区未改动。`)
+    const context = { controller, services: liveServices, storage: browserStorage }
+    const shown = await previewImport(context, file.name, new Uint8Array(await file.arrayBuffer()))
+    if (!shown.ok || shown.preview.kind !== 'workspace') {
+      setMessage(shown.ok ? t`不是工作区文件` : identifyFailureText(shown.reason, shown.version))
       return
     }
-    setSelectedId(id)
-    setMessage(t`已导入 ${nameOf(source!)}`)
-    onLoad(id)
+    const rows = shown.preview.categories.flatMap((category) => category.rows)
+    const both = Object.fromEntries(rows.map((row): [string, Choice] => [row.id, 'both']))
+    const { batch } = await commitImport(context, shown.preview, both, Date.now())
+    const entry = batch.entries[0]
+    if (!entry?.ref) {
+      const reason = batch.failed[0]?.message ?? t`文件里没有能导入的工作区`
+      log.warn('workspace', `导入工作区失败：${file.name}，${reason}`)
+      setMessage(reason)
+      return
+    }
+    const { ref, label } = entry
+    setSelectedId(ref)
+    setMessage(t`已导入 ${label}`)
+    onLoad(ref)
   }
 
   return (

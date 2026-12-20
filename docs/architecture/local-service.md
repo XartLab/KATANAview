@@ -607,6 +607,16 @@ datasets:
 - **token**：走 `/credentials/<id>`（同交易所密钥那一族，要 token 的连接才有），存进保险箱，名字 `source-<id>`；回答与列表里只说存没存。线上帧里没有 token，也没有配置的增删。
 - **映射**：空值（null、空串、`-`）是 null，没映射的列是 null；认不出的值整张报 `format_changed`，不丢行、不填 0。通用上游说不清数据描述的是哪一刻，`asOf`、`availableAt` 都记成取到的时刻。缺 token 回 `not_configured`、不发请求。
 
+## 备份里的密钥（#2925）
+
+`backup/`：「设置 › 导入与备份」的密钥一类。别的类别由页面经各自已有的接口读写（`src/workspace/backup/`），只有密钥的值不能出服务，所以单开一组 HTTP `/backup/secrets/*`（`route.ts`，只给 `ui` 角色、只有主范围有）：
+`export {passphrase}` 读保险箱里全部名字（`backup-` 开头的除外），整份 `{entries}` 用口令封成信封回给页面；`inspect {file, passphrase?}` 没口令回 `{locked}`，有口令解开后只回名字与 `new / same / changed`；
+`apply {file, passphrase, names}` 只写选中的、内容不同的，写之前把这些名字原来的值（没有是 `null`）存进保险箱 `backup-undo-<批次>`，回 `{batch, written, failed}`；`undo {batch}` 放回并删掉那一条。
+口令错与信封被改过在 GCM 校验上分不开，一律回 `bad_passphrase`；格式、版本不对或 scrypt 参数超出上限（N ≤ 2^20、r ≤ 16、p ≤ 4）回 `invalid`。口令至少 8 个字符（NIST SP 800-63B 5.1.1.1、Raycast 的导出口令），请求体上限 1 MiB（待定）。
+
+信封（`envelope.ts`）：`{format: "katana-secrets", version: 1, kdf: {name: "scrypt", salt, N, r, p}, cipher: "aes-256-gcm", iv, tag, data}`，base64；派生用 OWASP 给 scrypt 的最低参数 N=2^17、r=8、p=1，附加认证数据是 `katana-secrets:v1`。
+备份包本身（ZIP 与 `manifest.json`）在页面里拼和拆，格式见 `src/workspace/backup/backup-format.ts` 与[用户文档](../user/backup-import.md)。
+
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。

@@ -665,6 +665,10 @@ msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments
 msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments}}); {skipped} not added"
 
+#: src/panels/kit/symbol/watchlists.ts
+msgid "列表的内容读不出"
+msgstr "The list can't be read"
+
 #: src/panels/kit/table/cn-columns.ts
 msgid "创业板"
 msgstr "ChiNext"
