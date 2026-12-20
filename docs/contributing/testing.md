@@ -278,3 +278,8 @@ BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --s
 ## 首屏体积
 
 `pnpm build` 之后跑 `pnpm lint:first-screen`：把 `dist/index.html` 静态引的全部 js 与 css 压缩后加起来，和 `scripts/first-screen-budget.json` 的上限比，超了就红，并列出最大的 5 个文件。上限的依据写在那个文件里；目标是 1 MB 以内，每降一步收紧一步。新面板的主体用 `lazyBody`，对话框用 `lazyDialog`（`src/panels/kit/lazy-body.ts`），大依赖用 `import()`，别在 `spec.tsx` 里静态引。这一项不在 `test:quick` 里（要先构建）。
+
+## 形式化规格（TLA+）
+
+`specs/<名字>/` 放 TLA+ 规格，`pnpm lint:specs` 用 `tla-ts`（不要 Java）跑，一秒内出结果，已并进 `pnpm test`。每份规格两个配置：`<名字>.ok.cfg` 必须无错；`<名字>.bad.cfg` 去掉守卫，必须找到反例，证明检查器看得见那个已知的坑。规格和代码靠一条测试对齐（`scripts/order-reports-spec.test.ts`：状态集合、终态判定），代码里的枚举变了这条会红。现有一份：`order-reports`，交易所回报乱序到达时台账里订单状态与成交量只许往前走（`state-machines.md` T3；守卫在 `packages/execution/src/venue-reports.ts`）。只给关系到钱的状态机写规格，界面不写。
+

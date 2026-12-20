@@ -192,7 +192,10 @@ const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim
  */
 const PLACEHOLDER = /^(bracket|oco|held|emul):/
 
-const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
+export const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
+
+/** 状态的先后：挂着 < 部分成交 < 终态。交易所回报只许往后走（规格 specs/order-reports）。 */
+const stage = (state: OrderState) => (terminal(state) ? 2 : state === 'partial' ? 1 : 0)
 
 /** 括号单子单（出场腿，占位委托号 bracket:<入场单>）。 */
 const isBracketLeg = (order: Order) => exitLegOf(order) !== null && (order.exchangeOrderId ?? '').startsWith('bracket:')
@@ -460,6 +463,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
         continue
       }
       if (terminal(known.state)) continue
+      // 乱序到的旧回报、回执晚于推送、并发的旧快照：状态或成交量比台账里的还靠前，丢掉，不往回写（state-machines T3）
+      if (stage(item.state) < stage(known.state) || dec(item.filledQty).lt(dec(known.filledQty))) continue
       const patch: Record<string, unknown> = {}
       // 认领：回执还没写进台账、或括号单的出场单还只有占位的委托号时，用交易所的委托号换上
       // （括号单的出场单留着 bracket: 占位：它指着入场单，撤入场单时靠它找到出场单；交易所那边的算法单靠 clOrdId 认）

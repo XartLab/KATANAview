@@ -173,6 +173,7 @@
 代价：钱 + 数据（订单/成交/持仓不一致）；把握：7
 
 ### T3 非终态回报没有单调性：乱序 / 旧快照可把 filledQty、state 往回写
+状态：已修（2026-12-20）。规格 `specs/order-reports` 复现了反例，`venue-reports.ts` 加了只许往前走的守卫，回归测试在 `venue-reports.test.ts`。下面是修之前的记录。
 位置：`venue-reports.ts:310-325`、`qmt/manager.ts:196-212`、`qmt/venue.ts:124-137`
 问题：`onUp` 与 `xt connected` 各自 `void reconcile()` 可并发；快照请求与回复之间到达的 `order` 推送（partial）已入台账，随后旧快照（working）把 state/filledQty 回退。桥先推 partial 再回下单 ack 时，ack 把 filledQty 写回 0、state 写回 working。
 没有的守卫/测试：无乱序 / 并发快照用例。
