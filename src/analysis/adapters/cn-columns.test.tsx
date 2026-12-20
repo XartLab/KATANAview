@@ -11,6 +11,12 @@ const chip = (seat: string, kind: SeatChip['kind'], net: number | null, short = 
   short,
   kind,
   net,
+  buy: null,
+  sell: null,
+  buyRank: null,
+  sellRank: null,
+  times: null,
+  rise: null,
 })
 const chips = [
   chip('Institutional seat', 'institution', 5e7),
