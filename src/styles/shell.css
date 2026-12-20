@@ -2436,3 +2436,193 @@ html.is-pane-dragging * {
     display: none;
   }
 }
+
+/* 「设置 › 导入与备份」（#2925）：照 iOS 设置的分组行（跟监控规则的建表单一套外形）：一节一个小标题，下面一个圆角分组、行间细线。
+   能勾的行整行是按钮，右边是当前值和勾；同名逐项选的行右边是分段切换。 */
+.kc-bk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-2);
+}
+.kc-bk-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-bk-section[data-dragging] .kc-bk-card {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+}
+.kc-bk-section h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-bk-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-bk-card {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--bg-300);
+  list-style: none;
+}
+.kc-bk-card > * + * {
+  border-top: 1px solid var(--line-100);
+}
+.kc-bk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+}
+.kc-bk-row.is-check {
+  cursor: pointer;
+}
+.kc-bk-row.is-check:hover:not(:disabled) {
+  background: var(--bg-400);
+}
+.kc-bk-row.is-check:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.kc-bk-row.is-check:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.kc-bk-row[data-reverted] {
+  color: var(--ink-300);
+}
+.kc-bk-row-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ink-100);
+}
+.kc-bk-row-label > span,
+.kc-bk-row-label small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bk-row-label small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-bk-row-value {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-bk-row-check {
+  flex: none;
+  color: var(--accent);
+}
+.kc-bk-row .k-in {
+  flex: none;
+  width: 180px;
+}
+.kc-bk-row-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-bk-row.is-conflict[data-choice='replace'] .kc-bk-row-label > span {
+  color: var(--signal-amber);
+}
+.kc-bk-file {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-bk-file b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bk-summary {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-bk-skipped {
+  padding: var(--space-1) var(--space-3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bk-skipped summary {
+  cursor: pointer;
+}
+.kc-bk-skipped ul,
+.kc-bk-failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-bk-skipped li,
+.kc-bk-failed li {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-bk-skipped li span,
+.kc-bk-failed li span {
+  overflow: hidden;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bk-failed {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bk-failed small {
+  color: var(--signal-red);
+}
+.kc-bk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.kc-bk-section > .kc-bk-actions:first-child,
+.kc-bk-result .kc-bk-actions {
+  justify-content: flex-start;
+}
+.kc-bk-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bk-note.is-bad {
+  color: var(--signal-red);
+}
+.kc-bk-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

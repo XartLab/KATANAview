@@ -2,6 +2,7 @@
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import {
+  ArchiveRestore,
   Bell,
   Globe,
   History,
@@ -21,6 +22,7 @@ import { AlertSettingsPage } from '../alerts/AlertSettingsPage'
 import { ChannelsSettingsPage } from '../alerts/ChannelsSettingsPage'
 import { AboutSettingsPage } from './AboutSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
+import { BackupSettingsPage } from './BackupSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
@@ -365,6 +367,37 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'backup',
+    group: msg`数据与扩展`,
+    title: msg`导入与备份`,
+    icon: ArchiveRestore,
+    items: [
+      {
+        id: 'backup',
+        title: msg`备份`,
+        description: msg({
+          message:
+            '按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'import',
+        title: msg`导入`,
+        description: msg({
+          message: '收备份包、工作区、数据源配置、台账备份；先列出本次变更，同名逐项选，确认后才写',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'history',
+        title: msg`导入记录`,
+        description: msg({ message: '每次导入记一批，可以整批撤回', context: 'tooltip' }),
+      },
+    ],
+    Page: BackupSettingsPage,
   },
   {
     id: 'about',

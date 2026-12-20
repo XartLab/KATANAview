@@ -155,6 +155,11 @@ msgstr "{0, plural, one {# workspace} other {# workspaces}}"
 msgid "{0, plural, other {# 个未连接}}"
 msgstr "{0, plural, one {# not connected} other {# not connected}}"
 
+#. placeholder {0}: state.count
+#: src/shell/settings/BackupSection.tsx
+msgid "{0, plural, other {# 个账户}}"
+msgstr "{0, plural, one {# account} other {# accounts}}"
+
 #. placeholder {0}: counts.connecting
 #: src/connections/connect/connection-summary.ts
 msgid "{0, plural, other {# 个连接中}}"
@@ -174,6 +179,16 @@ msgstr "{0, plural, one {# pending action} other {# pending actions}}"
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, one {# fill} other {# fills}}"
+
+#. placeholder {0}: state.count
+#: src/shell/settings/BackupSection.tsx
+msgid "{0, plural, other {# 组}}"
+msgstr "{0, plural, one {# group} other {# groups}}"
+
+#. placeholder {0}: state.count
+#: src/shell/settings/BackupSection.tsx
+msgid "{0, plural, other {# 项}}"
+msgstr "{0, plural, one {# item} other {# items}}"
 
 #. placeholder {0}: shown.length
 #. placeholder {1}: rows.length
@@ -349,6 +364,11 @@ msgstr "{0} palette color {1}"
 msgid "{0} 账户"
 msgstr "{0} account"
 
+#. placeholder {0}: account.source
+#: src/workspace/backup/backup-entries.ts
+msgid "{0} 账户的记录由适配器写，不从文件导入"
+msgstr "{0} account records come from the adapter, not from files"
+
 #. placeholder {0}: preview.id
 #: src/shell/connections/ImportPreview.tsx
 msgid "{0} 还没被用"
@@ -368,6 +388,11 @@ msgstr "{0} items"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
 msgstr "{0} components, each ranked against its last {FEAR_GREED_WINDOW} trading days, equally weighted"
+
+#. placeholder {0}: batch.failed.length
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "{0} 项没写进"
+msgstr "{0} not written"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -704,6 +729,14 @@ msgstr "{count, plural, one {# item} other {# items}}"
 msgid "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 msgstr "{count, plural, one {Denied # time just now} other {Denied # times just now}}: no permission for \"{0}\""
 
+#: src/workspace/backup/backup-entries.ts
+msgid "{count} 个品种"
+msgstr "{count} symbols"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "{count} 个面板"
+msgstr "{count} panels"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "{count} 件"
 msgstr "{count} events"
@@ -745,11 +778,24 @@ msgstr "{count} alerts"
 msgid "{count} 笔成交"
 msgstr "{count} fills"
 
+#. placeholder {0}: account.currency
+#: src/workspace/backup/backup-entries.ts
+msgid "{count} 笔成交 · {0}"
+msgstr "{count} trades · {0}"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "{count} 类面板"
+msgstr "{count} panel types"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
 #: packages/service/src/exchanges/custom/probe-targets.ts
 msgid "service.ashare.probe.detail.rows"
 msgstr "{count} rows"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "{count} 项"
+msgstr "{count} items"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{date} 的分时取不到"
@@ -1114,6 +1160,10 @@ msgstr "{name}: Space to pick up, arrow keys to move, Space to drop"
 msgid "{name}（{news}）"
 msgstr "{name} ({news})"
 
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "{name}同名的全部"
+msgstr "All matching {name}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -1447,6 +1497,11 @@ msgstr "{title} sound"
 #: src/connections/connect/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, one {# connection} other {# connections}}"
+
+#. placeholder {0}: account.currency
+#: src/workspace/backup/backup-entries.ts
+msgid "{trades} 笔成交 · {0}"
+msgstr "{trades} trades · {0}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2016,6 +2071,10 @@ msgstr "{zone} ({0})"
 #: src/shell/settings/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 msgstr ""
+
+#: src/shell/settings/ConflictRow.tsx
+msgid "「{label}」怎么处理"
+msgstr "What to do with “{label}”"
 
 #: src/shell/settings/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
@@ -2948,6 +3007,10 @@ msgstr "intent: one of {0}"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badIntent"
 msgstr "intents has an invalid intent: {id}"
+
+#: src/shell/settings/backup-texts.ts
+msgid "JSON 读不出来，文件可能不完整"
+msgstr "Can't read the JSON; the file may be incomplete"
 
 #: src/workspace/templates/templates.ts
 msgid "K 线交易"
@@ -4079,6 +4142,10 @@ msgstr "Worker"
 msgid "YAML 写得不对：{detail}"
 msgstr "The YAML is invalid: {detail}"
 
+#: src/shell/settings/backup-texts.ts
+msgid "ZIP 读不出来，文件可能不完整"
+msgstr "Can't read the ZIP; the file may be incomplete"
+
 #: src/analysis/tools.ts
 msgid "σ（每根收益的标准差）"
 msgstr "σ (standard deviation of each bar's return)"
@@ -4581,6 +4648,10 @@ msgstr "Not a JSON file"
 msgid "ledger.backup.notBackup"
 msgstr "Not a KATANA ledger backup file"
 
+#: src/shell/settings/backup-texts.ts
+msgid "不是 KATANA 的备份包"
+msgstr "Not a KATANA backup"
+
 #: src/analysis/brief/doc.ts
 msgid "不是合法的 JSON"
 msgstr "Not valid JSON"
@@ -4594,6 +4665,10 @@ msgstr "Not valid JSON: {0}"
 #: src/analysis/web-page.ts
 msgid "不是完整的网址：要以 https:// 开头"
 msgstr ""
+
+#: src/shell/workspace/WorkspaceManagerDialog.tsx
+msgid "不是工作区文件"
+msgstr "Not a workspace file"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/trades.ts
@@ -4922,6 +4997,10 @@ msgctxt "tooltip"
 msgid "之后新建的工作区不在范围里，要在这里勾上"
 msgstr "Workspaces created later are not in scope; tick them here"
 
+#: src/shell/settings/ImportCenter.tsx
+msgid "也可以把文件拖到这里；导入前会先列出本次变更"
+msgstr "Or drop a file here. Changes are listed before anything is imported"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.buy"
@@ -4996,6 +5075,7 @@ msgid "交换"
 msgstr "Swap"
 
 #: src/logging/log.ts
+#: src/workspace/backup/backup-entries.ts
 msgid "交易"
 msgstr "Trades"
 
@@ -5013,6 +5093,11 @@ msgstr "Trades"
 msgctxt "工作区模板名"
 msgid "交易"
 msgstr "Trading"
+
+#: src/shell/settings/backup-texts.ts
+#: src/workspace/backup/backup-entries.ts
+msgid "交易台账"
+msgstr "Trade ledger"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "交易场所"
@@ -5102,6 +5187,10 @@ msgstr "The exchange rejected this key with an error code that is not in our che
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "Realized P&L reported by the exchange (for comparison only, not used)"
+
+#: src/shell/settings/backup-texts.ts
+msgid "交易所账户，不从文件导"
+msgstr "Exchange account, not imported from files"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5492,6 +5581,10 @@ msgstr "Price position"
 msgid "价格位置（%）"
 msgstr ""
 
+#: src/shell/settings/backup-texts.ts
+msgid "价格告警"
+msgstr "Price alerts"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
@@ -5543,6 +5636,10 @@ msgstr "Price scale: logarithmic"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.priceScalePercent.name"
 msgstr "Price scale: percentage"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "任务"
+msgstr "Task"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "任意交易所"
@@ -5656,6 +5753,11 @@ msgstr "Save and next"
 msgid "service.qmt.unreadable"
 msgstr "The saved bridge address and token cannot be read: delete the connection and connect again"
 
+#: src/shell/settings/ConflictRow.tsx
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "保留本机"
+msgstr "Keep local"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.leverageInsufficient"
@@ -5688,6 +5790,10 @@ msgstr "The vault is unavailable, so a new key cannot be saved."
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "保险箱现在用不了（没拿到主密钥），存不了 key。"
 msgstr "The vault is unavailable (no master key), so the key cannot be saved."
+
+#: src/shell/settings/backup-texts.ts
+msgid "保险箱用不了，只有桌面版能存密钥"
+msgstr "The vault is unavailable; only the desktop app can store secrets"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -5723,6 +5829,11 @@ msgstr "×"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
 msgstr "Bonds"
+
+#: src/shell/settings/backup-texts.ts
+#: src/workspace/backup/backup-entries.ts
+msgid "偏好"
+msgstr "Preferences"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -6216,6 +6327,10 @@ msgstr "Other ({folded} items)"
 msgid "内容"
 msgstr "content"
 
+#: src/shell/settings/backup-texts.ts
+msgid "内容读不出来"
+msgstr "Content can't be read"
+
 #: src/panels/CatalogItems.tsx
 #: src/shell/settings/PacksSettingsPage.tsx
 #: src/shell/settings/TranslationTable.tsx
@@ -6235,6 +6350,10 @@ msgstr "Built-in translation"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
 msgstr "Up to {MAX_OVERRIDES_PER_LOCALE, plural, one {# entry} other {# entries}} can be changed per built-in language, and the import would go over. Use \"New language\" instead; a whole saved set has no such limit."
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "再导一个"
+msgstr "Import another"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6798,6 +6917,10 @@ msgstr "Create alert"
 msgid "初始资金"
 msgstr "Initial capital"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着"
+msgstr "Can't delete it: it's the last workspace, it's gone, or it's open in another window"
+
 #: src/agent/ops.ts
 msgid "删图层 {id}"
 msgstr "Remove layer {id}"
@@ -6998,8 +7121,9 @@ msgid "加图层 {ref}"
 msgstr "Add layer {ref}"
 
 #: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/settings/BackupSection.tsx
 msgid "加密"
-msgstr ""
+msgstr "Encrypted"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7067,6 +7191,14 @@ msgstr "Invalid action"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "募资额"
 msgstr "Deal size"
+
+#: src/shell/settings/backup-texts.ts
+msgid "包解压后超过 64 MiB，没有读"
+msgstr "The backup is over 64 MiB unpacked; not read"
+
+#: src/shell/settings/backup-texts.ts
+msgid "包里缺这一类的文件"
+msgstr "This category's file is missing"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -7222,6 +7354,10 @@ msgstr "Quarterly"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "Single-currency margin mode"
+
+#: src/shell/settings/backup-texts.ts
+msgid "单类备份"
+msgstr "Single-category backup"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "卖"
@@ -7473,6 +7609,8 @@ msgstr "Fetch status"
 #: src/shell/connections/ProviderCards.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
+#: src/shell/settings/ImportBatchRow.tsx
+#: src/shell/settings/ImportPreviewCard.tsx
 #: src/shell/settings/PackDetail.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -7548,6 +7686,14 @@ msgstr "Overlay index"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
+
+#: src/shell/settings/backup-texts.ts
+msgid "口令不对"
+msgstr "Wrong passphrase"
+
+#: src/shell/settings/backup-texts.ts
+msgid "口令至少 8 个字符"
+msgstr "The passphrase needs at least 8 characters"
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "口径"
@@ -7785,6 +7931,10 @@ msgstr "Ledger"
 msgid "台账、订单、仓位、交易锁状态"
 msgstr "Ledger, orders, positions, trading lock status"
 
+#: src/shell/settings/backup-texts.ts
+msgid "台账备份"
+msgstr "Ledger backup"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.ledgerUnavailableShort"
@@ -7920,6 +8070,10 @@ msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the f
 #: src/shell/workspace/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 msgstr "Panels in the same group switch symbols together; whether interval, sector, trading day, crosshair and time follow too is switched one by one under Sync within group in the same menu."
+
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "同名的全部"
+msgstr "All matches"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "同意并安装"
@@ -8105,6 +8259,10 @@ msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
 
+#: src/workspace/backup/backup-entries.ts
+msgid "告警"
+msgstr "Alert"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
@@ -8203,6 +8361,10 @@ msgstr "Symbol directory"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "品种笔记"
+msgstr "Symbol notes"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8703,10 +8865,46 @@ msgstr "Holdings changes"
 msgid "声音"
 msgstr "Sound"
 
+#: src/workspace/backup/backup-entries.ts
+msgid "声音与提醒"
+msgstr "Sounds and alerts"
+
+#: src/shell/settings/BackupSection.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "备份"
+msgstr "Backup"
+
+#. placeholder {0}: formatMonthDayMinute(createdAt)
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "备份于 {0}"
+msgstr "Backed up {0}"
+
+#: src/shell/settings/backup-texts.ts
+msgid "备份包"
+msgstr "Backup"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "备份包、工作区、数据源配置或台账备份"
+msgstr "A backup, workspace, data source config, or ledger backup"
+
+#: src/shell/settings/BackupSection.tsx
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "备份口令"
+msgstr "Backup passphrase"
+
+#. placeholder {0}: version ?? '?'
+#: src/shell/settings/backup-texts.ts
+msgid "备份格式 {0} 不受支持"
+msgstr "Backup format {0} isn't supported"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.formatMismatch"
 msgstr "The backup has format version {version} but this code reads {LEDGER_FORMAT}; import it with the version that wrote it (no migration)"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "备份的类别"
+msgstr "Backup categories"
 
 #: src/ledger/csv.ts
 msgid "备注"
@@ -8820,6 +9018,10 @@ msgstr "Forex"
 #: src/shell/settings/settings-pages.ts
 msgid "外观"
 msgstr "Appearance"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "外观、语言与时区"
+msgstr "Appearance, language and time zone"
 
 #: src/shell/AccountSummary.tsx
 #: src/shell/alerts/AlertToasts.tsx
@@ -9125,6 +9327,10 @@ msgstr "Width must be a number"
 msgid "密码"
 msgstr "Password"
 
+#: src/shell/settings/backup-texts.ts
+msgid "密钥"
+msgstr "Secrets"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.vaultDown"
@@ -9148,6 +9354,10 @@ msgstr "The key is saved. The account channel is currently on another connection
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.fileUnreadable"
 msgstr "The key file cannot be read"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "密钥要整批交给本机服务写"
+msgstr "Secrets are written by the local service in one batch"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "对照"
@@ -9195,13 +9405,26 @@ msgstr "Theme leaders"
 msgid "ledger.source.import"
 msgstr "Import"
 
+#: src/shell/settings/ImportCenter.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "导入"
+msgstr "Import"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "导入 .po"
 msgstr "Import .po"
 
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "导入 {steps, plural, other {# 项}}"
+msgstr "Import {steps, plural, one {# item} other {# items}}"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "导入…"
 msgstr "Import…"
+
+#: src/shell/settings/settings-pages.ts
+msgid "导入与备份"
+msgstr "Import & backup"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9212,7 +9435,21 @@ msgstr "Imports can only go into accounts with the \"Import\" source"
 msgid "导入成交"
 msgstr "Import trades"
 
+#: src/shell/settings/BackupSection.tsx
+msgid "导入时要用，忘了就解不开"
+msgstr "Needed to import; it can't be recovered if forgotten"
+
+#: src/shell/settings/ImportHistory.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "导入记录"
+msgstr "Import history"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "导入记录没存下（本机存储满了），这一批不能撤回"
+msgstr "The import history wasn't saved (local storage is full); this batch can't be undone"
+
 #: src/shell/connections/ImportPreview.tsx
+#: src/shell/settings/ImportPreviewCard.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "导入预览"
 msgstr "Import preview"
@@ -9355,8 +9592,10 @@ msgstr ""
 #: src/shell/App.tsx
 #: src/shell/Gate.tsx
 #: src/shell/menus/WorkspaceMenu.tsx
+#: src/shell/settings/backup-texts.ts
 #: src/shell/workspace/my-stuff.ts
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
+#: src/workspace/backup/backup-entries.ts
 msgid "工作区"
 msgstr "Workspaces"
 
@@ -9405,6 +9644,14 @@ msgstr "Workspace tour"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspaceTour.focus.name"
 msgstr "Workspace tour: move into the card and back"
+
+#: src/shell/settings/backup-texts.ts
+msgid "工作区文件"
+msgstr "Workspace file"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "工作区满了（最多 {MAX_WORKSPACES} 个），先关掉几个再导"
+msgstr "Workspaces are full (at most {MAX_WORKSPACES}); close some first"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。"
@@ -9642,10 +9889,16 @@ msgstr "Saved indicator template \"{saved}\""
 msgid "已安装"
 msgstr "Installed"
 
-#. placeholder {0}: nameOf(source!)
+#. placeholder {0}: phase.batch.entries.length
+#. placeholder {1}: phase.skipped
+#. placeholder {2}: phase.batch.failed.length
+#: src/shell/settings/ImportCenter.tsx
+msgid "已导入 {0} 项，跳过 {1} 项，失败 {2} 项"
+msgstr "Imported {0}, skipped {1}, failed {2}"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
-msgid "已导入 {0}"
-msgstr "Imported {0}"
+msgid "已导入 {label}"
+msgstr "Imported {label}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -9784,6 +10037,14 @@ msgstr "Submitted; the order is placed only after a person confirms"
 msgid "execution.pending.submittedChange"
 msgstr "Submitted; it takes effect only after a person confirms"
 
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "已撤回"
+msgstr "Undone"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "已撤回这一批"
+msgstr "This batch was undone"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.undone"
@@ -9853,6 +10114,10 @@ msgstr "You are on the latest version, {version}"
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
 msgstr "Already added"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "已生成 {name}，{total, plural, other {# 项}}"
+msgstr "Created {name}, {total, plural, one {# item} other {# items}}"
 
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "已用 {used}"
@@ -10347,9 +10612,17 @@ msgstr "The app version and build type (development or release); copy it to incl
 msgid "延迟"
 msgstr "Latency"
 
+#: src/workspace/backup/backup-entries.ts
+msgid "延迟 P95"
+msgstr "Latency P95"
+
 #: src/connections/connect/connection.ts
 msgid "建 API 时自己设的口令（OKX 不显示）"
 msgstr "The passphrase you set when creating the API (OKX does not show it)"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "建不了账户"
+msgstr "Could not create the account"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
@@ -10713,6 +10986,7 @@ msgstr "Quick ranges"
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
+#: src/workspace/backup/backup-entries.ts
 msgid "快捷键"
 msgstr "Shortcuts"
 
@@ -11154,6 +11428,7 @@ msgid "扣非归母净利润"
 msgstr "Net income excl. non-recurring items"
 
 #: src/shell/settings/settings-pages.ts
+#: src/workspace/backup/backup-entries.ts
 msgid "扩展"
 msgstr "Extensions"
 
@@ -11189,11 +11464,19 @@ msgstr "The extension tool \"{0}\" needs the local service, which is not connect
 msgid "扩展已卸载：{0}"
 msgstr "Extension uninstalled: {0}"
 
+#: src/shell/settings/backup-texts.ts
+msgid "扩展清单"
+msgstr "Extension list"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: pack.error ?? ''
 #: src/analysis/pack-tools.ts
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "Extension failed to load: {0} ({1})"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "扩展要在「扩展」页里装"
+msgstr "Install extensions on the Extensions page"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -11481,6 +11764,11 @@ msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "At the current volume"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
+msgstr "Creates a ZIP by category: workspaces, preferences, watchlists, alerts, rules, tasks, data sources, extension list, ledger. Secrets are off by default and need a passphrase"
+
 #: src/analysis/tools.ts
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 msgstr "Computed live from the linked instrument, with the interval and count from settings. Volatility is the sample standard deviation of each bar's return, not annualized."
@@ -11518,6 +11806,10 @@ msgstr "Amplitude"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "换一批"
 msgstr "Shuffle again"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "换不回去：导入的那个工作区删不掉（最后一个、已经不在了，或在另一个窗口里开着）"
+msgstr "Can't restore: the imported workspace can't be deleted (it's the last one, it's gone, or it's open in another window)"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "换个关键词，或者关掉「只看收藏」看全部。"
@@ -11813,6 +12105,19 @@ msgstr "Cancel all stop orders"
 msgid "hotkey.chart.trade.cancelLimits.name"
 msgstr "Cancel all limit orders"
 
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "撤回"
+msgstr "Undo"
+
+#. placeholder {0}: batch.file
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "撤回 {0}"
+msgstr "Undo {0}"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "撤回这一批"
+msgstr "Undo this batch"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgctxt "tooltip"
 msgid "撤掉挂单，清空持仓与成交，资金回到初始"
@@ -11879,6 +12184,11 @@ msgstr ""
 msgid "收到，你的回答："
 msgstr "Got it, your answer:"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "收备份包、工作区、数据源配置、台账备份；先列出本次变更，同名逐项选，确认后才写"
+msgstr "Takes backups, workspaces, data source configs and ledger backups. Lists the changes first, lets you choose for each match, and writes only after you confirm"
+
 #: src/analysis/tools.ts
 msgid "收益与波动"
 msgstr "Returns and volatility"
@@ -11939,6 +12249,10 @@ msgstr "Favorites"
 msgctxt "tooltip"
 msgid "收藏"
 msgstr "Favorites"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "收藏、模板与脚本"
+msgstr "Favorites, templates and scripts"
 
 #. placeholder {0}: entry.name
 #. placeholder {0}: row.base
@@ -12137,6 +12451,7 @@ msgid "数据来源优先级"
 msgstr "Data source priority"
 
 #: src/logging/log.ts
+#: src/workspace/backup/backup-entries.ts
 msgid "数据源"
 msgstr "Data source"
 
@@ -12151,6 +12466,10 @@ msgstr "Data source check"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "No data source connected. Checked once one is connected"
+
+#: src/shell/settings/backup-texts.ts
+msgid "数据源配置"
+msgstr "Data source configs"
 
 #: src/connections/sources/data-sources.ts
 msgid "数据源里没有这个品种：{ref}"
@@ -12193,6 +12512,10 @@ msgstr ""
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
 
+#: src/workspace/backup/backup-entries.ts
+msgid "数据集来源"
+msgstr "Dataset sources"
+
 #: src/ledger/csv.ts
 msgid "数量"
 msgstr "Qty"
@@ -12230,17 +12553,22 @@ msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and 
 msgid "文件不是 {name} 编码，换一种编码试试"
 msgstr "The file is not {name} encoded; try another encoding"
 
-#: src/shell/workspace/WorkspaceManagerDialog.tsx
-msgid "文件无法读取，或已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
-msgstr "The file can't be read, or the limit of {MAX_WORKSPACES, plural, one {# workspace} other {# workspaces}} has been reached. The original workspace is unchanged."
-
 #: src/ledger/csv.ts
+#: src/shell/settings/backup-texts.ts
 msgid "文件是空的"
 msgstr "The file is empty"
 
 #: src/ledger/csv.ts
 msgid "文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有"
 msgstr "The file has no tick size, so ticks cannot be computed yet; add the instrument spec in the ledger first"
+
+#: src/shell/workspace/WorkspaceManagerDialog.tsx
+msgid "文件里没有能导入的工作区"
+msgstr "No workspace in the file can be imported"
+
+#: src/shell/settings/backup-texts.ts
+msgid "文件里重复"
+msgstr "Duplicate in the file"
 
 #: src/i18n/catalogs.ts
 msgid "文案 id"
@@ -12316,6 +12644,10 @@ msgstr "New name: {0}"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，{2, plural, other {# 条}}有问题（跳过）"
 msgstr "Adds {0, plural, one {# entry} other {# entries}}, overwrites {1, plural, one {# entry} other {# entries}}, and skips {2, plural, one {# entry} other {# entries}} with problems"
+
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "新增 {added} · 同名 {same} · 跳过 {skip}"
+msgstr "New {added} · Match {same} · Skip {skip}"
 
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
@@ -12465,6 +12797,10 @@ msgstr "None"
 msgctxt "没有快捷键"
 msgid "无"
 msgstr "None"
+
+#: src/shell/settings/backup-texts.ts
+msgid "无人值守任务"
+msgstr "Unattended tasks"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "无异常"
@@ -13017,9 +13353,21 @@ msgstr "This month"
 msgid "本机"
 msgstr ""
 
+#: src/shell/settings/ConflictRow.tsx
+msgid "本机：{existingDetail}"
+msgstr "Local: {existingDetail}"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机存储写不进去"
+msgstr "Local storage can't be written"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
 msgstr "Local workspaces"
+
+#: src/shell/settings/backup-texts.ts
+msgid "本机已有，内容相同"
+msgstr "Already here, same content"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -13037,6 +13385,12 @@ msgstr "Your computer's clock is too far from OKX's: sync the system time and tr
 #: src/shell/settings/settings-pages.ts
 msgid "本机服务"
 msgstr "Local service"
+
+#. placeholder {0}: result.status
+#. placeholder {1}: result.field ? ` · ${result.field}` : ''
+#: src/workspace/backup/backup-sources.ts
+msgid "本机服务不收（{0}{1}）"
+msgstr "The local service refused it ({0}{1})"
 
 #: src/connections/sources/tdx-local.ts
 #: src/shell/connections/ConnectionForm.tsx
@@ -13118,6 +13472,10 @@ msgctxt "tooltip"
 msgid "本机服务有没有连上，和它的版本"
 msgstr "Whether the local service is connected, and its version"
 
+#: src/shell/settings/backup-texts.ts
+msgid "本机服务没接受（{code}）"
+msgstr "The local service didn't accept it ({code})"
+
 #: src/connections/service/service-link.ts
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
@@ -13178,6 +13536,12 @@ msgstr "The local service has no external engine configured"
 msgid "desktop.service.crashed.restartFailed"
 msgstr "The local service could not be restarted: {reason}"
 
+#: src/shell/settings/backup-texts.ts
+#: src/shell/settings/BackupSection.tsx
+#: src/workspace/backup/backup-sources.ts
+msgid "本机服务没连上"
+msgstr "Local service not connected"
+
 #. placeholder {0}: textOf(service.message)
 #: src/connections/connect/connection-state.ts
 msgid "本机服务没连上：{0}"
@@ -13201,6 +13565,7 @@ msgstr "The local service's reply is not JSON"
 
 #: src/connections/connect/ashare-routing.ts
 #: src/connections/sources/custom-sources.ts
+#: src/workspace/backup/backup-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
 
@@ -13243,6 +13608,30 @@ msgstr "The local OpenAlice, which chats with you in the chat panel"
 msgid "本机进程，没有账户和下单"
 msgstr ""
 
+#: src/workspace/backup/backup-sources.ts
+msgid "本机那个任务已经不在了"
+msgstr "That local task is gone"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机那个列表已经不在了"
+msgstr "That local list is gone"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机那个工作区已经不在了"
+msgstr "That local workspace is gone"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机那个数据源已经不在了"
+msgstr "That local data source is gone"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机那条告警已经不在了"
+msgstr "That local alert is gone"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机那条监控规则已经不在了"
+msgstr "That local monitoring rule is gone"
+
 #: src/connections/sources/dataset-names.ts
 msgid "本档候选只数"
 msgstr ""
@@ -13254,6 +13643,13 @@ msgstr ""
 #: src/connections/sources/dataset-names.ts
 msgid "本档晋级只数"
 msgstr ""
+
+#. placeholder {0}: summary.added
+#. placeholder {1}: summary.replaced
+#. placeholder {2}: summary.skipped
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "本次变更：新增 {0} 项，覆盖 {1} 项，跳过 {2} 项"
+msgstr "Changes: {0} new, {1} replaced, {2} skipped"
 
 #: src/shell/agents/AgentRow.tsx
 msgctxt "tooltip"
@@ -13552,6 +13948,10 @@ msgstr "A tag needs a name (1 to 64 characters)"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "校准样本不足（{0} 日）"
 msgstr "Short calibration history ({0} days)"
+
+#: src/shell/settings/backup-texts.ts
+msgid "校验不通过，包坏了或被改过"
+msgstr "Checksum failed; the backup is damaged or was changed"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -14072,6 +14472,7 @@ msgid "正在装进来并读清单…"
 msgstr "Installing and reading the manifest…"
 
 #: src/shell/settings/AboutDocDialog.tsx
+#: src/shell/settings/ImportCenter.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "正在读…"
@@ -14198,6 +14599,11 @@ msgstr "Per-bar return volatility"
 #: src/connections/agent/alice-sim.ts
 msgid "每根波动"
 msgstr "Volatility per bar"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "每次导入记一批，可以整批撤回"
+msgstr "Each import is recorded as a batch that can be undone"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgctxt "tooltip"
@@ -14338,6 +14744,14 @@ msgstr ""
 msgid "池子"
 msgstr "Pool"
 
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "没写进任何东西"
+msgstr "Nothing written"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "没写进去的"
+msgstr "Not written"
+
 #: src/workspace/store.ts
 msgid "没切过去：被后来的切换顶掉了"
 msgstr "Didn't switch: a later switch replaced it"
@@ -14395,9 +14809,19 @@ msgstr ""
 msgid "没接上"
 msgstr "Failed to follow"
 
+#. placeholder {0}: phase.batch.revertFailed.length
+#. placeholder {1}: phase.batch.revertFailed .map((item) => item.label) .join('、')
+#: src/shell/settings/ImportCenter.tsx
+msgid "没撤成 {0, plural, other {# 项}}：{1}"
+msgstr "{0, plural, one {# item} other {# items}} not undone: {1}"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "没改成"
 msgstr "Could not change it"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "没有"
+msgstr "None"
 
 #: src/analysis/ashare-tools.ts
 msgid "没有主力净流入的来源，不补"
@@ -14655,6 +15079,10 @@ msgstr "No drawing tool {tool}"
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
 msgstr "Nothing needs you"
+
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "没有要导入的"
+msgstr "Nothing to import"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -14937,6 +15365,17 @@ msgstr "Check failed (the service answered {0})"
 msgid "没涨停"
 msgstr "No limit-up"
 
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/shell/settings/BackupSection.tsx
+msgid "没生成：{0}"
+msgstr "Not created: {0}"
+
+#. placeholder {0}: categoryName(failed.id)
+#. placeholder {1}: serviceErrorText(failed.error!)
+#: src/shell/settings/BackupSection.tsx
+msgid "没生成：{0}，{1}"
+msgstr "Not created: {0}, {1}"
+
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -14950,6 +15389,10 @@ msgstr "Couldn't reject: {0}"
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
 msgstr "Could not open the workspace: {enterError}"
+
+#: src/shell/settings/backup-texts.ts
+msgid "没装，到「扩展」页安装"
+msgstr "Not installed; install it on the Extensions page"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没装上"
@@ -15586,10 +16029,12 @@ msgstr "Hot sectors"
 msgid "版本"
 msgstr "Version"
 
+#. placeholder {0}: preview.appVersion
 #. placeholder {0}: service.version
 #. placeholder {0}: state.version
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts
+#: src/shell/settings/ImportPreviewCard.tsx
 msgid "版本 {0}"
 msgstr "Version {0}"
 
@@ -15733,6 +16178,10 @@ msgstr "Cash flow statement"
 msgid "execution.invalid.noteTooLong"
 msgstr "The reason is at most {MAX_COMMENT} characters"
 
+#: src/shell/settings/BackupSection.tsx
+msgid "生成备份"
+msgstr "Create backup"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "用 12 秒重放当天走势"
 msgstr "Replay the day in 12 seconds"
@@ -15744,6 +16193,11 @@ msgstr "Connects to the public OKX time endpoint once with the settings above; n
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
 msgstr "Practice accounts on live quotes, no real money. Orders use the same order panel and on-chart trading; A-shares follow T+1, price limits and a 100-share minimum."
+
+#: src/shell/settings/ConflictRow.tsx
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "用导入的"
+msgstr "Use imported"
 
 #: src/shell/settings/TranslationTable.tsx
 msgid "用户"
@@ -15856,6 +16310,11 @@ msgstr "copy"
 #: src/workspace/templates/templates.ts
 msgid "监控"
 msgstr "Monitor"
+
+#: src/shell/settings/backup-texts.ts
+#: src/workspace/backup/backup-entries.ts
+msgid "监控规则"
+msgstr "Monitoring rules"
 
 #: src/analysis/premarket-tools.ts
 msgid "监管 / 异常波动"
@@ -16081,6 +16540,15 @@ msgstr "Confirm delete"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "Confirm import"
+
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "确认撤回"
+msgstr "Confirm undo"
+
+#. placeholder {0}: batch.file
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "确认撤回 {0}"
+msgstr "Confirm undo {0}"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "确认权限"
@@ -17109,6 +17577,10 @@ msgstr "Built-in assistant model credentials"
 msgid "自带助手里没有这个会话了"
 msgstr ""
 
+#: src/shell/settings/backup-texts.ts
+msgid "自选"
+msgstr "Watchlists"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.watchlist"
@@ -17122,6 +17594,10 @@ msgstr "Watchlist"
 #: src/workspace/templates/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "Watchlist candidates, chart and symbol details in one link group: click a row and the chart and details follow"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "自选列表"
+msgstr "Watchlist"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"
@@ -17172,6 +17648,10 @@ msgstr "Range change against per-bar volatility for each watchlist instrument: r
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.watchlist"
 msgstr "Watchlist panel"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "至少 8 个字符"
+msgstr "At least 8 characters"
 
 #: src/shell/App.tsx
 msgctxt "tooltip"
@@ -17465,6 +17945,10 @@ msgstr "Needs a token (not in the config; enter it in the Token box below after 
 msgid "要不要把成交量也画上？"
 msgstr "Should volume be drawn too?"
 
+#: src/shell/settings/backup-texts.ts
+msgid "要先输入口令"
+msgstr "Enter a passphrase first"
+
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
@@ -17523,6 +18007,10 @@ msgstr "Rule-based score · not calibrated on history"
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
+
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "解开"
+msgstr "Unlock"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发"
@@ -17624,6 +18112,10 @@ msgstr "Order book heatmap"
 #: packages/service/src/exchanges/binance/depth.ts
 msgid "service.binance.depthBufferFull"
 msgstr "Order book buffer overflow"
+
+#: src/shell/settings/backup-texts.ts
+msgid "认不出这个文件"
+msgstr "This file isn't recognized"
 
 #: src/ledger/csv.ts
 msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
@@ -17833,6 +18325,11 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
 msgstr "Cannot be read (master key changed or bad format): delete and re-enter"
 
+#: src/shell/settings/backup-texts.ts
+#: src/workspace/backup/backup-entries.ts
+msgid "读不出这一条"
+msgstr "Can't read this item"
+
 #: src/shell/agents/handover-model.ts
 msgid "读不到（{failedBecause}）"
 msgstr "Unavailable ({failedBecause})"
@@ -17854,6 +18351,7 @@ msgid "读交易数据"
 msgstr "Read trading data"
 
 #: src/shell/connections/SourceProbePane.tsx
+#: src/shell/settings/BackupSection.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "读取中…"
 msgstr "Loading…"
@@ -18399,6 +18897,11 @@ msgstr "Dives and new lows"
 msgid "跳过"
 msgstr "Skip"
 
+#. placeholder {0}: others.length
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "跳过的 {0, plural, other {# 项}}"
+msgstr "{0, plural, one {# skipped item} other {# skipped items}}"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.goToDate.name"
@@ -18447,6 +18950,10 @@ msgstr "Input is not a table: a column mixes objects and other values"
 #: src/analysis/tables.ts
 msgid "输入不是表：要来自返回表、一列对象或一列数的平台函数"
 msgstr "Input is not a table: must come from a platform function that returns a table, a column of objects, or a column of numbers"
+
+#: src/shell/settings/backup-texts.ts
+msgid "输入备份口令后才能看"
+msgstr "Enter the backup passphrase to see these"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -18773,6 +19280,10 @@ msgstr "No trading days stored yet"
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
 
+#: src/shell/settings/ImportHistory.tsx
+msgid "还没有导入过"
+msgstr "No imports yet"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "还没有扩展包"
 msgstr "No extension packs yet"
@@ -18955,6 +19466,10 @@ msgstr "This is not a QMT account; the QMT venue cannot place orders for it"
 msgid "execution.account.notReplay"
 msgstr "This is not a replay trading account"
 
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "这不是数据源配置，到「设置 › 导入与备份」导入"
+msgstr "Not a data source config; import it in Settings › Import & backup"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.notPaper"
@@ -19000,6 +19515,10 @@ msgstr ""
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
+
+#: src/shell/settings/backup-texts.ts
+msgid "这个备份来自更新的版本（格式 {version}），请先升级"
+msgstr "This backup is from a newer version (format {version}); update first"
 
 #: src/workspace/store.ts
 msgid "这个工作区在另一个窗口里开着"
@@ -19133,6 +19652,11 @@ msgstr "No stocks in this range"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.cidUnknown"
 msgstr "No result was received after this request was last sent (the service may have exited midway), so the outcome is unknown. Check Orders and Positions first; it will not be resent automatically"
+
+#. placeholder {0}: account.source
+#: src/workspace/backup/backup-sources.ts
+msgid "这个账户不是导入来的（{0}），不收导入的成交；可以选「都留」"
+msgstr "This account wasn't imported ({0}) and doesn't take imported trades; choose “Keep both”"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -19761,6 +20285,10 @@ msgstr "Consecutive limit-downs"
 msgid "迷你图"
 msgstr "Sparkline"
 
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "追加"
+msgstr "Append"
+
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
 msgid "desktop.service.crashed.quit"
@@ -19864,6 +20392,14 @@ msgstr "Choose a .po file"
 #: src/workspace/pane/PaneFrame.tsx
 msgid "选择一个面板"
 msgstr "Choose a panel"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "选择文件…"
+msgstr "Choose file…"
+
+#: src/shell/settings/ImportCenter.tsx
+msgid "选择要导入的文件"
+msgstr "Choose a file to import"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "选日期"
@@ -20006,6 +20542,10 @@ msgstr ""
 msgid "那一行没有字段 {column}"
 msgstr ""
 
+#: src/workspace/backup/backup-sources.ts
+msgid "那个工作区在另一个窗口里开着，先在那边关掉"
+msgstr "That workspace is open in another window; close it there first"
+
 #: src/analysis/brief/book.ts
 msgid "那天不是交易日"
 msgstr ""
@@ -20022,9 +20562,18 @@ msgstr ""
 msgid "那天这一格没有数"
 msgstr "No value in that cell on that day"
 
+#: src/shell/settings/ConflictRow.tsx
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "都留"
+msgstr "Keep both"
+
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "配置（YAML）"
 msgstr "Config (YAML)"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "配置不对"
+msgstr "The config is invalid"
 
 #. placeholder {0}: failure.problems.length
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -20189,6 +20738,10 @@ msgstr "Error"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "错误原文"
 msgstr "Raw error"
+
+#: src/workspace/backup/backup-entries.ts
+msgid "错误数"
+msgstr "Errors"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -20381,6 +20934,10 @@ msgstr "Panel name"
 #: src/shell/workspace/workspace-tour.ts
 msgid "面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」。"
 msgstr "The colored dot on the left of a panel toolbar is its link group: click it to pick link group A–D, or Unlinked."
+
+#: src/workspace/backup/backup-entries.ts
+msgid "面板模板"
+msgstr "Panel templates"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "面板菜单"

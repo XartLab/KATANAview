@@ -20,6 +20,8 @@ import { CapabilityTable } from './CapabilityTable'
 import { SourceProbePane } from './SourceProbePane'
 import { CustomVenues } from './CustomVenues'
 import { ImportPreview } from './ImportPreview'
+import { identifyFile } from '../../workspace/backup/import-identify'
+import { identifyFailureText } from '../settings/backup-texts'
 import { Select } from '../../ui/Select'
 import { inputClass } from '../../ui/TextInput'
 import { TextInput } from '../../ui/TextInput'
@@ -141,9 +143,21 @@ export function CustomSourceEditor({
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const content = await file.text()
-    if (editing !== null) return setText(content)
-    await previewIncoming(content)
+    // 认文件跟导入中心同一套（#2925）：备份包、工作区文件不当配置读，说清该去哪导。
+    const identified = await identifyFile(file.name, new Uint8Array(await file.arrayBuffer()))
+    if (!identified.ok || identified.kind !== 'source') {
+      const message = !identified.ok
+        ? identifyFailureText(identified.reason, identified.version)
+        : t`这不是数据源配置，到「设置 › 导入与备份」导入`
+      setOutcome({ kind: 'failure', failure: { ok: false, error: 'invalid', message } })
+      return
+    }
+    const content = (identified.categories[0]?.status === 'ok' ? identified.categories[0].items[0] : null) as {
+      text: string
+    } | null
+    if (!content) return
+    if (editing !== null) return setText(content.text)
+    await previewIncoming(content.text)
   }
 
   // 预览不过（配置有问题）也把原文放进文本框：用户要的是改，不是被挡在外面。
