@@ -50,3 +50,109 @@
 .kc-sscan-note.is-bad {
   color: var(--pnl-down);
 }
+/* 基础过滤（#2846）：按「行情 / 成交与规模 / 指标」分行，组名占一列对齐；设了值的胶囊描边亮一档。 */
+.kc-sscan-ranges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kc-sscan-ranges-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-sscan-ranges-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+/*
+ * 组名一列、字段一列；字段是等宽网格（#2846 设计评审：胶囊按标签长短各宽各的，620px 下折成 7 行、上下不对齐）。
+ * 宽度怎么来的（正文 12px，--text-data）：
+ * - 组名列 60px：最长的组名「成交与规模」5 个汉字 × 12px。
+ * - 胶囊里标签列 calc(5em + 10px) = 70px：最长的是「20日涨幅 %」，在浏览器里量到 68px（scrollWidth，2026-12-15，620px 面板），
+ *   再留 2px 给亚像素取整（68 时截图里仍出省略号）；标签左对齐。
+ * - 两个输入各至少 41px、等宽：右对齐的等宽数字约 7px 一位，放得下「1500」「12.5」四位再加左右内边距。
+ * - 一格最少 170px = 左内边距 4 + 标签 70 + 4 + 41 + 4 + 41 + 右内边距 4 + 边框 2。
+ * 620px 宽的面板：内容 596 − 组名 60 − 8 = 528，放得下 3 格（3 × 170 + 2 × 6 = 522），行情、成交与规模各 2 行，共 5 行（改前 7 行）。
+ */
+.kc-sscan-range-group {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.kc-sscan-range-group-name {
+  padding-top: 8px;
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-sscan-range-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 4px 6px;
+}
+.kc-sscan-chip.kc-sscan-range {
+  display: grid;
+  grid-template-columns: calc(5em + 10px) minmax(41px, 1fr) minmax(41px, 1fr);
+  gap: 4px;
+  padding: 2px 4px;
+}
+.kc-sscan-range .kc-sscan-chip-name {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.kc-sscan-chip.is-set {
+  border-color: var(--line-100);
+}
+.kc-sscan-chip-unit {
+  margin-left: 2px;
+  color: var(--ink-300);
+}
+.kc-sscan-chip .k-input input,
+.kc-sscan-chip input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* 有口径提示的字：虚线下划线（表头文字与范围框的字段名），悬停或键盘聚焦出提示（HeadHints.tsx、ui/Tooltip.tsx）。 */
+.kc-sscan-range .kc-sscan-chip-name,
+.kc-sscan-grid
+  :is(
+    [data-col='close'],
+    [data-col='change'],
+    [data-col='momentum5'],
+    [data-col='momentum20'],
+    [data-col='limitStreak'],
+    [data-col='amount'],
+    [data-col='turnover'],
+    [data-col='volumeRatio'],
+    [data-col='marketCap'],
+    [data-col='floatCap'],
+    [data-col='rsi14']
+  )
+  .k-grid-head-name
+  > span:first-child {
+  text-decoration: underline dotted var(--ink-300);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+/* 表头的字本来就淡一档，虚线跟着淡就几乎看不见（放大截图才看得到），提一档。 */
+.kc-sscan-grid .k-grid-head-name > span:first-child {
+  text-decoration-color: var(--ink-200);
+}
+/* 表格外面这一层只为接事件，不占布局。 */
+.kc-sscan-grid {
+  display: contents;
+}
+.kc-sscan-head-anchor {
+  position: fixed;
+  pointer-events: none;
+}

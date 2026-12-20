@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { BriefResult } from '../../analysis/brief/book'
 import { sentenceSegments, sentenceSources } from '../../analysis/brief/display'
 import type { FrozenCite, StoredSentence } from '../../analysis/brief/resolve'
 import type { OpenTable } from '../../analysis/functions'
+import { adviceMarker } from '../../analysis/trade-advice'
 import { CiteView } from '../../analysis/views/CiteView'
 import { SegmentsView } from '../../analysis/views/SegmentsView'
 import { renderProblem } from '../../i18n/problem'
@@ -13,6 +14,7 @@ import { TextInput } from '../../ui/TextInput'
 
 // 稿里的一句（规格 #1802）：句式里的字 + 平台填的数（读数字体，跟结论句同一套分段），句末一枚来源角标指向冻结的那一行。
 // 改的时候改的是句式（{名字} 是数的位置，数改不了）；存不了的（手写了数字、删了占位）当场说原因，不存。
+// 像买卖指令的措辞（#2793）在句子上标出、悬停写理由；个数写在顶上的审稿条里（BriefBody）。
 
 export function BriefSentence({
   sentence,
@@ -32,6 +34,8 @@ export function BriefSentence({
   const { t, i18n } = useLingui()
   const [draft, setDraft] = useState(sentence.text)
   const [problem, setProblem] = useState<string | null>(null)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算理由
+  const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
   const save = () => {
     if (draft === sentence.text) return
     const result = onSave(draft)
@@ -69,7 +73,7 @@ export function BriefSentence({
     )
   return (
     <p className="kc-an-text is-body" data-sentence={sentence.id}>
-      <SegmentsView segments={sentenceSegments(sentence.text, sentence.slots, cites)} />
+      <SegmentsView segments={sentenceSegments(sentence.text, sentence.slots, cites)} marks={marks} />
       {sentence.edited && <span className="kc-an-text is-note">{t`（改过）`}</span>}{' '}
       <CiteView sources={sentenceSources(i18n, sentence.cites, cites)} openTable={openTable} />
     </p>

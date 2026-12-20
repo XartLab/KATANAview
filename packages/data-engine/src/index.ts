@@ -96,6 +96,7 @@ type NativeModule = {
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
   ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
+  ashareDailyBasics(closes: Float64Array, volumes: Float64Array, prevs: Float64Array): AshareDailyBasics
   ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
   ashareSealEvents(points: AshareSealPoint[], dropRatio?: number): AshareSealEvent[]
   NativeSealTracker: new (dropRatio?: number) => AshareSealTracker
@@ -421,6 +422,21 @@ export const ashareSumByClock = (a: readonly AshareCumPoint[], b: readonly Ashar
   native().ashareSumByClock([...a], [...b])
 export const ashareTurnoverProjection = (today: AshareCumDay, history: readonly AshareCumDay[]): AshareTurnoverRow[] =>
   native().ashareTurnoverProjection(today, [...history])
+// 日线基础读数（Rust 侧 src/ashare/basics.rs）：逐根的 5、20 日涨幅（小数）、5 日量比、RSI14；空是 NaN。
+
+export type AshareDailyBasics = {
+  momentum5: Float64Array
+  momentum20: Float64Array
+  volumeRatio5: Float64Array
+  rsi14: Float64Array
+}
+
+/** 收盘、成交量、交易所口径的前收（没有就全填 NaN）三列等长，NaN 是那天没有行情。 */
+export const ashareDailyBasics = (
+  closes: Float64Array,
+  volumes: Float64Array,
+  prevs: Float64Array,
+): AshareDailyBasics => native().ashareDailyBasics(closes, volumes, prevs)
 // 封板盘口（Rust 侧 src/ashare/seal.rs）：用五档判真封 / 假封、封单量与额，认首封、骤减、开板、回封。量是股，额是元。
 
 export type AshareSealSide = 'up' | 'down'

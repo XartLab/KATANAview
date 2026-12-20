@@ -6,7 +6,7 @@
 //                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?, asset?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
-//                            last 是最后一根的行情（开高低收量、前收、成交额）；asOf（'YYYY-MM-DD'，只配日线）是看哪个交易日，取到那天为止、那天没有就是那一行取不到
+//                            last 是最后一根的行情（开高低收量、前收、成交额）；日线还带 basics（5、20 日涨幅、5 日量比、RSI14、连板数，#2846）；asOf（'YYYY-MM-DD'，只配日线）是看哪个交易日，取到那天为止、那天没有就是那一行取不到
 //   POST /research/universe  {dataSource, universe: {kind: 'limitUp' | 'all', asset: 'stock' | 'fund'}, asOf?}
 //                            → {ok: true, members: [{symbol, name}], asOf, note?} | {ok: false, error, message}；页面拿名单自己分批发 /research/scan（进度、可取消）
 // 回测的 K 线随请求交来（图上同一段，交易标记与图上的根一一对得上）；扫描由服务按品种自己取 K 线（这个人看得到的数据源，测试车道是车道的模拟行情）。
@@ -16,14 +16,15 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { PAPER_DEFAULTS } from '@katanaview/execution/paper-defaults'
 import type { AshareSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
 import { type Frame, parseFrame } from '@katanaview/market/frames'
-import { limitPrices } from '@katanaview/market/rules'
+import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
 import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
-import { scanSet } from './scan-set.ts'
+import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
+import { scanSet, type LimitRuleOf } from './scan-set.ts'
 import type { ScriptRunner } from './script-runner.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
@@ -380,11 +381,39 @@ export async function routeResearch(
     response.once('close', () => {
       if (!response.writableFinished) aborted.abort()
     })
-    const scanned = await scanSet({ runner, job, members, load, signal: aborted.signal })
+    const scanned = await scanSet({
+      runner,
+      job,
+      members,
+      load,
+      signal: aborted.signal,
+      // 日线基础读数（#2846）只对日线算：分钟线上的「5 日涨幅」没有意义，页面写原因。
+      ...(interval === 'D' ? { basics: { limitRule: ashareLimitRule() } } : {}),
+    })
     if (!scanned.ok) return reply(422, { error: 'script', message: scanned.scriptError })
     return reply(200, { rows: scanned.rows })
   } catch (error) {
     if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
     throw error
+  }
+}
+
+/**
+ * A 股的涨跌幅规则（连板数用）：按代码认交易所与板块、按简称认 ST，取规则表（市场包 rules-cn.ts）那一刻的涨跌幅。
+ * 上市日期不知道（扫描的名单不带），新股头几天不设涨跌幅这条用不上：那几天的连板会按 10% / 20% 判（新股头几天极少收在涨停价上）。
+ * 认不出的（不是沪深京的代码）是 null。
+ */
+function ashareLimitRule(): LimitRuleOf {
+  const known = new Map<string, ReturnType<typeof toInstrument>>()
+  return (member, time) => {
+    let instrument = known.get(member.symbol)
+    if (instrument === undefined) {
+      const symbol = parseRef(member.symbol)
+      instrument = symbol ? toInstrument(symbol, member.name ?? '') : null
+      known.set(member.symbol, instrument)
+    }
+    if (!instrument) return null
+    const rules = rulesFor(instrument, time)
+    return rules ? { percent: rules.priceLimitPercent, tickSize: instrument.tickSize } : null
   }
 }

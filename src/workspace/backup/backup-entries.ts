@@ -211,6 +211,7 @@ export const taskInput = (task: TaskInput): TaskInput => ({
   trigger: task.trigger,
   missed: task.missed,
   caps: task.caps,
+  push: task.push,
   enabled: task.enabled,
 })
 
