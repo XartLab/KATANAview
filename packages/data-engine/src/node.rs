@@ -1361,6 +1361,99 @@ pub fn sim_ashare_emotion(dates: Vec<String>, keep: u32) -> napi::Result<Vec<Nat
         .collect())
 }
 
+// ---- 事件日历（ashare/events.rs） ----
+
+use crate::ashare::events;
+
+#[napi(object)]
+pub struct NativeRawEvent {
+    pub kind: String,
+    pub symbol: String,
+    pub name: String,
+    pub date: String,
+    pub value: Option<f64>,
+    pub unit: Option<String>,
+    pub shares: Option<f64>,
+    pub ratio: Option<f64>,
+    pub bonus: Option<f64>,
+    pub period: Option<String>,
+    pub detail: Option<String>,
+    pub source: String,
+}
+
+#[napi(object)]
+pub struct NativeEvent {
+    pub id: String,
+    pub kind: String,
+    pub category: String,
+    pub symbol: String,
+    pub name: String,
+    pub date: String,
+    pub trade_date: String,
+    pub shifted: bool,
+    pub group: String,
+    pub value: Option<f64>,
+    pub unit: Option<String>,
+    pub shares: Option<f64>,
+    pub ratio: Option<f64>,
+    pub tier: Option<String>,
+    pub bonus: Option<f64>,
+    pub period: Option<String>,
+    pub detail: Option<String>,
+    pub source: String,
+}
+
+/// 事件归一：trading_days 是覆盖窗口（含前后）的上海交易日，从早到晚。
+#[napi]
+pub fn ashare_events(
+    raw: Vec<NativeRawEvent>,
+    trading_days: Vec<String>,
+    from: String,
+    to: String,
+    anchor: String,
+) -> Vec<NativeEvent> {
+    let raw: Vec<events::RawEvent> = raw
+        .into_iter()
+        .map(|r| events::RawEvent {
+            kind: r.kind,
+            symbol: r.symbol,
+            name: r.name,
+            date: r.date,
+            value: r.value,
+            unit: r.unit,
+            shares: r.shares,
+            ratio: r.ratio,
+            bonus: r.bonus,
+            period: r.period,
+            detail: r.detail,
+            source: r.source,
+        })
+        .collect();
+    let calendar = events::Calendar::new(&trading_days);
+    events::normalize(raw, &calendar, &from, &to, &anchor)
+        .into_iter()
+        .map(|e| NativeEvent {
+            id: e.id,
+            kind: e.raw.kind,
+            category: e.category.to_string(),
+            symbol: e.raw.symbol,
+            name: e.raw.name,
+            date: e.raw.date,
+            trade_date: e.trade_date,
+            shifted: e.shifted,
+            group: e.group.to_string(),
+            value: e.raw.value,
+            unit: e.raw.unit,
+            shares: e.raw.shares,
+            ratio: e.raw.ratio,
+            tier: e.tier.map(str::to_string),
+            bonus: e.raw.bonus,
+            period: e.raw.period,
+            detail: e.raw.detail,
+            source: e.raw.source,
+        })
+        .collect()
+}
 // ---- 每日数据汇总与今昨对比（ashare/digest.rs） ----
 
 use crate::ashare::digest;

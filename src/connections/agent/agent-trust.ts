@@ -55,6 +55,8 @@ export const DATASET_TRUST = {
   'cn.futures': { trust: 'platform', name: msg`国内期货主连` },
   'cn.futuresOI': { trust: 'platform', name: msg`期指会员持仓` },
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
+  // 事件日历（#2699）：日子与数是上游报表的数据，解禁类型、分配方案、停牌原因是上游写的原文，按外部内容算。
+  'cn.events': { trust: 'external', name: msg`A 股事件日历` },
   'cn.auction': { trust: 'platform', name: msg`集合竞价` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },

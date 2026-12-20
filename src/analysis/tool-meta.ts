@@ -95,6 +95,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-news': meta('news', { w: 10, h: 11 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
   'cn-reminders': meta('news', { w: 12, h: 11 }),
+  // 16 × 14：周视图一行五个交易日格，每格要放得下三四类计数与解禁市值（约 120px 宽），16 列在 1600 宽下约 640px。
+  'cn-events': meta('news', { w: 16, h: 14 }),
   'cn-morning-brief': meta('news'),
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),
