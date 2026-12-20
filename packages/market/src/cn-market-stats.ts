@@ -127,6 +127,28 @@ export function snapshotStocks(rows: readonly SnapshotRow[]): StockDay[] {
 const positive = (value: number) => Number.isFinite(value) && value > 0
 
 /**
+ * 由收盘价与昨收算的日涨跌幅（%），四舍五入到两位小数再拿去跟阈值比。
+ * 依据: 腾讯全市场快照（cn.snapshot 的 changePercent，wire/cn/market.ts）给的涨跌幅就是两位小数，日线算出来的跟它对齐，
+ * 同一天由快照算和由日线算的「涨 >5%」「强势 ≥3%」才是一个口径；不取整时浮点误差会把边界上的票判错
+ * （昨收 10、收 10.5 得 5.000000000000004，被算进涨 >5%；#2956 评审）。两位小数也远细于 A 股最小涨跌（0.01 元 ÷ 价）以外的噪声。
+ * 收盘或昨收不是正数是 null。
+ */
+export function dayChangePercent(close: number, prev: number): number | null {
+  if (!positive(close) || !positive(prev)) return null
+  return Math.round((close / prev - 1) * 10_000) / 100
+}
+
+/**
+ * 均线、新高新低比较时的相对容差：收盘跟均线（或窗口最高 / 最低）相等时，浮点累加与除权换算的误差不该把「站上」「新高」判成否
+ * （60 个 10.1 加起来除以 60 得 10.100000000000012，收盘 10.1 会被判没站上；#2956 评审）。
+ * 依据: 推导：60 个数逐个相加的相对误差上界约 60 × 2⁻⁵³ ≈ 7e-15，复权系数再乘一次同量级；1e-9 比它大五个数量级，
+ * 又远小于一跳价的相对大小（0.01 元 ÷ 1000 元 = 1e-5），所以只吸收误差，不会把差一跳的价判成相等。
+ */
+const SAME = 1e-9
+const atLeast = (value: number, bound: number) => value >= bound - Math.abs(bound) * SAME
+const atMost = (value: number, bound: number) => value <= bound + Math.abs(bound) * SAME
+
+/**
  * 日线量比：volumes 从当天往回（[0] 是当天，[1..5] 是前 5 个交易日）。当天没量、或前 5 天有一天缺（没存档、停牌），是 null：
  * 窗口不满不判（TSP 的 rolling_mean(5) 窗口不满也是空）。
  */
@@ -188,12 +210,12 @@ export function cnTrendReadings(stocks: readonly TrendStock[]): TrendReadings {
       MA_WINDOWS.forEach((days, index) => {
         if (k + 1 !== days) return
         above[index].judged++
-        if (close >= sum / days) above[index].count++
+        if (atLeast(close, sum / days)) above[index].count++
       })
       if (k + 1 === EXTREME_DAYS) {
         judged++
-        if (close >= best) highs++
-        if (close <= worst) lows++
+        if (atLeast(close, best)) highs++
+        if (atMost(close, worst)) lows++
       }
     }
   }

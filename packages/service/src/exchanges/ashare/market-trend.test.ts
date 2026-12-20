@@ -4,7 +4,7 @@ import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { buildMatrix, type Matrix } from './day-bars-calc.ts'
 import { wantedDays, type DayFile, type DayRow } from './day-bars.ts'
 import type { SeriesStore } from './day-series.ts'
-import { cnTrendReadings } from '@katanaview/market/cn-market-stats'
+import { cnMarketStats, cnTrendReadings } from '@katanaview/market/cn-market-stats'
 import { createMarketTrend, matrixStocks, matrixTrendStocks } from './market-trend.ts'
 
 // 大盘指标与趋势强度（#2654）：手搭的全市场日线 → 读数。口径本身的金样例在市场包 cn-market-stats.test.ts，这里测日线怎么摆成「每只票一天」
@@ -95,6 +95,30 @@ describe('日线算的每只票一天（matrixStocks）', () => {
     expect(stocks[0]).toMatchObject({ turnover: null, volumeRatio: 3, traded: true })
     expect(stocks[0].change).toBeCloseTo(10, 9)
     expect(stocks[1].volumeRatio).toBeNull()
+  })
+})
+
+describe('日线算的涨跌幅在阈值边界上（#2956 评审）', () => {
+  it('昨收 10、收 10.5 / 9.5 正好 ±5%：不算涨跌 >5%；正好 +3% 与 +5% 都算强势', () => {
+    const last = (close: number) => series(70, (i) => (i === LAST ? close : 10))
+    const stocks = matrixStocks(
+      matrixOf([
+        { ref: 'A.XSHE', closes: last(10.5) },
+        { ref: 'B.XSHE', closes: last(9.5) },
+        { ref: 'C.XSHE', closes: last(10.3) },
+      ]),
+      LAST,
+    )
+    expect(stocks.map((stock) => stock.change)).toEqual([5, -5, 3])
+    const stats = cnMarketStats(stocks)!
+    expect([stats.up5, stats.down5, stats.strongUp, stats.strongDown]).toEqual([0, 0, 2, 1])
+  })
+
+  it('70 天都是 10.1：收盘等于三条均线算站上，等于窗口最高最低算新高也算新低', () => {
+    const trend = trendAt(matrixOf([{ ref: 'F.XSHE', closes: series(70, () => 10.1) }]), LAST)
+    expect([trend.aboveMa5, trend.aboveMa20, trend.aboveMa60, trend.newHigh60, trend.newLow60]).toEqual([
+      100, 100, 100, 1, 1,
+    ])
   })
 })
 

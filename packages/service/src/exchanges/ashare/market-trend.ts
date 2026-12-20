@@ -10,6 +10,7 @@ import {
   cnMarketStats,
   cnTrendReadings,
   dailyVolumeRatio,
+  dayChangePercent,
   EXTREME_DAYS,
   MA_WINDOWS,
   snapshotStocks,
@@ -63,7 +64,8 @@ export function matrixStocks(matrix: Matrix, end: number): StockDay[] {
     const traded = tradedAt(series, end)
     return {
       traded,
-      change: traded && valid(series.prev[end]) ? (series.close[end] / series.prev[end] - 1) * 100 : null,
+      // 涨跌幅按快照的两位小数取整后再比阈值（dayChangePercent 的依据），不然浮点误差把 10 → 10.5 算进涨 >5%。
+      change: traded ? dayChangePercent(series.close[end], series.prev[end]) : null,
       turnover: null,
       volumeRatio: traded ? dailyVolumeRatio(backwards(series.volume, end, VOLUME_RATIO_DAYS + 1)) : null,
     }

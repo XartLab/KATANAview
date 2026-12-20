@@ -8,6 +8,7 @@ import {
   cnMarketStats,
   cnTrendReadings,
   dailyVolumeRatio,
+  dayChangePercent,
   snapshotStocks,
   type StockDay,
   type TrendStock,
@@ -49,7 +50,7 @@ function dayStock(stock: VectorStock): StockDay {
   const traded = trendStock(stock).traded
   return {
     traded,
-    change: traded && prev !== null && today !== null ? (today / prev - 1) * 100 : null,
+    change: traded && prev !== null && today !== null ? dayChangePercent(today, prev) : null,
     turnover: null,
     volumeRatio: dailyVolumeRatio(stock.volumes.map(nan).reverse()),
   }
@@ -121,6 +122,33 @@ describe('口径的几条要点（单独写出来好读）', () => {
   it('窗口里缺一天（NaN）就到此为止：后面的天不拿来补', () => {
     const closes = [10, 9, 9, 9, Number.NaN, ...Array.from({ length: 60 }, () => 1)]
     expect(cnTrendReadings([{ traded: true, closes }]).aboveMa20).toBeNull()
+  })
+
+  it('由收盘与昨收算涨跌幅先取两位小数：昨收 10、收 10.5 / 9.5 正好 ±5%，不算涨跌 >5%（#2956 评审）', () => {
+    expect(dayChangePercent(10.5, 10)).toBe(5)
+    expect(dayChangePercent(9.5, 10)).toBe(-5)
+    expect(dayChangePercent(10.3, 10)).toBe(3)
+    expect(dayChangePercent(10, 0)).toBeNull()
+    const day = (close: number) => ({
+      traded: true,
+      change: dayChangePercent(close, 10),
+      turnover: null,
+      volumeRatio: null,
+    })
+    const stats = cnMarketStats([day(10.5), day(9.5), day(10.3), day(9.7)])!
+    expect([stats.up5, stats.down5]).toEqual([0, 0])
+    expect([stats.strongUp, stats.strongDown]).toEqual([2, 2])
+  })
+
+  it('收盘正好等于均线（非整数价，浮点累加有误差）算站上；正好等于窗口最高 / 最低算新高 / 新低（#2956 评审）', () => {
+    for (const price of [10.1, 20.3, 0.07, 1234.56]) {
+      const readings = cnTrendReadings([{ traded: true, closes: Array.from({ length: 60 }, () => price) }])
+      expect([readings.aboveMa5, readings.aboveMa20, readings.aboveMa60], String(price)).toEqual([100, 100, 100])
+      expect([readings.newHigh60, readings.newLow60], String(price)).toEqual([1, 1])
+    }
+    // 差一跳（0.01 元）的价不当成相等：收 10.09、前 59 天都是 10.1，没站上 MA60，也不是新高。
+    const below = cnTrendReadings([{ traded: true, closes: [10.09, ...Array.from({ length: 59 }, () => 10.1)] }])
+    expect([below.aboveMa60, below.newHigh60, below.newLow60]).toEqual([0, 0, 1])
   })
 
   it('日线量比：前 5 天缺一天、当天没量都是 null', () => {

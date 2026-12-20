@@ -139,9 +139,10 @@ def tsp_day_rows(stocks):
                 "change_pct": None if prev is None else close / prev - 1,
                 "turnover_rate": None,
                 "vol_ratio_5d": None if prev_vol is None or volumes[-1] is None else volumes[-1] / prev_vol,
-                "ma5": rolling_last(closes, 5, lambda w: sum(w) / 5),
-                "ma20": rolling_last(closes, 20, lambda w: sum(w) / 20),
-                "ma60": rolling_last(closes, 60, lambda w: sum(w) / 60),
+                # 均线用精确求和 (math.fsum): 收盘正好等于均线时判站上, 不让逐个相加的浮点误差决定 (#2956 评审).
+                "ma5": rolling_last(closes, 5, lambda w: math.fsum(w) / 5),
+                "ma20": rolling_last(closes, 20, lambda w: math.fsum(w) / 20),
+                "ma60": rolling_last(closes, 60, lambda w: math.fsum(w) / 60),
                 "high_60d": rolling_last(closes, 60, max),
                 "low_60d": rolling_last(closes, 60, min),
             }
@@ -189,9 +190,18 @@ def trend_case(name, stocks):
         expect["highLowRatio"] = None
         why.append("没有新高也没有新低: TSP 高低比写 50, 我们写 null")
     stats_tsp, n = tsp_stats(rows)
-    stats_expect, stats_why = ours_stats(stats_tsp, n)
+    # 我们的涨跌幅先四舍五入到两位小数 (百分数, 同腾讯快照) 再比阈值; TSP 直接拿浮点的小数比, 10 → 10.5 会得 0.05000000000000004 > 0.05.
+    rounded = [
+        {**r, "change_pct": None if r["change_pct"] is None else round(r["change_pct"] * 100 + 0.0, 2) / 100}
+        for r in rows
+    ]
+    stats_ours, n = tsp_stats(rounded)
+    stats_expect, stats_why = ours_stats(stats_ours, n)
     if stats_why:
         why.append(stats_why)
+    diff = [k for k in ("rising", "falling", "strongUp", "strongDown", "up5", "down5") if stats_ours[k] != stats_tsp[k]]
+    if diff:
+        why.append("涨跌幅取两位小数后再比阈值 (同快照口径), TSP 拿浮点原值比, 边界上的票不同: " + ", ".join(diff))
     case = {
         "name": name,
         "stocks": stocks,
@@ -260,6 +270,24 @@ def stocks_short():
     return [a, b]
 
 
+def stocks_edges():
+    """收盘价与昨收正好落在阈值上、收盘正好等于均线 (非整数价) 的几只 (#2956 评审)."""
+    flat = lambda price: series(lambda i: price)
+    up5 = flat(10.0)
+    up5[-1] = 10.5
+    down5 = flat(10.0)
+    down5[-1] = 9.5
+    up3 = flat(10.0)
+    up3[-1] = 10.3
+    return [
+        {"name": "昨收 10、收 10.5 (正好 +5%, 不算涨 >5%)", "closes": up5, "volumes": volumes(50000)},
+        {"name": "昨收 10、收 9.5 (正好 −5%, 不算跌 >5%)", "closes": down5, "volumes": volumes(50000)},
+        {"name": "昨收 10、收 10.3 (正好 +3%, 算强势)", "closes": up3, "volumes": volumes(50000)},
+        {"name": "70 天都是 10.1 (收盘等于三条均线, 既是新高也是新低)", "closes": flat(10.1), "volumes": volumes(40000)},
+        {"name": "70 天都是 20.3", "closes": flat(20.3), "volumes": volumes(40000)},
+    ]
+
+
 def main():
     snapshot = [
         snapshot_case(
@@ -318,6 +346,7 @@ def main():
         trend_case("八只 70 天: 新高、新低、新股、窗口里停牌、当天停牌、零成交、震荡、取等的新高", stocks_main()),
         trend_case("没有新高也没有新低", stocks_quiet()),
         trend_case("日线都不满 20 天: MA20、MA60、新高新低一只都判不了", stocks_short()),
+        trend_case("边界价: 正好 ±5%、正好 +3%、收盘等于均线的非整数价", stocks_edges()),
     ]
     out = {
         "source": "tick-stock-panel 28c6fcb backend/app/services/market_overview_builder.py:449-560、backend/app/indicators/pipeline.py:404-452、512、frontend/src/components/dashboard/registry.tsx:168（MIT），2026-12-20 照公式用标准库另写（packages/market/scripts/cn_market_stats_reference.py）跑出；涨跌幅进 TSP 前除以 100，出来乘 100。tsp 是 TSP 口径原样的输出，expect 是我们的，两者不同的样例 why 写为什么。趋势样例的 closes / volumes 从早到晚，null 是那天没有这只票（没存档或停牌）。",
