@@ -201,6 +201,14 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   await expect(sides.first()).toBeVisible()
   const shown = new Set(await sides.allTextContents())
   expect(shown).toEqual(new Set(['买入榜', '卖出榜']))
+  // 点一行的那一排席位，就地弹出这只票的买入前五、卖出前五（#2663）；点的是席位，不是整行（行的联动不触发第二次）。
+  await rows.first().locator('.kc-an-seats-trigger').click()
+  const pop = page.locator('.kc-an-seat-pop')
+  await expect(pop).toBeVisible()
+  await expect(pop).toContainText('买入前五')
+  await expect(pop).toContainText('卖出前五')
+  await page.keyboard.press('Escape')
+  await expect(pop).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
