@@ -55,6 +55,7 @@ msgstr ", {kept, plural, one {# stop-loss order} other {# stop-loss orders}} not
 msgid "ledger.import.skippedDuplicates"
 msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
@@ -233,6 +234,21 @@ msgstr "{0} no longer provides the tool {1}"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "{0} 个工具"
 msgstr "{0} tools"
+
+#. placeholder {0}: data.stats.length
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "{0} 个板块"
+msgstr "{0} sectors"
+
+#. placeholder {0}: partial.length
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "{0} 个板块有成分缺行情"
+msgstr "{0} sectors have members without quotes"
+
+#. placeholder {0}: failed.length
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "{0} 个板块没取到成分：{names}"
+msgstr "Members could not be loaded for {0} sectors: {names}"
 
 #. placeholder {0}: series[leadGap]!.date.slice(5)
 #: src/analysis/adapters/FearGreedTrend.tsx
@@ -1160,6 +1176,10 @@ msgstr "{name}: Space to pick up, arrow keys to move, Space to drop"
 msgid "{name}（{news}）"
 msgstr "{name} ({news})"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "{name}（{why}）"
+msgstr "{name} ({why})"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "All matching {name}"
@@ -1530,6 +1550,10 @@ msgstr "{unread, plural, one {# unread} other {# unread}}"
 #: packages/execution/src/gateway.ts
 msgid "execution.lock.unreadableAsLocked"
 msgstr "{unreadable}; treated as locked: reduce-only, and this action would increase exposure"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "{used}/6 项"
+msgstr "{used}/6 factors"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -3266,6 +3290,11 @@ msgstr "KATANA built-in analysis tool · concept and industry sectors ranked by 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-strength.reference"
+msgstr "KATANA built-in analysis tool · Leading and lagging concept or industry sectors, sector matrix, leader score breakdown"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-concept-map.reference"
 msgstr "KATANA built-in tool · Word cloud of concept boards (after the 84x.cn theme star map)"
 
@@ -4413,6 +4442,7 @@ msgstr "Up"
 msgid "上涨 · 平盘 · 下跌"
 msgstr "Advancers · Unchanged · Decliners"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "Up share"
@@ -4877,6 +4907,10 @@ msgstr "Stock Flow"
 #: src/connections/sources/dataset-names.ts
 msgid "个股资金流向"
 msgstr "Stock fund flow"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "中位"
+msgstr "Median"
 
 #: src/analysis/premarket-tools.ts
 msgid "中国"
@@ -6650,6 +6684,10 @@ msgstr "Faulted"
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "分"
+msgstr "Score"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
 msgstr "Percentile 50 is the median of the past year; contribution = (percentile − 50) ÷ components used, and the contributions plus 50 make the reading. Components with no data or too short a history are left out, not counted as 0 or neutral."
@@ -7432,6 +7470,10 @@ msgstr ""
 msgid "历史牛股"
 msgstr "Historical big winners"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "原值"
+msgstr "Value"
+
 #: src/connections/connect/connection-view.ts
 msgid "原因"
 msgstr "Reason"
@@ -7724,6 +7766,11 @@ msgstr "{hiddenCount} more unlabeled"
 msgid "service.trading.store.busy"
 msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
 
+#. placeholder {0}: stat.members.length - MEMBER_ROWS
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "另有 {0} 只未列出"
+msgstr "{0} more not listed"
+
 #. placeholder {0}: shown.length - visible.length
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "另有 {0} 只没显示；复制与导出含全部"
@@ -7850,6 +7897,10 @@ msgstr "Show favorites only"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
 msgstr "High importance only"
+
+#: src/analysis/board-strength-tool.ts
+msgid "只算涨跌两端的板块；缺的数不进分，按有值的项算。"
+msgstr "Only the top and bottom movers are scored; missing inputs are left out, not counted as zero."
 
 #: src/shell/agents/AgentRow.tsx
 msgctxt "tooltip"
@@ -8806,6 +8857,14 @@ msgstr "The venue does not have this order (left over from the previous page); c
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "Mean"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "均涨"
+msgstr "Avg"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "均涨幅"
+msgstr "Avg change"
 
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
@@ -10370,6 +10429,7 @@ msgstr "Buy market"
 msgid "hotkey.chart.trade.sell.name"
 msgstr "Sell market"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "市值"
@@ -10802,6 +10862,10 @@ msgstr "Strong"
 msgid "强势低波动"
 msgstr "Strong, low volatility"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "强势股"
+msgstr "Strong"
+
 #: src/analysis/tools.ts
 msgid "强势高波动"
 msgstr "Strong, high volatility"
@@ -10813,6 +10877,10 @@ msgstr "Liquidation record"
 #: src/shell/connections/DerivativesWatchNotice.tsx
 msgid "强平记录不全"
 msgstr "Liquidation record incomplete"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "强度"
+msgstr "Strength"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -11188,6 +11256,11 @@ msgstr "intent"
 msgid "成交"
 msgstr "Fills"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgctxt "板块矩阵的排序：按成交额"
+msgid "成交"
+msgstr "Turnover"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认"
 msgstr "Fills, orders and cash flows go into a pending-confirmation batch first; opening accounts, adding instruments and writing notes also need human confirmation"
@@ -11215,6 +11288,7 @@ msgstr "Volume"
 msgid "panel.volumeStats.title"
 msgstr "Volume Stats"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -11594,6 +11668,10 @@ msgstr "Cannot split a new pane"
 msgid "拆分与合并"
 msgstr "Split and merge"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "拆解"
+msgstr "Breakdown"
+
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
@@ -11685,6 +11763,11 @@ msgstr "Indicator · Overlay"
 #: src/shell/settings/packs-model.ts
 msgid "指标脚本"
 msgstr "Indicator scripts"
+
+#. placeholder {0}: member.leader.used
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "按 {0}/6 项算"
+msgstr "Based on {0}/6 factors"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -11831,6 +11914,7 @@ msgstr "Use another id"
 msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "换手"
@@ -11857,6 +11941,7 @@ msgstr ""
 msgid "排名"
 msgstr ""
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -12462,6 +12547,14 @@ msgstr "Data source disconnected"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "数据源检测"
 msgstr "Data source check"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "数据源没有量比"
+msgstr "The data source has no volume ratio"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "数据源没给"
+msgstr "Not provided by the data source"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
@@ -13139,6 +13232,12 @@ msgstr "Some indices come without a quote time from upstream (shown as \"—\"),
 msgid "有缺的分钟（照实断开，不补）：{0}"
 msgstr "Missing minutes (lines break, nothing filled in): {0}"
 
+#. placeholder {0}: item.priced
+#. placeholder {1}: item.count
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "有行情的成分 {0} / {1}"
+msgstr "Members with quotes {0} / {1}"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "有问题"
 msgstr "Problems"
@@ -13669,6 +13768,10 @@ msgstr "Institution"
 msgid "机构净买"
 msgstr "Institution net"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "权重"
+msgstr "Weight"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "权限"
 msgstr "Permissions"
@@ -13779,6 +13882,11 @@ msgstr "boards"
 msgid "板块"
 msgstr "Sector boards"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgctxt "板块矩阵的列头"
+msgid "板块"
+msgstr "Sector"
+
 #: src/analysis/board.ts
 msgid "板块与个股的主力资金净流入"
 msgstr "Main-force net fund inflow by sector and stock"
@@ -13793,6 +13901,7 @@ msgstr "Sector rotation"
 msgid "panel.analysis-tool.cn-board-members.title"
 msgstr "Sector members"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/agent/agent-trust.ts
@@ -13869,7 +13978,12 @@ msgstr "Intraday sector rotation"
 msgid "panel.analysis-tool.cn-board-rotation.title"
 msgstr "Intraday sector rotation"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "板块矩阵"
+msgstr "Sector matrix"
+
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "板块类型"
@@ -14104,6 +14218,7 @@ msgid "检测结果"
 msgstr "Check results"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -14120,8 +14235,22 @@ msgid "panel.analysis-tool.cn-concept-map.title"
 msgstr "Concept word cloud"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/board-strength-tool.ts
+msgid "概念强度"
+msgstr "Sector strength"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-strength.title"
+msgstr "Sector strength"
+
+#: src/analysis/ashare-tools.ts
 msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
 msgstr "Concept or industry sectors ranked by change: advancers and decliners, leader and turnover rate; click a row to link the sector"
+
+#: src/analysis/ashare-tools.ts
+msgid "概念或行业板块的强度：领涨主线与领跌方向两榜、按强度 / 涨幅 / 龙头 / 成交 / 跌幅排的板块矩阵、成分按龙头分排并拆成 6 项；点板块或股票联动"
+msgstr "Concept or industry sector strength: leading and lagging lists, a sector matrix sorted by strength, change, leader, turnover or decline, and members ranked by a six-factor leader score; click a sector or stock to link it"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块"
@@ -14130,6 +14259,10 @@ msgstr ""
 #: src/analysis/ashare-tools.ts
 msgid "概念板块按市值铺开、按涨跌着色"
 msgstr "Concept boards laid out by market cap and colored by change"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "概念矩阵"
+msgstr "Concept matrix"
 
 #: src/analysis/history-tools.ts
 msgid "榜单"
@@ -14424,6 +14557,19 @@ msgstr "Loading the extension list…"
 #: src/analysis/tools.ts
 msgid "正在取扩展登记的工具…"
 msgstr "Loading tools registered by extensions…"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "正在取板块名单"
+msgstr "Loading sector list"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "正在取板块成分"
+msgstr "Loading sector members"
+
+#. placeholder {0}: data.candidates.length
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "正在取板块成分 {done} / {0}"
+msgstr "Loading sector members {done} / {0}"
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "正在取财务报表…"
@@ -14822,6 +14968,14 @@ msgstr "Could not change it"
 #: src/shell/settings/BackupSection.tsx
 msgid "没有"
 msgstr "None"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "没有上涨的板块"
+msgstr "No sectors up"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "没有下跌的板块"
+msgstr "No sectors down"
 
 #: src/analysis/ashare-tools.ts
 msgid "没有主力净流入的来源，不补"
@@ -15319,10 +15473,12 @@ msgid "没有连接提供 {symbol} 的行情"
 msgstr "No feed for {symbol}"
 
 #. placeholder {0}: cite.dataset
+#. placeholder {0}: reason.missing
 #. placeholder {0}: subject.dataset
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/brief/resolve.ts
 msgid "没有连接提供数据集 {0}"
-msgstr ""
+msgstr "No connection provides dataset {0}"
 
 #. placeholder {0}: check.check.subject.dataset
 #: src/analysis/brief/book.ts
@@ -15502,6 +15658,7 @@ msgstr "Current liabilities"
 msgid "流动资产"
 msgstr "Current assets"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -15669,7 +15826,20 @@ msgstr "Limit-up pool"
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "Limit-up pools"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "涨停池没取到，不知道是不是连板"
+msgstr "Limit-up pool unavailable, so the streak is unknown"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "涨停池没取到（{why}），连板数缺"
+msgstr "Limit-up pool unavailable ({why}); streaks missing"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "涨停池里没有它的连板数"
+msgstr "The limit-up pool has no streak for it"
+
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BoardStrengthView.tsx
 msgid "涨幅"
 msgstr "Change"
 
@@ -15722,6 +15892,7 @@ msgid "涨跌家数"
 msgstr "Market breadth"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -15976,6 +16147,10 @@ msgstr "Click the water to feed the koi"
 #: src/ui/FreshnessBadge.tsx
 msgid "点一下重新取数"
 msgstr "Click to fetch again"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "点一个板块看成分"
+msgstr "Pick a sector to see its members"
 
 #: src/analysis/ashare-tools.ts
 msgid "点位"
@@ -17211,6 +17386,10 @@ msgstr "Edit translation"
 msgid "hotkey.chart.zoomOut.name"
 msgstr "Zoom out"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "缺"
+msgstr "missing"
+
 #: src/analysis/adapters/FearGreedTrend.tsx
 msgid "缺 {days} 日"
 msgstr "{days}-day gap"
@@ -17227,6 +17406,11 @@ msgstr "No {name} connection"
 #: src/connections/connect/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "Token missing: open Settings, enter the token and save."
+
+#. placeholder {0}: why(part.factor)
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "缺：{0}"
+msgstr "Missing: {0}"
 
 #: src/analysis/financials-model.ts
 msgid "缺上一期，单季算不出"
@@ -17436,6 +17620,10 @@ msgstr "Key metrics, the three statements (YTD / quarterly, YoY) and period comp
 msgid "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
 msgstr "How often the linked symbol's gap fills, previous-day high and low breaks, up days and the like happened on the days these bars cover, with the sample size and a 95% interval"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "联动板块「{linkedName}」不在这几个板块里"
+msgstr "Linked sector \"{linkedName}\" is not among these sectors"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/workspace/workspace-tour.ts
 msgid "联动组"
@@ -17473,6 +17661,10 @@ msgstr "Shares"
 #: packages/market/src/catalog.ts
 msgid "market.category.stocks"
 msgstr "Stocks"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "股票"
+msgstr "Stock"
 
 #: src/shell/connections/ProbeMatrix.tsx
 msgid "能力"
@@ -17758,6 +17950,7 @@ msgid "ledger.store.saveFailed"
 msgstr "Saving failed; this change did not take effect ({error})"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -17789,6 +17982,10 @@ msgstr "Industry boards laid out by market cap and colored by change, so you can
 #: src/analysis/board.ts
 msgid "行业板块按市值铺满一屏、按涨跌着色，旁边是指数与涨跌结构"
 msgstr "Industry boards filling the screen by market cap and colored by change, with indices and the advance-decline structure alongside"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "行业矩阵"
+msgstr "Industry matrix"
 
 #: src/connections/connect/connection-list.ts
 msgid "行情"
@@ -17995,6 +18192,10 @@ msgstr "Choose demo or live"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
 msgstr ""
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "覆盖"
+msgstr "Coverage"
 
 #: src/analysis/cycle-tools.ts
 msgid "观察"
@@ -18427,6 +18628,7 @@ msgstr "Alert"
 msgid "负债率"
 msgstr "Debt ratio"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "贡献"
 msgstr "Contribution"
@@ -18687,6 +18889,10 @@ msgstr "Fund Flow"
 msgid "panel.analysis-tool.cn-fund-flow.title"
 msgstr "Fund Flow"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "资金流向表里没有板块"
+msgstr "The fund-flow table has no sectors"
+
 #: src/analysis/ashare-tools.ts
 msgid "赚钱"
 msgstr "Profit"
@@ -18776,6 +18982,10 @@ msgstr "Limit-downs"
 #: src/connections/sources/dataset-names.ts
 msgid "跌停池"
 msgstr "Limit-down pool"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "跌幅"
+msgstr "Decline"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -19606,6 +19816,10 @@ msgstr "This service has no data directory, so extensions cannot be installed (t
 msgid "execution.paper.noVenue"
 msgstr ""
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "这个板块没有成分"
+msgstr "This sector has no members"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "这个格子放不下了"
 msgstr "This cell is full"
@@ -20220,6 +20434,7 @@ msgstr "Connection manager"
 msgid "连接要有名字"
 msgstr "A connection needs a name"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -20713,6 +20928,7 @@ msgstr "Failed to backfill trades after reconnecting: {reason} (a few trades may
 msgid "panel.group.quant.title"
 msgstr "Quant"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "Volume ratio"
@@ -20988,6 +21204,10 @@ msgstr "Preview: top bar"
 msgid "领涨"
 msgstr "leads"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "领涨主线"
+msgstr "Leading"
+
 #: src/connections/agent/alice-sim.ts
 msgid "领涨价"
 msgstr "Top gainer price"
@@ -21013,6 +21233,10 @@ msgstr "Leader change"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "领跌"
 msgstr "Laggards"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "领跌方向"
+msgstr "Lagging"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -21118,6 +21342,10 @@ msgstr "Blocked by risk control: {message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "paused by risk control"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "风险"
+msgstr "Risk"
+
 #: src/analysis/tools.ts
 msgid "风险比例"
 msgstr "Risk %"
@@ -21219,10 +21447,23 @@ msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
 
+#: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "龙头"
 msgstr "Leader"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "龙头分"
+msgstr "Leader score"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "龙头分 {total}，按 {used}/6 项算：{list}"
+msgstr "Leader score {total}, based on {used}/6 factors: {list}"
+
+#: src/analysis/adapters/BoardStrengthView.tsx
+msgid "龙头分缺{list}，按有值的项算"
+msgstr "Leader score missing {list}; scored on available factors"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts

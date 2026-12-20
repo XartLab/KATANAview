@@ -629,3 +629,82 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
+
+// 概念强度（#2856，TSP L13 / L14）：模拟源每种板块 3 个，全取到；龙头分缺量比（数据源没有）。同一联动组里开两个「概念强度」（左 #pane、右 #pane2）。
+// 断言用户看得见的：领涨榜只有上涨的板块、领跌榜只有下跌的（没有就是空态）、强度是 0–100 的数、矩阵换「跌幅」排序后均涨幅从低到高、
+// 没点过板块时不自己挑一个（详情写提示）、在左边点板块后两边的详情都换成它（写进了联动组）、
+// 在右边换一个板块后左边点过的作废、跟着联动组换（#2857 审阅）、左边换到行业后详情不自己挑行业板块，再点行业板块两边一起换、
+// 悬停拆解条出小卡写按几项算与缺量比。
+test('ashare-tools-board-strength', async ({ page }) => {
+  await open(page, 'cn-board-strength', {
+    width: 900,
+    height: 1100,
+    group: 'A',
+    peer: { settings: { tool: 'cn-board-strength' } },
+    sync: { sector: true },
+  })
+  const tool = page.locator('#pane')
+  const other = page.locator('#pane2')
+  await expect(tool.getByTestId('bs-progress')).toHaveText('3 个板块')
+  await expect(other.getByTestId('bs-progress')).toHaveText('3 个板块')
+  const leading = tool.getByTestId('bs-leading').locator('li[data-board]')
+  const falling = tool.getByTestId('bs-falling').locator('li[data-board]')
+  const percent = (text: string) => Number((/([+−-]?\d+\.\d\d)%/.exec(text)?.[1] ?? 'NaN').replace('−', '-'))
+  const changesOf = async (rows: Locator) =>
+    (await rows.locator('.kc-bs-change').allTextContents()).map((text) => percent(text))
+  await expect(leading.first()).toBeVisible()
+  for (const value of await changesOf(leading)) expect(value).toBeGreaterThan(0)
+  for (const value of await changesOf(falling)) expect(value).toBeLessThan(0)
+  if ((await falling.count()) === 0) await expect(tool.getByTestId('bs-falling')).toContainText('没有下跌的板块')
+  for (const text of await tool.locator('[data-slot="strength"]').allTextContents()) {
+    expect(Number(text)).toBeGreaterThanOrEqual(0)
+    expect(Number(text)).toBeLessThanOrEqual(100)
+  }
+  await expect(tool.getByTestId('bs-notes')).toContainText('龙头分缺量比')
+  // 没点过板块、联动组也没有板块：不自己挑一个，写提示。
+  await expect(tool.getByTestId('bs-members-empty')).toBeVisible()
+  await expect(tool.getByTestId('bs-members')).toHaveCount(0)
+
+  // 跌幅排序：矩阵的均涨幅从低到高。
+  const matrix = tool.getByTestId('bs-matrix')
+  await matrix.getByRole('button', { name: '跌幅', exact: true }).click()
+  const changes = async () =>
+    (await matrix.locator('[data-board]').evaluateAll((rows) => rows.map((row) => row.textContent ?? ''))).map(percent)
+  await expect
+    .poll(async () => {
+      const list = await changes()
+      return list.length === 3 && list.every((value, i) => i === 0 || value >= list[i - 1]!)
+    })
+    .toBe(true)
+
+  // 在左边点领涨主线的第一个板块：左边详情换成它；右边没点过，跟着联动组也换成它（写进了联动组）。
+  const first = (await leading.first().getAttribute('data-board'))!
+  await leading.first().locator('.kc-bs-item-main').click()
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', first)
+  await expect(other.getByTestId('bs-members')).toHaveAttribute('data-board', first)
+
+  // 在右边换一个板块：左边点过的作废，跟着联动组换（#2857 审阅：本地点过的不能一直盖过联动）。
+  const second = (await other.getByTestId('bs-leading').locator('li[data-board]').nth(1).getAttribute('data-board'))!
+  expect(second).not.toBe(first)
+  await other.getByTestId('bs-leading').locator('li[data-board]').nth(1).locator('.kc-bs-item-main').click()
+  await expect(other.getByTestId('bs-members')).toHaveAttribute('data-board', second)
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', second)
+
+  // 左边换到行业：联动组还是那个概念板块，详情不自己挑一个行业板块，写明联动组的板块不在这一页。
+  await tool.getByTestId('board-strength').getByRole('button', { name: '行业', exact: true }).click()
+  await expect(tool.getByTestId('bs-progress')).toHaveText('3 个板块')
+  await expect(tool.getByTestId('bs-members-empty')).toContainText(second)
+  // 点一个行业板块：左边详情换成它；右边还在概念页，写明联动组的板块（这个行业板块）不在它那一页。
+  const industry = (await matrix.locator('[data-board]').first().getAttribute('data-board'))!
+  await matrix.locator('[data-board]').first().click()
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', industry)
+  await expect(other.getByTestId('bs-members-empty')).toContainText(industry)
+
+  // 悬停第一只的拆解条：小卡写按几项算（缺量比；模拟成分的涨停标记按涨幅判，跟模拟涨停池对不上，涨停的票连板数也缺，所以是 4 或 5 项）。
+  const bar = tool.getByTestId('bs-members').locator('.kc-cb').first()
+  await bar.locator('.kc-cb-seg').first().hover()
+  const card = page.getByTestId('bs-card')
+  await expect(card).toContainText(/按 [45]\/6 项算/)
+  await expect(card.locator('tr[data-factor="volume"]')).toContainText('数据源没有量比')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

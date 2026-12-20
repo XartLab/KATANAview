@@ -77,6 +77,7 @@ describe('A 股的内置工具', () => {
       'cn-sina-boards',
       'cn-board-members',
       'cn-board-rotation',
+      'cn-board-strength',
       'cn-financials',
     ])
     for (const tool of ashareTools) {
