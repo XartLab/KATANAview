@@ -856,7 +856,8 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
-            message: 'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+            message:
+              'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
           }),
       ),
       cnTool(

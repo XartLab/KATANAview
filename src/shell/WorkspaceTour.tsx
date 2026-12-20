@@ -14,7 +14,7 @@ import { WorkspaceTourCard } from './WorkspaceTourCard'
 //
 // 定位只用 Radix 的 Popper（Popover 底下定位的那一层，radix-ui/internal），不用 Popover：Popover 的内容是 DismissableLayer，
 // 它在 document 的捕获阶段收 Esc，卡片是最上层时焦点在卡片外按 Esc 也被它 preventDefault，工作区里看 defaultPrevented 的 Esc
-// （关设置栏 panels/kit/SettingsDock.tsx、丢交易草稿 panels/chart/TradeOverlay.tsx）就都失灵了。所以卡片外的 Esc 一概不碰，
+// （关设置栏 panels/kit/SettingsDock.tsx、丢交易草稿 panels/chart/trade/TradeOverlay.tsx）就都失灵了。所以卡片外的 Esc 一概不碰，
 // 卡片里的 Esc 由卡片自己的 onKeyDown 接。Tab 不在卡片里打转（WAI-ARIA 非模态对话框），按到头就照文档顺序出去。
 //
 // 焦点：首次自己弹出来时不动焦点（OKX 那边焦点怎么走没测，待核对）：自己冒出来的东西不打断手上的事，正在打字时回车、空格也不会按到「下一步」。

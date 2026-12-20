@@ -23,10 +23,10 @@ const ISOLATED = [
   // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
   'src/panels/chart/copy-price.test.ts',
   'src/panels/chart/settings-adjust.test.tsx',
-  'src/panels/chart/ChartStats.test.tsx',
-  'src/panels/chart/ChartTradeBar.test.tsx',
+  'src/panels/chart/hud/ChartStats.test.tsx',
+  'src/panels/chart/trade/ChartTradeBar.test.tsx',
   'src/panels/chart/export-data.test.ts',
-  'src/panels/chart/legend-feed.test.ts',
+  'src/panels/chart/hud/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
   'src/workspace/alert-monitor.test.ts',

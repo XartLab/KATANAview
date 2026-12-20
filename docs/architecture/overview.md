@@ -69,7 +69,7 @@
 [0011](../../packages/chart/docs/architecture/adr/0011-trade-bars-and-ordinal-bars.md)）：模拟行情一天的逐笔要算好几秒，
 放在主线程会卡，放在画图 Worker 会挤掉别的面板的帧，所以单独一个 Worker，第一次用到时才建。
 
-- **主线程**：`panels/kit/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade-feed.ts` 开一条柱序列，
+- **主线程**：`panels/kit/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade/trade-feed.ts` 开一条柱序列，
   建好的柱放到图的主序列上（今天的整份 `setData`，实时的按序号 `update(bar, 'append' | 'replace')`，更早的一天 `prependData`）。
 - **Worker**：`panels/kit/flow-host.ts` 按序列 id 管开关，`panels/kit/trade-series.ts` 是服务本身：先订实时，再按一分钟的时间窗取今天
   0 点（UTC）到现在的逐笔建柱、报进度，建完接上排着的实时成交（按最后一毫秒的成交 id 去重），再一天一天往前补到「加载天数」。

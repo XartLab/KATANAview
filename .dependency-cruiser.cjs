@@ -440,7 +440,7 @@ module.exports = {
       // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
         path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$',

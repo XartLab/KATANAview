@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { chartSummary } from '../chart/chart-summary'
+import { chartSummary } from '../chart/hud/chart-summary'
 import type { LegendValues } from '../chart/LiveChart'
 import { domSummary } from '../dom/dom-summary'
 import { heatmapSummary } from '../heatmap/heatmap-summary'

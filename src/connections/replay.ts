@@ -34,7 +34,7 @@ export type Replay = {
 
 /**
  * 速度档（每秒走几步）。TradingView 界面上的速度档帮助中心没写（2026-10-11 读），没法核对；ATAS 的回放是 ×1 到 ×1000（帮助中心 Replay 页）。
- * 数据源每 100ms 取一次回放时刻，一次可以走过好几步。×100 以上只给步子很小的回放（见 panels/chart/replay.ts 的 speedChoices）。
+ * 数据源每 100ms 取一次回放时刻，一次可以走过好几步。×100 以上只给步子很小的回放（见 panels/chart/replay/replay.ts 的 speedChoices）。
  */
 export const REPLAY_SPEEDS = [1, 2, 5, 10, 30, 60, 100, 300, 1000] as const
 

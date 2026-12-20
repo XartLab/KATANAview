@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { BacktestTrade } from '../../connections/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
-import { exampleReportName } from '../chart/ExampleScripts'
+import { exampleReportName } from '../chart/indicators/ExampleScripts'
 import { equityPoints, reportStats, reportTitle } from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({

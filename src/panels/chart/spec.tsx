@@ -38,12 +38,12 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
 import { Tooltip } from '../../ui/Tooltip'
-import { canvasFields, gridFields } from './canvas-appearance'
-import { ChartTypeIcon } from './ChartTypeIcon'
-import { chartTypeEntries } from './chart-type-menu'
+import { canvasFields, gridFields } from './appearance/canvas-appearance'
+import { ChartTypeIcon } from './appearance/ChartTypeIcon'
+import { chartTypeEntries } from './appearance/chart-type-menu'
 import { goToDateEntry, noData } from './context-menu'
-import { ALL_DRAWING_TOOLS, visibleTools } from './drawings'
-import { indicatorDef } from './indicators'
+import { ALL_DRAWING_TOOLS, visibleTools } from './drawings/drawings'
+import { indicatorDef } from './indicators/indicators'
 import {
   AXIS_LABEL,
   BAR_TYPES,
@@ -70,12 +70,12 @@ import {
   toggle,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
-import { replayBlocker } from './replay'
+import { replayBlocker } from './replay/replay'
 import { currentMode } from '../kit/replay-mode'
-import { enterReplay, exitReplay } from './replay-session'
-import { ChartStats } from './ChartStats'
-import { ReplayTool } from './ReplayTool'
-import { TimeframeTool } from './TimeframeTool'
+import { enterReplay, exitReplay } from './replay/replay-session'
+import { ChartStats } from './hud/ChartStats'
+import { ReplayTool } from './replay/ReplayTool'
+import { TimeframeTool } from './timeframe/TimeframeTool'
 import {
   chooseInterval,
   currentInterval,
@@ -85,32 +85,41 @@ import {
   parseInterval,
   shortLabel,
   validIntervalKey,
-} from './timeframes'
+} from './timeframe/timeframes'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
-import { PNL_UNITS } from './position-pnl'
-import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
-import { barStyleFields, lastPriceFields, limitLineFields, lineChartFields, prevCloseFields } from './style-appearance'
-import { statusLineFields } from './status-line'
-import { timeAxisFields } from './time-axis'
-import { layerColor, layerDef, layerInputs } from './studies'
-import { adjustBlocked } from './adjust-mode'
-import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
-import { PRICE_SIDES, scaleEntries } from './price-scale'
+import { PNL_UNITS } from './trade/position-pnl'
+import { bidAskFields, highLowFields, studyLabelFields } from './appearance/axis-values'
+import {
+  barStyleFields,
+  lastPriceFields,
+  limitLineFields,
+  lineChartFields,
+  prevCloseFields,
+} from './appearance/style-appearance'
+import { statusLineFields } from './hud/status-line'
+import { timeAxisFields } from './appearance/time-axis'
+import { layerColor, layerDef, layerInputs } from './indicators/studies'
+import { adjustBlocked } from './appearance/adjust-mode'
+import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './appearance/compare'
+import { PRICE_SIDES, scaleEntries } from './appearance/price-scale'
 import { lazyBody, lazyDialog } from '../kit/lazy-body'
 
 // 图表主体不在首屏的关键路径上：先画格子与工具条，主体随后到（整个图表栈 500 KB 以上 gzip）。
 const ChartBody = lazyBody(() => import('./ChartBody'), 'ChartBody')
-const IndicatorDialog = lazyDialog(() => import('./IndicatorDialog'), 'IndicatorDialog')
-const IndicatorTemplatesDialog = lazyDialog(() => import('./IndicatorTemplatesDialog'), 'IndicatorTemplatesDialog')
+const IndicatorDialog = lazyDialog(() => import('./indicators/IndicatorDialog'), 'IndicatorDialog')
+const IndicatorTemplatesDialog = lazyDialog(
+  () => import('./indicators/IndicatorTemplatesDialog'),
+  'IndicatorTemplatesDialog',
+)
 const ObjectTreeDialog = lazyDialog(() => import('./ObjectTreeDialog'), 'ObjectTreeDialog')
-const DrawingSettingsDialog = lazyDialog(() => import('./DrawingSettingsDialog'), 'DrawingSettingsDialog')
-const GoToDateDialog = lazyDialog(() => import('./GoToDateDialog'), 'GoToDateDialog')
+const DrawingSettingsDialog = lazyDialog(() => import('./drawings/DrawingSettingsDialog'), 'DrawingSettingsDialog')
+const GoToDateDialog = lazyDialog(() => import('./timeframe/GoToDateDialog'), 'GoToDateDialog')
 const SymbolInfoDialog = lazyDialog(() => import('./SymbolInfoDialog'), 'SymbolInfoDialog')
-const ReplayDateDialog = lazyDialog(() => import('./ReplayDateDialog'), 'ReplayDateDialog')
-const ReplayTemplatesDialog = lazyDialog(() => import('./ReplayTemplatesDialog'), 'ReplayTemplatesDialog')
+const ReplayDateDialog = lazyDialog(() => import('./replay/ReplayDateDialog'), 'ReplayDateDialog')
+const ReplayTemplatesDialog = lazyDialog(() => import('./replay/ReplayTemplatesDialog'), 'ReplayTemplatesDialog')
 const SymbolNoteDialog = lazyDialog(() => import('../kit/SymbolNoteDialog'), 'SymbolNoteDialog')
-const TimeframeDialog = lazyDialog(() => import('./TimeframeDialog'), 'TimeframeDialog')
-const CustomIntervalDialog = lazyDialog(() => import('./CustomIntervalDialog'), 'CustomIntervalDialog')
+const TimeframeDialog = lazyDialog(() => import('./timeframe/TimeframeDialog'), 'TimeframeDialog')
+const CustomIntervalDialog = lazyDialog(() => import('./timeframe/CustomIntervalDialog'), 'CustomIntervalDialog')
 const CloseDialog = lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog')
 const OrderConfirmDialog = lazyDialog(() => import('../kit/OrderConfirmDialog'), 'OrderConfirmDialog')
 const OrderTraceDialog = lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog')

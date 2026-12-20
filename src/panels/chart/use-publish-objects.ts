@@ -13,7 +13,7 @@ import {
   renameGroup,
   selectDrawing,
   subscribeDrawings,
-} from './chart-drawings'
+} from './drawings/chart-drawings'
 import { objectRows } from './object-rows'
 import { timeframeLabel } from './shared'
 

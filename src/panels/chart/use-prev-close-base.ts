@@ -8,9 +8,9 @@ import { useLiveQuotes } from '../../connections/data-sources'
 import { useThemeRevision } from '../../styles/appearance'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { token } from './css-token'
+import { token } from './appearance/css-token'
 import type { ChartFeatureEnv } from './feature-env'
-import { publishIntradayBase, useIntradayView } from './intraday-view'
+import { publishIntradayBase, useIntradayView } from './intraday/intraday-view'
 
 /**
  * 分时（intraday-preset.ts）：基线图勾了「昨收为基准」时，基准线画在行情里交易所给的昨收上（Quote24h.prevClose，不从 K 线推）、
