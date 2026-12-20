@@ -2,11 +2,12 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useAuiState } from '@assistant-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { NotebookPen } from 'lucide-react'
+import { NotebookPen, ScanSearch } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import type { EntryState } from '../../analysis/brief/book'
 import { parseBrief } from '../../analysis/brief/doc'
 import { briefToolName } from '../../analysis/tools'
+import { briefAdviceCount } from '../../analysis/trade-advice'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import { textOf } from '../../i18n/text'
 import { Button } from '../../ui/Button'
@@ -18,6 +19,7 @@ import { AGENT_NAMES } from './agent-name'
 // 不点就只留在对话里。认不出的列原因，不给按钮。全文在看板里看、在那里接受、改或退回。
 // 「已放进」看的是稿件库里有没有这个来源（Agent + 回复编号 + 第几个稿）的稿，不靠卡片自己记着：
 // 对话面板重画、刷新后重读历史，卡片照样写「已放进」，也放不进第二份。
+// 稿里像买卖指令的措辞（#2793）在卡上写个数（句子不在这里画，放进看板后在格子里逐句标出）；只是提醒，不拦「放进看板」。
 
 export function BriefCard({ source, index }: { source: string; index: number }) {
   const { t, i18n } = useLingui()
@@ -26,6 +28,7 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
   const messageId = useAuiState((state) => state.message.id)
   const done = useAuiState((state) => state.message.status?.type !== 'running')
   const parsed = useMemo(() => parseBrief(source), [source])
+  const advice = parsed.ok ? briefAdviceCount(parsed.doc) : 0
   const origin = agent ? `${agent}:${messageId}:${index}` : null
   const placed = useSelector(host.briefs.store, (state) => {
     const entry = origin ? state.entries.find((item) => item.origin === origin) : undefined
@@ -77,6 +80,12 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
           {placed
             ? t`显示 ${placed.shown} 句，${placed.hidden} 句没显示。草稿不生效，到看板那一格里接受、改或退回。`
             : t`点「放进看板」才作为草稿落进那一格；不点就只留在对话里。`}
+        </p>
+      )}
+      {advice > 0 && (
+        <p className="k-mark-counter kc-chat-request-text">
+          <ScanSearch aria-hidden="true" />
+          {t`稿里有 ${advice} 处像买卖指令的措辞，放进看板后逐句标出`}
         </p>
       )}
       {problems.length > 0 && (
