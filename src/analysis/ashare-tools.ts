@@ -604,6 +604,10 @@ function dragonTigerSeats(): AnalysisDefinition {
             map: { buy: t`买入榜`, sell: t`卖出榜` },
             pin: true,
           },
+          // 买入额、卖出额在类别与名次前面（浏览器走查：480px 宽的格子里买卖额被收进「+N 列」，留着的却是名次，
+          // 而行已经按名次排好、席位名里也看得出机构与北向）。
+          { key: 'buyAmount', label: t`买入额`, format: 'cnAmount' },
+          { key: 'sellAmount', label: t`卖出额`, format: 'cnAmount' },
           {
             key: 'kind',
             label: t`类别`,
@@ -611,8 +615,6 @@ function dragonTigerSeats(): AnalysisDefinition {
             map: { institution: t`机构`, northbound: t`北向`, branch: t`营业部` },
           },
           { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
-          { key: 'buyAmount', label: t`买入额`, format: 'cnAmount' },
-          { key: 'sellAmount', label: t`卖出额`, format: 'cnAmount' },
           { key: 'buyTimes3m', label: t`近三月上榜`, format: 'number', digits: 0, signed: false },
           { key: 'riseRate3d', label: t`3 日上涨率`, format: 'percent', signed: false },
         ],

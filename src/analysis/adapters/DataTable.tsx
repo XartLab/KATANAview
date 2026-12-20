@@ -5,13 +5,14 @@ import { cnLabelsFor } from './cn-labels'
 import {
   cnItemColumn,
   DAY_STRIP_STEP,
+  FULL_CHIPS,
   SEAT_LABEL_EM,
   SEAT_NAME_EM,
   seatChipLabel,
   seatMoreText,
-  SEATS_SHOWN,
+  type ChipFit,
 } from './cn-columns'
-import { STOCKS_SHOWN, stockTouches } from './dragon-tiger-cells'
+import { stockTouches } from './dragon-tiger-cells'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
@@ -26,7 +27,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -83,6 +84,7 @@ function gridColumns(
   zone: DisplayZone,
   cn: boolean,
   labels: CnLabels,
+  fit: ChipFit = FULL_CHIPS,
 ): GridColumn<Item>[] {
   const ranks = columnPriorities(columns)
   const build = (column: TableColumn): GridColumn<Item> => {
@@ -105,7 +107,7 @@ function gridColumns(
         </button>
       )
     }
-    const market = cnItemColumn<Item>(column, labels, linked, pick)
+    const market = cnItemColumn<Item>(column, labels, linked, pick, fit)
     if (market) return market
     if (column.item === 'symbol')
       // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
@@ -284,6 +286,38 @@ function textMeter(): { measure: (text: string, bold?: boolean) => number; em: n
 
 /** 格子左右内距加 2px 余量（字体晚到、等宽数字比画布量的略宽）：看板里各 6px（board.css 收了一档），单放各 8px 再多留 4px。 */
 const CELL_PAD: Readonly<Record<TableDensity, number>> = { compact: 14, default: 20 }
+/**
+ * 「+N 列」胶囊让出的宽（px）：照 KatanaUI DataGrid 的 COLUMNS_TOGGLE_RESERVE（68，2026-11-22 文档站实测「+99 cols」65 取整，
+ * blocks/data-grid/priority-columns.ts；它没从包出口导出）。
+ */
+const TOGGLE_RESERVE = 68
+
+/**
+ * 一排小块画几个（#2663）：表里有席位（seats）或票名小块（stocks）列时，从满的个数往下减，直到名称、主数与这一列加上「+N 列」胶囊
+ * 放得进 available；席位至少一块（点开买卖前五的入口），票名小块可以是 0（只剩「N 只」按钮）。available 不是正数（还没量到）照满的画。
+ * widthsOf 是按某个个数量出的各列宽（columnWidths）。
+ */
+export function fitChips(
+  columns: readonly TableColumn[],
+  widthsOf: (fit: ChipFit) => readonly number[],
+  available: number,
+): ChipFit {
+  const at = columns.findIndex((column) => column.item === 'seats' || column.item === 'stocks')
+  if (at < 0 || available <= 0) return FULL_CHIPS
+  const key = columns[at]!.item === 'seats' ? 'seats' : 'stocks'
+  const least = key === 'seats' ? 1 : 0
+  const ranks = columnPriorities(columns)
+  const core = columns.flatMap((_, i) => (i !== at && ranks[i]!.priority <= 2 ? [i] : []))
+  for (let n = FULL_CHIPS[key]; n > least; n--) {
+    const fit = { ...FULL_CHIPS, [key]: n }
+    const widths = widthsOf(fit)
+    const total = widths.reduce((sum, width) => sum + width, 0)
+    if (total <= available) return fit
+    if (core.reduce((sum, i) => sum + widths[i]!, widths[at]!) + TOGGLE_RESERVE <= available) return fit
+  }
+  return { ...FULL_CHIPS, [key]: least }
+}
+
 /** 条形列里数字最少占几个字符宽（kc-an-cell-num 的 min-width，看板里收到 6ch）。 */
 const NUM_CH: Readonly<Record<TableDensity, number>> = { compact: 6, default: 7 }
 /** 文字列的上限：长文别把别的列挤出去（格子放不下它时靠省略号）。 */
@@ -299,6 +333,7 @@ export function columnWidths(
   grid: readonly GridColumn<Item>[],
   items: readonly Item[],
   density: TableDensity,
+  fit: ChipFit = FULL_CHIPS,
 ): number[] {
   const { measure, em } = textMeter()
   const pad = CELL_PAD[density]
@@ -325,13 +360,13 @@ export function columnWidths(
     if (column.item === 'symbol')
       return Math.min(column.maxWidth ?? TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
-    // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
-    // 营业部碰过的票（#2663）：「N 只」按钮加最多 STOCKS_SHOWN 个票名小块，同 seats 按屏幕上那一排量。
+    // 一行最多画 fit.seats 个加一个「+N」（格子窄时少画，见 fitChips）。
+    // 营业部碰过的票（#2663）：「N 只」按钮加最多 fit.stocks 个票名小块，同 seats 按屏幕上那一排量。
     if (column.item === 'stocks') {
       let row = 0
       for (const item of items) {
         const touches = stockTouches(item.row[column.key])
-        const shown = touches.slice(0, STOCKS_SHOWN)
+        const shown = touches.slice(0, fit.stocks)
         const width = shown.reduce(
           (total, touch) => total + measure(touch.name) + 20,
           // 按钮上的字是「N 只」：数字加一个汉字宽，量成两个字符多一点（这里不放中文字面量）。
@@ -347,7 +382,7 @@ export function columnWidths(
       let row = 0
       for (const item of items) {
         const chips = parseSeatChips(item.row[column.key])
-        const shown = chips.slice(0, SEATS_SHOWN)
+        const shown = chips.slice(0, fit.seats)
         const more = chips.length > shown.length ? measure(seatMoreText(chips.length - shown.length)) + 16 : 0
         // 小块只写名字，按 SEAT_LABEL_EM 个字宽封顶（屏幕上多的省略）。
         const width = shown.reduce(
@@ -419,6 +454,16 @@ export function DataTable({
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   const all = sections.flatMap((section) => section.rows)
   const wrap = useRef<HTMLDivElement>(null)
+  // 容器宽（#2663）：席位、票名小块一排画几个按它算（fitChips）。只在表里有这两种列时量。
+  const chipped = columns.some((column) => column.item === 'seats' || column.item === 'stocks')
+  const [hostWidth, setHostWidth] = useState(0)
+  useEffect(() => {
+    const node = wrap.current
+    if (!chipped || !node) return
+    const observer = new ResizeObserver(([entry]) => setHostWidth(Math.round(entry?.contentRect.width ?? 0)))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [chipped])
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key
   useRowEnter(
@@ -433,7 +478,7 @@ export function DataTable({
     .map((column) => `${column.key}:${columnScale(all, column.key)}`)
     .join()
   /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；labels 按语言取、同一语言是同一个对象；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
-  const grid = useMemo(() => {
+  const base = useMemo(() => {
     const scales = new Map(
       columns
         .filter((column) => column.item === 'centerBar')
@@ -441,13 +486,21 @@ export function DataTable({
     )
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
+  const items = all.map((row, index): Item => ({ index, row, muted: false }))
+  // 席位、票名小块一排画几个：按容器宽算（fitChips）；量宽只用各列的 text，跟画几个无关，所以先用满个数的列量。
+  const fit = fitChips(columns, (chips) => columnWidths(columns, base, items, density, chips), containerWidth ?? hostWidth)
+  const full = fit.seats === FULL_CHIPS.seats && fit.stocks === FULL_CHIPS.stocks
+  const grid = useMemo(() => {
+    if (full) return base
+    const scales = new Map(
+      columns
+        .filter((column) => column.item === 'centerBar')
+        .map((column) => [column.key, columnScale(all, column.key)]),
+    )
+    return gridColumns(columns, scales, pick, zone, cn, labels, fit)
+  }, [base, full, fit.seats, fit.stocks])
   /* oxlint-enable react-hooks/exhaustive-deps */
-  const widths = columnWidths(
-    columns,
-    grid,
-    all.map((row, index): Item => ({ index, row, muted: false })),
-    density,
-  )
+  const widths = columnWidths(columns, grid, items, density, fit)
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
     label: column.label,

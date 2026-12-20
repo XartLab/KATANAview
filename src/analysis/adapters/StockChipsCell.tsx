@@ -17,10 +17,13 @@ const tone = (value: number | null) => (value === null || value === 0 ? 'neutral
 
 export function StockChipsCell({
   touches,
+  shown = STOCKS_SHOWN,
   seat,
   onPick,
 }: {
   touches: readonly StockTouch[]
+  /** 画几个票名小块（格子窄时少画，见 cn-columns.tsx 的 ChipFit）；0 是只留「N 只」按钮。 */
+  shown?: number
   /** 弹层头上的席位名。 */
   seat: string
   /** 点一只票：联动组换到它；不给就只看不点。 */
@@ -85,7 +88,7 @@ export function StockChipsCell({
           </table>
         </PopoverContent>
       </Popover>
-      {touches.slice(0, STOCKS_SHOWN).map((touch) =>
+      {touches.slice(0, shown).map((touch) =>
         onPick ? (
           <button
             key={touch.symbol}

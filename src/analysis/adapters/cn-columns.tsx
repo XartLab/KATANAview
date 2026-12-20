@@ -17,7 +17,7 @@ import { parseSeatChips, type SeatChip } from '@katanaview/market/cn-dragon-tige
 import { cnAmountText, plainText } from '../format'
 import { boardOf, streakOf } from '../cn-pieces'
 import type { CellPick, TableColumn, TableRow } from '../table-rows'
-import { stockTouches } from './dragon-tiger-cells'
+import { STOCKS_SHOWN, stockTouches } from './dragon-tiger-cells'
 import { SeatsCell } from './SeatsCell'
 import { StockChipsCell } from './StockChipsCell'
 
@@ -52,6 +52,13 @@ export const SEAT_LABEL_EM = 6
  * 就被收进「+N 列」（2026-12-05 在 1600×900 的浏览器里看到的）。量列宽时按同样的上限量。
  */
 export const SEAT_NAME_EM = 8
+/**
+ * 一排小块这一次画几个（#2663 浏览器走查）：格子窄时少画几个，让这一列（下钻的入口）跟名称、主数一起留在屏上，
+ * 不被列优先级收进「+N 列」。1280×800 下模板里上榜个股那一格约 570px，四块席位加名称与净买入放不下，整列被收走、点不开买卖前五。
+ * 多出来的照样进「+N」与弹层，复制与导出仍是全部。DataTable 的 fitChips 按容器宽度算。
+ */
+export type ChipFit = { seats: number; stocks: number }
+export const FULL_CHIPS: ChipFit = { seats: SEATS_SHOWN, stocks: STOCKS_SHOWN }
 /** 「+N」那一块上的字。 */
 export const seatMoreText = (hidden: number): string => `+${hidden}`
 
@@ -67,6 +74,7 @@ export function cnItemColumn<R extends Item>(
   labels: CnLabels,
   linked: (content: ReactNode, text: string) => ReactNode,
   pick?: CellPick,
+  fit: ChipFit = FULL_CHIPS,
 ): GridColumn<R> | null {
   const read = (item: R): unknown => item.row[column.key]
   if (column.item === 'streak') {
@@ -153,8 +161,8 @@ export function cnItemColumn<R extends Item>(
       cell: (item) => {
         const all = chips(item)
         if (all.length === 0) return '—'
-        const list = all.slice(0, SEATS_SHOWN)
-        const rest = all.slice(SEATS_SHOWN)
+        const list = all.slice(0, fit.seats)
+        const rest = all.slice(fit.seats)
         // 整排是一个按钮（#2663）：点开是这只票的买入前五、卖出前五；弹层头上写票名与上榜原因。
         const name = plainText(item.row[column.nameKey ?? 'name'])
         const reason = plainText(item.row.reason)
@@ -224,6 +232,7 @@ export function cnItemColumn<R extends Item>(
       cell: (item) => (
         <StockChipsCell
           touches={touches(item)}
+          shown={fit.stocks}
           seat={plainText(item.row[column.nameKey ?? 'seat'])}
           onPick={pick ? (symbol) => pick.onPick('symbol', symbol) : undefined}
         />
