@@ -26,6 +26,7 @@ import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
+import { createBoardStrengthComponents } from './board-strength-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createSealBookComponents } from './seal-book-catalog'
 
@@ -449,6 +450,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
+    // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
+    ...createBoardStrengthComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
     // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。

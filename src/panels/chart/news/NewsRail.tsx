@@ -2,6 +2,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { usePanelRefresh } from '../../../connections/service/use-refresh-settings'
 import { Button } from '../../../ui/Button'
 import { IconButton } from '../../../ui/IconButton'
 import { formatHourMinute, formatMonthDayMinute } from '../../../time/format'
@@ -95,6 +96,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   const [epoch, setEpoch] = useState(0)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  const auto = usePanelRefresh('news')
   const currentProvider = useEffectEvent(() => provider)
   useEffect(() => {
     if (!source || tooLong) return
@@ -108,7 +110,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
         .then((page) => {
           if (controller.signal.aborted) return
           setLoaded({ key, status: 'ready', rows: page.rows, more: page.more })
-          if (seconds !== null) timer = setTimeout(load, seconds * 1000)
+          if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
@@ -121,9 +123,9 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
       controller.abort()
       clearTimeout(timer)
     }
-    // target、filter 已在 key 里
+    // target、filter 已在 key 里；auto 变了重排定时
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, key, tooLong, epoch])
+  }, [source, key, tooLong, epoch, auto])
 
   const current = loaded?.key === key ? loaded : null
   const dates = target.from === target.to ? target.from : `${target.from} ~ ${target.to}`

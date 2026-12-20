@@ -43,6 +43,7 @@ import { createMcpService } from '../mcp/service.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
+import { createRefreshStore, pollingOf, type PollingSettings } from '../refresh/settings.ts'
 import { createCredentialStore } from '../chat/credentials.ts'
 import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
@@ -139,14 +140,22 @@ function ashareFromEnv(
   historyCache: HistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
+  polling: PollingSettings,
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
   const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra])
   if (!value || value === 'real')
-    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers, daySeries })
+    return ashareAdapter({
+      dataDir,
+      historyCache,
+      schedule: dataDir ? systemClock : undefined,
+      providers,
+      daySeries,
+      polling,
+    })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries })
+  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries, polling })
 }
 
 /**
@@ -321,7 +330,11 @@ async function main() {
   await tdxSettings.load()
   await tdxLocal.refresh()
   const daySeries = createSeriesStore({ dataDir })
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries)
+  const refresh = createRefreshStore({
+    ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
+    log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
+  })
+  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
   // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
   if (ashare)
@@ -460,6 +473,7 @@ async function main() {
     allowedOrigins,
     version: await packageVersion(),
     hub,
+    refresh,
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
     backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),

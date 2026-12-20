@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
+import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
 import { fetchNewsPage, newsMarketOf, type NewsRow } from '../kit/news/news-data'
 import { useNewsProvider } from '../kit/news/use-news-provider'
 
@@ -33,6 +34,7 @@ const reasonOf = (error: unknown): string => {
  */
 export function useSymbolNews(symbol: string): SymbolNews {
   const provider = useNewsProvider('news.feed')
+  const auto = usePanelRefresh('details')
   const covered = newsMarketOf(symbol) !== null
   const source = covered ? (provider?.source ?? null) : null
   const key = `${source}|${symbol}`
@@ -50,7 +52,7 @@ export function useSymbolNews(symbol: string): SymbolNews {
         .then((page) => {
           if (controller.signal.aborted) return
           setLoaded({ key, result: { status: 'ready', rows: page.rows.slice(0, SYMBOL_NEWS_LIMIT) } })
-          if (seconds !== null) timer = setTimeout(load, seconds * 1000)
+          if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
@@ -62,9 +64,9 @@ export function useSymbolNews(symbol: string): SymbolNews {
       controller.abort()
       clearTimeout(timer)
     }
-    // key 已含 source 与 symbol
+    // key 已含 source 与 symbol；auto 变了重排定时
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, auto])
   if (!covered) return { status: 'no-market' }
   if (!source) return { status: 'no-provider' }
   return loaded?.key === key ? loaded.result : { status: 'loading' }

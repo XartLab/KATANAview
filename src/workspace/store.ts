@@ -392,8 +392,8 @@ const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { mess
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
 /**
- * 新加品种等实时行情补加入价最多等多久（fetchAddedPrices）：A 股行情盘中 5 秒一轮（ashare/quotes.ts 的 liveMs），
- * 一分钟是 12 轮，够一轮失败后重试几次；收盘后订阅当下就推一次，那时没推的代码之后也不会再推，等满就退。
+ * 新加品种等实时行情补加入价最多等多久（fetchAddedPrices）：A 股行情盘中默认 5 秒一轮（设置里可改，ashare/quotes.ts 每轮读一次），
+ * 一分钟按默认是 12 轮，够一轮失败后重试几次；收盘后订阅当下就推一次，那时没推的代码之后也不会再推，等满就退。
  */
 const ADDED_PRICE_WAIT_MS = 60_000
 

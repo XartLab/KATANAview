@@ -1636,6 +1636,34 @@ html.is-pane-dragging * {
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
 }
+/* 「设置 › 行情刷新」（#2926）：间隔滑块带读数；一个开关带几个子开关的一节，子行缩进。 */
+.kc-refresh-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  max-width: 240px;
+}
+.kc-refresh-slider .k-sl {
+  flex: 1;
+}
+.kc-refresh-value {
+  min-width: 5ch;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-refresh-section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-refresh-sub {
+  min-height: 36px;
+  padding-left: 16px;
+}
 /* 「设置 › 声音 › 按事件」（#744）：一节小标题，下面每个事件一行，控件靠右：选音、试听、开关。 */
 .kc-sound-events {
   margin-top: 8px;
