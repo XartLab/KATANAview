@@ -99,8 +99,7 @@ export const lineChartFields: FieldSpec[] = [
     max: 100,
     unit: '%',
     tip: msg({
-      message:
-        '折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）',
+      message: '折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明',
       context: 'tooltip',
     }),
   },
@@ -316,7 +315,7 @@ export const prevCloseFields: FieldSpec[] = [
     dropdown: { empty: msg`隐藏` },
     tip: msg({
       message:
-        '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有',
+        '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切；3 日以上的周期没有',
       context: 'tooltip',
     }),
   },

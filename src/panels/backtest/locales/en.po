@@ -339,7 +339,7 @@ msgid "无风险利率 %/年"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 是 TradingView 策略测试器的默认值，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）待定，可以在上面改。"
+msgid "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -398,7 +398,7 @@ msgstr ""
 #. placeholder {0}: sample.trades
 #. placeholder {1}: sample.heldDays
 #: src/panels/backtest/BacktestBody.tsx
-msgid "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天；下限是起步值，待定，#2391）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。"
+msgid "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx

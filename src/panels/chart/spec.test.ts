@@ -195,7 +195,7 @@ describe('图表设置切到英文', () => {
     if (!magnet || magnet.type !== 'enum') throw new Error('没有磁吸')
     expect(textOf(magnet.label)).toBe('Magnet')
     expect(magnet.options.map(([, name]) => textOf(name))).toEqual(['Off', 'Weak', 'Strong'])
-    expect(textOf(magnet.tip ?? '')).toContain('snaps to the open, high, low or close')
+    expect(textOf(magnet.tip ?? '')).toContain('Snap to the OHLC of the bar')
   })
 })
 

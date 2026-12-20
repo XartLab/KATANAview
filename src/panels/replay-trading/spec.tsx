@@ -30,8 +30,7 @@ const fields: FieldSpec[] = [
     min: 0,
     step: 1000,
     tip: msg({
-      message:
-        '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对',
+      message: '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率',
       context: 'tooltip',
     }),
   },
@@ -74,7 +73,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg`跳`,
     tip: msg({
-      message: '市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对',
+      message: '市价单、止损单比成交价多走几个最小价位（对自己不利）',
       context: 'tooltip',
     }),
   },

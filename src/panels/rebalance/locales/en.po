@@ -337,8 +337,8 @@ msgstr "Weights and quantities cannot be converted into each other, and switchin
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgctxt "tooltip"
-msgid "来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数"
-msgstr "Source missing: there is no fee table yet (to be connected after market rules #305); no made-up numbers"
+msgid "来源缺失：现在没有费率表，不编数"
+msgstr "Source missing: there is no fee table yet; no made-up numbers"
 
 #: src/panels/rebalance/NewTargetDialog.tsx
 #: src/panels/rebalance/RebalanceBody.tsx

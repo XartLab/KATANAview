@@ -882,8 +882,8 @@ msgid "引擎没在运行"
 msgstr "Engine is not running"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
-msgstr "The engine sent no strategy library (needs an engine from k-atana #197 on)"
+msgid "引擎没有发来策略库"
+msgstr "The engine sent no strategy library"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"

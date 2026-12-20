@@ -46,7 +46,7 @@ export const timeAxisFields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'bool',
     default: DEFAULT_TIME_FORMAT.weekday,
-    tip: msg`十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带`,
+    tip: msg`十字线在时间轴上的时间标签、数据窗口里的日期前面写周几；时间轴上的日期刻度不带`,
   },
   {
     key: 'dateFormat',
@@ -58,7 +58,7 @@ export const timeAxisFields: FieldSpec[] = [
     get options() {
       return dateFormatOptions(intlLocale())
     },
-    tip: msg`十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号`,
+    tip: msg`十字线的时间标签与数据窗口里日期的写法；季度、只有月份的格式不写几号`,
   },
   {
     key: 'hourFormat',

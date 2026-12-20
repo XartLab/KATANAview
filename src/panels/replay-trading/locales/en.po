@@ -439,7 +439,7 @@ msgstr "Currency"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对"
+msgid "市价单、止损单比成交价多走几个最小价位（对自己不利）"
 msgstr "Market and stop orders fill this many minimum ticks worse than the price (against you). TradingView slippage method: to be confirmed"
 
 #: src/panels/replay-trading/SetupForm.tsx
@@ -515,7 +515,7 @@ msgstr "Start replay trading"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对"
+msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
 msgstr "Starting capital recorded to the account when replay trading starts; the currency is the instrument's quote currency. 0 means not set: the report then has no equity or return rate. TradingView default: to be confirmed"
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -588,8 +588,8 @@ msgstr "No losing trades"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
-msgstr "Mean daily P&L ÷ standard deviation × √annualization days, risk-free rate 0; none with fewer than 2 trading days (whether this matches TradingView: to be confirmed)"
+msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有"
+msgstr "Mean daily P&L ÷ standard deviation × √annualization days, risk-free rate 0; none with fewer than 2 trading days"
 
 #: src/panels/replay-trading/PausedList.tsx
 msgid "暂停着的回放交易"

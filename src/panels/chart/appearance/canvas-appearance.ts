@@ -174,7 +174,7 @@ export const canvasFields: FieldSpec[] = [
     tab: 'canvas',
     type: 'bool',
     default: false,
-    tip: msg({ message: '在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）', context: 'tooltip' }),
+    tip: msg({ message: '在主图正中、K 线下面写品种和周期', context: 'tooltip' }),
   },
   { key: 'watermarkColor', label: msg`水印颜色`, tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
   {
@@ -213,7 +213,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；留空跟图的背景',
+      message: '价格轴、时间轴的底色；留空跟图的背景',
       context: 'tooltip',
     }),
   },
@@ -224,8 +224,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message:
-        '价格轴、时间轴旁边的那条线（照 ATAS 的 Draw Borders）；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」',
+      message: '价格轴、时间轴旁边的那条线；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」',
       context: 'tooltip',
     }),
   },

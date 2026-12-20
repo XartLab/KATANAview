@@ -394,7 +394,7 @@ function SampleNote({ analysis }: { analysis: Analysis }) {
   if (!sample.low) return null
   return (
     <p className="kc-backtest-note" data-sample="low">
-      {t`样本太少（${sample.trades} 笔交易、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天；下限是起步值，待定，#2391）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。`}
+      {t`样本太少（${sample.trades} 笔交易、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。`}
     </p>
   )
 }
@@ -437,7 +437,7 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
             {t`收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 ${periods} 个交易日；日历按北京时间。`}
           </p>
           <p>
-            {t`无风险利率：${riskFree}%/年，折成每期 rf = (1 + ${riskFree}%)^(1/${perYear}) − 1。默认的 2% 是 TradingView 策略测试器的默认值，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）待定，可以在上面改。`}
+            {t`无风险利率：${riskFree}%/年，折成每期 rf = (1 + ${riskFree}%)^(1/${perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。`}
           </p>
           <p>
             {analysis.ashare

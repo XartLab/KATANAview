@@ -1186,11 +1186,6 @@ msgstr "T3 均线"
 msgid "study.td-sequential.title"
 msgstr "TD 序列"
 
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）"
-msgstr "Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.pivots.input.type.option.traditional"
@@ -2229,8 +2224,8 @@ msgstr "价格轴、时间轴和图上标签（现价、十字线、极值）的
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "价格轴、时间轴旁边的那条线（照 ATAS 的 Draw Borders）；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」"
-msgstr "价格轴、时间轴旁边的那条线（照 ATAS 的 Draw Borders）；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」"
+msgid "价格轴、时间轴旁边的那条线；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」"
+msgstr "价格轴、时间轴旁边的那条线；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
@@ -2239,8 +2234,8 @@ msgstr "价格轴、时间轴的刻度字；留空用主题色"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；留空跟图的背景"
-msgstr "价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；留空跟图的背景"
+msgid "价格轴、时间轴的底色；留空跟图的背景"
+msgstr "价格轴、时间轴的底色；留空跟图的背景"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3344,8 +3339,8 @@ msgstr "前一个交易日"
 
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
-msgid "前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有"
-msgstr "前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有"
+msgid "前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切；3 日以上的周期没有"
+msgstr "前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切；3 日以上的周期没有"
 
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "前一天收盘"
@@ -3627,8 +3622,8 @@ msgstr "十字线"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
-msgstr "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
+msgid "十字线：画十字线。圆点、箭头：换成对应的指针，不画十字线。橡皮擦：点哪个绘图删哪个，也不画十字线"
+msgstr "十字线：画十字线。圆点、箭头：换成对应的指针，不画十字线。橡皮擦：点哪个绘图删哪个，也不画十字线"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3641,8 +3636,8 @@ msgid "十字线在价格轴和时间轴上的标签的底色；留空用主题�
 msgstr "十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管"
 
 #: src/panels/chart/appearance/time-axis.ts
-msgid "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带"
-msgstr "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带"
+msgid "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几；时间轴上的日期刻度不带"
+msgstr "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几；时间轴上的日期刻度不带"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgid "十字线标签文字"
@@ -3657,13 +3652,8 @@ msgid "十字线的时间标签、数据窗口和时间轴上的时分刻度：2
 msgstr "十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM"
 
 #: src/panels/chart/appearance/time-axis.ts
-msgid "十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号"
-msgstr "十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）"
-msgstr "十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）"
+msgid "十字线的时间标签与数据窗口里日期的写法；季度、只有月份的格式不写几号"
+msgstr "十字线的时间标签与数据窗口里日期的写法；季度、只有月份的格式不写几号"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgid "十字线粗细"
@@ -4095,6 +4085,11 @@ msgid "drawing.marker-price-right.title"
 msgstr "右侧价格签"
 
 #: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "右侧停靠一栏读数：十字线所在那根的开高低收、涨跌、量，以及比较品种和各指标的值；十字线不在图上时读最新一根"
+msgstr "右侧停靠一栏读数：十字线所在那根的开高低收、涨跌、量，以及比较品种和各指标的值；十字线不在图上时读最新一根"
+
+#: src/panels/chart/spec.tsx
 msgid "右侧留白"
 msgstr "右侧留白"
 
@@ -4131,6 +4126,11 @@ msgstr "右边"
 msgid "study.volume-profile-tpo.input.placement.option.right"
 msgstr "右边（结束）"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "合并：同一毫秒、同一方向连着的几笔（一张单）画成一个，和磁带一致"
+msgstr "合并：同一毫秒、同一方向连着的几笔（一张单）画成一个，和磁带一致"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.big-trades.input.mode.option.cumulative"
@@ -4161,6 +4161,11 @@ msgstr "吊灯止损"
 msgctxt "tooltip"
 msgid "同一个品种有好几个账户持仓时，图上画哪个账户的仓位线。自动：回放交易中画回放账户，平时画有这个品种仓位的第一个账户。"
 msgstr "同一个品种有好几个账户持仓时，图上画哪个账户的仓位线。自动：回放交易中画回放账户，平时画有这个品种仓位的第一个账户。"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "同一根柱上再按另一种显示方式画一层，画在第一层上面"
+msgstr "同一根柱上再按另一种显示方式画一层，画在第一层上面"
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/GannStyleRows.tsx
@@ -4323,6 +4328,11 @@ msgstr "启用最小值"
 msgid "study.bars-volume-filter.input.timeFilter"
 msgstr "启用时间段（UTC）"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "吸到所指那根柱的开高低收（线类图型只吸收盘价）：弱是 10px 内才吸，强是一律吸最近的。光标为「十字线」时十字线吸；画图落点和拖锚点也吸，弱的范围见「磁吸范围」"
+msgstr "吸到所指那根柱的开高低收（线类图型只吸收盘价）：弱是 10px 内才吸，强是一律吸最近的。光标为「十字线」时十字线吸；画图落点和拖锚点也吸，弱的范围见「磁吸范围」"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.absorption.short"
@@ -4456,8 +4466,8 @@ msgstr "品种名"
 
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
-msgid "品种后面的交易所图标（点它换品种）。TradingView 的 Logo 是品种自己的图标，我们没有品种图标的数据，只有交易所的"
-msgstr "品种后面的交易所图标（点它换品种）。TradingView 的 Logo 是品种自己的图标，我们没有品种图标的数据，只有交易所的"
+msgid "品种后面的交易所图标（点它换品种）"
+msgstr "品种后面的交易所图标（点它换品种）"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgid "品种水印"
@@ -4633,8 +4643,8 @@ msgstr "图上 {count}"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）"
-msgstr "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）"
+msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
+msgstr "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -4653,8 +4663,13 @@ msgstr "图上画不画仓位线（连同它的标签条与 ⇅、✕）。止�
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
-msgstr "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
+msgid "图上画台账里这个品种的成交：买入蓝色上箭头，卖出红色下箭头。"
+msgstr "图上画台账里这个品种的成交：买入蓝色上箭头，卖出红色下箭头。"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部，或只看一个。回放交易中只画回放账户的。"
+msgstr "图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部，或只看一个。回放交易中只画回放账户的。"
 
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "图上的交易线"
@@ -4760,11 +4775,6 @@ msgstr "图片超过 2000×2000"
 #: src/panels/chart/drawings/drawing-images.ts
 msgid "图片超过 2MB"
 msgstr "图片超过 2MB"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根"
-msgstr "图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "图表"
@@ -4882,8 +4892,8 @@ msgstr "在 {priceText} 添加提醒…"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）"
-msgstr "在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）"
+msgid "在主图正中、K 线下面写品种和周期"
+msgstr "在主图正中、K 线下面写品种和周期"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -5215,6 +5225,11 @@ msgstr "大圆比字宽出"
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "大小"
 msgstr "大小"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "大小的单位：Tick 是笔数，Volume、Delta 是成交量，新价线图表是线数，其余是最小价位数"
+msgstr "大小的单位：Tick 是笔数，Volume、Delta 是成交量，新价线图表是线数，其余是最小价位数"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "大超级周期"
@@ -5560,8 +5575,8 @@ msgstr "左侧价格签"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
-msgstr "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
+msgid "左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。"
+msgstr "左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。"
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
@@ -5957,11 +5972,6 @@ msgstr "平多"
 msgid "平多 {closedText}"
 msgstr "平多 {closedText}"
 
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。"
-msgstr "平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cci.input.smoothing"
@@ -6226,8 +6236,8 @@ msgstr "弱：靠近才吸"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用"
-msgstr "弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用"
+msgid "弱磁吸的范围（屏幕像素）：画图落点和拖锚点离开高低收不到这个距离才吸；十字线固定 10px。磁吸为「关」或「强」时不起作用"
+msgstr "弱磁吸的范围（屏幕像素）：画图落点和拖锚点离开高低收不到这个距离才吸；十字线固定 10px。磁吸为「关」或「强」时不起作用"
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
@@ -6503,8 +6513,8 @@ msgstr "成交笔数"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。"
-msgstr "成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。"
+msgid "成交箭头旁写「数量 @ 价」。关了「成交标记」就没有箭头，也没有标签。"
+msgstr "成交箭头旁写「数量 @ 价」。关了「成交标记」就没有箭头，也没有标签。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6790,8 +6800,8 @@ msgstr "折线"
 
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
-msgid "折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）"
-msgstr "折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）"
+msgid "折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明"
+msgstr "折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明"
 
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
@@ -7248,6 +7258,11 @@ msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
 msgid "chart.nav.zoomIn"
 msgstr "放大"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "放大最小价位：逐笔柱、足迹和订单流指标按放大后的价位汇总，K 线的价也落在这个价位上"
+msgstr "放大最小价位：逐笔柱、足迹和订单流指标按放大后的价位汇总，K 线的价也落在这个价位上"
+
 #: src/panels/chart/drawings/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "数值"
@@ -7296,6 +7311,11 @@ msgstr "数据源没有主动买卖"
 msgctxt "tooltip"
 msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
 msgstr "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给成交方向时，按成交价贴近买一还是卖一来推断，平价沿用上一笔。推断的方向不是交易所给的；默认关"
+msgstr "数据源没给成交方向时，按成交价贴近买一还是卖一来推断，平价沿用上一笔。推断的方向不是交易所给的；默认关"
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay/replay-session.ts
@@ -7657,8 +7677,8 @@ msgstr "日以上"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改"
-msgstr "日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改"
+msgid "日内周期在每个日界画一条竖线，日线及以上不画。日界按 UTC 0 点切，不随时区变"
+msgstr "日内周期在每个日界画一条竖线，日线及以上不画。日界按 UTC 0 点切，不随时区变"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -7674,6 +7694,11 @@ msgstr "日内累计量"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.preset.value-area.description"
 msgstr "日内结构：价值区、VWAP、初始平衡"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓"
+msgstr "日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓"
 
 #: src/panels/chart/hud/data-window.ts
 #: src/panels/chart/replay/ReplayDateDialog.tsx
@@ -7864,8 +7889,8 @@ msgstr "时间轴"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻，别的市场（如 OKX、模拟行情）没有数据源，不画。"
-msgstr "时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻，别的市场（如 OKX、模拟行情）没有数据源，不画。"
+msgid "时间轴上方，有新闻的交易日画一个圆，数字是当天条数，点开右侧事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻。"
+msgstr "时间轴上方，有新闻的交易日画一个圆，数字是当天条数，点开右侧事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻。"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "时间轴菜单"
@@ -9243,8 +9268,8 @@ msgstr "渐变"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」"
-msgstr "渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」"
+msgid "渐变：从上到下由「背景」渐变到「背景渐变下端」；坐标轴底色跟着变，除非单独设了「坐标轴背景」"
+msgstr "渐变：从上到下由「背景」渐变到「背景渐变下端」；坐标轴底色跟着变，除非单独设了「坐标轴背景」"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -9340,46 +9365,6 @@ msgstr "热力"
 msgid "indicator.placement.heat.title"
 msgstr "热力层"
 
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上"
-msgstr "照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面"
-msgstr "照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样"
-msgstr "照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）"
-msgstr "照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项"
-msgstr "照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓"
-msgstr "照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
-msgstr "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
-msgstr "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -9400,8 +9385,8 @@ msgstr "现价标签下面一行，写离收柱还有多久"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）"
-msgstr "现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）"
+msgid "现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳"
+msgstr "现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳"
 
 #: src/panels/chart/spec.tsx
 msgid "现价线"
@@ -9899,8 +9884,8 @@ msgstr "磁吸：{magnetName}"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用"
-msgstr "磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用"
+msgid "磁吸开着时，画图落点和拖锚点也吸主图指标（均线、布林带、VWAP 等）在那根 K 线的值，取离指针最近的；弱磁吸仍受「磁吸范围」限制。副图指标不算；磁吸为「关」时不起作用"
+msgstr "磁吸开着时，画图落点和拖锚点也吸主图指标（均线、布林带、VWAP 等）在那根 K 线的值，取离指针最近的；弱磁吸仍受「磁吸范围」限制。副图指标不算；磁吸为「关」时不起作用"
 
 #: src/panels/chart/spec.tsx
 msgid "磁吸范围"
@@ -10520,8 +10505,8 @@ msgstr "缩放"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变"
-msgstr "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变"
+msgid "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放"
+msgstr "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -11644,8 +11629,8 @@ msgstr "跟踪大资金进出与成交节奏"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪"
-msgstr "跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪"
+msgid "跟随全局：用「设置 › 时区」里选的时区。交易所：用品种所在交易所的时区。日线及以上的柱按交易日标日期，不随时区变"
+msgstr "跟随全局：用「设置 › 时区」里选的时区。交易所：用品种所在交易所的时区。日线及以上的柱按交易日标日期，不随时区变"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -11843,8 +11828,8 @@ msgstr "这一根的收盘比上一根的收盘涨了或跌了多少"
 
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
-msgid "这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」"
-msgstr "这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」"
+msgid "这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历之后再改；3 日以上的周期没有昨天，写「—」"
+msgstr "这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历之后再改；3 日以上的周期没有昨天，写「—」"
 
 #. placeholder {0}: pick.entries.length
 #: src/panels/chart/news/NewsMarks.tsx
@@ -12530,6 +12515,11 @@ msgstr "限制"
 msgid "study.gaps.input.limitTrail"
 msgstr "限制缺口最长几根"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "除权除息前的价按比例调整，和之后的接得上。只对时间柱有效；数据源不支持时没有这一项"
+msgstr "除权除息前的价按比例调整，和之后的接得上。只对时间柱有效；数据源不支持时没有这一项"
+
 #: src/panels/chart/appearance/axis-values.ts
 #: src/panels/chart/appearance/style-appearance.ts
 #: src/panels/chart/drawings/drawing-context-menu.tsx
@@ -12659,8 +12649,8 @@ msgstr "非时间柱从逐笔建，今天从 0 点（UTC）算起"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起"
-msgstr "非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起"
+msgid "非时间柱从逐笔建，加载几天的逐笔；今天从 0 点（UTC）算起"
+msgstr "非时间柱从逐笔建，加载几天的逐笔；今天从 0 点（UTC）算起"
 
 #: src/panels/chart/spec.tsx
 msgid "非时间柱大小"
@@ -12843,6 +12833,11 @@ msgstr "黑色纺锤线"
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "默认"
 msgstr "默认"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "默认合并成轮廓，从时段开始往右排"
+msgstr "默认合并成轮廓，从时段开始往右排"
 
 #: src/panels/chart/spec.tsx
 msgid "鼠标"
