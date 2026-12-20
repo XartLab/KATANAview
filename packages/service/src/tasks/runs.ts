@@ -36,6 +36,21 @@ export type RunStep = {
   isError: boolean | null
 }
 
+/**
+ * 这次运行的报告推到一个渠道的结果（#2774）：自动推、人点的推送、表单里的测试发送都记在这里。
+ * status：sent 发出去了；failed 发了没成（reason 是原因，不含地址）；silenced 静默期里没发；missing 渠道删了；disabled 渠道停用了。
+ */
+export type PushRecord = {
+  at: number
+  via: 'auto' | 'manual' | 'test'
+  destination: string
+  name: string
+  status: 'sent' | 'failed' | 'silenced' | 'missing' | 'disabled'
+  reason?: string
+  /** 这个渠道放不下全文，截了：原文正文多少字、给了多少、上限。 */
+  truncated?: { total: number; kept: number; limit: string }
+}
+
 export type Run = {
   id: string
   taskId: string
@@ -54,7 +69,12 @@ export type Run = {
   tokens: number
   report: string | null
   inboxId: string | null
+  /** 报告推到通知渠道的结果，新的在后；推送失败不影响报告归档（报告先进收件箱，再推）。 */
+  pushes: PushRecord[]
 }
+
+/** 运行记录文件的版本：Run 的形状变了就加一，旧文件不读（不写迁移，见 AGENTS.md「不保留兼容层」）。2：加了 pushes（#2774）。 */
+const RUNS_VERSION = 2
 
 /** 留多少条运行记录：起步值（待定，#1981，没有实测）。 */
 export const MAX_RUNS = 100
@@ -88,6 +108,8 @@ export type RunsOptions = {
   newId?: () => string
   /** 记录落盘的文件；不给只在内存里。 */
   path?: string
+  /** 报告进了收件箱之后调（自动推送接在这里）；这里抛错不影响这次运行。 */
+  onDone?: (run: Run, task: Task) => void
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -105,13 +127,13 @@ export function tokensOf(usage: unknown): number {
   return Array.isArray(usage) ? usage.reduce((sum: number, item) => sum + one(item), 0) : one(usage)
 }
 
-export function createRuns({ clock, chat: chatService, inbox, calls, newId = randomUUID, path }: RunsOptions) {
+export function createRuns({ clock, chat: chatService, inbox, calls, newId = randomUUID, path, onDone }: RunsOptions) {
   const runs: Run[] = []
   const live = new Map<string, Live>()
   if (path && existsSync(path)) {
     try {
-      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { runs?: Run[] }
-      for (const run of parsed.runs ?? []) {
+      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { version?: number; runs?: Run[] }
+      for (const run of parsed.version === RUNS_VERSION ? (parsed.runs ?? []) : []) {
         // 上次服务关掉时还在跑的：没有结果了，写成被重启打断。
         runs.push(
           run.status === 'running'
@@ -128,7 +150,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     if (!path) return
     mkdirSync(dirname(path), { recursive: true })
     const tmp = `${path}.tmp`
-    writeFileSync(tmp, JSON.stringify({ version: 1, runs }, null, 2), 'utf8')
+    writeFileSync(tmp, JSON.stringify({ version: RUNS_VERSION, runs }, null, 2), 'utf8')
     renameSync(tmp, path)
   }
 
@@ -261,6 +283,11 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     run.report = text
     run.inboxId = published.entry.id
     finish(run, 'done', null)
+    try {
+      onDone?.(run, task)
+    } catch {
+      // 推送出了岔子不影响报告：报告已经进了收件箱
+    }
   }
 
   return {
@@ -284,6 +311,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
         tokens: 0,
         report: null,
         inboxId: null,
+        pushes: [],
       }
       runs.unshift(run)
       runs.length = Math.min(runs.length, MAX_RUNS)
@@ -296,6 +324,14 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     },
     list: (): readonly Run[] => runs,
     get: (id: string): Run | null => runs.find((run) => run.id === id) ?? null,
+    /** 记下推送结果（自动推、人点的推送、测试发送）；找不到这次运行回 null。 */
+    record(id: string, records: readonly PushRecord[]): Run | null {
+      const run = runs.find((item) => item.id === id)
+      if (!run) return null
+      run.pushes.push(...records)
+      save()
+      return run
+    },
     /** 人点停；已经结束的回 false。 */
     stop(id: string): boolean {
       const run = runs.find((item) => item.id === id)

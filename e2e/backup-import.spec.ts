@@ -18,6 +18,7 @@ const TASK = {
   trigger: { kind: 'afterClose' as const },
   missed: 'skip' as const,
   caps: { maxSteps: 8, maxTokens: 20000, maxDurationSec: 300 },
+  push: { mode: 'off' as const, channels: [] as string[] },
   enabled: true,
 }
 
