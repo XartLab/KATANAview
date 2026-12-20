@@ -10062,7 +10062,7 @@ msgstr "Mainline themes"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-mainline.title"
-msgstr ""
+msgstr "Market mainline"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10368,7 +10368,7 @@ msgstr "Abnormal fluctuation edge"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-abnormal-edge.title"
-msgstr ""
+msgstr "Abnormal edge"
 
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
@@ -10789,7 +10789,7 @@ msgstr "Market phase"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-phase.title"
-msgstr ""
+msgstr "Market phase"
 
 #: src/connections/dataset-names.ts
 msgid "情绪周期阶段段"
@@ -12440,7 +12440,7 @@ msgstr "Daily"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-day-ladder.title"
-msgstr ""
+msgstr "Daily ladder"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -13326,7 +13326,7 @@ msgstr "Board rank rotation"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-rank-rotation.title"
-msgstr ""
+msgstr "Board rank rotation"
 
 #: src/analysis/board.ts
 msgid "板块涨跌"
@@ -20289,7 +20289,7 @@ msgstr "Theme moves"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-members.title"
-msgstr ""
+msgstr "Theme members"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
