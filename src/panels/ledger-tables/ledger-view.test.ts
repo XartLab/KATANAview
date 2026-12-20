@@ -14,7 +14,7 @@ import {
   dec,
 } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
-import { setAccountNames } from '../../connections/account-names'
+import { setAccountNames } from '../../connections/connect/account-names'
 import {
   DASH,
   accountCell,

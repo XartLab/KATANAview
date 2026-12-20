@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChatContentPart, ChatMessage } from '../../../../connections/chat-backend'
+import type { ChatContentPart, ChatMessage } from '../../../../connections/agent/chat-backend'
 
 // 运行时间线的数据（#1068，规格 #1067 一）：TraceSpan 是组件的输入，spansFromMessages 把一轮对话的消息序列推成 span。纯函数。
 //

@@ -8,7 +8,7 @@ import {
 } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode } from '@katanaview/market/wire/engine-orders'
 import { useState } from 'react'
-import type { EngineStore } from '../../connections/engine'
+import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'

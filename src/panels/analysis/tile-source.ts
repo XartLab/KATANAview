@@ -3,7 +3,7 @@ import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import type { DatasetSpec } from '@katanaview/market/wire/dataset'
 import { activeTool, type MyTool } from '../../analysis/tools'
-import { datasetProvider, type DatasetChoices } from '../../connections/sources'
+import { datasetProvider, type DatasetChoices } from '../../connections/sources/sources'
 import { providerName } from '../kit/symbol/provider-name'
 
 // 看板的来源行（精密仪器式的一行点阵小字，照盈亏归因的写法）：「来源 · 东方财富 · 30 秒刷新 · 非官方 API」。

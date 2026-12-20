@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Search, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
+import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
+import { sourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'

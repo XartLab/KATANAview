@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
-import { knownInstrument, useDirectory, useServiceSources } from '../../../connections/data-sources'
-import { sourceFor } from '../../../connections/sources'
+import { knownInstrument, useDirectory, useServiceSources } from '../../../connections/sources/data-sources'
+import { sourceFor } from '../../../connections/sources/sources'
 import { zoneLabel } from '../../../time/zone'
 import { Button } from '../../../ui/Button'
 import { ConsoleDialog } from '../../../ui/ConsoleDialog'

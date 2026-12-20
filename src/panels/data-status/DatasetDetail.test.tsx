@@ -3,7 +3,7 @@
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { DatasetStatus, FetchResult, OutcomeStatus } from '../../connections/data-status'
+import type { DatasetStatus, FetchResult, OutcomeStatus } from '../../connections/sources/data-status'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { messages as english } from './locales/en.po'
 import { DatasetDetail } from './DatasetDetail'

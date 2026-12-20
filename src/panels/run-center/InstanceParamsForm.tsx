@@ -2,7 +2,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { ParamProperty } from '@katanaview/market/wire/engine-params'
 import { useState } from 'react'
-import type { EngineStore } from '../../connections/engine'
+import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'

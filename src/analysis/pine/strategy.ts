@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PineStrategy } from '@katanaview/pine-wasm'
-import type { BacktestFill, BacktestResult, BacktestTrade } from '../../connections/research'
+import type { BacktestFill, BacktestResult, BacktestTrade } from '../../connections/sources/research'
 
 // Pine 策略的回测结果 → 策略报告用的形状（BacktestResult，同本机服务回的那份；#2151 第 2 步）。
 // 信号号：Pine 的进出场写的是名字（strategy.entry("L", …) 的 "L"），报告与标记写名字、按出现的先后编号。

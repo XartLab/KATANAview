@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import type { Run } from '../../connections/tasks'
+import type { Run } from '../../connections/sources/tasks'
 import { EMPTY_DRAFT, draftInput, stopText, triggerName } from './task-runs-model'
 
 void activateLocale('zh-CN')

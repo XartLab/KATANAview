@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from '@katanaview/market/instruments'
 import { rulesFor } from '@katanaview/market/rules'
-import type { AshareConstraints } from '../../../connections/research'
+import type { AshareConstraints } from '../../../connections/sources/research'
 import type { RunConstraints } from '../order/strategy-runs'
 
 // 图上策略的 A 股约束（#2170）：规则从规则表（market/rules.ts 的 rulesFor：T+1、涨跌幅、申报单位）取，

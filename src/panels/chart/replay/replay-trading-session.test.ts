@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { currentReplay, nextSession, replayTime, setReplay, startReplay } from '../../../connections/replay'
+import { currentReplay, nextSession, replayTime, setReplay, startReplay } from '../../../connections/sources/replay'
 import { tradingEnv, type TradingEnv } from '../../../execution/test-env'
 import type { PanelHost } from '../../kit/host'
 import { resolveSettings } from '../../kit/config'

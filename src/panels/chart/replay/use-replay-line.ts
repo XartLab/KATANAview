@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { useReplay } from '../../../connections/data-sources'
-import { replayFollows } from '../../../connections/replay'
+import { useReplay } from '../../../connections/sources/data-sources'
+import { replayFollows } from '../../../connections/sources/replay'
 import { usePanelHost } from '../../kit/host'
 import { token } from '../appearance/css-token'
 import type { ChartFeatureEnv } from '../feature-env'

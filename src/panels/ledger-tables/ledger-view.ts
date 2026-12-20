@@ -2,7 +2,7 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { connectionAccountName } from '../../connections/account-names'
+import { connectionAccountName } from '../../connections/connect/account-names'
 import { translateMessage } from '../../i18n/translate-message'
 import { UNKNOWN_OWNER, intentOwner, orderOwner, ownersByOrder, readIntentStrategies, type Owner } from './attribution'
 import {

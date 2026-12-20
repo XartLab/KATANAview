@@ -200,8 +200,8 @@ describe('test:quick 的慢测试', () => {
     'src/panels/chart/trade/trade-bar-parity.test.ts',
   ])
   const related = {
-    'src/connections/agent-trust.ts': [
-      'src/connections/agent-trust.test.ts',
+    'src/connections/agent/agent-trust.ts': [
+      'src/connections/agent/agent-trust.test.ts',
       'packages/service/src/trading/trading-process.test.ts',
     ],
     'src/panels/chart/trade/ChartTradeBar.tsx': [
@@ -213,7 +213,7 @@ describe('test:quick 的慢测试', () => {
   it('不近旁的慢测试不跑，近旁的（同目录）照跑；被跳过的点名', () => {
     const plan = planRun({ related, testFiles: [], budget: 100, slow })
     expect(plan.files).toEqual([
-      'src/connections/agent-trust.test.ts',
+      'src/connections/agent/agent-trust.test.ts',
       'src/panels/chart/trade/trade-bar-parity.test.ts',
       'src/panels/chart/x.test.ts',
     ])

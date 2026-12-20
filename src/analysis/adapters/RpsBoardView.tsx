@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { Button } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
-import type { DataSource } from '../../connections/source-types'
+import type { DataSource } from '../../connections/sources/source-types'
 import type { SymbolRowActions } from '../functions'
 import type { TableColumn, TableData, TableRow } from '../table-rows'
 import {

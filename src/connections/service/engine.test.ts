@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createReplayRegistry } from '@katanaview/market/wire/clock'
+import { type EngineHost, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import { describe, expect, it } from 'vite-plus/test'
+import '../../i18n/i18n'
+import { createEngineStore, describeEngine } from './engine'
+
+// 界面一侧的引擎订阅（#409）：经真的通道服务（内存传输）拿视图、发停止，结果记在 stop 里；以及引擎那盏灯怎么算。
+
+const T0 = 1_760_000_000_000
+
+const SNAPSHOT: EngineSnapshot = {
+  engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', halted: null, ts: T0 },
+  account: { accountId: 'OKX-001', balances: [{ currency: 'USDT', total: '10000', free: '9900', locked: '100' }] },
+  strategies: [
+    {
+      strategyId: 'Plan-demo',
+      planId: 'demo',
+      instrumentId: 'BTC-USDT-SWAP.OKX',
+      side: 'long',
+      state: 'RUNNING',
+      done: false,
+      entryPrice: '68000.0',
+      stopPrice: '68400.0',
+      extreme: '69000.0',
+      errors: [],
+      catalogId: null,
+      catalogVersion: null,
+    },
+  ],
+  catalog: [],
+  orders: [],
+  fills: [],
+  fillsTotal: null,
+  fillsTruncated: false,
+  positions: [],
+  instances: [],
+  instruments: [],
+  interventions: null,
+}
+
+function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
+  let push: (view: EngineView) => void = () => {}
+  let watches = 0
+  const host: EngineHost = {
+    watch(on) {
+      watches += 1
+      push = on
+      on({ link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null, budgets: {} })
+      return () => {}
+    },
+    stop,
+    setBudget: async () => ({ ok: true, effect: 'applied' }),
+    confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+    catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+    create: async () => ({ ok: false as const, message: 'no create' }),
+    tradeLocked: async () => {},
+    instance: async () => ({ ok: true }),
+    setParams: async () => ({ ok: true }),
+  }
+  const transport = createMemoryTransport((io) => {
+    const clock = { now: () => T0, every: () => () => {} }
+    return createChannelServer({
+      version: 'test',
+      role: 'ui',
+      clock,
+      replays: createReplayRegistry(clock),
+      sources: { list: () => [], subscribe: () => () => {} },
+      resolve: () => null,
+      engine: host,
+      ...io,
+    })
+  })
+  transport.connect()
+  const store = createEngineStore(transport.link, () => T0)
+  return { transport, store, push: (view: EngineView) => push(view), watches: () => watches }
+}
+
+describe('createEngineStore', () => {
+  it('有人看才订阅，收到服务推的视图', async () => {
+    const { transport, store, push } = setup()
+    expect(store.get().view).toBeNull()
+    const stop = store.subscribe(() => {})
+    await transport.flush()
+    expect(store.get().view?.link).toBe('connecting')
+    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0, budgets: {} })
+    await transport.flush()
+    expect(store.get().view?.snapshot?.strategies[0]?.stopPrice).toBe('68400.0')
+    stop()
+  })
+
+  it('重试：关掉订阅再开一遍，向服务重新要一份引擎视图；没人看时什么也不做', async () => {
+    const { transport, store, push, watches } = setup()
+    store.retry()
+    await transport.flush()
+    expect(watches()).toBe(0)
+    const stop = store.subscribe(() => {})
+    await transport.flush()
+    expect(watches()).toBe(1)
+    store.retry()
+    await transport.flush()
+    expect(watches()).toBe(2)
+    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0, budgets: {} })
+    await transport.flush()
+    expect(store.get().view?.snapshot).not.toBeNull()
+    stop()
+  })
+
+  it('停止：引擎确认就是 ok，没确认就是 failed 并带原因', async () => {
+    const ok = setup()
+    expect(await ok.store.stop()).toEqual({ ok: true })
+    expect(ok.store.get().stop).toEqual({ status: 'ok', at: T0 })
+
+    const failed = setup(async () => ({ ok: false, message: '引擎桥没有连上' }))
+    expect(await failed.store.stop()).toEqual({ ok: false, message: '引擎桥没有连上' })
+    expect(failed.store.get().stop).toEqual({ status: 'failed', at: T0, message: '引擎桥没有连上' })
+  })
+
+  it('停止原因（#708）经服务交给引擎：去掉首尾空白，没填、只有空白的不带', async () => {
+    const reasons: (string | undefined)[] = []
+    const { store } = setup(async (reason) => {
+      reasons.push(reason)
+      return { ok: true }
+    })
+    await store.stop(' 交易锁 ')
+    await store.stop('   ')
+    await store.stop()
+    expect(reasons).toEqual(['交易锁', undefined, undefined])
+  })
+
+  it('服务没配引擎：停止不记成「未确认」', async () => {
+    const transport = createMemoryTransport((io) => {
+      const clock = { now: () => T0, every: () => () => {} }
+      return createChannelServer({
+        version: 'test',
+        role: 'ui',
+        clock,
+        replays: createReplayRegistry(clock),
+        sources: { list: () => [], subscribe: () => () => {} },
+        resolve: () => null,
+        ...io,
+      })
+    })
+    transport.connect()
+    const store = createEngineStore(transport.link, () => T0)
+    expect((await store.stop()).ok).toBe(false)
+    expect(store.get().stop).toEqual({ status: 'idle' })
+  })
+
+  it('见过引擎以后本机服务断了：停止算失败，不装作停了', async () => {
+    const { transport, store } = setup()
+    const unsubscribe = store.subscribe(() => {})
+    await transport.flush()
+    transport.drop()
+    const result = await store.stop()
+    expect(result.ok).toBe(false)
+    expect(store.get().stop.status).toBe('failed')
+    unsubscribe()
+  })
+})
+
+describe('describeEngine', () => {
+  const view = (patch: Partial<EngineView>): EngineView => ({
+    link: 'connected',
+    url: 'ws://127.0.0.1:47710',
+    snapshot: SNAPSHOT,
+    receivedAt: T0,
+    budgets: {},
+    ...patch,
+  })
+  const at = (v: EngineView | null, now = T0) => describeEngine({ view: v, stop: { status: 'idle' } }, now)
+
+  it('按连接、新鲜度、引擎状态、策略错误分档', () => {
+    expect(at(null).text).toBe('未连接')
+    expect(at(view({ link: 'off' })).text).toBe('未配置')
+    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, budgets: {} })).led).toBe('warn')
+    // 桥连不上：说人话，原始报错放 raw，不进 detail。
+    const refused = 'cannot reach the engine: connect ECONNREFUSED 127.0.0.1:47710'
+    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, budgets: {}, message: refused }))).toEqual({
+      led: 'warn',
+      text: '引擎没在运行',
+      detail: '先在本机启动引擎，本机服务会自己连上它',
+      raw: refused,
+    })
+    expect(at(view({}))).toMatchObject({ led: 'ok', text: '运行中' })
+    expect(at(view({}), T0 + 10_000)).toMatchObject({ led: 'warn', text: '没有回音' })
+    // 引擎还在 v1：不是通用的「等引擎」，明说协议不匹配和要升到哪一版
+    const mismatch = at({ ...view({}), snapshot: null, protocolMismatch: { engine: 1, required: 2 } })
+    expect(mismatch).toMatchObject({ led: 'danger', text: '协议不匹配' })
+    expect(mismatch.detail).toContain('v1')
+    expect(mismatch.detail).toContain('v2')
+    const stopped = { ...SNAPSHOT, engine: { ...SNAPSHOT.engine, state: 'stopped' } }
+    expect(at(view({ snapshot: stopped })).text).toBe('已停止')
+    // 引擎停了以后桥跟着关：仍说「已停止」，不说「没有回音」。
+    expect(at(view({ snapshot: stopped, link: 'connecting' }), T0 + 10_000).text).toBe('已停止')
+    // 常驻节点被面板停下：桥还在报，写出原因和怎么解除。
+    const halted = { ...SNAPSHOT, engine: { ...SNAPSHOT.engine, state: 'stopped', halted: '面板发来停止' } }
+    expect(at(view({ snapshot: halted }))).toMatchObject({
+      text: '已停止',
+      detail: '面板发来停止；确认后在本机跑 engine --resume 再重启节点',
+    })
+    const broken = { ...SNAPSHOT, strategies: [{ ...SNAPSHOT.strategies[0]!, errors: ['boom'] }] }
+    expect(at(view({ snapshot: broken }))).toMatchObject({ led: 'danger' })
+  })
+})

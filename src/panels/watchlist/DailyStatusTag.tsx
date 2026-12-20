@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { DailyEntry } from '../../connections/daily-prepare'
+import type { DailyEntry } from '../../connections/sources/daily-prepare'
 
 // 自选行上的缺日 K 标记（TSP W19 的「补齐中 / 待配置 / 待数据」）：放在品种名后面、不占列宽；悬停说原因，点一下重试。
 // 不加动效：自选是高频刷新的面（AGENTS.md 界面技能的取舍），「补齐中」靠字说，不靠转圈。

@@ -112,7 +112,7 @@ describe('e2e/impact.json', () => {
   // 浏览器测试只剩冒烟集（2026-11-17 用户定，#2135）：表里不再按模块分，动了源码、包、测试夹具或构建配置就跑整个冒烟集。
   it('动了源码或包：跑整个冒烟集；只动文档不跑', () => {
     const smoke = [...table['*smoke*']].sort(byName)
-    expect(selectE2e({ changed: ['src/shell/AgentRow.tsx'], table, specs: real }).files).toEqual(smoke)
+    expect(selectE2e({ changed: ['src/shell/agents/AgentRow.tsx'], table, specs: real }).files).toEqual(smoke)
     expect(selectE2e({ changed: ['packages/chart/src/index.ts'], table, specs: real }).files).toEqual(smoke)
     expect(selectE2e({ changed: ['docs/index.md'], table, specs: real }).files).toEqual([])
   })

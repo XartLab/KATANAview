@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 预加载脚本（沙箱里跑，只暴露这两个窄口子）：界面经 window.katanaDesktop 向主进程要本机服务的地址与 token，
-// 并在服务被重启时得到通知。形状跟前端 src/connections/local-service.ts 的 DesktopBridge 一致（两边不互相引入：
+// 并在服务被重启时得到通知。形状跟前端 src/connections/service/local-service.ts 的 DesktopBridge 一致（两边不互相引入：
 // 前端不进外壳的依赖图，外壳也不进前端的）。token 走 Electron 的 IPC，不进 URL、命令行参数、localStorage。
 
 import { contextBridge, ipcRenderer } from 'electron'

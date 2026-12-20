@@ -11,7 +11,7 @@ import {
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../i18n/test-locale'
-import { serviceSources } from '../connections/service-sources'
+import { serviceSources } from '../connections/sources/service-sources'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { listDatasets, readDataset } from './datasets'

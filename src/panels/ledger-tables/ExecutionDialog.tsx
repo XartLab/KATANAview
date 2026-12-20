@@ -2,11 +2,11 @@
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { MessageDescriptor } from '@lingui/core'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { lookupInstrument, useDirectory } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
+import { lookupInstrument, useDirectory } from '../../connections/sources/data-sources'
+import { sourceFor } from '../../connections/sources/sources'
 import {
   type InstrumentInput,
   type TradeInput,

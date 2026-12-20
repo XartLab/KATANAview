@@ -5,7 +5,7 @@ import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot
 import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { useMemo, useState } from 'react'
-import type { EngineStore } from '../../connections/engine'
+import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'

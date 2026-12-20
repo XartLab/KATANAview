@@ -11,7 +11,7 @@
 2026-11-24 读 main（536cf8f8）时，这三件事大半已经有现成的路：
 
 - **工具表只有一张。** `src/agent/ops.ts` 的 `OPS` 经 `gate.ts` 的 guard 执行；自带助手（#1915）的工具由 `src/agent/builtin-tools.ts` 从这张表生成（名字是路径用下划线连，`ledger_status`；参数是 `{ args: [...] }`）。
-- **服务把工具调用交给页面执行的通道已经有了。** 无人值守任务（#1915 第五刀）的模型循环在服务里跑，工具调用停在服务的待执行队列里（`packages/service/src/tasks/runs.ts`），页面的运行宿主（`src/connections/tasks.ts` 的 `startRunHost`）每秒取一次、经 guard 执行、交回结果。原因同这里：工作区、面板、台账的状态在页面里，服务没有。
+- **服务把工具调用交给页面执行的通道已经有了。** 无人值守任务（#1915 第五刀）的模型循环在服务里跑，工具调用停在服务的待执行队列里（`packages/service/src/tasks/runs.ts`），页面的运行宿主（`src/connections/sources/tasks.ts` 的 `startRunHost`）每秒取一次、经 guard 执行、交回结果。原因同这里：工作区、面板、台账的状态在页面里，服务没有。
 - **官方 MCP SDK 已经是服务的依赖**（`@modelcontextprotocol/sdk` 1.32.2，0054 引入）。
 
 参照（2026-11-24 读）：MCP 规范 2025-06-18 的 Streamable HTTP 传输（服务器「必须校验 Origin 头防 DNS 重绑定」、本机运行时「应只绑 127.0.0.1」，POST 可以直接回 `application/json`）；

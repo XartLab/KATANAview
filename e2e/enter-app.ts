@@ -19,15 +19,15 @@ export async function enterApp(page: Page) {
 
 /**
  * 个人偏好在存储里的键，同 src/workspace/store.ts 的 PREFS_STORAGE_KEY。那个模块引了 Lingui 的宏，Playwright 在 Node 里加载不了
- * （scripts/e2e-node-macros.test.ts），所以这里照写一份，由 src/shell/workspace-tour.test.ts 守着两边一样。
+ * （scripts/e2e-node-macros.test.ts），所以这里照写一份，由 src/shell/workspace/workspace-tour.test.ts 守着两边一样。
  */
 const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
-/** 工作区存档的键，同 src/workspace/model.ts 的 WORKSPACE_STORAGE_KEY（同样由 src/workspace/templates.test.ts 守着两边一样）。 */
+/** 工作区存档的键，同 src/workspace/model.ts 的 WORKSPACE_STORAGE_KEY（同样由 src/workspace/templates/templates.test.ts 守着两边一样）。 */
 const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
 
 /**
  * 旧的交易布局首屏（图表、自选、品种详情、右下一格叠着市场深度 / 仓位 / 订单 / 账户）的存档。新用户的首屏现在是「监控」（#2355），
- * 而绝大多数用例要的是图表加自选加盘口梯：它们照旧从这份存档起，不在每个用例里重搭布局。存档由 src/workspace/templates.test.ts 守着：
+ * 而绝大多数用例要的是图表加自选加盘口梯：它们照旧从这份存档起，不在每个用例里重搭布局。存档由 src/workspace/templates/templates.test.ts 守着：
  * 版本变了它读不回来、测试会红，重新生成即可（说明在那条测试里）。
  */
 const TRADING_DESK_ARCHIVE = readFileSync(join(import.meta.dirname, 'fixtures', 'trading-desk-archive.json'), 'utf8')

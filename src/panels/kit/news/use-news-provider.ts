@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
-import { openSourceIds } from '../../../connections/connection'
-import { useServiceSources } from '../../../connections/data-sources'
-import { datasetProvider, type DatasetProvider } from '../../../connections/sources'
+import { openSourceIds } from '../../../connections/connect/connection'
+import { useServiceSources } from '../../../connections/sources/data-sources'
+import { datasetProvider, type DatasetProvider } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
 
 /**

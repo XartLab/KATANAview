@@ -2,15 +2,15 @@
 import { textOf } from '../i18n/text'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
-import { loadDirectory } from '../connections/data-sources'
-import { createAliceClient } from '../connections/alice'
-import { serviceSources } from '../connections/service-sources'
-import { simInfo } from '../connections/test-service'
+import { loadDirectory } from '../connections/sources/data-sources'
+import { createAliceClient } from '../connections/agent/alice'
+import { serviceSources } from '../connections/sources/service-sources'
+import { simInfo } from '../connections/service/test-service'
 import { log } from '../logging/log'
-import { PanelBoundary } from './PanelBoundary'
+import { PanelBoundary } from './pane/PanelBoundary'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
-import { withServiceConnections } from './test-connections'
+import { withServiceConnections } from './monitors/test-connections'
 
 // 日志要记的每一类事（#235）：触发这件事，日志里多一行，来源、级别对。
 

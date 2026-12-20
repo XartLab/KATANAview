@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Info, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { providerName, type Connection } from '../../../connections/connection'
+import { providerName, type Connection } from '../../../connections/connect/connection'
 import {
   connectDetected,
   detectedStore,
@@ -13,8 +13,8 @@ import {
   requestDetected,
   suggestionFor,
   type Suggestion,
-} from '../../../connections/detected'
-import { localService } from '../../../connections/local-service'
+} from '../../../connections/sources/detected'
+import { localService } from '../../../connections/service/local-service'
 import { gentle } from '../../../styles/motion'
 import { Button } from '../../../ui/Button'
 import { IconButton, iconButtonClass } from '../../../ui/IconButton'

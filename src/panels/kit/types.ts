@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Drawing } from '@katanaview/chart'
 import type { ComponentType, ReactNode } from 'react'
-import type { ReplaySave } from '../../connections/replay'
+import type { ReplaySave } from '../../connections/sources/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'

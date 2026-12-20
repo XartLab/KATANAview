@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import type { Datafeed } from '@katanaview/chart'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
@@ -11,9 +11,9 @@ import {
   useDirectory,
   useServiceSources,
   type DirectoryState,
-} from '../../../connections/data-sources'
-import { serviceSources } from '../../../connections/service-sources'
-import { sourceFor, type DataSource } from '../../../connections/sources'
+} from '../../../connections/sources/data-sources'
+import { serviceSources } from '../../../connections/sources/service-sources'
+import { sourceFor, type DataSource } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
 
 // 看一个品种的面板（图表、市场深度、成交带……）共用：品种 → 已连接的数据源 → 品种目录里的那一条，都有了才取数据、订阅。

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import {
   currentReplay,
   nextSession,
@@ -16,8 +16,8 @@ import {
   type ReplaySave,
   type ReplayScope,
   type ReplayTemplate,
-} from '../../../connections/replay'
-import { canReplaySource, sourceFor } from '../../../connections/sources'
+} from '../../../connections/sources/replay'
+import { canReplaySource, sourceFor } from '../../../connections/sources/sources'
 import { resolveSettings } from '../../kit/config'
 import type { HostWorkspaces, PanelHost } from '../../kit/host'
 import type { PanelContext, Settings } from '../../kit/types'

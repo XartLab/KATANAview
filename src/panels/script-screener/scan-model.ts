@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertCondition } from '@katanaview/alerts'
 import { t } from '@lingui/core/macro'
-import type { ScanRow } from '../../connections/research'
+import type { ScanRow } from '../../connections/sources/research'
 
 // 脚本扫描的条件（M3，#1993；照 TradingView Pine Screener 的过滤胶囊：每个输出一个，运算符 Above / Below / Crosses，比较对象是数值或另一个输出，
 // 主会话 2026-11-15 在 tradingview.com/pine-screener/ 实测的描述，见 #1993 评论）。服务交回每个品种最后两根的输出，条件在这里判。纯函数。

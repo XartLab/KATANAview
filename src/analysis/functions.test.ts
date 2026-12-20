@@ -13,7 +13,7 @@ import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dat
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { DataSource } from '../connections/sources'
+import type { DataSource } from '../connections/sources/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'

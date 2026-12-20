@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
-import type { FreshSource } from '../connections/freshness'
+import type { FreshSource } from '../connections/sources/freshness'
 import type { Problem } from '../i18n/problem'
 
 // 「现在在取什么」的登记表（#1234）：query 开始取数时报一声（数据集名、来源连接名），取完就撤；

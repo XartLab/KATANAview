@@ -82,7 +82,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - **扩展包装载层**（[`packages/service/src/packs/`](packages/service/src/packs)，[决策记录 0052](docs/architecture/adr/0052-extension-packs-format-and-loader.md)）：
   `install-spec.ts` 搬自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 `packages/boot/plugin-manager/src/install-spec.ts`（commit `39163dd30f703a79079e2d2446545cff3c453738`，2026-11-15 读，MIT，Copyright (c) 2026 DeepSeek），只留安装写法的解析并改成中文报错；
   安装、卸载、profile、补丁文件、`--dump` 的做法照该仓库的 plugin-manager 与 app-boot，代码为自写。
-  前端 [`src/connections/pack-install-input.ts`](src/connections/pack-install-input.ts) 搬自同仓库的 `packages/client/ui-plugin-manager/src/client/sanitize-install-input.ts`（同一 commit，2026-11-15 读，MIT），英文注释译成中文并加本地路径识别；「设置 › 扩展」页的列表到详情、装前确认权限的交互照该仓库的插件管理界面，代码为自写、外观用我们自己的组件。
+  前端 [`src/connections/service/pack-install-input.ts`](src/connections/service/pack-install-input.ts) 搬自同仓库的 `packages/client/ui-plugin-manager/src/client/sanitize-install-input.ts`（同一 commit，2026-11-15 读，MIT），英文注释译成中文并加本地路径识别；「设置 › 扩展」页的列表到详情、装前确认权限的交互照该仓库的插件管理界面，代码为自写、外观用我们自己的组件。
   生命周期用 npm 包 `cordis` 4.0.0-rc.12（[cordiverse/cordis](https://github.com/cordiverse/cordis)，MIT，Copyright (c) 2021-present Shigma）及其依赖 `cosmokit`（MIT）与 `@standard-schema/spec`（MIT），经 npm 引入、未收录源码。
   两处 MIT 许可证文本同下：
 
@@ -186,7 +186,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 本机服务包（`packages/service`）的自带对话后端（#1915）依赖 `@tanstack/ai`、`@tanstack/ai-anthropic`、`@tanstack/ai-ollama`（均为 MIT，TanStack；2026-11-14 读自 npm，版本 1.0.1 / 1.0.0 / 1.0.1，发布日在 2026-10-22 至 10-29），只在服务进程里用，不进前端。模型凭据库（#1915）另依赖 `@tanstack/ai-openai`（MIT，TanStack；2026-11-14 读自 npm，版本 1.0.1，发布于 2026-10-29），用于 OpenAI 兼容接口（Chat Completions 与 Responses，可带自定义 baseURL）。
 
-模型凭据库的供应商预设与凭据结构、凭据界面的结构移植自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/ai-providers/preset-catalog.ts`、`src/core/config.ts` 的凭据结构、`src/core/credential-inference.ts`、`ui/src/pages/AIProviderPage.tsx` 与 `ui/src/components/credentials/CredentialModal.tsx`。落在 `packages/service/src/chat/presets.ts`、`credentials.ts` 与 `src/shell/BuiltinCredentials.tsx`，文件头写明出处。
+模型凭据库的供应商预设与凭据结构、凭据界面的结构移植自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/ai-providers/preset-catalog.ts`、`src/core/config.ts` 的凭据结构、`src/core/credential-inference.ts`、`ui/src/pages/AIProviderPage.tsx` 与 `ui/src/components/credentials/CredentialModal.tsx`。落在 `packages/service/src/chat/presets.ts`、`credentials.ts` 与 `src/shell/settings/BuiltinCredentials.tsx`，文件头写明出处。
 
 收件箱（#1915 第四刀）的存储与接口形状移植自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/core/inbox-store.ts`（定稿的 Markdown 条目、已读状态单独存、按 before 翻页、未读数）与 `src/webui/routes/inbox.ts`（接口）；收件箱面板的信息架构（列表、未读点、出处跳回会话）参照它的 `ui/src/pages/InboxPage.tsx` 与 `components/InboxSidebar.tsx`，界面是我们自己写的。落在 `packages/service/src/inbox/store.ts`、`route.ts` 与 `src/panels/inbox/`，文件头写明出处。
 

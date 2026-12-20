@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import { agentKey } from '../connections/agent-permissions'
+import { agentKey } from '../connections/agent/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { activateLocale } from '../i18n/i18n'
 import {

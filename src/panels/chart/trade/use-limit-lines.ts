@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import type { ChartApi } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { useLiveQuotes } from '../../../connections/data-sources'
+import { useLiveQuotes } from '../../../connections/sources/data-sources'
 import { useThemeRevision } from '../../../styles/appearance'
 import { usePanelHost } from '../../kit/host'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'

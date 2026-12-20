@@ -5,8 +5,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Bookmark, CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useReplay } from '../../../connections/data-sources'
-import { caughtUp, replayFollows, replayStep, replayTime, setReplay } from '../../../connections/replay'
+import { useReplay } from '../../../connections/sources/data-sources'
+import { caughtUp, replayFollows, replayStep, replayTime, setReplay } from '../../../connections/sources/replay'
 import { hotkeyText } from '../../../hotkeys/match'
 import { Button } from '../../../ui/Button'
 import { IconButton } from '../../../ui/IconButton'
@@ -38,7 +38,7 @@ import {
   stepOptions,
   togglePlay,
 } from './replay-session'
-import { REPLAY_SPEEDS } from '../../../connections/replay'
+import { REPLAY_SPEEDS } from '../../../connections/sources/replay'
 
 // 回放控制条（#251，照 TradingView 图表底部的回放控制条，2026-10-11 读自帮助中心 support/solutions/43000712747）：
 // 选起点（点一根 K 线、选日期、随机 K 线）；回放中有播放 / 暂停、前进一根、速度、回放周期、跳回实时、关闭。

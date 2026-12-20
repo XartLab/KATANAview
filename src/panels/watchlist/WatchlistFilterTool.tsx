@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useDirectory } from '../../connections/data-sources'
+import { useDirectory } from '../../connections/sources/data-sources'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import type { PanelContext } from '../kit/types'

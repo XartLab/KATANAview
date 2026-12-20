@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { loadSimDirectory } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
-import type { DirectoryState } from '../../../connections/data-sources'
-import { createServiceSources } from '../../../connections/service-sources'
-import { simWire } from '../../../connections/test-service'
+import type { DirectoryState } from '../../../connections/sources/data-sources'
+import { createServiceSources } from '../../../connections/sources/service-sources'
+import { simWire } from '../../../connections/service/test-service'
 import { resolveSymbol } from './resolve-symbol'
 
 const wire = simWire()

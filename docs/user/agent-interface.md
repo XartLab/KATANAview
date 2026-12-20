@@ -4,7 +4,7 @@
 
 ## 连接与权限
 
-用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connection-view.ts`）。
+用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connect/connection-view.ts`）。
 怎么连写在应用自己提供的说明文件 `public/llms.txt` 里（英文，给 Agent 读）：`window.katana.connect(...)`、`kind` 与 `name`、`describe()`、权限怎么来、只能给建议不能下单。改接口时一起改它。
 文件的路径与格式照 [llms.txt 约定](https://llmstxt.org/)（根路径下的 Markdown；2026-10-18 页面没读到，凭已知约定，待核对）。连上来之后窗口里的「正在等待你的 Agent」换成「xxx 已连上」。
 

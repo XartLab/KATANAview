@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import type { Quote24h } from '@katanaview/market/instruments'
-import { useDirectory, useLiveQuotes } from '../../../connections/data-sources'
-import { sourceFor } from '../../../connections/sources'
+import { useDirectory, useLiveQuotes } from '../../../connections/sources/data-sources'
+import { sourceFor } from '../../../connections/sources/sources'
 import { usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { rescaledPrices } from '../appearance/adjust-mode'

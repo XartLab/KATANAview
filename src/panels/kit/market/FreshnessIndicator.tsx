@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { now as clockNow } from '../../../connections/clock'
-import { datasetName } from '../../../connections/dataset-names'
-import { ageLabel } from '../../../connections/feed-health'
+import { datasetName } from '../../../connections/sources/dataset-names'
+import { ageLabel } from '../../../connections/sources/feed-health'
 import {
   freshnessByDataset,
   freshnessLabel,
   freshnessNow,
   type Freshness,
   type FreshSource,
-} from '../../../connections/freshness'
+} from '../../../connections/sources/freshness'
 import { renderProblem } from '../../../i18n/problem'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'

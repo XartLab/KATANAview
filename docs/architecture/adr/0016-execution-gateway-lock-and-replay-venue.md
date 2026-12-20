@@ -16,7 +16,7 @@
 - 新目录 `src/execution/`，在 `ledger/` 之上、`analysis/` 之下，只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包（规则 `app-execution-below-analysis`）。
   工作区、Agent、外壳可以依赖它。
 - `matching.ts` 是纯函数的撮合；`replay-venue.ts` 是回放场所（挂单、括号单、回放结束时过期）；`gateway.ts` 是对外的唯一入口；
-  `ReplayPort` 是回放那一头的接口（当前回放、订阅、取逐笔）。原实现名 `appReplayPort()` 已随架构迁移；当前前端回放数据源由 `src/connections/sources.ts` 的 `replaySourceFor(session, ref)` 提供，服务端接口位于 `packages/service/src/trading/venues.ts`，
+  `ReplayPort` 是回放那一头的接口（当前回放、订阅、取逐笔）。原实现名 `appReplayPort()` 已随架构迁移；当前前端回放数据源由 `src/connections/sources/sources.ts` 的 `replaySourceFor(session, ref)` 提供，服务端接口位于 `packages/service/src/trading/venues.ts`，
   测试用 `test-port.ts` 的假端口。场所只认接口，不认回放的界面与时钟（#251 在改它们）。
 - **场所只有 Gateway 能引入**（规则 `execution-venues-only-via-gateway`）。`single-entrance.test.ts` 再扫源码：谁占了台账的适配器写入口、
   谁拼了 `adapter:`、谁发 `order.update`，都只能是 Gateway。
@@ -46,7 +46,7 @@
 
 - 每个账户绑一个场所：来源 `replay` 的账户绑回放场所，账户的 `external` 是 `{ provider: 'replay', ref: '<页面标识>:<回放场次>' }`。
   手工、导入账户不能下单；`live` 账户现在没有场所，也拒。请求里写的 `venue` 跟账户绑的对不上就拒；来源是回放但绑的是别的提供方也拒。
-- **撮合用哪一路成交（#256 的行情回放合进来后核对过）：** 前端当前从 `src/connections/sources.ts` 的 `replaySourceFor(session, ref)` 取得「现在这一段回放」的数据源；原来的 `replaySource(session, via)` 已随架构迁移。服务端回放接口见 `packages/service/src/trading/venues.ts`。回放时刻读 `replayTime`（离散的步，暂停时不走）。
+- **撮合用哪一路成交（#256 的行情回放合进来后核对过）：** 前端当前从 `src/connections/sources/sources.ts` 的 `replaySourceFor(session, ref)` 取得「现在这一段回放」的数据源；原来的 `replaySource(session, via)` 已随架构迁移。服务端回放接口见 `packages/service/src/trading/venues.ts`。回放时刻读 `replayTime`（离散的步，暂停时不走）。
   回放数据源是按回放段编号建的，一段回放一个，**与回放范围无关**：「全部图表」时所有图都用它；「单图」时只有发起的那张图换成它，别的面板仍是实时，
   但回放账户撮合用的仍是这一段回放自己的数据源（也就是发起那张图看到的那一路），不会用实时成交。所以单图回放里，账户的成交与发起的图一致，与别的实时面板不一致。
   浏览器测试两种范围都跑。回放换了起点、退出再开都换一段，旧账户随之不能再下单。

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
-import { credentialsClient, type CredentialRow } from '../../connections/builtin-credentials'
-import { getBuiltinToolHost } from '../../connections/builtin-chat'
-import { tasksClient, type Task } from '../../connections/tasks'
+import { credentialsClient, type CredentialRow } from '../../connections/connect/builtin-credentials'
+import { getBuiltinToolHost } from '../../connections/agent/builtin-chat'
+import { tasksClient, type Task } from '../../connections/sources/tasks'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'

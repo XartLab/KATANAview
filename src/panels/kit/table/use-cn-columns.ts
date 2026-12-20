@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../../connections/connection'
+import { openSourceIds } from '../../../connections/connect/connection'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { useServiceSources } from '../../../connections/data-sources'
-import { datasetProvider, knownDataset } from '../../../connections/sources'
+import { useServiceSources } from '../../../connections/sources/data-sources'
+import { datasetProvider, knownDataset } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
 import type { CnFields } from '../symbol/watchlist-model'
 import { cnFieldsOf, type CnNeeds } from './cn-columns'

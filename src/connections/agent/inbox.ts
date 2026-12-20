@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { sharedEndpoint } from './builtin-chat'
+import type { ServiceEndpoint } from '../service/local-service'
+
+// KATANA 自己的收件箱（#1915 第四刀）：条目存在本机服务里（packages/service/src/inbox/，接口形状见 route.ts 的文件头；
+// 服务的包不进前端依赖图，响应的形状在这里自己校验）。已读状态记在服务这一边，不写回任何来源。
+// 概念照 OpenAlice 的收件箱（TraderAlice/OpenAlice 89f6eed 的 src/core/inbox-store.ts，AGPL-3.0，2026-11-14 读取）：
+// 一条是发布时定稿的 Markdown 报告；出处分 interactive（有人看着的会话，能跳回去）、headless（无人值守的运行）、manual；按 before 往旧翻页，带未读数。
+// 来源可插拔：来源是一个 id 加一个往收件箱发的函数（InboxSource）；服务自己的任务（仓库回补）在服务里直接发，其余来源在页面里发：
+// OpenAlice 的收件箱（inbox-alice.ts）、价格告警（main.tsx 的 onFire）。无人值守的运行（第五刀）与回放 / 回测跑完（还没有这件事）接同一个口。
+
+export type InboxOrigin = {
+  kind: 'interactive' | 'headless' | 'manual'
+  sessionId?: string
+  workspaceId?: string
+  runId?: string
+}
+
+export type InboxEntry = {
+  id: string
+  ts: number
+  source: string
+  title?: string
+  body: string
+  files: readonly string[]
+  readAt: number | null
+  origin: InboxOrigin
+}
+
+export type InboxInput = {
+  source: string
+  title?: string
+  body: string
+  files?: readonly string[]
+  origin?: InboxOrigin
+  /** 同来源同 key 只收一次。 */
+  key?: string
+  /** 条目的时间（毫秒）；不给是现在。 */
+  ts?: number
+}
+
+export type InboxSourceCount = { source: string; count: number; unread: number }
+export type InboxPage = {
+  entries: readonly InboxEntry[]
+  hasMore: boolean
+  unreadCount: number
+  sources: readonly InboxSourceCount[]
+}
+
+/** 来源：往收件箱发条目的东西。start 开始发（返回停止函数）；publish 是 InboxClient.publish。第五刀的无人值守运行、以后的回放 / 回测跑完照这个形状接。 */
+export type InboxSource = {
+  id: string
+  start(publish: (input: InboxInput) => Promise<boolean>): () => void
+}
+
+/** 内置来源的 id：界面的筛选条与标签按它认。 */
+export const SOURCE_OPENALICE = 'openalice'
+export const SOURCE_SERVICE = 'service'
+export const SOURCE_ALERTS = 'alerts'
+/** A 股盘中异动（涨停、炸板、回封、快速拉升、板块异动，#2236）；本机服务写，同 packages/service/src/watch/cn-watch.ts 的 CN_WATCH_SOURCE。 */
+export const SOURCE_CN_WATCH = 'cn-watch'
+/** 无人值守任务（#1915 第五刀）的报告。 */
+export const SOURCE_TASKS = 'tasks'
+
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const nonEmpty = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
+
+/** 一条：id、ts、source、body 缺一个就不认（不编）。 */
+export function parseEntry(value: unknown): InboxEntry | null {
+  if (!isRecord(value)) return null
+  const id = nonEmpty(value.id)
+  const source = nonEmpty(value.source)
+  if (!id || !source || typeof value.ts !== 'number' || typeof value.body !== 'string') return null
+  const origin = isRecord(value.origin) ? value.origin : {}
+  const kind = origin.kind === 'interactive' || origin.kind === 'headless' ? origin.kind : 'manual'
+  const title = nonEmpty(value.title)
+  const sessionId = nonEmpty(origin.sessionId)
+  const workspaceId = nonEmpty(origin.workspaceId)
+  const runId = nonEmpty(origin.runId)
+  return {
+    id,
+    ts: value.ts,
+    source,
+    ...(title ? { title } : {}),
+    body: value.body,
+    files: Array.isArray(value.files) ? value.files.filter((file): file is string => typeof file === 'string') : [],
+    readAt: typeof value.readAt === 'number' ? value.readAt : null,
+    origin: {
+      kind,
+      ...(sessionId ? { sessionId } : {}),
+      ...(workspaceId ? { workspaceId } : {}),
+      ...(runId ? { runId } : {}),
+    },
+  }
+}
+
+export function parsePage(value: unknown): InboxPage | null {
+  if (!isRecord(value) || !Array.isArray(value.entries) || typeof value.unreadCount !== 'number') return null
+  return {
+    entries: value.entries.flatMap((entry) => parseEntry(entry) ?? []),
+    hasMore: value.hasMore === true,
+    unreadCount: value.unreadCount,
+    sources: Array.isArray(value.sources)
+      ? value.sources.flatMap((row) =>
+          isRecord(row) && typeof row.source === 'string' && typeof row.count === 'number'
+            ? [{ source: row.source, count: row.count, unread: typeof row.unread === 'number' ? row.unread : 0 }]
+            : [],
+        )
+      : [],
+  }
+}
+
+export function createInboxClient(
+  endpoint: () => Promise<ServiceEndpoint | null> = sharedEndpoint,
+  fetchImpl: Fetch = (input, init) => fetch(input, init),
+) {
+  const call = async (path: string, init: RequestInit = {}): Promise<Response | null> => {
+    const at = await endpoint()
+    if (!at) return null
+    try {
+      return await fetchImpl(`${at.url}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${at.token}`,
+          ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+      })
+    } catch {
+      return null
+    }
+  }
+  const post = (path: string, body?: unknown) =>
+    call(path, { method: 'POST', body: JSON.stringify(body ?? {}) }).then((res) => res?.ok === true)
+  return {
+    /** 读不到（没连服务、服务不是这一版）是 null。 */
+    async list(options: { limit?: number; before?: string; source?: string } = {}): Promise<InboxPage | null> {
+      const query = new URLSearchParams()
+      if (options.limit !== undefined) query.set('limit', String(options.limit))
+      if (options.before) query.set('before', options.before)
+      if (options.source) query.set('source', options.source)
+      const res = await call(`/inbox?${query}`)
+      return res?.ok ? parsePage(await res.json().catch(() => null)) : null
+    },
+    /** 发一条；没发成（没连服务）是 false。 */
+    publish: (input: InboxInput): Promise<boolean> => post('/inbox', input),
+    markRead: (id: string): Promise<boolean> => post(`/inbox/${encodeURIComponent(id)}/read`),
+    markUnread: (id: string): Promise<boolean> => post(`/inbox/${encodeURIComponent(id)}/unread`),
+    markAllRead: (source?: string): Promise<boolean> => post('/inbox/read-all', source ? { source } : {}),
+  }
+}
+
+export const inboxClient = createInboxClient()

@@ -227,7 +227,7 @@
 代价：用户可见 / 低钱；把握：6
 
 ### T12 价格告警：监控侧运行状态（last、held、trail）在源切换 / 重连时被重置
-位置：`packages/alerts/src/judge.ts:63-101`、`:73`、`src/workspace/alert-monitor.ts:50-88`
+位置：`packages/alerts/src/judge.ts:63-101`、`:73`、`src/workspace/monitors/alert-monitor.ts:50-88`
 问题：数据源切换 / 重连时旧 Watch 被丢弃，新 Watch 的 `held` 空，已成立的状态类告警（repeat=every）下一笔被当作「由不成立变成立」再触发一次，事件类（上穿）失去 `last`，可能漏掉重连间隔中的穿越。
 没有的守卫/测试：无源切换 / 重连 / 时钟偏差用例。
 代价：用户可见（漏报 / 重复报）；把握：6
@@ -318,19 +318,19 @@
 代价：用户看到的 / 数据；把握：6（其中 `serve.ts:715` 同步触发 `fail`/`end` 时上游订阅泄漏一条 3，理论路径）
 
 ### C9 连接列表同步（connection-sync）：串行队列 + 计数器，没有超时
-位置：`src/workspace/connection-sync.ts:34-139`，`connection-registry.ts:47-75`
+位置：`src/workspace/monitors/connection-sync.ts:34-139`，`connection-registry.ts:47-75`
 问题：`call()` 的 `fetch` 不带 signal。序列：一个请求挂住 → `queue` 后面全排着、`pending` 永远大于 0 → `refresh()` 直接返回，连接窗不再与服务对账。
 没有的守卫/测试：`connection-sync.test.ts` 三条，没有挂起、交错 refresh。
 代价：用户看到的 / 数据；把握：6
 
 ### C10 本机服务有两套连没连上的判断，一次健康检查失败就清空连接列表
-位置：`src/connections/local-service.ts:183-219`，`src/workspace/connection-sync.ts:118-126`
+位置：`src/connections/service/local-service.ts:183-219`，`src/workspace/monitors/connection-sync.ts:118-126`
 问题：健康检查超时 2 秒、任何一次失败立刻 `disconnected`。序列：服务（单线程 Node）一次检查超时 → `onService` 清空连接列表并撤掉发送口 → 面板退回空态，而 WebSocket 链路仍是 `up` → 3 秒后列表又回来。
 没有的守卫/测试：`local-service.test.ts` 没有「单次失败后下一次成功」的闪断。
 代价：用户看到的；把握：6
 
 ### C11 自定义数据源对账：服务返回空清单就删用户的连接行
-位置：`src/shell/use-custom-sources.ts:49-57`，`packages/service/src/exchanges/custom/sources.ts:116-139`
+位置：`src/shell/connections/use-custom-sources.ts:49-57`，`packages/service/src/exchanges/custom/sources.ts:116-139`
 问题：`custom.list()` 在 `load()` 完成前是空的，无「加载中」标志。序列：前端拿到空 / 不全的清单 → 对服务里没有的 `connectionAction({type:'remove'})` → `DELETE /connection-list/<id>` 写进 `connections.json` → 下次启动补回的新行是新随机 id。
 没有的守卫/测试：`custom-sources.test.ts` 没有「服务清单暂时为空」。
 代价：数据（连接设置丢失）；把握：5
@@ -348,7 +348,7 @@
 代价：只是用户看到的（轻微）；把握：6
 
 ### C14 品种目录加载器：重入保护直接丢请求，没有超时
-位置：`src/connections/data-sources.ts:104-143`（`:108`），`remote.ts:43-82`
+位置：`src/connections/sources/data-sources.ts:104-143`（`:108`），`remote.ts:43-82`
 问题：`directory.status === 'loading' || directory.refreshing` 时新请求直接丢弃。序列：连接 A 连上，`loadDirectory([A])` 在途 → 用户连上 B，`loadDirectory([A,B])` 被丢弃 → 在途那次以旧 `ids=[A]` 发布 → B 的品种不进搜索；`request()` 无超时，REST 挂起则一直 `loading`。
 没有的守卫/测试：`data-sources.test.ts` 没有「加载中集合变化」。
 代价：用户看到的；把握：5
@@ -413,7 +413,7 @@
 代价：数据（整个交易台账被重置而没有备份）；把握：8
 
 ### W8 存档状态 `archiveStatus`（saved / unsaved / invalid）：两种坏状态几乎看不见
-位置：`src/workspace/store.ts:439-453`、`src/shell/MainMenu.tsx:66-73`
+位置：`src/workspace/store.ts:439-453`、`src/shell/menus/MainMenu.tsx:66-73`
 问题：`unsaved`（`localStorage` 写满或被禁）在界面上没有任何指示，继续编辑后关页面全部丢；`invalid` 时只有主菜单图标上的小红点，且 `commit` 在 invalid 时直接 `setState` 不 persist（:443-446），关页面就没了。
 没有的守卫/测试：没有测试覆盖 unsaved 的界面呈现。
 代价：数据（布局、面板配置）；把握：8
@@ -425,7 +425,7 @@
 代价：钱（下到另一个账户里，可能分别是 OKX 模拟盘和 QMT）；把握：6
 
 ### W10 价格告警：`active` 同时代表"已布防"和"正在被盯"
-位置：`src/workspace/alert-monitor.ts:60-92`、`:94-103`
+位置：`src/workspace/monitors/alert-monitor.ts:60-92`、`:94-103`
 问题：数据源没连接，或 `liveSourceFor` 返回 null（:78-79），或 `subscribeTrades` 抛异常被 `catch {}` 吞掉（:94-97），这个品种就不被盯，但告警界面上仍是 `active`，没有"未盯上"的标记。
 没有的守卫/测试：没有"断开后告警仍显示生效"的断言。
 代价：用户看到的（漏报警），间接是钱；把握：6
@@ -443,19 +443,19 @@
 代价：用户看到的（对话卡住、重复会话）；把握：6
 
 ### W13 连接列表同步（connection-sync.ts）：六个变量
-位置：`src/workspace/connection-sync.ts:50-142`
+位置：`src/workspace/monitors/connection-sync.ts:50-142`
 问题：重连时 `refresh()` 在 `pending > 0` 时直接 return（:107），`controller.setConnectionSender(send)` 只在 `refresh` 里调；断线时在途请求失败，`finish` 之后不重设 sender。界面显示已连上，连接窗动作回"没有连上本机服务"，直到下一次窗口 focus。
 没有的守卫/测试：没有"在途时断线重连"。
 代价：用户看到的；把握：5（读 `refresh` 的早退推出的，没有按序列复现）
 
 ### W14 面板拖拽停靠（WorkspaceCanvas）
-位置：`src/workspace/WorkspaceCanvas.tsx:413-482`
+位置：`src/workspace/pane/WorkspaceCanvas.tsx:413-482`
 问题：`suppressClick.current = true` 在 `pointerup` 时拖动过就置位（:454），预期紧跟的 click 清掉它（:477-479）；停靠把源格子合并掉时 DOM 被卸载，click 可能不发，标志留着吞掉下一次点击（**未在浏览器里验证**，推断）。`useCloseConfirm` 的 `run` 闭包捕获点击时的 `index`（:348-354），确认框期间布局被改，则关掉同一索引上的另一个面板。
 没有的守卫/测试：未发现覆盖停靠后第一次点击的测试。
 代价：用户看到的，可能关错面板（面板配置丢失）；把握：5
 
 ### W15 关工作区标签后的路由：不先抢锁就改路由
-位置：`src/shell/App.tsx:149-157`、`src/shell/my-stuff.ts:130-165`
+位置：`src/shell/App.tsx:149-157`、`src/shell/workspace/my-stuff.ts:130-165`
 问题：关当前标签时 `removeWorkspace` 先把 `activeWorkspaceId` 指向邻居，再 `navigate`，由路由 `beforeLoad` 去 `claimWorkspace`。邻居在另一个窗口开着时，当前窗口落到"这个工作区已在另一个窗口打开"页面；`my-stuff.ts` 已有先 claim 的版本。
 没有的守卫/测试：没有"关当前标签、邻居被别的窗口占着"。
 代价：用户看到的；把握：7
@@ -505,7 +505,7 @@
 代价：用户看到的（吞一击、多出不想要的图形）；把握：a 7；b 5
 
 ### R6 回放：模式/时钟/会话/回放账户/服务端时钟五处手工同步
-位置：src/connections/service-sources.ts:203-226（:216-218）；src/panels/chart/replay/replay-session.ts:101-122
+位置：src/connections/sources/service-sources.ts:203-226（:216-218）；src/panels/chart/replay/replay-session.ts:101-122
 问题：a. syncReplay 的 `.catch` 只把 sent 置 null，一次瞬时失败后浏览器与服务各走各的时钟，直到用户下次点播放/暂停。b. jumpToRealtime 里 `void finishReplayAccount()` 不等就 setReplay(null)/setMode(null)，结束失败时账户留在「回放中」而时钟已没了；exitReplay 不碰账户，我没找到观察者，待核对 src/execution 与 panels/replay-trading。
 没有的守卫/测试：没读到服务同步失败、jumpToRealtime 失败的测试。
 代价：数据（回放账户撮合时钟与图错位；模拟账户，不是真钱）+ 用户看到的；把握：a 7；b 5

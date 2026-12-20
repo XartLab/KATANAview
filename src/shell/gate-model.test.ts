@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import type { LocalServiceState } from '../connections/local-service'
-import type { ServiceLinkState } from '../connections/service-link'
+import type { LocalServiceState } from '../connections/service/local-service'
+import type { ServiceLinkState } from '../connections/service/service-link'
 import { activateLocale } from '../i18n/i18n'
 import type { ConsoleWorkspace } from '../workspace/model'
 import {

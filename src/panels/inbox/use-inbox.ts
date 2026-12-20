@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState } from 'react'
-import { CHAT_IDLE_MS, CHAT_RETRY_MS } from '../../connections/chat-backend'
-import { inboxClient, type InboxEntry, type InboxPage } from '../../connections/inbox'
+import { CHAT_IDLE_MS, CHAT_RETRY_MS } from '../../connections/agent/chat-backend'
+import { inboxClient, type InboxEntry, type InboxPage } from '../../connections/agent/inbox'
 import { mergePages } from './inbox-view'
 
 // 收件箱的实况：照对话面板的节奏拉第一页（闲时 1.5 秒，出错 3 秒后再试），不另造推送；更旧的页点「更多」才取（before 翻页）。

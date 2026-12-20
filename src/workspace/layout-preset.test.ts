@@ -12,7 +12,7 @@ import {
   type WorkspaceLayout,
   type WorkspaceState,
 } from './model'
-import { createPresetTree, splitLeaves } from './split-tree'
+import { createPresetTree, splitLeaves } from './pane/split-tree'
 
 // 套用多图排列预设与 Tab / Shift+Tab 切当前图（#706）。
 
