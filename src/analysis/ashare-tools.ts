@@ -2220,7 +2220,8 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-sentiment-history',
     () => t`情绪走势`,
-    () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
+    () =>
+      t`逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因`,
     cnSentimentHistory,
   ),
   tool(

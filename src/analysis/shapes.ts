@@ -62,6 +62,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Financials: ['table'],
   // 封板盘口（#2768）：只认 cn.seals 的列，同上不进「换个画法」的候选。
   SealBook: ['table'],
+  // 情绪走势（#2703）：逐日序列加某天的明细两张表、叠指数日 K，同上不进「换个画法」的候选。
+  EmotionCurves: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

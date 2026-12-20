@@ -49,6 +49,7 @@ import {
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
+  CN_EMOTION_STOCKS,
   CN_SENTIMENT_HISTORY,
 } from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
@@ -77,6 +78,8 @@ import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPacka
 import {
   buildMatrix,
   dayBarsSpecs,
+  emotionAt,
+  emotionStocksTable,
   endIndex,
   limitStates,
   limitStatsAt,
@@ -86,8 +89,9 @@ import {
   RPS_WINDOWS,
   rpsTable,
   type Matrix,
+  type Series,
 } from './day-bars-calc.ts'
-import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
@@ -519,15 +523,24 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
           return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
         },
-        (series) => {
-          const instrument = instrumentOf(series.ref, series.name)
-          const last = matrix.calendar.at(-1)
-          return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
-        },
+        noLimitDaysOf(matrix),
       )
       limitStateCache.set(matrix, states)
     }
     return states
+  }
+  /** 上市头几天不设涨跌幅的天数（规则表的 noLimitListingDays）：涨停推算与情绪曲线共用。 */
+  function noLimitDaysOf(matrix: Matrix) {
+    return (series: Series) => {
+      const symbol = parseRef(series.ref)
+      const instrument = symbol ? toInstrument(symbol, series.name) : null
+      const last = matrix.calendar.at(-1)
+      return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
+    }
+  }
+  /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
+  function emotionOf(matrix: Matrix, end: number) {
+    return emotionAt(matrix, statesOf(matrix), end, noLimitDaysOf(matrix))
   }
   async function matrixAt(date: string | undefined) {
     const matrix = await matrixOf()
@@ -559,6 +572,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
         return end === null ? null : newHighCount(matrix, end)
+      } catch {
+        return null
+      }
+    },
+    emotion: async (date) => {
+      try {
+        const matrix = await matrixOf()
+        const end = endIndex(matrix, date)
+        return end === null ? null : emotionOf(matrix, end)
       } catch {
         return null
       }
@@ -741,6 +763,21 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => members.members(parsed.data.board))
+    }
+    if (dataset === CN_EMOTION_STOCKS.id) {
+      const parsed = CN_EMOTION_STOCKS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      // PIT：不越过最近一个已收盘的交易日（盘中存档里有了今天的包也不给，同情绪走势）；不写日期是那一天。
+      const now = (options.now ?? Date.now)()
+      const settled = settledDay(now)
+      const date = parsed.data.date ?? settled
+      if (date > settled)
+        throw new WireError('source_error', `${date} 还没收盘，情绪曲线的明细要等收盘后的日线`, {
+          code: 'not_ready',
+          text: `${date} 还没收盘`,
+        })
+      const { matrix, end } = await matrixAt(date)
+      return emotionStocksTable(emotionOf(matrix, end)!, matrix, end, now)
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)

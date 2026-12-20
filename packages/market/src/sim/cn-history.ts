@@ -4,7 +4,13 @@ import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
-import { CN_HISTORY_DATASETS, CN_RPS_POOL_DAYS, CN_RPS_PRESETS, type CnRpsPreset } from '../wire/cn/history'
+import {
+  CN_EMOTION_STOCKS,
+  CN_HISTORY_DATASETS,
+  CN_RPS_POOL_DAYS,
+  CN_RPS_PRESETS,
+  type CnRpsPreset,
+} from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -16,7 +22,8 @@ import { WireError } from '../wire/protocol'
 const PROVIDER = 'sim'
 const DAY = 86_400_000
 const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' }
-const DEFINITIONS = CN_HISTORY_DATASETS
+/** 情绪曲线明细 cn.emotionStocks 在本机服务的模拟源里由 Rust 给（service/dev/sim-ashare-emotion.ts），这里不出。 */
+const DEFINITIONS = CN_HISTORY_DATASETS.filter((definition) => definition.id !== CN_EMOTION_STOCKS.id)
 
 export const simCnHistorySpecs = (): DatasetSpec[] =>
   DEFINITIONS.map((definition) =>

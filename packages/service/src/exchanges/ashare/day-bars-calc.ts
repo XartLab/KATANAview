@@ -7,8 +7,11 @@
 // - 价格调到同一口径：以终点那天的收盘为准，往前一天一天按交易所昨收换算（adjustment：调整后的价 = 当天价 × 系数）；中间断了（缺日）就到此为止，再往前的当没有。
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
-import { boardOf } from '@katanaview/market/rules'
+import { ashareEmotionDay, type AshareEmotionBar, type AshareEmotionDay } from '@katanaview/data-engine'
+import type { Instrument } from '@katanaview/market/instruments'
+import { boardOf, limitPrices, rulesFor, type Board } from '@katanaview/market/rules'
 import {
+  CN_EMOTION_STOCKS,
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
@@ -29,7 +32,10 @@ export const NEW_HIGH_DAYS = 100
 
 export type Series = {
   ref: string
+  /** 存档里最晚那天的简称（显示用）。按交易日判 ST 等标记要用 nameAt：后来戴帽、改名不能改写往日（#2708 Codex P2，PIT）。 */
   name: string
+  /** 简称的变动：从 at 那天（下标）起叫 name，按 at 从早到晚；第一项是这只票在存档里头一次出现那天。 */
+  names: { at: number; name: string }[]
   open: Float64Array
   high: Float64Array
   low: Float64Array
@@ -53,7 +59,9 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
   const byRef = new Map<string, Series>()
   const stored = calendar.map(() => false)
   const size = calendar.length
-  for (const file of files) {
+  // 按日期从早到晚读：简称的变动表要按时间接得上（调用方给的次序不作数）。
+  const ordered = [...files].sort((a, b) => a.date.localeCompare(b.date))
+  for (const file of ordered) {
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
@@ -64,6 +72,7 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
         series = {
           ref,
           name,
+          names: [],
           open: blank(),
           high: blank(),
           low: blank(),
@@ -74,8 +83,9 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
         }
         byRef.set(ref, series)
       }
-      // 同一天的简称以最晚那天为准（改名、戴帽）：文件按日期从早到晚读进来，后写的盖前面的。
+      // 显示用的简称以最晚那天为准（改名、戴帽）；每天的简称记在变动表里，按交易日判标记时用那天的。
       series.name = name
+      if (series.names.at(-1)?.name !== name) series.names.push({ at, name })
       series.open[at] = open
       series.high[at] = high
       series.low[at] = low
@@ -89,6 +99,16 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
 }
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
+
+/** 这只票在 at 那天（下标）的简称：变动表里不晚于那天的最后一项；比头一次出现还早时用头一个。 */
+export function nameAt(series: Series, at: number): string {
+  let name = series.names[0]?.name ?? series.name
+  for (const item of series.names) {
+    if (item.at > at) break
+    name = item.name
+  }
+  return name
+}
 
 /** 终点 end（下标）往回 days 个交易日的涨幅（%）；窗口越过日历开头、或有一天没数，是 null。 */
 export function periodChange(series: Series, end: number, days: number): number | null {
@@ -401,13 +421,21 @@ const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
  * 每只票每一天收在哪（0 都不是或判不了、1 涨停、2 炸板、3 跌停），一次算好：情绪走势一次要几百天，逐天重判太慢。
  * noLimitDays 是上市头几天不设涨跌幅的天数。
  */
-export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
+/**
+ * 这只票到哪一天（下标，不含）为止不设涨跌幅：存档的头一天之后才出现的票是新上市的，头 noLimitDays 个交易日不设；
+ * 存档头一天就在的当成老股（0）。涨停推算与情绪曲线（#2703）共用这一个判法。
+ */
+export function noLimitUntil(matrix: Matrix, series: Series, noLimitDays: (series: Series) => number): number {
   const firstStored = matrix.stored.indexOf(true)
+  const first = series.close.findIndex((value) => valid(value))
+  return first > firstStored ? first + noLimitDays(series) : 0
+}
+
+export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
   return matrix.series.map((series) => {
     const states = new Uint8Array(matrix.calendar.length)
     const first = series.close.findIndex((value) => valid(value))
-    // 存档的头一天之后才出现的票是新上市的：头几个交易日不设涨跌幅。存档头一天就在的当成老股。
-    const skipUntil = first > firstStored ? first + noLimitDays(series) : 0
+    const skipUntil = noLimitUntil(matrix, series, noLimitDays)
     for (let at = Math.max(0, first); at < states.length; at++) {
       const close = series.close[at]
       const prev = series.prev[at]
@@ -425,14 +453,16 @@ export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (se
 
 const ratio = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)
 
+/** 到 at 这一天为止连续收涨停的天数；中间缺一天存档就断。 */
+function streakAt(row: Uint8Array, at: number): number {
+  let streak = 0
+  for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
+  return streak
+}
+
 /** 一个交易日的涨停统计（cn.sentimentHistory 里涨停那几列）；这一天没存档是 null。states 是 limitStates 的结果。 */
 export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end: number): LimitStats | null {
   if (!matrix.stored[end]) return null
-  const streakAt = (row: Uint8Array, at: number) => {
-    let streak = 0
-    for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
-    return streak
-  }
   let limitUp = 0
   let limitDown = 0
   let broken = 0
@@ -476,6 +506,77 @@ export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end:
   }
 }
 
+const VENUE: Record<Board, string> = { main: 'XSHG', chinext: 'XSHE', star: 'XSHG', bse: 'BJSE' }
+/** 问过的（板块、ST、日期）→ 涨跌幅（%）：规则表是写死的数据，回算几百天、每天几千只票，不记会慢。满了整个清空。 */
+const percentCache = new Map<string, number | null>()
+const PERCENT_CACHE_MAX = 4096
+
+/** 这块板、带不带 ST，在这一天的涨跌幅限制（%），问规则表；没有是 null。 */
+export function cnLimitPercent(board: Board, st: boolean, date: string): number | null {
+  const key = `${board}|${st}|${date}`
+  if (percentCache.has(key)) return percentCache.get(key) ?? null
+  const instrument = { venue: VENUE[board], board, flags: st ? ['st'] : [], kind: 'stock' } as unknown as Instrument
+  const percent = rulesFor(instrument, Date.parse(`${date}T04:00:00Z`))?.priceLimitPercent ?? null
+  if (percentCache.size >= PERCENT_CACHE_MAX) percentCache.clear()
+  percentCache.set(key, percent)
+  return percent
+}
+
+/** A 股股票的最小价位（元），同 rules-cn.ts。 */
+const TICK = 0.01
+const BOARDS: readonly string[] = ['main', 'chinext', 'star', 'bse']
+
+/**
+ * 情绪曲线的一天：end 那天的全市场日线加昨日连板数交给 data-engine（ashare/emotion.rs）。涨跌幅限制与涨跌停价在这里按规则表给（那天的简称判 ST，PIT）。
+ * 只读 end 那天与之前的格子；前一天没有存档时昨日连板不知道（null），不当 0。end 那天没存档是 null。
+ */
+export function emotionAt(
+  matrix: Matrix,
+  states: readonly Uint8Array[],
+  end: number,
+  noLimitDays: (series: Series) => number,
+): AshareEmotionDay | null {
+  if (!matrix.stored[end]) return null
+  const date = matrix.calendar[end]!
+  const knownYesterday = end > 0 && matrix.stored[end - 1]
+  const cell = (values: Float64Array) => (valid(values[end]) ? values[end] : null)
+  const bars = matrix.series.flatMap((series, index): AshareEmotionBar[] => {
+    const board = boardOfRef(series.ref)
+    if (!board || !BOARDS.includes(board)) return []
+    const name = nameAt(series, end)
+    const prevClose = cell(series.prev)
+    const percent =
+      end < noLimitUntil(matrix, series, noLimitDays) ? null : cnLimitPercent(board as Board, /^\*?ST/.test(name), date)
+    const limits =
+      percent !== null && prevClose !== null ? limitPrices({ priceLimitPercent: percent }, prevClose, TICK) : null
+    return [
+      {
+        symbol: series.ref,
+        name,
+        board,
+        limitPercent: limits ? percent : null,
+        limitUp: limits?.up ?? 0,
+        limitDown: limits?.down ?? 0,
+        prevClose,
+        high: cell(series.high),
+        low: cell(series.low),
+        close: cell(series.close),
+        prevStreak: knownYesterday ? streakAt(states[index]!, end - 1) : null,
+      },
+    ]
+  })
+  return ashareEmotionDay(bars)
+}
+
+/** 情绪曲线明细表 cn.emotionStocks：end 那天计入的票，一只一行。 */
+export function emotionStocksTable(day: AshareEmotionDay, matrix: Matrix, end: number, now: number): DatasetTable {
+  const date = matrix.calendar[end]!
+  return tableOf(
+    { matrix, end, now, dataset: CN_EMOTION_STOCKS.id },
+    day.members.map((member): DatasetRow => ({ ...member, prevStreak: member.prevStreak ?? null, date })),
+  )
+}
+
 const ORIGIN = {
   provider: 'tdx',
   official: false,
@@ -483,7 +584,7 @@ const ORIGIN = {
 }
 
 export const dayBarsSpecs = (): DatasetSpec[] =>
-  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH].map((definition) =>
+  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_EMOTION_STOCKS].map((definition) =>
     describeDataset(definition, { refresh: { kind: 'once' }, origin: ORIGIN }),
   )
 

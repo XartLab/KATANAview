@@ -1173,3 +1173,116 @@ impl NativeSealTracker {
         })
     }
 }
+
+// ---- 情绪曲线（ashare/emotion.rs） ----
+
+use crate::ashare::emotion;
+
+#[napi(object)]
+pub struct NativeEmotionBar {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub limit_percent: Option<f64>,
+    pub limit_up: f64,
+    pub limit_down: f64,
+    pub prev_close: Option<f64>,
+    pub high: Option<f64>,
+    pub low: Option<f64>,
+    pub close: Option<f64>,
+    pub prev_streak: Option<u32>,
+}
+
+#[napi(object)]
+pub struct NativeEmotionMember {
+    pub symbol: String,
+    pub name: String,
+    pub board: String,
+    pub limit_percent: f64,
+    pub change_percent: f64,
+    pub drawdown_percent: f64,
+    pub rebound_percent: f64,
+    pub prev_streak: Option<u32>,
+    pub big_loss: bool,
+    pub big_gain: bool,
+    pub limit_down_close: bool,
+    pub limit_up_close: bool,
+}
+
+#[napi(object)]
+pub struct NativeEmotionDay {
+    pub date: Option<String>,
+    pub latest_height: Option<u32>,
+    pub big_loss: u32,
+    pub big_gain: u32,
+    pub pressure_height: Option<u32>,
+    pub members: Vec<NativeEmotionMember>,
+}
+
+fn emotion_out(date: Option<String>, day: emotion::Day) -> NativeEmotionDay {
+    NativeEmotionDay {
+        date,
+        latest_height: day.latest_height,
+        big_loss: day.big_loss,
+        big_gain: day.big_gain,
+        pressure_height: day.pressure_height,
+        members: day
+            .members
+            .into_iter()
+            .map(|m| NativeEmotionMember {
+                symbol: m.symbol,
+                name: m.name,
+                board: m.board,
+                limit_percent: m.limit_percent,
+                change_percent: m.change_percent,
+                drawdown_percent: m.drawdown_percent,
+                rebound_percent: m.rebound_percent,
+                prev_streak: m.prev_streak,
+                big_loss: m.big_loss,
+                big_gain: m.big_gain,
+                limit_down_close: m.limit_down_close,
+                limit_up_close: m.limit_up_close,
+            })
+            .collect(),
+    }
+}
+
+/// 一天的情绪曲线：全市场日线（涨跌幅限制与涨跌停价由调用方按规则表给）加昨日连板。
+#[napi]
+pub fn ashare_emotion_day(
+    rows: Vec<NativeEmotionBar>,
+    loss_ratio: Option<f64>,
+    gain_ratio: Option<f64>,
+) -> NativeEmotionDay {
+    let rows: Vec<emotion::Bar> = rows
+        .into_iter()
+        .map(|r| emotion::Bar {
+            symbol: r.symbol,
+            name: r.name,
+            board: r.board,
+            limit_percent: r.limit_percent,
+            limit_up: r.limit_up,
+            limit_down: r.limit_down,
+            prev_close: r.prev_close,
+            high: r.high,
+            low: r.low,
+            close: r.close,
+            prev_streak: r.prev_streak,
+        })
+        .collect();
+    let day = emotion::day(
+        &rows,
+        loss_ratio.unwrap_or(emotion::DEFAULT_RATIO),
+        gain_ratio.unwrap_or(emotion::DEFAULT_RATIO),
+    );
+    emotion_out(None, day)
+}
+
+/// 模拟全市场最后 `keep` 天的情绪曲线，从早到晚。
+#[napi]
+pub fn sim_ashare_emotion(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativeEmotionDay>> {
+    Ok(crate::ashare::sim::emotion(&dates, keep as usize)?
+        .into_iter()
+        .map(|(date, day)| emotion_out(Some(date), day))
+        .collect())
+}
