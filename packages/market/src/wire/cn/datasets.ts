@@ -15,6 +15,7 @@ import { CN_HISTORY_DATASETS } from './history.ts'
 import { CN_CYCLE_DATASETS } from './cycle.ts'
 import { CN_BOARD_INTRADAY_DATASETS } from './board-intraday.ts'
 import { CN_FINANCIALS } from './financials.ts'
+import { CN_SEALS } from './seals.ts'
 
 // A 股的全部标准数据集（#450）：按配置接的数据源只能映射到这里列着的编号，新加一个标准数据集要在这里登记一项。
 
@@ -41,6 +42,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   ...CN_CYCLE_DATASETS,
   ...CN_BOARD_INTRADAY_DATASETS,
   CN_FINANCIALS,
+  CN_SEALS,
 ]
 
 /** A 股数据集里的钟点（首封、回封、快讯、报价时刻）是哪个时区的墙上时间：交易所所在的上海，北京时间。 */

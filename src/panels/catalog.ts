@@ -500,6 +500,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-seal-book.title', message: '封板盘口' }),
+        'cn-seal-book',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-seal-book.reference',
+            message: 'KATANA 内置分析工具 · 涨停池、跌停池用五档修正封板真假、封单额与量、骤减与炸板翘板',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-hot-boards.title', message: '热门板块' }),
         'cn-hot-boards',
         () =>

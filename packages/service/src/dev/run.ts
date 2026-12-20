@@ -14,6 +14,7 @@ import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
+import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
 import { createAshareProbe } from '../exchanges/ashare/probe.ts'
@@ -335,12 +336,15 @@ async function main() {
   })
   const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
-  // 板块盘中快照（board-intraday.ts）包在最外面；模拟源自己造这三个数据集，不走它。
+  // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
   if (ashare)
     adapters.push(
-      withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
-        store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
-      }),
+      withSealBook(
+        withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
+          store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
+        }),
+        { depth: ashare.sealDepth },
+      ),
     )
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
