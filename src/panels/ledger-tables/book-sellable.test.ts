@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Trade } from '@katanaview/ledger'
+import type { Order, Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import { sellableOf } from './book-sellable'
@@ -21,20 +21,42 @@ const MAOTAI: Instrument = {
   board: 'main',
 }
 
-const buy = (accountId: string, qty: string, time: number) =>
-  ({ accountId, instrument: MAOTAI.ref, kind: 'fill', side: 'buy', qty, time }) as Trade
+const trade = (accountId: string, side: 'buy' | 'sell', qty: string, time: number, kind = 'fill') =>
+  ({ accountId, instrument: MAOTAI.ref, kind, side, qty, time }) as Trade
+const sellOrder = (accountId: string, qty: string, filledQty = '0') =>
+  ({ accountId, instrument: MAOTAI.ref, side: 'sell', qty, filledQty }) as Order
 
-describe('仓位簿的可卖量（#461）', () => {
+describe('仓位簿的可卖分解（#461）', () => {
   const directory = new Map([[MAOTAI.ref, MAOTAI]])
-  const sellable = sellableOf(
-    [buy('a', '300', at('2026-10-21', '09:45')), buy('b', '100', NOW)],
-    (ref) => directory.get(ref),
-    NOW,
-  )
+  const fills = [
+    trade('a', 'buy', '500', at('2026-10-20', '10:00')),
+    trade('a', 'buy', '300', at('2026-10-21', '09:45')),
+    trade('b', 'buy', '700', at('2026-10-16', '10:00'), 'opening'),
+    trade('b', 'buy', '100', NOW),
+  ]
+  const sellable = sellableOf(fills, [sellOrder('a', '300', '100')], (ref) => directory.get(ref), NOW)
 
-  it('按账户分开扣今天买的：A 账户持 800 今天买 300，可卖 500', () => {
-    expect(sellable({ accountId: 'a', instrument: MAOTAI.ref, qty: '800' })).toBe('500')
-    expect(sellable({ accountId: 'b', instrument: MAOTAI.ref, qty: '800' })).toBe('700')
+  it('按账户分开：A 今天买 300 被 T+1 锁住，挂卖剩 200 占用；B 期初 700 能卖、今天买的 100 锁住', () => {
+    expect(sellable({ accountId: 'a', instrument: MAOTAI.ref, qty: '800' })).toEqual({
+      held: '800',
+      available: '500',
+      t1Locked: '300',
+      reserved: '200',
+      sellable: '300',
+    })
+    expect(sellable({ accountId: 'b', instrument: MAOTAI.ref, qty: '800' })).toMatchObject({
+      available: '700',
+      t1Locked: '100',
+      reserved: '0',
+    })
+  })
+
+  it('周五买入，周一（下一个交易日）能卖', () => {
+    const friday = [trade('a', 'buy', '400', at('2026-10-23', '10:00'))]
+    const monday = sellableOf(friday, [], (ref) => directory.get(ref), at('2026-10-26', '09:31'))
+    expect(monday({ accountId: 'a', instrument: MAOTAI.ref, qty: '400' })).toMatchObject({ sellable: '400' })
+    const sameDay = sellableOf(friday, [], (ref) => directory.get(ref), at('2026-10-23', '14:00'))
+    expect(sameDay({ accountId: 'a', instrument: MAOTAI.ref, qty: '400' })).toMatchObject({ t1Locked: '400' })
   })
 
   it('品种目录里没有的品种不猜，返回 null（可卖等于仓位）', () => {

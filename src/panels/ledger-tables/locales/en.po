@@ -2241,7 +2241,7 @@ msgstr ""
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "还没有账户"
-msgstr ""
+msgstr "No accounts yet"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"

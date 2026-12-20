@@ -119,6 +119,7 @@ describe('交易表的工具条', () => {
       'pending',
       'execution',
       'import',
+      'exportCsv',
       'data',
       'settings',
     ])
@@ -130,6 +131,13 @@ describe('交易表的工具条', () => {
     expect(items.map((item) => item.label)).toEqual(['补录成交…', '导入 CSV…', '整库导出…', '整库导入…', '重置台账…'])
     for (const item of items) item.onSelect()
     expect(dialogs).toEqual(['execution', 'import', 'export', 'restore', 'reset'])
+  })
+
+  it('交易：「导出 CSV」打开按账户导出全部成交的对话框，对话框挂在交易表上', () => {
+    const { ctx, dialogs } = fakeCtx(tradesSpec)
+    entry(tool(tradesSpec, 'exportCsv').menu!(ctx)).onSelect()
+    expect(dialogs).toEqual(['exportCsv'])
+    expect(tradesSpec.dialogs?.exportCsv).toBeDefined()
   })
 
   it('补录成交、导入 CSV 打开各自的对话框', () => {
