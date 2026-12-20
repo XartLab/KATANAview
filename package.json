@@ -30,6 +30,7 @@
     "lint:scratchpad": "node scripts/check-scratchpad.mjs",
     "lint:browser-practice": "node scripts/check-browser-practice.mjs",
     "lint:i18n": "lingui check sync --clean && node scripts/check-i18n-catalogs.mjs",
+    "lint:first-screen": "node scripts/check-first-screen.mjs",
     "i18n:missing": "lingui check missing",
     "katana-pack": "pnpm --filter @katanaview/service katana-pack",
     "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",

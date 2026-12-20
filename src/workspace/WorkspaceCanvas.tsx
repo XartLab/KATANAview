@@ -209,6 +209,10 @@ function ActivePanel({
     },
   }
   const Body = spec.Body
+  // 按需加载的对话框第一次打开以后一直挂着（关闭动画、再次打开都要它在）。
+  const [openedDialogs, setOpenedDialogs] = useState<ReadonlySet<string>>(new Set())
+  if (panelDialog && !openedDialogs.has(panelDialog.name))
+    setOpenedDialogs(new Set(openedDialogs).add(panelDialog.name))
   return (
     <>
       <PaneFrame
@@ -229,15 +233,18 @@ function ActivePanel({
         <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
       )}
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
-        {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => (
-          <Dialog
-            key={name}
-            ctx={ctx}
-            open={panelDialog?.name === name}
-            params={panelDialog?.name === name ? panelDialog.params : undefined}
-            onClose={() => setPanelDialog(null)}
-          />
-        ))}
+        {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) =>
+          'deferred' in Dialog && panelDialog?.name !== name && !openedDialogs.has(name) ? null : (
+            <Suspense key={name} fallback={null}>
+              <Dialog
+                ctx={ctx}
+                open={panelDialog?.name === name}
+                params={panelDialog?.name === name ? panelDialog.params : undefined}
+                onClose={() => setPanelDialog(null)}
+              />
+            </Suspense>
+          ),
+        )}
       </FocusReturnContext.Provider>
     </>
   )
