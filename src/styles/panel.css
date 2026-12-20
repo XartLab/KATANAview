@@ -575,6 +575,13 @@
     color 0.1s;
 }
 /* 页签名超过一行（「Order Flow」「时间价格机会（TPO）」）折成两行，再长才用省略号（悬停给全文，ui/truncation-title.ts） */
+.kc-app-settings .kc-settings-nav button {
+  gap: 8px;
+}
+.kc-app-settings .kc-settings-nav button > svg {
+  flex: none;
+  opacity: 0.8;
+}
 .k-rail-item > span {
   display: -webkit-box;
   min-width: 0;

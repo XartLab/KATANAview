@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Notification channels show their real logos, and the settings window's page list has icons.** The Feishu channel now uses the Lark logo instead of a letter tile, and each page in the left column of Settings has an icon."
+time: 2026-12-20T18:00:00Z

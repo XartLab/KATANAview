@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
+import type { LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { ConsoleController } from '../../workspace/store'
 
@@ -21,6 +22,8 @@ export type SettingsPageProps = {
 export type SettingsPage = {
   id: string
   title: MessageDescriptor
+  /** 左栏里标题前的图标（lucide，ISC）。 */
+  icon: LucideIcon
   /** 这一页的设置项：搜索按标题与说明过滤；页面组件用同样的 id 决定画不画。 */
   items: readonly SettingItem[]
   Page: ComponentType<SettingsPageProps>

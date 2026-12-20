@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
+import {
+  Bell,
+  Globe,
+  History,
+  Keyboard,
+  Languages,
+  Network,
+  Package,
+  Palette,
+  PanelTop,
+  SlidersHorizontal,
+  Volume2,
+} from 'lucide-react'
 import { sourceText } from '../../i18n/names'
 import { AlertSettingsPage } from '../alerts/AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
@@ -22,6 +35,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'general',
     title: msg`通用`,
+    icon: SlidersHorizontal,
     items: [
       {
         id: 'closeConfirm',
@@ -37,6 +51,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'sound',
     title: msg`声音`,
+    icon: Volume2,
     items: [
       {
         id: 'master',
@@ -62,6 +77,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'alerts',
     title: msg`提醒`,
+    icon: Bell,
     items: [
       {
         id: 'lineColor',
@@ -107,6 +123,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'appearance',
     title: msg`外观`,
+    icon: Palette,
     items: [
       {
         id: 'theme',
@@ -194,6 +211,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'translations',
     title: msg`翻译`,
+    icon: Languages,
     items: [
       {
         id: 'entries',
@@ -211,6 +229,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'timezone',
     title: msg`时区`,
+    icon: Globe,
     items: [
       {
         id: 'zone',
@@ -226,6 +245,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'replay',
     title: msg`回放`,
+    icon: History,
     items: [
       {
         id: 'cache',
@@ -238,6 +258,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'network',
     title: msg`网络`,
+    icon: Network,
     items: [
       {
         id: 'proxy',
@@ -254,6 +275,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'hotkeys',
     title: msg`快捷键`,
+    icon: Keyboard,
     items: [
       {
         id: 'list',
@@ -269,6 +291,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'packs',
     title: msg`扩展`,
+    icon: Package,
     items: [
       {
         id: 'list',
@@ -285,6 +308,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'menu',
     title: msg`菜单`,
+    icon: PanelTop,
     items: [
       {
         id: 'order',

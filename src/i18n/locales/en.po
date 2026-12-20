@@ -20397,10 +20397,6 @@ msgstr "Soaring"
 msgid "飙升榜"
 msgstr "Soaring"
 
-#: src/ui/ChannelMark.tsx
-msgid "飞"
-msgstr "F"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "首封"

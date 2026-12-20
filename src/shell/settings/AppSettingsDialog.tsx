@@ -72,6 +72,7 @@ export function AppSettingsDialog({
               data-hit={searching && hits.has(page.id) ? 'true' : undefined}
               onClick={() => setSelected(page.id)}
             >
+              <page.icon size={16} aria-hidden="true" />
               <span>{i18n._(page.title)}</span>
             </button>
           ))}
