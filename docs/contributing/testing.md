@@ -274,3 +274,7 @@ BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --s
 - 结果写到 `scripts/bench/results/<日期>-<名字>.json`。同一档两次跑的 p95 能差一个档位（12 面板 DPR 1：33 对 50 ms），只跑一次的数字当量级读。
 - `--calls` 用精确覆盖率数调用次数，会拖慢执行：只看次数，耗时看 `--profile` 那一轮；两轮的次数 ÷ 耗时才是每次多少毫秒。
 - profile 与覆盖率里的行号是开发服务器转换后的行号（类型、导入被剥掉），跟源码行号对不上，结果里的 `snippets` 留了转换后那一行的开头用来认。
+
+## 首屏体积
+
+`pnpm build` 之后跑 `pnpm lint:first-screen`：把 `dist/index.html` 静态引的全部 js 与 css 压缩后加起来，和 `scripts/first-screen-budget.json` 的上限比，超了就红，并列出最大的 5 个文件。上限的依据写在那个文件里；目标是 1 MB 以内，每降一步收紧一步。新面板的主体用 `lazyBody`，对话框用 `lazyDialog`（`src/panels/kit/lazy-body.ts`），大依赖用 `import()`，别在 `spec.tsx` 里静态引。这一项不在 `test:quick` 里（要先构建）。

@@ -6,6 +6,7 @@ import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
+import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
@@ -71,6 +72,7 @@ export default defineConfig({
     tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
+    assetNamesPlugin(),
     serviceHandoffPlugin(),
     // 设了 KATANAUI_DIR 时开发服务器直接用本机 KatanaUI 克隆的源码（scripts/katanaui-source-plugin.ts）；没设就没有这个插件。
     katanauiSourcePlugin(),

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { OrderTraceDialog } from '../ledger-tables/OrderTraceDialog'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -39,18 +38,12 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
 import { Tooltip } from '../../ui/Tooltip'
-import { ChartBody } from './ChartBody'
 import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
 import { goToDateEntry, noData } from './context-menu'
 import { ALL_DRAWING_TOOLS, visibleTools } from './drawings'
-import { DrawingSettingsDialog } from './DrawingSettingsDialog'
-import { GoToDateDialog } from './GoToDateDialog'
-import { SymbolInfoDialog } from './SymbolInfoDialog'
-import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
-import { ObjectTreeDialog } from './ObjectTreeDialog'
 import {
   AXIS_LABEL,
   BAR_TYPES,
@@ -77,11 +70,6 @@ import {
   toggle,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
-import { CustomIntervalDialog } from './CustomIntervalDialog'
-import { TimeframeDialog } from './TimeframeDialog'
-import { ReplayDateDialog } from './ReplayDateDialog'
-import { ReplayTemplatesDialog } from './ReplayTemplatesDialog'
-import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
@@ -98,12 +86,8 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframes'
-import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/confirm-rule'
-import { OrderConfirmDialog } from '../kit/OrderConfirmDialog'
 import { PNL_UNITS } from './position-pnl'
-import { copyScreenshot, saveScreenshot } from './LiveChart'
-import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { barStyleFields, lastPriceFields, limitLineFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
@@ -112,6 +96,24 @@ import { layerColor, layerDef, layerInputs } from './studies'
 import { adjustBlocked } from './adjust-mode'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+// 图表主体不在首屏的关键路径上：先画格子与工具条，主体随后到（整个图表栈 500 KB 以上 gzip）。
+const ChartBody = lazyBody(() => import('./ChartBody'), 'ChartBody')
+const IndicatorDialog = lazyDialog(() => import('./IndicatorDialog'), 'IndicatorDialog')
+const IndicatorTemplatesDialog = lazyDialog(() => import('./IndicatorTemplatesDialog'), 'IndicatorTemplatesDialog')
+const ObjectTreeDialog = lazyDialog(() => import('./ObjectTreeDialog'), 'ObjectTreeDialog')
+const DrawingSettingsDialog = lazyDialog(() => import('./DrawingSettingsDialog'), 'DrawingSettingsDialog')
+const GoToDateDialog = lazyDialog(() => import('./GoToDateDialog'), 'GoToDateDialog')
+const SymbolInfoDialog = lazyDialog(() => import('./SymbolInfoDialog'), 'SymbolInfoDialog')
+const ReplayDateDialog = lazyDialog(() => import('./ReplayDateDialog'), 'ReplayDateDialog')
+const ReplayTemplatesDialog = lazyDialog(() => import('./ReplayTemplatesDialog'), 'ReplayTemplatesDialog')
+const SymbolNoteDialog = lazyDialog(() => import('../kit/SymbolNoteDialog'), 'SymbolNoteDialog')
+const TimeframeDialog = lazyDialog(() => import('./TimeframeDialog'), 'TimeframeDialog')
+const CustomIntervalDialog = lazyDialog(() => import('./CustomIntervalDialog'), 'CustomIntervalDialog')
+const CloseDialog = lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog')
+const OrderConfirmDialog = lazyDialog(() => import('../kit/OrderConfirmDialog'), 'OrderConfirmDialog')
+const OrderTraceDialog = lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog')
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -133,9 +135,14 @@ const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
     label: t`下载图片`,
     icon: <Download />,
     keys: hotkeyKeys('chart.screenshot'),
-    onSelect: () => saveScreenshot(ctx),
+    onSelect: () => void import('./LiveChart').then((module) => module.saveScreenshot(ctx)),
   },
-  { type: 'item', label: t`复制图片`, icon: <Copy />, onSelect: () => copyScreenshot(ctx) },
+  {
+    type: 'item',
+    label: t`复制图片`,
+    icon: <Copy />,
+    onSelect: () => void import('./LiveChart').then((module) => module.copyScreenshot(ctx)),
+  },
 ]
 
 const WHEEL_MODES = [
