@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
 import { fetchNewsPage, type NewsPage, type NewsRow } from '../kit/news/news-data'
 import { useNewsProvider } from '../kit/news/use-news-provider'
 import { GAP_MAX_PAGES, NEWS_MAX_ROWS, mergeRows, needsBridge, refreshFeed, type FeedState } from './news-model'
@@ -42,6 +43,7 @@ const RETRY_MS = 30_000
 
 export function useNewsFeed(params: Record<string, string>): NewsFeedData {
   const provider = useNewsProvider('news.feed')
+  const auto = usePanelRefresh('news')
   const source = provider?.source ?? null
   const key = `${source}|${JSON.stringify(params)}`
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -97,7 +99,7 @@ export function useNewsFeed(params: Record<string, string>): NewsFeedData {
           error: null,
         }))
         first = false
-        if (seconds !== null) timer = setTimeout(load, seconds * 1000)
+        if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
       } catch (error) {
         if (controller.signal.aborted) return
         const reason = reasonOf(error)
@@ -114,9 +116,9 @@ export function useNewsFeed(params: Record<string, string>): NewsFeedData {
       controller.abort()
       clearTimeout(timer)
     }
-    // params 已在 key 里；epoch 变了整个重取
+    // params 已在 key 里；epoch 变了整个重取；auto 变了重排定时
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, key, epoch])
+  }, [source, key, epoch, auto])
 
   const loadMore = useCallback(() => {
     // 取下一页期间 paging 是 loading，同一页不会被要两次

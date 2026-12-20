@@ -50,6 +50,7 @@ import { createMcpService, type McpService } from './mcp/service.ts'
 import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
+import { createRefreshStore, pollingOf, type RefreshStore } from './refresh/settings.ts'
 import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { createRunnerHost, type RunnerHost } from './runners/host.ts'
@@ -91,6 +92,8 @@ export type ProductionSources = {
   dataSources: DataSourceAdmin
   /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
   network: Network
+  /** 行情刷新的设置（#2926）：A 股轮询的间隔与开关、面板自动刷新、分时与日 K 的压缩；挂在 /refresh/settings。 */
+  refresh: RefreshStore
   /** 自带对话（#1915）：模型只看服务进程的环境变量，没配就报不可用。 */
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
@@ -133,6 +136,7 @@ export function createProductionSources({
     hostProxy: systemProxy ?? null,
     log,
   })
+  const refresh = createRefreshStore({ ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}), log })
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
@@ -189,6 +193,7 @@ export function createProductionSources({
     log,
     schedule: dataDir ? systemClock : undefined,
     providers: ashareProviderSet([tdxLocal.provider]),
+    polling: pollingOf(refresh),
   })
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
@@ -318,6 +323,7 @@ export function createProductionSources({
       ),
     ),
     network,
+    refresh,
     chat,
     inbox,
     dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),

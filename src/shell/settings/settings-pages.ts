@@ -13,6 +13,7 @@ import {
   Package,
   Palette,
   PanelTop,
+  RefreshCw,
   Send,
   SlidersHorizontal,
   Volume2,
@@ -28,6 +29,7 @@ import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { MenuSettingsPage } from './MenuSettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
+import { RefreshSettingsPage } from './RefreshSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
@@ -331,6 +333,49 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: ReplaySettingsPage,
+  },
+  {
+    id: 'refresh',
+    group: msg`数据与扩展`,
+    title: msg`行情刷新`,
+    icon: RefreshCw,
+    items: [
+      {
+        id: 'realtime',
+        title: msg`实时行情`,
+        description: msg({
+          message: '关了不再定时取 A 股行情与分钟线，面板留着最后的值',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'quote',
+        title: msg`行情间隔`,
+        description: msg({ message: '盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒', context: 'tooltip' }),
+      },
+      {
+        id: 'bars',
+        title: msg`分钟线间隔`,
+        description: msg({ message: '盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒', context: 'tooltip' }),
+      },
+      {
+        id: 'panels',
+        title: msg`面板自动刷新`,
+        description: msg({
+          message: '屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'compress',
+        title: msg`传输压缩`,
+        description: msg({
+          message: '分时与日 K 从本机服务发给页面时压缩，本机使用可以关',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: RefreshSettingsPage,
   },
   {
     id: 'network',

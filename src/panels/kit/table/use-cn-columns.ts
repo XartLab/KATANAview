@@ -3,6 +3,7 @@ import { openSourceIds } from '../../../connections/connect/connection'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { usePanelRefresh } from '../../../connections/service/use-refresh-settings'
 import { useServiceSources } from '../../../connections/sources/data-sources'
 import { datasetProvider, knownDataset } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
@@ -44,6 +45,7 @@ function useDataset(dataset: string, enabled: boolean) {
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const service = useServiceSources()
+  const auto = usePanelRefresh('columns')
   const provider = enabled ? datasetProvider(dataset, connections, choices) : null
   const source = provider?.source ?? null
   const key = `${dataset}|${source}`
@@ -64,7 +66,7 @@ function useDataset(dataset: string, enabled: boolean) {
         .then((table) => {
           if (controller.signal.aborted) return
           setLoaded({ key, rows: table.rows })
-          if (seconds !== null) timer = setTimeout(load, seconds * 1000)
+          if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
@@ -77,8 +79,8 @@ function useDataset(dataset: string, enabled: boolean) {
       controller.abort()
       clearTimeout(timer)
     }
-    // service：本机服务的数据源清单变了（重连）也重取。
-  }, [dataset, enabled, source, key, service])
+    // service：本机服务的数据源清单变了（重连）也重取；auto：自动刷新开关变了重排定时。
+  }, [dataset, enabled, source, key, service, auto])
   if (!enabled) return { status: 'off' as const }
   if (!provider) {
     const known = knownDataset(dataset)

@@ -5,6 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Download, Plus, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
+import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { knownDataset } from '../../connections/sources/sources'
 import { formatTime } from '../../time/format'
@@ -29,6 +30,7 @@ import {
   SCREENER_FIELDS,
   sortRows,
 } from './screener-model'
+import { refreshInterval } from './screener-menus'
 import { useTickers } from './use-tickers'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 
@@ -47,8 +49,6 @@ const columns: DataColumn<DatasetRow>[] = SCREENER_FIELDS.map((field) => ({
   tone: (row) => cellText(field.id, row[field.id]).tone,
 }))
 
-const REFRESH_MS: Record<string, number> = { '10': 10_000, '60': 60_000 }
-
 export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   useDisplayZone()
@@ -57,7 +57,8 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const service = useServiceSources()
-  const refreshMs = REFRESH_MS[String(ctx.settings.refresh)] ?? null
+  const auto = usePanelRefresh('screener')
+  const refreshMs = refreshInterval(ctx.settings.refresh, auto)
   const tickers = useTickers(connections, choices, refreshMs, service)
   const conditions = useMemo(() => parseConditions(ctx.settings.conditions), [ctx.settings.conditions])
   const sort = typeof ctx.settings.sort === 'string' ? ctx.settings.sort : ''

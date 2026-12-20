@@ -1461,6 +1461,10 @@ msgstr "{seconds}s ago"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "{shown} 秒"
+msgstr "{shown} s"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.notDeclared"
@@ -5696,6 +5700,11 @@ msgstr "This deletes all history stored on this machine and cannot be undone; vi
 msgid "panel.aliceSession.title"
 msgstr "Session"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "传输压缩"
+msgstr "Transfer compression"
+
 #: src/time/zone.ts
 msgid "伦敦"
 msgstr "London"
@@ -6246,8 +6255,21 @@ msgstr "{n} in total"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
+msgid "关了不再定时取 A 股行情与分钟线，面板留着最后的值"
+msgstr "Turn off to stop polling A-share quotes and minute bars. Panels keep their last values."
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "关了不再定时取，面板留着最后的值"
+msgstr "Off: no polling, panels keep their last values"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
 msgid "关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些"
 msgstr "When off, stopped, triggered and expired alerts are drawn on the chart too, in a paler color"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "关了的面板只在打开时取一次"
+msgstr "Panels turned off load once when opened"
 
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
@@ -6708,6 +6730,7 @@ msgstr "Intraday"
 #: src/analysis/adapters/RpsHoverCard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent/agent-trust.ts
+#: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时"
 msgstr "Intraday"
 
@@ -6715,6 +6738,19 @@ msgstr "Intraday"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "分时 {0}"
 msgstr ""
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "分时与日 K 从本机服务发给页面时压缩，本机使用可以关"
+msgstr "Compress intraday and daily bars sent from the local service to the page. Can be turned off on this machine."
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "分时与日 K 发给页面时压缩，本机使用可以关"
+msgstr "Intraday and daily bars are compressed on the way to the page. Can be off on this machine."
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "分时压缩"
+msgstr "Intraday compression"
 
 #: src/connections/sources/dataset-names.ts
 msgid "分时数据"
@@ -6772,6 +6808,11 @@ msgstr "minutes"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.minute"
 msgstr "Minute bars"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "分钟线间隔"
+msgstr "Minute-bar interval"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "切入"
@@ -8427,6 +8468,10 @@ msgstr "Instrument spec"
 msgid "panel.symbolDetails.title"
 msgstr "Symbol Details"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "品种详情"
+msgstr "Symbol details"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.symbol.details.name"
@@ -9356,6 +9401,11 @@ msgstr ""
 msgid "实时检查"
 msgstr ""
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "实时行情"
+msgstr "Live quotes"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.quotes"
@@ -9628,6 +9678,15 @@ msgstr "Hourly bars: a day's open is its first bar's open, which for a stock may
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "就业"
 msgstr "Labor"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "屏幕"
+msgstr "Screener"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次"
+msgstr "Screener, hot lists, news, symbol details and change columns: a master switch and one per panel. Panels turned off load once when opened."
 
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
@@ -12841,6 +12900,7 @@ msgid "新股"
 msgstr "IPO"
 
 #: src/connections/agent/agent-trust.ts
+#: src/shell/settings/RefreshSettingsPage.tsx
 msgid "新闻"
 msgstr "News"
 
@@ -12903,6 +12963,14 @@ msgstr "No issues"
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
 msgstr "days"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "日 K"
+msgstr "Daily"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "日 K 压缩"
+msgstr "Daily compression"
 
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
@@ -13512,8 +13580,10 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "The local service and the interface versions don't match (service {0}, interface {SERVICE_PROTOCOL}): update both to the same version"
 
 #. placeholder {0}: reply.status
+#. placeholder {0}: response.status
 #: src/connections/connect/ashare-routing.ts
 #: src/connections/service/local-service.ts
+#: src/connections/service/refresh-settings.ts
 #: src/connections/sources/custom-sources.ts
 #: src/connections/sources/tdx-local.ts
 msgid "本机服务回了 {0}"
@@ -13592,6 +13662,10 @@ msgstr "The local service did not accept this change"
 msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 msgstr "The local service has no data directory, so history is kept in memory only and is gone after a restart; clearing does not apply."
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "本机服务没有数据目录：设置只在这次运行里有效"
+msgstr "The local service has no data directory: settings last for this run only"
+
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 msgstr "The local service has no data directory: this setting only lasts for this run and goes back to Follow system after a restart"
@@ -13649,6 +13723,10 @@ msgstr "Local service not connected: {0}"
 #: src/shell/TradeLockToggle.tsx
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "Local service not connected: the trade lock lives in the service and can only be changed once connected"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改。"
+msgstr "The local service is not connected. Connect it to view or change these."
 
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改网络设置。"
@@ -14620,6 +14698,7 @@ msgstr "Installing and reading the manifest…"
 #: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/settings/ImportCenter.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
+#: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "Loading…"
@@ -15887,6 +15966,10 @@ msgstr "Breadth by day"
 msgid "涨跌分布（按日）"
 msgstr "Breadth by day"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "涨跌列"
+msgstr "Change columns"
+
 #: src/connections/agent/agent-trust.ts
 msgid "涨跌家数"
 msgstr "Market breadth"
@@ -16514,6 +16597,24 @@ msgstr "Intraday"
 msgctxt "模板分组短名"
 msgid "盘中"
 msgstr "Intraday"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "盘中取分钟线的间隔"
+msgstr "How often minute bars are fetched in session"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "盘中取实时行情的间隔"
+msgstr "How often live quotes are fetched in session"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒"
+msgstr "How often A-share minute bars are fetched in session: 3 to 60 seconds, default 10"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒"
+msgstr "How often A-share live quotes are fetched in session: 3 to 60 seconds, default 5"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -17823,6 +17924,10 @@ msgstr "Watchlist change vs volatility scatter"
 msgid "自选涨跌对波动的散点"
 msgstr "Scatter of watchlist change against volatility"
 
+#: src/shell/settings/RefreshSettingsPage.tsx
+msgid "自选热榜"
+msgstr "Watchlist hot lists"
+
 #: src/analysis/tools.ts
 msgid "自选的波动与回撤"
 msgstr "Watchlist volatility and drawdown"
@@ -17996,6 +18101,20 @@ msgstr "Market data"
 msgid "desktop.service.crashed.detail"
 msgstr "Market data and connections are unavailable for now; your workspaces are not lost. You can restart the local service or quit."
 
+#: src/shell/settings/settings-pages.ts
+msgid "行情刷新"
+msgstr "Quote refresh"
+
+#. js-lingui-explicit-id
+#: packages/service/src/refresh/settings.ts
+msgid "service.refresh.invalid"
+msgstr "Invalid quote refresh settings: intervals are whole seconds from 3 to 60, switches are on or off"
+
+#. js-lingui-explicit-id
+#: packages/service/src/refresh/settings.ts
+msgid "service.refresh.writeFailed"
+msgstr "Quote refresh settings could not be saved on this machine"
+
 #: src/connections/sources/service-sources.ts
 msgid "行情回放"
 msgstr "Market replay"
@@ -18055,6 +18174,11 @@ msgstr "Market data channel rejected by the local service"
 #: src/connections/service/service-link-view.ts
 msgid "行情通道连接中"
 msgstr "Market data channel connecting"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "行情间隔"
+msgstr "Quote interval"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -20328,6 +20452,7 @@ msgstr "Cannot connect to Binance market data ({error})"
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts
 #: src/connections/service/network-proxy.ts
+#: src/connections/service/refresh-settings.ts
 #: src/connections/service/service-link.ts
 #: src/connections/sources/custom-sources.ts
 #: src/connections/sources/tdx-local.ts
@@ -21154,6 +21279,11 @@ msgstr "The colored dot on the left of a panel toolbar is its link group: click 
 #: src/workspace/backup/backup-entries.ts
 msgid "面板模板"
 msgstr "Panel templates"
+
+#: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "面板自动刷新"
+msgstr "Panel auto refresh"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "面板菜单"

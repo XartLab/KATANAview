@@ -81,6 +81,15 @@ describe('设置窗口的页表', () => {
     expect(html).not.toContain('跟随系统')
   })
 
+  it('行情刷新页：还没读到服务的设置时只写在读，不画开关与滑块，不拿默认值冒充读到的', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'refresh')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('正在读')
+    expect(html).not.toContain('role="switch"')
+    expect(html).not.toContain('role="slider"')
+    expect(html).not.toContain('<output')
+  })
+
   it('左栏分组：每页都有组，同一组的页挨着排，组名不重复出现', () => {
     const groups = settingsPageGroups(SETTINGS_PAGES)
     expect(new Set(groups.map((group) => group.id)).size).toBe(groups.length)

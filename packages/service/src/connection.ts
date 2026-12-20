@@ -4,6 +4,7 @@
 // 出站堵死按 1013 关、服务关闭按 1001 关。通道的开关、能力判断、续传都在 wire 里（前端与服务共用，一致性测试守着）。
 // 关闭码的选法照 OpenChart 的 Hose（common/hose/README.md，2026-10-16 读）：1002 协议错误、1009 帧太大、1013 过载。
 
+import type { CompressKind } from '@katanaview/market/wire/compress'
 import { createChannelServer, type ChannelLimits, type HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { type Role } from '@katanaview/market/wire/trading'
 import type { RawData, WebSocket } from 'ws'
@@ -24,6 +25,8 @@ export type ConnectionOptions = {
   /** 关连接时等对方回 close 多久，到点硬断；默认 1 秒。 */
   closeGraceMs?: number
   writer?: Partial<WriterOptions>
+  /** 分时、日 K 的帧压不压（每帧发出前现问，设置改了下一帧就变）；不给两类都压。浏览器没谈成 permessage-deflate 时压不了，照常发。 */
+  compress?: (kind: CompressKind) => boolean
   channels?: Partial<ChannelLimits>
   historyCache?: HistoryCacheControl
   /** 强平常驻订阅（derivatives.watch，#1995）。 */
@@ -45,7 +48,8 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
   const idleTimeoutMs = options.idleTimeoutMs ?? IDLE_TIMEOUT_MS
   const writer = createWriter(
     {
-      send: (text, callback) => ws.send(text, callback),
+      send: (text, callback, kind) =>
+        ws.send(text, { compress: kind !== undefined && (options.compress?.(kind) ?? true) }, callback),
       get bufferedAmount() {
         return ws.bufferedAmount
       },
@@ -63,7 +67,7 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
     engine: options.scope.engine,
     historyCache: options.historyCache,
     watchDerivatives: options.watchDerivatives,
-    send: (text, channel) => writer.push(text, channel),
+    send: (text, channel, kind) => writer.push(text, channel, kind),
     congested: () => writer.congested(),
     limits: options.channels,
     protocolError: (code, reason) => closeWith(code, reason),
