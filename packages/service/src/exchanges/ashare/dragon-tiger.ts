@@ -30,8 +30,10 @@ import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_SEAT_TRADES,
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_STOCKS,
+  SEAT_TRADES_DAYS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import {
   dragonTigerDayRows,
@@ -200,6 +202,31 @@ export function seatRow(
     riseRate3d: num(item.RISE_PROBABILITY_3DAY),
   }
 }
+
+/**
+ * 营业部上榜明细一行（RPT_OPERATEDEPT_TRADE_DETAILSNEW，列名照 2026-12-05 实测：ACT_BUY / ACT_SELL / NET_AMT / CHANGE_RATE / EXPLANATION）。
+ * 目录外的证券（B 股、可转债）认不出代码，回 null，由调用方跳过。
+ */
+export function seatTradeRow(item: Record<string, unknown>): DatasetRow | null {
+  const symbol = stockRef(typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+  if (!symbol) return null
+  return {
+    date: dcDate(item.TRADE_DATE),
+    symbol,
+    name: text(item.SECURITY_NAME_ABBR) ?? '',
+    reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
+    changePercent: num(item.CHANGE_RATE),
+    buyAmount: pick(item, 'ACT_BUY', 'BUY'),
+    sellAmount: pick(item, 'ACT_SELL', 'SELL'),
+    netAmount: pick(item, 'NET_AMT', 'NET'),
+    seat: text(item.OPERATEDEPT_NAME) ?? '',
+    seatCode: plain(item.OPERATEDEPT_CODE) || null,
+  }
+}
+
+/** 往前数 days 个自然日的日子（YYYY-MM-DD，按日历算，不管交易日）。 */
+const daysBefore = (date: string, days: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
 
 export type DragonTigerOptions = {
   url?: string
@@ -435,6 +462,51 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
             ),
         }),
       }
+    },
+    /**
+     * 席位透视（#2663）：一个营业部截至某个交易日近 SEAT_TRADES_DAYS 个自然日的上榜记录，新的在前。不写营业部是空表。
+     * 同一天同一只票几条上榜原因、买卖数一样的只留第一条。没进存档：窗口随交易日变，取一次是一两页。
+     */
+    async seatTrades(
+      requested: string | undefined,
+      seat: string | undefined,
+      signal?: AbortSignal,
+    ): Promise<DatasetTable> {
+      const date = tradeDate(requested, now())
+      const at = now()
+      const table = (rows: DatasetRow[], incomplete?: string | null): DatasetTable => ({
+        dataset: CN_DRAGON_TIGER_SEAT_TRADES.id,
+        asOf: Math.min(at, closeOf(date)),
+        availableAt: at,
+        source: { provider: 'eastmoney', fallback: false, ...(incomplete ? { incomplete } : {}) },
+        rows,
+      })
+      if (!seat) return table([])
+      const raw = await report(
+        'RPT_OPERATEDEPT_TRADE_DETAILSNEW',
+        {
+          sortColumns: 'TRADE_DATE,SECURITY_CODE',
+          sortTypes: '-1,1',
+          filter: `(OPERATEDEPT_CODE="${seat}")(TRADE_DATE<='${date}')(TRADE_DATE>='${daysBefore(date, SEAT_TRADES_DAYS)}')`,
+        },
+        500,
+        signal,
+      )
+      const seen = new Set<string>()
+      const rows: DatasetRow[] = []
+      const outside: string[] = []
+      for (const item of raw) {
+        const row = seatTradeRow(item)
+        if (!row) {
+          outside.push(plain(item.SECURITY_CODE))
+          continue
+        }
+        const key = [row.date, row.symbol, row.buyAmount, row.sellAmount].join('|')
+        if (seen.has(key)) continue
+        seen.add(key)
+        rows.push(row)
+      }
+      return table(rows, outsideNote(outside))
     },
     /** 一只票某个交易日的席位。symbol 是 600519.XSHG 这种写法，参数已核对过。 */
     async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {

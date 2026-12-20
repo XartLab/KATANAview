@@ -25,6 +25,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
   'cn.dragonTigerDay': msg`龙虎榜全日席位`,
   'cn.dragonTigerStocks': msg`龙虎榜上榜个股`,
+  'cn.dragonTigerSeatTrades': msg`营业部近一月上榜`,
   'cn.fundFlow': msg`板块资金流向`,
   'cn.stockFlow': msg`个股资金流向`,
   'cn.hotStocks': msg`个股人气排行`,

@@ -18337,6 +18337,11 @@ msgstr "Branches net selling"
 msgid "营业部席位"
 msgstr "Branch seats"
 
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "营业部近一月上榜"
+msgstr "Dragon-tiger trades of a branch"
+
 #: src/analysis/financials-model.ts
 msgid "营收同比"
 msgstr "Revenue YoY"

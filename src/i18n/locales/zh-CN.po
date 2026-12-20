@@ -18337,6 +18337,11 @@ msgstr "营业部净卖"
 msgid "营业部席位"
 msgstr "营业部席位"
 
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "营业部近一月上榜"
+msgstr "营业部近一月上榜"
+
 #: src/analysis/financials-model.ts
 msgid "营收同比"
 msgstr "营收同比"
