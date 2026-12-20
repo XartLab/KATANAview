@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { t } from '@lingui/core/macro'
@@ -57,7 +58,7 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={resolved.source.id}
       symbol={resolved.symbol}
-      precision={resolved.instrument.precision}
+      precision={pricePrecision(resolved.instrument)}
       symbols={{ base: resolved.instrument.base, quote: resolved.instrument.quote }}
     />
   )

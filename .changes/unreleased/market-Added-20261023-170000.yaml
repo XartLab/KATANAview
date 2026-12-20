@@ -1,4 +1,4 @@
 project: market
 kind: Added
-body: "**A-share adjustment factors.** The A-share public data source answers `cn.adjustFactors` for one stock: its backward adjustment factors by effective date, from Sina Finance. ETFs are not supported yet and say so. Each stock is fetched at most once a day because Sina limits requests strictly; indices return an empty table."
+body: "**A-share adjustment factors.** The A-share public data source answers `cn.adjustFactors` for one stock: its backward adjustment factors by effective date, from Sina Finance. Each stock is fetched at most once a day because Sina limits requests strictly; indices return an empty table."
 time: 2026-10-23T17:00:00Z

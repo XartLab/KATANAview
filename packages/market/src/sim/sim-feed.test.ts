@@ -191,7 +191,7 @@ describe('模拟数据源', () => {
     expect(active()).toBe(0)
   })
 
-  it('目录：4 个加密模拟品种加 6 个模拟 A 股，每个都有行情；品种里不带模型参数', () => {
+  it('目录：4 个加密模拟品种加 6 个模拟 A 股与 1 个模拟 ETF，每个都有行情；品种里不带模型参数', () => {
     const { instruments, quotes } = loadSimDirectory({ now: () => START })
     expect(instruments.map((item) => item.ref)).toEqual([
       'SIM1USDT-PERP.SIM',
@@ -204,6 +204,7 @@ describe('模拟数据源', () => {
       '689990.XSHG',
       '920999.BJSE',
       '004997.XSHE',
+      '589990.XSHG',
     ])
     expect(instruments.every((item) => !('sim' in item))).toBe(true)
     expect([...quotes.keys()]).toEqual(instruments.map((item) => item.ref))

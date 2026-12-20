@@ -2,12 +2,20 @@
 import type { AlertCondition, AlertRepeat, AlertRule, AlertStatus } from '@katanaview/alerts'
 import { conditionKind, isPercent } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
+import { pricePrecision, type PricedInstrument } from '@katanaview/market/rules'
 import { textOf, type Text } from '../../../i18n/text'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
 // 告警本身（格式、编解码、增删改、判定）在 @katanaview/alerts（决策记录 0041）；这几张表的顺序与包里的 id 列表一致。
 
 const MINUTE = 60_000
+
+/**
+ * 点位提醒里的价格（条件价、现价、触发价）显示几位小数：跟全应用同一个来源 pricePrecision（ETF 3 位、股票 2 位）；
+ * 品种目录里没有这只时是 null（formatPrice 按数值自己定）。告警面板与新建告警的对话框都从这里取。
+ */
+export const alertPrecision = (instrument: PricedInstrument | null | undefined, at?: number): number | null =>
+  instrument ? pricePrecision(instrument, at) : null
 
 export const CONDITIONS: readonly (readonly [AlertCondition, Text])[] = [
   ['cross', msg`穿越`],

@@ -14,7 +14,7 @@ import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
-import { statusName } from '../kit/alerts/alerts'
+import { alertPrecision, statusName } from '../kit/alerts/alerts'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -65,7 +65,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     text: string
     bad: boolean
   } | null>(null)
-  const precision = (ref: string) => directory?.byRef.get(ref)?.precision ?? null
+  const precision = (ref: string) => alertPrecision(directory?.byRef.get(ref))
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
   const tapeRows = tapeAlertRows(workspaces)
