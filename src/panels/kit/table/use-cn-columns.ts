@@ -27,7 +27,7 @@ const RETRY_MS = 30_000
 
 const sharedQuery = createSharedQuery<DatasetTable>()
 
-type Loaded = { key: string; rows: readonly Record<string, unknown>[] } | { key: string; error: string }
+type Loaded = { key: string; rows: readonly Record<string, unknown>[]; asOf: number } | { key: string; error: string }
 
 /** 取数失败时给人看的原因：服务给的原因文字，没有就是错误信息（品种详情的「财务」也用它）。 */
 export function reasonText(error: unknown): string {
@@ -65,7 +65,7 @@ function useDataset(dataset: string, enabled: boolean) {
       )
         .then((table) => {
           if (controller.signal.aborted) return
-          setLoaded({ key, rows: table.rows })
+          setLoaded({ key, rows: table.rows, asOf: table.asOf })
           if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
@@ -94,7 +94,17 @@ function useDataset(dataset: string, enabled: boolean) {
   if (loaded?.key !== key) return { status: 'loading' as const }
   return 'error' in loaded
     ? { status: 'unavailable' as const, reason: loaded.error }
-    : { status: 'ready' as const, rows: loaded.rows }
+    : { status: 'ready' as const, rows: loaded.rows, asOf: loaded.asOf }
+}
+
+/** 全市场快照的原始行与它的行情时刻（脚本扫描由快照推股本，#2846）；跟自选、品种详情共用同一份取数。 */
+export type CnSnapshot =
+  | { status: 'off' | 'loading' }
+  | { status: 'unavailable'; reason: string }
+  | { status: 'ready'; rows: readonly Record<string, unknown>[]; asOf: number }
+
+export function useCnSnapshot(enabled: boolean): CnSnapshot {
+  return useDataset('cn.snapshot', enabled)
 }
 
 /** 一只票今天的涨停原因（cn.limitUpReasons 里它那一行）：几天几板、首封时刻、原因（题材用「+」连）。 */

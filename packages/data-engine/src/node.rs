@@ -1360,3 +1360,27 @@ pub fn sim_ashare_emotion(dates: Vec<String>, keep: u32) -> napi::Result<Vec<Nat
         .map(|(date, day)| emotion_out(Some(date), day))
         .collect())
 }
+
+// ---- 日线基础读数（ashare/basics.rs）：脚本扫描的 N 日涨幅、量比、RSI14 ----
+
+use crate::ashare::basics;
+
+#[napi(object)]
+pub struct NativeDailyBasics {
+    pub momentum5: Float64Array,
+    pub momentum20: Float64Array,
+    pub volume_ratio5: Float64Array,
+    pub rsi14: Float64Array,
+}
+
+/// 一只票一段日线上逐根的基础读数；输入输出都按列，空是 NaN。prevs 是交易所口径的前收（可以全空）。
+#[napi]
+pub fn ashare_daily_basics(closes: Float64Array, volumes: Float64Array, prevs: Float64Array) -> NativeDailyBasics {
+    let (closes, volumes, prevs) = (closes.as_ref(), volumes.as_ref(), prevs.as_ref());
+    NativeDailyBasics {
+        momentum5: Float64Array::new(basics::momentum(closes, prevs, 5)),
+        momentum20: Float64Array::new(basics::momentum(closes, prevs, 20)),
+        volume_ratio5: Float64Array::new(basics::volume_ratio(volumes, basics::VOLUME_RATIO_DAYS)),
+        rsi14: Float64Array::new(basics::rsi(closes, prevs, basics::RSI_PERIOD)),
+    }
+}
