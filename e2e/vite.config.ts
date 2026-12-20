@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from 'vite-plus'
 import { resolve } from 'node:path'
 import { appVersionDefine } from '../scripts/app-version-define.ts'
 import { e2eEnvDefine } from '../scripts/e2e-env-define.ts'
+import { assetNamesPlugin } from '../scripts/asset-names-plugin.ts'
 import { messageClassesPlugin } from '../scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from '../scripts/service-handoff-plugin.ts'
 
@@ -42,6 +43,7 @@ export default defineConfig({
     tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
+    assetNamesPlugin(),
     serviceHandoffPlugin(),
     dropSourcemaps(),
   ],

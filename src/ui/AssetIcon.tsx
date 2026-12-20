@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { tokens } from '@web3icons/common'
-import { TokenIcon } from '@web3icons/react/dynamic'
+import { names } from 'virtual:asset-names'
+import { lazy, Suspense } from 'react'
 import type { AssetRow } from '@katanaview/market/instruments'
 
 // 币种图标与全名来自开源的 web3icons（MIT）：图标按需加载，没有的退回字母块。
+// TokenIcon 自带整张币种元数据（500 KB 以上，用来查图标路径），所以组件本身也按需加载；没加载好之前画字母块。
+const TokenIcon = lazy(() => import('@web3icons/react/dynamic').then((module) => ({ default: module.TokenIcon })))
 
-const NAMES = new Map(tokens.map((token) => [token.symbol.toUpperCase(), token.name]))
+const NAMES = new Map(Object.entries(names))
 
 export const assetName = (base: string): string | null => NAMES.get(base.toUpperCase()) ?? null
 
@@ -21,7 +23,9 @@ export function AssetIcon({ base, size = 28 }: { base: string; size?: number }) 
   if (!NAMES.has(base.toUpperCase())) return fallback
   return (
     <span className="kc-asset-icon" style={{ width: size, height: size }} aria-hidden="true">
-      <TokenIcon symbol={base.toLowerCase()} variant="branded" size={size} fallback={fallback} />
+      <Suspense fallback={fallback}>
+        <TokenIcon symbol={base.toLowerCase()} variant="branded" size={size} fallback={fallback} />
+      </Suspense>
     </span>
   )
 }
