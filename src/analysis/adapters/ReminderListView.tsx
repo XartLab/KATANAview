@@ -120,6 +120,8 @@ export function ReminderListView({
     increase: t`增持与不减持`,
   }
   const now = readAt ?? items[0]?.time ?? 0
+  // 件把将来的时刻当成现在；晚上披露的记到明天 00:00，所以给件的「现在」不早于最晚的一条。
+  const feedNow = Math.max(now, ...items.map((item) => item.time))
   const incomplete = coverage !== null && !coverage.complete
   // 没查完时条数只会更多，写成「28+」。
   const count = (n: number) => (incomplete ? `${n}+` : String(n))
@@ -209,8 +211,8 @@ export function ReminderListView({
     pause: t`暂停`,
     resume: t`继续`,
     newItems: (n) => t`${n} 条新提醒`,
-    // 件按秒数问；公告的时刻都是整秒，取表时刻不是，按 id 找回原来的时刻不如直接还原到整秒。
-    ago: (seconds) => rowTime(Math.ceil((now - seconds * 1000 - 999) / 1000) * 1000),
+    // 件给的是距 feedNow 的整秒数，公告的时刻也是整秒：还原到秒就是原来的时刻。
+    ago: (seconds) => rowTime(Math.floor((feedNow - seconds * 1000) / 1000) * 1000),
     absolute: (time) => (isDateOnly(time) ? formatDate(time, zone) : formatDateTime(time, zone)),
     important: t`要当心`,
     empty,
@@ -348,7 +350,7 @@ export function ReminderListView({
               }}
               groupBy={(item) => heading(groupOf.get(item.id)!)}
               selected={picked}
-              now={now}
+              now={feedNow}
               labels={texts}
               onSymbolSelect={(_, item) => pick(byId.get(item.id)!)}
             />

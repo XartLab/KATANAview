@@ -71,7 +71,7 @@ describe('取全了没有（金样例：Python 独立算）', () => {
     const merged = mergeAnnouncementDays(window, readAt, scans)
     expect(merged.coverage).toEqual({ ...expected, scanned: days.filter(Boolean).length })
     const times = merged.rows.map((row) => row.time)
-    expect(times).toEqual(times.toSorted((a, b) => b - a))
+    expect(times).toEqual([...times].sort((a, b) => b - a))
   })
 
   it.each(vectors.scan)('翻页：$name', async ({ pages, from, maxPages, expected }) => {

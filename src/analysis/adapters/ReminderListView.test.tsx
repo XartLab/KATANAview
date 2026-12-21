@@ -89,6 +89,11 @@ describe('今日重要提醒件', () => {
     expect(text(flat)).toContain('今天 12-22 2')
   })
 
+  it('晚上看：上游记到明天的写明天的日子，不写成此刻的钟点', () => {
+    const evening = at('2026-12-21T20:05:00.300')
+    expect(times(render({ readAt: evening }))).toEqual(['18:20', '12-22', '12-22', '12-18'])
+  })
+
   it('长简称截断；认不出交易所的没有代码钮', () => {
     const html = render()
     expect(html).toContain('模拟中证全指半导…')
