@@ -10,6 +10,8 @@ const built = existsSync(nativeModulePath())
 const DATE = '2026-12-17'
 const now = Date.parse('2026-12-18T09:00:00Z')
 const clock = { now: () => now }
+/** 2026-12-18 北京时间 10:30，盘中。 */
+const intraday = Date.parse('2026-12-18T02:30:00Z')
 const signal = new AbortController().signal
 
 describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
@@ -46,19 +48,19 @@ describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
     }
   })
 
-  it('热门板块里的每个板块都点得开，上涨家数跟点开的成分对得上；名单类的有几千只', async () => {
+  it('热门板块里的每个板块都点得开，涨跌家数跟点开的成分一样；名单类的有几千只', async () => {
     for (const type of ['concept', 'industry'] as const) {
-      // now 是 12-18 收盘后，板块行情取同一天的。
-      const boards = universe.boardRows(type, '2026-12-18')
+      // 盘中（10:30）：日线是全天的，行情是此刻的，两边按不同的数就会对不上。
+      const boards = universe.boardRows(type, '2026-12-18', intraday)
       for (const board of boards.slice(0, 5)) {
-        const members = universe.boardMemberRows(String(board.code), now)
+        const members = universe.boardMemberRows(String(board.code), intraday)
         // 概念与行业同名时按名字认的是概念（同真实源），按代码才认得到行业。
-        if (type === 'concept') expect(universe.boardMemberRows(String(board.name), now)).toEqual(members)
-        // 板块行情按日线的涨跌算，成分按两位小数的涨跌幅算：差的只是四舍五入到 0.00% 的那几只。
-        const up = members.filter((row) => Number(row.changePercent) > 0).length
-        const zero = members.filter((row) => row.changePercent === 0).length
-        expect(Number(board.rising)).toBeGreaterThanOrEqual(up)
-        expect(Number(board.rising)).toBeLessThanOrEqual(up + zero)
+        if (type === 'concept') expect(universe.boardMemberRows(String(board.name), intraday)).toEqual(members)
+        // 热门板块的涨跌家数跟点开的成分数的是同一份归属、同一刻的行情：同一屏上对得上。
+        const live = members.filter((row) => !row.suspended)
+        expect(board.rising).toBe(live.filter((row) => Number(row.changePercent) > 0).length)
+        expect(board.falling).toBe(live.filter((row) => Number(row.changePercent) < 0).length)
+        if (live.length > 0) expect(board.leaderChangePercent).toBe(live[0]!.changePercent)
       }
     }
     expect(universe.boardMemberRows('融资融券', now).length).toBeGreaterThan(3000)

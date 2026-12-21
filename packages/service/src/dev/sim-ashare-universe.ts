@@ -292,7 +292,17 @@ export function createAshareUniverse(): AshareUniverse {
     })
   }
 
-  function boardRows(type: CnBoardType, date: string): DatasetRow[] {
+  /**
+   * 板块行情（cn.boards）。给了 now 时涨跌家数按「板块成分」同一份归属与同一刻的行情数（boardCounts），
+   * 同一屏上热门板块的家数跟成分读数对得上（#2692 评审：原来一边按日线、一边按此刻行情，差几家）。
+   */
+  function boardRows(type: CnBoardType, date: string, now?: number): DatasetRow[] {
+    const rows = baseBoardRows(type, date)
+    if (now === undefined) return rows
+    return rows.map((row) => ({ ...row, ...boardCounts(type, row, now) }))
+  }
+
+  function baseBoardRows(type: CnBoardType, date: string): DatasetRow[] {
     return boardCache.get(`${type}|${date}`, () => {
       const boards = simAshareBoards(datesUntil(date), type)
       const rows = type === 'concept' ? [...boards, marginBoard(date)] : boards
@@ -339,26 +349,69 @@ export function createAshareUniverse(): AshareUniverse {
     }
   }
 
+  /** 一个板块的成分（模拟市场的归属不随日子变，问一次记下）。 */
+  const memberCache = new Map<string, string[]>()
+  function boardSymbols(kind: CnBoardType, row: DatasetRow, date: string): string[] {
+    const name = String(row.name)
+    const key = `${kind}|${String(row.code)}`
+    let symbols = memberCache.get(key)
+    // 行业板块按第二级分（同 Rust 的 boards，目录里的 industry 就是第二级名）；概念问 Rust 的成分（同名时 Rust 先认概念，所以行业不问它）。
+    symbols ??=
+      row.code === MARGIN.code
+        ? list()
+            .filter(inMargin)
+            .map((item) => item.symbol)
+        : kind === 'industry'
+          ? list()
+              .filter((item) => item.industry === name)
+              .map((item) => item.symbol)
+          : simAshareBoardMembers(datesUntil(date), name).map((item) => item.symbol)
+    memberCache.set(key, symbols)
+    return symbols
+  }
+
+  /** 此刻的涨跌家数与领涨股（同成分读数：停牌不算涨跌）；同一分钟里的行情只算一次。 */
+  let countQuotes: { minute: number; changes: Map<string, number | null> } | null = null
+  function boardCounts(kind: CnBoardType, row: DatasetRow, now: number): DatasetRow {
+    const minute = Math.floor(now / MINUTE)
+    if (countQuotes?.minute !== minute) {
+      const date = sessionDay(now)
+      const open = now >= beijing(date, '09:30')
+      const changes = new Map<string, number | null>()
+      for (const item of list()) {
+        const live = quote(item.symbol, now)
+        changes.set(item.symbol, !live || (open && !(live.quoteVolume > 0)) ? null : live.changePercent)
+      }
+      countQuotes = { minute, changes }
+    }
+    let rising = 0
+    let falling = 0
+    // 领涨股也按同一刻的行情挑，跟成分表第一行是同一只。
+    let best: { symbol: string; change: number } | null = null
+    for (const symbol of boardSymbols(kind, row, sessionDay(now))) {
+      const change = countQuotes.changes.get(symbol) ?? null
+      if (change !== null && change > 0) rising++
+      else if (change !== null && change < 0) falling++
+      if (change !== null && (best === null || change > best.change)) best = { symbol, change }
+    }
+    const leader = best && list()[indexOf(best.symbol)!]
+    return {
+      rising,
+      falling,
+      ...(best && leader ? { leader: leader.name, leaderSymbol: best.symbol, leaderChangePercent: best.change } : {}),
+    }
+  }
+
   /** 板块成分（#2692）：归属跟 cn.boards 同一份，行情跟快照同一刻，状态与龙头跟真实源同一套函数。 */
   function boardMemberRows(input: string, now: number): DatasetRow[] {
     const date = sessionDay(now)
     const kinds = ['concept', 'industry'] as const
     const found = kinds.flatMap((kind) =>
-      boardRows(kind, date).flatMap((row) => (row.code === input || row.name === input ? [{ kind, row }] : [])),
+      baseBoardRows(kind, date).flatMap((row) => (row.code === input || row.name === input ? [{ kind, row }] : [])),
     )[0]
     if (!found) throw new WireError('invalid_request', `模拟行情没有板块 ${input}`)
     const name = String(found.row.name)
-    // 行业板块按第二级分（同 Rust 的 boards，目录里的 industry 就是第二级名）；概念问 Rust 的成分（同名时 Rust 先认概念，所以行业不问它）。
-    const symbols =
-      found.row.code === MARGIN.code
-        ? list()
-            .filter(inMargin)
-            .map((item) => item.symbol)
-        : found.kind === 'industry'
-          ? list()
-              .filter((item) => item.industry === name)
-              .map((item) => item.symbol)
-          : simAshareBoardMembers(datesUntil(date), name).map((row) => row.symbol)
+    const symbols = boardSymbols(found.kind, found.row, date)
     const today = day(date)
     const pool = new Map<string, number>()
     const quotes = new Map(

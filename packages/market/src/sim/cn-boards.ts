@@ -151,7 +151,7 @@ export async function querySimCnBoards(
   const source = { provider: PROVIDER, fallback: false } as const
   if (definition === CN_BOARDS) {
     const type = (parsed.data as { type: CnBoardType }).type
-    const boardRows = rows ? rows.boardRows(type, today) : simBoardRows(type, today)
+    const boardRows = rows ? rows.boardRows(type, today, now) : simBoardRows(type, today)
     return { dataset, asOf: now, availableAt: now, source, rows: boardRows }
   }
   const date = (parsed.data as { date?: string }).date ?? today
