@@ -249,6 +249,18 @@ msgstr "{0} {1} limit-up stocks"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}, {2} events"
 
+#. placeholder {0}: countText(shown.length)
+#. placeholder {1}: countText(data.rows.length)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 只"
+msgstr ""
+
+#. placeholder {0}: countText(drawn)
+#. placeholder {1}: countText(moves.total)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 条"
+msgstr ""
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -301,8 +313,13 @@ msgstr "Announced {0}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
-#. placeholder {0}: readouts.weekIpo
+#. placeholder {0}: countText(board.rows.length)
+#. placeholder {0}: countText(data.rows.length)
+#. placeholder {0}: countText(rows.length)
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "{0} 只"
 msgstr "{0}"
 
@@ -350,7 +367,11 @@ msgid "{0} 是内置数据源的 id，不能用"
 msgstr "{0} is the id of a built-in source and cannot be used"
 
 #. placeholder {0}: clock(now)
+#. placeholder {0}: clockMinute(asOf)
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "{0} 更新"
 msgstr "Updated {0}"
 
@@ -364,6 +385,11 @@ msgstr "Correction for the {0} period announced on {1}; the corrected version ap
 #: src/shell/menus/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: countText(moves.total)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} 条"
+msgstr "{0, plural, one {# item} other {# items}}"
 
 #. placeholder {0}: row.streak
 #: src/analysis/adapters/SealBookView.tsx
@@ -1190,6 +1216,17 @@ msgstr "{n, plural, one {# new item} other {# new items}}"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
 msgstr "{n, plural, one {# second} other {# seconds}}"
+
+#. placeholder {0}: span.min
+#. placeholder {1}: span.max
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{name} · {0}–{1}分"
+msgstr ""
+
+#. placeholder {0}: span.min
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{name} · {0}分"
+msgstr ""
 
 #: src/shell/agents/handover-model.ts
 msgid "{name} · 净值 {equity}"
@@ -2510,6 +2547,11 @@ msgstr "4 rows"
 msgid "5 分钟"
 msgstr "5 minutes"
 
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "5 分钟涨速"
+msgstr ""
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "5 列"
 msgstr "5 columns"
@@ -2557,6 +2599,14 @@ msgstr "60-day low"
 #: src/analysis/ashare-tools.ts
 msgid "60 日新高"
 msgstr "60-day high"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新低"
+msgstr ""
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新高"
+msgstr ""
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "7 列"
@@ -3370,6 +3420,16 @@ msgstr "KATANA built-in analysis tool · Today's sealed stocks by first seal tim
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-up.reference"
+msgstr "KATANA built-in tool · intraday surges from the market changes (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-down.reference"
+msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA built-in tool · top 50 by turnover value across the market (after the tick-stock-panel dashboard)"
 
@@ -3412,11 +3472,6 @@ msgstr "KATANA built-in analysis tool · four index intraday lines and today vs 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA built-in analysis tool · Domestic futures main contracts ranked by 1-day, 3-day and 7-day change (after Fupanba's global and futures view; data from Sina quotes)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives and block trades (features after tick-stock-panel Abnormal moves)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3515,6 +3570,11 @@ msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-up
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.reference"
+msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives and block trades (features after tick-stock-panel Abnormal moves)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and previous limit-up pools"
 
@@ -3565,13 +3625,13 @@ msgstr "KATANA built-in tool · Time stream of intraday large-order anomalies (a
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA built-in tool · intraday surges from the market changes (short-term moves on the 84x.cn live desk)"
+msgid "panel.analysis-tool.cn-dive-changes.reference"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+msgid "panel.analysis-tool.cn-rocket-changes.reference"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4599,10 +4659,6 @@ msgstr "Context"
 msgid "上个月"
 msgstr "Previous month"
 
-#: src/analysis/ashare-tools.ts
-msgid "上交所"
-msgstr "Shanghai"
-
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.sse.name"
@@ -5497,7 +5553,7 @@ msgid "service.trading.store.unreadable"
 msgstr "The trading store cannot be read: {detail}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/shell/menus/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -5594,6 +5650,10 @@ msgstr "The trade lock storage cannot be read"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "Product type"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "京"
+msgstr ""
 
 #: src/workspace/store.ts
 msgid "人"
@@ -5696,6 +5756,10 @@ msgstr "{delta} higher today"
 msgid "今年以来"
 msgstr "Year to date"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "今开"
+msgstr ""
+
 #: src/analysis/premarket-tools.ts
 msgid "今日"
 msgstr "Today"
@@ -5768,10 +5832,6 @@ msgstr "Still loading"
 msgid "仍在加载 · {source}"
 msgstr "Still loading · {source}"
 
-#: src/analysis/ashare-tools.ts
-msgid "从低到高"
-msgstr "Low to high"
-
 #. placeholder {0}: row.instrument.ref
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -5803,10 +5863,6 @@ msgstr "New from template…"
 msgctxt "tooltip"
 msgid "从顶栏隐藏（仍固定着）"
 msgstr "Hide from the top bar (stays pinned)"
-
-#: src/analysis/ashare-tools.ts
-msgid "从高到低"
-msgstr "High to low"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -6193,6 +6249,7 @@ msgstr "The vault is unavailable; only the desktop app can store secrets"
 msgid "service.qmt.vaultUnavailable"
 msgstr "The vault is unavailable; nothing was saved"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "信号"
 msgstr ""
@@ -6417,8 +6474,12 @@ msgid "全屏"
 msgstr "Full screen"
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。"
-msgstr "The whole-market snapshot sorted by the chosen column, top 50 rows only; stocks with no value in the sort column are left out. This snapshot has no industry or region."
+msgid "全市场 5 分钟涨幅从高到低"
+msgstr ""
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场 5 分钟跌幅从大到小"
+msgstr ""
 
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
@@ -6445,8 +6506,8 @@ msgid "全市场日线现在有了，但只存最近 260 个交易日（约一�
 msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
-msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
+msgid "全市场行情，点表头按任一列排，可只看一个交易所"
+msgstr ""
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -6487,7 +6548,6 @@ msgstr "Select all"
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/agents/AgentRow.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -6817,6 +6877,10 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最低"
+msgstr "Low"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "最后一次取到盘口的时刻（北京时间）"
 msgstr "When the order book was last fetched (Beijing time)"
@@ -6920,7 +6984,10 @@ msgstr "Top themes"
 msgid "panel.analysis-tool.cn-theme-pool.title"
 msgstr "Top themes"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -6955,9 +7022,9 @@ msgstr "Recent"
 msgid "最近 {n} 次"
 msgstr "Last {n}"
 
-#: src/analysis/ashare-tools.ts
-msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
-msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "最近一个交易日的盘口异动，新的在上。右边的数是那一刻的涨跌幅。"
+msgstr ""
 
 #. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
@@ -6998,6 +7065,10 @@ msgstr "Recent pushes"
 #: src/analysis/RawDataView.tsx
 msgid "最近错误"
 msgstr "Last error"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最高"
+msgstr "High"
 
 #. placeholder {0}: card.highest
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -7731,7 +7802,6 @@ msgstr "BSE"
 
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
@@ -8272,6 +8342,7 @@ msgstr "The passphrase needs at least 8 characters"
 
 #: src/analysis/adapters/FinancialsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
+#: src/analysis/adapters/RuleInfo.tsx
 msgid "口径"
 msgstr "Basis"
 
@@ -8358,10 +8429,6 @@ msgstr "A reduce-only order can't carry take-profit or stop-loss"
 #: src/analysis/premarket-tools.ts
 msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
 msgstr "Only announcements whose title mentions an unusual price move, an inquiry letter, an attention letter, regulatory action, a trading halt, a resumption, or a shareholder increase or reduction are listed, each under one type; the rest are in Announcements and shareholding changes. The types come from common wording in titles, not from the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00), picking from the latest 90 only. Data comes from the public CNINFO web interface."
-
-#: src/analysis/ashare-tools.ts
-msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -8762,9 +8829,12 @@ msgid "名次波动"
 msgstr ""
 
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -9778,7 +9848,7 @@ msgctxt "unlock tier"
 msgid "大"
 msgstr "L"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "大单"
 msgstr "Block trades"
 
@@ -10830,6 +10900,10 @@ msgstr "This batch was undone"
 msgid "ledger.batch.undone"
 msgstr "Undone"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "已攒 {pending} 分钟的行情，满 5 分钟后给出涨速"
+msgstr ""
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "已收藏"
 msgstr "Starred"
@@ -11843,6 +11917,7 @@ msgstr "How to create an API key on OKX"
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "Gross notional exposure"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "总市值"
@@ -12033,7 +12108,7 @@ msgstr "Trade ID"
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "成交量"
 msgstr "Volume"
 
@@ -12044,6 +12119,9 @@ msgstr "Volume Stats"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -12431,9 +12509,18 @@ msgstr "Split and merge"
 msgid "拆解"
 msgstr "Breakdown"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rocket-changes.title"
+msgstr ""
+
+#: src/analysis/ashare-tools.ts
+msgid "拉升异动"
+msgstr ""
 
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "拒绝"
@@ -12561,6 +12648,10 @@ msgstr "Chosen automatically from which side of the last price the level is on"
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 msgstr "Drag a panel title or tab onto another pane: drop it in the middle to stack it as a tab, or on an edge to split off a new pane. Esc cancels."
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按信号筛"
+msgstr ""
+
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "By offset"
@@ -12613,6 +12704,10 @@ msgctxt "tooltip"
 msgid "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
 msgstr "Creates a ZIP by category: workspaces, preferences, watchlists, alerts, rules, tasks, data sources, extension list, ledger. Secrets are off by default and need a passphrase"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按类筛"
+msgstr ""
+
 #: src/analysis/tools.ts
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 msgstr "Computed live from the linked instrument, with the interval and count from settings. Volatility is the sample standard deviation of each bar's return, not annualized."
@@ -12642,6 +12737,7 @@ msgstr "From a config"
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
 msgstr "Lines without room are not labeled; hover a line or read the crosshair"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "振幅"
@@ -12676,6 +12772,9 @@ msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "换手"
@@ -12704,7 +12803,6 @@ msgstr ""
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/SealBookView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "排序"
@@ -13267,6 +13365,10 @@ msgstr "Relaxation applied"
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "放量"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "Government"
@@ -13494,6 +13596,10 @@ msgstr "Disconnected for too long; trades in between were not backfilled"
 msgid "新价格坐标轴"
 msgstr "New price scale"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "新低"
+msgstr ""
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "新入池"
 msgstr ""
@@ -13648,6 +13754,10 @@ msgstr "News · {source} · {when} · {title}"
 msgid "新面板"
 msgstr "New panel"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "新高"
+msgstr ""
+
 #: src/analysis/RawDataView.tsx
 msgid "新鲜度"
 msgstr "Freshness"
@@ -13760,6 +13870,10 @@ msgstr "Daily profit cap"
 msgid "日线"
 msgstr "Daily"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "日线存档还没备齐，60 日新高新低暂缺"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-day-ladder.title"
@@ -13824,6 +13938,10 @@ msgstr "Time \"{textValue}\" occurs twice in {zone} (DST ends); use a fixed offs
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed offset (e.g. +08:00)"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "时间流"
+msgstr ""
+
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "Timeline"
@@ -13863,6 +13981,10 @@ msgstr ""
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "昨天涨停的票今天的平均涨幅"
 msgstr "Average change today of yesterday's limit-up stocks"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "昨收"
+msgstr "Previous close"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "昨日"
@@ -14754,6 +14876,7 @@ msgstr "No seal at limit"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -14967,6 +15090,10 @@ msgstr "Sample {0} · last checked {1}"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "样本 {0} · 还没检测过"
 msgstr "Sample {0} · not checked yet"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "样本 {pending} 分钟"
+msgstr ""
 
 #. placeholder {0}: part.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -15331,10 +15458,6 @@ msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 msgid "模板要有 name 和 layout"
 msgstr "A template needs a name and a layout"
 
-#: src/analysis/ashare-tools.ts
-msgid "次序"
-msgstr "Order"
-
 #: src/analysis/history-tools.ts
 msgid "次日封板率"
 msgstr "Next-day seal rate"
@@ -15590,9 +15713,17 @@ msgstr "Release"
 msgid "此刻没有开板后回封的"
 msgstr "Nothing has resealed after opening yet"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "此刻没有异动"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "此刻没有炸板"
 msgstr "No broken limit-ups right now"
+
+#: src/analysis/ashare-tools.ts
+msgid "此刻的涨停、炸板、翘板、跌停、60 日新高新低与放量，一只票一行，可按信号筛；也能看盘口异动的时间流"
+msgstr ""
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "此刻还没有涨停"
@@ -16164,6 +16295,10 @@ msgstr ""
 msgid "没有版本行"
 msgstr "no version line"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "没有票命中选的信号"
+msgstr ""
+
 #: src/workspace/store.ts
 msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
 msgstr "Not moved: the panel or cell does not exist, it is already there, it does not fit, or the cell is full"
@@ -16529,6 +16664,10 @@ msgstr "Without market data, panels are empty: connect a data source in Menu ›
 msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
 msgstr "Without a trading day selected this shows announcements disclosed since the last close (15:00); with a day selected, those disclosed that day. \"All announcements\" takes only the newest 90; \"Holdings changes\" takes the equity-change category and keeps titles that mention an increase or reduction. Titles are the companies' own text. Data comes from CNINFO's public web interface."
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "沪"
+msgstr "SH"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.segment.sh"
@@ -16547,7 +16686,7 @@ msgstr "CSI 300"
 msgid "沪深 300（IF）"
 msgstr "CSI 300 (IF)"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪深京"
 msgstr "All"
 
@@ -16614,6 +16753,7 @@ msgid "流动资产"
 msgstr "Current assets"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -16688,6 +16828,7 @@ msgstr "Up / flat / down"
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
@@ -16859,9 +17000,13 @@ msgstr "Change"
 msgid "涨跌与成交额"
 msgstr "Change and turnover"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨跌停（封板、开板）"
-msgstr "Limit moves (seals, opens)"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停"
+msgstr ""
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停价按板块与 ST 规则；翘板是摸过跌停后收在开盘价之上；新高新低比前 59 个交易日的复权收盘；放量是量比不低于 2。停牌与不设涨跌幅的新股不判涨跌停。"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
@@ -16892,7 +17037,10 @@ msgstr "Market breadth"
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -16915,10 +17063,15 @@ msgstr "Up/down colors"
 msgid "panel.analysis-tool.cn-speed-up.title"
 msgstr "Fast risers"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "涨速"
 msgstr "Fast risers"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "涨速 = 此刻价 ÷ 5 分钟前的快照价 − 1，表头写实际比的是几分钟前。不跨午休与隔夜，样本不满 5 分钟不算。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -16930,14 +17083,14 @@ msgstr "SZ"
 msgid "market.venue.szse.mark"
 msgstr "SZSE"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "深"
+msgstr "SZ"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
-
-#: src/analysis/ashare-tools.ts
-msgid "深交所"
-msgstr "Shenzhen"
 
 #: src/analysis/web-page.ts
 msgid "深交所 · 公司公告"
@@ -17047,6 +17200,7 @@ msgstr "Clear"
 msgid "清除：{0}"
 msgstr "Clear: {0}"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "清除筛选"
@@ -17120,6 +17274,7 @@ msgstr "Broke"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -17616,6 +17771,7 @@ msgid "盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒"
 msgstr "How often A-share live quotes are fetched in session: 3 to 60 seconds, default 5"
 
 #: src/analysis/ashare-tools.ts
+#: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "盘中异动"
 msgstr "Market changes"
@@ -17624,6 +17780,10 @@ msgstr "Market changes"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-changes.title"
 msgstr "Intraday movers"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "盘中才有涨速"
+msgstr ""
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -17666,6 +17826,7 @@ msgid "盘口 {0}"
 msgstr "Book {0}"
 
 #: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "盘口异动"
 msgstr "Market changes"
 
@@ -17709,10 +17870,6 @@ msgstr "Same percent axis"
 msgid "看 {0} 「{1}」的涨停个股"
 msgstr "Show {0} “{1}” limit-up stocks"
 
-#: src/analysis/ashare-tools.ts
-msgid "看哪一类"
-msgstr "Kind"
-
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "看完整输入"
 msgstr "View full input"
@@ -17730,6 +17887,7 @@ msgstr "Board"
 msgid "看板模板"
 msgstr "Board templates"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "看法"
 msgstr "View"
@@ -18695,6 +18853,7 @@ msgstr ""
 msgid "美股主题"
 msgstr "US-stock themes"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "翘板"
@@ -18736,7 +18895,10 @@ msgstr "Took"
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: event.name
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "联动到 {0}"
 msgstr "Link to {0}"
 
@@ -20192,6 +20354,7 @@ msgstr "Footprint display: Delta profile"
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
@@ -20230,6 +20393,7 @@ msgstr "Top losers"
 msgid "跌破前一日最低价"
 msgstr "Breaks the previous day's low"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "跌速"
 msgstr "Fast fallers"
@@ -20328,9 +20492,18 @@ msgstr "Skip to main content"
 msgid "跳到已开的{0}"
 msgstr "Go to open {0}"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "跳水与新低"
 msgstr "Dives and new lows"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dive-changes.title"
+msgstr ""
+
+#: src/analysis/ashare-tools.ts
+msgid "跳水异动"
+msgstr ""
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "跳过"
@@ -21139,7 +21312,7 @@ msgstr ""
 msgid "service.custom.noLive"
 msgstr ""
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "这个范围里没有票"
 msgstr "No stocks in this range"
 
@@ -22270,6 +22443,8 @@ msgid "panel.group.quant.title"
 msgstr "Quant"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "Volume ratio"

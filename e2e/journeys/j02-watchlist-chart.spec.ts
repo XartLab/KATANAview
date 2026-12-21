@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './app'
+import { FIXED_TIME } from '../support'
+import { simCnSnapshotRows } from '../../packages/market/src/sim/index.ts'
 
 // J02 自选与看图（docs/product/journeys.md）：参考 TradingView 自选。从全新浏览器起，经首屏连上模拟行情，
 // 搜一个品种加进自选，点自选里的一行让图表换过去，换周期、换图型，再叠一个对比品种。
@@ -108,8 +110,10 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
       await page.getByRole('checkbox', { name: `${name}显示` }).check()
     await page.keyboard.press('Escape')
     const sim = rows.filter({ hasText: '605990' })
-    // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
-    await expect(sim).toContainText('1.00')
+    // 量比与模拟快照逐位一致（#2689 起模拟量比按品种与交易日给固定值，不再全是 1.00）；换手率按品种的种子算，是个带两位小数的百分数
+    const ratio = simCnSnapshotRows(FIXED_TIME).find((row) => row.symbol === '605990.XSHG')?.volumeRatio
+    expect(typeof ratio).toBe('number')
+    await expect(sim).toContainText((ratio as number).toFixed(2))
     await expect(sim).toContainText(/\d+\.\d{2}%/)
     // 列全开：每行里相邻两格的矩形不相交；横向滚到最右，品种格的 left 不变且还看得见；滚到底最后一行不被汇总行盖住
     const body = watchlist.locator('.kc-wl-body')

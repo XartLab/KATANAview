@@ -24,7 +24,11 @@ export const CELL_ITEMS = [
   'symbol',
   'dayStrip',
 ] as const
-export type CellItem = (typeof CELL_ITEMS)[number]
+/**
+ * signals：盘中异动的一排信号徽标（#2689，值是逗号连起来的信号编号，按优先级）。只给内置工具用，目录的 schema 不收（不进 CELL_ITEMS，
+ * 给 Agent 的说明有字数上限）。
+ */
+export type CellItem = (typeof CELL_ITEMS)[number] | 'signals'
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
 
@@ -53,6 +57,8 @@ export type TableColumn = {
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 这一列顶替第一个数值列当主列（窄格里跟名称一起留到最后）。只给内置工具用，目录的 schema 不收。 */
+  lead?: boolean
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
   /**

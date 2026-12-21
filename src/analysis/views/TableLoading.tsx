@@ -18,12 +18,15 @@ export function TableLoading({
   columns,
   fetching,
   onRetry,
+  fill = false,
   children,
 }: {
   pending: boolean
   columns?: readonly TableColumn[]
   fetching?: FetchRegistry
   onRetry?: () => void
+  /** 内容撑满一格（#2689：表自己滚、只画看得见的行的件）：载入完的那层也是有高度的 flex 列。 */
+  fill?: boolean
   children: ReactNode
 }) {
   const { t } = useLingui()
@@ -37,6 +40,7 @@ export function TableLoading({
       source={current?.source}
       header={columns && <DataTable columns={columns} sections={[]} headOnly />}
       onRetry={onRetry}
+      fill={fill}
     >
       {children}
     </Loading>

@@ -39,6 +39,8 @@ export const DATASET_TRUST = {
   'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.intradaySignals': { trust: 'platform', name: msg`盘中异动` },
+  'cn.speed': { trust: 'platform', name: msg`5 分钟涨速` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
   // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。

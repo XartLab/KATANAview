@@ -138,6 +138,9 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'IntradaySignals',
+  'SpeedBoard',
+  'QuotesGrid',
 ])
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */

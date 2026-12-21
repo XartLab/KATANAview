@@ -80,6 +80,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-market-changes': meta('rank'),
   'cn-speed-up': meta('rank'),
   'cn-speed-down': meta('rank'),
+  'cn-rocket-changes': meta('rank'),
+  'cn-dive-changes': meta('rank'),
   'cn-big-orders': meta('rank'),
   'cn-period-rank': meta('rank'),
   'cn-dragon-tiger': meta('flow'),
