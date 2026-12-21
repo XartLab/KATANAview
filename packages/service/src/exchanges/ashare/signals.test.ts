@@ -96,6 +96,19 @@ describe('盘中异动聚合（服务端的输入）', () => {
     }).query()
     expect(one.rows).toEqual([])
     expect(one.source.incomplete).toContain('2026-12-04')
+    // 首次回补从最新的一天往前下：上一个交易日有了，窗口中间还空着。
+    const middle = await createIntradaySignals({
+      snapshot: async () => snapshot(10.7, 10.59),
+      matrix: async () => matrixOf(calendar, (index) => 10 + index * 0.01, calendar[20]),
+    }).query()
+    expect(middle.rows).toEqual([])
+    expect(middle.source.incomplete).toContain('前 59 个交易日')
+    const short = weekdays('2026-12-03', 30)
+    const few = await createIntradaySignals({
+      snapshot: async () => snapshot(10.7, 10.59),
+      matrix: async () => matrixOf(short, () => 10),
+    }).query()
+    expect(few.source.incomplete).toContain('前 59 个交易日')
     const none = await createIntradaySignals({
       snapshot: async () => snapshot(11.65, 10.59),
       matrix: async () => {

@@ -3,7 +3,7 @@ import { ChipGroup } from '@katana-ui/react'
 import { MoveFeed } from '@katana-ui/react/cn'
 import { CN_SIGNALS, type CnSignal } from '@katanaview/market/cn-intraday-signals'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import type { SymbolRowActions } from '../functions'
@@ -19,6 +19,7 @@ import {
 import type { BadgeTone, TableColumn, TableData } from '../table-rows'
 import { cnLabelsFor } from './cn-labels'
 import { DataTable } from './DataTable'
+import { useRowSequence } from './row-sequence'
 import { RuleInfo } from './RuleInfo'
 import '../../styles/intraday.css'
 
@@ -89,6 +90,13 @@ export function IntradaySignalsView({
   const counts = useMemo(() => signalCounts(data.rows), [data.rows])
   const shown = useMemo(() => filterSignalRows(data.rows, picks), [data.rows, picks])
   const moves = useMemo(() => moveFeedOf(feed?.rows ?? [], kinds), [feed?.rows, kinds])
+  // 时间流也报顺序给品种详情的上一只 / 下一只；信号表由 DataTable 自己报。MoveFeed 不标当前行，所以选择器找不到行、不滚。
+  const scope = useRef<HTMLDivElement>(null)
+  const { touch } = useRowSequence(
+    view === 'feed' ? moves.items.slice(0, FEED_LIMIT).flatMap((item) => item.symbol ?? []) : null,
+    scope,
+    '[aria-current]',
+  )
   const columns: TableColumn[] = [
     { key: 'name', label: t`名称`, item: 'symbol', mark: false, maxWidth: 75 },
     // 信号是主列：窄格收列时跟名称一起留到最后。名称不画圆标、起步 75px（四个汉字有余），330px 的格子里才放得下三枚信号加涨跌幅。
@@ -102,7 +110,7 @@ export function IntradaySignalsView({
   const drawn = Math.min(moves.items.length, FEED_LIMIT)
 
   return (
-    <div className="kc-im" data-testid="intraday-signals">
+    <div className="kc-im" data-testid="intraday-signals" ref={scope}>
       <div className="kc-im-head">
         <Segmented
           size="sm"
@@ -191,7 +199,11 @@ export function IntradaySignalsView({
             <MoveFeed
               items={moves.items}
               types={moves.types}
-              onSelect={(item) => item.symbol && onLink(item.symbol)}
+              onSelect={(item) => {
+                if (!item.symbol) return
+                touch()
+                onLink(item.symbol)
+              }}
               limit={FEED_LIMIT}
               // 高由 intraday.css 按格子给，这里只是不让件自己封顶。
               height={Number.MAX_SAFE_INTEGER}

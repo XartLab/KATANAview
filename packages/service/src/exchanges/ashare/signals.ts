@@ -68,6 +68,8 @@ export function createIntradaySignals(options: IntradaySignalsOptions) {
         const end = matrix.calendar.indexOf(previousTradingDay(today, 'cn'))
         if (end < 0 || !matrix.stored[end])
           incomplete = new Error(`日线存档里没有 ${today} 的上一个交易日，这次没判 60 日新高新低`).message
+        else if (end - BACK + 1 < 0 || !matrix.stored.slice(end - BACK + 1, end).every(Boolean))
+          incomplete = new Error(`日线存档还没攒够前 ${BACK} 个交易日，这次没判 60 日新高新低`).message
         else {
           const series = seriesOf(matrix)
           closesOf = (symbol, prevClose) => {
