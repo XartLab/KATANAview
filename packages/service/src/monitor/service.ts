@@ -118,6 +118,12 @@ const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).to
 type Subscription<State> = { source: string; stop: () => void; state: State; ok: boolean }
 type QuoteChange = { watch: ChangeWatch; noPrevClose: boolean }
 
+/**
+ * 分时均价类到期后最多再等多久补判。依据：每分钟问一次，头一次加失败重试 2 次（同推送的重试次数，#733），共 3 次。
+ * 从服务看到它到期起算：服务停着的时候到期的，起来以后也有这几次机会。
+ */
+const EXPIRY_GRACE = 3 * 60_000
+
 /** 这条告警靠哪种行情判。 */
 const judgedBy = ({ condition }: PriceAlert): 'price' | 'change' | 'average' => {
   const kind = conditionKind(condition)
@@ -344,11 +350,28 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     return null
   }
 
+  /** 到期还没判完的分时均价告警：id → 看到它到期的时刻。 */
+  const waiting = new Map<string, number>()
+  /** 现在该改成已过期的：分时均价类先把到期前走完的分钟判完（分钟 K 总是晚几秒才来），最多等 EXPIRY_GRACE。 */
+  const dueNow = (): string[] => {
+    const now = clock.now()
+    const { alerts } = store.prices()
+    const due = new Set(dueAlerts(alerts, now))
+    for (const id of waiting.keys()) if (!due.has(id)) waiting.delete(id)
+    return alerts.flatMap((alert) => {
+      if (!due.has(alert.id)) return []
+      if (judgedBy(alert) !== 'average' || averages.judgedBefore(alert.symbol, alert.expiresAt!)) return [alert.id]
+      const since = waiting.get(alert.id) ?? now
+      waiting.set(alert.id, since)
+      return now - since >= EXPIRY_GRACE ? [alert.id] : []
+    })
+  }
+
   // 数据源清单变了（连上了、断了、配好了）：之前没盯上的补订，数据源换了的重订。
   stops.push(scope.sources.subscribe(syncWatches))
   stops.push(
     clock.every(1000, () => {
-      const expired = dueAlerts(store.prices().alerts, clock.now())
+      const expired = dueNow()
       if (expired.length > 0) store.setPrices(recordAlerts(store.prices(), [], expired, newId))
       router.tick()
       syncWatches()

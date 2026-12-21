@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { averageCrosses } from '@katanaview/alerts'
+import type { Quote24h } from '@katanaview/market/instruments'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createManualClock } from '../dev/manual-clock.ts'
@@ -25,10 +26,16 @@ afterEach(() => {
 
 type Asked = { symbol: string; start?: number; end?: number }
 
-function rig(options: { now?: number; dataDir?: string; info?: (info: SourceInfo) => SourceInfo } = {}) {
+type OnQuotes = (quotes: ReadonlyMap<string, Quote24h>) => void
+
+function rig(
+  options: { now?: number; manualQuotes?: boolean; dataDir?: string; info?: (info: SourceInfo) => SourceInfo } = {},
+) {
   const clock = createManualClock(options.now ?? at('09:20'))
   const asked: Asked[] = []
   const state = { broken: false }
+  /** 换掉模拟行情：自己推这只票的价与昨收。 */
+  let push: ((price: number, prevClose: number) => void) | null = null
   // 同真实的 A 股公开源：没有逐笔。
   const sim = simAdapter({ barsOnly: true })
   const adapter: SourceAdapter = {
@@ -39,6 +46,15 @@ function rig(options: { now?: number; dataDir?: string; info?: (info: SourceInfo
       const feed = source.feed!
       return {
         ...source,
+        ...(options.manualQuotes
+          ? {
+              subscribeQuotes: (_refs: readonly string[], onQuotes: OnQuotes) => {
+                push = (last, prevClose) =>
+                  onQuotes(new Map([[STOCK, { last, prevClose, changePercent: 0, quoteVolume: 0 }]]))
+                return () => {}
+              },
+            }
+          : {}),
         feed: {
           ...feed,
           getBars: (request) => {
@@ -73,7 +89,15 @@ function rig(options: { now?: number; dataDir?: string; info?: (info: SourceInfo
       limit: 1440,
       signal: new AbortController().signal,
     }))!
-  return { clock, service, run, asked, state, minutes }
+  return {
+    clock,
+    service,
+    run,
+    asked,
+    state,
+    minutes,
+    quote: (price: number, prevClose: number) => push?.(price, prevClose),
+  }
 }
 
 const create = (service: MonitorService, action: object) => {
@@ -138,6 +162,80 @@ describe('分时均价类告警', () => {
     state.broken = false
     await run(at('09:47'))
     expect(service.alertsView().unjudged).toEqual({})
+  })
+
+  describe('到期', () => {
+    /** 当天第一次穿越（at 是那一分钟走完的时刻），提醒在它之后 2 秒到期。 */
+    const first = async () => {
+      const probe = rig()
+      await probe.run(at('15:02'))
+      return averageCrosses(await probe.minutes())[0]!
+    }
+    const build = async (repeat: 'once' | 'every') => {
+      const cross = await first()
+      const setup = rig()
+      const id = create(setup.service, {
+        symbol: STOCK,
+        condition: cross.up ? 'avgAbove' : 'avgBelow',
+        repeat,
+        expiresAt: cross.at + 2_000,
+      })
+      await setup.run(cross.at - 1_000)
+      const step = async (time: number) => {
+        setup.clock.set(time)
+        await setup.service.settled()
+      }
+      const view = () => {
+        const { alerts, log } = setup.service.alertsView()
+        return { status: alerts.find((alert) => alert.id === id)?.status, hits: log.map((item) => item.at) }
+      }
+      return { ...setup, cross, step, view }
+    }
+
+    it('到期前走完的分钟，分钟 K 到期后才取回也判完再过期：仅一次的是已触发，每次的入账后过期', async () => {
+      for (const [repeat, status] of [
+        ['once', 'triggered'],
+        ['every', 'expired'],
+      ] as const) {
+        const { cross, step, view } = await build(repeat)
+        await step(cross.at + 3_000)
+        expect(view()).toEqual({ status: 'active', hits: [] })
+        await step(cross.at + 5_000)
+        await step(cross.at + 6_000)
+        expect(view()).toEqual({ status, hits: [cross.at] })
+      }
+    })
+
+    it('取数故障跨过到期：重试成功照样入账；一直取不到，3 分钟后过期，不无限等', async () => {
+      for (const recovers of [true, false]) {
+        const { cross, step, view, state } = await build('once')
+        state.broken = true
+        await step(cross.at + 3_000)
+        await step(cross.at + 5_000)
+        await step(cross.at + MINUTE + 5_000)
+        expect(view().status).toBe('active')
+        state.broken = !recovers
+        await step(cross.at + 2 * MINUTE + 5_000)
+        if (recovers) expect(view()).toEqual({ status: 'triggered', hits: [cross.at] })
+        else {
+          expect(view().status).toBe('active')
+          await step(cross.at + 3 * MINUTE + 3_000)
+          expect(view()).toEqual({ status: 'expired', hits: [] })
+        }
+      }
+    })
+
+    it('到期以后的穿越不算', async () => {
+      const probe = rig()
+      await probe.run(at('15:02'))
+      const [one, two] = averageCrosses(await probe.minutes())
+      const { service, run } = rig()
+      const condition = two!.up ? 'avgAbove' : 'avgBelow'
+      create(service, { symbol: STOCK, condition, repeat: 'every', expiresAt: two!.at })
+      expect(one!.up).not.toBe(two!.up)
+      await run(two!.at + 5 * MINUTE)
+      expect(service.alertsView()).toMatchObject({ log: [], alerts: [{ status: 'expired' }] })
+    })
   })
 
   it('数据源没有一分钟 K：不让建', () => {

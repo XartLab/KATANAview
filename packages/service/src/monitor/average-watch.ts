@@ -32,6 +32,8 @@ type State = {
   /** 已经问过的那一分钟（开盘时刻）。 */
   asked: number
   loaded: boolean
+  /** 判完了的最后一分钟（开盘时刻）：到这里为止的穿越都已经交出去。 */
+  judged: number
   failed: boolean
   running: Promise<void> | null
   abort: AbortController
@@ -67,6 +69,8 @@ export function createAverageWatch(options: {
       for (const { time, high, low, close, volume } of bars) state.bars.set(time, { time, high, low, close, volume })
       state.loaded = true
       state.failed = false
+      // 要的那一分钟没有柱：没有成交，或者数据源还没并好。前一分钟算判完，这一分钟等下一次问。
+      state.judged = state.bars.has(minute) ? minute : minute - MINUTE
       options.onCrosses(symbol, averageCrosses([...state.bars.values()].sort((a, b) => a.time - b.time)))
     } catch (error) {
       if (state.abort.signal.aborted) return
@@ -96,6 +100,7 @@ export function createAverageWatch(options: {
             bars: new Map(),
             asked: Number.NaN,
             loaded: false,
+            judged: -Infinity,
             failed: false,
             running: null,
             abort: new AbortController(),
@@ -106,7 +111,10 @@ export function createAverageWatch(options: {
         const rules = venueById(symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase())?.rules
         // 收市（午休）后多问一次：最后一分钟的柱可能晚几秒才定下来。
         const trading = tradingMinute(rules, minute) || tradingMinute(rules, minute - MINUTE)
-        if (state.loaded && !state.failed && !trading) continue
+        if (state.loaded && !state.failed && !trading) {
+          state.judged = minute
+          continue
+        }
         state.asked = minute
         const current = state
         current.running = load(symbol, current, found.feed, minute).finally(() => {
@@ -114,6 +122,9 @@ export function createAverageWatch(options: {
         })
       }
     },
+    /** 在 time 之前走完的分钟是不是都判过了。 */
+    judgedBefore: (symbol: string, time: number) =>
+      (states.get(symbol)?.judged ?? -Infinity) >= (Math.ceil(time / MINUTE) - 2) * MINUTE,
     /** 最近一次没取到分钟 K：现在判断不了。 */
     failed: (symbol: string) => states.get(symbol)?.failed === true,
     /** 等在飞的取数完（测试用）。 */
