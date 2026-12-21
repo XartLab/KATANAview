@@ -53,6 +53,8 @@ export type TableColumn = {
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 有行、但这一列每一行都没有数时，整列不出（换一个数据源就可能有数的列，如情绪周期的「大盘」）；不给就照出、写「—」。 */
+  hideEmpty?: boolean
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
   /**
@@ -187,6 +189,12 @@ export function autoColumns(fields: readonly DatasetField[]): TableColumn[] {
     return { key: field.name, label: field.unit ? `${field.label} (${field.unit})` : field.label, format: 'auto' }
   })
 }
+
+/** 这张表实际画哪几列：标了 hideEmpty 又整列没有数的不画；一行都没有时照出（没到、取不到不等于没有这一列）。 */
+export const shownColumns = (columns: readonly TableColumn[], rows: readonly TableRow[]): readonly TableColumn[] =>
+  rows.length === 0
+    ? columns
+    : columns.filter((column) => !column.hideEmpty || rows.some((row) => (row[column.key] ?? null) !== null))
 
 /** 只留 field 的值在 values 里的行（筛选药丸选中的）；values 是空的或没给不筛。 */
 export function filterRows(rows: readonly TableRow[], field: string | undefined, values: unknown): TableRow[] {

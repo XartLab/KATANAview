@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 
 // 情绪周期阶段、市场主线、异动边缘（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）。
-// 名称列写在最前、名次在后：窄格收列时最后才收第一列（DataTable.tsx 的 columnPriorities），名次在前会把题材名收掉。
+// 列的次序就是窄格留列的次序（DataTable.tsx 的 columnPriorities）：先名称、再主数；行已经按名次排，名次写在后面、先收。
 // 真实的「A 股公开数据」与模拟行情都提供，数来自标准数据集（市场包 wire/cn/cycle.ts），计算在 Rust（data-engine src/ashare/）；这里只排版。比例列是小数，按 percent 显示。
 
 const DATE = { date: { '@path': '/tradeDate' } }
@@ -133,12 +133,12 @@ export const cnMarketPhase = (): AnalysisDefinition => {
           { key: 'promoRate', label: t`晋级率`, format: 'percent', digits: 1, signed: false },
           { key: 'sealRate', label: t`封板率`, format: 'percent', digits: 1, signed: false },
           { key: 'ladderCompleteness', label: t`完整度`, format: 'percent', digits: 1, signed: false },
-          { key: 'state', label: t`大盘`, item: 'badge', map: stateNames() },
+          { key: 'state', label: t`大盘`, item: 'badge', map: stateNames(), hideEmpty: true },
         ],
       },
       note(
         'note',
-        t`阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。没有往日综合分的「大盘」写「—」，不参与判定。`,
+        t`阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。`,
       ),
     ],
   }
@@ -179,7 +179,7 @@ export const cnMainline = (): AnalysisDefinition => ({
       component: 'TextInput',
       label: t`排除题材`,
       value: { '@path': '/params/blacklist' },
-      placeholder: t`逗号分开，如 融资融券`,
+      placeholder: t`逗号分开，如 深圳特区`,
     },
     {
       id: 'window',
@@ -220,13 +220,13 @@ export const cnMainline = (): AnalysisDefinition => ({
       empty: t`这一天没有 3 家以上涨停的题材`,
       columns: [
         { key: 'member', label: t`题材`, format: 'text', channel: 'sector' },
-        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
-        { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false, item: 'bar', max: 100 },
+        { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false },
         { key: 'limitUpCount', label: t`涨停`, format: 'number', digits: 0, signed: false },
         { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
         { key: 'ge2Count', label: t`二板+`, format: 'number', digits: 0, signed: false },
         { key: 'rungsFilled', label: t`档位`, format: 'number', digits: 0, signed: false },
         { key: 'name', label: t`龙头`, item: 'symbol' },
+        { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
       ],
     },
     title('leadersTitle', t`区间里当过第一的主线`),
@@ -247,10 +247,10 @@ export const cnMainline = (): AnalysisDefinition => ({
       empty: t`区间里没有当过第一的主线`,
       columns: [
         { key: 'member', label: t`主线`, format: 'text' },
-        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'top1Days', label: t`当第一天数`, format: 'number', digits: 0, signed: false },
         { key: 'avgScore', label: t`平均主线分`, format: 'number', digits: 1, signed: false },
         { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
+        { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
       ],
     },
     note(
@@ -354,8 +354,7 @@ export const cnDayLadder = (): AnalysisDefinition => ({
       empty: t`这一天没有涨停或跌停`,
       columns: [
         { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
-        { key: 'change', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'change', label: t`涨跌幅`, format: 'percent' },
         { key: 'close', label: t`收盘`, format: 'number', digits: 2, signed: false },
         {
           key: 'tag',
@@ -363,6 +362,7 @@ export const cnDayLadder = (): AnalysisDefinition => ({
           item: 'limitStatus',
           map: { recovery: t`翘板`, failed: t`断板`, stopped: t`止跌` },
         },
+        { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
       ],
     },
     note(
@@ -425,15 +425,16 @@ export const cnBoardRankRotation = (): AnalysisDefinition => ({
       empty: t`区间里没有板块数据`,
       columns: [
         { key: 'member', label: t`板块`, format: 'text' },
-        { key: 'latestRank', label: t`#`, format: 'number', digits: 0, signed: false },
-        { key: 'signal', label: t`信号`, item: 'badge', map: signalNames(), tones: SIGNAL_TONES },
         { key: 'latestChange', label: t`当日涨幅`, format: 'percent', item: 'centerBar' },
+        { key: 'signal', label: t`信号`, item: 'badge', map: signalNames(), tones: SIGNAL_TONES },
         { key: 'cumulative', label: t`区间走势`, item: 'spark' },
+        { key: 'latestRank', label: t`名次`, format: 'number', digits: 0, signed: false },
         {
           key: 'rankChange',
           label: t`名次变化`,
           format: 'number',
           digits: 0,
+          signed: true,
           rules: [
             { gt: 0, tone: 'up' },
             { lt: 0, tone: 'down' },
@@ -467,7 +468,6 @@ export const cnThemeMembers = (): AnalysisDefinition => ({
       empty: t`先在「板块涨幅轮动」或「市场主线」里点一个板块`,
       columns: [
         { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
         { key: 'change', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
         {
           key: 'boards',
@@ -478,6 +478,7 @@ export const cnThemeMembers = (): AnalysisDefinition => ({
           rules: [{ lte: 0, tone: 'muted' }],
         },
         { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
+        { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
       ],
     },
     note(

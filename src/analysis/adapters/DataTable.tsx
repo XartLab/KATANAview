@@ -27,7 +27,7 @@ import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import type { Problem } from '../../i18n/problem'
 import { formatValue, plainText, type Stale } from '../format'
-import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
+import { columnScale, ruleFor, shownColumns, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
 export type TableSection = {
@@ -342,7 +342,7 @@ export function columnWidths(
  * 节标题自己画；只有第一节画表头，后面的 hideHeader，列宽按比例撑满，各节对得齐。
  */
 export function DataTable({
-  columns,
+  columns: declared,
   sections,
   reason,
   stale,
@@ -392,6 +392,7 @@ export function DataTable({
   const density = useTableDensity()
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   const all = sections.flatMap((section) => section.rows)
+  const columns = shownColumns(declared, all)
   const wrap = useRef<HTMLDivElement>(null)
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key

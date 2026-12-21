@@ -2301,10 +2301,6 @@ msgstr "@{price}"
 msgid "market.badge.delist_risk.label"
 msgstr "*ST"
 
-#: src/analysis/cycle-tools.ts
-msgid "#"
-msgstr "#"
-
 #: src/connections/agent/alice-sim.ts
 msgid "# 模拟复盘报告"
 msgstr "# 模拟复盘报告"
@@ -8737,6 +8733,7 @@ msgid "名字要是 1 到 64 个字"
 msgstr "名字要是 1 到 64 个字"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "名次"
 msgstr "名次"
@@ -22021,8 +22018,8 @@ msgid "逐日驱动量"
 msgstr "逐日驱动量"
 
 #: src/analysis/cycle-tools.ts
-msgid "逗号分开，如 融资融券"
-msgstr "逗号分开，如 融资融券"
+msgid "逗号分开，如 深圳特区"
+msgstr "逗号分开，如 深圳特区"
 
 #. placeholder {0}: tested.latencyMs
 #: src/shell/settings/NetworkSettingsPage.tsx
@@ -22361,8 +22358,8 @@ msgid "阶段分段"
 msgstr "阶段分段"
 
 #: src/analysis/cycle-tools.ts
-msgid "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。没有往日综合分的「大盘」写「—」，不参与判定。"
-msgstr "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。没有往日综合分的「大盘」写「—」，不参与判定。"
+msgid "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。"
+msgstr "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。"
 
 #: src/workspace/proposals.ts
 msgid "限价 {price}"
