@@ -63,6 +63,16 @@
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
+/* 横排里放等宽格（Grid）的那一格占满一行（#2654）：外面包一层横排只为让几格读数成一组、原因只写一次（views/reason-group.ts），
+   不包的话这一格按内容收窄，等宽格就排不开。 */
+.kc-an-stack.is-row > .kc-an-slot:has(.k-grid-layout) {
+  flex: 1 1 100%;
+}
+/* 看板里格是 flex 容器（横排），里面那一列也要撑满，不然按内容收窄（A2UI 的外层元素是 display: contents）。 */
+.kc-an-stack.is-row > .kc-an-slot:has(.k-grid-layout) > * > .kc-an-stack {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 .kc-an-text {
   margin: 0;
@@ -904,6 +914,15 @@
   display: block;
   max-width: 100%;
 }
+/* 画好以后按图自己的高（规格里的 height 或默认高）占地方：240px 只是画出来之前的占位，留着时矮图下面空一大块（#2654）。
+   图的高不跟容器走（vega/plot.ts 的 sizedSpec），所以去掉占位不会让图变矮。 */
+.kc-an-plot:has(canvas) {
+  min-height: 0;
+}
+/* 比例条取不到时画成 <figure>（SegmentGauge）：去掉浏览器给 figure 的默认外边距，跟画出条时左边对齐（#2654）。 */
+figure.kc-an-segbar {
+  margin: 0;
+}
 /* ChartGPU 的散点（#1900）：它的坐标轴文字是 DOM 叠层，不继承上面给 canvas 用的 line-height: 0。 */
 .kc-an-plot-gpu {
   line-height: normal;
@@ -918,6 +937,10 @@
 }
 
 /* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+/* 整句只有一个取不到的数（如大盘指标没存档那天的口径行）：只剩一个「—」，不说任何事，整行不画；原因照旧由这一句自己的原因行或所在的一排写（#2654 评审）。 */
+.kc-an-headline:has(> .kc-an-headline-value.is-unavailable:only-child) {
+  display: none;
+}
 .kc-an-headline {
   margin: 0;
   color: var(--ink-200);

@@ -131,6 +131,28 @@ describe('Plot 的主题（取自 tokens.css 的两套主题）', () => {
   })
 })
 
+describe('Plot 的中性分类色（#2654）', () => {
+  it('range.neutral 只有蓝、紫、青三档系列色，不是涨跌色、强调橙或系列里的绿', () => {
+    const tokens: Record<string, string> = {
+      '--series-1': '#e85a12',
+      '--series-2': '#3c86d8',
+      '--series-3': '#3fa652',
+      '--series-4': '#9a6fe0',
+      '--series-6': '#1fa3bb',
+      '--pnl-up': '#e5484d',
+      '--pnl-down': '#30a46c',
+      '--div-pos': '#e5484d',
+      '--div-neg': '#30a46c',
+      '--signal-orange': '#ff6600',
+    }
+    const config = plotConfig((name) => tokens[name] ?? '#123456', 'sans-serif')
+    const neutral = (config.range as { neutral: string[] }).neutral
+    expect(neutral).toEqual(['#3c86d8', '#9a6fe0', '#1fa3bb'])
+    for (const name of ['--pnl-up', '--pnl-down', '--signal-orange', '--series-1', '--series-3'])
+      expect(neutral).not.toContain(tokens[name])
+  })
+})
+
 describe('Plot 的语义色与悬停提示（#1029）', () => {
   const tokens: Record<string, string> = {
     '--div-pos': '#00aa00',

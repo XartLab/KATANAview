@@ -60,6 +60,7 @@ import {
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
 import { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from '@katanaview/market/sim'
 import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
+import { isSimCnMarketStats, querySimCnMarketStats, simCnMarketStatsSpecs } from '@katanaview/market/sim'
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
 import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
 import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-ashare-key-news.ts'
@@ -123,6 +124,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
       ...simCnHistorySpecs(),
+      ...simCnMarketStatsSpecs(),
       ...simCnCycleSpecs(),
       ...simCnDigestSpecs(),
       ...simCnEmotionSpecs(),
@@ -248,6 +250,8 @@ export function simAdapter({
         if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
         // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
         if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
+        // 大盘指标与趋势强度（market 的 sim/cn-market-stats.ts）：读数用真实源同一个纯函数算。
+        if (isSimCnMarketStats(dataset)) return querySimCnMarketStats(clock, dataset, params)
         // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
         if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
         // 每日数据汇总与今昨对比（sim-ashare-digest.ts）：合成与比较在 Rust。

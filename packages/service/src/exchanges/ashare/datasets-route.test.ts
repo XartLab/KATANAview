@@ -67,6 +67,9 @@ const ARCHIVE_BASED = [
   'cn.sentimentHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
+  // 大盘指标与趋势强度（#2654）：往日与走势要本机存档，取数在 market-trend.test.ts 测。
+  'cn.marketStats',
+  'cn.marketTrend',
 ]
 
 let fake: FakeAshare | undefined

@@ -42,6 +42,10 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
 const META: Readonly<Record<string, Meta>> = {
   'cn-indices': meta('market', { w: 10, h: 11 }),
   'cn-market-breadth': meta('market', { w: 20, h: 11 }),
+  // 大盘指标 40 × 4：口径一行、两条比例条并排、9 格读数一行；趋势强度 24 × 18：读数一行、两张图、表放得下十来行。
+  // 依据: 2026-12-20 在 1600×1000 的看板里截图（#2654）：40 × 6 时读数下面空出两行多，趋势强度 24 × 18 表露出 10 行。
+  'cn-market-stats': meta('market', { w: 40, h: 4 }),
+  'cn-market-trend': meta('market', { w: 24, h: 18 }),
   'cn-market-pulse': meta('market', { w: 40, h: 5 }),
   'cn-breadth-distribution': meta('market'),
   'cn-breadth-day': meta('market'),

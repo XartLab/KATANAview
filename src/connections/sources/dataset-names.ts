@@ -43,6 +43,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.newHigh': msg`百日新高`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
+  'cn.marketStats': msg`大盘指标`,
+  'cn.marketTrend': msg`趋势强度`,
   'cn.marketPhase': msg`情绪周期`,
   'cn.mainline': msg`市场主线`,
   'cn.abnormalEdge': msg`异动边缘`,

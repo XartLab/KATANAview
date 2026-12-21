@@ -18,6 +18,7 @@ import { CN_BOARD_INTRADAY_DATASETS } from './board-intraday.ts'
 import { CN_FINANCIALS } from './financials.ts'
 import { CN_TURNOVER_PROJECTION } from './turnover.ts'
 import { CN_SEALS } from './seals.ts'
+import { CN_MARKET_STATS_DATASETS } from './market-stats.ts'
 import { CN_EVENTS } from './events.ts'
 
 // A 股的全部标准数据集（#450）：按配置接的数据源只能映射到这里列着的编号，新加一个标准数据集要在这里登记一项。
@@ -50,6 +51,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_FINANCIALS,
   CN_TURNOVER_PROJECTION,
   CN_SEALS,
+  ...CN_MARKET_STATS_DATASETS,
   CN_EVENTS,
 ]
 
