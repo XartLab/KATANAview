@@ -396,10 +396,10 @@ export function createPackAdmin(options: {
     },
     async remove(name) {
       if (!manager) throw new PackError('没有数据目录，不能卸载扩展包')
-      await exclusive(() => manager.remove(name))
-      // 停用着或装载失败的包卸掉以后，列表里也不再列它，停用记录一并清掉。
+      // 停用着或装载失败的包卸掉以后，列表里也不再列它，停用记录一并清掉。真实目录要在卸之前解：卸完链接就没了。
       const dir = options.root ? join(options.root, 'node_modules', name) : ''
       const real = await realpath(dir).catch(() => dir)
+      await exclusive(() => manager.remove(name))
       for (const map of [off, broken])
         for (const [id, item] of map)
           if (item.dir === dir || item.dir === real) {

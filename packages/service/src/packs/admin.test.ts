@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -118,6 +128,33 @@ describe('扩展包启停', () => {
     await a.setEnabled('demo-pack', true)
     expect(await entry(a)).toMatchObject({ state: 'active', disabledAt: null })
     expect((await a.view()).items.tools?.some((item) => item.pack === 'demo-pack')).toBe(true)
+    expect(JSON.parse(readFileSync(join(packRoot, 'disabled.json'), 'utf8'))).toEqual({ packs: {} })
+  })
+
+  it('符号链接装的包停用后再卸：列表与停用记录都清掉', async () => {
+    const { packRoot } = rig()
+    const store = join(dirname(packRoot), 'store', 'demo-pack')
+    const link = join(packRoot, 'node_modules', 'demo-pack')
+    cpSync(FIXTURE, store, { recursive: true })
+    mkdirSync(dirname(link))
+    symlinkSync(store, link, 'dir')
+    const a = createPackAdmin({
+      root: packRoot,
+      manager: (registry) => ({
+        ...fakeManager(),
+        start: async () => {
+          await registry.load(realpathSync(link))
+          return []
+        },
+        remove: async () => rmSync(link),
+      }),
+    })
+    admin = a
+    await a.start()
+    await a.setEnabled('demo-pack', false)
+    expect(await entry(a)).toMatchObject({ state: 'disabled' })
+    await a.remove('demo-pack')
+    expect(await entry(a)).toBeUndefined()
     expect(JSON.parse(readFileSync(join(packRoot, 'disabled.json'), 'utf8'))).toEqual({ packs: {} })
   })
 
