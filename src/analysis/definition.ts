@@ -73,6 +73,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Badge',
   'Plot',
   'NumberInput',
+  'TextInput',
   'Select',
   'Ladder',
   'Timeline',
@@ -88,7 +89,16 @@ export const COMPONENT_NAMES: readonly string[] = [
   'RpsBoard',
   'FearGreedBoard',
   'BoardRotation',
+  'BoardStrength',
   'Financials',
+  'LimitDesk',
+  'TurnoverForecast',
+  'SealBook',
+  'EmotionCurves',
+  'CnEvents',
+  'DailyDigest',
+  'CloseCompare',
+  'KeyNews',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -131,13 +141,22 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
   BoardRotation: ['lines', 'rotation', 'rank'],
+  BoardStrength: ['boards'],
   Financials: ['table'],
+  LimitDesk: ['limitUp'],
+  TurnoverForecast: ['rows'],
+  SealBook: ['rows'],
+  EmotionCurves: ['rows', 'members'],
+  CnEvents: ['rows'],
+  KeyNews: ['news'],
 }
 
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
 const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
   BoardRotation: ['index'],
+  LimitDesk: ['broken', 'reasons', 'prevLimitUp'],
+  TurnoverForecast: ['sentiment'],
 }
 
 /**
@@ -373,6 +392,10 @@ function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
   const params = isObject(dataModel) && isObject(dataModel.params) ? dataModel.params : {}
   const given = params[name]
   if (item.component === 'DateRange') return []
+  if (item.component === 'TextInput')
+    return typeof given === 'string'
+      ? []
+      : [msg`组件 ${item.id}：dataModel.params.${name} 要有一段文字作默认值（可以是空串）`]
   if (item.component === 'NumberInput')
     return typeof given === 'number' && Number.isFinite(given)
       ? []
@@ -460,7 +483,12 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
     problems.push(...checkCardDisplay(item as AnalysisComponent))
     problems.push(...checkCnPieces(item as AnalysisComponent))
-    if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
+    if (
+      item.component === 'NumberInput' ||
+      item.component === 'TextInput' ||
+      item.component === 'Select' ||
+      item.component === 'DateRange'
+    )
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]
@@ -514,6 +542,27 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
     for (const key of Object.keys(value)) walk(value[key])
   }
   walk(definition.components)
+  return keys
+}
+
+/**
+ * 喂给平台函数（query、quote 等）当参数的顶层数据：数据要靠它现算。只绑在组件属性上的（比如事件日历拿自选置顶）不算，
+ * 面板据此决定自选为空时要不要整格拦下。
+ */
+export function callInputKeys(definition: AnalysisDefinition): Set<string> {
+  const keys = new Set<string>()
+  const walk = (value: unknown, inCall: boolean) => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, inCall)
+      return
+    }
+    if (!isObject(value)) return
+    const path = pathOf(value)
+    if (inCall && path?.startsWith('/')) keys.add(path.slice(1).split('/')[0])
+    const call = inCall || callName(value) !== undefined
+    for (const key of Object.keys(value)) walk(value[key], call)
+  }
+  walk(definition.components, false)
   return keys
 }
 

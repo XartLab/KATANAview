@@ -356,6 +356,27 @@ describe('gateway.reports：交易所账户写进台账', () => {
     expect(orders()[0]!.state).toBe('filled')
   })
 
+  it('乱序的旧回报不往回写：已部分成交的单，后到的旧快照（挂着、成交量更少）被丢掉', async () => {
+    const { gateway, orders } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ orders: [order()] }))
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [order({ state: 'partial', filledQty: '0.6', avgPrice: '59000', updatedAt: T + 6000 })],
+      fills: [],
+    })
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [order({ state: 'partial', filledQty: '0.3', avgPrice: '59000', updatedAt: T + 5000 })],
+      fills: [],
+    })
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [order({ state: 'working', updatedAt: T + 4000 })],
+      fills: [],
+    })
+    expect(orders()).toMatchObject([{ state: 'partial', filledQty: '0.6' }])
+  })
+
   it('没有账户时的增量：丢掉，不替交易所建账户（建账户只在连上和验密钥时）', async () => {
     const { gateway, accounts } = await setup()
     expect(gateway.reports.update(IDENTITY, { hedge: false, orders: [order()], fills: [] }).ok).toBe(false)

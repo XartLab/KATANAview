@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
+import { compressKindOf, type CompressKind } from './compress.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
@@ -67,8 +68,11 @@ export type ChannelServerOptions = {
   sources: SourcesProvider
   /** 按数据源 id 和时钟取数据源；同一个 (id, 时钟) 应当给同一个对象，实现自己记着，免得每个请求都新建。没有这个源返回 null。 */
   resolve(id: string, clock: ServiceClock): ServedSource | null
-  /** 发一个文本帧；channel 是这一帧属于哪条通道（连接级的帧没有）：传输层按通道轮流发，一条通道的大块数据不把别的通道挡在后面。 */
-  send(text: string, channel?: string): void
+  /**
+   * 发一个文本帧；channel 是这一帧属于哪条通道（连接级的帧没有）：传输层按通道轮流发，一条通道的大块数据不把别的通道挡在后面。
+   * kind 是这条通道的数据算分时还是日 K（compress.ts），传输层按设置决定压不压；不属于这两类的不带。
+   */
+  send(text: string, channel?: string, kind?: CompressKind): void
   /**
    * 出站队列堵了没有（传输层的判断）。堵着时：K 线和行情只留最新（合并），逐笔、强平、盘口不能丢也不能合并，就以 slow_consumer 结束这条通道，
    * 客户端带 since 重订。请求的回答不受影响（有限，而且已经在队列里排着）。
@@ -124,6 +128,7 @@ type Channel = {
   abort: AbortController
   stop: () => void
   closed: boolean
+  kind?: CompressKind
   /** 堵着时合并起来、还没发的内容；松下来时发出去。 */
   release?: () => void
 }
@@ -423,7 +428,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
   let windowStart = 0
   let opened = 0
 
-  const frame = (value: ServerFrame) => options.send(JSON.stringify(value), 'id' in value ? value.id : undefined)
+  const frame = (value: ServerFrame) => {
+    const id = 'id' in value ? value.id : undefined
+    options.send(JSON.stringify(value), id, id === undefined ? undefined : channels.get(id)?.kind)
+  }
 
   /** 数组分块发：每块大约不超过 CHUNK_BYTES，一个元素序列化一次、拼进帧里，不整体再序列化一遍。 */
   const sendArray = (id: string, items: readonly unknown[]) => {
@@ -432,7 +440,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let size = 0
     const flush = () => {
       if (parts.length === 0) return
-      options.send(`${head}${parts.join(',')}]}`, id)
+      options.send(`${head}${parts.join(',')}]}`, id, channels.get(id)?.kind)
       parts = []
       size = 0
     }
@@ -519,7 +527,13 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     if (!parsed.success) return refuse(id, invalidRequest(parsed.error))
     const params = parsed.data as OpParams<OpName> & { source?: string; replay?: number }
 
-    const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
+    const kind = trading || engine ? null : compressKindOf(opName, rawParams)
+    const channel: Channel = {
+      abort: new AbortController(),
+      stop: () => {},
+      closed: false,
+      ...(kind ? { kind } : {}),
+    }
     channels.set(id, channel)
 
     const whenCongested = WHEN_CONGESTED[opName as OpName | TradingOpName | EngineOpName]
@@ -617,16 +631,20 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
                     (input as EngineOpInput<'engine.instance.setBudget'>).id,
                     (input as EngineOpInput<'engine.instance.setBudget'>).budget,
                   )
-                : engine === 'engine.instance.setParams'
-                  ? host.setParams(
-                      (input as EngineOpInput<'engine.instance.setParams'>).id,
-                      (input as EngineOpInput<'engine.instance.setParams'>).params,
-                    )
-                  : host.instance(
-                      ENGINE_INSTANCE_OPS[engine],
-                      (input as EngineOpInput<'engine.instance.pause'>).id,
-                      stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                    )
+                : engine === 'engine.catalog'
+                  ? host.catalog()
+                  : engine === 'engine.instance.create'
+                    ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                    : engine === 'engine.instance.setParams'
+                      ? host.setParams(
+                          (input as EngineOpInput<'engine.instance.setParams'>).id,
+                          (input as EngineOpInput<'engine.instance.setParams'>).params,
+                        )
+                      : host.instance(
+                          ENGINE_INSTANCE_OPS[engine],
+                          (input as EngineOpInput<'engine.instance.pause'>).id,
+                          stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                        )
         run.then(
           (result) => {
             inFlight -= 1

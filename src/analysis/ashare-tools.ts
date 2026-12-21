@@ -22,9 +22,23 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnCloseCompare, cnDailyDigest } from './digest-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
+import { cnBoardStrength } from './board-strength-tool'
 import { cnFinancials } from './financials-tool'
+import {
+  cnAbnormalEdge,
+  cnBoardRankRotation,
+  cnDayLadder,
+  cnMainline,
+  cnMarketPhase,
+  cnThemeMembers,
+} from './cycle-tools'
+import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
+import { cnSealBook } from './seal-book-tool'
+import { cnEvents } from './cn-events-tool'
+import { cnKeyNews } from './key-news-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -446,7 +460,7 @@ function dragonTiger(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条。席位按净额绝对值从大到小最多列四个，多的写「+N」；净买是涨色、净卖是跌色。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有；数据来自东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -703,9 +717,13 @@ const pulseComponent = (id: string) => {
       yesterdayLimitDown: field(dayBefore, 'limitDown'),
       yesterdayBroken: field(dayBefore, 'broken'),
       turnover: field(market, 'amount'),
+      // 预测成交（#2739）：cn.turnoverProjection 最后一行（此刻那一分钟）；开盘太早、节奏不足时是空，件写「—」。口径与「估算」字样在「预测成交」工具里。
+      turnoverForecast: {
+        '@call': 'field',
+        args: { table: query('cn.turnoverProjection', DATE), column: 'projected', row: -1 },
+      },
     },
     unavailable: {
-      turnoverForecast: t`没有预估成交额的来源，不用今天的累计外推`,
       mainNetInflow: t`没有主力净流入的来源，不补`,
     },
     distribution: {
@@ -784,7 +802,7 @@ function breadth(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
+        text: t`只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1977,6 +1995,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     pools,
   ),
   tool(
+    'cn-seal-book',
+    () => t`封板盘口`,
+    () =>
+      t`涨停池、跌停池用五档修正：真封、假封、待定计数，封单额或量、骤减与炸板翘板的时刻、当天封单走势；点一行联动品种`,
+    cnSealBook,
+  ),
+  tool(
     'cn-hot-boards',
     () => t`热门板块`,
     () => t`概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块`,
@@ -2194,6 +2219,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnReminders,
   ),
   tool(
+    'cn-events',
+    () => t`A 股事件日历`,
+    () => t`限售解禁、新股申购与上市、分红送转、业绩预约、停复牌，按交易日排的两周；周视图与列表，自选置顶，点一行联动`,
+    cnEvents,
+  ),
+  tool(
     'cn-auction',
     () => t`竞价`,
     () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
@@ -2203,8 +2234,62 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-sentiment-history',
     () => t`情绪走势`,
-    () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
+    () =>
+      t`逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因`,
     cnSentimentHistory,
+  ),
+  tool(
+    'cn-market-phase',
+    () => t`情绪周期`,
+    () =>
+      t`冰点、启动、主升、高潮、退潮、修复：由连板高度、首板与二板以上家数、晋级率、封板率判的周期阶段，加逐日驱动量`,
+    cnMarketPhase,
+  ),
+  tool(
+    'cn-mainline',
+    () => t`市场主线`,
+    () => t`按概念或行业聚合当天的涨停梯队，涨停家数、最高板、档位、二板以上加权成主线分，前 30；点一行联动龙头`,
+    cnMainline,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-day-ladder',
+    () => t`日线梯队`,
+    () => t`由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动`,
+    cnDayLadder,
+  ),
+  tool(
+    'cn-board-rank-rotation',
+    () => t`板块涨幅轮动`,
+    () => t`概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块`,
+    cnBoardRankRotation,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-theme-members',
+    () => t`题材成分`,
+    () => t`联动组当前概念或行业里的票，按当天涨跌幅排，带连板；点一行联动`,
+    cnThemeMembers,
+  ),
+  tool(
+    'cn-abnormal-edge',
+    () => t`异动边缘`,
+    () => t`3、10、30 日偏离值离交易所异常波动阈值多近：已触发、边缘、观察；点一行联动`,
+    cnAbnormalEdge,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-daily-digest',
+    () => t`每日数据汇总`,
+    () =>
+      t`一个交易日一行：涨跌家数、涨停跌停、炸板率、连板、赚钱效应、成交额与较前日、百日新高新低、三大指数、温度、前三题材；点题材看个股，可导出通达信板块`,
+    cnDailyDigest,
+  ),
+  tool(
+    'cn-close-compare',
+    () => t`今昨对比`,
+    () => t`今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏`,
+    cnCloseCompare,
   ),
   tool(
     'cn-similar-days',
@@ -2250,10 +2335,37 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnBoardRotation,
   ),
   tool(
+    'cn-board-strength',
+    () => t`概念强度`,
+    () =>
+      t`概念或行业板块的强度：领涨主线与领跌方向两榜、按强度 / 涨幅 / 龙头 / 成交 / 跌幅排的板块矩阵、成分按龙头分排并拆成 6 项；点板块或股票联动`,
+    cnBoardStrength,
+  ),
+  tool(
     'cn-financials',
     () => t`财务分析`,
     () => t`联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐`,
     cnFinancials,
+  ),
+  tool(
+    'cn-limit-desk',
+    () => t`题材涨停`,
+    () =>
+      t`涨停按题材归卡（家数、最高板、首板、炸板、一句催化），下面涨停瀑布图（午休折叠、开板断续、同题材同色），可搜股票、代码、题材、原因`,
+    cnLimitDesk,
+  ),
+  tool(
+    'cn-turnover-forecast',
+    () => t`预测成交`,
+    () => t`两市成交额按近几日分时节奏估全天，可悬停看任一分钟；附昨日涨停今日表现`,
+    cnTurnoverForecast,
+  ),
+  tool(
+    'cn-key-news',
+    () => t`重点资讯`,
+    () =>
+      t`快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动`,
+    cnKeyNews,
   ),
 ]
 

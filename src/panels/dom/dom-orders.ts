@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { askBucket, bidBucket } from '../kit/grouping'
+import { askBucket, bidBucket } from '../kit/toolbar/grouping'
 import type { DomColumnId } from './dom-draw'
 
 // 盘口上的点价下单（#1700，照 ATAS Smart DOM 的 Trading from DOM）：纯函数。

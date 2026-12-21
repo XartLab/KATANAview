@@ -36,6 +36,8 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
  * - 市场宽度 20 × 11：指数表、全景条、情绪温度叠在一起，「盘前盘中盘后」盘后页里 10 × 11 放不下（2026-11-26 在浏览器里看到全景条的读数收成「+3」），取两倍宽；
  * - 恐贪指数 20 × 24：「情绪恐贪」左列那一格，读数、走势与成分拆解竖排；右列留 20 列给市场宽度（它的全景条 18 列时分布柱被裁，2026-12-05 截图看到）（#2679）；
  * - 表格类的榜单、池子、指数、快讯 10 × 11：盘前页、盘后页里这几类表格那一格的大小。
+ * - 每日数据汇总 24 × 12：推导——日期、题材、涨停、炸板率、赚钱效应、成交额、温度、跌停、连板约 690px，40 列约 1600px 的屏上 24 列约 960px 放得下再加三四列；
+ *   今昨对比 12 × 11：四列约 410px，12 行指标加表头与总评约 11 行（#2681）。
  */
 const META: Readonly<Record<string, Meta>> = {
   'cn-indices': meta('market', { w: 10, h: 11 }),
@@ -46,11 +48,15 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-market-strip': meta('market'),
   'cn-intraday': meta('market'),
   'cn-sentiment-history': meta('market'),
+  'cn-daily-digest': meta('market', { w: 24, h: 12 }),
+  'cn-close-compare': meta('market', { w: 12, h: 11 }),
   'cn-similar-days': meta('market', { w: 20, h: 12 }),
   'cn-fear-greed': meta('market', { w: 20, h: 24 }),
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-ladder-groups': meta('limit', { w: 16, h: 11 }),
   'cn-limit-pools': meta('limit', { w: 10, h: 11 }),
+  // 16 × 14：七列（状态、名称、连板、封单、走势、最近、池封单）放得下，窄了件自己收列（seal-book.css）。
+  'cn-seal-book': meta('limit', { w: 16, h: 14 }),
   'cn-theme-pool': meta('limit', { w: 28, h: 19 }),
   'cn-seal-times': meta('limit', { w: 12, h: 6 }),
   'cn-limit-up-feed': meta('limit', { w: 20, h: 9 }),
@@ -82,10 +88,17 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-fund-flow': meta('flow'),
   // 24 × 14：「盘中资金动向」里它整宽 40 × 14；单独加进别的看板时取一半多的宽，右端标签与右栏榜单放得下（BoardRotationView 的 WIDE_MIN）。
   'cn-board-rotation': meta('theme', { w: 24, h: 14 }),
+  // 题材涨停 40 × 19：「题材涨停」里整宽；题材卡一排加瀑布图至少要 12 行才看得到二三十根条。预测成交 10 × 5：顶条右边那一格，大数、一行读数、小图、昨日涨停四行。
+  'cn-limit-desk': meta('theme', { w: 24, h: 14 }),
+  'cn-turnover-forecast': meta('theme', { w: 10, h: 5 }),
   'cn-stock-flow': meta('flow'),
   'cn-news': meta('news', { w: 10, h: 11 }),
+  // 20 × 16：半宽（40 列网格的 20 列），首屏两行卡片下面再露几行「更多」；起步值，没在不同屏宽下量过，同上表其他格子是取看板里的样子。
+  'cn-key-news': meta('news', { w: 20, h: 16 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
   'cn-reminders': meta('news', { w: 12, h: 11 }),
+  // 16 × 14：周视图一行五个交易日格，每格要放得下三四类计数与解禁市值（约 120px 宽），16 列在 1600 宽下约 640px。
+  'cn-events': meta('news', { w: 16, h: 14 }),
   'cn-morning-brief': meta('news'),
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),
@@ -95,11 +108,21 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures': meta('global'),
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
+  'cn-market-phase': meta('market'),
+  'cn-mainline': meta('theme'),
+  'cn-day-ladder': meta('limit'),
+  'cn-board-rank-rotation': meta('theme'),
+  'cn-theme-members': meta('theme'),
+  'cn-abnormal-edge': meta('screen'),
   // 20 × 14：指标卡三排加一张六七期的表放得下；窄到 380px 的格件自己降级（financials.css 的容器查询）。
   'cn-financials': meta('screen', { w: 20, h: 14 }),
+  // 24 × 20：两榜并排（各 6 行，每行两行高）、矩阵 13 行、成分表放得下十来行；窄于 720px 的格两榜上下叠（board-strength.css 的容器查询）。没实测，照这个推。
+  'cn-board-strength': meta('theme', { w: 24, h: 20 }),
   'cn-new-high': meta('screen'),
   // 网页格（#2746）20 × 12：半宽、24 行网格的一半高，网页的标题与几屏正文看得清；看板默认的 8 × 6 只放得下地址条。没实测，照这个推。
   'web-page': { size: { w: 20, h: 12 } },
+  // 监控通知 12 × 11：同「今日重要提醒」，带类型筛的事件列表；不归 A 股的类，价格告警哪个市场都有。
+  'monitor-feed': { size: { w: 12, h: 11 } },
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

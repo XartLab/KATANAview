@@ -26,7 +26,14 @@ import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
+import { createBoardStrengthComponents } from './board-strength-catalog'
+import { createDigestComponents } from './digest-catalog'
 import { createFinancialsComponents } from './financials-catalog'
+import { createLimitDeskComponents } from './limit-desk-catalog'
+import { createSealBookComponents } from './seal-book-catalog'
+import { createEmotionCurvesComponents } from './emotion-curves-catalog'
+import { createCnEventsComponents } from './cn-events-catalog'
+import { createKeyNewsComponents } from './key-news-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -448,7 +455,21 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
+    // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
+    ...createBoardStrengthComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
+    // 题材涨停（LimitDesk、TurnoverForecast，#2739）：登记与实现在 limit-desk-catalog.tsx。
+    ...createLimitDeskComponents(env),
+    // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。
+    ...createSealBookComponents(env),
+    // 情绪走势（EmotionCurves，#2703）：登记与实现在 emotion-curves-catalog.tsx。
+    ...createEmotionCurvesComponents(env),
+    // A 股事件日历（CnEvents）：登记与实现在 cn-events-catalog.tsx。
+    ...createCnEventsComponents(env),
+    // 每日数据汇总与今昨对比（DailyDigest、CloseCompare）：登记在 digest-catalog.tsx。
+    ...createDigestComponents(env),
+    // 重点资讯（KeyNews）：登记与实现在 key-news-catalog.tsx。
+    ...createKeyNewsComponents(env),
   ]
 }

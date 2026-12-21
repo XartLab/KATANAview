@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
-import { symbolCode as nameOf } from '../kit/symbol-identity'
+import { symbolCode as nameOf } from '../kit/symbol/symbol-identity'
 import type { PanelContext } from '../kit/types'
 import { NavBenchmark } from '../ledger-tables/NavBenchmark'
 import {
@@ -23,8 +23,8 @@ import {
 import { RoundsTable } from '../ledger-tables/RoundsTable'
 import { mergeStatus, useManyDayCloses } from '../ledger-tables/use-day-closes'
 import { useOwnQuote } from '../ledger-tables/use-ledger'
-import { useLiveQuotes } from '../../connections/data-sources'
-import { openSourceIds } from '../../connections/connection'
+import { useLiveQuotes } from '../../connections/sources/data-sources'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { canon, D, pairFills } from '@katanaview/ledger'
 import { accountBenchmark, mainInstrument, navAccountMeta, navFills, navLastPrices } from './nav-page-model'
@@ -57,10 +57,7 @@ export function AccountNav({
   const choice: BenchmarkChoice = isBenchmark(ctx.settings.benchmark) ? ctx.settings.benchmark : 'auto'
   const benchSymbol = accountBenchmark(choice, main, meta.market)
   const dayRef = main ?? (meta.market === 'ashare' ? '000300.XSHG' : 'BTCUSDT.BINANCE')
-  const symbols = useMemo(
-    () => (benchSymbol && !instruments.includes(benchSymbol) ? [...instruments, benchSymbol] : instruments),
-    [instruments, benchSymbol],
-  )
+  const symbols = benchSymbol && !instruments.includes(benchSymbol) ? [...instruments, benchSymbol] : instruments
   const closes = useManyDayCloses(
     symbols,
     meta.start - LOOKBACK_MS,

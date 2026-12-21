@@ -105,10 +105,7 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     ).toContainText('多 0.04')
 
     // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这个品种还挂着的 2 张保护单（撤单并平仓就是这一个动作）
-    await positions()
-      .getByRole('button', { name: /^平掉/ })
-      .first()
-      .click()
+    await positions().getByRole('button', { name: /^平掉/ }).first().click()
     const close = page.getByRole('dialog', { name: '平仓' })
     await expect(close).toContainText('按市价平掉下面的仓位')
     await expect(close).toContainText('BTCUSDT.P · 多 0.04 @ 59,000.0')

@@ -15,6 +15,10 @@ export type ScanBar = {
   close: number
   volume: number
   amount: number | null
+  /** 交易所口径的前收（除权除息日是参考价）：全市场日线存档给得了才有；日线基础读数按它逐日连乘，除权日不算成大跌。 */
+  prevClose?: number | null
+  /** 这一根与上一根之间缺了交易日（存档没存、或这只票那天没行情）：跨过它的 N 日窗口没有数（#2846）。 */
+  gapBefore?: boolean
 }
 
 /** 品种类型：股票或基金（ETF）。事实来源是品种目录的 kind；没查到就不知道，不猜。 */

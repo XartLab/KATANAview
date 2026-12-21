@@ -3,9 +3,9 @@ import { useLingui } from '@lingui/react/macro'
 import { inputClass } from '../../ui/TextInput'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import type { WatchlistSection } from '../kit/watchlists'
-import { formatChange, type GroupStatKey, type GroupStats } from '../kit/watchlist-model'
-import { watchlistName } from '../kit/watchlist-name'
+import type { WatchlistSection } from '../kit/symbol/watchlists'
+import { formatChange, type GroupStatKey, type GroupStats } from '../kit/symbol/watchlist-model'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 
 // 自选的分组标题行（照 TradingView 自选的 section，2026-10-26 读自其帮助文章与网页版自选）：左边折叠箭头、组名，
 // 后面是组里几个品种；组内平均 24h 涨跌（TSP 分组的平均涨跌，#305 ②，等权、只算有行情的品种）落在「24h 涨跌」那一列下面，跟品种行的数对齐。

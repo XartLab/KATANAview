@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { OrderTraceDialog } from '../ledger-tables/OrderTraceDialog'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -29,28 +28,22 @@ import {
 } from 'lucide-react'
 import { parseFrame } from '@katanaview/market/frames'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { symbolCode } from '../kit/symbol-identity'
-import { NEWS_IMPACT_NAMES } from '../kit/news-data'
-import { DropdownTool } from '../kit/MenuEntries'
-import { templateEntries } from '../kit/TemplatesDialog'
-import { ToolButton } from '../kit/PanelToolbar'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { symbolCode } from '../kit/symbol/symbol-identity'
+import { NEWS_IMPACT_NAMES } from '../kit/news/news-data'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
 import { Tooltip } from '../../ui/Tooltip'
-import { ChartBody } from './ChartBody'
-import { canvasFields, gridFields } from './canvas-appearance'
-import { ChartTypeIcon } from './ChartTypeIcon'
-import { chartTypeEntries } from './chart-type-menu'
+import { canvasFields, gridFields } from './appearance/canvas-appearance'
+import { ChartTypeIcon } from './appearance/ChartTypeIcon'
+import { chartTypeEntries } from './appearance/chart-type-menu'
 import { goToDateEntry, noData } from './context-menu'
-import { ALL_DRAWING_TOOLS, visibleTools } from './drawings'
-import { DrawingSettingsDialog } from './DrawingSettingsDialog'
-import { GoToDateDialog } from './GoToDateDialog'
-import { SymbolInfoDialog } from './SymbolInfoDialog'
-import { IndicatorDialog } from './IndicatorDialog'
-import { indicatorDef } from './indicators'
-import { ObjectTreeDialog } from './ObjectTreeDialog'
+import { ALL_DRAWING_TOOLS, visibleTools } from './drawings/drawings'
+import { indicatorDef } from './indicators/indicators'
 import {
   AXIS_LABEL,
   BAR_TYPES,
@@ -77,17 +70,12 @@ import {
   toggle,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
-import { CustomIntervalDialog } from './CustomIntervalDialog'
-import { TimeframeDialog } from './TimeframeDialog'
-import { ReplayDateDialog } from './ReplayDateDialog'
-import { ReplayTemplatesDialog } from './ReplayTemplatesDialog'
-import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
-import { replayBlocker } from './replay'
-import { currentMode } from '../kit/replay-mode'
-import { enterReplay, exitReplay } from './replay-session'
-import { ChartStats } from './ChartStats'
-import { ReplayTool } from './ReplayTool'
-import { TimeframeTool } from './TimeframeTool'
+import { replayBlocker } from './replay/replay'
+import { currentMode } from '../kit/replay/replay-mode'
+import { enterReplay, exitReplay } from './replay/replay-session'
+import { ChartStats } from './hud/ChartStats'
+import { ReplayTool } from './replay/ReplayTool'
+import { TimeframeTool } from './timeframe/TimeframeTool'
 import {
   chooseInterval,
   currentInterval,
@@ -97,20 +85,44 @@ import {
   parseInterval,
   shortLabel,
   validIntervalKey,
-} from './timeframes'
-import { CloseDialog } from '../ledger-tables/CloseDialog'
-import { ONE_TAP_FIELD } from '../kit/one-tap'
-import { PNL_UNITS } from './position-pnl'
-import { copyScreenshot, saveScreenshot } from './LiveChart'
-import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
-import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
-import { barStyleFields, lastPriceFields, limitLineFields, lineChartFields, prevCloseFields } from './style-appearance'
-import { statusLineFields } from './status-line'
-import { timeAxisFields } from './time-axis'
-import { layerColor, layerDef, layerInputs } from './studies'
-import { adjustBlocked } from './adjust-mode'
-import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
-import { PRICE_SIDES, scaleEntries } from './price-scale'
+} from './timeframe/timeframes'
+import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
+import { PNL_UNITS } from './trade/position-pnl'
+import { bidAskFields, highLowFields, studyLabelFields } from './appearance/axis-values'
+import {
+  barStyleFields,
+  lastPriceFields,
+  limitLineFields,
+  lineChartFields,
+  prevCloseFields,
+} from './appearance/style-appearance'
+import { statusLineFields } from './hud/status-line'
+import { timeAxisFields } from './appearance/time-axis'
+import { layerColor, layerDef, layerInputs } from './indicators/studies'
+import { adjustBlocked } from './appearance/adjust-mode'
+import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './appearance/compare'
+import { PRICE_SIDES, scaleEntries } from './appearance/price-scale'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+// 图表主体不在首屏的关键路径上：先画格子与工具条，主体随后到（整个图表栈 500 KB 以上 gzip）。
+const ChartBody = lazyBody(() => import('./ChartBody'), 'ChartBody')
+const IndicatorDialog = lazyDialog(() => import('./indicators/IndicatorDialog'), 'IndicatorDialog')
+const IndicatorTemplatesDialog = lazyDialog(
+  () => import('./indicators/IndicatorTemplatesDialog'),
+  'IndicatorTemplatesDialog',
+)
+const ObjectTreeDialog = lazyDialog(() => import('./ObjectTreeDialog'), 'ObjectTreeDialog')
+const DrawingSettingsDialog = lazyDialog(() => import('./drawings/DrawingSettingsDialog'), 'DrawingSettingsDialog')
+const GoToDateDialog = lazyDialog(() => import('./timeframe/GoToDateDialog'), 'GoToDateDialog')
+const SymbolInfoDialog = lazyDialog(() => import('./SymbolInfoDialog'), 'SymbolInfoDialog')
+const ReplayDateDialog = lazyDialog(() => import('./replay/ReplayDateDialog'), 'ReplayDateDialog')
+const ReplayTemplatesDialog = lazyDialog(() => import('./replay/ReplayTemplatesDialog'), 'ReplayTemplatesDialog')
+const SymbolNoteDialog = lazyDialog(() => import('../kit/symbol/SymbolNoteDialog'), 'SymbolNoteDialog')
+const TimeframeDialog = lazyDialog(() => import('./timeframe/TimeframeDialog'), 'TimeframeDialog')
+const CustomIntervalDialog = lazyDialog(() => import('./timeframe/CustomIntervalDialog'), 'CustomIntervalDialog')
+const CloseDialog = lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog')
+const OrderConfirmDialog = lazyDialog(() => import('../kit/order/OrderConfirmDialog'), 'OrderConfirmDialog')
+const OrderTraceDialog = lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog')
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -132,9 +144,14 @@ const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
     label: t`下载图片`,
     icon: <Download />,
     keys: hotkeyKeys('chart.screenshot'),
-    onSelect: () => saveScreenshot(ctx),
+    onSelect: () => void import('./LiveChart').then((module) => module.saveScreenshot(ctx)),
   },
-  { type: 'item', label: t`复制图片`, icon: <Copy />, onSelect: () => copyScreenshot(ctx) },
+  {
+    type: 'item',
+    label: t`复制图片`,
+    icon: <Copy />,
+    onSelect: () => void import('./LiveChart').then((module) => module.copyScreenshot(ctx)),
+  },
 ]
 
 const WHEEL_MODES = [
@@ -191,8 +208,7 @@ const fields: FieldSpec[] = [
     max: 1_000_000,
     sync: 'interval',
     tip: msg({
-      message:
-        'Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）',
+      message: '大小的单位：Tick 是笔数，Volume、Delta 是成交量，新价线图表是线数，其余是最小价位数',
       context: 'tooltip',
     }),
   },
@@ -245,7 +261,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 30,
     sync: 'interval',
-    tip: msg({ message: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起', context: 'tooltip' }),
+    tip: msg({ message: '非时间柱从逐笔建，加载几天的逐笔；今天从 0 点（UTC）算起', context: 'tooltip' }),
   },
   {
     key: 'priceMerge',
@@ -256,8 +272,7 @@ const fields: FieldSpec[] = [
     default: '1',
     options: PRICE_MERGE,
     tip: msg({
-      message:
-        '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+      message: '放大最小价位：逐笔柱、足迹和订单流指标按放大后的价位汇总，K 线的价也落在这个价位上',
       context: 'tooltip',
     }),
   },
@@ -269,8 +284,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message:
-        '照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关',
+      message: '数据源没给成交方向时，按成交价贴近买一还是卖一来推断，平价沿用上一笔。推断的方向不是交易所给的；默认关',
       context: 'tooltip',
     }),
   },
@@ -284,8 +298,7 @@ const fields: FieldSpec[] = [
     options: ADJUST_OPTIONS,
     needs: 'adjust',
     tip: msg({
-      message:
-        '照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项',
+      message: '除权除息前的价按比例调整，和之后的接得上。只对时间柱有效；数据源不支持时没有这一项',
       context: 'tooltip',
     }),
   },
@@ -348,7 +361,7 @@ const fields: FieldSpec[] = [
     default: false,
     tip: msg({
       message:
-        '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
+        '右侧停靠一栏读数：十字线所在那根的开高低收、涨跌、量，以及比较品种和各指标的值；十字线不在图上时读最新一根',
       context: 'tooltip',
     }),
   },
@@ -380,7 +393,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）',
+      message: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳',
       context: 'tooltip',
     }),
   },
@@ -459,8 +472,7 @@ const fields: FieldSpec[] = [
       ['gradient', msg`渐变`],
     ],
     tip: msg({
-      message:
-        '渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」',
+      message: '渐变：从上到下由「背景」渐变到「背景渐变下端」；坐标轴底色跟着变，除非单独设了「坐标轴背景」',
       context: 'tooltip',
     }),
   },
@@ -501,8 +513,7 @@ const fields: FieldSpec[] = [
     default: 'crosshair',
     options: CURSORS,
     tip: msg({
-      message:
-        '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）',
+      message: '十字线：画十字线。圆点、箭头：换成对应的指针，不画十字线。橡皮擦：点哪个绘图删哪个，也不画十字线',
       context: 'tooltip',
     }),
   },
@@ -573,7 +584,7 @@ const fields: FieldSpec[] = [
     options: WHEEL_MODES,
     tip: msg({
       message:
-        '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变',
+        '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放',
       context: 'tooltip',
     }),
   },
@@ -646,7 +657,7 @@ const fields: FieldSpec[] = [
     },
     tip: msg({
       message:
-        '跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
+        '跟随全局：用「设置 › 时区」里选的时区。交易所：用品种所在交易所的时区。日线及以上的柱按交易日标日期，不随时区变',
       context: 'tooltip',
     }),
   },
@@ -657,8 +668,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message:
-        '日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改',
+      message: '日内周期在每个日界画一条竖线，日线及以上不画。日界按 UTC 0 点切，不随时区变',
       context: 'tooltip',
     }),
   },
@@ -701,7 +711,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message: '照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
+      message: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
       context: 'tooltip',
     }),
   },
@@ -782,7 +792,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面',
+      message: '同一根柱上再按另一种显示方式画一层，画在第一层上面',
       context: 'tooltip',
     }),
   },
@@ -823,7 +833,7 @@ const fields: FieldSpec[] = [
     default: 'day',
     options: TPO_PERIODS,
     tip: msg({
-      message: '照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓',
+      message: '日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓',
       context: 'tooltip',
     }),
   },
@@ -865,7 +875,7 @@ const fields: FieldSpec[] = [
     tab: 'tpo',
     type: 'bool',
     default: false,
-    tip: msg({ message: '照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排', context: 'tooltip' }),
+    tip: msg({ message: '默认合并成轮廓，从时段开始往右排', context: 'tooltip' }),
   },
   {
     key: 'tpoValueArea',
@@ -909,8 +919,7 @@ const fields: FieldSpec[] = [
     default: 'cumulative',
     options: ORDER_FLOW_TRADES,
     tip: msg({
-      message:
-        '照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样',
+      message: '合并：同一毫秒、同一方向连着的几笔（一张单）画成一个，和磁带一致',
       context: 'tooltip',
     }),
   },
@@ -977,12 +986,13 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000,
     tip: msg({
-      message: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）',
+      message: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量',
       context: 'tooltip',
     }),
   },
   { key: 'showTradingPanel', label: msg`交易面板`, tab: 'trading', type: 'bool', default: false },
-  ONE_TAP_FIELD,
+  confirmAboveField('trading'),
+  nativeBracketAttachField('trading'),
   {
     key: 'positionAccount',
     label: msg`仓位账户`,
@@ -1004,7 +1014,7 @@ const fields: FieldSpec[] = [
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。', context: 'tooltip' }),
+    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；仓位超过确认门槛时先弹确认。', context: 'tooltip' }),
   },
   // 仓位线的显隐、偏移、颜色（#1732 F5，照 ATAS Trading settings › Position：Visibility、Offset、Text Color、Background、
   // Positive / Negative PnL，help.atas.net trading-settings，2026-11-10 读自 #1732 调研第 28 行）
@@ -1046,8 +1056,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message:
-        '图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。',
+      message: '图上画台账里这个品种的成交：买入蓝色上箭头，卖出红色下箭头。',
       context: 'tooltip',
     }),
   },
@@ -1058,8 +1067,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message:
-        '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
+      message: '成交箭头旁写「数量 @ 价」。关了「成交标记」就没有箭头，也没有标签。',
       context: 'tooltip',
     }),
   },
@@ -1074,7 +1082,7 @@ const fields: FieldSpec[] = [
     accepts: (value) => value.length > 0 && value.length <= 80,
     tip: msg({
       message:
-        '平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。',
+        '图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部，或只看一个。回放交易中只画回放账户的。',
       context: 'tooltip',
     }),
   },
@@ -1119,7 +1127,7 @@ const fields: FieldSpec[] = [
     ],
     tip: msg({
       message:
-        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。',
+        '左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。',
       context: 'tooltip',
     }),
   },
@@ -1138,7 +1146,7 @@ const fields: FieldSpec[] = [
     ],
     tip: msg({
       message:
-        '十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）',
+        '吸到所指那根柱的开高低收（线类图型只吸收盘价）：弱是 10px 内才吸，强是一律吸最近的。光标为「十字线」时十字线吸；画图落点和拖锚点也吸，弱的范围见「磁吸范围」',
       context: 'tooltip',
     }),
   },
@@ -1155,7 +1163,7 @@ const fields: FieldSpec[] = [
     disabledWhen: (settings) => settings.magnet !== 'weak',
     tip: msg({
       message:
-        '弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用',
+        '弱磁吸的范围（屏幕像素）：画图落点和拖锚点离开高低收不到这个距离才吸；十字线固定 10px。磁吸为「关」或「强」时不起作用',
       context: 'tooltip',
     }),
   },
@@ -1169,7 +1177,7 @@ const fields: FieldSpec[] = [
     disabledWhen: (settings) => settings.magnet !== 'weak' && settings.magnet !== 'strong',
     tip: msg({
       message:
-        '磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用',
+        '磁吸开着时，画图落点和拖锚点也吸主图指标（均线、布林带、VWAP 等）在那根 K 线的值，取离指针最近的；弱磁吸仍受「磁吸范围」限制。副图指标不算；磁吸为「关」时不起作用',
       context: 'tooltip',
     }),
   },
@@ -1185,7 +1193,7 @@ const fields: FieldSpec[] = [
     default: true,
     tip: msg({
       message:
-        '时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻，别的市场（如 OKX、模拟行情）没有数据源，不画。',
+        '时间轴上方，有新闻的交易日画一个圆，数字是当天条数，点开右侧事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻。',
       context: 'tooltip',
     }),
   },
@@ -1886,6 +1894,7 @@ export const chartSpec: PanelSpec = {
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,
+    orderConfirm: OrderConfirmDialog,
     trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),

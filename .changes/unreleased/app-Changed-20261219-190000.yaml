@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**No more hidden cap on working orders.** An account used to be refused its 201st working order with no way to change it; the cap is gone. Limits you set yourself (risk limits, strategy budgets) still apply."
+time: 2026-12-19T19:00:00Z

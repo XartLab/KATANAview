@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { formatAxisPrice } from '@katanaview/chart'
+import { afterEach, describe, expect, it, vi, beforeAll } from 'vite-plus/test'
+import type { PanelContext } from '../../kit/types'
+import { ChartTradeBar } from './ChartTradeBar'
+import { noteLastClose } from '../hud/last-close'
+import { useTradeScope } from './use-trade-scope'
+import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
+import { activateLocale, i18n } from '../../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+// 渲染用到 useLingui 的组件要包 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
+
+vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
+vi.mock('../../kit/symbol/resolve-symbol', () => ({ useResolvedSymbol: () => ({ state: 'loading' }) }))
+vi.mock('../../kit/symbol/use-top-of-book', () => ({ useTopOfBook: vi.fn(() => null) }))
+
+const ctx = {
+  instance: { id: 'c1', symbol: 'SIM1USDT-PERP.SIM' },
+  settings: { orderQty: 0 },
+} as unknown as PanelContext
+const scopeWith = (last: string | null) =>
+  vi.mocked(useTradeScope).mockReturnValue({
+    host: {} as never,
+    trading: { last, locked: false, connected: true } as never,
+    scope: { accountId: 'a1', instrument: 'SIM1USDT-PERP.SIM' },
+  })
+
+const tile = (side: 'sell' | 'buy', price: string | null) =>
+  new RegExp(
+    `class="kc-trade-tile is-${side}"[^>]*>${price === null ? '' : `<span class="kc-trade-tile-price">${price.replace('.', '\\.')}</span>`}<span class="kc-trade-tile-side">${side === 'sell' ? '卖' : '买'}</span>`,
+  )
+
+describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
+  afterEach(() => noteLastClose('c1', null))
+
+  it('实色的卖出块与买入块：价在上、「卖」「买」在下；数量是两块中间不带框的字', () => {
+    scopeWith('107738.5')
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toMatch(tile('sell', '107738.5'))
+    expect(html).toMatch(tile('buy', '107738.5'))
+    expect(html.indexOf('is-sell')).toBeLessThan(html.indexOf('kc-trade-qty-text'))
+    expect(html.indexOf('kc-trade-qty-text')).toBeLessThan(html.indexOf('is-buy'))
+    expect(html).toMatch(/<button[^>]*class="kc-trade-qty-text"[^>]*>1<\/button>/)
+    expect(html).not.toContain('<input')
+  })
+
+  it('回放到第一笔成交前没有价：块里只写「卖」「买」，不放「—」占位', () => {
+    scopeWith(null)
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toMatch(tile('sell', null))
+    expect(html).toMatch(tile('buy', null))
+    expect(html).not.toContain('—')
+  })
+
+  it('有盘口时照 TradingView：卖写买一、买写卖一', () => {
+    scopeWith('107738.5')
+    noteLastClose('c1', { latest: true, bar: { close: 107_738.5 } as never, precision: 1 })
+    vi.mocked(useTopOfBook).mockReturnValueOnce({ bid: 107738.4, ask: 107738.6 })
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toMatch(tile('sell', '107738.4'))
+    expect(html).toMatch(tile('buy', '107738.6'))
+  })
+
+  it('悬停说明写市价与数量（快捷键由提示框从快捷键表读）', () => {
+    scopeWith('107738.5')
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toContain('aria-label="市价买 1"')
+    expect(html).toContain('aria-label="市价卖 1"')
+  })
+
+  it('价的写法跟价格轴一样：按图的精度、不带千分位，整数价也补零', () => {
+    noteLastClose('c1', { latest: true, bar: { close: 107_272 } as never, precision: 1 })
+    scopeWith('107272')
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toContain(`>${formatAxisPrice(107_272, 1)}<`)
+    expect(html).toContain('>107272.0<')
+    expect(html).not.toContain('107,272')
+  })
+})

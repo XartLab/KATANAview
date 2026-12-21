@@ -4,7 +4,7 @@
 
 ## 连接与权限
 
-用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connection-view.ts`）。
+用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connect/connection-view.ts`）。
 怎么连写在应用自己提供的说明文件 `public/llms.txt` 里（英文，给 Agent 读）：`window.katana.connect(...)`、`kind` 与 `name`、`describe()`、权限怎么来、只能给建议不能下单。改接口时一起改它。
 文件的路径与格式照 [llms.txt 约定](https://llmstxt.org/)（根路径下的 Markdown；2026-10-18 页面没读到，凭已知约定，待核对）。连上来之后窗口里的「正在等待你的 Agent」换成「xxx 已连上」。
 
@@ -48,7 +48,7 @@ k.describe()
 | `whiteboardImage(widgetId)` | 研究白板的截图（Promise，PNG 的 data URL，含虚线建议元素）。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
-| `alerts()` | 价格提醒（跟账户走）与触发记录。 |
+| `alerts()` | 价格提醒与触发记录（读本机服务里的那份，连不上时是空簿）。 |
 | `i18n.lookup(idOrText)` | 查一条界面文案（检查模式的对外一半，给翻译页和脚本）：传文案 id 或 zh-CN 源文（源文先换成 id 再查），返回 Promise，值是 `{ id, source, translation, origin }` 或 `null`（查不到）。`source` 是 zh-CN 源文，`translation` 是当前语言合并后的译文（占位符写成 `{名字}`），`origin` 是译文来自哪一层：`user`（个人偏好里改的）、`pack`（扩展包）、`builtin`（内置语言）、`source`（内置缺译，落到源文）。界面语言选了「文案 id」时查的仍是真语言的译文。 |
 | `displayZone()` | 界面的显示时区（菜单 › 设置 › 时区，只有界面能改）：`{ setting, zone, offsetMinutes }`。`setting` 是原始选择（`local`、`utc` 或 IANA 名），`zone` 是对上界面文字用的时区名（选了「本地」时是这台电脑的 IANA 名），`offsetMinutes` 是现在的偏移。Agent 读回的时刻一律是毫秒时间戳，不受显示时区影响。图表的 `timezone` 设置多两个值：`global`（跟随全局，默认）和 `exchange`（品种所在交易所）。 |
 | `replyLanguage()` | Agent 回复语言（菜单 › 设置 › 外观，只有界面能改）：`{ setting, language }`。`setting` 是原始选择：`follow`（跟随界面，默认）、`zh-CN` 或 `en`；`language` 是现在该用的语言标签（跟随时就是当前界面语言，含用户自己加的语言）。Agent 回复用户时按它选语言；它不改界面。 |
@@ -142,7 +142,7 @@ k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price
 
 `repeat` 是 `once`（触发一次就停）、`every`（每次发生都触发；高于、通道内、涨跌这类状态是每次由不成立变成立）
 或 `minute`（最多每分钟一次）。高于、通道内、涨跌这类状态在建好时已经成立就会触发。`expiresAt` 是到期的毫秒时间戳。
-同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）；涨跌的窗口从开始盯这个品种起算。
+同时生效最多 50 条。提醒存在本机服务里、由服务判断，页面关着也触发（服务没开时不触发）；涨跌的窗口从开始盯这个品种起算。服务连不上时 `alert` 的增删改会失败，`alerts` 读到的是空簿。
 
 品种写成 `代码.场所`（场所用交易所代码：上交所 `XSHG`、深交所 `XSHE`、北交所 `BJSE`、`BINANCE`、`OKX`、模拟 `SIM`），永续的代码加 `-PERP` 后缀。界面上显示的品种名不变（永续仍显示 `BTCUSDT.P`）。开发服务器里的模拟品种：`SIM1USDT-PERP.SIM`、`SIM2USDT-PERP.SIM`、`SIM3USDT.SIM`、`SIM4USDT.SIM`；模拟 A 股（只在交易时段出柱）：`605990.XSHG`（沪主板）、`004998.XSHE`（深主板）、`309790.XSHE`（创业板）、`689990.XSHG`（科创板）、`920999.BJSE`（北交所）、`004997.XSHE`（ST）。
 换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码.场所`，或者品种目录已经从它的数据源拉到、却没有这个代码。

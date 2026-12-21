@@ -500,6 +500,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-seal-book.title', message: '封板盘口' }),
+        'cn-seal-book',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-seal-book.reference',
+            message: 'KATANA 内置分析工具 · 涨停池、跌停池用五档修正封板真假、封单额与量、骤减与炸板翘板',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-hot-boards.title', message: '热门板块' }),
         'cn-hot-boards',
         () =>
@@ -804,6 +813,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-events.title', message: 'A 股事件日历' }),
+        'cn-events',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-events.reference',
+            message: 'KATANA 内置分析工具 · 限售解禁、新股、分红送转、业绩预约、停复牌，按交易日排的两周',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-auction.title', message: '竞价' }),
         'cn-auction',
         () =>
@@ -820,7 +838,82 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-sentiment-history.reference',
             message:
-              'KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板、封板率、连板高度、上涨比例与百日新高，逐日攒下来（照复盘吧市场环境的情绪趋势，数据来自本机服务的每日存档）',
+              'KATANA 内置分析工具 · 每个交易日的最新高度、压力高度、大面、大肉，与涨停、跌停、炸板、封板率、上涨比例、百日新高，可叠指数日 K，点数看是哪几只票（照复盘吧情绪数据，数据来自本机服务的每日存档）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-phase.title', message: '情绪周期' }),
+        'cn-market-phase',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-phase.reference',
+            message: 'KATANA 内置分析工具 · 冰点到高潮的周期阶段与驱动量（照 tick-stock-panel 的 market_phase）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-mainline.title', message: '市场主线' }),
+        'cn-mainline',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-mainline.reference',
+            message: 'KATANA 内置分析工具 · 按题材聚合涨停梯队的主线分排行（照 tick-stock-panel 的 market_mainline）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-day-ladder.title', message: '日线梯队' }),
+        'cn-day-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-day-ladder.reference',
+            message: 'KATANA 内置分析工具 · 由日线推的连板与连跌梯队（照 tick-stock-panel 的 limit_ladder）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rank-rotation.title', message: '板块涨幅轮动' }),
+        'cn-board-rank-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
+            message:
+              'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-members.title', message: '题材成分' }),
+        'cn-theme-members',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-members.reference',
+            message: 'KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-panel 的板块成分）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-abnormal-edge.title', message: '异动边缘' }),
+        'cn-abnormal-edge',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-abnormal-edge.reference',
+            message: 'KATANA 内置分析工具 · 离交易所异常波动阈值近的票（照 tick-stock-panel 的 abnormal_moves）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-daily-digest.title', message: '每日数据汇总' }),
+        'cn-daily-digest',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-daily-digest.reference',
+            message:
+              'KATANA 内置分析工具 · 一个交易日一行的涨跌家数、涨停跌停、炸板率、赚钱效应、成交额、新高新低、三大指数、温度与前三题材，题材点开看个股、导出通达信板块',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-close-compare.title', message: '今昨对比' }),
+        'cn-close-compare',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-close-compare.reference',
+            message:
+              'KATANA 内置分析工具 · 今天与上一交易日的指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度并排，带差值与好坏',
           }),
       ),
       cnTool(
@@ -894,13 +987,49 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-strength.title', message: '概念强度' }),
+        'cn-board-strength',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-strength.reference',
+            message: 'KATANA 内置分析工具 · 概念或行业板块的领涨与领跌两榜、板块矩阵、龙头分拆解',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-financials.title', message: '财务分析' }),
         'cn-financials',
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-financials.reference',
             message:
-              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）',
+              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（数据来自东方财富 F10 或自接的同形数据）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-desk.title', message: '题材涨停' }),
+        'cn-limit-desk',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-desk.reference',
+            message: 'KATANA 内置分析工具 · 涨停按题材归卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜索',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-turnover-forecast.title', message: '预测成交' }),
+        'cn-turnover-forecast',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-turnover-forecast.reference',
+            message: 'KATANA 内置分析工具 · 两市成交额按近几日分时节奏估全天，附昨日涨停今日表现',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-key-news.title', message: '重点资讯' }),
+        'cn-key-news',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-key-news.reference',
+            message: 'KATANA 内置分析工具 · 快讯与公告去重后分出重点，首屏 6 张卡加更多，按来源、重点、自选与关键字筛',
           }),
       ),
     ],

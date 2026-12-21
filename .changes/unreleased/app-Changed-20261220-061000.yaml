@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Settings has an About page.** Settings › About (last page in Data and extensions) now holds the version and build, the local service status, the AGPL-3.0-only license text and the third-party notices, which you can read in the app. Check for updates looks at this project's GitHub releases only when you click it and tells you if there is a newer version, with its release notes; it never downloads or installs anything. Offline, rate-limited or unreachable cases say why. Menu › About opens this page, and the page is searchable from Settings."
+time: 2026-12-20T06:10:00Z

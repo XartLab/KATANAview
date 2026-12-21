@@ -89,10 +89,6 @@ msgid "到期"
 msgstr "Expiry"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "只在页面开着时判断；关了页面不触发。"
-msgstr "Evaluated only while the page is open; nothing triggers when it is closed."
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "Enable: {where} {code} {alertName}"
 
@@ -193,6 +189,10 @@ msgid "时刻"
 msgstr "Time"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "暂时没法判断"
+msgstr "Cannot judge for now"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "未选品种"
 msgstr "No instrument"
 
@@ -201,6 +201,10 @@ msgstr "No instrument"
 msgctxt "列头"
 msgid "条件"
 msgstr "Condition"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "正在读取提醒…"
+msgstr "Loading alerts…"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "每分钟最多一次"
@@ -250,6 +254,10 @@ msgid "生效"
 msgstr "Active"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "由本机服务判断，页面关着也触发。"
+msgstr "Judged by the local service; fires even when the page is closed."
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "Show all"
 
@@ -289,6 +297,10 @@ msgstr "No alerts yet"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有触发记录"
 msgstr "No triggers yet"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "连上以后这里自己恢复；服务没开时提醒不会触发。"
+msgstr "This recovers once the service is reachable; alerts do not fire while it is down."
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"

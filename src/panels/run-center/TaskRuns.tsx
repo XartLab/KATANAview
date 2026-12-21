@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { tasksClient, type Run, type Task } from '../../connections/tasks'
+import { tasksClient, type Run, type Task } from '../../connections/sources/tasks'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Led, type LedState } from '../../ui/Led'
 import { RunLog } from './RunLog'
+import { RunPushes } from './RunPushes'
 import { TaskForm } from './TaskForm'
-import { statusName, stopText, triggerName, viaName } from './task-runs-model'
+import { lastReportRun, liveRun, pushSummary, statusName, stopText, triggerName, viaName } from './task-runs-model'
 import { useTasks } from './use-tasks'
 
 // 无人值守任务（#1915 第五刀）：任务的定义、每次运行的状态与记录，能停、能重跑。
@@ -39,7 +40,10 @@ export function TaskRuns() {
       </section>
     )
 
-  const { tasks: list, runs } = tasks.view
+  const { tasks: list, runs, channels, pushAvailable } = tasks.view
+  // 打开的那次运行从列表那一份派生（状态、有没有报告、推送结果都跟着刷新），只有每一步来自单条读取（#2776 评审）。
+  const live = open ? liveRun(runs, open) : null
+  const channelName = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id
   const show = async (run: Run) => setOpen((await tasks.detail(run.id)) ?? run)
   const remove = async (task: Task) => {
     await tasksClient.remove(task.id)
@@ -71,6 +75,9 @@ export function TaskRuns() {
                 {triggerName(task.trigger)} ·{' '}
                 {t`最多 ${task.caps.maxSteps} 步 / ${task.caps.maxTokens} token / ${task.caps.maxDurationSec} 秒`}
                 {task.writes ? ` · ${t`可用写工具（只进待确认）`}` : ''}
+                {task.push.mode === 'auto'
+                  ? ` · ${t`完成后推到 ${task.push.channels.map(channelName).join('、')}`}`
+                  : ''}
               </span>
               <span className="kc-task-actions">
                 <Button size="sm" aria-label={t`运行 ${task.name}`} onClick={() => void act(tasksClient.run(task.id))}>
@@ -91,8 +98,14 @@ export function TaskRuns() {
         <ul className="kc-task-list" aria-label={t`任务运行`}>
           {runs.map((run) => {
             const reason = stopText(run)
+            const pushed = pushSummary(run.pushes)
             return (
-              <li key={run.id} className="kc-task-item" data-status={run.status}>
+              <li
+                key={run.id}
+                className="kc-task-item"
+                data-status={run.status}
+                aria-current={live?.id === run.id ? 'true' : undefined}
+              >
                 <span className="kc-task-name">
                   <Led state={LED[run.status]} label={statusName(run.status)} />
                   {run.taskName}
@@ -101,6 +114,7 @@ export function TaskRuns() {
                   {statusName(run.status)} · {viaName(run.via)} · {formatDateTime(run.startedAt)} ·{' '}
                   {t`${run.stepCount} 步 / ${run.tokens} token`}
                   {run.agent ? ` · ${run.agent}` : ''}
+                  {pushed ? ` · ${pushed}` : ''}
                 </span>
                 {reason && (
                   <span className="kc-task-reason" role="note">
@@ -135,7 +149,24 @@ export function TaskRuns() {
           })}
         </ul>
       )}
-      {open && <RunLog run={open} />}
+      {live && (
+        <header className="kc-task-detail-head">
+          <strong>{t`这次运行：${live.taskName} · ${formatDateTime(live.startedAt)}`}</strong>
+          <Button size="sm" variant="link" onClick={() => setOpen(null)} aria-label={t`收起这次运行的详情`}>
+            {t`收起`}
+          </Button>
+        </header>
+      )}
+      {live && (
+        <RunPushes
+          key={live.id}
+          run={live}
+          channels={channels}
+          pushAvailable={pushAvailable}
+          onPushed={() => tasks.refresh()}
+        />
+      )}
+      {live && <RunLog run={live} />}
       <TaskForm
         key={editing === null ? 'closed' : editing === 'new' ? 'new' : editing.id}
         open={editing !== null}
@@ -145,6 +176,9 @@ export function TaskRuns() {
           setEditing(null)
           tasks.refresh()
         }}
+        channels={channels}
+        pushAvailable={pushAvailable}
+        lastRun={editing === null || editing === 'new' ? null : lastReportRun(runs, editing.id)}
       />
     </section>
   )

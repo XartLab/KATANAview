@@ -151,7 +151,7 @@ const visibleRange = (page: Page) =>
     return [...charts.values()][0]!.visibleLogicalRange()
   })
 
-/** 与 packages/chart 的 signedPercent（src/panels/chart/news-marks.ts）同一个写法：带号、两位小数、减号是「−」。 */
+/** 与 packages/chart 的 signedPercent（src/panels/chart/news/news-marks.ts）同一个写法：带号、两位小数、减号是「−」。 */
 const percent = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(2)}%`
 
 test('J13 新闻', async ({ page, lane }, testInfo) => {

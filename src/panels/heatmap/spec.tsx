@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
-import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
+import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
 import { HeatmapGroupingTool } from './HeatmapGroupingTool'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { HeatmapBody } from './HeatmapBody'
 import { LiveTool, goLive } from './LiveTool'
 import { DEFAULT_PALETTE, PALETTES, PALETTE_OPTIONS, paletteGradient } from './palettes'
+import { lazyBody } from '../kit/lazy-body'
+
+const HeatmapBody = lazyBody(() => import('./HeatmapBody'), 'HeatmapBody')
 
 // 热力图：目录里的 ATAS Heatmap，2D 模式（#32）与 3D 模式（#33，规格 #58）；工具条上的分段切换。
 // 设置项与默认值照 ATAS Web（2026-10-07 实测：新开部件读站点存档 atasweb.workspace，见 #32 的对照记录），

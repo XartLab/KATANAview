@@ -486,8 +486,15 @@
   padding: 0 6px;
 }
 .kc-board .kc-an-field .k-sel,
-.kc-board .kc-an-field .k-in {
+.kc-board .kc-an-field .k-in,
+.kc-board .kc-an-field .k-num {
   height: 22px;
+}
+.kc-board .kc-an-field .k-num input {
+  height: 100%;
+}
+.kc-board .kc-an-field-label {
+  flex: none;
 }
 /* 居中条列表：一行 22px；涨跌家数那一行并到同一行的右边，成分股的名字不占地方。 */
 .kc-board .kc-an-barlist > li {

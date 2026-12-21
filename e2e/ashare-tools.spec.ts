@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fearGreedSeries, type FearGreedInputRow } from '../packages/market/src/cn-fear-greed.ts'
-import { querySimCnHistory } from '../packages/market/src/sim/index.ts'
+import { querySimCnHistory, querySimCnPool } from '../packages/market/src/sim/index.ts'
+import { querySimCnDigest as simDigest } from '../packages/service/src/dev/sim-ashare-digest.ts'
 import { openPanel } from './support'
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -311,59 +312,50 @@ const sim = { now: () => EVENING }
 const simRows = async (dataset: string, params: Record<string, unknown> = {}) =>
   (await querySimCnHistory(sim, dataset, params)).rows
 
-/**
- * 情绪走势图里画了几根柱：图是 vega 画在 canvas 上的，柱用 --seq-300 的点阵填（实心行是这个颜色的纯色像素，plot-dots.ts），
- * 一列里有这种颜色的像素就是柱身，连着的列算一根。轴、网格与底色是别的颜色。
- */
-const plotBars = (page: Page) =>
-  page.locator('.kc-an-plot canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const probe = document.createElement('canvas').getContext('2d')!
-    probe.fillStyle = getComputedStyle(canvas).getPropertyValue('--seq-300').trim()
-    probe.fillRect(0, 0, 1, 1)
-    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
-    const { width, height } = canvas
-    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
-    let bars = 0
-    let inside = false
-    for (let x = 0; x < width; x++) {
-      let hit = false
-      for (let y = 0; y < height && !hit; y++) {
-        const at = (y * width + x) * 4
-        hit = Math.abs(data[at] - r) <= 2 && Math.abs(data[at + 1] - g) <= 2 && Math.abs(data[at + 2] - b) <= 2
-      }
-      if (hit && !inside) bars++
-      inside = hit
-    }
-    return bars
-  })
+/** 情绪走势（#2703，EmotionCurves 件）里一条曲线的折线段数：缺档那天断开，所以有缺口的曲线是两段以上。 */
+const curveRuns = (page: Page, curve: string) => page.locator(`.kc-ec-line[data-curve="${curve}"] polyline`).count()
 
 test('ashare-tools-sentiment-history', async ({ page }) => {
-  // 十列都要读到：格子开宽，不让窄格收列。
+  // 十几列都要读到：格子开宽，不让窄格收列。
   await open(page, 'cn-sentiment-history', { width: 1200, height: 900 })
-  const rows = dataRows(page)
-  // 不从夹具来的两条：默认近 30 个交易日，30 行；模拟源只有倒数第二天没存档（cn-history.ts 文件头），图上画 29 根柱、那一天空着。
-  // 存档一天都没写时柱是 0 根，这里红（验收的「存档不写，走势图空态红」）。
+  const table = page.locator('.kc-ec-table')
+  const rows = table.locator('tbody > tr:not(.kc-ec-detail-row)')
+  // 不从夹具来的几条：默认近 30 个交易日，30 行；默认画四条曲线（最新高度、压力高度、大面、大肉），分两栏（板数、家数）；
+  // 模拟源只有倒数第二天没存档，每条曲线在那天断开，画成两段。存档一天都没写时没有行、没有线，这里红。
   await expect(rows).toHaveCount(30)
-  await expect.poll(() => plotBars(page)).toBe(29)
+  await expect(page.locator('.kc-ec-pane')).toHaveCount(2)
+  for (const curve of ['maxStreak', 'pressureHeight', 'bigLoss', 'bigGain'])
+    await expect.poll(() => curveRuns(page, curve)).toBe(2)
   const expected = await simRows('cn.sentimentHistory', { days: 30 })
   await expect(rows).toHaveCount(expected.length)
   // 新的在上面：日期从晚到早。
-  const dates = await rows.locator('[data-col]:first-child').allTextContents()
-  expect(dates).toEqual(expected.map((row) => String(row.date)).reverse())
-  // 缺存档的那一天：行在（横轴不少一天），各列是「—」不是 0，原因写在最后一格。是新的往下第二行。
-  const gap = expected.find((row) => row.limitUp === null)!
-  const gapRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(gap.date) }) })
-  await expect(gapRow).toHaveCount(1)
-  await expect(rows.nth(1).locator('[data-col]').first()).toHaveText(String(gap.date))
-  await expect(gapRow.locator('[data-col]').nth(1)).toHaveText('—')
-  await expect(gapRow.locator('[data-col]').nth(8)).toHaveText('—')
-  await expect(gapRow.locator('[data-col]').last()).toContainText('No archive')
-  // 有存档的那天，涨停家数就是夹具里的数。
+  expect(await rows.locator('th').allTextContents()).toEqual(expected.map((row) => String(row.date)).reverse())
+  // 缺存档的那一天：行在（横轴不少一天），四项是「—」不是 0，原因写在最后一格。是新的往下第二行。
+  const gap = expected.find((row) => row.bigLoss === null)!
+  const gapRow = rows.nth(1)
+  await expect(gapRow.locator('th')).toHaveText(String(gap.date))
+  for (const key of ['maxStreak', 'pressureHeight', 'bigLoss', 'bigGain'])
+    await expect(gapRow.locator(`td[data-key="${key}"]`)).toHaveText('—')
+  await expect(gapRow.locator('td.is-missing')).toContainText('No archive')
+  // 最近一天：四项就是夹具里的数（最新高度是 maxStreak）。
   const full = expected.at(-1)!
-  const fullRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(full.date) }) })
-  await expect(fullRow.locator('[data-col]').nth(1)).toHaveText(String(full.limitUp))
-  // 换成近 90 个交易日：行数跟着换。
-  await choose(page, '区间', '近 90 个交易日')
+  const fullRow = rows.first()
+  await expect(fullRow.locator('td[data-key="maxStreak"]')).toHaveText(String(full.maxStreak))
+  await expect(fullRow.locator('td[data-key="pressureHeight"]')).toHaveText(String(full.pressureHeight))
+  await expect(fullRow.locator('td[data-key="bigLoss"]')).toHaveText(String(full.bigLoss))
+  await expect(fullRow.locator('td[data-key="bigGain"]')).toHaveText(String(full.bigGain))
+  // 点开最近一天的大面：就地展开那天是哪几只票，只数等于表里的数；点名字联动品种。
+  expect(Number(full.bigLoss)).toBeGreaterThan(0)
+  await fullRow.getByRole('button', { name: new RegExp(`${String(full.date)} 大面`) }).click()
+  const detail = page.locator('.kc-ec-detail')
+  await expect(detail).toContainText('大面')
+  const stocks = (await simRows('cn.emotionStocks', { date: full.date })).filter((row) => row.bigLoss === true)
+  await expect(detail.locator('tbody tr')).toHaveCount(stocks.length)
+  await expect(detail.locator('tbody tr').first()).toContainText(String(stocks[0]!.name).slice(0, 4))
+  await detail.getByRole('button', { name: '收起' }).click()
+  await expect(detail).toHaveCount(0)
+  // 换成 90 日：行数跟着换。
+  await page.getByRole('group', { name: '区间' }).getByRole('button', { name: '90 日' }).click()
   await expect(rows).toHaveCount(90)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
@@ -540,6 +532,97 @@ test('ashare-tools-board-members', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+// 每日数据汇总与今昨对比（#2681，复盘吧 Z104 / Z41）：数取模拟的 cn.dailyDigest（packages/market/src/sim/cn-digest.ts），期望值用同一个夹具函数算。
+// 不从夹具来的断言：行数写死 20 / 60、最新一行在上、复盘往日时最上面一行就是那天、导出的 .blk 每行是 7 位码。
+test('ashare-tools-daily-digest', async ({ page }) => {
+  await open(page, 'cn-daily-digest', {
+    width: 1280,
+    height: 900,
+    group: 'A',
+    peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+  })
+  const rows = dataRows(page.locator('#pane'))
+  await expect(rows).toHaveCount(20)
+  const expected = (await simDigest(sim, 'cn.dailyDigest', { days: 20 })).rows
+  const latest = expected.at(-1)!
+  // 最新的在上；日期格是「月-日」加周几。
+  await expect(rows.first().locator('[data-col="date"]')).toContainText(String(latest.date).slice(5))
+  await expect(rows.first().locator('[data-col="limitUp"]')).toHaveText(String(latest.limitUp))
+  // 列头点了排序：按涨停排，这一列的数从上到下单调（缺档那天的「—」排在最后）。
+  await page.getByRole('columnheader', { name: '涨停', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const values = (await rows.locator('[data-col="limitUp"]').allTextContents()).filter((text) => text !== '—')
+      const numbers = values.map(Number)
+      const up = numbers.every((n, i) => i === 0 || n >= numbers[i - 1]!)
+      const down = numbers.every((n, i) => i === 0 || n <= numbers[i - 1]!)
+      return numbers.length > 1 && (up || down)
+    })
+    .toBe(true)
+
+  // 点最新一天的第一个题材标签：表下展开那天这个题材的涨停个股，点一只，同一联动组的另一个面板换成它。
+  const theme = String(latest.theme1)
+  const dateRow = rows.filter({ has: page.locator('[data-col="date"]', { hasText: String(latest.date).slice(5) }) })
+  const tag = dateRow.locator('.kc-an-digest-tag', { hasText: theme })
+  await tag.click()
+  await expect(tag).toHaveAttribute('aria-pressed', 'true')
+  const drawer = page.locator('.kc-an-digest-drawer')
+  await expect(drawer).toContainText(theme)
+  const reasons = (await querySimCnPool(sim, 'cn.limitUpReasons', { date: latest.date })).rows
+  const member = reasons.find((row) => String(row.reasons).split('+').includes(theme))!
+  const memberButton = drawer.locator('.kc-an-digest-member', { hasText: String(member.name) })
+  await expect(memberButton).toBeVisible()
+  // 导出通达信板块：每行 7 位（市场位 + 代码），Windows 换行。
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    drawer.getByRole('button', { name: '导出通达信板块' }).click(),
+  ])
+  const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'))
+  expect(text).toMatch(/^(\d{7}\r\n)+$/)
+  expect(text).toContain(String(member.symbol).slice(0, 6))
+  // 点之前同组的「龙虎榜席位」没有品种、是空态；点了换成这只票的席位。
+  await expect(page.locator('#pane2 .kc-an-grid')).toHaveCount(0)
+  await memberButton.click()
+  await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+
+  // 换成近 60 日：60 行。
+  await choose(page, '区间', '近 60 日')
+  await expect(rows).toHaveCount(60)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-daily-digest-replay', async ({ page }) => {
+  // 复盘往日（PIT）：选 09-28（09-25 是中秋休市），最上面一行就是 09-28，没有它之后的日子。
+  await open(page, 'cn-daily-digest', {
+    width: 1280,
+    height: 900,
+    settings: { tool: 'cn-daily-digest', tradeDate: '2026-09-28' },
+  })
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(20)
+  await expect(rows.first().locator('[data-col="date"]')).toContainText('09-28')
+  await expect(rows.filter({ has: page.locator('[data-col="date"]', { hasText: /09-(29|30)/ }) })).toHaveCount(0)
+})
+
+test('ashare-tools-close-compare', async ({ page }) => {
+  await open(page, 'cn-close-compare', { width: 520, height: 620 })
+  const [before, today] = (await simDigest(sim, 'cn.dailyDigest', { days: 2 })).rows
+  const head = page.locator('.kc-an-compare-head')
+  await expect(head).toContainText(`${String(today!.date).slice(5)}`)
+  await expect(head).toContainText(`${String(before!.date).slice(5)}`)
+  await expect(head).toContainText(/变好 \d+ 项/)
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(12)
+  // 涨停一行的差值是今天减昨天，带箭头；颜色是好坏（变多是变好）。
+  const limitUp = rows.filter({ has: page.getByText('涨停', { exact: true }) })
+  const delta = Number(today!.limitUp) - Number(before!.limitUp)
+  const shown = delta > 0 ? `▲+${delta}` : delta < 0 ? `▼−${-delta}` : '±0'
+  await expect(limitUp.locator('.kc-an-compare-delta')).toHaveText(new RegExp(shown.replace('+', '\\+')))
+  if (delta !== 0)
+    await expect(limitUp.locator('.kc-an-compare-delta')).toHaveClass(delta > 0 ? /is-better/ : /is-worse/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 // 板块盘中轮动（#2675，TSP L16、复盘吧 Z103）：车道拨到 2026-10-22（周四）13:45，模拟源给到这一分钟的板块快照。
 // 断言用户看得见的：20 条线与右端名字、切换后线变了、点榜单一行把板块写进联动组后它的线变成点名色并在榜单里标出来、缺快照的板块曲线断开、休市日写原因。
 test('ashare-tools-board-rotation', async ({ page }) => {
@@ -628,4 +711,259 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   })
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
+})
+
+// 封板盘口（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
+// 断言用户看得见的：计数一行跟列表对得上、真封排在假封前面并按封单额从大到小、切到封单量读数写股、跌停池的翘板带时刻且用跌停色、
+// 按异动排时最新的事在最前、往日整块写原因且不逐行重复。
+test('ashare-tools-seal-book', async ({ page }) => {
+  await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
+  const book = page.getByTestId('seal-book')
+  const rows = book.locator('tbody tr')
+  await expect(rows).toHaveCount(114)
+  const counts = page.getByTestId('seal-counts')
+  const real = await book.locator('tbody tr[data-status="real"]').count()
+  expect(real).toBeGreaterThan(0)
+  await expect(counts).toContainText(`真封 ${real}`)
+  await expect(counts).toContainText(/假封 \d+/)
+  await expect(counts).toContainText(/待定 \d+/)
+  await expect(book.locator('.kc-sb-asof')).toHaveText('盘口 14:56')
+  // 默认按封单额：真封在前，第一行的封单额不小于第二行（亿 / 万照写）。
+  await expect(rows.first()).toHaveAttribute('data-status', 'real')
+  await expect(rows.first().locator('.kc-sb-seal-text')).toHaveText(/^[\d,.]+(亿|万)$/)
+  // 假封写对面的挂单量，琥珀色的「卖 …股」。
+  await expect(
+    book
+      .locator('.kc-sb-against')
+      .filter({ hasText: /^卖 [\d,.]+万?股$/ })
+      .first(),
+  ).toBeVisible()
+  // 切到封单量：表头与读数都写股。
+  await page.getByRole('button', { name: '封单量', exact: true }).click()
+  await expect(book.locator('th.kc-sb-c-seal')).toHaveText('封单量')
+  await expect(rows.first().locator('.kc-sb-seal-text')).toHaveText(/股$/)
+  // 按异动排：最新的事（13:45 炸板）在最前。
+  await page.getByRole('button', { name: '异动', exact: true }).click()
+  await expect(rows.first().locator('.kc-sb-event')).toHaveText('炸板13:45')
+  // 跌停池：翘板 14:10，真封用跌停一侧的颜色。
+  await page.getByRole('button', { name: /^跌停 \d+$/ }).click()
+  await expect(rows).toHaveCount(9)
+  await expect(book.locator('.kc-sb-event').filter({ hasText: '翘板' }).first()).toHaveText('翘板14:10')
+  await expect(book.locator('.kc-sb-chip.is-down').first()).toHaveText('真封')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-seal-book-past-day', async ({ page }) => {
+  await open(page, 'cn-seal-book', {
+    width: 760,
+    height: 460,
+    time: Date.parse('2026-10-22T15:30:00+08:00'),
+    settings: { tool: 'cn-seal-book', tradeDate: '2026-10-21' },
+  })
+  await expect(page.getByTestId('seal-block')).toContainText('往日补不回来')
+  await expect(page.getByTestId('seal-counts')).toContainText('真封 0')
+  await expect(page.locator('.kc-sb-reason').filter({ hasText: '历史日期' })).toHaveCount(0)
+})
+// 概念强度（#2856，TSP L13 / L14）：模拟源每种板块 3 个，全取到；龙头分缺量比（数据源没有）。同一联动组里开两个「概念强度」（左 #pane、右 #pane2）。
+// 断言用户看得见的：领涨榜只有上涨的板块、领跌榜只有下跌的（没有就是空态）、强度是 0–100 的数、矩阵换「跌幅」排序后均涨幅从低到高、
+// 没点过板块时不自己挑一个（详情写提示）、在左边点板块后两边的详情都换成它（写进了联动组）、
+// 在右边换一个板块后左边点过的作废、跟着联动组换（#2857 审阅）、左边换到行业后详情不自己挑行业板块，再点行业板块两边一起换、
+// 悬停拆解条出小卡写按几项算与缺量比。
+test('ashare-tools-board-strength', async ({ page }) => {
+  await open(page, 'cn-board-strength', {
+    width: 900,
+    height: 1100,
+    group: 'A',
+    peer: { settings: { tool: 'cn-board-strength' } },
+    sync: { sector: true },
+  })
+  const tool = page.locator('#pane')
+  const other = page.locator('#pane2')
+  await expect(tool.getByTestId('bs-progress')).toHaveText('3 个板块')
+  await expect(other.getByTestId('bs-progress')).toHaveText('3 个板块')
+  const leading = tool.getByTestId('bs-leading').locator('li[data-board]')
+  const falling = tool.getByTestId('bs-falling').locator('li[data-board]')
+  const percent = (text: string) => Number((/([+−-]?\d+\.\d\d)%/.exec(text)?.[1] ?? 'NaN').replace('−', '-'))
+  const changesOf = async (rows: Locator) =>
+    (await rows.locator('.kc-bs-change').allTextContents()).map((text) => percent(text))
+  await expect(leading.first()).toBeVisible()
+  for (const value of await changesOf(leading)) expect(value).toBeGreaterThan(0)
+  for (const value of await changesOf(falling)) expect(value).toBeLessThan(0)
+  if ((await falling.count()) === 0) await expect(tool.getByTestId('bs-falling')).toContainText('没有下跌的板块')
+  for (const text of await tool.locator('[data-slot="strength"]').allTextContents()) {
+    expect(Number(text)).toBeGreaterThanOrEqual(0)
+    expect(Number(text)).toBeLessThanOrEqual(100)
+  }
+  await expect(tool.getByTestId('bs-notes')).toContainText('龙头分缺量比')
+  // 没点过板块、联动组也没有板块：不自己挑一个，写提示。
+  await expect(tool.getByTestId('bs-members-empty')).toBeVisible()
+  await expect(tool.getByTestId('bs-members')).toHaveCount(0)
+
+  // 跌幅排序：矩阵的均涨幅从低到高。
+  const matrix = tool.getByTestId('bs-matrix')
+  await matrix.getByRole('button', { name: '跌幅', exact: true }).click()
+  const changes = async () =>
+    (await matrix.locator('[data-board]').evaluateAll((rows) => rows.map((row) => row.textContent ?? ''))).map(percent)
+  await expect
+    .poll(async () => {
+      const list = await changes()
+      return list.length === 3 && list.every((value, i) => i === 0 || value >= list[i - 1]!)
+    })
+    .toBe(true)
+
+  // 在左边点领涨主线的第一个板块：左边详情换成它；右边没点过，跟着联动组也换成它（写进了联动组）。
+  const first = (await leading.first().getAttribute('data-board'))!
+  await leading.first().locator('.kc-bs-item-main').click()
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', first)
+  await expect(other.getByTestId('bs-members')).toHaveAttribute('data-board', first)
+
+  // 在右边换一个板块：左边点过的作废，跟着联动组换（#2857 审阅：本地点过的不能一直盖过联动）。
+  const second = (await other.getByTestId('bs-leading').locator('li[data-board]').nth(1).getAttribute('data-board'))!
+  expect(second).not.toBe(first)
+  await other.getByTestId('bs-leading').locator('li[data-board]').nth(1).locator('.kc-bs-item-main').click()
+  await expect(other.getByTestId('bs-members')).toHaveAttribute('data-board', second)
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', second)
+
+  // 左边换到行业：联动组还是那个概念板块，详情不自己挑一个行业板块，写明联动组的板块不在这一页。
+  await tool.getByTestId('board-strength').getByRole('button', { name: '行业', exact: true }).click()
+  await expect(tool.getByTestId('bs-progress')).toHaveText('3 个板块')
+  await expect(tool.getByTestId('bs-members-empty')).toContainText(second)
+  // 点一个行业板块：左边详情换成它；右边还在概念页，写明联动组的板块（这个行业板块）不在它那一页。
+  const industry = (await matrix.locator('[data-board]').first().getAttribute('data-board'))!
+  await matrix.locator('[data-board]').first().click()
+  await expect(tool.getByTestId('bs-members')).toHaveAttribute('data-board', industry)
+  await expect(other.getByTestId('bs-members-empty')).toContainText(industry)
+
+  // 悬停第一只的拆解条：小卡写按几项算（缺量比；模拟成分的涨停标记按涨幅判，跟模拟涨停池对不上，涨停的票连板数也缺，所以是 4 或 5 项）。
+  const bar = tool.getByTestId('bs-members').locator('.kc-cb').first()
+  await bar.locator('.kc-cb-seg').first().hover()
+  const card = page.getByTestId('bs-card')
+  await expect(card).toContainText(/按 [45]\/6 项算/)
+  await expect(card.locator('tr[data-factor="volume"]')).toContainText('数据源没有量比')
+})
+
+// 重点资讯（#2712，复盘吧 Z33）：车道拨到 2026-10-22（周四）15:30，模拟快讯全天 14 条（两对重复各合成一条）加 8 条模拟公告，共 20 件事；
+// 自选里放模拟深主板（004998）：它的三条公告、一条快讯与那条超长快讯都算「涉及自选」。重点 9 件：「重点」组是最新的 6 件，其余 14 件在「更多」组。
+test('ashare-tools-key-news', async ({ page }) => {
+  await open(page, 'cn-key-news', {
+    width: 1000,
+    height: 720,
+    time: Date.parse('2026-10-22T15:30:00+08:00'),
+    displayZone: 'Asia/Shanghai',
+    watchlists: [{ id: 'w-default', name: '自选', items: [{ type: 'symbol', ref: '004998.XSHE' }], sort: null }],
+  })
+  const pane = page.locator('#pane')
+  const items = pane.locator('.k-news-item')
+  const groups = pane.locator('.k-news-group')
+  const count = pane.locator('.kc-kn-count')
+  const search = pane.getByRole('searchbox', { name: '搜索标题、正文、品种' })
+  await expect(count).toHaveText('重点 9 · 共 20 条', { timeout: 30_000 })
+  await expect(groups).toHaveText(['重点6', '更多14'])
+  await expect(items).toHaveCount(20)
+  await expect(pane.locator('.k-news-item[data-important]')).toHaveCount(9)
+  // 新的在前：15:00 的异常波动公告（涉及自选）打头，写钟点、来源、原因标签。
+  const first = items.first()
+  await expect(first.locator('.k-news-title')).toContainText('异常波动')
+  await expect(first.locator('.k-news-time')).toHaveText('15:00')
+  await expect(first.locator('.k-news-source')).toHaveText('模拟公告')
+  await expect(first.locator('.k-news-tag')).toHaveText(['自选'])
+  // 降准那条：来源标红加政策关键字，两个标签。
+  await expect(items.filter({ hasText: '存款准备金率' }).locator('.k-news-tag')).toHaveText(['来源重点', '政策'])
+  // 重复的合成一条：证监会那条重发、机器人板块换写法再报，各写「合并 2 条」。
+  await expect(pane.locator('.k-news-sources')).toHaveText(['合并 2 条', '合并 2 条'])
+  await expect(items.filter({ hasText: '证监会' })).toHaveCount(1)
+
+  // 只看自选相关（类别芯片）：只剩涉及模拟深主板的 5 件，都是重点。
+  const mine = pane.getByRole('button', { name: '自选相关', exact: true })
+  await mine.click()
+  await expect(count).toHaveText('5 / 20 条')
+  await expect(groups).toHaveText(['重点5'])
+  await mine.click()
+
+  // 只看重点（频道）：9 件，「重点」组 6 件、「更多」组 3 件。
+  const tiers = pane.getByRole('group', { name: '分层' })
+  await tiers.getByRole('button', { name: '重点', exact: true }).click()
+  await expect(count).toHaveText('9 / 20 条')
+  await expect(groups).toHaveText(['重点6', '更多3'])
+  await tiers.getByRole('button', { name: '全部', exact: true }).click()
+
+  // 来源只选公告：8 件，其中 3 件重点。
+  await pane.getByRole('button', { name: '模拟公告', exact: true }).click()
+  await expect(count).toHaveText('8 / 20 条')
+  await expect(groups).toHaveText(['重点3', '更多5'])
+  for (const source of await pane.locator('.k-news-source').allTextContents()) expect(source).toBe('模拟公告')
+
+  // 加上关键字：公告里没有「证监会」，筛空了给「清除筛选」，点了回到全部。
+  await search.fill('证监会')
+  await expect(pane.getByText('没有符合筛选的资讯')).toBeVisible()
+  await pane.getByRole('button', { name: '清除筛选' }).click()
+  await expect(count).toHaveText('重点 9 · 共 20 条')
+  await expect(search).toHaveValue('')
+  await search.fill('证监会')
+  await expect(items).toHaveCount(1)
+  await expect(items.first().locator('.k-news-tag')).toHaveText(['监管'])
+  await search.fill('')
+
+  // 口径收在 ⓘ 里。
+  await pane.getByRole('button', { name: '口径' }).click()
+  await expect(page.getByText(/重点按规则判，不用模型/)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 点条目上的品种：面板发出换品种（联动组跟着换）。
+  await first.getByRole('button', { name: '模拟深主板 004998' }).click()
+  await expect
+    .poll(() => page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'symbol')))
+    .toEqual([{ type: 'symbol', symbol: '004998.XSHE' }])
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// A 股事件日历（#2699）：模拟的事件按锚定日那两周排（market sim/cn-events.ts）。2026-12-08（周二）20:00：本周 12-07..12-11，下周 12-14..12-18，
+// 本周六（12-12）的解禁与业绩预约顺延到下周一，下周三一天 30 条解禁。断言用户看得见的：读数、周视图的格与计数、点格看当天明细、
+// 自选的票置顶带★、切列表、点类别药丸只剩那一类、顺延写明、点一行同组的龙虎榜席位换成这只票。
+test('ashare-tools-events', async ({ page }) => {
+  await open(page, 'cn-events', {
+    width: 900,
+    height: 720,
+    time: Date.parse('2026-12-08T20:00:00+08:00'),
+    group: 'A',
+    peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+    watchlists: [{ id: 'w-ev', name: '事件', items: [{ type: 'symbol', ref: '309790.XSHE' }], sort: null }],
+    settings: { tool: 'cn-events', list: 'w-ev' },
+  })
+  const board = page.locator('#pane')
+  const stat = (label: RegExp) =>
+    board.locator('.kc-an-readout').filter({ hasText: label }).locator('[data-slot="metric-value"]')
+  await expect(stat(/明日 12-09 事件/)).toHaveText(/^\d+ 件$/)
+  await expect(stat(/本周解禁市值/)).toHaveText(/^\d+(\.\d+)?(亿|万)$/)
+  await expect(stat(/本周新股申购/)).toHaveText('1 只')
+  // 周视图：两周各五格；今天那格默认选中，下面是当天明细，自选的票排第一、带★；科创板那只同一天两件事（解禁、业绩预约）。
+  const cells = board.locator('.kc-ev-cell')
+  await expect(cells).toHaveCount(10)
+  const today = board.getByRole('button', { name: /^2026-12-08 周二，\d+ 件$/ })
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await expect(today.locator('.kc-ev-cell-line.is-unlock .kc-ev-num')).toHaveText('2')
+  const detail = board.locator('.kc-ev-list .kc-ev-row')
+  // 自选的创业板那只解禁市值小，本来排在科创板那只后面，置顶后排第一。
+  await expect(detail.first()).toContainText('★')
+  await expect(detail.first()).toContainText('模拟创业板')
+  await expect(detail.filter({ hasText: '模拟科创板' })).toHaveCount(2)
+  // 点下周三：30 条解禁。
+  await board.getByRole('button', { name: /^2026-12-16 周三，30 件$/ }).click()
+  await expect(detail).toHaveCount(30)
+  // 切列表、只看解禁：每一行都是解禁；本周六的解禁写「顺延自 12-12 周六」，排在下周一那组。
+  await board
+    .getByRole('radio', { name: '列表' })
+    .or(board.getByRole('button', { name: '列表', exact: true }))
+    .click()
+  await board.getByRole('button', { name: /^解禁/ }).first().click()
+  const rows = board.locator('.kc-ev-row')
+  await expect(rows.first()).toBeVisible()
+  await expect(board.locator('.kc-ev-row:not(.is-unlock)')).toHaveCount(0)
+  const monday = board.locator('.kc-ev-day').filter({ hasText: '12-14 周一' })
+  await expect(monday.locator('.kc-ev-shifted')).toHaveText('顺延自 12-12 周六')
+  // 点一行：同一联动组里的龙虎榜席位换成这只票。
+  await expect(page.locator('#pane2 .kc-an-badge')).toHaveCount(0)
+  await monday.locator('.kc-ev-row').filter({ hasText: '模拟沪主板' }).click()
+  await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

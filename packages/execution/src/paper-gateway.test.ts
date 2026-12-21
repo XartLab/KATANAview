@@ -7,6 +7,8 @@ import {
   type Trade,
   createLedger,
   createMemoryPort,
+  dec,
+  sellableOfTrades,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
@@ -20,7 +22,9 @@ const DAY = 86_400_000
 const T0 = Date.UTC(2026, 10, 12, 2)
 const STOCK = 'A1.XSHG'
 const COIN = 'C1USDT.X'
+const PERP = 'C1USDT.P'
 const SPECS: Record<string, InstrumentInput> = {
+  [PERP]: { ref: PERP, kind: 'linear', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
   [STOCK]: { ref: STOCK, kind: 'stock', base: 'A1', quote: 'CNY', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
   [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
@@ -40,11 +44,16 @@ async function setup() {
   }
   let phase: 'continuous' | 'closed' = 'continuous'
   const rules: PaperRules = {
-    market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
-    ashare: ({ held, buys, reserved, now: at }) => {
-      const today = buys
-        .filter((buy) => Math.floor(buy.time / DAY) === Math.floor(at / DAY))
-        .reduce((sum, buy) => sum + buy.qty, 0)
+    market: (instrument) =>
+      instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
+    ashare: ({ held, fills, pendingSells, now: at }) => {
+      // 可卖走台账包的同一个函数；交易日在测试里按 UTC 自然日
+      const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
+      const { sellable } = sellableOfTrades(fills, pendingSells, {
+        settlement: 'T+1',
+        today: day(at),
+        tradeDateOf: day,
+      })
       return {
         ok: true,
         context: {
@@ -54,7 +63,7 @@ async function setup() {
           settlement: 'T+1',
           limits: { up: '11', down: '9' },
           held: String(held),
-          sellable: String(Math.max(0, held - today - reserved)),
+          sellable,
         },
       }
     },
@@ -142,6 +151,55 @@ describe('模拟盘账户', () => {
     const env = await setup()
     const id = env.open('crypto')
     expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+  })
+})
+
+describe('挂单数没有写死的上限', () => {
+  it('一个账户挂到 201 张限价单仍然都收下（原来第 201 张被拒）', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(COIN, 100)
+    const results = Array.from({ length: 201 }, () => env.gateway.place(buy(id, COIN, '0.01', '50'), 'ui'))
+    expect(results.filter((result) => !result.ok)).toEqual([])
+    expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(201)
+  })
+})
+
+describe('模拟盘的只减仓挂单', () => {
+  it('挂着的只减仓限价单，成交前仓位被别的单平掉了一部分：数量压到剩下的仓位，不会开出反向仓位', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    expect(env.gateway.place(buy(id, PERP, '2'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '2' })
+    expect(env.gateway.place({ ...sell(id, PERP, '2', '110'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(sell(id, PERP, '1.5'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '0.5' })
+    env.print(PERP, 111)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((row) => !dec(row.qty).isZero()),
+    ).toEqual([])
+    const resting = env.orders().find((order) => order.price === '110')!
+    expect(resting).toMatchObject({ state: 'filled', qty: '0.5', filledQty: '0.5' })
+  })
+
+  it('仓位已经没了：挂着的只减仓单撤掉，不成交', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    expect(env.gateway.place(buy(id, PERP, '1'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.gateway.place({ ...sell(id, PERP, '1', '110'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(sell(id, PERP, '1'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    env.print(PERP, 111)
+    expect(env.trades()).toHaveLength(2)
+    expect(env.orders().find((order) => order.price === '110')).toMatchObject({ state: 'canceled' })
   })
 })
 
@@ -234,6 +292,14 @@ describe('加密模拟盘', () => {
     expect(env.trades()).toHaveLength(4)
     expect(env.trades()[3]).toMatchObject({ side: 'sell', price: '131' })
     expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(0)
+  })
+
+  it('永续：改杠杆、保证金模式记在模拟盘账户上（以前台账只许交易所 / 回放 / 实盘账户记，模拟盘被拒）', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    expect(env.gateway.setLeverage(id, PERP, 10, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.setMarginMode(id, PERP, 'isolated', 'ui')).toMatchObject({ ok: true })
+    expect(env.account(id).margin).toEqual([{ instrument: PERP, mode: 'isolated', leverage: 10 }])
   })
 
   it('交易锁锁着下单被拒；账户风控超限被拒', async () => {

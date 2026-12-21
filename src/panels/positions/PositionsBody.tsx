@@ -5,8 +5,9 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
-import { parseSort } from '../kit/data-table-model'
-import { DataTable } from '../kit/DataTable'
+import { legsNotional, needsConfirm } from '../kit/order/confirm-rule'
+import { parseSort } from '../kit/table/data-table-model'
+import { DataTable } from '../kit/table/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -20,6 +21,7 @@ import {
   SIM_TAG_NAME,
   bookView,
   buildBook,
+  withPnlShare,
   groupIds,
   startsExpanded,
   viewName,
@@ -37,7 +39,7 @@ import {
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
-import type { InstrumentSpec } from '@katanaview/ledger'
+import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
@@ -124,7 +126,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
 
   const sort = parseSort(ctx.settings.sort, columnIds)
   const rows = useMemo(
-    () => visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view)),
+    () => withPnlShare(visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view))),
     // oxlint-disable-next-line react/exhaustive-deps
     [tree, sort?.id, sort?.desc, open, view],
   )
@@ -138,14 +140,14 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
   }
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
-  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
+  const live = { accountId: replayId, tradable: (account: Account) => host.execution.tradable(account) }
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
     planClose(
       rows.flatMap((row) => row.legs),
       action,
       accountMap,
-      { accountId: replayId, tradable: (account) => host.execution.tradable(account) },
+      live,
     )
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
   useEffect(() => {
@@ -174,7 +176,16 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
           (more > 0 ? t`${plural(more, { other: '还有 # 条要逐条补录。' })}` : ''),
       })
     }
-    if (oneTap) {
+    if (
+      !needsConfirm(
+        host,
+        legsNotional(
+          host,
+          plans.map((plan) => plan.leg),
+          action === 'reverse' ? 2 : 1,
+        ),
+      )
+    ) {
       void runClose(host.execution, action, plans).then(({ result, sent }) =>
         setNotice(
           result.ok
@@ -196,7 +207,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   // ---- 保护仓位（#1732 F3）：叶行行尾 ✎、右键「保护仓位…」 ----
   const protectState = (row: BookRow) =>
     row.kind === 'leaf'
-      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), replayId)
+      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), live)
       : { ok: false, why: t`分组行里有几条仓位，展开后在单条仓位上设` }
   const beginProtect = (row: BookRow) => {
     const [leg] = row.legs
@@ -300,7 +311,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   }
 
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame ctx={ctx} strip>
       {input.accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : tree.totals.rows === 0 && input.accounts.every((account) => account.venue != null) ? (

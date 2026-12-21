@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { publishChartObjects, type ChartDrawingOps } from '../kit/chart-objects'
+import { publishChartObjects, type ChartDrawingOps } from '../kit/drawing/chart-objects'
 import type { PanelContext } from '../kit/types'
 import {
   dissolveGroup,
@@ -13,7 +13,7 @@ import {
   renameGroup,
   selectDrawing,
   subscribeDrawings,
-} from './chart-drawings'
+} from './drawings/chart-drawings'
 import { objectRows } from './object-rows'
 import { timeframeLabel } from './shared'
 

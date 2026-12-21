@@ -24,3 +24,12 @@ export function exitLegOf(order: { comment: string }): { leg: ExitLegName; prote
       if (order.comment === legComment(tag, leg)) return { leg, protection: tag === PROTECTION_TAG }
   return null
 }
+
+/**
+ * 括号单的腿（入场单上的止盈止损）指着的入场单：网关把腿的委托号记成 bracket:<入场单>（场所认的），或 held: / emul:<入场单>（网关代管）。
+ * 认腿按委托号的前缀，不按备注（结束的腿备注会被写成撤单理由）。不是括号单的腿是 null。
+ */
+export function bracketEntryOf(order: { exchangeOrderId: string | null; parentId?: string | null }): string | null {
+  const match = /^(bracket|held|emul):(.+)$/.exec(order.exchangeOrderId ?? '')
+  return match ? (order.parentId ?? match[2] ?? null) : null
+}

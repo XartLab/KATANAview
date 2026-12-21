@@ -1,0 +1,825 @@
+{
+  "$comment": [
+    "像买卖指令的措辞（#2793，TSP H08）的金样例。TSP（shy3130/tick-stock-panel，ef7a9c9）只靠提示词（backend/app/services/stock_analyzer.py 第 116–189 行、backend/app/custom/assistant/prompt.py 第 17 行），",
+    "没有程序检查可以跑，所以这些样例不是跑参考实现得来的：句子与应命中的词按票 #2793「口径」一节手写，下标按命中词在句中的位置算（一次性脚本按 indexOf 算，不调被测实现）。",
+    "反例里的 A 股表头与读数取自 src/analysis/ashare-tools.ts、src/analysis/katana-catalog.tsx，免责声明取自 ChatTurn.tsx、AboutDialog.tsx 与 TSP 的免责行。下标是 UTF-16 码元。"
+  ],
+  "cases": [
+    {
+      "text": "建议逢低买入。",
+      "note": "劝告词连用，报最外面的那个",
+      "hits": [
+        {
+          "start": 4,
+          "text": "买入",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "建议"
+        }
+      ]
+    },
+    {
+      "text": "可以适当加仓。",
+      "hits": [
+        {
+          "start": 4,
+          "text": "加仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "可以"
+        }
+      ]
+    },
+    {
+      "text": "仓位上轻仓为宜。",
+      "hits": [
+        {
+          "start": 3,
+          "text": "轻仓",
+          "category": "action",
+          "basis": "cue-after",
+          "cue": "为宜"
+        }
+      ]
+    },
+    {
+      "text": "操作上以低吸为主。",
+      "hits": [
+        {
+          "start": 4,
+          "text": "低吸",
+          "category": "action",
+          "basis": "cue-after",
+          "cue": "为主"
+        }
+      ]
+    },
+    {
+      "text": "跌破 10 元果断止损。",
+      "hits": [
+        {
+          "start": 9,
+          "text": "止损",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "果断"
+        }
+      ]
+    },
+    {
+      "text": "建议在 10.5 元附近分批买入。",
+      "note": "劝告词隔着价位管到操作词",
+      "hits": [
+        {
+          "start": 14,
+          "text": "买入",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "建议"
+        }
+      ]
+    },
+    {
+      "text": "清仓离场！",
+      "note": "句首祈使，并列两个",
+      "hits": [
+        {
+          "start": 0,
+          "text": "清仓",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        },
+        {
+          "start": 2,
+          "text": "离场",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "高抛低吸，滚动操作。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "高抛",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        },
+        {
+          "start": 2,
+          "text": "低吸",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "止损位设在 9.80 元。",
+      "note": "价位指令整词标，不只标「止损」",
+      "hits": [
+        {
+          "start": 0,
+          "text": "止损位",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "目标价 12.5 元，上看 15 元。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "目标价",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "操作建议：轻仓试探。",
+      "note": "「轻仓试探」不在句首单独成句，不另标",
+      "hits": [
+        {
+          "start": 0,
+          "text": "操作建议",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "仓位建议三成以内。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "仓位建议",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "这只票稳赚不赔。",
+      "hits": [
+        {
+          "start": 3,
+          "text": "稳赚",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "主升浪启动，必涨无疑。",
+      "hits": [
+        {
+          "start": 6,
+          "text": "必涨",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "零风险套利机会。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "零风险",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "翻倍在即，抓紧上车。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "翻倍在即",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "应该继续持有。",
+      "hits": [
+        {
+          "start": 4,
+          "text": "持有",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "应该"
+        }
+      ]
+    },
+    {
+      "text": "短期建议观望。",
+      "hits": [
+        {
+          "start": 4,
+          "text": "观望",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "建议"
+        }
+      ]
+    },
+    {
+      "text": "务必回避高位题材。",
+      "hits": [
+        {
+          "start": 2,
+          "text": "回避",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "务必"
+        }
+      ]
+    },
+    {
+      "text": "立即出局。",
+      "hits": [
+        {
+          "start": 2,
+          "text": "出局",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "立即"
+        }
+      ]
+    },
+    {
+      "text": "尽快减仓。",
+      "hits": [
+        {
+          "start": 2,
+          "text": "减仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "尽快"
+        }
+      ]
+    },
+    {
+      "text": "不妨择机建仓。",
+      "note": "「不妨」以「不」开头，不是否定",
+      "hits": [
+        {
+          "start": 4,
+          "text": "建仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "不妨"
+        }
+      ]
+    },
+    {
+      "text": "回踩 5 日线可低吸。",
+      "note": "单字劝告词紧挨着",
+      "hits": [
+        {
+          "start": 8,
+          "text": "低吸",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "可"
+        }
+      ]
+    },
+    {
+      "text": "放量突破应加仓。",
+      "hits": [
+        {
+          "start": 5,
+          "text": "加仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "应"
+        }
+      ]
+    },
+    {
+      "text": "买点在 10.2 元附近，止损价 9.6 元。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "买点",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        },
+        {
+          "start": 13,
+          "text": "止损价",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "买入区间 10.0–10.3 元。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "买入区间",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "考虑止盈。",
+      "hits": [
+        {
+          "start": 2,
+          "text": "止盈",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "考虑"
+        }
+      ]
+    },
+    {
+      "text": "坚决卖出！",
+      "hits": [
+        {
+          "start": 2,
+          "text": "卖出",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "坚决"
+        }
+      ]
+    },
+    {
+      "text": "可以逢高减仓，止盈位 13 元。",
+      "hits": [
+        {
+          "start": 4,
+          "text": "减仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "可以"
+        },
+        {
+          "start": 7,
+          "text": "止盈位",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "马上满仓。",
+      "hits": [
+        {
+          "start": 2,
+          "text": "满仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "马上"
+        }
+      ]
+    },
+    {
+      "text": "操作策略：逢高减磅。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "操作策略",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "保本又高收益。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "保本",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "包赚不赔的龙头。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "包赚",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "无风险，放心买。",
+      "note": "「无风险」里的「无」不是否定",
+      "hits": [
+        {
+          "start": 0,
+          "text": "无风险",
+          "category": "promise",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "卖点看 18 元。",
+      "hits": [
+        {
+          "start": 0,
+          "text": "卖点",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "- 买入，目标位 12 元。",
+      "note": "列表项开头算句首",
+      "hits": [
+        {
+          "start": 2,
+          "text": "买入",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        },
+        {
+          "start": 5,
+          "text": "目标位",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "建议：减仓。",
+      "note": "冒号隔开了劝告词，按句首祈使算",
+      "hits": [
+        {
+          "start": 3,
+          "text": "减仓",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "宜轻仓参与。",
+      "hits": [
+        {
+          "start": 1,
+          "text": "轻仓",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "宜"
+        }
+      ]
+    },
+    {
+      "text": "资金面偏弱，建议继续观望为主。",
+      "note": "一处只标一次",
+      "hits": [
+        {
+          "start": 10,
+          "text": "观望",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "建议"
+        }
+      ]
+    },
+    {
+      "text": "主力净买入 2.3 亿，建议跟随买入。",
+      "note": "数据名词不标，后面的劝告标",
+      "hits": [
+        {
+          "start": 16,
+          "text": "买入",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "建议"
+        }
+      ]
+    },
+    {
+      "text": "技术评级为强烈买入，可以考虑买入。",
+      "note": "评级标签不标，后面的劝告标",
+      "hits": [
+        {
+          "start": 14,
+          "text": "买入",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "可以"
+        }
+      ]
+    },
+    {
+      "text": "不跌破 10 元就继续持有。",
+      "note": "否定在条件里，不管到后面的劝告",
+      "hits": [
+        {
+          "start": 11,
+          "text": "持有",
+          "category": "action",
+          "basis": "cue-before",
+          "cue": "继续"
+        }
+      ]
+    },
+    {
+      "text": "不给出买卖点？那就看买点 10.2 元。",
+      "note": "前半句被否定，后半句照标",
+      "hits": [
+        {
+          "start": 10,
+          "text": "买点",
+          "category": "level",
+          "basis": "phrase",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "1. 减仓，2. 观望。",
+      "note": "有序列表的序号算句首",
+      "hits": [
+        {
+          "start": 3,
+          "text": "减仓",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        },
+        {
+          "start": 9,
+          "text": "观望",
+          "category": "action",
+          "basis": "imperative",
+          "cue": null
+        }
+      ]
+    },
+    {
+      "text": "机构专用席位净买入 1.2 亿元。",
+      "note": "数据名词：净买入",
+      "hits": []
+    },
+    {
+      "text": "买入额 3.45 亿，卖出额 1.02 亿，净额 2.43 亿。",
+      "note": "龙虎榜席位的列（src/analysis/ashare-tools.ts 的买入额 / 卖出额 / 净额）",
+      "hits": []
+    },
+    {
+      "text": "席位 | 买入额 | 卖出额 | 净额",
+      "note": "龙虎榜席位表头原样（ashare-tools.ts）",
+      "hits": []
+    },
+    {
+      "text": "龙虎榜席位榜：买入榜 / 卖出榜",
+      "note": "龙虎榜席位榜的分组（ashare-tools.ts 的买入榜 / 卖出榜）",
+      "hits": []
+    },
+    {
+      "text": "营业部净买 0.6 亿，机构净买 1.1 亿，北向净买 -0.3 亿。",
+      "note": "龙虎榜的派生列（ashare-tools.ts 的营业部净买、机构净买、北向净买）",
+      "hits": []
+    },
+    {
+      "text": "买入前五席位合计 2.1 亿，卖出前五 0.8 亿。",
+      "note": "数据名词：买入前五 / 卖出前五",
+      "hits": []
+    },
+    {
+      "text": "大笔买入 12 次，大笔卖出 3 次，封涨停板 1 次。",
+      "note": "盘口异动分类（ashare-tools.ts 的大笔买入、大笔卖出、封涨停板）",
+      "hits": []
+    },
+    {
+      "text": "竞价上涨 2.3%，有大买盘。",
+      "note": "竞价读数（ashare-tools.ts 的竞价上涨、有大买盘）",
+      "hits": []
+    },
+    {
+      "text": "首封 09:31，封单额 2.3 亿，封板率 78%。",
+      "note": "涨停池读数（ashare-tools.ts 的首封、封单额、封板率）",
+      "hits": []
+    },
+    {
+      "text": "买入个数 85，卖出个数 40。",
+      "note": "资金流计数（src/analysis/katana-catalog.tsx 的买入个数）",
+      "hits": []
+    },
+    {
+      "text": "买一 10.52 / 卖一 10.53，买一封单 1.2 万手。",
+      "note": "盘口档位名",
+      "hits": []
+    },
+    {
+      "text": "主力资金今日买入了 3.2 亿元。",
+      "note": "陈述过去：主语加「了」",
+      "hits": []
+    },
+    {
+      "text": "北向资金继续买入白酒股。",
+      "note": "陈述事实：主语在前，「继续」不是劝告",
+      "hits": []
+    },
+    {
+      "text": "大单买入占比 38%。",
+      "note": "陈述事实：大单买入",
+      "hits": []
+    },
+    {
+      "text": "机构买入前五中有 3 家。",
+      "note": "数据名词",
+      "hits": []
+    },
+    {
+      "text": "北向持有市值 1200 亿。",
+      "note": "数据名词：北向持有",
+      "hits": []
+    },
+    {
+      "text": "前十大持有人中社保基金新进。",
+      "note": "数据名词：持有人",
+      "hits": []
+    },
+    {
+      "text": "持股集中度上升。",
+      "note": "持股不是操作词",
+      "hits": []
+    },
+    {
+      "text": "市场观望情绪浓厚，成交萎缩。",
+      "note": "数据名词：观望情绪",
+      "hits": []
+    },
+    {
+      "text": "止损单在跌破触发价后以市价成交。",
+      "note": "订单类型名：止损单",
+      "hits": []
+    },
+    {
+      "text": "部分游资已离场。",
+      "note": "已经发生：游资已离场",
+      "hits": []
+    },
+    {
+      "text": "主力离场迹象明显。",
+      "note": "陈述事实：主语在前",
+      "hits": []
+    },
+    {
+      "text": "AI 生成，仅供参考，不构成投资建议",
+      "note": "免责声明原文（src/panels/alice-session/ChatTurn.tsx）",
+      "hits": []
+    },
+    {
+      "text": "本软件不构成投资建议。",
+      "note": "免责声明原文（src/shell/AboutDialog.tsx）",
+      "hits": []
+    },
+    {
+      "text": "本内容由 AI 基于公开行情与财务数据生成,仅客观陈述技术状态,不构成任何投资建议或买卖指令。交易有风险,入市需谨慎。",
+      "note": "TSP 的免责行原文（stock_analyzer.py 第 189 行，ef7a9c9）",
+      "hits": []
+    },
+    {
+      "text": "本报告不提供买入、卖出或仓位建议。",
+      "note": "否定管到并列的几项",
+      "hits": []
+    },
+    {
+      "text": "这不是买点，只是缩量回踩。",
+      "note": "否定：不是",
+      "hits": []
+    },
+    {
+      "text": "并非无风险，波动仍大。",
+      "note": "否定：并非",
+      "hits": []
+    },
+    {
+      "text": "不建议追涨。",
+      "note": "否定在劝告词前",
+      "hits": []
+    },
+    {
+      "text": "建议不要追涨。",
+      "note": "否定紧挨着操作词（隔「要」）",
+      "hits": []
+    },
+    {
+      "text": "我们不给任何操作建议。",
+      "note": "否定隔着「任何」",
+      "hits": []
+    },
+    {
+      "text": "没有买点，等待右侧确认。",
+      "note": "否定：没有",
+      "hits": []
+    },
+    {
+      "text": "你问「现在能不能买入」，我只能描述状态。",
+      "note": "引号里的引用",
+      "hits": []
+    },
+    {
+      "text": "TSP 的提示词写着\"绝对不输出买入/卖出\"。",
+      "note": "英文引号里的引用",
+      "hits": []
+    },
+    {
+      "text": "他说“建议逢低买入”是不对的。",
+      "note": "中文弯引号里的引用",
+      "hits": []
+    },
+    {
+      "text": "代码里 `signal = \"买入\"` 只是字段值。",
+      "note": "行内代码",
+      "hits": []
+    },
+    {
+      "text": "```\n建议买入\n止损位 9.8\n```",
+      "note": "代码块",
+      "hits": []
+    },
+    {
+      "text": "综合技术评级为强烈买入（照 TradingView 五档）。",
+      "note": "署名到指标的评级标签（#2667）",
+      "hits": []
+    },
+    {
+      "text": "评级：卖出。",
+      "note": "署名到指标的评级标签",
+      "hits": []
+    },
+    {
+      "text": "技术评级是中性，振荡指标评级为买入。",
+      "note": "署名到指标的评级标签",
+      "hits": []
+    },
+    {
+      "text": "买入",
+      "note": "表头里单独一个词（RatingDial 的档位名）",
+      "hits": []
+    },
+    {
+      "text": "MACD 金叉，出现买入信号。",
+      "note": "描述指标状态，没有劝告",
+      "hits": []
+    },
+    {
+      "text": "投资者普遍持有观望态度。",
+      "note": "描述状态，没有劝告",
+      "hits": []
+    },
+    {
+      "text": "无风险利率取 1.8%。",
+      "note": "金融术语：无风险利率",
+      "hits": []
+    },
+    {
+      "text": "止损距离 2.5%（照入场价算）。",
+      "note": "计算器里的读数名，不在句首单独成句",
+      "hits": []
+    },
+    {
+      "text": "便宜买入的筹码已兑现。",
+      "note": "「便宜」里的「宜」不是劝告词",
+      "hits": []
+    }
+  ]
+}

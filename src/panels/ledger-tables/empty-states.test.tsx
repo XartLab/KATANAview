@@ -29,8 +29,8 @@ vi.mock('./use-ledger', async (importOriginal) => ({
 }))
 
 // 实时行情与品种目录的订阅（useSyncExternalStore，没有服务端快照）在这里用不上：测试里没有数据源
-vi.mock('../../connections/data-sources', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../connections/data-sources')>()),
+vi.mock('../../connections/sources/data-sources', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../connections/sources/data-sources')>()),
   useDirectory: () => null,
   useLiveQuotes: () => new Map(),
   useReplay: () => null,
@@ -125,7 +125,7 @@ describe('台账面板的空态：有账户但没有数据', () => {
 
 describe('下单面板的空态：没有能下单的账户（#1667）', () => {
   const primary = /<button(?![^>]*disabled=)[^>]*k-btn pri[^>]*>连接交易账户<\/button>/
-  it('服务装配了模拟盘场所：「连接交易账户」是主按钮、可点，写它解锁什么；「开始回放」是次按钮并写不碰真钱', async () => {
+  it('服务装配了模拟盘场所：「连接交易账户」是主按钮、可点；「开始回放」是次按钮', async () => {
     const html = await mount(
       'orderTicket',
       (ctx) => <OrderTicketBody ctx={ctx} />,
@@ -138,10 +138,8 @@ describe('下单面板的空态：没有能下单的账户（#1667）', () => {
     )
     expect(html).toContain('没有能下单的账户')
     expect(html).toMatch(primary)
-    expect(html).toContain('开模拟盘账户')
     expect(html).toMatch(/<button[^>]*>开始回放<\/button>/)
     expect(html).not.toMatch(/<button[^>]*k-btn pri[^>]*>开始回放<\/button>/)
-    expect(html).toContain('不碰真钱')
     expect(html).not.toContain('下单在回放交易里')
   })
   it('服务只有回放场所：「连接交易账户」禁用，写原因（不放一个走不通的入口）', async () => {

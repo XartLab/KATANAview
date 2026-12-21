@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { Resource } from '../connections/agent-permissions'
-import type { DeniedFields } from '../connections/agent-denials'
+import type { Resource } from '../connections/agent/agent-permissions'
+import type { DeniedFields } from '../connections/agent/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { packTools, parsePackToolKey } from '../analysis/pack-tools'
-import { packsStore } from '../connections/packs'
+import { packsStore } from '../connections/service/packs'
 import { withPackTools } from '../panels/pack-catalog'
 import { CATALOG, CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
-import { sourceText } from '../panels/kit/label-text'
+import { sourceText } from '../panels/kit/table/label-text'
 import type { AlertAction } from '@katanaview/alerts'
-import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
-import { emptyBook, templateDirty } from '../panels/kit/templates'
+import type { SymbolFavoriteAction } from '../panels/kit/symbol/symbol-favorites'
+import { emptyBook, templateDirty } from '../panels/kit/settings/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
-import type { WatchlistAction } from '../panels/kit/watchlists'
+import type { WatchlistAction } from '../panels/kit/symbol/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
@@ -25,11 +25,12 @@ import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
-import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/split-tree'
-import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
+import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
+import { DROP_ZONES, isDropZone } from '../workspace/pane/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent-trust'
+import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
+import { alertMirror } from '../connections/service/alerts-mirror'
 import { datasetHealth, lookupSymbol } from './dataset-lookup'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
@@ -483,8 +484,11 @@ export const OPS = {
     const setting = controller.store.state.prefs.agentReplyLanguage
     return { setting, language: resolveAgentReplyLanguage(setting, i18n.locale) }
   }),
-  /** 价格告警（跟账户走）与触发记录。 */
-  alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+  /** 价格告警与触发记录：本机服务里的那一份（页面读到的镜像）；连不上时是空簿，不拿旧的冒充现在的。 */
+  alerts: read('state', PLATFORM, () => {
+    const { book, link } = alertMirror.get()
+    return structuredClone(link === 'online' ? book : { alerts: [], log: [] })
+  }),
   i18n: {
     /**
      * 查一条界面文案（#1469，检查模式的对外一半）：传 id 或 zh-CN 源文，返回 `{ id, source, translation, origin }`，找不到是 null。
@@ -885,8 +889,8 @@ export const OPS = {
     entry: (action) => ({ symbolFavorites: true, action }),
     run: ({ controller }, action) => controller.symbolFavoriteAction(action),
   }),
-  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
-  alert: write<[action: AlertAction], ActionResult>({
+  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。告警在本机服务里判断，连不上本机服务时回失败。 */
+  alert: write<[action: AlertAction], Promise<ActionResult>>({
     resource: 'watch',
     queue: (_controller, action) => {
       const { type } = action

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyConnectionAction } from '../../src/connections/connection-actions'
-import { newConnection, openSourceIds, withSourceOn, type Connection } from '../../src/connections/connection'
+import { applyConnectionAction } from '../../src/connections/connect/connection-actions'
+import { newConnection, openSourceIds, withSourceOn, type Connection } from '../../src/connections/connect/connection'
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { activateLocale, i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
-import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connections/agent-permissions'
+import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connections/agent/agent-permissions'
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
@@ -23,7 +23,14 @@ import {
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
-import { EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History } from '../../src/workspace/undo'
+import {
+  EMPTY_HISTORY,
+  entryFor,
+  record,
+  restoredSettings,
+  step,
+  type History,
+} from '../../src/workspace/templates/undo'
 import {
   currentReplay,
   nextSession,
@@ -33,20 +40,21 @@ import {
   type Replay,
   type ReplaySave,
   type ReplayTemplate,
-} from '../../src/connections/replay'
-import { datasetProvider, sourceById } from '../../src/connections/sources'
+} from '../../src/connections/sources/replay'
+import { datasetProvider, sourceById } from '../../src/connections/sources/sources'
 import { createBriefBook } from '../../src/analysis/brief/book'
 import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
   createLocalServiceMonitor,
+  discoverEndpoint,
   type LocalServiceMonitor,
   type ServiceEndpoint,
-} from '../../src/connections/local-service'
-import { buildAccountNames, setAccountNames } from '../../src/connections/account-names'
-import { createConnectionVault } from '../../src/connections/connection-vault'
-import { startServiceFeeds } from '../../src/connections/service-feeds'
-import { serviceLink, serviceSources } from '../../src/connections/service-sources'
-import { decodeAgentPref } from '../../src/connections/agents'
+} from '../../src/connections/service/local-service'
+import { buildAccountNames, setAccountNames } from '../../src/connections/connect/account-names'
+import { createConnectionVault } from '../../src/connections/connect/connection-vault'
+import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
+import { serviceLink, serviceSources } from '../../src/connections/sources/service-sources'
+import { decodeAgentPref } from '../../src/connections/agent/agents'
 import { createBrowserLedger } from '../../src/ledger/browser'
 import { ledgerOutcome, type LedgerOutcome } from '../../src/ledger/outcome'
 import {
@@ -72,25 +80,24 @@ import {
   saveIndicatorTemplate,
   templateLayers,
   type IndicatorTemplate,
-} from '../../src/panels/kit/indicator-templates'
-import { searchMarket, type SearchMarket } from '../../src/panels/kit/search-market'
-import { alertActionResult } from '../../src/panels/kit/alert-result'
+} from '../../src/panels/kit/settings/indicator-templates'
+import { searchMarket, type SearchMarket } from '../../src/panels/kit/symbol/search-market'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
-import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
-import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
+import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing/drawing-tools'
+import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
-import { PanelMenuContext } from '../../src/panels/kit/panel-menu-context'
-import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
+import { PanelMenuContext } from '../../src/panels/kit/toolbar/panel-menu-context'
+import { PanelToolbar } from '../../src/panels/kit/toolbar/PanelToolbar'
 import { panelMenuEntries } from '../../src/panels/panel-menu'
-import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
+import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
-import { createFlowHost } from '../../src/panels/kit/flow-host'
-import type { FromFlow } from '../../src/panels/kit/flow-protocol'
-import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint-client'
-import { createPaintHost } from '../../src/panels/kit/paint-host'
-import type { FromPaint } from '../../src/panels/kit/paint-protocol'
-import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
+import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
+import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
+import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint/paint-client'
+import { createPaintHost } from '../../src/panels/kit/paint/paint-host'
+import type { FromPaint } from '../../src/panels/kit/paint/paint-protocol'
+import { PaintScheduler } from '../../src/panels/kit/paint/paint-scheduler'
 import type {
   ActionResult,
   ColumnState,
@@ -102,33 +109,41 @@ import type {
   ShellDialog,
   SyncFlag,
 } from '../../src/panels/kit/types'
-import { decodeAlertPrefs, type AlertPrefs } from '../../src/panels/kit/alert-prefs'
-import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
-import { DEFAULT_SOUND_EVENTS } from '../../src/panels/kit/sound-events'
+import { decodeAlertPrefs, type AlertPrefs } from '../../src/panels/kit/alerts/alert-prefs'
+import { DEFAULT_SOUND } from '../../src/panels/kit/alerts/alert-sound'
+import { DEFAULT_SOUND_EVENTS } from '../../src/panels/kit/alerts/sound-events'
 import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { setDisplayZone } from '../../src/time/current'
 import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
-import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
-import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
+import { decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
+import { alertMirror } from '../../src/connections/service/alerts-mirror'
+import { monitorClient } from '../../src/connections/service/monitor'
+import { createFakeAlertService } from '../../src/connections/service/test-alert-service'
+import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/order/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
-import { recordSymbolChange } from '../../src/panels/kit/recent-symbols'
-import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
-import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
-import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
-import { SymbolSearch } from '../../src/shell/SymbolSearch'
-import { AlertToasts } from '../../src/shell/AlertToasts'
-import { PendingQueue } from '../../src/shell/PendingQueue'
+import { recordSymbolChange } from '../../src/panels/kit/symbol/recent-symbols'
+import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol/symbol-favorites'
+import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/symbol/watchlists'
+import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/sources/data-sources'
+import { SymbolSearch } from '../../src/shell/menus/SymbolSearch'
+import { AlertToasts } from '../../src/shell/alerts/AlertToasts'
+import { PendingQueue } from '../../src/shell/agents/PendingQueue'
 import { TrialBar } from '../../src/shell/TrialBar'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
-import { clampDockWidth, nextSettingsTarget, sameConfig, settingsObjects } from '../../src/panels/kit/settings-model'
-import { settingsOpeners } from '../../src/panels/kit/settings-opener'
+import {
+  clampDockWidth,
+  nextSettingsTarget,
+  sameConfig,
+  settingsObjects,
+} from '../../src/panels/kit/settings/settings-model'
+import { settingsOpeners } from '../../src/panels/kit/settings/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
 import { attachWorkerLogging } from '../../src/logging/global'
 import { log, type LogStore } from '../../src/logging/log'
 import { isWorkerError } from '../../src/logging/worker-errors'
 import { PAINTERS } from '../../src/painters'
-import { PanelBoundary } from '../../src/workspace/PanelBoundary'
+import { PanelBoundary } from '../../src/workspace/pane/PanelBoundary'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -286,13 +301,17 @@ type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint 
 
 // 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
 // 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
-// 换票据、WebSocket、断线重连——都是真的。
+// 换票据、WebSocket、断线重连——都是真的。组件工作台（workbench.html，pnpm dev:workbench）里没有测试，才退回开发服务器的交接文件。
+const discover = async () => {
+  const fromTest = (window as DiscoverWindow).katanaDiscover
+  return fromTest ? await fromTest() : discoverEndpoint()
+}
 const serviceMonitor = connected
   ? createLocalServiceMonitor({
       intervalMs: 300,
       timeoutMs: 1000,
       available: () => true,
-      discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+      discover,
     })
   : null
 const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
@@ -418,6 +437,11 @@ const workspaces = [
 /** 我的脚本的编号（存一个加一）。 */
 let savedScripts = 0
 let savedScreens = 0
+// 告警：假本机服务（带 harnessAlerts 给的初始告警簿），页面里的告警镜像读它；面板与控制器的 alertAction 都经它。
+const alertService = createFakeAlertService()
+alertService.set(decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts))
+Object.assign(monitorClient, { act: alertService.act, alerts: alertService.read })
+alertMirror.start()
 const store = createStore({
   prefs: {
     indicatorFavorites: [] as string[],
@@ -438,7 +462,6 @@ const store = createStore({
     agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
-    alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
     alertPrefs: decodeAlertPrefs((window as { harnessAlertPrefs?: unknown }).harnessAlertPrefs),
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
@@ -446,7 +469,8 @@ const store = createStore({
     // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
     // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
     appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
-    oneTap: false,
+    confirmAbove: '',
+    nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -592,7 +616,8 @@ const host: PanelHost = {
   },
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
-  setOneTap: (on) => setPrefs({ oneTap: on }),
+  setConfirmAbove: (value) => setPrefs({ confirmAbove: value }),
+  setNativeBracketAttach: (on) => setPrefs({ nativeBracketAttach: on }),
   setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
@@ -657,16 +682,8 @@ const host: PanelHost = {
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, targets: [...targets] } }))
     return result
   },
-  alertAction: (action) => {
-    const { book, result } = applyAlertAction(
-      store.state.prefs.alerts,
-      action,
-      Date.now(),
-      () => `a-${Math.random().toString(36).slice(2, 10)}`,
-    )
-    store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
-    return alertActionResult(result)
-  },
+  // 告警在本机服务里（决策记录 0041）：测试台换成假服务（alertService），面板读的是页面里的告警镜像。
+  alertAction: (action) => agentController.alertAction(action),
   // 「Agent · 未核对」（#712）在完整界面里测（agent-verify.spec.ts）；测试台的面板不带 Agent 标记。
   verifyAgentWork: () => ({ ok: false, message: '测试台没有 Agent 标记' }),
   // 测试台只认图层的开关与删除（告警面板、对象树面板发这个）。
@@ -1207,14 +1224,14 @@ export type PanelHarness = {
   publishAccountNames(connections: Parameters<typeof buildAccountNames>[0]): Promise<void>
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
-  /** 现在的价格告警（面板改过的也在里面）。 */
+  /** 现在的价格告警（假服务里的那一份，面板改过的也在里面）。 */
   alerts(): AlertBook
   /** 现在的目标组合（面板改过的也在里面）。 */
   targets(): TargetPortfolio[]
   /** 改目标组合（跟面板走同一个入口）：测试里建目标用。 */
   target(action: TargetAction): ActionResult
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
-  alert(action: AlertAction): ActionResult
+  alert(action: AlertAction): Promise<ActionResult>
   /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
   ledger: Ledger
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
@@ -1249,8 +1266,8 @@ export type PanelHarness = {
   execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
   setAppearance(patch: Partial<Appearance>): void
-  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
-  setOneTap: (on: boolean) => void
+  /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
+  setConfirmAbove: (value: string) => void
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
@@ -1272,7 +1289,7 @@ export type PanelHarness = {
   /** 改弹出提示用的告警设置（toasts=on）。 */
   toastPrefs(patch: Partial<AlertPrefs>): void
   /** 在 symbol 上建一条告警并记一次触发，弹一条提示（toasts=on）。 */
-  fireAlert(symbol: string, price: number): void
+  fireAlert(symbol: string, price: number): Promise<void>
 }
 
 const harness: PanelHarness = {
@@ -1291,14 +1308,14 @@ const harness: PanelHarness = {
     })
   },
   publishAccountNames: async (accountConnections) => {
-    const endpoint = await (window as DiscoverWindow).katanaDiscover?.()
+    const endpoint = await discover()
     if (!endpoint) throw new Error('测试没给本机服务的地址（katanaDiscover）')
     const result = await createConnectionVault(endpoint).list()
     if (!result.ok) throw new Error(result.message)
     setAccountNames(buildAccountNames(accountConnections, result.rows))
   },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
-  alerts: () => store.state.prefs.alerts,
+  alerts: () => alertService.book,
   alert: (action) => host.alertAction(action),
   targets: () => store.state.prefs.targets,
   target: (action) => host.targetAction(action),
@@ -1345,8 +1362,8 @@ const harness: PanelHarness = {
     setPrefs({ appearance })
     applyAppearance(document.documentElement, appearance, false)
   },
-  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
-  setOneTap: (on: boolean) => host.setOneTap(on),
+  /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
+  setConfirmAbove: (value: string) => host.setConfirmAbove(value),
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),
@@ -1384,11 +1401,11 @@ const harness: PanelHarness = {
     agentController.registerAgent({ kind: 'builtin', name: agent })
     agentController.setAgentGrant(key, { levels })
   },
-  fireAlert(symbol, price) {
-    const before = new Set(agentController.store.state.prefs.alerts.alerts.map((item) => item.id))
-    agentController.alertAction({ type: 'create', symbol, condition: 'above', price })
-    const created = agentController.store.state.prefs.alerts.alerts.find((item) => !before.has(item.id))
-    if (created) agentController.recordAlerts([{ id: created.id, at: Date.now(), last: price + 1 }], [])
+  async fireAlert(symbol, price) {
+    await agentController.alertAction({ type: 'create', symbol, condition: 'above', price })
+    alertService.trade(symbol, price - 1)
+    alertService.trade(symbol, price + 1)
+    await alertMirror.refresh()
   },
   async settle() {
     await document.fonts.ready

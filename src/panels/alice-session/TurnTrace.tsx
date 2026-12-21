@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { formatDuration, summarize } from '../kit/trace/trace-layout'
-import { latestStamp, spansFromMessages } from '../kit/trace/trace-spans'
-import { TraceWaterfall } from '../kit/trace/TraceWaterfall'
-import { useTraceNow } from '../kit/trace/use-trace-now'
+import { formatDuration, summarize } from '../kit/order/trace/trace-layout'
+import { latestStamp, spansFromMessages } from '../kit/order/trace/trace-spans'
+import { TraceWaterfall } from '../kit/order/trace/TraceWaterfall'
+import { useTraceNow } from '../kit/order/trace/use-trace-now'
 import type { ChatTrace } from './chat-items'
 
 // 每轮回复下方可折叠的「这一轮」（#1068）：这一轮调了哪些工具、哪步慢、哪步失败，用 TraceWaterfall 画。

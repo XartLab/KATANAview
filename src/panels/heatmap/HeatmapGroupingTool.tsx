@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { GroupingTool } from '../kit/GroupingTool'
-import { FIELD_GROUPING_SHARE } from '../kit/grouping'
+import { GroupingTool } from '../kit/toolbar/GroupingTool'
+import { FIELD_GROUPING_SHARE } from '../kit/toolbar/grouping'
 import type { PanelContext } from '../kit/types'
 import { heatmapSteps } from './HeatmapBody'
 

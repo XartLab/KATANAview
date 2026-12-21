@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { createStore } from '@tanstack/react-store'
-import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
+import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent/agent-permissions'
 import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire/trading'
 import type { Batch } from '@katanaview/ledger'
 import { log } from '../logging/log'

@@ -3,7 +3,7 @@ import { HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { EstopResult } from '@katanaview/market/wire/trading'
 import { useContext, useState } from 'react'
-import type { Component, Instance, MonitorEvent, MonitorView as View } from '../../connections/monitor'
+import type { Component, Instance, MonitorEvent, MonitorView as View } from '../../connections/service/monitor'
 import { textOf } from '../../i18n/text'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -13,7 +13,7 @@ import { Led } from '../../ui/Led'
 import { PanelHostContext } from '../kit/host'
 import { readLiveOrders, readPositions } from '../ledger-tables/ledger-view'
 import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
-import { ListTable, type ListColumn } from '../kit/ListTable'
+import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { AlertRouting } from './AlertRouting'
 import {
   ageText,
@@ -60,7 +60,17 @@ function useTitles() {
 }
 
 /** engineIdle：引擎没起时是哪一种（运行中心头上已经写了，这里的空态只用它换说法）；引擎连着是 null。 */
-export function MonitorView({ engineIdle = null }: { engineIdle?: EngineIdle | null }) {
+export function MonitorView({
+  engineIdle = null,
+  onOpenChannels,
+  onNewAlert,
+}: {
+  engineIdle?: EngineIdle | null
+  /** 打开「设置 › 推送渠道」；没有外壳（单测里只渲染面板）就不给。 */
+  onOpenChannels?: () => void
+  /** 打开建价格提醒的窗（跟图上 Alt+A 同一个）；不给就不摆「新建提醒…」。 */
+  onNewAlert?: () => void
+}) {
   // 显示时区变了要重画（决策记录 0023）。
   useDisplayZone()
   const { t } = useLingui()
@@ -114,26 +124,34 @@ export function MonitorView({ engineIdle = null }: { engineIdle?: EngineIdle | n
       <StatusStrip view={view} now={now} />
       <Instances instances={view.instances} engineIdle={engineIdle} />
       <EventFeed events={view.events} />
-      {/* 告警规则、价格提醒、静默和通知渠道的表单不摆在正文里：一行说现状，点「设置」开对话框（#2355）。 */}
+      {/* 渠道在「设置 › 推送渠道」；价格提醒、监控规则、静默的表单不摆在正文里：一行一个入口（#2355）。 */}
       <p className="kc-mon-line">
         <span>
           {view.alerts.destinations.length === 0
             ? t`通知渠道：未设置`
             : t`通知渠道：${view.alerts.destinations.length} 个`}
         </span>
+        {onOpenChannels && (
+          <Button size="sm" onClick={onOpenChannels}>
+            {t`渠道设置…`}
+          </Button>
+        )}
+      </p>
+      <p className="kc-mon-line">
+        <span>{t`价格提醒、监控规则与静默`}</span>
         <Button size="sm" onClick={() => setSettingsOpen(true)}>
-          {t`设置`}
+          {t`告警规则…`}
         </Button>
       </p>
       <ConsoleDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
-        title={t`告警与通知渠道`}
-        description={t`通知渠道、价格提醒、监控规则、静默与最近的推送`}
+        title={t`告警规则`}
+        description={t`价格提醒、监控规则、静默；渠道在「设置 › 推送渠道」`}
         width={640}
       >
         <div className="kc-mon-dialog">
-          <AlertRouting view={view} refresh={monitor.refresh} />
+          <AlertRouting view={view} refresh={monitor.refresh} onNewAlert={onNewAlert} />
         </div>
       </ConsoleDialog>
     </section>

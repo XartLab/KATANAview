@@ -6,8 +6,9 @@ import { useSelector } from '@tanstack/react-store'
 import { Bell, StickyNote } from 'lucide-react'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument, type Quote24h } from '@katanaview/market/instruments'
-import { openSourceIds } from '../../connections/connection'
-import { useLiveQuotes } from '../../connections/data-sources'
+import { pricePrecision, tickSizeOf } from '@katanaview/market/rules'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { translateText } from '../../i18n/translate-message'
 import '../../styles/symbol-details.css'
 import { AssetIcon, assetName } from '../../ui/AssetIcon'
@@ -16,22 +17,22 @@ import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { usePanelHost } from '../kit/host'
-import { symbolCode, symbolTip } from '../kit/symbol-identity'
-import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market-status'
+import { symbolCode, symbolTip } from '../kit/symbol/symbol-identity'
+import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
 import { RangeBar } from '@katana-ui/react'
 import { StreakBadge } from '@katana-ui/react/cn'
 import { parseStreakLabel } from '../../analysis/cn-pieces'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
-import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
+import { useResolvedSymbol, type ResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
-import { useMarketStatus } from '../kit/use-market-status'
-import { formatChange, formatPrice, limitOf, tickOf } from '../kit/watchlist-model'
-import { missingReason } from '../kit/missing-reason'
-import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/use-cn-columns'
-import type { CnFields } from '../kit/watchlist-model'
-import type { DataSource } from '../../connections/source-types'
+import { useMarketStatus } from '../kit/market/use-market-status'
+import { formatChange, formatPrice, limitOf } from '../kit/symbol/watchlist-model'
+import { missingReason } from '../kit/market/missing-reason'
+import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/table/use-cn-columns'
+import type { CnFields } from '../kit/symbol/watchlist-model'
+import type { DataSource } from '../../connections/sources/source-types'
 import { levelGroupName, levelName } from './key-level-names'
 import {
   ASHARE_VENUES,
@@ -44,7 +45,7 @@ import {
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
 import { SequenceNav } from './SequenceNav'
-import { useSequencePosition } from '../kit/symbol-sequence'
+import { useSequencePosition } from '../kit/symbol/symbol-sequence'
 import { SymbolNews } from './SymbolNews'
 import {
   PERIODS,
@@ -110,7 +111,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const live = useLiveQuotes([symbol], connections)
   const quote = live.get(symbol) ?? resolved.quote
-  const daily = useDailyBars(feed, source.now, source.id, symbol)
+  const daily = useDailyBars(feed, source.now, source.id, symbol, source.adjust === true ? 'forward' : 'none')
   // 回放里的数据源走的是历史，不算市场状态（图例同样）。
   const status = useMarketStatus(instrument, source.replay ? null : source.now)
   const delay = quoteDelayText(instrument.delaySeconds)
@@ -145,14 +146,14 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </div>
       )}
       <VolumeSection daily={daily} />
-      <RangeSection daily={daily} last={quote?.last} precision={instrument.precision} />
+      <RangeSection daily={daily} last={quote?.last} precision={pricePrecision(instrument)} />
       <KeyLevelsSection
         ctx={ctx}
         daily={daily}
         symbol={symbol}
         last={quote?.last}
         limit={ashare ? limitOf(instrument, quote, source.now()) : undefined}
-        precision={instrument.precision}
+        precision={pricePrecision(instrument)}
       />
       {stock && <LimitUpSection info={limitUp} />}
       {ashare && (
@@ -231,11 +232,12 @@ function Head({
 function Price({ instrument, quote }: { instrument: Instrument; quote: Quote24h | null }) {
   const change = quote ? priceChange(quote.last, quote.changePercent) : null
   const direction = tone(quote?.changePercent)
-  const digits = { minimumFractionDigits: instrument.precision, maximumFractionDigits: instrument.precision }
+  const places = pricePrecision(instrument)
+  const digits = { minimumFractionDigits: places, maximumFractionDigits: places }
   return (
     <div className="kc-sd-quote">
       <span className="kc-sd-price" data-testid="sd-price">
-        {formatPrice(quote?.last, instrument.precision)}
+        {formatPrice(quote?.last, places)}
       </span>
       <span className="kc-sd-currency">{instrument.quote}</span>
       <span className={`kc-sd-change ${direction}`} data-testid="sd-change">
@@ -561,8 +563,10 @@ function DepthSection({
       </section>
     )
   const { book } = depth
-  const seal = quote ? sealOf(quote.last, limit, book, tickOf(instrument, source.now())) : ({ state: 'none' } as const)
-  const precision = instrument.precision
+  const seal = quote
+    ? sealOf(quote.last, limit, book, tickSizeOf(instrument, source.now()))
+    : ({ state: 'none' } as const)
+  const precision = pricePrecision(instrument)
   const asks = [...book.asks].reverse()
   return (
     <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="ready">

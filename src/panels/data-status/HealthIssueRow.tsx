@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useId } from 'react'
-import type { HealthIssue } from '../../connections/data-health'
+import type { HealthIssue } from '../../connections/sources/data-health'
 import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { FIELDS, KIND_TONE, badFields, canRefetch, outcomeOf, type BatchState, type Field } from './data-health-model'
@@ -45,6 +46,7 @@ export function HealthIssueRow({
   precision: number
 }) {
   const { t } = useLingui()
+  useDisplayZone()
   const text = useHealthText()
   const detailId = useId()
   const schema = issue.schema === 'ohlcv-1d' ? t`日 K` : t`分钟`

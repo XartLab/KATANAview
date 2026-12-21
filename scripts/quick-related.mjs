@@ -4,9 +4,10 @@
 // 就退化成几乎全量（2026-11-21 在 47107e3 上实测：340 个文件、494 s），快检查一分钟跑不完就是 bug（用户 2026-11-18 定）。
 import { basename, dirname } from 'node:path'
 
-// 依据：推导。普通改动 46–51 个测试文件约 26 s（2 核机器，2026-11-21 实测，#2232），约 0.5 s / 文件，
-// 100 个约 50 s，再加 vp check 与结构检查（约 10 s）落在一分钟内。
-export const QUICK_TEST_FILE_BUDGET = 100
+// 依据：实测推导。2 核机器上（2026-12-20）相关单测去掉慢测试后 140 个文件约 75 s，约 0.55 s / 文件；
+// 一分钟减去 vp check 与结构检查的 8–14 s，剩 46–52 s，约 80–90 个文件，取 80。
+// 旧值 100 是 2026-11-21 按 0.5 s / 文件推的，那时文件少；现在 1039 个测试文件，导入图也长了，100 个跑出 90 s 以上。
+export const QUICK_TEST_FILE_BUDGET = 80
 
 // TEST_QUICK_BUDGET：未设用默认；0 = 不设预算（照旧全跑相关）；其余必须是正整数，写错直接报错，不悄悄退回默认。
 export const readBudget = (env) => {
@@ -17,6 +18,28 @@ export const readBudget = (env) => {
 }
 
 export const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+// 慢测试（scripts/quick-slow-tests.json）：单个文件跑超过这么多秒的，快门禁只在改到它自己或同目录、同名的源文件时才跑，其余留给全量。
+// 依据：实测。2 核机器上全量单测按文件计时，慢的是少数几个带真实等待的集成测试（限频队列、起子进程、真连接），
+// 它们 4 个就占相关单测的 46 s / 129 s；按文件数定的预算（上面）管不住这种慢法。
+export const QUICK_SLOW_SECONDS = 5
+
+// TEST_QUICK_SLOW=include：慢测试也照常跑；未设或其他值：按上面的规则跳过。
+export const slowIncluded = (env) => env.TEST_QUICK_SLOW?.trim() === 'include'
+
+// 把「不近旁的慢测试」从每个改动文件的相关清单里拿掉。返回新的清单与被拿掉的（去重）。
+export const dropSlow = (perFile, slow) => {
+  const dropped = new Set()
+  const kept = {}
+  for (const [file, related] of Object.entries(perFile)) {
+    kept[file] = related.filter((test) => {
+      if (!slow.has(test) || nearTests(file, [test]).length > 0) return true
+      dropped.add(test)
+      return false
+    })
+  }
+  return { perFile: kept, dropped: [...dropped].sort(byName) }
+}
 
 // `x.test.ts`、`x.spec.tsx` 这类测试文件对应的源文件主名：`x`。
 const testStem = (file) => basename(file).replace(/\.(?:test|spec)\.[cm]?[jt]sx?$/, '')
@@ -109,11 +132,15 @@ export const parseRemotes = (text) =>
 
 // 相关单测跑哪些：预算内的相关测试，加上改动的测试文件本身（改了测试却不跑它，等于没查）。
 // broken：改动的测试文件在列举里没认出它自己（列举坏了，#2294）；untested：没有任何单测引到的改动文件（汇总要写出来）。
-export const planRun = ({ related, testFiles, budget }) => {
-  const pick = pickQuickTests(related, budget)
+export const planRun = ({ related, testFiles, budget, slow = new Set() }) => {
+  const { perFile, dropped } = dropSlow(related, slow)
+  const pick = pickQuickTests(perFile, budget)
+  const files = [...new Set([...pick.files, ...testFiles])].sort(byName)
   return {
     ...pick,
-    files: [...new Set([...pick.files, ...testFiles])].sort(byName),
+    files,
+    // 跳过的慢测试：被别的改动文件近旁选上、或改动的就是它本身的，不算跳过。
+    skippedSlow: dropped.filter((test) => !files.includes(test)),
     broken: brokenListing(related, (file) => testFiles.includes(file)),
     untested: Object.keys(related).filter((file) => related[file].length === 0),
   }

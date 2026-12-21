@@ -5,7 +5,7 @@ import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineStore } from '../connections/engine'
+import type { EngineStore } from '../connections/service/engine'
 import { tradingEnv, type TradingEnv } from '../execution/test-env'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
@@ -94,6 +94,8 @@ describe('顶栏的交易锁', () => {
       setParams: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+      catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+      create: async () => ({ ok: false as const, message: 'no create' }),
     })
     const render = (lockStop?: { at: number; ok: boolean; message?: string }) =>
       renderToStaticMarkup(<TradeLockToggle controller={controller} engine={engine(lockStop)} />)

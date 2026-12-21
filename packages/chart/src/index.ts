@@ -85,6 +85,7 @@ export {
   type ChartMouseEvent,
   type ChartOptions,
   type StudyMarket,
+  type PriceLimitSpan,
   type LegendBox,
   type ChartRegion,
   type FillMarker,
@@ -202,8 +203,10 @@ export {
 } from './primitives/drawings'
 export type {
   PriceLine,
+  PriceLineButton,
   PriceLineChip,
   PriceLineDragEvent,
+  PriceLineGhost,
   PriceLineInput,
   PriceLineOptions,
 } from './primitives/price-line'
@@ -229,6 +232,7 @@ export {
   type KeyLevelStrength,
   type NearbyLevel,
 } from './studies/key-levels'
+export { limitDays, type LimitDay, type LimitKind } from './studies/limit-board'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'
@@ -238,6 +242,7 @@ export {
   type HudColor,
   type HudTile,
   type MarkRect,
+  type MarkText,
   type MarkSegment,
   type Source,
   type StudyData,

@@ -6,7 +6,7 @@ import {
   deniedMessage,
   type AgentIdentity,
   type Resource,
-} from '../connections/agent-permissions'
+} from '../connections/agent/agent-permissions'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'

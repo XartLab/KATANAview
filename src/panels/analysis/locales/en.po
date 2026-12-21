@@ -29,10 +29,20 @@ msgstr ""
 msgid "{0} 不让别的网站嵌它的页面"
 msgstr ""
 
+#. placeholder {0}: age.value
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 分钟前"
+msgstr "{0} min ago"
+
 #. placeholder {0}: draft.hidden.length
 #: src/panels/analysis/BriefBody.tsx
 msgid "{0} 句没显示"
 msgstr "{0} sentences not shown"
+
+#. placeholder {0}: age.value
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 小时前"
+msgstr "{0} h ago"
 
 #. placeholder {0}: hidden.length
 #: src/panels/analysis/NextDayBody.tsx
@@ -45,6 +55,11 @@ msgstr ""
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr ""
 
+#. placeholder {0}: row.count
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 次"
+msgstr "{0}×"
+
 #. placeholder {0}: Math.min(...seconds)
 #: src/panels/analysis/tile-source.ts
 msgid "{0} 秒刷新"
@@ -54,6 +69,13 @@ msgstr "refreshes every {0} s"
 #: src/panels/analysis/WebPageFrame.tsx
 msgid "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
 msgstr ""
+
+#. placeholder {0}: formatDateTime(row.first)
+#. placeholder {1}: formatTime(row.at)
+#. placeholder {2}: row.count
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{0} 起，最近一次 {1}，共 {2} 次"
+msgstr "{0} onward, latest {1}, {2} times"
 
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
@@ -91,9 +113,12 @@ msgstr ""
 msgid "{name}（默认）"
 msgstr "{name} (default)"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "{when}。板块异动不换联动品种"
+msgstr "{when}. Sector moves do not change the linked symbol"
+
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
-#: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr ""
@@ -118,6 +143,10 @@ msgstr "About \"{name}\""
 #: src/panels/analysis/ViewSwitch.tsx
 msgid "「{tool}」的画法"
 msgstr "Views for “{tool}”"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "「<0/>」：{why}"
+msgstr "“<0/>”: {why}"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
@@ -201,6 +230,10 @@ msgstr "Back to the latest trade date"
 msgid "亿"
 msgstr "×100M"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "今天 {events} 次"
+msgstr "{events} today"
+
 #: src/panels/analysis/NextDayBody.tsx
 msgid "今天的验证"
 msgstr ""
@@ -208,6 +241,10 @@ msgstr ""
 #: src/panels/analysis/NextDayBody.tsx
 msgid "今天的验证（前一交易日写）"
 msgstr ""
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "今天还没有触发"
+msgstr "Nothing triggered today"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -217,6 +254,15 @@ msgstr "Add a tile from the component library"
 #: src/panels/analysis/BoardBody.tsx
 msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
 msgstr "Pick analysis tools from the component library, one per tile, or stack several in one tile as tabs."
+
+#: src/panels/analysis/MonitorTile.tsx
+msgctxt "徽记"
+msgid "价格告警"
+msgstr "Price alert"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "价格告警与 A 股异动会列在这里。"
+msgstr "Price alerts and A-share moves show up here."
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
@@ -273,6 +319,10 @@ msgstr ""
 #: src/panels/analysis/spec.tsx
 msgid "分析"
 msgstr "Analysis"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "刚刚"
+msgstr "Just now"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "创业板指"
@@ -400,6 +450,10 @@ msgctxt "tooltip"
 msgid "回到视图"
 msgstr "Back to view"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "回封"
+msgstr "Resealed"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
 msgstr ""
@@ -407,6 +461,10 @@ msgstr ""
 #: src/panels/analysis/CheckForm.tsx
 msgid "在取板块榜…"
 msgstr "Loading sector boards…"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "在收件箱里看全部通知"
+msgstr "See everything in the inbox"
 
 #: src/panels/analysis/WebPageBar.tsx
 #: src/panels/analysis/WebPageFrame.tsx
@@ -504,9 +562,17 @@ msgstr ""
 msgid "平盘家数"
 msgstr "Unchanged count"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "异动太多，只列最近的；更早的在收件箱里。"
+msgstr "Too many moves to list; showing the latest. Older ones are in the inbox."
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
 msgstr ""
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "成交 {price}"
+msgstr "Last {price}"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "成交额"
@@ -550,9 +616,17 @@ msgstr "Extensions"
 msgid "报错：{0}"
 msgstr "Error: {0}"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "拉升"
+msgstr "Rocket"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "指数"
 msgstr "Indices"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "按类型筛选"
+msgstr "Filter by kind"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -586,6 +660,10 @@ msgstr "Search components"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件名或描述"
 msgstr "Search by name or description"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "收件箱"
+msgstr "Inbox"
 
 #: src/panels/analysis/NextDayBody.tsx
 msgid "收盘后写下明天要验证的条件；第二天收盘定稿（15:05）后自动对着数据逐条判，开盘后才接受的不计战绩。"
@@ -668,6 +746,14 @@ msgstr "Show"
 msgid "未接到数据"
 msgstr "No data"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "未读"
+msgstr "Unread"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "未读 {unread}"
+msgstr "{unread} unread"
+
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "未连接 A 股数据源"
@@ -699,6 +785,10 @@ msgstr "Sector: click a theme in a table to switch it for the whole group"
 msgid "板块名或代码，如 半导体、BK0917"
 msgstr "Sector name or code, e.g. 半导体, BK0917"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "板块异动"
+msgstr "Sector"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "板块指数"
 msgstr "Sector index"
@@ -721,6 +811,10 @@ msgstr "Bar count"
 msgid "概念"
 msgstr "Concept"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "正在读取…"
+msgstr "Reading…"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "Comparison"
@@ -741,6 +835,10 @@ msgstr "No matching components"
 msgid "没有这个板块"
 msgstr "No such sector"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "没有连上本机服务"
+msgstr "Not connected to the local service"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供板块数据"
 msgstr "No connection provides sector data"
@@ -752,6 +850,10 @@ msgstr ""
 #: src/panels/analysis/CheckForm.tsx
 msgid "沪深 300"
 msgstr "CSI 300"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "涨停"
+msgstr "Limit up"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨停家数"
@@ -785,6 +887,10 @@ msgstr "Add component"
 msgid "清除板块"
 msgstr "Clear sector"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "炸板"
+msgstr "Broken"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
 msgstr "pts"
@@ -797,6 +903,10 @@ msgstr ""
 msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 msgstr ""
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "用桌面版，或 pnpm dev:all 起的界面与服务。"
+msgstr "Use the desktop app, or the UI and service started by pnpm dev:all."
+
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/ViewTool.tsx
 msgid "画法"
@@ -806,9 +916,17 @@ msgstr "View"
 msgid "画法：这份工具没有别的画法"
 msgstr "View: this tool has no other views"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "监控通知"
+msgstr "Monitor feed"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"
 msgstr ""
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "看全部类型"
+msgstr "All kinds"
 
 #: src/panels/analysis/spec.tsx
 msgid "看原数"
@@ -850,6 +968,14 @@ msgstr "Remove \"{name}\""
 #: src/panels/analysis/BriefBody.tsx
 msgid "稿的状态"
 msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "稿里有 {count} 处像买卖指令的措辞"
+msgstr "{count, plural, one {# phrase} other {# phrases}} in this draft read like trade instructions"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "稿里有 {count} 处像买卖指令的措辞，接受前看一眼"
+msgstr "{count, plural, one {# phrase} other {# phrases}} in this draft read like trade instructions; check before accepting"
 
 #: src/panels/analysis/BriefTile.tsx
 msgid "稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证。"
@@ -967,6 +1093,10 @@ msgstr ""
 #: src/panels/analysis/NextDayBody.tsx
 msgid "请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」。"
 msgstr ""
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "读不到本机服务，列表可能不全"
+msgstr "Can't reach the local service; the list may be incomplete"
 
 #. placeholder {0}: LOADING_TIMEOUT_MS / 1000
 #: src/panels/analysis/BoardTile.tsx

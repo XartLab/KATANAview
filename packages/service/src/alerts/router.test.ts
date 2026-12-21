@@ -4,7 +4,14 @@ import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
 import { createRouter, ESCALATE_AFTER_MS, GROUP_WAIT_MS, type Destination, type Silence } from './router.ts'
 
-function rig(options: { silences?: Silence[]; open?: () => boolean; fail?: string[] } = {}) {
+function rig(
+  options: {
+    silences?: Silence[]
+    open?: () => boolean
+    fail?: string[]
+    routeOf?: (event: MonitorEvent) => readonly string[] | undefined
+  } = {},
+) {
   let now = 0
   const timers: { at: number; run: () => void; live: boolean }[] = []
   const sent: { destination: string; text: string; data: Record<string, unknown> }[] = []
@@ -28,6 +35,7 @@ function rig(options: { silences?: Silence[]; open?: () => boolean; fail?: strin
     silences: () => options.silences ?? [],
     publish: (input) => inbox.push(input),
     isOpen: options.open ?? (() => true),
+    ...(options.routeOf ? { routeOf: options.routeOf } : {}),
     send: async (destination, text, data) => {
       sent.push({ destination: destination.name, text, data })
       return options.fail?.includes(destination.name)
@@ -58,6 +66,31 @@ function rig(options: { silences?: Silence[]; open?: () => boolean; fail?: strin
   })
   return { router, advance, sent, inbox, failures, event, setNow: (value: number) => (now = value) }
 }
+
+describe('按规则选渠道', () => {
+  it('选了渠道的事件只发给它们；没选的发给所有开着的；两批各发各的、不互相合并', async () => {
+    const { router, advance, sent, event } = rig({
+      routeOf: (item) => (item.subject === 'only-b' ? ['b'] : undefined),
+    })
+    router.handle(event({ code: 'alert.health', subject: 'only-b' }))
+    router.handle(event({ code: 'alert.health', subject: 'everyone' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent.map((item) => `${item.destination}:${String(item.data.subject)}`).sort()).toEqual([
+      'feishu-a:everyone',
+      'feishu-b:everyone',
+      'feishu-b:only-b',
+    ])
+  })
+
+  it('选了关着的渠道就一个都不发（不悄悄改发别处）', async () => {
+    const { router, advance, sent, event } = rig({ routeOf: () => ['c'] })
+    router.handle(event({ code: 'alert.health' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent).toEqual([])
+  })
+})
 
 describe('通知路由', () => {
   it('要人处理的事先攒一个窗口，到点只发一条给每个开着的渠道', async () => {

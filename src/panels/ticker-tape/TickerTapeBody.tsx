@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
-import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
+import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
+import { sourceFor } from '../../connections/sources/sources'
 import '../../styles/ticker-tape.css'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { resolveWatchlist, watchlistSymbols } from '../kit/symbol/watchlists'
 import { copiesToFill, loopSeconds, speedOf, tapeItems, type TapeItem } from './ticker-tape-model'
-import { watchlistName } from '../kit/watchlist-name'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 
 // 跑马灯（#707，照 TradingView 的 Ticker Tape 小组件：一条横着匀速往左滚的行情条，每个品种写代码、最新价、24 小时涨跌，
 // 2026-10-26 读自 tradingview.com/widget-docs/widgets/tickers/ticker-tape）。品种取一个自选列表，行情跟自选面板同一份实时 24 小时行情。

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState } from 'react'
-import { dataHealthClient, type DataHealth } from '../../connections/data-health'
+import { dataHealthClient, type DataHealth } from '../../connections/sources/data-health'
 
 // 「数据 › 体检」的数据（#2787）：切到这一页跑一次，之后只在用户点「重新体检」、换了品种、批量重取完时再跑，不定时轮询
 // （同「数据集」页：回补是事件驱动的，没有「多久变一次」的依据）。本机服务连不上时留着最后一次的结果，写明停在什么时候。

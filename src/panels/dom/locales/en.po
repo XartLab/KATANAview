@@ -35,7 +35,7 @@ msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean follows OpenMarket's purple-to-yellow (default, decided by the user on 2026-10-07); KATANA uses separate buy and sell color scales"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "下单数量"
 msgstr "Order quantity"
 
@@ -131,6 +131,11 @@ msgctxt "tooltip"
 msgid "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "Resting bids: buy orders still waiting to trade at each price; unit follows the $ / coin switch in the toolbar. The bar grows from the right edge of the column to the left; its length is this level ÷ the largest level on screen. Bar color is a heat map: the closer to the largest single level on screen, the brighter (sensitivity is in settings)"
 
+#. placeholder {0}: bidTotal || '—'
+#: src/panels/dom/DomFooter.tsx
+msgid "买量合计 {0}"
+msgstr "Bid size total {0}"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "Trading is locked (reduce-only): cancel and close still work; unlock in the top bar to place new orders."
@@ -164,6 +169,10 @@ msgstr "Price"
 msgctxt "tooltip"
 msgid "价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条"
 msgstr "Price: levels merged by Price Grouping; the best bid row is bold with a line above and below; a bar on the left marks the level of the latest trade"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "停在这里：点一下回到中间"
+msgstr "Stays here: click to re-center"
 
 #: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
@@ -253,7 +262,12 @@ msgctxt "tooltip"
 msgid "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "Resting asks: sell orders still waiting to trade at each price; unit follows the $ / coin switch in the toolbar. The bar grows from the left edge of the column to the right; its length is this level ÷ the largest level on screen. Bar color is a heat map: the closer to the largest single level on screen, the brighter (sensitivity is in settings)"
 
-#: src/panels/dom/DomTradeBar.tsx
+#. placeholder {0}: askTotal || '—'
+#: src/panels/dom/DomFooter.tsx
+msgid "卖量合计 {0}"
+msgstr "Ask size total {0}"
+
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "反手"
 msgstr "Reverse"
 
@@ -330,6 +344,14 @@ msgstr "Live order book not connected"
 msgid "币"
 msgstr "Coin"
 
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "市价买入 {shown} {base}"
+msgstr "Market buy {shown} {base}"
+
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "市价卖出 {shown} {base}"
+msgstr "Market sell {shown} {base}"
+
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度不显示任何挂单"
 msgstr "The DOM shows no resting orders"
@@ -342,7 +364,7 @@ msgstr "DOM menu"
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "The DOM needs a live order book and trades."
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "平仓"
 msgstr "Close"
 
@@ -359,6 +381,10 @@ msgstr ""
 msgctxt "tooltip"
 msgid "往上调小单也亮，往下调只有大墙亮"
 msgstr "Turn it up and small orders light up too; turn it down and only big walls do"
+
+#: src/panels/dom/DomQuickTrade.tsx
+msgid "快捷交易"
+msgstr "Quick trade"
 
 #: src/panels/dom/DomBody.tsx
 msgid "恢复主动买卖"
@@ -425,15 +451,23 @@ msgctxt "tooltip"
 msgid "按成交量"
 msgstr "by traded volume"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "撤全部"
 msgstr "Cancel all"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "撤全部买单"
+msgstr "Cancel all buy orders"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "撤全部卖单"
+msgstr "Cancel all sell orders"
 
 #: src/panels/dom/spec.tsx
 msgid "数字缩写"
 msgstr "Abbreviate numbers"
 
-#: src/panels/dom/DomTradeBar.tsx
+#: src/panels/dom/DomQuickTrade.tsx
 msgid "数量"
 msgstr "Qty"
 
@@ -544,6 +578,10 @@ msgstr "P&L: unrealized profit if the position is closed at this level; only sho
 msgid "盘口交易"
 msgstr "DOM trading"
 
+#: src/panels/dom/DomFooter.tsx
+msgid "盘口底栏"
+msgstr "DOM footer"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "盘口还没有买卖价，先等行情到"
 msgstr "The book has no bid or ask yet; wait for market data"
@@ -638,6 +676,10 @@ msgstr ""
 #: src/panels/dom/DomFunding.tsx
 msgid "距结算 {left}"
 msgstr "Settles in {left}"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "跟着买一走：点一下停在这里"
+msgstr "Follows the best bid: click to stop here"
 
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"

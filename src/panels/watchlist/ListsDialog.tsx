@@ -11,8 +11,8 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
-import { parseWatchlistText, watchlistText } from '../kit/watchlist-text'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { parseWatchlistText, watchlistText } from '../kit/symbol/watchlist-text'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
@@ -21,8 +21,8 @@ import {
   resolveWatchlist,
   watchlistSymbols,
   type WatchlistAction,
-} from '../kit/watchlists'
-import { listColorName, watchlistName } from '../kit/watchlist-name'
+} from '../kit/symbol/watchlists'
+import { listColorName, watchlistName } from '../kit/symbol/watchlist-name'
 import type { MenuEntry } from '../kit/types'
 
 // 管理列表（照 OpenMarket 列表的 ⋯ 菜单：改名、复制、清空、删除；版式跟模板管理窗一样）：上面填名字新建，

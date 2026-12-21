@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
-import { ConnectSuggestion } from '../kit/ConnectSuggestion'
+import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useAccountsSyncing } from './use-ledger'

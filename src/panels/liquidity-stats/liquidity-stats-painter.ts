@@ -2,9 +2,9 @@
 import { OrderBook } from '@katanaview/chart'
 import { msg } from '@lingui/core/macro'
 import type { Text } from '../../i18n/text'
-import { bandSides, levelsOf } from '../kit/book-band'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/stats-chart'
+import { bandSides, levelsOf } from '../kit/paint/book-band'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
+import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/table/stats-chart'
 import {
   BUCKET_MS,
   SAMPLE_MS,

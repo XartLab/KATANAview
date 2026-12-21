@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
+import { ScanSearch } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import '../../styles/inbox.css'
-import { writeSession } from '../../connections/agent-session'
-import { agentClient, hasInbox } from '../../connections/agents'
-import { inboxClient, type InboxEntry } from '../../connections/inbox'
-import { aliceInboxSource } from '../../connections/inbox-alice'
+import { reportAdviceCount } from '../../analysis/trade-advice'
+import { writeSession } from '../../connections/agent/agent-session'
+import { agentClient, hasInbox } from '../../connections/agent/agents'
+import { inboxClient, type InboxEntry } from '../../connections/agent/inbox'
+import { aliceInboxSource } from '../../connections/agent/inbox-alice'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
+import { MarkCounter } from '../../ui/MarkCounter'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -23,6 +26,7 @@ import { useInbox } from './use-inbox'
 // 来源可插拔（connections/inbox.ts 的 InboxSource）：本机服务的任务（仓库回补）在服务里直接放进来；价格告警由页面放；
 // 连着 OpenAlice（或模拟 Agent）时，这一格开着就把它收件箱里的报告镜像进来（出处写 OpenAlice，只读它的）。
 // 条目带有人看着的会话（interactive）时出「回到会话」：打开（或聚焦）对话面板、接着那个会话，经控制器的 panelAction（跟界面、Agent 同一个入口）。
+// 像买卖指令的措辞（#2793，TSP H08）：报告正文里就地标出、写理由；列表那一行带个数小标，正文顶上一行写个数、点它依次定位。
 
 const ALL = ''
 
@@ -40,6 +44,10 @@ export function InboxBody() {
   const [chosen, setChosen] = useState<string | null>(null)
   const inbox = useInbox(filter === ALL ? null : filter)
   const current = inbox.entries.find((entry) => entry.id === chosen) ?? inbox.entries[0] ?? null
+  const advice = useMemo(
+    () => new Map(inbox.entries.map((entry) => [entry.id, reportAdviceCount(entry.body)])),
+    [inbox.entries],
+  )
 
   if (inbox.page === null)
     return (
@@ -114,6 +122,7 @@ export function InboxBody() {
                   </span>
                   <span className="kc-inbox-item-meta">
                     {formatDateTime(entry.ts)} · {sourceLabel(entry.source)}
+                    <AdviceBadge count={advice.get(entry.id) ?? 0} />
                   </span>
                 </button>
               </li>
@@ -147,6 +156,12 @@ export function InboxBody() {
                   </Button>
                 )}
               </header>
+              <MarkCounter
+                key={current.id}
+                scope=".kc-inbox-doc"
+                className="kc-inbox-advice-note"
+                summary={(count) => t`这份报告里有 ${count} 处像买卖指令的措辞`}
+              />
               <ReportText
                 text={current.body}
                 className="kc-inbox-body"
@@ -170,5 +185,17 @@ export function InboxBody() {
         </div>
       )}
     </div>
+  )
+}
+
+/** 列表那一行的个数小标（#2793）：0 处不画。 */
+function AdviceBadge({ count }: { count: number }) {
+  const { t } = useLingui()
+  if (count === 0) return null
+  return (
+    <span className="kc-inbox-advice" role="img" aria-label={t`${count} 处像买卖指令的措辞`}>
+      <ScanSearch aria-hidden="true" />
+      {count}
+    </span>
   )
 }

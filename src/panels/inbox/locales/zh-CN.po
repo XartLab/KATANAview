@@ -21,11 +21,13 @@ msgstr "（没有标题）"
 msgid "{0} 句没显示"
 msgstr "{0} 句没显示"
 
-#. placeholder {0}: item.text
-#. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(sep)
+#: src/panels/inbox/InboxBody.tsx
+msgid "{count} 处像买卖指令的措辞"
+msgstr "{count} 处像买卖指令的措辞"
+
 #: src/panels/inbox/BriefBlock.tsx
-msgid "{0}：{1}"
-msgstr "{0}：{1}"
+msgid "<0/>：{why}"
+msgstr "<0/>：{why}"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "A 股异动"
@@ -155,6 +157,10 @@ msgstr "读不到本机服务。列表停在 {0}"
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"
 msgstr "还没有新消息"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "这份报告里有 {count} 处像买卖指令的措辞"
+msgstr "这份报告里有 {count} 处像买卖指令的措辞"
 
 #. placeholder {0}: state.problems.map((problem) => renderProblem(problem, i18n)).join(sep)
 #: src/panels/inbox/BriefBlock.tsx

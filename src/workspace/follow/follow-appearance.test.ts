@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import type { Appearance } from '../../styles/appearance'
+import type { StoragePort } from '../model'
+import { followAppearance } from './follow-appearance'
+import { createConsoleController } from '../store'
+
+const memory = (): StoragePort => {
+  const data = new Map<string, string>()
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
+}
+
+describe('外观跟着个人偏好走', () => {
+  it('先套一次；换主题、开减少透明度、别的标签页改的、系统的偏好变了都跟上；别的偏好变了不重复套；停了就不再跟', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    const applied: [Appearance, boolean][] = []
+    const root = {} as HTMLElement
+    let listener: (() => void) | undefined
+    const media = {
+      matches: false,
+      addEventListener: (_type: string, fn: EventListenerOrEventListenerObject) => void (listener = fn as () => void),
+      removeEventListener: () => void (listener = undefined),
+    }
+    const stop = followAppearance(controller, root, media, (_root, appearance, os) => applied.push([appearance, os]))
+    controller.setAppearance({ theme: 'console' })
+    controller.setAppearance({ reduceTransparency: true, palette: null })
+    controller.setAppearance({ updown: 'cn' })
+    controller.setConnection('service:sim', true)
+    createConsoleController(storage).setAppearance({ theme: 'graphite' })
+    controller.receivePrefs()
+    media.matches = true
+    listener?.()
+    expect(applied).toEqual([
+      [{ theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: true, palette: null }, false],
+      [{ theme: 'console', updown: 'cn', reduceTransparency: true, palette: null }, false],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true, palette: null }, false],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true, palette: null }, true],
+    ])
+    stop()
+    controller.setAppearance({ theme: 'console' })
+    expect(applied).toHaveLength(6)
+    expect(listener).toBeUndefined()
+  })
+
+  it('存储里不认识的主题回到默认，开关只认 true', () => {
+    const storage = memory()
+    storage.setItem(
+      'katana.console.prefs.v1',
+      JSON.stringify({ appearance: { theme: 'neon', updown: 'jp', reduceTransparency: 'yes' } }),
+    )
+    expect(createConsoleController(storage).store.state.prefs.appearance).toEqual({
+      theme: 'graphite',
+      updown: 'intl',
+      reduceTransparency: false,
+      palette: null,
+    })
+  })
+
+  it('涨跌颜色存进个人偏好，重开（新控制器读同一份存储）还在；老存档没有这一项就是绿涨红跌', () => {
+    const storage = memory()
+    createConsoleController(storage).setAppearance({ updown: 'cn' })
+    expect(createConsoleController(storage).store.state.prefs.appearance.updown).toBe('cn')
+    const old = memory()
+    old.setItem('katana.console.prefs.v1', JSON.stringify({ appearance: { theme: 'graphite' } }))
+    expect(createConsoleController(old).store.state.prefs.appearance).toEqual({
+      theme: 'graphite',
+      updown: 'intl',
+      reduceTransparency: false,
+      palette: null,
+    })
+  })
+})

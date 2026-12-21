@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Price alerts now live in the local service.** They are stored and checked there, so they fire with the page closed; the page only creates, edits and shows them, and says so when the service is unreachable. The alert dialog follows TradingView (symbol, condition, trigger once or every time, expiry date or none, message), and the run center's new-alert button opens the same dialog."
+time: 2026-12-20T15:05:00Z

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Search, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
+import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
+import { sourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { homeList, isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/watchlists'
+import { homeList, isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/symbol/watchlists'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { now as clockNow } from '../../connections/clock'
 import { resolveColumns } from '../kit/config'
@@ -21,11 +21,14 @@ import {
   withAdded,
   type RowFilter,
   type WatchRow,
-} from '../kit/watchlist-model'
-import { useCnColumns } from '../kit/use-cn-columns'
+} from '../kit/symbol/watchlist-model'
+import { useCnColumns } from '../kit/table/use-cn-columns'
+import { useCnFinancials } from '../kit/table/use-cn-financials'
+import { FIN_READING_KEYS } from '@katanaview/market/cn-fin-reading'
+import { finIneligible, finRowState } from './fin-columns'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
-import { watchlistName } from '../kit/watchlist-name'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 
@@ -67,6 +70,25 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         ranges.volRatio !== undefined),
     limitUp: hasAshare && shownColumns.includes('streak'),
   })
+  // 财务列：只在这一组有列显示着时才取，只取列表里的 A 股股票（ETF、指数、别的市场不取，格里写原因）。
+  const finShown = FIN_READING_KEYS.some((id) => shownColumns.includes(id))
+  const finSymbols = finShown
+    ? refs
+        .filter((ref) => finIneligible(parseSymbolRef(ref).venue?.id ?? null, directory?.byRef.get(ref)) === null)
+        .sort()
+    : []
+  // 按这些品种的数据源的时钟对齐（回放、测试车道拨的时间也走它）；没有数据源时用本机时钟，反正也取不到。
+  const finSource = finSymbols.length ? sourceFor(finSymbols[0], connections) : null
+  const fin = useCnFinancials(finSymbols, finShown, () => finSource?.now() ?? clockNow())
+  /** 这只品种的财务读数，或为什么没有（先判资格，见 fin-columns.ts 的 finRowState）。 */
+  const finOf = (ref: string, price: number | null) =>
+    finRowState(
+      finShown,
+      finIneligible(parseSymbolRef(ref).venue?.id ?? null, directory?.byRef.get(ref)),
+      fin,
+      ref,
+      price,
+    )
   const added = new Map(list.items.flatMap((item) => (item.type === 'symbol' ? [[item.ref, item] as const] : [])))
   const at = clockNow()
   /** 这只品种的 A 股列为什么没数（悬停用）；有数或没要是 undefined。 */
@@ -90,7 +112,12 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     )
     const fields = cn.byRef.get(ref)
     const why = cnWhyOf(ref)
-    return { ...row, ...(fields ? { cn: fields } : {}), ...(why ? { cnWhy: why } : {}) }
+    return {
+      ...row,
+      ...(fields ? { cn: fields } : {}),
+      ...(why ? { cnWhy: why } : {}),
+      ...finOf(ref, row.data?.last ?? null),
+    }
   }
   const filter: RowFilter = {
     text,

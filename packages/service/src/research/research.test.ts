@@ -169,7 +169,12 @@ describe('研究工作流的接口', () => {
       dataSource: SIM_SOURCE_ID,
       universe: { kind: 'all', asset: 'fund' },
     })
-    expect(funds.body).toMatchObject({ ok: true, members: [], note: expect.stringContaining('基金') })
+    // 模拟目录里有一只 ETF（589990）；目录里有基金时不写「没有基金」的说明。
+    expect(funds.body).toMatchObject({
+      ok: true,
+      members: [{ symbol: '589990.XSHG', name: '模拟ETF', asset: 'fund' }],
+    })
+    expect(funds.body.note).toBeUndefined()
     const pool = await post('/research/universe', {
       dataSource: SIM_SOURCE_ID,
       universe: { kind: 'limitUp', asset: 'stock' },
@@ -226,6 +231,14 @@ describe('研究工作流的接口', () => {
         previous: [10],
         last: { open: 11, high: 13, low: 10, close: 12, volume: 500, prevClose: 10, amount: 6000 },
         gaps: 1,
+        // 日线带基础读数（#2846）：只有两根，涨幅、量比、RSI 都不够；12 对前收 10 收在涨停价之上，连板 1。
+        basics: expect.objectContaining({
+          momentum5: null,
+          momentum20: null,
+          volumeRatio5: null,
+          rsi14: null,
+          limitStreak: 1,
+        }),
       },
     ])
     expect((await scan(['600001.XSHG'], '2026-11-09')).body.rows).toEqual([
@@ -233,7 +246,10 @@ describe('研究工作流的接口', () => {
     ])
     // 存档里没有的票（ETF）退回数据源的 K 线：这里是 SIM 的日线，最后一根的收盘就是输出。
     const fallback = await scan(['SIM3USDT.SIM'])
-    expect(fallback.body.rows).toMatchObject([{ symbol: 'SIM3USDT.SIM', last: { amount: null } }])
+    // 不是 A 股：没有涨跌停规则，连板数是 null 不是 0。
+    expect(fallback.body.rows).toMatchObject([
+      { symbol: 'SIM3USDT.SIM', last: { amount: null }, basics: { limitStreak: null } },
+    ])
     // asOf 只配日线。
     const bad = await post('/research/scan', {
       source: LAST,

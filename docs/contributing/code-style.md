@@ -34,3 +34,9 @@
 - 基础件照抄 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件照组件卡。皮肤都在 `src/ui/ui.css`，
   颜色用 `@katana-ui/tokens` 的 token，不写死颜色。
 - 动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移），不做「减少动态效果」，不跟系统的 `prefers-reduced-motion`。
+
+## 界面文案
+
+- 提示一句话说清「这是什么、选了会怎样」，不超过 120 字。口径、公式、阈值放 `docs/user/`，界面不展开。
+- 不写来源（照 TradingView、ATAS）、issue 号、实现细节。出处写在代码注释里。
+- 给 Agent 读的校验报错不受字数限制。`scripts/copy-guard.test.ts` 查这几条，超长的只许减不许增。

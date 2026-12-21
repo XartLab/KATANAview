@@ -6,7 +6,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
 import type { PanelContext } from '../kit/types'
-import { formatAmount, formatChange, formatPrice } from '../kit/watchlist-model'
+import { formatAmount, formatChange, formatPrice } from '../kit/symbol/watchlist-model'
 import type { HotMetric, HotRanked } from './hot-lists'
 
 // 热门榜的表（#464，照 TradingView 自选表打开的热门榜：只读、不能增删、不能排序，名次就是榜单的顺序）。
@@ -33,14 +33,14 @@ export function HotListTable({
   ctx,
   rows,
   metricLabel,
-  precision,
+  precisionOf,
   listName,
 }: {
   ctx: PanelContext
   rows: readonly HotRanked[]
   metricLabel: string
-  /** 价格的小数位；null 是按有效数字显示（加密）。 */
-  precision: number | null
+  /** 一行价格的小数位；null 是按有效数字显示（加密）。 */
+  precisionOf: (ref: string) => number | null
   listName: string
 }) {
   const { t } = useLingui()
@@ -163,7 +163,9 @@ export function HotListTable({
               </span>
             </div>
             <div role="gridcell" className="kc-wl-num">
-              <span className="kc-wl-value">{row.last === null ? DASH : formatPrice(row.last, precision)}</span>
+              <span className="kc-wl-value">
+                {row.last === null ? DASH : formatPrice(row.last, precisionOf(row.ref))}
+              </span>
             </div>
             <div role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`}>
               <span className="kc-wl-value">{row.changePercent === null ? DASH : formatChange(row.changePercent)}</span>

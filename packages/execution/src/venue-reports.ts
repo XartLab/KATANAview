@@ -42,8 +42,8 @@ import { clientOrderIdOf } from './client-order-id.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
-  provider: 'okx' | 'qmt'
-  /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）。 */
+  provider: 'okx' | 'qmt' | 'engine'
+  /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）；外部引擎是 engine:<引擎账户>:<demo|live>。 */
   ref: string
   env: 'demo' | 'live'
   /** 台账里的账户名（语言中立：只含交易所名与账号）。 */
@@ -71,6 +71,8 @@ export type ReportedOrder = {
   updatedAt: number
   /** 不是 KATANA 下的（交易所 App、别的程序）：委托的 by 记成 external。 */
   external: boolean
+  /** 外部引擎的策略下的（委托的 by 记成 strategy，备注是实例号）。 */
+  strategy?: boolean
   /** 外部单的来源说明（A 股 QMT 是它的策略名）：记进委托的备注，委托表按它分组（#1697）。 */
   note?: string
 }
@@ -184,10 +186,16 @@ export type VenueReportsDeps = {
 
 const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim' : 'live')
 
-/** 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>）。 */
-const PLACEHOLDER = /^(bracket|oco):/
+/**
+ * 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>；网关代管的括号单腿 held: / emul:<入场单>）：
+ * 对账时不拿交易所的委托号盖掉，腿靠它找到入场单。
+ */
+const PLACEHOLDER = /^(bracket|oco|held|emul):/
 
-const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
+export const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
+
+/** 状态的先后：挂着 < 部分成交 < 终态。交易所回报只许往后走（规格 specs/order-reports）。 */
+const stage = (state: OrderState) => (terminal(state) ? 2 : state === 'partial' ? 1 : 0)
 
 /** 括号单子单（出场腿，占位委托号 bracket:<入场单>）。 */
 const isBracketLeg = (order: Order) => exitLegOf(order) !== null && (order.exchangeOrderId ?? '').startsWith('bracket:')
@@ -447,7 +455,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
               endedAt: terminal(item.state) ? item.updatedAt : null,
               exchangeOrderId: item.exchangeOrderId,
               ...(item.clientId ? { clientId: item.clientId } : {}),
-              ...(item.external ? { by: 'external' as const } : {}),
+              ...(item.external ? { by: 'external' as const } : item.strategy ? { by: 'strategy' as const } : {}),
               ...(item.note ? { comment: item.note } : {}),
             },
           ],
@@ -455,6 +463,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
         continue
       }
       if (terminal(known.state)) continue
+      // 乱序到的旧回报、回执晚于推送、并发的旧快照：状态或成交量比台账里的还靠前，丢掉，不往回写（state-machines T3）
+      if (stage(item.state) < stage(known.state) || dec(item.filledQty).lt(dec(known.filledQty))) continue
       const patch: Record<string, unknown> = {}
       // 认领：回执还没写进台账、或括号单的出场单还只有占位的委托号时，用交易所的委托号换上
       // （括号单的出场单留着 bracket: 占位：它指着入场单，撤入场单时靠它找到出场单；交易所那边的算法单靠 clOrdId 认）

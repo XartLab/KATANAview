@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { Run } from '../../connections/tasks'
+import type { Run } from '../../connections/sources/tasks'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 

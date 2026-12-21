@@ -6,7 +6,7 @@
 // 相关单测有预算（#2232）：改动碰到经总出口导出的枢纽文件时 vitest related 会退化成全量（实测 494 s），
 // 所以先只列不跑，超过 QUICK_TEST_FILE_BUDGET 个测试文件的枢纽文件只跑它近旁的，汇总标「部分（超预算）」。
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import {
   chunkArgs,
   hubNotice,
@@ -15,7 +15,16 @@ import {
   planRun,
   pnpmCommand,
   readBudget,
+  slowIncluded,
 } from './quick-related.mjs'
+
+const STARTED = Date.now()
+// 一分钟是用户定的标准（2026-11-18：快检查一分钟跑不完就是 bug）；超了只在汇总里点名，不拦推送。
+const QUICK_BUDGET_SECONDS = 60
+// 慢测试清单：scripts/quick-slow-tests.json（文件 → 实测秒数）；单测核对清单里的文件都还在。
+const slowTests = slowIncluded(process.env)
+  ? new Set()
+  : new Set(Object.keys(JSON.parse(readFileSync('scripts/quick-slow-tests.json', 'utf8')).tests))
 
 const CODE = /\.(?:[cm]?[jt]sx?|json)$/
 const TESTED = /^(?:src|packages\/[^/]+\/(?:src|scripts|ds)|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
@@ -119,7 +128,7 @@ if (changed.length === 0) step('vp check（全仓库）', ['exec', 'vp', 'check'
 else if (code.length > 0) step('vp check（改动文件）', ['exec', 'vp', 'check', '--no-error-on-unmatched-pattern'], code)
 else skip('vp check', '没有代码文件改动')
 
-step('结构检查（ls-lint、依赖方向、组件文件、排版）', ['lint:structure'])
+step('结构检查（ls-lint、依赖方向、组件文件、排版、外形）', ['lint:structure'])
 // 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
 step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
@@ -129,13 +138,17 @@ else {
   const listing = listRelated(tested)
   if (!listing) fail('相关单测（列举）', '列不出相关测试，不知道该跑什么')
   else {
-    const plan = planRun({ ...listing, budget })
+    const plan = planRun({ ...listing, budget, slow: slowTests })
     // 自检：改动的测试文件要认出它自己，认不出就是列举坏了（#2294 的路径写法就是这样），不许当「没有相关测试」放过。
     if (plan.broken.length) fail('相关单测（列举自检）', `改动的测试文件没被认出：${plan.broken.join('、')}，列举坏了`)
     console.log(
       `\n相关测试文件 ${plan.total.length} 个（预算 ${budget || '不设'}，列出用 ${((Date.now() - t) / 1000).toFixed(1)}s）`,
     )
     for (const hub of plan.hubs) console.log(hubNotice(hub))
+    if (plan.skippedSlow.length)
+      console.log(
+        `跳过慢测试 ${plan.skippedSlow.length} 个（各 5 s 以上，留给全量；要跑设 TEST_QUICK_SLOW=include）：${plan.skippedSlow.join('、')}`,
+      )
     if (plan.untested.length) console.log(`没有单测引到：${plan.untested.join('、')}`)
     const uncovered = plan.untested.length ? `，${plan.untested.length} 个改动文件没有单测引到` : ''
     if (plan.files.length === 0) {
@@ -155,7 +168,9 @@ else {
         plan.files,
       )
       const row = rows[rows.length - 1]
-      if (row.ok && plan.partial) row.partial = `部分（超预算${uncovered}）`
+      const slowNote = plan.skippedSlow.length ? `，跳过慢测试 ${plan.skippedSlow.length} 个` : ''
+      if (row.ok && plan.partial) row.partial = `部分（超预算${slowNote}${uncovered}）`
+      else if (row.ok && slowNote) row.partial = `部分（${slowNote.slice(1)}${uncovered}）`
       else if (row.ok && uncovered) row.partial = `通过${uncovered}`
     }
   }
@@ -170,5 +185,9 @@ for (const r of rows) {
       : `${r.ok ? (r.partial ?? '通过') : `失败${r.why ? `（${r.why}）` : ''}`} ${r.sec}s`
   console.log(`${r.name}: ${state}`)
 }
+const total = (Date.now() - STARTED) / 1000
+console.log(
+  `总耗时 ${total.toFixed(0)}s（标准 ${QUICK_BUDGET_SECONDS}s${total > QUICK_BUDGET_SECONDS ? '，超了：看上面哪一步慢，不要靠多等' : ''}）`,
+)
 console.log('没跑：knip、文档链接、许可证、内部名、国际化、包打包；推送前跑一次 pnpm test。')
 process.exitCode = failed ? 1 : 0

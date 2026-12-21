@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Volume2, VolumeX } from 'lucide-react'
-import { soundOff, toggledSound } from '../panels/kit/alert-sound'
+import { soundOff, toggledSound } from '../panels/kit/alerts/alert-sound'
 import type { ConsoleController } from '../workspace/store'
 
 // 顶栏右端的提示音开关（#99）：点一下静音、再点一下打开（照 TradingView 的「一键全部静音」），右键打开「声音」调音量。

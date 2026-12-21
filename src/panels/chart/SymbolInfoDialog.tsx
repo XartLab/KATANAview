@@ -5,7 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
+import { useResolvedSymbol, type ResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelDialogProps } from '../kit/types'
 import { symbolInfoRows } from './symbol-info'
 

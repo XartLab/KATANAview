@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { monitorClient, type Destination, type MonitorView } from '../../connections/monitor'
-import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
+import { alertsOffline } from '../../connections/service/alerts-mirror'
+import { monitorClient, type MonitorView } from '../../connections/service/monitor'
+import { useAlertMirror } from '../../connections/service/use-alert-mirror'
+import type { AlertAction, AlertRule } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import {
@@ -14,163 +16,75 @@ import {
 } from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
 import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
-import { describeRule } from '../kit/alerts'
+import { usePanelHost } from '../kit/host'
+import { describeRule } from '../kit/alerts/alerts'
+import type { ActionResult } from '../kit/types'
 import { Button } from '../../ui/Button'
+import { ChannelMark } from '../../ui/ChannelMark'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import {
+  ALL_INSTANCES,
+  DEFAULT_THRESHOLD,
+  joinNames,
+  metricName,
+  metricUnit,
+  parseThreshold,
+  pickedChannels,
+  ruleName,
+  silenceEnd,
+  targetLabel,
+  targetOptions,
+  type Metric,
+  type SilenceLength,
+  type TargetGroup,
+} from './alert-forms-model'
+import { PickRow } from './PickRow'
 
-// 告警路由（#1991 M1）：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）、监控规则、价格提醒、静默、最近的投递。
-// 判定与推送都在本机服务里，页面只管配置与看结果。渠道的地址是秘密：填进去以后只存进服务的保险箱，这里只显示主机名；
-// 保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。邮件与微信这一版不做（待用户定）。
+// 告警规则（#1991 M1）：监控规则、价格提醒、静默。判定与推送都在本机服务里，页面只管配置与看结果。
+// 价格提醒这一块只有列表与日志（读告警镜像）；新建走「新建提醒…」，开的是图上 Alt+A 同一个窗（#732，决策记录 0041）。
+// 通知渠道在「设置 › 推送渠道」（Channels.tsx）：没选渠道的规则发给所有开着的渠道。
+// 监控规则与静默的建表单是分组行（照 iOS 设置，#2921）：点一行在下方展开选项；选项、规则名、校验在 alert-forms-model.ts。
 
-export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: () => void }) {
+export function AlertRouting({
+  view,
+  refresh,
+  onNewAlert,
+}: {
+  view: MonitorView
+  refresh: () => void
+  /** 打开建价格提醒的窗；不给就不摆「新建提醒…」。 */
+  onNewAlert?: () => void
+}) {
   // 显示时区变了要重画（决策记录 0023）。
   useDisplayZone()
   const { t } = useLingui()
   const [note, setNote] = useState<string | null>(null)
   const run = async (call: Promise<{ ok: boolean; error?: string }>, success?: string) => {
     const result = await call
-    setNote(
-      result.ok
-        ? (success ?? null)
-        : (result as { error: string }).error === 'vault_unavailable'
-          ? t`这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来`
-          : t`没有成功：${(result as { error: string }).error}`,
-    )
+    setNote(result.ok ? (success ?? null) : t`没有成功：${(result as { error: string }).error}`)
     refresh()
   }
 
   return (
-    <section className="kc-mon-alerts" aria-label={t`告警`}>
-      <h4>{t`告警`}</h4>
+    <section className="kc-mon-alerts" aria-label={t`告警规则`}>
       {note && (
         <p className="kc-mon-note" role="status">
           {note}
         </p>
       )}
-      <Destinations view={view} run={run} />
-      <PriceAlerts view={view} run={run} />
+      <PriceAlerts view={view} run={run} onNewAlert={onNewAlert} />
       <Rules view={view} run={run} />
       <Silences view={view} run={run} />
-      <Deliveries view={view} />
     </section>
   )
 }
 
 type Run = (call: Promise<{ ok: boolean; error?: string }>, success?: string) => Promise<void>
 
-function Destinations({ view, run }: { view: MonitorView; run: Run }) {
-  const { t } = useLingui()
-  const [name, setName] = useState('')
-  const [url, setUrl] = useState('')
-  const [preset, setPreset] = useState<Destination['preset']>('feishu')
-  const [chatId, setChatId] = useState('')
-  const list = view.alerts.destinations
-  const presets: readonly (readonly [Destination['preset'], string])[] = [
-    ['feishu', t`飞书`],
-    ['discord', 'Discord'],
-    ['telegram', 'Telegram'],
-    ['json', 'JSON'],
-  ]
-  return (
-    <div className="kc-mon-group" role="group" aria-label={t`通知渠道`}>
-      <h5>{t`通知渠道`}</h5>
-      {list.length === 0 ? (
-        <p className="kc-mon-empty">{t`还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心`}</p>
-      ) : (
-        <ul>
-          {list.map((item) => (
-            <li key={item.id}>
-              <strong>{item.name}</strong>
-              <span>{item.host ?? t`地址读不出来`}</span>
-              <span>{item.enabled ? t`开着` : t`关着`}</span>
-              <Button size="sm" onClick={() => void run(monitorClient.setDestinationEnabled(item.id, !item.enabled))}>
-                {item.enabled ? t`关掉` : t`打开`}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() =>
-                  void run(
-                    monitorClient
-                      .testDestination(item.id)
-                      .then((r) =>
-                        r.ok && (r.value as { ok?: boolean }).ok === false
-                          ? { ok: false, error: String((r.value as { reason?: string }).reason) }
-                          : r,
-                      ),
-                    t`测试消息已发出`,
-                  )
-                }
-              >
-                {t`发测试消息`}
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeDestination(item.id))}>
-                {t`删除`}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form
-        className="kc-mon-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void run(
-            monitorClient.addDestination({ name, url, preset, ...(chatId ? { chatId } : {}) }),
-            t`渠道已保存`,
-          ).then(() => {
-            setUrl('')
-          })
-        }}
-      >
-        <TextInput
-          aria-label={t`渠道名称`}
-          placeholder={t`名称`}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Select
-          label={t`渠道类型`}
-          value={preset}
-          options={presets}
-          onValue={(value) => setPreset(value as Destination['preset'])}
-        />
-        <TextInput
-          aria-label={t`渠道地址`}
-          placeholder={t`Webhook 地址（保存后不再显示）`}
-          type="password"
-          autoComplete="off"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-        />
-        {preset === 'telegram' && (
-          <TextInput
-            aria-label={t`Telegram 对话号`}
-            placeholder="chat_id"
-            value={chatId}
-            onChange={(event) => setChatId(event.target.value)}
-          />
-        )}
-        <Button type="submit" variant="primary" size="sm">
-          {t`保存渠道`}
-        </Button>
-      </form>
-    </div>
-  )
-}
-
-type PriceAlert = {
-  id: string
-  symbol: string
-  condition: AlertCondition
-  price: number
-  upper: number | null
-  window: number | null
-  status: AlertStatus
-  triggeredAt: number | null
-  createdAt: number
-}
-type PriceLog = PriceAlert & { alert: string; at: number; last: number }
+/** 控制器回的 ActionResult 转成这里 run 认的形状。 */
+const reply = (call: Promise<ActionResult>) =>
+  call.then((done): { ok: boolean; error?: string } => (done.ok ? { ok: true } : { ok: false, error: done.message }))
 
 const dayKey = (at: number) => formatDate(at)
 
@@ -184,12 +98,11 @@ function MutedIcon() {
   )
 }
 
-function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
+function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; onNewAlert?: () => void }) {
   const { t } = useLingui()
+  const host = usePanelHost()
+  const mirror = useAlertMirror()
   const [tab, setTab] = useState('alerts')
-  const [symbol, setSymbol] = useState('')
-  const [condition, setCondition] = useState('above')
-  const [price, setPrice] = useState('')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<AlertSort>('time')
   const words: Record<AlertState, string> = {
@@ -200,17 +113,15 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
     expired: t`已过期`,
     escalated: t`已升级（已升级通知）`,
   }
-  const conditions: readonly (readonly [string, string])[] = [
-    ['above', t`上穿`],
-    ['below', t`下穿`],
-    ['greater', t`高于`],
-    ['less', t`低于`],
-  ]
-  const alerts = view.alerts.prices.alerts as PriceAlert[]
-  const log = view.alerts.prices.log as PriceLog[]
+  // 连不上服务时不拿最后一次读到的旧列表冒充现在的（跟告警面板一样）。
+  const online = mirror.link === 'online'
+  const alerts = online ? mirror.book.alerts : []
+  const log = online ? mirror.book.log : []
+  const escalated = online ? mirror.escalated : []
+  const send = (action: AlertAction) => reply(host.alertAction(action))
   const format = (value: number) => String(value)
-  const name = (rule: PriceAlert) => `${rule.symbol} ${describeRule(rule, format)}`
-  const mutedNow = (alert: PriceAlert) =>
+  const name = (rule: AlertRule & { symbol: string }) => `${rule.symbol} ${describeRule(rule, format)}`
+  const mutedNow = (alert: { symbol: string }) =>
     view.alerts.silences.some(
       (silence) =>
         silence.from <= view.at &&
@@ -223,21 +134,30 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
       alert,
       name: name(alert),
       symbol: alert.symbol,
-      state: alertState(alert.status, mutedNow(alert), view.alerts.escalated.includes(alert.id)),
+      state: alertState(alert.status, mutedNow(alert), escalated.includes(alert.id)),
       time: alert.triggeredAt ?? alert.createdAt,
     })),
     query,
     sort,
   )
-  const everyone = (type: 'stop' | 'resume' | 'delete', pick: (alert: PriceAlert) => boolean) =>
-    void Promise.all(alerts.filter(pick).map((alert) => monitorClient.act({ type, id: alert.id }))).then(() =>
-      run(Promise.resolve({ ok: true })),
+  const everyone = (type: 'stop' | 'resume' | 'delete', pick: (alert: (typeof alerts)[number]) => boolean) =>
+    void run(
+      Promise.all(alerts.filter(pick).map((alert) => host.alertAction({ type, id: alert.id }))).then((done) =>
+        reply(Promise.resolve(done.find((item) => !item.ok) ?? { ok: true })),
+      ),
     )
-  const days = new Map<string, PriceLog[]>()
+  const days = new Map<string, typeof log>()
   for (const item of log) days.set(dayKey(item.at), [...(days.get(dayKey(item.at)) ?? []), item])
   return (
     <div className="kc-mon-group" role="group" aria-label={t`价格提醒`}>
-      <h5>{t`价格提醒（服务端判定）`}</h5>
+      <h5>{t`价格提醒`}</h5>
+      {onNewAlert && (
+        <div>
+          <Button size="sm" onClick={onNewAlert}>
+            {t`新建提醒…`}
+          </Button>
+        </div>
+      )}
       <Segmented
         label={t`提醒视图`}
         value={tab}
@@ -247,7 +167,11 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
         ]}
         onValue={setTab}
       />
-      {tab === 'alerts' ? (
+      {!online ? (
+        <p className="kc-mon-empty" role="status">
+          {mirror.link === 'offline' ? alertsOffline() : t`正在读取提醒…`}
+        </p>
+      ) : tab === 'alerts' ? (
         <>
           <div className="kc-mon-toolbar" role="toolbar" aria-label={t`提醒工具条`}>
             <TextInput
@@ -308,7 +232,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
                   <Button
                     size="sm"
                     variant="danger"
-                    onClick={() => void run(monitorClient.act({ type: 'delete', id: row.alert.id }))}
+                    onClick={() => void run(send({ type: 'delete', id: row.alert.id }))}
                   >
                     {t`删除`}
                   </Button>
@@ -320,7 +244,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
       ) : (
         <div aria-label={t`触发日志`} role="group">
           <div className="kc-mon-toolbar" role="toolbar" aria-label={t`日志工具条`}>
-            <Button size="sm" onClick={() => void run(monitorClient.act({ type: 'clearLog' }))}>
+            <Button size="sm" onClick={() => void run(send({ type: 'clearLog' }))}>
               {t`清空`}
             </Button>
             <DropdownMenu>
@@ -330,9 +254,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => void Promise.all(view.alerts.escalated.map((id) => monitorClient.ack(id)))}
-                >
+                <DropdownMenuItem onSelect={() => void Promise.all(escalated.map((id) => monitorClient.ack(id)))}>
                   <MenuItemLabel>{t`确认全部已升级的提醒`}</MenuItemLabel>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -362,100 +284,140 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
           ))}
         </div>
       )}
-      <form
-        className="kc-mon-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void run(
-            monitorClient.act({
-              type: 'create',
-              symbol: symbol.trim(),
-              condition,
-              price: Number(price),
-              repeat: 'once',
-            }),
-            t`价格提醒已设`,
-          )
-        }}
-      >
-        <TextInput
-          aria-label={t`提醒品种`}
-          placeholder="BTCUSDT.OKX"
-          value={symbol}
-          onChange={(event) => setSymbol(event.target.value)}
-        />
-        <Select label={t`提醒条件`} value={condition} options={conditions} onValue={setCondition} />
-        <TextInput
-          aria-label={t`提醒价格`}
-          inputMode="decimal"
-          placeholder={t`价格`}
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-        />
-        <Button type="submit" size="sm">
-          {t`设提醒`}
-        </Button>
-      </form>
     </div>
   )
 }
 
 function Rules({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
-  const [target, setTarget] = useState('instance:*')
-  const [threshold, setThreshold] = useState('3')
+  const [target, setTarget] = useState(ALL_INSTANCES)
+  const [metric, setMetric] = useState<Metric>('errors')
+  const [threshold, setThreshold] = useState(String(DEFAULT_THRESHOLD.errors))
+  const [only, setOnly] = useState<readonly string[]>([])
   const rules = view.alerts.rules
+  const channels = view.alerts.destinations
+  const targets = targetOptions(view)
+  const sections: Record<TargetGroup, string | undefined> = {
+    all: undefined,
+    instance: t`实例`,
+    source: t`数据源`,
+    account: t`账户`,
+    engine: undefined,
+  }
+  const picked = pickedChannels(only, channels)
+  const nameOf = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id
+  const parsed = parseThreshold(threshold, metric)
+  const label = targetLabel(target, targets)
   return (
     <div className="kc-mon-group" role="group" aria-label={t`监控规则`}>
       <h5>{t`监控规则`}</h5>
       {rules.length === 0 ? (
         <p className="kc-mon-empty">{t`还没有规则`}</p>
       ) : (
-        <ul>
-          {rules.map((rule) => (
-            <li key={rule.id}>
-              <strong>{rule.name}</strong>
-              <span>
-                {rule.target} · {rule.metric === 'errors' ? t`窗口内错误数` : t`延迟 p95`} ≥ {rule.threshold}
-              </span>
-              <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
-                {t`删除`}
-              </Button>
-            </li>
-          ))}
+        <ul aria-label={t`规则列表`}>
+          {rules.map((rule) => {
+            const to = pickedChannels(rule.destinations, channels)
+            return (
+              <li key={rule.id}>
+                <span>
+                  {ruleName(targetLabel(rule.target, targets), rule.metric, rule.threshold)}
+                  {to.length > 0 && ` · ${t`只发给 ${joinNames(to.map(nameOf))}`}`}
+                </span>
+                <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
+                  {t`删除`}
+                </Button>
+              </li>
+            )
+          })}
         </ul>
       )}
       <form
-        className="kc-mon-form"
+        className="kc-form"
+        aria-label={t`新建监控规则`}
         onSubmit={(event) => {
           event.preventDefault()
+          if (!parsed.ok) return
           void run(
             monitorClient.addRule({
-              name: t`实例错误率超限`,
+              name: ruleName(label, metric, parsed.value),
               target,
-              metric: 'errors',
-              threshold: Number(threshold),
+              metric,
+              threshold: parsed.value,
               tier: 'action',
+              ...(picked.length > 0 ? { destinations: picked } : {}),
             }),
             t`规则已保存`,
           )
+          setOnly([])
         }}
       >
-        <TextInput
-          aria-label={t`规则目标`}
-          placeholder="instance:*"
-          value={target}
-          onChange={(event) => setTarget(event.target.value)}
-        />
-        <TextInput
-          aria-label={t`规则阈值`}
-          inputMode="numeric"
-          placeholder={t`5 分钟内错误数`}
-          value={threshold}
-          onChange={(event) => setThreshold(event.target.value)}
-        />
-        <Button type="submit" size="sm">
-          {t`加「错误率超限」规则`}
+        <div className="kc-form-card">
+          <PickRow
+            label={t`看谁`}
+            value={label}
+            options={targets.map((option) => ({
+              id: option.target,
+              label: option.label,
+              section: sections[option.group],
+            }))}
+            selected={[target]}
+            onPick={setTarget}
+          />
+          <PickRow
+            label={t`看什么`}
+            value={metricName(metric)}
+            options={(['errors', 'latencyP95'] as const).map((id) => ({ id, label: metricName(id) }))}
+            selected={[metric]}
+            onPick={(next) => {
+              const value = next as Metric
+              if (value !== metric) setThreshold(String(DEFAULT_THRESHOLD[value]))
+              setMetric(value)
+            }}
+          />
+          <label className="kc-form-field">
+            <span className="kc-pick-label">{t`超过多少`}</span>
+            <TextInput
+              size="sm"
+              inputMode="decimal"
+              aria-invalid={!parsed.ok}
+              value={threshold}
+              onChange={(event) => setThreshold(event.target.value)}
+            />
+            <span className="kc-form-unit">{metricUnit(metric)}</span>
+          </label>
+          {!parsed.ok && (
+            <p className="kc-form-reason" role="alert">
+              {parsed.reason}
+            </p>
+          )}
+          {channels.length > 0 && (
+            <PickRow
+              multi
+              label={t`发给`}
+              value={picked.length === 0 ? t`所有开着的渠道` : joinNames(picked.map(nameOf))}
+              options={[
+                { id: '', label: t`所有开着的渠道` },
+                ...channels.map((channel) => ({
+                  id: channel.id,
+                  label: (
+                    <>
+                      <ChannelMark preset={channel.preset} size={20} />
+                      {channel.name}
+                    </>
+                  ),
+                  ...(channel.enabled ? {} : { note: t`已关` }),
+                })),
+              ]}
+              selected={picked.length === 0 ? [''] : picked}
+              onPick={(id) =>
+                setOnly(id === '' ? [] : picked.includes(id) ? picked.filter((item) => item !== id) : [...picked, id])
+              }
+            />
+          )}
+        </div>
+        <p className="kc-form-foot">{t`按最近 5 分钟计`}</p>
+        <Button type="submit" size="sm" disabled={!parsed.ok}>
+          {t`保存规则`}
         </Button>
       </form>
     </div>
@@ -464,21 +426,32 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
 
 function Silences({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
-  const [minutes, setMinutes] = useState('60')
+  const zone = useDisplayZone()
+  const [length, setLength] = useState<SilenceLength>('1h')
+  const [minutes, setMinutes] = useState('30')
   const [note, setNote] = useState('')
+  const lengths: readonly (readonly [SilenceLength, string])[] = [
+    ['15m', t`15 分钟`],
+    ['1h', t`1 小时`],
+    ['4h', t`4 小时`],
+    ['today', t`到今天结束`],
+    ['custom', t`自定义`],
+  ]
+  const end = silenceEnd(length, view.at, minutes, zone)
+  const lengthName = lengths.find(([id]) => id === length)![1]
   return (
     <div className="kc-mon-group" role="group" aria-label={t`静默`}>
       <h5>{t`静默`}</h5>
       {view.alerts.silences.length === 0 ? (
         <p className="kc-mon-empty">{t`没有静默`}</p>
       ) : (
-        <ul>
+        <ul aria-label={t`静默列表`}>
           {view.alerts.silences.map((silence) => (
             <li key={silence.id}>
               <span>
                 {formatDateTime(silence.from)} → {formatDateTime(silence.to)}
+                {silence.note && ` · ${silence.note}`}
               </span>
-              <span>{silence.note}</span>
               <Button size="sm" onClick={() => void run(monitorClient.removeSilence(silence.id))}>
                 {t`取消`}
               </Button>
@@ -487,58 +460,60 @@ function Silences({ view, run }: { view: MonitorView; run: Run }) {
         </ul>
       )}
       <form
-        className="kc-mon-form"
+        className="kc-form"
+        aria-label={t`新建静默`}
         onSubmit={(event) => {
           event.preventDefault()
-          const from = view.at
+          if (!end.ok) return
           void run(
-            monitorClient.addSilence({ from, to: from + Number(minutes) * 60_000, note }),
+            monitorClient.addSilence({ from: view.at, to: end.to, note: note.trim() }),
             t`静默已设：这段时间内不推送，通知中心照常记录`,
           )
+          setNote('')
         }}
       >
-        <TextInput
-          aria-label={t`静默分钟数`}
-          inputMode="numeric"
-          value={minutes}
-          onChange={(event) => setMinutes(event.target.value)}
-        />
-        <TextInput
-          aria-label={t`静默备注`}
-          placeholder={t`备注`}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-        <Button type="submit" size="sm">
+        <div className="kc-form-card">
+          <PickRow
+            label={t`时长`}
+            value={length === 'custom' ? t`${minutes.trim() || '—'} 分钟` : lengthName}
+            options={lengths.map(([id, label]) => ({ id, label }))}
+            selected={[length]}
+            onPick={(id) => setLength(id as SilenceLength)}
+          />
+          {length === 'custom' && (
+            <label className="kc-form-field">
+              <span className="kc-pick-label">{t`分钟数`}</span>
+              <TextInput
+                size="sm"
+                inputMode="numeric"
+                aria-invalid={!end.ok}
+                value={minutes}
+                onChange={(event) => setMinutes(event.target.value)}
+              />
+              <span className="kc-form-unit">{t`分钟`}</span>
+            </label>
+          )}
+          {!end.ok && (
+            <p className="kc-form-reason" role="alert">
+              {end.reason}
+            </p>
+          )}
+          <label className="kc-form-field is-wide">
+            <span className="kc-pick-label">{t`备注`}</span>
+            <TextInput
+              size="sm"
+              placeholder={t`可不填`}
+              maxLength={200}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+        </div>
+        {end.ok && <p className="kc-form-foot">{t`到 ${formatDateTime(end.to)}`}</p>}
+        <Button type="submit" size="sm" disabled={!end.ok}>
           {t`从现在起静默`}
         </Button>
       </form>
-    </div>
-  )
-}
-
-function Deliveries({ view }: { view: MonitorView }) {
-  const { t } = useLingui()
-  const items = view.alerts.deliveries
-  return (
-    <div className="kc-mon-group" role="group" aria-label={t`最近的推送`}>
-      <h5>{t`最近的推送`}</h5>
-      {items.length === 0 ? (
-        <p className="kc-mon-empty">{t`还没有推送过`}</p>
-      ) : (
-        <ul>
-          {items.slice(0, 20).map((item, index) => (
-            <li key={`${item.at}|${item.destination}|${index}`} data-ok={item.ok}>
-              <time>{formatDateTime(item.at)}</time>
-              <strong>{item.destination}</strong>
-              <span>{item.ok ? t`已发送` : t`失败`}</span>
-              {item.reason && <span className="kc-mon-bad">{item.reason}</span>}
-              {item.count > 1 && <span>{t`合并了 ${item.count} 条`}</span>}
-              {item.escalated && <span>{t`升级`}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 import type { Drawing } from '@katanaview/chart'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { COMPARE_REF } from './compare'
+import { COMPARE_REF } from './appearance/compare'
 import { objectRows } from './object-rows'
 
 beforeAll(() => activateLocale('zh-CN'))

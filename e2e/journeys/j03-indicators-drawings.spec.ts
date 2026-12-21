@@ -75,8 +75,7 @@ async function objectTree(page: Page) {
   return text
 }
 
-test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
-  void lane
+test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   // 主图和每个副图各有一条图例：图例里出现这一行就算。
   const legend = (text: string) => chart(page).locator('.kc-legend').filter({ hasText: text })

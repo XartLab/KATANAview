@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { JsonValue, QueryTable } from '@katana/widget-sdk'
 import type { HostApi } from '@katana/widget-sdk/host'
-import { datasetProvider, sourceFor } from '../../connections/sources'
+import { datasetProvider, sourceFor } from '../../connections/sources/sources'
 import { isPanelKind } from '../catalog'
 import { askAgent } from '../kit/ask-agent'
 import type { PanelHost } from '../kit/host'

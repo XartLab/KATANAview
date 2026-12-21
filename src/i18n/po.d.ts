@@ -11,3 +11,8 @@ declare module 'virtual:message-classes' {
   export const newdataIds: string[]
   export const contexts: Record<string, string>
 }
+
+// 构建时从 @web3icons/common 抽出的币种全名表（scripts/asset-names-plugin.ts）：大写代码 → 全名。
+declare module 'virtual:asset-names' {
+  export const names: Record<string, string>
+}

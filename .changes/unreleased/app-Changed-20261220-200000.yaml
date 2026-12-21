@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**More notification channels.** Alerts can now go to WeCom, DingTalk and Slack as well as Feishu, Discord and Telegram. Paste the webhook address and the channel type is detected; Feishu and DingTalk bots with signing turned on take their signing key, stored in the same local vault as the address. A monitoring rule can be sent to only some channels, and a failed push now says why in plain words (wrong keyword, IP not allowed, bad signature, too fast)."
+time: 2026-12-20T20:00:00Z

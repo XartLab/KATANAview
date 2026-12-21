@@ -2,7 +2,7 @@
 import { useAuiState, type ToolCallMessagePartProps } from '@assistant-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, LoaderCircle, X } from 'lucide-react'
-import { formatDuration } from '../kit/trace/trace-layout'
+import { formatDuration } from '../kit/order/trace/trace-layout'
 import type { ToolArtifact } from './chat-messages'
 
 // Agent 调用的一次工具（#181）：收成一行（调了什么、参数摘要、成没成），点开看参数与结果。assistant-ui 的工具调用段都交给它画。

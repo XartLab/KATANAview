@@ -4,9 +4,12 @@
 // 与涨跌停价（Quote24h.limitUp / limitDown，腾讯第 47、48 位；2026-11-23 实测 159915 创业板ETF 昨收 2.230、涨停 2.676、
 // 跌停 1.784，是 ±20%）。两位有一位空或 0 就不带，界面回到规则表算，不当成不设涨跌幅：哪类票会给空没实测到（新股上市头几天
 // 给什么也待核对），宁可回到规则表也不丢掉涨跌停（#2180 复审）。
+// 间隔与开关每轮现读（refresh/settings.ts 的 PollingSettings，设置页改的）：改了马上按新的重排下一轮，实时行情关了就不再排，
+// 面板留着最后一次的值；新订阅的那一次照取，免得开着的面板没有值。
 // 一轮失败只记日志、下一轮再试；不推假行情。
 
 import type { Quote24h } from '@katanaview/market/instruments'
+import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent } from './tencent.ts'
@@ -14,7 +17,9 @@ import { QUOTE_BATCH, type Tencent } from './tencent.ts'
 export type QuotesOptions = {
   tencent: Tencent
   now?: () => number
-  liveMs?: number
+  /** 盘中间隔与实时行情开关；不给就是默认的 5 秒、开着。 */
+  polling?: PollingSettings
+  /** 非交易时段的间隔：不开放给设置。 */
   idleMs?: number
   log?: (message: string, error?: unknown) => void
 }
@@ -35,13 +40,27 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
 
 export function createQuotes(options: QuotesOptions) {
   const now = options.now ?? Date.now
-  const liveMs = options.liveMs ?? 5_000
+  const polling = options.polling ?? pollingOf(createRefreshStore())
   const idleMs = options.idleMs ?? 300_000
   const subscriptions = new Set<Subscription>()
   const board = new Map<string, Quote24h>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let running = false
   let again = false
+  let enabled = polling.enabled()
+
+  const arm = () => {
+    clearTimeout(timer)
+    if (subscriptions.size > 0 && polling.enabled())
+      timer = setTimeout(() => void round(), marketHours(now()) ? polling.quoteMs() : idleMs)
+  }
+  polling.onChange(() => {
+    const was = enabled
+    enabled = polling.enabled()
+    if (running || subscriptions.size === 0) return
+    if (enabled && !was) void round()
+    else arm()
+  })
 
   async function round() {
     if (running) {
@@ -95,7 +114,7 @@ export function createQuotes(options: QuotesOptions) {
       again = false
       return round()
     }
-    if (subscriptions.size > 0) timer = setTimeout(() => void round(), marketHours(now()) ? liveMs : idleMs)
+    arm()
   }
 
   return {

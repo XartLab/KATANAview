@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import { BUCKET_MS, WINDOW, bucketsAt } from '../kit/bar-flow'
+import { BUCKET_MS, WINDOW, bucketsAt } from '../kit/paint/bar-flow'
 import { volumeReadout } from './volume-stats-model'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 10)

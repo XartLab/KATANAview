@@ -6,6 +6,7 @@ import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
+import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
@@ -15,18 +16,24 @@ const ISOLATED = [
     'packages/service',
     'src/connections',
     'src/execution',
-    'src/panels/chart',
     'src/panels/loss-limits',
     'src/panels/risk-board',
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
+  // 图表面板里 vi.mock 的六个留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
+  // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
+  'src/panels/chart/copy-price.test.ts',
+  'src/panels/chart/settings-adjust.test.tsx',
+  'src/panels/chart/hud/ChartStats.test.tsx',
+  'src/panels/chart/trade/ChartTradeBar.test.tsx',
+  'src/panels/chart/export-data.test.ts',
+  'src/panels/chart/hud/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
-  'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
-  'src/workspace/pane-drag.test.ts',
-  'src/shell/DatasetSourcesPane.test.tsx',
+  'src/workspace/pane/pane-drag.test.ts',
+  'src/shell/connections/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
 ]
@@ -64,6 +71,7 @@ export default defineConfig({
     tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
+    assetNamesPlugin(),
     serviceHandoffPlugin(),
     // 设了 KATANAUI_DIR 时开发服务器直接用本机 KatanaUI 克隆的源码（scripts/katanaui-source-plugin.ts）；没设就没有这个插件。
     katanauiSourcePlugin(),

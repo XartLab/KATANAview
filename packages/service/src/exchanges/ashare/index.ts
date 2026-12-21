@@ -13,6 +13,7 @@
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
 //   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，东方财富 7×24 快讯）。这五个都不存档（#1801）。
+//   A 股事件日历 cn.events（events.ts，东方财富 datacenter-web 的解禁、新股、分红、业绩预约、停复牌五张报表，#2699，不存档）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
 // 默认全是内置的这一套；内置的实现（上面这些）只是其中一个 provider，其余 provider 经 AshareOptions.providers 接进来。数据集（query）一直由内置的取，不跟能力路由走。
@@ -32,9 +33,10 @@ import {
   CN_DRAGON_TIGER_STOCKS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
-import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
+import { CN_HOT_STOCKS, CN_KEY_NEWS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
+import { CN_TURNOVER_PROJECTION } from '@katanaview/market/wire/cn/turnover'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
@@ -49,9 +51,13 @@ import {
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
+  CN_EMOTION_STOCKS,
   CN_SENTIMENT_HISTORY,
 } from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { CN_EVENTS } from '@katanaview/market/wire/cn/events'
+import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST } from '@katanaview/market/wire/cn/digest'
+import { cnThemeRows } from '@katanaview/market/cn-themes'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type Message } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
@@ -68,6 +74,7 @@ import {
   type RoutingStore,
 } from './routing.ts'
 import { createArchive } from './archive.ts'
+import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
 import type { DailyArchive } from '../../research/market-data.ts'
@@ -76,6 +83,8 @@ import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPacka
 import {
   buildMatrix,
   dayBarsSpecs,
+  emotionAt,
+  emotionStocksTable,
   endIndex,
   limitStates,
   limitStatsAt,
@@ -85,17 +94,20 @@ import {
   RPS_WINDOWS,
   rpsTable,
   type Matrix,
+  type Series,
 } from './day-bars-calc.ts'
-import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
+import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
-import { startDailyArchive, type DailyJob } from './daily.ts'
+import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
+import { createEvents, eventsSpec } from './events.ts'
 import {
   createGlobalQuotes,
   globalQuotesSpecs,
@@ -105,11 +117,12 @@ import {
 } from './global-quotes.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
+import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
-import { NATIVE_INTERVALS } from './periods.ts'
+import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
 import {
   closeOf,
   createPools,
@@ -119,9 +132,11 @@ import {
   POOLS_REFRESH_SECONDS,
   type PoolId,
 } from './pools.ts'
-import { createIntraday, intradaySpec } from './intraday.ts'
+import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
+import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createQuotes } from './quotes.ts'
+import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
@@ -146,6 +161,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
+  eastmoneyFund: EASTMONEY_FUND_URL,
   thsLimitUp: THS_LIMIT_UP_URL,
   thsHot: THS_HOT_URL,
   sinaMoneyflow: SINA_MONEYFLOW_URL,
@@ -175,6 +191,8 @@ export type AshareOptions = {
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
   daySeries?: SeriesStore
+  /** 实时行情与分钟线的轮询间隔、实时行情开关（#2926，设置页改的，每轮现读）；不给就是默认的 5 秒与 10 秒、开着。 */
+  polling?: PollingSettings
 }
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
@@ -185,7 +203,7 @@ export function ashareInfo(): SourceInfo {
     capabilities[id] = unsupported(/*i18n*/ { id: 'service.ashare.noData', message: 'A 股公开数据没有这项数据' })
   capabilities.directory = { ok: true }
   // 复权（#460）：腾讯、东方财富取的都是不复权价，前、后复权由新浪的后复权因子（cn.adjustFactors）在服务里按比例算。
-  // 这一版只有股票有因子（ETF 的口径不同，复权时报原因）；指数没有除权，复权了也不变。
+  // 股票用新浪的因子，ETF、LOF 由东方财富的分红与拆分折算记录合成（factors.ts）；指数没有除权，复权了也不变。
   capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] }, adjust: true }
   capabilities.quotes = { ok: true }
   capabilities.query = { ok: true }
@@ -236,7 +254,9 @@ export function ashareInfo(): SourceInfo {
         sinaFlowSpecs(),
         thsHotSpec(),
         intradaySpec(),
+        turnoverProjectionSpec(),
         newsSpec(),
+        keyNewsSpec('eastmoney+cninfo'),
         globalQuotesSpecs(),
         futuresOISpec(),
         announcementsSpec(),
@@ -245,6 +265,8 @@ export function ashareInfo(): SourceInfo {
         boardMembersSpec(),
         sentimentHistorySpec(),
         financialsSpec(),
+        eventsSpec(),
+        dailyDigestSpecs(),
       ),
   }
 }
@@ -377,8 +399,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     log: options.log,
   })
-  const bars = createBars({ tencent, eastmoney, now: options.now })
-  const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling })
+  const quotes = createQuotes({ tencent, now: options.now, log: options.log, polling: options.polling })
+  // 五档（#2768）：腾讯行情快照里的五档，单只轮询与涨跌停池的批量取共用（depth.ts）。
+  const depth = createDepth({ tencent, now: options.now, log: options.log })
   const datasets = createDatasets({
     tencent,
     latestPackage: packages.latest,
@@ -413,7 +437,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     jitterMs: 1000,
     headers: SINA_HEADERS,
   })
-  const factors = createFactors({ sina: createSina(sinaProvider, endpoints.sinaFactor), now: options.now })
+  const factors = createFactors({
+    sina: createSina(sinaProvider, endpoints.sinaFactor),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    fund: createEastmoneyFund(eastmoneyOf('东方财富基金资料'), endpoints.eastmoneyFund),
+    // 基金事件要前收：生效前最后一根不复权日线，不给起点，取数会一段段往前找到为止（走下面的块缓存）。plain 在下面建好，这里调用时它已经在了。
+    dailyBars: (ref, end) =>
+      plain.getBars({ symbol: ref, interval: 'D', end, limit: 1, signal: new AbortController().signal }),
+    now: options.now,
+  })
   const flows = createSinaFlow(sinaProvider, { url: endpoints.sinaMoneyflow, now: options.now })
   // 外盘、全球指数、国内期货用新浪行情接口（hq.sinajs.cn，与上面复权因子的 finance.sina.com.cn 不是同一个域名、限频另算）：一个请求口，
   // 串行、至少隔 250 毫秒加抖动（自定：这个域名没有限频文档，期货日线 42 个品种要一个一个取，5 秒一个要三分半；4 次每秒是公开接口里常见的礼貌上限）。
@@ -446,7 +478,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     url: endpoints.cninfo,
     now: options.now,
   })
+  const keyNews = createKeyNews({
+    news: () => withReason(() => news.query()),
+    announcements: () => withReason(() => cninfo.query('all', undefined)),
+  })
   const auction = createAuction({ archive, now: options.now })
+  // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
+  const events = createEvents(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
     store: createDayBarsStore({ dataDir: options.dataDir, log: options.log }),
@@ -513,15 +551,24 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
           return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
         },
-        (series) => {
-          const instrument = instrumentOf(series.ref, series.name)
-          const last = matrix.calendar.at(-1)
-          return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
-        },
+        noLimitDaysOf(matrix),
       )
       limitStateCache.set(matrix, states)
     }
     return states
+  }
+  /** 上市头几天不设涨跌幅的天数（规则表的 noLimitListingDays）：涨停推算与情绪曲线共用。 */
+  function noLimitDaysOf(matrix: Matrix) {
+    return (series: Series) => {
+      const symbol = parseRef(series.ref)
+      const instrument = symbol ? toInstrument(symbol, series.name) : null
+      const last = matrix.calendar.at(-1)
+      return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
+    }
+  }
+  /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
+  function emotionOf(matrix: Matrix, end: number) {
+    return emotionAt(matrix, statesOf(matrix), end, noLimitDaysOf(matrix))
   }
   async function matrixAt(date: string | undefined) {
     const matrix = await matrixOf()
@@ -557,6 +604,49 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         return null
       }
     },
+    emotion: async (date) => {
+      try {
+        const matrix = await matrixOf()
+        const end = endIndex(matrix, date)
+        return end === null ? null : emotionOf(matrix, end)
+      } catch {
+        return null
+      }
+    },
+  })
+  // 每日数据汇总（#2681）：情绪走势的行加百日新低、三大指数、温度、题材。指数与温度读日序列存档里那天存的表；终点是今天而还没存上时，问一次当天的（只认描述的就是那天的表）。
+  const sameDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
+  const isToday = (date: string) => beijingDate((options.now ?? Date.now)()) === date
+  const dailyDigest = createDailyDigest({
+    history: (days, end) => sentimentHistory.query(days, end),
+    newLow: async (date) => {
+      const matrix = await matrixOf()
+      const end = endIndex(matrix, date)
+      return end === null ? null : newLowCount(matrix, end)
+    },
+    indices: async (date) => {
+      const stored = await options.daySeries?.get(date, 'cn.indices')
+      if (stored) return stored.table.rows
+      if (!isToday(date)) return null
+      const live = await datasets.query(CN_INDICES.id, {})
+      return sameDay(live, date) ? live.rows : null
+    },
+    emotion: async (date) => {
+      const stored = await options.daySeries?.get(date, 'cn.sentiment')
+      const table = stored?.table ?? (isToday(date) ? await pools.derived('cn.sentiment', date) : null)
+      if (!table || !sameDay(table, date)) return null
+      const score = table.rows[0]?.emotionScore
+      return typeof score === 'number' && Number.isFinite(score) ? score : null
+    },
+    themes: async (date) => (await reasons.themes(date)).rows,
+    storedThemes: async (date) => {
+      const stored = await archive.read(date, CN_LIMIT_UP_REASONS.id)
+      return stored ? cnThemeRows(stored.rows) : null
+    },
+    // 上游约留 30 个自然日（daily.ts 的 KEEP_DAYS，出处 #447 调研笔记第 3 节）：同 daily.ts 的补齐窗口，往前数 KEEP_DAYS 个自然日（含今天）。
+    inUpstream: (date) =>
+      Date.parse(`${date}T00:00:00Z`) >
+      Date.parse(`${beijingDate((options.now ?? Date.now)())}T00:00:00Z`) - UPSTREAM_KEEP_DAYS * 86_400_000,
   })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
@@ -586,7 +676,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const provider: AshareProvider = {
     id: ASHARE_SOURCE_ID,
     name: info.name,
-    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors'],
+    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5'],
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），
     // 行情一次最多 QUOTE_BATCH 只（tencent.ts），复权因子走新浪，品种目录走通达信盘后包。
     limits: {
@@ -612,7 +702,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       },
     ],
     open: () => ({
-      feed: plain,
+      feed: { ...plain, subscribeDepth: depth.subscribe },
+      depthBatch: depth.batch,
       directory: async () => directoryOf((await packages.latest()).rows),
       subscribeQuotes: quotes.subscribe,
       factors: async (symbol) =>
@@ -656,6 +747,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => intraday.query(parsed.data.symbol))
     }
+    if (dataset === CN_TURNOVER_PROJECTION.id) {
+      const parsed = CN_TURNOVER_PROJECTION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => intraday.projection((parsed.data as { date?: string }).date))
+    }
     if (dataset === CN_OVERSEAS.id || dataset === CN_GLOBAL_INDICES.id || dataset === CN_FUTURES.id) {
       const definition = [CN_OVERSEAS, CN_GLOBAL_INDICES, CN_FUTURES].find((item) => item.id === dataset)!
       if (!definition.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
@@ -676,6 +772,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_ANNOUNCEMENTS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => cninfo.query(parsed.data.kind, parsed.data.date))
+    }
+    if (dataset === CN_EVENTS.id) {
+      const parsed = CN_EVENTS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => events.query(parsed.data.date))
     }
     if (dataset === CN_AUCTION.id) {
       const parsed = CN_AUCTION.params.safeParse(params)
@@ -735,12 +836,41 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => members.members(parsed.data.board))
     }
+    if (dataset === CN_EMOTION_STOCKS.id) {
+      const parsed = CN_EMOTION_STOCKS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      // PIT：不越过最近一个已收盘的交易日（盘中存档里有了今天的包也不给，同情绪走势）；不写日期是那一天。
+      const now = (options.now ?? Date.now)()
+      const settled = settledDay(now)
+      const date = parsed.data.date ?? settled
+      if (date > settled)
+        throw new WireError('source_error', `${date} 还没收盘，情绪曲线的明细要等收盘后的日线`, {
+          code: 'not_ready',
+          text: `${date} 还没收盘`,
+        })
+      const { matrix, end } = await matrixAt(date)
+      return emotionStocksTable(emotionOf(matrix, end)!, matrix, end, now)
+    }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
+    if (dataset === CN_DAILY_DIGEST.id) {
+      const parsed = CN_DAILY_DIGEST.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return dailyDigest.query(parsed.data.days, parsed.data.date)
+    }
+    if (dataset === CN_CLOSE_COMPARE.id) {
+      const parsed = CN_CLOSE_COMPARE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return dailyDigest.compare(parsed.data.date)
+    }
+    if (dataset === CN_KEY_NEWS.id) {
+      if (!CN_KEY_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
+      return keyNews.query()
+    }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
       return withReason(() => news.query())

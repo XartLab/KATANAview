@@ -62,3 +62,30 @@ export const CN_NEWS: DatasetDefinition = {
     field('symbols', 'Symbols', 'text', 'category'),
   ],
 }
+
+/**
+ * 重点资讯：快讯（cn.news）与公告（cn.announcements 的最新一批）归并成一件件的事，新的在前。归并与分层在 data-engine（ashare/news.rs）。
+ * time、title、summary 是最新那一条的；firstTime 是最早那一条的时刻。symbols 用「,」连起来，names 与它一一对应（公告带的公司名，不知道的是空）。
+ * sources 是报过它的来源，写成「news:提供方」「announcements:提供方」，最新的在前；count 是合了几条。
+ * keywords 是命中的监管、政策关键字，reasons 是 flagged（来源标红）、regulation、policy 里命中的，都用「,」连起来，空是普通。
+ * 一路没取到时照样给另一路，表的 source.incomplete 写缺了哪一路。
+ */
+export const CN_KEY_NEWS: DatasetDefinition = {
+  id: 'cn.keyNews',
+  name: 'Key news',
+  shape: 'event',
+  params: z.object({}).strict(),
+  fields: [
+    field('id', 'Id', 'text', 'key'),
+    field('time', 'Time', 'time', 'time'),
+    field('firstTime', 'First reported', 'time', 'value'),
+    field('title', 'Title', 'text', 'label'),
+    field('summary', 'Summary', 'text', 'label'),
+    field('symbols', 'Symbols', 'text', 'category'),
+    field('names', 'Names', 'text', 'label'),
+    field('sources', 'Sources', 'text', 'category'),
+    field('count', 'Reports', 'number', 'value'),
+    field('keywords', 'Keywords', 'text', 'category'),
+    field('reasons', 'Reasons', 'text', 'category'),
+  ],
+}

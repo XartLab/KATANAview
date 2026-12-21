@@ -4,15 +4,15 @@ import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
-import { PITCHES } from '../kit/alert-sound'
+import { PITCHES } from '../kit/alerts/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
-import { describeRule } from '../kit/alerts'
+import { describeRule } from '../kit/alerts/alerts'
 import { tableCsv } from '@katana-ui/react/blocks'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
 import { formatDate, formatDayMinute, formatIso } from '../../time/format'
 import type { PanelContext } from '../kit/types'
-import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../kit/tape-alerts'
+import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../kit/alerts/tape-alerts'
 
 /** 轻提醒的音高名（按当前语言）；没有这个音高时 null。 */
 const toneName = (tone: string): string | null => {

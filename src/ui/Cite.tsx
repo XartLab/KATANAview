@@ -8,12 +8,12 @@ import { Button } from './Button'
 import { Lcd } from './Lcd'
 import { Led } from './Led'
 
-// 来源角标（#1069、规格 #1067 第二节）：数或结论句旁边的一枚小药丸，写来源名；点开看数据集、数据时点、字段，一键翻回原表。
-// 尺寸与信息结构参照 Kobra（kobra.systems/components/inline-citations，商业组件库，2026-10-26 实测：药丸 20px 高、11px 字、
+// 来源角标（#1069、规格 #1067 第二节）：数或结论句旁边的一枚小角标（小圆角，不做胶囊），写来源名；点开看数据集、数据时点、字段，一键翻回原表。
+// 尺寸与信息结构参照 Kobra（kobra.systems/components/inline-citations，商业组件库，2026-10-26 实测：角标 20px 高、11px 字、
 // 全圆角，点开的弹层写来源名与修订日期）；只用量过的数，不用它的代码与样式表。皮肤是我们的：点阵标签字、LCD 窗、StatusLED。
 // - 不存、不开任何 URL（0011）：external 只有标题与出处文字。
 // - official 之类由调用方算好传进来：ui 不认识数据集与连接（分层）。
-// #1861 升级：指针停在药丸上 300ms 就弹出同一块来源卡（悬停预览），离开 150ms 后收；点一下是「钉住」，钉住后不因指针离开而收，Esc 或点外面才关。
+// #1861 升级：指针停在角标上 300ms 就弹出同一块来源卡（悬停预览），离开 150ms 后收；点一下是「钉住」，钉住后不因指针离开而收，Esc 或点外面才关。
 // 学自 rare-ui 的 web-search 行内引用（2026-11-14 读）：悬停意图的延迟（停 300ms 开、离开 150ms 收），实现为本仓库原创。悬停打开时焦点不挪进弹层（只看一眼，不抢键盘）；调用方零改动。
 
 export type Source = {
@@ -98,7 +98,7 @@ export function Cite<S extends Source>({ sources, onOpen }: { sources: readonly 
   )
 }
 
-/** 药丸前面的标：dataset 一盏灯（官方绿、非官方琥珀），external 是「外」字点阵标，function 没有标。 */
+/** 角标前面的标：dataset 一盏灯（官方绿、非官方琥珀），external 是「外」字点阵标，function 没有标。 */
 function CiteMark({ source }: { source: Source }) {
   const { t } = useLingui()
   if (source.kind === 'external')

@@ -12,7 +12,7 @@
 }
 /* 开关与勾选的方块在 @katana-ui/react 里（src/primitives，#1838），皮肤是 Tailwind 的类，这里不再有 .k-sw、.k-ck-box。 */
 
-/* AgentMark「Agent · 未核对」（#712）：药丸外形同 .k-cite（20px 高、点阵字、全圆角），前面 StatusLED 的 6px 琥珀灯（warn：要人处理）。
+/* AgentMark「Agent · 未核对」（#712）：小圆角外形同 .k-cite（20px 高、点阵字、var(--radius-control)；文字按钮不做胶囊，2026-12-20 定），前面 StatusLED 的 6px 琥珀灯（warn：要人处理）。
    底与边是琥珀的淡色（同 .k-cite.is-external），字是正文灰：标记常驻，不发光、不闪（StatusLED 卡的预算）。 */
 .k-agent-mark {
   display: inline-flex;
@@ -24,7 +24,7 @@
   padding: 0 8px;
   background: color-mix(in srgb, var(--signal-amber) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--signal-amber) 35%, transparent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--ink-200);
   font-family: var(--font-dot);
   font-size: var(--text-caption-size);
@@ -67,7 +67,7 @@
   color: var(--ink-200);
 }
 
-/* Cite 来源角标（#1069）：药丸 20px 高、11px 点阵字、全圆角（尺寸照 Kobra inline-citations 2026-10-26 实测，皮肤是我们的）。
+/* Cite 来源角标（#1069）：20px 高、11px 点阵字、var(--radius-control) 小圆角（文字按钮不做胶囊，2026-12-20 定）（尺寸照 Kobra inline-citations 2026-10-26 实测，皮肤是我们的）。
    dataset 前一盏 6px 灯（官方绿 / 非官方琥珀；规格写 2px，2px 的灯看不见，WCAG 1.4.11）；external 底 signal-amber 10%，前面「外」字点阵标。 */
 .k-cite {
   display: inline-flex;
@@ -80,7 +80,7 @@
   vertical-align: middle;
   background: var(--bg-100);
   border: 1px solid var(--line-200);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--ink-200);
   font-family: var(--font-dot);
   font-size: var(--text-caption-size);
@@ -436,6 +436,92 @@
   stroke-width: 1;
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
+}
+
+/* TextMark（原文上的带理由标注，#2793）：原文不变，只加一条下划虚线，颜色用语义色 warning（琥珀；不用涨跌红绿，A 股的红绿留给价格）。
+   线 1px、离字底 0.22em，Graphite 深色与浅色主题里都看得清又不抢正文；悬停与当前定位到的那处（聚焦）铺一层同色的淡底。
+   定位那一下的高亮：淡底从深到无，时长与曲线用 motion token（--dur-flash、--ease-hover），不循环、不弹。 */
+.k-mark {
+  color: inherit;
+  background: none;
+  border-radius: 2px;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: var(--k-status-warn-foreground);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  scroll-margin-block: 48px;
+  cursor: help;
+}
+.k-mark:hover,
+.k-mark:focus {
+  background: var(--k-status-warn-background);
+  outline: none;
+}
+.k-mark[data-located] {
+  animation: k-mark-located var(--dur-flash) var(--ease-hover);
+}
+@keyframes k-mark-located {
+  from {
+    background: var(--k-status-warn-borderColor);
+  }
+}
+
+/* MarkCounter（标注的计数定位条，#2793）：一行说明字，前面一个琥珀色的查找图标；点它依次定位。行尾是到了第几处与那处的理由。 */
+.k-mark-counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.k-mark-counter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.k-mark-counter > svg,
+.k-mark-counter-button svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--k-status-warn-foreground);
+}
+.k-mark-counter-button:hover > span:first-of-type,
+.k-mark-counter-button:focus-visible > span:first-of-type {
+  text-decoration: underline;
+  text-decoration-color: var(--k-status-warn-foreground);
+  text-underline-offset: 0.22em;
+}
+.k-mark-counter-button:focus-visible {
+  outline: 1px solid var(--k-status-warn-borderColor);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.k-mark-counter-at {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.k-mark-counter-reason {
+  /* 理由另起一行，跟上面的字对齐（图标 14px + 间距 6px）：理由长短不一，同一行时换不换行看宽度，对不齐。 */
+  flex-basis: 100%;
+  min-width: 0;
+  padding-inline-start: 20px;
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
 }
 
 /* StatStrip（一排统计格，#2787 数据体检的画像）：格与格之间一道细线，不加框（不变量清单「版式」）；数是标题档、等宽数字。
@@ -895,4 +981,85 @@
 }
 .kc-fresh-card-hint {
   color: var(--ink-300);
+}
+
+/* 带出处的数字卡（SourcedNumberCard）：表格格子的悬停卡。宽度定死不随内容伸缩（换格时卡不忽宽忽窄）；
+   名字左、值右（等宽数字），下面「名：值」两栏，补充的话小一档、淡一档。放在 Popover 的 bare 皮里，材质同菜单。 */
+.kc-numcard-pop {
+  /* 入场用悬停档的时长（120ms）：默认的 gentle（497ms）在悬停卡上太慢，开卡后半秒内下面的数透上来。 */
+  --k-in-dur: var(--dur-hover);
+  width: 360px;
+  max-width: calc(100vw - 16px);
+}
+/* 实色底：Graphite 给所有弹层上玻璃（KatanaUI theme/graphite.css：--glass-bg 是 72% 不透明 + 模糊），
+   压在一表格数字上时下面的数会透出来、跟卡里的字混在一起。这张卡换成表面 token 的实色（浮层面 --k-surface-overlay-background，
+   即 bg-400），去掉模糊；边与阴影照现有浮层（--glass-edge、顶部内高光、--glass-shadow）。选择器多一层类，盖过主题那条（0,3,0）。 */
+:root [data-slot='popover-content'].kc-numcard-pop.k-mat-overlay {
+  border-color: var(--glass-edge, var(--k-overlay-borderColor));
+  background: var(--k-surface-overlay-background);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight, transparent),
+    var(--glass-shadow, var(--k-overlay-shadow));
+}
+.kc-numcard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.kc-numcard-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kc-numcard-name {
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-numcard-value {
+  flex: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-numcard-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 8px;
+  margin: 0;
+}
+.kc-numcard-row {
+  display: contents;
+}
+.kc-numcard-row dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-numcard-row dd {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+}
+.kc-numcard-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: var(--hairline);
+  list-style: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-numcard-foot {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
 }

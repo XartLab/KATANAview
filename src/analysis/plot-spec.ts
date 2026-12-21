@@ -35,7 +35,7 @@ const REJECTED_KEYS: Readonly<Record<string, Problem>> = {
   usermeta: msg`不能写 usermeta`,
   config: msg`不能写 config：外观由主题给`,
   background: msg`不能写 background：背景由主题给`,
-  selection: msg`不支持 selection（交互，#1021 才做）`,
+  selection: msg`不支持 selection`,
   projection: msg`不支持 projection（地图）`,
   loader: msg`不能写加载器`,
 }
@@ -114,7 +114,7 @@ export function checkPlotSpec(spec: unknown, base: string): PlotCheck {
               for (const extra of Object.keys(param))
                 if (!['name', 'value', 'expr'].includes(extra))
                   problems.push(
-                    msg`${at}/${i}/${extra}：参数只许 name、value、expr（不支持 ${sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，#1021 才做` : msg`${extra}`)}）`,
+                    msg`${at}/${i}/${extra}：参数只许 name、value、expr（不支持 ${sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，暂不支持` : msg`${extra}`)}）`,
                   )
           }
         // params 里的 expr 仍要查：继续往下走。

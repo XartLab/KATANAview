@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share event calendar.** A new built-in tool lists lock-up expiries, IPO subscriptions, lottery results and listings, dividend record and ex-dates, earnings report dates and trading halts for this week and next, aligned to Shanghai trading days: an event that falls on a weekend or exchange holiday moves to the next trading day and says so. The week view shows one column per trading day with counts by category and the day's unlocked value; click a day to see its events. The list view groups events by day, puts stocks from your watchlist first, filters by category, and clicking a row links the symbol. Lock-up expiries show their value and share of the float with a small / medium / large tier. The next-day board tile in the post-market page shows tomorrow's events and the pre-market page shows today's."
+time: 2026-12-20T15:00:00Z

@@ -17,6 +17,17 @@ describe('联动组内的短暂通道', () => {
     expect(received).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [] })
   })
 
+  it('下单面板与图表之间的草稿、改单发给同组所有面板（不只同类）', () => {
+    const peers = vi.fn((_from: string, _flag: SyncFlag | null, _across: boolean) => [])
+    const bus = createLinkBus(peers)
+    bus.publish('ticket', { type: 'orderDraftAsk' })
+    bus.publish('chart', { type: 'orderEdit', symbol: 'A', edit: null })
+    expect(peers.mock.calls).toEqual([
+      ['ticket', null, true],
+      ['chart', null, true],
+    ])
+  })
+
   it('宿主要的消息归哪个开关：十字线归「十字线」，可见范围归「时间」，价格范围不归工作区开关管', () => {
     const peers = vi.fn((_from: string, _flag: SyncFlag | null) => [])
     const bus = createLinkBus(peers)
@@ -24,9 +35,9 @@ describe('联动组内的短暂通道', () => {
     bus.publish('a', range)
     bus.publish('a', priceRange)
     expect(peers.mock.calls).toEqual([
-      ['a', 'crosshair'],
-      ['a', 'time'],
-      ['a', null],
+      ['a', 'crosshair', false],
+      ['a', 'time', false],
+      ['a', null, false],
     ])
   })
 

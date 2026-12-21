@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Context2D } from '../kit/paint-protocol'
-import { statsX } from '../kit/stats-chart'
+import type { Context2D } from '../kit/paint/paint-protocol'
+import { statsX } from '../kit/table/stats-chart'
 
 // 市场统计的三条小折线，画在同一块画布上。版式照 OpenMarket 的 Market Stats 截图（2026-10-08 读自其用户指南）：
 // - 最上面 TPS 一条（绿，带一点光晕），下面盘口深度两条（买绿卖红，纵轴按两条线的高低，不从 0 起）、成交流两条（从 0 起）；

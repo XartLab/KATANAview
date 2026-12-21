@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { loadDirectory, useDirectory, useLiveQuotes, useServiceSources } from '../../connections/data-sources'
-import { datasetProvider, knownDataset } from '../../connections/sources'
+import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
+import { loadDirectory, useDirectory, useLiveQuotes, useServiceSources } from '../../connections/sources/data-sources'
+import { datasetProvider, knownDataset } from '../../connections/sources/sources'
 import { usePanelHost } from '../kit/host'
 import {
   datasetOf,
@@ -52,6 +53,7 @@ export function useHotData(selection: HotSelection): HotData {
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const service = useServiceSources()
+  const auto = usePanelRefresh('hot')
   const dataset = datasetOf(selection.market, selection.list)
   const provider = dataset ? datasetProvider(dataset, connections, choices) : null
   const source = provider?.source ?? null
@@ -74,7 +76,7 @@ export function useHotData(selection: HotSelection): HotData {
           if (controller.signal.aborted) return
           const rows = dataset === 'cn.limitUp' ? rowsFromLimitUp(table.rows) : rowsFromSnapshot(table.rows)
           setLoaded({ key, rows, asOf: table.asOf })
-          if (seconds !== null) timer = setTimeout(load, seconds * 1000)
+          if (seconds !== null && auto) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
@@ -87,16 +89,16 @@ export function useHotData(selection: HotSelection): HotData {
       controller.abort()
       clearTimeout(timer)
     }
-    // service：本机服务的数据源清单变了（重连）也重取。
-  }, [dataset, source, key, service])
+    // service：本机服务的数据源清单变了（重连）也重取；auto：自动刷新开关变了重排定时。
+  }, [dataset, source, key, service, auto])
 
   const crypto = selection.market === 'crypto'
   const directory = useDirectory(crypto ? connections : [])
   useEffect(() => {
-    if (!crypto) return
+    if (!crypto || !auto) return
     const timer = setInterval(() => loadDirectory(connections, true), DIRECTORY_MS)
     return () => clearInterval(timer)
-  }, [crypto, connections])
+  }, [crypto, connections, auto])
   // 前几名订阅实时行情，排名用最新的；目录里的是拉那一刻的。
   const base = directory ? rowsFromDirectory(directory.instruments, directory.quotes) : []
   const top = rankHot(selection.list, base, { venues: selection.venues, limit: LIVE_ROWS }).rows.map(

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Notification channels are easier to set up.** Pick Feishu, Discord or Telegram, follow the one-line hint to get the address, and a test message is sent as soon as you save. Panels with no symbol or account now offer a button to pick one."
+time: 2026-12-20T14:10:00Z

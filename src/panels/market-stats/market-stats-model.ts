@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
-import type { BandSides } from '../kit/book-band'
+import type { BandSides } from '../kit/paint/book-band'
 
 // 市场统计（OpenMarket Market Stats，2026-10-08 读自其用户指南与截图）的模型。三段，每段一个读数加一条小折线：
 // - 头部：最新价与 TPS（每秒几笔，最近 10 秒的笔数 ÷ 10，跟磁带的速率一样）；

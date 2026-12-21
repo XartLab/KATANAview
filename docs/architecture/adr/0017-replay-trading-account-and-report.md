@@ -45,13 +45,13 @@
 
 - `回放交易`（目录「量化」组）：开账户表单、暂停着的账户、五个页签（概览、绩效、交易分析、风险比率、交易列表，照 TradingView 帮助中心 Replay Trading 一页）。
 - `下单面板`（目录「终端」组，OpenMarket 的入口、字段照 TradingView）：订单类型、数量、止盈止损，买卖两个按钮，经 `host.execution.place`。
-- 面板读交易状态用 `panels/kit/use-trading.ts`；`PanelHost` 多带 `execution`。面板不写台账的订单与成交，不直连场所。
+- 面板读交易状态用 `panels/kit/order/use-trading.ts`；`PanelHost` 多带 `execution`。面板不写台账的订单与成交，不直连场所。
 - 页签里各放哪些指标、默认初始资金、滑点做法、快捷键 TradingView 帮助中心都没写：**待核对**，没有凭空补；没加快捷键。
 
 ### 图上交易（第二步）
 
 - 图表包只加通用的可画件：价格线的标签条与 ✕、`draggable: 'out'`（从线上往外拖，线不动）、`hitAt`、`setFillMarkers`。图表包不知道「委托」「持仓」。
-- 应用里 `panels/chart/trade-overlay.ts` 是纯函数：台账的委托、持仓、成交 → 线与箭头的计划；`trade-lines.ts` 让图上的线跟计划对上（拖着的线不被刷新顶回去）；
+- 应用里 `panels/chart/trade/trade-overlay.ts` 是纯函数：台账的委托、持仓、成交 → 线与箭头的计划；`order-layer/trade-lines.ts` 让图上的线跟计划对上（拖着的线不被刷新顶回去）；
   `trade-actions.ts` 把图上的动作翻成 Gateway 调用，`trade-menu.ts` 是「+」与右键菜单的项，`TradeOverlay.tsx` 把它们接到图上。
 - 保护单（止盈止损）的备注格式在 `execution/legs.ts`，Gateway 与图上共用它认「这张委托是不是出场单、是止盈还是止损」；拖它们改价走 `setProtection`，别的委托走 `amend`。
 - 图上的买卖条、「+」、委托线、持仓线只在这张图正在回放交易的品种上出现（回放跟着这张图走、回放账户交易的就是这张图的品种）。

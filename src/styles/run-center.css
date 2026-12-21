@@ -6,17 +6,22 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  overflow: auto;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   line-height: 18px;
 }
 .kc-run-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   padding: 8px var(--inset-x);
+  background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
 .kc-run-light {
@@ -67,12 +72,10 @@
 }
 .kc-run-body {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
   padding: 8px var(--inset-x) 12px;
-  overflow: auto;
 }
 .kc-run-title {
   display: flex;
@@ -287,6 +290,12 @@
   font: var(--text-caption) var(--font-mono);
   font-style: normal;
 }
+.kc-run-field-help {
+  margin: 2px 0 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  line-height: 1.35;
+}
 .kc-run-field-error {
   margin: 2px 0 0;
   color: var(--signal-red);
@@ -408,6 +417,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* 跟别的对话框正文同样的内边距（panel.css 的 .kc-tf-form 等）；预览展开后表单会很长，正文自己滚，页脚的保存始终看得到。 */
+  max-height: 70vh;
+  padding: 12px 16px 6px;
+  overflow-y: auto;
 }
 .kc-task-field {
   display: flex;
@@ -431,6 +444,167 @@
 .kc-task-error {
   margin: 0;
   color: var(--ink-100);
+}
+
+/* 报告推送（#2774）：任务表单里的「完成后推送」、运行详情里的推送结果、消息预览。颜色只走 token。 */
+.kc-task-hint {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-task-push {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-task-push legend {
+  margin-bottom: 4px;
+}
+.kc-task-push[aria-invalid] legend {
+  color: var(--k-status-danger-foreground);
+}
+.kc-task-subhead {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-task-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-task-channel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--k-content-primary-foreground);
+}
+.kc-task-channel-meta {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-task-tested {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--k-content-secondary-foreground);
+  list-style: none;
+}
+.kc-task-tested li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.kc-task-tested [data-status='failed'] > span:first-of-type,
+.kc-task-pushes [data-status='failed'] .kc-task-status {
+  color: var(--k-status-danger-foreground);
+}
+.kc-task-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-task-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-task-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--k-content-primary-foreground);
+}
+.kc-task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--k-container-secondary-background);
+}
+.kc-task-card-title {
+  color: var(--k-content-primary-foreground);
+  font-weight: 500;
+}
+.kc-task-card-body {
+  max-height: 220px;
+  margin: 0;
+  overflow: auto;
+  color: var(--k-content-secondary-foreground);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kc-task-raw {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--k-container-secondary-background);
+}
+.kc-task-raw.is-json {
+  font-family: var(--font-mono);
+}
+.kc-task-card-note {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+  color: var(--k-content-tertiary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-task-card-note + .kc-task-card-note {
+  padding-top: 0;
+  border-top: 0;
+}
+.kc-task-item[aria-current='true'] {
+  margin: 0 calc(-1 * var(--inset-x));
+  padding-right: var(--inset-x);
+  padding-left: var(--inset-x);
+  background: var(--k-selectable-background-selected);
+}
+.kc-task-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-200);
+}
+.kc-task-detail-head strong {
+  color: var(--k-content-primary-foreground);
+  font-weight: 500;
+}
+.kc-task-pushes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-task-pushes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-task-pushes-head strong {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-task-push-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* 监控与告警（#1991 M1）：状态条（一块一个连接）、实例表、事件流、告警配置。颜色只走 token。 */
@@ -567,6 +741,47 @@
   align-items: center;
   gap: 6px;
 }
+.kc-mon-add {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kc-mon-head,
+.kc-mon-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kc-mon-secret {
+  display: flex;
+  gap: 6px;
+}
+.kc-mon-secret > :first-child:not(.kc-chan-mark),
+.kc-mon-secret > .kc-chan-mark + * {
+  flex: 1;
+}
+.kc-mon-how {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-mon-how ul {
+  margin: 4px 0 0;
+}
+.kc-mon-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: stretch;
+  color: var(--ink-100);
+}
+.kc-mon-field small,
+.kc-mon-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
 .kc-mon-stop-lists {
   display: flex;
   flex-wrap: wrap;
@@ -607,7 +822,7 @@
   color: var(--signal-red);
 }
 
-/* 监控里的告警与通知渠道设置：开在对话框里，不摆在运行中心正文里（#2355）。 */
+/* 监控里的告警规则（价格提醒、监控规则、静默）：开在对话框里，不摆在运行中心正文里（#2355）；渠道在设置窗的「推送渠道」。 */
 .kc-mon-dialog {
   display: flex;
   flex-direction: column;
@@ -633,4 +848,331 @@
 .kc-run > .kc-suggest .kc-suggest-mark {
   width: 8px;
   margin-right: calc(6px - var(--space-2));
+}
+
+/* 实例的今日盈亏：正涨色、负跌色（同自选的涨跌色）。 */
+.kc-run-pnl {
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-pnl.is-up {
+  color: var(--pnl-up);
+}
+.kc-run-pnl.is-down {
+  color: var(--pnl-down);
+}
+/* 有新成交时笔数闪一下（同自选价格变动的闪，0.8 秒退掉）：告诉人「刚成交了」，不是装饰。 */
+.kc-run-fills {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-fills.is-new {
+  animation: kc-run-fill-new 800ms var(--ease-out);
+}
+@keyframes kc-run-fill-new {
+  from {
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+/* 挂策略的表单（AttachStrategyForm）：头一行策略、品种、实例名，下面参数与额度各一组，紧凑排。 */
+.kc-run-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.kc-run-attach-head {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr;
+  gap: 8px 12px;
+  align-items: start;
+}
+.kc-run-attach > .kc-run-strategy-summary {
+  margin: 0;
+}
+label.kc-run-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-run-attach fieldset.kc-run-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.kc-run-attach legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+/* 刚挂上的实例行进场：从上方轻落、底色带一下强调色后退掉（挂上了的回执，不是装饰）。用 translate，不碰虚拟列表定位用的 transform。 */
+.kc-run-grid [data-new] {
+  animation: kc-run-row-in var(--dur-settle) var(--ease-settle) both;
+}
+@keyframes kc-run-row-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    background: transparent;
+  }
+}
+
+/* 通知渠道：手机设置页式的分组行。品牌色是各家官方的主色，不走主题 token。 */
+.kc-chan-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--bg-500);
+  color: var(--ink-200);
+  font-weight: 600;
+  line-height: 1;
+}
+.kc-chan-mark[data-preset='none'],
+.kc-chan-mark[data-preset='json'] {
+  border: 1px solid var(--line-200);
+}
+.kc-chan-mark[data-preset='feishu'],
+.kc-chan-mark[data-preset='wecom'],
+.kc-chan-mark[data-preset='slack'] {
+  background: #fff;
+}
+.kc-chan-mark[data-preset='dingtalk'] {
+  background: #3296fa;
+  color: #fff;
+}
+.kc-chan-mark[data-preset='discord'] {
+  background: #5865f2;
+  color: #fff;
+}
+.kc-chan-mark[data-preset='telegram'] {
+  background: #26a5e4;
+  color: #fff;
+}
+.kc-chan-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line-100);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.kc-chan-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+}
+.kc-chan-row + .kc-chan-row {
+  border-top: 1px solid var(--line-100);
+}
+.kc-chan-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-chan-text strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-chan-text small {
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-chan-how {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: stretch;
+}
+.kc-chan-how small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-chan-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-chan-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-200);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-chan-pick[aria-pressed='true'] {
+  border-color: var(--line-200);
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-mon-secret {
+  align-items: center;
+}
+
+/* 监控规则、静默的建表单（#2921）：照 iOS 设置的分组行，一个圆角分组、行间细线；能点开的行右边是值和 chevron，选项在行下方，选中的打勾。 */
+.kc-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.kc-form-card {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  overflow: hidden;
+  border-radius: var(--radius-overlay);
+  background: var(--bg-300);
+}
+.kc-form-card > * + * {
+  border-top: 1px solid var(--line-100);
+}
+.kc-pick-head,
+.kc-form-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+}
+.kc-pick-head {
+  cursor: pointer;
+}
+.kc-pick-head:hover,
+.kc-pick-option:hover {
+  background: var(--bg-400);
+}
+.kc-pick-head:focus-visible,
+.kc-pick-option:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.kc-pick-label {
+  flex: none;
+  color: var(--ink-100);
+}
+.kc-pick-value {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pick-chevron {
+  flex: none;
+  color: var(--ink-400);
+  transition: transform 120ms ease-out;
+}
+.kc-pick[data-open='true'] .kc-pick-chevron {
+  transform: rotate(90deg);
+}
+.kc-pick-options {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-pick-item {
+  display: flex;
+  flex-direction: column;
+}
+.kc-pick-section {
+  padding: 8px 12px 2px 24px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-pick-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px 0 24px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-pick-option[aria-checked='true'] {
+  color: var(--ink-100);
+}
+.kc-pick-option-label {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-pick-option small {
+  color: var(--ink-400);
+  font-size: var(--text-caption-size);
+}
+.kc-pick-check {
+  flex: none;
+  color: var(--accent);
+}
+.kc-form-field .k-in {
+  flex: none;
+  width: 96px;
+  margin-left: auto;
+  text-align: right;
+}
+.kc-form-field.is-wide .k-in {
+  flex: 1;
+  width: auto;
+  text-align: left;
+}
+.kc-form-unit {
+  flex: none;
+  min-width: 24px;
+  color: var(--ink-300);
+}
+.kc-form-reason {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--signal-red);
+  font-size: var(--text-caption-size);
+}
+.kc-form-card > .kc-form-reason {
+  border-top: 0;
+}
+.kc-form-foot {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
 }

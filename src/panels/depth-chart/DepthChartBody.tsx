@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useState } from 'react'
-import { canvasFont } from '../kit/canvas-font'
-import { priceDecimals } from '../kit/grouping'
-import { missingReason } from '../kit/missing-reason'
-import { PaintSurface } from '../kit/PaintSurface'
+import { canvasFont } from '../kit/paint/canvas-font'
+import { priceDecimals } from '../kit/toolbar/grouping'
+import { missingReason } from '../kit/market/missing-reason'
+import { PaintSurface } from '../kit/paint/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { formatQuantity } from '@katana-ui/react/quant'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { readDepthPalette } from './depth-chart-draw'
 import { DEPTH_CHART_PAINTER, type DepthChartStatus, type DepthChartView } from './depth-chart-painter'
@@ -32,7 +34,7 @@ export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供实时订单簿`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供实时订单簿`} actions={<ChangeSymbolButton ctx={ctx} />}>
         <p>{t`深度曲线要实时订单簿。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
@@ -43,7 +45,7 @@ export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
       key={symbol}
       source={source.id}
       symbol={symbol}
-      decimals={priceDecimals(instrument.tickSize, instrument.precision, 1)}
+      decimals={priceDecimals(instrument.tickSize, pricePrecision(instrument), 1)}
     />
   )
 }

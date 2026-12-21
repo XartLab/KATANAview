@@ -4,9 +4,13 @@ import { createReplayRegistry } from './clock.ts'
 import {
   engineFresh,
   engineSnapshotSchema,
+  plainDecimal,
   ENGINE_STALE_MS,
   ENGINE_STOP_REASON_MAX,
+  checkCreate,
   checkSetParams,
+  engineAckSchema,
+  engineCatalogFrameSchema,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   type EngineHost,
@@ -51,9 +55,14 @@ function setup(role: Role, engine?: EngineHost) {
   return { frames, open }
 }
 
-const noInstance: Pick<EngineHost, 'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked'> = {
+const noInstance: Pick<
+  EngineHost,
+  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+> = {
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+  catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
   instance: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
@@ -366,7 +375,20 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
         symbols: ['BTC-USDT-SWAP.OKX'],
         params: { risk: '30', entry_period: 20 },
         state: 'paused',
+        fillsToday: null,
+        pnlToday: null,
       },
+    ])
+    const today = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      instances: [{ ...INSTANCE_FRAME.instances[0], fills_today: 3, pnl_today: '-1.5' }],
+      instruments: [
+        { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', price_increment: '0.1', size_increment: '0.01' },
+      ],
+    })
+    expect([today.instances[0]?.fillsToday, today.instances[0]?.pnlToday]).toEqual([3, '-1.5'])
+    expect(today.instruments).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', priceIncrement: '0.1', sizeIncrement: '0.01' },
     ])
     for (const state of ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error'])
       expect(
@@ -393,16 +415,16 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
 })
 
 describe('实例的 op', () => {
-  it('五个 op 只给 ui；每个都是 request', () => {
+  it('六个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys(ENGINE_INSTANCE_OPS).concat('engine.instance.setParams') as (keyof typeof ENGINE_OPS)[]
-    expect(ops).toHaveLength(5)
+    expect(ops).toHaveLength(6)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
       expect(ENGINE_OPS[op].roles).toEqual(['ui'])
     }
     const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(5).fill('forbidden'))
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(6).fill('forbidden'))
   })
 
   it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
@@ -413,6 +435,8 @@ describe('实例的 op', () => {
       setParams: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+      catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+      create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => {},
       instance: async (...args) => {
         calls.push(args)
@@ -533,5 +557,193 @@ describe('checkSetParams', () => {
       message: 'entry_period: must be <= 200',
     })
     expect(checkSetParams(snapshot('paused'), 'i-1', { leverage: 3 })).toMatchObject({ error: 'invalid_params' })
+  })
+})
+
+describe('引擎的指数写法换成普通十进制', () => {
+  it.each([
+    ['1E+2', '100'],
+    ['4.572E+4', '45720'],
+    ['1.5E+3', '1500'],
+    ['-2.5E-3', '-0.0025'],
+    ['1.23E+1', '12.3'],
+    ['0E-8', '0'],
+    ['-0E+2', '0'],
+    ['12.30', '12.30'],
+    ['abc', 'abc'],
+  ])('%s → %s', (text, plain) => expect(plainDecimal(text)).toBe(plain))
+
+  it('快照里的数到界面前已经是普通写法', () => {
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      account: { account_id: 'A', balances: [{ currency: 'USDT', total: '1E+4', free: '9.9E+3', locked: '1E+2' }] },
+    })
+    expect(parsed.account.balances[0]).toMatchObject({ total: '10000', free: '9900', locked: '100' })
+  })
+})
+
+// 挂策略（k-atana attach.py 的 catalog 帧、instance.create）：样子取自 k-atana contracts/engine-bridge/examples/catalog.json（删减）
+const CATALOG_FRAME = {
+  v: 2,
+  type: 'catalog',
+  strategies: [
+    {
+      id: 'trend_donchian',
+      name: '唐奇安突破趋势跟随',
+      version: '1.0.53',
+      status: 'research',
+      markets: ['crypto'],
+      summary: 'breakout',
+      params_schema: {
+        type: 'object',
+        properties: {
+          instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX', description: 'Nautilus 写法' },
+          risk: { type: 'string', default: '30', description: '每笔打到初始止损亏多少 (计价币)' },
+          entry_period: { type: 'integer', default: 20, description: '突破前多少根的最高/最低' },
+          sides: { type: 'string', default: 'both', enum: ['both', 'long'] },
+        },
+      },
+      instrument_param: 'instrument_id',
+      attachable: true,
+    },
+    {
+      id: 'funding_arb',
+      name: '资金费套利',
+      version: '1.0.48',
+      status: 'research',
+      markets: ['crypto'],
+      summary: 'arb',
+      params_schema: { type: 'object', properties: { spot_id: { type: 'string', default: 'BTC-USDT.OKX' } } },
+      instrument_param: null,
+      attachable: true,
+    },
+    {
+      id: 'gold_tsmom',
+      name: '黄金 ETF',
+      version: '1.0.45',
+      status: 'research',
+      markets: ['ashare'],
+      summary: 'gold',
+      params_schema: { type: 'object', properties: {} },
+      instrument_param: 'instrument_id',
+      attachable: false,
+      reason: '策略 gold_tsmom 的市场是 ashare, 这个节点 (sandbox) 只挂 crypto',
+    },
+  ],
+  venues: [
+    {
+      account: 'OKX-SANDBOX-001',
+      exec: 'sandbox',
+      venue: 'OKX',
+      market: 'crypto',
+      instruments: ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX'],
+    },
+  ],
+}
+
+describe('挂策略', () => {
+  const catalog = engineCatalogFrameSchema.parse(CATALOG_FRAME)
+
+  it('catalog 帧换成驼峰；参数 schema 带说明与可选值；挂不了的带原因', () => {
+    expect(catalog.strategies[0]).toMatchObject({
+      id: 'trend_donchian',
+      instrumentParam: 'instrument_id',
+      attachable: true,
+      reason: null,
+    })
+    expect(catalog.strategies[0]!.paramsSchema.properties.sides).toEqual({
+      type: 'string',
+      default: 'both',
+      enum: ['both', 'long'],
+    })
+    expect(catalog.strategies[2]!.reason).toContain('ashare')
+    expect(engineCatalogFrameSchema.safeParse({ ...CATALOG_FRAME, venues: [{ account: 'x' }] }).success).toBe(false)
+  })
+
+  const base = {
+    catalogId: 'trend_donchian',
+    name: 'td_btc',
+    instrument: 'BTC-USDT-SWAP.OKX',
+    params: { risk: '10', entry_period: 5 },
+  }
+
+  it('合规的过；品种参数在单独一栏，参数里再写一遍不算错', () => {
+    expect(checkCreate(catalog, base)).toBeNull()
+    expect(checkCreate(catalog, { ...base, params: { ...base.params, instrument_id: 'x' } })).toBeNull()
+    expect(
+      checkCreate(catalog, { catalogId: 'funding_arb', name: 'fa', params: { spot_id: 'ETH-USDT.OKX' } }),
+    ).toBeNull()
+  })
+
+  it('按字段说哪里不对：实例名、品种、账户、参数类型与可选值、不认识的键', () => {
+    expect(
+      checkCreate(catalog, {
+        ...base,
+        name: 'bad name',
+        instrument: 'SOL-USDT-SWAP.OKX',
+        account: 'OKX-001',
+        params: { risk: 10, sides: 'short', nope: 1 },
+      }),
+    ).toEqual({
+      name: expect.any(String),
+      instrument: expect.stringContaining('not tradable'),
+      account: expect.stringContaining('OKX-SANDBOX-001'),
+      risk: 'must be a string',
+      sides: expect.stringContaining('one of'),
+      nope: 'unknown parameter',
+    })
+    expect(checkCreate(catalog, { ...base, instrument: undefined })).toEqual({ instrument: 'pick an instrument' })
+    expect(
+      checkCreate(catalog, { catalogId: 'funding_arb', name: 'fa', instrument: 'BTC-USDT-SWAP.OKX', params: {} }),
+    ).toMatchObject({ instrument: expect.stringContaining('parameters') })
+  })
+
+  it('挂不了的策略、库里没有的策略整单拒', () => {
+    expect(checkCreate(catalog, { ...base, catalogId: 'gold_tsmom' })).toEqual({
+      catalogId: expect.stringContaining('ashare'),
+    })
+    expect(checkCreate(catalog, { ...base, catalogId: 'nope' })).toMatchObject({ catalogId: expect.any(String) })
+  })
+
+  it('回执：instance.create 带新实例编号，instance.remove 照实例指令', () => {
+    expect(
+      engineAckSchema.parse({
+        v: 2,
+        type: 'ack',
+        cmd: 'instance.create',
+        id: 'td_btc',
+        ok: true,
+        instance: 'Trend-td_btc',
+      }),
+    ).toMatchObject({ instance: 'Trend-td_btc' })
+    expect(
+      engineAckSchema.safeParse({ v: 2, type: 'ack', cmd: 'instance.remove', id: 'Trend-x', ok: true }).success,
+    ).toBe(true)
+  })
+
+  it('op：catalog 与 create 只给 ui；ui 的 create 校验形状后原样交给宿主', async () => {
+    const calls: unknown[] = []
+    const host: EngineHost = {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      catalog: async () => ({ ok: true, catalog }),
+      create: async (input) => {
+        calls.push(input)
+        return { ok: true, id: 'Trend-td_btc' }
+      },
+    }
+    const agent = setup('agent', host)
+    agent.open('a', 'engine.catalog')
+    agent.open('b', 'engine.instance.create', base)
+    expect(agent.frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(['forbidden', 'forbidden'])
+    const ui = setup('ui', host)
+    ui.open('c', 'engine.instance.create', base)
+    ui.open('d', 'engine.instance.create', { ...base, name: 'has space' })
+    ui.open('e', 'engine.catalog')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(calls).toEqual([base])
+    expect(ui.frames.some((frame) => frame.type === 'error' && frame.id === 'd')).toBe(true)
+    expect(ui.frames.some((frame) => frame.type === 'data' && frame.id === 'e')).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 产品自己的信息：版本号、构建类型、仓库地址与文档外链。主菜单的版本块与关于窗口共用。
+// 产品自己的信息：版本号、构建类型、仓库地址与文档外链。主菜单的版本块与「设置 › 关于」共用。
 import { msg } from '@lingui/core/macro'
 
 /** 根 package.json 的 version，构建时注入（vite.config.ts 的 define）。 */
@@ -10,7 +10,9 @@ export const APP_BUILD = import.meta.env.DEV ? msg`开发` : msg`正式`
 
 export const APP_COPYRIGHT = '© 2026 KATANAview contributors'
 
-const REPO = 'https://github.com/XartLab/KatanaConsole'
+/** 仓库现在的名字（GitHub 仓库页 2026-12-20 读）；检查更新读它的 Releases（settings/update-check.ts）。 */
+export const REPO_SLUG = 'XartLab/KATANAview'
+const REPO = `https://github.com/${REPO_SLUG}`
 
 // 外链都是 https：网页版在新标签里打开；桌面版的 setWindowOpenHandler 把 https 链接交给系统浏览器（packages/desktop/src/window-policy.ts，决策记录 0020）。
 export const SOURCE_URL = REPO

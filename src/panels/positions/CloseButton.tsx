@@ -6,7 +6,7 @@ import { useCloseControls } from './close-context'
 import type { BookRow } from '../ledger-tables/position-book'
 
 // 行尾的保护与平仓按钮（照 TradingView 仓位页行尾的 ✎ 与关闭钮 ✕）。✎ 打开保护仓位框（#1732 F3，只有叶行有）；
-// ✕ 悬停写「平仓」，点它走确认（设置 › 交易 › 一键交易打开后直接平）。
+// ✕ 悬停写「平仓」，点它：名义价值超过确认门槛才弹确认，门槛空着直接平。
 // 点不了时仍是按钮（aria-disabled），悬停说为什么，不拦点击冒泡到整行（点按钮不应换图）。
 
 export function CloseButton({ row }: { row: BookRow }) {

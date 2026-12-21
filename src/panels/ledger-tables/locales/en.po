@@ -21,6 +21,11 @@ msgctxt "tooltip"
 msgid " 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。"
 msgstr " The ledger already has records: a whole-ledger import only goes into an empty ledger; to overwrite, export first, then reset."
 
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "—"
+msgstr "—"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "，"
 msgstr ", "
@@ -419,6 +424,10 @@ msgstr "The exchange cannot add take profit or stop loss to an existing position
 msgid "交易所确认收到"
 msgstr "Exchange acknowledged"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "交易账户"
+msgstr "Trading account"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "人在界面上下的单"
 msgstr "Order placed by a person in the UI"
@@ -492,6 +501,10 @@ msgstr "e.g. BTCUSDT-PERP.BINANCE"
 msgid "例：币安主账户"
 msgstr "e.g. Binance main account"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "保证金余量"
+msgstr "Margin buffer"
+
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "先导出"
 msgstr "Export first"
@@ -513,6 +526,11 @@ msgstr "Booked {0} fills, {qty} in total"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "全屏"
 msgstr "Full screen"
+
+#. placeholder {0}: rows.length
+#: src/panels/ledger-tables/StrategyBar.tsx
+msgid "全部 {0}"
+msgstr "All {0}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "全部成交"
@@ -643,12 +661,21 @@ msgctxt "status"
 msgid "加载"
 msgstr "Loading"
 
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "助手"
+msgstr "Assistant"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "Sell"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "占用保证金"
+msgstr "Margin used"
 
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/ledger-tables/round-columns.ts
@@ -714,6 +741,10 @@ msgstr "Reduce only"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "只读"
 msgstr "Read-only"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用资金"
+msgstr "Available funds"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -946,9 +977,10 @@ msgstr "Note: {0}"
 msgid "复盘"
 msgstr "Review"
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgid "外部下单"
-msgstr "External orders"
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "外部"
+msgstr "External"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "外部下单：交易所里别处下的单"
@@ -1088,6 +1120,10 @@ msgstr "Imported"
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "已导出：{0}（共 {1, plural, other {# 条}}）"
 msgstr "Exported: {0} ({1, plural, one {# item} other {# items}} in total)"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "已平盈亏"
+msgstr "Closed P&L"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -1289,6 +1325,10 @@ msgstr "Fills"
 msgid "成交价"
 msgstr "Fill price"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "成交均价"
+msgstr "Avg fill price"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交时间"
 msgstr "Fill time"
@@ -1296,6 +1336,11 @@ msgstr "Fill time"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交量"
 msgstr "Volume"
+
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "手动"
+msgstr "Manual"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "手动录入"
@@ -1438,6 +1483,10 @@ msgstr "Close the positions below at market."
 msgctxt "tooltip"
 msgid "按平仓先后，连着亏的回合最多几个（平局断开）"
 msgstr ""
+
+#: src/panels/ledger-tables/StrategyBar.tsx
+msgid "按策略筛选"
+msgstr "Filter by strategy"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "换一个文件…"
@@ -1677,9 +1726,14 @@ msgstr "Unassigned"
 msgid "本品种持有"
 msgstr "Buy and hold"
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgid "来源"
-msgstr "Source"
+#: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
+msgid "本机服务没装模拟盘场所，现在不能下单"
+msgstr "The local service has no paper venue, so orders can't be placed now"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "权益"
+msgstr "Equity"
 
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
@@ -1728,6 +1782,11 @@ msgstr "Stop"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "Stop limit"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+msgstr "Which price take-profit, stop-loss and stop orders trigger on; — when not applicable"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
@@ -1830,6 +1889,10 @@ msgstr "The browser is blocking storage (private window, etc.): changes exist on
 msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 msgstr "The browser is blocking storage (private window, etc.): records exist only while this page stays open. Export the whole ledger to keep them."
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "浮动盈亏"
+msgstr "Unrealized P&L"
+
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
 #: src/panels/ledger-tables/ledger-view.ts
@@ -1926,7 +1989,15 @@ msgstr "Window end"
 msgid "窗口起点"
 msgstr "Window start"
 
+#: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/StrategyBar.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "策略"
+msgstr "Strategy"
+
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
 msgid "策略"
 msgstr "Strategy"
 
@@ -2030,6 +2101,10 @@ msgstr "Positions to close"
 msgid "解析出"
 msgstr "Parsed"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "触发价类型"
+msgstr "Trigger price type"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"
 msgstr "Quote currency"
@@ -2091,6 +2166,10 @@ msgstr "Account currency"
 msgctxt "tooltip"
 msgid "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
 msgstr ""
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "账户读数"
+msgstr "Account summary"
 
 #: src/panels/ledger-tables/AccountBadge.tsx
 msgctxt "tooltip"
@@ -2162,11 +2241,11 @@ msgstr ""
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "还没有账户"
-msgstr ""
+msgstr "No accounts yet"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
-msgstr "No trading account connected"
+msgstr ""
 
 #. placeholder {0}: money.rounds
 #: src/panels/ledger-tables/RoundsTable.tsx
@@ -2215,6 +2294,7 @@ msgstr "Entry time"
 msgid "进度（已成 / 目标）"
 msgstr "Progress (filled / target)"
 
+#: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"

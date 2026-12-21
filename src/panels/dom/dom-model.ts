@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
-import { askBucket, bidBucket, groupSide } from '../kit/grouping'
+import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import type { MineCell } from './dom-orders'
 
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。

@@ -2,7 +2,8 @@
 // 模拟盘（#1108）在服务一侧的接线：实时行情（逐笔，没有逐笔的品种用实时行情的最新价合成）与 A 股规则。撮合在执行包（复用回放场所的 matching），
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
-import { limitPrices, rulesFor, sellableQty } from '@katanaview/market/rules'
+import { sellableOfTrades } from '@katanaview/ledger'
+import { limitPrices, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
 import { kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
@@ -66,7 +67,7 @@ export function createPaper(
 
   const rules: PaperRules = {
     market: (instrument) => (ashareInstrument(instrument) ? 'ashare' : knows(instrument) ? 'crypto' : null),
-    ashare: ({ instrument, now, held, buys, reserved }) => {
+    ashare: ({ instrument, now, held, fills, pendingSells }) => {
       const info = ashareInstrument(instrument)
       if (!info)
         return {
@@ -89,14 +90,18 @@ export function createPaper(
           },
         }
       const limits = limitsOf(instrument, now)
-      const available = sellableQty(info, now, held, buys) ?? held
+      // 可卖：T+1 批次与挂卖占用由台账包的 sellableOfTrades 算，仓位表读同一个函数；规则表没有交收口径时等于持仓减挂单
+      const basis = settlementBasis(info, now)
+      const sellable = basis
+        ? Number(sellableOfTrades(fills, pendingSells, basis).sellable)
+        : held - pendingSells.reduce((sum, qty) => sum + Number(qty), 0)
       const context = ashareContextOf({
         ref: instrument,
         now,
         // 没有涨跌幅限制（新股上市前几天）：价格上下界放开
         limits: limits ? { up: String(limits.up), down: String(limits.down) } : { up: '1000000000', down: '0' },
         held,
-        sellable: Math.max(0, available - reserved),
+        sellable: Math.max(0, sellable),
       })
       return context
         ? { ok: true, context }

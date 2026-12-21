@@ -14,6 +14,7 @@ import {
 import { isPackToolKey, missingToolProblem, packToolByKey, parsePackToolKey } from './pack-tools'
 import { ashareTools, ashareWaitingTools } from './ashare-tools'
 import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
+import { MONITOR_TOOL } from './monitor-feed'
 import { WEB_PAGE_TOOL } from './web-page'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
@@ -35,6 +36,8 @@ export type BuiltInTool = {
   brief?: BriefModule
   /** 看板的「网页」格（#2746，决策记录 0040 的修订）：看板里画专门的格子体，不取数，不进工具下拉。 */
   web?: true
+  /** 看板的「监控通知」格：画专门的格子体，读告警镜像与收件箱、不走数据集，不进工具下拉。 */
+  monitor?: true
 }
 
 /**
@@ -864,6 +867,33 @@ const WEB_PAGE_BUILT_IN: BuiltInTool = {
   web: true,
 }
 
+// 看板的「监控通知」格（TSP D12）：格子体在 panels/analysis/MonitorTile，单放进分析组件面板时只画一句说明。
+const monitorDefinition = perLocale((): AnalysisDefinition => ({
+  title: t`监控通知`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['what'] },
+    {
+      id: 'what',
+      component: 'Text',
+      variant: 'note',
+      text: t`监控通知格只在看板里用：编辑布局，在组件库里添加「监控通知」。`,
+    },
+  ],
+}))
+const MONITOR_BUILT_IN: BuiltInTool = {
+  id: MONITOR_TOOL,
+  get name() {
+    return t`监控通知`
+  },
+  get description() {
+    return t`今天的价格告警触发与 A 股异动（涨停、炸板、回封、拉升、板块异动），同票同类合并计次，按类型筛，点一行联动品种`
+  },
+  get definition() {
+    return monitorDefinition()
+  },
+  monitor: true,
+}
+
 /** 稿件格的名字（对话里的稿件卡写「放进了哪一格」）。 */
 export const briefToolName = (module: BriefModule): string => BRIEF_INFO[module].name()
 
@@ -943,6 +973,7 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   ...ashareTools,
   ...BRIEF_BUILT_INS,
   WEB_PAGE_BUILT_IN,
+  MONITOR_BUILT_IN,
   // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
   ...ashareWaitingTools,
 ]

@@ -6,9 +6,12 @@
   跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
   不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
-  **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（100，`scripts/quick-related.mjs`）个的枢纽文件
+  **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（80，`scripts/quick-related.mjs`）个的枢纽文件
   （经 `export *` 总出口导出的文件会让 `vitest related` 退化成近全量，2026-11-21 实测 `packages/market/src/wire/dataset.ts` 是 340 个、494 s）只跑同目录与同名的测试，汇总标「部分（超预算）」，并打印被削的枢纽文件；
   其余改动文件照旧全跑相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 不设预算。
+  **慢测试不跑（2026-12-20）**：`scripts/quick-slow-tests.json` 列着单文件 5 s 以上的测试（全量按文件计时得出，多是带真实等待的 service 集成测试）；
+  只有改到它自己、或同目录、同名的源文件时快门禁才跑它，其余跳过，汇总标「部分（跳过慢测试 N 个）」，留给全量与 `merge:batch`。`TEST_QUICK_SLOW=include` 把它们放回来。
+  汇总末尾打印总耗时，超过一分钟会点名（不拦推送）。新出现的慢测试（全量里单文件超过 5 s）补进清单。
   **不许假绿（#2294）**：改动的测试文件不论预算都跑；改动的测试文件在列举里认不出它自己算失败（列举坏了，原来 Windows 上的反斜杠路径就是这样一个都对不上、报「跳过」）；
   列不出相关测试算失败（不再退回 `vitest related --passWithNoTests`）；基准找不到、git 出错直接停（不再退回只看未提交的改动）；
   没有单测引到的改动文件会点名列出。文件多时按命令行长度分批（Windows 经 `vp.cmd` 走 cmd.exe，上限 8191 字符）。
@@ -22,7 +25,7 @@
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
 - **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据，前端也没有内置的模拟行情（#324 PR5 删了进程内那套）。
   纯逻辑的单测直接调 `@katanaview/market/sim` 的纯函数（`createSimFeed`、`loadSimDirectory`，时钟可注入）；
-  要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
+  要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/service/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
   数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
   不要再起一套进程内的假 Datafeed。冒烟集一律经本机服务的测试车道收行情（下面「浏览器测试：只留冒烟集」）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
@@ -73,7 +76,7 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 - 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
 - 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 4 个 worker（`E2E_WORKERS` 可覆盖，起始值，#2366）、失败重试 1 次（重试后过的在报告里标 flaky）。
 - `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
-- 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）留着没删：它不再有浏览器测试，但出截图时可以用它单独打开一个面板。要不要删另议。
+- 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）不再有浏览器测试，留着给出截图和[组件工作台](component-workbench.md)单独打开一个面板。
 - **不用固定等待（#1858）。** 不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等状态用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`。
   没有状态可等的才保留，并在上一行写 `// browser-practice-allow fixed-wait: <理由>`。
 
@@ -271,3 +274,12 @@ BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --s
 - 结果写到 `scripts/bench/results/<日期>-<名字>.json`。同一档两次跑的 p95 能差一个档位（12 面板 DPR 1：33 对 50 ms），只跑一次的数字当量级读。
 - `--calls` 用精确覆盖率数调用次数，会拖慢执行：只看次数，耗时看 `--profile` 那一轮；两轮的次数 ÷ 耗时才是每次多少毫秒。
 - profile 与覆盖率里的行号是开发服务器转换后的行号（类型、导入被剥掉），跟源码行号对不上，结果里的 `snippets` 留了转换后那一行的开头用来认。
+
+## 首屏体积
+
+`pnpm build` 之后跑 `pnpm lint:first-screen`：把 `dist/index.html` 静态引的全部 js 与 css 压缩后加起来，和 `scripts/first-screen-budget.json` 的上限比，超了就红，并列出最大的 5 个文件。上限的依据写在那个文件里；目标是 1 MB 以内，每降一步收紧一步。新面板的主体用 `lazyBody`，对话框用 `lazyDialog`（`src/panels/kit/lazy-body.ts`），大依赖用 `import()`，别在 `spec.tsx` 里静态引。这一项不在 `test:quick` 里（要先构建）。
+
+## 形式化规格（TLA+）
+
+`specs/<名字>/` 放 TLA+ 规格，`pnpm lint:specs` 用 `tla-ts`（不要 Java）跑，一秒内出结果，已并进 `pnpm test`。每份规格两个配置：`<名字>.ok.cfg` 必须无错；`<名字>.bad.cfg` 去掉守卫，必须找到反例，证明检查器看得见那个已知的坑。规格和代码靠一条测试对齐（`scripts/order-reports-spec.test.ts`：状态集合、终态判定），代码里的枚举变了这条会红。现有一份：`order-reports`，交易所回报乱序到达时台账里订单状态与成交量只许往前走（`state-machines.md` T3；守卫在 `packages/execution/src/venue-reports.ts`）。只给关系到钱的状态机写规格，界面不写。
+

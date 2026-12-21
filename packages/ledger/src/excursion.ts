@@ -2,6 +2,7 @@
 import { canon, dec, parseDec, ZERO, type Dec } from './num.ts'
 import type { SpecIn } from './pairing.ts'
 import type { Trip } from './trips.ts'
+import { at } from './at.ts'
 
 // MAE / MFE：一笔交易持仓期间的最大浮亏、最大浮盈（#390，决策记录 0027）。纯函数，行情由调用方给，这一层不拿行情。
 //
@@ -120,7 +121,7 @@ export function tripExcursion(
   if (!covered) return null
 
   for (const [index, step] of trip.steps.entries())
-    see(valueAt(states[index], dec(step.price)), dec(step.price), step.time)
+    see(valueAt(at(states, index), dec(step.price)), dec(step.price), step.time)
 
   const { low: lowest, high: highest } = extreme
   if (!lowest || !highest) return null

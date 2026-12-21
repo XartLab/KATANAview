@@ -4,7 +4,7 @@ import { candleShapes } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { DataSource } from '../../connections/source-types'
+import type { DataSource } from '../../connections/sources/source-types'
 import { MiniIntraday } from '../../ui/MiniIntraday'
 import { barsUpTo, CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, dayEnd, intradayShape } from '../rps-card'
 

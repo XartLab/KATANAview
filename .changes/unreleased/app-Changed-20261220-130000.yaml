@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Shorter, plainer hints in settings and tables.** Long explanations and references to other products were removed from chart, tape, backtest and A-share panels; the full definitions of the A-share tables moved into the user docs."
+time: 2026-12-20T13:00:00Z

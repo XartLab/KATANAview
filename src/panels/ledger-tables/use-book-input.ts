@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
+import { useEffect, useMemo, useState } from 'react'
+import { useDirectory } from '../../connections/sources/data-sources'
 import type { Ledger, BookInput } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
-import { readRecentBuys, sellableOf } from './book-sellable'
-import { readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
+import { readFills, sellableOf } from './book-sellable'
+import { positionStrategies, readIntentStrategies, ownersByOrder } from './attribution'
+import { readAccounts, readLiveOrders, readOrders, readPositions, readSpecs } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
 
 // 仓位簿的输入（台账里的持仓、在途委托、账户、品种规格，加行情与品种目录）。仓位簿与再平衡台（#337）都从这里取，
@@ -17,7 +18,14 @@ const readBundle = (ledger: Ledger) => ({
   positions: readPositions(ledger),
   specs: readSpecs(ledger),
   liveOrders: readLiveOrders(ledger),
+  strategyOf: strategyOfPositions(ledger),
 })
+
+// 仓位的「策略」视角：这个账户这个品种上最近一张策略单的实例
+function strategyOfPositions(ledger: Ledger) {
+  const orders = readOrders(ledger)
+  return positionStrategies(orders, ownersByOrder(orders, readIntentStrategies(ledger)))
+}
 
 const SEP = '\u0000'
 
@@ -31,7 +39,7 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
     return () => clearInterval(timer)
   }, [])
   const bundle = useLedgerRead(readBundle)
-  const buys = useLedgerRead(useCallback((ledger: Ledger) => readRecentBuys(ledger, now), [now]))
+  const fills = useLedgerRead(readFills)
   const extraKey = extra.join(SEP)
   const instruments = useMemo(
     () => [
@@ -57,9 +65,9 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
       classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
       // 价格位数：品种目录的精度优先，没有取台账里最小价位
       pricePlaces: (instrument) => places(instrument).price,
-      // 可卖（T+1）：规则跟着品种目录里的品种走，目录没连上就等于持仓
-      sellable: sellableOf(buys, (ref) => directory?.byRef.get(ref), now),
+      // 可卖（T+1 与挂单占用）：规则跟着品种目录里的品种走，目录没连上就等于持仓
+      sellable: sellableOf(fills, bundle.liveOrders, (ref) => directory?.byRef.get(ref), now),
     }),
-    [bundle, prices, ownQuote, directory, places, buys, now],
+    [bundle, prices, ownQuote, directory, places, fills, now],
   )
 }

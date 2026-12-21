@@ -53,8 +53,8 @@ msgstr "不支持"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "不累计时，量在范围里的单笔成交加底色（ATAS 的 Separated Prints Filter）；0 关掉；按数量单位（美元或币）"
-msgstr "不累计时，量在范围里的单笔成交加底色（ATAS 的 Separated Prints Filter）；0 关掉；按数量单位（美元或币）"
+msgid "不累计时，量在范围里的单笔成交加底色；0 关掉；按数量单位（美元或币）"
+msgstr "不累计时，量在范围里的单笔成交加底色；0 关掉；按数量单位（美元或币）"
 
 #: src/panels/tape/spec.tsx
 msgid "不认识的图层"
@@ -70,8 +70,8 @@ msgstr "主动买 {percent}%"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
-msgstr "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
+msgid "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤"
+msgstr "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -80,13 +80,13 @@ msgstr "主动买的价格与强度条；留空用主题的涨色"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "主动买量、主动卖量按这个半衰期衰减（ATAS 的 Strength Filter；照 ATAS Market Pressure 公开的做法）"
-msgstr "主动买量、主动卖量按这个半衰期衰减（ATAS 的 Strength Filter；照 ATAS Market Pressure 公开的做法）"
+msgid "主动买量、主动卖量按这个半衰期衰减"
+msgstr "主动买量、主动卖量按这个半衰期衰减"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
-msgstr "主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
+msgid "主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤"
+msgstr "主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -105,8 +105,8 @@ msgstr "买一"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的"
-msgstr "买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的"
+msgid "买一、卖一、挂单量列用成交前的；默认是成交后的"
+msgstr "买一、卖一、挂单量列用成交前的；默认是成交后的"
 
 #: src/panels/tape/tape-hints.ts
 msgctxt "tooltip"
@@ -194,8 +194,8 @@ msgstr "只显示金额不低于这个数的成交；「鲸鱼」预设是 $200K
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大（ATAS 的 Show Cumulative Ticks）"
-msgstr "同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大（ATAS 的 Show Cumulative Ticks）"
+msgid "同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大"
+msgstr "同一毫秒、同一方向、连续的几笔合成一笔，看出原来那一单有多大"
 
 #: src/panels/tape/spec.tsx
 msgid "启用这条提醒"
@@ -233,8 +233,8 @@ msgstr "成交"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示"
-msgstr "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示"
+msgid "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色；数据源没有订单簿时不显示"
+msgstr "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色；数据源没有订单簿时不显示"
 
 #: src/panels/tape/TapeBody.tsx
 msgctxt "tooltip"
@@ -253,8 +253,8 @@ msgstr "成交额：这一笔的金额 = 价格 × 数量，单位 {unit}。最�
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "打在价差里的成交的价格（ATAS 的 Between Color）；留空用主题色"
-msgstr "打在价差里的成交的价格（ATAS 的 Between Color）；留空用主题色"
+msgid "打在价差里的成交的价格；留空用主题色"
+msgstr "打在价差里的成交的价格；留空用主题色"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -455,23 +455,23 @@ msgstr "配色"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色（ATAS 的 Tape Speed Filter 速率指示）"
-msgstr "顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色（ATAS 的 Tape Speed Filter 速率指示）"
+msgid "顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色"
+msgstr "顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "顶上那一行显示主动买占多少（ATAS 的 Buy/Sell Strength）"
-msgstr "顶上那一行显示主动买占多少（ATAS 的 Buy/Sell Strength）"
+msgid "顶上那一行显示主动买占多少"
+msgstr "顶上那一行显示主动买占多少"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "顶上那一行的笔/秒按最近几秒算（ATAS 的 Tape Speed Filter）"
-msgstr "顶上那一行的笔/秒按最近几秒算（ATAS 的 Tape Speed Filter）"
+msgid "顶上那一行的笔/秒按最近几秒算"
+msgstr "顶上那一行的笔/秒按最近几秒算"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
-msgid "高于卖一、低于买一的成交（扫穿）的价格（ATAS 的 Above Ask and Below Bid）；留空用主题色"
-msgstr "高于卖一、低于买一的成交（扫穿）的价格（ATAS 的 Above Ask and Below Bid）；留空用主题色"
+msgid "高于卖一、低于买一的成交（扫穿）的价格；留空用主题色"
+msgstr "高于卖一、低于买一的成交（扫穿）的价格；留空用主题色"
 
 #: src/panels/tape/spec.tsx
 msgid "鲸鱼 ≥ $200K"

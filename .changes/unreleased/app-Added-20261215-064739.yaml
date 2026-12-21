@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Script screener basic filters.** Daily scans now show 5-day and 20-day change, limit-up streak, turnover rate, volume ratio (vs. the previous 5 days'' average), market cap, float market cap and RSI14, and the value ranges cover all of them, grouped into Market data, Volume & size and Indicators with units. The match count updates as you type and one click clears every range. Each column header explains how its number is computed, and a blank cell says why it is blank (suspended, not enough history, snapshot from another day) instead of showing zero.'
+time: 2026-12-15T06:47:39.85745663+08:00

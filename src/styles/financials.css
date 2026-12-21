@@ -60,6 +60,7 @@
   cursor: help;
 }
 .kc-fin-pit::before {
+  /* 全圆例外：6px 指示点 */
   content: '';
   align-self: center;
   width: 6px;

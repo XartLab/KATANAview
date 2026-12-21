@@ -8,7 +8,7 @@ import type { CloseLeg } from './position-book'
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
 // 能平的只有回放账户（回放没结束）：经执行客户端发给服务里的网关市价平，先撤这个品种的挂单（决策记录 0016）。
 // 手工、导入账户没有场所、台账只记已经发生的成交，所以不下单：打开「补录成交」，预填反方向、同数量，价格由用户填实际成交价。
-// 模拟盘账户（OKX）经网关发只减仓的市价单（#407）；实盘账户下单还没接，灰着写原因。
+// 模拟盘账户（OKX 的 sim、本机服务的 paper，#407、#1108）经网关发只减仓的市价单；实盘账户下单还没接，灰着写原因。
 // 行为出处（读取日期 2026-10-17）：ATAS 仓位表行尾的 Close 链接（#232 实测）、平仓 = 平掉并撤这个品种的挂单（help.atas.net
 // trading-from-chart / chart-trader-for-classical-markets）、反手 = 平掉再反向开同样多；TradingView 仓位页点 Close 平仓、
 // 右键仓位选 Reverse Position（tradingview.com/charting-library-docs/latest/trading_terminal/trading-concepts/positions/）。
@@ -65,6 +65,11 @@ function routeOf(account: Account | undefined, live: LiveReplay): { route: Close
       return live.tradable?.(account) === true
         ? { route: 'gateway', reason: '' }
         : { route: 'blocked', reason: t`模拟盘账户没连上，现在不能下单` }
+    // 本机服务的模拟盘（#1108）：下单走同一条网关，场所装配了就能平（以前落到 default，被当成实盘拒了）
+    case 'paper':
+      return live.tradable?.(account) === true
+        ? { route: 'gateway', reason: '' }
+        : { route: 'blocked', reason: t`本机服务没装模拟盘场所，现在不能下单` }
     default:
       return { route: 'blocked', reason: t`实盘账户的下单还没接` }
   }

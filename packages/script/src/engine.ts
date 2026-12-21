@@ -153,7 +153,8 @@ export function runScript(
   const instance = new WebAssembly.Instance(module, {
     katana: {
       out: (slot: number, value: number) => {
-        if (slot >= 0 && slot < slots) outputs[slot][index] = value
+        const column = slot >= 0 && slot < slots ? outputs[slot] : undefined
+        if (column) column[index] = value
       },
       input: (position: number) => inputs[position] ?? Number.NaN,
       seg: (kind: number, id: number, fromAgo: number, fromPrice: number, toAgo: number, toPrice: number) => {
@@ -195,7 +196,21 @@ export function runScript(
   for (index = 0; index < count; index++) {
     intentsHere = 0
     const bar = index * BAR_FIELDS
-    exports.onBar(bars[bar], bars[bar + 1], bars[bar + 2], bars[bar + 3], bars[bar + 4], bars[bar + 5])
+    exports.onBar(
+      at(bars, bar),
+      at(bars, bar + 1),
+      at(bars, bar + 2),
+      at(bars, bar + 3),
+      at(bars, bar + 4),
+      at(bars, bar + 5),
+    )
   }
   return { outputs, objects: tables.map((map) => [...map.values()]), intents }
+}
+
+/** 下标一定在范围内的取值；越界是我们的 bug，别悄悄变成 undefined。 */
+function at(values: ArrayLike<number>, index: number): number {
+  const value = values[index]
+  if (value === undefined) throw new RangeError(`index ${index} out of range ${values.length}`)
+  return value
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 各提供方的连接管理合成一个（/connections 与连接列表只认一个管理接口）：按请求体里的 provider 分发 PUT 与 validate，
 // 按 id 找是谁的连接分发 get、connect、disconnect，delete 各家都清（id 在各家是各自的名字，不会撞），list 合在一起。
-// 怎么验、怎么存、怎么连由各提供方自己实现（界面那边的通用表单只按提供方声明交字段，src/connections/connection.ts）。
+// 怎么验、怎么存、怎么连由各提供方自己实现（界面那边的通用表单只按提供方声明交字段，src/connections/connect/connection.ts）。
 import type { AdminReply, ConnectionAdmin } from './credential-admin.ts'
 
 const providerOf = (body: unknown): string | undefined =>

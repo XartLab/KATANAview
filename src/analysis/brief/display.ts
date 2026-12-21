@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { datasetName } from '../../connections/dataset-names'
+import { datasetName } from '../../connections/sources/dataset-names'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import type { CitedSource } from '../cite-source'
 import { cnAmountText, formatValue, unavailable } from '../format'

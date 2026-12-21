@@ -40,7 +40,7 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SourceScope } from '../sources.ts'
 
-/** 收件箱里的来源名（界面按它筛选、写名字：src/connections/inbox.ts 的 SOURCE_CN_WATCH）。 */
+/** 收件箱里的来源名（界面按它筛选、写名字：src/connections/agent/inbox.ts 的 SOURCE_CN_WATCH）。 */
 export const CN_WATCH_SOURCE = 'cn-watch'
 
 /**
@@ -226,6 +226,13 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
         ].join('\n'),
         key: event.key,
         ts: event.at,
+        facts: {
+          kind: event.code,
+          subject: event.subject,
+          name: event.name,
+          ...(event.price === null ? {} : { price: event.price }),
+          ...(event.changePercent === null ? {} : { changePercent: event.changePercent }),
+        },
       })
     } catch (error) {
       log('the cn watch notification could not be written to the inbox', error)

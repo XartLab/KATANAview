@@ -5,6 +5,7 @@ import { CN_INDICES, CN_SNAPSHOT } from '../wire/cn/market'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 import { isTradingDay } from '../rules'
+import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的全市场快照（cn.snapshot，#464）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/market.ts）；模拟 A 股品种各一行，行情取模拟行情的最新一天（simQuote），同一时刻取两次逐项相等。
@@ -86,6 +87,7 @@ export async function querySimCnSnapshot(
   clock: Pick<SimClock, 'now'>,
   params: Record<string, unknown>,
   dataset: string = CN_SNAPSHOT.id,
+  source?: SimAshareRows,
 ): Promise<DatasetTable> {
   const now = clock.now()
   if (dataset === CN_INDICES.id) {
@@ -104,6 +106,14 @@ export async function querySimCnSnapshot(
   const parsed = CN_SNAPSHOT.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const { venue } = parsed.data as { venue?: string }
+  if (source)
+    return {
+      dataset,
+      asOf: now,
+      availableAt: now,
+      source: { provider: PROVIDER, fallback: false },
+      rows: source.snapshotRows(now, venue),
+    }
   const rows: DatasetRow[] = SIM_INSTRUMENTS.flatMap((instrument) => {
     if (instrument.quote !== 'CNY' || !instrument.board || (venue && instrument.venue !== venue)) return []
     const quote = simQuote(instrument, now)

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
-import { BacktestBody } from './BacktestBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const BacktestBody = lazyBody(() => import('./BacktestBody'), 'BacktestBody')
 
 // 回测（策略报告）：目录「量化」组（照 TradingView 策略测试器、OpenMarket Strategy Tester，#637、#1993）。
 // 图上的策略脚本在本机服务的回放撮合上跑（决策记录 2026-11-15「脚本策略接口」），这里出报告。面板设置两项（#2170）：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。

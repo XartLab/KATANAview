@@ -400,7 +400,7 @@ const ENTRIES = [
   },
   // 图上交易（#1732 F8）：照 ATAS Trading with Hotkeys 的默认键 Close Position = Q、Reverse = R、Cancel all = E、Cancel limit = Z、
   // Cancel stop = X（help.atas.net trading-with-hotkeys，2026-10-17 读，#349 定照 ATAS 默认、可改）。只在这张图在回放交易里时拦；
-  // 不在时这几个字母照旧开品种搜索。平仓、反手走和按钮同一个确认（一键交易开着直接发）。
+  // 不在时这几个字母照旧开品种搜索。平仓、反手走和按钮同一个确认（没超过确认门槛直接发）。
   {
     id: 'chart.trade.close',
     title: () => i18n._({ id: 'hotkey.chart.trade.close.name', message: '平仓' }),
@@ -585,7 +585,8 @@ const ENTRIES = [
     title: () => i18n._({ id: 'hotkey.chart.type.bars.name', message: '图型：美国线' }),
     category: 'chart',
     scope: 'chart',
-    keys: ['Shift+B'],
+    // ATAS X 是 Shift+B；2026-12-18 用户要图上 Shift+B 市价买（照 TradingView 新版），美国线让到 Shift+O（OHLC）
+    keys: ['Shift+O'],
   },
   {
     id: 'chart.type.hidden',
@@ -600,6 +601,21 @@ const ENTRIES = [
     category: 'chart',
     scope: 'chart',
     keys: ['Shift+M'],
+  },
+  // 图表：左上角的快捷买卖（照 TradingView 新版，2026-12-18 用户截图：悬停 BUY 写「Buy Market | Shift B」）
+  {
+    id: 'chart.trade.buy',
+    title: () => i18n._({ id: 'hotkey.chart.trade.buy.name', message: '市价买' }),
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Shift+B'],
+  },
+  {
+    id: 'chart.trade.sell',
+    title: () => i18n._({ id: 'hotkey.chart.trade.sell.name', message: '市价卖' }),
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Shift+S'],
   },
   // 图表：Footprint 内容与显示方式
   {
@@ -766,6 +782,14 @@ const ENTRIES = [
     category: 'watchlist',
     scope: 'watchlist',
     keys: ['Alt+ArrowDown'],
+  },
+  // 财务列的出处：键盘所在的那一行打开财务格的悬停卡（报告期、公告日、口径），开着时 ← → 换列、Esc 关。I 取 info 的首字母，自选里没有别的裸字母键。
+  {
+    id: 'watchlist.finInfo',
+    title: () => i18n._({ id: 'hotkey.watchlist.finInfo.name', message: '看财务格的出处' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['I'],
   },
 
   // 磁带（智能磁带、Bid/Ask Tape）

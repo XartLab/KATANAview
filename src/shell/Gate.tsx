@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { localService, type LocalServiceMonitor } from '../connections/local-service'
+import { localService, type LocalServiceMonitor } from '../connections/service/local-service'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import type { ConsoleController } from '../workspace/store'
 import { Button } from '../ui/Button'
@@ -10,7 +10,7 @@ import { Keys } from '../ui/Keys'
 import { Lcd } from '../ui/Lcd'
 import { Led } from '../ui/Led'
 import { KoiPond } from '../ui/koi-pond/KoiPond'
-import { requestOpenPending, takeOpenPending } from './entry-request'
+import { requestOpenPending, takeOpenPending } from './connections/entry-request'
 import {
   createEnterGuard,
   describeGate,
@@ -21,10 +21,10 @@ import {
   selectedGateWorkspace,
   type GateStage,
 } from './gate-model'
-import { awayText, type HandoverTarget } from './handover-model'
+import { awayText, type HandoverTarget } from './agents/handover-model'
 import { readLastSeen } from './last-seen'
-import { useLocalService, useServiceLink } from './LocalServiceStatus'
-import { useHandover } from './use-handover'
+import { useLocalService, useServiceLink } from './connections/LocalServiceStatus'
+import { useHandover } from './agents/use-handover'
 
 // 开屏页（#1350，规格 #1328）：全屏的锦鲤池，正中偏上一块面板说本机服务现在怎么样、坏了怎么修，回车进最近的工作区。
 // 不是登录表单：网页版的身份由一次性登录链接换会话 cookie 完成（决策记录 0035）。鱼跟连接状态联动（gate-model.ts 的 mood）。

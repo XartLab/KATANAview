@@ -26,6 +26,7 @@
   - 两个主题都是深色，删掉按背景亮度分支的浅色写法；
   - 饲料落水高光从"向纯白混合"改成向 `palette.water` 混合（不写颜色字面量）；
   - 删了字形图集相关的 `setGlyphMode`。
+  - 删了只写不读的 `dimBoxes` 字段（`setDimBoxes` 直接改 `cellDim`），Oxlint 1.98 报未用的私有成员。
 - `painter.ts`：删了图集模式，`CellPainter` 不再有 `mode` 和 `clearCaches`，`flush` 只走 `fillText`。
 - `pond-engine.ts` / `mood.ts`（出自上游 `koi-pond.tsx`）：`PondEngine` 抽成独立文件，构造参数收成一个选项对象；
   删了 `onStats`、`onRenderMs`（基准用）、`setArt`、`setTheme`、`isLight`；状态事件抽成纯函数 `enterMood`，

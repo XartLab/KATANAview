@@ -2,15 +2,19 @@
 import { textOf } from '../i18n/text'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
-import { loadDirectory } from '../connections/data-sources'
-import { createAliceClient } from '../connections/alice'
-import { serviceSources } from '../connections/service-sources'
-import { simInfo } from '../connections/test-service'
+import { loadDirectory } from '../connections/sources/data-sources'
+import { createAliceClient } from '../connections/agent/alice'
+import { createAlertMirror } from '../connections/service/alerts-mirror'
+import { monitorClient } from '../connections/service/monitor'
+import { createFakeAlertService } from '../connections/service/test-alert-service'
+import { serviceSources } from '../connections/sources/service-sources'
+import { simInfo } from '../connections/service/test-service'
 import { log } from '../logging/log'
-import { PanelBoundary } from './PanelBoundary'
+import { PanelBoundary } from './pane/PanelBoundary'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
-import { withServiceConnections } from './test-connections'
+import { withServiceConnections } from './monitors/test-connections'
+import { followAlertLog } from './monitors/alert-log'
 
 // 日志要记的每一类事（#235）：触发这件事，日志里多一行，来源、级别对。
 
@@ -72,22 +76,36 @@ describe('日志：数据源与 Agent 连接', () => {
 })
 
 describe('日志：提醒', () => {
-  it('触发记信息、到期记警告；不在生效的不记', () => {
-    const controller = withServiceConnections(createConsoleController(memory()))
-    const api = connectTestAgent(controller)
-    const made = (price: number) => {
-      const result = api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price })
-      return result.ok ? result.id! : ''
-    }
-    const hit = made(100)
-    const late = made(200)
+  it('触发记信息；刷新页面时已有的旧触发不记', async () => {
+    const trigger = {
+      id: 't-1',
+      alert: 'a-1',
+      symbol: 'SIM1USDT-PERP.SIM',
+      condition: 'above',
+      price: 100,
+      upper: null,
+      window: null,
+      at: 1,
+      last: 101,
+    } as const
+    const book = (ids: string[]) => ({
+      alerts: [],
+      log: ids.map((id) => ({ ...trigger, id })),
+    })
+    const reads = [book(['t-1']), book(['t-2', 't-1'])]
+    const mirror = createAlertMirror(async () => {
+      const next = reads.shift()
+      return next
+        ? { kind: 'changed', view: { rev: String(reads.length), at: 0, book: next, escalated: [], unjudged: [] } }
+        : { kind: 'same' }
+    }, 1000)
+    const stop = followAlertLog(mirror)
     log.clear()
-    controller.recordAlerts([{ id: hit, at: 1, last: 101 }], [late])
-    controller.recordAlerts([{ id: hit, at: 2, last: 102 }], [late])
-    expect(lines()).toEqual([
-      ['info', 'alerts', '提醒触发：SIM1USDT-PERP.SIM 上穿 100（成交价 101）'],
-      ['warn', 'alerts', '提醒过期：SIM1USDT-PERP.SIM 上穿 200'],
-    ])
+    await mirror.refresh()
+    expect(lines()).toEqual([])
+    await mirror.refresh()
+    expect(lines()).toEqual([['info', 'alerts', '提醒触发：SIM1USDT-PERP.SIM 上穿 100（成交价 101）']])
+    stop()
   })
 })
 
@@ -119,7 +137,10 @@ describe('日志：工作区', () => {
 })
 
 describe('日志：Agent 动作', () => {
-  it('window.katana 的每个动作写进日志，来源 agent；被拒的记警告；history 读回的是原来的结构', () => {
+  it('window.katana 的每个动作写进日志，来源 agent；被拒的记警告；history 读回的是原来的结构', async () => {
+    const fake = createFakeAlertService()
+    vi.spyOn(monitorClient, 'act').mockImplementation(fake.act)
+    vi.spyOn(monitorClient, 'alerts').mockImplementation(fake.read)
     const controller = withServiceConnections(createConsoleController(memory()))
     const api = connectTestAgent(controller)
     log.clear()
@@ -127,7 +148,7 @@ describe('日志：Agent 动作', () => {
     api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })
     api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })
     api.watchlist({ type: 'delete', list: 'nope' })
-    api.alert({ type: 'resume', id: 'nope' })
+    await api.alert({ type: 'resume', id: 'nope' })
     expect(lines()).toEqual([
       ['info', 'agent', 'Agent test 新面板 addPanel：成功'],
       ['info', 'agent', `Agent test 面板 ${added.widgetId} tool：成功`],

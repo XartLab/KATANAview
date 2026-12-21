@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
 import {
   DOM_CENTER,
+  DOM_UNFOLLOW,
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
   DOM_RESET_PROFILE,
@@ -134,7 +135,19 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
-    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null, hover: null, pressure: null }])
+    expect(statuses).toEqual([
+      {
+        ready: true,
+        live: false,
+        summary: null,
+        act: null,
+        hover: null,
+        pressure: null,
+        bidTotal: '',
+        askTotal: '',
+        follow: true,
+      },
+    ])
     painter.draw()
     // 100px 高 5 行，买一 100 在第 3 行（中间）。
     expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(
@@ -201,14 +214,57 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)?.pressure).toBe(33)
   })
 
+  it('底栏：买量、卖量合计跟压力条同一个范围；锁：滚过或解锁停住，回到中间重新跟着买一', () => {
+    const { painter, source, statuses } = setup()
+    source.depth(book)
+    painter.draw()
+    expect(statuses.at(-1)).toMatchObject({ bidTotal: '4.00', askTotal: '2.00', follow: true })
+    source.depth({ time: 2, snapshot: false, bids: [], asks: [{ price: 150, amount: 1000 }] })
+    painter.draw()
+    expect(statuses.at(-1)?.askTotal).toBe('2.00')
+    painter.input({ type: 'command', name: DOM_UNFOLLOW })
+    painter.draw()
+    expect(statuses.at(-1)?.follow).toBe(false)
+    // 停住以后买一挪走，画的还是原来那几档：合计不变。
+    source.depth({ time: 3, snapshot: true, bids: [{ price: 120, amount: 9 }], asks: [{ price: 121, amount: 1 }] })
+    painter.draw()
+    expect(statuses.at(-1)).toMatchObject({ bidTotal: '', askTotal: '', follow: false })
+    painter.input({ type: 'command', name: DOM_CENTER })
+    painter.draw()
+    expect(statuses.at(-1)).toMatchObject({ bidTotal: '9.00', askTotal: '1.00', follow: true })
+    painter.input({ type: 'wheel', deltaY: 40, x: 0, y: 0 })
+    painter.draw()
+    expect(statuses.at(-1)?.follow).toBe(false)
+  })
+
   it('连接状态变了才回报，同样的状态不重复发', () => {
     const { source, statuses } = setup()
     source.live(true)
     source.live(true)
     source.live(false)
     expect(statuses).toEqual([
-      { ready: false, live: true, summary: null, act: null, hover: null, pressure: null },
-      { ready: false, live: false, summary: null, act: null, hover: null, pressure: null },
+      {
+        ready: false,
+        live: true,
+        summary: null,
+        act: null,
+        hover: null,
+        pressure: null,
+        bidTotal: '',
+        askTotal: '',
+        follow: true,
+      },
+      {
+        ready: false,
+        live: false,
+        summary: null,
+        act: null,
+        hover: null,
+        pressure: null,
+        bidTotal: '',
+        askTotal: '',
+        follow: true,
+      },
     ])
   })
 

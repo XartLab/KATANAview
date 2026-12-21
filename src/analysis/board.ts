@@ -433,6 +433,11 @@ const POOL = (pool: 'cn.limitUp' | 'cn.broken' | 'cn.limitDown' | 'cn.prevLimitU
   'cn-limit-pools': JSON.stringify({ pool }),
 })
 
+/** A 股事件日历在看板一格里只看一天（#2699）：盘前看今天，盘后看次日（下一个交易日），列表视图。 */
+const EVENTS = (focus: 'today' | 'next'): BoardTile['params'] => ({
+  'cn-events': JSON.stringify({ view: 'list', kinds: [], focus }),
+})
+
 // A 股的内置看板（#782 起头，#1801 照复盘吧补齐）：复盘吧「更多」里的 46 个页面与看盘工作台的三个模板（84x.cn，2026-11-12 读），
 // 按它的分组（盘前准备、盘中盯盘、盘后复盘、题材研究、选股分析、实用工具）归成下面这些看板，一份看板一屏（40 列 × 24 行）。
 // 搬的是模块与信息结构（每格放什么、怎么分组），不是它的代码、样式与研究文字。同一类的几页合成一份（如盘后总结明细表、A 股每日复盘、
@@ -627,7 +632,13 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('pre-indices', [20, 2, 10, 11], ['cn-indices']),
           tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
           tile('pre-news', [0, 13, 10, 11], ['cn-news']),
-          tile('pre-notices', [10, 13, 10, 11], ['cn-announcements', 'cn-reminders']),
+          tile(
+            'pre-notices',
+            [10, 13, 10, 11],
+            ['cn-announcements', 'cn-reminders', 'cn-events'],
+            undefined,
+            EVENTS('today'),
+          ),
           tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
           tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
         ],
@@ -653,17 +664,24 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'after',
         name: () => t`盘后`,
-        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件。
+        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件（次日事件是 A 股事件日历只看下一个交易日，#2699）。
         tiles: [
           MASTHEAD('after-masthead'),
-          tile('after-recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
-          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth']),
+          // 今昨对比放在盘后第一格的首个页签（#2681）：收盘后先看今天比昨天好还是差，再看复盘总结。
+          tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-recap'], 'lead'),
+          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth', 'cn-daily-digest']),
           tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
           tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
           tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
           tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
-          tile('after-next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
+          tile(
+            'after-next',
+            [30, 13, 10, 11],
+            ['cn-next-day', 'cn-events', 'cn-futures-oi', 'cn-announcements'],
+            undefined,
+            EVENTS('next'),
+          ),
         ],
       },
     ],
@@ -674,13 +692,14 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-theme-limit',
     'live',
     () => t`题材涨停`,
-    () => t`上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队`,
+    () =>
+      t`上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里`,
     () => [
-      tile('pulse', [0, 0, 40, 5], ['cn-market-pulse'], 'masthead'),
-      // 题材卡 7 行、时间线与梯队 12 行：原来题材卡 10 行，模拟行情下卡只有两三行成员，卡下面空了一大块（2026-11-27 在 1600 × 900 看到，
-      // 一行约 33px，两三成员的卡约 160–200px）；真实行情下成员多的卡超出这一格，格子里自己滚，不撑高。
-      tile('themes', [0, 5, 40, 7], ['cn-themes'], 'lead'),
-      tile('flow', [0, 12, 40, 12], ['cn-limit-up-feed', 'cn-limit-ladder']),
+      // #2739：顶条右边一格是预测成交（大数、口径、全天小图、昨日涨停今日表现）；全景条里的「预测成交」是同一个数，口径写在这一格。
+      tile('pulse', [0, 0, 30, 5], ['cn-market-pulse'], 'masthead'),
+      tile('forecast', [30, 0, 10, 5], ['cn-turnover-forecast']),
+      // 题材卡与瀑布图同一格（搜索与点卡选题材要同时筛两处，跨格没有题材的联动通道）；时间线与梯队退到页签。
+      tile('desk', [0, 5, 40, 19], ['cn-limit-desk', 'cn-limit-up-feed', 'cn-limit-ladder'], 'lead'),
     ],
   ),
   // 「寻龙看盘」（#2465）：复盘吧寻龙看盘最强题材页的信息结构（84x.cn/t/xlong/ticai，2026-11-30 读自页面）：顶上一条市场全景，
@@ -841,7 +860,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`情绪数据`,
     () => t`情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下`,
     () => [
-      tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-similar-days'], 'lead'),
+      tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-daily-digest', 'cn-similar-days'], 'lead'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
     ],

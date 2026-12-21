@@ -7,6 +7,7 @@ import { type Channel, type ChannelHandlers, type Link } from '@katanaview/marke
 import {
   type LedgerWatchItem,
   type MarginChangeInput,
+  type MarginAccountResult as WireMarginAccountResult,
   type MarginEstimateResult as WireMarginEstimateResult,
   type MarginSettingResult as WireMarginSettingResult,
   type OrderRequestInput,
@@ -35,6 +36,7 @@ import {
   type Ledger,
   type MirrorWriter,
   type Money,
+  type TriggerPxType,
 } from '@katanaview/ledger'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
@@ -55,6 +57,7 @@ export type RiskView = Translated<WireRiskView>
 export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
+export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type OrderRequest = OrderRequestInput
 /** 有效期（网关校验账户的场所支不支持）。 */
 export type Tif = NonNullable<OrderRequestInput['tif']>
@@ -143,6 +146,14 @@ export type ExecutionClientDeps = {
   resendWaitMs?: number
 }
 
+/** 给止盈止损设价与触发价类型：价 null 撤，不给不动；类型不给不动。 */
+export type LegsInput = {
+  takeProfit?: string | null
+  stopLoss?: string | null
+  takeProfitTrigger?: TriggerPxType
+  stopLossTrigger?: TriggerPxType
+}
+
 const NOT_CONNECTED = '未连接本机服务，不能下单'
 const reject = (code: RejectCode, message: string): ExecutionResult => ({ ok: false, code, message })
 
@@ -163,7 +174,10 @@ function faultResult(error: unknown): ExecutionResult {
   return reject('unknown', error instanceof Error ? error.message : String(error))
 }
 
-type Written = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
+type Written = Exclude<
+  TradingRequestOp,
+  'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+>
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
@@ -428,6 +442,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
     estimate: (orderRequest: OrderRequest) =>
       send('margin.estimate', { request: orderRequest }) as Promise<MarginEstimateResult | ExecutionResult>,
+    account: (accountId: string) =>
+      send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
   }
 
   // ---- 读（同步，读的都是已经推到这里的）----
@@ -468,8 +484,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
     place: (orderRequest: OrderRequest) => command('order.place', { request: orderRequest }),
-    amend: (order: string, patch: { qty?: string; price?: string; stopPrice?: string }) =>
-      command('order.amend', { order, patch }),
+    amend: (
+      order: string,
+      patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
+    ) => command('order.amend', { order, patch }),
     cancel: (order: string) => command('order.cancel', { order }),
     /** 撤挂单：filter 只撤买单 / 卖单（side）或限价 / 止损单（kind，#1732 F7）；不给是这个账户（这个品种）全撤。 */
     cancelAll: (
@@ -487,11 +505,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
     flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>
       command('position.flatten', { targets }),
-    setProtection: (
-      account: string,
-      instrument: string,
-      protection: { takeProfit?: string | null; stopLoss?: string | null },
-    ) => command('protection.set', { account, instrument, ...protection }),
+    setProtection: (account: string, instrument: string, protection: LegsInput) =>
+      command('protection.set', { account, instrument, ...protection }),
+    /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
+    setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
+      command('order.brackets', { order, ...legs }),
     setLeverage: (account: string, instrument: string, leverage: number) =>
       command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
@@ -536,13 +554,21 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       if (account.source === 'replay') return store.state.replayAccount === account.id
       // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
       if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')
-      if (account.external === null || account.external.provider === 'replay') return false
+      if (account.external === null || account.external.provider === 'replay' || account.external.provider === 'engine')
+        return false
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },
     /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
     canAmend: (account: Account): boolean => venueOf(account)?.amend ?? false,
     /** 这个账户下单能选的有效期（网关报的场所能力，#1046，面板不写死列表）；没有场所只有 GTC。 */
     tifsOf: (account: Account): readonly Tif[] => venueOf(account)?.tifs ?? ['GTC'],
+    /** 这个账户的止盈止损触发价能选哪几种价（网关报的场所能力）：模拟盘最新价与标记价，OKX 再加指数价；没有场所只有最新价。 */
+    triggerTypesOf: (account: Account): readonly TriggerPxType[] => venueOf(account)?.triggerPxTypes ?? ['last'],
+    /** 挂单上能不能后挂止盈止损（图上委托药丸的 TP / SL 把手）：有场所、场所没说不能。 */
+    canAttachBrackets: (account: Account): boolean => {
+      const venue = venueOf(account)
+      return venue !== undefined && venue.brackets !== false
+    },
     /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
     isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */
