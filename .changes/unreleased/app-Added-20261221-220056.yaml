@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share intraday signals, five-minute speed and a full quotes table.** Market changes opens on a signal board: every stock at its limit, off a broken limit, bouncing from limit-down, at a 60-day high or low, or trading on heavy volume gets one row, and chips with market-wide counts combine to filter it. Fast risers and Fast fallers now rank the whole market by its real five-minute change and say how many minutes back they compare. Quotes lists every A-share and sorts by any column header.'
+time: 2026-12-21T22:00:56.190326891+08:00

@@ -34,7 +34,7 @@
 | Z06 | 题材热点 | 热度排行：连榜天数、涨停数、涨幅 | 部分 | 内置工具「题材热点」（`cn-themes`，原生 ThemeCards 件：涨停按题材归并成卡，带涨停只数、最高板、龙头，悬停看成员小卡）与「热门板块」（`cn-hot-boards`）；连榜天数没有，要逐日存档往回算（上游只留约 30 天）；题材名是同花顺原文，没归一 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z07 | 连板梯队 | 2 板起按板位分组 | 有 | 内置工具「涨停梯队」（`cn-limit-ladder`，`cn.ladder`）：按连板数分组、组头写晋级 k/n、没接上的放组尾，带封板率与晋级率。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z08 | 炸板与回封 | 全部、开板中、已回封 | 有 | 「涨停池」（四池一个下拉）、「回封」（`cn-resealed`）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
-| Z09 | 短时异动 | 涨速、跌速（5 分钟） | 部分 | 「涨速」「跌速」（`cn-speed-up`、`cn-speed-down`）取的是盘口异动里的火箭发射、快速反弹、加速下跌、高台跳水，不是 5 分钟涨跌幅差分；要差分得存快照 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
+| Z09 | 短时异动 | 涨速、跌速（5 分钟） | 有 | 「涨速」「跌速」（`cn-speed-up`、`cn-speed-down`）是 5 分钟涨跌幅差分（`cn.speed`，#2689）：服务把全市场快照存进环形缓冲，表头写实际比的是几分钟前，不满 5 分钟写样本分钟、不算，不跨午休与隔夜；有面板在看才攒快照。原来借盘口异动四类的两个工具改名「拉升异动」「跳水异动」 | [#2167] [#2689] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z10 | 亏钱效应 | 跌停池与炸板回落 | 有 | 「炸板回落」（`cn-broken-drop`）与「涨停池」的跌停池。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z11 | 最新涨停 | 按题材分组计数加时间流（时间、几天几板、涨幅、涨停原因一段），页签带龙虎榜 | 有 | 「最新涨停」（`cn-limit-up-feed`，原生 LimitUpTimeline 件：涨停按分钟排成一条时间线，每个时刻挂一排小卡，悬停看涨停原因，`cn.limitUpReasons`）、「题材热点」；页签里放「龙虎榜」在看板上自己叠。北交所没有涨停原因。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z12 | 分时 | 四分时、单指数、成交对比（今昨同时段） | 部分 | 内置工具「分时」（`cn-intraday`：四个指数分时涨跌画一张图，下面两市累计成交额今天对昨天同一时刻），只有最近一个交易日；单指数可以用图表面板的「分时」看（1 / 3 / 5 / 10 / 20 日、换到往日，#2671），数据源给不给指数的 1 分钟线没核对（待核对）；四分时工具里换日、换单指数没有 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
@@ -62,7 +62,7 @@
 | Z34 | 公告与增减持 | 时间、公司、类型、要点 | 有 | 内置工具「公告与增减持」（`cn-announcements`，`cn.announcements`）：巨潮资讯，增减持取股权变动类再按标题筛；没有「要点」列（上游只给标题）。真实数据源只对响应形状，未验证 | [#2166] | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
 | Z35 | 集合竞价 | 竞价强度明细与统计：竞价金额、竞价涨幅、抢筹、未匹配量；评分与五档分组 | 部分 | 内置工具「竞价」（`cn-auction`，`cn.auction`）：服务在 09:15–09:25 每分钟存快照，明细榜与高开低开统计。未做：未匹配量、评分与五档分组（#1823 待定）。竞价时段腾讯给的是不是竞价撮合数**未验证**（开发时在盘外） | [#2166] | `cn-pending.ts`；`docs/product/capability-map.md` 3.1；示例包 `packages/service/example-packs/ashare-market`（竞价看板标「未实装」） |
 | Z36 | 昨日涨停今日 | 昨日涨停的票今天表现 | 有 | 「涨停池」预选 `cn.prevLimitUp`。真实数据源未验证（见文首） | — | #1801「盘前（pre-desk）」表；`src/analysis/cn-pending.ts` 注释（2026-11-12 读 84x.cn） |
-| Z37 | 盘前行情明细表 | 盘前工作台的全市场明细表 | 部分 | 内置工具「行情明细」（`cn-quotes`，`cn.snapshot`，#2483）：全市场快照一张表，按涨跌幅、成交额、换手、量比、总市值、流通市值排，可只看一个交易所；只列前 50 行，表头不能点着排，没有行业与地域列；该页原本的列没读到（待核对） | [#2166] | `src/analysis/board.ts` 注释（页面名读自 84x.cn，列待核对） |
+| Z37 | 盘前行情明细表 | 盘前工作台的全市场明细表 | 部分 | 内置工具「行情明细」（`cn-quotes`，`cn.snapshot`，#2483、#2689）：全市场全部列出、虚拟滚动，点表头按任一列排，可只看一个交易所。缺行业与地域列：腾讯快照不带，`cn.boardMembers`（新浪）只能一个板块一个板块地取，拼不出全市场；该页原本的列没读到（待核对） | [#2166] [#2689] | `src/analysis/board.ts` 注释（页面名读自 84x.cn，列待核对） |
 
 ## 3. 盘后复盘
 
@@ -116,6 +116,7 @@
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2699]: https://github.com/XartLab/KATANAview/issues/2699
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2689]: https://github.com/XartLab/KATANAview/issues/2689
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
 [#2712]: https://github.com/XartLab/KATANAview/issues/2712
 [#2703]: https://github.com/XartLab/KATANAview/issues/2703
