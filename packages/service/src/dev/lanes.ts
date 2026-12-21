@@ -37,8 +37,11 @@ import { createTrading } from '../trading/ops.ts'
 import type { DataStatusScope } from '../data-status/route.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { parseHealthFixture, seedDataHealth } from './lane-data-health.ts'
+import { createInboxStore } from '../inbox/store.ts'
+import { createMonitorService, type MonitorService } from '../monitor/service.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
+import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
@@ -55,6 +58,8 @@ type Lane = {
   fault: SimFault
   /** A 股异动事件源（#2236）：用这条车道的时钟与收件箱；没有收件箱的车道没有。 */
   watch: CnWatchService | null
+  /** 价格告警（决策记录 0041：存与判都在服务）：按这条车道的时钟判，通知进它自己的内存库，不进车道的收件箱。 */
+  monitor: MonitorService
 }
 
 /**
@@ -73,6 +78,8 @@ export type Lanes = DevExtension &
     count(): number
     /** 这条车道的本地仓库（#2377）：数据状态接口读它；没有这条车道是 null。 */
     dataStatusOf(principal: Principal): Promise<DataStatusScope | null>
+    /** 这条车道的监控与告警；没有这条车道是 null。 */
+    monitorOf(principal: Principal): MonitorService | null
   }
 
 function parseFixture(body: Record<string, unknown> | null): DataStatusFixture | null {
@@ -201,6 +208,7 @@ export function createLanes({
       connections,
       fault,
       watch,
+      monitor: createMonitorService({ scope, inbox: createInboxStore(), vault: createMemoryVault() }),
     }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
@@ -211,6 +219,7 @@ export function createLanes({
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
     lane.watch?.close()
+    lane.monitor.close()
     // 删车道的仓库失败（目录删不干净之类）只记一笔，不能变成未处理的拒绝把整个测试服务带倒（#2653 浏览器测试撞过）
     laneData.remove(lane.id).catch((error: unknown) => console.error(`[lanes] 删车道 ${lane.id} 的仓库失败`, error))
     pageCalls?.detach(lane.id)
@@ -228,6 +237,7 @@ export function createLanes({
       const lane = lanes.get(principal)
       return lane ? laneData.scopeOf(lane.id, lane.clock.now, () => simFeedOf(lane)) : null
     },
+    monitorOf: (principal) => lanes.get(principal)?.monitor ?? null,
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
     resolveToken(token) {
       const found = byToken.get(digest(token).toString('base64url'))
@@ -312,6 +322,8 @@ export function createLanes({
         await Promise.all([...lane.connections].map((connection) => connection.settled()))
         // 异动事件源这一轮取完、事件写进收件箱才回（浏览器测试拨完时钟就去看收件箱）。
         await lane.watch?.settled()
+        // 分时均价告警这一轮的分钟 K 取完、判完才回。
+        await lane.monitor.settled()
         reply(response, 200, { now })
         return true
       }
