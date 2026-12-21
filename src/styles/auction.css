@@ -147,7 +147,7 @@ button.kc-auc-metric:focus-visible {
   font: inherit;
 }
 .kc-auc-metric.is-extremes {
-  gap: 1px;
+  gap: 2px;
 }
 .kc-auc-extreme {
   display: flex;
@@ -221,7 +221,7 @@ button.kc-auc-metric:focus-visible {
   --h: 28px;
   display: flex;
   align-items: flex-start;
-  gap: 3px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -404,7 +404,7 @@ button.kc-auc-metric:focus-visible {
 }
 .kc-auc-themes {
   display: inline-flex;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   overflow: hidden;
 }
@@ -428,7 +428,7 @@ button.kc-auc-metric:focus-visible {
   width: 100%;
 }
 .kc-auc-limit {
-  padding: 0 3px;
+  padding: 0 2px;
   border-radius: var(--radius-sm);
   font: var(--text-caption) var(--font-sans);
   line-height: 14px;
@@ -446,7 +446,7 @@ button.kc-auc-metric:focus-visible {
   display: inline-flex;
   align-items: baseline;
   justify-content: flex-end;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
   color: var(--ink-300);
 }
@@ -588,7 +588,7 @@ button.kc-auc-metric:focus-visible {
   flex-direction: row;
   align-items: baseline;
   gap: var(--space-1);
-  padding: 1px var(--space-1);
+  padding: 2px var(--space-1);
   margin-left: calc(-1 * var(--space-1));
 }
 .kc-auc-recap.is-compact .kc-auc-num.is-big {

@@ -2230,7 +2230,6 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`竞价榜带题材、层级、09:15–09:25 走势与当日 / 次日收益，按层级、盘面、板块筛，自选置顶；上面是竞价强的票后来怎样；点一行联动`,
     cnAuction,
-    { intent: 'ranking' },
   ),
   tool(
     'cn-sentiment-history',

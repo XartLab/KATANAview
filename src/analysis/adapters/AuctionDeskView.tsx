@@ -26,7 +26,7 @@ import {
 } from '../auction-model'
 import { cnAmountText, formatValue, type Stale } from '../format'
 import { AuctionRecapCard } from './AuctionRecapCard'
-import { AuctionSpark, AuctionTrailChart } from './AuctionTrail'
+import { AuctionSpark, AuctionTrailChart } from './AuctionTrailChart'
 import { useInBoardCell } from './board-cell'
 import { cnLabelsFor } from './cn-labels'
 import { TABLE_ROW_PX, useTableDensity } from './density'

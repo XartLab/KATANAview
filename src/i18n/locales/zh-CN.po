@@ -1085,7 +1085,7 @@ msgstr "{label} 的数据源"
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} 的走势，{points} 个点"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "{label}，展开看大图"
 msgstr "{label}，展开看大图"
 
@@ -1101,7 +1101,7 @@ msgstr "{label}：{message}"
 msgid "{label}：没有走势数据"
 msgstr "{label}：没有走势数据"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "{label}（缺 {missing} 分钟），展开看大图"
 msgstr "{label}（缺 {missing} 分钟），展开看大图"
 
@@ -1261,7 +1261,7 @@ msgstr "{name} {value}：这张单成交后 {instrument} 会占 {share}%（估�
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}：这张单成交后会到 {after} {currency}（估算）"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "{name} 09:15–09:25 竞价走势"
 msgstr "{name} 09:15–09:25 竞价走势"
 
@@ -2388,7 +2388,7 @@ msgstr "0 个合约"
 msgid "09:20 后"
 msgstr "09:20 后"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "09:20 起不可撤单"
 msgstr "09:20 起不可撤单"
 
@@ -18245,7 +18245,7 @@ msgstr "竞价涨停"
 msgid "竞价涨幅"
 msgstr "竞价涨幅"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "竞价涨幅台阶与每分钟竞价金额"
 msgstr "竞价涨幅台阶与每分钟竞价金额"
 
@@ -18776,7 +18776,7 @@ msgstr "缺 {days} 日"
 msgid "ledger.backup.missingKind"
 msgstr "缺 {kind}"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "缺 {missing} 分钟，断开不补"
 msgstr "缺 {missing} 分钟，断开不补"
 
@@ -21043,7 +21043,7 @@ msgstr "这 5 个交易日都没有涨停题材"
 msgid "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 msgstr "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "这一分钟没存快照"
 msgstr "这一分钟没存快照"
 
@@ -22543,7 +22543,7 @@ msgid "量能较前日"
 msgstr "量能较前日"
 
 #. placeholder {0}: cnAmountText(amount)
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "金额 {0}"
 msgstr "金额 {0}"
 
@@ -23092,7 +23092,7 @@ msgstr "骤减"
 
 #. placeholder {0}: percent(high)
 #. placeholder {1}: percent(low)
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "高 {0} · 低 {1}"
 msgstr "高 {0} · 低 {1}"
 

@@ -1085,7 +1085,7 @@ msgstr "Data source for {label}"
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} trend, {points} points"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "{label}，展开看大图"
 msgstr "{label}, expand for the full chart"
 
@@ -1101,7 +1101,7 @@ msgstr "{label}: {message}"
 msgid "{label}：没有走势数据"
 msgstr "{label}: no trend data"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "{label}（缺 {missing} 分钟），展开看大图"
 msgstr "{label} ({missing} minutes missing), expand for the full chart"
 
@@ -1261,7 +1261,7 @@ msgstr "{name} {value}: after this order fills {instrument} would take {share}% 
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}: after this order fills it would reach {after} {currency} (estimated)"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "{name} 09:15–09:25 竞价走势"
 msgstr "{name} auction path 09:15–09:25"
 
@@ -2388,7 +2388,7 @@ msgstr "0 contracts"
 msgid "09:20 后"
 msgstr "After 09:20"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "09:20 起不可撤单"
 msgstr "No cancels from 09:20"
 
@@ -18245,7 +18245,7 @@ msgstr "Auction limit-up"
 msgid "竞价涨幅"
 msgstr "Auction change"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "竞价涨幅台阶与每分钟竞价金额"
 msgstr "Auction change steps and turnover per minute"
 
@@ -18776,7 +18776,7 @@ msgstr "{days}-day gap"
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "缺 {missing} 分钟，断开不补"
 msgstr "{missing} minutes missing, left as gaps"
 
@@ -21043,7 +21043,7 @@ msgstr "No limit-up themes in these 5 trading days"
 msgid "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 msgstr "This minute is compared with {0} min ago (under an hour since the open, so with the day's first snapshot)"
 
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "这一分钟没存快照"
 msgstr "No snapshot saved this minute"
 
@@ -22543,7 +22543,7 @@ msgid "量能较前日"
 msgstr "Turnover vs prev."
 
 #. placeholder {0}: cnAmountText(amount)
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "金额 {0}"
 msgstr "Amount {0}"
 
@@ -23092,7 +23092,7 @@ msgstr "Drop"
 
 #. placeholder {0}: percent(high)
 #. placeholder {1}: percent(low)
-#: src/analysis/adapters/AuctionTrail.tsx
+#: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "高 {0} · 低 {1}"
 msgstr "High {0} · low {1}"
 
