@@ -346,6 +346,7 @@ export function DataTable({
   sections,
   reason,
   stale,
+  incomplete,
   empty,
   onRow,
   rowLabel,
@@ -363,6 +364,8 @@ export function DataTable({
   sections: readonly TableSection[]
   reason?: string | Problem | null
   stale?: Stale | null
+  /** 表不全或口径有保留的原因（TableData.incomplete）。 */
+  incomplete?: string | null
   empty?: string
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
@@ -455,6 +458,7 @@ export function DataTable({
     <DataGridHostProvider value={gridHost}>
       <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
+        {incomplete && <p className="kc-an-table-partial">{incomplete}</p>}
         {(visible.length === 0 || empty0) && (
           <>
             <DataGrid<Item>

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import type { TableColumn } from '../table-rows'
+import { tableData, type TableColumn } from '../table-rows'
 import { columnPriorities, DataTable } from './DataTable'
 
 const render = (node: ReactNode) =>
@@ -91,5 +91,17 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     )
     expect(html).not.toMatch(/\+\d+ 列/)
     expect(html).toContain('换手')
+  })
+
+  it('来源写了表不全的原因：写在表上面；没写就没有这一行', () => {
+    const table = { dataset: 'cn.mainline', rows, source: { provider: 'tdx', incomplete: '只够出 14 个交易日' } }
+    const show = (value: unknown) => {
+      const data = tableData(value)
+      return render(
+        <DataTable columns={columns} sections={[{ key: 's', rows: data.rows }]} incomplete={data.incomplete} />,
+      )
+    }
+    expect(show(table)).toContain('<p class="kc-an-table-partial">只够出 14 个交易日</p>')
+    expect(show({ ...table, source: { provider: 'tdx' } })).not.toContain('kc-an-table-partial')
   })
 })

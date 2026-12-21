@@ -6243,8 +6243,8 @@ msgid "偏强"
 msgstr "Firm"
 
 #: src/analysis/cycle-tools.ts
-msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
-msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks. Only the simulated feed provides this table for now."
+msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。"
+msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks."
 
 #: src/ledger/csv.ts
 msgid "做市 / 吃单"
@@ -12592,8 +12592,8 @@ msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
 
 #: src/analysis/cycle-tools.ts
-msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。"
-msgstr "The main-line score (0–100) weights the rank of limit-up count, highest streak, number of streak tiers and count of 2+ streaks; a theme needs at least 3 limit-ups to rank. The leader is the highest streak, ties broken by turnover; click a row to link it. The lower table lists main lines that ranked first on some day in the range. Only the simulated feed provides this table for now."
+msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。"
+msgstr "The main-line score (0–100) weights the rank of limit-up count, highest streak, number of streak tiers and count of 2+ streaks; a theme needs at least 3 limit-ups to rank. The leader is the highest streak, ties broken by turnover; click a row to link it."
 
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "按标签筛选"
@@ -15621,8 +15621,8 @@ msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "A connection can serve both market data and a trading account."
 
 #: src/analysis/cycle-tools.ts
-msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
-msgstr "Sectors are ranked daily by average constituent gain; rank change = first-day rank − latest rank (positive means moving up). Signals are main line, new entrant, fading, steady and volatile, with the top 8 of each marked. Click a row to put the sector in the link group and Theme members follows. Only the simulated feed provides this table for now."
+msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。"
+msgstr "Sectors are ranked daily by average constituent gain; rank change = first-day rank − latest rank (positive means moving up). The top 8 of each signal are marked. Click a row to put the sector in the link group and Theme members follows."
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
@@ -16785,8 +16785,8 @@ msgid "涨停时间线"
 msgstr "Limit-up timeline"
 
 #: src/analysis/cycle-tools.ts
-msgid "涨停是收盘到涨停价，炸板是摸到涨停价但收盘没封住，断板是昨天在梯队里、今天两样都不是；跌停一侧同理。组头的「封住 k/n」是这一档封住的只数与候选只数。现在只有模拟行情提供这张表。"
-msgstr "Limit-up means closing at the limit price; a failed seal touched it but closed below; a broken streak was on the ladder yesterday and is neither today. Limit-down works the same way. A group header's \"sealed k/n\" is the sealed count over the candidates in that tier. Only the simulated feed provides this table for now."
+msgid "涨停是收盘到涨停价，炸板是摸到涨停价但收盘没封住，断板是昨天在梯队里、今天两样都不是；跌停一侧同理。组头的「封住 k/n」是这一档封住的只数与候选只数。停牌不打断连板。"
+msgstr "Limit-up means closing at the limit price; a failed seal touched it but closed below; a broken streak was on the ladder yesterday and is neither today. Limit-down works the same way. A group header's \"sealed k/n\" is the sealed count over the candidates in that tier. A trading halt does not break a streak."
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停梯队"
@@ -17743,8 +17743,8 @@ msgid "看的是联动组当前的板块，名字或代码要是新浪的板块�
 msgstr "Shows the link group’s current sector, whose name or code must be a Sina sector (when an Eastmoney name does not match, the reason is shown and no other sector is substituted). “Limit-up” marks whether the stock is in today’s Eastmoney limit-up pool; when the pool cannot be fetched the column shows “—”. Large sectors are fetched page by page, about 100 stocks per page with 5 seconds between pages (Sina rate limit), so the first open of a large sector takes a while. Data comes from public web endpoints of Sina Finance, not an official API."
 
 #: src/analysis/cycle-tools.ts
-msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
-msgstr ""
+msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。"
+msgstr "Shows the link group's current sector (a concept, or the first one or two industry levels). Streak is the number of consecutive limit-ups as of the day, 0 without one; a halted stock's change shows “—”."
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
@@ -22361,8 +22361,8 @@ msgid "阶段分段"
 msgstr "Phase segments"
 
 #: src/analysis/cycle-tools.ts
-msgid "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换。上表把连续同阶段合成一段，下表是逐日的驱动量。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
-msgstr "The phase comes from the limit-up ladder: climax, advance, freeze, ebb or start; anything else counts as recovery. Inputs are smoothed over about 5 days and a new phase needs two days in a row. The upper table merges consecutive days of one phase; the lower one shows the daily drivers. Promotion rate = share of yesterday's limit-ups that sealed again today, not computed for pools under 10. Only the simulated feed provides this table for now."
+msgid "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。没有往日综合分的「大盘」写「—」，不参与判定。"
+msgstr "The phase comes from the limit-up ladder: climax, advance, freeze, ebb or start; anything else counts as recovery. Inputs are smoothed over about 5 days and a new phase needs two days in a row. Promotion rate = share of yesterday's limit-ups that sealed again today, not computed for pools under 10. “Market” shows “—” when there is no past composite score and then plays no part."
 
 #: src/workspace/proposals.ts
 msgid "限价 {price}"

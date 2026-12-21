@@ -3,7 +3,8 @@ import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 
 // 情绪周期阶段、市场主线、异动边缘（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）。
-// 数来自标准数据集（市场包 wire/cn/cycle.ts），计算在 Rust（data-engine src/ashare/）；这里只排版。比例列是小数，按 percent 显示。
+// 名称列写在最前、名次在后：窄格收列时最后才收第一列（DataTable.tsx 的 columnPriorities），名次在前会把题材名收掉。
+// 真实的「A 股公开数据」与模拟行情都提供，数来自标准数据集（市场包 wire/cn/cycle.ts），计算在 Rust（data-engine src/ashare/）；这里只排版。比例列是小数，按 percent 显示。
 
 const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -26,6 +27,9 @@ const phaseNames = () => ({
   ebb: t`退潮`,
   repair: t`修复`,
 })
+/** 阶段徽标的色调：扩张的跟涨、收缩的跟跌（随用户的涨跌色），过热的高潮是警示色。 */
+const PHASE_TONES = { ignite: 'up', rally: 'up', climax: 'warn', ebb: 'down', ice: 'down' } as const
+const SIGNAL_TONES = { persistent: 'up', rising: 'up', fading: 'down', hot_money: 'warn' } as const
 const stateNames = () => ({
   strong: t`强势`,
   lean_strong: t`偏强`,
@@ -83,9 +87,9 @@ export const cnMarketPhase = (): AnalysisDefinition => {
       readout('height', t`高度`, 'height', 'number', { digits: 0 }),
       readout('first', t`首板`, 'firstBoard', 'number', { digits: 0 }),
       readout('ge2', t`二板以上`, 'ge2', 'number', { digits: 0 }),
-      readout('promo', t`晋级率`, 'promoRate', 'percent'),
-      readout('seal', t`封板率`, 'sealRate', 'percent'),
-      readout('complete', t`梯队完整度`, 'ladderCompleteness', 'percent'),
+      readout('promo', t`晋级率`, 'promoRate', 'percent', { digits: 1 }),
+      readout('seal', t`封板率`, 'sealRate', 'percent', { digits: 1 }),
+      readout('complete', t`梯队完整度`, 'ladderCompleteness', 'percent', { digits: 1 }),
       title('segmentsTitle', t`阶段与主线`),
       {
         id: 'segments',
@@ -97,7 +101,7 @@ export const cnMarketPhase = (): AnalysisDefinition => {
         limit: 60,
         empty: t`还没有可判阶段的交易日`,
         columns: [
-          { key: 'phase', label: t`阶段`, item: 'badge', map: names },
+          { key: 'phase', label: t`阶段`, item: 'badge', map: names, tones: PHASE_TONES },
           { key: 'start', label: t`起`, format: 'text' },
           { key: 'end', label: t`止`, format: 'text' },
           { key: 'days', label: t`天数`, format: 'number', digits: 0, signed: false },
@@ -105,8 +109,8 @@ export const cnMarketPhase = (): AnalysisDefinition => {
           { key: 'name', label: t`龙头`, item: 'symbol' },
           { key: 'avgHeight', label: t`平均高度`, format: 'number', digits: 1, signed: false },
           { key: 'avgGe2', label: t`平均二板+`, format: 'number', digits: 1, signed: false },
-          { key: 'avgPromo', label: t`平均晋级率`, format: 'percent', signed: false },
-          { key: 'nextPhase', label: t`下一段`, item: 'badge', map: names },
+          { key: 'avgPromo', label: t`平均晋级率`, format: 'percent', digits: 1, signed: false },
+          { key: 'nextPhase', label: t`下一段`, item: 'badge', map: names, tones: PHASE_TONES },
         ],
       },
       title('tableTitle', t`逐日驱动量`),
@@ -120,21 +124,21 @@ export const cnMarketPhase = (): AnalysisDefinition => {
         empty: t`还没有可判阶段的交易日`,
         columns: [
           { key: 'date', label: t`日期`, format: 'text', channel: 'tradeDate' },
-          { key: 'phase', label: t`阶段`, item: 'badge', map: names },
-          { key: 'state', label: t`大盘`, item: 'badge', map: stateNames() },
+          { key: 'phase', label: t`阶段`, item: 'badge', map: names, tones: PHASE_TONES },
           { key: 'height', label: t`高度`, format: 'number', digits: 0, signed: false },
           { key: 'firstBoard', label: t`首板`, format: 'number', digits: 0, signed: false },
           { key: 'ge2', label: t`二板+`, format: 'number', digits: 0, signed: false },
           { key: 'ge3', label: t`三板+`, format: 'number', digits: 0, signed: false },
           { key: 'ge5', label: t`五板+`, format: 'number', digits: 0, signed: false },
-          { key: 'promoRate', label: t`晋级率`, format: 'percent', signed: false },
-          { key: 'sealRate', label: t`封板率`, format: 'percent', signed: false },
-          { key: 'ladderCompleteness', label: t`完整度`, format: 'percent', signed: false },
+          { key: 'promoRate', label: t`晋级率`, format: 'percent', digits: 1, signed: false },
+          { key: 'sealRate', label: t`封板率`, format: 'percent', digits: 1, signed: false },
+          { key: 'ladderCompleteness', label: t`完整度`, format: 'percent', digits: 1, signed: false },
+          { key: 'state', label: t`大盘`, item: 'badge', map: stateNames() },
         ],
       },
       note(
         'note',
-        t`阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换。上表把连续同阶段合成一段，下表是逐日的驱动量。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。`,
+        t`阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。没有往日综合分的「大盘」写「—」，不参与判定。`,
       ),
     ],
   }
@@ -215,8 +219,8 @@ export const cnMainline = (): AnalysisDefinition => ({
       limit: 30,
       empty: t`这一天没有 3 家以上涨停的题材`,
       columns: [
-        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'member', label: t`题材`, format: 'text', channel: 'sector' },
+        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'score', label: t`主线分`, format: 'number', digits: 1, signed: false, item: 'bar', max: 100 },
         { key: 'limitUpCount', label: t`涨停`, format: 'number', digits: 0, signed: false },
         { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
@@ -242,8 +246,8 @@ export const cnMainline = (): AnalysisDefinition => ({
       limit: 10,
       empty: t`区间里没有当过第一的主线`,
       columns: [
-        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'member', label: t`主线`, format: 'text' },
+        { key: 'rank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'top1Days', label: t`当第一天数`, format: 'number', digits: 0, signed: false },
         { key: 'avgScore', label: t`平均主线分`, format: 'number', digits: 1, signed: false },
         { key: 'maxBoards', label: t`最高板`, format: 'number', digits: 0, signed: false },
@@ -251,7 +255,7 @@ export const cnMainline = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。`,
+      t`按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。`,
     ),
   ],
 })
@@ -272,36 +276,37 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
       empty: t`这一天没有接近异常波动阈值的票`,
       columns: [
         { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'board', label: t`板块`, item: 'badge', map: boardNames() },
         {
           key: 'status',
           label: t`状态`,
           item: 'badge',
           map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察` },
+          tones: { triggered: 'warn' },
+          pin: true,
         },
+        // 接近度不分涨跌方向，不用涨跌色；方向看偏离值那几列。
         {
           key: 'maxCloseness',
           label: t`接近度`,
           format: 'percent',
+          digits: 1,
           signed: false,
           pin: true,
-          rules: [
-            { gte: 1, tone: 'down', fill: true },
-            { lt: 0.7, tone: 'muted' },
-          ],
+          rules: [{ lt: 0.7, tone: 'muted' }],
         },
         { key: 'change', label: t`涨跌幅`, format: 'percent' },
+        { key: 'board', label: t`板块`, item: 'badge', map: boardNames() },
         { key: 'deviate3', label: t`3 日偏离`, format: 'percent' },
-        { key: 'closeness3', label: t`3 日接近度`, format: 'percent', signed: false },
+        { key: 'closeness3', label: t`3 日接近度`, format: 'percent', digits: 1, signed: false },
         { key: 'deviate10', label: t`10 日偏离`, format: 'percent' },
-        { key: 'closeness10', label: t`10 日接近度`, format: 'percent', signed: false },
+        { key: 'closeness10', label: t`10 日接近度`, format: 'percent', digits: 1, signed: false },
         { key: 'deviate30', label: t`30 日偏离`, format: 'percent' },
-        { key: 'closeness30', label: t`30 日接近度`, format: 'percent', signed: false },
+        { key: 'closeness30', label: t`30 日接近度`, format: 'percent', digits: 1, signed: false },
       ],
     },
     note(
       'note',
-      t`偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。`,
+      t`偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。`,
     ),
   ],
 })
@@ -362,7 +367,7 @@ export const cnDayLadder = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`涨停是收盘到涨停价，炸板是摸到涨停价但收盘没封住，断板是昨天在梯队里、今天两样都不是；跌停一侧同理。组头的「封住 k/n」是这一档封住的只数与候选只数。现在只有模拟行情提供这张表。`,
+      t`涨停是收盘到涨停价，炸板是摸到涨停价但收盘没封住，断板是昨天在梯队里、今天两样都不是；跌停一侧同理。组头的「封住 k/n」是这一档封住的只数与候选只数。停牌不打断连板。`,
     ),
   ],
 })
@@ -419,9 +424,9 @@ export const cnBoardRankRotation = (): AnalysisDefinition => ({
       limit: 200,
       empty: t`区间里没有板块数据`,
       columns: [
-        { key: 'latestRank', label: t`#`, format: 'number', digits: 0, signed: false },
         { key: 'member', label: t`板块`, format: 'text' },
-        { key: 'signal', label: t`信号`, item: 'badge', map: signalNames() },
+        { key: 'latestRank', label: t`#`, format: 'number', digits: 0, signed: false },
+        { key: 'signal', label: t`信号`, item: 'badge', map: signalNames(), tones: SIGNAL_TONES },
         { key: 'latestChange', label: t`当日涨幅`, format: 'percent', item: 'centerBar' },
         { key: 'cumulative', label: t`区间走势`, item: 'spark' },
         {
@@ -441,7 +446,7 @@ export const cnBoardRankRotation = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。`,
+      t`每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。`,
     ),
   ],
 })
@@ -477,7 +482,7 @@ export const cnThemeMembers = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。`,
+      t`看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。`,
     ),
   ],
 })

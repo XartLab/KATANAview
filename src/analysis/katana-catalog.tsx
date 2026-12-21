@@ -981,6 +981,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             reason={data.reason}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
+            incomplete={data.incomplete}
             exchangeZone={data.exchangeZone}
             cn={data.cn}
             onRow={linkTo(link, props.linkAs)}
@@ -998,25 +999,32 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const link = props.link
       const data = tableOf(props)
       return (
-        <GroupedTable
-          columns={props.columns ?? autoColumns(data.fields ?? [])}
-          groups={groupRows(data.rows, {
-            groupBy: props.groupBy,
-            mutedField: props.mutedField,
-            mutedValues: props.mutedValues,
-          })}
-          template={props.groupLabel}
-          progress={props.progress}
-          mutedLabel={props.mutedLabel}
-          reason={data.reason}
-          exchangeZone={data.exchangeZone}
-          cn={data.cn}
-          onRow={linkTo(link, props.linkAs)}
-          rowLabel={linkLabel(i18n, link, props.linkAs)}
-          symbolOf={symbolOf(link, props.linkAs)}
-          actions={env.rowActions}
-          pick={pick}
-        />
+        <TableLoading
+          pending={props.rows === undefined}
+          columns={props.columns}
+          fetching={env.fetching}
+          onRetry={env.retry}
+        >
+          <GroupedTable
+            columns={props.columns ?? autoColumns(data.fields ?? [])}
+            groups={groupRows(data.rows, {
+              groupBy: props.groupBy,
+              mutedField: props.mutedField,
+              mutedValues: props.mutedValues,
+            })}
+            template={props.groupLabel}
+            progress={props.progress}
+            mutedLabel={props.mutedLabel}
+            reason={data.reason}
+            exchangeZone={data.exchangeZone}
+            cn={data.cn}
+            onRow={linkTo(link, props.linkAs)}
+            rowLabel={linkLabel(i18n, link, props.linkAs)}
+            symbolOf={symbolOf(link, props.linkAs)}
+            actions={env.rowActions}
+            pick={pick}
+          />
+        </TableLoading>
       )
     }),
     createComponentImplementation(FilterPillsApi, ({ props }) => (
