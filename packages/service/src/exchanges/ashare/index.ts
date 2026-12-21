@@ -41,6 +41,7 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
+  CN_AUCTION_RECAP,
   CN_FUTURES,
   CN_FUTURES_OI,
   CN_GLOBAL_INDICES,
@@ -64,7 +65,8 @@ import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
 import { type BarsRequest } from '@katanaview/market/datafeed'
-import { limitPrices, rulesFor } from '@katanaview/market/rules'
+import { limitPrices, previousTradingDay, rulesFor, tradingDayOn } from '@katanaview/market/rules'
+import { liveReturns, pastReturns, type DayLookup } from '@katanaview/market/cn-auction'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
   createRoutingStore,
@@ -73,7 +75,7 @@ import {
   type AshareProviderSet,
   type RoutingStore,
 } from './routing.ts'
-import { createArchive } from './archive.ts'
+import { createArchive, settledAt } from './archive.ts'
 import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
@@ -104,7 +106,7 @@ import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from '.
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
-import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { auctionRecapSpec, auctionSpec, checkAuctionSnapshot, createAuction, matrixLimits } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
 import { createEvents, eventsSpec } from './events.ts'
@@ -261,6 +263,7 @@ export function ashareInfo(): SourceInfo {
         futuresOISpec(),
         announcementsSpec(),
         auctionSpec(),
+        auctionRecapSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -482,7 +485,89 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     news: () => withReason(() => news.query()),
     announcements: () => withReason(() => cninfo.query('all', undefined)),
   })
-  const auction = createAuction({ archive, now: options.now })
+  const auction = createAuction({
+    archive,
+    now: options.now,
+    // 层级：那天的昨日涨停池（经存档），不在池里的是 0 板。
+    prevStreaks: async (date) => {
+      const table = await pools.query('cn.prevLimitUp', date)
+      return {
+        value: new Map(
+          table.rows.map((row) => [String(row.symbol), typeof row.prevStreak === 'number' ? row.prevStreak : 1]),
+        ),
+        availableAt: table.availableAt,
+      }
+    },
+    // 题材：上一个交易日的涨停原因（同花顺，cn.themes 的同一来源，经存档）；只有昨日涨停的票有。
+    themes: async (date) => {
+      const table = await reasons.query(previousTradingDay(date, 'cn'))
+      return {
+        value: new Map(
+          table.rows.flatMap((row): [string, string][] =>
+            typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+          ),
+        ),
+        availableAt: table.availableAt,
+      }
+    },
+    // 涨跌停口径：规则表加全市场日线存档里的上市日与昨收（auction.ts 的 matrixLimits）；存档是本机的，拿得到的时刻记成取数时刻（同 periodRankTable）。
+    limits: async (date) => {
+      const matrix = await matrixOf()
+      return {
+        value: matrixLimits(
+          matrix,
+          date,
+          (ref, name) => {
+            const parsed = parseRef(ref)
+            return parsed ? toInstrument(parsed, name) : null
+          },
+          (instrument, day) => rulesFor(instrument, closeOf(day)),
+        ),
+        availableAt: (options.now ?? Date.now)(),
+      }
+    },
+    // 收益对照：那天还没定稿（15:05 之前）读此刻的全市场快照（现价）；定了读全市场日线存档的那天与下一个交易日（下一个交易日没定稿是 pending）。
+    // 拿得到的时刻：现价是那份快照的 availableAt；日线存档是本机的，记成取数时刻。
+    returns: async (date) => {
+      const at = (options.now ?? Date.now)()
+      if (at < settledAt(date)) {
+        const table = await datasets.query('cn.snapshot', {})
+        const live = new Map(table.rows.map((row) => [String(row.symbol), row]))
+        const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+        return {
+          value: (symbol: string, auctionPrice: number | null) => {
+            const row = live.get(symbol)
+            return liveReturns(num(row?.last), num(row?.changePercent), auctionPrice)
+          },
+          availableAt: table.availableAt,
+        }
+      }
+      const matrix = await matrixOf()
+      const index = matrix.calendar.indexOf(date)
+      // 下一个交易日按日历算（存档的日历只到最近一个盘后包，次日还没进存档时它不在里面）。
+      const nextDate = tradingDayOn(
+        new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10),
+        'cn',
+      )
+      const nextIndex = matrix.calendar.indexOf(nextDate)
+      const byRef = new Map(matrix.series.map((series) => [series.ref, series]))
+      const look = (series: (typeof matrix.series)[number] | undefined, i: number): DayLookup => {
+        const open = series?.open[i]
+        const ok = series && Number.isFinite(open) && open! > 0
+        return {
+          stored: i >= 0 && matrix.stored[i] === true,
+          bar: ok ? { open: open!, close: series.close[i]!, prev: series.prev[i]! } : null,
+        }
+      }
+      return {
+        value: (symbol: string) => {
+          const series = byRef.get(symbol)
+          return pastReturns(look(series, index), at < settledAt(nextDate) ? 'pending' : look(series, nextIndex))
+        },
+        availableAt: at,
+      }
+    },
+  })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
   const events = createEvents(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
@@ -782,6 +867,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_AUCTION.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auction.query(parsed.data.date))
+    }
+    if (dataset === CN_AUCTION_RECAP.id) {
+      const parsed = CN_AUCTION_RECAP.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => auction.recap(parsed.data.date))
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)

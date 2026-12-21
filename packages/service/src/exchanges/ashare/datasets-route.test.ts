@@ -50,6 +50,7 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  ['cn.auctionRecap', {}],
   // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
   ['cn.financials', { symbol: '600519.XSHG' }],
   // A 股事件日历（#2699）。
@@ -91,9 +92,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（34 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(34)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(34)
+  it('基线名单与能力声明里的数据集一致（35 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(35)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(35)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)
