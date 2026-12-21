@@ -3421,12 +3421,12 @@ msgstr "KATANA 内置分析工具 · 今天封住的票按首封时刻半小时�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA 内置分析工具 · 盘中拉升的异动（照复盘吧看盘工作台的短时异动）"
+msgstr "KATANA 内置分析工具 · 全市场 5 分钟涨幅排行（照复盘吧看盘工作台的短时异动）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）"
+msgstr "KATANA 内置分析工具 · 全市场 5 分钟跌幅排行（照复盘吧看盘工作台的短时异动）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3446,7 +3446,7 @@ msgstr "KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-pane
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.reference"
-msgstr "KATANA 内置分析工具 · 全市场行情一张表，排序列与交易所可选（列照 TradingView 筛选器的概览）"
+msgstr "KATANA 内置分析工具 · 全市场行情全表，点表头排序、可只看一个交易所（列照 TradingView 筛选器的概览）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3571,7 +3571,7 @@ msgstr "KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA 内置分析工具 · 封板、开板、拉升、跳水、大单的时间流（功能参照 tick-stock-panel 异动监控）"
+msgstr "KATANA 内置分析工具 · 涨停、炸板、翘板、跌停、新高新低、放量的信号聚合，可切到盘口异动时间流（功能参照 tick-stock-panel 异动监控）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

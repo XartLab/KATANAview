@@ -319,14 +319,14 @@ export function columnWidths(
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
     if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
       return Math.ceil(Math.max(head, cells + 14) + pad)
-    // 一排信号徽标：每枚两边内距 6px、之间隔 4px。
+    // 一排信号徽标：每枚两边内距 8px、之间隔 2px。
     if (column.item === 'signals') {
       let row = 0
       for (const item of items) {
         const ids = plainText(item.row[column.key]).split(',')
         row = Math.max(
           row,
-          ids.reduce((total, id) => total + measure(column.map?.[id] ?? id) + 10, -4),
+          ids.reduce((total, id) => total + measure(column.map?.[id] ?? id) + 10, -2),
         )
       }
       // 徽标的宽是量准的，不留文字列那 4px 富余。

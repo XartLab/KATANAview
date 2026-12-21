@@ -94,6 +94,15 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
   })
 })
 
+it('标了 lead 的列当主列：窄格里跟名称一起留到最后', () => {
+  const ranks = columnPriorities([
+    { key: 'name', label: '名称' },
+    { key: 'signals', label: '信号', item: 'signals', lead: true },
+    { key: 'changePercent', label: '涨跌幅', format: 'percent' },
+  ])
+  expect(ranks.map((rank) => rank.core)).toEqual([true, true, false])
+})
+
 describe('表头排序', () => {
   type Row = { id: string; value?: number; name: string }
   const rows: Row[] = [

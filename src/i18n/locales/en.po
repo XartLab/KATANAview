@@ -253,7 +253,7 @@ msgstr "{0} {1}, {2} events"
 #. placeholder {1}: countText(data.rows.length)
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "{0} / {1} 只"
-msgstr ""
+msgstr "{0} / {1} stocks"
 
 #. placeholder {0}: countText(drawn)
 #. placeholder {1}: countText(moves.total)
@@ -2550,7 +2550,7 @@ msgstr "5 minutes"
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "5 分钟涨速"
-msgstr ""
+msgstr "5-minute change"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "5 列"
@@ -2602,11 +2602,11 @@ msgstr "60-day high"
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "60日新低"
-msgstr ""
+msgstr "60-day low"
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "60日新高"
-msgstr ""
+msgstr "60-day high"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "7 列"
@@ -3421,12 +3421,12 @@ msgstr "KATANA built-in analysis tool · Today's sealed stocks by first seal tim
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA built-in tool · intraday surges from the market changes (short-term moves on the 84x.cn live desk)"
+msgstr "KATANA built-in tool · whole-market five-minute gainers (short-term moves on the 84x.cn live desk)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+msgstr "KATANA built-in tool · whole-market five-minute decliners (short-term moves on the 84x.cn live desk)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3446,7 +3446,7 @@ msgstr "KATANA built-in tool · top 50 gainers across the market (after the tick
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.reference"
-msgstr "KATANA built-in analysis tool · one whole-market quote table with selectable sort column and exchange (columns follow the TradingView screener overview)"
+msgstr "KATANA built-in analysis tool · every stock in one quote table, sort by any header, narrow to one exchange (columns follow the TradingView screener overview)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3571,7 +3571,7 @@ msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-up
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives and block trades (features after tick-stock-panel Abnormal moves)"
+msgstr "KATANA built-in analysis tool · limit-up, broken, rebound, limit-down, new high/low and volume-surge signals per stock, with the order-book event stream one click away (rules after tick-stock-panel Abnormal moves)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3626,12 +3626,12 @@ msgstr "KATANA built-in tool · Time stream of intraday large-order anomalies (a
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dive-changes.reference"
-msgstr ""
+msgstr "KATANA built-in tool · accelerating drops and high dives from the order-book events"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-rocket-changes.reference"
-msgstr ""
+msgstr "KATANA built-in tool · rocket launches and quick rebounds from the order-book events"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6252,7 +6252,7 @@ msgstr "The vault is unavailable; nothing was saved"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "信号"
-msgstr ""
+msgstr "Signals"
 
 #: src/logging/log.ts
 msgid "信息"
@@ -12516,11 +12516,11 @@ msgstr "Spikes and new highs"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-rocket-changes.title"
-msgstr ""
+msgstr "Rocket moves"
 
 #: src/analysis/ashare-tools.ts
 msgid "拉升异动"
-msgstr ""
+msgstr "Rocket moves"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "拒绝"
@@ -12650,7 +12650,7 @@ msgstr "Drag a panel title or tab onto another pane: drop it in the middle to st
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "按信号筛"
-msgstr ""
+msgstr "Filter by signal"
 
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
@@ -13367,7 +13367,7 @@ msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanw
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "放量"
-msgstr ""
+msgstr "Volume surge"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
@@ -13940,7 +13940,7 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "时间流"
-msgstr ""
+msgstr "Event stream"
 
 #: src/analysis/view-switch.ts
 msgid "时间线"
@@ -20499,11 +20499,11 @@ msgstr "Dives and new lows"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dive-changes.title"
-msgstr ""
+msgstr "Dive moves"
 
 #: src/analysis/ashare-tools.ts
 msgid "跳水异动"
-msgstr ""
+msgstr "Dive moves"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "跳过"

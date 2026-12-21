@@ -66,10 +66,14 @@
   font: var(--text-caption) var(--font-sans);
 }
 
-/* 信号徽标：比通用徽标窄 6px，窄格里三枚并排还放得下涨跌幅。 */
+/* 信号徽标：比通用徽标窄、排得紧，窄格里三枚并排还放得下涨跌幅。 */
+.kc-im .kc-an-seats {
+  gap: 2px;
+}
 .kc-im .kc-an-badge {
-  padding: 1px 3px;
+  padding: 0 4px;
   font-weight: 500;
+  line-height: 16px;
 }
 .kc-im .kc-an-badge.is-quiet {
   background: none;
