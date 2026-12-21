@@ -30,11 +30,7 @@ export function SpeedBoardView({
   const name = direction === 'up' ? t`涨速` : t`跌速`
   // 快照约一分钟一份，实际比的常是 5 到 6 分钟前：照实写在表头。
   const label =
-    span === null
-      ? name
-      : span.min === span.max
-        ? t`${name} · ${span.min}分`
-        : t`${name} · ${span.min}–${span.max}分`
+    span === null ? name : span.min === span.max ? t`${name} · ${span.min}分` : t`${name} · ${span.min}–${span.max}分`
   const columns: TableColumn[] = [
     { key: 'name', label: t`名称`, item: 'symbol', maxWidth: 96 },
     { key: 'speed', label, format: 'percent' },

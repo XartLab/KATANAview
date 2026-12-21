@@ -117,9 +117,11 @@ function gridColumns(
           return (
             <span className="kc-an-symbol">
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
-              <span className="kc-an-symbol-mark" aria-hidden="true">
-                <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
-              </span>
+              {column.mark !== false && (
+                <span className="kc-an-symbol-mark" aria-hidden="true">
+                  <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
+                </span>
+              )}
               {/* 名称列有上限时长名省略号，悬停看全名。 */}
               <span className="kc-an-symbol-name" title={name}>
                 {name}
@@ -302,7 +304,16 @@ export function columnWidths(
     const head = measure(column.label, true)
     let cells = 0
     const text = grid[i]?.text
-    if (text) for (const item of items) cells = Math.max(cells, measure(text(item)))
+    // 数值列等宽，只量最长的那几个：五千行一格一格量要一百多毫秒。
+    const numeric = column.format !== undefined && column.format !== 'text'
+    let longest = 0
+    if (text)
+      for (const item of items) {
+        const written = text(item)
+        if (numeric && written.length < longest) continue
+        longest = written.length
+        cells = Math.max(cells, measure(written))
+      }
     // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
     if (column.item === 'bar' || column.item === 'centerBar')
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
@@ -331,7 +342,10 @@ export function columnWidths(
     }
     // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管。
     if (column.item === 'symbol')
-      return Math.min(column.maxWidth ?? TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
+      return Math.min(
+        column.maxWidth ?? TEXT_CAP,
+        Math.ceil(Math.max(head, cells + (column.mark === false ? 0 : 24)) + pad),
+      )
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
     // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
     if (column.item === 'seats') {
@@ -348,8 +362,27 @@ export function columnWidths(
     const widest = Math.max(head, cells)
     const isText = !column.format || column.format === 'text'
     const wide = Math.ceil(widest + pad)
-    return isText ? Math.min(column.maxWidth ?? TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
+    return isText ? Math.min(TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
   })
+}
+
+/** 按一列排：数按大小、字按字典序，没有值的不管方向都排最后，同值保持原来的次序。 */
+export function sortItems<R>(items: readonly R[], column: GridColumn<R>, desc: boolean): R[] {
+  const keyed = items.map((item) => {
+    const value = column.sort ? column.sort(item) : column.text?.(item)
+    return { item, value: value === '' || Number.isNaN(value) ? undefined : value }
+  })
+  const text = new Intl.Collator('zh-CN')
+  keyed.sort((a, b) => {
+    if (a.value === undefined || b.value === undefined)
+      return Number(a.value === undefined) - Number(b.value === undefined)
+    const order =
+      typeof a.value === 'number' && typeof b.value === 'number'
+        ? a.value - b.value
+        : text.compare(String(a.value), String(b.value))
+    return desc ? -order : order
+  })
+  return keyed.map(({ item }) => item)
 }
 
 /**
@@ -401,7 +434,7 @@ export function DataTable({
   /** 放得下时把多出来的宽按比例分给各列（默认）；false 时各列按内容宽、靠左排，余下的留白（列少的表不被拉满整宽）。 */
   stretch?: boolean
   /**
-   * 表头点着排（#2689 行情明细、盘中异动）：给了 onSortChange，行不再当作排好的（不 presorted），由 DataGrid 按列排；sort 是当前的列与方向。
+   * 表头点着排（#2689 行情明细、盘中异动）：给了 onSortChange，行按 sort 的列与方向排好再画。
    * 只给内置工具用：目录的 Table 照旧按 sortBy 排好再给。
    */
   sort?: { id: string; desc: boolean } | null
@@ -442,20 +475,6 @@ export function DataTable({
       .map((section) => `${section.key}:${section.rows.map((row) => (first ? String(row[first]) : '')).join(',')}`)
       .join('|'),
   )
-  // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；节按屏幕从上到下）。
-  // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
-  const { current, touch } = useRowSequence(
-    onRow && symbolOf && !headOnly ? tableSymbols(sections, symbolOf) : null,
-    wrap,
-    '.k-grid-row.is-opened',
-  )
-  const open = onRow
-    ? (row: TableRow) => {
-        touch()
-        onRow(row)
-      }
-    : undefined
-  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
   const key = JSON.stringify(columns)
   const scalesKey = columns
     .filter((column) => column.item === 'centerBar')
@@ -471,6 +490,31 @@ export function DataTable({
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
+  // 点表头排在这里排好再给 DataGrid（presorted）：它自己排的话每滚一帧都重排五千行（#2689 实测）。
+  const sortId = onSortChange ? sort?.id : undefined
+  const sortDesc = sort?.desc === true
+  const sorted = useMemo(() => {
+    const column = grid.find((one) => one.id === sortId)
+    return column ? sortItems(items, column, sortDesc) : items
+  }, [items, grid, sortId, sortDesc])
+  const ordered = useMemo(
+    () => (sorted === items ? sections : [{ ...sections[0]!, rows: sorted.map((item) => item.row) }]),
+    [sorted, items, sections],
+  )
+  // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；节按屏幕从上到下）。
+  // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
+  const { current, touch } = useRowSequence(
+    onRow && symbolOf && !headOnly ? tableSymbols(ordered, symbolOf) : null,
+    wrap,
+    '.k-grid-row.is-opened',
+  )
+  const open = onRow
+    ? (row: TableRow) => {
+        touch()
+        onRow(row)
+      }
+    : undefined
+  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- key 就是 columns 的内容
   const widths = useMemo(() => columnWidths(columns, grid, items, density), [key, grid, items, density])
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
@@ -530,7 +574,7 @@ export function DataTable({
         {visible.map((section, s) => {
           const rows =
             visible.length === 1
-              ? items
+              ? sorted
               : section.rows.map((row, index): Item => ({ index, row, muted: section.muted ?? false }))
           return (
             <Fragment key={section.key}>
@@ -542,7 +586,7 @@ export function DataTable({
                   rows={rows}
                   rowId={(item) => `${section.key}:${item.index}`}
                   label={t`表格`}
-                  presorted={onSortChange === undefined}
+                  presorted
                   {...(onSortChange ? { sort: sort ?? null, onSortChange, sortRemovable: false } : {})}
                   stretch={stretch}
                   fit={!fill}

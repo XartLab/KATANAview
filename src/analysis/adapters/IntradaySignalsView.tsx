@@ -90,7 +90,7 @@ export function IntradaySignalsView({
   const shown = useMemo(() => filterSignalRows(data.rows, picks), [data.rows, picks])
   const moves = useMemo(() => moveFeedOf(feed?.rows ?? [], kinds), [feed?.rows, kinds])
   const columns: TableColumn[] = [
-    { key: 'name', label: t`名称`, maxWidth: 72 },
+    { key: 'name', label: t`名称`, item: 'symbol', mark: false, maxWidth: 72 },
     // 信号是主列：窄格收列时跟名称一起留到最后。名称不画圆标、起步 72px（四个汉字），330px 的格子里才放得下三枚信号加涨跌幅。
     { key: 'signals', label: t`信号`, item: 'signals', map: badges, tones, lead: true },
     { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },

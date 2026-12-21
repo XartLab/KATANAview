@@ -59,6 +59,8 @@ export type TableColumn = {
   pin?: boolean
   /** 这一列顶替第一个数值列当主列（窄格里跟名称一起留到最后）。只给内置工具用，目录的 schema 不收。 */
   lead?: boolean
+  /** 品种列不画圆标，只写名称（窄格里省 24px）。只给内置工具用。 */
+  mark?: false
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
   /**
