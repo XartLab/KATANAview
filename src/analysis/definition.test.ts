@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
-import { boundKeys, checkDefinition } from './definition'
+import { boundKeys, callInputKeys, checkDefinition, type AnalysisDefinition } from './definition'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const NAMES = ['Column', 'Text', 'Readout']
@@ -319,5 +319,18 @@ describe('定义里的 Plot 与输入控件', () => {
     })
     expect(checkDefinition(select('a')).ok).toBe(true)
     expect(problems(select('z')).join()).toContain('options')
+  })
+})
+
+describe('喂给取数的顶层数据', () => {
+  it('只算平台函数参数里的路径，组件属性上的不算', () => {
+    const definition = {
+      title: 't',
+      components: [
+        { id: 'a', component: 'Table', rows: { '@call': 'quote', args: { symbols: { '@path': '/watchlist' } } } },
+        { id: 'b', component: 'Text', text: { '@path': '/tradeDate' } },
+      ],
+    } as unknown as AnalysisDefinition
+    expect([...callInputKeys(definition)]).toEqual(['watchlist'])
   })
 })

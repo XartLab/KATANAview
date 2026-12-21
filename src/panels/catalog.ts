@@ -833,6 +833,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-events.title', message: 'A 股事件日历' }),
+        'cn-events',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-events.reference',
+            message: 'KATANA 内置分析工具 · 限售解禁、新股、分红送转、业绩预约、停复牌，按交易日排的两周',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-auction.title', message: '竞价' }),
         'cn-auction',
         () =>
@@ -1032,6 +1041,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-turnover-forecast.reference',
             message: 'KATANA 内置分析工具 · 两市成交额按近几日分时节奏估全天，附昨日涨停今日表现',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-key-news.title', message: '重点资讯' }),
+        'cn-key-news',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-key-news.reference',
+            message: 'KATANA 内置分析工具 · 快讯与公告去重后分出重点，首屏 6 张卡加更多，按来源、重点、自选与关键字筛',
           }),
       ),
     ],

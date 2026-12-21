@@ -58,7 +58,10 @@ describe('Agent 列数据集', () => {
     const byId = Object.fromEntries(listDatasets().map((item) => [item.id, item]))
     expect(byId['cn.indices']).toMatchObject({ shape: 'table' })
     expect(byId['cn.indices'].views).toContain('Treemap')
-    expect(byId['cn.news']).toMatchObject({ shape: 'event', views: ['Table', 'Feed', 'Timeline', 'Calendar'] })
+    expect(byId['cn.news']).toMatchObject({
+      shape: 'event',
+      views: ['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews'],
+    })
   })
 
   it('没写形状的（按配置接的源、运行器）当表格', () => {
