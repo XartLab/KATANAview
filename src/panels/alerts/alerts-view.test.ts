@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { displayZone, setDisplayZone } from '../../time/current'
-import type { PriceAlert } from '@katanaview/alerts'
+import type { AlertTrigger, PriceAlert } from '@katanaview/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'
 import {
   conditionText,
   expiryText,
+  filterLog,
   formatLevel,
+  hitText,
+  isLogRange,
+  logChoices,
   logCsv,
+  NO_FILTER,
   repeatText,
   symbolCode,
   tapeAlertRows,
@@ -203,7 +208,87 @@ describe('Smart Tape 提醒进提醒列表', () => {
       },
     ])
     const [head, row] = csv.trim().split('\n')
-    expect(head).toBe('时刻,品种,条件,成交价')
-    expect(row).toMatch(/^1970-01-01T\d\d:00:00(Z|[+-]\d\d:\d\d),SIM1USDT-PERP\.SIM,上穿 96500,96512\.5$/)
+    expect(head).toBe('时刻,品种,条件,成交价,命中时')
+    expect(row).toMatch(/^1970-01-01T\d\d:00:00(Z|[+-]\d\d:\d\d),SIM1USDT-PERP\.SIM,上穿 96500,96512\.5,$/)
+  })
+})
+
+describe('触发记录的筛选', () => {
+  const DAY = 86_400_000
+  const NOW = Date.UTC(2026, 11, 21, 2)
+  const hit = (id: string, patch: Partial<AlertTrigger>): AlertTrigger => ({
+    id,
+    alert: 'a',
+    symbol: '605990.XSHG',
+    condition: 'above',
+    price: 18,
+    upper: null,
+    window: null,
+    at: NOW,
+    last: 18.01,
+    ...patch,
+  })
+  const log = [
+    hit('t1', { at: NOW - 60_000, condition: 'chgAbove', price: 3, reading: 3.0249 }),
+    hit('t2', {
+      at: NOW - 90 * 60_000,
+      symbol: 'SIM1USDT-PERP.SIM',
+      condition: 'avgBelow',
+      price: 0,
+      reading: 18.23456,
+    }),
+    hit('t3', { at: NOW - DAY, condition: 'inside', price: 17, upper: 19 }),
+    hit('t4', { at: NOW - 8 * DAY }),
+  ]
+  const ids = (filter: Partial<typeof NO_FILTER>) =>
+    filterLog(log, { ...NO_FILTER, ...filter }, NOW).map((item) => item.id)
+  const inShanghai = (run: () => void) => {
+    const before = displayZone()
+    setDisplayZone('Asia/Shanghai')
+    try {
+      run()
+    } finally {
+      setDisplayZone(before)
+    }
+  }
+
+  it('条件类型、品种、时间一起满足才留下，先后不变', () =>
+    inShanghai(() => {
+      expect(ids({})).toEqual(['t1', 't2', 't3', 't4'])
+      expect(ids({ kind: 'change' })).toEqual(['t1'])
+      expect(ids({ kind: 'average' })).toEqual(['t2'])
+      expect(ids({ symbol: '605990.XSHG' })).toEqual(['t1', 't3', 't4'])
+      expect(ids({ symbol: '605990.XSHG', kind: 'average' })).toEqual([])
+      expect(ids({ range: 'hour' })).toEqual(['t1'])
+      expect(ids({ range: 'today' })).toEqual(['t1', 't2'])
+      expect(ids({ range: 'week' })).toEqual(['t1', 't2', 't3'])
+      expect(ids({ range: '2026-12-20' })).toEqual(['t3'])
+    }))
+
+  it('下拉只列记录里有的品种与日子；正筛着的那一项记录里没有了也留着', () =>
+    inShanghai(() => {
+      expect(logChoices(log, NO_FILTER)).toEqual({
+        symbols: ['605990.XSHG', 'SIM1USDT-PERP.SIM'],
+        days: ['2026-12-21', '2026-12-20', '2026-12-13'],
+      })
+      expect(logChoices([], { kind: 'all', symbol: '605990.XSHG', range: '2026-12-20' })).toEqual({
+        symbols: ['605990.XSHG'],
+        days: ['2026-12-20'],
+      })
+      expect(logChoices(log, { ...NO_FILTER, range: 'today' }).days).toHaveLength(3)
+      expect(['all', 'today', '2026-12-20'].every(isLogRange)).toBe(true)
+      expect(isLogRange('since:1')).toBe(false)
+    }))
+
+  it('命中了什么：涨跌幅带正负号，均价按品种精度，价位类不重复写成交价', () => {
+    expect(conditionText(log[0]!, 2)).toBe('日涨跌幅上穿 +3%')
+    expect(hitText(log[0]!, 2)).toBe('涨跌幅 +3.02%')
+    expect(conditionText(log[1]!, 2)).toBe('下穿分时均价')
+    expect(hitText(log[1]!, 2)).toBe('均价 18.23')
+    expect(hitText(log[2]!, 2)).toBeNull()
+    const rows = logCsv(log).trim().split('\n')
+    expect(rows[1]).toMatch(/,涨跌幅 \+3\.02%$/)
+    expect(rows[2]).toMatch(/,均价 18\.23456$/)
+    expect(rows[3]).toMatch(/,18\.01,$/)
   })
 })

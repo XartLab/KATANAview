@@ -7,7 +7,7 @@ import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { STATUS_FILTERS, newAlert } from './alerts-view'
+import { LOG_KINDS, LOG_RANGES, STATUS_FILTERS, isLogRange, newAlert } from './alerts-view'
 import { lazyBody } from '../kit/lazy-body'
 
 const AlertsBody = lazyBody(() => import('./AlertsBody'), 'AlertsBody')
@@ -20,6 +20,26 @@ const AlertsBody = lazyBody(() => import('./AlertsBody'), 'AlertsBody')
 const fields: FieldSpec[] = [
   // 在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
   { key: 'status', label: msg`状态`, tab: 'view', type: 'enum', default: 'all', options: STATUS_FILTERS },
+  // 触发记录页上的三个筛选，跟状态一样只在页上改。
+  { key: 'logKind', label: msg`条件类型`, tab: 'view', type: 'enum', default: 'all', options: LOG_KINDS },
+  {
+    key: 'logSymbol',
+    label: msg`品种`,
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: [['all', msg`全部品种`]],
+    accepts: (value) => value.length > 0 && value.length <= 32,
+  },
+  {
+    key: 'logRange',
+    label: msg`时间`,
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: LOG_RANGES,
+    accepts: isLogRange,
+  },
 ]
 
 const statusLabel = (ctx: PanelContext) =>

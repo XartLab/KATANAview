@@ -1621,10 +1621,6 @@ msgstr "{text}. This order would increase the position; it can only be canceled"
 msgid "{time} 成交 {last}"
 msgstr "{time} filled at {last}"
 
-#: src/shell/alerts/alert-notify.ts
-msgid "{time} 成交 {last} · {note}"
-msgstr "{time} filled at {last} · {note}"
-
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "{title} 的来源"
 msgstr "Source for {title}"
@@ -5986,8 +5982,8 @@ msgstr "Price alert: {type}"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
-msgstr "Price alerts: fire when the price crosses a level, enters or leaves a channel, or moves enough over a period. Judged by the local service, so they fire even when the page is closed."
+msgid "价格穿过某价、涨跌到某个幅度、穿过分时均价或进出通道时提醒；由本机服务判断，页面关着也触发。"
+msgstr "Alerts when price crosses a level, the day’s change reaches a threshold, price crosses its intraday average, or price enters or leaves a channel. Checked by the local service, even with this page closed."
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -6059,6 +6055,10 @@ msgstr "Estimate · pace of last {days} days"
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
 msgstr "Below"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "低于跌停价，今天到不了"
+msgstr "Below limit down, out of reach today"
 
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
@@ -7163,6 +7163,10 @@ msgstr "Intraday and daily bars are compressed on the way to the page. Can be of
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时压缩"
 msgstr "Intraday compression"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "分时均价"
+msgstr "Intraday average"
 
 #: src/connections/sources/dataset-names.ts
 msgid "分时数据"
@@ -10053,6 +10057,10 @@ msgstr "The key file cannot be read"
 msgid "密钥要整批交给本机服务写"
 msgstr "Secrets are written by the local service in one batch"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "对应价格"
+msgstr "Price at threshold"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "对照"
 msgstr "Comparison"
@@ -10902,6 +10910,14 @@ msgstr "Created {name}, {total, plural, one {# item} other {# items}}"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "已用 {used}"
 msgstr "{used} used"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "已经在上方，回落后再上穿才触发"
+msgstr "Already above; fires after it falls back and crosses again"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "已经在下方，回升后再下穿才触发"
+msgstr "Already below; fires after it recovers and crosses again"
 
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
@@ -15697,6 +15713,11 @@ msgstr "EPS surprise"
 msgid "每股收益预期"
 msgstr "EPS estimate"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "每走完一分钟判一次"
+msgstr "Checked as each minute closes"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "vs previous day"
@@ -16898,12 +16919,18 @@ msgstr "Market breadth"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/sources/dataset-names.ts
+#: src/shell/alerts/AlertDialog.tsx
 msgid "涨跌幅"
 msgstr "Change"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "Change distribution (stocks)"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badChange"
+msgstr "The change must be above -100%"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -17326,6 +17353,7 @@ msgid "现代 90/90/90"
 msgstr "Modern 90/90/90"
 
 #: src/analysis/ashare-tools.ts
+#: src/shell/alerts/AlertDialog.tsx
 msgid "现价"
 msgstr "Last"
 
@@ -17340,6 +17368,7 @@ msgstr "Last price not reached yet"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "现在"
 msgstr "Now"
@@ -17352,6 +17381,10 @@ msgstr "Unavailable right now"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.closed"
 msgstr "Outside trading hours, orders are not accepted: trading days 09:15-11:30 and 13:00-15:00"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "现在就满足，创建后马上触发"
+msgstr "Already true; fires as soon as it is created"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -17702,6 +17735,11 @@ msgstr "Direct"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "相对昨收"
+msgstr "vs. previous close"
 
 #. placeholder {0}: row.date
 #. placeholder {1}: theme.name
@@ -20168,6 +20206,10 @@ msgstr "Exceeds the instance maximum position {limit}: after this order (and res
 msgid "execution.engine.maxNotional"
 msgstr "Exceeds the instance single-order notional limit {limit}: this order has a notional value of {value}"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "超过涨停价，今天到不了"
+msgstr "Above limit up, out of reach today"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.bidAsk.name"
@@ -20646,6 +20688,11 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 msgid "还原当前格子"
 msgstr "Restore current pane"
 
+#. placeholder {0}: status.gap.toFixed(2)
+#: src/shell/alerts/AlertDialog.tsx
+msgid "还差 {0}%"
+msgstr "{0}% to go"
+
 #. placeholder {0}: found.length - MAX_LEGACY_LISTED
 #: src/analysis/definition.ts
 msgid "还有 {0} 处同样的旧写法（path、call 都要改成 @path、@call），先改完这些再交"
@@ -21003,6 +21050,10 @@ msgstr "No stocks in this window"
 msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 msgstr ""
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "这个品种的行情没有昨收，算不了日涨跌幅"
+msgstr "Quotes for this symbol have no previous close, so the day’s change can’t be worked out"
+
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
@@ -21062,6 +21113,16 @@ msgstr "This data source does not provide this data"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.unsupported"
 msgstr "This data source has no {interval} interval and cannot build it from the ones it has. Intervals it has: {available}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/monitor/service.ts
+msgid "service.alerts.noMinutes"
+msgstr "This source has no one-minute bars, so the average can’t be checked"
+
+#. js-lingui-explicit-id
+#: packages/service/src/monitor/service.ts
+msgid "service.alerts.noQuotes"
+msgstr "This source has no live quotes, so the day’s change can’t be checked"
 
 #. placeholder {0}: translateText(reason.text)
 #: src/connections/connect/ashare-routing.ts

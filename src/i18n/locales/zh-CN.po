@@ -1621,10 +1621,6 @@ msgstr "{text}。这张订单会加仓，只能撤掉"
 msgid "{time} 成交 {last}"
 msgstr "{time} 成交 {last}"
 
-#: src/shell/alerts/alert-notify.ts
-msgid "{time} 成交 {last} · {note}"
-msgstr "{time} 成交 {last} · {note}"
-
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "{title} 的来源"
 msgstr "{title} 的来源"
@@ -5986,8 +5982,8 @@ msgstr "价格提醒：{type}"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
-msgstr "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
+msgid "价格穿过某价、涨跌到某个幅度、穿过分时均价或进出通道时提醒；由本机服务判断，页面关着也触发。"
+msgstr "价格穿过某价、涨跌到某个幅度、穿过分时均价或进出通道时提醒；由本机服务判断，页面关着也触发。"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -6059,6 +6055,10 @@ msgstr "估算 · 按近 {days} 日分时节奏"
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
 msgstr "低于"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "低于跌停价，今天到不了"
+msgstr "低于跌停价，今天到不了"
 
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
@@ -7163,6 +7163,10 @@ msgstr "分时与日 K 发给页面时压缩，本机使用可以关"
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时压缩"
 msgstr "分时压缩"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "分时均价"
+msgstr "分时均价"
 
 #: src/connections/sources/dataset-names.ts
 msgid "分时数据"
@@ -10053,6 +10057,10 @@ msgstr "密钥文件读不出来"
 msgid "密钥要整批交给本机服务写"
 msgstr "密钥要整批交给本机服务写"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "对应价格"
+msgstr "对应价格"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "对照"
 msgstr "对照"
@@ -10902,6 +10910,14 @@ msgstr "已生成 {name}，{total, plural, other {# 项}}"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "已用 {used}"
 msgstr "已用 {used}"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "已经在上方，回落后再上穿才触发"
+msgstr "已经在上方，回落后再上穿才触发"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "已经在下方，回升后再下穿才触发"
+msgstr "已经在下方，回升后再下穿才触发"
 
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
@@ -15697,6 +15713,11 @@ msgstr "每股收益超预期"
 msgid "每股收益预期"
 msgstr "每股收益预期"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "每走完一分钟判一次"
+msgstr "每走完一分钟判一次"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "比上一交易日"
@@ -16898,12 +16919,18 @@ msgstr "涨跌家数"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/sources/dataset-names.ts
+#: src/shell/alerts/AlertDialog.tsx
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "涨跌幅分布（家数）"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badChange"
+msgstr "涨跌幅要大于 -100%"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -17326,6 +17353,7 @@ msgid "现代 90/90/90"
 msgstr "现代 90/90/90"
 
 #: src/analysis/ashare-tools.ts
+#: src/shell/alerts/AlertDialog.tsx
 msgid "现价"
 msgstr "现价"
 
@@ -17340,6 +17368,7 @@ msgstr "现价还没到"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "现在"
 msgstr "现在"
@@ -17352,6 +17381,10 @@ msgstr "现在不可用"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.closed"
 msgstr "现在不是交易时间，不收单：交易日 09:15–11:30、13:00–15:00 才能下"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "现在就满足，创建后马上触发"
+msgstr "现在就满足，创建后马上触发"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -17702,6 +17735,11 @@ msgstr "直连"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "相同百分比坐标轴"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "相对昨收"
+msgstr "相对昨收"
 
 #. placeholder {0}: row.date
 #. placeholder {1}: theme.name
@@ -20168,6 +20206,10 @@ msgstr "超过实例的最大仓位 {limit}：这张单（含挂着的同向单�
 msgid "execution.engine.maxNotional"
 msgstr "超过实例的单笔名义上限 {limit}：这张单名义价值 {value}"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "超过涨停价，今天到不了"
+msgstr "超过涨停价，今天到不了"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.bidAsk.name"
@@ -20646,6 +20688,11 @@ msgstr "还原工作区「{workspace}」的最大化"
 msgid "还原当前格子"
 msgstr "还原当前格子"
 
+#. placeholder {0}: status.gap.toFixed(2)
+#: src/shell/alerts/AlertDialog.tsx
+msgid "还差 {0}%"
+msgstr "还差 {0}%"
+
 #. placeholder {0}: found.length - MAX_LEGACY_LISTED
 #: src/analysis/definition.ts
 msgid "还有 {0} 处同样的旧写法（path、call 都要改成 @path、@call），先改完这些再交"
@@ -21003,6 +21050,10 @@ msgstr "这个区间里没有票"
 msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 msgstr "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "这个品种的行情没有昨收，算不了日涨跌幅"
+msgstr "这个品种的行情没有昨收，算不了日涨跌幅"
+
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
@@ -21062,6 +21113,16 @@ msgstr "这个数据源不提供这项数据"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.unsupported"
 msgstr "这个数据源没有 {interval} 周期，也合不出来；它有的周期：{available}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/monitor/service.ts
+msgid "service.alerts.noMinutes"
+msgstr "这个数据源没有一分钟 K，没法判断均价"
+
+#. js-lingui-explicit-id
+#: packages/service/src/monitor/service.ts
+msgid "service.alerts.noQuotes"
+msgstr "这个数据源没有实时行情，没法判断涨跌幅"
 
 #. placeholder {0}: translateText(reason.text)
 #: src/connections/connect/ashare-routing.ts

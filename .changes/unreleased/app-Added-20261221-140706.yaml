@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alerts on the day's change and the intraday average.** Alert when a symbol's change from its previous close crosses, rises above or falls below a percentage; the dialog shows the current change, how far is left and the matching price, and says when the threshold is beyond today's price limit. You can also alert when price crosses its intraday average, checked as each minute closes. The trigger log records the change or average at the moment it fired, and can be filtered by condition type, symbol and time."
+time: 2026-12-21T14:07:06Z

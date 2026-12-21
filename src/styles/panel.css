@@ -4168,10 +4168,12 @@ button.kc-object-name:hover {
   height: 100%;
   min-height: 0;
   background: var(--bg-100);
+  container: kc-alerts / inline-size;
 }
 .kc-alerts-bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -4180,6 +4182,18 @@ button.kc-object-name:hover {
 .kc-alerts-bar-end {
   display: flex;
   gap: 6px;
+}
+/* 触发记录的筛选：三个下拉均分一行，宽了不拉长。 */
+.kc-alerts-filters {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--inset-x) 8px;
+}
+.kc-alerts-filters .k-sel {
+  flex: 0 1 150px;
+  min-width: 0;
 }
 .kc-alerts-body {
   position: relative;
@@ -4193,7 +4207,7 @@ button.kc-object-name:hover {
 }
 .kc-alerts-table {
   display: grid;
-  grid-template-columns: auto minmax(96px, 220px) minmax(110px, 200px) auto auto auto auto;
+  grid-template-columns: max-content minmax(96px, 1fr) max-content repeat(4, max-content);
   align-content: start;
   min-width: min-content;
 }
@@ -4239,7 +4253,7 @@ button.kc-object-name:hover {
   box-shadow: inset 2px 0 0 var(--signal-orange);
 }
 .kc-alerts-row > span {
-  min-width: 0;
+  min-width: min-content;
   padding: 0 8px;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -4267,6 +4281,61 @@ button.kc-object-name:hover {
 .kc-alerts-condition small {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
+}
+.kc-alerts-condition small.is-up {
+  color: var(--pnl-up);
+}
+.kc-alerts-condition small.is-down {
+  color: var(--pnl-down);
+}
+/* 窄格里时刻并到品种下面，条件与成交价才不用横着滚。 */
+.kc-alerts-symbol .kc-alerts-when {
+  display: none;
+}
+/* 格子放不下七列时先收掉创建，再收到期与最近触发（都在编辑窗与触发记录里），不叠字也不用横着滚。 */
+@container kc-alerts (max-width: 680px) {
+  .kc-alerts-table:not(.is-log, .is-tape) {
+    grid-template-columns: max-content minmax(96px, 1fr) max-content repeat(3, max-content);
+  }
+  .kc-alerts-created {
+    display: none;
+  }
+}
+@container kc-alerts (max-width: 560px) {
+  .kc-alerts-table:not(.is-log, .is-tape) {
+    grid-template-columns: max-content minmax(84px, 1fr) max-content max-content;
+  }
+  .kc-alerts-expiry,
+  .kc-alerts-fired {
+    display: none;
+  }
+}
+@container kc-alerts (max-width: 420px) {
+  /* 状态只留灯（字给读屏）。 */
+  .kc-alerts-row > .kc-alerts-status,
+  .kc-alerts-table:not(.is-log, .is-tape) > .kc-alerts-head > :first-child {
+    gap: 0;
+    font-size: 0;
+    line-height: 0;
+  }
+  .kc-alerts-head > span,
+  .kc-alerts-row > span {
+    padding-inline: 4px;
+  }
+  .kc-alerts-actions {
+    gap: 0;
+  }
+  .kc-alerts-table.is-log {
+    grid-template-columns: auto minmax(110px, 1fr) auto;
+  }
+  .kc-alerts-table.is-log :is(.kc-alerts-head > :first-child, .kc-alerts-time) {
+    display: none;
+  }
+  .kc-alerts-symbol .kc-alerts-when {
+    display: block;
+    width: auto;
+    font-variant-numeric: tabular-nums;
+  }
 }
 .kc-alerts-open {
   align-self: flex-start;

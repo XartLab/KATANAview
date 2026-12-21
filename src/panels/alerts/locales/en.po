@@ -28,6 +28,10 @@ msgid "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、�
 msgstr "Smart Tape alerts are only evaluated while their tape panel is open; change size, color and sound in the tape's settings."
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "一共 {logCount, plural, other {# 条}}，都不符合现在的筛选。"
+msgstr "{logCount, plural, one {# record} other {# records}} in total, none match the current filters."
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "一共 {total, plural, other {# 条提醒}}，都被状态筛选挡住了。"
 msgstr "{total, plural, one {# alert is} other {# alerts are}} hidden by the status filter."
 
@@ -42,6 +46,14 @@ msgstr "Never expires"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 msgstr "You can also right-click a price on the chart, press Alt+A, or use a watchlist row menu."
+
+#: src/panels/alerts/alerts-view.ts
+msgid "今天"
+msgstr "Today"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "价位"
+msgstr "Level"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "价格提醒"
@@ -67,8 +79,33 @@ msgid "全部"
 msgstr "All"
 
 #: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "全部品种"
+msgstr "All instruments"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "全部时间"
+msgstr "All time"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "全部条件"
+msgstr "All conditions"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "最近 1 小时"
+msgstr "Last hour"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "最近 7 天"
+msgstr "Last 7 days"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "最近触发"
 msgstr "Last triggered"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "分时均价"
+msgstr "Intraday average"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "列头"
@@ -88,12 +125,25 @@ msgstr "Delete: {code} {condition}"
 msgid "到期"
 msgstr "Expiry"
 
+#: src/panels/alerts/alerts-view.ts
+msgid "区间涨跌"
+msgstr "Period change ranking"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "取不到分钟 K"
+msgstr "No minute bars right now"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "Enable: {where} {code} {alertName}"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "命中时"
+msgstr "At trigger"
+
+#: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
 msgid "品种"
 msgstr "Instrument"
 
@@ -111,6 +161,10 @@ msgstr "Add them from the Alerts menu in the Smart Tape toolbar; switch them on 
 msgctxt "tooltip"
 msgid "在联动的图上打开 {symbol}"
 msgstr "Open {symbol} in the linked chart"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "导出 {logShown} 条"
+msgstr "Export {logShown}"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "导出 CSV"
@@ -184,11 +238,20 @@ msgid "新建提醒…"
 msgstr "New alert…"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "日涨跌幅"
+msgstr "Day change"
+
+#: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
 msgid "时刻"
 msgstr "Time"
 
 #: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "时间"
+msgstr "Time"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "暂时没法判断"
 msgstr "Cannot judge for now"
 
@@ -201,6 +264,11 @@ msgstr "No instrument"
 msgctxt "列头"
 msgid "条件"
 msgstr "Condition"
+
+#: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "条件类型"
+msgstr "Condition type"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "正在读取提醒…"
@@ -218,6 +286,14 @@ msgstr "Trigger every time"
 msgid "没有「{filterName}」的提醒"
 msgstr "No \"{filterName}\" alerts"
 
+#: src/panels/alerts/alerts-view.ts
+msgid "没有昨收，没法判断"
+msgstr "No previous close, can’t check"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "没有符合的触发记录"
+msgstr "No matching records"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
 msgstr "Not linked: give the alerts panel and a chart the same link group, then click a row to open it in that chart."
@@ -225,6 +301,10 @@ msgstr "Not linked: give the alerts panel and a chart the same link group, then 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "清空记录"
 msgstr "Clear log"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "清除筛选"
+msgstr "Clear filters"
 
 #. placeholder {0}: item.symbol
 #. placeholder {0}: row.symbol
@@ -266,6 +346,10 @@ msgid "磁带"
 msgstr "Tape"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "筛选触发记录"
+msgstr "Filter trigger log"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
 msgid "编辑"
 msgstr "Edit"
@@ -287,6 +371,10 @@ msgid "触发记录 {logCount}"
 msgstr "Trigger log {logCount}"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "触发记录 {logShown} / {logCount}"
+msgstr "Trigger log {logShown} / {logCount}"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "还没有 Smart Tape 提醒"
 msgstr "No Smart Tape alerts yet"
 
@@ -301,6 +389,10 @@ msgstr "No triggers yet"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "连上以后这里自己恢复；服务没开时提醒不会触发。"
 msgstr "This recovers once the service is reachable; alerts do not fire while it is down."
+
+#: src/panels/alerts/alerts-view.ts
+msgid "通道"
+msgstr "Channel"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"

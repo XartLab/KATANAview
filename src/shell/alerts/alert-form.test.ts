@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '@katanaview/alerts'
 import {
   autoCondition,
+  changeStatus,
+  changeTarget,
   chooseCondition,
   draftRule,
   effectiveDraft,
@@ -68,6 +70,8 @@ describe('建提醒窗的表单', () => {
       priceSet: true,
       upper: null,
       amount: null,
+      change: 0,
+      changeSet: false,
       window: 3_600_000,
       repeat: 'every',
       expiryOpen: false,
@@ -129,5 +133,50 @@ describe('建提醒窗的表单', () => {
       UTC,
     )
     expect(draft).toMatchObject({ amount: 3, price: 0, priceSet: false, window: 60_000 })
+  })
+})
+
+describe('日涨跌幅与分时均价', () => {
+  const blank = initialDraft({ type: 'alert', symbol: 'X' }, null, UTC)
+
+  it('换到日涨跌幅：阈值先填现在往那个方向的下一个整数；用户改过就不动；右键带来的价换成它的涨跌幅', () => {
+    expect(chooseCondition(blank, 'chgAbove', 10.12, 2, 10, 10.12).change).toBe(2)
+    expect(chooseCondition(blank, 'chgBelow', 10.12, 2, 10, 10.12).change).toBe(1)
+    expect(chooseCondition(blank, 'chgLess', 9.95, 2, 10, 9.95).change).toBe(-1)
+    expect(chooseCondition(blank, 'chgAbove', 0, 2).change).toBe(1)
+    const typed = { ...blank, change: 7, changeSet: true }
+    expect(chooseCondition(typed, 'chgBelow', 10.12, 2, 10, 10.12).change).toBe(7)
+    const clicked = initialDraft({ type: 'alert', symbol: 'X', price: 10.5 }, null, UTC)
+    expect(chooseCondition(clicked, 'chgAbove', 10.5, 2, 10, 10.12).change).toBe(5)
+  })
+
+  it('存的是阈值（可以是负数），均价类没有阈值', () => {
+    const down = { ...blank, condition: 'chgBelow' as const, conditionSet: true, change: -3 }
+    expect(draftRule(down, 10, 2)).toEqual({ condition: 'chgBelow', price: -3, upper: null, window: null })
+    expect(draftRule({ ...blank, condition: 'avgAbove', conditionSet: true }, 10, 2)).toEqual({
+      condition: 'avgAbove',
+      price: 0,
+      upper: null,
+      window: null,
+    })
+    const editing = initialDraft({ type: 'alert', id: 'a' }, { ...alert, condition: 'chgBelow', price: -3 }, UTC)
+    expect(editing).toMatchObject({ change: -3, changeSet: true, price: 0, priceSet: false })
+  })
+
+  it('离阈值多远：还差几个点；已经满足；已经过了线', () => {
+    expect(changeStatus('chgAbove', 3, 1.25)).toEqual({ state: 'gap', gap: 1.75 })
+    expect(changeStatus('chgBelow', -3, 1.25)).toEqual({ state: 'gap', gap: 4.25 })
+    expect(changeStatus('chgGreater', 1, 1.25)).toEqual({ state: 'met' })
+    expect(changeStatus('chgAbove', 1, 1.25)).toEqual({ state: 'past' })
+    expect(changeStatus('chgBelow', 1.25, 1.25)).toEqual({ state: 'past' })
+  })
+
+  it('阈值对应的价；超过涨停、低于跌停的说出来，正好 10% 不算超过', () => {
+    const limits = { limitUp: 11.14, limitDown: 9.12 }
+    expect(changeTarget(10, 10.13, limits, 0.01)).toMatchObject({ beyond: null })
+    expect(changeTarget(-10, 10.13, limits, 0.01).beyond).toBeNull()
+    expect(changeTarget(10.2, 10.13, limits, 0.01).beyond).toBe('up')
+    expect(changeTarget(-11, 10.13, limits, 0.01).beyond).toBe('down')
+    expect(changeTarget(300, 10.13, { limitUp: null }, 0.01)).toEqual({ price: expect.closeTo(40.52), beyond: null })
   })
 })
