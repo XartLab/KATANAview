@@ -78,7 +78,15 @@ export type PackManager = {
   dump(): Promise<string>
 }
 
-export function createPackManager(options: { root: string; registry: PackRegistry; run?: CommandRunner }): PackManager {
+export function createPackManager(options: {
+  root: string
+  registry: PackRegistry
+  run?: CommandRunner
+  /**
+   * 启动时跳过的包（#2783，人在设置里停用的）：给包目录，回真就不装载。停用记在哪、怎么列出来归管理口（admin.ts），这里只是不装。
+   */
+  skip?: (dir: string) => Promise<boolean>
+}): PackManager {
   const { root, registry } = options
   const run = options.run ?? defaultRunner
   const profilePath = join(root, 'profiles', `${PROFILE_NAME}.yaml`)
@@ -203,6 +211,7 @@ export function createPackManager(options: { root: string; registry: PackRegistr
       registry.setPatch(await readPatch())
       for (const entry of await readProfile()) {
         try {
+          if (await options.skip?.(dirOf(entry.name))) continue
           await registry.load(dirOf(entry.name), { confirmed: entry.confirmed })
         } catch (error) {
           failures.push({ name: entry.name, error: error instanceof Error ? error.message : String(error) })

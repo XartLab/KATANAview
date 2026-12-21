@@ -2240,3 +2240,34 @@
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+
+/* 自建分析页的正文：表格占满，下面一行灰字写行数、没列出的行数、数据集与来源。 */
+.kc-upage-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0 var(--space-1);
+}
+.kc-upage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-upage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-more {
+  color: var(--ink-200);
+}
+.kc-upage .kc-an-table-reason {
+  padding: var(--space-2);
+}

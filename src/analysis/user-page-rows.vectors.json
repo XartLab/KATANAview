@@ -1,0 +1,319 @@
+{
+  "about": "自建分析页（#2783）的金样例：pageTable(definition, fields, rows) 的输入与期望输出。字段与行仿 cn.snapshot：涨跌幅单位是 %（输出换成小数），停牌的一行价格、涨跌幅、成交额都缺（null），有 *ST 超长简称、负数、零、涨跌停（±20%）。期望值逐项手算（浮点平均另用 node 复算过），Rust 版照这份核对。",
+  "fields": [
+    { "name": "symbol", "label": "Symbol", "type": "text", "role": "key" },
+    { "name": "name", "label": "Name", "type": "text", "role": "label" },
+    { "name": "board", "label": "Board", "type": "text", "role": "category" },
+    { "name": "last", "label": "Last", "type": "number", "unit": "CNY", "role": "value" },
+    { "name": "changePercent", "label": "Change", "type": "number", "unit": "%", "role": "percent" },
+    { "name": "amount", "label": "Turnover", "type": "number", "unit": "CNY", "role": "value" }
+  ],
+  "rows": [
+    {
+      "symbol": "600001.XSHG",
+      "name": "浦发银行",
+      "board": "main",
+      "last": 10,
+      "changePercent": 2.5,
+      "amount": 500000000
+    },
+    {
+      "symbol": "300750.XSHE",
+      "name": "宁德时代",
+      "board": "chinext",
+      "last": 200,
+      "changePercent": 20,
+      "amount": 12000000000
+    },
+    {
+      "symbol": "000004.XSHE",
+      "name": "*ST国华模拟超长简称股份有限公司",
+      "board": "main",
+      "last": 7.6,
+      "changePercent": -5,
+      "amount": 3000000
+    },
+    {
+      "symbol": "688001.XSHG",
+      "name": "华兴源创",
+      "board": "star",
+      "last": null,
+      "changePercent": null,
+      "amount": null
+    },
+    {
+      "symbol": "600002.XSHG",
+      "name": "平安银行",
+      "board": "main",
+      "last": 12,
+      "changePercent": 0,
+      "amount": 800000000
+    },
+    {
+      "symbol": "300001.XSHE",
+      "name": "特锐德",
+      "board": "chinext",
+      "last": 30,
+      "changePercent": -20,
+      "amount": 2000000000
+    }
+  ],
+  "cases": [
+    {
+      "name": "排名榜：按涨跌幅从大到小，排名字段不在列里就补在最后；停牌的排最后、没有名次；% 换成小数",
+      "definition": {
+        "name": "涨幅榜",
+        "template": "ranking",
+        "dataset": "cn.snapshot",
+        "rankBy": "changePercent",
+        "columns": ["symbol", "name"],
+        "filters": []
+      },
+      "expected": {
+        "columns": [
+          { "key": "$rank", "kind": "rank" },
+          { "key": "symbol", "kind": "field", "field": "symbol" },
+          { "key": "name", "kind": "field", "field": "name" },
+          { "key": "changePercent", "kind": "field", "field": "changePercent" }
+        ],
+        "rows": [
+          { "$rank": 1, "symbol": "300750.XSHE", "name": "宁德时代", "changePercent": 0.2 },
+          { "$rank": 2, "symbol": "600001.XSHG", "name": "浦发银行", "changePercent": 0.025 },
+          { "$rank": 3, "symbol": "600002.XSHG", "name": "平安银行", "changePercent": 0 },
+          { "$rank": 4, "symbol": "000004.XSHE", "name": "*ST国华模拟超长简称股份有限公司", "changePercent": -0.05 },
+          { "$rank": 5, "symbol": "300001.XSHE", "name": "特锐德", "changePercent": -0.2 },
+          { "$rank": null, "symbol": "688001.XSHG", "name": "华兴源创", "changePercent": null }
+        ],
+        "total": 6
+      }
+    },
+    {
+      "name": "排名榜：只看主板、从小到大、只留前 2 行，total 是截之前的 3 行",
+      "definition": {
+        "name": "主板成交额倒数",
+        "template": "ranking",
+        "dataset": "cn.snapshot",
+        "rankBy": "amount",
+        "columns": ["name"],
+        "filters": [{ "field": "board", "op": "eq", "value": "main" }],
+        "sort": { "field": "amount", "descending": false },
+        "limit": 2
+      },
+      "expected": {
+        "columns": [
+          { "key": "$rank", "kind": "rank" },
+          { "key": "name", "kind": "field", "field": "name" },
+          { "key": "amount", "kind": "field", "field": "amount" }
+        ],
+        "rows": [
+          { "$rank": 1, "name": "*ST国华模拟超长简称股份有限公司", "amount": 3000000 },
+          { "$rank": 2, "name": "浦发银行", "amount": 500000000 }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "排名榜：同数同名次（竞赛排名 1、1、3）",
+      "definition": {
+        "name": "同名次",
+        "template": "ranking",
+        "dataset": "cn.snapshot",
+        "rankBy": "last",
+        "columns": ["name"],
+        "filters": [{ "field": "board", "op": "ne", "value": "star" }]
+      },
+      "rows": [
+        { "symbol": "a", "name": "甲", "board": "main", "last": 10, "changePercent": 1, "amount": 1 },
+        { "symbol": "b", "name": "乙", "board": "main", "last": 10, "changePercent": 1, "amount": 1 },
+        { "symbol": "c", "name": "丙", "board": "main", "last": 9, "changePercent": 1, "amount": 1 }
+      ],
+      "expected": {
+        "columns": [
+          { "key": "$rank", "kind": "rank" },
+          { "key": "name", "kind": "field", "field": "name" },
+          { "key": "last", "kind": "field", "field": "last" }
+        ],
+        "rows": [
+          { "$rank": 1, "name": "甲", "last": 10 },
+          { "$rank": 1, "name": "乙", "last": 10 },
+          { "$rank": 3, "name": "丙", "last": 9 }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "热度榜：按板块分组，默认按行数从多到少；平均跳过缺值，一组全缺就是缺；% 的平均也换成小数",
+      "definition": {
+        "name": "板块热度",
+        "template": "dimension",
+        "dataset": "cn.snapshot",
+        "dimension": "board",
+        "metrics": [
+          { "field": "changePercent", "op": "avg" },
+          { "field": "amount", "op": "max" }
+        ],
+        "columns": [],
+        "filters": []
+      },
+      "expected": {
+        "columns": [
+          { "key": "$group", "kind": "group", "field": "board" },
+          { "key": "$count", "kind": "count" },
+          { "key": "$avg:changePercent", "kind": "metric", "field": "changePercent", "op": "avg" },
+          { "key": "$max:amount", "kind": "metric", "field": "amount", "op": "max" }
+        ],
+        "rows": [
+          { "$group": "main", "$count": 3, "$avg:changePercent": -0.008333333333333333, "$max:amount": 800000000 },
+          { "$group": "chinext", "$count": 2, "$avg:changePercent": 0, "$max:amount": 12000000000 },
+          { "$group": "star", "$count": 1, "$avg:changePercent": null, "$max:amount": null }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "热度榜：按平均涨跌幅从大到小，缺的那组排最后",
+      "definition": {
+        "name": "板块强弱",
+        "template": "dimension",
+        "dataset": "cn.snapshot",
+        "dimension": "board",
+        "metrics": [{ "field": "changePercent", "op": "avg" }],
+        "columns": [],
+        "filters": [],
+        "sort": { "field": "$avg:changePercent", "descending": true }
+      },
+      "expected": {
+        "columns": [
+          { "key": "$group", "kind": "group", "field": "board" },
+          { "key": "$count", "kind": "count" },
+          { "key": "$avg:changePercent", "kind": "metric", "field": "changePercent", "op": "avg" }
+        ],
+        "rows": [
+          { "$group": "chinext", "$count": 2, "$avg:changePercent": 0 },
+          { "$group": "main", "$count": 3, "$avg:changePercent": -0.008333333333333333 },
+          { "$group": "star", "$count": 1, "$avg:changePercent": null }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "热度榜：分组字段缺值的行归一组（组名是缺值），排在同数的组后面；最小值",
+      "definition": {
+        "name": "缺分组",
+        "template": "dimension",
+        "dataset": "cn.snapshot",
+        "dimension": "board",
+        "metrics": [{ "field": "changePercent", "op": "min" }],
+        "columns": [],
+        "filters": []
+      },
+      "rows": [
+        { "symbol": "a", "name": "甲", "board": null, "last": 1, "changePercent": 1, "amount": 1 },
+        { "symbol": "b", "name": "乙", "board": "main", "last": 1, "changePercent": 3, "amount": 1 },
+        { "symbol": "c", "name": "丙", "board": "", "last": 1, "changePercent": -1, "amount": 1 }
+      ],
+      "expected": {
+        "columns": [
+          { "key": "$group", "kind": "group", "field": "board" },
+          { "key": "$count", "kind": "count" },
+          { "key": "$min:changePercent", "kind": "metric", "field": "changePercent", "op": "min" }
+        ],
+        "rows": [
+          { "$group": null, "$count": 2, "$min:changePercent": -0.01 },
+          { "$group": "main", "$count": 1, "$min:changePercent": 0.03 }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "明细表：筛「缺值」找停牌的；缺值原样是 null，不是 0",
+      "definition": {
+        "name": "停牌",
+        "template": "table",
+        "dataset": "cn.snapshot",
+        "columns": ["symbol", "name", "last"],
+        "filters": [{ "field": "last", "op": "missing" }]
+      },
+      "expected": {
+        "columns": [
+          { "key": "symbol", "kind": "field", "field": "symbol" },
+          { "key": "name", "kind": "field", "field": "name" },
+          { "key": "last", "kind": "field", "field": "last" }
+        ],
+        "rows": [{ "symbol": "688001.XSHG", "name": "华兴源创", "last": null }],
+        "total": 1
+      }
+    },
+    {
+      "name": "明细表：成交额不小于 10 亿、名称按码点排（宁 U+5B81 在特 U+7279 前）",
+      "definition": {
+        "name": "大成交",
+        "template": "table",
+        "dataset": "cn.snapshot",
+        "columns": ["name", "amount"],
+        "filters": [{ "field": "amount", "op": "gte", "value": 1000000000 }],
+        "sort": { "field": "name", "descending": false }
+      },
+      "expected": {
+        "columns": [
+          { "key": "name", "kind": "field", "field": "name" },
+          { "key": "amount", "kind": "field", "field": "amount" }
+        ],
+        "rows": [
+          { "name": "宁德时代", "amount": 12000000000 },
+          { "name": "特锐德", "amount": 2000000000 }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "明细表：没给排序就照数据集原来的次序；包含不分大小写（st 认得 *ST）；几条筛选都要满足",
+      "definition": {
+        "name": "ST 主板",
+        "template": "table",
+        "dataset": "cn.snapshot",
+        "columns": ["name", "changePercent"],
+        "filters": [
+          { "field": "name", "op": "contains", "value": "st" },
+          { "field": "board", "op": "eq", "value": "main" },
+          { "field": "changePercent", "op": "lt", "value": 0 }
+        ]
+      },
+      "expected": {
+        "columns": [
+          { "key": "name", "kind": "field", "field": "name" },
+          { "key": "changePercent", "kind": "field", "field": "changePercent" }
+        ],
+        "rows": [{ "name": "*ST国华模拟超长简称股份有限公司", "changePercent": -0.05 }],
+        "total": 1
+      }
+    },
+    {
+      "name": "明细表：不等于主板，照原次序；空列表筛完是空表、total 0",
+      "definition": {
+        "name": "非主板",
+        "template": "table",
+        "dataset": "cn.snapshot",
+        "columns": ["symbol"],
+        "filters": [{ "field": "board", "op": "ne", "value": "main" }]
+      },
+      "expected": {
+        "columns": [{ "key": "symbol", "kind": "field", "field": "symbol" }],
+        "rows": [{ "symbol": "300750.XSHE" }, { "symbol": "688001.XSHG" }, { "symbol": "300001.XSHE" }],
+        "total": 3
+      }
+    },
+    {
+      "name": "空输入：明细表一行都没有",
+      "definition": {
+        "name": "空",
+        "template": "table",
+        "dataset": "cn.snapshot",
+        "columns": ["symbol"],
+        "filters": []
+      },
+      "rows": [],
+      "expected": { "columns": [{ "key": "symbol", "kind": "field", "field": "symbol" }], "rows": [], "total": 0 }
+    }
+  ]
+}

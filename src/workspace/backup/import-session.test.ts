@@ -351,6 +351,7 @@ describe('备份与导入中心', () => {
       contributes: {},
       error: null,
       needsConfirmation: null,
+      disabledAt: null,
     })
     source.controller.setConfirmAbove('5000')
     const backup = await createBackup(source, ['extensions', 'prefs'], Date.UTC(2026, 11, 20), { appVersion: 'test' })

@@ -15,6 +15,7 @@ import {
   PanelTop,
   RefreshCw,
   Send,
+  Table2,
   SlidersHorizontal,
   Volume2,
 } from 'lucide-react'
@@ -29,6 +30,7 @@ import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { MenuSettingsPage } from './MenuSettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
+import { PagesSettingsPage } from './PagesSettingsPage'
 import { RefreshSettingsPage } from './RefreshSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
@@ -412,6 +414,25 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'pages',
+    group: msg`数据与扩展`,
+    title: msg`自建页面`,
+    icon: Table2,
+    items: [
+      {
+        id: 'pages',
+        title: msg`自建页面`,
+        description: msg({
+          message: '用数据集的字段拼分析页，边改边预览；可启停、导出、导入',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: PagesSettingsPage,
+    // 编辑器左边是表单、右边是预览，要宽窗。
+    wide: true,
   },
   {
     id: 'backup',
