@@ -10,14 +10,21 @@
 // - 偏离值的基准：盘后包里的上证 A 指、科创 50、深证 A 指、创业板综、北证 50（day-bars.ts 的 BENCHMARKS）；哪只缺，那块板的票就没有偏离值，表里写明。
 // - 预热：往回留 20 个交易日（data-engine tape.rs 的 WARMUP）只用来走连板与平滑，存档不够就少出几天、写明原因；一天都出不了是 not_ready。
 
-import { ashareMembers, ashareTape, type AshareMembers, type AshareTape } from '@katanaview/data-engine'
+import {
+  ashareMembers,
+  ashareTape,
+  type AshareMembers,
+  type AshareTape,
+  type AshareTapeUpdate,
+} from '@katanaview/data-engine'
 import { isTradingDay, limitPrices, type Board } from '@katanaview/market/rules'
 import { CN_CYCLE_DATASETS } from '@katanaview/market/wire/cn/cycle'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError, type ReasonCode } from '@katanaview/market/wire/protocol'
 import { cycleDays, cycleInput, cycleRows } from './cycle-rows.ts'
 import { BENCHMARKS } from './day-bars.ts'
-import { boardOfRef, cnLimitPercent, endIndex, noLimitUntil, type Matrix, type Series } from './day-bars-calc.ts'
+import { boardOfRef, cnLimitPercent, endIndex, noLimitUntil } from './day-bars-calc.ts'
+import type { Matrix, Series } from './day-matrix.ts'
 import { beijingDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 import type { Membership, ThemeMembership } from './theme-membership.ts'
@@ -73,13 +80,13 @@ function percentTable(calendar: readonly string[]) {
 }
 
 /**
- * 矩阵 → AshareTape。一份存档只做一次，之后每张表都在线程池里从它出。
- * 2026-12-22 在两核的机器上用真实存档实测（5614 只 × 258 天）：摆成它约 0.3–0.9 秒（占服务主线程，跟 buildMatrix 一样一天一次，回补时每多一天一次），
- * Rust 那边约 55 MB；之后阶段 240 天 116 毫秒、梯队 18 毫秒、异动边缘 21 毫秒、30 天轮动 188 毫秒、60 天主线排行 123 毫秒。
+ * 矩阵里比 since 新的那几天 → 写进 AshareTape 的一批；日历、名单、简称、基准很小，每次整份给。since 是 0 就是存下的全部日子。
+ * 不设涨跌幅的头几天（free）每次整份给：往回补到更早的日子，才知道一只票是新上市的还是早就在的，格子没重写的日子也要跟着改判。
  */
-export function tapeOf(matrix: Matrix, noLimitDays: (series: Series) => number): AshareTape {
-  const days = matrix.calendar.length
-  const cells = days * matrix.series.length
+export function tapeUpdate(matrix: Matrix, since: number, noLimitDays: (series: Series) => number): AshareTapeUpdate {
+  const days = matrix.written.flatMap((version, at) => (version > since ? [at] : []))
+  const stocks = matrix.series.length
+  const cells = days.length * stocks
   const columns = {
     open: new Float32Array(cells),
     high: new Float32Array(cells),
@@ -90,9 +97,10 @@ export function tapeOf(matrix: Matrix, noLimitDays: (series: Series) => number):
     limitDown: new Float32Array(cells).fill(NAN),
     amount: new Float64Array(cells),
   }
-  const names: { stock: number; from: number; name: string }[] = []
+  const names: AshareTapeUpdate['names'] = []
+  const free = new Uint32Array(stocks)
   const percents = percentTable(matrix.calendar)
-  // 同一个涨跌幅、同一个昨收的涨跌停价是一样的：几百万格里不同的只有几万种，记下来不重复取整。
+  // 同一个涨跌幅、同一个昨收的涨跌停价是一样的：头一次几百万格里不同的只有几万种，记下来不重复取整。
   const priced = new Map<number, { up: number; down: number }>()
   const limitsFor = (percent: number, prev: number) => {
     const key = Math.round(prev / TICK) * 1000 + percent
@@ -104,41 +112,43 @@ export function tapeOf(matrix: Matrix, noLimitDays: (series: Series) => number):
     return limits
   }
   for (const [stock, series] of matrix.series.entries()) {
-    const base = stock * days
-    columns.open.set(series.open, base)
-    columns.high.set(series.high, base)
-    columns.low.set(series.low, base)
-    columns.close.set(series.close, base)
-    columns.prevClose.set(series.prev, base)
-    columns.amount.set(series.amount, base)
     for (const { at, name } of series.names) names.push({ stock, from: at, name })
     const board = boardOfRef(series.ref) as Board | null
-    if (!board) continue
-    const free = noLimitUntil(matrix, series, noLimitDays)
-    for (const [index, span] of series.names.entries()) {
-      const percent = percents(board, /^\*?ST/.test(span.name))
-      const until = series.names[index + 1]?.at ?? days
-      for (let at = Math.max(span.at, free); at < until; at++) {
-        const prev = series.prev[at]!
-        if (!(prev > 0) || Number.isNaN(percent[at]!)) continue
-        const limits = limitsFor(percent[at]!, prev)
-        columns.limitUp[base + at] = limits.up
-        columns.limitDown[base + at] = limits.down
-      }
+    if (board) free[stock] = noLimitUntil(matrix, series, noLimitDays)
+    let next = 0
+    let percent: Float64Array | null = null
+    for (const [row, at] of days.entries()) {
+      const cell = row * stocks + stock
+      columns.open[cell] = series.open[at]!
+      columns.high[cell] = series.high[at]!
+      columns.low[cell] = series.low[at]!
+      columns.close[cell] = series.close[at]!
+      columns.prevClose[cell] = series.prev[at]!
+      columns.amount[cell] = series.amount[at]!
+      if (!board) continue
+      for (; next < series.names.length && series.names[next]!.at <= at; next++)
+        percent = percents(board, /^\*?ST/.test(series.names[next]!.name))
+      const prev = series.prev[at]!
+      if (!percent || Number.isNaN(percent[at]!) || !(prev > 0)) continue
+      const limits = limitsFor(percent[at]!, prev)
+      columns.limitUp[cell] = limits.up
+      columns.limitDown[cell] = limits.down
     }
   }
-  return ashareTape({
+  return {
     dates: matrix.calendar,
     stored: matrix.stored,
     symbols: matrix.series.map((series) => series.ref),
+    free,
     names,
-    ...columns,
     bench: Object.entries(BENCHMARKS).map(([key, ref]) => {
       const index = matrix.indices.get(ref)
-      const blank = () => new Float64Array(days).fill(NAN)
+      const blank = () => new Float64Array(matrix.calendar.length).fill(NAN)
       return { key, close: index?.close ?? blank(), prevClose: index?.prev ?? blank() }
     }),
-  })
+    days: Uint32Array.from(days),
+    ...columns,
+  }
 }
 
 const BENCH_NAMES: Record<keyof typeof BENCHMARKS, string> = {
@@ -167,7 +177,7 @@ function benchGap(matrix: Matrix, end: number): string | null {
 const monthDay = (date: string) => `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8, 10))} 日`
 
 export type CycleTablesOptions = {
-  /** 日线存档摆成的矩阵；一天都没存时抛 not_ready。 */
+  /** 日线存档的矩阵，一直是同一个；一天都没存时抛 not_ready。 */
   matrix: () => Promise<Matrix>
   noLimitDays: (matrix: Matrix) => (series: Series) => number
   membership: Pick<ThemeMembership, 'load' | 'failure'>
@@ -176,19 +186,20 @@ export type CycleTablesOptions = {
 
 export function createCycleTables(options: CycleTablesOptions) {
   const now = options.now ?? Date.now
-  /** 只留最近一份：存档换了就收掉旧的（close），回补时一分钟换几次，等垃圾回收会攒到几百 MB。 */
-  let current: { matrix: Matrix; tape: AshareTape } | null = null
+  /** Rust 那一份日线，跟着矩阵走：版本落后了只补新写的那几天。 */
+  let tape: { engine: AshareTape; version: number } | null = null
   const memberSets = new WeakMap<Membership, AshareMembers>()
-  /** 同一份存档、同一份成分、同一组参数的表是定的：看板几格一起刷新、一分钟一轮都不重算。存档或成分换了整个丢掉。 */
-  let cache: { matrix: Matrix; membership: Membership | null; tables: Map<string, Promise<DatasetRow[]>> } | null = null
+  /** 同一版存档、同一份成分、同一组参数的表是定的：看板几格一起刷新、一分钟一轮都不重算。存档改了或成分换了整个丢掉。 */
+  let cache: { version: number; membership: Membership | null; tables: Map<string, Promise<DatasetRow[]>> } | null =
+    null
 
-  function tape(matrix: Matrix): AshareTape {
-    if (current?.matrix !== matrix) {
-      current?.tape.close()
-      current = null
-      current = { matrix, tape: tapeOf(matrix, options.noLimitDays(matrix)) }
+  function engineOf(matrix: Matrix): AshareTape {
+    tape ??= { engine: ashareTape(), version: 0 }
+    if (tape.version !== matrix.version) {
+      tape.engine.update(tapeUpdate(matrix, tape.version, options.noLimitDays(matrix)))
+      tape.version = matrix.version
     }
-    return current.tape
+    return tape.engine
   }
   function membersOf(membership: Membership): AshareMembers {
     let made = memberSets.get(membership)
@@ -232,9 +243,11 @@ export function createCycleTables(options: CycleTablesOptions) {
 
   async function query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
     const { definition, input } = cycleInput(dataset, params)
-    const [matrix, membership] = await Promise.all([options.matrix(), options.membership.load()])
+    const membership = await options.membership.load()
+    // 矩阵最后拿：从这里到把活交给线程池（rowsOf）没有 await，日子、Rust 那份、缓存的版本是同一刻的。
+    const matrix = await options.matrix()
     const end = dayOf(matrix, input.date)
-    const engine = tape(matrix)
+    const engine = engineOf(matrix)
     if (NEEDS_MEMBERS.has(dataset) && !membership) throw missing('not_ready', membershipGap())
 
     const days = cycleDays(dataset, input)
@@ -252,7 +265,7 @@ export function createCycleTables(options: CycleTablesOptions) {
       if (days > 1 || date < taken) notes.push(`成分是 ${monthDay(taken)}的快照，往日归属可能漂移`)
     }
     const incomplete = notes.filter(Boolean).join('；')
-    const rows = await remembered(matrix, membership, JSON.stringify([dataset, { ...input, date }]), () =>
+    const rows = await remembered(matrix.version, membership, JSON.stringify([dataset, { ...input, date }]), () =>
       rowsOf(engine, end, usable),
     )
     return {
@@ -287,12 +300,13 @@ export function createCycleTables(options: CycleTablesOptions) {
   }
 
   function remembered(
-    matrix: Matrix,
+    version: number,
     membership: Membership | null,
     key: string,
     make: () => Promise<DatasetRow[]>,
   ): Promise<DatasetRow[]> {
-    if (cache?.matrix !== matrix || cache.membership !== membership) cache = { matrix, membership, tables: new Map() }
+    if (cache?.version !== version || cache.membership !== membership)
+      cache = { version, membership, tables: new Map() }
     const tables = cache.tables
     let rows = tables.get(key)
     if (!rows) {

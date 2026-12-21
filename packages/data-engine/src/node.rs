@@ -6,9 +6,9 @@
 //! 干活都在 libuv 的线程池里（`AsyncTask`），不占 JS 线程。
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-use napi::bindgen_prelude::{AsyncTask, Buffer, Float32Array, Float64Array, Int32Array};
+use napi::bindgen_prelude::{AsyncTask, Buffer, Float32Array, Float64Array, Int32Array, Uint32Array};
 use napi::{Env, Task};
 use napi_derive::napi;
 use polars::prelude::*;
@@ -748,10 +748,10 @@ pub fn sim_ashare_board_members(dates: Vec<String>, member: String) -> napi::Res
     Ok(members_out(crate::ashare::sim::board_members(&dates, &member)?))
 }
 
-// 真实的全市场日线（ashare::tape）：服务把日线存档按列摊平交进来，判一次连板，八张表都从这一份出。
+// 真实的全市场日线（ashare::tape）：服务把日线存档按天交进来，八张表都从这一份出。
 
 use crate::ashare::cycle::{self, Members, Tape};
-use crate::ashare::tape::{Archive, Raw, Until};
+use crate::ashare::tape::{Archive, Until, Update};
 
 #[napi(object)]
 pub struct NativeNameChange {
@@ -767,13 +767,16 @@ pub struct NativeBench {
     pub prev_close: Float64Array,
 }
 
-/// 见 index.ts 的 AshareTapeInput。
+/// 见 index.ts 的 AshareTapeUpdate。
 #[napi(object)]
-pub struct NativeTapeInput {
+pub struct NativeTapeUpdate {
     pub dates: Vec<String>,
     pub stored: Vec<bool>,
     pub symbols: Vec<String>,
+    pub free: Uint32Array,
     pub names: Vec<NativeNameChange>,
+    pub bench: Vec<NativeBench>,
+    pub days: Uint32Array,
     pub open: Float32Array,
     pub high: Float32Array,
     pub low: Float32Array,
@@ -782,7 +785,6 @@ pub struct NativeTapeInput {
     pub limit_up: Float32Array,
     pub limit_down: Float32Array,
     pub amount: Float64Array,
-    pub bench: Vec<NativeBench>,
 }
 
 #[napi(object)]
@@ -817,8 +819,9 @@ impl NativeAshareMembers {
 
 #[napi]
 pub struct NativeAshareTape {
-    /// 收掉以后是 None。
-    inner: Option<Arc<Archive>>,
+    /// 在算的那几张各拿着一份引用（线程池里），所以里面的格子不会在半路上变，见 `update`。
+    /// 套一层锁是因为 napi 在异步的方法没算完时不许再借 `&mut self`；只有 JS 线程碰它，锁不会等。
+    inner: Mutex<Arc<Archive>>,
 }
 
 fn day_at(archive: &Archive, end: u32) -> crate::Result<Until<'_>> {
@@ -837,21 +840,23 @@ fn names_at(tape: &Until<'_>) -> HashMap<String, String> {
 #[napi]
 impl NativeAshareTape {
     #[napi(constructor)]
-    pub fn new(input: NativeTapeInput) -> napi::Result<NativeAshareTape> {
-        let archive = Archive::new(Raw {
-            dates: input.dates,
-            stored: input.stored,
-            symbols: input.symbols,
-            names: input.names.into_iter().map(|n| (n.stock, n.from, n.name)).collect(),
-            open: input.open.to_vec(),
-            high: input.high.to_vec(),
-            low: input.low.to_vec(),
-            close: input.close.to_vec(),
-            prev_close: input.prev_close.to_vec(),
-            limit_up: input.limit_up.to_vec(),
-            limit_down: input.limit_down.to_vec(),
-            amount: input.amount.to_vec(),
-            bench: input
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> NativeAshareTape {
+        NativeAshareTape {
+            inner: Mutex::default(),
+        }
+    }
+
+    /// 写进一批。这时没有哪张表在算就原地改；有在算的（`inner` 还有别的引用）就先复制一份再改，它们照旧算完手上那一版，旧的那份随最后一张算完放掉。
+    #[napi]
+    pub fn update(&self, update: NativeTapeUpdate) -> napi::Result<()> {
+        Ok(Arc::make_mut(&mut self.lock()).update(Update {
+            dates: update.dates,
+            stored: update.stored,
+            symbols: update.symbols,
+            free: update.free.to_vec(),
+            names: update.names.into_iter().map(|n| (n.stock, n.from, n.name)).collect(),
+            bench: update
                 .bench
                 .into_iter()
                 .map(|b| {
@@ -859,31 +864,32 @@ impl NativeAshareTape {
                     (b.key, days)
                 })
                 .collect(),
-        })?;
-        Ok(NativeAshareTape {
-            inner: Some(Arc::new(archive)),
-        })
+            days: update.days.to_vec(),
+            open: update.open.to_vec(),
+            high: update.high.to_vec(),
+            low: update.low.to_vec(),
+            close: update.close.to_vec(),
+            prev_close: update.prev_close.to_vec(),
+            limit_up: update.limit_up.to_vec(),
+            limit_down: update.limit_down.to_vec(),
+            amount: update.amount.to_vec(),
+        })?)
     }
 
-    fn archive(&self) -> napi::Result<Arc<Archive>> {
-        Ok(self
-            .inner
-            .clone()
-            .ok_or_else(|| EngineError::Invalid("这份日线已经收掉了".into()))?)
+    fn lock(&self) -> std::sync::MutexGuard<'_, Arc<Archive>> {
+        // 锁里只换 Arc 或写格子，不会半路 panic；真坏了也照用里面的那份。
+        self.inner.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// 放掉这份日线占的内存（260 天约 55 MB）：V8 看不见 Rust 这边的内存，等它回收会攒着几份旧的。在算的那几张各拿着一份引用，算完才真放。
+    fn archive(&self) -> Arc<Archive> {
+        Arc::clone(&self.lock())
+    }
+
     #[napi]
-    pub fn close(&mut self) {
-        self.inner = None;
-    }
-
-    #[napi]
-    pub fn usable_days(&self, end: u32) -> napi::Result<u32> {
-        Ok(self
-            .archive()?
+    pub fn usable_days(&self, end: u32) -> u32 {
+        self.archive()
             .until(end as usize)
-            .map_or(0, |tape| tape.usable() as u32))
+            .map_or(0, |tape| tape.usable() as u32)
     }
 
     #[napi]
@@ -892,7 +898,7 @@ impl NativeAshareTape {
         end: u32,
         days: u32,
     ) -> napi::Result<AsyncTask<Job<Vec<PhaseRow>, Vec<NativePhaseDay>>>> {
-        let archive = self.archive()?;
+        let archive = self.archive();
         Ok(job(
             move || {
                 let tape = day_at(&archive, end)?;
@@ -910,7 +916,7 @@ impl NativeAshareTape {
         members: Option<&NativeAshareMembers>,
         filter: Option<NativeMainlineFilter>,
     ) -> napi::Result<AsyncTask<Job<Vec<NativePhaseSegment>, Vec<NativePhaseSegment>>>> {
-        let archive = self.archive()?;
+        let archive = self.archive();
         let members = members.map(|members| Arc::clone(&members.inner));
         let filter = filter_of(filter);
         Ok(job(
@@ -930,7 +936,7 @@ impl NativeAshareTape {
         end: u32,
         direction: String,
     ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::ladder::LadderRow>, Vec<NativeLadderRow>>>> {
-        let archive = self.archive()?;
+        let archive = self.archive();
         let direction = direction_of(&direction)?;
         Ok(job(
             move || cycle::limit_ladder(&day_at(&archive, end)?, direction),
@@ -943,7 +949,7 @@ impl NativeAshareTape {
         &self,
         end: u32,
     ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::abnormal::EdgeRow>, Vec<NativeEdgeRow>>>> {
-        let archive = self.archive()?;
+        let archive = self.archive();
         Ok(job(
             move || {
                 let tape = day_at(&archive, end)?;
@@ -961,7 +967,7 @@ impl NativeAshareTape {
         kind: String,
         filter: Option<NativeMainlineFilter>,
     ) -> napi::Result<AsyncTask<Job<Vec<NativeMainlineRow>, Vec<NativeMainlineRow>>>> {
-        let (archive, members) = (self.archive()?, Arc::clone(&members.inner));
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
         let (kind, filter) = (kind_of(&kind)?, filter_of(filter));
         Ok(job(
             move || {
@@ -983,7 +989,7 @@ impl NativeAshareTape {
         kind: String,
         filter: Option<NativeMainlineFilter>,
     ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::mainline::Leader>, Vec<NativeMainlineLeader>>>> {
-        let (archive, members) = (self.archive()?, Arc::clone(&members.inner));
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
         let (kind, filter) = (kind_of(&kind)?, filter_of(filter));
         Ok(job(
             move || {
@@ -1002,7 +1008,7 @@ impl NativeAshareTape {
         members: &NativeAshareMembers,
         kind: String,
     ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::rotation::MemberTrend>, Vec<NativeRotationRow>>>> {
-        let (archive, members) = (self.archive()?, Arc::clone(&members.inner));
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
         let kind = kind_of(&kind)?;
         Ok(job(
             move || cycle::board_rotation(&day_at(&archive, end)?, days as usize, &members, kind),
@@ -1017,7 +1023,7 @@ impl NativeAshareTape {
         members: &NativeAshareMembers,
         board: String,
     ) -> napi::Result<AsyncTask<Job<Option<Vec<cycle::MemberStock>>, Option<Vec<NativeMemberStock>>>>> {
-        let (archive, members) = (self.archive()?, Arc::clone(&members.inner));
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
         Ok(job(
             move || Ok(cycle::board_members(&day_at(&archive, end)?, &members, &board)),
             |rows| rows.map(members_out),

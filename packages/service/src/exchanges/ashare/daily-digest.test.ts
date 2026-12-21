@@ -3,7 +3,7 @@ import { hasNativeEngine } from '@katanaview/data-engine'
 import { describe, expect, it } from 'vite-plus/test'
 import type { DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
 import { createDailyDigest, isNewLow, newLowCount } from './daily-digest.ts'
-import type { Matrix, Series } from './day-bars-calc.ts'
+import { blankMatrix, type Matrix, type Series } from './day-matrix.ts'
 
 /** 一只票的日线：closes 从早到晚，昨收取前一天的收盘（没有除权）。 */
 const series = (ref: string, closes: number[]): Series => ({
@@ -33,10 +33,9 @@ describe('百日新低', () => {
   it('只数：判得了的票里数新低；一只都判不了是 null，不写 0', () => {
     const calendar = falling.map((_, i) => `d${i}`)
     const matrix: Matrix = {
-      calendar,
+      ...blankMatrix(calendar),
       stored: calendar.map(() => true),
       series: [series('a', falling), series('b', rising)],
-      indices: new Map(),
     }
     expect(newLowCount(matrix, N - 1)).toBe(1)
     expect(newLowCount(matrix, 10)).toBeNull()

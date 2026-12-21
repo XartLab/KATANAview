@@ -7,9 +7,10 @@ import { CN_CYCLE_DATASETS } from '@katanaview/market/wire/cn/cycle'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
+import { matrixOf, seeded, shuffled } from '../../dev/day-matrix.ts'
 import { createCycleTables } from './cycle-tables.ts'
-import { buildMatrix, type Matrix } from './day-bars-calc.ts'
 import type { DayFile } from './day-bars.ts'
+import { moveCalendar, writeDay, type Matrix } from './day-matrix.ts'
 import { ashareInfo } from './index.ts'
 import type { Membership } from './theme-membership.ts'
 
@@ -70,7 +71,7 @@ const tables = (
     membership: { load: async () => members, failure: () => failure },
     now: () => NOW,
   })
-const archive = () => buildMatrix(dates, files)
+const archive = () => matrixOf(dates, files)
 const rowsOf = async (dataset: string, params: Record<string, unknown> = {}) =>
   (await tables(archive()).query(dataset, params)).rows
 const reasonOf = async (query: Promise<unknown>) => {
@@ -207,7 +208,7 @@ describe.skipIf(!built)('真实存档上的几处定法', () => {
     const query = async (nameOn: (date: string) => string) =>
       (
         await tables(
-          buildMatrix(
+          matrixOf(
             calendar,
             calendar.map((date) => {
               const close = date >= day ? 10.5 : 10
@@ -237,15 +238,102 @@ describe.skipIf(!built)('真实存档上的几处定法', () => {
     })
   })
 
-  it('同一份存档同一组参数只算一次；存档换了重算', async () => {
-    const matrix = archive()
-    let current = matrix
-    const query = tables(async () => current)
+  it('同一版存档同一组参数只算一次', async () => {
+    const query = tables(archive())
     const first = (await query.query('cn.limitLadder', {})).rows
     expect((await query.query('cn.limitLadder', { date: LAST })).rows).toEqual(first)
     expect((await query.query('cn.limitLadder', {})).rows).toBe(first)
-    current = buildMatrix(dates, files.slice(0, -1))
-    expect((await query.query('cn.limitLadder', {})).asOf).toBe(Date.parse(`${dates.at(-2)}T15:00:00+08:00`))
+  })
+})
+
+describe.skipIf(!built)('存档一天一天补，用的一直是同一份（#2973）', () => {
+  const QUERIES: [string, Record<string, unknown>][] = [
+    ['cn.marketPhase', { days: 60 }],
+    ['cn.phaseSegments', { days: 60, minMembers: 4, maxMembers: 16 }],
+    ['cn.limitLadder', { direction: 'up' }],
+    ['cn.limitLadder', { direction: 'down' }],
+    ['cn.mainline', { minMembers: 4, maxMembers: 16 }],
+    ['cn.mainlineLeaders', { days: 20, minMembers: 4, maxMembers: 16 }],
+    ['cn.boardRankRotation', { days: 12 }],
+    ['cn.themeMembers', { board: '机器人' }],
+    ['cn.abnormalEdge', {}],
+  ]
+  /** 每张表的数，出不来的是原因。 */
+  const answers = (from: ReturnType<typeof tables>) =>
+    Promise.all(
+      QUERIES.map(([dataset, params]) =>
+        from.query(dataset, params).then(
+          ({ asOf, source, rows }) => ({ dataset, asOf, source, rows }),
+          (error: WireError) => ({ dataset, reason: error.reason }),
+        ),
+      ),
+    )
+  const rebuilt = (calendar: readonly string[], stored: readonly DayFile[]) =>
+    answers(tables(matrixOf(calendar, stored)))
+  /** 最后一天之后又过了一天：收盘都涨停，简称照旧。 */
+  const NEXT = '2026-08-18'
+  const next: DayFile = {
+    date: NEXT,
+    rows: files.at(-1)!.rows.map(([ref, name, , , , close]) => {
+      const up = Math.round(close * (ref.startsWith('3') || ref.startsWith('688') ? 120 : 110)) / 100
+      return [ref, name, up, up, up, up, close, 1000, 10_000]
+    }),
+    indices: files.at(-1)!.indices!.map(([ref, close]) => [ref, close * 1.01, close]),
+  }
+
+  it('随机次序补，每一步八张表都跟整份重做的一模一样', { timeout: 60_000 }, async () => {
+    const random = seeded(7)
+    // 先补后 30 天、再往回补，够 21 天的步数才多。
+    const order = [...shuffled(files.slice(15), random), ...shuffled(files.slice(0, 15), random)]
+    const matrix = matrixOf(dates, [])
+    const grown = tables(matrix)
+    let ready = 0
+    for (const [count, file] of order.entries()) {
+      writeDay(matrix, file)
+      const got = await answers(grown)
+      expect(got, `补到第 ${count + 1} 个：${file.date}`).toEqual(await rebuilt(dates, order.slice(0, count + 1)))
+      if ('rows' in got[0]!) ready++
+    }
+    expect(ready).toBeGreaterThan(15)
+  })
+
+  it('重写一天、日历前移再补一天：每张表的数都跟着变，变成整份重做的那样', async () => {
+    const matrix = archive()
+    const grown = tables(matrix)
+    const first = await answers(grown)
+    const rewritten = [...files.slice(0, -1), { ...next, date: LAST }]
+    writeDay(matrix, rewritten.at(-1)!)
+    const second = await answers(grown)
+    expect(second).toEqual(await rebuilt(dates, rewritten))
+    moveCalendar(matrix, [...dates.slice(1), NEXT])
+    writeDay(matrix, next)
+    const third = await answers(grown)
+    expect(third).toEqual(await rebuilt([...dates.slice(1), NEXT], [...rewritten.slice(1), next]))
+    for (const at of QUERIES.keys()) {
+      // 跌停那张在收盘全涨停的日子本来就没有行可变，看它是空的。
+      expect(second[at], QUERIES[at]![0]).not.toEqual(first[at])
+      expect(third[at], QUERIES[at]![0]).not.toEqual(second[at])
+    }
+  })
+
+  it('算到一半日历前移、又来一天：在算的那几张给的是原来那一版的数，不掺新的；下一次问就是新的', async () => {
+    const calendar = [...dates.slice(1), NEXT]
+    const before = await rebuilt(dates, files)
+    const after = await rebuilt(calendar, [...files.slice(1), next])
+    // 改动落在取矩阵、摆 Rust 那份、线程池里算的各个空当上。
+    for (let hops = 0; hops < 12; hops++) {
+      const matrix = archive()
+      const grown = tables(matrix)
+      const running = answers(grown)
+      for (let hop = 0; hop < hops; hop++) await Promise.resolve()
+      moveCalendar(matrix, calendar)
+      writeDay(matrix, next)
+      const later = answers(grown)
+      for (const [at, table] of (await running).entries())
+        expect([before[at], after[at]], `隔 ${hops} 步：${table.dataset}`).toContainEqual(table)
+      if (hops === 11) expect(await running).toEqual(before)
+      expect(await later).toEqual(after)
+    }
   })
 })
 
@@ -260,14 +348,14 @@ describe.skipIf(!built)('没有数、数不全时写原因', () => {
   })
 
   it.each(DATASETS)('%s：连着的日线不到 21 天，写要等回补', async (dataset) => {
-    const reason = await reasonOf(tables(buildMatrix(dates, files.slice(-20))).query(dataset, {}))
+    const reason = await reasonOf(tables(matrixOf(dates, files.slice(-20))).query(dataset, {}))
     expect(reason).toMatchObject({ code: 'not_ready' })
     expect(reason?.text).toContain('不够 21 天')
   })
 
   it('中间缺一天：只往回看到缺的那天，前面的不接', async () => {
     const holed = files.filter((file) => file.date !== dates[10])
-    const table = await tables(buildMatrix(dates, holed)).query('cn.marketPhase', { days: 60 })
+    const table = await tables(matrixOf(dates, holed)).query('cn.marketPhase', { days: 60 })
     expect(table.rows).toHaveLength(dates.length - 11 - 20)
     expect(table.source.incomplete).toBe('日线存档只够出 14 个交易日，后台还在回补')
   })
@@ -279,7 +367,7 @@ describe.skipIf(!built)('没有数、数不全时写原因', () => {
     expect(
       await query(
         dates.at(-2)!,
-        buildMatrix(
+        matrixOf(
           dates,
           files.filter((file) => file.date !== dates.at(-2)),
         ),
@@ -323,7 +411,7 @@ describe.skipIf(!built)('没有数、数不全时写原因', () => {
       ...file,
       indices: file.indices!.filter(([symbol]) => symbol !== '899050.BJSE'),
     }))
-    const table = await tables(buildMatrix(dates, lacking)).query('cn.abnormalEdge', {})
+    const table = await tables(matrixOf(dates, lacking)).query('cn.abnormalEdge', {})
     expect(table.rows.some((row) => row.board === 'bse')).toBe(false)
     expect(table.rows).toHaveLength(tsp.edge.rows.length - 1)
     expect(table.source.incomplete).toContain('北证 50（北交所）')

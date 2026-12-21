@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! 真实的全市场日线存档（服务 exchanges/ashare/day-bars.ts，通达信盘后包）摆成 cycle.rs 要的 [`Tape`]：涨跌停价由调用方按规则表给，
-//! 这里判每只票每天的涨停、炸板、跌停与连板、连跌数，一份存档只算一次；看哪一天就从那天往回取一段（[`Archive::until`]）。
+//! 这里判每只票每天的涨停、炸板、跌停与连板、连跌数；看哪一天就从那天往回取一段（[`Archive::until`]）。
+//! 存档一直是同一份，补进一天只交那一天的格子（[`Archive::update`]），头一次也是同一个入口，把存下的日子一起交；连板数每次从格子整份重数，不会跟着旧数走。
 //!
 //! 口径照 tick-stock-panel 的 `backend/app/indicators/pipeline.py`（@2fcd397，2026-12-22 读）：涨停 = 收盘 ≥ 涨停价，炸板 = 最高 ≥ 涨停价而收盘没封住，
 //! 跌停 = 收盘 ≤ 跌停价；停牌日先去掉，所以停牌前后的涨停接着数；不设涨跌幅的日子不算涨停，连板从 0 起。
@@ -17,122 +18,217 @@ use crate::error::invalid;
 /// 2026-12-22 用真实存档实测：到 2025-12-26 为止的 238 个交易日里最长 18 连板。
 pub const WARMUP: usize = 20;
 
-/// 一份存档的原料，都是 [票][天] 摊平：`票 * 天数 + 天`。
+/// 要写进存档的一批：这一刻的日历、名单与基准整份给（都很小），格子只给 `days` 这几天。
 #[derive(Default)]
-pub struct Raw {
+pub struct Update {
     pub dates: Vec<String>,
     /// 每天存没存；没存的日子前后接不上，往回取一段时到它为止。
     pub stored: Vec<bool>,
     pub symbols: Vec<String>,
+    /// 每只票到哪一天（下标，不含）为止不设涨跌幅。
+    pub free: Vec<u32>,
     /// 简称的变动：（票，从哪天起，简称），同一只票按天从早到晚。
     pub names: Vec<(u32, u32, String)>,
+    /// 板块基准（abnormal.rs 的 bench_key）→ 每天的（收，昨收），没有是 NaN。
+    pub bench: HashMap<String, Vec<(f64, f64)>>,
+    /// 下面各列给的是哪几天（日历里的下标）；列按 [第几天][票] 摊平：`第几天 * 票数 + 票`，那天没有这只票是 NaN。
+    pub days: Vec<u32>,
     pub open: Vec<f32>,
     pub high: Vec<f32>,
     pub low: Vec<f32>,
     pub close: Vec<f32>,
     pub prev_close: Vec<f32>,
-    /// 涨跌停价；那天不设涨跌幅是 NaN。
+    /// 涨跌停价；没有规则是 NaN。不设涨跌幅的那几天由 `free` 管，这里照给。
     pub limit_up: Vec<f32>,
     pub limit_down: Vec<f32>,
     pub amount: Vec<f64>,
-    /// 板块基准（abnormal.rs 的 bench_key）→ 每天的（收，昨收），没有是 NaN。
-    pub bench: HashMap<String, Vec<(f64, f64)>>,
 }
 
-pub struct Archive {
-    raw: Raw,
-    names: Vec<Vec<(u32, String)>>,
+/// 一只票一天。
+#[derive(Clone, Copy)]
+struct Cell {
+    open: f32,
+    high: f32,
+    low: f32,
+    close: f32,
+    prev_close: f32,
+    limit_up: f32,
+    limit_down: f32,
     /// 连板、连跌数；那天没成交是 IDLE。
-    up: Vec<u16>,
-    down: Vec<u16>,
-    sealed: Vec<(u32, u32)>,
+    up: u16,
+    down: u16,
+    amount: f64,
 }
 
 const IDLE: u16 = u16::MAX;
+
+const BLANK: Cell = Cell {
+    open: f32::NAN,
+    high: f32::NAN,
+    low: f32::NAN,
+    close: f32::NAN,
+    prev_close: f32::NAN,
+    limit_up: f32::NAN,
+    limit_down: f32::NAN,
+    up: IDLE,
+    down: IDLE,
+    amount: f64::NAN,
+};
+
+#[derive(Clone)]
+struct Stock {
+    symbol: String,
+    names: Vec<(u32, String)>,
+    free: u32,
+    cells: Vec<Cell>,
+}
+
+#[derive(Clone, Default)]
+pub struct Archive {
+    dates: Vec<String>,
+    stored: Vec<bool>,
+    bench: HashMap<String, Vec<(f64, f64)>>,
+    stocks: Vec<Stock>,
+    /// 每天的（涨停，炸板）家数。
+    sealed: Vec<(u32, u32)>,
+}
 
 fn price(value: f32) -> f64 {
     round2(f64::from(value))
 }
 
-impl Archive {
-    pub fn new(mut raw: Raw) -> Result<Archive> {
-        let (days, stocks) = (raw.dates.len(), raw.symbols.len());
-        let cells = days * stocks;
-        let sized = [
-            &raw.open,
-            &raw.high,
-            &raw.low,
-            &raw.close,
-            &raw.prev_close,
-            &raw.limit_up,
-            &raw.limit_down,
-        ]
-        .iter()
-        .all(|column| column.len() == cells);
-        if !sized || raw.amount.len() != cells || raw.stored.len() != days {
-            return invalid(format!("日线存档的列长不对：{stocks} 只 × {days} 天"));
-        }
-        let mut names = vec![Vec::new(); stocks];
-        for (s, from, name) in std::mem::take(&mut raw.names) {
-            let Some(list) = names.get_mut(s as usize) else {
-                return invalid(format!("简称的下标越界：{s}"));
-            };
-            list.push((from, name));
-        }
-        let mut archive = Archive {
-            names,
-            up: vec![IDLE; cells],
-            down: vec![IDLE; cells],
-            sealed: vec![(0, 0); days],
-            raw,
-        };
-        for s in 0..stocks {
-            let (mut up, mut down) = (0u16, 0u16);
-            for d in 0..days {
-                if !archive.raw.stored[d] {
-                    (up, down) = (0, 0);
-                    continue;
-                }
-                let Some(bar) = archive.bar(s, d) else { continue };
-                let (mut is_up, mut is_down) = (false, false);
-                if let Some((limit_up, limit_down)) = bar.limits {
-                    is_up = bar.close >= limit_up;
-                    is_down = bar.close <= limit_down;
-                    if is_up {
-                        archive.sealed[d].0 += 1;
-                    } else if bar.high >= limit_up {
-                        archive.sealed[d].1 += 1;
-                    }
-                }
-                up = if is_up { up + 1 } else { 0 };
-                down = if is_down { down + 1 } else { 0 };
-                archive.up[s * days + d] = up;
-                archive.down[s * days + d] = down;
-            }
-        }
-        Ok(archive)
-    }
-
+impl Stock {
     /// 有成交的那天才有；停牌日盘后包的开高低是 0、收盘抄昨收。
-    fn bar(&self, s: usize, d: usize) -> Option<DayBar> {
-        let raw = &self.raw;
-        let i = s * raw.dates.len() + d;
+    fn bar(&self, d: usize) -> Option<DayBar> {
+        let cell = &self.cells[d];
+        let limited = d >= self.free as usize && cell.limit_up.is_finite() && cell.limit_down.is_finite();
         let bar = DayBar {
-            open: price(raw.open[i]),
-            high: price(raw.high[i]),
-            low: price(raw.low[i]),
-            close: price(raw.close[i]),
-            prev_close: price(raw.prev_close[i]),
-            amount: raw.amount[i],
-            limits: (raw.limit_up[i].is_finite() && raw.limit_down[i].is_finite())
-                .then(|| (price(raw.limit_up[i]), price(raw.limit_down[i]))),
+            open: price(cell.open),
+            high: price(cell.high),
+            low: price(cell.low),
+            close: price(cell.close),
+            prev_close: price(cell.prev_close),
+            amount: cell.amount,
+            limits: limited.then(|| (price(cell.limit_up), price(cell.limit_down))),
         };
         (bar.high > 0.0 && bar.close > 0.0 && bar.prev_close > 0.0).then_some(bar)
+    }
+}
+
+impl Archive {
+    /// 写进一批：日历移了就按日期把旧格子搬过去，名单变了就按代码对上，再盖掉 `days` 这几天，最后重数连板。
+    /// 给的东西对不上是报错，这时存档一格没动。
+    pub fn update(&mut self, update: Update) -> Result<()> {
+        let (days, stocks) = (update.dates.len(), update.symbols.len());
+        let cells = update.days.len() * stocks;
+        let prices = [
+            &update.open,
+            &update.high,
+            &update.low,
+            &update.close,
+            &update.prev_close,
+            &update.limit_up,
+            &update.limit_down,
+        ];
+        if prices.iter().any(|column| column.len() != cells)
+            || update.amount.len() != cells
+            || update.stored.len() != days
+            || update.free.len() != stocks
+        {
+            return invalid(format!("日线存档的列长不对：{stocks} 只 × {} 天", update.days.len()));
+        }
+        if update.days.iter().any(|&d| d as usize >= days) || update.names.iter().any(|n| n.0 as usize >= stocks) {
+            return invalid("日线存档的下标越界");
+        }
+
+        if self.dates != update.dates {
+            let at: HashMap<&str, usize> = self
+                .dates
+                .iter()
+                .enumerate()
+                .map(|(d, date)| (date.as_str(), d))
+                .collect();
+            let from: Vec<Option<usize>> = update.dates.iter().map(|date| at.get(date.as_str()).copied()).collect();
+            for stock in &mut self.stocks {
+                stock.cells = from.iter().map(|d| d.map_or(BLANK, |d| stock.cells[d])).collect();
+            }
+        }
+        let mut known: HashMap<String, Vec<Cell>> = std::mem::take(&mut self.stocks)
+            .into_iter()
+            .map(|stock| (stock.symbol, stock.cells))
+            .collect();
+        self.stocks = update
+            .symbols
+            .into_iter()
+            .zip(update.free)
+            .map(|(symbol, free)| Stock {
+                cells: known.remove(&symbol).unwrap_or_else(|| vec![BLANK; days]),
+                symbol,
+                names: Vec::new(),
+                free,
+            })
+            .collect();
+        for (s, from, name) in update.names {
+            self.stocks[s as usize].names.push((from, name));
+        }
+        for (row, &d) in update.days.iter().enumerate() {
+            for (s, stock) in self.stocks.iter_mut().enumerate() {
+                let i = row * stocks + s;
+                stock.cells[d as usize] = Cell {
+                    open: update.open[i],
+                    high: update.high[i],
+                    low: update.low[i],
+                    close: update.close[i],
+                    prev_close: update.prev_close[i],
+                    limit_up: update.limit_up[i],
+                    limit_down: update.limit_down[i],
+                    amount: update.amount[i],
+                    ..BLANK
+                };
+            }
+        }
+        self.dates = update.dates;
+        self.stored = update.stored;
+        self.bench = update.bench;
+        self.count();
+        Ok(())
+    }
+
+    /// 从头数连板、连跌与每天的涨停、炸板家数。
+    fn count(&mut self) {
+        self.sealed = vec![(0, 0); self.dates.len()];
+        for stock in &mut self.stocks {
+            let (mut up, mut down) = (0u16, 0u16);
+            for (d, sealed) in self.sealed.iter_mut().enumerate() {
+                let bar = if self.stored[d] {
+                    stock.bar(d)
+                } else {
+                    (up, down) = (0, 0);
+                    None
+                };
+                let counts = bar.map(|bar| {
+                    let (mut is_up, mut is_down) = (false, false);
+                    if let Some((limit_up, limit_down)) = bar.limits {
+                        is_up = bar.close >= limit_up;
+                        is_down = bar.close <= limit_down;
+                        if is_up {
+                            sealed.0 += 1;
+                        } else if bar.high >= limit_up {
+                            sealed.1 += 1;
+                        }
+                    }
+                    up = if is_up { up + 1 } else { 0 };
+                    down = if is_down { down + 1 } else { 0 };
+                    (up, down)
+                });
+                (stock.cells[d].up, stock.cells[d].down) = counts.unwrap_or((IDLE, IDLE));
+            }
+        }
     }
 
     /// 看 `end` 这一天：从它往回到最近一个没存的日子（或存档开头）为止的一段；那天没存是 None。
     pub fn until(&self, end: usize) -> Option<Until<'_>> {
-        let stored = self.raw.stored.get(..=end)?;
+        let stored = self.stored.get(..=end)?;
         if !stored[end] {
             return None;
         }
@@ -140,7 +236,7 @@ impl Archive {
         Some(Until {
             archive: self,
             start,
-            dates: &self.raw.dates[start..=end],
+            dates: &self.dates[start..=end],
         })
     }
 }
@@ -160,16 +256,19 @@ impl Until<'_> {
 
     /// 板块基准从第 `from` 天的前收到最后一天收盘的涨跌幅；两头有一头没存是 None。
     pub fn bench(&self, key: &str, from: usize) -> Option<f64> {
-        let days = self.archive.raw.bench.get(key)?;
+        let days = self.archive.bench.get(key)?;
         let (_, before) = *days.get(self.start + from)?;
         let (close, _) = *days.get(self.start + self.dates.len() - 1)?;
         (before > 0.0 && close > 0.0).then(|| close / before - 1.0)
     }
 
-    fn count(&self, counts: &[u16], s: usize, d: usize) -> Option<u32> {
-        let value = counts[s * self.archive.raw.dates.len() + self.start + d];
-        (value != IDLE).then_some(u32::from(value))
+    fn cell(&self, s: usize, d: usize) -> &Cell {
+        &self.archive.stocks[s].cells[self.start + d]
     }
+}
+
+fn traded(count: u16) -> Option<u32> {
+    (count != IDLE).then_some(u32::from(count))
 }
 
 impl Tape for Until<'_> {
@@ -177,24 +276,24 @@ impl Tape for Until<'_> {
         self.dates
     }
     fn stocks(&self) -> usize {
-        self.archive.raw.symbols.len()
+        self.archive.stocks.len()
     }
     fn symbol(&self, s: usize) -> &str {
-        &self.archive.raw.symbols[s]
+        &self.archive.stocks[s].symbol
     }
     fn name(&self, s: usize, d: usize) -> &str {
-        let (names, day) = (&self.archive.names[s], (self.start + d) as u32);
+        let (names, day) = (&self.archive.stocks[s].names, (self.start + d) as u32);
         let at = names.partition_point(|(from, _)| *from <= day).saturating_sub(1);
         names.get(at).map_or("", |(_, name)| name.as_str())
     }
     fn up(&self, s: usize, d: usize) -> Option<u32> {
-        self.count(&self.archive.up, s, d)
+        traded(self.cell(s, d).up)
     }
     fn down(&self, s: usize, d: usize) -> Option<u32> {
-        self.count(&self.archive.down, s, d)
+        traded(self.cell(s, d).down)
     }
     fn day(&self, s: usize, d: usize) -> Option<DayBar> {
-        self.archive.bar(s, self.start + d)
+        self.archive.stocks[s].bar(self.start + d)
     }
     fn sealed(&self, d: usize) -> (u32, u32) {
         self.archive.sealed[self.start + d]
@@ -212,46 +311,69 @@ mod tests {
     use super::*;
 
     /// 一只票一天：开高低收同一个价、昨收、涨跌停价（没有就是不设涨跌幅）。
-    type Cell = Option<(f32, f32, Option<(f32, f32)>)>;
+    type Point = Option<(f32, f32, Option<(f32, f32)>)>;
 
-    const HALT: Cell = None;
-    fn up(prev: f32) -> Cell {
+    const HALT: Point = None;
+    fn up(prev: f32) -> Point {
         let limit = (prev * 110.0).round() / 100.0;
         Some((limit, prev, Some((limit, (prev * 90.0).round() / 100.0))))
     }
-    fn flat(prev: f32) -> Cell {
+    fn flat(prev: f32) -> Point {
         Some((prev, prev, Some((prev * 1.1, prev * 0.9))))
     }
-    fn free(close: f32, prev: f32) -> Cell {
+    fn free(close: f32, prev: f32) -> Point {
         Some((close, prev, None))
     }
 
-    fn archive(days: usize, stocks: Vec<(&str, Vec<Cell>)>, stored: impl Fn(usize) -> bool) -> Archive {
-        let mut raw = Raw {
-            dates: (0..days).map(|d| format!("d{d:02}")).collect(),
-            stored: (0..days).map(stored).collect(),
+    /// 把 `days` 这几天的格子写成一批；日历、名单、基准照整份的给。
+    fn update(dates: Vec<String>, stored: Vec<bool>, days: &[usize], stocks: &[(&str, Vec<Point>)]) -> Update {
+        let mut update = Update {
             bench: HashMap::from([(
                 "SH".to_string(),
-                (0..days).map(|d| (101.0 + d as f64, 100.0 + d as f64)).collect(),
+                (0..dates.len()).map(|d| (101.0 + d as f64, 100.0 + d as f64)).collect(),
             )]),
-            ..Raw::default()
+            dates,
+            stored,
+            symbols: stocks.iter().map(|(symbol, _)| symbol.to_string()).collect(),
+            free: vec![0; stocks.len()],
+            names: (0u32..)
+                .zip(stocks)
+                .map(|(s, (symbol, _))| (s, 0, symbol.to_string()))
+                .collect(),
+            days: days.iter().map(|&d| d as u32).collect(),
+            ..Update::default()
         };
-        for (s, (symbol, cells)) in stocks.into_iter().enumerate() {
-            assert_eq!(cells.len(), days);
-            raw.symbols.push(symbol.to_string());
-            raw.names.push((s as u32, 0, symbol.to_string()));
-            for cell in cells {
-                let (price, prev, limits) = cell.map_or((0.0, f32::NAN, None), |c| c);
-                for column in [&mut raw.open, &mut raw.high, &mut raw.low, &mut raw.close] {
+        for &d in days {
+            for (_, cells) in stocks {
+                let (price, prev, limits) = cells[d].map_or((0.0, f32::NAN, None), |c| c);
+                for column in [&mut update.open, &mut update.high, &mut update.low, &mut update.close] {
                     column.push(price);
                 }
-                raw.prev_close.push(prev);
-                raw.limit_up.push(limits.map_or(f32::NAN, |l| l.0));
-                raw.limit_down.push(limits.map_or(f32::NAN, |l| l.1));
-                raw.amount.push(1.0);
+                update.prev_close.push(prev);
+                update.limit_up.push(limits.map_or(f32::NAN, |l| l.0));
+                update.limit_down.push(limits.map_or(f32::NAN, |l| l.1));
+                update.amount.push(1.0);
             }
         }
-        Archive::new(raw).unwrap()
+        update
+    }
+
+    fn dates(days: usize) -> Vec<String> {
+        (0..days).map(|d| format!("d{d:02}")).collect()
+    }
+
+    fn archive(days: usize, stocks: Vec<(&str, Vec<Point>)>, stored: impl Fn(usize) -> bool) -> Archive {
+        let mut archive = Archive::default();
+        let all: Vec<usize> = (0..days).collect();
+        archive
+            .update(update(
+                dates(days),
+                all.iter().map(|&d| stored(d)).collect(),
+                &all,
+                &stocks,
+            ))
+            .unwrap();
+        archive
     }
 
     #[test]
@@ -312,12 +434,139 @@ mod tests {
 
     #[test]
     fn names_follow_the_day() {
-        let archive = archive(3, vec![("a", vec![flat(10.0); 3])], |_| true);
-        let archive = Archive {
-            names: vec![vec![(0, "甲".into()), (2, "ST甲".into())]],
-            ..archive
-        };
+        let mut archive = Archive::default();
+        archive
+            .update(Update {
+                names: vec![(0, 0, "甲".into()), (0, 2, "ST甲".into())],
+                ..update(dates(3), vec![true; 3], &[0, 1, 2], &[("a", vec![flat(10.0); 3])])
+            })
+            .unwrap();
         let tape = archive.until(2).unwrap();
         assert_eq!([0, 1, 2].map(|d| tape.name(0, d)), ["甲", "甲", "ST甲"]);
+    }
+
+    /// 各张表与每一格，写成一段字好整份比（没有数的格子是 NaN，不能直接比相等）。
+    fn tables(archive: &Archive) -> String {
+        let mut out = format!("{:?} {:?} {:?}", archive.dates, archive.stored, archive.sealed);
+        for end in 0..archive.dates.len() {
+            let Some(tape) = archive.until(end) else { continue };
+            let cells: Vec<_> = (0..tape.stocks())
+                .map(|s| {
+                    (
+                        tape.symbol(s),
+                        tape.name(s, tape.dates.len() - 1),
+                        tape.up(s, tape.dates.len() - 1),
+                    )
+                })
+                .collect();
+            out += &format!(
+                "\n{end} {cells:?} {:?} {:?} {:?} {:?}",
+                cycle::market_phase(&tape, 60).unwrap(),
+                cycle::limit_ladder(&tape, Direction::Up).unwrap(),
+                cycle::limit_ladder(&tape, Direction::Down).unwrap(),
+                cycle::abnormal_edge(&tape, |key, from| tape.bench(key, from)),
+            );
+        }
+        out
+    }
+
+    /// 四只票 × 八天：涨停连着几天、一直没动、停牌一天、第五天才上市（头两天不设涨跌幅）。
+    fn market() -> Vec<(&'static str, Vec<Point>)> {
+        let mut rising = vec![flat(10.0), flat(10.0)];
+        let mut close = 10.0f32;
+        while rising.len() < 8 {
+            rising.push(up(close));
+            close = (close * 110.0).round() / 100.0;
+        }
+        let mut halted = rising.clone();
+        halted[4] = HALT;
+        let mut fresh = vec![None; 4];
+        fresh.extend([free(20.0, 10.0), up(20.0), up(22.0), up(24.2)]);
+        vec![
+            ("600000.XSHG", rising),
+            ("600001.XSHG", vec![flat(5.0); 8]),
+            ("600002.XSHG", halted),
+            ("600003.XSHG", fresh),
+        ]
+    }
+
+    #[test]
+    fn writing_day_by_day_in_any_order_equals_one_batch() {
+        let (days, listed) = (8, 4);
+        let whole_market = market();
+        for order in [[7, 6, 5, 4, 3, 2, 1, 0], [3, 7, 0, 5, 1, 6, 4, 2]] {
+            let mut grown = Archive::default();
+            let mut stored = vec![false; days];
+            for (count, &d) in order.iter().enumerate() {
+                stored[d] = true;
+                // 上市那只的日子还没写到时名单里没有它，写到了才插进来。
+                let known = order[..=count].iter().any(|&d| d >= listed);
+                let stocks: Vec<_> = whole_market
+                    .iter()
+                    .filter(|(symbol, _)| known || *symbol != "600003.XSHG")
+                    .cloned()
+                    .collect();
+                grown
+                    .update(update(dates(days), stored.clone(), &[d], &stocks))
+                    .unwrap();
+                let written: Vec<usize> = (0..days).filter(|&d| stored[d]).collect();
+                let mut whole = Archive::default();
+                whole
+                    .update(update(dates(days), stored.clone(), &written, &stocks))
+                    .unwrap();
+                assert_eq!(tables(&grown), tables(&whole), "{order:?} 写到第 {count} 个");
+            }
+            assert!(tables(&grown).contains("limit_up"), "造的市场里要真有涨停");
+        }
+    }
+
+    #[test]
+    fn the_calendar_moves_by_date_and_the_roster_by_symbol() {
+        let mut moved = archive(8, market(), |_| true);
+        // 往前走一天：最早一天掉出去，新的一天写在最后；第二只退了市，不在名单里了。
+        let later: Vec<_> = market()
+            .into_iter()
+            .filter(|(symbol, _)| *symbol != "600001.XSHG")
+            .map(|(symbol, mut cells)| {
+                cells.remove(0);
+                cells.push(flat(17.7));
+                (symbol, cells)
+            })
+            .collect();
+        let next = || (1..9).map(|d| format!("d{d:02}")).collect::<Vec<_>>();
+        moved.update(update(next(), vec![true; 8], &[7], &later)).unwrap();
+        let mut whole = Archive::default();
+        let all: Vec<usize> = (0..8).collect();
+        whole.update(update(next(), vec![true; 8], &all, &later)).unwrap();
+        assert_eq!(tables(&moved), tables(&whole));
+    }
+
+    #[test]
+    fn the_free_days_follow_the_latest_update() {
+        // 往回补到更早的日子才知道第五天那只是新上市的：格子没重写，也要跟着改判。
+        let mut archive = archive(8, market(), |_| true);
+        assert_eq!(archive.until(7).unwrap().up(3, 6), Some(2));
+        archive
+            .update(Update {
+                free: vec![0, 0, 0, 7],
+                ..update(dates(8), vec![true; 8], &[], &market())
+            })
+            .unwrap();
+        assert_eq!(archive.until(7).unwrap().up(3, 6), Some(0));
+    }
+
+    #[test]
+    fn a_batch_that_does_not_fit_changes_nothing() {
+        let mut archive = archive(8, market(), |_| true);
+        let before = tables(&archive);
+        let mut short = update(dates(8), vec![true; 8], &[7], &market());
+        short.close.pop();
+        assert!(archive.update(short).is_err());
+        let beyond = Update {
+            days: vec![8],
+            ..update(dates(8), vec![true; 8], &[7], &market())
+        };
+        assert!(archive.update(beyond).is_err());
+        assert_eq!(tables(&archive), before);
     }
 }

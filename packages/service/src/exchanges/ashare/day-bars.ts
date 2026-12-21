@@ -12,6 +12,7 @@
 // - 昨收是交易所口径的（除权除息后的参考价），所以涨幅逐日用 收 ÷ 昨收 连乘，除权那天不会被当成大跌；这样算的是不含现金分红的价格涨幅，跟涨跌幅同口径。
 // - 取不到：404 是那天没有包。三天前的日子 404 就当休市（节假日；2025 年以前的日历只排除周末，节假日会 404）记进 missing.json 不再问，
 //   近三天的 404 过 30 分钟再问（包 17 点才发）；别的失败过 30 分钟再试。没存到的日子就是没有，算的时候那天缺了就整只票不排名，不拿别的日子顶、不插值。
+// - 用的时候：读进内存摆成一份矩阵（day-matrix.ts，头一次有人要才读），之后存下一天只读那一个文件、写那一列；文件解析完就放掉。
 // - 什么时候取：服务开着每分钟看一次，从最近一个已发布的交易日往回，把最近 KEEP_DAYS 个交易日里还没存的一个一个取（最新的先取），取完一个再取下一个。
 
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
@@ -21,6 +22,7 @@ import { isTradingDay } from '@katanaview/market/rules'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import { UpstreamError, type Provider } from '../http.ts'
+import { blankMatrix, moveCalendar, writeDay, type Matrix } from './day-matrix.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { refOf, toInstrument } from './symbols.ts'
 import { parsePackage, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
@@ -201,8 +203,8 @@ export type DayBars = {
   start(clock: ServiceClock): () => void
   /** 补一轮（测试直接调）。 */
   sync(): Promise<void>
-  /** 最近 KEEP_DAYS 个交易日里存下的，从早到晚。 */
-  load(): Promise<DayFile[]>
+  /** 最近 KEEP_DAYS 个交易日的矩阵，已经写进存下的每一天。一直是同一个对象、原地改，怎么读见 day-matrix.ts。 */
+  load(): Promise<Matrix>
 }
 
 export function createDayBars(options: DayBarsOptions): DayBars {
@@ -213,7 +215,33 @@ export function createDayBars(options: DayBarsOptions): DayBars {
   /** 看过里面有基准指数的日子：每个文件只读一次。 */
   const withIndices = new Set<string>()
   let running = false
-  let cache: { key: string; files: Promise<DayFile[]> } | null = null
+  let matrix: Matrix | null = null
+  /** 文件已经读过的日子；重新存过的拿掉，下次只再读它。 */
+  const read = new Set<string>()
+  /** 文件读不出来的日子：不是每次有人问都再试，等又存下了哪一天（多半就是把它重取了）再读一次。 */
+  const unreadable = new Set<string>()
+  /** 上一个 load：排着队一个一个来，头一次读到一半时后来的人等它读完。 */
+  let turn: Promise<unknown> = Promise.resolve()
+
+  async function catchUp(): Promise<Matrix> {
+    const calendar = wantedDays(latestPackageDay(now())).reverse()
+    matrix ??= blankMatrix(calendar)
+    moveCalendar(matrix, calendar)
+    const wanted = new Set(calendar)
+    for (const date of read) if (!wanted.has(date)) read.delete(date)
+    for (const date of await store.days()) {
+      if (!wanted.has(date) || read.has(date) || unreadable.has(date)) continue
+      // 先记下再读：读的时候这一天又存了一遍，sync 会把它拿掉，下次重读，不会把旧的当成新的。
+      read.add(date)
+      const file = await store.read(date)
+      if (file) writeDay(matrix, file)
+      else {
+        read.delete(date)
+        unreadable.add(date)
+      }
+    }
+    return matrix
+  }
 
   async function sync() {
     const today = beijingDate(now())
@@ -252,7 +280,8 @@ export function createDayBars(options: DayBarsOptions): DayBars {
         await store.write(dayFileOf(date, rows))
         have.add(date)
         withIndices.add(date)
-        cache = null
+        read.delete(date)
+        unreadable.clear()
         log?.(`A 股日线存档：存下了 ${date}`)
       } catch (error) {
         retryAt.set(date, now() + RETRY_MS)
@@ -280,21 +309,10 @@ export function createDayBars(options: DayBarsOptions): DayBars {
       run()
       return clock.every(MINUTE, run)
     },
-    async load() {
-      const days = await store.days()
-      const latest = latestPackageDay(now())
-      const from = wantedDays(latest).at(-1) ?? ''
-      const key = `${days.at(-1) ?? ''}/${days.length}`
-      if (cache?.key !== key) {
-        const files = Promise.all(days.filter((date) => date >= from).map((date) => store.read(date))).then((list) =>
-          list.filter((file): file is DayFile => file !== null),
-        )
-        cache = { key, files }
-        files.catch(() => {
-          if (cache?.files === files) cache = null
-        })
-      }
-      return cache.files
+    load() {
+      const next = turn.then(catchUp, catchUp)
+      turn = next
+      return next
     },
   }
 }

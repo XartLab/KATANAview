@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { buildMatrix } from './day-bars-calc.ts'
+import { matrixOf } from '../../dev/day-matrix.ts'
 import type { DayFile, DayRow } from './day-bars.ts'
+import { moveCalendar, writeDay } from './day-matrix.ts'
 import { createDailyArchive } from './research-archive.ts'
 
 // 全市场日线存档给脚本扫描的读口（#2170）：那天有行情的股票、一只票到某天的最近 N 个交易日；缺的日子写原因或记缺口，不插值。
@@ -31,7 +32,7 @@ const files = [
     row('600003.XSHG', '丙', 5, 6, 4),
   ]),
 ]
-const archive = createDailyArchive(async () => buildMatrix(dates, files))
+const archive = createDailyArchive(async () => matrixOf(dates, files))
 
 describe('全市场日线存档的读口', () => {
   it('universe：那天有行情的股票；不写日期是存下的最新一天；没存档的日子写原因', async () => {
@@ -82,7 +83,7 @@ describe('全市场日线存档的读口', () => {
 
   it('bars：目标日的 K 线不可用（开盘价是 0）是 invalid_bar，不拿前一根顶', async () => {
     const broken = createDailyArchive(async () =>
-      buildMatrix(
+      matrixOf(
         ['2026-11-10', '2026-11-11'],
         [
           file('2026-11-10', [row('600004.XSHG', '丁', 10, 10.5, 10)]),
@@ -93,6 +94,22 @@ describe('全市场日线存档的读口', () => {
     const bad = await broken.bars('600004.XSHG', '2026-11-11', 5)
     expect(bad).toMatchObject({ ok: false, error: 'invalid_bar' })
     expect((await broken.bars('600004.XSHG', '2026-11-10', 5)).ok).toBe(true)
+  })
+
+  it('读到一半日历前移（#2973）：不论落在哪一步，给的都是那一天的数，不会错开一格', async () => {
+    const moved = [...dates.slice(1), '2026-11-17']
+    const whole = await archive.bars('600001.XSHG', '2026-11-16', 3)
+    for (let hops = 0; hops < 8; hops++) {
+      const matrix = matrixOf(dates, files)
+      const live = createDailyArchive(async () => matrix)
+      const asked = [live.bars('600001.XSHG', '2026-11-16', 3), live.universe('2026-11-12')]
+      for (let hop = 0; hop < hops; hop++) await Promise.resolve()
+      moveCalendar(matrix, moved)
+      writeDay(matrix, file('2026-11-17', [row('600009.XSHG', '戊', 1, 1, 1)]))
+      expect(await Promise.all(asked), `隔 ${hops} 步`).toEqual([whole, await archive.universe('2026-11-12')])
+      // 按代码找票的表也要跟着换：新的一天才有的票找得到。
+      expect(await live.bars('600009.XSHG', null, 3)).toMatchObject({ ok: true, asOf: '2026-11-17' })
+    }
   })
 
   it('存档还是空的：直说，不交空名单', async () => {
