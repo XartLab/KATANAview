@@ -250,13 +250,6 @@ msgstr "{0} {1} limit-up stocks"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}, {2} events"
 
-#. placeholder {0}: row.usage.used
-#. placeholder {1}: windowMax(row.usage)
-#. placeholder {2}: row.usage.denied
-#: src/shell/settings/McpTokens.tsx
-msgid "{0} / {1} 次，被拒 {2} 次"
-msgstr "{0} of {1} calls, {2} rejected"
-
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts

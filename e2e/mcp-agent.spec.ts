@@ -130,11 +130,11 @@ test('连发请求到 429：令牌行的用量条与被拒次数跟着变', asyn
   await section.getByRole('button', { name: '发令牌' }).click()
   const token = (await section.getByTestId('mcp-token').innerText()).trim()
   const row = section.getByRole('listitem').filter({ hasText: 'claude-code' })
-  const meter = row.getByRole('meter', { name: 'claude-code 近一分钟用量' })
-  await expect(meter).toHaveAttribute('aria-valuetext', '0 / 140 次，被拒 0 次')
+  const meter = row.getByRole('progressbar', { name: 'claude-code 近一分钟用量' })
+  await expect(meter).toHaveAttribute('aria-valuenow', '0')
   await expect(row.getByTestId('mcp-usage')).toContainText('0/140')
   await expect(section.getByText(/满格 140 次/)).toBeVisible()
-  const calm = await meter.locator('.k-usage-fill').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const calm = await meter.locator('.k-progress-fill').evaluate((el) => getComputedStyle(el).backgroundColor)
 
   // Agent 那头：不带 Origin，Bearer 是 MCP 令牌，一口气发 25 次。
   const statuses: number[] = []
@@ -158,17 +158,19 @@ test('连发请求到 429：令牌行的用量条与被拒次数跟着变', asyn
   expect(retryAfter).toBe('1')
 
   // 用户看到的：数字、被拒次数（警示色）、条的长度与颜色。
-  await expect(meter).toHaveAttribute('aria-valuetext', '20 / 140 次，被拒 5 次', { timeout: 15_000 })
+  await expect(meter).toHaveAttribute('aria-valuenow', '20', { timeout: 15_000 })
   await expect(row.getByTestId('mcp-usage')).toContainText('20/140')
   const denied = row.getByText('被拒 5')
   await expect(denied).toBeVisible()
   const amber = await denied.evaluate((el) => getComputedStyle(el).color)
-  await expect(meter).toHaveClass(/is-over/)
-  const fill = meter.locator('.k-usage-fill')
+  const fill = meter.locator('.k-progress-fill')
   await expect.poll(() => fill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(amber)
   expect(amber).not.toBe(calm)
-  // 条的长度有过渡（--dur-gentle）：等它走完再量。
+  // 填充是整条平移进来的，有过渡：等它走完，量右端露到哪。
   await expect
-    .poll(async () => (await fill.boundingBox())!.width / (await meter.boundingBox())!.width)
+    .poll(async () => {
+      const [bar, track] = [(await fill.boundingBox())!, (await meter.boundingBox())!]
+      return (bar.x + bar.width - track.x) / track.width
+    })
     .toBeCloseTo(20 / 140, 1)
 })

@@ -242,7 +242,6 @@ export function McpTokens({ connected }: { connected: boolean }) {
                       value={row.usage.used}
                       max={windowMax(row.usage)}
                       aria-label={t`${row.name} 近一分钟用量`}
-                      aria-valuetext={t`${row.usage.used} / ${windowMax(row.usage)} 次，被拒 ${row.usage.denied} 次`}
                       tone={isTight(row.usage) ? 'warn' : 'neutral'}
                     />
                     <span className="kc-mcp-usage-nums">
