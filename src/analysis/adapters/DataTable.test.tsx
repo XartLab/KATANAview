@@ -93,6 +93,20 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(html).toContain('换手')
   })
 
+  it('标了 hideEmpty 的列整列没有数就不出，有一行有数就照出；没有行时表头照出', () => {
+    const state: TableColumn = { key: 'state', label: '大盘', format: 'text', hideEmpty: true }
+    const show = (list: Record<string, unknown>[]) =>
+      render(<DataTable columns={[...columns, state]} sections={[{ key: 's', rows: list }]} containerWidth={4000} />)
+    expect(show(rows.map((row) => ({ ...row, state: null })))).not.toContain('大盘')
+    expect(
+      show([
+        { ...rows[0]!, state: null },
+        { ...rows[0]!, state: 'weak' },
+      ]),
+    ).toContain('大盘')
+    expect(show([])).toContain('大盘')
+  })
+
   it('来源写了表不全的原因：写在表上面；没写就没有这一行', () => {
     const table = { dataset: 'cn.mainline', rows, source: { provider: 'tdx', incomplete: '只够出 14 个交易日' } }
     const show = (value: unknown) => {

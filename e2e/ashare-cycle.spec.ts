@@ -48,6 +48,8 @@ test('ashare-cycle-phase', async ({ page }) => {
   // 阶段段写主导主线与天数。
   expect((await cells(segments, '主导主线')).some((text) => /\S \d+( · |$)/.test(text))).toBe(true)
   await expect(daily.locator('[data-row]').first()).toContainText('2026-09-30')
+  // 模拟行情有大盘五档，这一列照出（真实数据整列没有数时不出，DataTable.test.tsx 测）。
+  await expect(daily.getByRole('columnheader', { name: '大盘' })).toBeVisible()
   await expect(page.getByText('只有模拟行情')).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
@@ -82,6 +84,10 @@ test('ashare-cycle-rotation-links-members', async ({ page }) => {
   const boards = rows(page.locator('#pane'))
   await expect(hint).toBeVisible()
   await boards.first().click()
+  // 名次变化正的带加号，负的带减号，没变是 0。
+  const moves = await cells(page.locator('#pane .kc-an-grid').first(), '名次变化')
+  expect(moves.length).toBeGreaterThan(0)
+  for (const text of moves) expect(text).toMatch(/^(\+\d+|−\d+|0)$/)
   // 「题材成分」换成这个板块的票：按涨跌幅从高到低。
   await expect(hint).toHaveCount(0)
   const members = page.locator('#pane2 .kc-an-grid').first()
@@ -100,14 +106,14 @@ test('ashare-cycle-abnormal-edge', async ({ page }) => {
   await expect(page.getByText('只有模拟行情')).toHaveCount(0)
 })
 
-test('ashare-cycle-narrow-keeps-names', async ({ page }) => {
-  // 窄格收列：题材名不能收掉，只剩名次与分数看不出是谁。
-  for (const [tool, name] of [
-    ['cn-mainline', '题材'],
-    ['cn-board-rank-rotation', '板块'],
-  ] as const) {
-    await open(page, tool, { width: 330 })
-    await expect(page.getByRole('columnheader', { name }).first()).toBeVisible()
-    await expect(page.getByText(/^\+\d+ 列$/).first()).toBeVisible()
-  }
+test('ashare-cycle-narrow-keeps-main-columns', async ({ page }) => {
+  // 窄格收列：题材名与主数留着，名次先收（行已经按名次排）。
+  const shown = async () =>
+    (await page.locator('.kc-an-grid').first().getByRole('columnheader').allTextContents()).join()
+  await open(page, 'cn-mainline', { width: 330 })
+  await expect.poll(shown).toMatch(/题材.*主线分.*涨停/)
+  expect(await shown()).not.toContain('名次')
+  await open(page, 'cn-board-rank-rotation', { width: 330 })
+  await expect.poll(shown).toMatch(/板块.*当日涨幅/)
+  expect(await shown()).not.toContain('名次')
 })
