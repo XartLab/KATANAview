@@ -90,6 +90,7 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  simAshareRecentDays(dates: string[], keep: number): AshareRecentDays
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
@@ -401,6 +402,10 @@ export const simAshareBreadth = (dates: readonly string[]): { buckets: number[];
   native().simAshareBreadth([...dates])
 export const simAshareHistory = (symbol: string, dates: readonly string[]): AshareDayBar[] =>
   native().simAshareHistory(symbol, [...dates])
+/** 全市场最后几天的收盘与成交量：第 i 只（次序同 simAshareListing）第 d 天在 i × days + d，从早到晚。 */
+export type AshareRecentDays = { days: number; closes: Float64Array; volumes: Float64Array }
+export const simAshareRecentDays = (dates: readonly string[], keep: number): AshareRecentDays =>
+  native().simAshareRecentDays([...dates], keep)
 export const simAshareMinutes = (symbol: string, dates: readonly string[]): AshareMinutes =>
   native().simAshareMinutes(symbol, [...dates])
 /** 原生模块编出来了没有（模拟行情据此决定 A 股用不用 Rust 的模拟全市场）。 */

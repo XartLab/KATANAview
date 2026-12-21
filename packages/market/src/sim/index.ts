@@ -12,7 +12,13 @@ export { isSimCnBoards, querySimCnBoards, simCnBoardSpecs } from './cn-boards'
 export { isSimCnAttention, querySimCnAttention, simCnAttentionSpecs } from './cn-attention'
 export { isSimCnIntraday, querySimCnIntraday, simCnIntradaySpecs, simTwoMarketCum } from './cn-intraday'
 export { isSimCnPremarket, querySimCnPremarket, simCnPremarketSpecs } from './cn-premarket'
-export { isSimCnSnapshot, querySimCnSnapshot, simCnIndexRows, simCnSnapshotSpecs } from './cn-snapshot'
+export {
+  isSimCnSnapshot,
+  querySimCnSnapshot,
+  simCnSnapshotRows,
+  simCnIndexRows,
+  simCnSnapshotSpecs,
+} from './cn-snapshot'
 export { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from './cn-adjust-factors'
 export { createSimDataSource, simInstrumentId } from './standard'
 export { isSimCnHistory, querySimCnHistory, simCnHistorySpecs, simSentimentHistory } from './cn-history'
@@ -21,3 +27,4 @@ export { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs, simFinan
 export type { SimAshareRows, SimChangeEvent } from './ashare-rows'
 // 本机服务的开发入口（不依赖图表包）按这几个类型实现模拟数据源，经市场包的出口拿。
 export type { Bar, BarsRequest, BarsSubscription } from '@katanaview/chart/datafeed'
+export { isSimCnSignals, querySimCnSignals, simCnSignalSpecs } from './cn-signals'

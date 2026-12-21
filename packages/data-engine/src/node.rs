@@ -896,6 +896,26 @@ pub fn sim_ashare_history(symbol: String, dates: Vec<String>) -> napi::Result<Ve
         .collect())
 }
 
+/// 全市场 `dates` 最后 keep 天（最多 SHARED_KEEP）的收盘与成交量：一只票接一只票（次序同 listing），每只从早到晚。
+#[napi(object)]
+pub struct NativeRecentDays {
+    pub days: u32,
+    pub closes: Float64Array,
+    pub volumes: Float64Array,
+}
+
+#[napi]
+pub fn sim_ashare_recent_days(dates: Vec<String>, keep: u32) -> napi::Result<NativeRecentDays> {
+    let market = crate::ashare::market::Market::shared(&dates)?;
+    let from = market.tail(keep as usize);
+    let bars = || market.bars.iter().flat_map(|bars| &bars[from..]);
+    Ok(NativeRecentDays {
+        days: (market.bars[0].len() - from) as u32,
+        closes: Float64Array::new(bars().map(|b| b.close).collect()),
+        volumes: Float64Array::new(bars().map(|b| b.volume).collect()),
+    })
+}
+
 /// 一只票 `dates` 最后一天的 240 根分钟 K，按列：开、高、低、收、量。
 #[napi(object)]
 pub struct NativeMinutes {
