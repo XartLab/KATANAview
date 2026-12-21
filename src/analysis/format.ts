@@ -62,14 +62,25 @@ const MINUS = '−'
 const signed = (value: number, body: string): string => (value > 0 ? `+${body}` : value < 0 ? `${MINUS}${body}` : body)
 const toneOf = (value: number): Formatted['tone'] => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 
+/** 价格的 Intl 格式器，按位数留着：toLocaleString 每次现建，全市场五千行排序、滚动时最费的就是它（#2689 实测）。 */
+const priceFormats = new Map<string, Intl.NumberFormat>()
+function withDigits(value: number, options: Intl.NumberFormatOptions): string {
+  const key = `${options.minimumFractionDigits}|${options.maximumFractionDigits}|${options.maximumSignificantDigits}`
+  let format = priceFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat('en-US', options)
+    priceFormats.set(key, format)
+  }
+  return format.format(value)
+}
+
 /** 价格不知道精度：照大小给位数（≥ 1000 两位，≥ 1 四位，更小的留 6 位有效数字），给了 digits 就用它。 */
 function price(value: number, digits?: number): string {
-  if (digits !== undefined)
-    return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  if (digits !== undefined) return withDigits(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })
   const size = Math.abs(value)
-  if (size >= 1000) return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  if (size >= 1) return value.toLocaleString('en-US', { maximumFractionDigits: 4 })
-  return value.toLocaleString('en-US', { maximumSignificantDigits: 6 })
+  if (size >= 1000) return withDigits(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (size >= 1) return withDigits(value, { maximumFractionDigits: 4 })
+  return withDigits(value, { maximumSignificantDigits: 6 })
 }
 
 function compact(value: number): string {
