@@ -151,6 +151,8 @@ describe('日涨跌幅（相对昨收）', () => {
       findChangeTriggers([rule], rule.symbol, state, {
         time: START + index * 1000,
         price: price / 100,
+        day: '2026-12-21',
+        opened: true,
         ...(prevClose === undefined ? {} : { prevClose }),
       }).length > 0
         ? [index]
@@ -201,27 +203,64 @@ describe('日涨跌幅（相对昨收）', () => {
     )
   })
 
-  it('换了昨收是新的一天：昨天 +5%、今天开在 +1%，不算下穿 3%；开在 +4% 的「高于 3%」要再报一次', () => {
-    const run = (condition: AlertCondition, quotes: readonly [price: number, prevClose: number][]) => {
-      const state = createChangeWatch()
-      const rule = alert({ condition, price: 3 })
-      return quotes.map(
-        ([price, prevClose], index) =>
-          findChangeTriggers([rule], rule.symbol, state, { time: START + index * 1000, price, prevClose })[0]?.reading,
-      )
-    }
+  type Row = [price: number, prevClose: number, day: string, opened: boolean | null]
+  /** 一条一条喂，返回每条触发时的涨跌幅（没触发是 null）。 */
+  const readings = (condition: AlertCondition, rows: readonly Row[]) => {
+    const state = createChangeWatch()
+    const rule = alert({ condition, price: 3 })
+    return rows.map(
+      ([price, prevClose, day, opened], index) =>
+        findChangeTriggers([rule], rule.symbol, state, { time: START + index * 1000, price, prevClose, day, opened })[0]
+          ?.reading ?? null,
+    )
+  }
+  const [MON, TUE] = ['2026-12-21', '2026-12-22']
+
+  it('换日从头看：昨天 +5%、今天开在 +1%，不算下穿 3%；开在 +4% 的「高于 3%」要再报一次', () => {
+    const gap = (open: number): Row[] => [
+      [10.5, 10, MON, true],
+      [open, 10.5, TUE, true],
+    ]
+    expect(readings('chgBelow', gap(10.61))).toEqual([null, null])
+    expect(readings('chgGreater', gap(10.92))).toEqual([5, 4])
+  })
+
+  it('前一天平收、昨收没变也是新的一天：开盘跳到 +4% 不算上穿，之后回落再上来才算', () => {
+    for (const opened of [true, null])
+      expect(
+        readings('chgAbove', [
+          [10, 10, MON, opened],
+          [10.4, 10, TUE, opened],
+          [10.1, 10, TUE, opened],
+          [10.4, 10, TUE, opened],
+        ]),
+      ).toEqual([null, null, null, 4])
+  })
+
+  it('不知道几点开市的场所：过了零点还是昨天那一条，不重报，也不拿它当新一天的起点', () => {
     expect(
-      run('chgBelow', [
-        [10.5, 10],
-        [10.61, 10.5],
+      readings('chgGreater', [
+        [10.5, 10, MON, null],
+        [10.5, 10, TUE, null],
       ]),
-    ).toEqual([undefined, undefined])
+    ).toEqual([5, null])
     expect(
-      run('chgGreater', [
-        [10.5, 10],
-        [10.92, 10.5],
+      readings('chgAbove', [
+        [10, 10, MON, null],
+        [10, 10, TUE, null],
+        [10.4, 10, TUE, null],
       ]),
-    ).toEqual([5, 4])
+    ).toEqual([null, null, null])
+  })
+
+  it('开市前昨收先换了：等开市再判，不重复报', () => {
+    expect(
+      readings('chgGreater', [
+        [10.5, 10, MON, true],
+        [10.92, 10.5, MON, false],
+        [10.92, 10.5, TUE, true],
+      ]),
+    ).toEqual([5, null, 4])
   })
 })
 

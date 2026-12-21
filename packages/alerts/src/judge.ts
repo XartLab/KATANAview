@@ -136,25 +136,46 @@ const CHANGE_AS_LEVEL: Partial<Record<AlertCondition, AlertCondition>> = {
 export const changePercent = (price: number, prevClose: number) =>
   Math.round(((price - prevClose) / prevClose) * 1e8) / 1e6
 
-export type ChangeWatch = { prevClose: number | null; watch: Watch }
-export const createChangeWatch = (): ChangeWatch => ({ prevClose: null, watch: createWatch() })
+/**
+ * 判日涨跌幅用的一条行情。day 是它属于哪个交易日（交易所时区）；opened 是那天开没开市：true 开过了，行情就是当天的；
+ * false 还没开，行情是上一个交易日的（day 也是上一个）；null 不知道交易时段。
+ */
+export type ChangeQuote = Tick & { prevClose?: number; day: string; opened: boolean | null }
+
+/** 判日涨跌幅时带着的：正在看的交易日、昨收、最近一个价，与价位类同一套的判定状态。 */
+export type ChangeWatch = { day: string | null; prevClose: number; price: number; watch: Watch }
+export const createChangeWatch = (): ChangeWatch => ({ day: null, prevClose: 0, price: 0, watch: createWatch() })
+
+/** 这条行情要不要从头看（reset）、接着看（keep），还是先不判（skip）。 */
+function changeStep(state: ChangeWatch, quote: ChangeQuote & { prevClose: number }): 'reset' | 'keep' | 'skip' {
+  if (state.day === null) return 'reset'
+  const samePrevClose = state.prevClose === quote.prevClose
+  if (state.day === quote.day) {
+    if (samePrevClose) return 'keep'
+    // 开市前数据源先把昨收换成了当天的：还没有当天的价，等开市。开市以后变的是数据源更正，从头看。
+    return quote.opened === false ? 'skip' : 'reset'
+  }
+  // 不知道几点开市的场所，过了零点推来的还是昨天那一条，等它动了才算新的一天。
+  return quote.opened === null && samePrevClose && state.price === quote.price ? 'keep' : 'reset'
+}
 
 /**
  * 日涨跌幅类告警（TSP 的「价格/涨跌监控」）：价与昨收要来自同一条行情，不拿逐笔的价配另一条推送里的昨收——换日那几秒两边对不上。
- * 昨收变了是新的交易日，从头看：昨天收在 +5%、今天开在 +1%，不算「下穿 3%」。没有昨收、价不是正数的行情不判。
+ * 新的交易日从头看，第一条只当起点：昨天收在 +5%、今天开在 +1%，不算「下穿 3%」。换日按交易日认，不看昨收变没变：前一天平收时昨收不变。
+ * 没有昨收、价不是正数的行情不判。
  */
 export function findChangeTriggers(
   alerts: readonly PriceAlert[],
   symbol: string,
   state: ChangeWatch,
-  quote: Tick & { prevClose?: number },
+  quote: ChangeQuote,
 ): AlertHit[] {
   const { prevClose, price, time } = quote
   if (prevClose === undefined || !(prevClose > 0) || !(price > 0)) return []
-  if (state.prevClose !== prevClose) {
-    state.prevClose = prevClose
-    state.watch = createWatch()
-  }
+  const step = changeStep(state, { ...quote, prevClose })
+  if (step === 'skip') return []
+  if (step === 'reset') Object.assign(state, { day: quote.day, prevClose, watch: createWatch() })
+  state.price = price
   const levels = alerts.flatMap((alert) => {
     const condition = CHANGE_AS_LEVEL[alert.condition]
     return condition ? [{ ...alert, condition }] : []

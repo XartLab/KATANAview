@@ -39,6 +39,7 @@ import { createAlertStore, type AlertStore, type DestinationView, type HealthRul
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createAverageWatch } from './average-watch.ts'
+import { quoteDay } from './quote-day.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -315,8 +316,11 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       if (!quote) return
       const { last, prevClose } = quote
       state.noPrevClose = prevClose === undefined
+      const time = clock.now()
+      const session = quoteDay(symbol, time)
+      if (!session) return
       record(
-        findChangeTriggers(store.prices().alerts, symbol, state.watch, { time: clock.now(), price: last, prevClose }),
+        findChangeTriggers(store.prices().alerts, symbol, state.watch, { time, price: last, prevClose, ...session }),
       )
     })
 

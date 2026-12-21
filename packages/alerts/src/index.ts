@@ -26,6 +26,7 @@ export {
   crossed,
   findChangeTriggers,
   findTriggers,
+  type ChangeQuote,
   type ChangeWatch,
   type Trail,
   type Watch,
