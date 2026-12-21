@@ -278,29 +278,79 @@ test('ashare-tools-announcements', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+// 竞价（#2666，TSP A01 / R08、复盘吧 Z35 / Z91）：2026-12-18 那天、12-22 晚上看（收益与次日都有）。数是模拟源跑真实源的同一份算法
+// （packages/market/src/sim/cn-premarket.ts → cn-auction.ts）。断言用户看得见的：对照卡的命中率与「点开看是哪几只」、药丸筛出的行数等于药丸上的家数、
+// 自选的票置顶带星、点小台阶线展开大图（缺的 09:21 写明没存）、次日停牌写原因不写 0、点一行联动到品种。
 test('ashare-tools-auction', async ({ page }) => {
-  // 竞价榜的一行点下去，同一联动组里的「龙虎榜席位」跟着换成这只票的席位。
   await open(page, 'cn-auction', {
-    width: 760,
-    height: 380,
+    width: 1180,
+    height: 760,
+    time: Date.parse('2026-12-22T20:00:00+08:00'),
     group: 'A',
     peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+    watchlists: [{ id: 'w-auc', name: '竞价', items: [{ type: 'symbol', ref: '605985.XSHG' }], sort: null }],
+    settings: { tool: 'cn-auction', list: 'w-auc', tradeDate: '2026-12-18' },
   })
   const board = page.locator('#pane')
-  const seats = page.locator('#pane2')
   const rows = dataRows(board)
   await expect(rows.first()).toBeVisible()
-  // 读数是算出来的：竞价总额是非零的数，高开家数加低开家数不超过明细行数。
-  const readouts = board.locator('[data-slot="metric-value"]')
-  await expect(readouts.first()).toHaveText(/^\d/)
-  const [up, down] = (await readouts.allTextContents()).slice(1).map(Number)
-  expect(up + down).toBeLessThanOrEqual(await rows.count())
-  // 有的行没有「09:20 后新增」：是「—」，不是 0。
-  await expect(board.locator('[data-col]').filter({ hasText: /^—$/ }).first()).toBeVisible()
-  await expect(seats.locator('.kc-an-grid')).toHaveCount(0)
-  await rows.filter({ hasText: '模拟沪主板' }).click()
-  await expect(seats.locator('.kc-an-badge').first()).toBeVisible()
+  // 对照卡：风向标 10 只，命中率是「收红 / 能买进」算出来的百分数；点开列出收红的那几只。
+  const card = board.locator('.kc-auc-recap')
+  await expect(card).toContainText('12-18 · 风向标 10 只')
+  const hit = card.getByRole('button', { name: /开盘买入收红/ })
+  const [hits, buyable] = ((await hit.textContent()) ?? '')
+    .match(/(\d+) \/ (\d+) 只/)!
+    .slice(1)
+    .map(Number)
+  await expect(hit).toContainText(`${Math.round((hits! / buyable!) * 100)}%`)
+  await hit.click()
+  const pop = page.locator('.kc-auc-pop')
+  await expect(pop.getByText(`收红 · ${hits} 只`)).toBeVisible()
+  // 名单十只都在：收红、没收红、竞价封涨停买不进分组列出。
+  await expect(pop.locator('.kc-auc-member')).toHaveCount(10)
+  await page.keyboard.press('Escape')
+  // 自选置顶：自选里的模拟银行（竞价金额排第 9）在第一行，带星。
+  await expect(rows.first()).toContainText('模拟银行')
+  await expect(rows.first().getByLabel('自选')).toBeVisible()
+  // 药丸：点「竞价涨停」只剩那几行，个数就是药丸上的数，每行都带涨停标。
+  const limitPill = board.getByRole('button', { name: /^竞价涨停/ })
+  const count = Number(((await limitPill.textContent()) ?? '').replace(/\D/g, ''))
+  expect(count).toBeGreaterThanOrEqual(2)
+  await limitPill.click()
+  await expect(rows).toHaveCount(count)
+  await expect(rows.locator('.kc-auc-limit.is-up')).toHaveCount(count)
+  await board.getByRole('button', { name: '清除筛选' }).click()
+  // 次日停牌的票写「停牌」，不写 0。
+  const halted = rows.filter({ hasText: '模拟固态电池' })
+  await expect(halted.locator('[data-col]').last()).toHaveText('—停牌')
+  // 点小台阶线：这一行下面展开大图；09:21 那份快照整份缺，悬停那一格写明没存。
+  await rows
+    .filter({ hasText: '模拟机器人' })
+    .getByRole('button', { name: /模拟机器人 竞价走势/ })
+    .click()
+  const chart = board.locator('.kc-auc-chart')
+  await expect(chart).toContainText('缺 1 分钟，断开不补')
+  const plot = chart.locator('.kc-auc-chart-plot')
+  const box = (await plot.boundingBox())!
+  await plot.hover({ position: { x: box.width * (6.5 / 11), y: box.height / 3 } })
+  await expect(chart).toContainText('09:21')
+  await expect(chart).toContainText('这一分钟没存快照')
+  // 走势是两段（缺的那一分钟断开）。
+  await expect(chart.locator('path.kc-auc-step')).toHaveCount(2)
+  // 点一行：同一联动组里的龙虎榜席位换成这只票。
+  await expect(page.locator('#pane2 .kc-an-grid')).toHaveCount(0)
+  await rows.filter({ hasText: '模拟沪主板' }).locator('[data-col]').first().click()
+  await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-auction-live', async ({ page }) => {
+  // 竞价进行中（09:19:30）：给已存的几份，最上面写「竞价进行中 · 已存到 09:18」，对照卡等 09:25；09:15 刚开始还一份都没有时写原因。
+  await open(page, 'cn-auction', { width: 760, height: 520, time: Date.parse('2026-12-22T09:19:30+08:00') })
+  const board = page.locator('#pane')
+  await expect(board.locator('.kc-auc-strip')).toContainText('竞价进行中 · 已存到 09:18')
+  await expect(board.locator('.kc-auc-recap')).toContainText('竞价还在进行，09:25 出结果后才有对照。')
+  await expect(dataRows(board).first()).toBeVisible()
 })
 
 // 盘面补齐（#2167）：情绪走势、区间涨跌、RPS、百日新高、新浪板块与板块成分。数取模拟行情（packages/market/src/sim/cn-history.ts），
