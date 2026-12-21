@@ -1419,6 +1419,11 @@ msgid "chart.pane.moveUp"
 msgstr "上移窗格"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.text.up"
+msgstr "上穿均价"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.marker-arrow-up.title"
 msgstr "上箭头标记"
@@ -1518,6 +1523,11 @@ msgstr "下移一层"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.moveDown"
 msgstr "下移窗格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.text.down"
+msgstr "下穿均价"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -3227,6 +3237,11 @@ msgstr "分时"
 msgid "分时（昨收为基准）"
 msgstr "分时（昨收为基准）"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.average-cross.title"
+msgstr "分时均价穿越"
+
 #: src/panels/chart/intraday/IntradayBar.tsx
 #: src/panels/chart/spec.tsx
 msgid "分时天数"
@@ -3957,6 +3972,11 @@ msgstr "另有 {rest} 项"
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "只取到 {shown} 日：{why}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.text.intradayOnly"
+msgstr "只在分钟 K 上标"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -4965,6 +4985,21 @@ msgstr "地天板"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictFloorToCeiling"
 msgstr "地天板：盘中跌停，收在涨停 · 第 {n} 板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.plot.average"
+msgstr "均价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.short"
+msgstr "均价穿越"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.input.line"
+msgstr "均价线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

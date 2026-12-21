@@ -447,7 +447,7 @@ async function main() {
       })
     : null
   const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine)
-  // 监控与告警（#1991 M1）：只有主范围有（测试车道各有手动时钟，用不着）；渠道地址存开发入口的内存保险箱。
+  // 监控与告警（#1991 M1）：主范围一份，测试车道各一份（lanes.ts，按车道的时钟判）；渠道地址存开发入口的内存保险箱。
   const mainScope = hub.scope(MAIN_PRINCIPAL)
   const monitorService = mainScope
     ? createMonitorService({
@@ -481,7 +481,11 @@ async function main() {
     version: await packageVersion(),
     hub,
     refresh,
-    ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
+    ...(monitorService
+      ? {
+          monitor: { of: (principal) => mainOnly(monitorService).of(principal) ?? lanes?.monitorOf(principal) ?? null },
+        }
+      : {}),
     packs: mainOnlyPacks(packAdmin),
     backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
     credentials: () => tokens.admins(custom),

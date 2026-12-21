@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
+import { conditionKind, type AlertRule, type AlertStatus, type AlertTrigger, type PriceAlert } from '@katanaview/alerts'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alerts/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
-import { describeRule } from '../kit/alerts/alerts'
+import { describeRule, readingText } from '../kit/alerts/alerts'
 import { tableCsv } from '@katana-ui/react/blocks'
+import type { UnjudgedReason } from '../../connections/service/monitor'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
 import { formatDate, formatDayMinute, formatIso } from '../../time/format'
@@ -63,14 +64,88 @@ export const repeatText = (alert: PriceAlert) => {
   return t`每分钟最多一次`
 }
 
+/** 生效的提醒现在为什么没判：写在条件下面，替掉触发方式那一行。 */
+export const unjudgedText = (reason: UnjudgedReason) => {
+  if (reason === 'prevClose') return t`没有昨收，没法判断`
+  if (reason === 'bars') return t`取不到分钟 K`
+  return t`暂时没法判断`
+}
+
+/** 触发记录条件下面那一行：命中时的涨跌幅或均价；价位类看成交价就够，是 null。 */
+export const hitText = (item: AlertTrigger, precision: number | null) =>
+  readingText(item, (value) => formatLevel(value, precision))
+
+// 触发记录的筛选（TSP 对齐表 M12）：条件类型、品种、时间，三样都跟着面板存。
+
+export const LOG_KINDS: readonly (readonly [string, Text])[] = [
+  ['all', msg`全部条件`],
+  ['level', msg`价位`],
+  ['change', msg`日涨跌幅`],
+  ['average', msg`分时均价`],
+  ['channel', msg`通道`],
+  ['move', msg`区间涨跌`],
+]
+const HOUR = 3_600_000
+export const LOG_RANGES: readonly (readonly [string, Text])[] = [
+  ['all', msg`全部时间`],
+  ['hour', msg`最近 1 小时`],
+  ['today', msg`今天`],
+  ['week', msg`最近 7 天`],
+]
+/** 时间范围的设置值认不认：LOG_RANGES 的几项，或者某一天（显示时区的 YYYY-MM-DD）。 */
+export const isLogRange = (value: string) =>
+  LOG_RANGES.some(([id]) => id === value) || /^\d{4}-\d{2}-\d{2}$/.test(value)
+
+export type LogFilter = { kind: string; symbol: string; range: string }
+export const NO_FILTER: LogFilter = { kind: 'all', symbol: 'all', range: 'all' }
+
+/** 按条件类型、品种、时间筛，几样同时满足，先后不变。 */
+export function filterLog(log: readonly AlertTrigger[], filter: LogFilter, now: number): AlertTrigger[] {
+  const inRange = (at: number) => {
+    if (filter.range === 'all') return true
+    if (filter.range === 'hour') return at >= now - HOUR
+    if (filter.range === 'week') return at >= now - 7 * 24 * HOUR
+    return formatDate(at) === (filter.range === 'today' ? formatDate(now) : filter.range)
+  }
+  return log.filter(
+    (item) =>
+      (filter.kind === 'all' || conditionKind(item.condition) === filter.kind) &&
+      (filter.symbol === 'all' || item.symbol === filter.symbol) &&
+      inRange(item.at),
+  )
+}
+
+/** 品种与日期的下拉选项：记录里出现过的，新的在前；正筛着的那一项记录里没有了也留着，不让下拉变空。 */
+export function logChoices(log: readonly AlertTrigger[], filter: LogFilter): { symbols: string[]; days: string[] } {
+  const keep = (values: string[], current: string | null) => [
+    ...new Set(current === null ? values : [...values, current]),
+  ]
+  return {
+    symbols: keep(
+      log.map((item) => item.symbol),
+      filter.symbol === 'all' ? null : filter.symbol,
+    ),
+    days: keep(
+      log.map((item) => formatDate(item.at)),
+      LOG_RANGES.some(([id]) => id === filter.range) ? null : filter.range,
+    ),
+  }
+}
+
 /**
  * 触发记录导出成 CSV（照 TradingView 告警日志的 Export：时刻、品种、条件、成交价，2026-10-22 读自其帮助中心）：
- * 时刻写 ISO（带显示时区的偏移），价格不加千分位，新的在前，跟面板里一样。
+ * 时刻写 ISO（带显示时区的偏移），价格不加千分位，新的在前，跟面板里一样；多一列命中时的读数（涨跌幅、均价）。
  */
 export function logCsv(log: readonly AlertTrigger[]): string {
   return tableCsv(
-    [t`时刻`, t`品种`, t({ message: '条件', context: '列头' }), t`成交价`],
-    log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
+    [t`时刻`, t`品种`, t({ message: '条件', context: '列头' }), t`成交价`, t`命中时`],
+    log.map((item) => [
+      formatIso(item.at),
+      item.symbol,
+      describeRule(item, String),
+      String(item.last),
+      readingText(item, (value) => String(Number(value.toPrecision(7)))) ?? '',
+    ]),
   )
 }
 

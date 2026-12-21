@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertCondition, AlertRepeat, AlertRule, AlertStatus } from '@katanaview/alerts'
+import type { AlertCondition, AlertRepeat, AlertRule, AlertStatus, AlertTrigger } from '@katanaview/alerts'
 import { conditionKind, isPercent } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
 import { pricePrecision, type PricedInstrument } from '@katanaview/market/rules'
@@ -23,6 +23,12 @@ export const CONDITIONS: readonly (readonly [AlertCondition, Text])[] = [
   ['below', msg`下穿`],
   ['greater', msg`高于`],
   ['less', msg`低于`],
+  ['chgAbove', msg`日涨跌幅上穿`],
+  ['chgBelow', msg`日涨跌幅下穿`],
+  ['chgGreater', msg`日涨跌幅高于`],
+  ['chgLess', msg`日涨跌幅低于`],
+  ['avgAbove', msg`上穿分时均价`],
+  ['avgBelow', msg`下穿分时均价`],
   ['enter', msg`进入通道`],
   ['exit', msg`离开通道`],
   ['inside', msg`在通道内`],
@@ -61,6 +67,23 @@ export const windowName = (window: number) => {
   return found ? textOf(found[1]) : t`${plural(window / MINUTE, { one: '# 分钟', other: '# 分钟' })}`
 }
 
+/** 「+3%」「-2.5%」「0%」；digits 给了就写满几位小数（行情读数用 2 位，用户填的阈值照原样）。 */
+export const formatChange = (value: number, digits?: number): string => {
+  const text = digits === undefined ? String(value) : value.toFixed(digits)
+  return `${Number(text) > 0 ? '+' : ''}${text}%`
+}
+
+/** 命中时跟阈值比的那个数怎么写：「涨跌幅 +3.02%」「均价 18.23」；价位、通道、移动类比的就是成交价，是 null。 */
+export function readingText(
+  trigger: Pick<AlertTrigger, 'condition' | 'reading'>,
+  format: (value: number) => string,
+): string | null {
+  if (trigger.reading === undefined) return null
+  const kind = conditionKind(trigger.condition)
+  if (kind === 'change') return t`涨跌幅 ${formatChange(trigger.reading, 2)}`
+  return kind === 'average' ? t`均价 ${format(trigger.reading)}` : null
+}
+
 /** 「上穿 96,500」「进入通道 95,000–96,000」「上涨 2% / 1 小时」：价格怎么写由调用方给（知不知道品种精度）。 */
 export function describeRule(rule: AlertRule, format: (value: number) => string): string {
   const name = conditionName(rule.condition)
@@ -73,5 +96,9 @@ export function describeRule(rule: AlertRule, format: (value: number) => string)
     }
     case 'level':
       return `${name} ${format(rule.price)}`
+    case 'change':
+      return `${name} ${formatChange(rule.price)}`
+    case 'average':
+      return name
   }
 }

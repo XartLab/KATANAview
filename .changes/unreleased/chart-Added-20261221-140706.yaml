@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Price × intraday average study** (`average-cross`). Draws the daily-reset volume-weighted average and marks the bars whose close moved to the other side of it, in the chart's own up / down colours. Minute bars only."
+time: 2026-12-21T14:07:06Z

@@ -124,15 +124,24 @@ export type MonitorView = {
 
 /**
  * 页面只读的价格告警镜像（GET /monitor/alerts，形状见 route.ts 的文件头）：book 是服务里的告警簿，escalated 是已升级通知的告警 id，
- * unjudged 是生效中但服务现在没有行情源可盯的告警 id。rev 是内容的指纹，下次读时带上，没变服务回 304。
+ * unjudged 是生效中但服务现在判断不了的告警 id 与原因。rev 是内容的指纹，下次读时带上，没变服务回 304。
  */
 export type AlertsView = {
   rev: string
   at: number
   book: AlertBook
   escalated: string[]
-  unjudged: string[]
+  unjudged: Record<string, UnjudgedReason>
 }
+
+/** source：没有行情源可盯；prevClose：行情里没有昨收；bars：取不到一分钟 K。 */
+export type UnjudgedReason = (typeof UNJUDGED_REASONS)[number]
+const UNJUDGED_REASONS = ['source', 'prevClose', 'bars'] as const
+
+const reasons = (value: unknown): Record<string, UnjudgedReason> | null =>
+  isRecord(value) && Object.values(value).every((item) => (UNJUDGED_REASONS as readonly unknown[]).includes(item))
+    ? (value as Record<string, UnjudgedReason>)
+    : null
 
 const strings = (value: unknown): string[] | null =>
   Array.isArray(value) && value.every((item) => typeof item === 'string') ? (value as string[]) : null
@@ -141,7 +150,7 @@ const strings = (value: unknown): string[] | null =>
 export function parseAlertsView(value: unknown): AlertsView | null {
   if (!isRecord(value) || typeof value.rev !== 'string' || typeof value.at !== 'number') return null
   const escalated = strings(value.escalated)
-  const unjudged = strings(value.unjudged)
+  const unjudged = reasons(value.unjudged)
   if (!escalated || !unjudged || !Array.isArray(value.alerts) || !Array.isArray(value.log)) return null
   return {
     rev: value.rev,

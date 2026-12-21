@@ -5,6 +5,7 @@ import { ADL } from './adl'
 import { ADX } from './adx'
 import { AMPLITUDE } from './amplitude'
 import { AUTO_LEVEL_STUDIES } from './auto-level-studies'
+import { AVERAGE_CROSS } from './average-cross'
 import { BALANCE_OF_POWER } from './balance-of-power'
 import { BARS_PATTERN } from './bars-pattern'
 import { BARS_VOLUME_FILTER } from './bars-volume-filter'
@@ -57,6 +58,7 @@ export const STUDIES: readonly StudyDef[] = [
   ADX,
   AMPLITUDE,
   ...AUTO_LEVEL_STUDIES,
+  AVERAGE_CROSS,
   BALANCE_OF_POWER,
   BARS_PATTERN,
   BARS_VOLUME_FILTER,

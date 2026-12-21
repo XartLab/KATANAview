@@ -20,6 +20,12 @@ export const ALERT_CONDITIONS: readonly AlertCondition[] = [
   'below',
   'greater',
   'less',
+  'chgAbove',
+  'chgBelow',
+  'chgGreater',
+  'chgLess',
+  'avgAbove',
+  'avgBelow',
   'enter',
   'exit',
   'inside',
@@ -55,10 +61,28 @@ const KIND: Record<AlertCondition, ConditionKind> = {
   down: 'move',
   upPct: 'move',
   downPct: 'move',
+  chgAbove: 'change',
+  chgBelow: 'change',
+  chgGreater: 'change',
+  chgLess: 'change',
+  avgAbove: 'average',
+  avgBelow: 'average',
 }
 export const conditionKind = (condition: AlertCondition) => KIND[condition]
 /** 一下子的事（穿过、进出通道）；其余是状态，成立期间一直成立。 */
-export const EVENTS = new Set<AlertCondition>(['cross', 'above', 'below', 'enter', 'exit'])
+export const EVENTS: ReadonlySet<AlertCondition> = new Set([
+  'cross',
+  'above',
+  'below',
+  'enter',
+  'exit',
+  'chgAbove',
+  'chgBelow',
+  'avgAbove',
+  'avgBelow',
+])
+/** 一下子的事还是一种状态：界面写「每次」的说明用。 */
+export const isEvent = (condition: AlertCondition) => EVENTS.has(condition)
 export const isPercent = (condition: AlertCondition) => condition === 'upPct' || condition === 'downPct'
 
 export const isText = (value: unknown, max: number): value is string =>
@@ -70,10 +94,13 @@ export const isPrice = (value: unknown): value is number =>
 export const oneOf = <T>(options: readonly T[], value: unknown): value is T =>
   (options as readonly unknown[]).includes(value)
 
-/** 只留这种条件用得上的：不是通道的没有上沿，不是移动类的没有窗口。 */
+/** 日涨跌幅的下限：价格到不了 0，跌幅到不了 100%。上限不设：新股首日、加密货币一天涨几倍都有。 */
+export const MIN_CHANGE = -100
+
+/** 只留这种条件用得上的：不是通道的没有上沿，不是移动类的没有窗口，分时均价类没有阈值。 */
 export const ruleOf = (rule: AlertRule): AlertRule => ({
   condition: rule.condition,
-  price: rule.price,
+  price: conditionKind(rule.condition) === 'average' ? 0 : rule.price,
   upper: conditionKind(rule.condition) === 'channel' ? rule.upper : null,
   window: conditionKind(rule.condition) === 'move' ? rule.window : null,
 })

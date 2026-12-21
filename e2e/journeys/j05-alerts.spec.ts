@@ -5,6 +5,7 @@ import { chart, expect, openAndConnect, setTime, test } from './app'
 
 // J05 告警（docs/product/journeys.md）：参考 TradingView 告警。连上模拟行情，在图上右键某个价位设价格告警，
 // 在下方格子里开告警中心；把时间往前拨到价格穿过那个价位，响铃、弹出提示、告警中心里记一条；再改告警的价位、删掉它。
+// 最后建「上穿 / 下穿分时均价」的提醒，等它触发，在触发记录里看命中时的均价、按条件类型筛。
 // 断言的都是用户看到的：右键菜单与建告警窗、图上的线（画布像素）、告警中心的行与触发记录、弹出的提示、响了几个音。
 
 /** 图表所有画布的指纹：告警线是画在图上的，画面变了它就变。 */
@@ -95,11 +96,13 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect(rows.filter({ hasText: 'SIM1USDT.P' })).toContainText(`上穿 ${level}`)
   })
 
+  let clock = FIXED_TIME
   await test.step('3. 价格穿过时响铃，提醒进提醒中心。', async () => {
     expect(await tones()).toBe(0)
     // 每次往前拨一刻钟，行情在服务那头按时间走；穿过之后弹出提示。
     for (let step = 1; step <= 48; step++) {
-      await setTime(page, lane, FIXED_TIME + step * 15 * 60_000)
+      clock = FIXED_TIME + step * 15 * 60_000
+      await setTime(page, lane, clock)
       const toast = page.locator('.kc-toasts').filter({ hasText: 'SIM1USDT.P' })
       // 提示一出现就停；没出现就再往前拨一刻钟
       if (
@@ -163,9 +166,62 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveValue(String(Number(text)))
     await dialog.getByRole('button', { name: '创建提醒' }).click()
     await expect(dialog).toHaveCount(0)
-    // 告警中心多了这一条（读回的第二个地方）。
-    await expect(
-      rows.filter({ hasText: Number(text).toLocaleString('en-US', { maximumFractionDigits: 10 }) }),
-    ).toBeVisible()
+    // 告警中心多了这一条（读回的第二个地方）；条件列按品种精度写，原价在行尾按钮的名字里。
+    const saved = Number(text).toLocaleString('en-US', { maximumFractionDigits: 10 })
+    await expect(center.getByRole('button', { name: `编辑：SIM1USDT.P 上穿 ${saved}` })).toBeVisible()
+  })
+
+  await test.step('6. 上穿 / 下穿分时均价的提醒触发后，触发记录写出均价，能按条件类型筛。', async () => {
+    const dialog = page.getByRole('dialog', { name: '新建提醒' })
+    const pick = async (condition: string) => {
+      await center.getByRole('button', { name: '新建提醒' }).click()
+      await expect(dialog).toContainText(/现价 \d/)
+      await dialog.getByRole('combobox', { name: '条件' }).click()
+      await page.getByRole('option', { name: condition }).click()
+    }
+    // 模拟加密货币的行情没有昨收：日涨跌幅说明原因，不让建。
+    await pick('日涨跌幅上穿')
+    await expect(dialog).toContainText('没有昨收')
+    await expect(dialog.getByRole('button', { name: '创建提醒' })).toBeDisabled()
+    await dialog.getByRole('button', { name: '取消' }).click()
+    await expect(dialog).toHaveCount(0)
+    for (const condition of ['上穿分时均价', '下穿分时均价']) {
+      await pick(condition)
+      await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveCount(0)
+      await expect(dialog.locator('.kc-alert-reading')).toContainText(/\d/)
+      await dialog.getByRole('button', { name: '创建提醒' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(rows.filter({ hasText: condition })).toContainText(['生效'])
+    }
+    const average = rows.filter({ hasText: /[上下]穿分时均价/ })
+    await expect(average.filter({ hasText: '没法判断' })).toHaveCount(0)
+    for (let step = 1; step <= 96; step++) {
+      clock += 15 * 60_000
+      await setTime(page, lane, clock)
+      const fired = average.filter({ hasText: '已触发' }).first()
+      if (
+        await fired.waitFor({ timeout: 1_500 }).then(
+          () => true,
+          () => false,
+        )
+      )
+        break
+    }
+    const fired = await average.filter({ hasText: '已触发' }).count()
+    expect(fired).toBeGreaterThan(0)
+    await center.getByRole('button', { name: /^触发记录/ }).click()
+    const log = center.getByRole('table', { name: '触发记录' }).getByRole('row', { name: /SIM1USDT\.P/ })
+    const total = await log.count()
+    expect(total).toBeGreaterThan(fired)
+    await center.getByRole('combobox', { name: '条件类型' }).click()
+    await page.getByRole('option', { name: '分时均价', exact: true }).click()
+    await expect(log).toHaveCount(fired)
+    await expect(log.first()).toContainText(/[上下]穿分时均价.*均价 [\d,.]+/)
+    await expect(center.getByRole('button', { name: `触发记录 ${fired} / ${total}` })).toBeVisible()
+    await center.getByRole('combobox', { name: '条件类型' }).click()
+    await page.getByRole('option', { name: '日涨跌幅', exact: true }).click()
+    await expect(center).toContainText('没有符合的触发记录')
+    await center.getByRole('group', { name: '筛选触发记录' }).getByRole('button', { name: '清除筛选' }).click()
+    await expect(log).toHaveCount(total)
   })
 })

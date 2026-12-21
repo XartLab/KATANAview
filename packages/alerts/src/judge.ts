@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ALERT_WINDOWS, EVENTS, MINUTE } from './rules.ts'
-import type { AlertRule, PriceAlert, Tick } from './types.ts'
+import { ALERT_WINDOWS, EVENTS, MINUTE, conditionKind } from './rules.ts'
+import type { AlertCondition, AlertHit, AlertRule, PriceAlert, Tick } from './types.ts'
 
 // 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。由本机服务（packages/service/src/monitor/service.ts）调用（决策记录 0041）。
 
@@ -78,6 +78,9 @@ function holds(rule: AlertRule, price: number, trail: Trail): boolean {
   }
 }
 
+/** 逐笔判的几类；日涨跌幅类走 findChangeTriggers，分时均价类走 average.ts 的 findAverageTriggers。 */
+const BY_PRICE = new Set(['level', 'channel', 'move'])
+
 /**
  * 一个品种的一串新价格（按时间先后，例如一批逐笔）：哪些生效的告警触发了，各记一次（同一批里来回几次也只记第一次），
  * 带触发的那一笔的价与时刻。watch.last 是这一串之前的最后一个价；没有（刚开始看）就从第一个价起算，第一个价本身不算穿过。
@@ -90,9 +93,11 @@ export function findTriggers(
   symbol: string,
   watch: Watch,
   ticks: readonly Tick[],
-): { id: string; at: number; last: number }[] {
-  const out: { id: string; at: number; last: number }[] = []
-  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol)
+): AlertHit[] {
+  const out: AlertHit[] = []
+  const mine = alerts.filter(
+    (alert) => alert.status === 'active' && alert.symbol === symbol && BY_PRICE.has(conditionKind(alert.condition)),
+  )
   // 成立与否按「告警 + 生效时刻」记：改过、恢复过的重新算，生效那一刻已经成立的照样触发。
   const key = (alert: PriceAlert) => `${alert.id}@${alert.armedAt}`
   for (const held of watch.held.keys()) if (!mine.some((alert) => key(alert) === held)) watch.held.delete(held)
@@ -117,4 +122,69 @@ export function findTriggers(
     watch.last = tick.price
   }
   return out
+}
+
+/** 日涨跌幅类对应的价位类：把「价」换成涨跌幅，判法一样。 */
+const CHANGE_AS_LEVEL: Partial<Record<AlertCondition, AlertCondition>> = {
+  chgAbove: 'above',
+  chgBelow: 'below',
+  chgGreater: 'greater',
+  chgLess: 'less',
+}
+
+/** 相对昨收的涨跌幅（%）。取到 1e-6：浮点减法会把正好 3% 算成 2.9999999999999996，漏掉「到了 3%」。 */
+export const changePercent = (price: number, prevClose: number) =>
+  Math.round(((price - prevClose) / prevClose) * 1e8) / 1e6
+
+/**
+ * 判日涨跌幅用的一条行情。day 是它属于哪个交易日（交易所时区）；opened 是那天开没开市：true 开过了，行情就是当天的；
+ * false 还没开，行情是上一个交易日的（day 也是上一个）；null 不知道交易时段。
+ */
+export type ChangeQuote = Tick & { prevClose?: number; day: string; opened: boolean | null }
+
+/** 判日涨跌幅时带着的：正在看的交易日、昨收、最近一个价，与价位类同一套的判定状态。 */
+export type ChangeWatch = { day: string | null; prevClose: number; price: number; watch: Watch }
+export const createChangeWatch = (): ChangeWatch => ({ day: null, prevClose: 0, price: 0, watch: createWatch() })
+
+/** 这条行情要不要从头看（reset）、接着看（keep），还是先不判（skip）。 */
+function changeStep(state: ChangeWatch, quote: ChangeQuote & { prevClose: number }): 'reset' | 'keep' | 'skip' {
+  if (state.day === null) return 'reset'
+  const samePrevClose = state.prevClose === quote.prevClose
+  if (state.day === quote.day) {
+    if (samePrevClose) return 'keep'
+    // 开市前数据源先把昨收换成了当天的：还没有当天的价，等开市。开市以后变的是数据源更正，从头看。
+    return quote.opened === false ? 'skip' : 'reset'
+  }
+  // 不知道几点开市的场所，过了零点推来的还是昨天那一条，等它动了才算新的一天。
+  return quote.opened === null && samePrevClose && state.price === quote.price ? 'keep' : 'reset'
+}
+
+/**
+ * 日涨跌幅类告警（TSP 的「价格/涨跌监控」）：价与昨收要来自同一条行情，不拿逐笔的价配另一条推送里的昨收——换日那几秒两边对不上。
+ * 新的交易日从头看，第一条只当起点：昨天收在 +5%、今天开在 +1%，不算「下穿 3%」。换日按交易日认，不看昨收变没变：前一天平收时昨收不变。
+ * 没有昨收、价不是正数的行情不判。
+ */
+export function findChangeTriggers(
+  alerts: readonly PriceAlert[],
+  symbol: string,
+  state: ChangeWatch,
+  quote: ChangeQuote,
+): AlertHit[] {
+  const { prevClose, price, time } = quote
+  if (prevClose === undefined || !(prevClose > 0) || !(price > 0)) return []
+  const step = changeStep(state, { ...quote, prevClose })
+  if (step === 'skip') return []
+  if (step === 'reset') Object.assign(state, { day: quote.day, prevClose, watch: createWatch() })
+  state.price = price
+  const levels = alerts.flatMap((alert) => {
+    const condition = CHANGE_AS_LEVEL[alert.condition]
+    return condition ? [{ ...alert, condition }] : []
+  })
+  const change = changePercent(price, prevClose)
+  return findTriggers(levels, symbol, state.watch, [{ time, price: change }]).map(({ id, at }) => ({
+    id,
+    at,
+    last: price,
+    reading: change,
+  }))
 }

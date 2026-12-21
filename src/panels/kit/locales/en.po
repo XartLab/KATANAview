@@ -319,6 +319,10 @@ msgstr "Up by %"
 msgid "上穿"
 msgstr "Crosses above"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "上穿分时均价"
+msgstr "Crosses above intraday average"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "下单"
@@ -327,6 +331,10 @@ msgstr "Order placed"
 #: src/panels/kit/alerts/alerts.ts
 msgid "下穿"
 msgstr "Crosses below"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "下穿分时均价"
+msgstr "Crosses below intraday average"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "下跌"
@@ -979,6 +987,11 @@ msgstr "Inside channel"
 msgid "在通道外"
 msgstr "Outside channel"
 
+#. placeholder {0}: format(trigger.reading)
+#: src/panels/kit/alerts/alerts.ts
+msgid "均价 {0}"
+msgstr "Avg price {0}"
+
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "填数量"
 msgstr "Enter a quantity"
@@ -1610,6 +1623,22 @@ msgstr "Unknown instrument"
 msgid "无设置"
 msgstr "No settings"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "日涨跌幅上穿"
+msgstr "Day change crosses above"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "日涨跌幅下穿"
+msgstr "Day change crosses below"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "日涨跌幅低于"
+msgstr "Day change below"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "日涨跌幅高于"
+msgstr "Day change above"
+
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "时长"
@@ -1953,6 +1982,11 @@ msgstr ""
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上：{0}"
 msgstr ""
+
+#. placeholder {0}: formatChange(trigger.reading, 2)
+#: src/panels/kit/alerts/alerts.ts
+msgid "涨跌幅 {0}"
+msgstr "Change {0}"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"

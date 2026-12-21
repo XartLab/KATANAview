@@ -1419,6 +1419,11 @@ msgid "chart.pane.moveUp"
 msgstr "Move pane up"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.text.up"
+msgstr "Crossed above average"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.marker-arrow-up.title"
 msgstr "Arrow up marker"
@@ -1518,6 +1523,11 @@ msgstr "Send backward"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.moveDown"
 msgstr "Move pane down"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.text.down"
+msgstr "Crossed below average"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -3227,6 +3237,11 @@ msgstr "Intraday"
 msgid "分时（昨收为基准）"
 msgstr "Intraday (previous close as base)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.average-cross.title"
+msgstr "Price × intraday average"
+
 #: src/panels/chart/intraday/IntradayBar.tsx
 #: src/panels/chart/spec.tsx
 msgid "分时天数"
@@ -3957,6 +3972,11 @@ msgstr "{rest} more"
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "Only {shown} days available: {why}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.text.intradayOnly"
+msgstr "Minute bars only"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -4965,6 +4985,21 @@ msgstr "Floor→ceiling"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictFloorToCeiling"
 msgstr "Floor to ceiling: hit limit down, closed limit up · board {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.plot.average"
+msgstr "Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.short"
+msgstr "Avg cross"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.average-cross.input.line"
+msgstr "Average line"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
