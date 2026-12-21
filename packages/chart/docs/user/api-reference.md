@@ -152,6 +152,8 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 **振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%（读数与轴带「%」，`StudyDef.unit`），柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`
 有值时在 2 × 涨跌幅处画一条虚线（跌停到涨停）。**量比**（`volume-ratio`）：这一根的量 ÷ 前 `length`（默认 5）根的均量，只在日 K 上算
 （别的周期不出图、读数写说明）；最后一根是今天且在盘中时按 `market.tradingSessions` 的已交易分钟折算到全天，读数在值后写已过几分钟。
+**分时均价穿越**（`average-cross`）：按 UTC 日清零的典型价成交量加权均价（同 `vwap-twap` 的默认参数），收盘换到均价另一边的那一根标箭头（`env.colors` 的涨跌色）；
+当天第一根只定在哪一边，价等于均价不换边，正在走的那一根走完才标；`line` 关掉均价线（图上已经有 `vwap-twap` 时用）；日 K 及以上不画。
 **成交量**（`volume`）有两条均线（`ma` 默认 20、`ma2` 默认关）。
 **涨跌停标记**（`limit-board`，A 股，口径同 tick-stock-panel 的 `compute_limit_signals`）：只在日 K 上标，别的周期读数写说明。
 逐根按 `market.priceLimits` 取那天的涨跌幅，涨跌停价 = 上一根收盘 ×（1 ± 涨跌幅）在整数价位上四舍五入（离前收不足一个价位按一个价位），

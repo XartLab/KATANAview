@@ -90,6 +90,13 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.auto-key-levels.input.pivotLength': () =>
     i18n._({ id: 'study.auto-key-levels.input.pivotLength', message: '枢轴左右各几根' }),
   'study.auto-key-levels.short': () => i18n._({ id: 'study.auto-key-levels.short', message: '关键价位' }),
+  'study.average-cross.input.line': () => i18n._({ id: 'study.average-cross.input.line', message: '均价线' }),
+  'study.average-cross.plot.average': () => i18n._({ id: 'study.average-cross.plot.average', message: '均价' }),
+  'study.average-cross.short': () => i18n._({ id: 'study.average-cross.short', message: '均价穿越' }),
+  'study.average-cross.text.down': () => i18n._({ id: 'study.average-cross.text.down', message: '下穿均价' }),
+  'study.average-cross.text.intradayOnly': () =>
+    i18n._({ id: 'study.average-cross.text.intradayOnly', message: '只在分钟 K 上标' }),
+  'study.average-cross.text.up': () => i18n._({ id: 'study.average-cross.text.up', message: '上穿均价' }),
   'study.bars-pattern.input.color': () =>
     i18n._({ id: 'study.bars-pattern.input.color', message: '涂色（不开任何条件时每根都涂）' }),
   'study.bars-pattern.input.direction': () => i18n._({ id: 'study.bars-pattern.input.direction', message: '方向' }),

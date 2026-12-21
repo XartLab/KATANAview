@@ -101,6 +101,7 @@ const SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'order-flow': ['订单流'],
   amplitude: ['振幅', 'ZF', 'Amplitude'],
   'volume-ratio': ['量比', 'LB', 'Volume Ratio'],
+  'average-cross': ['分时均价', '穿越均价', '黄线', 'JJ', 'VWAP Cross'],
   'limit-board': ['涨跌停', '涨停', '跌停', '连板', '炸板', '地天板', '天地板', 'ZT', 'LB', 'ZTB', 'Limit up'],
 }
 // oxlint-enable katana-i18n/no-cjk-literal
@@ -479,6 +480,13 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('adl', () => i18n._({ id: 'study.adl.title', message: '累积/派发线 A/D' }), 'technical', 'pane', 'OpenMarket'),
   def('amplitude', () => i18n._({ id: 'study.amplitude.title', message: '振幅' }), 'technical', 'pane', 'TSP'),
   def('volume-ratio', () => i18n._({ id: 'study.volume-ratio.title', message: '量比' }), 'technical', 'pane', 'TSP'),
+  def(
+    'average-cross',
+    () => i18n._({ id: 'study.average-cross.title', message: '分时均价穿越' }),
+    'technical',
+    'marker',
+    'TSP',
+  ),
   def(
     'limit-board',
     () => i18n._({ id: 'study.limit-board.title', message: '涨跌停标记与连板' }),
