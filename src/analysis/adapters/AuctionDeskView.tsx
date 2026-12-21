@@ -164,8 +164,8 @@ export function AuctionDeskView(props: AuctionDeskProps) {
               {item.mine && <StarIcon className="kc-auc-star" aria-label={t`自选`} />}
               <span className="kc-auc-name-text">{item.name}</span>
               <span className="kc-auc-code">{item.symbol.split('.')[0]}</span>
-              {/* 窄格里只留 ST 标（风险提示），20cm、30cm、北交所的标让给名字。 */}
-              {kind && kind !== 'main' && (!narrow || kind === 'st') && <BoardMark kind={kind} labels={labels.board} />}
+              {/* 窄格里板块标都让给名字：ST 的风险已经写在简称里（*ST、ST），20cm、30cm、北交所在宽格里看。 */}
+              {kind && kind !== 'main' && !narrow && <BoardMark kind={kind} labels={labels.board} />}
             </span>
           )
         },

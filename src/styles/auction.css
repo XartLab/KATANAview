@@ -212,7 +212,7 @@ button.kc-auc-metric:focus-visible {
 @container (min-width: 900px) {
   .kc-auc-recap-body {
     display: grid;
-    grid-template-columns: minmax(0, 720px) minmax(240px, 1fr);
+    grid-template-columns: minmax(0, 640px) minmax(360px, 1fr);
     align-items: center;
     gap: var(--space-4);
   }
@@ -544,7 +544,7 @@ button.kc-auc-metric:focus-visible {
   fill: var(--ink-300);
 }
 .kc-auc-hover {
-  fill: var(--alpha-white-3);
+  fill: var(--k-selectable-background-hover);
 }
 .kc-auc-chart-zero,
 .kc-auc-chart-cut {
