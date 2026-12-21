@@ -402,6 +402,36 @@ describe('日线存档：取、存、补', () => {
     expect(asked.slice(before)).toContain('2026-11-20')
   })
 
+  it('基准指数跟股票一起从同一个包里存下；早先没存指数的日子，等缺的都取完再重取补上，补之前旧文件照用', async () => {
+    const asked: string[] = []
+    const store = createDayBarsStore({})
+    const index = {
+      ...pkg(1)[0]!,
+      venue: 'BJSE' as const,
+      code: '899050',
+      name: '北证50',
+      close: 829.65,
+      prevClose: 813.68,
+    }
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1400, 1390)] })
+    const bars = createDayBars({
+      store,
+      now: () => NOW,
+      fetchDay: async (date) => {
+        asked.push(date)
+        if (date === '2026-11-18') expect((await store.read('2026-11-19'))?.rows).toHaveLength(1)
+        return [...pkg(1500), index]
+      },
+    })
+    await bars.sync()
+    expect(asked.slice(0, 2)).toEqual(['2026-11-20', '2026-11-18'])
+    expect(asked.at(-1)).toBe('2026-11-19')
+    expect((await store.read('2026-11-19'))?.indices).toEqual([['899050.BJSE', 829.65, 813.68]])
+    const before = asked.length
+    await bars.sync()
+    expect(asked).toHaveLength(before)
+  })
+
   it('上游整个抖（UpstreamError 之类）：这一轮停在第一个失败，不把每个日子都排满超时', async () => {
     let count = 0
     const { UpstreamError } = await import('../http.ts')
