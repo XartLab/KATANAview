@@ -351,6 +351,7 @@ describe('数据集', () => {
       'cn.intraday',
       'cn.turnoverProjection',
       'cn.news',
+      'cn.keyNews',
       'cn.overseas',
       'cn.globalIndices',
       'cn.futures',
@@ -364,6 +365,7 @@ describe('数据集', () => {
       'cn.boardMembers',
       'cn.sentimentHistory',
       'cn.financials',
+      'cn.events',
       'cn.dailyDigest',
       'cn.closeCompare',
     ])
