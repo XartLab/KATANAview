@@ -164,6 +164,8 @@ export default defineConfig({
       'agentskills.patches/**',
       // 录下的新闻服务响应，原样存（scripts/record-news-fixtures.mjs 写出，重录要得到同样的字节）
       'e2e/fixtures/news/*.json',
+      // 契约快照（#2778）：测试用 toMatchFileSnapshot 逐字比对 JSON.stringify 的输出，格式化会改写它、让快照永远对不上。
+      '**/*.snapshot.json',
     ],
   },
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。

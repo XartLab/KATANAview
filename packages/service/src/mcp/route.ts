@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 MCP（#451，决策记录 0060）：
-//   POST /mcp                  Streamable HTTP（官方 SDK，无会话，直接回 JSON）；GET、DELETE 回 405。三关见下。
-//   POST   /mcp/tokens         {name} → {name, token, url}：发令牌，明文只在这一次回答里；同名再发就是换新；名字不合 400 {error: 'invalid_name'}，满了 409 {error: 'too_many'}
-//   GET    /mcp/tokens         {tokens: [{name, createdAt, lastUsedAt}]}
-//   DELETE /mcp/tokens/<名字>   → {ok: true}；没有这个令牌 404
+//   POST /mcp                  Streamable HTTP（官方 SDK，无会话，直接回 JSON）；GET、DELETE 回 405。三关见下；过了三关再过限流（每个令牌一只令牌桶，rate-limit.ts），
+//                              超了回 429 加 Retry-After（秒）与 JSON-RPC 错误体 {jsonrpc, id: null, error: {code: -32029, message, data: {retryAfter}}}
+//   POST   /mcp/tokens         {name, events?} → {name, token, url}：发令牌，明文只在这一次回答里；同名再发就是换新；名字不合 400 {error: 'invalid_name'}，满了 409 {error: 'too_many'}；
+//                              events 是事件流的事件范围（'alert' | 'rule' | 'task' 的子集，不给沿用旧的、新令牌三类全收），有认不得的 400 {error: 'invalid_events'}
+//   GET    /mcp/tokens         {tokens: [{name, createdAt, lastUsedAt, events, usage: {used, denied, perMinute, burst}}]}：usage 是近一分钟放行与被拒（429）的次数
+//   DELETE /mcp/tokens/<名字>   → {ok: true}；没有这个令牌 404；它开着的事件流一并断开
 //   PUT    /mcp/tools          {tools: [{name, description, inputSchema}]} → {ok: true}：页面交当前的工具说明；形状不对 400
 // /mcp/tokens 与 /mcp/tools 是界面用的，只给 ui 角色，走 server.ts 里原有的三关（Host、Origin、运行 token）。
 // /mcp 的三关与它们相反（决策记录 0060 第 4 节）：Host 同样要对（挡 DNS 重绑定）；Origin 必须没有（命令行 Agent 不带 Origin，浏览器里的网页发 POST 一定带，一律 403，且不带 CORS 头）；
@@ -19,6 +21,7 @@ import type { Role } from '@katanaview/market/wire/trading'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import { CITE_DATASETS, STATE_NOT_ORDERS } from '../chat/guardrails.ts'
+import { parseKinds } from './journal.ts'
 import type { McpService } from './service.ts'
 import { parseTools } from './tools.ts'
 
@@ -40,6 +43,13 @@ export const NO_TOOLS_YET =
   'KATANA has not reported its tools yet: open a KATANA window once, then list the tools again.'
 export const QUEUE_FULL = `KATANA already has ${MAX_WAITING_CALLS} tool calls waiting: try again after they finish`
 export const replyTimeout = (seconds: number) => `KATANA's window did not answer within ${seconds} seconds`
+export const rateLimited = (perMinute: number, seconds: number) =>
+  `Too many requests for this token (limit ${perMinute} per minute): retry after ${seconds} seconds`
+/**
+ * 限流的 JSON-RPC 错误码：JSON-RPC 2.0 规范第 5.1 节把 -32000 到 -32099 留给实现自定的服务端错误，取 -32029（尾数照 HTTP 429 好认）。
+ * 请求体还没读（超限的不读体，省掉解析），不知道请求的 id，按规范回 id: null。
+ */
+export const RATE_LIMITED_CODE = -32029
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -53,6 +63,47 @@ function plain(response: ServerResponse, status: number, body: unknown, headers:
   response.end(JSON.stringify(body))
 }
 
+/** version：令牌这一版（存的摘要），事件流的票据绑它。 */
+export type Agent = { name: string; principal: Principal; version: string }
+
+/**
+ * Agent 那头的关（/mcp 与开放面的其余接口共用）：Host 对、没有 Origin、方法对、MCP 令牌对、没超限流。
+ * 不过就把拒绝写完回 null。拒绝都不带 CORS 头：浏览器里的网页读不到响应；预检（OPTIONS）同样带 Origin，一律 403。
+ */
+export function agentGate(
+  service: McpService,
+  request: IncomingMessage,
+  response: ServerResponse,
+  port: number,
+  method: string,
+): Agent | null {
+  const deny = (status: number, body: unknown, headers: Record<string, string> = {}): null => {
+    plain(response, status, body, headers)
+    return null
+  }
+  if (request.headers.host !== `127.0.0.1:${port}`) return deny(403, { error: 'forbidden' })
+  if (request.headers.origin !== undefined) return deny(403, { error: 'forbidden' })
+  if (request.method !== method) return deny(405, { error: 'method_not_allowed' }, { allow: method })
+  const header = request.headers.authorization
+  const presented = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : ''
+  const who = presented === '' ? null : service.resolve(presented)
+  if (!who) return deny(401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+  const admission = service.admit(who.principal, who.name)
+  if (!admission.allowed) {
+    const message = rateLimited(service.rate.perMinute, admission.retryAfterSec)
+    return deny(
+      429,
+      {
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: RATE_LIMITED_CODE, message, data: { retryAfter: admission.retryAfterSec } },
+      },
+      { 'retry-after': String(admission.retryAfterSec) },
+    )
+  }
+  return who
+}
+
 /** POST /mcp（路径是 /mcp 的请求都归这里）。 */
 export async function handleMcp(
   service: McpService,
@@ -61,14 +112,8 @@ export async function handleMcp(
   port: number,
   version: string,
 ): Promise<void> {
-  // 以下三种拒绝都不带 CORS 头：浏览器里的网页读不到响应；预检（OPTIONS）同样带 Origin，一律 403。
-  if (request.headers.host !== `127.0.0.1:${port}`) return plain(response, 403, { error: 'forbidden' })
-  if (request.headers.origin !== undefined) return plain(response, 403, { error: 'forbidden' })
-  if (request.method !== 'POST') return plain(response, 405, { error: 'method_not_allowed' }, { allow: 'POST' })
-  const header = request.headers.authorization
-  const presented = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : ''
-  const who = presented === '' ? null : service.resolve(presented)
-  if (!who) return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+  const who = agentGate(service, request, response, port, 'POST')
+  if (!who) return
 
   let body: unknown
   try {
@@ -145,12 +190,21 @@ export async function routeMcpAdmin(
   const method = request.method
   try {
     if (pathname === '/mcp/tokens') {
-      if (method === 'GET') return reply(200, { tokens: scope.tokens.list() })
+      if (method === 'GET')
+        return reply(200, {
+          tokens: scope.tokens.list().map((info) => ({ ...info, usage: service.usage(principal, info.name) })),
+        })
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readJson(request, MAX_TOKEN_REQUEST)
-      const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '')
+      // 事件范围（#2778）：不给沿用旧的（新令牌是三类全收）；给了但有认不得的类 400。
+      const events = isRecord(body) && body.events !== undefined ? parseKinds(body.events) : undefined
+      if (events === null) return reply(400, { error: 'invalid_events' })
+      const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '', events)
       if (!issued.ok)
         return issued.reason === 'name' ? reply(400, { error: 'invalid_name' }) : reply(409, { error: 'too_many' })
+      // 同名换新（可能顺带收窄了事件范围）：旧令牌开着的事件流一并断开，旧客户端不再收到事件（PR #2782 审查）。
+      // 开着的流都是换新之前开的，这时按名字断就是断旧令牌的；新令牌要重新换票开流。
+      scope.feed.closeFor(issued.info.name)
       return reply(200, { name: issued.info.name, token: issued.token, url: `http://127.0.0.1:${port}${MCP_PATH}` })
     }
     if (pathname === '/mcp/tools') {
@@ -166,6 +220,9 @@ export async function routeMcpAdmin(
     if (method !== 'DELETE') return reply(405, { error: 'method_not_allowed' })
     const name = decodeURIComponent(match[1]!)
     if (!scope.tokens.revoke(name)) return reply(404, { error: 'not_found' })
+    scope.buckets.delete(name)
+    // 它开着的事件流一并断开（#2778）。
+    scope.feed.closeFor(name)
     // 作废是怀疑令牌泄露时的应急动作：这个 Agent 已排队、已开始的调用一起放掉，不再执行、不再交回（PR #2301 审查）。
     service.pageCalls.of(principal).cancelIdentity({ kind: 'cli', name })
     return reply(200, { ok: true })

@@ -7,6 +7,7 @@ import {
   Globe,
   History,
   Info,
+  KeyRound,
   Keyboard,
   Languages,
   Network,
@@ -26,6 +27,7 @@ import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { BackupSettingsPage } from './BackupSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
+import { OpenApiSettingsPage } from './OpenApiSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { MenuSettingsPage } from './MenuSettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
@@ -412,6 +414,32 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'openApi',
+    group: msg`数据与扩展`,
+    title: msg`开放接口`,
+    icon: KeyRound,
+    items: [
+      {
+        id: 'tokens',
+        title: msg`令牌`,
+        description: msg({
+          message:
+            '给 Claude Code、Codex 等命令行 Agent 发令牌：每个 Agent 一个名字，明文只显示一次，可随时作废；每个令牌每分钟限流，行上看得到近一分钟的用量与被拒次数，发令牌时选它收哪几类事件',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'docs',
+        title: msg`接口文档`,
+        description: msg({
+          message: '机器可读的接口说明（OpenAPI 3.1），只含对外开放的接口；带令牌访问',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: OpenApiSettingsPage,
   },
   {
     id: 'backup',

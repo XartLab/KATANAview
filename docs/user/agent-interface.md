@@ -36,6 +36,15 @@ k.describe()
   `describe()` 与 `widget()` 里面板的 `origin`、`verified`（人做的是 `null`）和图层上的同名两项读得到。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
 
+## 命令行 Agent（MCP）
+
+Claude Code、Codex 这类命令行 Agent 不在浏览器里跑，经本机服务的 MCP（`POST /mcp`）用 KATANA 的工具。在 **菜单 › 设置 › 开放接口** 里：
+
+- **令牌**：每个 Agent 一个名字（小写字母、数字和 `-`），发一个令牌。明文只在发的那一次显示，同时给出地址和可复制的登记命令；之后读不回来，丢了就同名再发一个（旧的立刻作废）。作废要点两下确认。工具在开着的 KATANA 窗口里执行，权限照 [Agent 权限](agent-permissions.md)；窗口没开时它什么都做不了。
+- **限流**：每个令牌每分钟 120 次、最多攒 20 次一口气用掉。每行有近一分钟的用量条（满格 140 次）与被拒次数，用到八成变琥珀；超了 Agent 收到 429 和 `Retry-After`。
+- **事件流**：发令牌时勾它收哪几类事件（告警触发、监控规则、任务完成，默认全收）。Agent 用令牌 `POST /mcp/events/ticket` 换一张 60 秒有效的一次性票据，再 `GET /mcp/events?ticket=` 开 SSE；断了带 `Last-Event-ID` 换票重连，从断点补推，补不了会先发一条 `gap`。
+- **接口文档**：`/openapi.json` 是 OpenAPI 3.1，只含对外开放的接口，带令牌访问；地址在页里一键复制。
+
 ## 读
 
 | 接口 | 返回 |

@@ -58,20 +58,26 @@ export async function call(agent: Client, name: string, ...args: unknown[]) {
   return { isError: result.isError === true, text }
 }
 
-/** 经界面发一个 MCP 令牌并让 Agent 连上：返回已连上的客户端。 */
+/** 经界面发一个 MCP 令牌并让 Agent 连上：返回已连上的客户端，和停在「Agent」页的连接窗（它那一行在第一次调用以后才有）。 */
 export async function issueAndConnect(page: Page) {
-  const dialog = await openConnections(page, 'Agent')
-  const section = dialog.getByRole('region', { name: 'MCP 令牌' })
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '开放接口' }).click()
+  const section = settings.getByRole('region', { name: '令牌', exact: true })
   await section.getByRole('textbox', { name: 'Agent 的名字' }).fill(AGENT)
   await section.getByRole('button', { name: '发令牌' }).click()
   const issued = section.getByRole('status', { name: '新发的令牌' })
   const token = (await issued.getByTestId('mcp-token').innerText()).trim()
   const url = (await issued.getByTestId('mcp-url').innerText()).trim()
+  await settings.getByRole('button', { name: '完成' }).click()
+  await expect(settings).toBeHidden()
   const agent = await connectAgent(url, token)
   // 页面每秒把工具说明交给服务：等 tools/list 有东西，Agent 才算接上。
   await expect.poll(async () => (await agent.listTools()).tools.length, { timeout: 30_000 }).toBeGreaterThan(0)
   // 第一次调用（读界面）以后，连接窗的「已连上的 Agent」里才有它这一行。
   expect((await call(agent, 'describe')).isError).toBe(false)
+  const dialog = await openConnections(page, 'Agent')
   return { agent, dialog, token, url }
 }
 

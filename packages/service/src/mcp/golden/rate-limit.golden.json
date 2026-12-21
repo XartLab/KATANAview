@@ -1,0 +1,52 @@
+{
+  "about": "MCP 令牌桶的金样例（#2778）：按顺序对同一只桶操作，at 是毫秒。每分钟 120 次 = 每 500 毫秒补一次；Retry-After 是补够一次要等的时间向上取整到秒。",
+  "cases": [
+    {
+      "name": "照 TSP 默认：每分钟 120、突发 20",
+      "config": { "perMinute": 120, "burst": 20 },
+      "steps": [
+        { "op": "usage", "at": 0, "expect": { "used": 0, "denied": 0, "perMinute": 120, "burst": 20 } },
+        { "op": "take", "at": 0, "times": 20, "expect": { "allowed": true } },
+        { "op": "take", "at": 0, "expect": { "allowed": false, "retryAfterSec": 1 } },
+        { "op": "take", "at": 499, "expect": { "allowed": false, "retryAfterSec": 1 } },
+        { "op": "take", "at": 500, "expect": { "allowed": true } },
+        { "op": "usage", "at": 500, "expect": { "used": 21, "denied": 2, "perMinute": 120, "burst": 20 } },
+        { "op": "take", "at": 1000, "expect": { "allowed": true } },
+        { "op": "take", "at": 31000, "times": 20, "expect": { "allowed": true } },
+        { "op": "take", "at": 31000, "expect": { "allowed": false, "retryAfterSec": 1 } },
+        { "op": "usage", "at": 31000, "expect": { "used": 42, "denied": 3, "perMinute": 120, "burst": 20 } },
+        { "op": "usage", "at": 60999, "expect": { "used": 21, "denied": 1, "perMinute": 120, "burst": 20 } },
+        { "op": "usage", "at": 91999, "expect": { "used": 0, "denied": 0, "perMinute": 120, "burst": 20 } }
+      ]
+    },
+    {
+      "name": "最慢的配置：每分钟 1 次、突发 1，Retry-After 向上取整到 60 秒",
+      "config": { "perMinute": 1, "burst": 1 },
+      "steps": [
+        { "op": "take", "at": 0, "expect": { "allowed": true } },
+        { "op": "take", "at": 1, "expect": { "allowed": false, "retryAfterSec": 60 } },
+        { "op": "take", "at": 59000, "expect": { "allowed": false, "retryAfterSec": 1 } },
+        { "op": "take", "at": 60000, "expect": { "allowed": true } }
+      ]
+    },
+    {
+      "name": "时钟往回拨：不补也不扣",
+      "config": { "perMinute": 120, "burst": 1 },
+      "steps": [
+        { "op": "take", "at": 10000, "expect": { "allowed": true } },
+        { "op": "take", "at": 5000, "expect": { "allowed": false, "retryAfterSec": 1 } },
+        { "op": "take", "at": 5500, "expect": { "allowed": true } }
+      ]
+    }
+  ],
+  "parse": [
+    { "env": {}, "expect": { "perMinute": 120, "burst": 20 } },
+    { "env": { "perMinute": "600", "burst": "50" }, "expect": { "perMinute": 600, "burst": 50 } },
+    { "env": { "perMinute": "0" }, "expect": { "perMinute": 120, "burst": 20 } },
+    { "env": { "perMinute": "10001" }, "expect": { "perMinute": 120, "burst": 20 } },
+    { "env": { "perMinute": "10" }, "expect": { "perMinute": 10, "burst": 10 } },
+    { "env": { "perMinute": "60", "burst": "100" }, "expect": { "perMinute": 60, "burst": 20 } },
+    { "env": { "perMinute": "abc", "burst": "5" }, "expect": { "perMinute": 120, "burst": 5 } },
+    { "env": { "perMinute": "1.5" }, "expect": { "perMinute": 120, "burst": 20 } }
+  ]
+}

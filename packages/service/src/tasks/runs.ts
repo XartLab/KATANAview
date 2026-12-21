@@ -110,6 +110,8 @@ export type RunsOptions = {
   path?: string
   /** 报告进了收件箱之后调（自动推送接在这里）；这里抛错不影响这次运行。 */
   onDone?: (run: Run, task: Task) => void
+  /** 一次运行结束了（跑完、被停、失败）：MCP 的事件流听它（#2778）。服务关停时被打断的不算。 */
+  onFinish?: (run: Run) => void
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -127,7 +129,16 @@ export function tokensOf(usage: unknown): number {
   return Array.isArray(usage) ? usage.reduce((sum: number, item) => sum + one(item), 0) : one(usage)
 }
 
-export function createRuns({ clock, chat: chatService, inbox, calls, newId = randomUUID, path, onDone }: RunsOptions) {
+export function createRuns({
+  clock,
+  chat: chatService,
+  inbox,
+  calls,
+  newId = randomUUID,
+  path,
+  onDone,
+  onFinish,
+}: RunsOptions) {
   const runs: Run[] = []
   const live = new Map<string, Live>()
   if (path && existsSync(path)) {
@@ -164,6 +175,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     if (state?.timer) clearTimeout(state.timer)
     live.delete(run.id)
     save()
+    onFinish?.(run)
   }
 
   /** 停下：先记原因再掐流（流被掐断后循环收尾时看原因）；等着页面的工具调用一并放掉。 */

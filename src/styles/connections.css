@@ -1130,19 +1130,58 @@
   margin-bottom: var(--space-2);
 }
 
-/* MCP 令牌（#451）：发令牌的一行、刚发出的令牌（只显示一次）、令牌列表 */
+/* 设置 › 开放接口（#451、#2778）：分组一个标题，下面是内容；发令牌的一行、刚发出的令牌（只显示一次）、令牌列表。 */
+.kc-openapi {
+  gap: var(--space-5);
+}
+.kc-openapi-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-openapi-group h5 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-mcp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-mcp-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-mcp-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-mcp-issue {
   display: flex;
   gap: var(--space-2);
 }
-.kc-mcp-form .k-in {
+.kc-mcp-issue .k-in {
   flex: 1;
+  min-width: 0;
+}
+.kc-mcp-events {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+.kc-mcp-events-label {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-mcp-issued {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: var(--space-2) 0;
 }
 .kc-mcp-warn,
 .kc-mcp-problem {
@@ -1150,24 +1189,73 @@
   color: var(--signal-amber);
 }
 .kc-mcp-rows {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  margin: var(--space-2) 0 0;
+  gap: var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
+/* 一行：名字 | 用量（#2778，条在上、数字在下）| 作废。用量一列定宽，几行的条与数字上下对齐。 */
 .kc-mcp-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px auto;
   align-items: center;
-  gap: var(--space-2);
-}
-.kc-mcp-row .kc-cred-name {
-  flex: 1;
+  gap: var(--space-2) var(--space-3);
 }
 .kc-mcp code {
   font-family: var(--font-mono);
   user-select: all;
+}
+
+/* MCP 令牌每行的近一分钟用量（#2778）：数字等宽；名字太长截断（悬停看全名）。 */
+.kc-mcp-row .kc-cred-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-mcp-row .kc-cred-name small {
+  overflow: visible;
+  white-space: normal;
+}
+.kc-mcp-usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+.kc-mcp-usage-nums {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-mcp-used b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-mcp-denied.is-on {
+  color: var(--signal-amber);
+}
+.kc-mcp-limit {
+  margin: var(--space-2) 0 0;
+}
+/* 窄的时候（连接窗缩到手机宽、侧栏收起）三列挤不下：用量挪到名字下面一行，发放与最近使用的时间不被截掉。
+   500px：名字下那一行「发放于 … · 最近使用 …」约 330px，加用量一列 132px 与作废按钮约 56px 和两道间距，宽度不到 500px 时就要截了（截图量的）。 */
+@container (max-width: 500px) {
+  .kc-mcp-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: var(--space-1);
+  }
+  .kc-mcp-usage {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: 240px;
+  }
 }
 
 /* 数据源检测（#2784）：一行工具条（样本与上次检测 · 重新检测），下面是矩阵（行 = 数据集）与检测日志。

@@ -1,0 +1,82 @@
+{
+  "about": "MCP 事件流续传账的金样例（#2778）：启动编号 b7、缓冲只留 3 条，依次进 4 条事件（第 1 条被挤掉）。resumes 是 Agent 带不同的 Last-Event-ID 与事件范围回来时该补推哪些、要不要先报缺口。",
+  "epoch": "b7",
+  "capacity": 3,
+  "appends": [
+    { "kind": "alert", "ref": "trig-1", "summary": "600519.SH  价格上穿\n 1500", "at": 1000 },
+    { "kind": "rule", "ref": "evt-1", "summary": "OKX 延迟 p95 >= 800", "at": 2000 },
+    { "kind": "task", "ref": "run-1", "summary": "盘前简报: done", "at": 3000 },
+    { "kind": "alert", "ref": "trig-2", "summary": "BTC-USDT.OKX 价格下穿 60000", "at": 4000 }
+  ],
+  "expectIds": ["b7-2", "b7-3", "b7-4"],
+  "expectFirstSummary": "600519.SH 价格上穿 1500",
+  "resumes": [
+    {
+      "why": "新开的流：不补",
+      "lastEventId": null,
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": null, "ids": [] }
+    },
+    {
+      "why": "断在第 3 条：补第 4 条",
+      "lastEventId": "b7-3",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": null, "ids": ["b7-4"] }
+    },
+    {
+      "why": "断在第 1 条，缓冲从第 2 条起：没有缺口",
+      "lastEventId": "b7-1",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": null, "ids": ["b7-2", "b7-3", "b7-4"] }
+    },
+    {
+      "why": "第 1 条被挤掉了：先报缺口",
+      "lastEventId": "b7-0",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": "evicted", "ids": ["b7-2", "b7-3", "b7-4"] }
+    },
+    {
+      "why": "已经是最新：什么都不补",
+      "lastEventId": "b7-4",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": null, "ids": [] }
+    },
+    {
+      "why": "比最新还新（不该有）：不补",
+      "lastEventId": "b7-9",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": null, "ids": [] }
+    },
+    {
+      "why": "别的启动的号：服务重启过，缓冲全补",
+      "lastEventId": "zz-3",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": "restarted", "ids": ["b7-2", "b7-3", "b7-4"] }
+    },
+    {
+      "why": "认不出的号：同重启",
+      "lastEventId": "garbage",
+      "kinds": ["alert", "rule", "task"],
+      "expect": { "gap": "restarted", "ids": ["b7-2", "b7-3", "b7-4"] }
+    },
+    {
+      "why": "只看任务的令牌：只补任务",
+      "lastEventId": "b7-1",
+      "kinds": ["task"],
+      "expect": { "gap": null, "ids": ["b7-3"] }
+    },
+    {
+      "why": "缺口按整条流算：缺的是告警，只看任务的也报",
+      "lastEventId": "b7-0",
+      "kinds": ["task"],
+      "expect": { "gap": "evicted", "ids": ["b7-3"] }
+    },
+    { "why": "事件范围是空的：什么都不补", "lastEventId": "b7-1", "kinds": [], "expect": { "gap": null, "ids": [] } }
+  ],
+  "kinds": [
+    { "value": ["task", "alert", "task"], "expect": ["alert", "task"] },
+    { "value": [], "expect": [] },
+    { "value": ["alert", "orders"], "expect": null },
+    { "value": "alert", "expect": null }
+  ]
+}

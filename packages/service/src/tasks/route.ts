@@ -74,6 +74,8 @@ export function createTasksService(options: {
   calls: PageCallsService
   /** 报告推送用的通知渠道（监控服务的 reports）；没有（测试车道、没起监控）就不能推。在调用时才取：监控服务比任务服务晚造。 */
   channels?: (principal: Principal) => ReportChannels | null
+  /** 这个范围的一次运行结束了（MCP 的事件流听它，#2778）。 */
+  onRunFinished?: (principal: Principal, run: Run) => void
 }): TasksService {
   const scopes = new Map<Principal, Scope>()
   const clocks = new Map<Principal, ServiceClock>()
@@ -108,6 +110,7 @@ export function createTasksService(options: {
           })
           .catch(() => {})
       },
+      ...(options.onRunFinished ? { onFinish: (run: Run) => options.onRunFinished?.(principal, run) } : {}),
     })
     const save = () => {
       if (!tasksPath) return
