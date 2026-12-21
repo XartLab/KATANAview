@@ -269,12 +269,105 @@ test('ashare-tools-futures-oi', async ({ page }) => {
 test('ashare-tools-announcements', async ({ page }) => {
   await open(page, 'cn-announcements')
   const rows = dataRows(page)
-  await expect(rows).toHaveCount(8)
+  // 模拟源 09-30 15:00 到 20:00 披露了 145 条（packages/market/src/sim/cn-announcements.ts），表只列最新的 90 条，总数写在读数里。
+  await expect(rows).toHaveCount(90)
+  await expect(page.locator('[data-slot="metric-value"]')).toHaveText('145')
   // 新的在上面：时间列从晚到早。
   const times = await rows.locator('[data-col]:first-child').allTextContents()
   expect(times).toEqual([...times].sort().reverse())
   await choose(page, '范围', '增减持')
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(4)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 今日重要提醒（#2745，复盘吧 Z98）：模拟源 2026-12-04（周五）10:00，上一个交易日 15:00 以来 19 件（清单见 packages/market/src/sim/cn-announcements.ts），
+// 自选里放 004997（*ST模拟主板），它有 3 件。断言用户看得见的：头一行的答案、自己的票置顶、配套文件收起来、搜索只剩对得上的、药丸筛类别、
+// 换次序与分组、点一行旁边的图表换品种而搜索与筛选还在（参数在 /params，决策记录 0039）。
+test('ashare-tools-reminders', async ({ page }) => {
+  await open(page, 'cn-reminders', {
+    time: Date.parse('2026-12-04T10:00:00+08:00'),
+    displayZone: 'Asia/Shanghai',
+    width: 900,
+    height: 760,
+    group: 'A',
+    peer: { kind: 'chart', settings: {} },
+    watchlists: [{ id: 'w-default', name: '自选', items: [{ type: 'symbol', ref: '004997.XSHE' }], sort: null }],
+  })
+  const board = page.locator('#pane')
+  const items = board.locator('.k-news-item')
+  const heads = board.locator('.k-news-group')
+  const times = () => items.locator('.k-news-time').allTextContents()
+  await expect(board.locator('.kc-rm-answer')).toHaveText('8件要当心我的票3件共19件', { timeout: 30_000 })
+  await expect(board.getByText('12-03 15:00 以来')).toBeVisible()
+  await expect(board.getByText(/没查完/)).toHaveCount(0)
+  await expect(heads).toHaveText([
+    '我的票3',
+    '监管3',
+    '严重异动1',
+    '减持2',
+    '异常波动3',
+    '停牌1',
+    '复牌2',
+    '风险解除1',
+    '增持与不减持3',
+  ])
+  // 我的票在最上面，写着类别；问询函回复的会计师、律师文件收进公司那一条。
+  await expect(items.first()).toContainText('*ST模拟主板')
+  await expect(items.first().locator('.k-news-tag').last()).toHaveText('自选')
+  await expect(items.filter({ hasText: '监管问询函的回复公告' })).toContainText('共 3 份')
+
+  // 不分类：按天分，新的在前；换成早的在前整列反过来。
+  await board.getByRole('switch', { name: '按类别分组' }).click()
+  await expect(heads).toHaveText(['今天 12-047', '12-0312'])
+  const newest = await times()
+  expect(newest.slice(7)).toEqual(newest.slice(7).sort().reverse())
+  await board.getByRole('button', { name: '最早' }).click()
+  await expect(heads).toHaveText(['12-0312', '今天 12-047'])
+  await expect(items.first().locator('.k-news-time')).toHaveText('15:30')
+  await board.getByRole('switch', { name: '按类别分组' }).click()
+
+  // 搜索：代码、简称、标题都搜；搜不到给「清除筛选」。
+  const search = board.getByRole('searchbox', { name: '搜代码、简称、标题' })
+  await search.fill('004998')
+  await expect(items).toHaveCount(3)
+  for (const text of await items.allTextContents()) expect(text).toContain('模拟深主板')
+  await search.fill('不存在的公司')
+  await expect(board.getByText('没有符合筛选的提醒')).toBeVisible()
+  await board.locator('.kc-rm-empty').getByRole('button', { name: '清除筛选' }).click()
+  await expect(items).toHaveCount(19)
+
+  // 药丸：只看我的票；再加一类是「且」。
+  const chips = board.getByRole('group', { name: '类别' })
+  await chips.getByRole('button', { name: /^我的票/ }).click()
+  await expect(heads).toHaveText(['我的票3'])
+  await chips.getByRole('button', { name: /^增持/ }).click()
+  await expect(items).toHaveCount(1)
+  await chips.getByRole('button', { name: /^我的票/ }).click()
+  await expect(heads).toHaveText(['我的票1', '增持与不减持3'])
+  await expect(board.getByText('筛出 4 / 19 件')).toBeVisible()
+
+  // 点一行：同组的图表换到这只票；搜索与药丸都还在，头一行的答案不跟着筛选变。
+  const chart = page.locator('#pane2')
+  await expect(chart.getByRole('group', { name: '图表', exact: true })).toBeVisible()
+  await search.fill('模拟沪主板')
+  await expect(items).toHaveCount(1)
+  await items.first().click({ position: { x: 12, y: 8 } })
+  await expect(chart.getByRole('group', { name: '605990 图表' })).toBeVisible()
+  await expect(search).toHaveValue('模拟沪主板')
+  await expect(heads).toHaveText(['增持与不减持1'])
+  await expect(board.locator('.kc-rm-answer')).toHaveText('8件要当心我的票3件共19件')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 模拟的披露高峰（当月最后一个交易日）一天超过 3000 条，翻到上游的页数上限也没到起点。
+test('ashare-tools-reminders-incomplete', async ({ page }) => {
+  await open(page, 'cn-reminders', { time: Date.parse('2026-11-30T10:00:00+08:00'), displayZone: 'Asia/Shanghai' })
+  const board = page.locator('#pane')
+  await expect(board.getByRole('status').filter({ hasText: '没查完' })).toHaveText(
+    '没查完：只查到 11-30 00:00，更早的（到 11-27 15:00）尚不能确认有没有。',
+    { timeout: 30_000 },
+  )
+  await expect(board.locator('.kc-rm-answer')).toHaveText(/^\d+\+件要当心共\d+\+件$/)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
