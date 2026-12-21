@@ -43,9 +43,18 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-/* 芯片是能点的文字钮，照应用的控件圆角，不用胶囊（decisions.md 2026-12-20）。 */
+/* 芯片是能点的文字钮，照应用的控件圆角，不用胶囊（decisions.md 2026-12-20）。选中不加粗：变宽会把清除钮挤到下一行。 */
 .kc-im .k-chip {
+  padding: 0 8px;
   border-radius: var(--radius-control);
+}
+.kc-im .k-chip[data-state='on'] {
+  font-weight: 500;
+}
+/* 空表的那句话居中，跟表头隔开。 */
+.kc-im .kc-an-table-reason {
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
 }
 /* 选中的芯片悬停时还是选中的底，不变回没选的样子。 */
 .kc-im .k-chip[data-state='on']:hover:not(:disabled) {
@@ -57,9 +66,9 @@
   font: var(--text-caption) var(--font-sans);
 }
 
-/* 信号徽标：比通用徽标窄 4px，窄格里三枚并排还放得下涨跌幅。 */
+/* 信号徽标：比通用徽标窄 6px，窄格里三枚并排还放得下涨跌幅。 */
 .kc-im .kc-an-badge {
-  padding: 1px 4px;
+  padding: 1px 3px;
   font-weight: 500;
 }
 .kc-im .kc-an-badge.is-quiet {
