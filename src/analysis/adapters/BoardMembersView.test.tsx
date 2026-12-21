@@ -58,17 +58,21 @@ describe('读数条', () => {
     expect(head).toContain('+9.50%')
     expect(head).toMatch(/涨停 2 .*涨 2 平 1 跌 1 停牌 1/)
     expect(head).toMatch(/龙头 · 连板最高 .*甲 3板 \+10\.00%/)
+    expect(render()).toContain('title="龙头 · 连板最高"')
   })
 
   it('全在跌：不标龙头，写明为什么', () => {
     const html = render({ data: tableData({ rows: [row('600003.XSHG', '丙', -0.02)] }) })
     expect(textOf(html)).toContain('没有上涨的票，不标龙头')
+    // 涨停 0 写淡色，不跟有涨停时一样亮。
+    expect(html).toMatch(/k-gauge-value[^"]*is-muted"[^>]*>0</)
   })
 
-  it('封住但不知道几板的写「封板」，没封住的连板写淡的 0；龙头、停牌在名字后面标出来', () => {
+  it('封住但不知道几板的写「封板」，没封住的连板写淡的「—」、不写 0；龙头、停牌在名字后面标出来', () => {
     const html = render()
     expect(html).toMatch(/data-slot="limit-status"[^>]*>封板/)
-    expect(html).toContain('<span class="kc-an-cell-muted">0</span>')
+    expect(html).toContain('<span class="kc-an-cell-muted">—</span>')
+    expect(html).not.toContain('<span class="kc-an-cell-muted">0</span>')
     expect(html).toMatch(/甲<\/span><span class="kc-an-badge is-neutral">龙头/)
     expect(html).toMatch(/停牌股<\/span><span class="kc-an-badge is-neutral">停牌/)
   })
