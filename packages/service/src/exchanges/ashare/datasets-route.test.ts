@@ -26,6 +26,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   // 两市预测成交（#2739）：同 cn.intraday 的腾讯分时。
   ['cn.turnoverProjection', {}],
   ['cn.news', {}],
+  // 重点资讯：快讯与公告两路一起取，归并在 data-engine。
+  ['cn.keyNews', {}],
   ['cn.limitUp', {}],
   ['cn.broken', {}],
   ['cn.limitDown', {}],
@@ -50,6 +52,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.auction', {}],
   // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
   ['cn.financials', { symbol: '600519.XSHG' }],
+  // A 股事件日历（#2699）。
+  ['cn.events', {}],
 ]
 
 // 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
@@ -87,9 +91,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（32 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(32)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(32)
+  it('基线名单与能力声明里的数据集一致（34 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(34)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(34)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

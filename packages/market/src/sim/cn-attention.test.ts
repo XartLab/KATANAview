@@ -99,12 +99,12 @@ describe('模拟资金流向、人气榜与财经快讯（#2204）', () => {
     expect(await reasonOf(querySimCnAttention(clock, 'cn.hotStocks', {}))).toBe('invalid_request')
   })
 
-  it('财经快讯：新的在前，只给已经到了时刻的；收盘后全天八条，盘中只到现在；有重点、有关联品种', async () => {
+  it('财经快讯：新的在前，只给已经到了时刻的；收盘后全天十四条，盘中只到现在；有重点、有关联品种', async () => {
     const full = (await querySimCnAttention(clock, 'cn.news', {})).rows
-    expect(full).toHaveLength(8)
+    expect(full).toHaveLength(14)
     const times = full.map((row) => row.time as number)
     expect([...times].sort((a, b) => b - a)).toEqual(times)
-    expect(new Set(full.map((row) => row.id)).size).toBe(8)
+    expect(new Set(full.map((row) => row.id)).size).toBe(14)
     for (const row of full) expect(Object.keys(row).sort()).toEqual(fieldNames(CN_NEWS))
     expect(full.some((row) => row.important === true)).toBe(true)
     expect(full.some((row) => String(row.symbols).includes('.XSHG'))).toBe(true)

@@ -62,11 +62,13 @@ import { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs }
 import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
 import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
+import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-ashare-key-news.ts'
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
+import { isSimCnEvents, querySimCnEvents, simCnEventsSpecs } from './sim-ashare-events.ts'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -125,12 +127,14 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnDigestSpecs(),
       ...simCnEmotionSpecs(),
       ...simCnAttentionSpecs(),
+      ...simCnKeyNewsSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
       ...simCnAdjustFactorSpecs(),
       ...simCnFinancialsSpecs(),
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
+      ...simCnEventsSpecs(),
     ],
   }
 }
@@ -248,6 +252,8 @@ export function simAdapter({
         if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
         // 每日数据汇总与今昨对比（sim-ashare-digest.ts）：合成与比较在 Rust。
         if (isSimCnDigest(dataset)) return querySimCnDigest(clock, dataset, params)
+        // 重点资讯（sim-ashare-key-news.ts）：模拟快讯与公告，归并在 Rust。
+        if (isSimCnKeyNews(dataset)) return querySimCnKeyNews(clock, params, source)
         // 情绪曲线（sim-ashare-emotion.ts）：大面、大肉、压力高度与明细在 Rust 的模拟全市场上算。
         if (isSimCnEmotion(dataset)) return querySimCnEmotion(clock, params)
         if (dataset === 'cn.sentimentHistory' && hasNativeEngine())
@@ -256,6 +262,8 @@ export function simAdapter({
         if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
         // 封板盘口（sim-ashare-seals.ts）：按脚本造五档，判定与记录在 Rust。
         if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
+        // A 股事件日历（sim-ashare-events.ts）：确定性的事件，归一在 Rust。
+        if (isSimCnEvents(dataset)) return querySimCnEvents(clock, dataset, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params, source)
           : isSimCnChanges(dataset)

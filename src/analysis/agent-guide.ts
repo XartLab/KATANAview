@@ -125,6 +125,7 @@ let cached: string | null = null
  * 只给内置工具用、不写进说明的组件（#2674）：RpsBoard 是「RPS 强度」整格的件，只认 cn.rps 一张表，Agent 要看 RPS 用 Table 配 query 就够；
  * FearGreedBoard（#2679）同理：「恐贪指数」整格，只认 cn.sentimentHistory。
  * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）。定义里照样能用（checkDefinition 认它）。
+ * CnEvents 是「A 股事件日历」整格的件（#2699），只认 cn.events 一张表，同理不写进说明。
  */
 const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'RpsBoard',
@@ -133,8 +134,10 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'LimitDesk',
   'TurnoverForecast',
   'EmotionCurves',
+  'CnEvents',
   'DailyDigest',
   'CloseCompare',
+  'KeyNews',
 ])
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */

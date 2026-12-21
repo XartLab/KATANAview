@@ -11,6 +11,7 @@ import { sourceTableDefinition } from '../../../analysis/cite-wiring'
 import { marketWords } from '../../../analysis/market-words'
 import { usePackTools } from '../../../analysis/pack-tools'
 import { activeTool } from '../../../analysis/tools'
+import { callInputKeys } from '../../../analysis/definition'
 import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/sources/data-sources'
 import {
@@ -110,6 +111,17 @@ export function AnalysisBody({
   const sequence = useTableSequence(ctx.instance.id, ctx.instance.group, tool.name, ctx.instance.symbol)
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
+  // /mine：自选与持仓的品种（重点资讯判「涉及自选、持仓」）。持仓是台账里数量不为 0 的仓位；只有绑了 /mine 的工具才读台账。
+  const wantsMine = keys.has('mine')
+  const ledgerVersion = useSelector(host.ledger.store, (state) => state.version)
+  const holdings = useMemo(() => {
+    if (!wantsMine) return []
+    const rows = host.ledger.query({ kind: 'positions' }) as { instrument: string; qty: string }[]
+    return [...new Set(rows.filter((row) => Number(row.qty) !== 0).map((row) => row.instrument))]
+    // 台账是可变对象，版本号变了才重读。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [host.ledger, ledgerVersion, wantsMine])
+  const mineSymbols = useMemo(() => ({ watchlist: symbols, holdings }), [symbols, holdings])
 
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
@@ -161,6 +173,7 @@ export function AnalysisBody({
     () => ({
       symbol: ctx.instance.symbol,
       watchlist: symbols,
+      mine: mineSymbols,
       interval: String(ctx.settings.interval),
       count: Number(ctx.settings.count),
       sector: String(ctx.settings.sector),
@@ -170,6 +183,7 @@ export function AnalysisBody({
     [
       ctx.instance.symbol,
       symbols,
+      mineSymbols,
       ctx.settings.interval,
       ctx.settings.count,
       ctx.settings.sector,
@@ -253,7 +267,13 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  if (keys.has('watchlist') && symbols.length === 0) {
+  // 自选只拿来置顶、排序（不喂给取数）时，空自选不拦。
+  if (
+    keys.has('watchlist') &&
+    symbols.length === 0 &&
+    tool.definition &&
+    callInputKeys(tool.definition).has('watchlist')
+  ) {
     return (
       <PanelState title={t`自选列表「${watchlistName(list)}」里还没有品种`}>
         <p>{t`在自选面板里往这个列表加品种，这里就按它们现算。`}</p>
