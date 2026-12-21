@@ -66,7 +66,7 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
 import { type BarsRequest } from '@katanaview/market/datafeed'
 import { limitPrices, previousTradingDay, rulesFor, tradingDayOn } from '@katanaview/market/rules'
-import { liveReturns, pastReturns, type DayLookup } from '@katanaview/market/cn-auction'
+import { AUCTION_OPEN, liveReturns, pastReturns, PRE_OPEN_RETURNS, type DayLookup } from '@katanaview/market/cn-auction'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
   createRoutingStore,
@@ -530,6 +530,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     // 拿得到的时刻：现价是那份快照的 availableAt；日线存档是本机的，记成取数时刻。
     returns: async (date) => {
       const at = (options.now ?? Date.now)()
+      // 09:30 开盘之前：当天的开盘到收盘、全天都还没有（快照里的现价就是竞价价）。
+      if (at < Date.parse(`${date}T00:00:00Z`) - 8 * 3_600_000 + AUCTION_OPEN * 60_000)
+        return { value: () => PRE_OPEN_RETURNS, availableAt: at }
       if (at < settledAt(date)) {
         const table = await datasets.query('cn.snapshot', {})
         const live = new Map(table.rows.map((row) => [String(row.symbol), row]))

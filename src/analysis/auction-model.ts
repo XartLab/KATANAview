@@ -46,7 +46,7 @@ export type AuctionItem = {
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 const note = (value: unknown): ReturnNote | null =>
-  value === 'noData' || value === 'suspended' || value === 'pending' ? value : null
+  value === 'noData' || value === 'suspended' || value === 'pending' || value === 'preOpen' ? value : null
 
 /** 走势列是数组的 JSON 文字；写坏了、长度不对当没有（全 null），不猜。 */
 export function parseTrail(value: unknown, scale = 1): (number | null)[] {

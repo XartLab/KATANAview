@@ -351,6 +351,8 @@ test('ashare-tools-auction-live', async ({ page }) => {
   await expect(board.locator('.kc-auc-strip')).toContainText('竞价进行中 · 已存到 09:18')
   await expect(board.locator('.kc-auc-recap')).toContainText('竞价还在进行，09:25 出结果后才有对照。')
   await expect(dataRows(board).first()).toBeVisible()
+  // 09:30 开盘之前没有开盘到收盘：写「—未开盘」，不是 0。
+  await expect(dataRows(board).first().locator('.kc-auc-na').first()).toHaveText('—未开盘')
 })
 
 // 盘面补齐（#2167）：情绪走势、区间涨跌、RPS、百日新高、新浪板块与板块成分。数取模拟行情（packages/market/src/sim/cn-history.ts），

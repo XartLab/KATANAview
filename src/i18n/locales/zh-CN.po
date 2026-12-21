@@ -2392,6 +2392,10 @@ msgstr "09:20 后"
 msgid "09:20 起不可撤单"
 msgstr "09:20 起不可撤单"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:30 开盘以后才有，开盘后按现价算"
+msgstr "09:30 开盘以后才有，开盘后按现价算"
+
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
 msgid "1 小时"
@@ -14313,6 +14317,10 @@ msgstr "未定价"
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "未实装"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "未开盘"
+msgstr "未开盘"
 
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"

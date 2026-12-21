@@ -151,7 +151,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
  * themes 上一个交易日的涨停原因（「+」连，只有昨日涨停的票有）；prevStreak 昨日连板数（不在昨日涨停池是 0，池子取不到是 null）；
  * limit 竞价价到没到涨跌停（up、down、none；判不了是 null）；trail、trailAmount 是 09:15–09:25 每分钟一格的竞价涨幅与竞价金额（数组的 JSON 文字，缺的分钟是 null）；
  * fromOpen 开盘买到收盘、dayChange 全天、nextChange 次日（次日收盘 ÷ 次日的昨收），往日取全市场日线存档，当天还没收盘时前两个按现价；
- * dayNote、nextNote 是那几列为什么没有：noData 存档没有那天、suspended 停牌、pending 次日还没收盘。
+ * dayNote、nextNote 是那几列为什么没有：noData 存档没有那天、suspended 停牌、pending 次日还没收盘、preOpen 当天还没开盘（09:30 之前）。
  */
 export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.auction',

@@ -2392,6 +2392,10 @@ msgstr "After 09:20"
 msgid "09:20 起不可撤单"
 msgstr "No cancels from 09:20"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:30 开盘以后才有，开盘后按现价算"
+msgstr "Available after the 09:30 open, then at the last price"
+
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
 msgid "1 小时"
@@ -14313,6 +14317,10 @@ msgstr "Not priced"
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "Not built"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "未开盘"
+msgstr "Not open"
 
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"

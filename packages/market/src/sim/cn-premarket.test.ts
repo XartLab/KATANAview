@@ -27,7 +27,14 @@ describe('模拟的竞价榜', () => {
     const live = await querySimCnPremarket(at('2026-12-22T09:18:20+08:00'), 'cn.auction', {})
     expect(live.asOf).toBe(Date.parse('2026-12-22T09:17:30+08:00'))
     expect(trailOf(live.rows[0]).slice(3)).toEqual([null, null, null, null, null, null, null, null])
-    expect(live.rows[0]).toMatchObject({ lateAmount: null, nextNote: 'pending' })
+    // 09:30 开盘之前没有开盘到收盘、全天：写 preOpen，不拿竞价价当现价算出一个数。
+    expect(live.rows[0]).toMatchObject({
+      lateAmount: null,
+      fromOpen: null,
+      dayChange: null,
+      dayNote: 'preOpen',
+      nextNote: 'pending',
+    })
     await expect(querySimCnPremarket(at('2026-12-22T09:15:20+08:00'), 'cn.auction', {})).rejects.toThrow('刚开始')
     await expect(
       querySimCnPremarket(at('2026-12-22T09:00:00+08:00'), 'cn.auction', { date: '2026-12-22' }),

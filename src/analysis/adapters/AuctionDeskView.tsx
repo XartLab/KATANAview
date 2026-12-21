@@ -102,21 +102,25 @@ export function AuctionDeskView(props: AuctionDeskProps) {
       ? next
         ? t`未收盘`
         : t`盘中`
-      : note === 'suspended'
-        ? t`停牌`
-        : note === 'noData'
-          ? t`没存档`
-          : ''
+      : note === 'preOpen'
+        ? t`未开盘`
+        : note === 'suspended'
+          ? t`停牌`
+          : note === 'noData'
+            ? t`没存档`
+            : ''
   const noteTitle = (note: ReturnNote | null, next: boolean) =>
-    note === 'pending'
-      ? next
-        ? t`次日还没收盘，收盘定稿后补上`
-        : t`还没收盘`
-      : note === 'suspended'
-        ? t`那天停牌，没有成交`
-        : note === 'noData'
-          ? t`本机的全市场日线存档里没有那一天`
-          : undefined
+    note === 'preOpen'
+      ? t`09:30 开盘以后才有，开盘后按现价算`
+      : note === 'pending'
+        ? next
+          ? t`次日还没收盘，收盘定稿后补上`
+          : t`还没收盘`
+        : note === 'suspended'
+          ? t`那天停牌，没有成交`
+          : note === 'noData'
+            ? t`本机的全市场日线存档里没有那一天`
+            : undefined
 
   /** 收益格：有数写带正负的百分数，没有写「—」与原因小字。 */
   const returnCell = (value: number | null, note: ReturnNote | null, next = false) => {
@@ -301,7 +305,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
     prevStreak: 52,
     themes: 132,
     trail: narrow ? 68 : 96,
-    change: narrow ? 76 : 80,
+    change: narrow ? 76 : 104,
     amount: 64,
     late: 64,
     fromOpen: 72,

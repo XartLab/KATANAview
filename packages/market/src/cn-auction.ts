@@ -21,6 +21,8 @@ export const AUCTION_FIRST = 9 * 60 + 15
 export const AUCTION_LAST = 9 * 60 + 25
 /** 09:20：这之后的申报不能撤（沪深交易所集合竞价规则：09:15–09:20 可申报可撤单，09:20–09:25 可申报不可撤单）。 */
 export const AUCTION_NO_CANCEL = 9 * 60 + 20
+/** 连续竞价开盘：09:30。这之前当天还没有开盘到收盘、全天可言。 */
+export const AUCTION_OPEN = 9 * 60 + 30
 /** 收盘定稿的分钟：15:05（同 archive.ts 的 settledAt：收盘后五分钟，上游的收盘数据已经稳定）。 */
 export const AUCTION_SETTLED = 15 * 60 + 5
 /** 走势的格数：09:15 到 09:25 每分钟一格。 */
@@ -47,8 +49,8 @@ export type DayBar = { open: number; close: number; prev: number }
  */
 export type DayLookup = { stored: boolean; bar: DayBar | null }
 
-/** 收益为什么没有：存档里没有那一天、那天停牌、次日还没收盘。null 是有数。 */
-export type ReturnNote = 'noData' | 'suspended' | 'pending'
+/** 收益为什么没有：存档里没有那一天、那天停牌、次日还没收盘、当天还没开盘（09:30 之前）。null 是有数。 */
+export type ReturnNote = 'noData' | 'suspended' | 'pending' | 'preOpen'
 
 export type AuctionReturns = {
   /** 开盘买到收盘（%）：当日收盘 ÷ 当日开盘 − 1，开盘价就是 09:25 竞价撮合的价。TSP 的 day0_oc。 */
@@ -187,6 +189,15 @@ export function liveReturns(
   }
 }
 
+/** 当天 09:30 开盘之前（竞价进行中、竞价刚出结果）：开盘到收盘、全天都还没有，不拿竞价价当现价算出一个 0。 */
+export const PRE_OPEN_RETURNS: AuctionReturns = {
+  fromOpen: null,
+  dayChange: null,
+  nextChange: null,
+  dayNote: 'preOpen',
+  nextNote: 'pending',
+}
+
 /** 层级：首板 = 昨日没涨停（今天冲首板）；一进二 = 昨日 1 板；……；4 板及以上合成「四进五+」。昨日涨停池取不到（null）判不了。 */
 export type AuctionTier = 'first' | '1to2' | '2to3' | '3to4' | '4plus'
 export function auctionTier(prevStreak: number | null): AuctionTier | null {
@@ -313,7 +324,7 @@ const mean = (values: readonly number[]): number | null =>
   values.length === 0 ? null : round2(values.reduce((sum, value) => sum + value, 0) / values.length)
 
 const noteOf = (cell: DatasetCell | undefined): ReturnNote | null =>
-  cell === 'noData' || cell === 'suspended' || cell === 'pending' ? cell : null
+  cell === 'noData' || cell === 'suspended' || cell === 'pending' || cell === 'preOpen' ? cell : null
 
 /** 竞价对照的汇总（TSP build_recap_context 的「名单当日开收均值」，加命中率、次日、最好最差）。行是 auctionRows 的输出。 */
 export function auctionRecap(rows: readonly DatasetRow[]): AuctionRecap {
