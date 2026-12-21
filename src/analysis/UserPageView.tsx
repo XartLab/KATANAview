@@ -56,7 +56,14 @@ export function UserPageView({
   const result = useMemo(
     () =>
       spec && state?.status === 'ready' && issues.length === 0
-        ? pageTable(definition, spec.fields, state.table.rows)
+        ? pageTable(
+            definition,
+            spec.fields,
+            state.table.rows,
+            [symbolField(spec.fields)?.name, spec.fields.find((field) => field.role === 'label')?.name].filter(
+              (name) => name !== undefined,
+            ),
+          )
         : null,
     [definition, spec, state, issues],
   )

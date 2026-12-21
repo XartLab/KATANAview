@@ -26,6 +26,18 @@ describe('自建分析页的表格变换（金样例）', () => {
     expect(rows).toEqual(vectors.rows)
   })
 
+  it('没勾成列的品种代码与名称照样留在行里（联动用），但不多出列', () => {
+    const base = { dataset: 'cn.snapshot', filters: [], columns: ['last'] }
+    for (const definition of [
+      { ...base, template: 'table' },
+      { ...base, template: 'ranking', rankBy: 'last' },
+    ] as PageDefinition[]) {
+      const table = pageTable(definition, fields, [{ symbol: 'A', name: '甲', last: 1 }], ['symbol', 'name'])
+      expect(table.rows[0]).toMatchObject({ symbol: 'A', name: '甲', last: 1 })
+      expect(table.columns.map((column) => column.key)).not.toContain('symbol')
+    }
+  })
+
   it('缺值只认「缺值」：大小比较、等于、包含都不收它，不当 0', () => {
     const row: DatasetRow = { last: null, name: null }
     for (const op of ['gt', 'gte', 'lt', 'lte', 'eq', 'ne'] as const)

@@ -120,11 +120,13 @@ const cut = (rows: DatasetRow[], limit: number | undefined): DatasetRow[] =>
 
 /**
  * 定义 + 数据集的字段与行 → 表格。不校验定义（先过 user-page.ts 的 checkPage）：写错的字段名在这里就是一列缺值，不抛错。
+ * carry：没勾成列也留在行里的字段（联动要的品种代码、名称）；汇总表没有单只的行，不带。
  */
 export function pageTable(
   definition: PageDefinition,
   fields: readonly DatasetField[],
   input: readonly DatasetRow[],
+  carry: readonly string[] = [],
 ): PageTable {
   const percent = percentFields(fields)
   const kept = input.filter((row) => definition.filters.every((filter) => matchFilter(row, filter)))
@@ -172,7 +174,9 @@ export function pageTable(
       : definition.columns
   const project = (row: DatasetRow): DatasetRow =>
     Object.fromEntries(
-      shown.map((field) => [field, percent.has(field) ? toRatio(row[field]) : (row[field] ?? null)] as const),
+      [...new Set([...shown, ...carry])].map(
+        (field) => [field, percent.has(field) ? toRatio(row[field]) : (row[field] ?? null)] as const,
+      ),
     )
   const fieldColumns = shown.map((field): PageColumn => ({ key: field, kind: 'field', field }))
 

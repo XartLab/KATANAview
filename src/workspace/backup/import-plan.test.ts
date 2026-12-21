@@ -194,6 +194,12 @@ describe('写入计划', () => {
     expect(planSteps([single], { 'watchlists:0': 'replace' })).toMatchObject([{ op: 'replace' }])
   })
 
+  it('自建页面跟着「收藏、模板与脚本」一起导，认不得的键不收', () => {
+    const [row] = incomingRows('prefs', [{ group: 'library', values: { userPages: [{ id: 'p1' }], other: 1 } }])
+    expect(row).toMatchObject({ kind: 'entry', payload: { group: 'library', values: { userPages: [{ id: 'p1' }] } } })
+    expect(row?.kind === 'entry' && row.payload).not.toHaveProperty('values.other')
+  })
+
   it('另起的名字不撞本机的，也不撞同一批里另起的', () => {
     expect(uniqueName('核心', new Set(['核心', '核心 (2)']), 'paren')).toBe('核心 (3)')
     expect(uniqueName('my-quotes', new Set(['my-quotes']), 'dash')).toBe('my-quotes-2')

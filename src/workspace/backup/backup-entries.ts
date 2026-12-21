@@ -365,6 +365,7 @@ export const PREF_GROUPS = {
     'templateFavorites',
     'drawingTools',
     'myTools',
+    'userPages',
     'scripts',
     'screens',
   ],
