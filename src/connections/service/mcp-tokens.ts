@@ -37,6 +37,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * （packages/service/src/mcp/rate-limit.ts；照默认是 20 + 120 = 140）。拿 perMinute 当满格，连发时会出现「121/120」这种超过满格的数。
  */
 export const windowMax = (usage: McpUsage): number => usage.perMinute + usage.burst
+/** 用量条要不要变警示色：有被拒的，或用到满格的 80%（同设计卡 LossLimits 的预警线）。 */
+export const isTight = (usage: McpUsage): boolean => usage.denied > 0 || usage.used >= windowMax(usage) * 0.8
 
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
 

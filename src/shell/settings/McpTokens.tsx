@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Progress } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   claudeAddCommand,
   EVENT_KINDS,
+  isTight,
   mcpTokensClient,
   TOKEN_NAME,
   type EventKind,
@@ -19,7 +21,6 @@ import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
-import { UsageMeter, usageTone } from '../../ui/UsageMeter'
 
 // 令牌（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具。每个 Agent 一个名字、一个令牌；
 // 令牌明文只在发放后显示这一次（服务只存摘要，之后谁也读不回来），同时给出地址与可复制的登记命令。连上后它在「连接 › Agent」的「已连上的 Agent」里出现（身份 cli:<名字>），权限在那里设。
@@ -237,12 +238,12 @@ export function McpTokens({ connected }: { connected: boolean }) {
                 </span>
                 {row.usage && (
                   <span className="kc-mcp-usage" data-testid="mcp-usage">
-                    <UsageMeter
+                    <Progress
                       value={row.usage.used}
                       max={windowMax(row.usage)}
-                      label={t`${row.name} 近一分钟用量`}
-                      valueText={t`${row.usage.used} / ${windowMax(row.usage)} 次，被拒 ${row.usage.denied} 次`}
-                      tone={usageTone(row.usage.used, windowMax(row.usage), row.usage.denied > 0)}
+                      aria-label={t`${row.name} 近一分钟用量`}
+                      aria-valuetext={t`${row.usage.used} / ${windowMax(row.usage)} 次，被拒 ${row.usage.denied} 次`}
+                      tone={isTight(row.usage) ? 'warn' : 'neutral'}
                     />
                     <span className="kc-mcp-usage-nums">
                       <span className="kc-mcp-used">
