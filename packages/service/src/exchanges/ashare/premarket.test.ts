@@ -214,6 +214,12 @@ describe('公告 cn.announcements', () => {
     const times = all.rows.map((row) => row.time as number)
     expect(times).toEqual([...times].sort((a, b) => b - a))
     expect(all.asOf).toBe(EVENING - 20 * 60_000)
+    // 按标题归的类别（假上游第 0 条带「增持」、第 2 条带「减持」，单数条什么都没带）；表头写这次覆盖的段，取全了（#2745）。
+    expect(all.rows.slice(0, 3).map((row) => row.type)).toEqual(['increase', 'other', 'decrease'])
+    const from = beijing('2026-10-22T15:00:00')
+    expect(all).toMatchObject({ coverage: { from, to: EVENING, reached: from, complete: true, scanned: 15 } })
+    const reminders = await source.query!('cn.announcements', { kind: 'reminders' }, signal)
+    expect(reminders.rows).toHaveLength(8)
     const holdings = await source.query!('cn.announcements', { kind: 'holdings' }, signal)
     expect(holdings.rows).toHaveLength(6)
     for (const row of holdings.rows) expect(String(row.title)).toMatch(/增持|减持/)
@@ -229,7 +235,11 @@ describe('公告 cn.announcements', () => {
   })
 
   it('解析：条目缺字段是格式变了；announcements 是 null 是空页', () => {
-    expect(parseAnnouncements({ announcements: null, hasMore: false })).toEqual({ rows: [], hasMore: false })
+    expect(parseAnnouncements({ announcements: null, hasMore: false, totalAnnouncement: 0 })).toEqual({
+      rows: [],
+      hasMore: false,
+      total: 0,
+    })
     expect(() => parseAnnouncements({ announcements: [{ secCode: '1' }] })).toThrow('格式不对')
     expect(() => parseAnnouncements({ announcements: {} })).toThrow('格式不对')
   })

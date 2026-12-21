@@ -480,7 +480,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const keyNews = createKeyNews({
     news: () => withReason(() => news.query()),
-    announcements: () => withReason(() => cninfo.query('all', undefined)),
+    announcements: () => withReason(() => cninfo.latest()),
   })
   const auction = createAuction({ archive, now: options.now })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
