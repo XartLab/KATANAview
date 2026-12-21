@@ -224,4 +224,21 @@ describe('巨潮公告的取数', () => {
     await cninfo.query('reminders', undefined)
     expect(upstream.asked.filter((key) => key.startsWith('12-04')).length).toBe(7)
   })
+
+  it('重点资讯不够 90 条又没翻完：写明只看到哪里；翻完了就不写', async () => {
+    const { provider, upstream } = stub(minutes(40, NOW), ['12-04:2'])
+    const cninfo = createCninfo(provider, { now: () => NOW, firstWaitMs: 10 })
+    const first = await cninfo.latest()
+    expect(first.rows).toHaveLength(30)
+    expect(first.source.incomplete).toContain('Still paging')
+    upstream.release()
+    await vi.waitFor(async () => expect((await cninfo.latest()).rows).toHaveLength(40))
+    expect((await cninfo.latest()).source.incomplete).toBeUndefined()
+  })
+
+  it('重点资讯等不到第一页：报没取到，不当成没有公告', async () => {
+    const { provider } = stub(minutes(40, NOW), ['12-04:1'])
+    const cninfo = createCninfo(provider, { now: () => NOW, firstWaitMs: 10 })
+    await expect(cninfo.latest()).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+  })
 })

@@ -322,22 +322,40 @@ export function createCninfo(
     /** 最近一次收盘以来到此刻最新的 LATEST_ROWS 条，给重点资讯归并：从今天往前一天天凑，凑够就给，不等翻完，也不含记到明天的。 */
     async latest(): Promise<DatasetTable> {
       const window = announcementWindow(now())!
+      const dates = window.dates.slice(1)
+      const days: Feed[] = []
       const rows: Row[] = []
       let readAt: number | null = null
-      for (const date of window.dates.slice(1)) {
+      for (const date of dates) {
         const feed = await load(feedOf('', date, window.from), LATEST_ROWS - rows.length)
+        days.push(feed)
         rows.push(...(feed.scan?.rows ?? []))
         // 今天那一份的读取时刻，同 query。
         readAt ??= feed.readAt
         if (rows.length >= LATEST_ROWS) break
       }
+      // 一页都没等到：不能当成「没有公告」，照实报没取到，重点资讯写明缺这一路。
+      if (days.every((feed) => feed.scan === null))
+        throw new PoolUnavailableError('not_ready', '公告还在取，第一页还没回来')
       rows.sort((a, b) => b.time - a.time)
       const availableAt = readAt ?? now()
+      // 凑够 90 条就是最新的 90 条；不够又没翻到收盘那一刻，写明只看到哪里。
+      const incomplete =
+        rows.length < LATEST_ROWS
+          ? incompleteOf(
+              days,
+              mergeAnnouncementDays(
+                { ...window, dates },
+                availableAt,
+                days.map((feed) => feed.scan),
+              ).coverage,
+            )
+          : undefined
       return {
         dataset: CN_ANNOUNCEMENTS.id,
         asOf: Math.min(availableAt, rows[0]?.time ?? availableAt),
         availableAt,
-        source: { provider: 'cninfo', fallback: false },
+        source: { provider: 'cninfo', fallback: false, ...(incomplete ? { incomplete } : {}) },
         rows: rows.slice(0, LATEST_ROWS),
       }
     },
