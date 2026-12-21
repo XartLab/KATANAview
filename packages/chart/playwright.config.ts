@@ -26,7 +26,15 @@ export default defineConfig({
   // CI 上另加 GitHub 报告器（失败直接变成注释，不用下载日志也能看到哪条断言挂了）和 blob 报告：
   // 每个分片写一个 blob，汇总任务用 `playwright merge-reports` 合成一份 HTML 报告（做法见 docs/contributing/ci-runner.md）。
   // blob 里的附件只在失败时才有（trace、视频、截图都没开）；成功的一片两套加起来约 0.4 MB（#383 实测），自托管 runner 出境很慢，上传要小。
-  reporter: process.env.CI ? [['list'], ['github'], ['blob']] : [['list']],
+  // 另写 JUnit 给自托管 runner 的 ci-pool 读；文件名带分片（工作流设 E2E_SHARD），junit-reports/ 已在 .gitignore。
+  reporter: process.env.CI
+    ? [
+        ['list'],
+        ['github'],
+        ['blob'],
+        ['junit', { outputFile: `junit-reports/junit-e2e-chart-${process.env.E2E_SHARD ?? 'all'}.xml` }],
+      ]
+    : [['list']],
   // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
   // 也就跟着机器变。原来取 8（#383：8 个 worker 的机器跑得不比 16 个 worker 的慢），前提是一个分片独占一台机器。
   // 现在四个分片的 runner 在同一台机器上，一次运行就是 4 × 8 = 32 个浏览器 worker，两三个 PR 同时跑就成倍：

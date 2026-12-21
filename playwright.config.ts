@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
-import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
+import { defineConfig, type PlaywrightTestConfig, type ReporterDescription } from '@playwright/test'
 import type { PixelgateOptions } from 'pixelgate-cli/playwright'
 import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, toGlobs } from './e2e/app-specs'
 import {
@@ -134,6 +134,12 @@ const visualProjects: NonNullable<PlaywrightTestConfig<VisualArgs>['projects']> 
 // 应用的浏览器测试（e2e/）只剩冒烟集（#2135，清单见 docs/contributing/testing.md）：走完整界面，行情经本机服务的测试车道，时间固定。
 // 面板测试台（e2e/harness/panel.tsx）与面板组的配置留着，现在没有用例用它。
 // 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。时区固定 UTC，时间列才不随机器变。
+// CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore；不放 test-results/，Playwright 每次开跑会清空它，面板组与整个应用组共用同一个根目录）：
+// 自托管 runner 的 ci-pool 读它认出每条用例的红绿与偶发失败。文件名带组与分片（工作流设 E2E_SHARD），各片、各组不互相覆盖。
+const junit: ReporterDescription[] = process.env.CI
+  ? [['junit', { outputFile: `junit-reports/junit-e2e-${group ?? 'panel'}-${process.env.E2E_SHARD ?? 'all'}.xml` }]]
+  : []
+
 export default defineConfig<VisualArgs>({
   testDir: 'e2e',
   fullyParallel: true,
@@ -143,9 +149,9 @@ export default defineConfig<VisualArgs>({
   // visual 组只出 pixelgate 的报告（它自己写 e2e/visual/pixelgate/report/，失败与否由它判），不写 blob：CI 的 visual.yml 不合并报告。
   reporter:
     group === 'visual'
-      ? [['list'], ['pixelgate-cli/playwright-reporter']]
+      ? [['list'], ['pixelgate-cli/playwright-reporter'], ...junit]
       : process.env.CI
-        ? [['list'], ['github'], ['blob']]
+        ? [['list'], ['github'], ['blob'], ...junit]
         : [['list']],
   // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
   // 也就跟着机器变。原来取 8（#383：8 个 worker 的机器跑得不比 16 个 worker 的慢），前提是一个分片独占一台机器。
