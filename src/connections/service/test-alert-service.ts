@@ -48,7 +48,7 @@ export function createFakeAlertService(now: () => number = Date.now) {
     read: async (known: string | null): Promise<AlertsRead> => {
       if (service.down) return null
       if (known === `${tag}-${rev}`) return { kind: 'same' }
-      return { kind: 'changed', view: { rev: `${tag}-${rev}`, at: now(), book, escalated: [], unjudged: [] } }
+      return { kind: 'changed', view: { rev: `${tag}-${rev}`, at: now(), book, escalated: [], unjudged: {} } }
     },
     /** 一笔成交：按服务那头的判定规则看有没有告警触发，触发了记进告警簿。 */
     trade(symbol: string, price: number) {

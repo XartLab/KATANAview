@@ -44,6 +44,12 @@ describe('消息体', () => {
   it('通用句子带品种、最新价、条件与 UTC 时间', () => {
     expect(noticeText(notice)).toBe(TEXT)
     expect(noticeText({ ...notice, condition: 'enter', price: 90, upper: 110 })).toContain('进入通道 90 到 110')
+    expect(noticeText({ ...notice, condition: 'chgAbove', price: 3, last: 10.31, reading: 3.1 })).toContain(
+      '最新价 10.31（日涨跌幅上穿 +3%，当时 +3.1%）',
+    )
+    expect(noticeText({ ...notice, condition: 'avgBelow', price: 0, last: 18.2, reading: 18.234567891 })).toContain(
+      '最新价 18.2（下穿分时均价 18.23457）',
+    )
   })
 
   it('四种预设各出各的格式', () => {

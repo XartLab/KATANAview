@@ -5,6 +5,8 @@
  * 价位类：cross 穿越（哪个方向都算）、above 上穿、below 下穿（这三个是一下子的事）；greater 高于、less 低于（是一种状态）。
  * 通道类（price 是下沿、upper 是上沿）：enter 进入、exit 离开（一下子的事）；inside 在通道内、outside 在通道外（状态）。
  * 移动类（price 是幅度、window 是窗口）：up / down 在窗口内从最低涨了 / 从最高跌了这么多，upPct / downPct 按百分比（状态）。
+ * 日涨跌幅类（price 是相对交易所昨收的涨跌幅，百分数，可以是负数）：chgAbove 上穿、chgBelow 下穿；chgGreater 高于、chgLess 低于（状态）。
+ * 分时均价类（没有阈值，price 存 0）：avgAbove 价上穿、avgBelow 价下穿当日均价，按走完的一分钟判（average.ts）。
  */
 export type AlertCondition =
   | 'cross'
@@ -20,7 +22,13 @@ export type AlertCondition =
   | 'down'
   | 'upPct'
   | 'downPct'
-export type ConditionKind = 'level' | 'channel' | 'move'
+  | 'chgAbove'
+  | 'chgBelow'
+  | 'chgGreater'
+  | 'chgLess'
+  | 'avgAbove'
+  | 'avgBelow'
+export type ConditionKind = 'level' | 'channel' | 'move' | 'change' | 'average'
 /**
  * once：触发一次就停（已触发）；every：每次发生（状态类是每次由不成立变成成立）触发一次，一直生效；
  * minute：照 TradingView 的 Once per minute，发生或成立期间最多每分钟一次。
@@ -54,14 +62,20 @@ export type AlertTrigger = AlertRule & {
   symbol: string
   at: number
   last: number
+  /** 命中时跟阈值比的那个数：日涨跌幅类是那一刻的涨跌幅（%），分时均价类是那一分钟的均价；别的条件比的就是 last，没有这一项。 */
+  reading?: number
 }
+
+/** 判定的一次命中：哪条告警、什么时候、当时的价与读数。 */
+export type AlertHit = Pick<AlertTrigger, 'id' | 'at' | 'last' | 'reading'>
 
 export type AlertBook = { alerts: PriceAlert[]; log: AlertTrigger[] }
 
 export type AlertDraft = {
   symbol: string
   condition: AlertCondition
-  price: number
+  /** 分时均价类没有阈值，不用给。 */
+  price?: number
   upper?: number | null
   window?: number | null
   repeat?: AlertRepeat

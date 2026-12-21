@@ -96,7 +96,7 @@ describe('日志：提醒', () => {
     const mirror = createAlertMirror(async () => {
       const next = reads.shift()
       return next
-        ? { kind: 'changed', view: { rev: String(reads.length), at: 0, book: next, escalated: [], unjudged: [] } }
+        ? { kind: 'changed', view: { rev: String(reads.length), at: 0, book: next, escalated: [], unjudged: {} } }
         : { kind: 'same' }
     }, 1000)
     const stop = followAlertLog(mirror)

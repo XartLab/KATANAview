@@ -2,24 +2,30 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 测试消息的正文这一版只有中文（同 alerts/webhook.ts 的说明） */
 // 监控与告警服务（#1991 M1）：把监控（monitor.ts）、告警存档（alerts/store.ts）、通知路由（alerts/router.ts）和服务端的判定装在一起，
 // 页面关着照常跑（决策记录 0041：判定在服务里）。判定两种：
-// - 价格告警：盯着生效告警的品种，按逐笔判断（没有逐笔就按 24 小时行情的推送），判定的纯核心是 @katanaview/alerts（前端原来用的那一份）；
+// - 价格告警：盯着生效告警的品种，按逐笔判断（没有逐笔就按 24 小时行情的推送）；日涨跌幅类按带昨收的行情，分时均价类按走完的一分钟 K
+//   （average-watch.ts）。判定的纯核心是 @katanaview/alerts；
 // - 监控规则：目标组件的读数（窗口内错误数、延迟 p95）到了阈值，按规则的级别出事件；读数掉回去就解除。
-// 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
+// 触发都是事件（带级别），由路由决定进通知中心、推不推手机。
 
 import { createHash } from 'node:crypto'
 import { findTelegramChats, type TelegramChats } from '../alerts/telegram-chats.ts'
 import {
   applyAlertAction,
+  conditionKind,
+  createChangeWatch,
   createWatch,
   dueAlerts,
+  findAverageTriggers,
+  findChangeTriggers,
   findTriggers,
   recordAlerts,
   type AlertAction,
+  type AlertHit,
   type AlertResult,
   type AlertTrigger,
+  type ChangeWatch,
   type Message,
   type PriceAlert,
-  type Tick,
   type Watch,
 } from '@katanaview/alerts'
 import type { ServedSource } from '@katanaview/market/wire/source'
@@ -32,6 +38,7 @@ import { createRouter, type Delivery, type DirectMessage, type DirectOutcome, ty
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
+import { createAverageWatch } from './average-watch.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -62,7 +69,7 @@ export type MonitorView = MonitorSnapshot & {
 /**
  * 页面只读的价格告警镜像（GET /monitor/alerts）：比整份 view() 轻（没有实例表、规则、渠道）。
  * rev 是内容的指纹，没变就不用再传；at 是服务读这一份的时刻，不进指纹。
- * unjudged 是生效中、但服务现在没有行情源可盯的告警 id（数据源掉线、认不得这个品种）：它们暂时判断不了，页面照实标出来。
+ * unjudged 是生效中、但现在判断不了的告警 id 与原因（UnjudgedReason），页面照实标出来。
  */
 export type AlertsView = {
   rev: string
@@ -70,8 +77,11 @@ export type AlertsView = {
   alerts: PriceAlert[]
   log: AlertTrigger[]
   escalated: string[]
-  unjudged: string[]
+  unjudged: Record<string, UnjudgedReason>
 }
+
+/** source：没有行情源可盯（掉线、认不得这个品种）；prevClose：行情里没有昨收；bars：取不到一分钟 K。 */
+export type UnjudgedReason = 'source' | 'prevClose' | 'bars'
 
 export type MonitorService = {
   view(): MonitorView
@@ -105,9 +115,21 @@ const priceKey = (id: string) => `alert.price:${id}`
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
-type Subscription = { source: string; stop: () => void; watch: Watch; ok: boolean }
+type Subscription<State> = { source: string; stop: () => void; state: State; ok: boolean }
+type QuoteChange = { watch: ChangeWatch; noPrevClose: boolean }
+
+/** 这条告警靠哪种行情判。 */
+const judgedBy = ({ condition }: PriceAlert): 'price' | 'change' | 'average' => {
+  const kind = conditionKind(condition)
+  return kind === 'change' || kind === 'average' ? kind : 'price'
+}
+
+const servesMinutes = ({ capabilities: { bars } }: SourceInfo) =>
+  bars?.ok === true && (bars.intervals === undefined || bars.intervals === 'all' || bars.intervals.list.includes('M1'))
 
 const NO_SOURCE: Message = /*i18n*/ { id: 'service.alerts.noSource', message: '本机服务没有这个品种的行情源，没法判断' }
+const NO_QUOTES: Message = /*i18n*/ { id: 'service.alerts.noQuotes', message: '这个数据源没有实时行情，没法判断涨跌幅' }
+const NO_MINUTES: Message = /*i18n*/ { id: 'service.alerts.noMinutes', message: '这个数据源没有一分钟 K，没法判断均价' }
 
 export function createMonitorService(options: MonitorServiceOptions): MonitorService {
   const { scope, inbox } = options
@@ -174,7 +196,8 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     )
 
   // ---- 价格告警的判定 ----
-  const watches = new Map<string, Subscription>()
+  const prices = new Map<string, Subscription<Watch>>()
+  const changes = new Map<string, Subscription<QuoteChange>>()
 
   const infoFor = (symbol: string): SourceInfo | null => {
     const venue = venueOf(symbol)
@@ -195,15 +218,24 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     return source ? { info, source } : null
   }
 
-  const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[]) => {
-    if (ticks.length === 0) return
-    const fired = findTriggers(store.prices().alerts, symbol, subscription.watch, ticks)
+  /** 命中的记进告警簿，并各出一个事件。 */
+  const record = (fired: readonly AlertHit[]) => {
     if (fired.length === 0) return
     const seen = new Set(store.prices().log.map((item) => item.id))
     store.setPrices(recordAlerts(store.prices(), fired, [], newId))
     const fresh = store.prices().log.filter((item) => !seen.has(item.id))
-    for (const item of fresh) announce(item)
+    for (const item of fresh.reverse()) announce(item)
   }
+
+  const averages = createAverageWatch({
+    now: clock.now,
+    feedOf: (symbol) => {
+      const found = sourceFor(symbol)
+      return found?.source.feed ? { source: found.info.id, feed: found.source.feed } : null
+    },
+    onCrosses: (symbol, crosses) => record(findAverageTriggers(store.prices().alerts, symbol, crosses)),
+    log,
+  })
 
   const announce = (trigger: AlertTrigger) =>
     events.append({
@@ -220,57 +252,96 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         price: trigger.price,
         upper: trigger.upper,
         last: trigger.last,
+        ...(trigger.reading === undefined ? {} : { reading: trigger.reading }),
         at: trigger.at,
       }),
       at: trigger.at,
     })
 
-  const syncWatches = () => {
-    const symbols = new Set(
-      store
-        .prices()
-        .alerts.filter((alert) => alert.status === 'active')
-        .map((alert) => alert.symbol),
-    )
-    for (const [symbol, subscription] of watches) {
-      if (!symbols.has(symbol)) {
-        subscription.stop()
-        watches.delete(symbol)
-      }
+  /** 一组品种各订一份行情：不要的退订，数据源换了的重订；没有数据源的不盯。订不上（数据源认不得这个品种）只记一笔，别的照常。 */
+  const syncSubscriptions = <State>(
+    current: Map<string, Subscription<State>>,
+    symbols: ReadonlySet<string>,
+    create: () => State,
+    open: (symbol: string, state: State, info: SourceInfo, source: ServedSource) => (() => void) | undefined,
+  ) => {
+    for (const [symbol, subscription] of current) {
+      if (symbols.has(symbol)) continue
+      subscription.stop()
+      current.delete(symbol)
     }
     for (const symbol of symbols) {
       const found = sourceFor(symbol)
-      const existing = watches.get(symbol)
+      const existing = current.get(symbol)
       if (existing && existing.source === found?.info.id) continue
       existing?.stop()
-      watches.delete(symbol)
+      current.delete(symbol)
       if (!found) continue
-      const subscription: Subscription = { source: found.info.id, stop: () => {}, watch: createWatch(), ok: true }
-      watches.set(symbol, subscription)
-      const latencyId = `source:${found.info.id}`
+      const subscription: Subscription<State> = { source: found.info.id, stop: () => {}, state: create(), ok: true }
+      current.set(symbol, subscription)
       try {
-        const feed = found.source.feed
-        subscription.stop = feed?.subscribeTrades
-          ? feed.subscribeTrades({ symbol }, (trades) => {
-              // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
-              const last = trades.at(-1)
-              if (last) monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
-              take(
-                symbol,
-                subscription,
-                trades.map((trade) => ({ time: trade.time, price: trade.price })),
-              )
-            })
-          : (found.source.subscribeQuotes?.([symbol], (quotes) => {
-              const quote = quotes.get(symbol)
-              if (quote) take(symbol, subscription, [{ time: clock.now(), price: quote.last }])
-            }) ?? (() => {}))
+        subscription.stop = open(symbol, subscription.state, found.info, found.source) ?? (() => {})
       } catch (error) {
-        // 数据源认不得这个品种：不盯它，别的告警照常判断。
         subscription.ok = false
         log(`price alert: cannot watch ${symbol}`, error)
       }
     }
+  }
+
+  const openPrices = (symbol: string, watch: Watch, info: SourceInfo, source: ServedSource) =>
+    source.feed?.subscribeTrades
+      ? source.feed.subscribeTrades({ symbol }, (trades) => {
+          // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
+          const last = trades.at(-1)
+          if (last) monitor.latency(`source:${info.id}`, Math.max(0, clock.now() - last.time))
+          const ticks = trades.map((trade) => ({ time: trade.time, price: trade.price }))
+          record(findTriggers(store.prices().alerts, symbol, watch, ticks))
+        })
+      : source.subscribeQuotes?.([symbol], (quotes) => {
+          const quote = quotes.get(symbol)
+          if (quote)
+            record(findTriggers(store.prices().alerts, symbol, watch, [{ time: clock.now(), price: quote.last }]))
+        })
+
+  const openChanges = (symbol: string, state: QuoteChange, _info: SourceInfo, source: ServedSource) =>
+    source.subscribeQuotes?.([symbol], (quotes) => {
+      const quote = quotes.get(symbol)
+      if (!quote) return
+      const { last, prevClose } = quote
+      state.noPrevClose = prevClose === undefined
+      record(
+        findChangeTriggers(store.prices().alerts, symbol, state.watch, { time: clock.now(), price: last, prevClose }),
+      )
+    })
+
+  const syncWatches = () => {
+    const wanted = { price: new Set<string>(), change: new Set<string>(), average: new Set<string>() }
+    for (const alert of store.prices().alerts) if (alert.status === 'active') wanted[judgedBy(alert)].add(alert.symbol)
+    syncSubscriptions(prices, wanted.price, createWatch, openPrices)
+    syncSubscriptions(changes, wanted.change, () => ({ watch: createChangeWatch(), noPrevClose: false }), openChanges)
+    averages.tick(wanted.average)
+  }
+
+  /** 生效的告警现在为什么没法判断；判断得了是 null。 */
+  const blockedBy = (alert: PriceAlert): UnjudgedReason | null => {
+    const kind = judgedBy(alert)
+    if (kind === 'average') {
+      if (!infoFor(alert.symbol)) return 'source'
+      return averages.failed(alert.symbol) ? 'bars' : null
+    }
+    const subscription = (kind === 'price' ? prices : changes).get(alert.symbol)
+    if (!subscription?.ok) return 'source'
+    return kind === 'change' && changes.get(alert.symbol)?.state.noPrevClose ? 'prevClose' : null
+  }
+
+  /** 建、改、恢复之前：这条告警永远判断不了的话，照实回答原因，不建成一条不会响的告警。 */
+  const refusal = (alert: PriceAlert): Message | null => {
+    const info = infoFor(alert.symbol)
+    if (!info) return NO_SOURCE
+    const kind = judgedBy(alert)
+    if (kind === 'change' && info.capabilities.quotes?.ok !== true) return NO_QUOTES
+    if (kind === 'average' && !servesMinutes(info)) return NO_MINUTES
+    return null
   }
 
   // 数据源清单变了（连上了、断了、配好了）：之前没盯上的补订，数据源换了的重订。
@@ -323,9 +394,12 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     alertsView() {
       const { alerts, log } = store.prices()
       const escalated = router.escalatedKeys().map((key) => key.slice('alert.price:'.length))
-      const unjudged = alerts
-        .filter((alert) => alert.status === 'active' && !watches.get(alert.symbol)?.ok)
-        .map((alert) => alert.id)
+      const unjudged = Object.fromEntries(
+        alerts.flatMap((alert) => {
+          const reason = alert.status === 'active' ? blockedBy(alert) : null
+          return reason ? [[alert.id, reason]] : []
+        }),
+      )
       const rev = createHash('sha1')
         .update(JSON.stringify({ alerts, log, escalated, unjudged }))
         .digest('hex')
@@ -334,11 +408,12 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     },
     act(action) {
       const outcome = applyAlertAction(store.prices(), action, clock.now(), newId)
-      // 建（或恢复）一条服务没有行情源可盯的告警：照实回答，不建成一条永远不触发的告警。
-      if (outcome.result.ok && (action.type === 'create' || action.type === 'resume')) {
-        const symbol =
-          action.type === 'create' ? action.symbol : outcome.book.alerts.find((item) => item.id === action.id)?.symbol
-        if (symbol !== undefined && !infoFor(symbol)) return { ok: false, message: NO_SOURCE }
+      if (outcome.result.ok && (action.type === 'create' || action.type === 'edit' || action.type === 'resume')) {
+        const id = action.type === 'create' ? outcome.result.id : action.id
+        const alert = outcome.book.alerts.find((item) => item.id === id)
+        const problem = alert ? refusal(alert) : null
+        // 改的时候数据源可能只是暂时掉线：不拦，列表里标着「没法判断」。
+        if (problem && !(action.type === 'edit' && problem === NO_SOURCE)) return { ok: false, message: problem }
       }
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
       if (action.type === 'delete') events.resolve(priceKey(action.id))
@@ -378,11 +453,17 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     },
     telegramChats: (token) => findTelegramChats(token, options.sendOptions?.fetch),
     reports: { list: () => store.destinations(), push: (message) => router.push(message) },
-    settled: () => router.settled(),
+    async settled() {
+      await averages.settled()
+      await router.settled()
+    },
     close() {
       for (const stop of stops.splice(0)) stop()
-      for (const subscription of watches.values()) subscription.stop()
-      watches.clear()
+      averages.close()
+      for (const current of [prices, changes]) {
+        for (const subscription of current.values()) subscription.stop()
+        current.clear()
+      }
       router.close()
       monitor.close()
     },

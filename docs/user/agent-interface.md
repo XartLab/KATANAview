@@ -133,15 +133,24 @@ k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'inside', pric
 k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price: 2, window: 3600000, repeat: 'minute' })
 ```
 
+```js
+k.alert({ type: 'create', symbol: '605990.XSHG', condition: 'chgBelow', price: -3 })
+k.alert({ type: 'create', symbol: '605990.XSHG', condition: 'avgAbove', repeat: 'every' })
+```
+
 提醒的条件（`condition`）：
 
 - 价位：`cross`（穿越，哪个方向都算）、`above`（上穿）、`below`（下穿）、`greater`（高于）、`less`（低于）；`price` 是那个价。
+- 日涨跌幅：`chgAbove`（上穿）、`chgBelow`（下穿）、`chgGreater`（高于）、`chgLess`（低于）；`price` 是相对交易所昨收的百分数，可以是负数（-3 是跌 3%），要大于 -100。
+  行情里没有昨收的品种（多数加密货币）没法判断。
+- 分时均价：`avgAbove`（上穿）、`avgBelow`（下穿）；不用给 `price`。按走完的一分钟 K 判，均价与分时图上的均价线同一口径。
 - 通道：`enter`（进入）、`exit`（离开）、`inside`（在通道内）、`outside`（在通道外）；`price` 是下沿，`upper` 是上沿（要高过下沿）。
 - 涨跌：`up` / `down`（窗口内比最低涨了、比最高跌了 `price` 这么多）、`upPct` / `downPct`（按百分比，小于 100）；
   `window` 是窗口的毫秒数，只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时、1 天（60000 … 86400000）。
 
 `repeat` 是 `once`（触发一次就停）、`every`（每次发生都触发；高于、通道内、涨跌这类状态是每次由不成立变成立）
 或 `minute`（最多每分钟一次）。高于、通道内、涨跌这类状态在建好时已经成立就会触发。`expiresAt` 是到期的毫秒时间戳。
+触发记录（`alerts().log`）里，日涨跌幅与分时均价类带 `reading`：命中时的涨跌幅（%）或均价。
 同时生效最多 50 条。提醒存在本机服务里、由服务判断，页面关着也触发（服务没开时不触发）；涨跌的窗口从开始盯这个品种起算。服务连不上时 `alert` 的增删改会失败，`alerts` 读到的是空簿。
 
 品种写成 `代码.场所`（场所用交易所代码：上交所 `XSHG`、深交所 `XSHE`、北交所 `BJSE`、`BINANCE`、`OKX`、模拟 `SIM`），永续的代码加 `-PERP` 后缀。界面上显示的品种名不变（永续仍显示 `BTCUSDT.P`）。开发服务器里的模拟品种：`SIM1USDT-PERP.SIM`、`SIM2USDT-PERP.SIM`、`SIM3USDT.SIM`、`SIM4USDT.SIM`；模拟 A 股（只在交易时段出柱）：`605990.XSHG`（沪主板）、`004998.XSHE`（深主板）、`309790.XSHE`（创业板）、`689990.XSHG`（科创板）、`920999.BJSE`（北交所）、`004997.XSHE`（ST）。

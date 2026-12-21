@@ -9,6 +9,7 @@ import {
   MAX_ALERT_NOTE,
   MAX_ALERTS,
   MAX_REF,
+  MIN_CHANGE,
   conditionKind,
   isPercent,
   isPrice,
@@ -21,6 +22,7 @@ import type {
   AlertAction,
   AlertBook,
   AlertDraft,
+  AlertHit,
   AlertOutcome,
   AlertResult,
   AlertRule,
@@ -39,11 +41,17 @@ import type {
 function checkRule(rule: Partial<AlertRule>): Message | null {
   if (!oneOf(ALERT_CONDITIONS, rule.condition))
     return /*i18n*/ { id: 'alerts.rule.unknownCondition', message: '条件不认识' }
+  const kind = conditionKind(rule.condition)
+  if (kind === 'average') return null
+  if (kind === 'change')
+    return typeof rule.price === 'number' && Number.isFinite(rule.price) && rule.price > MIN_CHANGE
+      ? null
+      : /*i18n*/ { id: 'alerts.rule.badChange', message: '涨跌幅要大于 -100%' }
   if (!isPrice(rule.price))
-    return conditionKind(rule.condition) === 'move'
+    return kind === 'move'
       ? /*i18n*/ { id: 'alerts.rule.moveBelowZero', message: '幅度要大于 0' }
       : /*i18n*/ { id: 'alerts.rule.priceBelowZero', message: '价格要大于 0' }
-  switch (conditionKind(rule.condition)) {
+  switch (kind) {
     case 'channel':
       return isPrice(rule.upper) && rule.upper > rule.price
         ? null
@@ -63,7 +71,12 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
 }
 
 const readRule = (entry: Partial<AlertRule>): AlertRule | null => {
-  const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
+  const rule = {
+    ...entry,
+    price: entry.price ?? 0,
+    upper: entry.upper ?? null,
+    window: entry.window ?? null,
+  } as AlertRule
   return checkRule(rule) === null ? ruleOf(rule) : null
 }
 
@@ -109,7 +122,15 @@ export function decodeAlerts(value: unknown): AlertBook {
       continue
     const rule = readRule(entry)
     if (!rule || !isTime(entry.at) || !isPrice(entry.last)) continue
-    log.push({ id: entry.id, alert: entry.alert, symbol: entry.symbol, ...rule, at: entry.at, last: entry.last })
+    log.push({
+      id: entry.id,
+      alert: entry.alert,
+      symbol: entry.symbol,
+      ...rule,
+      at: entry.at,
+      last: entry.last,
+      ...(typeof entry.reading === 'number' && Number.isFinite(entry.reading) ? { reading: entry.reading } : {}),
+    })
   }
   return { alerts, log }
 }
@@ -164,7 +185,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         return same(fail(/*i18n*/ { id: 'alerts.action.symbolRequired', message: '要有品种' }))
       const rule = {
         condition: action.condition,
-        price: action.price,
+        price: action.price ?? 0,
         upper: action.upper ?? null,
         window: action.window ?? null,
       }
@@ -248,24 +269,33 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
   }
 }
 
-/** 判定那一侧记进来的结果：触发了的（once 的变成已触发）与到期了的（变成已过期），触发的进记录。 */
+/** 判定那一侧记进来的结果：触发了的（once 的变成已触发）与到期了的（变成已过期），触发的进记录。同一条告警有几次命中就记几条（按时间先后给），once 只认第一次。 */
 export function recordAlerts(
   book: AlertBook,
-  fired: readonly { id: string; at: number; last: number }[],
+  fired: readonly AlertHit[],
   expired: readonly string[],
   newId: () => string,
 ): AlertBook {
   if (fired.length === 0 && expired.length === 0) return book
-  const log = [...book.log]
+  const hits: AlertTrigger[] = []
   const alerts = book.alerts.map((alert) => {
     if (alert.status !== 'active') return alert
-    const hit = fired.find((item) => item.id === alert.id)
-    if (hit) {
-      log.unshift({ id: newId(), alert: alert.id, symbol: alert.symbol, ...ruleOf(alert), at: hit.at, last: hit.last })
-      return { ...alert, triggeredAt: hit.at, status: alert.repeat === 'once' ? ('triggered' as const) : alert.status }
+    const all = fired.filter((item) => item.id === alert.id)
+    const mine = alert.repeat === 'once' ? all.slice(0, 1) : all
+    const latest = mine.at(-1)
+    if (latest) {
+      for (const hit of mine)
+        hits.push({ ...ruleOf(alert), ...hit, id: newId(), alert: alert.id, symbol: alert.symbol })
+      return {
+        ...alert,
+        triggeredAt: latest.at,
+        status: alert.repeat === 'once' ? ('triggered' as const) : alert.status,
+      }
     }
     return expired.includes(alert.id) ? { ...alert, status: 'expired' as const } : alert
   })
+  // 新的在前；几条告警一起命中的按时刻排，不按告警的先后。
+  const log = [...hits.reverse().sort((a, b) => b.at - a.at), ...book.log]
   return { alerts, log: log.slice(0, MAX_ALERT_LOG) }
 }
 

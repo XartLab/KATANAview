@@ -12,8 +12,22 @@ export {
   MAX_ALERT_LOG,
   MAX_ALERT_NOTE,
   MAX_ALERTS,
+  MIN_CHANGE,
   conditionKind,
+  isEvent,
   isPercent,
 } from './rules.ts'
 export { applyAlertAction, decodeAlerts, dueAlerts, recordAlerts } from './book.ts'
-export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'
+export {
+  changePercent,
+  createChangeWatch,
+  createTrail,
+  createWatch,
+  crossed,
+  findChangeTriggers,
+  findTriggers,
+  type ChangeWatch,
+  type Trail,
+  type Watch,
+} from './judge.ts'
+export { averageCrosses, dayAverage, findAverageTriggers, type AverageCross, type MinuteBar } from './average.ts'

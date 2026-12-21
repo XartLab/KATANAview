@@ -43,6 +43,8 @@ export type AlertNotice = {
   price: number
   upper: number | null
   last: number
+  /** 命中时跟阈值比的那个数（涨跌幅 %、均价）；价位类没有。 */
+  reading?: number
   at: number
 }
 
@@ -60,7 +62,17 @@ const CONDITION_LABELS: Record<string, string> = {
   down: '下跌',
   upPct: '上涨百分比',
   downPct: '下跌百分比',
+  chgAbove: '日涨跌幅上穿',
+  chgBelow: '日涨跌幅下穿',
+  chgGreater: '日涨跌幅高于',
+  chgLess: '日涨跌幅低于',
+  avgAbove: '上穿分时均价',
+  avgBelow: '下穿分时均价',
 }
+
+const signed = (value: number) => `${value > 0 ? '+' : ''}${value}%`
+/** 最多留几位有效数字：均价是除出来的，不截会带十几位小数。 */
+const rounded = (value: number) => Number(value.toPrecision(7))
 
 const DISCORD_MAX = 2000
 const TELEGRAM_MAX = 4096
@@ -89,8 +101,17 @@ export const dingtalkSign = (secret: string, millis: number): string =>
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
-  const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
-  return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
+  const { reading } = notice
+  const level = notice.condition.startsWith('avg')
+    ? reading === undefined
+      ? ''
+      : ` ${rounded(reading)}`
+    : notice.condition.startsWith('chg')
+      ? ` ${signed(notice.price)}${reading === undefined ? '' : `，当时 ${signed(Number(reading.toFixed(2)))}`}`
+      : notice.upper === null
+        ? ` ${notice.price}`
+        : ` ${notice.price} 到 ${notice.upper}`
+  return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label}${level}），${new Date(notice.at).toISOString()}`
 }
 
 /** 飞书设了签名密钥时，请求体多带 timestamp 与 sign；别的预设（钉钉的签名在地址上）原样。 */

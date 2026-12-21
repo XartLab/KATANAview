@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ALERT_WINDOWS, EVENTS, MINUTE } from './rules.ts'
-import type { AlertRule, PriceAlert, Tick } from './types.ts'
+import { ALERT_WINDOWS, EVENTS, MINUTE, conditionKind } from './rules.ts'
+import type { AlertCondition, AlertHit, AlertRule, PriceAlert, Tick } from './types.ts'
 
 // 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。由本机服务（packages/service/src/monitor/service.ts）调用（决策记录 0041）。
 
@@ -78,6 +78,9 @@ function holds(rule: AlertRule, price: number, trail: Trail): boolean {
   }
 }
 
+/** 逐笔判的几类；日涨跌幅类走 findChangeTriggers，分时均价类走 average.ts 的 findAverageTriggers。 */
+const BY_PRICE = new Set(['level', 'channel', 'move'])
+
 /**
  * 一个品种的一串新价格（按时间先后，例如一批逐笔）：哪些生效的告警触发了，各记一次（同一批里来回几次也只记第一次），
  * 带触发的那一笔的价与时刻。watch.last 是这一串之前的最后一个价；没有（刚开始看）就从第一个价起算，第一个价本身不算穿过。
@@ -90,9 +93,11 @@ export function findTriggers(
   symbol: string,
   watch: Watch,
   ticks: readonly Tick[],
-): { id: string; at: number; last: number }[] {
-  const out: { id: string; at: number; last: number }[] = []
-  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol)
+): AlertHit[] {
+  const out: AlertHit[] = []
+  const mine = alerts.filter(
+    (alert) => alert.status === 'active' && alert.symbol === symbol && BY_PRICE.has(conditionKind(alert.condition)),
+  )
   // 成立与否按「告警 + 生效时刻」记：改过、恢复过的重新算，生效那一刻已经成立的照样触发。
   const key = (alert: PriceAlert) => `${alert.id}@${alert.armedAt}`
   for (const held of watch.held.keys()) if (!mine.some((alert) => key(alert) === held)) watch.held.delete(held)
@@ -117,4 +122,48 @@ export function findTriggers(
     watch.last = tick.price
   }
   return out
+}
+
+/** 日涨跌幅类对应的价位类：把「价」换成涨跌幅，判法一样。 */
+const CHANGE_AS_LEVEL: Partial<Record<AlertCondition, AlertCondition>> = {
+  chgAbove: 'above',
+  chgBelow: 'below',
+  chgGreater: 'greater',
+  chgLess: 'less',
+}
+
+/** 相对昨收的涨跌幅（%）。取到 1e-6：浮点减法会把正好 3% 算成 2.9999999999999996，漏掉「到了 3%」。 */
+export const changePercent = (price: number, prevClose: number) =>
+  Math.round(((price - prevClose) / prevClose) * 1e8) / 1e6
+
+export type ChangeWatch = { prevClose: number | null; watch: Watch }
+export const createChangeWatch = (): ChangeWatch => ({ prevClose: null, watch: createWatch() })
+
+/**
+ * 日涨跌幅类告警（TSP 的「价格/涨跌监控」）：价与昨收要来自同一条行情，不拿逐笔的价配另一条推送里的昨收——换日那几秒两边对不上。
+ * 昨收变了是新的交易日，从头看：昨天收在 +5%、今天开在 +1%，不算「下穿 3%」。没有昨收、价不是正数的行情不判。
+ */
+export function findChangeTriggers(
+  alerts: readonly PriceAlert[],
+  symbol: string,
+  state: ChangeWatch,
+  quote: Tick & { prevClose?: number },
+): AlertHit[] {
+  const { prevClose, price, time } = quote
+  if (prevClose === undefined || !(prevClose > 0) || !(price > 0)) return []
+  if (state.prevClose !== prevClose) {
+    state.prevClose = prevClose
+    state.watch = createWatch()
+  }
+  const levels = alerts.flatMap((alert) => {
+    const condition = CHANGE_AS_LEVEL[alert.condition]
+    return condition ? [{ ...alert, condition }] : []
+  })
+  const change = changePercent(price, prevClose)
+  return findTriggers(levels, symbol, state.watch, [{ time, price: change }]).map(({ id, at }) => ({
+    id,
+    at,
+    last: price,
+    reading: change,
+  }))
 }

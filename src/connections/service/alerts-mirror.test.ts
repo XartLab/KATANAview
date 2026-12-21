@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { AlertBook, AlertTrigger } from '@katanaview/alerts'
 import { createAlertMirror, runAlertAction } from './alerts-mirror'
 import { createMonitorClient, parseAlertResult, parseAlertsView } from './monitor'
-import type { AlertsRead } from './monitor'
+import type { AlertsRead, UnjudgedReason } from './monitor'
 
 const trigger = (id: string): AlertTrigger => ({
   id,
@@ -16,14 +16,18 @@ const trigger = (id: string): AlertTrigger => ({
   at: 1,
   last: 101,
 })
-const changed = (rev: string, ids: string[], extra: { unjudged?: string[] } = {}): AlertsRead => ({
+const changed = (
+  rev: string,
+  ids: string[],
+  extra: { unjudged?: Record<string, UnjudgedReason> } = {},
+): AlertsRead => ({
   kind: 'changed',
   view: {
     rev,
     at: 0,
     book: { alerts: [], log: ids.map(trigger) } as AlertBook,
     escalated: [],
-    unjudged: extra.unjudged ?? [],
+    unjudged: extra.unjudged ?? {},
   },
 })
 
@@ -85,9 +89,9 @@ describe('告警镜像：轮询、304、断线', () => {
   })
 
   it('告警簿里没有的生效告警标出来：unjudged 跟着读到的走', async () => {
-    const mirror = createAlertMirror(async () => changed('r1', [], { unjudged: ['a-9'] }), 1000)
+    const mirror = createAlertMirror(async () => changed('r1', [], { unjudged: { 'a-9': 'source' } }), 1000)
     await mirror.refresh()
-    expect(mirror.get().unjudged).toEqual(['a-9'])
+    expect(mirror.get().unjudged).toEqual({ 'a-9': 'source' })
   })
 })
 
@@ -195,12 +199,12 @@ describe('发给服务的修改', () => {
 
 describe('读写接口的形状', () => {
   const endpoint = async () => ({ url: 'http://127.0.0.1:1', token: 't' })
-  const raw = { rev: 'r', at: 5, alerts: [], log: [], escalated: ['a-1'], unjudged: [] }
+  const raw = { rev: 'r', at: 5, alerts: [], log: [], escalated: ['a-1'], unjudged: {} }
 
   it('镜像的响应：顶层字段对才收，告警簿用 decodeAlerts 解（认不得的条目丢掉）', () => {
     expect(parseAlertsView(raw)).toMatchObject({ rev: 'r', escalated: ['a-1'], book: { alerts: [], log: [] } })
     expect(parseAlertsView({ ...raw, rev: 1 })).toBeNull()
-    expect(parseAlertsView({ ...raw, unjudged: [1] })).toBeNull()
+    expect(parseAlertsView({ ...raw, unjudged: { a: 1 } })).toBeNull()
     expect(parseAlertsView({ ...raw, log: 'x' })).toBeNull()
     expect(parseAlertsView({ ...raw, log: [{ id: 'x' }] })?.book.log).toEqual([])
   })

@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { AlertTrigger } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { describeRule } from '../../panels/kit/alerts/alerts'
+import { describeRule, readingText } from '../../panels/kit/alerts/alerts'
 import { formatTime } from '../../time/format'
 import type { ConsoleController } from '../../workspace/store'
 import { alertMirror } from '../../connections/service/alerts-mirror'
@@ -18,7 +18,9 @@ export const alertTitle = (item: AlertTrigger) => `${parseSymbolRef(item.symbol)
 export const alertText = (item: AlertTrigger, note?: string) => {
   const time = formatTime(item.at)
   const last = price(item.last)
-  return note ? t`${time} 成交 ${last} · ${note}` : t`${time} 成交 ${last}`
+  // 均价是除出来的，写到分以下两位就够看。
+  const reading = readingText(item, (value) => price(Number(value.toFixed(4))))
+  return [t`${time} 成交 ${last}`, reading, note].filter(Boolean).join(' · ')
 }
 
 /** 浏览器能不能发系统通知：没有 Notification 是 unsupported，其余照它的 permission。 */

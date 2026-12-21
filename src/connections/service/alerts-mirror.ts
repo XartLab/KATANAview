@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { decodeAlerts, type AlertAction, type AlertBook, type AlertResult, type AlertTrigger } from '@katanaview/alerts'
 import { createStore } from '@tanstack/react-store'
-import { MONITOR_POLL_MS, monitorClient, parseAlertResult, type AlertsRead } from './monitor'
+import { MONITOR_POLL_MS, monitorClient, parseAlertResult, type AlertsRead, type UnjudgedReason } from './monitor'
 
 // 价格告警在页面里只有一份只读镜像（#732，决策记录 0041）：告警簿、判定与触发记录都在本机服务里，页面关着也照常；
 // 这里每秒读一次 GET /monitor/alerts（带上次的指纹，没变服务回 304），面板、图上的告警线、自选的铃、提示条都从这一份读。
@@ -13,8 +13,8 @@ export type AlertMirrorState = {
   book: AlertBook
   /** 已升级通知（推送后没人确认）的告警 id。 */
   escalated: readonly string[]
-  /** 生效中、但服务现在没有行情源可盯（数据源掉线、认不得品种）的告警 id。 */
-  unjudged: readonly string[]
+  /** 生效中、但服务现在判断不了的告警 id 与原因。 */
+  unjudged: Readonly<Record<string, UnjudgedReason>>
   /** pending：还没读到过；online：最近一次读到了；offline：最近一次读不到。 */
   link: 'pending' | 'online' | 'offline'
   rev: string | null
@@ -36,7 +36,7 @@ const EMPTY_BOOK: AlertBook = decodeAlerts(null)
 export const initialAlertMirror = (): AlertMirrorState => ({
   book: EMPTY_BOOK,
   escalated: [],
-  unjudged: [],
+  unjudged: {},
   link: 'pending',
   rev: null,
 })
