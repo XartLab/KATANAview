@@ -193,6 +193,29 @@ describe('MCP 事件流（#2778）', () => {
     expect((await open(spare.body.stream)).status).toBe(401)
   })
 
+  it('连着却不读的客户端：积压到顶就断开，重连后照续传账补', async () => {
+    const { issue, ticket, open, mcp, ids } = await boot()
+    const mcpToken = await issue('claude-code')
+    const stuck = await open((await ticket(mcpToken)).body.stream)
+    await stuck.until(': katana')
+    const socket = sockets.at(-1)!
+    socket.pause()
+    const dropped = new Promise<void>((resolve) => socket.once('close', resolve))
+    socket.on('error', () => undefined)
+    // 每条 64 KB，共 25 MB：远超两端的内核缓冲加上限。
+    const big = 'x'.repeat(64 * 1024)
+    for (let i = 0; i < 400; i += 1) {
+      mcp.publish(MAIN_PRINCIPAL, alert(`${i}-${big}`))
+      if (i % 20 === 0) await new Promise((wait) => setTimeout(wait, 1))
+    }
+    socket.resume()
+    await dropped
+    expect(ids(stuck.text()).length).toBeLessThan(400)
+    const resumed = await open((await ticket(mcpToken)).body.stream, { 'last-event-id': 'e1-399' })
+    await resumed.until('id: e1-400')
+    expect(ids(resumed.text())).toEqual(['e1-400'])
+  })
+
   it('同名换新（含收窄事件范围）：旧令牌开着的流断开；换新前拿到的票据作废（PR #2782 审查）', async () => {
     const { issue, ticket, open, mcp, ui } = await boot()
     const old = await issue('claude-code')

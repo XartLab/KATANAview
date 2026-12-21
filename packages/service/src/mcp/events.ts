@@ -15,7 +15,7 @@ import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
 import type { Run } from '../tasks/runs.ts'
 import type { Stream } from './feed.ts'
-import { EVENTS_PATH } from './timing.ts'
+import { EVENTS_PATH, MAX_PENDING_BYTES } from './timing.ts'
 import { since, type EventInput, type McpEvent } from './journal.ts'
 import { agentGate } from './route.ts'
 import type { McpService } from './service.ts'
@@ -125,12 +125,18 @@ export function handleEventsStream(
     if (timer) clearInterval(timer)
     detach?.()
   }
+  // 连着却不读的客户端：写缓冲在涨，到顶就直接断（end 会等缓冲发完，留着那份内存）。
+  const write = (frame: string) => {
+    if (closed) return
+    response.write(frame)
+    if (response.writableLength <= MAX_PENDING_BYTES) return
+    stop()
+    response.destroy()
+  }
   const stream: Stream = {
     name: ticket.name,
     kinds,
-    push: (event) => {
-      if (!closed) response.write(sseFrame(event))
-    },
+    push: (event) => write(sseFrame(event)),
     close: () => {
       stop()
       response.end()
@@ -149,7 +155,7 @@ export function handleEventsStream(
   const resume = since(scope.feed.journal(), lastEventId, kinds)
   if (resume.gap) response.write(gapFrame(resume.gap))
   for (const event of resume.events) response.write(sseFrame(event))
-  timer = setInterval(() => response.write(HEARTBEAT_FRAME), service.heartbeatMs)
+  timer = setInterval(() => write(HEARTBEAT_FRAME), service.heartbeatMs)
   timer.unref()
   response.once('close', stop)
 }
