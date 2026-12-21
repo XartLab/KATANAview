@@ -182,7 +182,7 @@ test('ashare-tools-intraday', async ({ page }) => {
   const one = await rows.count()
   await live.nth(1).click()
   await expect(live.nth(1)).toHaveAttribute('aria-pressed', 'true')
-  expect(await rows.count()).toBeGreaterThanOrEqual(one)
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(one)
   for (const text of await rows.locator('[data-col="signals"]').allTextContents())
     expect(text.includes(names[0]!) || text.includes(names[1]!)).toBe(true)
   // 点一行联动：旁边同组的图表换成这只票。
