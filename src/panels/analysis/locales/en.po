@@ -15,6 +15,11 @@ msgctxt "原因之间的分隔符"
 msgid "；"
 msgstr ""
 
+#: src/panels/analysis/auction-context.ts
+msgctxt "名单里各只之间的分隔符"
+msgid "；"
+msgstr ""
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "· {target} 收盘定稿（15:05）后判"
 msgstr "· checked after {target} settles (15:05)"
@@ -84,6 +89,12 @@ msgstr "{0} onward, latest {1}, {2} times"
 #: src/panels/analysis/CheckForm.tsx
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
+
+#. placeholder {0}: member.name
+#. placeholder {1}: member.symbol
+#: src/panels/analysis/auction-context.ts
+msgid "{0}({1}) {auction} → {open}，{next}"
+msgstr ""
 
 #. placeholder {0}: datasetName(i18n, dataset, spec?.name)
 #: src/panels/analysis/CheckForm.tsx
@@ -424,6 +435,11 @@ msgstr ""
 msgid "名"
 msgstr "places"
 
+#. placeholder {0}: memberText(vane)
+#: src/panels/analysis/auction-context.ts
+msgid "名单：{0}。"
+msgstr ""
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
 msgstr "Name"
@@ -562,9 +578,18 @@ msgstr ""
 msgid "平盘家数"
 msgstr "Unchanged count"
 
+#. placeholder {0}: pct(member.fromOpen)
+#: src/panels/analysis/auction-context.ts
+msgid "开收 {0}"
+msgstr ""
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "异动太多，只列最近的；更早的在收件箱里。"
 msgstr "Too many moves to list; showing the latest. Older ones are in the inbox."
+
+#: src/panels/analysis/auction-context.ts
+msgid "引这些数用槽位：汇总引 cn.auctionRecap（key 写 vane 或 all），个股引 cn.auction（key 写品种代码）。"
+msgstr ""
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
@@ -811,6 +836,34 @@ msgstr "Bar count"
 msgid "概念"
 msgstr "Concept"
 
+#. placeholder {0}: pct(member.nextChange)
+#: src/panels/analysis/auction-context.ts
+msgid "次日 {0}"
+msgstr ""
+
+#. placeholder {0}: vane.nextUp
+#. placeholder {1}: vane.nextCount
+#. placeholder {2}: pct(vane.avgNextChange)
+#: src/panels/analysis/auction-context.ts
+msgid "次日 {0}/{1} 只收红、平均 {2}"
+msgstr ""
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日停牌"
+msgstr ""
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日未收盘"
+msgstr "Next day not closed"
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日没有数"
+msgstr ""
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日还没有数"
+msgstr ""
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "正在读取…"
 msgstr "Reading…"
@@ -838,6 +891,10 @@ msgstr "No such sector"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"
+
+#: src/panels/analysis/auction-context.ts
+msgid "没有连接提供 cn.auction"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供板块数据"
@@ -980,6 +1037,32 @@ msgstr "{count, plural, one {# phrase} other {# phrases}} in this draft read lik
 #: src/panels/analysis/BriefTile.tsx
 msgid "稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证。"
 msgstr ""
+
+#. placeholder {0}: pct(member.changePercent)
+#: src/panels/analysis/auction-context.ts
+msgid "竞价 {0}"
+msgstr ""
+
+#. placeholder {0}: load.date
+#. placeholder {1}: clock(load.asOf)
+#. placeholder {2}: clock(load.availableAt)
+#: src/panels/analysis/auction-context.ts
+msgid "竞价对照（cn.auctionRecap，{0}）：来源是本机服务 09:15–09:25 每分钟存的竞价快照（腾讯行情），收益取本机全市场日线存档，收盘 15:05 前按现价；行情时刻 {1}，拿到时刻 {2}（北京时间）。"
+msgstr ""
+
+#. placeholder {0}: load.reason
+#: src/panels/analysis/auction-context.ts
+msgid "竞价对照（cn.auctionRecap）取不到：{0}。稿里不要写竞价对照。"
+msgstr ""
+
+#. placeholder {0}: load.reason
+#: src/panels/analysis/AuctionRecapStrip.tsx
+msgid "竞价对照取不到：{0}"
+msgstr "Auction recap unavailable: {0}"
+
+#: src/panels/analysis/auction-context.ts
+msgid "竞价封涨停"
+msgstr "Sealed limit-up in the auction"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
@@ -1212,6 +1295,22 @@ msgstr "unofficial API"
 
 #: src/panels/analysis/WebPageBar.tsx
 msgid "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
+msgstr ""
+
+#. placeholder {0}: vane.count
+#. placeholder {1}: vane.hits
+#. placeholder {2}: vane.buyable
+#. placeholder {3}: vane.hitRate === null ? '—' : `${vane.hitRate}%`
+#. placeholder {4}: pct(vane.avgFromOpen)
+#. placeholder {5}: pct(all.avgFromOpen)
+#. placeholder {6}: vane.sealed
+#: src/panels/analysis/auction-context.ts
+msgid "风向标 {0} 只（竞价涨幅 ≥3% 里按竞价金额前 10）：开盘买入收红 {1}/{2}（{3}），开盘到收盘平均 {4}（全部竞价票 {5}）；竞价封涨停买不进 {6} 只；{next}。"
+msgstr ""
+
+#. placeholder {0}: pct(all.avgFromOpen)
+#: src/panels/analysis/auction-context.ts
+msgid "风向标（竞价涨幅 ≥3% 里按竞价金额前 10）是空的；全部竞价票开盘到收盘平均 {0}。"
 msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
