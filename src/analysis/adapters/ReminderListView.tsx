@@ -46,7 +46,7 @@ import '../../styles/reminders.css'
 
 /** 窄于这么多像素换两行一条：列表排法的时间与公司列固定 148px、代码约 80px，再加标题一行十来个字，低于它标题就挤没了。2026-12-22 在 330–900px 截图核对。 */
 const NARROW_PX = 560
-/** 简称最多写几个字，长的（基金联接）截断、全名在悬停提示里：时间与公司一起在 148px 里，8 个汉字正好占满第二行。 */
+/** 简称最多写几个字，长的（基金联接）截断，照全名也搜得到：时间与公司一起在 148px 里，8 个汉字正好占满第二行。 */
 const NAME_CHARS = 8
 
 const ICONS: Readonly<Record<ReminderType, LucideIcon>> = {
