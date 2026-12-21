@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
+import { previousTradingDay } from '@katanaview/market/rules'
 import { open, resolve, table } from './ashare-test-env'
 import type { Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
@@ -35,6 +36,8 @@ describe('A 股的内置工具', () => {
       'cn-dragon-tiger',
       'cn-dragon-tiger-traders',
       'cn-dragon-tiger-seats',
+      'cn-dragon-tiger-top',
+      'cn-dragon-tiger-seat-view',
       'cn-fund-flow',
       'cn-stock-flow',
       'cn-popularity',
@@ -286,6 +289,170 @@ describe('A 股的内置工具', () => {
     expect(new Set(seats.map((row) => row.side))).toEqual(new Set(['buy', 'sell']))
     expect(seats.every((row) => row.symbol === board[0].symbol)).toBe(true)
   })
+
+  it('龙虎榜席位（#2663 设计评审）：一只票两条上榜原因各有一份前五，按原因分组，组头写原因与那份榜买入前五、卖出前五的合计', async () => {
+    // 模拟源的 605990 同一天两条上榜原因，每条一份买卖前五（同真实源：300366 在 2026-12-04 三条原因、买入榜 15 行）。
+    const { context, component } = open('cn-dragon-tiger-seats', { symbol: '605990.XSHG' })
+    const rows = await table(context, component('seats').rows, (got) => got.length > 0 && got[0]!.group !== undefined)
+    const groups = [...new Set(rows.map((row) => row.group as string))]
+    expect(groups).toHaveLength(2)
+    expect(new Set(rows.map((row) => row.reason)).size).toBe(2)
+    for (const group of groups) {
+      const mine = rows.filter((row) => row.group === group)
+      expect(mine.filter((row) => row.side === 'buy')).toHaveLength(5)
+      expect(mine.filter((row) => row.side === 'sell')).toHaveLength(5)
+      // 买入前五合计 6,200 + 4,800 + 4,000 + 2,100 + 1,500 万 = 1.86 亿；卖出前五 5,500 + 4,000 + 1,200 + 900 + 400 万 = 1.20 亿。
+      expect(group).toContain(mine[0]!.reason as string)
+      expect(group).toContain('1.86亿')
+      expect(group).toContain('1.20亿')
+    }
+    // 组里买入榜在前、卖出榜在后，各按名次（表按 order 排）。
+    const first = rows
+      .filter((row) => row.group === groups[0])
+      .sort((a, b) => (a.order as number) - (b.order as number))
+    expect(first.map((row) => String(row.side) + String(row.rank))).toEqual([
+      'buy1',
+      'buy2',
+      'buy3',
+      'buy4',
+      'buy5',
+      'sell1',
+      'sell2',
+      'sell3',
+      'sell4',
+      'sell5',
+    ])
+  }, 20_000)
+
+  it('龙虎榜席位透视（#2663 Codex P2）：两家券商简称重名时药丸分得开，选一个只取那一家的代码', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    // 模拟源里「模拟证券…北京分公司」（90007）与「模拟二证券…北京分公司」（90009）简称都是「北京分公司」。
+    const twins = pills.filter((row) => row.seatShort === '北京分公司')
+    expect(new Set(twins.map((row) => row.seatCode))).toEqual(new Set(['90007', '90009']))
+    expect(new Set(twins.map((row) => row.pick)).size).toBe(2)
+    for (const row of twins) expect(row.pick).toMatch(/^北京分公司（.{4}）$/)
+    const other = twins.find((row) => row.seatCode === '90009')!
+    surface.dataModel.set('/seat', [String(other.seatCode)])
+    const today = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
+    expect(today.every((row) => row.seatCode === '90009')).toBe(true)
+    expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
+    const history = await table(
+      context,
+      component('history').rows,
+      (got) => got.length > 0 && got[0]!.seatCode === '90009',
+    )
+    expect(history.every((row) => row.seatCode === '90009')).toBe(true)
+    // 不重名的照旧只写简称。
+    expect(pills.find((row) => row.seatCode === '90001')!.pick).toBe(
+      pills.find((row) => row.seatCode === '90001')!.seatShort,
+    )
+  }, 30_000)
+
+  it('龙虎榜席位透视（#2958 Codex P2）：选中的营业部按代码记，翻到它显示名变了的那天照样对得上', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    // 最近一天 90007 与 90009 简称都是「北京分公司」，药丸写「北京分公司（券商）」；往前第二个交易日 90007 没上榜（模拟源 listingsOn），
+    // 90009 那天不重名，显示名变回「北京分公司」。
+    const mine = pills.find((row) => row.seatCode === '90009')!
+    expect(mine.pick).toMatch(/^北京分公司（.{4}）$/)
+    surface.dataModel.set('/seat', [String(mine.seatCode)])
+    await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
+    const back = previousTradingDay(previousTradingDay('2026-09-30', 'cn'), 'cn')
+    surface.dataModel.set('/tradeDate', back)
+    const day = await table(
+      context,
+      component('seat').rows,
+      (got) => got.length > 0 && !got.some((row) => row.seatCode === '90007'),
+    )
+    expect(day.find((row) => row.seatCode === '90009')!.pick).toBe('北京分公司')
+    const today = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(Array.isArray(today) ? new Set(today.map((row) => row.seatCode)) : today).toEqual(new Set(['90009']))
+    expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
+  }, 30_000)
+
+  it('龙虎榜 Top5（#2663）：机构按票、营业部按席位各取前五；排序换的是取哪五个；营业部一行带它碰过的票', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-top')
+    // transform 的结果不按名次排（窗口只编号），表格按 place 排：这里也按它排了再看。
+    const byPlace = (rows: readonly Row[]) => [...rows].sort((a, b) => (a.place as number) - (b.place as number))
+    const branch = byPlace(await table(context, component('branch').rows, (got) => got.length > 0))
+    expect(branch.length).toBeLessThanOrEqual(5)
+    const nets = branch.map((row) => row.netAmount as number)
+    expect(nets).toEqual([...nets].sort((a, b) => b - a))
+    expect(branch.map((row) => row.place)).toEqual(branch.map((_, at) => at + 1))
+    // 它碰过的票：aggregate 的 values 给的原行，数得上「涉及几只」（同一只票只算一次）。
+    for (const row of branch) {
+      expect(Array.isArray(row.stocks)).toBe(true)
+      expect(new Set((row.stocks as Row[]).map((stock) => stock.symbol)).size).toBe(row.count)
+    }
+    const institution = byPlace(await table(context, component('institution').rows, (got) => got.length > 0))
+    expect(institution.every((row) => (row.institutionSeats as number) > 0)).toBe(true)
+    const inst = institution.map((row) => row.institutionNet as number)
+    expect(inst).toEqual([...inst].sort((a, b) => b - a))
+    // 净买最多只列净额为正的（设计评审：不混反方向的）。
+    expect(nets.every((net) => net > 0)).toBe(true)
+    expect(inst.every((net) => net > 0)).toBe(true)
+    // 换成「净卖最多」：取的是净额最小的五个，第一行是全天营业部里净卖最多的。
+    surface.dataModel.set('/order', ['sell'])
+    const sold = byPlace(
+      await table(
+        context,
+        component('branch').rows,
+        (got) => got.length > 0 && !got.some((row) => row.netAmount === nets[0]),
+      ),
+    )
+    const soldNets = sold.map((row) => row.netAmount as number)
+    expect(soldNets).toEqual([...soldNets].sort((a, b) => a - b))
+    // 净卖最多只列净额为负的；不足五个就少几行（模拟源机构净卖的只有两只），不拿净买的补。
+    expect(soldNets.every((net) => net < 0)).toBe(true)
+    const instSold = await table(context, component('institution').rows, (got) =>
+      got.every((row) => (row.institutionNet as number) < 0),
+    )
+    expect(instSold.length).toBeGreaterThan(0)
+    expect(instSold.length).toBeLessThan(5)
+    expect(instSold.every((row) => (row.institutionNet as number) < 0)).toBe(true)
+    // 换成「涉及最多」：按碰过的票数从多到少。
+    surface.dataModel.set('/order', ['count'])
+    const busy = byPlace(
+      await table(
+        context,
+        component('branch').rows,
+        (got) => got.length > 0 && !got.some((row) => row.netAmount === soldNets[0]),
+      ),
+    )
+    const counts = busy.map((row) => row.count as number)
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+  }, 20_000)
+
+  it('龙虎榜席位透视（#2663）：没选时看当天净额绝对值最大的营业部，读数与近 30 天都有数；选一个换成它', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    // 药丸最多 12 个（模拟源只有 8 个营业部，全在）。
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    expect(pills.length).toBeLessThanOrEqual(12)
+    // 默认：净额绝对值最大的是杭州文一西路（模拟源 90001，当天净买 1.36 亿），当天的表只剩它、不带营业部一列。
+    const today = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(new Set(today.map((row) => row.seatCode))).toEqual(new Set(['90001']))
+    expect((component('today').columns as { key: string }[]).some((column) => column.key === 'seatShort')).toBe(false)
+    expect(await resolve<number>(context, component('times').value, (got) => typeof got === 'number')).toBe(86)
+    const before = await table(context, component('history').rows, (got) => got.length > 0)
+    expect(before.every((row) => row.seatCode === '90001')).toBe(true)
+    // 选「上海溧阳路」（90002）：当天、读数、近 30 天都换成它。
+    const target = pills.find((row) => row.seatCode === '90002')!
+    surface.dataModel.set('/seat', [String(target.seatCode)])
+    const mine = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90002')
+    expect(mine.every((row) => row.seatCode === '90002')).toBe(true)
+    expect(await resolve<number>(context, component('times').value, (got) => got === 231)).toBe(231)
+    expect(await resolve<number>(context, component('rise').value, (got) => Math.abs(got - 0.521) < 1e-9)).toBeCloseTo(
+      0.521,
+    )
+    const history = await table(
+      context,
+      component('history').rows,
+      (got) => got.length > 0 && got[0]!.seatCode === '90001',
+    )
+    expect(history.every((row) => row.seatCode === '90002')).toBe(true)
+    expect(new Set(history.map((row) => row.date)).size).toBeGreaterThan(1)
+  }, 30_000)
 
   it('热门板块：默认概念；下拉换成行业，板块名换了一批', async () => {
     const { surface, context, component } = open('cn-hot-boards')

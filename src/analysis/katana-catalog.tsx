@@ -318,7 +318,8 @@ const FilterPillsApi = {
         .optional()
         .describe('药丸：显示的字与写进去的值'),
       rows: DynamicValueSchema.optional().describe('从数据里取药丸：一列对象或 query 的结果，配 field'),
-      field: z.string().optional().describe('rows 的哪个字段：每个不同的值一个药丸，按出现次数从多到少'),
+      field: z.string().optional().describe('rows 的字段，每个值一个药丸'),
+      labelField: z.string().optional().describe('药丸上写的字段'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
       counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
@@ -854,13 +855,20 @@ const tableOf = (props: {
 }
 
 /** 药丸从数据里取：field 的每个不同的值一个，按出现次数从多到少。 */
-function pillsFrom(rows: readonly TableRow[], field: string) {
+function pillsFrom(rows: readonly TableRow[], field: string, labelField?: string) {
   const counts = new Map<string, number>()
+  // labelField（#2958）：值存稳定的键（如营业部代码），药丸上写随数据变的名字；同一个值取第一次见到的名字。
+  const labels = new Map<string, string>()
   for (const row of rows) {
     const value = row[field]
-    if (typeof value === 'string' && value) counts.set(value, (counts.get(value) ?? 0) + 1)
+    if (typeof value !== 'string' || !value) continue
+    counts.set(value, (counts.get(value) ?? 0) + 1)
+    const label = labelField ? row[labelField] : undefined
+    if (!labels.has(value) && typeof label === 'string' && label) labels.set(value, label)
   }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([value]) => ({ label: labels.get(value) ?? value, value }))
 }
 
 /** 分布柱汇总那一行的默认：按颜色加起来。 */
@@ -1023,7 +1031,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       <ChipGroup
         label={props.label}
         items={pillCounts(
-          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : []),
+          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field, props.labelField) : []),
           props.counts === undefined ? undefined : tableData(props.counts).rows[0],
         )}
         value={strings(props.value)}

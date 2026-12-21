@@ -30,10 +30,19 @@ import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_SEAT_TRADES,
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_STOCKS,
+  SEAT_TRADES_DAYS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
-import { dragonTigerDayRows, dragonTigerStockRows, firstRows } from '@katanaview/market/cn-dragon-tiger-derived'
+import {
+  dragonTigerDayRows,
+  dragonTigerStockRows,
+  firstRows,
+  rankSeatRows,
+  seatKindOf,
+  seatShortOf,
+} from '@katanaview/market/cn-dragon-tiger-derived'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
@@ -85,6 +94,12 @@ const pick = (item: Record<string, unknown>, ...keys: string[]): number | null =
     if (value !== null) return value
   }
   return null
+}
+
+/** 小数写的比例（0.0212）→ 百分数（2.12）；取不到是 null。 */
+const percentOf = (value: unknown): number | null => {
+  const ratio = num(value)
+  return ratio === null ? null : ratio * 100
 }
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
@@ -147,13 +162,7 @@ export function dailyRow(date: string, item: Record<string, unknown>): DatasetRo
 }
 
 /** 席位一行。机构专用：营业部代码是 "0"，或者名字就叫机构专用。 */
-export function seatRow(
-  date: string,
-  symbol: string,
-  side: 'buy' | 'sell',
-  index: number,
-  item: Record<string, unknown>,
-): DatasetRow {
+export function seatRow(date: string, symbol: string, side: 'buy' | 'sell', item: Record<string, unknown>): DatasetRow {
   // 席位行带上榜日的话也核对，对不上就是上游拿别的日子顶上。
   if (item.TRADE_DATE !== undefined && dcDate(item.TRADE_DATE) !== date)
     throw new UpstreamError(
@@ -162,22 +171,57 @@ export function seatRow(
     )
   const seat = text(item.OPERATEDEPT_NAME) ?? ''
   const code = plain(item.OPERATEDEPT_CODE)
+  const institution = code === '0' || seat === INSTITUTION_NAME
+  const kind = seatKindOf(seat, institution)
   return {
     symbol,
     side,
-    rank: num(item.RANK) ?? index + 1,
+    // 上游没给名次是 null，由 rankSeatRows 按金额补（2026-12-05 实测席位报表没有 RANK 列）。
+    rank: num(item.RANK),
     seat,
+    seatShort: seatShortOf(seat, kind),
     seatCode: code === '' ? null : code,
-    institution: code === '0' || seat === INSTITUTION_NAME,
+    institution,
     // 列名两套：stock-sdk 用的 *_REAL / *_RATIO_TOTAL，调研笔记（akshare）里的 BUY / SELL / NET / TOTAL_BUYRIO。
+    // 2026-12-05 实测真实上游（300366 在 2026-12-04 的买入榜、卖出榜，columns=ALL）只回 BUY / SELL / NET / TOTAL_BUYRIO / TOTAL_SELLRIO，
+    // 而且 TOTAL_BUYRIO 是小数（买入 7676 万、成交 36.19 亿，给的是 0.0212），要乘 100 才是「2.12 表示 2.12%」。
     buyAmount: pick(item, 'BUY_AMT_REAL', 'BUY_AMT', 'BUY'),
-    buyRatio: pick(item, 'BUY_RATIO_TOTAL', 'BUY_AMT_RATIO', 'TOTAL_BUYRIO'),
+    buyRatio: pick(item, 'BUY_RATIO_TOTAL', 'BUY_AMT_RATIO') ?? percentOf(item.TOTAL_BUYRIO),
     sellAmount: pick(item, 'SELL_AMT_REAL', 'SELL_AMT', 'SELL'),
-    sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO', 'TOTAL_SELLRIO'),
+    sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO') ?? percentOf(item.TOTAL_SELLRIO),
     netAmount: pick(item, 'NET_AMT', 'NET'),
     reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
+    kind,
+    // 近三月买入上榜次数与上榜后 3 天上涨概率（口径见 wire/cn/dragon-tiger.ts）：2026-12-05 实测买入榜、卖出榜都有这两列。
+    buyTimes3m: num(item.TOTAL_BUYER_SALESTIMES_3DAY),
+    riseRate3d: num(item.RISE_PROBABILITY_3DAY),
   }
 }
+
+/**
+ * 营业部上榜明细一行（RPT_OPERATEDEPT_TRADE_DETAILSNEW，列名照 2026-12-05 实测：ACT_BUY / ACT_SELL / NET_AMT / CHANGE_RATE / EXPLANATION）。
+ * 目录外的证券（B 股、可转债）认不出代码，回 null，由调用方跳过。
+ */
+export function seatTradeRow(item: Record<string, unknown>): DatasetRow | null {
+  const symbol = stockRef(typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+  if (!symbol) return null
+  return {
+    date: dcDate(item.TRADE_DATE),
+    symbol,
+    name: text(item.SECURITY_NAME_ABBR) ?? '',
+    reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
+    changePercent: num(item.CHANGE_RATE),
+    buyAmount: pick(item, 'ACT_BUY', 'BUY'),
+    sellAmount: pick(item, 'ACT_SELL', 'SELL'),
+    netAmount: pick(item, 'NET_AMT', 'NET'),
+    seat: text(item.OPERATEDEPT_NAME) ?? '',
+    seatCode: plain(item.OPERATEDEPT_CODE) || null,
+  }
+}
+
+/** 往前数 days 个自然日的日子（YYYY-MM-DD，按日历算，不管交易日）。 */
+const daysBefore = (date: string, days: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
 
 export type DragonTigerOptions = {
   url?: string
@@ -285,11 +329,36 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       asOf,
       availableAt: at,
       source: { provider: 'eastmoney', fallback: false },
-      rows: [
-        ...buy.map((item, index) => seatRow(date, symbol, 'buy', index, item)),
-        ...sell.map((item, index) => seatRow(date, symbol, 'sell', index, item)),
-      ],
+      rows: rankSeatRows([
+        ...buy.map((item) => seatRow(date, symbol, 'buy', item)),
+        ...sell.map((item) => seatRow(date, symbol, 'sell', item)),
+      ]),
     }
+  }
+
+  /** 某个交易日全部上榜票的席位：买入榜、卖出榜各一次（不带代码），按票分组、排好名次。目录外的证券（B 股等）跳过。 */
+  async function loadDaySeats(date: string, signal?: AbortSignal): Promise<Map<string, DatasetRow[]>> {
+    const filter = `(TRADE_DATE='${date}')`
+    const sorted = { sortColumns: 'SECURITY_CODE', sortTypes: '1', filter }
+    const buy = await report('RPT_BILLBOARD_DAILYDETAILSBUY', sorted, 5000, signal)
+    const sell = await report('RPT_BILLBOARD_DAILYDETAILSSELL', sorted, 5000, signal)
+    const rows: DatasetRow[] = []
+    for (const [side, list] of [
+      ['buy', buy],
+      ['sell', sell],
+    ] as const)
+      for (const item of list) {
+        const symbol = stockRef(typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+        if (symbol) rows.push(seatRow(date, symbol, side, item))
+      }
+    const bySymbol = new Map<string, DatasetRow[]>()
+    for (const row of rankSeatRows(rows)) {
+      const symbol = String(row.symbol)
+      const list = bySymbol.get(symbol)
+      if (list) list.push(row)
+      else bySymbol.set(symbol, [row])
+    }
+    return bySymbol
   }
 
   /**
@@ -317,26 +386,19 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
     },
     /**
-     * 全日席位（#2463）：日榜上每只票逐只取席位再拼。请求口本来就串行限频，一天约几十只票，取一次要一阵子；取完进存档，同一天只取一次。
-     * 当天 18:00 前不取不存（同日榜）。个别票的席位取不到：别的票照出，来源的 incomplete 写缺哪几只；这种半张表不进存档，下一次重取。
-     * 整日一次查完的报表写法（不带代码）没在真实上游试过，待核对（#2463）；试通了换成它。
+     * 全日席位（#2463）：日榜上全部票的席位。席位报表只按上榜日过滤、不带代码就能一次取到全天（2026-12-05 实测：12-04 买入榜 435 行、76 只票，
+     * 一页 5000 行放得下），买入榜、卖出榜各取一次再按票拼（#2663；原来逐只取，一天几十只要串行请求几十次）。取完进存档，同一天只取一次。
+     * 当天 18:00 前不取不存（同日榜）。日榜上有、席位里没有的票：别的票照出，来源的 incomplete 写缺哪几只；这种半张表不进存档，下一次重取。
      */
     async day(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       const load = async (): Promise<{ table: DatasetTable; complete: boolean }> => {
         const daily = await (notPublished(date) ? loadDaily(date, signal) : this.query(date, signal))
-        const seats = new Map<string, readonly DatasetRow[]>()
-        const lost: string[] = []
-        for (const stock of firstRows(daily.rows)) {
-          const symbol = String(stock.symbol)
-          try {
-            seats.set(symbol, (await loadSeats(date, symbol, signal)).rows)
-          } catch (error) {
-            if (signal?.aborted) throw error
-            lost.push(symbol)
-          }
-        }
-        // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
+        const seats = await loadDaySeats(date, signal)
+        const lost = firstRows(daily.rows)
+          .map((stock) => String(stock.symbol))
+          .filter((symbol) => !seats.has(symbol))
+        // 日榜有票、席位一只都没有：整张表没有可看的，把原因抛出去（多半是上游没出齐或不通），不回一张空表。
         if (lost.length > 0 && seats.size === 0)
           throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
         const at = now()
@@ -359,7 +421,8 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       }
       if (notPublished(date)) return (await load()).table
       const stored = await archive.read(date, CN_DRAGON_TIGER_DAY.id)
-      if (stored) return stored
+      // #2663 之前存的表没有名次、战绩列：重取一次覆盖（现在一天只要两次请求）。
+      if (stored && (stored.rows.length === 0 || 'buyRank' in stored.rows[0]!)) return stored
       const { table, complete } = await load()
       if (complete) await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
       return table
@@ -395,11 +458,56 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
         }),
       }
     },
+    /**
+     * 席位透视（#2663）：一个营业部截至某个交易日近 SEAT_TRADES_DAYS 个自然日的上榜记录，新的在前。不写营业部是空表。
+     * 同一天同一只票几条上榜原因、买卖数一样的只留第一条。没进存档：窗口随交易日变，取一次是一两页。
+     */
+    async seatTrades(
+      requested: string | undefined,
+      seat: string | undefined,
+      signal?: AbortSignal,
+    ): Promise<DatasetTable> {
+      const date = tradeDate(requested, now())
+      const at = now()
+      const table = (rows: DatasetRow[], incomplete?: string | null): DatasetTable => ({
+        dataset: CN_DRAGON_TIGER_SEAT_TRADES.id,
+        asOf: Math.min(at, closeOf(date)),
+        availableAt: at,
+        source: { provider: 'eastmoney', fallback: false, ...(incomplete ? { incomplete } : {}) },
+        rows,
+      })
+      if (!seat) return table([])
+      const raw = await report(
+        'RPT_OPERATEDEPT_TRADE_DETAILSNEW',
+        {
+          sortColumns: 'TRADE_DATE,SECURITY_CODE',
+          sortTypes: '-1,1',
+          filter: `(OPERATEDEPT_CODE="${seat}")(TRADE_DATE<='${date}')(TRADE_DATE>='${daysBefore(date, SEAT_TRADES_DAYS)}')`,
+        },
+        500,
+        signal,
+      )
+      const seen = new Set<string>()
+      const rows: DatasetRow[] = []
+      const outside: string[] = []
+      for (const item of raw) {
+        const row = seatTradeRow(item)
+        if (!row) {
+          outside.push(plain(item.SECURITY_CODE))
+          continue
+        }
+        const key = [row.date, row.symbol, row.buyAmount, row.sellAmount].join('|')
+        if (seen.has(key)) continue
+        seen.add(key)
+        rows.push(row)
+      }
+      return table(rows, outsideNote(outside))
+    },
     /** 一只票某个交易日的席位。symbol 是 600519.XSHG 这种写法，参数已核对过。 */
     async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       if (stockRef(symbol.slice(0, 6)) !== symbol)
-        throw new WireError('invalid_request', `参数不对：${symbol} 不是 A 股股票`)
+        throw new WireError('invalid_request', `参数不对：${symbol} 不是 A 股股票，龙虎榜只有 A 股`)
       return loadSeats(date, symbol, signal)
     },
   }

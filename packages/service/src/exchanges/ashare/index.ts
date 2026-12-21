@@ -29,6 +29,7 @@ import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_SEAT_TRADES,
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_STOCKS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
@@ -893,6 +894,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_DRAGON_TIGER_STOCKS.id) return withReason(() => dragonTiger.stocks(date, signal))
     if (dataset === CN_DRAGON_TIGER_SEATS.id)
       return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
+    if (dataset === CN_DRAGON_TIGER_SEAT_TRADES.id)
+      return withReason(() => dragonTiger.seatTrades(date, (parsed.data as { seat?: string }).seat, signal))
     if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
     if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
     if (dataset === CN_THEME_MATRIX.id) return withReason(() => reasons.themeMatrix(date, signal))

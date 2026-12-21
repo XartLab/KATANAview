@@ -92,6 +92,7 @@ datasets:
 | `cn.themes` | 题材热点 | `date` |
 | `cn.dragonTiger` | 龙虎榜日榜 | `date` |
 | `cn.dragonTigerSeats` | 一只票的龙虎榜席位 | `date`、`symbol`（`600519.XSHG`） |
+| `cn.dragonTigerSeatTrades` | 一个营业部近 30 天的龙虎榜上榜记录 | `date`、`seat`（营业部代码） |
 | `cn.snapshot` | 全市场快照 | `venue`（`XSHG` / `XSHE` / `BJSE`，不写是全部） |
 | `cn.indices` | 主要指数 | 无 |
 | `cn.adjustFactors` | 复权因子 | `symbol`（`600519.XSHG`） |
