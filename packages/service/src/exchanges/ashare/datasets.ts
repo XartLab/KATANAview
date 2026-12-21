@@ -100,7 +100,9 @@ export type DatasetsOptions = {
   now?: () => number
 }
 
-type Snapshot = { at: number; table: Promise<DatasetTable> }
+/** 全市场快照，另带每只票交易所口径的涨停价（cn.snapshot 没有这一列；板块成分判封没封住用，#2692）。 */
+export type MarketSnapshot = { table: DatasetTable; limitUp: ReadonlyMap<string, number | null> }
+type Snapshot = { at: number; market: Promise<MarketSnapshot> }
 
 export function createDatasets(options: DatasetsOptions) {
   const now = options.now ?? Date.now
@@ -126,7 +128,7 @@ export function createDatasets(options: DatasetsOptions) {
     }
   }
 
-  async function loadSnapshot(): Promise<DatasetTable> {
+  async function loadSnapshot(): Promise<MarketSnapshot> {
     const { rows: packageRows } = await options.latestPackage()
     const stocks = packageRows.flatMap((row) => {
       const instrument = toInstrument(row, row.name)
@@ -134,9 +136,11 @@ export function createDatasets(options: DatasetsOptions) {
     })
     const quotes = await quotesOf(stocks.map((stock) => stock.symbol))
     const stamps: number[] = []
+    const limitUp = new Map<string, number | null>()
     const rows = stocks.map(({ symbol, name, board }) => {
       const quote = quotes.get(tencentSymbol(symbol))
       if (quote) stamps.push(stampTime(quote.stamp))
+      limitUp.set(refOf(symbol), quote?.limitUp ?? null)
       return {
         symbol: refOf(symbol),
         name,
@@ -151,22 +155,22 @@ export function createDatasets(options: DatasetsOptions) {
         floatMarketCap: quote?.floatMarketCap ?? null,
       }
     })
-    return table(CN_SNAPSHOT.id, rows, stamps)
+    return { table: table(CN_SNAPSHOT.id, rows, stamps), limitUp }
   }
 
   /** 缓存的全市场快照：盘中 60 秒、盘后 10 分钟内给同一张；失败的不留。 */
-  function cachedSnapshot(): Promise<DatasetTable> {
+  function cachedSnapshot(): Promise<MarketSnapshot> {
     const at = now()
     const ttl = marketHours(at) ? LIVE_TTL : IDLE_TTL
     if (!snapshot || at - snapshot.at >= ttl) {
       const pending = loadSnapshot()
-      const entry = { at, table: pending }
+      const entry = { at, market: pending }
       snapshot = entry
       pending.catch(() => {
         if (snapshot === entry) snapshot = null
       })
     }
-    return snapshot.table
+    return snapshot.market
   }
 
   async function indices(): Promise<DatasetTable> {
@@ -214,7 +218,7 @@ export function createDatasets(options: DatasetsOptions) {
   }
 
   /** 上游的错误换成带原因的 WireError（取不到不回空表）。 */
-  const reasoned = async (load: () => Promise<DatasetTable>): Promise<DatasetTable> => {
+  const reasoned = async <T>(load: () => Promise<T>): Promise<T> => {
     try {
       return await load()
     } catch (error) {
@@ -225,13 +229,15 @@ export function createDatasets(options: DatasetsOptions) {
 
   return {
     /** 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。 */
-    fresh: (): Promise<DatasetTable> => reasoned(loadSnapshot),
+    fresh: async (): Promise<DatasetTable> => (await reasoned(loadSnapshot)).table,
+    /** 跟 cn.snapshot 同一份缓存的全市场快照。 */
+    snapshot: (): Promise<MarketSnapshot> => reasoned(cachedSnapshot),
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
       if (dataset === CN_SNAPSHOT.id) {
         const parsed = CN_SNAPSHOT.params.safeParse(params)
         if (!parsed.success)
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        const full = await reasoned(cachedSnapshot)
+        const { table: full } = await reasoned(cachedSnapshot)
         const venue = parsed.data.venue
         return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
       }

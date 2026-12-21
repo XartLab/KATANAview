@@ -577,11 +577,9 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     const byName = await source.query!('cn.boardMembers', { board: 'Fake industry new_fake1' }, signal)
     expect(byName.rows).toHaveLength(3)
     expect((await source.query!('cn.boardMembers', { board: '' }, signal)).rows).toEqual([])
-    // 新浪没有的名字（东方财富的板块名对不上）写原因，不拿别的板块顶。
-    // 板块名对不上是请求不对（invalid_request），不是上游的格式变了（format_changed）。
+    // 新浪没有的名字多半是东方财富的：它的归属还没取到（这里没开定时），照实说还没取到，不说没有这个板块。
     await expect(source.query!('cn.boardMembers', { board: '机器人' }, signal)).rejects.toMatchObject({
-      code: 'invalid_request',
-      message: expect.stringMatching(/新浪的板块里没有叫/),
+      reason: { code: 'not_ready', text: expect.stringContaining('归属还没取到') },
     })
     await expect(source.query!('cn.boardMembers', { board: 'new_nonexist' }, signal)).rejects.toThrow(/没有板块/)
   })

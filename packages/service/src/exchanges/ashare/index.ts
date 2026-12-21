@@ -121,6 +121,7 @@ import {
 } from './global-quotes.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
+import { createEmBoardMembers } from './em-board-members.ts'
 import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
@@ -674,9 +675,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           ),
         )
       ).flat(),
-    limitUpSymbols: async () =>
-      new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
+    limitUp: async () => (await limitUpPool()).pool,
+    // 东方财富的板块（em-board-members.ts，#2692）：归属是上面那份存档，行情跟 cn.snapshot 同一份。
+    eastmoney: createEmBoardMembers({ membership, snapshot: datasets.snapshot, limitUp: limitUpPool }),
   })
+  async function limitUpPool() {
+    const { asOf, rows } = await pools.query('cn.limitUp', undefined)
+    const streakOf = ({ streak }: DatasetTable['rows'][number]) => (typeof streak === 'number' ? streak : null)
+    return { asOf, pool: new Map(rows.map((row) => [String(row.symbol), streakOf(row)])) }
+  }
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
