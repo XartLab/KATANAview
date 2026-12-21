@@ -6449,10 +6449,6 @@ msgstr "All-market daily bars now exist, but only the latest 260 trading days (a
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
 msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
 
-#: src/analysis/adapters/BoardMembersView.tsx
-msgid "全并列，按代码"
-msgstr "Full tie, by code"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
 msgstr "Entire world"
@@ -6570,6 +6566,10 @@ msgstr "Clear all"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "All hidden"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "全都相同，按代码"
+msgstr "All tied, by code"
 
 #: src/analysis/premarket-tools.ts
 msgid "公司"
@@ -8405,6 +8405,14 @@ msgstr "Counts only stocks sealed today, by first seal time; seals before 09:30 
 msgid "只有图表有快捷买卖"
 msgstr "Only charts have quick trade"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "只有它在涨"
+msgstr "Only one rising"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "只有它封板"
+msgstr "Only one sealed"
+
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr ""
@@ -8710,14 +8718,6 @@ msgstr "YoY"
 #: src/analysis/ashare-tools.ts
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 msgstr "Same as the limit-up ladder, without the highest board and seal rate (for boards whose masthead already shows both); the promotion rates stay"
-
-#: src/analysis/adapters/BoardMembersView.tsx
-msgid "同高比封板"
-msgstr "Same height, sealed"
-
-#: src/analysis/adapters/BoardMembersView.tsx
-msgid "同高比涨幅"
-msgstr "Same height, top change"
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -9041,14 +9041,6 @@ msgstr "Symbol details"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.symbol.details.name"
 msgstr "Symbol details (F10)"
-
-#: src/analysis/adapters/BoardMembersView.tsx
-msgid "唯一在涨"
-msgstr "Only one rising"
-
-#: src/analysis/adapters/BoardMembersView.tsx
-msgid "唯一封板"
-msgstr "Only one sealed"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -11397,10 +11389,6 @@ msgstr "Unchanged"
 #: src/analysis/financials-model.ts
 msgid "年报"
 msgstr "Annual"
-
-#: src/analysis/adapters/BoardMembersView.tsx
-msgid "并列比成交额"
-msgstr "Tie, top turnover"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -21821,6 +21809,10 @@ msgstr "A connection needs a name"
 msgid "连板"
 msgstr "Streak"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "连板、涨幅都相同，比成交额"
+msgstr "Same streak and change, top turnover"
+
 #: src/analysis/cycle-tools.ts
 msgid "连板（涨停）"
 msgstr ""
@@ -21859,6 +21851,14 @@ msgstr "Board ladder"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "连板相同，比封板"
+msgstr "Same streak, sealed"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "连板相同，比涨幅"
+msgstr "Same streak, top change"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -22956,8 +22956,8 @@ msgid "龙头"
 msgstr "Leader"
 
 #: src/analysis/history-tools.ts
-msgid "龙头依次比连板、封没封住、涨幅、成交额。平均涨幅不算停牌。归属每天取一次，行情每分钟刷新；不是官方 API。"
-msgstr "The leader is picked by streak, then sealed or not, change and turnover. Suspended stocks are left out of the average. Members are fetched once a day and quotes every minute; not an official API."
+msgid "龙头依次比连板、封没封住、涨幅、成交额。平均涨幅不算停牌。涨跌家数按此刻快照数，跟热门板块的上游统计可能差几家。归属每天取一次，行情每分钟刷新；不是官方 API。"
+msgstr "The leader is picked by streak, then sealed or not, change and turnover. Suspended stocks are left out of the average. Advancers and decliners are counted from the current snapshot and may differ by a few from the upstream counts in Hot sectors. Members are fetched once a day and quotes every minute; not an official API."
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "龙头分"

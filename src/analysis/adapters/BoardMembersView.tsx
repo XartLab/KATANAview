@@ -42,7 +42,8 @@ const NAME_WIDTH = 132
 /** 表的行：连板列与名称后面的小标由几列合出来。 */
 const shownRow = ({ row, limitUp, streak, suspended }: Member): TableRow => ({
   ...row,
-  boards: limitUp && streak === null ? SEALED : streak,
+  // 没封住的连板留空（格子写淡的「—」），只有在板上的才出徽标。
+  boards: limitUp && streak === null ? SEALED : streak === 0 ? null : streak,
   tag: suspended ? 'suspended' : row.leader === true ? 'leader' : '',
 })
 
@@ -199,7 +200,7 @@ function Breadth({ summary }: { summary: CnBoardSummary<Member> }) {
         label={t`涨停`}
         value={limitUp ?? '—'}
         segments={segments}
-        classes={{ root: 'kc-bm-breadth', head: 'kc-bm-breadth-head', value: limitUp ? 'is-up' : '' }}
+        classes={{ root: 'kc-bm-breadth', head: 'kc-bm-breadth-head', value: limitUp ? 'is-up' : 'is-muted' }}
       />
     </EmphasisProvider>
   )
@@ -217,20 +218,22 @@ function Leader({ summary, onPick }: { summary: CnBoardSummary<Member>; onPick: 
     )
   const { member, by } = leader
   const labels = cnLabelsFor(i18n.locale)
-  // 赢在哪一项。话要短：约 330px 的窄格里它跟名字、连板、涨跌幅排在一行。
+  // 赢在哪一项，写成直接读得懂的短语；窄格放不下时只留「龙头」，悬停写全（kc-bm-why，board-members.css）。
   const why = {
-    only: t`唯一在涨`,
-    streak: member.streak === 1 || member.streak === null ? t`唯一封板` : t`连板最高`,
-    limitUp: t`同高比封板`,
-    changePercent: member.limitUp ? t`同高比涨幅` : t`涨幅最大`,
-    amount: t`并列比成交额`,
-    symbol: t`全并列，按代码`,
+    only: t`只有它在涨`,
+    streak: member.streak === 1 || member.streak === null ? t`只有它封板` : t`连板最高`,
+    limitUp: t`连板相同，比封板`,
+    changePercent: member.limitUp ? t`连板相同，比涨幅` : t`涨幅最大`,
+    amount: t`连板、涨幅都相同，比成交额`,
+    symbol: t`全都相同，按代码`,
   }[by]
+  const lead = t`龙头`
   const [code, venue] = member.symbol.split('.')
   return (
     <div className="kc-bm-leader">
-      <span className="kc-bm-label">
-        {t`龙头`} · {why}
+      <span className="kc-bm-label" title={`${lead} · ${why}`}>
+        {lead}
+        <span className="kc-bm-why"> · {why}</span>
       </span>
       <button type="button" className="kc-bm-leader-stock" onClick={() => onPick(member.symbol)}>
         <span aria-hidden="true" className="kc-an-symbol-mark">

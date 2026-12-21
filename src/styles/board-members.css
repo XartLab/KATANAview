@@ -104,6 +104,9 @@
 .kc-bm-breadth-head .is-up {
   color: var(--pnl-up);
 }
+.kc-bm-breadth-head .is-muted {
+  color: var(--ink-300);
+}
 .kc-bm-leader {
   display: flex;
   align-items: center;
@@ -157,7 +160,8 @@
 
 /* 窄格：名称后面的小标收掉，名字不被挤成省略号；谁是龙头上面写着，停牌的涨跌幅是「—」。 */
 @container (max-width: 420px) {
-  .kc-bm .kc-an-symbol .kc-an-badge {
+  .kc-bm .kc-an-symbol .kc-an-badge,
+  .kc-bm-why {
     display: none;
   }
 }
