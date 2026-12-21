@@ -297,7 +297,9 @@ export function createAshareUniverse(): AshareUniverse {
    * 同一屏上热门板块的家数跟成分读数对得上（#2692 评审：原来一边按日线、一边按此刻行情，差几家）。
    */
   function boardRows(type: CnBoardType, date: string, now?: number): DatasetRow[] {
-    const rows = baseBoardRows(type, date)
+    // 概念与行业同名时（模拟市场里有），联动写代码，同真实源（em-board-members.ts 的 withSectorKeys）。
+    const other = new Set(baseBoardRows(type === 'concept' ? 'industry' : 'concept', date).map((row) => row.name))
+    const rows = baseBoardRows(type, date).map((row) => (other.has(row.name) ? { ...row, sectorKey: row.code } : row))
     if (now === undefined) return rows
     return rows.map((row) => ({ ...row, ...boardCounts(type, row, now) }))
   }
@@ -321,6 +323,7 @@ export function createAshareUniverse(): AshareUniverse {
         leader: board.leaderName,
         leaderSymbol: board.leaderSymbol,
         leaderChangePercent: round2(board.leaderChange * 100),
+        sectorKey: board.name,
       }))
     })
   }

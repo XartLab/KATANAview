@@ -121,7 +121,7 @@ import {
 } from './global-quotes.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
-import { createEmBoardMembers } from './em-board-members.ts'
+import { createEmBoardMembers, withSectorKeys } from './em-board-members.ts'
 import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
@@ -747,7 +747,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_BOARDS.id) {
       const parsed = CN_BOARDS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => boards.boards(parsed.data.type, signal))
+      const table = await withReason(() => boards.boards(parsed.data.type, signal))
+      return withSectorKeys(table, await membership.load())
     }
     if (dataset === CN_FUND_FLOW.id) {
       const parsed = CN_FUND_FLOW.params.safeParse(params)

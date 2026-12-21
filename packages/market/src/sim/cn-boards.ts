@@ -72,6 +72,7 @@ export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
       ...simBoardCounts(board.code),
       leader: leader?.name ?? LEADERS[index % LEADERS.length],
       leaderChangePercent: 10,
+      sectorKey: board.name,
     }
   })
   rows.sort((a, b) => b.changePercent - a.changePercent)

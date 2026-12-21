@@ -112,6 +112,8 @@ function toBoardRow(item: Record<string, unknown>): DatasetRow {
     falling: num(item.f105),
     leader: typeof item.f128 === 'string' && item.f128 !== '' && item.f128 !== '-' ? item.f128 : null,
     leaderChangePercent: num(item.f136),
+    // 同名板块的代码由 index.ts 按板块归属换上（em-board-members.ts 的 withSectorKeys）。
+    sectorKey: text(item.f14),
   }
 }
 

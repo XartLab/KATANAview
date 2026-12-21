@@ -607,7 +607,8 @@ function boards(): AnalysisDefinition {
         id: 'table',
         component: 'Table',
         rows: query('cn.boards', { type: { '@path': '/params/type' } }),
-        link: 'name',
+        // 联动写 sectorKey：一般是名字，同名的板块是代码（#2692）。
+        link: 'sectorKey',
         linkAs: 'sector',
         sortBy: 'changePercent',
         descending: true,
@@ -1586,7 +1587,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
     {
       id: 'list',
       component: 'Table',
-      link: 'name',
+      link: 'sectorKey',
       linkAs: 'sector',
       rows: query('cn.boards', { type: { '@path': '/params/type' } }),
       limit: BOARD_ROWS.boards,
@@ -1611,8 +1612,8 @@ const boardMap = (title: string, type: 'industry' | 'concept'): AnalysisDefiniti
       component: 'Treemap',
       rows: query('cn.boards', { type }),
       nameField: 'name',
-      // 点一格换联动组的板块，同组的「板块成分」跟着换（#2692）。
-      link: 'name',
+      // 点一格换联动组的板块，同组的「板块成分」跟着换（#2692）；同名的板块写代码（sectorKey）。
+      link: 'sectorKey',
       linkAs: 'sector',
       sizes: [
         { label: t`市值`, field: 'marketCap' },

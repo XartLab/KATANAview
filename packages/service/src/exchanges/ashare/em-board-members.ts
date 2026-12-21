@@ -44,6 +44,20 @@ export function findEmBoard(boards: readonly EmBoard[], input: string): { board:
   return industry ? { board: industry } : null
 }
 
+/**
+ * 板块行情的 sectorKey：名字在东方财富的板块里不止一个时换成代码（点行业「跨境电商」联动过来的是 BK1547，不是同名概念 BK1115），
+ * 别的照旧写名字（涨停梯队这些工具按名字筛）。归属还没取到时认不出同名，照旧写名字。
+ */
+export function withSectorKeys(table: DatasetTable, membership: Membership | null): DatasetTable {
+  if (!membership) return table
+  const counts = new Map<string, number>()
+  for (const board of membership.boards) counts.set(board.name, (counts.get(board.name) ?? 0) + 1)
+  return {
+    ...table,
+    rows: table.rows.map((row) => ((counts.get(String(row.name)) ?? 0) > 1 ? { ...row, sectorKey: row.code } : row)),
+  }
+}
+
 export type EmBoardMembersOptions = {
   membership: Pick<ThemeMembership, 'load' | 'failure'>
   snapshot: () => Promise<MarketSnapshot>

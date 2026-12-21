@@ -47,6 +47,11 @@ export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
     /** 领涨股的名字（上游只给名字，没有代码）。 */
     field('leader', 'Leader', 'text', 'label'),
     field('leaderChangePercent', 'Leader change', 'number', 'percent', PERCENT),
+    /**
+     * 点这一行写进联动组的板块（#2692）：一般是名字（别的工具按名字筛）；上游有不止一个板块叫这个名字时（概念「跨境电商」BK1115 与行业 BK1547）是代码，
+     * 「板块成分」才认得出点的是哪一个。
+     */
+    field('sectorKey', 'Sector key', 'text', 'category'),
   ],
 }
 
