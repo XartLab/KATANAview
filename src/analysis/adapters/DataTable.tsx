@@ -27,7 +27,15 @@ import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import type { Problem } from '../../i18n/problem'
 import { formatValue, plainText, type Stale } from '../format'
-import { columnScale, ruleFor, shownColumns, type CellPick, type TableColumn, type TableRow } from '../table-rows'
+import {
+  columnScale,
+  ruleFor,
+  shownColumns,
+  type BadgeTone,
+  type CellPick,
+  type TableColumn,
+  type TableRow,
+} from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
 export type TableSection = {
@@ -65,6 +73,12 @@ export function columnPriorities(columns: readonly TableColumn[]): { priority: n
         ? { priority: 2, core: true }
         : { priority: rank.get(i)!, core: false },
   )
+}
+
+/** 名称后面的小标（column.tagKey）；没有是 null。 */
+function tagOf(column: TableColumn, row: TableRow): { text: string; tone: BadgeTone } | null {
+  const value = column.tagKey ? plainText(row[column.tagKey]) : ''
+  return value ? { text: column.map?.[value] ?? value, tone: column.tones?.[value] ?? 'neutral' } : null
 }
 
 /** 目录的列声明 → DataGrid 的列。数的写法仍是 formatValue（口径：加号、减号、紧凑写法不变），DataGrid 管对齐、等宽数字与行。 */
@@ -111,6 +125,7 @@ function gridColumns(
           // 代码带交易所后缀（603259.SH）时拆开：后缀当场所传，不然字母圆标会把后缀的字母（SH、SZ）当成品种的字母。
           const [code, venue] = plainText(item.row[column.codeKey ?? 'symbol']).split('.')
           if (!name) return '—'
+          const tag = tagOf(column, item.row)
           return (
             <span className="kc-an-symbol">
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
@@ -121,6 +136,7 @@ function gridColumns(
               <span className="kc-an-symbol-name" title={name}>
                 {name}
               </span>
+              {tag && <span className={`kc-an-badge is-${tag.tone}`}>{tag.text}</span>}
             </span>
           )
         },
@@ -313,9 +329,15 @@ export function columnWidths(
       for (const item of items) days = Math.max(days, text ? text(item).length : 0)
       return Math.ceil(Math.max(head, days * DAY_STRIP_STEP) + pad)
     }
-    // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管。
-    if (column.item === 'symbol')
-      return Math.min(column.maxWidth ?? TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
+    // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管；带小标的行再加小标的字、12px 内距与 6px 间隔。
+    if (column.item === 'symbol') {
+      const tagged = (item: Item) => {
+        const tag = tagOf(column, item.row)
+        return tag && text ? measure(text(item)) + measure(tag.text, true) + 18 : 0
+      }
+      const widest = column.tagKey ? items.reduce((max, item) => Math.max(max, tagged(item)), cells) : cells
+      return Math.min(column.maxWidth ?? TEXT_CAP, Math.ceil(Math.max(head, widest + 24) + pad))
+    }
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
     // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
     if (column.item === 'seats') {
@@ -359,6 +381,7 @@ export function DataTable({
   cn = false,
   containerWidth,
   stretch = true,
+  fill = false,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -384,6 +407,8 @@ export function DataTable({
   containerWidth?: number
   /** 放得下时把多出来的宽按比例分给各列（默认）；false 时各列按内容宽、靠左排，余下的留白（列少的表不被拉满整宽）。 */
   stretch?: boolean
+  /** 占满父层的高、在表里滚（表头一直在，几千行也只画看得见的）；默认按行数撑开、外面滚。只有一节时用。 */
+  fill?: boolean
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
@@ -457,7 +482,7 @@ export function DataTable({
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
-      <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
+      <div ref={wrap} className={`kc-an-table-wrap${fill ? ' is-fill' : ''} ${className ?? ''}`}>
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
         {incomplete && <p className="kc-an-table-partial">{incomplete}</p>}
         {(visible.length === 0 || empty0) && (
@@ -497,9 +522,9 @@ export function DataTable({
                   label={t`表格`}
                   presorted
                   stretch={stretch}
-                  fit
+                  fit={!fill}
                   density={density}
-                  maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
+                  maxHeight={fill ? undefined : Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                   collapseColumns={collapseColumns}
                   containerWidth={containerWidth}

@@ -55,13 +55,18 @@ export function cnItemColumn<R extends Item>(
       type: 'custom',
       text: (item) => {
         const streak = streakOf(read(item))
-        return streak === null ? plainText(read(item)) : streakText(streak, labels.streak)
+        const text = plainText(read(item))
+        if (streak !== null) return streakText(streak, labels.streak)
+        return isLimitStatus(text) ? labels.limitStatus.status[text] : text
       },
       sort: (item) => streakSortKey(streakOf(read(item))),
       cell: (item) => {
         const streak = streakOf(read(item))
         const text = plainText(read(item))
         if (streak !== null) return linked(<StreakBadge streak={streak} labels={labels.streak} />, text)
+        // 封住了但不知道几板的写涨停状态（封板）；没封住是 0，写淡字。
+        if (isLimitStatus(text)) return <LimitStatus status={text} labels={labels.limitStatus} />
+        if (text === '0') return <span className="kc-an-cell-muted">0</span>
         return text || '—'
       },
     }

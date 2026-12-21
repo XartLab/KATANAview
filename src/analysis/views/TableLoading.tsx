@@ -27,7 +27,9 @@ export function TableLoading({
   children: ReactNode
 }) {
   const { t } = useLingui()
-  const entries = useSyncExternalStore(fetching ? fetching.subscribe : none, () => fetching?.list() ?? noEntries)
+  const list = () => fetching?.list() ?? noEntries
+  // 第三个参数给服务端渲染（单测用 react-dom/server 画整个件）：取同一份。
+  const entries = useSyncExternalStore(fetching ? fetching.subscribe : none, list, list)
   const current = entries[0]
   return (
     <Loading

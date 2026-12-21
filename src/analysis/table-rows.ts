@@ -51,6 +51,8 @@ export type TableColumn = {
   nameKey?: string
   /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
   codeKey?: string
+  /** symbol 列：名称后面的小标（如「龙头」「停牌」）取这一行的哪个字段；字与颜色照 map、tones，空的不画。只给内置工具用，目录的 schema 不收。 */
+  tagKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
   /** 有行、但这一列每一行都没有数时，整列不出（换一个数据源就可能有数的列，如情绪周期的「大盘」）；不给就照出、写「—」。 */
