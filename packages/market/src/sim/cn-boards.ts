@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { simPoolRows } from './cn-pool-rows'
+import { SIM_BOARDS, simBoardCounts } from './cn-board-members'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { isTradingDay } from '../rules'
 import { CN_BOARDS, CN_BREADTH, type CnBoardType } from '../wire/cn/boards'
@@ -10,7 +11,7 @@ import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的板块行情与涨跌分布（#629）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/boards.ts），前端的 A 股看板与浏览器测试拿它当夹具：
-// 概念、行业各三个模拟板块，涨跌幅随交易日变（同一天取两次逐项相等），领涨股是模拟 A 股的名字；涨跌分布是一个固定形状的整个市场（4760 只）。
+// 概念七个、行业三个模拟板块，涨跌幅随交易日变（同一天取两次逐项相等），领涨股是模拟 A 股的名字；涨跌分布是一个固定形状的整个市场（4760 只）。
 // 涨跌分布只算一次、所有数从它派生（#2204）：涨停、跌停两档取模拟涨停池、跌停池的只数（cn-pool-rows.ts，也就是状态条里涨停池的只数），
 // 上涨、平盘、下跌家数就是分布各档加起来，所以十一档合计等于三个家数合计、柱里的涨停跌停等于池子里的。真实源这两处是两个上游（三个综指的成分家数、
 // 涨跌分布接口），口径本来就不同，界面上写了（市场宽度底部的说明）；模拟源给的是一个自洽的市场，口径差由真实源的测试管。模拟快照（cn.snapshot）只有几只
@@ -34,21 +35,19 @@ export const simCnBoardSpecs = (): DatasetSpec[] =>
 
 export const isSimCnBoards = (dataset: string): boolean => DEFINITIONS.some((definition) => definition.id === dataset)
 
-// 行业板块名与模拟涨停池里的「行业」列用同一批名字（机器人、半导体），点板块筛涨停梯队才对得上。
-/* oxlint-disable katana-i18n/no-cjk-literal -- 板块、行业、题材名是行情数据（模拟源写中文名，同模拟品种名），不是界面文案 */
-const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: number }[]> = {
-  concept: [
-    { code: 'BK9001', name: '模拟概念 A', base: 1.5 },
-    { code: 'BK9002', name: '模拟概念 B', base: -0.6 },
-    { code: 'BK9003', name: '模拟概念 C', base: 0.4 },
-  ],
-  industry: [
-    { code: 'BK9101', name: '机器人', base: 0.9 },
-    { code: 'BK9102', name: '半导体', base: -1.1 },
-    { code: 'BK9103', name: '模拟行业 C', base: 2.3 },
-  ],
+/** 各板块那天涨跌幅的中心（%）；代码、名字与成分在 cn-board-members.ts 的 SIM_BOARDS。 */
+const BASE: Readonly<Record<string, number>> = {
+  BK9001: 1.5,
+  BK9002: -0.6,
+  BK9003: 0.4,
+  BK9004: -0.2,
+  BK9005: 3.1,
+  BK9006: -4.4,
+  BK9007: 0.1,
+  BK9101: 0.9,
+  BK9102: -1.1,
+  BK9103: 2.3,
 }
-/* oxlint-enable katana-i18n/no-cjk-literal */
 
 // 领涨股用涨停池里的那几只模拟 A 股（cn-pools.ts），不用加密永续的模拟品种。
 const LEADERS = ['605990', '689990', '309790']
@@ -58,8 +57,8 @@ const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument
 export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
   // 交易日序号的余数让排名每天转一下，同一天不变。
   const shift = Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3
-  const rows = BOARDS[type].map((board, index) => {
-    const changePercent = Math.round((board.base + ((index + shift) % 3) - 1) * 100) / 100
+  const rows = SIM_BOARDS.filter((board) => board.type === type).map((board, index) => {
+    const changePercent = Math.round((BASE[board.code]! + ((index + shift) % 3) - 1) * 100) / 100
     const leader = byCode(LEADERS[index % LEADERS.length])
     return {
       rank: 0,
@@ -70,8 +69,7 @@ export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
       changePercent,
       marketCap: 1e12 * (index + 1),
       turnoverRate: 2.5,
-      rising: 20 + index * 5,
-      falling: 10 + index,
+      ...simBoardCounts(board.code),
       leader: leader?.name ?? LEADERS[index % LEADERS.length],
       leaderChangePercent: 10,
     }

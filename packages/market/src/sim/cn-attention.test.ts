@@ -29,12 +29,12 @@ describe('模拟资金流向、人气榜与财经快讯（#2204）', () => {
     expect(isSimCnAttention('cn.breadth')).toBe(false)
   })
 
-  it('板块资金流向：行业与概念各三个，列和标准定义一一对上，净流入从多到少、rank 从 1 起；板块名字、涨跌幅跟板块排行一致', async () => {
+  it('板块资金流向：列和标准定义一一对上，净流入从多到少、rank 从 1 起；板块名字、涨跌幅跟板块排行一致', async () => {
     for (const type of ['industry', 'concept']) {
       const flow = await querySimCnAttention(clock, 'cn.fundFlow', { type })
       expect(await querySimCnAttention(clock, 'cn.fundFlow', { type })).toEqual(flow)
-      expect(flow.rows).toHaveLength(3)
-      expect(flow.rows.map((row) => row.rank)).toEqual([1, 2, 3])
+      expect(flow.rows.length).toBeGreaterThan(2)
+      expect(flow.rows.map((row) => row.rank)).toEqual(flow.rows.map((_, index) => index + 1))
       const nets = flow.rows.map((row) => row.netInflow as number)
       expect([...nets].sort((a, b) => b - a)).toEqual(nets)
       for (const row of flow.rows) {

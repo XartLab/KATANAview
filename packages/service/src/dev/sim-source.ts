@@ -277,7 +277,7 @@ export function simAdapter({
                   : isSimCnPremarket(dataset)
                     ? querySimCnPremarket(clock, dataset, params)
                     : isSimCnHistory(dataset)
-                      ? querySimCnHistory(clock, dataset, params)
+                      ? querySimCnHistory(clock, dataset, params, source)
                       : isSimCnAttention(dataset)
                         ? querySimCnAttention(clock, dataset, params, source)
                         : isSimCnIntraday(dataset)

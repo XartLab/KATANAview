@@ -46,6 +46,25 @@ describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
     }
   })
 
+  it('热门板块里的每个板块都点得开，上涨家数跟点开的成分对得上；名单类的有几千只', async () => {
+    for (const type of ['concept', 'industry'] as const) {
+      // now 是 12-18 收盘后，板块行情取同一天的。
+      const boards = universe.boardRows(type, '2026-12-18')
+      for (const board of boards.slice(0, 5)) {
+        const members = universe.boardMemberRows(String(board.code), now)
+        // 概念与行业同名时按名字认的是概念（同真实源），按代码才认得到行业。
+        if (type === 'concept') expect(universe.boardMemberRows(String(board.name), now)).toEqual(members)
+        // 板块行情按日线的涨跌算，成分按两位小数的涨跌幅算：差的只是四舍五入到 0.00% 的那几只。
+        const up = members.filter((row) => Number(row.changePercent) > 0).length
+        const zero = members.filter((row) => row.changePercent === 0).length
+        expect(Number(board.rising)).toBeGreaterThanOrEqual(up)
+        expect(Number(board.rising)).toBeLessThanOrEqual(up + zero)
+      }
+    }
+    expect(universe.boardMemberRows('融资融券', now).length).toBeGreaterThan(3000)
+    expect(() => universe.boardMemberRows('nope', now)).toThrow('没有板块')
+  })
+
   it('目录里有五千只，模拟行情原来那几只也在、用同一个代码', () => {
     const refs = universe.instruments().map((item) => item.ref)
     expect(refs).toHaveLength(5000)

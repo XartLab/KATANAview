@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  simAshareBoardMembers,
   simAshareBoards,
   simAshareBreadth,
   simAshareHistory,
   simAshareListing,
   simAshareMinutes,
   simAshareUniverseDay,
+  type AshareBoardRow,
   type AshareListing,
   type AshareUniverseRow,
 } from '@katanaview/data-engine'
+import { cnBoardLeader, cnBoardMember, compareCnMembers } from '@katanaview/market/cn-board-members'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { withResample } from '@katanaview/market/resample-feed'
 import { flagsOf, isTradingDay } from '@katanaview/market/rules'
@@ -24,6 +27,8 @@ import type { ServedFeed } from '@katanaview/market/wire/source'
 
 /** 模拟市场从这一天起有数（之前没有 K 线）。 */
 export const UNIVERSE_ORIGIN = '2025-01-02'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 板块名是行情数据，不是界面文案
+const MARGIN = { code: 'BK1900', name: '融资融券' }
 const DAY = 86_400_000
 const MINUTE = 60_000
 /** 实时那一根与行情多久重算一次：模拟的分钟线一分钟才变一次，3 秒够跟上。 */
@@ -288,8 +293,11 @@ export function createAshareUniverse(): AshareUniverse {
   }
 
   function boardRows(type: CnBoardType, date: string): DatasetRow[] {
-    return boardCache.get(`${type}|${date}`, () =>
-      simAshareBoards(datesUntil(date), type).map((board, index) => ({
+    return boardCache.get(`${type}|${date}`, () => {
+      const boards = simAshareBoards(datesUntil(date), type)
+      const rows = type === 'concept' ? [...boards, marginBoard(date)] : boards
+      rows.sort((a, b) => b.change - a.change)
+      return rows.map((board, index) => ({
         rank: index + 1,
         code: board.code,
         name: board.name,
@@ -303,8 +311,99 @@ export function createAshareUniverse(): AshareUniverse {
         leader: board.leaderName,
         leaderSymbol: board.leaderSymbol,
         leaderChangePercent: round2(board.leaderChange * 100),
-      })),
+      }))
+    })
+  }
+
+  /** 名单类的板块（真实的「热门板块」里有几十个，成分几百到几千只）：Rust 的模拟市场只有题材与行业，这里补一个，取三分之二的票。 */
+  const inMargin = (_: unknown, index: number) => index % 3 !== 0
+  function marginBoard(date: string): AshareBoardRow {
+    const rows = day(date).filter(inMargin)
+    const items = list().filter(inMargin)
+    const sum = (of: (row: AshareUniverseRow, index: number) => number) =>
+      rows.reduce((total, row, index) => total + of(row, index), 0)
+    const best = rows.reduce((top, row, index) => (row.change > rows[top]!.change ? index : top), 0)
+    return {
+      ...MARGIN,
+      change: sum((row) => row.change) / rows.length,
+      rising: rows.filter((row) => row.change > 0).length,
+      falling: rows.filter((row) => row.change < 0).length,
+      leaderSymbol: items[best]!.symbol,
+      leaderName: items[best]!.name,
+      leaderChange: rows[best]!.change,
+      amount: sum((row) => row.amount),
+      floatCap: Math.round(sum((row, index) => items[index]!.floatShares * row.close)),
+      turnover: sum((row) => row.volume) / sum((_, index) => items[index]!.floatShares),
+      netInflow: 0,
+      limitUps: rows.filter((row) => row.status === 'limit_up').length,
+    }
+  }
+
+  /** 板块成分（#2692）：归属跟 cn.boards 同一份，行情跟快照同一刻，状态与龙头跟真实源同一套函数。 */
+  function boardMemberRows(input: string, now: number): DatasetRow[] {
+    const date = sessionDay(now)
+    const kinds = ['concept', 'industry'] as const
+    const found = kinds.flatMap((kind) =>
+      boardRows(kind, date).flatMap((row) => (row.code === input || row.name === input ? [{ kind, row }] : [])),
+    )[0]
+    if (!found) throw new WireError('invalid_request', `模拟行情没有板块 ${input}`)
+    const name = String(found.row.name)
+    // 行业板块按第二级分（同 Rust 的 boards，目录里的 industry 就是第二级名）；概念问 Rust 的成分（同名时 Rust 先认概念，所以行业不问它）。
+    const symbols =
+      found.row.code === MARGIN.code
+        ? list()
+            .filter(inMargin)
+            .map((item) => item.symbol)
+        : found.kind === 'industry'
+          ? list()
+              .filter((item) => item.industry === name)
+              .map((item) => item.symbol)
+          : simAshareBoardMembers(datesUntil(date), name).map((row) => row.symbol)
+    const today = day(date)
+    const pool = new Map<string, number>()
+    const quotes = new Map(
+      symbols.map((symbol) => {
+        const index = indexOf(symbol)!
+        const row = today[index]!
+        const item = list()[index]!
+        const live = quote(symbol, now)!
+        if (live.last >= row.limitUp) pool.set(symbol, row.prevUpStreak + 1)
+        const floatMarketCap = Math.round(item.floatShares * live.last)
+        const volume = live.last > 0 ? live.quoteVolume / live.last : 0
+        return [
+          symbol,
+          {
+            symbol,
+            name: item.name,
+            last: live.last,
+            changePercent: live.changePercent,
+            amount: live.quoteVolume,
+            volume,
+            limitPrice: row.limitUp,
+            turnoverRate: round2((volume / item.floatShares) * 100),
+            volumeRatio: null,
+            floatMarketCap,
+            marketCap: Math.round(floatMarketCap * 1.4),
+          },
+        ] as const
+      }),
     )
+    const open = now >= beijing(date, '09:30')
+    const members = [...quotes.values()].map((item) => cnBoardMember(item, pool, open)).sort(compareCnMembers)
+    const leader = cnBoardLeader(members)?.member.symbol
+    return members.map((member, index) => {
+      const { volume: _, limitPrice: __, ...shown } = quotes.get(member.symbol)!
+      return {
+        ...shown,
+        ...member,
+        rank: index + 1,
+        leader: member.symbol === leader,
+        boardCode: String(found.row.code),
+        boardName: name,
+        boardKind: found.kind,
+        membershipDate: date,
+      }
+    })
   }
 
   function breadthRow(date: string): DatasetRow {
@@ -444,6 +543,7 @@ export function createAshareUniverse(): AshareUniverse {
     poolRows,
     snapshotRows,
     boardRows,
+    boardMemberRows,
     breadthRow,
     changeEvents,
     intradayRows,
