@@ -228,7 +228,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | 竞价异动（盘前） | 当日竞价强势榜，带竞价涨幅和概念标签，附当日 / 次日真实收益对照 | 部分 | 分析工具「竞价」（`cn-auction`，`cn.auction`）：明细榜、竞价涨幅、竞价金额；没有概念标签与当日 / 次日收益对照（#1823 待定）。数据是本机服务竞价时段存的快照，竞价时段的上游**未验证** | [#2166] | `docs/features.md:157, 161`；`custom/abnormal/extension.tsx`；`screenshots/异动监控.png` |
+| A01 | 竞价异动（盘前） | 当日竞价强势榜，带竞价涨幅和概念标签，附当日 / 次日真实收益对照 | 有 | 内置工具「竞价」（`cn-auction`，`cn.auction`，#2666）：竞价榜带题材、层级、竞价涨幅与金额、09:15–09:25 走势台阶（点开看大图）、开盘→收盘（TSP 的 day0_oc）、全天（day0_pct）、次日（d1_pct，没到写原因）；上面是风向标（我们自己的口径：竞价涨幅 ≥3% 里按竞价金额前 10，TSP 的名单是专有接口）开盘买入收红的占比与均值、次日、最好最差。算法与金样例在 `packages/market/src/cn-auction.ts`（Python 参考实现照 TSP 2fcd397 `auction_benchmark.py` 的口径跑出）。跟 TSP 不同：次日用「次日收盘 ÷ 次日的昨收」（除权日不把分红算成跌），竞价封涨停买不进的不算命中率分母。题材只有昨日涨停的票有（上一交易日的涨停原因），不是全市场的概念标签；竞价时段腾讯给的是不是竞价撮合数**未验证**（开发时在盘外） | [#2166]、[#2666] | `docs/features.md:157, 161`；`custom/abnormal/extension.tsx`；`custom/abnormal/Page.tsx`；`backend/app/services/auction_benchmark.py`（读自 2fcd397）；`screenshots/异动监控.png` |
 | A02 | 追高风险标记 | 高开 ≥5% 的竞价股标「追高风险」（来自 TSP 自己 60 日回测） | 没有 | 没有：不内置这个结论标签（它是 TSP 自己 60 日回测得出的结论）。口径做成可改的规则、标「规则评分 · 未历史校准」，由 M4 规则包（#2370）出；竞价异动的分类规则同属它（#1823） | [#2370] | `docs/features.md:157` |
 | A03 | 盘中异动 | 涨停 / 炸板 / 翘板 / 跌停 / 新高 / 新低 / 放量等当日信号聚合，按信号优先级和涨跌幅排序 | 部分 | 内置工具「盘中异动」：`cn.changes` 的 22 类盘口异动做成时间流，新的在上面，按「涨跌停、拉升与新高、跳水与新低、大单」筛，点一行联动；另有「涨速」「跌速」「回封」「炸板回落」「大单异动」几个按类取的工具，A 股盯盘看板里排在一起。本机服务另有异动事件源（涨停、炸板、回封、快速拉升、板块异动，30 秒一轮、盘中才取）写进收件箱，按注意力路由定渠道（#2236，`docs/user/ashare-watch.md`）。TSP 的信号优先级排序与多信号聚合没有搬 | [#448] | `docs/features.md:158`；`custom/abnormal/extension.tsx` |
 | A04 | 偏移异动（多日累计） | 交易所异动偏离值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，10 日 +100% / −50%，30 日 +200% / −70%；按接近度分已触发、边缘、观察 | 没有 | 同 A03；数据在（全市场日线存档 260 个交易日，`cn.periodRank` 有 5、10、30 日涨幅），但「偏离值」的算法与多日累计的接近度分档没做；阈值跟品种的交易规则走（决策记录 0019），不写死在面板里 | [#2169] | `docs/features.md:159`；`custom/abnormal/extension.tsx` |
@@ -308,7 +308,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | R05 | 定时复盘 | 每日定时自动生成并归档 | 部分 | 无人值守任务（`packages/service/src/tasks/`，#1980）：cron（带时区）、收盘后、回补完成后触发，cron 任务可勾「只在 A 股交易日跑」，新建任务有「盘前早报（08:30）」「收盘后复盘（15:30）」两个预设（#2165）；「收盘后」触发是 A 股交易日 15:05 上海，休市日不跑（沪深休市日历到 2027 年，2027 年按国办发明电〔2026〕10号预排、待交易所公告核对，#2791；2028 年起只排除周末）；错过的按任务策略补一次或跳过；工具要页面开着才执行，页面没开时停在等工具；报告归档在收件箱，写完可按任务设置推到通知渠道（见 R06） | [#2165] | `custom/review/extension.tsx`；`操作说明书.md:776-781` |
 | R06 | 复盘推送 | 复盘完成后推送到飞书、企业微信 | 部分 | 无人值守任务每个任务设「完成后推送」：关或自动推到勾的推送渠道（「设置 › 推送渠道」里配的，#2774，`packages/service/src/tasks/report-push.ts`），报告先进收件箱再推，经通知路由发（静默期不推、渠道隔离、超时 5 秒重试 2 次、飞书与钉钉加签照渠道设置）；飞书发卡片（标题写任务名与 A 股交易日，注脚是来源与「AI 生成，仅供参考，不构成投资建议」），企业微信、钉钉发 Markdown，Slack 发 mrkdwn，Discord、Telegram 发纯文本，通用 JSON 发带版本号的信封，超长按渠道上限截并写明「全文见 KATANAview」（`tasks/report-message.ts`）；每个渠道的结果记在那次运行上，运行详情能看、能对一份报告手动再推，任务表单里能预览消息、拿上一份报告测试发送。真实飞书、企业微信、钉钉、Slack 投递未验证，只对本机假收件端跑过；钉钉请求体 20000 字节的上限没核对到官方出处 | [#2774] | `custom/review/extension.tsx`；`screenshots/推送飞书-自动复盘.png`；`backend/app/jobs/daily_pipeline.py:1097-1300`（读自 ef7a9c9） |
 | R07 | 龙虎榜卡片 | 当期净买、机构、游资 Top5；展开看席位明细，可排序；跟复盘日联动 | 部分 | 内置工具「龙虎榜」（日榜按净买入排：买卖额、净买占成交、换手、上榜原因，能选交易日）与「龙虎榜席位」（联动品种的买入前五、卖出前五）；没有机构、游资 Top5 的汇总卡，席位不标游资 | [#448] | `custom/review/extension.tsx`；`docs/features.md:179` |
-| R08 | 盘前风向标对照 | 复盘里注入竞价对照 | 部分 | 竞价数据集已有（见 A01）；复盘里注入竞价对照没做 | [#2166] | `docs/features.md:179` |
+| R08 | 盘前风向标对照 | 复盘里注入竞价对照 | 有 | 复盘总结格（`cn-recap`）顶上一张竞价对照卡：那天风向标开盘买入收红的占比、开盘到收盘均值（旁边写全部竞价票当参照）、次日，每个数点开看是哪几只（`src/panels/analysis/AuctionRecapStrip.tsx`）；「让 Agent 写」复盘时请求里带同一份数与来源、行情时刻、拿到时刻，稿里可引新数据集 `cn.auctionRecap`（风向标与参照两组）与 `cn.auction`（`src/panels/analysis/auction-context.ts`，照 TSP 2fcd397 `market_recap.py` 340–380 行注入 `build_recap_context` 的做法；取不到写原因，不悄悄给空）。「竞价」工具上面是同一张卡 | [#2666] | `docs/features.md:179`；`backend/app/services/market_recap.py`、`auction_benchmark.py`（读自 2fcd397） |
 
 ## 14. AI 对话助手
 
@@ -437,6 +437,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2164]: https://github.com/XartLab/KATANAview/issues/2164
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
+[#2666]: https://github.com/XartLab/KATANAview/issues/2666
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
 [#2746]: https://github.com/XartLab/KATANAview/issues/2746
