@@ -502,33 +502,42 @@ test('ashare-tools-new-high', async ({ page }) => {
 })
 
 test('ashare-tools-board-members', async ({ page }) => {
-  // 新浪板块表里点一行，同一联动组里的「板块成分」换成那个板块的票；没点之前是空表与提示。
-  await open(page, 'cn-sina-boards', {
+  // 热门板块（东方财富）里点一行，同一联动组里的「板块成分」换成那个板块：顶上读数写只数、涨停数与龙头，下面成分按涨跌幅排（#2692）。
+  await open(page, 'cn-hot-boards', {
     width: 760,
-    height: 380,
+    height: 420,
     group: 'A',
     peer: { settings: { tool: 'cn-board-members' } },
     sync: { sector: true },
   })
   const boards = page.locator('#pane')
   const members = page.locator('#pane2')
+  const head = members.locator('.kc-bm-head')
   await expect(dataRows(boards).first()).toBeVisible()
-  await expect(members.getByText('先在「新浪板块」里点一个板块')).toBeVisible()
-  const first = await simRows('cn.boardMembers', { board: '机器人' })
-  await dataRows(boards).filter({ hasText: '机器人' }).click()
-  // 不从夹具来的：点了板块，成分表有票（夹具空了也会红）。
-  await expect(dataRows(members).first()).toBeVisible()
-  await expect(dataRows(members)).toHaveCount(first.length)
-  expect((await dataRows(members).locator('.kc-an-symbol-name').allTextContents()).map((text) => text.trim())).toEqual(
-    first.map((row) => String(row.name)),
-  )
-  // 换另一个板块：成分换成另一半票。
-  const second = await simRows('cn.boardMembers', { board: '半导体' })
-  await dataRows(boards).filter({ hasText: '半导体' }).click()
-  await expect(dataRows(members)).toHaveCount(second.length)
-  expect((await dataRows(members).locator('.kc-an-symbol-name').allTextContents()).map((text) => text.trim())).toEqual(
-    second.map((row) => String(row.name)),
-  )
+  await expect(members.getByText('还没选板块')).toBeVisible()
+
+  const first = await simRows('cn.boardMembers', { board: '模拟概念 A' })
+  await dataRows(boards).filter({ hasText: '模拟概念 A' }).click()
+  // 不从夹具来的：点了板块，读数与成分都有（夹具空了也会红）；读数的只数、涨停数、龙头跟成分对得上。
+  await expect(head).toContainText(`${first.length} 只`)
+  expect(first.length).toBeGreaterThan(20)
+  await expect(head.locator('.kc-bm-breadth-head')).toContainText(`涨停${first.filter((row) => row.limitUp).length}`)
+  const leader = first.find((row) => row.leader)!
+  await expect(head.locator('.kc-bm-leader-name')).toHaveText(String(leader.name))
+  await expect(dataRows(members).first().locator('.kc-an-symbol-name')).toHaveText(String(first[0]!.name))
+
+  // 几百只的名单类板块：读数照全部算，表在格子里滚到底能看到最后一只，不截断。
+  const wide = await simRows('cn.boardMembers', { board: '融资融券' })
+  await dataRows(boards).filter({ hasText: '融资融券' }).click()
+  await expect(head).toContainText(`${wide.length} 只`)
+  await members.locator('.kc-bm .k-grid-scroll').evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await expect(members.getByText(String(wide.at(-1)!.name), { exact: true })).toBeVisible()
+
+  // 全在跌的板块不标龙头；没有 A 股成分的板块写原因，不画空表。
+  await dataRows(boards).filter({ hasText: '全跌概念' }).click()
+  await expect(head).toContainText('没有上涨的票，不标龙头')
+  await dataRows(boards).filter({ hasText: /^B股/ }).click()
+  await expect(members.getByText(/都是 B 股，没有 A 股成分/)).toBeVisible()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
