@@ -78,7 +78,7 @@ export function createAverageWatch(options: {
   return {
     /** 每秒调一次：symbols 是现在要盯的品种。 */
     tick(symbols: ReadonlySet<string>) {
-      for (const symbol of [...states.keys()]) if (!symbols.has(symbol)) drop(symbol)
+      for (const symbol of states.keys()) if (!symbols.has(symbol)) drop(symbol)
       const minute = Math.floor((options.now() - SETTLE) / MINUTE) * MINUTE - MINUTE
       const day = Math.floor(minute / DAY)
       for (const symbol of symbols) {
@@ -118,10 +118,10 @@ export function createAverageWatch(options: {
     failed: (symbol: string) => states.get(symbol)?.failed === true,
     /** 等在飞的取数完（测试用）。 */
     async settled() {
-      await Promise.all([...states.values()].map((state) => state.running))
+      await Promise.all([...states.values()].flatMap((state) => state.running ?? []))
     },
     close() {
-      for (const symbol of [...states.keys()]) drop(symbol)
+      for (const symbol of states.keys()) drop(symbol)
     },
   }
 }
