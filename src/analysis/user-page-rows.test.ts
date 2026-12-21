@@ -27,7 +27,7 @@ describe('自建分析页的表格变换（金样例）', () => {
   })
 
   it('没勾成列的品种代码与名称照样留在行里（联动用），但不多出列', () => {
-    const base = { dataset: 'cn.snapshot', filters: [], columns: ['last'] }
+    const base = { name: '页', dataset: 'cn.snapshot', filters: [], columns: ['last'] }
     for (const definition of [
       { ...base, template: 'table' },
       { ...base, template: 'ranking', rankBy: 'last' },
