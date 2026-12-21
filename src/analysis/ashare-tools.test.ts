@@ -65,6 +65,7 @@ describe('A 股的内置工具', () => {
       'cn-futures-oi',
       'cn-announcements',
       'cn-reminders',
+      'cn-events',
       'cn-auction',
       'cn-sentiment-history',
       'cn-market-phase',
@@ -86,6 +87,7 @@ describe('A 股的内置工具', () => {
       'cn-financials',
       'cn-limit-desk',
       'cn-turnover-forecast',
+      'cn-key-news',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

@@ -68,6 +68,56 @@ test('research-ashare-scan', async ({ page }) => {
   ).toEqual([...picked].sort())
 })
 
+// 基础过滤（#2846，TSP S08）：同一天（2025-10-09）全市场扫描，结果表的连板数、量比、RSI14 有数，换手率看历史日是「—」并写原因；
+// 数值范围按新列过滤，命中数跟着变，「清空范围」回到全部。模拟 A 股那天的读数：004998 一字涨停（连板 1），
+// 量比 ≥ 1.5 的只有 689990（1.85）与 920999（2.74），其中 RSI14 ≤ 35 的只有 689990（34.68）。
+test('research-ashare-basic-filters', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1400, height: 800 })
+  await openPanel(page, {
+    kind: 'scriptScreener',
+    symbol: null,
+    width: 1360,
+    height: 760,
+    watchlists: [{ id: 'w-a', name: '来源', items: [], sort: null }],
+    settings: { list: 'w-a', script: 'example:limit-up', scope: 'all', asset: 'stock', asOf: '2025-10-09' },
+  })
+  await page.getByRole('button', { name: '扫描', exact: true }).click()
+  const table = page.getByRole('grid', { name: '扫描结果' })
+  const hits = table.getByRole('rowheader')
+  await expect(hits).toHaveCount(6, { timeout: 60_000 })
+  const headers = await table.getByRole('columnheader').allTextContents()
+  const column = (name: string) => headers.findIndex((text) => text.startsWith(name))
+  const cell = (symbol: string, name: string) =>
+    table
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: symbol }) })
+      .locator('[role=gridcell],[role=rowheader]')
+      .nth(column(name))
+  await expect(cell('004998.XSHE', '连板数')).toHaveText('1')
+  await expect(cell('689990.XSHG', '量比')).toHaveText('1.85')
+  await expect(cell('689990.XSHG', 'RSI14')).toHaveText('34.68')
+  await expect(cell('004998.XSHE', '5日涨幅')).toHaveText('+2.74%')
+  // 换手率只对全市场快照那一天：看历史交易日是「—」，悬停写原因。
+  await expect(cell('004998.XSHE', '换手率')).toHaveText('—')
+  await expect(cell('004998.XSHE', '换手率')).toHaveAttribute('title', /换手率只对那一天/)
+
+  const count = page.getByRole('status', { name: '范围过滤后的命中数' })
+  await page.getByRole('textbox', { name: '连板数 最小' }).fill('1')
+  await expect(hits).toHaveCount(1)
+  await expect(hits).toHaveText(['004998.XSHE'])
+  await expect(count).toHaveText('1 项范围，留下 1 / 6')
+  await page.getByRole('textbox', { name: '连板数 最小' }).fill('')
+  await page.getByRole('textbox', { name: '量比 最小' }).fill('1.5')
+  await expect(hits).toHaveCount(2)
+  await page.getByRole('textbox', { name: 'RSI14 最大' }).fill('35')
+  await expect(hits).toHaveText(['689990.XSHG'])
+  await expect(count).toHaveText('2 项范围，留下 1 / 6')
+  await page.getByRole('button', { name: '清空范围' }).click()
+  await expect(hits).toHaveCount(6)
+  await expect(page.getByRole('textbox', { name: '量比 最小' })).toHaveValue('')
+})
+
 /** 读数窗里「名字 数 小字」整个对上：返回数那一段文字。 */
 const metric = (page: Page, id: string) => page.locator(`#pane2 [data-metric="${id}"]`)
 

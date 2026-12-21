@@ -15,7 +15,7 @@ describe('视图按形状挂', () => {
   })
 
   it('按形状列出能画的组件', () => {
-    expect(viewsFor('event')).toEqual(['Table', 'Feed', 'Timeline', 'Calendar'])
+    expect(viewsFor('event')).toEqual(['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews'])
     expect(viewsFor('matrix')).toEqual(['Table', 'Plot'])
   })
 })

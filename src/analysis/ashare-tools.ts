@@ -38,6 +38,8 @@ import {
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnSealBook } from './seal-book-tool'
 import { cnMarketStatsTool, cnMarketTrendTool } from './market-trend-tools'
+import { cnEvents } from './cn-events-tool'
+import { cnKeyNews } from './key-news-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -2231,6 +2233,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnReminders,
   ),
   tool(
+    'cn-events',
+    () => t`A 股事件日历`,
+    () => t`限售解禁、新股申购与上市、分红送转、业绩预约、停复牌，按交易日排的两周；周视图与列表，自选置顶，点一行联动`,
+    cnEvents,
+  ),
+  tool(
     'cn-auction',
     () => t`竞价`,
     () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
@@ -2365,6 +2373,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`预测成交`,
     () => t`两市成交额按近几日分时节奏估全天，可悬停看任一分钟；附昨日涨停今日表现`,
     cnTurnoverForecast,
+  ),
+  tool(
+    'cn-key-news',
+    () => t`重点资讯`,
+    () =>
+      t`快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动`,
+    cnKeyNews,
   ),
 ]
 

@@ -132,3 +132,21 @@
 .kc-inbox-more {
   padding: var(--space-2) var(--inset-x);
 }
+
+/* 像买卖指令的措辞（#2793）：列表那一行的个数小标（琥珀色的查找图标 + 数，语义色 warning，不用涨跌红绿），正文顶上的计数定位条。 */
+.kc-inbox-advice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  color: var(--k-status-warn-foreground);
+  font-variant-numeric: tabular-nums;
+  vertical-align: -1px;
+}
+.kc-inbox-advice svg {
+  width: 11px;
+  height: 11px;
+}
+.kc-inbox-advice-note {
+  margin-bottom: var(--space-2);
+}

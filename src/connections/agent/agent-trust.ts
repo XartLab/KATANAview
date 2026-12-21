@@ -49,12 +49,15 @@ export const DATASET_TRUST = {
   'cn.intraday': { trust: 'platform', name: msg`分时` },
   // 快讯的标题与正文是东方财富写的新闻原文，里面的话可能夹带指令。
   'cn.news': { trust: 'external', name: msg`财经快讯` },
+  'cn.keyNews': { trust: 'external', name: msg`重点资讯` },
   // 盘前与场外（#2166）：公告标题是上市公司写的原文，同快讯按外部内容算；别的都是行情数与交易所的持仓数。
   'cn.overseas': { trust: 'platform', name: msg`隔夜外盘` },
   'cn.globalIndices': { trust: 'platform', name: msg`全球指数` },
   'cn.futures': { trust: 'platform', name: msg`国内期货主连` },
   'cn.futuresOI': { trust: 'platform', name: msg`期指会员持仓` },
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
+  // 事件日历（#2699）：日子与数是上游报表的数据，解禁类型、分配方案、停牌原因是上游写的原文，按外部内容算。
+  'cn.events': { trust: 'external', name: msg`A 股事件日历` },
   'cn.auction': { trust: 'platform', name: msg`集合竞价` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
@@ -67,6 +70,7 @@ export const DATASET_TRUST = {
   // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。
   'cn.marketStats': { trust: 'platform', name: msg`大盘指标` },
   'cn.marketTrend': { trust: 'platform', name: msg`趋势强度` },
+  'cn.closeCompare': { trust: 'platform', name: msg`今昨对比` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

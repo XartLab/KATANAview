@@ -90,12 +90,15 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
+  ashareKeyNews(items: AshareNewsItem[]): AshareNewsEvent[]
   ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
   ashareTurnoverProjection(today: AshareCumDay, history: AshareCumDay[]): AshareTurnoverRow[]
+  ashareDailyBasics(closes: Float64Array, volumes: Float64Array, prevs: Float64Array): AshareDailyBasics
   ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
   ashareSealEvents(points: AshareSealPoint[], dropRatio?: number): AshareSealEvent[]
   NativeSealTracker: new (dropRatio?: number) => AshareSealTracker
@@ -421,6 +424,21 @@ export const ashareSumByClock = (a: readonly AshareCumPoint[], b: readonly Ashar
   native().ashareSumByClock([...a], [...b])
 export const ashareTurnoverProjection = (today: AshareCumDay, history: readonly AshareCumDay[]): AshareTurnoverRow[] =>
   native().ashareTurnoverProjection(today, [...history])
+// 日线基础读数（Rust 侧 src/ashare/basics.rs）：逐根的 5、20 日涨幅（小数）、5 日量比、RSI14；空是 NaN。
+
+export type AshareDailyBasics = {
+  momentum5: Float64Array
+  momentum20: Float64Array
+  volumeRatio5: Float64Array
+  rsi14: Float64Array
+}
+
+/** 收盘、成交量、交易所口径的前收（没有就全填 NaN）三列等长，NaN 是那天没有行情。 */
+export const ashareDailyBasics = (
+  closes: Float64Array,
+  volumes: Float64Array,
+  prevs: Float64Array,
+): AshareDailyBasics => native().ashareDailyBasics(closes, volumes, prevs)
 // 封板盘口（Rust 侧 src/ashare/seal.rs）：用五档判真封 / 假封、封单量与额，认首封、骤减、开板、回封。量是股，额是元。
 
 export type AshareSealSide = 'up' | 'down'
@@ -550,6 +568,44 @@ export const simAshareEmotion = (dates: readonly string[], keep: number): Ashare
     .simAshareEmotion([...dates], keep)
     .map(filledDay)
 
+// 事件日历（Rust 侧 src/ashare/events.rs）：归到交易日、顺延、窗口、去重、解禁分档、相对锚定日分组。
+
+export type AshareRawEvent = {
+  kind: string
+  symbol: string
+  name: string
+  date: string
+  value?: number | null
+  unit?: string | null
+  shares?: number | null
+  ratio?: number | null
+  bonus?: number | null
+  period?: string | null
+  detail?: string | null
+  source: string
+}
+export type AshareEvent = AshareRawEvent & {
+  id: string
+  category: string
+  tradeDate: string
+  shifted: boolean
+  group: string
+  tier?: string | null
+}
+
+const bareEvent = (event: AshareRawEvent): AshareRawEvent =>
+  Object.fromEntries(
+    Object.entries(event).filter(
+      ([, v]) => v !== null && v !== undefined && (typeof v !== 'number' || Number.isFinite(v)),
+    ),
+  ) as AshareRawEvent
+
+export const ashareEvents = (
+  raw: readonly AshareRawEvent[],
+  tradingDays: readonly string[],
+  window: { from: string; to: string },
+  anchor: string,
+): AshareEvent[] => native().ashareEvents(raw.map(bareEvent), [...tradingDays], window.from, window.to, anchor)
 // 每日数据汇总与今昨对比（Rust 侧 src/ashare/digest.rs）：百分比是 %，差值是百分点。
 
 export type AshareDigestDay = {
@@ -600,3 +656,31 @@ export const ashareDailyDigest = (history: readonly AshareDigestDay[], end: stri
   native().ashareDailyDigest(history.map(bareDay), end, keep)
 export const ashareCloseCompare = (history: readonly AshareDigestDay[], end: string) =>
   native().ashareCloseCompare(history.map(bareDay), end)
+
+// 重点资讯的归并与分层（Rust 侧 src/ashare/news.rs）：时刻是毫秒 epoch；reasons 只有来源标红与监管、政策关键字，自选与持仓在界面上判。
+
+export type AshareNewsItem = {
+  id: string
+  time: number
+  title: string
+  summary: string
+  flagged: boolean
+  symbols: string[]
+  source: string
+}
+export type AshareNewsEvent = {
+  id: string
+  time: number
+  firstTime: number
+  title: string
+  summary: string
+  symbols: string[]
+  sources: string[]
+  count: number
+  ids: string[]
+  keywords: string[]
+  reasons: ('flagged' | 'regulation' | 'policy')[]
+}
+
+export const ashareKeyNews = (items: readonly AshareNewsItem[]): AshareNewsEvent[] =>
+  native().ashareKeyNews(items.map((item) => ({ ...item, symbols: [...item.symbols] })))

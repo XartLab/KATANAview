@@ -1361,6 +1361,99 @@ pub fn sim_ashare_emotion(dates: Vec<String>, keep: u32) -> napi::Result<Vec<Nat
         .collect())
 }
 
+// ---- 事件日历（ashare/events.rs） ----
+
+use crate::ashare::events;
+
+#[napi(object)]
+pub struct NativeRawEvent {
+    pub kind: String,
+    pub symbol: String,
+    pub name: String,
+    pub date: String,
+    pub value: Option<f64>,
+    pub unit: Option<String>,
+    pub shares: Option<f64>,
+    pub ratio: Option<f64>,
+    pub bonus: Option<f64>,
+    pub period: Option<String>,
+    pub detail: Option<String>,
+    pub source: String,
+}
+
+#[napi(object)]
+pub struct NativeEvent {
+    pub id: String,
+    pub kind: String,
+    pub category: String,
+    pub symbol: String,
+    pub name: String,
+    pub date: String,
+    pub trade_date: String,
+    pub shifted: bool,
+    pub group: String,
+    pub value: Option<f64>,
+    pub unit: Option<String>,
+    pub shares: Option<f64>,
+    pub ratio: Option<f64>,
+    pub tier: Option<String>,
+    pub bonus: Option<f64>,
+    pub period: Option<String>,
+    pub detail: Option<String>,
+    pub source: String,
+}
+
+/// 事件归一：trading_days 是覆盖窗口（含前后）的上海交易日，从早到晚。
+#[napi]
+pub fn ashare_events(
+    raw: Vec<NativeRawEvent>,
+    trading_days: Vec<String>,
+    from: String,
+    to: String,
+    anchor: String,
+) -> Vec<NativeEvent> {
+    let raw: Vec<events::RawEvent> = raw
+        .into_iter()
+        .map(|r| events::RawEvent {
+            kind: r.kind,
+            symbol: r.symbol,
+            name: r.name,
+            date: r.date,
+            value: r.value,
+            unit: r.unit,
+            shares: r.shares,
+            ratio: r.ratio,
+            bonus: r.bonus,
+            period: r.period,
+            detail: r.detail,
+            source: r.source,
+        })
+        .collect();
+    let calendar = events::Calendar::new(&trading_days);
+    events::normalize(raw, &calendar, &from, &to, &anchor)
+        .into_iter()
+        .map(|e| NativeEvent {
+            id: e.id,
+            kind: e.raw.kind,
+            category: e.category.to_string(),
+            symbol: e.raw.symbol,
+            name: e.raw.name,
+            date: e.raw.date,
+            trade_date: e.trade_date,
+            shifted: e.shifted,
+            group: e.group.to_string(),
+            value: e.raw.value,
+            unit: e.raw.unit,
+            shares: e.raw.shares,
+            ratio: e.raw.ratio,
+            tier: e.tier.map(str::to_string),
+            bonus: e.raw.bonus,
+            period: e.raw.period,
+            detail: e.raw.detail,
+            source: e.raw.source,
+        })
+        .collect()
+}
 // ---- 每日数据汇总与今昨对比（ashare/digest.rs） ----
 
 use crate::ashare::digest;
@@ -1499,6 +1592,93 @@ pub fn ashare_close_compare(history: Vec<NativeDigestDay>, end: String) -> Vec<N
             delta: item.delta,
             ratio: item.ratio,
             verdict: item.verdict.map(|v| v.as_str().to_string()),
+        })
+        .collect()
+}
+
+// ---- 日线基础读数（ashare/basics.rs）：脚本扫描的 N 日涨幅、量比、RSI14 ----
+
+use crate::ashare::basics;
+
+#[napi(object)]
+pub struct NativeDailyBasics {
+    pub momentum5: Float64Array,
+    pub momentum20: Float64Array,
+    pub volume_ratio5: Float64Array,
+    pub rsi14: Float64Array,
+}
+
+/// 一只票一段日线上逐根的基础读数；输入输出都按列，空是 NaN。prevs 是交易所口径的前收（可以全空）。
+#[napi]
+pub fn ashare_daily_basics(closes: Float64Array, volumes: Float64Array, prevs: Float64Array) -> NativeDailyBasics {
+    let (closes, volumes, prevs) = (closes.as_ref(), volumes.as_ref(), prevs.as_ref());
+    NativeDailyBasics {
+        momentum5: Float64Array::new(basics::momentum(closes, prevs, 5)),
+        momentum20: Float64Array::new(basics::momentum(closes, prevs, 20)),
+        volume_ratio5: Float64Array::new(basics::volume_ratio(volumes, basics::VOLUME_RATIO_DAYS)),
+        rsi14: Float64Array::new(basics::rsi(closes, prevs, basics::RSI_PERIOD)),
+    }
+}
+
+// ---- 重点资讯的归并与分层（ashare/news.rs） ----
+
+use crate::ashare::news;
+
+#[napi(object)]
+pub struct NativeNewsItem {
+    pub id: String,
+    pub time: f64,
+    pub title: String,
+    pub summary: String,
+    pub flagged: bool,
+    pub symbols: Vec<String>,
+    pub source: String,
+}
+
+#[napi(object)]
+pub struct NativeNewsEvent {
+    pub id: String,
+    pub time: f64,
+    pub first_time: f64,
+    pub title: String,
+    pub summary: String,
+    pub symbols: Vec<String>,
+    pub sources: Vec<String>,
+    pub count: u32,
+    pub ids: Vec<String>,
+    pub keywords: Vec<String>,
+    pub reasons: Vec<String>,
+}
+
+/// 快讯与公告归并成一件件的事，新的在前；reasons 是 flagged、regulation、policy 里命中的。
+#[napi]
+pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    let items: Vec<news::Item> = items
+        .into_iter()
+        .map(|item| news::Item {
+            id: item.id,
+            time: item.time,
+            title: item.title,
+            summary: item.summary,
+            flagged: item.flagged,
+            symbols: item.symbols,
+            source: item.source,
+        })
+        .collect();
+    news::key_news(&items)
+        .into_iter()
+        .map(|event| NativeNewsEvent {
+            id: event.id,
+            time: event.time,
+            first_time: event.first_time,
+            title: event.title,
+            summary: event.summary,
+            symbols: event.symbols,
+            sources: event.sources,
+            count: event.count,
+            ids: event.ids,
+            keywords: event.keywords,
+            reasons: event.reasons.into_iter().map(String::from).collect(),
         })
         .collect()
 }

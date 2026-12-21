@@ -97,6 +97,20 @@ export type ScanLast = {
   amount: number | null
 }
 
+/**
+ * 最后一根上的日线基础读数（#2846，只有日线扫描才有；口径见数据层 ashare/basics.rs 与市场包 cn-limit-streak.ts）：算不了是 null。
+ * 涨幅是小数（0.05 是 5%）；连板数是到这一根为止连续涨停的天数，不是 A 股是 null。
+ */
+export type ScanBasics = {
+  momentum5: number | null
+  momentum20: number | null
+  volumeRatio5: number | null
+  rsi14: number | null
+  limitStreak: number | null
+  /** 服务没有原生数据层：涨幅、量比、RSI 算不了。 */
+  noEngine?: true
+}
+
 export type ScanRow =
   | {
       symbol: string
@@ -107,6 +121,7 @@ export type ScanRow =
       last: ScanLast
       /** 窗口里缺了几天（存档没存，或那天没行情）。 */
       gaps?: number
+      basics?: ScanBasics
     }
   | { symbol: string; name: string | null; error: string; message?: string }
 
@@ -222,6 +237,10 @@ const isLast = (value: unknown): value is ScanLast =>
   isNumOrNull(value.prevClose) &&
   isNumOrNull(value.amount)
 
+const BASICS_KEYS = ['momentum5', 'momentum20', 'volumeRatio5', 'rsi14', 'limitStreak'] as const
+const isBasics = (value: unknown): value is ScanBasics =>
+  isRecord(value) && BASICS_KEYS.every((key) => isNumOrNull(value[key]))
+
 export function parseScan(value: unknown): ScanRow[] | null {
   if (!isRecord(value) || !Array.isArray(value.rows)) return null
   const rows: ScanRow[] = []
@@ -241,7 +260,8 @@ export function parseScan(value: unknown): ScanRow[] | null {
       row.values.every(isNumOrNull) &&
       Array.isArray(row.previous) &&
       row.previous.every(isNumOrNull) &&
-      isLast(row.last)
+      isLast(row.last) &&
+      (row.basics === undefined || isBasics(row.basics))
     )
       rows.push({
         symbol: row.symbol,
@@ -251,6 +271,17 @@ export function parseScan(value: unknown): ScanRow[] | null {
         previous: row.previous as (number | null)[],
         last: row.last,
         ...(isNum(row.gaps) ? { gaps: row.gaps } : {}),
+        ...(isBasics(row.basics)
+          ? {
+              basics: {
+                momentum5: row.basics.momentum5,
+                momentum20: row.basics.momentum20,
+                volumeRatio5: row.basics.volumeRatio5,
+                rsi14: row.basics.rsi14,
+                limitStreak: row.basics.limitStreak,
+              },
+            }
+          : {}),
       })
     else return null
   }

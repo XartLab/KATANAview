@@ -8,7 +8,7 @@ import {
 } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Plus, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { parseScript, type ScriptDefinition } from '../../analysis/script/definition'
@@ -23,18 +23,25 @@ import { Checkbox } from '../../ui/Checkbox'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import { Tooltip } from '../../ui/Tooltip'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { HeadHints } from './HeadHints'
+import { useCnSnapshot } from '../kit/table/use-cn-columns'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import {
+  activeRanges,
   alertOf,
   applyRanges,
-  changePercent,
+  basicCell,
+  BASIC_FIELDS,
+  beijingDay,
   chunk,
   filterScan,
   formatCnAmount,
+  AMOUNT_UNIT,
   groupFailures,
   parseRanges,
   parseScanConditions,
@@ -45,6 +52,16 @@ import {
   SCAN_BATCH,
   SCAN_OPS,
   SCAN_SCOPES,
+  sharesOf,
+  FIELD_GROUPS,
+  GROUP_OF,
+  UNIT_OF,
+  type BasicField,
+  type Cell,
+  type FieldGroup,
+  type FieldUnit,
+  type MissingReason,
+  type ShareData,
   type RangeColumn,
   type RangeFilter,
   type ScanAsset,
@@ -98,6 +115,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const [layoutOf, setLayoutOf] = useState<{ key: string; layout: GridColumnLayout[] } | null>(null)
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
   const [addTo, setAddTo] = useState<string | null>(null)
+  // 数值范围十一项占地方：窄面板里可以收起来，只留命中数与「清空」。
+  const [rangesOpen, setRangesOpen] = useState(true)
   const running = useRef<AbortController | null>(null)
 
   const scripts: ScriptChoice[] = [
@@ -131,6 +150,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     const next: RangeFilter = { ...current, [edge]: value }
     set('ranges', JSON.stringify([...ranges.filter((range) => range.column !== column), next]))
   }
+  const clearRanges = () => set('ranges', '[]')
   const symbols = (list?.items ?? []).flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
   const target =
     lists.find((entry) => entry.id === addTo) ?? lists.find((entry) => entry.id !== list?.id) ?? lists[0] ?? null
@@ -251,12 +271,48 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
 
   const shown = result && result.definition.source === definition?.source ? result : null
   const { hits: matched, failed } = shown ? filterScan(shown.rows, conditions) : { hits: [], failed: [] }
-  const hits = applyRanges(matched, ranges)
+  // 换手率、市值要股本：有结果了才取全市场快照（五千多行，跟自选、品种详情共用一份取数）。
+  const snapshot = useCnSnapshot(shown !== null)
+  const snapshotRows = snapshot.status === 'ready' ? snapshot.rows : null
+  const byRef = useMemo(() => (snapshotRows ? sharesOf(snapshotRows) : null), [snapshotRows])
+  const shares: ShareData =
+    snapshot.status === 'unavailable'
+      ? { status: 'missing', reason: snapshot.reason }
+      : snapshot.status === 'ready' && byRef
+        ? { status: 'ready', byRef, day: beijingDay(snapshot.asOf) }
+        : { status: 'pending' }
+  const hits = applyRanges(matched, ranges, shares)
+  const rangeCount = activeRanges(ranges).length
+  const headHints = Object.fromEntries(BASIC_FIELDS.map((field) => [field, basisText(field)]))
   const outputs = shown?.definition.outputs ?? []
   const outputKey = outputs.map((output) => output.title).join('|')
 
   const columns = useMemo((): GridColumn<ScanHit>[] => {
-    const priceText = (value: number) => String(Number(value.toPrecision(8)))
+    const basicColumn = (field: BasicField): GridColumn<ScanHit> => {
+      const cellOf = (row: ScanHit): Cell => basicCell(row, field, shares)
+      const title = (row: ScanHit) => {
+        const cell = cellOf(row)
+        return cell.value === null ? whyText(cell.why) : undefined
+      }
+      const csv = (row: ScanHit) => {
+        const value = cellOf(row).value
+        return value === null ? '' : String(Number(value.toPrecision(10)))
+      }
+      const unit = unitText(UNIT_OF[field])
+      const csvHeader = () => (unit ? `${fieldName(field)}(${unit})` : fieldName(field))
+      // 涨跌幅与 N 日涨幅按方向着色（涨红跌绿，跟着全局的涨跌配色走）。
+      if (field === 'change' || field === 'momentum5' || field === 'momentum20')
+        return { id: field, type: 'change', value: (row) => cellOf(row).value, title, csv, csvHeader }
+      return {
+        id: field,
+        type: 'number',
+        text: (row) => cellText(field, cellOf(row)),
+        sort: (row) => cellOf(row).value ?? undefined,
+        title,
+        csv,
+        csvHeader,
+      }
+    }
     return [
       {
         id: 'pick',
@@ -279,33 +335,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       },
       { id: 'symbol', rowHeader: true, text: (row) => row.symbol },
       { id: 'name', text: (row) => row.name ?? '—' },
-      {
-        id: 'close',
-        type: 'number',
-        text: (row) => priceText(row.last.close),
-        sort: (row) => row.last.close,
-        csv: (row) => String(row.last.close),
-      },
-      {
-        id: 'change',
-        type: 'change',
-        value: (row) => changePercent(row.last),
-        title: (row) => (changePercent(row.last) === null ? t`数据源没给前收盘价，算不出涨跌幅` : undefined),
-        csv: (row) => {
-          const value = changePercent(row.last)
-          return value === null ? '' : String(Number(value.toFixed(4)))
-        },
-        csvHeader: () => t`涨跌幅(%)`,
-      },
-      {
-        id: 'amount',
-        type: 'number',
-        text: (row) => formatCnAmount(row.last.amount),
-        sort: (row) => row.last.amount ?? undefined,
-        title: (row) => (row.last.amount === null ? t`数据源没给成交额` : undefined),
-        csv: (row) => (row.last.amount === null ? '' : String(row.last.amount)),
-        csvHeader: () => t`成交额(元)`,
-      },
+      ...BASIC_FIELDS.map((field) => basicColumn(field)),
       ...outputs.map((output, index): GridColumn<ScanHit> => ({
         id: `out${index}`,
         type: 'number',
@@ -319,17 +349,21 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         ),
       })),
     ]
-    // checked 变了要重画勾选列；语言变了表头由 layout 的 label 重算，列本身只带 title 与 csvHeader 的文案。
+    // checked 变了要重画勾选列；shares 变了（快照取到）要重画股本列；语言变了表头由 layout 的 label 重算，列本身只带 title 与 csvHeader 的文案。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [outputKey, checked, t])
+  }, [outputKey, checked, t, shares])
   const defaultLayout = useMemo(
     (): GridColumnLayout[] => [
       { id: 'pick', label: '', width: 36, visible: true },
       { id: 'symbol', label: t`代码`, width: 110, visible: true },
       { id: 'name', label: t`名称`, width: 110, visible: true },
-      { id: 'close', label: t`收盘`, width: 90, visible: true },
-      { id: 'change', label: t`涨跌幅`, width: 90, visible: true },
-      { id: 'amount', label: t`成交额`, width: 100, visible: true },
+      ...BASIC_FIELDS.map((field) => ({
+        id: field,
+        label: fieldName(field),
+        sub: fieldSub(field),
+        width: FIELD_WIDTH[field],
+        visible: true,
+      })),
       ...outputs.map((output, index) => ({ id: `out${index}`, label: output.title, width: 110, visible: true })),
     ],
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -472,10 +506,49 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
           ))}
         </div>
       )}
-      <div className="kc-sscan-filters" role="group" aria-label={t`数值范围`}>
-        <RangeBox column="close" label={t`收盘`} ranges={ranges} onRange={setRange} />
-        <RangeBox column="change" label={t`涨跌幅 %`} ranges={ranges} onRange={setRange} />
-        <RangeBox column="amount" label={t`成交额 亿`} ranges={ranges} onRange={setRange} />
+      <div className="kc-sscan-ranges" role="group" aria-label={t`数值范围`}>
+        <div className="kc-sscan-ranges-head">
+          <button
+            type="button"
+            className="kc-sscan-ranges-title"
+            aria-expanded={rangesOpen}
+            onClick={() => setRangesOpen((open) => !open)}
+          >
+            {rangesOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+            {t`数值范围`}
+          </button>
+          <span className="kc-sscan-count" role="status" aria-label={t`范围过滤后的命中数`}>
+            {shown
+              ? rangeCount > 0
+                ? t`${rangeCount} 项范围，留下 ${hits.length} / ${matched.length}`
+                : t`没设范围，${matched.length} 个都留`
+              : rangeCount > 0
+                ? t`已设 ${rangeCount} 项范围`
+                : t`没设范围`}
+          </span>
+          <Button size="sm" disabled={rangeCount === 0} onClick={clearRanges}>
+            {t`清空范围`}
+          </Button>
+        </div>
+        {rangesOpen &&
+          FIELD_GROUPS.map((group) => (
+            <div key={group} className="kc-sscan-range-group" role="group" aria-label={groupName(group)}>
+              <span className="kc-sscan-range-group-name">{groupName(group)}</span>
+              <div className="kc-sscan-range-fields">
+                {BASIC_FIELDS.filter((field) => GROUP_OF[field] === group).map((field) => (
+                  <RangeBox
+                    key={field}
+                    column={field}
+                    label={fieldName(field)}
+                    unit={unitText(UNIT_OF[field])}
+                    basis={basisText(field)}
+                    ranges={ranges}
+                    onRange={setRange}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
       </div>
       {!check.ok && <p className="kc-sscan-note is-bad">{check.problems.join(' · ')}</p>}
       {!asOfInput.ok && <p className="kc-sscan-note is-bad">{t`交易日的写法不对：要写成 2026-11-20 这样的日期。`}</p>}
@@ -511,32 +584,34 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
               {t`勾选 ${pickedRefs.length} 个；右键表格也能加自选、导出 CSV、复制`}
             </span>
           </div>
-          <DataGrid
-            columns={columns}
-            layout={layout}
-            rows={hits}
-            rowId={(row) => row.symbol}
-            label={t`扫描结果`}
-            menu={menu}
-            extrasFirst
-            sort={sort}
-            onSortChange={setSort}
-            onLayoutChange={(next) => setLayoutOf({ key: outputKey, layout: next })}
-            onResize={(id, width) =>
-              setLayoutOf({
-                key: outputKey,
-                layout: layout.map((entry) => (entry.id === id ? { ...entry, width } : entry)),
-              })
-            }
-            onResetColumns={() => {
-              setLayoutOf(null)
-              setSort(null)
-            }}
-            onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
-            exportName={t`脚本扫描`}
-            onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
-            collapseColumns={false}
-          />
+          <HeadHints hints={headHints}>
+            <DataGrid
+              columns={columns}
+              layout={layout}
+              rows={hits}
+              rowId={(row) => row.symbol}
+              label={t`扫描结果`}
+              menu={menu}
+              extrasFirst
+              sort={sort}
+              onSortChange={setSort}
+              onLayoutChange={(next) => setLayoutOf({ key: outputKey, layout: next })}
+              onResize={(id, width) =>
+                setLayoutOf({
+                  key: outputKey,
+                  layout: layout.map((entry) => (entry.id === id ? { ...entry, width } : entry)),
+                })
+              }
+              onResetColumns={() => {
+                setLayoutOf(null)
+                setSort(null)
+              }}
+              onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
+              exportName={t`脚本扫描`}
+              onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
+              collapseColumns={false}
+            />
+          </HeadHints>
           {gapped > 0 && (
             <p className="kc-sscan-note">
               {t`有 ${gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。`}
@@ -572,6 +647,88 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   function assetName(value: ScanAsset) {
     return value === 'stock' ? t`股票` : t`ETF`
   }
+  function groupName(group: FieldGroup) {
+    return group === 'quote' ? t`行情` : group === 'size' ? t`成交与规模` : t`指标`
+  }
+  function fieldName(field: BasicField) {
+    const names: Record<BasicField, string> = {
+      close: t`收盘`,
+      change: t`涨跌幅`,
+      momentum5: t`5日涨幅`,
+      momentum20: t`20日涨幅`,
+      limitStreak: t`连板数`,
+      amount: t`成交额`,
+      turnover: t`换手率`,
+      volumeRatio: t`量比`,
+      marketCap: t`总市值`,
+      floatCap: t`流通市值`,
+      rsi14: t`RSI14`,
+    }
+    return names[field]
+  }
+  function unitText(unit: FieldUnit) {
+    return unit === 'yuan' ? t`元` : unit === 'percent' ? '%' : unit === 'yi' ? t`亿` : unit === 'boards' ? t`板` : ''
+  }
+  /** 表头第二行的小字：单位；金额类格子里自带万 / 亿，不再写；量比与 RSI 没有单位，写最短的口径。 */
+  function fieldSub(field: BasicField) {
+    if (field === 'volumeRatio') return t`比前5日`
+    if (field === 'rsi14') return t`Wilder`
+    if (UNIT_OF[field] === 'yi') return undefined
+    return unitText(UNIT_OF[field])
+  }
+  /** 每个字段的口径（悬停表头文字或范围框的字段名时看，带虚线下划线的就有）：复权与否、分母含不含当天、缺数据怎么办。 */
+  function basisText(field: BasicField) {
+    switch (field) {
+      case 'close':
+        return t`收盘价，不复权。`
+      case 'change':
+        return t`收盘 ÷ 交易所前收 − 1。`
+      case 'momentum5':
+        return t`最近 5 个交易日的累计涨幅，除权日不算成大跌。窗口里停牌或缺日是空。`
+      case 'momentum20':
+        return t`最近 20 个交易日的累计涨幅，口径同 5 日涨幅。`
+      case 'limitStreak':
+        return t`到这一天为止连续收在涨停价的天数。不是 A 股是空，0 是这天没涨停。`
+      case 'amount':
+        return t`这一天的成交额，范围按亿元填。`
+      case 'turnover':
+        return t`取全市场快照的换手率，只对快照那一天有。`
+      case 'volumeRatio':
+        return t`当天成交量 ÷ 前 5 个交易日的平均成交量（不含当天）。`
+      case 'marketCap':
+        return t`收盘 × 总股本。股本取自全市场快照，历史交易日按现在的股本算。`
+      case 'floatCap':
+        return t`收盘 × 流通股本，口径同总市值。`
+      case 'rsi14':
+        return t`14 日 RSI（Wilder 平滑）。不足 15 根日线，或中间缺日，是空。`
+    }
+  }
+  function whyText(reason: MissingReason) {
+    switch (reason) {
+      case 'notDaily':
+        return t`只在日线周期算（换成日线再扫）`
+      case 'short':
+        return t`日线不够长，或窗口里停牌、缺日`
+      case 'notAshare':
+        return t`不是 A 股，没有涨跌停规则`
+      case 'noEngine':
+        return t`本机服务没有数据引擎（原生模块没编）`
+      case 'noPrevClose':
+        return t`数据源没给前收盘价，算不出涨跌幅`
+      case 'noAmount':
+        return t`数据源没给成交额`
+      case 'snapshotPending':
+        return t`正在取全市场快照（股本、换手率）`
+      case 'snapshotMissing':
+        return shares.status === 'missing' ? t`全市场快照取不到：${shares.reason}` : t`全市场快照取不到`
+      case 'notInSnapshot':
+        return t`全市场快照里没有这只票或这一项（ETF、指数、停牌）`
+      case 'otherDay':
+        return shares.status === 'ready'
+          ? t`全市场快照是 ${shares.day} 的，换手率只对那一天`
+          : t`全市场快照不是这一天的`
+    }
+  }
   function failureText(code: string, message?: string) {
     if (message) return message
     return code === 'no_source'
@@ -588,19 +745,34 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
 function RangeBox({
   column,
   label,
+  unit,
+  basis,
   ranges,
   onRange,
 }: {
   column: RangeColumn
   label: string
+  /** 范围框里填的单位（元、%、亿、板），没有是空串。 */
+  unit: string
+  basis: string
   ranges: readonly RangeFilter[]
   onRange: (column: RangeColumn, edge: 'min' | 'max', value: number | null) => void
 }) {
   const { t } = useLingui()
   const range = ranges.find((entry) => entry.column === column)
+  const set = range !== undefined && (range.min !== null || range.max !== null)
   return (
-    <span className="kc-sscan-chip" role="group" aria-label={t`${label} 的范围`}>
-      <span className="kc-sscan-chip-name">{label}</span>
+    <span
+      className={set ? 'kc-sscan-chip kc-sscan-range is-set' : 'kc-sscan-chip kc-sscan-range'}
+      role="group"
+      aria-label={t`${label} 的范围`}
+    >
+      <Tooltip label={basis} side="top">
+        <span className="kc-sscan-chip-name" tabIndex={0}>
+          {label}
+          {unit && <span className="kc-sscan-chip-unit">{unit}</span>}
+        </span>
+      </Tooltip>
       {(['min', 'max'] as const).map((edge) => (
         <RangeEdge
           key={edge}
@@ -634,7 +806,7 @@ function RangeEdge({
       aria-label={label}
       placeholder={mark}
       value={draft ?? (value === null ? '' : String(value))}
-      style={{ width: 72 }}
+      style={{ width: '100%', minWidth: 0 }}
       onBlur={() => setDraft(null)}
       onChange={(event) => {
         setDraft(event.target.value)
@@ -652,6 +824,39 @@ function titleOf(script: string): string {
 }
 
 const valueText = (value: number | null) => (value === null ? '—' : String(Number(value.toPrecision(8))))
+
+/** 列宽（像素）：放得下表头两行与最长的读数（「12345.67亿」「-12.34%」）。 */
+const FIELD_WIDTH: Record<BasicField, number> = {
+  close: 84,
+  change: 84,
+  momentum5: 84,
+  momentum20: 88,
+  limitStreak: 64,
+  amount: 96,
+  turnover: 76,
+  volumeRatio: 72,
+  marketCap: 100,
+  floatCap: 100,
+  rsi14: 68,
+}
+
+/** 一格的字：价格去掉多余的零，金额写成万 / 亿，比例两位小数，连板是整数；没有值是「—」。 */
+function cellText(field: BasicField, cell: Cell): string {
+  if (cell.value === null) return '—'
+  const value = cell.value
+  switch (field) {
+    case 'close':
+      return String(Number(value.toPrecision(8)))
+    case 'amount':
+    case 'marketCap':
+    case 'floatCap':
+      return formatCnAmount(value * AMOUNT_UNIT)
+    case 'limitStreak':
+      return String(value)
+    default:
+      return value.toFixed(2)
+  }
+}
 
 /** 一个输出的过滤胶囊（照 Pine Screener）：名字 + 运算符 + 比较对象（数值或另一个输出）；没条件时是「+ 名字」。 */
 function OutputFilter({

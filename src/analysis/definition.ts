@@ -95,8 +95,10 @@ export const COMPONENT_NAMES: readonly string[] = [
   'TurnoverForecast',
   'SealBook',
   'EmotionCurves',
+  'CnEvents',
   'DailyDigest',
   'CloseCompare',
+  'KeyNews',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -145,6 +147,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   TurnoverForecast: ['rows'],
   SealBook: ['rows'],
   EmotionCurves: ['rows', 'members'],
+  CnEvents: ['rows'],
+  KeyNews: ['news'],
 }
 
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
@@ -538,6 +542,27 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
     for (const key of Object.keys(value)) walk(value[key])
   }
   walk(definition.components)
+  return keys
+}
+
+/**
+ * 喂给平台函数（query、quote 等）当参数的顶层数据：数据要靠它现算。只绑在组件属性上的（比如事件日历拿自选置顶）不算，
+ * 面板据此决定自选为空时要不要整格拦下。
+ */
+export function callInputKeys(definition: AnalysisDefinition): Set<string> {
+  const keys = new Set<string>()
+  const walk = (value: unknown, inCall: boolean) => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, inCall)
+      return
+    }
+    if (!isObject(value)) return
+    const path = pathOf(value)
+    if (inCall && path?.startsWith('/')) keys.add(path.slice(1).split('/')[0])
+    const call = inCall || callName(value) !== undefined
+    for (const key of Object.keys(value)) walk(value[key], call)
+  }
+  walk(definition.components, false)
   return keys
 }
 
