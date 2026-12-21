@@ -94,7 +94,9 @@ export function BoardTile({
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
   const status = useTileStatus(fetch.summary)
-  const empty = !pending && !brief && !custom && !raw && status !== 'none' && status !== 'data'
+  // 「板块成分」自己写四种没有成分的话（还没选板块、归属还没取到、上游没有这个板块、行情没取到）与加载、超时（#2692），不再盖一层「未接到数据」。
+  const own = picksSector(active.definition)
+  const empty = !pending && !brief && !custom && !raw && !own && status !== 'none' && status !== 'data'
   const reason =
     status === 'fetching'
       ? t`取数中`
@@ -260,6 +262,10 @@ export function BoardTile({
     </section>
   )
 }
+
+/** 这个工具的空、等、错由件自己画（「板块成分」件）。 */
+const picksSector = (definition: AnalysisDefinition | null): boolean =>
+  (definition?.components ?? []).some((item) => item.component === 'BoardMembers')
 
 /** 工具定义里 note 文字（说明，几段用换行连起来）；没有是空。 */
 function noteOf(definition: AnalysisDefinition | null): string {

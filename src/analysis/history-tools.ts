@@ -8,7 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以百分比列一律按小数写；RPS 没有单位，仍是 0 到 100。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { rank: 100, newHigh: 100, members: 120, history: 200 } as const
+const ROWS = { rank: 100, newHigh: 100, history: 200 } as const
 
 const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -259,38 +259,25 @@ export const cnSinaBoards = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。`,
+      t`新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，跟东方财富的分法不同。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。`,
     ),
   ],
 })
 
-/** 板块成分：联动组当前板块（新浪）里的票与最新涨停标记。 */
+/** 板块成分（#2692）：联动组当前的板块，东方财富与新浪的都认；读数条、龙头与四种空态在 BoardMembers 件里（adapters/BoardMembersView.tsx）。 */
 export const cnBoardMembers = (): AnalysisDefinition => ({
   title: t`板块成分`,
   components: [
-    { id: 'root', component: 'Column', children: ['table', 'note'] },
+    { id: 'root', component: 'Column', children: ['members', 'note'] },
     {
-      id: 'table',
-      component: 'Table',
+      id: 'members',
+      component: 'BoardMembers',
       rows: query('cn.boardMembers', { board: { '@path': '/sector' } }),
-      link: 'symbol',
-      sortBy: 'changePercent',
-      descending: true,
-      limit: ROWS.members,
-      empty: t`先在「新浪板块」里点一个板块`,
-      columns: [
-        { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'last', label: t`最新`, format: 'price', signed: false },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
-        { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
-        { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
-        { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount', signed: false },
-        { key: 'limitUp', label: t`涨停`, item: 'badge', map: { true: t`涨停`, false: '' } },
-      ],
+      sector: { '@path': '/sector' },
     },
     note(
       'note',
-      t`看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。`,
+      t`龙头依次比连板、封没封住、涨幅、成交额。平均涨幅不算停牌。归属每天取一次，行情每分钟刷新；不是官方 API。`,
     ),
   ],
 })

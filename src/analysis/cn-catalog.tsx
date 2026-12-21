@@ -27,6 +27,7 @@ import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
+import { createBoardMembersComponents } from './board-members-catalog'
 import { createDigestComponents } from './digest-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
@@ -457,6 +458,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createBoardRotationComponents(env),
     // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
     ...createBoardStrengthComponents(env),
+    // 板块成分（BoardMembers，#2692）：登记在 board-members-catalog.tsx。
+    ...createBoardMembersComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
     // 题材涨停（LimitDesk、TurnoverForecast，#2739）：登记与实现在 limit-desk-catalog.tsx。

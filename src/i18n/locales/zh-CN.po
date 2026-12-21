@@ -851,6 +851,10 @@ msgstr "{count} 个面板"
 msgid "{count} 件"
 msgstr "{count} 件"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "{count} 只"
+msgstr "{count} 只"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.detail.directory"
@@ -3607,7 +3611,7 @@ msgstr "KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-p
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-members.reference"
-msgstr "KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）"
+msgstr "KATANA 内置分析工具 · 联动组当前板块的涨跌家数、涨停数、平均涨幅与龙头，和它的成分（照复盘吧板块成分与 TSP 概念页，数据来自东方财富与腾讯，新浪板块用新浪财经）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5657,8 +5661,8 @@ msgid "今天持平"
 msgstr "今天持平"
 
 #: src/analysis/board.ts
-msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
-msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
+msgid "今天炒什么：概念云图、题材热点、热门板块与最新涨停，点一个板块看它的成分与龙头"
+msgstr "今天炒什么：概念云图、题材热点、热门板块与最新涨停，点一个板块看它的成分与龙头"
 
 #: src/analysis/tools.ts
 msgid "今天的价格告警触发与 A 股异动（涨停、炸板、回封、拉升、板块异动），同票同类合并计次，按类型筛，点一行联动品种"
@@ -6275,11 +6279,16 @@ msgstr "停止、已触发、已过期的不画"
 msgid "停止重放"
 msgstr "停止重放"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "停牌"
 msgstr "停牌"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "停牌 {suspended}"
+msgstr "停牌 {suspended}"
 
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
@@ -6309,10 +6318,6 @@ msgstr "允许"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "元"
 msgstr "元"
-
-#: src/analysis/history-tools.ts
-msgid "先在「新浪板块」里点一个板块"
-msgstr "先在「新浪板块」里点一个板块"
 
 #: src/analysis/cycle-tools.ts
 msgid "先在「板块涨幅轮动」或「市场主线」里点一个板块"
@@ -6443,6 +6448,10 @@ msgstr "全市场日线现在有了，但只存最近 260 个交易日（约一�
 #: src/analysis/ashare-tools.ts
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
 msgstr "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "全并列，按代码"
+msgstr "全并列，按代码"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -6916,6 +6925,7 @@ msgstr "最强题材"
 msgid "panel.analysis-tool.cn-theme-pool.title"
 msgstr "最强题材"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -8360,8 +8370,8 @@ msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一�
 msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅。点一行换联动组的板块，同组的「板块成分」列出它的票与龙头。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅。点一行换联动组的板块，同组的「板块成分」列出它的票与龙头。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/RawDataView.tsx
 msgid "只取一次"
@@ -8701,6 +8711,14 @@ msgstr "同比"
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 msgstr "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "同高比封板"
+msgstr "同高比封板"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "同高比涨幅"
+msgstr "同高比涨幅"
+
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
 msgstr "名义价值（USDT）"
@@ -8758,6 +8776,7 @@ msgstr "名次变化"
 msgid "名次波动"
 msgstr "名次波动"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -9022,6 +9041,14 @@ msgstr "品种详情"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.symbol.details.name"
 msgstr "品种资料（F10）"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "唯一在涨"
+msgstr "唯一在涨"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "唯一封板"
+msgstr "唯一封板"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9297,6 +9324,10 @@ msgstr "图表设置 › 价格轴"
 msgid "hotkey.scope.chart"
 msgstr "图表面板"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "在「热门板块」或概念、行业云图里点一个，这里列出它的票和龙头。"
+msgstr "在「热门板块」或概念、行业云图里点一个，这里列出它的票和龙头。"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "在上面挑一条，在这里编辑它的译文。"
@@ -9420,6 +9451,10 @@ msgstr "地址"
 #: src/shell/settings/McpTokens.tsx
 msgid "地址："
 msgstr "地址："
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "地域"
+msgstr "地域"
 
 #: src/analysis/board.ts
 msgid "场内 ETF 行情与场外基金的盘中估值"
@@ -11307,6 +11342,10 @@ msgstr "幅度要大于 0"
 msgid "平"
 msgstr "平"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "平 {flat}"
+msgstr "平 {flat}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closedCount"
@@ -11342,6 +11381,10 @@ msgstr "平均名次"
 msgid "平均晋级率"
 msgstr "平均晋级率"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "平均涨跌"
+msgstr "平均涨跌"
+
 #: src/analysis/cycle-tools.ts
 msgid "平均高度"
 msgstr "平均高度"
@@ -11354,6 +11397,10 @@ msgstr "平盘"
 #: src/analysis/financials-model.ts
 msgid "年报"
 msgstr "年报"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "并列比成交额"
+msgstr "并列比成交额"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -11623,6 +11670,11 @@ msgstr "强烈买入"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "强烈卖出"
 msgstr "强烈卖出"
+
+#. placeholder {0}: date.slice(5)
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "归属 {0}"
+msgstr "归属 {0}"
 
 #: src/analysis/financials-model.ts
 msgid "归母净利润"
@@ -12039,6 +12091,7 @@ msgstr "成交量"
 msgid "panel.volumeStats.title"
 msgstr "成交量统计"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
@@ -12672,9 +12725,9 @@ msgstr "换个标识"
 msgid "换品种为 {symbol}"
 msgstr "换品种为 {symbol}"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/history-tools.ts
 msgid "换手"
 msgstr "换手"
 
@@ -13599,6 +13652,10 @@ msgstr "新标签"
 msgid "新格子拆出来了，面板没加进去"
 msgstr "新格子拆出来了，面板没加进去"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "新浪"
+msgstr "新浪"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "新浪板块"
@@ -13610,8 +13667,8 @@ msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "新浪板块"
 
 #: src/analysis/history-tools.ts
-msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，跟东方财富的分法不同。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，跟东方财富的分法不同。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
@@ -14800,10 +14857,6 @@ msgstr "板块排行"
 msgid "板块排行"
 msgstr "板块排行"
 
-#: src/analysis/board.ts
-msgid "板块排行、行业与概念云图、板块热度与板块成分"
-msgstr "板块排行、行业与概念云图、板块热度与板块成分"
-
 #: src/analysis/brief/judge.ts
 msgid "板块条件要写 params.type（concept 概念 / industry 行业）"
 msgstr "板块条件要写 params.type（concept 概念 / industry 行业）"
@@ -15099,6 +15152,7 @@ msgstr "检测日志：还没有"
 msgid "检测结果"
 msgstr "检测结果"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
@@ -15139,8 +15193,8 @@ msgid "概念或行业每天按成分股平均涨幅排名，看名次变化与�
 msgstr "概念或行业每天按成分股平均涨幅排名，看名次变化与主线、新晋、退潮信号；点一行联动板块"
 
 #: src/analysis/ashare-tools.ts
-msgid "概念板块按市值铺开、按涨跌着色"
-msgstr "概念板块按市值铺开、按涨跌着色"
+msgid "概念板块按市值铺开、按涨跌着色；点一格联动板块"
+msgstr "概念板块按市值铺开、按涨跌着色；点一格联动板块"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "概念矩阵"
@@ -15904,6 +15958,10 @@ msgstr "没有"
 msgid "没有上涨的板块"
 msgstr "没有上涨的板块"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "没有上涨的票，不标龙头"
+msgstr "没有上涨的票，不标龙头"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "没有下跌的板块"
 msgstr "没有下跌的板块"
@@ -16181,6 +16239,10 @@ msgstr "没有组件（components）"
 #: src/workspace/store.ts
 msgid "没有绘图工具 {tool}"
 msgstr "没有绘图工具 {tool}"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "没有行情 {unquoted}"
+msgstr "没有行情 {unquoted}"
 
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
@@ -16610,9 +16672,9 @@ msgstr "流动负债"
 msgid "流动资产"
 msgstr "流动资产"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/history-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "流通市值"
 msgstr "流通市值"
@@ -16677,10 +16739,15 @@ msgstr "涉及股票"
 msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "涨 {rising}"
+msgstr "涨 {rising}"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "涨 / 平 / 跌"
 msgstr "涨 / 平 / 跌"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -16834,6 +16901,10 @@ msgstr "涨停瀑布图"
 msgid "涨幅"
 msgstr "涨幅"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "涨幅最大"
+msgstr "涨幅最大"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨幅榜"
@@ -16855,6 +16926,10 @@ msgstr "涨跌"
 #: src/connections/agent/alice-sim.ts
 msgid "涨跌与成交额"
 msgstr "涨跌与成交额"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "涨跌停"
+msgstr "涨跌停"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
@@ -16886,6 +16961,7 @@ msgstr "涨跌列"
 msgid "涨跌家数"
 msgstr "涨跌家数"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
@@ -17242,6 +17318,10 @@ msgstr "热门板块"
 #: src/analysis/ashare-tools.ts
 msgid "热门板块"
 msgstr "热门板块"
+
+#: src/analysis/board.ts
+msgid "热门板块、行业与概念云图，点一个板块看它的成分与龙头"
+msgstr "热门板块、行业与概念云图，点一个板块看它的成分与龙头"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "热门题材"
@@ -17734,10 +17814,6 @@ msgstr "看法"
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
-
-#: src/analysis/history-tools.ts
-msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
 
 #: src/analysis/cycle-tools.ts
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。"
@@ -18790,8 +18866,8 @@ msgid "联动组"
 msgstr "联动组"
 
 #: src/analysis/ashare-tools.ts
-msgid "联动组当前（新浪）板块里的票与最新涨停标记"
-msgstr "联动组当前（新浪）板块里的票与最新涨停标记"
+msgid "联动组当前板块强不强、谁是龙头：涨跌家数、涨停数、平均涨幅，和它的成分；点一行联动"
+msgstr "联动组当前板块强不强、谁是龙头：涨跌家数、涨停数、平均涨幅，和它的成分；点一行联动"
 
 #: src/analysis/ashare-tools.ts
 msgid "联动组当前概念或行业里的票，按当天涨跌幅排，带连板；点一行联动"
@@ -19127,6 +19203,7 @@ msgstr "营收预期"
 msgid "ledger.store.saveFailed"
 msgstr "落盘失败，这次改动没有生效（{error}）"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
@@ -19154,8 +19231,8 @@ msgid "行业云图"
 msgstr "行业云图"
 
 #: src/analysis/ashare-tools.ts
-msgid "行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿"
-msgstr "行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿"
+msgid "行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿；点一格联动板块"
+msgstr "行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿；点一格联动板块"
 
 #: src/analysis/board.ts
 msgid "行业板块按市值铺满一屏、按涨跌着色，旁边是指数与涨跌结构"
@@ -20185,6 +20262,10 @@ msgstr "足迹内容：成交量"
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "足迹显示：Delta 分布"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "跌 {falling}"
+msgstr "跌 {falling}"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -20779,6 +20860,10 @@ msgstr "还没检测过"
 msgid "还没用过"
 msgstr "还没用过"
 
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "还没选板块"
+msgstr "还没选板块"
+
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
 msgstr "还没配置"
@@ -21094,6 +21179,7 @@ msgstr "这个服务没有数据目录，装不了扩展（桌面版与网页版
 msgid "execution.paper.noVenue"
 msgstr "这个服务没有装模拟盘场所"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "这个板块没有成分"
 msgstr "这个板块没有成分"
@@ -21725,6 +21811,7 @@ msgstr "连接管理"
 msgid "连接要有名字"
 msgstr "连接要有名字"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -21737,6 +21824,10 @@ msgstr "连板"
 #: src/analysis/cycle-tools.ts
 msgid "连板（涨停）"
 msgstr "连板（涨停）"
+
+#: src/analysis/adapters/BoardMembersView.tsx
+msgid "连板最高"
+msgstr "连板最高"
 
 #: src/connections/sources/dataset-names.ts
 msgid "连板天梯"
@@ -22266,6 +22357,7 @@ msgstr "重连后补逐笔失败：{reason}（中间可能缺几笔）"
 msgid "panel.group.quant.title"
 msgstr "量化"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
@@ -22856,11 +22948,16 @@ msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 
+#: src/analysis/adapters/BoardMembersView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "龙头"
 msgstr "龙头"
+
+#: src/analysis/history-tools.ts
+msgid "龙头依次比连板、封没封住、涨幅、成交额。平均涨幅不算停牌。归属每天取一次，行情每分钟刷新；不是官方 API。"
+msgstr "龙头依次比连板、封没封住、涨幅、成交额。平均涨幅不算停牌。归属每天取一次，行情每分钟刷新；不是官方 API。"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "龙头分"
