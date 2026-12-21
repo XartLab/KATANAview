@@ -292,6 +292,11 @@ msgstr "{0} events"
 msgid "{0} 元"
 msgstr "CNY {0}"
 
+#. placeholder {0}: from!.slice(0, 5)
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "{0} 全天"
+msgstr "{0}, full day"
+
 #. placeholder {0}: report.announceDate.slice(5)
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "{0} 公告"

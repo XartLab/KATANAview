@@ -10,6 +10,22 @@
   height: 100%;
   min-height: 0;
 }
+/* 列表在格子里自己滚，头一行的答案、搜索与药丸一直看得见，上千条时 NewsFeed 的虚拟化也才起作用：
+   把格子的高度一层层传下来。格子太矮时整件至少 320px（上面几行约 150px，加四五行提醒），由格子滚。 */
+.kc-an-stack.is-column:has(.kc-rm) {
+  flex: 1 0 320px;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-rm) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-slot :has(> .kc-rm) {
+  flex: 1 1 0;
+  min-height: 0;
+}
 .kc-rm-head {
   display: flex;
   align-items: center;
@@ -65,8 +81,9 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* 8rem 是 330px 格里跟次序、分组排在一行时剩下的宽；写宽了会先折行再收回来，分段的选中块停在折行时的位置上。 */
 .kc-rm-search {
-  flex: 1 1 10rem;
+  flex: 1 1 8rem;
   min-width: 0;
 }
 .kc-rm-switch {
@@ -132,6 +149,8 @@
 
 /* 窄格：药丸排成一行、横着滑，不占三行；右边淡出，看得出后面还有。 */
 .kc-rm[data-narrow] .k-chips {
+  /* 能横滚的弹性子项最小高是 0，不写会被列表压扁。 */
+  flex-shrink: 0;
   flex-wrap: nowrap;
   overflow-x: auto;
   padding-inline-end: var(--space-6);
@@ -140,9 +159,6 @@
 }
 .kc-rm[data-narrow] .k-chip {
   flex-shrink: 0;
-}
-.kc-rm[data-narrow] .kc-rm-search {
-  flex-basis: 8rem;
 }
 /* 窄格：NewsFeed 的卡片排法一列到底，去掉卡片的框，压成两行一条：上面公司、时间与徽标，下面标题。 */
 .kc-rm[data-narrow] .k-news[data-layout='card'] .k-news-items {

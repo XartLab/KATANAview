@@ -272,7 +272,10 @@ export function ReminderListView({
       {readAt !== null && (
         <p className="kc-rm-meta">
           <span>{t`${formatHourMinute(readAt, zone)} 读取`}</span>
-          {from !== null && <span>{t`${from} 以来`}</span>}
+          {/* 选了交易日时是那一整天，从 00:00 起。 */}
+          {coverage !== null && (
+            <span>{isDateOnly(coverage.from) ? t`${from!.slice(0, 5)} 全天` : t`${from} 以来`}</span>
+          )}
           {coverage !== null && <span>{t`看了 ${coverage.scanned.toLocaleString('en-US')} 条公告`}</span>}
           {stale && <StaleNote className="is-inline" at={stale.at} reason={renderProblem(stale.reason, i18n)} />}
         </p>
