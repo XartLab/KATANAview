@@ -93,7 +93,7 @@ export const CN_MAINLINE: DatasetDefinition<typeof cnMainlineParams> = {
 /**
  * 阶段段：最近 days 个交易日（不写是 120）里连续同阶段合成一段，从早到晚；段内高度、首板、二板以上取平均，晋级率只平均有数的日子，
  * 封板率缺数按 0 算；nextPhase 是下一段的阶段（最后一段没有）。mainlines 是段内主导的概念主线前 3：进当天前 5 的天数多的在前，
- * 同天数比累计主线分，写成「名字（天数）」用「 · 」连起来；symbol、name 是第一条主线的龙头；还没有板块成分时这三列是 null。
+ * 同天数比累计主线分，写成「名字 天数」用「 · 」连起来；symbol、name 是第一条主线的龙头；还没有板块成分时这三列是 null。
  */
 export const cnPhaseSegmentsParams = cnMarketPhaseParams.extend(mainlineFilter).strict()
 

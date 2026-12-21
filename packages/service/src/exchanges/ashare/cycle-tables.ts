@@ -73,7 +73,9 @@ function percentTable(calendar: readonly string[]) {
 }
 
 /**
- * 矩阵 → AshareTape。一份存档只做一次（5600 只 × 260 天的耗时与内存见 PR 与下面的实测注释），之后每张表都在线程池里从它出。
+ * 矩阵 → AshareTape。一份存档只做一次，之后每张表都在线程池里从它出。
+ * 2026-12-22 在两核的机器上用真实存档实测（5614 只 × 258 天）：摆成它约 0.3–0.9 秒（占服务主线程，跟 buildMatrix 一样一天一次，回补时每多一天一次），
+ * Rust 那边约 55 MB；之后阶段 240 天 116 毫秒、梯队 18 毫秒、异动边缘 21 毫秒、30 天轮动 188 毫秒、60 天主线排行 123 毫秒。
  */
 export function tapeOf(matrix: Matrix, noLimitDays: (series: Series) => number): AshareTape {
   const days = matrix.calendar.length
@@ -174,18 +176,19 @@ export type CycleTablesOptions = {
 
 export function createCycleTables(options: CycleTablesOptions) {
   const now = options.now ?? Date.now
-  const tapes = new WeakMap<Matrix, AshareTape>()
+  /** 只留最近一份：存档换了就收掉旧的（close），回补时一分钟换几次，等垃圾回收会攒到几百 MB。 */
+  let current: { matrix: Matrix; tape: AshareTape } | null = null
   const memberSets = new WeakMap<Membership, AshareMembers>()
   /** 同一份存档、同一份成分、同一组参数的表是定的：看板几格一起刷新、一分钟一轮都不重算。存档或成分换了整个丢掉。 */
   let cache: { matrix: Matrix; membership: Membership | null; tables: Map<string, Promise<DatasetRow[]>> } | null = null
 
   function tape(matrix: Matrix): AshareTape {
-    let made = tapes.get(matrix)
-    if (!made) {
-      made = tapeOf(matrix, options.noLimitDays(matrix))
-      tapes.set(matrix, made)
+    if (current?.matrix !== matrix) {
+      current?.tape.close()
+      current = null
+      current = { matrix, tape: tapeOf(matrix, options.noLimitDays(matrix)) }
     }
-    return made
+    return current.tape
   }
   function membersOf(membership: Membership): AshareMembers {
     let made = memberSets.get(membership)

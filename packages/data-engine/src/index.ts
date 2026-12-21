@@ -365,8 +365,10 @@ export type AshareMemberColumns = { symbols: string[]; names: string[] }
 /** 装进 Rust 的成分（概念，与写成「一级-二级」的行业）：不透明，交给 AshareTape 用。 */
 export type AshareMembers = { readonly pairs: number }
 
-/** 一份存档只判一次连板；看哪一天给它的下标 end，那天没存抛 LakeInputError。算在线程池里，不占 JS 线程。 */
+/** 一份存档只判一次连板；看哪一天给它的下标 end，那天没存会抛错。算在线程池里，不占 JS 线程。 */
 export type AshareTape = {
+  /** 放掉它占的内存；之后再用会抛错。换了新的一份就收掉旧的，不等垃圾回收。 */
+  close(): void
   /** end 往回不缺日的交易日里，去掉预热的 20 天还能出几天。 */
   usableDays(end: number): number
   marketPhase(end: number, days: number): Promise<AsharePhaseDay[]>
