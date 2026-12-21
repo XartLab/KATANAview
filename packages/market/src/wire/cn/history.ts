@@ -134,14 +134,20 @@ export const CN_NEW_HIGH: DatasetDefinition<typeof cnNewHighParams> = {
 }
 
 /**
- * 板块：新浪的板块代码（new_blhy、gn_rzrq，cn.fundFlow 的 code 列）或新浪的板块名（cn.fundFlow 的 name 列，联动组的板块写的是名字）。
- * 空串是还没选板块，回空表（不是错）。名字不是新浪的板块、或在行业与概念里各有一个同名的板块时回 invalid_request（写明原因，同名的请给代码）。
+ * 板块：东方财富的板块代码（BK0475，cn.boards 的 code）或新浪的（new_blhy、gn_rzrq，cn.fundFlow 的 code），给代码按代码定是哪家；
+ * 也认名字（联动组的板块写的是名字）：先东方财富、后新浪，行业也认「电子-半导体」这种前两级的写法（板块涨幅轮动写的）。
+ * 空串是还没选板块，回空表（不是错）。两家都没有的名字回 invalid_request，写明原因。
  */
 export const cnBoardMembersParams = z.object({ board: z.string().max(60) }).strict()
 
+/** 板块是哪一类：概念（含融资融券、机构重仓这类名单）、行业、地域。 */
+export const CN_MEMBER_BOARD_KINDS = ['concept', 'industry', 'region'] as const
+export type CnMemberBoardKind = (typeof CN_MEMBER_BOARD_KINDS)[number]
+
 /**
- * 板块成分：新浪板块（行业与概念，代码同 cn.fundFlow 的 code）里的票，一只一行，按涨跌幅从高到低。行情也是新浪的，同一家，不跟东方财富的板块混。
- * limitUp 是这只票今天在不在东方财富涨停池里；涨停池取不到时是 null（不写 false）。
+ * 板块成分（#2692）：一个板块里的票，一只一行，按涨跌幅从高到低，停牌的在最后。哪一家的板块看 source.provider：
+ * eastmoney+tencent 是东方财富的归属配全市场快照（跟 cn.snapshot 同一份行情），sina 是新浪的归属与行情。
+ * 状态与龙头的口径在市场包 cn-board-members.ts。
  */
 export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = {
   id: 'cn.boardMembers',
@@ -156,9 +162,23 @@ export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = 
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
     field('amount', 'Turnover value', 'number', 'value', CNY),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
+    /** 量比；新浪的一套没有，是 null。 */
+    field('volumeRatio', 'Volume ratio', 'number', 'value'),
     field('marketCap', 'Market cap', 'number', 'value', CNY),
     field('floatMarketCap', 'Float market cap', 'number', 'value', CNY),
+    /** 此刻封没封在涨停；判不了是 null。新浪的一套只看在不在东方财富涨停池里（那个池不收 ST 与北交所）。 */
     field('limitUp', 'Limit-up today', 'boolean', 'category'),
+    /** 连板数：没封住是 0，不知道几板是 null。 */
+    field('streak', 'Consecutive limit-ups', 'number', 'value'),
+    field('suspended', 'Suspended', 'boolean', 'category'),
+    /** 板块龙头，一个板块最多一只。 */
+    field('leader', 'Sector leader', 'boolean', 'category'),
+    /** 是哪个板块（每行一样）：来源那一家的代码、名字、类别（新浪的不分类，是 null）。 */
+    field('boardCode', 'Sector code', 'text', 'category'),
+    field('boardName', 'Sector', 'text', 'category'),
+    field('boardKind', 'Sector kind', 'text', 'category'),
+    /** 归属是哪天取的；新浪的是跟行情一起现取的，是 null。 */
+    field('membershipDate', 'Constituents as of', 'text', 'category'),
   ],
 }
 

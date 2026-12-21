@@ -54,6 +54,8 @@ const membership: Membership = {
     ['600001.XSHG', '机械设备-自动化设备'],
     ['600002.XSHG', '机械设备-通用设备'],
   ],
+  boards: [],
+  symbols: [],
 }
 const VENUE: Record<string, string> = { SH: 'XSHG', SZ: 'XSHE', BJ: 'BJSE' }
 const ref = (symbol: string) => symbol.replace(/\.(\w+)$/, (_, venue: string) => `.${VENUE[venue]}`)

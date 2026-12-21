@@ -10,6 +10,10 @@
 //   这类名单与风格，空（88 个）是连续亏损、小盘成长、2026 中报预增这类财务与风格。分错的：该算题材却是 '0' 或空的有华为昇腾、反内卷概念、期货概念、酿酒概念、
 //   虚拟数字人、粮食概念，漏掉；'1' 里混着地域与主题政策（西部大开发、深圳特区、雄安新区、几个自贸区）和央国企改革、独角兽、贬值受益，照收——
 //   成分上千的央国企改革、机器人概念等由主线的成分上限（默认 600）去掉。不按名字写死例外：名单会变。
+// 上面是题材排名的规矩（concept、industry 两份）。板块成分（cn.boardMembers，#2692）另存一份不筛的（boards）：BOARD_TYPE 三种都收、按板块代码存。
+// 「热门板块」（cn.boards，push2 的 clist）列的概念就是这里 BOARD_TYPE 为空的全部，融资融券、昨日涨停这些名单也在内；代码是同一套 BK。
+// 2026-12-22 实测：clist 的概念 576 个、行业 495 个（取自东方财富自己的 data.eastmoney.com/dataapi/bkzj/getbkzj，push2 从本机连不上），
+// 1071 个的代码全在这张表里；只有「B股」（BK0636）成分全是 B 股、列不出票。只收 IS_PRECISE='1' 的话概念只剩 404 个点得开。
 // 上游只给当前这一刻的成分，没有历史版本：往回看是拿今天的成分看过去，归属会漂移（同 TSP docs/market-phase.md 的口径提示），表里写清快照的日子。
 // 存一份全量：数据目录 ashare/theme-membership.json.gz（没给数据目录只在内存里），带取到的时刻。没有、或早于最近一个交易日 17:30 的就在后台重取
 // （17:30 同盘后包的点，day-bars.ts）；翻页全取齐、行数对得上才换，少一页都不换，过 30 分钟再试。请求走数据中心那一个请求口（串行、限频，index.ts），排在前台请求后面。
@@ -18,6 +22,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
+import type { CnMemberBoardKind } from '@katanaview/market/wire/cn/history'
 import { runInBackground } from '../../priority.ts'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { latestPackageDay, PUBLISH_AFTER } from './day-bars.ts'
@@ -39,14 +44,27 @@ const HEADERS = { Referer: 'https://data.eastmoney.com/' }
 
 /** 票 → 板块的一对：[代码.交易所, 板块名]。 */
 export type MemberPair = readonly [string, string]
+/** 一个板块：members 是 Membership.symbols 的下标（11 万对各写一遍代码太占内存）。 */
+export type EmBoard = { code: string; name: string; kind: CnMemberBoardKind; level: number | null; members: number[] }
 export type Membership = {
   /** 取到这份成分的时刻（毫秒 epoch）。 */
   fetchedAt: number
   concept: MemberPair[]
   industry: MemberPair[]
+  /** 全部板块，不筛。成分全是 B 股的也在，members 是空的。 */
+  boards: EmBoard[]
+  /** 出现过的票（代码.交易所）。 */
+  symbols: string[]
 }
 
-type Row = { SECUCODE: string; BOARD_NAME: string; BOARD_TYPE: unknown; BOARD_LEVEL: unknown; IS_PRECISE: unknown }
+type Row = {
+  SECUCODE: string
+  NEW_BOARD_CODE: string
+  BOARD_NAME: string
+  BOARD_TYPE: unknown
+  BOARD_LEVEL: unknown
+  IS_PRECISE: unknown
+}
 
 const changed = () => new UpstreamError(`东方财富 ${REPORT} 的格式不对，接口可能变了`, 'format_changed')
 
@@ -56,7 +74,15 @@ export function parseMembershipPage(payload: unknown): { rows: Row[]; pages: num
   if (!result || !Array.isArray(result.data) || typeof result.pages !== 'number' || typeof result.count !== 'number')
     throw changed()
   const rows = result.data as Row[]
-  if (rows.some((row) => typeof row?.SECUCODE !== 'string' || typeof row.BOARD_NAME !== 'string')) throw changed()
+  if (
+    rows.some(
+      (row) =>
+        typeof row?.SECUCODE !== 'string' ||
+        typeof row.BOARD_NAME !== 'string' ||
+        typeof row.NEW_BOARD_CODE !== 'string',
+    )
+  )
+    throw changed()
   return { rows, pages: result.pages, count: result.count }
 }
 
@@ -64,9 +90,16 @@ export function parseMembershipPage(payload: unknown): { rows: Row[]; pages: num
 export function membershipOf(rows: readonly Row[], fetchedAt: number): Membership {
   const concept: MemberPair[] = []
   const levels = new Map<string, { one?: string; two?: string }>()
+  const boards = new Map<string, EmBoard>()
+  const indexes = new Map<string, number>()
   for (const row of rows) {
     const ref = stockRef(row.SECUCODE.split('.')[0]!)
+    let board = boards.get(row.NEW_BOARD_CODE)
+    if (!board) boards.set(row.NEW_BOARD_CODE, (board = boardOfRow(row)))
     if (!ref) continue
+    let index = indexes.get(ref)
+    if (index === undefined) indexes.set(ref, (index = indexes.size))
+    board.members.push(index)
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 上游字段的取值，不是界面文案
     if (row.BOARD_TYPE === '行业') {
       const level = levels.get(ref) ?? {}
@@ -80,12 +113,24 @@ export function membershipOf(rows: readonly Row[], fetchedAt: number): Membershi
   )
   // 判据失效（字段改了取值）时两边会有一边是空的：当格式变了，不拿空的换旧的。
   if (concept.length === 0 || industry.length === 0) throw changed()
-  return { fetchedAt, concept, industry }
+  return { fetchedAt, concept, industry, boards: [...boards.values()], symbols: [...indexes.keys()] }
 }
+
+const boardOfRow = (row: Row): EmBoard => ({
+  code: row.NEW_BOARD_CODE,
+  // 上游有的名字尾巴带空格（「百日新高 」），clist 里没有。
+  name: row.BOARD_NAME.trim(),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 上游字段的取值，不是界面文案
+  kind: row.BOARD_TYPE === '行业' ? 'industry' : row.BOARD_TYPE === '板块' ? 'region' : 'concept',
+  level: Number(row.BOARD_LEVEL) || null,
+  members: [],
+})
 
 const isMembership = (value: unknown): value is Membership => {
   const it = value as Partial<Membership> | null
-  return !!it && typeof it.fetchedAt === 'number' && Array.isArray(it.concept) && Array.isArray(it.industry)
+  return (
+    !!it && typeof it.fetchedAt === 'number' && [it.concept, it.industry, it.boards, it.symbols].every(Array.isArray)
+  )
 }
 
 export type ThemeMembershipOptions = {

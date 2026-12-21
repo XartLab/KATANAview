@@ -8,9 +8,15 @@ import { createProvider } from '../http.ts'
 import { createThemeMembership, membershipOf } from './theme-membership.ts'
 
 type Item = [code: string, board: string, type: string | null, level: string | null, precise: string | null]
+/** 板块代码：同一个名字同一个代码。 */
+const CODES = new Map<string, string>()
+const codeOf = (board: string) => {
+  if (!CODES.has(board)) CODES.set(board, `BK${String(CODES.size + 1).padStart(4, '0')}`)
+  return CODES.get(board)!
+}
 const rowOf = ([code, board, type, level, precise]: Item) => ({
   SECUCODE: code,
-  NEW_BOARD_CODE: 'BK0001',
+  NEW_BOARD_CODE: codeOf(board),
   BOARD_NAME: board,
   BOARD_TYPE: type,
   BOARD_LEVEL: level,
@@ -68,7 +74,7 @@ function setup(
 
 describe('成分的判据', () => {
   it('题材只收 IS_PRECISE 是 1 的，行业写前两级、去掉尾巴上的 Ⅱ、同名只写一级；地域、名单、风格、B 股不收', () => {
-    expect(membershipOf([...PINGAN, ...CHIP].map(rowOf), 5)).toEqual({
+    expect(membershipOf([...PINGAN, ...CHIP].map(rowOf), 5)).toMatchObject({
       fetchedAt: 5,
       concept: [
         ['000001.XSHE', '互联网金融'],
@@ -78,6 +84,35 @@ describe('成分的判据', () => {
         ['000001.XSHE', '银行'],
         ['688981.XSHG', '电子-半导体'],
       ],
+    })
+  })
+
+  it('全部板块另存一份不筛的：名单、风格、地域、三级行业都在，按板块代码；B 股不进成分，名字尾巴的空格去掉', () => {
+    const { boards, symbols } = membershipOf(
+      [
+        ...PINGAN,
+        ...CHIP,
+        ['900901.SH', 'B股', null, null, '0'] as Item,
+        ['000001.SZ', '百日新高 ', null, null, null] as Item,
+      ].map(rowOf),
+      5,
+    )
+    const listed = Object.fromEntries(
+      boards.map((b) => [b.name, [b.kind, b.level, b.members.map((at) => symbols[at])]]),
+    )
+    expect(listed).toEqual({
+      广东板块: ['region', null, ['000001.XSHE']],
+      银行: ['industry', 1, ['000001.XSHE']],
+      银行Ⅱ: ['industry', 2, ['000001.XSHE']],
+      股份制银行Ⅲ: ['industry', 3, ['000001.XSHE']],
+      融资融券: ['concept', null, ['000001.XSHE']],
+      大盘价值: ['concept', null, ['000001.XSHE']],
+      互联网金融: ['concept', null, ['000001.XSHE']],
+      电子: ['industry', 1, ['688981.XSHG']],
+      半导体: ['industry', 2, ['688981.XSHG']],
+      芯片概念: ['concept', null, ['688981.XSHG']],
+      B股: ['concept', null, []],
+      百日新高: ['concept', null, ['000001.XSHE']],
     })
   })
 
