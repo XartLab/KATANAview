@@ -58,6 +58,13 @@ export function minuteBarTime(minutes: number, local: string): number {
 }
 
 /** 现在是不是交易日的 09:15–15:05（北京时间）：决定实时轮询的快慢，不是交易规则（时段规则在市场包 rules-cn.ts）。 */
+/** 交易日 09:30 连续竞价开始之前（北京时间）：今天还没有成交。 */
+export function beforeOpen(time: number): boolean {
+  const local = new Date(time + BEIJING)
+  const clock = local.getUTCHours() * 60 + local.getUTCMinutes()
+  return isTradingDay(isoDate(time + BEIJING), 'cn') && clock < 9 * 60 + 30
+}
+
 export function marketHours(time: number): boolean {
   const local = new Date(time + BEIJING)
   const clock = local.getUTCHours() * 60 + local.getUTCMinutes()

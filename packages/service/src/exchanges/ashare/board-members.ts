@@ -19,7 +19,7 @@ import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable }
 import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError, type Provider } from '../http.ts'
 import { EM_BOARD_CODE, type createEmBoardMembers } from './em-board-members.ts'
-import { marketHours } from './periods.ts'
+import { beforeOpen, marketHours } from './periods.ts'
 import { closeOf, tradeDate } from './pools.ts'
 import { prefixedStockRef } from './symbols.ts'
 import { createTableCache } from './table-cache.ts'
@@ -170,7 +170,9 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
     } catch {
       limitUp = null
     }
-    const traded = [...seen.values()].some((row) => row.suspended === false)
+    // 开没开盘看交易日历与钟点，不看这个板块里有没有成交：整个板块都停牌时也要标成停牌（#2974 审）。
+    // 交易日 09:30 之前上游还没有今天的成交，谁的量都是 0，不当停牌；别的时候（盘中、收盘后、休市日给的上一个交易日收盘）量是 0 就是停牌。
+    const traded = !beforeOpen(now())
     const rows = [...seen.values()]
       .sort(
         (a, b) => ((b.changePercent as number | null) ?? -Infinity) - ((a.changePercent as number | null) ?? -Infinity),

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createBoardMembers } from './board-members.ts'
 import type { MarketSnapshot } from './datasets.ts'
-import { createEmBoardMembers, findEmBoard } from './em-board-members.ts'
+import { createEmBoardMembers, findEmBoard, withSectorKeys } from './em-board-members.ts'
 import type { EmBoard, Membership } from './theme-membership.ts'
 
 const at = (clock: string) => Date.parse(`2026-12-21T${clock}:00+08:00`)
@@ -208,5 +208,65 @@ describe('没有成分时各写各的原因', () => {
     expect(await reasonOf(open().members('B股'))).toEqual(['source_unsupported', expect.stringContaining('都是 B 股')])
     const failed = open({ snapshot: async () => Promise.reject(new UpstreamError('腾讯行情断了')) })
     expect(await reasonOf(failed.members('电子'))).toEqual([undefined, '腾讯行情断了'])
+  })
+})
+
+describe('联动写哪个板块（#2974 审）', () => {
+  const boards = (rows: { code: string; name: string }[]) => ({
+    dataset: 'cn.boards',
+    asOf: 0,
+    availableAt: 0,
+    source: { provider: 'eastmoney', fallback: false as const },
+    rows: rows.map((row) => ({ ...row, sectorKey: row.name })),
+  })
+  it('名字在东方财富里不止一个板块（概念与行业都叫跨境电商）：写代码，点的是哪个就列哪个；别的写名字', async () => {
+    const table = withSectorKeys(
+      boards([
+        { code: 'BK1547', name: '跨境电商' },
+        { code: 'BK1201', name: '电子' },
+      ]),
+      membership,
+    )
+    expect(table.rows.map((row) => row.sectorKey)).toEqual(['BK1547', '电子'])
+    expect((await open().members(String(table.rows[0]!.sectorKey))).rows[0]).toMatchObject({ boardCode: 'BK1547' })
+    // 归属还没取到：认不出同名，照旧写名字。
+    expect(withSectorKeys(boards([{ code: 'BK1547', name: '跨境电商' }]), null).rows[0]!.sectorKey).toBe('跨境电商')
+  })
+})
+
+describe('新浪板块的停牌（#2974 审）', () => {
+  /** 整个板块都停牌：每只的成交量都是 0。 */
+  const allHalted = (clock: string) => {
+    const provider = createProvider({
+      name: '新浪财经',
+      gapMs: 0,
+      sleep: async () => {},
+      fetch: (async () =>
+        Response.json([
+          {
+            symbol: 'sh600002',
+            name: 'A',
+            trade: '10',
+            changepercent: 0,
+            amount: 0,
+            volume: 0,
+          },
+          {
+            symbol: 'sh600003',
+            name: 'B',
+            trade: '8',
+            changepercent: 0,
+            amount: 0,
+            volume: 0,
+          },
+        ])) as unknown as typeof fetch,
+    })
+    return createBoardMembers(provider, { now: () => at(clock) }).members('gn_halt')
+  }
+  it('盘中整个板块都停牌：照样标停牌，不当成还没开盘', async () => {
+    expect((await allHalted('10:30')).rows.map((row) => row.suspended)).toEqual([true, true])
+  })
+  it('交易日 09:30 之前谁都没成交：不标停牌', async () => {
+    expect((await allHalted('09:20')).rows.map((row) => row.suspended)).toEqual([false, false])
   })
 })
