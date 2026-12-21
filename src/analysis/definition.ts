@@ -99,6 +99,9 @@ export const COMPONENT_NAMES: readonly string[] = [
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'IntradaySignals',
+  'SpeedBoard',
+  'QuotesGrid',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。

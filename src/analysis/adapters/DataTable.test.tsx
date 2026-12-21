@@ -5,7 +5,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import type { TableColumn } from '../table-rows'
-import { columnPriorities, DataTable } from './DataTable'
+import { columnPriorities, DataTable, sortItems } from './DataTable'
 
 const render = (node: ReactNode) =>
   renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>).replaceAll('<!-- -->', '')
@@ -91,5 +91,64 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     )
     expect(html).not.toMatch(/\+\d+ 列/)
     expect(html).toContain('换手')
+  })
+})
+
+it('标了 lead 的列当主列：窄格里跟名称一起留到最后', () => {
+  const ranks = columnPriorities([
+    { key: 'name', label: '名称' },
+    { key: 'signals', label: '信号', item: 'signals', lead: true },
+    { key: 'changePercent', label: '涨跌幅', format: 'percent' },
+  ])
+  expect(ranks.map((rank) => rank.core)).toEqual([true, true, false])
+})
+
+describe('表头排序', () => {
+  type Row = { id: string; value?: number; name: string }
+  const rows: Row[] = [
+    { id: 'a', value: -2, name: '乙' },
+    { id: 'b', name: '' },
+    { id: 'c', value: 10, name: '甲' },
+    { id: 'd', value: 9, name: '丙' },
+    { id: 'e', value: 9, name: '丁' },
+  ]
+  const ids = (sorted: readonly Row[]) => sorted.map((row) => row.id).join('')
+
+  it('数按大小排不按字排，没有值的不管方向都在最后，同值保持原来的次序', () => {
+    const column = { id: 'value', type: 'number' as const, text: () => '', sort: (row: Row) => row.value }
+    expect(ids(sortItems(rows, column, true))).toBe('cdeab')
+    expect(ids(sortItems(rows, column, false))).toBe('adecb')
+  })
+
+  it('没有排序值的列按字排，空的在最后', () => {
+    expect(ids(sortItems(rows, { id: 'name', type: 'custom', text: (row) => row.name }, false)).at(-1)).toBe('b')
+  })
+
+  it('点的是带条的数值列：表里从高到低就是数从高到低', () => {
+    const html = render(
+      <DataTable
+        columns={[
+          { key: 'name', label: '名称' },
+          { key: 'change', label: '涨跌幅', format: 'percent', item: 'centerBar' },
+        ]}
+        sections={[
+          {
+            key: 'all',
+            rows: [
+              { name: '小', change: 0.02 },
+              { name: '负', change: -0.3 },
+              { name: '大', change: 0.1 },
+            ],
+          },
+        ]}
+        reason={null}
+        stale={null}
+        sort={{ id: 'change', desc: true }}
+        onSortChange={() => {}}
+      />,
+    )
+    const at = ['大', '小', '负'].map((name) => html.indexOf(`>${name}<`))
+    expect(at.every((index) => index > 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
   })
 })

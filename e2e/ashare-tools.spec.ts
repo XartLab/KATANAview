@@ -154,24 +154,117 @@ test('ashare-tools-boards', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
-test('ashare-tools-changes', async ({ page }) => {
-  await open(page, 'cn-market-changes')
-  const types = page.locator('.kc-an-feed-type')
+// 盘中异动、涨速、行情明细（#2689）：信号聚合的芯片多选筛、点一行联动图表，切到时间流按四组筛；
+// 涨速表头写样本时长、按 5 分钟涨幅从高到低；行情明细全部列出、点表头排序。
+test('ashare-tools-intraday', async ({ page }) => {
+  await open(page, 'cn-market-changes', {
+    // 这一刻的模拟行情里有新高、新低、放量三种。
+    time: Date.parse('2026-10-15T13:30:00+08:00'),
+    group: 'A',
+    peer: { kind: 'chart', symbol: 'SIM1USDT-PERP.SIM', settings: {} },
+  })
+  const board = page.locator('#pane')
+  const rows = dataRows(board)
+  await expect(rows.first()).toBeVisible()
+  const count = board.locator('.kc-im-count')
+  const chips = board.getByRole('group', { name: '按信号筛' }).locator('.k-chip')
+  await expect(chips).toHaveCount(7)
+  const all = await rows.count()
+  await expect(count).toHaveText(`${all} 只`)
+  for (const badge of await rows.locator('.kc-an-badge').allTextContents())
+    expect(['涨停', '炸板', '翘板', '跌停', '新高', '新低', '放量']).toContain(badge)
+  // 点一个有数的芯片：只剩命中它的行；再点一个是「或」，行数只多不少。
+  const live = chips.filter({ hasNot: page.locator('.k-chip-count', { hasText: /^0$/ }) })
+  const names = (await live.locator('span:first-child').allTextContents()).map((name) => name.replace('60日', ''))
+  await live.first().click()
+  await expect(count).toHaveText(new RegExp(`^\\d+ / ${all} 只$`))
+  for (const text of await rows.locator('[data-col="signals"]').allTextContents()) expect(text).toContain(names[0])
+  const one = await rows.count()
+  await live.nth(1).click()
+  await expect(live.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(one)
+  for (const text of await rows.locator('[data-col="signals"]').allTextContents())
+    expect(text.includes(names[0]!) || text.includes(names[1]!)).toBe(true)
+  // 点一行联动：旁边同组的图表换成这只票。
+  await rows.first().click()
+  await expect(page.locator('#pane2').getByRole('group', { name: /^\d{6} 图表$/ })).toBeVisible()
+  // 切到时间流：类型写名字；只看「涨跌停」，剩下封板、开板四类。
+  await board.getByRole('button', { name: '时间流', exact: true }).click()
+  const types = board.locator('[data-slot="move-type"]')
   await expect(types.first()).toBeVisible()
-  // 类型写成名字：全是中文，没有 high_dive 这样的编号。
-  const all = await types.allTextContents()
-  expect(all.length).toBeGreaterThan(3)
-  for (const type of all) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
-  // 新的在上面。
-  const times = await page.locator('.kc-an-feed-time').allTextContents()
-  expect(times).toEqual([...times].sort().reverse())
-  // 只看涨跌停：只剩封板、开板四类，条数变少。
-  await choose(page, '看哪一类', '涨跌停（封板、开板）')
-  // 换下拉的瞬间列表会先空一下再出新的：只等「变少」会读到这个 0（CI 上两次都读到 0），要等到有行、且比全部少。
-  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < all.length).toBe(true)
-  const limits = await types.allTextContents()
-  expect(limits.length).toBeGreaterThan(0)
-  for (const type of limits) expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
+  const kinds = await types.allTextContents()
+  for (const type of kinds) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
+  await board
+    .getByRole('group', { name: '按类筛' })
+    .getByRole('button', { name: /^涨跌停/ })
+    .click()
+  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < kinds.length).toBe(true)
+  for (const type of await types.allTextContents())
+    expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-intraday-feed-sequence', async ({ page }) => {
+  await open(page, 'cn-market-changes', {
+    time: Date.parse('2026-10-15T13:30:00+08:00'),
+    group: 'A',
+    peer: { kind: 'symbolDetails', symbol: 'SIM1USDT-PERP.SIM', settings: {} },
+  })
+  const board = page.locator('#pane')
+  await board.getByRole('button', { name: '时间流', exact: true }).click()
+  await board.locator('[data-slot="move-type"]').first().click()
+  // 时间流也报顺序：详情写工具名与第几只，能接着往下切。
+  const nav = page.locator('#pane2').getByRole('navigation', { name: /里切换品种$/ })
+  await expect(nav).toContainText(/盘中异动.*第 1 \/ \d+ 只/)
+  await expect(nav.getByRole('button', { name: '下一只' })).toBeEnabled()
+})
+
+test('ashare-tools-speed-quotes', async ({ page }) => {
+  await open(page, 'cn-speed-up', { width: 760, height: 420, peer: { settings: { tool: 'cn-quotes' } } })
+  const speed = page.locator('#pane')
+  // 表头写样本时长；涨速从高到低。
+  await expect(speed.getByRole('columnheader', { name: /^涨速 · \d+(–\d+)?分/ })).toBeVisible()
+  const values = await dataRows(speed).locator('[data-col="speed"]').allTextContents()
+  expect(values.length).toBeGreaterThan(0)
+  const numbers = values.map((text) => Number(text.replace('−', '-').replace(/[+%]/g, '')))
+  expect(numbers).toEqual([...numbers].sort((a, b) => b - a))
+  // 行情明细：全部列出（模拟 6 只），点「成交额」表头按它从高到低，再点从低到高。
+  const quotes = page.locator('#pane2')
+  const rows = dataRows(quotes)
+  await expect(rows).toHaveCount(6)
+  await expect(quotes.locator('.kc-im-count')).toHaveText('6 只')
+  const amounts = async () =>
+    (await rows.locator('[data-col="amount"]').allTextContents()).map(
+      (text) => parseFloat(text.replaceAll(',', '')) * (text.includes('亿') ? 1e8 : text.includes('万') ? 1e4 : 1),
+    )
+  await quotes.getByRole('button', { name: '成交额', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await amounts()
+      return got.join() === [...got].sort((a, b) => b - a).join()
+    })
+    .toBe(true)
+  await quotes.getByRole('button', { name: '成交额', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await amounts()
+      return got.join() === [...got].sort((a, b) => a - b).join()
+    })
+    .toBe(true)
+  // 再点「涨跌幅」按它排：负数、小数照数值排，不按字排。
+  const changes = async () =>
+    (await rows.locator('[data-col="changePercent"]').allTextContents()).map((text) =>
+      Number(text.replace('−', '-').replace(/[+%]/g, '')),
+    )
+  await quotes.getByRole('button', { name: '涨跌幅', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await changes()
+      return (
+        got.join() === [...got].sort((a, b) => b - a).join() || got.join() === [...got].sort((a, b) => a - b).join()
+      )
+    })
+    .toBe(true)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

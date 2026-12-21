@@ -24,6 +24,9 @@ import type { TableColumn, TableRow } from '../table-rows'
 
 type Item = { row: TableRow }
 
+/** 涨跌停这一族的信号带底色；新高新低与放量只着字色，一行里不抢。 */
+const LIMIT_SIGNALS: ReadonlySet<string> = new Set(['limitUp', 'broken', 'recovery', 'limitDown'])
+
 /** 一个席位在屏幕上写什么：营业部写简称（没有就写全名），机构、北向按类别写（文字由列的 map 给）。 */
 export const seatChipLabel = (chip: SeatChip, map?: Readonly<Record<string, string>>): string =>
   chip.kind === 'branch' ? chip.short || chip.seat : (map?.[chip.kind] ?? chip.kind)
@@ -150,6 +153,37 @@ export function cnItemColumn<R extends Item>(
           </span>
         )
       },
+    }
+  }
+  if (column.item === 'signals') {
+    // 盘中异动的一排信号徽标：值是按优先级逗号连起来的编号（limitUp,newHigh），名字由 map 给、色调由 tones 给；
+    // 表头排序按最高信号的优先级（map 里的次序）。
+    const ids = (item: R) =>
+      plainText(read(item))
+        .split(',')
+        .filter((id) => id !== '')
+    const order = Object.keys(column.map ?? {})
+    const nameOf = (id: string) => column.map?.[id] ?? id
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) => ids(item).map(nameOf).join(' '),
+      sort: (item) => {
+        const first = ids(item)[0]
+        return first === undefined ? undefined : order.indexOf(first)
+      },
+      cell: (item) => (
+        <span className="kc-an-seats">
+          {ids(item).map((id) => (
+            <span
+              key={id}
+              className={`kc-an-badge is-${column.tones?.[id] ?? 'neutral'}${LIMIT_SIGNALS.has(id) ? '' : ' is-quiet'}`}
+            >
+              {nameOf(id)}
+            </span>
+          ))}
+        </span>
+      ),
     }
   }
   if (column.item === 'dayStrip') {

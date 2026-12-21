@@ -34,6 +34,7 @@ import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
+import { createIntradayComponents } from './intraday-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -471,5 +472,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createDigestComponents(env),
     // 重点资讯（KeyNews）：登记与实现在 key-news-catalog.tsx。
     ...createKeyNewsComponents(env),
+    // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：登记与实现在 intraday-catalog.tsx。
+    ...createIntradayComponents(env),
   ]
 }

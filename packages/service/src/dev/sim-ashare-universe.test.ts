@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync } from 'node:fs'
 import { nativeModulePath } from '@katanaview/data-engine'
+import { querySimCnSignals } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import { querySimCnCycle } from './sim-ashare-cycle.ts'
 import { createAshareUniverse } from './sim-ashare-universe.ts'
@@ -51,5 +52,40 @@ describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
     expect(refs).toHaveLength(5000)
     expect(refs).toContain('605990.XSHG')
     expect(universe.quote('605990.XSHG', now)?.prevClose).toBeGreaterThan(0)
+  })
+
+  const signalsAt = async (time: string) => {
+    const table = await querySimCnSignals(
+      { now: () => Date.parse(`${DATE}T${time}:00+08:00`) },
+      'cn.intradaySignals',
+      {},
+      universe,
+    )
+    return (signal: string) => table.rows.filter((row) => String(row.signals).split(',').includes(signal))
+  }
+
+  it('盘中异动收盘时的涨停、炸板、跌停只数跟池子一样；新高新低、放量都有票', async () => {
+    const hits = await signalsAt('15:01')
+    expect(hits('limitUp')).toHaveLength(universe.poolRows('cn.limitUp', DATE).length)
+    expect(hits('broken')).toHaveLength(universe.poolRows('cn.broken', DATE).length)
+    expect(hits('limitDown')).toHaveLength(universe.poolRows('cn.limitDown', DATE).length)
+    for (const signal of ['newHigh', 'newLow', 'volumeSurge']) expect(hits(signal).length).toBeGreaterThan(0)
+  })
+
+  it('盘中只看得到此刻为止的高低：开盘十分钟，还没摸过涨停的不算炸板', async () => {
+    const early = await signalsAt('09:35')
+    expect(early('broken').length).toBeLessThan(universe.poolRows('cn.broken', DATE).length)
+    const row = universe.snapshotRows(Date.parse(`${DATE}T09:35:00+08:00`))
+    for (const { last, high, low } of row) {
+      expect(Number(last)).toBeLessThanOrEqual(Number(high))
+      expect(Number(last)).toBeGreaterThanOrEqual(Number(low))
+    }
+  })
+
+  it('5 分钟涨速：全市场五千只都有数', async () => {
+    const clock = { now: () => Date.parse(`${DATE}T10:42:00+08:00`) }
+    const table = await querySimCnSignals(clock, 'cn.speed', {}, universe)
+    expect(table.rows).toHaveLength(5000)
+    expect(table.rows.every((row) => typeof row.speed === 'number' && row.sampleMinutes === 5)).toBe(true)
   })
 })

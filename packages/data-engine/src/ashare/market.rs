@@ -294,11 +294,12 @@ impl Bar {
     }
 }
 
+/// 涨跌停价：按分取整、四舍五入（交易所口径，同市场包 rules.ts 的 limitPrices）；直接乘小数会让半分的价差一分。
 pub fn limit_prices(stock: &Stock, prev_close: f64) -> (f64, f64) {
-    (
-        round2(prev_close * (1.0 + stock.limit())),
-        round2(prev_close * (1.0 - stock.limit())),
-    )
+    let cents = (prev_close * 100.0).round() as i64;
+    let percent = (stock.limit() * 100.0).round() as i64;
+    let price = |numerator: i64| ((cents * numerator + 50) / 100) as f64 / 100.0;
+    (price(100 + percent), price(100 - percent))
 }
 
 /// 一只票在 n 这天的日 K。`prev` 是上一个交易日的（第一天没有）。
