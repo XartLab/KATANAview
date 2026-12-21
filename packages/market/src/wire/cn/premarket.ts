@@ -115,17 +115,45 @@ export const CN_FUTURES_OI: DatasetDefinition<typeof cnFuturesOIParams> = {
   ],
 }
 
-/** 公告的范围：all 是全部（最近的一批）；holdings 是股权变动类里标题带增持或减持的（股东、董监高增减持）。 */
-export const CN_ANNOUNCEMENT_KINDS = ['all', 'holdings'] as const
+/** 公告的范围：all 是全部；reminders 是归得进一类的（type 不是 other，「今日重要提醒」用）；holdings 是股权变动类里标题带增持或减持的。 */
+export const CN_ANNOUNCEMENT_KINDS = ['all', 'reminders', 'holdings'] as const
 
 export const cnAnnouncementsParams = cnTradeDateParams
   .extend({ kind: z.enum(CN_ANNOUNCEMENT_KINDS).default('all') })
   .strict()
 
 /**
- * 上市公司公告，新的在前。symbol 认得出交易所的是 600519.XSHG 这样的品种编号、认不出的（B 股、基金、债券）是上游的 6 位代码原文；time 是上游写的披露时刻；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
- * category 是上游的公告类别码原文（如 01010503||010112…），不翻译；url 是公告 PDF 的地址。
+ * 公告按标题归的类别（#2745，归法与关键字的出处在市场包 cn-announcements.ts）：退市与风险警示、监管（问询、警示、处罚、立案、留置）、严重异常波动、减持、
+ * 异常波动（含公司自己提示的炒作风险）、停牌、复牌、风险解除（撤销风险警示、解除留置）、增持（含承诺不减持、终止减持）、其他。次序也是界面分组的次序。
+ */
+export const CN_ANNOUNCEMENT_TYPES = [
+  'delisting',
+  'regulatory',
+  'severeAbnormal',
+  'decrease',
+  'abnormal',
+  'suspend',
+  'resume',
+  'cleared',
+  'increase',
+  'other',
+] as const
+
+/**
+ * 公告表的表头另带 coverage（#2745）：这次要覆盖的段 [from, to)（毫秒；to 不晚于读取时刻），实际查到的最早一刻 reached（取全时等于 from），
+ * complete 取全了没有，scanned 这一段里一共看了几条公告（不管归不归得进一类）。没取全时 source.incomplete 同时写原因（给只认通用字段的读者）。
+ * 读取时刻是表的 availableAt（缓存的那次读取，不是公告的发布时刻）。读的一方按这个 schema 校验（线上来的数不信）。
+ */
+export const cnAnnouncementsCoverage = z
+  .object({ from: z.number(), to: z.number(), reached: z.number(), complete: z.boolean(), scanned: z.number().int() })
+  .strict()
+export type CnAnnouncementsCoverage = z.infer<typeof cnAnnouncementsCoverage>
+
+/**
+ * 上市公司公告，新的在前。symbol 认得出交易所的是 600519.XSHG 这样的品种编号、认不出的（B 股、基金、债券）是上游的 6 位代码原文；time 是上游写的披露时刻（只写了日子的是那天 00:00，晚上披露的记到次日）；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
+ * category 是上游的公告类别码原文（如 01010503||010112…），不翻译；type 是按标题归的类别（CN_ANNOUNCEMENT_TYPES）；url 是公告 PDF 的地址。
  * 日子不写是「上一个交易日 15:00 收盘以来」披露的（盘前、盘后看的就是这一段）；写了是那一天（北京时间）披露的全部。
+ * 一次按页翻到这一段的开头为止；翻不完（页数上限、还在翻）照实写在表头的 coverage 里，不悄悄截断。
  */
 export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> = {
   id: 'cn.announcements',
@@ -139,6 +167,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
     field('name', 'Name', 'text', 'label'),
     field('title', 'Title', 'text', 'label'),
     field('category', 'Category', 'text', 'category'),
+    field('type', 'Type', 'text', 'category'),
     field('url', 'Document', 'text', 'category'),
   ],
 }
