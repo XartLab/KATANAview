@@ -3,13 +3,13 @@
 // 撮合入口同 packages/execution/src/paper-gateway.test.ts，2026-12-22。
 import { createGateway, type RawPrint, type GatewayResult } from '@katanaview/execution'
 import { createFakeReplayPort } from '@katanaview/execution/testing'
-import { createLedger, createMemoryPort, type TradeInput } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, type Account, type TradeInput } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
 import { createStore } from '@tanstack/react-store'
 
 const ETH = ETH_PERP.ref
 const specs = [BTC_PERP, ETH_PERP]
-export const boardPrices = new Map<string,number>([
+export const boardPrices = new Map<string, number>([
   [BTC_PERP.ref, 96000],
   [ETH, 3420],
 ])
@@ -20,9 +20,12 @@ export function checkResult(result: GatewayResult) {
   return result.id
 }
 
-export async function createBook() {
+export async function createBook(chartDemo = false) {
   let serial = 0
-  let clock = T0
+  let clock = chartDemo ? Date.now() : T0
+  const quote = createStore({ price: null as string | null })
+  const supports = (ref: string) => (chartDemo ? ref === BTC_PERP.ref : boardPrices.has(ref))
+  let watch: ((account: Account, instrument: string) => void) | undefined
   const now = () => clock
   const ledger = createLedger({ open: async () => createMemoryPort(), now, newId: () => 'demo-' + ++serial })
   await ledger.ready
@@ -34,10 +37,15 @@ export async function createBook() {
     wallNow: now,
     riskPollMs: 0,
     replay: createFakeReplayPort().port,
-    specFor: (ref) => specs.find((spec) => spec.ref === ref) ?? null,
+    specFor: (ref) => (supports(ref) ? (specs.find((spec) => spec.ref === ref) ?? null) : null),
+    // 首个挂单前也要把实际行情交给本地撮合。只订阅本页注入的逐笔，不连接任何外部场所。
+    decorateVenue: (venue) => {
+      if (chartDemo && venue.source === 'paper') watch = (account, instrument) => venue.watch(account, instrument)
+      return venue
+    },
     paper: {
       rules: {
-        market: (ref) => (boardPrices.has(ref) ? 'crypto' : null),
+        market: (ref) => (supports(ref) ? 'crypto' : null),
         sealed: () => null,
         ashare: () => {
           throw new Error('白板模拟盘只装配了两种永续合约')
@@ -54,12 +62,21 @@ export async function createBook() {
       },
     },
   })
-  // 只有演示盘会在交单后推进一笔合成成交，未触价的委托仍然挂着。
+  // 图表页只由外部传进来的 BTC 行情推进撮合。账户卡仍沿用下方的演示成交。
   function print(instrument: string, price: number, amount: number) {
-    clock++
+    if (
+      chartDemo &&
+      (!supports(instrument) || !Number.isFinite(price) || price <= 0 || !Number.isFinite(amount) || amount <= 0)
+    )
+      return
+    clock = chartDemo ? Math.max(Date.now(), clock + 1) : clock + 1
     taps.get(instrument)?.([
       { id: 'print-' + ++serial, time: clock, price, amount, side: 'unknown', bid: price, ask: price },
     ])
+    if (chartDemo) {
+      const last = gateway.quote(accounts[0].id, instrument)
+      if (last !== quote.state.price) quote.setState(() => ({ price: last }))
+    }
   }
   const accounts: { id: string; name: string }[] = []
   const history: { account: string; fill: TradeInput }[] = []
@@ -70,6 +87,14 @@ export async function createBook() {
     accounts.push({ id, name })
     for (const fill of fills) history.push({ account: id, fill })
     for (const fill of working) pending.push({ account: id, fill })
+  }
+  const book = () => ({ ledger, gateway, print, accounts, selected: createStore({ id: accounts[0].id }), quote })
+  if (chartDemo) {
+    seed('SIM-A', '75000', [], [])
+    const account = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((row) => row.id === accounts[0].id)
+    if (!account || !watch) throw new Error('白板模拟盘未能订阅图表行情')
+    watch(account, BTC_PERP.ref)
+    return book()
   }
   seed(
     'SIM-A',
@@ -129,6 +154,5 @@ export async function createBook() {
     checkResult(gateway.place({ account, instrument, side, qty, type: 'limit', price }, 'ui'))
   }
   clock = T0 + 7 * 3600_000
-  const selected = createStore({ id: accounts[0].id })
-  return { ledger, gateway, print, accounts, selected }
+  return book()
 }

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
-import { messageText } from '@katanaview/ledger'
+import { LIVE_ORDER_STATES, messageText, type Order } from '@katanaview/ledger'
+import { BTC_PERP } from '@katanaview/ledger/testing'
 import type { ExecutionClient } from '../../src/execution/client'
-import { readLiveOrders } from '../../src/panels/ledger-tables/ledger-view'
+import { translateDeep } from '../../src/i18n/translate-message'
 import type { BoardBook } from './book'
 
 // 与 packages/service/src/trading/ops.ts 的 watchRisk 保持相同的日内损益口径。
@@ -25,32 +26,111 @@ export function boardRiskView(book: BoardBook, id: string) {
   }
 }
 
-// 只给账户卡使用。沿用无服务地址的隔离客户端，仅打通当前页模拟盘的估值、风险读取和单笔撤单。
-export function boardExecution(book: BoardBook, isolated: ExecutionClient): ExecutionClient {
-  const { gateway, ledger, selected } = book
+// 只按本页所选账户读取有效委托，不把其他账户或已结束的委托号交给网关。
+function activeOrder(book: BoardBook, id: string) {
+  const account = book.selected.state.id
+  if (!book.accounts.some((item) => item.id === account)) return undefined
+  const orders = book.ledger.queryAll({ kind: 'orders', account, states: LIVE_ORDER_STATES }) as Order[]
+  return orders.find((row) => row.id === id)
+}
+
+// 命令与读取沿用 execution/test-host.ts 的返回结构，只操作本页唯一的 BTC 模拟账户。
+function chartOperations(book: BoardBook): Partial<ExecutionClient> {
+  const { gateway, selected } = book
+  const paper = gateway.venues().find((venue) => venue.source === 'paper')
+  const accepts = (id: string, instrument: string = BTC_PERP.ref) =>
+    book.accounts.length === 1 && book.accounts[0].id === id && selected.state.id === id && instrument === BTC_PERP.ref
+  const active = (orderId: string) => activeOrder(book, orderId)?.instrument === BTC_PERP.ref
+  const denied = { ok: false, code: 'invalid', message: '只能操作当前白板账户的 BTC 永续合约。' } as const
+  const contains: ExecutionClient['tradable'] = (account) =>
+    account.source === 'paper' && account.archivedAt === null && accepts(account.id)
+  return {
+    tradable: contains,
+    canAmend: (account) => contains(account) && !!paper?.amend,
+    canAttachBrackets: (account) => contains(account) && !!paper && paper.brackets !== false,
+    triggerTypesOf: (account) => (contains(account) && paper ? paper.triggerPxTypes : ['last']),
+    tifsOf: (account) => (contains(account) && paper ? paper.tifs : ['GTC']),
+    positions: gateway.positions,
+    quote: gateway.quote,
+    ownQuote: gateway.quote,
+    specOf: gateway.specOf,
+    check: async (request) =>
+      accepts(request.account, request.instrument) ? translateDeep(gateway.check(request)) : denied,
+    place: async (request) =>
+      accepts(request.account, request.instrument) ? translateDeep(gateway.place(request, 'ui')) : denied,
+    amend: async (id, patch) => (active(id) ? translateDeep(gateway.amend(id, patch, 'ui')) : denied),
+    cancelAll: async (id, instrument, filter) =>
+      accepts(id, instrument) ? translateDeep(gateway.cancelAll(id, instrument, 'ui', filter)) : denied,
+    setBrackets: async (id, legs) => (active(id) ? translateDeep(gateway.setBrackets(id, legs, 'ui')) : denied),
+    setProtection: async (id, instrument, protection) =>
+      accepts(id, instrument) ? translateDeep(gateway.setProtection(id, instrument, protection, 'ui')) : denied,
+    close: async (id, instrument) =>
+      accepts(id, instrument) ? translateDeep(gateway.close(id, instrument, 'ui')) : denied,
+    reverse: async (id, instrument) =>
+      accepts(id, instrument) ? translateDeep(gateway.reverse(id, instrument, 'ui')) : denied,
+    flatten: async (targets) =>
+      targets.every(({ accountId, instrument }) => accepts(accountId, instrument))
+        ? translateDeep(gateway.flatten(targets, 'ui'))
+        : denied,
+    setLeverage: async (id, instrument, leverage) =>
+      accepts(id, instrument) ? translateDeep(gateway.setLeverage(id, instrument, leverage, 'ui')) : denied,
+    setMarginMode: async (id, instrument, mode) =>
+      accepts(id, instrument) ? translateDeep(gateway.setMarginMode(id, instrument, mode, 'ui')) : denied,
+    margin: {
+      setting: async (id, instrument) =>
+        accepts(id, instrument)
+          ? translateDeep({ ok: true as const, setting: gateway.margin.setting(id, instrument) })
+          : denied,
+      account: async (id) =>
+        accepts(id) ? translateDeep({ ok: true as const, account: gateway.margin.account(id) }) : denied,
+      estimate: async (request) => {
+        if (!accepts(request.account, request.instrument)) return denied
+        const estimate = gateway.margin.estimate(request)
+        return translateDeep('ok' in estimate ? estimate : { ok: true as const, estimate })
+      },
+    },
+  }
+}
+
+// 账户卡默认只读估值和风险、允许单笔撤单。只有图表演示装配完整的本地交易入口。
+export function boardExecution(book: BoardBook, isolated: ExecutionClient, chartDemo = false): ExecutionClient {
+  const { gateway, ledger } = book
   const store = createStore({
     ...isolated.store.state,
     connected: true,
     ledgerSynced: true,
     locked: gateway.isLocked(),
+    ...(chartDemo
+      ? {
+          venues: gateway
+            .venues()
+            .filter((venue) => venue.source === 'paper')
+            .map((venue) => ({ ...venue, state: 'ready' as const })),
+        }
+      : {}),
   })
   const refresh = () =>
     store.setState((state) => ({ ...state, version: state.version + 1, locked: gateway.isLocked() }))
   const updates = [ledger.store.subscribe(refresh), gateway.store.subscribe(refresh)]
-  import.meta.hot?.dispose(() => updates.forEach((sub) => sub.unsubscribe()))
+  if (chartDemo)
+    updates.push(
+      book.quote.subscribe(() => store.setState((state) => ({ ...state, quoteVersion: state.quoteVersion + 1 }))),
+    )
+  const release = () => updates.splice(0).forEach((sub) => sub.unsubscribe())
+  import.meta.hot?.dispose(release)
   const readOnly = async () => ({ ok: false, code: 'invalid', message: '白板仅预览风险，不会更改风控设置。' }) as const
   return {
     ...isolated,
+    dispose() {
+      release()
+      isolated.dispose()
+    },
     store,
     tradable: (account) =>
       account.source === 'paper' && account.archivedAt === null && book.accounts.some((a) => a.id === account.id),
+    ...(chartDemo ? chartOperations(book) : {}),
     cancel: async (id) => {
-      const account = selected.state.id
-      if (
-        !book.accounts.some((a) => a.id === account) ||
-        !readLiveOrders(ledger).some((o) => o.id === id && o.accountId === account)
-      )
-        return { ok: false, code: 'invalid', message: '当前白板账户没有这笔挂单。' }
+      if (!activeOrder(book, id)) return { ok: false, code: 'invalid', message: '当前白板账户没有这笔挂单。' }
       const result = gateway.cancel(id, 'ui')
       return result.ok ? { ok: true } : { ok: false, code: result.code, message: messageText(result.message) }
     },
