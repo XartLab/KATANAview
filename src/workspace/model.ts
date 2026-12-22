@@ -26,6 +26,7 @@ import {
   type SplitNode,
 } from './pane/split-tree'
 import { DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
+import { accountPane } from './account-pane'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -113,9 +114,9 @@ export function emptyLayout(): WorkspaceLayout {
 
 /**
  * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以行情为主，没连交易账户也有东西可看（决策记录 2026-10-30，推翻 #492）。
- * 左边图表（约 62%）；右上自选；右中品种详情（#1730）；右下一格做成页签：市场深度、持仓、订单、账户，默认停在市场深度。运行中心不进首屏，用户从目录里加。
- * 七个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
- * 默认值只管新建；已经存过的工作区不动、不迁移。
+ * 左边图表（约 62%）；右上自选；右中品种详情（#1730）；右下市场深度和账户，默认停在市场深度。
+ * 五个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009）。
+ * 初次启动另套首屏模板；恢复默认来源的工作区时直接使用本布局。
  */
 export function defaultLayout(): WorkspaceLayout {
   const widget = (kind: PanelKind): PanelInstance => ({
@@ -132,7 +133,7 @@ export function defaultLayout(): WorkspaceLayout {
       { id: 'p3', widgets: [widget('symbolDetails')], activeWidgetIndex: 0 },
       {
         id: 'p4',
-        widgets: [widget('dom'), widget('positions'), widget('orders'), widget('accounts')],
+        widgets: [widget('dom'), widget('accounts')],
         activeWidgetIndex: 0,
       },
     ],
@@ -1327,7 +1328,13 @@ function decodeLayout(value: unknown): WorkspaceLayout | null {
     return null
   const tree = decodeTree(candidate.tree, ids)
   if (!tree) return null
-  return { panes, tree, focusedPaneId: candidate.focusedPaneId, maximizedPaneId: candidate.maximizedPaneId ?? null }
+  // 先校验完整原档（包括面板 ID 唯一），再归并旧交易页签。只作用于读出的副本，不写存储。
+  return {
+    panes: panes.map((pane) => accountPane(pane, MAX_CONFIG_BYTES)),
+    tree,
+    focusedPaneId: candidate.focusedPaneId,
+    maximizedPaneId: candidate.maximizedPaneId ?? null,
+  }
 }
 
 /** 布局来源读不出来（形状不对）就当不知道，不拦整个存档（同回放会话）。 */

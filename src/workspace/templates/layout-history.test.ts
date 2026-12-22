@@ -253,8 +253,8 @@ describe('恢复默认布局（#2278）', () => {
     const fresh = controller.activeWorkspace().layout
     expect(controller.activeWorkspace().origin).toEqual({ kind: 'default' })
     expect(controller.resetLayoutBlocker(workspaceId)).toBeNull()
-    const orders = fresh.panes[3].widgets[2].id
-    controller.movePanel(orders, 'p1', 'left')
+    const accounts = fresh.panes[3].widgets.find((item) => item.kind === 'accounts')!.id
+    controller.movePanel(accounts, 'p1', 'left')
     controller.closePane(workspaceId, 'p2')
     const changed = shape(controller.activeWorkspace().layout)
 

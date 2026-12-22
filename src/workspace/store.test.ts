@@ -1988,14 +1988,9 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
     expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets).toEqual([])
   })
 
-  it('存过的用户不迁移：存档里是旧的交易布局，打开还是它，来源还是默认', () => {
+  it('默认来源的交易布局保留市场深度，明细由账户面板承载', () => {
     const controller = deskController()
-    expect(kindsOf(controller)).toEqual([
-      ['chart'],
-      ['watchlist'],
-      ['symbolDetails'],
-      ['dom', 'positions', 'orders', 'accounts'],
-    ])
+    expect(kindsOf(controller)).toEqual([['chart'], ['watchlist'], ['symbolDetails'], ['dom', 'accounts']])
     expect(controller.activeWorkspace().origin).toEqual({ kind: 'default' })
   })
 

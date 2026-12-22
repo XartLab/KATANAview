@@ -159,14 +159,14 @@ describe('监控模板与按任务命名（#2355）', () => {
 describe('浏览器测试用的旧交易布局存档（#2355）', () => {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 
-  it('存档读得回来，仍是旧首屏的七个面板；版本变了读不回来就红，重新生成：把 initialWorkspaceState() 过 serializeWorkspaceState 写进 e2e/fixtures/trading-desk-archive.json', () => {
+  it('旧七面板存档可读，市场深度保留，仓位和订单归入原账户面板', () => {
     const state = decodeWorkspaceState(read('../../../e2e/fixtures/trading-desk-archive.json'))
     expect(state?.workspaces).toHaveLength(1)
     expect(state!.workspaces[0].layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
       ['symbolDetails'],
-      ['dom', 'positions', 'orders', 'accounts'],
+      ['dom', 'accounts'],
     ])
   })
 
