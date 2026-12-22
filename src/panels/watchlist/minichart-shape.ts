@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/market/datafeed'
+import {
+  CN_MINUTE_SLOTS,
+  cnAverage,
+  cnAxis,
+  cnCandles,
+  cnMinuteSlot,
+  m4Indices,
+  toneAgainst,
+  type AxisMode,
+  type CnCandle,
+} from '@katanaview/market/cn-minichart'
+
+// 自选小图的几何（#2978）：一天的分钟柱 → 像素坐标的折线、均价线、昨收线、涨跌停带、竞价窄栏；日 K → 蜡烛的矩形。
+// 只算坐标（纯函数），颜色由 CSS 的 token 给（涨跌色跟「涨跌颜色」设置走）。价格的口径（午休拼接、纵轴、降采样）在市场包 cn-minichart.ts。
+
+/** 上下各留多少像素：线宽 1.25 的一半加抗锯齿的半个像素，贴着涨跌停的线不被格子切掉。 */
+const PAD_Y = 2
+/**
+ * 竞价窄栏占宽：照 TSP 竞价窄栏最窄一档（frontend/src/lib/list-columns.ts 的 AUCTION_WIDTH_RATIOS.narrow 0.2，下限 24 像素，
+ * MiniIntraday.tsx 的 Math.max(24, …)）；跟右边的连续竞价隔 3 像素。
+ */
+const AUCTION_SHARE = 0.2
+const AUCTION_MIN = 24
+const AUCTION_GAP = 3
+
+export type IntradayShape = {
+  width: number
+  height: number
+  /** 连续竞价那一段从哪个横坐标起（没有竞价窄栏是 0）。 */
+  plotX0: number
+  baseY: number
+  /** 涨跌停带的上下沿（只在涨跌停轴下给）。 */
+  band: { upY: number; downY: number } | null
+  /** 价格线、均价线（SVG path 的 d）；均价线没有成交量时是 null。 */
+  price: string
+  average: string | null
+  /** 末点相对昨收：涨、跌、压线。 */
+  tone: 'up' | 'down' | 'flat'
+  /** 悬停用：交易时段里的柱（09:30 之前的不算）与它们在 0 到 1 上的横坐标（按连续竞价那一段算）。 */
+  minutes: Bar[]
+  xs: number[]
+  /** 竞价窄栏：开盘价那一段横线。 */
+  auction: { x0: number; x1: number; y: number; tone: 'up' | 'down' | 'flat'; price: number } | null
+  /** 末点（画一个小点）。 */
+  last: { x: number; y: number }
+  /** 纵轴是不是真按涨跌停对称画的（涨跌停轴但这只不设涨跌幅时是 false）。 */
+  limited: boolean
+}
+
+const fixed = (value: number) => Math.round(value * 100) / 100
+/** 1 像素宽的横线落在半像素上，不糊成两行灰（昨收线、涨跌停带）。 */
+const snap = (value: number) => Math.round(value - 0.5) + 0.5
+
+/** 一串点连成 path：M x y L x y …（坐标保留两位小数）。 */
+function pathOf(points: readonly (readonly [number, number])[]): string {
+  return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${fixed(x)} ${fixed(y)}`).join('')
+}
+
+/**
+ * 一天的分时画进 width × height：bars 是那天的分钟柱（升序，可以带 09:30 之前开盘集合竞价的点），base 是昨收，band 是涨跌停价。
+ * auction 开着时左边留竞价窄栏，画开盘价（09:30 之前那一点的价；没有那一点就用第一根的开盘价，交易所规则里开盘价就是集合竞价的成交价）。
+ * 没有一根落在交易时段里时返回 null。
+ */
+export function intradayShape(input: {
+  bars: readonly Bar[]
+  base: number
+  band: { up: number; down: number } | null
+  mode: AxisMode
+  auction: boolean
+  width: number
+  height: number
+}): IntradayShape | null {
+  const { base, band, mode, width, height } = input
+  const minutes: Bar[] = []
+  const slots: number[] = []
+  let preOpen: Bar | null = null
+  for (const bar of input.bars) {
+    const slot = cnMinuteSlot(bar.time)
+    if (slot === null) preOpen = bar
+    else {
+      minutes.push(bar)
+      slots.push(slot)
+    }
+  }
+  if (minutes.length === 0) return null
+  const average = cnAverage(minutes)
+  const auctionPrice = input.auction ? (preOpen?.close ?? minutes[0].open) : null
+  let low = Infinity
+  let high = -Infinity
+  for (let i = 0; i < minutes.length; i += 1) {
+    low = Math.min(low, minutes[i].close, average[i] ?? Infinity)
+    high = Math.max(high, minutes[i].close, average[i] ?? -Infinity)
+  }
+  if (auctionPrice !== null) {
+    low = Math.min(low, auctionPrice)
+    high = Math.max(high, auctionPrice)
+  }
+  const axis = cnAxis(base, low, high, mode, band)
+  const span = axis.max - axis.min
+  const y = (value: number) => (span > 0 ? PAD_Y + (1 - (value - axis.min) / span) * (height - 2 * PAD_Y) : height / 2)
+  const auctionWidth = auctionPrice === null ? 0 : Math.max(AUCTION_MIN, Math.round(width * AUCTION_SHARE))
+  const plotX0 = auctionWidth === 0 ? 0 : auctionWidth + AUCTION_GAP
+  const plotWidth = Math.max(1, width - plotX0)
+  const xs = slots.map((slot) => slot / (CN_MINUTE_SLOTS - 1))
+  const xOf = (fraction: number) => plotX0 + fraction * plotWidth
+  const closes = minutes.map((bar) => bar.close)
+  const kept = m4Indices(xs, closes, plotWidth)
+  const price = pathOf(kept.map((i) => [xOf(xs[i]), y(closes[i])] as const))
+  const keptAverage = m4Indices(xs, average, plotWidth)
+  const averagePath =
+    keptAverage.length >= 2 ? pathOf(keptAverage.map((i) => [xOf(xs[i]), y(average[i] as number)] as const)) : null
+  const lastIndex = minutes.length - 1
+  return {
+    width,
+    height,
+    plotX0,
+    baseY: snap(y(base)),
+    band: axis.limited && band ? { upY: snap(y(band.up)), downY: snap(y(band.down)) } : null,
+    price,
+    average: averagePath,
+    tone: toneAgainst(closes[lastIndex], base),
+    minutes,
+    xs,
+    auction:
+      auctionPrice === null
+        ? null
+        : { x0: 0, x1: auctionWidth, y: y(auctionPrice), tone: toneAgainst(auctionPrice, base), price: auctionPrice },
+    last: { x: xOf(xs[lastIndex]), y: y(closes[lastIndex]) },
+    limited: axis.limited,
+  }
+}
+
+/**
+ * 画的那天跟今天的关系：today 是今天；earlier 是更早的一天（盘前、休市日照画最近一个交易日的，悬停说是哪天）；
+ * halted 是今天开市、过了 09:31 还没有今天的分钟线（停牌，或数据源还没给）：写「—」不画旧的，免得当成今天的走势。
+ * 09:31 是第一根分钟线（09:30–09:31）收完的时刻，之前数据源可能还没出今天的第一根。clock 是北京时间「HH:MM」。
+ */
+export function sessionDayState(day: string, today: string, clock: string, tradingToday: boolean) {
+  if (day === today) return 'today'
+  return tradingToday && day < today && clock >= '09:31' ? 'halted' : 'earlier'
+}
+
+export type CandleRect = {
+  tone: 'up' | 'down' | 'flat'
+  /** 影线的横坐标与上下端。 */
+  x: number
+  high: number
+  low: number
+  /** 实体：左、上、宽、高（高至少 1 像素，一字板也看得见）。 */
+  left: number
+  top: number
+  bodyWidth: number
+  bodyHeight: number
+}
+
+/**
+ * 日 K 画进 width × height：等宽等距，实体占一格的 70%（至少 1 像素；同 KatanaUI cn/mini-k-model.ts 的 candleShapes 默认 gap 0.3）；
+ * 价格区间是这些蜡烛的最低到最高。没有蜡烛返回 null。
+ */
+export function candleShape(
+  bars: readonly Bar[],
+  count: number,
+  width: number,
+  height: number,
+): { candles: CnCandle[]; rects: CandleRect[]; slot: number } | null {
+  const candles = cnCandles(bars, count)
+  if (candles.length === 0) return null
+  let low = Infinity
+  let high = -Infinity
+  for (const { bar } of candles) {
+    low = Math.min(low, bar.low)
+    high = Math.max(high, bar.high)
+  }
+  const span = high - low
+  const y = (value: number) => (span > 0 ? PAD_Y + (1 - (value - low) / span) * (height - 2 * PAD_Y) : height / 2)
+  // 格宽按要的根数算（上市不到 60 天的票靠右排，跟交易软件一样最新的在右边）。
+  const slot = width / Math.max(count, candles.length)
+  const offset = width - slot * candles.length
+  const bodyWidth = Math.max(1, slot * 0.7)
+  const rects = candles.map(({ bar, tone }, i) => {
+    const x = offset + slot * (i + 0.5)
+    const top = y(Math.max(bar.open, bar.close))
+    const bottom = y(Math.min(bar.open, bar.close))
+    return {
+      tone,
+      x: Math.round(x - 0.5) + 0.5,
+      high: y(bar.high),
+      low: y(bar.low),
+      left: x - bodyWidth / 2,
+      top: Math.min(top, height - PAD_Y - 1),
+      bodyWidth,
+      bodyHeight: Math.max(1, bottom - top),
+    }
+  })
+  return { candles, rects, slot }
+}

@@ -66,6 +66,11 @@ msgctxt "tooltip"
 msgid "{0} 开始补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
 msgstr "Started filling the past year of daily bars at {0}: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
 
+#. placeholder {0}: session!.day
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "{0} 的分时：{lastChange}"
+msgstr "Intraday on {0}: {lastChange}"
+
 #. placeholder {0}: label(column.id)
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -170,6 +175,10 @@ msgstr "“All” shows the instruments of every list together, without duplicat
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "← → 换列 · ↑ ↓ 换行 · Esc 关"
 msgstr "← → column · ↑ ↓ row · Esc close"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "09:25 竞价"
+msgstr "09:25 auction"
 
 #: src/panels/watchlist/spec.tsx
 msgid "24h 成交额"
@@ -292,6 +301,16 @@ msgstr "Exchange"
 msgctxt "tooltip"
 msgid "今天不在涨停池里"
 msgstr "Not in today's limit-up pool"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "今天的分时：{lastChange}"
+msgstr "Today's intraday: {lastChange}"
+
+#. placeholder {0}: session.day
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "今天还没有分钟成交：停牌，或数据源还没给今天的分钟线（最近一天是 {0}）"
+msgstr "No minute trades today: suspended, or the data source has not sent today's minute bars yet (latest day is {0})"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
@@ -418,6 +437,33 @@ msgstr "Net income YoY"
 #: src/panels/watchlist/fin-columns.ts
 msgid "净利率"
 msgstr "Net margin"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "自选小图列"
+msgid "分时"
+msgstr "Intraday"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "分时小图只画 A 股（横轴按 A 股的交易时段排）"
+msgstr "The intraday mini chart is for China A-shares only (its time axis follows A-share trading sessions)"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "分时左边留一窄栏画 09:25 集合竞价的开盘价"
+msgstr "Reserve a narrow strip on the left of the intraday chart for the 09:25 opening auction price"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "分时带竞价段"
+msgstr "Intraday auction strip"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "分时纵轴"
+msgstr "Intraday price axis"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "分时纵轴：点一下在「自适应」与「涨跌停对称」之间换（涨跌停对称时上下沿是涨停价、跌停价）"
+msgstr "Intraday price axis: click to switch between \"Fit\" and \"Limit band\" (with Limit band the top and bottom edges are the limit-up and limit-down prices)"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "分母为负，不算"
@@ -551,6 +597,18 @@ msgstr "Same period last year not announced: {missing}"
 msgid "双击改名"
 msgstr "Double-click to rename"
 
+#. placeholder {0}: entry.error
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "取不到分钟线：{0}"
+msgstr "Could not load minute bars: {0}"
+
+#. placeholder {0}: entry.error
+#: src/panels/watchlist/MiniDaily.tsx
+msgctxt "tooltip"
+msgid "取不到日 K：{0}"
+msgstr "Could not load daily bars: {0}"
+
 #: src/panels/watchlist/use-hot-data.ts
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
@@ -634,6 +692,11 @@ msgstr "Not in the instrument directory yet (source not connected or directory n
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
 msgstr "Back to watchlist"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "自选列分组"
+msgid "图"
+msgstr "Charts"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在「{listName}」里搜索"
@@ -824,6 +887,14 @@ msgstr "Average change "
 msgid "应用"
 msgstr "App"
 
+#. placeholder {0}: formatPrice(bar.open, digits)
+#. placeholder {1}: formatPrice(bar.high, digits)
+#. placeholder {2}: formatPrice(bar.low, digits)
+#. placeholder {3}: formatPrice(bar.close, digits)
+#: src/panels/watchlist/MiniDaily.tsx
+msgid "开 {0} 高 {1} 低 {2} 收 {3}"
+msgstr "O {0} H {1} L {2} C {3}"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "开盘价"
 msgstr "Open"
@@ -1012,6 +1083,16 @@ msgctxt "tooltip"
 msgid "数据源没给这个品种近一年的日 K（新股、长期停牌，或源不支持）"
 msgstr "The data source returned no daily bars for the past year (new listing, long suspension, or not supported)"
 
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "数据源没给这只品种的分钟线"
+msgstr "The data source has no minute bars for this instrument"
+
+#: src/panels/watchlist/MiniDaily.tsx
+msgctxt "tooltip"
+msgid "数据源没给这只品种的日 K"
+msgstr "The data source has no daily bars for this instrument"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
@@ -1049,6 +1130,25 @@ msgstr "A flag list is named after its color and cannot be renamed"
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "无颜色"
 msgstr "No color"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "自选小图列"
+msgid "日 K"
+msgstr "Daily"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "日 K 小图：点一下在近 20 根与近 60 根之间换"
+msgstr "Daily mini chart: click to switch between the last 20 and the last 60 bars"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "tooltip"
+msgid "日 K 小图画最近多少个交易日。列头点一下也能换"
+msgstr "How many recent trading days the daily mini chart shows. You can also click the column header"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "日 K 根数"
+msgstr "Daily bars"
 
 #. placeholder {0}: codes(dailySum.data)
 #: src/panels/watchlist/WatchlistBody.tsx
@@ -1199,6 +1299,11 @@ msgstr "No other lists"
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "没有昨收，画不了基线（数据源没给昨收）"
+msgstr "No previous close, so no baseline (the data source did not provide it)"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
 msgstr "No ungrouped instruments"
@@ -1234,6 +1339,12 @@ msgstr "No data source connected"
 msgid "没连数据源，价格都不显示。"
 msgstr "No data source connected; prices are not shown."
 
+#: src/panels/watchlist/MiniDaily.tsx
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "没连数据源：在「连接」里连一个能给这只品种行情的源"
+msgstr "No data source connected: in Connections, connect a source that serves this instrument"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "沪"
 msgstr "SH"
@@ -1263,9 +1374,19 @@ msgstr "Change"
 msgid "涨幅榜"
 msgstr "Top gainers"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分时纵轴"
+msgid "涨跌停"
+msgstr "Limit band"
+
 #: src/panels/watchlist/spec.tsx
 msgid "涨跌停价"
 msgstr "Limit up/down prices"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "分时纵轴"
+msgid "涨跌停对称"
+msgstr "Limit band"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -1456,6 +1577,17 @@ msgstr "No quotes in the group yet"
 msgid "置顶"
 msgstr "Pin to top"
 
+#: src/panels/watchlist/chart-columns.ts
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分时纵轴"
+msgid "自适应"
+msgstr "Fit"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "tooltip"
+msgid "自适应：按当天的最高最低铺满；涨跌停对称：以昨收为中线，上下沿是涨停价、跌停价，几只票的涨跌幅能直接比。列头点一下也能换"
+msgstr "Fit: stretch to the day's high and low. Limit band: centered on the previous close with the limit-up and limit-down prices at the edges, so moves are comparable across rows. You can also click the column header"
+
 #. placeholder {0}: finColumns.length ? t`，${finKeys} 看财务格的出处` : ''
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift/Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
@@ -1577,6 +1709,23 @@ msgstr "Gap up"
 msgid "跳空下跌榜"
 msgstr "Gap down"
 
+#: src/panels/watchlist/MiniDaily.tsx
+msgid "近 {candleCount} 根日 K"
+msgstr "Last {candleCount} daily bars"
+
+#. placeholder {0}: formatChange(lastCandle.change)
+#: src/panels/watchlist/MiniDaily.tsx
+msgid "近 {candleCount} 根日 K：{0}"
+msgstr "Last {candleCount} daily bars: {0}"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "近 20 根"
+msgstr "Last 20"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "近 60 根"
+msgstr "Last 60"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "近一年的日 K 缺 {days} 个交易日"
@@ -1642,6 +1791,11 @@ msgctxt "tooltip"
 msgid "这个面板正在显示"
 msgstr "Shown in this panel"
 
+#. placeholder {0}: session!.day
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "这是最近一个交易日 {0} 的分时，开盘后换成新一天的"
+msgstr "Intraday of the latest trading day, {0}; it switches to the new day after the open"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "连上行情后放入主要品种"
 msgstr "Main instruments are added once market data is connected"
@@ -1675,6 +1829,11 @@ msgstr "Choose the file to import"
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "选文件…"
 msgstr "Choose file…"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "那天没有交易时段里的分钟线"
+msgstr "No minute bars within trading hours on that day"
 
 #: src/panels/watchlist/RangesDialog.tsx
 msgid "重置"
