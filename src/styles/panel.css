@@ -3986,7 +3986,7 @@ button.kc-object-name:hover {
 }
 .kc-mini-auction-bg {
   fill: var(--ink-400);
-  opacity: 0.12;
+  opacity: 0.08;
 }
 .kc-mini-auction {
   stroke: var(--ink-300);
