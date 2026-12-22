@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { builtInTool, type MyTool } from '../analysis/tools'
 import type { PanelInstance } from '../panels/kit/types'
 import type { WorkspacePane } from './model'
 import { hasSymbolBlock, linkMainOf } from './link-main-panels'
 
-const widget = (id: string, kind: PanelInstance['kind'], group: PanelInstance['group']) =>
-  ({ id, kind, group, symbol: null, config: { settings: {} } }) as unknown as PanelInstance
+const widget = (
+  id: string,
+  kind: PanelInstance['kind'],
+  group: PanelInstance['group'],
+  settings: Record<string, unknown> = {},
+) => ({ id, kind, group, symbol: null, config: { settings } }) as unknown as PanelInstance
 const pane = (id: string, widgets: PanelInstance[], activeWidgetIndex = 0): WorkspacePane => ({
   id,
   widgets,
@@ -35,5 +40,39 @@ describe('画布上的联动主面板（#2357）', () => {
   it('图表在没选中的页签里：当前页签里的面板顶上', () => {
     const hidden = [pane('p1', [widget('dom', 'dom', 'A'), widget('chart', 'chart', 'A')], 0)]
     expect(linkMainOf(hidden, null).get('A')).toBe('dom')
+  })
+
+  it('全市场分析面板（工具没绑品种，不画品种框）排在市场深度前面：主面板是市场深度，不是分析面板', () => {
+    // A 股盘面的广度工具（cn-market-breadth）只绑交易日、不绑 /symbol：AnalysisSymbolBlock 返回 null，标题栏没有品种框。
+    // 它要是被选成主面板，市场深度又把品种工具让了出去（PanelToolbar），整组就没有地方能选品种（#2365 Codex P2）。
+    const market = [
+      pane('p1', [widget('breadth', 'analysis', 'A', { tool: 'cn-market-breadth' })]),
+      pane('p2', [widget('dom', 'dom', 'A')]),
+    ]
+    expect(hasSymbolBlock(market[0].widgets[0])).toBe(false)
+    expect(linkMainOf(market, null).get('A')).toBe('dom')
+  })
+
+  it('分析工具绑了品种（returns-volatility 用 /symbol）照常可以是主面板', () => {
+    const bound = [
+      pane('p1', [widget('vol', 'analysis', 'A', { tool: 'returns-volatility' })]),
+      pane('p2', [widget('dom', 'dom', 'A')]),
+    ]
+    expect(hasSymbolBlock(bound[0].widgets[0])).toBe(true)
+    expect(linkMainOf(bound, null).get('A')).toBe('vol')
+  })
+
+  it('「我的工具」按个人偏好里的定义看绑没绑品种', () => {
+    const own = widget('my', 'analysis', 'A', { tool: 'my-tool1' })
+    const tool = (id: string): MyTool => ({
+      id: 'my-tool1',
+      name: id,
+      interval: 'D1',
+      count: 100,
+      definition: builtInTool(id).definition,
+    })
+    expect(hasSymbolBlock(own, [])).toBe(false) // 清单里没有（删了）：没有品种框
+    expect(hasSymbolBlock(own, [tool('returns-volatility')])).toBe(true)
+    expect(hasSymbolBlock(own, [tool('cn-market-breadth')])).toBe(false)
   })
 })

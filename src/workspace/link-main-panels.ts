@@ -1,25 +1,43 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isBoardPanel } from '../analysis/board'
+import { activeTool, type MyTool } from '../analysis/tools'
+import { resolveSettings } from '../panels/kit/config'
 import { linkMainWidgets, type LinkMain } from '../panels/kit/link-main'
 import type { PanelInstance } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import type { WorkspacePane } from './model'
 
 /**
- * 这个面板的标题栏画得出品种框：工具条里有品种工具；分析面板里放着看板时没有（analysis/spec.tsx 的 notBoard）。
+ * 这个面板的标题栏画得出品种框：工具条里有品种工具，而且它真的画出来。
+ * 分析面板的品种工具有两道条件，这里照它们一样判（不然选中一个不画框的分析面板当主面板，组里别的格子又把品种工具让了出去，
+ * 整组没有地方能选品种，#2365 Codex P2）：
+ * - 放着看板时没有（analysis/spec.tsx 的 notBoard）；
+ * - 当前工具不绑联动品种（/symbol）时 AnalysisSymbolBlock 返回 null。按面板实际的设置（resolveSettings，同面板拿到的 ctx.settings）
+ *   与「我的工具」清单（mine，同 AnalysisSymbolBlock 读的 prefs.myTools）问 activeTool。扩展登记的工具还没取到时 keys 是空的，
+ *   算作不画：组里别的面板顶上；取到以后主面板映射不跟着重算，最多两格都画品种框，不会一格都没有。
  * 前提：品种工具是 `keep: true`，用户不能在工具条设置里把它隐藏（kit/config.ts 的 orderedTools 不认 keep 项的隐藏）。
- * 所以「有品种工具」就等于「标题栏上有品种框」；以后品种工具允许隐藏，这里要改成问真正画出来的（否则主面板藏了框，整组一个都没有）。
+ * 以后品种工具允许隐藏，这里也要问真正画出来的（否则主面板藏了框，整组一个都没有）。
  */
-export const hasSymbolBlock = (widget: PanelInstance): boolean =>
-  (specFor(widget.kind).tools ?? []).some((tool) => tool.id === 'symbol') &&
-  !(widget.kind === 'analysis' && isBoardPanel(widget.config.settings))
+export function hasSymbolBlock(widget: PanelInstance, mine: readonly MyTool[] = []): boolean {
+  const spec = specFor(widget.kind)
+  if (!(spec.tools ?? []).some((tool) => tool.id === 'symbol')) return false
+  if (widget.kind !== 'analysis') return true
+  const settings = resolveSettings(spec, widget.config.settings)
+  if (isBoardPanel(settings)) return false
+  return activeTool(settings.tool, settings.definition, mine).keys.has('symbol')
+}
 
 /**
  * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子（最大化、窄屏时只有一格）里当前页签的面板，按格子放进来的先后。
+ * mine 是个人偏好里的「我的工具」（分析面板用「我的工具」时，看它的定义绑没绑品种）。
  */
-export function linkMainOf(panes: readonly WorkspacePane[], visiblePaneId: string | null): LinkMain {
+export function linkMainOf(
+  panes: readonly WorkspacePane[],
+  visiblePaneId: string | null,
+  mine: readonly MyTool[] = [],
+): LinkMain {
   const shown = panes
     .filter((pane) => visiblePaneId === null || pane.id === visiblePaneId)
     .flatMap((pane) => pane.widgets[pane.activeWidgetIndex] ?? [])
-  return linkMainWidgets(shown, hasSymbolBlock)
+  return linkMainWidgets(shown, (widget) => hasSymbolBlock(widget, mine))
 }

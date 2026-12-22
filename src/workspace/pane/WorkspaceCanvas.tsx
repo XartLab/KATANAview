@@ -307,7 +307,12 @@ export function WorkspaceCanvas({
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
   const flip = usePaneFlip(mainRef, layout, workspace.id)
-  const linkMain = useMemo(() => linkMainOf(layout.panes, visiblePaneId), [layout.panes, visiblePaneId])
+  // 分析面板用「我的工具」时，看它的定义绑没绑品种（link-main-panels.ts 的 hasSymbolBlock）。
+  const myTools = useSelector(controller.store, (state) => state.prefs.myTools)
+  const linkMain = useMemo(
+    () => linkMainOf(layout.panes, visiblePaneId, myTools),
+    [layout.panes, visiblePaneId, myTools],
+  )
   // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
   // 旧工作区的格子已卸载，只做进场这一半。中途再切会从起点重新滑（不是从当前位置续）；旧工作区被关掉的那次不滑。
   const workspaceIds = useSelector(controller.store, (state) =>
