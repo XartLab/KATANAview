@@ -12,7 +12,7 @@ import { formatDateTime, formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { sourcesOf } from './cite-source'
-import { themeCardsOf, timelineItems, valueOf } from './cn-pieces'
+import { themeCardsOf, timelineItems, valueOf, windowOfRow } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
@@ -336,6 +336,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
                     ? (valueOf(row[props.stocks!.amountField], () => '').value ?? null)
                     : null,
                   spark: props.stocks!.sparkField ? parseSpark(row[props.stocks!.sparkField]) : null,
+                  // 个股表带几天几板（cn.ladder 的 statDays、statCount，#3004）就带上：成员徽标写它，卡上补最强的那个。不进 schema，表里没有这两列就没有。
+                  window: windowOfRow(row),
                 },
               ]),
             )
