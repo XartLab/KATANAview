@@ -82,11 +82,11 @@ describe('工作区规格', () => {
   })
 
   it('格子太多、一格没有面板、分割不是两个孩子，都不过', () => {
-    const many = Array.from({ length: 17 }).reduce<unknown>(
+    const many = Array.from({ length: 21 }).reduce<unknown>(
       (tree) => ({ split: 'row', children: [tree, { panels: [{ kind: 'chart' }] }] }),
       { panels: [{ kind: 'chart' }] },
     )
-    expect(parseWorkspaceSpec({ layout: many })).toMatchObject({ ok: false, problems: ['最多 16 格，这份有 18 格'] })
+    expect(parseWorkspaceSpec({ layout: many })).toMatchObject({ ok: false, problems: ['最多 20 格，这份有 22 格'] })
     expect(parseWorkspaceSpec({ layout: { panels: [] } })).toMatchObject({ ok: false })
     expect(parseWorkspaceSpec({ layout: { split: 'row', children: [{ panels: [{ kind: 'chart' }] }] } })).toMatchObject(
       {
