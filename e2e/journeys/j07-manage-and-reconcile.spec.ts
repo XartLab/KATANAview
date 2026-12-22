@@ -75,14 +75,26 @@ test('J07 管仓与对账', async ({ page, rig }) => {
       await expect(protection).toContainText('0.04')
       await expect(protection).not.toContainText('0.1')
     }
-    // 仓位簿：持仓多 0.04，在途 +0.06
-    // 账户页展示成交后的持仓，另开仓位簿核对还在途的 6 张。
+    // 小格子自动收起均价等列。最大化账户页核对已成交的仓位。
     await account.getByRole('tab', { name: /^仓位/ }).click()
+    await page.keyboard.press('Alt+Enter')
     const position = account.getByRole('row').filter({ hasText: 'BTCUSDT.P' })
     await expect(position.getByRole('gridcell', { name: '多', exact: true })).toBeVisible()
     await expect(position).toContainText('0.04')
     await expect(position).toContainText('59,000.0')
-    await addPanelInDepthCell(page, '仓位')
+    await page.keyboard.press('Alt+Enter')
+    // 点目录里的「仓位」会切到账户页。把它拖入同一格，独立仓位簿还能看到在途的 6 张。
+    await expect(chart(page)).toBeVisible()
+    await account.hover()
+    const target = (await account.boundingBox())!
+    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+    const item = page.getByRole('menuitem', { name: '仓位', exact: true })
+    await item.hover()
+    await page.mouse.down()
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 20 })
+    await page.mouse.up()
+    await expect(page.getByRole('tab', { name: '仓位', exact: true })).toHaveAttribute('aria-selected', 'true')
     const holding = positions()
       .getByRole('treegrid')
       .getByRole('row', { name: /^BTCUSDT\.P/ })
@@ -91,7 +103,7 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     await expect(holding).toContainText('+0.06')
     await expect(holding).toContainText('59,000.0')
     // 图上：持仓线、没成交的 0.06 对应的委托线（已成 / 共）、两条保护线（数量是已成交的 0.04）
-    for (const text of [/^多 0\.04 /, '买 限价 0.04/0.1', '止盈 0.04', '止损 0.04']) {
+    for (const text of [/^多 0\.04 /, '买 限价 0.04/0.1', '止盈 +120.00 USDT', '止损 −40.00 USDT']) {
       await expect(tradeLines().filter({ hasText: text })).toHaveCount(1)
     }
     // 市场深度：当前持仓
@@ -105,6 +117,7 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     // 撤单：只撤这一张还没成的买单，持仓和两张保护单不动
     await page.getByRole('tab', { name: /^账户/ }).click()
     await account.getByRole('tab', { name: /^当前委托/ }).click()
+    await page.keyboard.press('Alt+Enter')
     await account
       .getByRole('row')
       .filter({ hasText: '部分成交' })
@@ -115,7 +128,8 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     expect(writes('/api/v5/trade/cancel-order')).toHaveLength(1)
     await expect(orderRows().filter({ hasText: '卖出止损' })).toContainText('挂单')
     await expect(orderRows().filter({ hasText: '卖出限价' })).toContainText('挂单')
-    await page.getByRole('tab', { name: /^仓位/ }).click()
+    await account.getByRole('tab', { name: '全部委托' }).press('Alt+Enter')
+    await page.getByRole('tab', { name: '仓位', exact: true }).click()
     await expect(
       positions()
         .getByRole('treegrid')
@@ -125,7 +139,8 @@ test('J07 管仓与对账', async ({ page, rig }) => {
 
     // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这个品种还挂着的 2 张保护单（撤单并平仓就是这一个动作）
     await page.getByRole('tab', { name: /^账户/ }).click()
-    await account.getByRole('tab', { name: /^仓位/ }).click()
+    await account.getByRole('tab', { name: '仓位 1', exact: true }).click()
+    await page.keyboard.press('Alt+Enter')
     await account.getByRole('button', { name: '平仓 BTCUSDT.P 多' }).click()
     const close = page.getByRole('dialog', { name: '平仓' })
     await expect(close).toContainText('按市价平掉下面的仓位')
@@ -143,6 +158,7 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     await expect(orderRows().filter({ hasText: '卖出市价' })).toContainText('平仓')
     await expect(orderRows().filter({ hasText: '卖出止损' })).toContainText('已撤')
     await expect(orderRows().filter({ hasText: '卖出限价' })).toContainText('已撤')
+    await account.getByRole('tab', { name: '全部委托' }).press('Alt+Enter')
     await expect(tradeLines()).toHaveCount(0)
   })
 
