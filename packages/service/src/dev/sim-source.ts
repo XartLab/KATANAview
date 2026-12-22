@@ -64,6 +64,8 @@ import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cyc
 import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
 import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-ashare-key-news.ts'
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
+import { createSimBull, simBullSpecs } from './sim-ashare-bull.ts'
+import { isBullDataset } from '../exchanges/ashare/bull-history.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
@@ -135,6 +137,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
       ...simCnEventsSpecs(),
+      ...simBullSpecs(),
     ],
   }
 }
@@ -195,6 +198,8 @@ export function simAdapter({
 } = {}): SourceAdapter {
   const info = simSourceInfo({ barsOnly })
   const source = universe
+  // 历史牛股（sim-ashare-bull.ts）：模拟的日线存档与涨停原因存档，算法同真实源。
+  const bull = createSimBull(universe)
   return {
     info: () => info,
     open: (clock) => ({
@@ -254,6 +259,7 @@ export function simAdapter({
         if (isSimCnDigest(dataset)) return querySimCnDigest(clock, dataset, params)
         // 重点资讯（sim-ashare-key-news.ts）：模拟快讯与公告，归并在 Rust。
         if (isSimCnKeyNews(dataset)) return querySimCnKeyNews(clock, params, source)
+        if (isBullDataset(dataset)) return bull.query(clock, dataset, params)
         // 情绪曲线（sim-ashare-emotion.ts）：大面、大肉、压力高度与明细在 Rust 的模拟全市场上算。
         if (isSimCnEmotion(dataset)) return querySimCnEmotion(clock, params)
         if (dataset === 'cn.sentimentHistory' && hasNativeEngine())

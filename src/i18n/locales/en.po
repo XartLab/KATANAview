@@ -7970,8 +7970,15 @@ msgid "历史检查"
 msgstr ""
 
 #: src/analysis/cn-pending.ts
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "历史牛股"
 msgstr "Historical big winners"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "历史牛股走势"
+msgstr "Historical big winner path"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "压力高度"

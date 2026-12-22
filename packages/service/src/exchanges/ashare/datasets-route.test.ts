@@ -57,7 +57,7 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
 ]
 
 // 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
-// 它们的取数与报错在 history.test.ts 测。
+// 它们的取数与报错在 history.test.ts、bull-history.test.ts 测。
 const ARCHIVE_BASED = [
   'cn.periodRank',
   'cn.rps',
@@ -67,6 +67,8 @@ const ARCHIVE_BASED = [
   'cn.sentimentHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
+  'cn.bullHistory',
+  'cn.bullPath',
 ]
 
 let fake: FakeAshare | undefined

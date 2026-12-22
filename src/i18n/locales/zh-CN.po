@@ -7970,8 +7970,15 @@ msgid "历史检查"
 msgstr "历史检查"
 
 #: src/analysis/cn-pending.ts
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "历史牛股"
 msgstr "历史牛股"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "历史牛股走势"
+msgstr "历史牛股走势"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "压力高度"
