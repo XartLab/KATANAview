@@ -33,6 +33,7 @@ import {
   parseTradeLine,
   POSITION_LINE,
   planFillMarkers,
+  bracketProjection,
   planTradeLinks,
   planTradeLines,
   positionLine,
@@ -284,7 +285,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
             (item) => item.id === id && (orderAccount === null || item.accountId === orderAccount),
           )
         : undefined
-      return entry ? projectEntry(entry, price) : null
+      return entry ? projectEntry(bracketProjection(entry, line.bracket?.remaining), price) : null
     },
     click: (hovered) => {
       // 点仓位标签：盈亏单位在 金额 → 跳数 → 百分比 → 隐藏 之间循环（照 ATAS 点 PnL 切换，#1732 F5），改的是设置「仓位盈亏显示」

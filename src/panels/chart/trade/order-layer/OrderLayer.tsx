@@ -85,6 +85,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
         item.chips.map((chip) => `${chip.key}${chip.draggable ? '*' : ''}`).join(','),
         item.step ?? '',
         item.bracket?.armed ?? '',
+        item.bracket?.remaining ?? '',
         item.paperExit?.qty ?? '',
         item.interactive,
         item.draggable,

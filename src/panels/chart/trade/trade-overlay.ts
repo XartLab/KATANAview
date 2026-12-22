@@ -110,7 +110,7 @@ export type TradeLineSpec = {
    */
   entry?: { orderId: string; side: Side; price: number; qty: string }
   /** 挂在入场单上的止盈止损（括号单的腿）：指着哪张入场单；armed 是入场单已经有成交（腿生效，实线），没成交前虚线。 */
-  bracket?: { entry: string; armed: boolean }
+  bracket?: { entry: string; armed: boolean; remaining?: string }
 }
 
 /**
@@ -194,6 +194,13 @@ export function canPullPaper(lines: readonly TradeLineSpec[], heldQty: string): 
   )
 }
 
+/** 仅用于估算。未成交时预览整单，成交后只算保护腿尚未退出的量，且不超过入场成交量。 */
+export function bracketProjection(parent: Order, remaining?: string): Order {
+  if (remaining === undefined || dec(parent.filledQty).isZero()) return parent
+  const qty = dec(remaining).lt(dec(parent.filledQty)) ? remaining : parent.filledQty
+  return { ...parent, price: parent.avgPrice ?? parent.price, qty }
+}
+
 /** 挂着的委托各画一条线（止损限价两条：触发价、限价）；出场单标「止盈」「止损」。 */
 export function orderLines(
   orders: readonly Order[],
@@ -224,6 +231,7 @@ export function orderLines(
     const parentId = bracketEntryOf(order)
     const parent = parentId ? byId.get(parentId) : undefined
     const liveParent = parent !== undefined && isLive(parent)
+    const remaining = parentId ? orderRemaining(order) : undefined
     // 模拟入场成交后，随单止盈止损跟随持仓。改单仍按原单号定位。
     const paperExit = paperExitOf?.(order)
     const protection = exit?.protection === true || !!paperExit
@@ -236,7 +244,7 @@ export function orderLines(
         ? project?.(price, paperExit.qty)
         : exit
           ? parent && brackets?.projectEntry
-            ? brackets.projectEntry(parent, price)
+            ? brackets.projectEntry(bracketProjection(parent, remaining), price)
             : (project?.(price) ?? null)
           : null
       const shown = hasPnl(projected) ? projected : null
@@ -267,7 +275,9 @@ export function orderLines(
           ? { entry: { orderId: order.id, side: order.side, price, qty: order.qty } }
           : {}),
         ...(parentId
-          ? { bracket: { entry: parentId, armed: !parent || !dec(parent.filledQty).isZero() || !liveParent } }
+          ? {
+              bracket: { entry: parentId, remaining, armed: !parent || !dec(parent.filledQty).isZero() || !liveParent },
+            }
           : {}),
       })
     }

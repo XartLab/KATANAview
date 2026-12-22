@@ -83,6 +83,16 @@ describe('委托线', () => {
       ['止损', 'stopLoss', false],
     ])
     expect(orderLines(ordersOf(ledger), PERP).every((line) => line.align === 'left')).toBe(true)
+    // 真实场所会把保护腿改为已经成交的数量，不能再按整笔入场单预估。
+    const partial = ordersOf(ledger).map((order): Order =>
+      order.side === 'buy'
+        ? { ...order, state: 'partial', filledQty: '0.4', avgPrice: '94' }
+        : { ...order, qty: '0.4', filledQty: '0.1' },
+    )
+    const legs = orderLines(partial, PERP, undefined, null, true, true, {
+      projectEntry: (entry) => ({ text: `${entry.price} × ${entry.qty}`, tone: 'up' }),
+    }).filter((line) => line.bracket)
+    expect(legs.map((line) => line.body)).toEqual(['94 × 0.3', '94 × 0.3'])
     // 入场单穿过成交后，持仓上再设保护单
     fake.feed(PERP, [rawPrint(t(2), 94, 9)])
     await settle()

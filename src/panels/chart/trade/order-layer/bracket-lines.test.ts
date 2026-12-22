@@ -98,7 +98,7 @@ describe('挂单上的 TP / SL 把手', () => {
     fake.feed(PERP, [rawPrint(t(2), 94.5, 1)])
     await settle()
     const sl = linesOf(ordersOf(ledger)).find((line) => line.leg === 'stopLoss')!
-    expect(sl.bracket).toEqual({ entry, armed: true })
+    expect(sl.bracket).toEqual({ entry, armed: true, remaining: '2' })
   })
 })
 
