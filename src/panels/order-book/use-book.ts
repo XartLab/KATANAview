@@ -19,6 +19,7 @@ export function useBook(
   const tick = instrument.tickSize
   const retention = Number(settings.retention) * 1000
   const [frame, setFrame] = useState<BookFrame | null>(null)
+  const [offline, setOffline] = useState(false)
   const api = useRef<{ refresh: () => void; clear: (command: Command) => void } | null>(null)
   const current = useEffectEvent(() => resolved)
   const interval = useEffectEvent(() => Number(settings.updateMs))
@@ -49,7 +50,7 @@ export function useBook(
     api.current = {
       refresh,
       clear(command) {
-        if (command === 'changes') stream.changes.clear()
+        if (command === 'changes') stream.clearChanges()
         else if (command === 'trades') stream.tally.clear()
         else if (command === 'restore') stream.tally.restore()
         else stream.tally.reset()
@@ -60,11 +61,13 @@ export function useBook(
       { symbol },
       (update) => {
         if (stopped) return
+        setOffline(false)
         stream.changes.record(stream.depth, update)
         stream.depth.apply(update)
         refresh()
       },
       (live) => {
+        if (!stopped) setOffline(!live)
         if (!live && !stopped) {
           stream.disconnect()
           setFrame(null)
@@ -113,5 +116,5 @@ export function useBook(
     settings.layout,
     settings.units,
   ])
-  return { frame, clear: (command: Command) => api.current?.clear(command) }
+  return { frame, offline, clear: (command: Command) => api.current?.clear(command) }
 }

@@ -3,12 +3,16 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { pricePrecision } from '@katanaview/market/rules'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { symbolCode } from '../kit/symbol/symbol-identity'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
+import { Lock, LockOpen } from 'lucide-react'
+import { IconButton } from '../../ui/IconButton'
+import { domColumns, domDensity, domTracks } from './dom-layout'
 import { columnLabel } from '../kit/table/label-text'
 import { resolveColumns } from '../kit/config'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
+import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
@@ -22,6 +26,7 @@ import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
+import { playSound } from '../kit/alerts/alert-sound'
 import { DomFooter } from './DomFooter'
 import { DomQuickTrade } from './DomQuickTrade'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
@@ -116,7 +121,10 @@ function DomLadder({
   const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
+  const lastAlarm = useRef(0)
   const onStatus = (next: DomStatus) => {
+    if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playSound('tick-mid')
+    lastAlarm.current = next.alarm ?? 0
     setStatus(next)
     if (next.act && next.act.seq !== lastAct.current) {
       lastAct.current = next.act.seq
@@ -125,10 +133,18 @@ function DomLadder({
   }
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   // 「我的挂单」列只在有交易账户时出现：没有账户的盘口跟以前一样
-  const columns = resolveColumns(ctx.spec.columns, instance.config.columns).filter(
-    (column) => column.id !== 'mine' || trading.account !== null,
+  const projected = domColumns(
+    resolveColumns(ctx.spec.columns, instance.config.columns).filter(
+      (column) => column.id !== 'mine' || trading.account !== null,
+    ),
+    settings,
   )
-  const theme = settings.theme === 'katana' ? 'katana' : 'ocean'
+  const { tracks: columns, minWidth } = domTracks(projected, settings, (price ?? 0).toFixed(precision))
+  const theme = String(settings.theme)
+  const pairTrades = settings.flowLayout === 'merged'
+  const runningDelta = settings.deltaMode === 'running'
+  const hasL3 = columns.some((c) => c.id === 'orderCount' || c.id === 'mbo')
+  const color = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
   const view = (element: HTMLElement): DomView => ({
     units: settings.units === 'usd' ? 'usd' : 'base',
     sensitivity: Number(settings.sensitivity),
@@ -136,13 +152,11 @@ function DomLadder({
     tick: grouping.tick,
     decimals: priceDecimals(tick, precision, grouping.step),
     columns,
-    palette: readPalette(element, theme, {
-      bid: String(settings.bidBarColor ?? ''),
-      ask: String(settings.askBarColor ?? ''),
-      opacity: Number(settings.barOpacity),
-    }),
-    // 自定义行高不能把相邻报价挤到同一行，最小高度按买一的加粗字号算。
-    rowHeight: Math.max(Number(settings.rowHeight), Math.ceil((Number(settings.fontSize) || 12) * 1.17)),
+    palette: readPalette(element, theme, settings),
+    ...domDensity(settings),
+    signalSettings: settings,
+    pairTrades,
+    runningDelta,
     centerOn: settings.centerOn === 'last' ? 'last' : 'bid',
     edgeAmounts: !!settings.edgeAmounts,
     pressureLine: !!settings.pressureLine,
@@ -188,12 +202,25 @@ function DomLadder({
   // Ctrl（Cmd）+滚轮换档、再加 Shift 一次挪三档（ATAS 的 Change Scale / Large Scale Change）。在外框的捕获阶段拦下，
   // 不让它落到画布上翻档位，也不让浏览器缩放页面；React 的 onWheel 是被动监听，拦不住浏览器缩放，这里用原生监听。
   const frame = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const onScaleWheel = useEffectEvent((by: number) => shiftScale(by))
   useEffect(() => {
     const element = frame.current
     if (!element) return
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return
+      if (!event.ctrlKey && !event.metaKey) {
+        const box = scroller.current
+        if (
+          box &&
+          box.scrollWidth > box.clientWidth &&
+          (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
+        ) {
+          event.preventDefault()
+          event.stopPropagation()
+          box.scrollLeft += event.deltaX || event.deltaY
+        }
+        return
+      }
       event.preventDefault()
       event.stopPropagation()
       // 按着 Shift 时 Chrome 在 Windows、Linux 上把竖向位移报成 deltaX（deltaY 为 0），跟 PaintSurface 一样换回来。
@@ -229,6 +256,19 @@ function DomLadder({
   ]
 
   const layout = layoutDomColumns(columns, 100)
+  const priceTrack = layout.find((c) => c.id === 'price')
+  const centerX = priceTrack ? priceTrack.x + priceTrack.width / 2 : 50
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const center = () => {
+      el.scrollLeft = (el.scrollWidth * centerX) / 100 - el.clientWidth / 2
+    }
+    center()
+    const observer = new ResizeObserver(center)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [centerX, minWidth])
   const code = symbolCode(symbol)
   const pressure = status.pressure ?? null
   const hover = status.hover ?? null
@@ -245,6 +285,7 @@ function DomLadder({
 
           className="kc-dom"
           data-dom-theme={theme}
+          style={{ backgroundColor: color(settings.backgroundColor), color: color(settings.textColor) }}
           onKeyDown={onKeyDown}
         >
           {showTrade && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />}
@@ -275,61 +316,99 @@ function DomLadder({
               </span>
             </div>
           )}
-          <div className="kc-dom-head" data-edge-amounts={!!settings.edgeAmounts}>
-            {layout.map((column) => (
-              <span
-                key={column.id}
-                className={`kc-dom-col is-${column.id}`}
-                style={{ width: `${column.width}%` }}
-                title={domColumnHint(column.id, {
-                  retention: Math.max(0, Number(settings.retention)),
-                  flow: settings.flow === 'count' ? 'count' : 'volume',
-                  depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
-                })}
-              >
-                {settings.edgeAmounts && column.id === 'bids'
-                  ? t`买单`
-                  : settings.edgeAmounts && column.id === 'asks'
-                    ? t`卖单`
-                    : columnLabel(ctx.spec.columns, column.id)}
-              </span>
-            ))}
-          </div>
-          <PaintSurface
-            kind={DOM_PAINTER}
-            source={source}
-            symbol={symbol}
-            view={view}
-            wheel
-            pointer
-            middle
-            onStatus={(next) => onStatus(next as DomStatus)}
-            onHandle={(handle) => {
-              if (handle) {
-                const send = (name: string) => handle.input({ type: 'command', name })
-                commands.current = {
-                  center: () => send(DOM_CENTER),
-                  unfollow: () => send(DOM_UNFOLLOW),
-                  clearTrades: () => send(DOM_CLEAR_TRADES),
-                  restoreTrades: () => send(DOM_RESTORE_TRADES),
-                  resetProfile: () => send(DOM_RESET_PROFILE),
-                  clearChanges: () => send(DOM_CLEAR_CHANGES),
-                }
-                domViews.set(instance.id, commands.current)
-              } else {
-                commands.current = null
-                domViews.delete(instance.id)
-              }
-            }}
-            className={`kc-dom-rows${showTrade && trading.placeable ? ' is-trading' : ''}`}
-            canvasClassName="kc-dom-canvas"
-            label={t`${code} 市场深度`}
-            description={domSummary(status, price, precision, trading.account ? { orders: trading.marks, tick } : null)}
-            title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
+          {hasL3 && (
+            <div className="kc-canvas-table-status" role="status">{t`当前行情未接入逐笔委托，订单数与 MBO 为空`}</div>
+          )}
+          {status.signalTotal && <div className="kc-dom-stats">{status.signalTotal}</div>}
+          <div
+            ref={scroller}
+            className="kc-dom-scroll"
+            style={{ overflowX: 'auto', overflowY: 'hidden', minHeight: 0, flex: 1, scrollbarWidth: 'thin' }}
           >
-            {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
-            {hover && <DomHoverReadout hover={hover} />}
-          </PaintSurface>
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth }}>
+              <div
+                className="kc-dom-head"
+                data-edge-amounts={!!settings.edgeAmounts}
+                style={{ borderColor: color(settings.borderColor) }}
+              >
+                {layout.map((column) => (
+                  <span
+                    key={column.id}
+                    className={`kc-dom-col is-${column.id}`}
+                    style={{ width: `${column.width}%`, color: color(settings.headerColor) }}
+                    title={domColumnHint(column.id, {
+                      pairTrades,
+                      runningDelta,
+                      retention: Math.max(0, Number(settings.retention)),
+                      flow: settings.flow === 'count' ? 'count' : 'volume',
+                      depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
+                    })}
+                  >
+                    {pairTrades && column.id === 'buys'
+                      ? t`买入 / 卖出`
+                      : runningDelta && column.id === 'delta'
+                        ? 'CVD'
+                        : settings.edgeAmounts && column.id === 'bids'
+                          ? t`买单`
+                          : settings.edgeAmounts && column.id === 'asks'
+                            ? t`卖单`
+                            : columnLabel(ctx.spec.columns, column.id)}
+                    {column.id === 'price' && settings.edgeAmounts === true && !showTrade && <GroupingTool ctx={ctx} />}
+                    {column.id === 'price' && !showTrade && (
+                      <IconButton
+                        label={status.follow === false ? t`回到中间并跟随行情` : t`锁定行情梯滚动`}
+                        onClick={() =>
+                          status.follow === false ? commands.current?.center() : commands.current?.unfollow()
+                        }
+                      >
+                        {status.follow === false ? <Lock size={12} /> : <LockOpen size={12} />}
+                      </IconButton>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <PaintSurface
+                kind={DOM_PAINTER}
+                source={source}
+                symbol={symbol}
+                view={view}
+                wheel
+                pointer
+                middle
+                onStatus={(next) => onStatus(next as DomStatus)}
+                onHandle={(handle) => {
+                  if (handle) {
+                    const send = (name: string) => handle.input({ type: 'command', name })
+                    commands.current = {
+                      center: () => send(DOM_CENTER),
+                      unfollow: () => send(DOM_UNFOLLOW),
+                      clearTrades: () => send(DOM_CLEAR_TRADES),
+                      restoreTrades: () => send(DOM_RESTORE_TRADES),
+                      resetProfile: () => send(DOM_RESET_PROFILE),
+                      clearChanges: () => send(DOM_CLEAR_CHANGES),
+                    }
+                    domViews.set(instance.id, commands.current)
+                  } else {
+                    commands.current = null
+                    domViews.delete(instance.id)
+                  }
+                }}
+                className={`kc-dom-rows${showTrade && trading.placeable ? ' is-trading' : ''}`}
+                canvasClassName="kc-dom-canvas"
+                label={t`${code} 市场深度`}
+                description={domSummary(
+                  status,
+                  price,
+                  precision,
+                  trading.account ? { orders: trading.marks, tick } : null,
+                )}
+                title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
+              >
+                {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
+                {hover && <DomHoverReadout hover={hover} />}
+              </PaintSurface>
+            </div>
+          </div>
           {showTrade && (
             <>
               <DomFooter

@@ -14,6 +14,8 @@ import {
   levelChange,
   liveBook,
   snapshotBook,
+  sharedDelta,
+  bucketCount,
   type Book,
 } from './book-delta-model'
 
@@ -42,11 +44,48 @@ describe('订单簿 Delta 的时段', () => {
     expect(deltaTotals(start, null, 10, 'base')).toBeNull()
     expect(deltaTotals(start, book([[8, 1]]), 10, 'base')).toBeNull()
   })
-  it('12 格，格界对齐到格长；最后一格是现在所在的这一格', () => {
+  it('共同比较只保留两个时点都有量且变动的档，过滤截断边界，5 分钟按现价上下 5% 筛选', () => {
+    const start = book([
+      [70, 8],
+      [80, 11],
+      [95, 2],
+      [96, 1],
+      [97, 5],
+      [100, 7],
+      [110, 1],
+      [120, 2],
+    ])
+    const now = book([
+      [70, 1],
+      [80, 10],
+      [95, 3],
+      [97, 5],
+      [98, 30],
+      [100, 2],
+      [110, 4],
+      [120, 18],
+    ])
+    const all = sharedDelta(start, now, 1, 'base', '1h', 100)
+    expect(all.rows.map((r) => [r.index, r.value])).toEqual([
+      [110, 3],
+      [100, -5],
+      [95, 1],
+      [80, -1],
+    ])
+    expect(all.totals).toEqual({ added: 4, removed: 6 })
+    const short = sharedDelta(start, now, 1, 'usd', '5m', 100)
+    expect(short.rows.map((r) => r.index)).toEqual([100, 95])
+    expect(short.totals).toEqual({ added: 95, removed: 500 })
+    expect(sharedDelta(now, now, 1, 'base', '5m', 100).empty).toBe('unchanged')
+    expect(sharedDelta(start, book([[91, 2]]), 1, 'base', '1h', 100).empty).toBe('no-baseline')
+  })
+  it('按时段划分直方图，最后一格是现在所在的这一格', () => {
     const now = Date.UTC(2026, 9, 8, 3, 7, 30)
-    expect(deltaWindow('5m', now).step).toBe(25_000)
+    expect(bucketCount('5m')).toBe(5)
+    expect(bucketCount('4h')).toBe(8)
+    expect(deltaWindow('5m', now).step).toBe(60_000)
     expect(deltaWindow('1h', now)).toEqual({ start: Date.UTC(2026, 9, 8, 2, 10), step: 300_000 })
-    expect(deltaWindow('4h', now)).toEqual({ start: Date.UTC(2026, 9, 7, 23, 20), step: 1_200_000 })
+    expect(deltaWindow('4h', now)).toEqual({ start: Date.UTC(2026, 9, 7, 23, 30), step: 1_800_000 })
     expect(deltaWindow('12h', now)).toEqual({ start: Date.UTC(2026, 9, 7, 16), step: 3_600_000 })
     expect(deltaWindow('1d', now)).toEqual({ start: Date.UTC(2026, 9, 7, 4), step: 7_200_000 })
     const { start, step } = deltaWindow('1h', now)

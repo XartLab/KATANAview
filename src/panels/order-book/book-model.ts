@@ -97,15 +97,18 @@ export class BookStream {
     this.previous = midPrice
     return { midPrice, direction: this.direction }
   }
+  clearChanges() {
+    this.changes.clear()
+    this.pulls = new PullHistory()
+  }
   disconnect() {
     this.depth = new OrderBook()
     this.previous = null
     this.direction = null
     this.scale = new PeakScale()
-    this.pulls = new PullHistory()
     this.last = undefined
     this.tally.reset()
-    this.changes.clear()
+    this.clearChanges()
   }
 }
 

@@ -1,8 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import { sourceText } from '../table/label-text'
 import { textOf } from '../../../i18n/text'
-import type { FieldSpec, Layer, LayerInput, LayerParams, PanelAction, PanelConfig, PanelSpec } from '../types'
+import type {
+  FieldSpec,
+  Layer,
+  LayerInput,
+  LayerParams,
+  PanelAction,
+  PanelConfig,
+  PanelContext,
+  PanelSpec,
+} from '../types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；
 // 页里按字段 group 分小节。纯函数，UI、store 与测试共用。
@@ -14,7 +24,13 @@ export type SettingsGroup = {
   /** 「重置」是清整个页签（普通页签）还是只把这一组的字段改回默认（页内分了几组的页签）。 */
   resetsTab: boolean
 }
+/** 同一面板的不同视图可排列已有设置页，增加即时操作。字段本身仍由唯一的 schema 校验。 */
+export type SettingsLayout = {
+  pages: (config: PanelConfig) => readonly string[]
+  actions: (ctx: PanelContext, tab: string) => ReactNode
+}
 export type SettingsTab = {
+  actions?: SettingsLayout['actions']
   id: string
   name: string
   kind: 'fields' | 'columns' | 'toolbar'
@@ -34,15 +50,17 @@ export type SettingsObject = {
 export const PANEL_OBJECT = 'panel'
 
 export function settingsObjects(
-  spec: PanelSpec,
+  spec: PanelSpec & { settingsLayout?: SettingsLayout },
   config: PanelConfig,
   layerName: (layer: Layer) => string,
   layerColor?: (layer: Layer) => string | undefined,
 ): SettingsObject[] {
+  const layout = spec.settingsLayout
+  const pages = layout?.pages(config)
   const grouped = new Set(spec.objectTabs ?? [])
   const fieldsOf = (tab: string) => spec.fields.filter((field) => field.tab === tab)
   const tabs: SettingsTab[] = spec.tabs
-    .filter(([id]) => fieldsOf(id).length > 0)
+    .filter(([id]) => fieldsOf(id).length > 0 || pages?.includes(id))
     .map(([id, tabName]): SettingsTab => {
       const name = textOf(tabName)
       if (!grouped.has(id))
@@ -88,7 +106,12 @@ export function settingsObjects(
       id: PANEL_OBJECT,
       name: spec.settingsTitle === undefined ? panelName : textOf(spec.settingsTitle),
       kind: 'panel',
-      tabs,
+      tabs:
+        pages && layout
+          ? pages.flatMap((id) =>
+              tabs.filter((tab) => tab.id === id).map((tab) => ({ ...tab, actions: layout.actions })),
+            )
+          : tabs,
     },
   ]
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，菜单里才分得开。

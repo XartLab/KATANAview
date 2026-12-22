@@ -4,6 +4,7 @@ import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
 import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
+import { signalFields } from './dom-signal-fields'
 import { confirmAboveField } from '../kit/order/confirm-rule'
 import { sameSymbol } from '../kit/attention'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
@@ -31,9 +32,79 @@ const DEPTHS: readonly (readonly [string, Text])[] = [
 const THEMES = [
   ['ocean', 'Ocean'],
   ['katana', 'KATANA'],
+  ['default', msg`默认`],
+  ['sunset', msg`日落`],
+  ['marine', msg`海洋`],
+  ['storm', msg`风暴`],
 ] as const
 
 const fields: FieldSpec[] = [
+  {
+    key: 'density',
+    label: msg`行密度`,
+    tab: 'display',
+    type: 'enum',
+    default: 'custom',
+    options: [
+      ['comfortable', msg`舒适`],
+      ['compact', msg`紧凑`],
+      ['custom', msg`自定义`],
+    ],
+  },
+  {
+    key: 'depthLayout',
+    label: msg`挂单布局`,
+    tab: 'display',
+    type: 'enum',
+    default: 'split',
+    options: [
+      ['split', msg`分列`],
+      ['merged', msg`合并`],
+    ],
+  },
+  {
+    key: 'flowLayout',
+    label: msg`买卖成交布局`,
+    tab: 'display',
+    type: 'enum',
+    default: 'split',
+    options: [
+      ['split', msg`分列`],
+      ['merged', msg`合并`],
+    ],
+  },
+  {
+    key: 'deltaMode',
+    label: msg`净差模式`,
+    tab: 'display',
+    type: 'enum',
+    default: 'row',
+    options: [
+      ['row', msg`逐行`],
+      ['running', msg`累计`],
+    ],
+  },
+  {
+    key: 'fillOpacity',
+    label: msg`填充不透明度`,
+    tab: 'display',
+    type: 'number',
+    default: 18,
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: '%',
+  },
+  { key: 'bidFill', label: msg`买单列填充`, tab: 'display', type: 'color', default: '' },
+  { key: 'askFill', label: msg`卖单列填充`, tab: 'display', type: 'color', default: '' },
+  { key: 'textColor', label: msg`文字`, tab: 'display', type: 'color', default: '' },
+  { key: 'headerColor', label: msg`表头与标签`, tab: 'display', type: 'color', default: '' },
+  { key: 'backgroundColor', label: msg`背景`, tab: 'display', type: 'color', default: '' },
+  { key: 'borderColor', label: msg`边框`, tab: 'display', type: 'color', default: '' },
+  { key: 'dividerColor', label: msg`行分隔线`, tab: 'display', type: 'color', default: '' },
+  { key: 'middleColor', label: msg`中间行`, tab: 'display', type: 'color', default: '' },
+  { key: 'buyAccent', label: msg`买方强调色`, tab: 'display', type: 'color', default: '' },
+  { key: 'sellAccent', label: msg`卖方强调色`, tab: 'display', type: 'color', default: '' },
   // #2983，2026-12-22 实测 OpenMarket DOM 的三列、边缘数字和双色压力线。原始颜色留空跟随主题。
   { key: 'bidBarColor', label: msg`买盘柱条`, tab: 'display', type: 'color', default: '' },
   { key: 'askBarColor', label: msg`卖盘柱条`, tab: 'display', type: 'color', default: '' },
@@ -138,6 +209,7 @@ const fields: FieldSpec[] = [
     }),
   },
   confirmAboveField('trades'),
+  ...signalFields,
   {
     key: 'retention',
     label: msg`成交保留`,
@@ -267,6 +339,15 @@ const columns: ColumnSpec[] = [
   { id: 'delta', label: 'Delta', width: 100 },
   // 我们自己的挂单（点价下单，#1700）：只在有交易账户时出现
   { id: 'mine', label: msg`我的挂单`, width: 100 },
+  { id: 'size', label: msg`挂单量`, width: 100, visible: false },
+  { id: 'total', label: msg`总量`, width: 100, visible: false },
+  { id: 'bidChanges', label: msg`挂撤（买）`, width: 100, visible: false },
+  { id: 'askChanges', label: msg`挂撤（卖）`, width: 100, visible: false },
+  { id: 'recent', label: msg({ message: '近期成交', context: 'depth trades' }), width: 100, visible: false },
+  { id: 'session', label: msg`时段成交量`, width: 100, visible: false },
+  { id: 'signals', label: msg`侦测标记`, width: 100, visible: false },
+  { id: 'orderCount', label: msg`订单数`, width: 100, visible: false },
+  { id: 'mbo', label: msg`MBO 区块`, width: 100, visible: false },
   { id: 'volume', label: msg`成交量`, width: 100, visible: false },
   { id: 'last', label: msg`最新成交`, width: 100, visible: false },
   { id: 'changes', label: msg`挂单增减`, width: 100, visible: false },
@@ -380,7 +461,9 @@ export const domSpec: PanelSpec = {
   tabs: [
     ['display', msg({ message: '显示', context: '设置页签' })],
     ['trades', msg`成交与挂单`],
+    ['signals', msg`信号`],
   ],
+  objectTabs: ['signals'],
   fields,
   columns,
   presets: [
@@ -390,6 +473,16 @@ export const domSpec: PanelSpec = {
       columns: ['bids', 'price', 'asks'],
       settings: {
         bidBarColor: BOOK_COLORS.bid,
+        buyAccent: BOOK_COLORS.bid,
+        sellAccent: BOOK_COLORS.ask,
+        density: 'comfortable',
+        depthLayout: 'split',
+        flowLayout: 'split',
+        deltaMode: 'row',
+        backgroundColor: '#0f0f0f',
+        textColor: BOOK_COLORS.ask,
+        headerColor: '#979797',
+        middleColor: '#282828',
         askBarColor: BOOK_COLORS.ask,
         barOpacity: 18,
         edgeAmounts: true,
@@ -406,6 +499,16 @@ export const domSpec: PanelSpec = {
       name: 'KATANA DOM',
       columns: ['bids', 'buys', 'price', 'sells', 'asks', 'delta', 'mine'],
       settings: {
+        density: 'custom',
+        depthLayout: 'split',
+        flowLayout: 'split',
+        deltaMode: 'row',
+        buyAccent: '',
+        sellAccent: '',
+        backgroundColor: '',
+        textColor: '',
+        headerColor: '',
+        middleColor: '',
         bidBarColor: '',
         askBarColor: '',
         barOpacity: -1,

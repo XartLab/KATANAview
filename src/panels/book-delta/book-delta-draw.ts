@@ -6,20 +6,22 @@ import { BUCKETS, bucketLabel, formatChange, type DeltaRow } from './book-delta-
 
 // 订单簿 Delta 的画法：Canvas2D。版式照 OpenMarket 演示视频（2026-10-08 逐帧量的；尺寸按我们的行高折算）：
 // - #2983，2026-12-22 对照 OpenMarket 320px 宽 Delta：顶部 36px 写最新价（22px 带三角）与两行增减总量。
-// - 单行 24px，报价字号 13px。最左价格列定宽，右侧对半分，数字各自居中。新增向左、减少向右，柱头亮边 2px。
-//   最长的柱占半边约六成（演示里量的约 57%），柱越长越实。
+// - 单行 24px，当前价 32px，空档 10px。最左价格列定宽，右侧对半分，数字各自居中。新增向左、减少向右，柱头亮边 2px。
 // - 买一那一行铺一层底色、上下各一条线；指针下的行、点开的行也铺底色。时段起点那本没覆盖到的价位（不知道变没变）价格写淡。
-// - 点开的行下面插一块直方图（七行高）：12 格每格一根，正的往上绿、负的往下红；下面写格初的时刻，最后一格写「现在」；
+// - 点开的行下面插一块直方图，每格一根。下面写格初的时刻，最后一格写「现在」；
 //   指针移到哪一格，那根柱旁边出一个带颜色的小牌子写数。
 // 增减色来自设置，其余颜色跟随 KATANA 主题。
 
 export const ROW_HEIGHT = 24
 export const HEAD_HEIGHT = 36
-export const CHART_HEIGHT = 7 * ROW_HEIGHT
+// #2983，2026-12-22 核对 OpenMarket OrderbookDelta 画布与对应的列头、展开层 CSS。
+export const CHART_HEIGHT = 200
+const BEST_HEIGHT = 32
+const GAP_HEIGHT = 10
 /** 价格列宽（CSS 像素），列头的价格那一格也是这么宽。 */
-export const PRICE_WIDTH = 72
+export const PRICE_WIDTH = 62
 
-const PAD = 8
+const PAD = 10
 const BAR_SPAN = 0.6
 /** 直方图的柱占一格的一半宽（演示里量的）。 */
 const CHART_BAR = 0.5
@@ -68,9 +70,85 @@ export function readBookDeltaPalette(element: Element, up: string, down: string)
 }
 
 export type LadderLayout = {
-  rows: { row: DeltaRow; y: number }[]
+  rows: { row: DeltaRow; y: number; height?: number; barShare?: number }[]
   /** 直方图那一块（在点开的那一行下面）；那一行不在画面里时是 null。 */
   chart: { y: number; index: number } | null
+}
+
+/** 变动档按实高排，5 分钟中间的空价位一次跳过，只为可见部分建行。 */
+export function layoutChanges(
+  rows: readonly DeltaRow[],
+  selected: number | null,
+  height: number,
+  scroll: number | null,
+  gaps: boolean,
+  best: number | null,
+) {
+  const layout: LadderLayout = { rows: [], chart: null }
+  let total = 0
+  let center: number | null = null
+  let expanded: number | null = null
+  function gap(i: number) {
+    if (!gaps || !i) return 0
+    const previous = rows[i - 1].index
+    const index = rows[i].index
+    const large = best !== null && previous > best && index < best
+    if (large) center = total + (previous - best - 1) * GAP_HEIGHT + BEST_HEIGHT / 2
+    return (previous - index - 1) * GAP_HEIGHT + (large ? BEST_HEIGHT - GAP_HEIGHT : 0)
+  }
+  const positions = rows.map((row, i) => {
+    total += gap(i)
+    const top = total
+    const size = row.best ? BEST_HEIGHT : ROW_HEIGHT
+    if (row.best) center = top + size / 2
+    total += size
+    if (row.index === selected) {
+      expanded = total
+      total += CHART_HEIGHT
+    }
+    return { row, top, size }
+  })
+  const viewport = Math.max(0, height - HEAD_HEIGHT)
+  const limit = Math.max(0, total - viewport)
+  const offset = Math.max(
+    0,
+    Math.min(limit, scroll ?? (center === null ? limit / 2 : center + HEAD_HEIGHT - height / 2)),
+  )
+  if (expanded !== null) layout.chart = { index: selected!, y: HEAD_HEIGHT + expanded - offset }
+  let previous: DeltaRow | null = null
+  let lastBottom = HEAD_HEIGHT - offset
+  for (const { row, top, size } of positions) {
+    const y = HEAD_HEIGHT + top - offset
+    if (gaps && previous && y > HEAD_HEIGHT && lastBottom < height) {
+      const inGap = best !== null && best < previous.index && best > row.index
+      const maxSkip = Math.max(0, Math.floor((HEAD_HEIGHT - lastBottom) / GAP_HEIGHT))
+      const skip = inGap ? Math.max(0, maxSkip - Math.ceil(BEST_HEIGHT / GAP_HEIGHT)) : maxSkip
+      const pastBest = inGap && previous.index - skip <= best
+      let at = lastBottom + skip * GAP_HEIGHT + (pastBest ? BEST_HEIGHT - GAP_HEIGHT : 0)
+      for (let index = previous.index - 1 - skip; index > row.index && at < height; index--) {
+        const line = index === best ? BEST_HEIGHT : GAP_HEIGHT
+        if (at + line > HEAD_HEIGHT)
+          layout.rows.push({
+            row: {
+              index,
+              price: (previous.price / previous.index) * index,
+              value: null,
+              known: false,
+              best: index === best,
+            },
+            y: at,
+            height: line,
+          })
+        at += line
+      }
+    }
+    if (y >= height) break
+    // 头部最后绘制，盖住滑出屏幕的部分，避免滚动刚过一像素就整行消失。
+    if (y + size > HEAD_HEIGHT) layout.rows.push({ row, y, height: size })
+    lastBottom = y + size + (selected === row.index ? CHART_HEIGHT : 0)
+    previous = row
+  }
+  return { layout, offset, limit }
 }
 
 /** 从最新价那一条下面往下排行；点开的那一行下面插直方图，后面的行往下推。 */
@@ -93,12 +171,13 @@ export function layoutLadder(rows: readonly DeltaRow[], selected: number | null,
 export type LadderHit = { type: 'row'; index: number } | { type: 'chart'; bucket: number } | null
 
 /** 指针落在哪：某一行、直方图的某一格，或者都不是（最新价那一条、最后一行下面的空处）。 */
-export function hitLadder(layout: LadderLayout, x: number, y: number, width: number): LadderHit {
+export function hitLadder(layout: LadderLayout, x: number, y: number, width: number, buckets = BUCKETS): LadderHit {
+  if (y < HEAD_HEIGHT) return null
   const { chart } = layout
   if (chart && y >= chart.y && y < chart.y + CHART_HEIGHT) {
-    return { type: 'chart', bucket: Math.min(BUCKETS - 1, Math.max(0, Math.floor(x / (width / BUCKETS)))) }
+    return { type: 'chart', bucket: Math.min(buckets - 1, Math.max(0, Math.floor(x / (width / buckets)))) }
   }
-  const hit = layout.rows.find((entry) => y >= entry.y && y < entry.y + ROW_HEIGHT)
+  const hit = layout.rows.find((entry) => y >= entry.y && y < entry.y + (entry.height ?? ROW_HEIGHT))
   return hit ? { type: 'row', index: hit.row.index } : null
 }
 
@@ -119,6 +198,7 @@ export type BookDeltaDrawOptions = {
   nowLabel: string
   last: LastPrice | null
   totals?: { added: number; removed: number } | null
+  peak?: number
   hover: { x: number; y: number } | null
   selected: number | null
   /** 点开那一行的直方图：每格的变化（按数量单位；不知道的格是 null，不画）与格初。 */
@@ -130,22 +210,25 @@ export function drawBookDelta(g: Context2D, layout: LadderLayout, options: BookD
   const { width, height, palette, font, decimals, units, hover, selected } = options
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
-  drawHead(g, options)
-  const hit = hover ? hitLadder(layout, hover.x, hover.y, width) : null
+  const hit = hover ? hitLadder(layout, hover.x, hover.y, width, options.chart?.values.length) : null
   const axis = PRICE_WIDTH + (width - PRICE_WIDTH) / 2
-  const half = Math.max(0, (width - PRICE_WIDTH) / 2)
-  let max = 0
+  const half = Math.max(0, (width - PRICE_WIDTH) / 2 - PAD)
+  let max = options.peak ?? 0
   for (const { row } of layout.rows) max = Math.max(max, Math.abs(row.value ?? 0))
-  for (const { row, y } of layout.rows) {
-    const mid = y + ROW_HEIGHT / 2
+  for (const { row, y, height: line = ROW_HEIGHT, barShare } of layout.rows) {
+    const mid = y + line / 2
+    if (line === GAP_HEIGHT) {
+      text(g, '·', PAD, mid, 'left', palette.faint, withSize(font, 8))
+      continue
+    }
     if (row.best || row.index === selected || (hit?.type === 'row' && hit.index === row.index)) {
       g.fillStyle = palette.row
-      g.fillRect(0, y, width, ROW_HEIGHT)
+      g.fillRect(0, y, width, line)
     }
     if (row.best) {
       g.fillStyle = palette.edge
       g.fillRect(0, y, width, 1)
-      g.fillRect(0, y + ROW_HEIGHT - 1, width, 1)
+      g.fillRect(0, y + line - 1, width, 1)
     }
     text(
       g,
@@ -154,19 +237,23 @@ export function drawBookDelta(g: Context2D, layout: LadderLayout, options: BookD
       mid,
       'left',
       row.best ? palette.text : row.known ? palette.price : palette.faint,
-      row.best ? `600 ${font}` : font,
+      row.best ? `700 ${withSize(font, 16)}` : withSize(font, 14),
+      PRICE_WIDTH,
     )
     if (row.value === null || max <= 0 || half <= 0) continue
-    const share = Math.abs(row.value) / max
-    const length = Math.max(1, share * half * BAR_SPAN)
+    const share = barShare ?? Math.abs(row.value) / max
+    const length = Math.max(1, share * half * (options.peak === undefined ? BAR_SPAN : 1))
     const up = row.value > 0
     // 数字与柱同色，填充层比亮边更暗，留出叠字的对比度。
-    g.globalAlpha = barAlpha(share) / 2
+    g.globalAlpha = 0.25
     g.fillStyle = up ? palette.up : palette.down
-    g.fillRect(up ? axis - length : axis, y + 1, length, ROW_HEIGHT - 2)
+    g.fillRect(up ? axis - length : axis, y + 2, length, line - 4)
     g.globalAlpha = 1
-    const edge = Math.min(length, 2)
-    g.fillRect(up ? axis - length : axis + length - edge, y + 1, edge, ROW_HEIGHT - 2)
+    if (length >= 4) {
+      g.globalAlpha = 0.85
+      g.fillRect(up ? axis - length : axis + length - 2, y + 2, 2, line - 4)
+      g.globalAlpha = 1
+    }
     text(
       g,
       formatChange(row.value, units),
@@ -174,12 +261,13 @@ export function drawBookDelta(g: Context2D, layout: LadderLayout, options: BookD
       mid,
       'center',
       up ? palette.up : palette.down,
-      font,
+      withSize(font, 13 + share * 2),
       half,
     )
   }
   if (layout.chart && options.chart)
     drawChart(g, layout.chart.y, options.chart, hit?.type === 'chart' ? hit.bucket : null, options)
+  drawHead(g, options)
 }
 
 /** 参照页右侧金额压缩到两位小数。 */
@@ -195,9 +283,9 @@ function drawHead(g: Context2D, { width, palette, font, lastDecimals, last, tota
   g.fillStyle = palette.head
   g.fillRect(0, 0, width, HEAD_HEIGHT)
   const big = `700 ${withSize(font, 22)}`
-  const small = `600 ${withSize(font, 11)}`
+  const small = `400 ${withSize(font, 12)}`
   let right = width - PAD
-  if (totals) {
+  if (totals && width >= 300 && (totals.added || totals.removed)) {
     const added = totalLabel(totals.added, '+', units)
     const removed = totalLabel(totals.removed, '-', units)
     g.font = small
@@ -253,12 +341,12 @@ function drawChart(
   const bottom = y + CHART_HEIGHT - 26
   const zero = (top + bottom) / 2
   const reach = (bottom - top) / 2
-  const slot = width / BUCKETS
+  const slot = width / chart.values.length
   const bar = slot * CHART_BAR
   let max = 0
   for (const value of chart.values) max = Math.max(max, Math.abs(value ?? 0))
   const small = withSize(font, 10)
-  // 5 分钟分 12 格，一格 25 秒。窄屏按量出的文字宽度留空，不减少数据柱。
+  // 窄屏按量出的文字宽度留空，不减少数据柱。
   const seconds = chart.starts[1] - chart.starts[0] < 60_000
   g.font = small
   const labelWidth = g.measureText(seconds ? '00:00:00' : '00:00').width
@@ -267,7 +355,10 @@ function drawChart(
   let labelEnd = 0
   chart.values.forEach((value, i) => {
     const x = slot * i + (slot - bar) / 2
-    if (value && max > 0) {
+    if (value === null) {
+      // 分段两端任一本缺失都不能写成零变化。
+      text(g, '—', slot * (i + 0.5), zero, 'center', palette.muted, small)
+    } else if (value && max > 0) {
       const share = Math.abs(value) / max
       const length = Math.max(1, share * reach)
       g.globalAlpha = barAlpha(share)
@@ -275,7 +366,7 @@ function drawChart(
       g.fillRect(x, value > 0 ? zero - length : zero, bar, length)
       g.globalAlpha = 1
     }
-    const last = i === BUCKETS - 1
+    const last = i === chart.values.length - 1
     const center = last ? lastCenter : Math.max(slot * i + slot / 2, labelWidth / 2)
     if (!last && (center - labelWidth / 2 < labelEnd || center + labelWidth / 2 >= lastCenter - nowWidth / 2)) return
     labelEnd = center + labelWidth / 2

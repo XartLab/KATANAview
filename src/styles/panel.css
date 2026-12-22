@@ -2708,6 +2708,68 @@ button.kc-object-name:hover {
 .kc-book-view .kc-book-delta-head {
   height: 26px;
 }
+.kc-book-view .kc-book-delta-head {
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+.kc-book-view .kc-book-delta-col.is-price {
+  padding-left: 0;
+}
+.kc-book-sources {
+  font-size: var(--text-caption-size);
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+  color: var(--ink-200);
+}
+.kc-book-view .kc-dom-head .k-tool {
+  height: 20px;
+  min-width: 0;
+  font-size: inherit;
+  color: inherit;
+  padding-inline: 2px;
+}
+.kc-book-view .kc-dom-head .k-tool .kc-caret {
+  display: none;
+}
+.kc-book-options {
+  display: grid;
+  gap: 6px;
+  padding-block: 4px 8px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line-100);
+  font-size: var(--text-data-size);
+}
+.kc-book-options .kc-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-book-option-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kc-book-option-buttons .k-btn[aria-pressed='true'] {
+  color: var(--accent, #de8567);
+  border-color: currentColor;
+}
+.kc-book-capability {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+}
+.kc-dom-stats {
+  flex: none;
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
 .kc-book-view .kc-dom-col,
 .kc-book-view .kc-book-delta-col {
   font: 600 var(--text-tag-size)/1.5 var(--font-sans);
@@ -6343,4 +6405,71 @@ button.kc-object-name:hover {
 }
 .kc-wl-num.is-tip .kc-wl-value {
   background: var(--bg-400);
+}
+
+/* #2983，2026-12-22 实测 OpenMarket Orderbook-BNC4Z6KG.css 的行高、渐隐宽度和滚动周期。 */
+.kc-ob-ticker {
+  flex: 0 0 26px;
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+.kc-ob-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: kc-ob-ticker 22s linear infinite;
+}
+.kc-ob-ticker:hover .kc-ob-track {
+  animation-play-state: paused;
+}
+@keyframes kc-ob-ticker {
+  to {
+    transform: translateX(var(--ob-repeat, 0));
+  }
+}
+.kc-ob-track > div {
+  display: flex;
+  align-items: center;
+  padding-right: 20px;
+  white-space: nowrap;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.kc-ob-track span + span::before {
+  content: '•';
+  font-size: var(--text-tag-size);
+  margin-inline: 8px;
+  vertical-align: middle;
+}
+.kc-ob-track b {
+  margin-left: 4px;
+  color: var(--ob-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+.kc-ob-track b[data-side='bid'] {
+  color: var(--ob-bid);
+}
+.kc-ob-track b[data-side='ask'] {
+  color: var(--ob-ask);
+}
+.kc-ob-viewport[data-fixed] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.kc-ob-viewport[data-fixed] > [data-side='ask'] {
+  grid-row: 1;
+  align-self: end;
+}
+.kc-ob-viewport[data-fixed] > .kc-ob-mid {
+  grid-row: 2;
+}
+.kc-ob-viewport[data-fixed] > [data-side='bid'] {
+  grid-row: 3;
+  align-self: start;
 }

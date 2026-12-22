@@ -480,6 +480,8 @@ export type DomRow = {
   price: number
   bid: number | null
   ask: number | null
+  /** 从买一或卖一累计到这一价位，合并档位及折算单位均同挂单。 */
+  total?: number | null
   /** 主动买 / 主动卖 / 合计：按 flow 是量（币或美元）或笔数。 */
   buys: number | null
   sells: number | null
@@ -524,6 +526,7 @@ export type DomInput = {
   /** 我们自己的挂单按档位归好的（dom-orders.ts 的 mineByIndex）；没给就没有。 */
   mine?: ReadonlyMap<number, MineCell>
   /** 买单、卖单两列写单档还是累计，默认单档。 */
+  totalColumn?: boolean
   depth?: DepthMode
 }
 
@@ -577,6 +580,7 @@ export function domRows({
   count,
   indices,
   mine,
+  totalColumn = false,
   depth = 'single',
 }: DomInput): DomRow[] {
   const bidLevels = groupSide(bids, tick, step, 'bid')
@@ -589,8 +593,8 @@ export function domRows({
   }
   const bidUnits = toUnits(bidLevels)
   const askUnits = toUnits(askLevels)
-  const bidTotal = depth === 'cumulative' ? cumulate(bidUnits, 'bid') : null
-  const askTotal = depth === 'cumulative' ? cumulate(askUnits, 'ask') : null
+  const bidTotal = totalColumn || depth === 'cumulative' ? cumulate(bidUnits, 'bid') : null
+  const askTotal = totalColumn || depth === 'cumulative' ? cumulate(askUnits, 'ask') : null
   const trades = tally.grouped(step)
   const changed = changes?.grouped(step, changeMode, units)
   const combined = changes?.combined(step, changeMode, units)
@@ -627,8 +631,9 @@ export function domRows({
     rows.push({
       index,
       price,
-      bid: bidTotal ? bidTotal.get(index) : bidLevel,
-      ask: askTotal ? askTotal.get(index) : askLevel,
+      bid: depth === 'cumulative' && bidTotal ? bidTotal.get(index) : bidLevel,
+      ask: depth === 'cumulative' && askTotal ? askTotal.get(index) : askLevel,
+      ...(totalColumn ? { total: bidTotal?.get(index) ?? askTotal?.get(index) ?? null } : {}),
       bidLevel,
       askLevel,
       buys: buys > 0 ? buys : null,

@@ -6,7 +6,16 @@ import type { DomRow } from '../kit/market/dom-model'
 /** 记下画了什么的假画布：只记矩形和文字。 */
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string; alpha: number }[] = []
-  const texts: { text: string; x: number; y: number; align: string; fill: string; font: string }[] = []
+  const texts: {
+    text: string
+    x: number
+    y: number
+    align: string
+    fill: string
+    font: string
+    alpha: number
+    maxWidth?: number
+  }[] = []
   const g = {
     fillStyle: '',
     strokeStyle: '',
@@ -25,8 +34,17 @@ function recorder() {
       return { width: text.length * 7 }
     },
     strokeText() {},
-    fillText(text: string, x: number, y: number) {
-      texts.push({ text, x, y, align: this.textAlign, fill: String(this.fillStyle), font: this.font })
+    fillText(text: string, x: number, y: number, maxWidth?: number) {
+      texts.push({
+        text,
+        x,
+        y,
+        align: this.textAlign,
+        fill: String(this.fillStyle),
+        font: this.font,
+        alpha: this.globalAlpha,
+        maxWidth,
+      })
     },
   }
   return { g: g as unknown as CanvasRenderingContext2D, rects, texts }
@@ -98,6 +116,69 @@ describe('DOM 画法', () => {
       [198, 132],
     ])
   })
+  it('画出按方向淡出的最近成交、双分布、侦测标记、累计 Delta 和挂撤量', () => {
+    const cols = layoutDomColumns(
+      ['recent', 'session', 'signals', 'delta', 'total', 'bidChanges', 'askChanges'].map((id) => ({
+        id,
+        visible: true,
+        width: 100,
+      })),
+      700,
+    )
+    const { g, texts, rects } = recorder()
+    drawDom(g, [row(10, { total: 15 })], cols, {
+      ...base,
+      width: 700,
+      runningDelta: true,
+      signalRows: new Map([
+        [
+          10,
+          {
+            recent: 2,
+            recentSide: 'buy',
+            recentSplit: true,
+            recentAlpha: 0.25,
+            session: 5,
+            priorSession: 10,
+            label: '◆↻',
+            cvd: -3,
+            bidChanges: 1,
+            askChanges: -1,
+          },
+        ],
+      ]),
+    })
+    expect(texts[0]).toMatchObject({ text: '2.00', fill: palette.buys, alpha: 0.25 })
+    expect(texts.map((t) => t.text)).toEqual(['2.00', '5.00', '◆↻', '−3.00', '15.00', '+1.00', '−1.00'])
+    expect(rects.filter((r) => r.x === 100).map((r) => [r.alpha, r.w])).toEqual([
+      [0.1, 100],
+      [0.2, 50],
+    ])
+  })
+
+  it('长挂单量不越界，合列成交的两侧各留间距', () => {
+    const { g, texts } = recorder()
+    const pair = layoutDomColumns(
+      [
+        { id: 'bids', width: 100, visible: true },
+        { id: 'buys', width: 200, visible: true },
+      ],
+      240,
+    )
+    const value = 123456789012
+    drawDom(g, [row(10, { bid: value, buys: value, sells: value })], pair, {
+      ...base,
+      width: 240,
+      pairTrades: true,
+      format: { digits: 2, abbreviate: false },
+    })
+    expect(texts.map((t) => [t.x, t.align, t.maxWidth])).toEqual([
+      [72, 'right', 64],
+      [157, 'right', 74],
+      [163, 'left', 74],
+    ])
+  })
+
   it('六列按宽度比例铺满；隐藏的列不占地方', () => {
     expect(columns.map((column) => [column.id, column.x, column.width])).toEqual([
       ['bids', 0, 100],

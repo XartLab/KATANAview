@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// OpenMarket 订单簿设置中四组五级色阶的实测色值（2026-12-22，#2983）。
-const ramps: Record<string, string[]> = {
-  default: ['#453781', '#2d6583', '#3cbb75', '#8bd050', '#e3ee1b'],
-  sunset: ['#4b251e', '#c84e29', '#f0a04b', '#fced86', '#ffffff'],
-  ocean: ['#003366', '#004080', '#1b6f93', '#39a9d9', '#6ccff6'],
-  storm: ['#1c1e1f', '#007f99', '#2ebf8c', '#ffe600', '#ffffff'],
-}
+import { BOOK_RAMPS as ramps } from '../kit/market/book-defaults'
 
 // 2026-12-22 核对 OpenMarket Orderbook-D2ahvKmg.js 的级距、标尺及字号（#2983）。
 // 全本的 P80 和 P99 给热力条定上下界，滑块的 0–100 映射到 0.5–2 倍。

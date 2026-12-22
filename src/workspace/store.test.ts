@@ -15,6 +15,7 @@ import {
   emptyWorkspaceState,
   initialWorkspaceState,
   serializeWorkspaceState,
+  setGroupSymbol,
   WORKSPACE_STORAGE_KEY,
   WORKSPACE_VERSION,
   type StoragePort,
@@ -389,6 +390,60 @@ describe('控制台状态', () => {
     expect(panes[1].widgets[0].symbol).toBe('BTCUSDT.BINANCE')
     controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
     expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT.BINANCE')
+  })
+
+  it('订单簿档距分品种存档，自动和预设只重置当前品种', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'orderBook')!
+    const btc = 'BTCUSDT.BINANCE'
+    const eth = 'ETHUSDT.BINANCE'
+    controller.panelAction(id, { type: 'symbol', symbol: btc })
+    controller.panelAction(id, { type: 'set', key: 'grouping', value: 10 })
+    controller.panelAction(id, { type: 'symbol', symbol: eth })
+    expect(controller.activeWorkspace().layout.panes[0].widgets[0].config.settings.grouping).toBeUndefined()
+    controller.panelAction(id, { type: 'set', key: 'grouping', value: 50 })
+    const reopened = createConsoleController(storage)
+    const step = () => reopened.activeWorkspace().layout.panes[0].widgets[0].config.settings.grouping
+    const select = (symbol: string | null) => reopened.panelAction(id, { type: 'symbol', symbol })
+    expect(step()).toBe(50)
+    select(btc)
+    expect(step()).toBe(10)
+    reopened.panelAction(id, { type: 'template', op: 'preset', name: 'OpenMarket' })
+    expect(step()).toBeUndefined()
+    select(eth)
+    expect(step()).toBe(50)
+    reopened.panelAction(id, { type: 'set', key: 'grouping', value: 0 })
+    select(btc)
+    expect(step()).toBeUndefined()
+    select(null)
+    select(eth)
+    expect(step()).toBeUndefined()
+  })
+
+  it('订单簿加入联动组、同窗和跨窗联动都用本面板档距，模板不带其他品种记忆', () => {
+    const { controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'orderBook')!
+    const btc = 'BTCUSDT.BINANCE'
+    const eth = 'ETHUSDT.BINANCE'
+    const step = () => controller.activeWorkspace().layout.panes[1].widgets[0].config.settings.grouping
+    controller.panelAction(a, { type: 'group', group: 'A' })
+    controller.panelAction(a, { type: 'symbol', symbol: btc })
+    controller.panelAction(b, { type: 'symbol', symbol: eth })
+    controller.panelAction(b, { type: 'set', key: 'grouping', value: 100 })
+    controller.panelAction(b, { type: 'group', group: 'A' })
+    expect(step()).toBeUndefined()
+    controller.panelAction(b, { type: 'set', key: 'grouping', value: 20 })
+    controller.panelAction(b, { type: 'template', op: 'add', name: '盘口' })
+    expect(controller.store.state.templates.orderBook?.items['盘口'].settings).toEqual({ grouping: 20 })
+    controller.panelAction(a, { type: 'symbol', symbol: eth })
+    expect(step()).toBe(100)
+    controller.panelAction(b, { type: 'set', key: 'grouping', value: 5 })
+    controller.panelAction(a, { type: 'symbol', symbol: btc })
+    controller.panelAction(b, { type: 'template', op: 'load', name: '盘口' })
+    const linked = setGroupSymbol(controller.store.state.workspace, [workspaceId], 'A', eth)
+    expect(linked.workspaces[0].layout.panes[1].widgets[0].config.settings.grouping).toBe(5)
+    expect(linked.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({})
   })
 
   it('换品种：认不得的代码不收（交易所不认识，或品种目录已从它的数据源拉到却没有）；没连接时照样收', async () => {

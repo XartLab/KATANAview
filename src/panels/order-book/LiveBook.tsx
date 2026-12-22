@@ -3,8 +3,10 @@ import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
 import { Eraser, ChevronsUp, ChevronsDown } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { BookControls } from './BookControls'
+import { BookTicker } from './BookTicker'
+import { bookCenters } from './book-commands'
 import { IconButton } from '../../ui/IconButton'
 import { resolveColumns } from '../kit/config'
 import { columnLabel } from '../kit/table/label-text'
@@ -29,15 +31,23 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const marked = markedTicks === null ? null : Math.round(markedTicks / step)
   const [height, setHeight] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
+  const grid = useRef<HTMLDivElement>(null)
   const middle = useRef<HTMLDivElement>(null)
   const vertical = s.layout !== 'split' && s.mode === 'both'
   const rowHeight = Math.max(Number(s.rowHeight), Number(s.fontSize))
   const capacity = Math.max(1, Math.floor(height / rowHeight / (vertical ? 2 : 1)))
   const count = Math.min(capacity, Math.trunc(Number(s.levels)) || capacity)
-  const { frame, clear } = useBook(resolved, s, step, count, offset, anchor)
+  const { frame, clear, offline } = useBook(resolved, s, step, count, offset, anchor)
   const last = frame?.midPrice ?? frame?.last?.price
   const direction = frame?.direction
-  const hasData = !!frame
+  const hasData = !!frame && (frame.asks.length > 0 || frame.bids.length > 0)
+  useEffect(() => {
+    const id = ctx.instance.id
+    bookCenters.set(id, () => setCursor(null))
+    return () => {
+      bookCenters.delete(id)
+    }
+  }, [ctx.instance.id])
   useEffect(() => {
     const el = viewport.current
     if (!el) return
@@ -123,8 +133,26 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       scroll(0)
     }
   }
+  // 价格梯一格一格移动。保留 Shift 横向滚动和浏览器 Ctrl 缩放。
+  const wheel = useEffectEvent((event: WheelEvent) => {
+    if (!event.deltaY || event.shiftKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const by = Math.sign(event.deltaY)
+    if (event.altKey) scale(by)
+    else move(-by)
+  })
+  useEffect(() => {
+    const el = grid.current
+    if (!el) return
+    const handle = (event: WheelEvent) => wheel(event)
+    el.addEventListener('wheel', handle, { passive: false })
+    return () => el.removeEventListener('wheel', handle)
+  }, [hasData])
+  const referenceColumns = s.graduated && columns.map((c) => c.id + c.width).join('/') === 'price125/size125/total80'
   const style = {
-    '--ob-grid': columns.map((c) => 'minmax(0,' + c.width + 'fr)').join(' '),
+    '--ob-grid': referenceColumns
+      ? 'minmax(0,1fr) minmax(0,1fr) 80px'
+      : columns.map((c) => 'minmax(0,' + c.width + 'fr)').join(' '),
     '--ob-row':
       (s.graduated && !s.levels && height > 0 ? Math.max(rowHeight, height / count / (vertical ? 2 : 1)) : rowHeight) +
       'px',
@@ -221,21 +249,21 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
           />
         </BookControls>
       )}
-      {!frame ? (
+      {s.view === 'book' && !!s.ticker && <BookTicker key={resolved.source.id} resolved={resolved} />}
+      {offline ? (
+        <PanelState tag={t`未连接`} title={t`订单簿连接已断开`} />
+      ) : !frame ? (
         <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
+      ) : !hasData ? (
+        <PanelState tag={t`暂无数据`} title={t`当前没有挂单`} />
       ) : (
         <div className="kc-ob-scroll">
           <div
             className="kc-ob-grid"
+            ref={grid}
             role="table"
             aria-label={t`订单簿`}
             tabIndex={0}
-            onWheel={(e) => {
-              if (!e.deltaY || e.shiftKey) return
-              const by = Math.sign(e.deltaY)
-              if (e.altKey) scale(by)
-              else move(-by)
-            }}
             onKeyDown={(e) => {
               if (e.key === 'Home') scroll(0)
               else if (e.key === 'ArrowUp') move(1)
@@ -252,7 +280,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
                 {s.layout === 'split' && s.mode === 'both' && header}
               </div>
             )}
-            <div className="kc-ob-viewport" ref={viewport}>
+            <div className="kc-ob-viewport" ref={viewport} data-fixed={(vertical && !!s.fixedCenter) || undefined}>
               {vertical ? (
                 <>
                   <BookSide {...common} frame={frame} side="ask" />

@@ -4,6 +4,8 @@ import { msg } from '@lingui/core/macro'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { combineViews, type BookViews } from './book-views'
+import { BookSettings } from './BookSettings'
+import type { SettingsLayout } from '../kit/settings/settings-model'
 import { OrderBookBody } from './OrderBookBody'
 
 // OpenMarket 期货页（#2983，2026-12-22）：330px 表头的三列约 125/125/80，报价最低行距 22px。
@@ -14,6 +16,7 @@ const openMarket = {
   mode: 'both',
   layout: 'vertical',
   header: true,
+  ticker: true,
   grouping: 0,
   digits: 2,
   abbreviate: true,
@@ -44,6 +47,7 @@ const openMarket = {
 }
 const katana = {
   ...openMarket,
+  ticker: false,
   rotate: false,
   rowHeight: 20,
   fontSize: BOOK_TEXT.data,
@@ -133,6 +137,7 @@ const book: Omit<PanelSpec, 'Body'> = {
     { key: 'fixedCenter', label: msg`固定中线，分开滚动买卖盘`, tab: 'display', type: 'bool', default: false },
     { key: 'share', label: msg`买卖占比`, tab: 'display', type: 'bool', default: true },
     { key: 'header', label: msg`显示列名`, tab: 'display', type: 'bool', default: true },
+    { key: 'ticker', label: msg`24 小时行情条`, tab: 'display', type: 'bool', default: true },
     { key: 'spread', label: msg`显示价差`, tab: 'display', type: 'bool', default: true },
     { key: 'rotate', label: msg`轮换显示价差和买卖占比`, tab: 'display', type: 'bool', default: true },
     {
@@ -314,6 +319,24 @@ const book: Omit<PanelSpec, 'Body'> = {
       unit: 'ms',
     },
     {
+      key: 'groupingBySymbol',
+      label: msg`价位合并`,
+      type: 'list',
+      tab: 'internal',
+      default: [],
+      noHistory: true,
+      // 品种长度同 panelAction 的 symbol 校验，档距为正整数跳。保留所有用过手动档距的品种。
+      pattern: '^.{1,32}=[1-9][0-9]*$',
+      max: Number.MAX_SAFE_INTEGER,
+    },
+    {
+      key: 'extraVenues',
+      label: msg`聚合交易所`,
+      type: 'text',
+      tab: 'internal',
+      default: '',
+    },
+    {
       key: 'notes',
       label: msg`价位备注`,
       type: 'text',
@@ -356,5 +379,16 @@ const book: Omit<PanelSpec, 'Body'> = {
 }
 
 export function orderBookSpec(views: BookViews): PanelSpec {
-  return { ...book, ...combineViews(book, views), Body: ({ ctx }) => <OrderBookBody ctx={ctx} views={views} /> }
+  const { pages, ...combined } = combineViews(book, views)
+  const settingsLayout: SettingsLayout = {
+    pages,
+    actions: (ctx, tab) => <BookSettings ctx={ctx} views={views} tab={tab} />,
+  }
+  const spec: PanelSpec & { settingsLayout: SettingsLayout } = {
+    ...book,
+    ...combined,
+    settingsLayout,
+    Body: ({ ctx }) => <OrderBookBody ctx={ctx} views={views} />,
+  }
+  return spec
 }

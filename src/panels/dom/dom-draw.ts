@@ -2,7 +2,10 @@
 import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
 import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
 import type { Context2D } from '../kit/paint/paint-protocol'
-import type { ColumnState } from '../kit/types'
+import { BOOK_RAMPS } from '../kit/market/book-defaults'
+import type { DomSignalRow } from './dom-signals'
+import type { domGrid } from './dom-layout'
+import type { ColumnState, Settings } from '../kit/types'
 import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from '../kit/market/dom-model'
 import { CANCEL_ZONE } from './dom-orders'
 import { levelPnl, positionIndex, type DomPosition } from './dom-position'
@@ -39,7 +42,17 @@ export type DomColumnId =
   | 'above'
   | 'below'
   | 'pnl'
-export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
+  | 'size'
+  | 'total'
+  | 'bidChanges'
+  | 'askChanges'
+  | 'recent'
+  | 'session'
+  | 'signals'
+  | 'orderCount'
+  | 'mbo'
+// 只允许原有 KATANA 交互列发出点价动作，新增的观察列不会自动成为交易入口。
+export const DOM_ACTION_COLUMNS: readonly DomColumnId[] = [
   'bids',
   'buys',
   'price',
@@ -55,6 +68,18 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'above',
   'below',
   'pnl',
+]
+export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
+  ...DOM_ACTION_COLUMNS,
+  'size',
+  'total',
+  'bidChanges',
+  'askChanges',
+  'recent',
+  'session',
+  'signals',
+  'orderCount',
+  'mbo',
 ]
 
 /** 成交列（主动买、主动卖、成交量）画什么：直方加数字、只画直方、只写数字（ATAS 直方轮廓的 histogram / numbers）。 */
@@ -75,6 +100,12 @@ export type DomPalette = {
   /** 画布后面的底色（算色条上、色条外的字对比度用）。 */
   background: string
   bestLine: string
+  bidFill?: string
+  askFill?: string
+  fillAlpha?: number
+  divider?: string
+  border?: string
+  middle?: string
   buys: string
   sells: string
   bidRamp: string[]
@@ -90,15 +121,25 @@ export type DomPalette = {
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
 
 /** 从元素上读主题对应的颜色。KATANA 主题用 tokens 里给 DOM 定的买卖色阶；Ocean 照 OpenMarket 截图的紫 → 黄。 */
-export function readPalette(
-  element: Element,
-  theme: DomTheme,
-  bars?: { bid: string; ask: string; opacity: number },
-): DomPalette {
-  const palette = themePalette(element, theme)
-  if (bars?.bid) palette.bidRamp = [bars.bid]
-  if (bars?.ask) palette.askRamp = [bars.ask]
-  if (bars && bars.opacity >= 0) palette.barAlpha = bars.opacity / 100
+export function readPalette(element: Element, theme: string, s: Settings = {}): DomPalette {
+  const palette = themePalette(element, theme === 'katana' ? 'katana' : 'ocean')
+  const ramp = theme === 'ocean' ? undefined : BOOK_RAMPS[theme === 'marine' ? 'ocean' : theme]
+  // 用户自选柱色优先。留空恢复主题五级热力。
+  if (ramp) palette.bidRamp = palette.askRamp = ramp
+  if (s.bidBarColor) palette.bidRamp = [String(s.bidBarColor)]
+  if (s.askBarColor) palette.askRamp = [String(s.askBarColor)]
+  if (Number(s.barOpacity) >= 0) palette.barAlpha = Number(s.barOpacity) / 100
+  if (s.textColor) palette.text = palette.price = String(s.textColor)
+  if (s.headerColor) palette.muted = String(s.headerColor)
+  if (s.backgroundColor) palette.background = String(s.backgroundColor)
+  if (s.buyAccent) palette.buys = String(s.buyAccent)
+  if (s.sellAccent) palette.sells = String(s.sellAccent)
+  if (s.bidFill) palette.bidFill = String(s.bidFill)
+  if (s.askFill) palette.askFill = String(s.askFill)
+  if (s.middleColor) palette.middle = String(s.middleColor)
+  if (s.dividerColor) palette.divider = String(s.dividerColor)
+  if (s.borderColor) palette.border = String(s.borderColor)
+  palette.fillAlpha = Number(s.fillOpacity ?? 0) / 100
   return palette
 }
 
@@ -155,6 +196,10 @@ export function rampColor(ramp: readonly string[], t: number, alpha = 1): string
 }
 
 export type DrawOptions = {
+  grid?: ReturnType<typeof domGrid>
+  signalRows?: ReadonlyMap<number, DomSignalRow>
+  pairTrades?: boolean
+  runningDelta?: boolean
   edgeAmounts?: boolean
   pressureShare?: number | null
   width: number
@@ -173,6 +218,7 @@ export type DrawOptions = {
   hoverRow?: number | null
   /** 点价下单（#1700）：指针停在哪一档（整行淡淡提亮）、正在拖的委托（原位变淡）与拖到的那一档（画一个虚边的影子）。 */
   trade?: {
+    interactive?: boolean
     hover: number | null
     dragging: ReadonlySet<string>
     ghost: { index: number; qty: number; buy: boolean } | null
@@ -191,7 +237,7 @@ export function drawDom(
   columns: readonly DomColumn[],
   options: DrawOptions,
 ): void {
-  const { width, height, rowHeight, palette, sensitivity, decimals, font } = options
+  const { width, height, rowHeight: normalHeight, palette, sensitivity, decimals, font } = options
   const display = options.flowDisplay ?? 'both'
   const amountFormat = options.format
   // 笔数是整数，不写小数。
@@ -205,6 +251,14 @@ export function drawDom(
   let levelMax = 0
   let flow = 0
   let volume = 0
+  let session = 0
+  let cvd = 0
+  let pulling = 0
+  for (const sig of options.signalRows?.values() ?? []) {
+    session = Math.max(session, sig.session ?? 0, sig.priorSession ?? 0)
+    cvd = Math.max(cvd, Math.abs(sig.cvd ?? 0))
+    pulling = Math.max(pulling, Math.abs(sig.bidChanges ?? 0), Math.abs(sig.askChanges ?? 0))
+  }
   for (const row of rows) {
     depth = Math.max(depth, row.bid ?? 0, row.ask ?? 0)
     levelMax = Math.max(levelMax, row.bidLevel ?? 0, row.askLevel ?? 0)
@@ -212,17 +266,29 @@ export function drawDom(
     volume = Math.max(volume, row.volume ?? 0)
   }
   g.textBaseline = 'middle'
-  const below: Rgb = parseColor(palette.background) ?? [0, 0, 0]
+  const base: Rgb = parseColor(palette.background) ?? [0, 0, 0]
+  // OpenMarket 订单梯（2026-12-22）：数量、普通价、最佳价分别为 13、14、20 像素。
+  // 保留字号自定义，只有加高的最佳价行可用大字。
+  const priceFont = options.edgeAmounts ? '500 ' + scaleFont(font, 14 / 13) : font
+  const centerFont = options.edgeAmounts ? '700 ' + scaleFont(font, 20 / 13) : '600 ' + scaleFont(font, 1.17)
   const position = options.position ?? null
   const held = position ? positionIndex(position, position.tick, position.step) : null
   rows.forEach((row, index) => {
-    const y = index * rowHeight
+    const y = options.grid?.topOf(index) ?? index * normalHeight
+    const rowHeight = options.grid ? options.grid.topOf(index + 1) - y : normalHeight
+    const signal = options.signalRows?.get(row.index)
     const mid = y + rowHeight / 2
-    if (row.best && options.pressureShare != null) {
-      g.globalAlpha = palette.barAlpha
-      g.fillStyle = palette.muted
+    let background = base
+    if (row.best && (options.pressureShare != null || palette.middle)) {
+      g.globalAlpha = palette.middle ? 1 : palette.barAlpha
+      g.fillStyle = palette.middle ?? palette.muted
+      background = blend(parseColor(palette.middle ?? palette.muted) ?? base, g.globalAlpha, base)
       g.fillRect(0, y, width, rowHeight)
       g.globalAlpha = 1
+    }
+    if (palette.divider) {
+      g.fillStyle = palette.divider
+      g.fillRect(0, y + rowHeight - 1, width, 1)
     }
     if ((options.trade && options.trade.hover === row.index) || options.hoverRow === row.index) {
       g.globalAlpha = 0.1
@@ -233,43 +299,169 @@ export function drawDom(
     for (const column of columns) {
       const { x, width: span } = column
       const textAt = x + span * 0.6
+      // 只对超出可用宽度的读数收窄字形，不能让极端量值盖到相邻列。
+      const cap = Math.max(1, (column.id === 'combined' ? span / 2 : span) - 8)
+      const isBid = column.id === 'bids' || (column.id === 'size' && row.bid !== null)
+      const isAsk = column.id === 'asks' || (column.id === 'size' && row.ask !== null)
+      const fill = isBid ? palette.bidFill : isAsk ? palette.askFill : undefined
+      let below = background
+      if (fill && palette.fillAlpha) {
+        g.globalAlpha = palette.fillAlpha
+        g.fillStyle = fill
+        g.fillRect(x, y, span, rowHeight)
+        g.globalAlpha = 1
+        below = blend(parseColor(fill) ?? background, palette.fillAlpha, background)
+      }
+      if (palette.border && x > 0) {
+        g.fillStyle = palette.border
+        g.fillRect(x, y, 1, rowHeight)
+      }
       switch (column.id) {
+        case 'size':
         case 'bids':
         case 'asks': {
-          const value = column.id === 'bids' ? row.bid : row.ask
+          const value = isBid ? row.bid : row.ask
           if (value === null) break
           const bar = depth > 0 ? (value / depth) * span : 0
-          const ramp = column.id === 'bids' ? palette.bidRamp : palette.askRamp
-          const heated = heat(column.id === 'bids' ? (row.bidLevel ?? 0) : (row.askLevel ?? 0), levelMax, sensitivity)
+          const ramp = isBid ? palette.bidRamp : palette.askRamp
+          const heated = heat(isBid ? (row.bidLevel ?? 0) : (row.askLevel ?? 0), levelMax, sensitivity)
           // 自选纯色时热度控制透明度，让同色的大单与小单仍有区别。
           const opacity = ramp.length === 1 ? palette.barAlpha * Math.sqrt(heated) : palette.barAlpha
           g.fillStyle = rampColor(ramp, heated, opacity)
-          const left = column.id === 'bids' ? x + span - bar : x
+          const left = isBid ? x + span - bar : x
           g.fillRect(left, y + 1, bar, rowHeight - 2)
           // 色条叠在画布后面的底色上：字压着的是叠好之后的颜色（below）。
           // #2983，OpenMarket DOM 2026-12-22 实测买单靠左、卖单靠右，离外侧边缘约 8px。
           const edge = Math.min(8, span / 2)
-          const at = options.edgeAmounts ? (column.id === 'bids' ? x + edge : x + span - edge) : textAt
+          const at = options.edgeAmounts ? (isBid ? x + edge : x + span - edge) : textAt
           barredText(
             g,
             formatAmount(value, amountFormat),
             at,
             mid,
-            options.edgeAmounts && column.id === 'bids' ? 'left' : 'right',
-            palette.text,
-            font,
+            options.edgeAmounts && isBid ? 'left' : 'right',
+            signal?.big ? (isBid ? palette.buys : palette.sells) : palette.text,
+            signal?.big ? `700 ${font}` : font,
             below,
             {
               left,
               right: left + bar,
               color: blend(rampRgb(ramp, heated), opacity, below),
             },
+            Math.max(1, span - edge * 2),
+            x + edge,
           )
+          break
+        }
+        case 'orderCount':
+        case 'mbo':
+          // 聚合深度里没有委托身份和挂单笔数，不能用档数或成交数替代。
+          break
+        case 'total':
+          if (row.total != null)
+            barredText(
+              g,
+              formatAmount(row.total, amountFormat),
+              x + span / 2,
+              mid,
+              'center',
+              palette.muted,
+              font,
+              below,
+              null,
+              cap,
+            )
+          break
+        case 'signals':
+          if (signal?.label) text(g, signal.label, x + span / 2, mid, 'center', palette.text, font, cap)
+          break
+        case 'recent':
+          if (signal?.recent != null) {
+            g.globalAlpha = signal.recentAlpha ?? 1
+            const color = signal.recentSplit
+              ? signal.recentSide === 'buy'
+                ? palette.buys
+                : palette.sells
+              : palette.text
+            text(g, formatAmount(signal.recent, amountFormat), x + span / 2, mid, 'center', color, font, cap)
+            g.globalAlpha = 1
+          }
+          break
+        case 'session':
+        case 'askChanges':
+        case 'bidChanges': {
+          const profile = column.id === 'session'
+          const value = signal?.[column.id]
+          if (profile && signal?.priorSession && session) {
+            g.globalAlpha = 0.1
+            g.fillStyle = palette.muted
+            g.fillRect(x, y + 1, (span * signal.priorSession) / session, rowHeight - 2)
+            g.globalAlpha = 1
+          }
+          if (value == null) break
+          const sign = !profile && value > 0 ? '+' : ''
+          const maximum = profile ? session : pulling
+          const bar = maximum > 0 ? (span * Math.abs(value)) / maximum : 0
+          const color = profile ? palette.text : value > 0 ? palette.buys : palette.sells
+          if (bar > 0) {
+            g.globalAlpha = 0.2
+            g.fillStyle = color
+            g.fillRect(value < 0 ? x + span - bar : x, y + 1, bar, rowHeight - 2)
+            g.globalAlpha = 1
+          }
+          text(
+            g,
+            sign + formatAmount(value, amountFormat),
+            x + span / 2,
+            mid,
+            'center',
+            color,
+            signal?.poc && profile ? `700 ${font}` : font,
+            cap,
+          )
+          if (profile && (signal?.valueArea || signal?.poc)) {
+            g.fillStyle = signal?.poc ? palette.buys : palette.muted
+            g.fillRect(x, y + rowHeight - 1, span, 1)
+          }
+          if (profile && signal?.single) {
+            g.fillStyle = palette.text
+            g.fillRect(x, y + 1, LAST_MARK_WIDTH, rowHeight - 2)
+          }
           break
         }
         case 'buys':
         case 'sells':
         case 'volume': {
+          if (options.pairTrades && column.id === 'buys') {
+            const half = span / 2
+            for (const side of ['buys', 'sells'] as const) {
+              const value = row[side]
+              if (value === null) continue
+              const color = palette[side]
+              const bar = display !== 'number' && flow > 0 ? (half * value) / flow : 0
+              const left = side === 'buys' ? x + half - bar : x + half
+              if (bar > 0) {
+                g.fillStyle = color
+                g.globalAlpha = 0.2
+                g.fillRect(left, y + 1, bar, rowHeight - 2)
+                g.globalAlpha = 1
+              }
+              if (display !== 'bar')
+                barredText(
+                  g,
+                  formatAmount(value, flowFormat),
+                  x + half + (side === 'buys' ? -3 : 3),
+                  mid,
+                  side === 'buys' ? 'right' : 'left',
+                  color,
+                  font,
+                  below,
+                  null,
+                  Math.max(1, half - 6),
+                )
+            }
+            break
+          }
           const value = column.id === 'buys' ? row.buys : column.id === 'sells' ? row.sells : row.volume
           const color = column.id === 'buys' ? palette.buys : column.id === 'sells' ? palette.sells : palette.text
           if (value === null) {
@@ -286,11 +478,22 @@ export function drawDom(
             g.globalAlpha = 1
           }
           if (display !== 'bar')
-            barredText(g, formatAmount(value, flowFormat), x + span / 2, mid, 'center', color, font, below, {
-              left,
-              right: left + bar,
-              color: blend(parseColor(color) ?? below, 0.2, below),
-            })
+            barredText(
+              g,
+              formatAmount(value, flowFormat),
+              x + span / 2,
+              mid,
+              'center',
+              color,
+              font,
+              below,
+              {
+                left,
+                right: left + bar,
+                color: blend(parseColor(color) ?? below, 0.2, below),
+              },
+              cap,
+            )
           break
         }
         case 'mine':
@@ -308,6 +511,7 @@ export function drawDom(
               `600 ${font}`,
               below,
               null,
+              cap,
             )
           break
         case 'changes':
@@ -322,6 +526,7 @@ export function drawDom(
               font,
               below,
               null,
+              cap,
             )
           break
         case 'combined': {
@@ -338,6 +543,7 @@ export function drawDom(
               font,
               below,
               null,
+              cap,
             )
           if (cell.traded !== null)
             barredText(
@@ -350,6 +556,7 @@ export function drawDom(
               font,
               below,
               null,
+              cap,
             )
           break
         }
@@ -369,6 +576,7 @@ export function drawDom(
               font,
               below,
               null,
+              cap,
             )
           break
         }
@@ -385,7 +593,8 @@ export function drawDom(
             mid,
             'center',
             row.best ? palette.text : palette.price,
-            row.best ? `600 ${scaleFont(font, 1.17)}` : font,
+            row.best ? (options.edgeAmounts && rowHeight <= normalHeight ? priceFont : centerFont) : priceFont,
+            cap,
           )
           // 开仓均价那一档：价格格描一圈持仓色的框，左边写「多 3」（ATAS Price 列的持仓标记）
           if (position && held === row.index) {
@@ -411,10 +620,23 @@ export function drawDom(
             font,
             below,
             null,
+            cap,
           )
           break
         }
         case 'delta': {
+          if (options.runningDelta) {
+            if (signal?.cvd == null) break
+            const v = signal.cvd
+            const color = v > 0 ? palette.buys : v < 0 ? palette.sells : palette.muted
+            const length = cvd > 0 ? (span * Math.abs(v)) / cvd : 0
+            g.globalAlpha = 0.2
+            g.fillStyle = color
+            g.fillRect(v < 0 ? x + span - length : x, y + 1, length, rowHeight - 2)
+            g.globalAlpha = 1
+            text(g, (v > 0 ? '+' : '') + formatAmount(v, amountFormat), x + span / 2, mid, 'center', color, font, cap)
+            break
+          }
           if (row.delta === null) barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
           else
             barredText(
@@ -427,6 +649,7 @@ export function drawDom(
               font,
               below,
               null,
+              cap,
             )
           break
         }
@@ -449,7 +672,12 @@ export function drawDom(
   const center = options.center
   if (center) {
     g.fillStyle = center.color || palette.muted
-    g.fillRect(0, center.row * rowHeight - Math.floor(center.width / 2), width, center.width)
+    g.fillRect(
+      0,
+      (options.grid?.topOf(center.row) ?? center.row * normalHeight) - Math.floor(center.width / 2),
+      width,
+      center.width,
+    )
   }
 }
 
@@ -471,7 +699,8 @@ function drawMine(
   trade: NonNullable<DrawOptions['trade']> | null,
 ) {
   const cell = row.mine ?? null
-  const body = Math.max(0, span - CANCEL_ZONE)
+  const interactive = trade?.interactive !== false
+  const body = Math.max(0, span - (interactive ? CANCEL_ZONE : 0))
   if (trade?.ghost && trade.ghost.index === row.index) {
     const color = trade.ghost.buy ? palette.buys : palette.sells
     g.strokeStyle = color
@@ -507,13 +736,25 @@ function drawMine(
     g.fillRect(left + 1, y + 1, width - 1, rowHeight - 2)
     g.globalAlpha = faded ? 0.35 : 1
     const label = `${cell.stop ? 'S ' : ''}${formatAmount(part.value, format)}`
-    barredText(g, label, left + width / 2, y + rowHeight / 2, 'center', part.color, font, below, {
-      left: left + 1,
-      right: left + width,
-      color: blend(parseColor(part.color) ?? below, 0.22, below),
-    })
+    barredText(
+      g,
+      label,
+      left + width / 2,
+      y + rowHeight / 2,
+      'center',
+      part.color,
+      font,
+      below,
+      {
+        left: left + 1,
+        right: left + width,
+        color: blend(parseColor(part.color) ?? below, 0.22, below),
+      },
+      Math.max(1, width - 6),
+    )
   })
-  barredText(g, '×', x + span - CANCEL_ZONE / 2, y + rowHeight / 2, 'center', palette.text, font, below, null)
+  if (interactive)
+    barredText(g, '×', x + span - CANCEL_ZONE / 2, y + rowHeight / 2, 'center', palette.text, font, below, null)
   g.globalAlpha = 1
 }
 
@@ -534,20 +775,25 @@ function barredText(
   font: string,
   below: Rgb,
   bar: Bar | null,
+  maxWidth?: number,
+  minLeft?: number,
 ) {
   g.font = font
+  // 不同浏览器为适应 maxWidth 可能压窄字形或改变字号，按未压缩的覆盖范围检查两侧底色。
   const width = g.measureText(value).width
+  // 右对齐的长数字过了列左界时，向右借同一格的空位。
+  if (minLeft !== undefined && align === 'right') x = Math.max(x, minLeft + Math.min(width, maxWidth ?? width))
   const start = align === 'right' ? x - width : align === 'center' ? x - width / 2 : x
   const end = start + width
   const covers = bar !== null && bar.right - bar.left > 0 && bar.left < end && bar.right > start
   const whole = covers && bar.left <= start && bar.right >= end
   if (!covers || whole) {
-    text(g, value, x, y, align, legibleInk(preferred, [whole ? bar.color : below]) ?? preferred, font)
+    text(g, value, x, y, align, legibleInk(preferred, [whole ? bar.color : below]) ?? preferred, font, maxWidth)
     return
   }
   const both = legibleInk(preferred, [bar.color, below])
   if (both !== null) {
-    text(g, value, x, y, align, both, font)
+    text(g, value, x, y, align, both, font, maxWidth)
     return
   }
   const ink = legibleInk(preferred, [bar.color]) ?? preferred
@@ -557,15 +803,26 @@ function barredText(
   const parsed = parseColor(ink) ?? bar.color
   const [r, gr, b] = opposite(parsed)
   g.strokeStyle = `rgb(${r}, ${gr}, ${b})`
-  g.strokeText(value, x, y)
-  text(g, value, x, y, align, ink, font)
+  if (maxWidth === undefined) g.strokeText(value, x, y)
+  else g.strokeText(value, x, y, maxWidth)
+  text(g, value, x, y, align, ink, font, maxWidth)
 }
 
-function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
+function text(
+  g: Context2D,
+  value: string,
+  x: number,
+  y: number,
+  align: CanvasTextAlign,
+  color: string,
+  font: string,
+  maxWidth?: number,
+) {
   g.font = font
   g.textAlign = align
   g.fillStyle = color
-  g.fillText(value, x, y)
+  if (maxWidth === undefined) g.fillText(value, x, y)
+  else g.fillText(value, x, y, maxWidth)
 }
 
 /** "12px Inter" → 字号乘以 factor。 */

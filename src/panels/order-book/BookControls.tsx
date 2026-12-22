@@ -12,11 +12,13 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 export function BookControls({ ctx, children }: { ctx: PanelContext; children?: ReactNode }) {
   const { t } = useLingui()
   const view = String(ctx.settings.view)
-  const presets: MenuEntry[] = (ctx.spec.presets ?? []).map(({ name }) => ({
-    type: 'item',
-    label: name,
-    onSelect: () => ctx.dispatch({ type: 'template', op: 'preset', name }),
-  }))
+  const presets: MenuEntry[] = (ctx.spec.presets ?? [])
+    .filter((p) => !p.name.startsWith('DOM / '))
+    .map(({ name }) => ({
+      type: 'item',
+      label: name,
+      onSelect: () => ctx.dispatch({ type: 'template', op: 'preset', name }),
+    }))
   return (
     <div className="kc-book-tools">
       <Segmented

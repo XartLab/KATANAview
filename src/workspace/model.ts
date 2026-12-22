@@ -2,7 +2,7 @@
 import { decodeReplaySave, type ReplaySave } from '../connections/sources/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isBoard } from '../panels/kit/whiteboard-model'
-import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
+import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES, switchBookGrouping } from '../panels/kit/config'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
@@ -1118,14 +1118,20 @@ export function updateWidgetsOfKind(
   return mapWidgets(state, null, (widget) => (widget.kind === kind ? change(widget) : widget))
 }
 
+function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): PanelInstance {
+  if (widget.symbol === symbol) return widget
+  const config = widget.kind === 'orderBook' ? switchBookGrouping(widget.config, widget.symbol, symbol) : widget.config
+  return { ...widget, symbol, config }
+}
+
 /** 联动组（ATAS 颜色组）：同一工作区同组面板共用品种。 */
 export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
   const found = findWidget(state, widgetId)
   if (!found) return state
   const { workspace, widget } = found
   return mapWidgets(state, workspace.id, (item) =>
-    (item.id === widgetId || (widget.group !== null && item.group === widget.group)) && item.symbol !== symbol
-      ? { ...item, symbol }
+    item.id === widgetId || (widget.group !== null && item.group === widget.group)
+      ? changeWidgetSymbol(item, symbol)
       : item,
   )
 }
@@ -1139,9 +1145,7 @@ export function setGroupSymbol(
 ): WorkspaceState {
   return workspaceIds.reduce(
     (current, workspaceId) =>
-      mapWidgets(current, workspaceId, (item) =>
-        item.group === group && item.symbol !== symbol ? { ...item, symbol } : item,
-      ),
+      mapWidgets(current, workspaceId, (item) => (item.group === group ? changeWidgetSymbol(item, symbol) : item)),
     state,
   )
 }
@@ -1165,9 +1169,8 @@ export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: L
           .flatMap((pane) => pane.widgets)
           .find((item) => item.id !== widgetId && item.group === group)
   return updateWidget(state, widgetId, (widget) => ({
-    ...widget,
+    ...(leader ? changeWidgetSymbol(widget, leader.symbol) : widget),
     group,
-    symbol: leader ? leader.symbol : widget.symbol,
   }))
 }
 

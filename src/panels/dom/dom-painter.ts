@@ -2,9 +2,12 @@
 import { OrderBook } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
-import type { ColumnState } from '../kit/types'
+import type { ColumnState, Settings } from '../kit/types'
+import { domGrid } from './dom-layout'
+import { DomSignals } from './dom-signals'
 import {
   ROW_HEIGHT,
+  DOM_ACTION_COLUMNS,
   drawDom,
   layoutDomColumns,
   type CenterLine,
@@ -42,6 +45,10 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
+  signalSettings?: Settings
+  bestHeight?: number
+  pairTrades?: boolean
+  runningDelta?: boolean
   rowHeight?: number
   edgeAmounts?: boolean
   pressureLine?: boolean
@@ -80,6 +87,8 @@ export type DomSummary = { bid: [price: number, amount: number] | null; ask: [pr
  * 最近一个点价动作（点、撤、拖；seq 加一才是新的）。
  */
 export type DomStatus = {
+  alarm?: number
+  signalTotal?: string
   ready: boolean
   live: boolean
   summary: DomSummary | null
@@ -119,8 +128,15 @@ export const DOM_UNFOLLOW = 'unfollow'
 export function createDomPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as DomView
   let rowHeight = view.rowHeight || ROW_HEIGHT
+  let grid = domGrid(rowHeight, rowHeight, -1)
+  let locked = false
+  const signals = new DomSignals()
   let size = initialSize
-  const book = new OrderBook()
+  let book = new OrderBook()
+  let disposed = false
+  let waitingSnapshot = false
+  let signalWake = Infinity
+  let summaryKey = ''
   let tally = new TradeTally(view.tick, view.retention)
   const changes = new DepthChanges(view.tick)
   /** 最近一条盘口或成交的交易所时间：自清按它算，不按本机时钟（回放、测试车道拨时间时也对）。 */
@@ -146,24 +162,6 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     env.report({ ...status })
   }
 
-  const stopDepth = env.feed.subscribeDepth!(
-    { symbol: env.symbol },
-    (update) => {
-      changes.record(book, update)
-      book.apply(update)
-      now = Math.max(now, update.time)
-      if (book.time !== null) report({ ready: true })
-      env.invalidate()
-    },
-    (live) => report({ live }),
-  )
-  const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
-    tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
-    changes.trade(trades)
-    for (const trade of trades) now = Math.max(now, trade.time)
-    env.invalidate()
-  })
-  let summaryKey = ''
   const summarizer = setInterval(() => {
     if (book.time === null) return
     const bid = book.bestBid()
@@ -180,10 +178,15 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
 
   // 没有新行情时成交也要按时自清：保留时长不是 0 就每 250 毫秒按本机时钟（和最近一条行情的时间取大的）清一次，清了才重画。
   const sweep = setInterval(() => {
-    if (tally.retention > 0 && tally.prune(Math.max(now, env.now()))) env.invalidate()
+    const time = Math.max(now, env.now())
+    if ((tally.retention > 0 && tally.prune(time)) || time >= signalWake) {
+      signalWake = Infinity
+      env.invalidate()
+    }
   }, 250)
 
   const recenter = () => {
+    locked = false
     anchor = null
     wheel = 0
   }
@@ -198,6 +201,72 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let drag: { ids: string[]; from: number; to: number } | null = null
   /** 在别处按下、等松开时确认还在同一档才算点。 */
   let pending: { index: number; column: DomColumnId } | null = null
+  // 两条订阅可以各自掉线。先声明所有指针状态，再注册可能立即回调的订阅。
+  const clearActivity = () => {
+    tally.reset()
+    changes.clear()
+    signals.reset()
+    signalWake = Infinity
+  }
+  const stopDepth = env.feed.subscribeDepth!(
+    { symbol: env.symbol },
+    (update) => {
+      if (disposed || (!update.snapshot && book.time === null)) return
+      if (view.signalSettings) signals.depth(book, update)
+      changes.record(book, update)
+      book.apply(update)
+      waitingSnapshot = false
+      now = Math.max(now, update.time)
+      report({ ready: true })
+      env.invalidate()
+    },
+    (live) => {
+      if (disposed) return
+      if (live) {
+        report({ live })
+        return
+      }
+      // 断线后的增量没有基准，丢掉旧快照和停留其上的动作，等下一份整本。
+      waitingSnapshot = true
+      book = new OrderBook()
+      now = 0
+      clearActivity()
+      summaryKey = ''
+      hoverKey = ''
+      cursor = hover = drag = pending = null
+      recenter()
+      report({
+        ready: false,
+        live: false,
+        summary: null,
+        act: null,
+        hover: null,
+        pressure: null,
+        bidTotal: '',
+        askTotal: '',
+        follow: true,
+        ...(status.signalTotal ? { signalTotal: '' } : {}),
+      })
+      env.invalidate()
+    },
+  )
+  const stopTrades = env.feed.subscribeTrades!(
+    { symbol: env.symbol },
+    (trades) => {
+      if (disposed || waitingSnapshot) return
+      if (view.signalSettings) signals.trades(trades)
+      tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
+      changes.trade(trades)
+      for (const trade of trades) now = Math.max(now, trade.time)
+      env.invalidate()
+    },
+    (live) => {
+      if (disposed || live) return
+      clearActivity()
+      if (status.signalTotal) report({ signalTotal: '' })
+      env.invalidate()
+    },
+  )
   let seq = 0
   const emit = (act: DistributiveOmit<DomAction, 'seq'>) => {
     seq += 1
@@ -205,7 +274,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   }
   const hit = (x: number, y: number): { index: number; column: DomColumnId; x: number; width: number } | null => {
     if (y < 0 || x < 0 || x > size.width) return null
-    const index = top - Math.floor(y / rowHeight)
+    const index = top - grid.indexAt(y)
     const column = layoutDomColumns(view.columns, size.width).find((item) => x >= item.x && x < item.x + item.width)
     return column ? { index, column: column.id, x: column.x, width: column.width } : null
   }
@@ -214,12 +283,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     askTicks: book.bestAsk() === null ? null : Math.round(book.bestAsk()! / view.tick),
   })
   const pointer = (input: Extract<PaintInput, { type: 'pointer' }>) => {
-    const rowBefore = cursor ? Math.floor(cursor.y / rowHeight) : null
+    const rowBefore = cursor ? grid.indexAt(cursor.y) : null
     if (input.phase === 'leave') cursor = null
     else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y }
     // 读数只跟着「指着哪一档」变：换了一档或进出梯子才重画，指针在同一档里挪不重画。
-    if ((cursor ? Math.floor(cursor.y / rowHeight) : null) !== rowBefore) env.invalidate()
-    if (!view.trade?.interactive) {
+    if ((cursor ? grid.indexAt(cursor.y) : null) !== rowBefore) env.invalidate()
+    if (!status.ready || !view.trade?.interactive) {
       drag = null
       pending = null
       if (hover !== null) {
@@ -228,7 +297,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       }
       return
     }
-    const at = hit(input.x, input.y)
+    const cellHit = hit(input.x, input.y)
+    const at =
+      cellHit && DOM_ACTION_COLUMNS.includes(cellHit.column) && !(view.pairTrades && cellHit.column === 'buys')
+        ? cellHit
+        : null
     if (input.phase === 'leave') {
       hover = null
       env.invalidate()
@@ -268,7 +341,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       if (at && done.to !== done.from) emit({ type: 'move', ids: done.ids, ticks: done.to * view.step })
       return
     }
-    if (click && at && at.index === click.index)
+    if (click && at && at.index === click.index && at.column === click.column && view.trade.placeable)
       emit({ type: 'place', ticks: click.index * view.step, column: click.column, ...touch() })
   }
 
@@ -296,9 +369,14 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         if (input.name === DOM_CENTER) recenter()
         else if (input.name === DOM_CLEAR_TRADES) tally.clear()
         else if (input.name === DOM_RESTORE_TRADES) tally.restore()
-        else if (input.name === DOM_RESET_PROFILE) tally.reset()
-        else if (input.name === DOM_CLEAR_CHANGES) changes.clear()
-        else if (input.name === DOM_UNFOLLOW) anchor ??= top
+        else if (input.name === DOM_RESET_PROFILE) {
+          tally.reset()
+          signals.reset()
+        } else if (input.name === DOM_CLEAR_CHANGES) changes.clear()
+        else if (input.name === DOM_UNFOLLOW) {
+          locked = true
+          anchor ??= top
+        }
         env.invalidate()
         return
       }
@@ -329,13 +407,16 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       if (
         anchor !== null &&
         center !== null &&
+        !locked &&
         view.autoCenter > 0 &&
         Math.abs(anchor - middle - center) > view.autoCenter
       )
         recenter()
       if (anchor === null && center !== null) top = topForCenter(center, middle)
       else if (anchor !== null) top = anchor
+      grid = domGrid(rowHeight, view.bestHeight ?? rowHeight, best === null ? -1 : top - best)
       const rows = domRows({
+        totalColumn: view.columns.some((c) => c.id === 'total' && c.visible),
         bids: book.bids,
         asks: book.asks,
         tally,
@@ -347,7 +428,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         changeMode: view.changeMode,
         depth: view.depth,
         top,
-        count,
+        count: Math.min(count, grid.indexAt(size.height - 1) + 1),
         mine,
       })
       // 指针停着那一档距中间价（中间价 = (最优买 + 最优卖) / 2，用盘口里没合并过的最优价）。
@@ -356,12 +437,13 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       let nextHover: DomHover | null = null
       let hoverRow: number | null = null
       if (cursor && mid !== null && cursor.y >= 0 && cursor.y < size.height) {
-        const row = rows[Math.floor(cursor.y / rowHeight)]
+        const row = rows[grid.indexAt(cursor.y)]
         const percent = row ? distanceFromMid(row.price, mid) : null
         const anchorColumn = columns.find((column) => column.id === 'price') ?? columns[0]
         if (row && percent !== null && anchorColumn) {
           hoverRow = row.index
-          const centered = Math.floor(cursor.y / rowHeight) * rowHeight + (rowHeight - HOVER_READOUT_HEIGHT) / 2
+          const i = grid.indexAt(cursor.y)
+          const centered = (grid.topOf(i) + grid.topOf(i + 1) - HOVER_READOUT_HEIGHT) / 2
           nextHover = {
             percent: Math.round(percent * 100) / 100,
             left: anchorColumn.x,
@@ -378,6 +460,28 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         hoverKey = key
         report({ hover: nextHover })
       }
+      const time = Math.max(now, env.now())
+      const signalRows =
+        view.signalSettings && best !== null
+          ? signals.rows(rows, view.signalSettings, view.tick, view.step, time)
+          : undefined
+      signalWake = Infinity
+      if (signalRows) {
+        // 休市也要淡出最近成交、让挂撤和补单到点消失、按交易日切换分布。
+        const day = 86400000
+        const boundary = Number(view.signalSettings?.sessionBoundaryUtcMinutes || 0) * 60000
+        signalWake = (Math.floor((time - boundary) / day) + 1) * day + boundary
+        for (const signal of signalRows.values()) {
+          if (signal.recent !== undefined) {
+            signalWake = time + 1
+            break
+          }
+          if (signal.bidChanges !== undefined || signal.askChanges !== undefined || signal.label?.includes('↻')) {
+            signalWake = Math.min(signalWake, (Math.floor(time / 1000) + 1) * 1000)
+          }
+        }
+        report({ alarm: signals.alarm, signalTotal: signals.total })
+      } else if (status.signalTotal) report({ signalTotal: '' })
       const pressure = depthPressure(rows)
       const shown = pressure !== null && best !== null
       report({
@@ -393,6 +497,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         width: size.width,
         height: size.height,
         rowHeight,
+        grid,
+        signalRows,
+        pairTrades: view.pairTrades,
+        runningDelta: view.runningDelta,
         edgeAmounts: view.edgeAmounts,
         pressureShare: view.pressureLine ? pressure?.share : null,
         palette: view.palette,
@@ -405,6 +513,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         center: view.centerLine && { row: middle, ...view.centerLine },
         hoverRow: view.trade?.placeable ? null : hoverRow,
         trade: view.trade && {
+          interactive: view.trade.interactive,
           hover: view.trade.placeable ? hover : null,
           dragging: new Set(drag && drag.to !== drag.from ? drag.ids : []),
           ghost: drag && dragged ? { index: drag.to, qty: dragged.buy + dragged.sell, buy: dragged.buy > 0 } : null,
@@ -413,6 +522,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       })
     },
     dispose() {
+      disposed = true
       clearInterval(sweep)
       stopDepth()
       stopTrades()

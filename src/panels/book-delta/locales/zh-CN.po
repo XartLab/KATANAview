@@ -32,9 +32,22 @@ msgstr "4 小时"
 msgid "5 分钟"
 msgstr "5 分钟"
 
+#: src/panels/book-delta/spec.tsx
+msgctxt "tooltip"
+msgid "5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。"
+msgstr "5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。"
+
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "不支持"
 msgstr "不支持"
+
+#: src/panels/book-delta/BookDeltaBody.tsx
+msgid "两次盘口没有共同挂单价位"
+msgstr "两次盘口没有共同挂单价位"
+
+#: src/panels/book-delta/spec.tsx
+msgid "两次都有挂单的价位"
+msgstr "两次都有挂单的价位"
 
 #: src/panels/book-delta/spec.tsx
 msgid "价位合并"
@@ -47,6 +60,14 @@ msgstr "价位合并…"
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "价格"
 msgstr "价格"
+
+#: src/panels/book-delta/BookDeltaBody.tsx
+msgid "共同价位的挂单量尚未变化"
+msgstr "共同价位的挂单量尚未变化"
+
+#: src/panels/book-delta/spec.tsx
+msgid "共同覆盖范围内的全部价位"
+msgstr "共同覆盖范围内的全部价位"
 
 #: src/panels/book-delta/spec.tsx
 msgctxt "tooltip"
@@ -67,8 +88,8 @@ msgstr "出错"
 
 #: src/panels/book-delta/spec.tsx
 msgctxt "tooltip"
-msgid "分 12 段，段界对齐到整点；最后一段走到现在，所以「1 小时」实际是 55–60 分钟"
-msgstr "分 12 段，段界对齐到整点；最后一段走到现在，所以「1 小时」实际是 55–60 分钟"
+msgid "前者只看留存档位的变化，后者也统计新出现和完全消失的挂单。"
+msgstr "前者只看留存档位的变化，后者也统计新出现和完全消失的挂单。"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "加载中"
@@ -156,6 +177,10 @@ msgctxt "设置页签"
 msgid "显示"
 msgstr "显示"
 
+#: src/panels/book-delta/BookDeltaBody.tsx
+msgid "暂无变化"
+msgstr "暂无变化"
+
 #: src/panels/book-delta/spec.tsx
 msgid "未命名"
 msgstr "未命名"
@@ -177,6 +202,10 @@ msgstr "正在取时段起点的订单簿"
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
+#: src/panels/book-delta/spec.tsx
+msgid "比较范围"
+msgstr "比较范围"
+
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "没有记录"
 msgstr "没有记录"
@@ -188,6 +217,10 @@ msgstr "没要到订单簿历史，过一会儿再要"
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "现在"
 msgstr "现在"
+
+#: src/panels/book-delta/BookDeltaBody.tsx
+msgid "等待行情"
+msgstr "等待行情"
 
 #: src/panels/book-delta/spec.tsx
 msgid "美元"
@@ -203,8 +236,8 @@ msgstr "订单簿 Delta 需要实时深度。"
 
 #. placeholder {0}: books.length
 #: src/panels/book-delta/book-delta-painter.ts
-msgid "订单簿历史不全：要 {BUCKETS} 本，回来 {0} 本。"
-msgstr "订单簿历史不全：要 {BUCKETS} 本，回来 {0} 本。"
+msgid "订单簿历史不全：要 {count} 本，回来 {0} 本。"
+msgstr "订单簿历史不全：要 {count} 本，回来 {0} 本。"
 
 #: src/panels/book-delta/spec.tsx
 msgid "设置"

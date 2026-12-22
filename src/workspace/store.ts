@@ -1410,7 +1410,12 @@ export function createConsoleController(
         const renamedFrom = action.op === 'rename' ? action.name?.trim() : undefined
         const removed = action.op === 'delete' ? action.name?.trim() : undefined
         update((current) => {
-          let next = updateWidget(current, widgetId, (item) => ({ ...item, config: outcome.config }))
+          let next = updateWidget(current, widgetId, (item) => {
+            const saved = item.config.settings.groupingBySymbol
+            if (item.kind !== 'orderBook' || action.op !== 'load' || !saved) return { ...item, config: outcome.config }
+            const settings = { ...outcome.config.settings, groupingBySymbol: saved }
+            return { ...item, config: { ...outcome.config, settings } }
+          })
           // 同类其他面板引用了被改名或删除的模板时，同步引用。
           if (renamedFrom)
             next = updateWidgetsOfKind(next, widget.kind, (item) =>

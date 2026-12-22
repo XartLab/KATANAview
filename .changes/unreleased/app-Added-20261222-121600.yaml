@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: '**Customizable order book.** Switch between depth, Delta and DOM inside one panel. Mix layouts, columns, heat colors and price grouping, then save your own template. On feeds without depth history, Delta shows when live accumulation began.'
+body: '**Customizable order book.** Switch between depth, Delta and DOM inside one panel. Mix layouts, columns, heat colors and price grouping, then save your own template. Combine compatible exchanges in a read-only book and check the status of each feed. On feeds without depth history, Delta shows when live accumulation began. DOM adds column presets, a session volume profile and alerts for large resting orders.'
 time: 2026-12-22T12:16:00.0213218+08:00

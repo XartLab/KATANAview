@@ -17,6 +17,7 @@ import {
 /** 记下画了哪些字、填了几次路径的假画布。 */
 function fakeCanvas() {
   const texts: string[] = []
+  const barWidths: number[] = []
   let fills = 0
   const g = {
     fillStyle: '',
@@ -27,9 +28,12 @@ function fakeCanvas() {
     setTransform() {},
     clearRect() {
       texts.length = 0
+      barWidths.length = 0
       fills = 0
     },
-    fillRect() {},
+    fillRect(_x: number, _y: number, width: number) {
+      if (this.globalAlpha === 0.25) barWidths.push(width)
+    },
     fillText(text: string, _x: number, y: number) {
       if (y >= HEAD_HEIGHT || y === HEAD_HEIGHT / 2) texts.push(text)
     },
@@ -45,7 +49,7 @@ function fakeCanvas() {
       fills += 1
     },
   }
-  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts, fills: () => fills }
+  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts, barWidths, fills: () => fills }
 }
 
 type Pending = {
@@ -164,7 +168,7 @@ async function setup({
   lastTrade = null,
   height = HEAD_HEIGHT + 11 * ROW_HEIGHT,
 }: { liveOnly?: boolean; lastTrade?: Trade | null; height?: number } = {}) {
-  const { canvas, texts, fills } = fakeCanvas()
+  const { canvas, texts, fills, barWidths } = fakeCanvas()
   const source = fakeFeed(lastTrade)
   const statuses: BookDeltaStatus[] = []
   const env: PainterEnv = {
@@ -181,7 +185,7 @@ async function setup({
   source.live(true)
   source.depth(book)
   await Promise.resolve()
-  return { painter, source, texts, fills, statuses }
+  return { painter, source, texts, fills, statuses, barWidths }
 }
 
 const flush = async () => {
@@ -230,6 +234,44 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     painter.draw()
     expect(changes(texts)).toEqual([])
     expect(statuses.at(-1)?.since).toBe(NOW + STEP)
+    painter.dispose()
+  })
+
+  it('共同价位柱宽按 600ms 三次缓出，数值立即切换', async () => {
+    const { painter, source, texts, barWidths } = await setup({ liveOnly: true })
+    painter.view({ ...view, liveOnly: true, shared: true })
+    const change = (amount: number) => {
+      source.depth({ ...book, snapshot: false, bids: [{ price: 100, amount }], asks: [{ price: 101, amount: 6 }] })
+      painter.draw()
+    }
+    change(4)
+    const full = barWidths[0]
+    expect(full).toBeGreaterThan(0)
+    expect(barWidths[1]).toBeCloseTo(full / 4)
+    change(6)
+    expect(changes(texts)).toContain('+3.00')
+    expect(barWidths[1]).toBeCloseTo(full / 4)
+    vi.advanceTimersByTime(300)
+    painter.draw()
+    expect(barWidths[1]).toBeCloseTo(full * 0.6875)
+    vi.advanceTimersByTime(300)
+    painter.draw()
+    expect(barWidths[1]).toBeCloseTo(full * 0.75)
+    painter.dispose()
+  })
+
+  it('共同价位口径区分实时未变、已变与没有可比价位', async () => {
+    const { painter, source, texts, statuses } = await setup({ liveOnly: true })
+    painter.view({ ...view, liveOnly: true, shared: true })
+    painter.draw()
+    expect(statuses.at(-1)?.empty).toBe('unchanged')
+    source.depth({ ...book, snapshot: false, bids: [{ price: 100, amount: 5 }], asks: [] })
+    painter.draw()
+    expect(changes(texts)).toEqual(['+2.00'])
+    expect(statuses.at(-1)?.empty).toBeUndefined()
+    source.depth({ ...book, bids: [{ price: 105, amount: 5 }], asks: [{ price: 106, amount: 1 }] })
+    painter.draw()
+    expect(statuses.at(-1)?.empty).toBe('no-baseline')
     painter.dispose()
   })
 
@@ -332,7 +374,8 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     painter.view({ ...view, period: '4h' })
     expect(source.requests).toHaveLength(2)
     expect(source.requests[0].request.signal.aborted).toBe(true)
-    expect(source.requests[1].request.step).toBe(1_200_000)
+    expect(source.requests[1].request.step).toBe(1_800_000)
+    expect(source.requests[1].request.end - source.requests[1].request.start).toBe(7 * 1_800_000)
     painter.view({ ...view, period: '4h', step: 5 })
     expect(source.requests[2].request.group).toBe(5)
   })
@@ -344,10 +387,10 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     painter.draw()
     const centered = prices(texts)
     expect(centered.slice(0, 6)).toEqual(['105', '104', '103', '102', '101', '100'])
-    painter.input(row(3))
+    painter.input(row(1))
     painter.draw()
     expect(texts).toContain('现在')
-    painter.input(row(3))
+    painter.input(row(1))
     painter.draw()
     expect(texts).not.toContain('现在')
     painter.input({ type: 'wheel', deltaY: 2 * ROW_HEIGHT })
@@ -363,10 +406,10 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     source.requests[0].resolve(history())
     await flush()
     painter.draw()
-    // 最后一行（95）在最底下：直方图 7 行高，往下翻 7 行。
+    // 最后一行（95）在最底下：直方图 200px，往下翻 9 行。
     painter.input(row(10))
     painter.draw()
-    expect(prices(texts)[0]).toBe('98')
+    expect(prices(texts)[0]).toBe('96')
     expect(texts).toContain('现在')
   })
 

@@ -225,9 +225,38 @@ export function moveTool(
   return { ...config, toolbar: { ...config.toolbar, order: ids } }
 }
 
+/** 当前品种直接读写 grouping，切走才存入列表。这样预设、恢复自动也会覆盖该品种，其他品种不受影响。 */
+export function switchBookGrouping(config: PanelConfig, from: string | null, to: string | null): PanelConfig {
+  if (from === to) return config
+  const { grouping, groupingBySymbol, ...settings } = config.settings
+  if (grouping === undefined && groupingBySymbol === undefined) return config
+  const saved = new Map<string, number>()
+  if (Array.isArray(groupingBySymbol)) {
+    for (const pair of groupingBySymbol) {
+      const split = pair.lastIndexOf('=')
+      const step = Number(pair.slice(split + 1))
+      if (split > 0 && Number.isSafeInteger(step) && step > 0) saved.set(pair.slice(0, split), step)
+    }
+  }
+  if (from) {
+    saved.delete(from)
+    if (typeof grouping === 'number' && Number.isSafeInteger(grouping) && grouping > 0) saved.set(from, grouping)
+  }
+  if (to) {
+    const step = saved.get(to)
+    if (step !== undefined) settings.grouping = step
+    saved.delete(to)
+  }
+  if (saved.size) settings.groupingBySymbol = Array.from(saved, ([symbol, step]) => `${symbol}=${step}`)
+  return { ...config, settings }
+}
+
 export function snapshot(spec: PanelSpec, config: PanelConfig): TemplateSnapshot {
+  const settings = compactSettings(spec, config.settings)
+  // 模板只分享当前档距，面板内部的其他品种记录只随工作区保存。
+  if (spec.kind === 'orderBook') delete settings.groupingBySymbol
   return {
-    settings: compactSettings(spec, config.settings),
+    settings,
     columns: resolveColumns(spec.columns, config.columns),
     toolbar: { hidden: [...config.toolbar.hidden], order: [...config.toolbar.order] },
     layers: config.layers.map((layer) => ({ ...layer, ...(layer.params ? { params: { ...layer.params } } : {}) })),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import { aggregateBook } from '../market/aggregate-book'
 import type { PaintScheduler } from './paint-scheduler'
 import type { Context2D, FromPaint, PaintGpu, PaintSize, Painter, PainterFactory, ToPaint } from './paint-protocol'
 
@@ -74,7 +75,10 @@ export function createPaintHost({
       case 'mount': {
         const factory = painters[message.kind]
         const source = sourceOf(message.source)
-        if (!factory || !source) {
+        const feed = message.bookVenues
+          ? aggregateBook(message.bookVenues, (id) => sourceOf(id)?.feed ?? null)
+          : source?.feed
+        if (!factory || !source || !feed) {
           post({
             type: 'error',
             id: message.id,
@@ -97,7 +101,7 @@ export function createPaintHost({
         const painter = factory(
           {
             canvas,
-            feed: source.feed,
+            feed,
             now: source.now,
             symbol: message.symbol,
             invalidate: () => scheduler.invalidate(id),

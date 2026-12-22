@@ -10,6 +10,7 @@ describe('订单簿 Delta 的面板契约', () => {
       period: '1h',
       units: 'base',
       grouping: 0,
+      deltaScope: 'shared',
       deltaUpColor: '#de8567',
       deltaDownColor: '#dbdbdb',
     })

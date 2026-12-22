@@ -4,6 +4,7 @@ import { specFor } from '../registry'
 import { emptyConfig, resolveSettings, setSetting, updateColumn } from '../kit/config'
 import { applyTemplateAction, emptyBook } from '../kit/settings/templates'
 import type { PanelConfig, PanelContext, TemplateBook } from '../kit/types'
+import { settingsObjects } from '../kit/settings/settings-model'
 import { domContext } from './book-views'
 
 const spec = specFor('orderBook')
@@ -19,6 +20,22 @@ const context = (config: PanelConfig) =>
   )
 const visible = (config: PanelConfig) => config.columns.filter((c) => c.visible).map((c) => c.id)
 describe('订单簿中的三个视图', () => {
+  it('每个视图只列出自己的设置，列预设不动另一个视图，也不能开启交易', () => {
+    const config = { ...emptyConfig(), settings: { view: 'dom', notes: '100=示例' } }
+    const tabs = (view: string) =>
+      settingsObjects(spec, { ...config, settings: { view } }, () => '')[0].tabs.map((t) => t.id)
+    expect(tabs('dom')).toEqual(['dom', 'columns', 'domColors', 'signals', 'l3', 'trades'])
+    expect(tabs('delta')).toEqual(['delta'])
+    expect(tabs('book')).toEqual(['display', 'columns', 'colors', 'flow'])
+    const custom = updateColumn(spec.columns, config, 'price', { width: 154 })
+    if (typeof custom === 'string') throw new Error(custom)
+    const changed = preset('DOM / compact', custom).config
+    expect(visible(context(changed).instance.config)).toEqual(['bids', 'price', 'asks', 'total'])
+    expect(changed.columns.find((c) => c.id === 'price')).toMatchObject({ width: 154, visible: true })
+    expect(context(changed).settings.tradeBar).toBe(false)
+    expect(context(preset('DOM / signals', changed).config).settings.sessionVap).toBe(true)
+    expect(preset('KATANA', custom).config.settings.deltaScope).toBe('range')
+  })
   it('一个面板共享档距和单位；切换视图不改列宽、模板、挂撤统计或交易开关', () => {
     const customized = updateColumn(spec.columns, emptyConfig(), 'dom_bids', { width: 132 })
     if (typeof customized === 'string') throw new Error(customized)

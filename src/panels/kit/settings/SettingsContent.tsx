@@ -66,10 +66,18 @@ export function SettingsContent({
   const { t } = useLingui()
   if (object.kind === 'layer') return <LayerPage ctx={ctx} object={object} onRemoved={() => onTarget(PANEL_OBJECT)} />
   if (!tab) return <PanelState tag={t`无设置`} title={t`这个面板没有可调的设置`} />
-  if (tab.kind === 'columns') return <ColumnsSection ctx={ctx} />
+  const actions = tab.actions?.(ctx, tab.id)
+  if (tab.kind === 'columns')
+    return (
+      <>
+        {actions}
+        <ColumnsSection ctx={ctx} />
+      </>
+    )
   if (tab.kind === 'toolbar') return <ToolbarSection ctx={ctx} />
   return (
     <>
+      {actions}
       {tab.groups.map((group) => (
         <GroupBlock key={group.id} ctx={ctx} tab={tab} group={group} />
       ))}

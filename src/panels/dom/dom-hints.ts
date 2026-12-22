@@ -8,7 +8,13 @@ import type { DepthMode, FlowMode } from '../kit/market/dom-model'
 // 成交列的柱 20% 不透明、买卖两列一起按画面里的最大值比。
 
 /** 提示里要读的设置：成交保留的秒数（0 是不清）、成交列按量还是按笔数、买卖单深度写单档还是累计。 */
-export type DomHintView = { retention: number; flow: FlowMode; depth: DepthMode }
+export type DomHintView = {
+  retention: number
+  flow: FlowMode
+  depth: DepthMode
+  runningDelta?: boolean
+  pairTrades?: boolean
+}
 
 /** 成交统计的范围：主动买、主动卖、Delta 都按它累计。 */
 function scope(retention: number): string {
@@ -17,11 +23,31 @@ function scope(retention: number): string {
     : t({ message: '面板打开（或最近一次「清空成交」）起的全部成交', context: 'tooltip' })
 }
 
-export function domColumnHint(id: DomColumnId, { retention, flow, depth }: DomHintView): string {
+export function domColumnHint(
+  id: DomColumnId,
+  { retention, flow, depth, runningDelta, pairTrades }: DomHintView,
+): string {
   const range = scope(retention)
   const flowUnit =
     flow === 'count' ? t({ message: '按成交笔数', context: 'tooltip' }) : t({ message: '按成交量', context: 'tooltip' })
   switch (id) {
+    case 'size':
+      return t`买方和卖方挂单量共用一列，颜色按买卖方向区分。`
+    case 'total':
+      return t`从买一或卖一到本档的累计挂单量。`
+    case 'bidChanges':
+      return t`时间窗内买方挂单增减，正数表示新增，负数表示减少。`
+    case 'askChanges':
+      return t`时间窗内卖方挂单增减，正数表示新增，负数表示减少。`
+    case 'recent':
+      return t`本档最近成交量，按设置的时间淡出。`
+    case 'session':
+      return t`按价位统计的时段成交量。亮线标记最大成交量及价值区边界。`
+    case 'signals':
+      return t`▲ ▼ 失衡，↻ 补单，◆ 大成交，• 单薄成交，● 大单。`
+    case 'orderCount':
+    case 'mbo':
+      return t`需要逐笔委托数据。仅有聚合深度时无法显示。`
     case 'bids':
       return depth === 'cumulative'
         ? t({
@@ -47,6 +73,7 @@ export function domColumnHint(id: DomColumnId, { retention, flow, depth }: DomHi
             context: 'tooltip',
           })
     case 'buys':
+      if (pairTrades) return t`主动买与主动卖并排显示，左侧买入、右侧卖出。`
       return t({
         message: `主动买：这一档上主动买入成交的量（已经成交，不是挂单），${flowUnit}，统计范围是${range}。柱贴着列左边往右长、买色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档`,
         context: 'tooltip',
@@ -57,6 +84,7 @@ export function domColumnHint(id: DomColumnId, { retention, flow, depth }: DomHi
         context: 'tooltip',
       })
     case 'delta':
+      if (runningDelta) return t`时段内按价格从低到高累加主动买入量减主动卖出量。`
       return t({
         message: `Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)，从 −100% 到 +100%，正数带 +，主动买多是买色、主动卖多是卖色。一直按成交量算（成交统计改成笔数也不变），统计范围是${range}；只说这一档已成交的买卖谁多`,
         context: 'tooltip',

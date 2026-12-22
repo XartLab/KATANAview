@@ -9,6 +9,7 @@ import {
   ROW_HEIGHT,
   drawBookDelta,
   hitLadder,
+  layoutChanges,
   layoutLadder,
   type BookDeltaDrawOptions,
   type BookDeltaPalette,
@@ -67,7 +68,7 @@ const row = (index: number, value: number | null, best = false, known = true): D
 })
 const WIDTH = 472
 const AXIS = PRICE_WIDTH + (WIDTH - PRICE_WIDTH) / 2
-const HALF = (WIDTH - PRICE_WIDTH) / 2
+const HALF = (WIDTH - PRICE_WIDTH) / 2 - 10
 const base: BookDeltaDrawOptions = {
   width: WIDTH,
   height: 300,
@@ -88,13 +89,13 @@ describe('订单簿 Delta 的画法', () => {
 
   it('增减从中线向两侧延伸，数字各自居中，有亮边且按量分级', () => {
     const { g, rects, texts } = recorder()
-    drawBookDelta(g, layoutLadder(rows, null, 300), base)
-    const bar = (fill: string, y: number) => rects.find((rect) => rect.fill === fill && rect.y === y + 1)!
+    drawBookDelta(g, layoutLadder(rows, null, 300), { ...base, peak: 10 })
+    const bar = (fill: string, y: number) => rects.find((rect) => rect.fill === fill && rect.y === y + 2)!
     const first = HEAD_HEIGHT
-    expect(bar('#0f0', first)).toMatchObject({ x: AXIS - HALF * 0.6, w: HALF * 0.6, alpha: 0.3 })
-    expect(bar('#f00', first + ROW_HEIGHT)).toMatchObject({ x: AXIS, w: HALF * 0.3 })
-    expect(bar('#f00', first + ROW_HEIGHT).alpha).toBeCloseTo(0.2125)
-    expect(bar('#0f0', first + 3 * ROW_HEIGHT).w).toBeCloseTo(HALF * 0.15)
+    expect(bar('#0f0', first)).toMatchObject({ x: AXIS - HALF, w: HALF, alpha: 0.25 })
+    expect(bar('#f00', first + ROW_HEIGHT)).toMatchObject({ x: AXIS, w: HALF * 0.5 })
+    expect(bar('#f00', first + ROW_HEIGHT).alpha).toBeCloseTo(0.25)
+    expect(bar('#0f0', first + 3 * ROW_HEIGHT).w).toBeCloseTo(HALF * 0.25)
     expect(texts.find((text) => text.text === '+10.00')).toMatchObject({
       x: AXIS - HALF / 2,
       align: 'center',
@@ -105,14 +106,33 @@ describe('订单簿 Delta 的画法', () => {
       align: 'center',
       fill: '#f00',
     })
-    expect(rects.some((r) => r.x === AXIS - HALF * 0.6 && r.fill === '#0f0' && r.w === 2 && r.alpha === 1)).toBe(true)
+    expect(rects.some((r) => r.x === AXIS - HALF && r.fill === '#0f0' && r.w === 2 && r.alpha === 0.85)).toBe(true)
     // 没变的那一行只写价格。
     expect(
-      rects.some((rect) => rect.y === first + 2 * ROW_HEIGHT + 1 && (rect.fill === '#0f0' || rect.fill === '#f00')),
+      rects.some((rect) => rect.y === first + 2 * ROW_HEIGHT + 2 && (rect.fill === '#0f0' || rect.fill === '#f00')),
     ).toBe(false)
   })
 
-  it('窄栏上超长报价给整本统计留出位置，五分钟直方图刻度显示到秒且互不挤压', () => {
+  it('极稀疏盘口只生成可见空档，当前价居中，夹住滚动边界，点击命中随高度变化', () => {
+    const data = [row(100000, 4), row(1, -3)]
+    const partial = layoutChanges(data, null, 300, 1, true, 50000)
+    expect(partial.layout.rows[0].y).toBe(HEAD_HEIGHT - 1)
+    expect(hitLadder(partial.layout, 5, HEAD_HEIGHT, WIDTH)).toEqual({ type: 'row', index: 100000 })
+    const centered = layoutChanges(data, null, 300, null, true, 50000)
+    const current = centered.layout.rows.find((item) => item.row.best)!
+    expect(current.height).toBe(32)
+    expect(current.y + 16).toBe(150)
+    expect(hitLadder(centered.layout, 5, current.y + 31, WIDTH)).toEqual({ type: 'row', index: 50000 })
+    expect(centered.layout.rows.length).toBeLessThan(30)
+    const bottom = layoutChanges(data, null, 300, Infinity, true, 50000)
+    expect(bottom.offset).toBe(bottom.limit)
+    expect(bottom.layout.rows.at(-1)?.row.index).toBe(1)
+    expect(bottom.layout.rows.at(-2)?.y).toBe(bottom.layout.rows.at(-1)!.y - 10)
+    const open = layoutChanges(data, 100000, 300, -2, true, 50000)
+    expect(open.offset).toBe(0)
+    expect(hitLadder(open.layout, WIDTH / 2, open.layout.chart!.y + 5, WIDTH, 5)).toEqual({ type: 'chart', bucket: 2 })
+  })
+  it('窄栏上超长报价不与整本统计重叠，短周期直方图刻度显示到秒且互不挤压', () => {
     const { g, texts } = recorder()
     const starts = Array.from({ length: BUCKETS }, (_, i) => Date.UTC(2026, 9, 8, 1, 0, i * 25))
     drawBookDelta(g, layoutLadder(rows, 102, 400), {
@@ -136,8 +156,8 @@ describe('订单簿 Delta 的画法', () => {
     const { g, rects, texts } = recorder()
     const y = HEAD_HEIGHT + 2 * ROW_HEIGHT
     drawBookDelta(g, layoutLadder(rows, null, 300), { ...base, hover: { x: 10, y: HEAD_HEIGHT + 5 } })
-    expect(texts.find((text) => text.text === '1010')).toMatchObject({ fill: '#fff', font: '600 12px sans-serif' })
-    expect(texts.find((text) => text.text === '1030')).toMatchObject({ fill: '#ccc', font: '12px sans-serif' })
+    expect(texts.find((text) => text.text === '1010')).toMatchObject({ fill: '#fff', font: '700 16px sans-serif' })
+    expect(texts.find((text) => text.text === '1030')).toMatchObject({ fill: '#ccc', font: '14px sans-serif' })
     expect(rects.filter((rect) => rect.fill === '#555').map((rect) => rect.y)).toEqual([y, y + ROW_HEIGHT - 1])
     expect(rects.filter((rect) => rect.fill === '#222').map((rect) => rect.y)).toEqual([HEAD_HEIGHT, y])
   })

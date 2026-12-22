@@ -38,6 +38,9 @@ export function applyTemplateAction(
       if (!preset) return t`没有模板 ${name ?? ''}`.trim()
       const columns = resolveColumns(spec.columns, config.columns)
       const ids = preset.columns
+      // 局部列预设只重排它声明的那组，保留同一面板其它视图里的宽度、位置和可见性。
+      const scope =
+        'columnScope' in preset && Array.isArray(preset.columnScope) ? new Set<string>(preset.columnScope) : null
       const ordered = ids
         ? resolveColumns(spec.columns, [
             ...ids.flatMap((id) =>
@@ -51,7 +54,9 @@ export function applyTemplateAction(
         config: {
           ...config,
           settings: compactSettings(spec, { ...config.settings, ...preset.settings }),
-          columns: ordered,
+          columns: scope
+            ? [...columns.filter((c) => !scope.has(c.id)), ...ordered.filter((c) => scope.has(c.id))]
+            : ordered,
           template: null,
         },
         message: t`已应用模板 ${name ?? ''}`,
