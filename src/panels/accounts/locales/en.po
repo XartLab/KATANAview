@@ -78,11 +78,14 @@ msgstr "Estimated margin"
 msgid "保证金占用率"
 msgstr "Margin utilization"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "全部委托"
+msgstr "All orders"
+
 #: src/panels/accounts/account-labels.ts
 msgid "全部撤单"
 msgstr "Cancel all"
 
-#: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "全部订单"
 msgstr "All orders"
@@ -143,6 +146,11 @@ msgid "安全"
 msgstr "Safe"
 
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
+msgid "展开账户权益"
+msgstr "Show account equity"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
 msgstr "Net closed PnL"
 
@@ -184,10 +192,18 @@ msgstr "Liquidation price"
 msgid "强平距离"
 msgstr "Distance to liquidation"
 
-#: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
+msgid "当前委托"
+msgstr "Open orders"
+
+#: src/panels/accounts/account-labels.ts
 msgid "当前订单"
 msgstr "Open orders"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/cancel-order.ts
+msgid "当前账户暂不可撤单"
+msgstr "Cancellation is unavailable for this account."
 
 #: src/panels/accounts/account-labels.ts
 msgid "待触发"
@@ -253,9 +269,17 @@ msgstr "Cancel {0} {1}"
 msgid "撤单中"
 msgstr "Canceling"
 
+#: src/panels/accounts/cancel-order.ts
+msgid "撤单失败，请核对委托状态"
+msgstr "Cancel failed. Check the order status."
+
 #: src/panels/accounts/account-labels.ts
 msgid "操作"
 msgstr "Actions"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "收起账户权益"
+msgstr "Hide account equity"
 
 #. placeholder {0}: order.symbol
 #. placeholder {1}: order.id
@@ -291,6 +315,10 @@ msgstr "Updated {time}; data may be stale"
 #: src/panels/accounts/account-labels.ts
 msgid "未实现盈亏"
 msgstr "Unrealized P&L"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "权益"
+msgstr "Equity"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "权益（USD）"
@@ -341,7 +369,6 @@ msgstr "Type"
 msgid "表格"
 msgstr "Table"
 
-#: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "订单"
 msgstr "Order"
@@ -349,10 +376,6 @@ msgstr "Order"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "订单排序"
 msgstr "Order sorting"
-
-#: src/panels/accounts/AccountPanel.tsx
-msgid "订单范围"
-msgstr "Order scope"
 
 #: src/panels/accounts/AccountOrderHistory.tsx
 msgid "订单表"
@@ -362,6 +385,10 @@ msgstr "Orders table"
 #: src/panels/accounts/account-labels.ts
 msgid "设置止盈止损 {0}"
 msgstr "Set take profit and stop loss for {0}"
+
+#: src/panels/accounts/cancel-order.ts
+msgid "该委托已不在当前账户的挂单中"
+msgstr "This order is no longer open on this account."
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "请选择要查看的账户"
@@ -398,6 +425,11 @@ msgstr "Accounts table"
 msgid "购买力"
 msgstr "Buying power"
 
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "资产"
+msgstr "Assets"
+
 #: src/panels/accounts/account-labels.ts
 msgid "近 48 个周期权益"
 msgstr "Equity over the last 48 periods"
@@ -414,6 +446,10 @@ msgstr "No orders yet"
 msgid "连接交易账户"
 msgstr "Connect trading account"
 
+#: src/panels/accounts/AccountsBody.tsx
+msgid "选择账户"
+msgstr "Select accounts"
+
 #: src/panels/accounts/account-labels.ts
 msgid "部分成交"
 msgstr "Partially filled"
@@ -426,3 +462,8 @@ msgstr "Limit"
 #: src/panels/accounts/AccountsBody.tsx
 msgid "隐私模式"
 msgstr "Privacy mode"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "风险管理"
+msgstr "Risk management"

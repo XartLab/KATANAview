@@ -158,6 +158,10 @@ msgstr "Current"
 msgid "当时（估算）"
 msgstr "Then (estimated)"
 
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "所选账户暂不可用，请切换账户"
+msgstr "The selected account is unavailable. Switch accounts to continue."
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgctxt "tooltip"
 msgid "拒新单、改单、接受待确认订单；平仓与撤单照常放行"
@@ -285,6 +289,10 @@ msgstr "The settings can't be read; reset to start over."
 msgid "设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。"
 msgstr "Set the risk limits of an account. A confirmation page explains how the change takes effect before it is saved."
 
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "该账户当前没有风险视图。"
+msgstr "Risk data is unavailable for this account."
+
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "账户"
 msgstr "Account"
@@ -365,6 +373,10 @@ msgstr "Amount ({currency})"
 #: src/panels/loss-limits/LossLimitsBody.tsx
 msgid "风控设置已重置"
 msgstr "Risk settings reset"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "风控设置暂时无法读取，请在独立的风险管理面板中检查。"
+msgstr "Risk settings are unavailable. Check the Risk management panel."
 
 #: src/panels/loss-limits/LossLimitsBody.tsx
 msgid "风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。"

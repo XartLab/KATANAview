@@ -76,6 +76,10 @@ msgid "不能下单"
 msgstr "不能下单"
 
 #: src/panels/order-ticket/ticket-actions.ts
+msgid "中间价"
+msgstr "中间价"
+
+#: src/panels/order-ticket/ticket-actions.ts
 msgid "买入"
 msgstr "买入"
 
@@ -96,6 +100,7 @@ msgid "价格"
 msgstr "价格"
 
 #: src/panels/order-ticket/PricePicks.tsx
+#: src/panels/order-ticket/spec.tsx
 msgid "价格快选"
 msgstr "价格快选"
 
@@ -198,6 +203,10 @@ msgstr "可开空"
 msgid "可用"
 msgstr "可用"
 
+#: src/panels/order-ticket/spec.tsx
+msgid "可用资金与可开数量"
+msgstr "可用资金与可开数量"
+
 #. placeholder {0}: money(buy.notional) ?? '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "名义价值约 {0} {currency}"
@@ -236,6 +245,10 @@ msgstr "委托价"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "实际下单 {0} {baseName}"
 msgstr "实际下单 {0} {baseName}"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "宽松"
+msgstr "宽松"
 
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "price pick"
@@ -317,6 +330,10 @@ msgstr "打开回放交易"
 msgid "挂策略：到运行中心"
 msgstr "挂策略：到运行中心"
 
+#: src/panels/order-ticket/PricePicks.tsx
+msgid "按最小跳动取整，填入 {midpoint}"
+msgstr "按最小跳动取整，填入 {midpoint}"
+
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "按最新价触发；成交后止盈止损只减仓"
 msgstr "按最新价触发；成交后止盈止损只减仓"
@@ -378,6 +395,10 @@ msgstr "数量单位"
 msgctxt "tooltip"
 msgid "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
 msgstr "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "显示"
+msgstr "显示"
 
 #: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"
@@ -527,6 +548,10 @@ msgctxt "tooltip"
 msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
 msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
 
+#: src/panels/order-ticket/spec.tsx
+msgid "紧凑"
+msgstr "紧凑"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "股"
 msgstr "股"
@@ -574,6 +599,10 @@ msgid "计划（{0}）：{1}"
 msgstr "计划（{0}）：{1}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划委托"
+msgstr "计划委托"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "计划委托不带止盈止损；触发成交后从图上仓位线拖出来"
 msgstr "计划委托不带止盈止损；触发成交后从图上仓位线拖出来"
 
@@ -600,6 +629,10 @@ msgstr "超过可平 {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "跳数"
 msgstr "跳数"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "运行中心入口"
+msgstr "运行中心入口"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"
@@ -635,6 +668,10 @@ msgstr "逐仓"
 msgid "金额 {0}"
 msgstr "金额 {0}"
 
+#: src/panels/order-ticket/spec.tsx
+msgid "间距"
+msgstr "间距"
+
 #. placeholder {0}: filled(leg.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "限价 {0}"
@@ -650,6 +687,10 @@ msgstr "风险 {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "风险 {0} · 盈亏比 {1}R"
 msgstr "风险 {0} · 盈亏比 {1}R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "高级"
+msgstr "高级"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "默认"

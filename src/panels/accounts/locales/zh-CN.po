@@ -78,11 +78,14 @@ msgstr "保证金估算"
 msgid "保证金占用率"
 msgstr "保证金占用率"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "全部委托"
+msgstr "全部委托"
+
 #: src/panels/accounts/account-labels.ts
 msgid "全部撤单"
 msgstr "全部撤单"
 
-#: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "全部订单"
 msgstr "全部订单"
@@ -143,6 +146,11 @@ msgid "安全"
 msgstr "安全"
 
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
+msgid "展开账户权益"
+msgstr "展开账户权益"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
 msgstr "已平净盈亏"
 
@@ -184,10 +192,18 @@ msgstr "强平价"
 msgid "强平距离"
 msgstr "强平距离"
 
-#: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
+msgid "当前委托"
+msgstr "当前委托"
+
+#: src/panels/accounts/account-labels.ts
 msgid "当前订单"
 msgstr "当前订单"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/cancel-order.ts
+msgid "当前账户暂不可撤单"
+msgstr "当前账户暂不可撤单"
 
 #: src/panels/accounts/account-labels.ts
 msgid "待触发"
@@ -253,9 +269,17 @@ msgstr "撤单 {0} {1}"
 msgid "撤单中"
 msgstr "撤单中"
 
+#: src/panels/accounts/cancel-order.ts
+msgid "撤单失败，请核对委托状态"
+msgstr "撤单失败，请核对委托状态"
+
 #: src/panels/accounts/account-labels.ts
 msgid "操作"
 msgstr "操作"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "收起账户权益"
+msgstr "收起账户权益"
 
 #. placeholder {0}: order.symbol
 #. placeholder {1}: order.id
@@ -291,6 +315,10 @@ msgstr "更新于 {time}；数据可能过期"
 #: src/panels/accounts/account-labels.ts
 msgid "未实现盈亏"
 msgstr "未实现盈亏"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "权益"
+msgstr "权益"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "权益（USD）"
@@ -341,7 +369,6 @@ msgstr "类型"
 msgid "表格"
 msgstr "表格"
 
-#: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "订单"
 msgstr "订单"
@@ -349,10 +376,6 @@ msgstr "订单"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "订单排序"
 msgstr "订单排序"
-
-#: src/panels/accounts/AccountPanel.tsx
-msgid "订单范围"
-msgstr "订单范围"
 
 #: src/panels/accounts/AccountOrderHistory.tsx
 msgid "订单表"
@@ -362,6 +385,10 @@ msgstr "订单表"
 #: src/panels/accounts/account-labels.ts
 msgid "设置止盈止损 {0}"
 msgstr "设置止盈止损 {0}"
+
+#: src/panels/accounts/cancel-order.ts
+msgid "该委托已不在当前账户的挂单中"
+msgstr "该委托已不在当前账户的挂单中"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "请选择要查看的账户"
@@ -398,6 +425,11 @@ msgstr "账户表"
 msgid "购买力"
 msgstr "购买力"
 
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "资产"
+msgstr "资产"
+
 #: src/panels/accounts/account-labels.ts
 msgid "近 48 个周期权益"
 msgstr "近 48 个周期权益"
@@ -414,6 +446,10 @@ msgstr "还没有订单"
 msgid "连接交易账户"
 msgstr "连接交易账户"
 
+#: src/panels/accounts/AccountsBody.tsx
+msgid "选择账户"
+msgstr "选择账户"
+
 #: src/panels/accounts/account-labels.ts
 msgid "部分成交"
 msgstr "部分成交"
@@ -426,3 +462,8 @@ msgstr "限价"
 #: src/panels/accounts/AccountsBody.tsx
 msgid "隐私模式"
 msgstr "隐私模式"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "风险管理"
+msgstr "风险管理"

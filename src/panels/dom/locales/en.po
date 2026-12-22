@@ -340,7 +340,7 @@ msgstr "Unit"
 
 #: src/panels/dom/spec.tsx
 msgid "单档"
-msgstr ""
+msgstr "Per level"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
