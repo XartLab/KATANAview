@@ -255,6 +255,11 @@ msgstr "{0} {1}, {2} events"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} no longer provides the tool {1}"
 
+#. placeholder {0}: row.days
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "{0} 个交易日"
+msgstr "{0} trading days"
+
 #. placeholder {0}: entry.tools.length
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "{0} 个工具"
@@ -302,6 +307,8 @@ msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
 #. placeholder {0}: readouts.weekIpo
+#. placeholder {0}: rows.length
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{0} 只"
 msgstr "{0}"
@@ -334,6 +341,11 @@ msgstr ""
 msgid "{0} 换血 {1}%"
 msgstr "{0} turnover of leaders {1}%"
 
+#. placeholder {0}: params.days
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "{0} 日最大涨幅排行"
+msgstr "Biggest {0}-day runs"
+
 #. placeholder {0}: slot('name')
 #: src/connections/agent/alice-sim.ts
 msgid "{0} 明天也涨停"
@@ -365,7 +377,9 @@ msgstr "Correction for the {0} period announced on {1}; the corrected version ap
 msgid "{0} 未连接"
 msgstr "{0} not connected"
 
+#. placeholder {0}: row.maxStreak
 #. placeholder {0}: row.streak
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 msgid "{0} 板"
 msgstr "{0}B"
@@ -376,6 +390,11 @@ msgstr "{0}B"
 #: src/workspace/templates/template-library.ts
 msgid "{0} 格：{1}{2}"
 msgstr "{0} panes: {1}{2}"
+
+#. placeholder {0}: row.limitUps
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "{0} 次"
+msgstr "{0}×"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -1140,6 +1159,10 @@ msgstr "{minutes}m ago"
 msgid "{minutes} 分钟后"
 msgstr "in {minutes} min"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "{month} 月"
+msgstr "{month}"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{n} 个国家"
 msgstr "{n} countries"
@@ -1218,6 +1241,12 @@ msgstr "{name} {value}: after this order fills {instrument} would take {share}% 
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}: after this order fills it would reach {after} {currency} (estimated)"
+
+#. placeholder {0}: row.startDate
+#. placeholder {1}: row.topDate
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "{name} 从 {0} 到 {1} 涨 {gain}，前复权收盘，涨停日打点"
+msgstr "{name} rose {gain} from {0} to {1}, forward-adjusted closes, limit-up days dotted"
 
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
@@ -2221,6 +2250,10 @@ msgstr "{year} Q3 report"
 msgid "{year} 中报"
 msgstr "{year} interim report"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "{year} 年"
+msgstr "{year}"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{year} 年报"
 msgstr "{year} annual report"
@@ -2348,6 +2381,7 @@ msgstr "1 year"
 msgid "1 进 2 晋级率"
 msgstr "1→2 promotion rate"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/history-tools.ts
 msgid "10 日"
 msgstr "10 days"
@@ -2414,6 +2448,7 @@ msgstr "2×2"
 msgid "2×2 四张图表，同在联动组 A，各自切周期"
 msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timeframe"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/history-tools.ts
 msgid "20 日"
 msgstr "20 days"
@@ -2538,6 +2573,7 @@ msgstr "6 columns"
 msgid "6 行"
 msgstr "6 rows"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/history-tools.ts
 msgid "60 日"
 msgstr "60 days"
@@ -3472,6 +3508,11 @@ msgstr ""
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "Built-in KATANA analysis tool · Sina industry and concept sectors with changes and net fund inflow; click a row to link Sector members (data from Sina Finance)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-bull-history.reference"
+msgstr "KATANA built-in analysis tool · biggest 10-, 20- and 60-day runs in the daily archive, with start and top, limit-up path, theme and same-period runs (after Fupanba's bull history, computed from the local all-market daily archive)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5097,6 +5138,10 @@ msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSIO
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "不足 5 日"
+msgstr "Under 5 days"
+
 #: src/shell/connections/ImportPreview.tsx
 msgid "不载入"
 msgstr "Do not load"
@@ -5279,6 +5324,7 @@ msgstr ""
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
@@ -6440,10 +6486,6 @@ msgstr "The bottom {0} stocks across the market by change, lowest first. Click a
 msgid "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 msgstr "The top {0} stocks across the market by change, highest first. Click a row to link"
 
-#: src/analysis/cn-pending.ts
-msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
-msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
-
 #: src/analysis/ashare-tools.ts
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
 msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
@@ -6537,6 +6579,10 @@ msgstr "All connected"
 msgid "hotkey.dom.centerAll.name"
 msgstr "Recenter all DOMs"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "全部年份"
+msgstr "All years"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "全部恢复默认"
 msgstr "Reset all"
@@ -6545,6 +6591,10 @@ msgstr "Reset all"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allDuplicate"
 msgstr "All are duplicates; nothing was added"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "全部月份"
+msgstr "All months"
 
 #: src/connections/connect/connection-summary.ts
 msgid "全部未连接"
@@ -6565,6 +6615,10 @@ msgstr "Clear all"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "All hidden"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "全部题材"
+msgstr "All themes"
 
 #: src/analysis/premarket-tools.ts
 msgid "公司"
@@ -7011,6 +7065,7 @@ msgstr "Top {0}B"
 msgid "最高板"
 msgstr "Highest board"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "最高连板"
@@ -7385,6 +7440,7 @@ msgstr "Just now"
 msgid "market.badge.chinext.label"
 msgstr "C"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -7729,6 +7785,7 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -7787,6 +7844,10 @@ msgstr "Interval low"
 #: src/analysis/board.ts
 msgid "区间与榜单"
 msgstr "Ranges and rankings"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "区间内无涨停原因"
+msgstr "No limit-up reason in the run"
 
 #: src/analysis/brief/resolve.ts
 msgid "区间总结只能引某一条新闻，不能引整张表"
@@ -7969,7 +8030,13 @@ msgstr "Past date"
 msgid "历史检查"
 msgstr ""
 
-#: src/analysis/cn-pending.ts
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-bull-history.title"
+msgstr "Bull history"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/bull-history-tool.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "历史牛股"
@@ -8677,6 +8744,10 @@ msgstr "Too many drawings combined to store"
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "同一个窗口里没有区间跟它重叠一半以上的票"
+msgstr "No other run in this window overlaps it by half or more"
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 msgstr "Panels in the same group switch symbols together; whether interval, sector, trading day, crosshair and time follow too is switched one by one under Sync within group in the same menu."
@@ -8699,6 +8770,10 @@ msgstr "Same basis as the daily loss, in the profit direction; once reached, no 
 msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 msgstr "How many notices at once (1–10). When a new one comes in, the oldest closes first. The alert panel's trigger log is not affected"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "同期对照 · 区间重叠 ≥ 50%"
+msgstr "Same period · overlap ≥ 50%"
 
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
@@ -8768,6 +8843,7 @@ msgstr ""
 msgid "名次波动"
 msgstr ""
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -8858,9 +8934,21 @@ msgstr "Page left (10 bars left in readout mode)"
 msgid "含 {0}"
 msgstr "Includes {0}"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgctxt "历史牛股小图：启动点"
+msgid "启"
+msgstr "S"
+
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "启动"
-msgstr ""
+msgstr "Start"
+
+#. placeholder {0}: row.startDate
+#. placeholder {1}: price(row.startClose)
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "启动 {0} · {1}"
+msgstr "Start {0} · {1}"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "启动时自动连接"
@@ -9153,6 +9241,17 @@ msgstr "Backtest"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "The ledger cannot be read after rollback: {detail}"
+
+#. placeholder {0}: cover.from
+#. placeholder {1}: cover.to
+#. placeholder {2}: cover.days
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "回看范围 {0} 至 {1}（日线存档 {2} 个交易日），前复权收盘"
+msgstr "Lookback {0} to {1} ({2} trading days in the daily archive), forward-adjusted closes"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "回看范围就是本机日线存档覆盖的交易日；存档回补够了这里自动出表，不拿别的日子顶。"
+msgstr "The lookback range is the trading days in the local daily archive; the table appears once the archive is filled, with no stand-in days."
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9848,6 +9947,11 @@ msgstr "Big drops"
 msgid "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家数；压力高度：大面或跌停的票里昨日最高连板。缺档的日子断开。"
 msgstr "Big drops and rebounds: stocks whose intraday move from the high or low reached one daily price limit. Pressure tier: the highest previous streak among big drops and limit-downs. Gaps break the lines."
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgctxt "历史牛股的列头：区间交易日数"
+msgid "天"
+msgstr "Days"
+
 #: src/analysis/cycle-tools.ts
 msgid "天数"
 msgstr ""
@@ -9893,6 +9997,10 @@ msgstr "Save as template"
 #: src/shell/App.tsx
 msgid "存为模板…"
 msgstr "Save as template…"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "存档不全"
+msgstr "Archive incomplete"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "存档里头一天"
@@ -10909,6 +11017,11 @@ msgstr "Created {name}, {total, plural, one {# item} other {# items}}"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "已用 {used}"
 msgstr "{used} used"
+
+#. placeholder {0}: tagText[tag]
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "已筛掉{0}，点了放回"
+msgstr "{0} hidden, click to show"
 
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
@@ -13696,6 +13809,10 @@ msgstr "Unattended tasks"
 msgid "无异常"
 msgstr "No issues"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "无涨停原因存档"
+msgstr "No limit-up reason archive"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
@@ -13766,6 +13883,10 @@ msgstr "Daily profit cap"
 #: src/connections/agent/alice-sim.ts
 msgid "日线"
 msgstr "Daily"
+
+#: src/analysis/ashare-tools.ts
+msgid "日线存档里 10、20、60 日最大涨幅的票：启动与见顶、涨停与最高连板、题材、见顶后 5 日回撤，按年月题材板块筛，点一行看走势与同期对照"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -14760,6 +14881,7 @@ msgid "板上无单"
 msgstr "No seal at limit"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -14817,6 +14939,10 @@ msgstr "Sector ranking, industry and concept word clouds, sector heat and sector
 #: src/analysis/brief/judge.ts
 msgid "板块条件要写 params.type（concept 概念 / industry 行业）"
 msgstr "Sector checks need params.type (concept / industry)"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "板块标签：点了筛掉"
+msgstr "Board tags: click to hide"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -15476,6 +15602,10 @@ msgstr "Loading sector members {done} / {0}"
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "正在取走势"
+msgstr "Loading the path"
+
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
@@ -15517,6 +15647,10 @@ msgstr "Checking what changed while you were away"
 #: src/shell/agents/AgentInvite.tsx
 msgid "正在等待你的 Agent"
 msgstr "Waiting for your Agent"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "正在算历史牛股"
+msgstr "Computing bull history"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在装进来并读清单…"
@@ -16691,6 +16825,7 @@ msgstr "Up · Flat · Down"
 msgid "涨 / 平 / 跌"
 msgstr "Up / flat / down"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -16841,6 +16976,7 @@ msgstr "Limit-up waterfall"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/BullHistoryView.tsx
 msgid "涨幅"
 msgstr "Change"
 
@@ -17208,6 +17344,15 @@ msgstr "Click to fetch again"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"
 msgstr "Pick a sector to see its members"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "点一行看走势、涨停路径与同期对照"
+msgstr "Pick a row to see the path, limit-ups and same-period runs"
+
+#. placeholder {0}: tagText[tag]
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "点了筛掉{0}"
+msgstr "Click to hide {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "点位"
@@ -17911,6 +18056,7 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
@@ -18010,6 +18156,7 @@ msgstr "Empty area"
 msgid "突破前一日最高价"
 msgstr "Breaks the previous day's high"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/shell/alerts/AlertDialog.tsx
 msgid "窗口"
 msgstr "Window"
@@ -18167,6 +18314,12 @@ msgstr "Strategy runs"
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "筛出 {0} / {1}"
 msgstr "{0} of {1}"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "筛出 {0} / {1} 只"
+msgstr "{0} of {1} stocks"
 
 #: src/analysis/ashare-tools.ts
 #: src/shell/menus/SymbolSearch.tsx
@@ -19404,6 +19557,37 @@ msgstr ""
 msgid "覆盖"
 msgstr "Coverage"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶"
+msgstr "Top"
+
+#. placeholder {0}: row.topDate
+#. placeholder {1}: price(row.topClose)
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶 {0} · {1}"
+msgstr "Top {0} · {1}"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶后 5 个交易日里最低收盘相对见顶收盘"
+msgstr "Lowest close in the 5 trading days after the top, against the top close"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶后 5 日"
+msgstr "5 days after top"
+
+#. placeholder {0}: row.afterDays
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶后只有 {0} 个交易日"
+msgstr "Only {0} trading days after the top"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶年份"
+msgstr "Top year"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "见顶月份"
+msgstr "Top month"
+
 #: src/analysis/cycle-tools.ts
 msgid "观察"
 msgstr ""
@@ -20635,6 +20819,10 @@ msgstr "Only {days} recent days of intraday data, no estimate yet"
 msgid "近期成交"
 msgstr "Recent fills"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "返回排行"
+msgstr "Back to the ranking"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
 #: src/workspace/pane/PaneFrame.tsx
@@ -21269,6 +21457,10 @@ msgstr ""
 msgid "这些标签下没有模板"
 msgstr "No templates under these tags"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "这些票的区间里都没有涨停原因存档"
+msgstr "None of these runs has a limit-up reason archive"
+
 #: src/analysis/tools.ts
 msgid "这份「我的工具」已经删了；在工具条上换一份"
 msgstr "This \"My tool\" was deleted; pick another on the toolbar"
@@ -21301,6 +21493,10 @@ msgstr ""
 #: src/analysis/brief/book.ts
 msgid "这份草稿已经处理过了"
 msgstr ""
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "这几个筛选下没有票：换个年份、月份、题材，或放回筛掉的板块标签"
+msgstr "No stocks under these filters: try another year, month or theme, or show the hidden board tags"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
@@ -21736,6 +21932,7 @@ msgid "连接要有名字"
 msgstr "A connection needs a name"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -22145,6 +22342,10 @@ msgstr "Redo layout"
 msgid "重做布局"
 msgstr "Redo layout"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "重叠占选中区间的比例"
+msgstr "Overlap as a share of the selected run"
+
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
 msgid "desktop.service.crashed.restart"
@@ -22529,6 +22730,15 @@ msgstr "Panel menu"
 msgid "音量"
 msgstr "Volume"
 
+#: src/analysis/adapters/BullHistoryView.tsx
+msgctxt "历史牛股小图：见顶点"
+msgid "顶"
+msgstr "T"
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "顶后5日"
+msgstr "5d after top"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
 msgstr "Panels pinned to the top bar: drag the handle on the left to reorder (keyboard: Space to pick up, arrow keys to move, Space to drop), and use the eye button to show or hide. Changes apply at once to every workspace."
@@ -22621,6 +22831,7 @@ msgstr "Laggards"
 msgid "领跌方向"
 msgstr "Lagging"
 
+#: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -22631,6 +22842,11 @@ msgstr "Theme"
 msgctxt "模板分组短名"
 msgid "题材"
 msgstr "Themes"
+
+#. placeholder {0}: row.themeDays
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "题材 · {0} 天有存档"
+msgstr "Theme · {0} days archived"
 
 #: src/analysis/ashare-tools.ts
 msgid "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
@@ -22643,6 +22859,10 @@ msgstr "Themes and sectors"
 #: src/connections/agent/alice-sim.ts
 msgid "题材与梯队"
 msgstr ""
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "题材分布"
+msgstr "Themes"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/view-switch.ts

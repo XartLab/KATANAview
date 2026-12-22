@@ -615,18 +615,17 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
     )
     expect(waiting).toEqual({
       'cn-review': ['cn-us-themes'],
-      'cn-screen': ['cn-bull-history'],
       'cn-funds': ['cn-etf', 'cn-fund-estimate'],
     })
     // 模板里写的没接上的块，合起来正好是全部没接上的块：不多不少。
     expect([...new Set(Object.values(waiting).flat())].sort()).toEqual([...pendingTools].sort())
   })
 
-  it('「选股分析」主位只有 RPS 与榜单：历史牛股那一页签去掉，百日新高留着；「情绪恐贪」恐贪指数占左列、右边上下是涨跌结构与情绪走势', () => {
+  it('「选股分析」：历史牛股接上了（#2990），回到右上那一格、跟百日新高叠成页签；「情绪恐贪」恐贪指数占左列、右边上下是涨跌结构与情绪走势', () => {
     const screen = BUILT_IN_BOARDS.find((item) => item.id === 'cn-screen')!.board
     expect(screen.tiles.map((item) => item.tools)).toEqual([
       ['cn-rps'],
-      ['cn-new-high'],
+      ['cn-bull-history', 'cn-new-high'],
       ['cn-quotes', 'cn-gainers', 'cn-amount'],
     ])
     const fear = BUILT_IN_BOARDS.find((item) => item.id === 'cn-fear-greed-desk')!.board

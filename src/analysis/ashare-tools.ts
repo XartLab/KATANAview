@@ -39,6 +39,7 @@ import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnSealBook } from './seal-book-tool'
 import { cnEvents } from './cn-events-tool'
 import { cnKeyNews } from './key-news-tool'
+import { cnBullHistory } from './bull-history-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -2314,6 +2315,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`百日新高`,
     () => t`当天收盘创 100 个交易日新高的票，由本机存的全市场日线算`,
     cnNewHigh,
+  ),
+  tool(
+    'cn-bull-history',
+    () => t`历史牛股`,
+    () =>
+      t`日线存档里 10、20、60 日最大涨幅的票：启动与见顶、涨停与最高连板、题材、见顶后 5 日回撤，按年月题材板块筛，点一行看走势与同期对照`,
+    cnBullHistory,
   ),
   tool(
     'cn-sina-boards',
