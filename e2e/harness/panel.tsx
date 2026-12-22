@@ -86,6 +86,7 @@ import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../sr
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing/drawing-tools'
 import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
+import { StockPreview } from '../../src/panels/symbol-details/StockPreview'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
 import { PanelMenuContext } from '../../src/panels/kit/toolbar/panel-menu-context'
 import { PanelToolbar } from '../../src/panels/kit/toolbar/PanelToolbar'
@@ -1170,6 +1171,8 @@ createRoot(document.getElementById('root')!).render(
               replayZoneOf(store.state.workspace.workspaces, currentReplay()?.owner ?? null, instrument)
             }
           />
+          {/* 个股预览（#2985）：应用里由外壳挂（shell/App.tsx），测试台照挂一个；它要开的连接窗记进 dialogs。 */}
+          <StockPreview openDialog={(dialog) => dialogs.push(dialog)} />
           {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
           <div className="kc-app">
             <div style={{ display: 'flex', flex: 'none', gap: 8 }}>

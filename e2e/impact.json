@@ -35,6 +35,7 @@
     "e2e/review-flow.spec.ts",
     "e2e/settings-detect.spec.ts",
     "e2e/settings-window.spec.ts",
+    "e2e/stock-preview.spec.ts",
     "e2e/tdx-local.spec.ts",
     "e2e/template-library.spec.ts",
     "e2e/trade-advice.spec.ts",
