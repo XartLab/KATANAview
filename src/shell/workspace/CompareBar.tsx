@@ -12,7 +12,7 @@ import type { ConsoleWorkspace } from '../../workspace/model'
 import type { ConsoleController } from '../../workspace/store'
 
 // 多股对比条（复盘吧 Z97，#3005）：多股对比的那一页（两张以上的图是多股对比成员）在画布上面多一条：
-// 几只、全页周期（日 / 周 / 月 / 60 / 30 / 15 / 5 / 1 分，一处切所有日 K，分时不动）、十字线与时间同步的开关、分时看的是哪一天（回到最新）。
+// 几只、全页周期（日 / 周 / 月 / 60 / 30 / 15 / 5 / 1 分，一处切所有日 K，分时不动）、十字线与时间同步的开关、分时看的是哪一天（回到今天，跟分时底栏的同名按钮一样）。
 // 复盘吧的多股联动把周期按钮放在整页顶上（对齐表 Z97 的记录）；TSP 一次只看一只，周期在每张图自己的头上。我们两样都留：每张图仍能单独切，这里一处切全页。
 // 改图一律经 controller.panelAction（跟界面、window.katana 同一个入口）；同步开关是工作区的「同步」里那两项，这里只是一个顺手的总开关。
 
@@ -71,7 +71,7 @@ export function CompareBar({ workspace, controller }: { workspace: ConsoleWorksp
       </span>
       {day !== null && (
         <Button size="sm" onClick={() => controller.panelAction(first, { type: 'set', key: 'tradeDate', value: '' })}>
-          <Trans>回到最新</Trans>
+          <Trans>回到今天</Trans>
         </Button>
       )}
     </div>

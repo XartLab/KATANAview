@@ -9106,8 +9106,8 @@ msgid "hotkey.dom.center.name"
 msgstr "Recenter"
 
 #: src/shell/workspace/CompareBar.tsx
-msgid "回到最新"
-msgstr "Back to latest"
+msgid "回到今天"
+msgstr "Back to today"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

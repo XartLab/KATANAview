@@ -9106,8 +9106,8 @@ msgid "hotkey.dom.center.name"
 msgstr "回到中间"
 
 #: src/shell/workspace/CompareBar.tsx
-msgid "回到最新"
-msgstr "回到最新"
+msgid "回到今天"
+msgstr "回到今天"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
