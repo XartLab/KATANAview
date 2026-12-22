@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 竞价评分件（AuctionScoreView.tsx，#2762）。颜色只用 token：
    - 档位是一套单色相（蓝）的明度：强信号实色、较强七成、一般四成、偏弱是墨色，数据不足是虚线框。不用涨跌的红绿（A 股红涨绿跌，档位跟涨跌混了会读错）。
-   - 高开波动用琥珀（--signal-amber）：A 股里红是涨，不拿红当警告；竞价涨停用涨色（跟红涨绿跌设置走）。
+     次序另由四格信号条（AuctionTierMark）说：小色块上前两档的明度差看不出来。
+   - 规则徽记是 KatanaUI 的 Tag：高开波动用警示语气（琥珀），A 股里红是涨，不拿红当警告；放量高开是中性描边。
+     竞价涨停、连板用 KatanaUI 的 LimitStatus、StreakBadge（涨色跟红涨绿跌设置走）。
    行情类的面不加装饰动效：行不做入场、悬停即时变色；只有点开的分项淡入一次（用户点出来的，时长用 motion token）。 */
 
 .kc-as {
@@ -113,12 +115,37 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
-.kc-as-swatch {
+.kc-as-mark {
+  display: inline-flex;
   flex: none;
-  width: 8px;
+  align-items: flex-end;
+  gap: 1px;
+  height: 10px;
+}
+.kc-as-mark > span {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line-200);
+}
+.kc-as-mark > span:nth-child(1) {
+  height: 4px;
+}
+.kc-as-mark > span:nth-child(2) {
+  height: 6px;
+}
+.kc-as-mark > span:nth-child(3) {
   height: 8px;
-  border-radius: 2px;
+}
+.kc-as-mark > span:nth-child(4) {
+  height: 10px;
+}
+.kc-as-mark > span[data-on] {
   background: var(--as-tier);
+}
+.kc-as-mark[data-tier='thin'] > span {
+  background: transparent;
+  outline: 1px dashed var(--ink-400);
+  outline-offset: -1px;
 }
 .kc-as-tier-count,
 .kc-as-min-value,
@@ -198,7 +225,8 @@
 .kc-as-list {
   /* 列宽由整张表的内容定（subgrid）：每一行是一张子网格，各行同一列对齐，不因哪一行的徽记多就挤歪。 */
   display: grid;
-  grid-template-columns: minmax(10em, 1fr) repeat(7, auto);
+  /* 名称列有上限，余量给最后一列空轨：宽格里数字紧跟名称，不被推到一千多像素外（第一轮走查截图）。 */
+  grid-template-columns: minmax(10em, 26em) repeat(7, auto) minmax(0, 1fr);
   align-content: start;
   column-gap: var(--space-4);
   flex: 1;
@@ -216,7 +244,7 @@
 .kc-as[data-narrow] .kc-as-recipe,
 .kc-as[data-narrow] .kc-as-code,
 .kc-as[data-narrow] .kc-as-bar,
-.kc-as[data-narrow] .kc-as-long {
+.kc-as[data-narrow] .kc-as-c-name .k-cn-board {
   display: none;
 }
 .kc-as[data-narrow] .kc-as-why-how {
@@ -238,22 +266,7 @@
 .kc-as[data-narrow] .kc-as-min-label {
   display: none;
 }
-.kc-as[data-narrow] .kc-as-meta,
-.kc-as[data-narrow] .kc-as-banner {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.kc-as[data-narrow] .kc-as-meta > :not(.kc-as-basis) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kc-as[data-narrow] .kc-as-risk {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* 窄格不裁字：页脚元信息照常折行，风险提示换短句（全文在悬停里）。 */
 .kc-as[data-narrow] .kc-as-why {
   padding-left: var(--space-2);
 }
@@ -386,25 +399,30 @@
 }
 .kc-as-chip {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 16px;
-  padding: 0 4px;
-  border: 1px solid var(--line-200);
-  border-radius: var(--radius-sm);
-  color: var(--ink-200);
-  font: var(--text-tag) var(--font-sans);
   white-space: nowrap;
 }
-.kc-as-chip[data-flag='highOpen'] {
-  border-color: color-mix(in srgb, var(--signal-amber) 45%, transparent);
-  background: color-mix(in srgb, var(--signal-amber) 14%, transparent);
-  color: var(--signal-amber);
+
+/* 规则徽记的悬停卡（AuctionRuleTip）：名字、原文、出处、口径各一行。 */
+.kc-as-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 360px;
+  text-align: left;
 }
-.kc-as-chip.is-limit {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--pnl-up) 16%, transparent);
-  color: var(--pnl-up);
+.kc-as-tip-name {
+  font-weight: 600;
+}
+.kc-as-tip-code {
+  font: var(--text-caption) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.kc-as-tip-note {
+  color: var(--ink-200);
+}
+.kc-as-tip-basis {
+  color: var(--ink-300);
 }
 
 /* 分组的标题行 */
@@ -426,10 +444,6 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-.kc-as-group[data-tier='thin'] .kc-as-swatch {
-  outline: 1px dashed var(--ink-400);
-  outline-offset: -1px;
 }
 .kc-as-group-count {
   font-weight: 400;
@@ -483,8 +497,8 @@
   font-weight: 400;
 }
 .kc-as-why-table {
-  width: 100%;
-  max-width: 760px;
+  /* 列宽跟内容走：「怎么算」不再拉满整格，归一条贴着算式（第一轮走查截图）。 */
+  width: auto;
   border-collapse: collapse;
   font: var(--text-caption) var(--font-sans);
 }
@@ -508,11 +522,7 @@
   text-align: right;
 }
 .kc-as-why-how {
-  width: 100%;
-  max-width: 0;
-  overflow: hidden;
   color: var(--ink-200);
-  text-overflow: ellipsis;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }

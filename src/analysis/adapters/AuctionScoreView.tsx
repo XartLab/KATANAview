@@ -6,8 +6,10 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Tag,
 } from '@katana-ui/react'
-import { BoardMark, type BoardKind } from '@katana-ui/react/cn'
+import { EstimateBadge } from '@katana-ui/react/blocks'
+import { BoardMark, LimitStatus, StreakBadge, type BoardKind } from '@katana-ui/react/cn'
 import {
   AUCTION_TIERS,
   DEFAULT_AUCTION_RULES,
@@ -22,12 +24,14 @@ import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import { ChevronRight, Ellipsis } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react'
 import { Button, buttonClass } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { Slider } from '../../ui/Slider'
 import { Tooltip } from '../../ui/Tooltip'
+import { AuctionRuleTip } from './AuctionRuleTip'
+import { AuctionTierMark } from './AuctionTierMark'
 import {
   beijingDay,
   filterScored,
@@ -147,8 +151,25 @@ export function AuctionScoreView({
   const flagName: Record<AuctionFlag, string> = { highOpen: t`高开波动`, surge: t`放量高开` }
   const flagShort: Record<AuctionFlag, string> = { highOpen: t`高开`, surge: t`放量` }
   const basis = t`规则评分 · 未历史校准`
-  const flagTip = (flag: AuctionFlag) =>
-    t`${flagName[flag]}：${ruleExpression(rules.flags[flag])} · ${basis} · 默认阈值出自 TSP，结论没有内置`
+  // 窄格里「竞价涨停」写短字「涨停」（同一个件，只换文案），名称才不被挤掉。
+  const limitLabels = narrow
+    ? { ...labels.limitStatus, status: { ...labels.limitStatus.status, auctionLimit: t`涨停` } }
+    : labels.limitStatus
+  const flagNote: Record<AuctionFlag, string> = {
+    highOpen: t`默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置`,
+    surge: t`默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量`,
+  }
+  const ruleTip = (flag: AuctionFlag, child: ReactElement) => (
+    <AuctionRuleTip
+      key={flag}
+      name={flagName[flag]}
+      expression={ruleExpression(rules.flags[flag])}
+      note={flagNote[flag]}
+      basis={basis}
+    >
+      {child}
+    </AuctionRuleTip>
+  )
 
   const filtered = useMemo(() => filterScored(model.scored, { minScore: min, tier }), [model.scored, min, tier])
   const groups: { tier: AuctionTier | null; rows: AuctionScored[] }[] =
@@ -164,7 +185,8 @@ export function AuctionScoreView({
   const ratio = (value: number | null) => (value === null ? '—' : value >= 100 ? value.toFixed(0) : value.toFixed(1))
   const late = (value: number | null) =>
     value === null ? '—' : formatValue(value, 'percent', { digits: 0, signed: false }).text
-  const streak = (value: number | null) => (value === null ? '—' : value === 0 ? '' : t`${value}板`)
+  const streak = (value: number | null) =>
+    value === null ? '—' : value === 0 ? '' : <StreakBadge streak={value} labels={labels.streak} />
 
   // 09:25 之前打开、没选交易日：数据集给的是上一个交易日的竞价，写清楚，不让人当成今天的。
   const today = beijingDay(now)
@@ -223,6 +245,8 @@ export function AuctionScoreView({
 
   const prev = model.date ? previousTradingDay(model.date, 'cn') : null
   const risk = t`风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。`
+  // 窄格里整句放不下：写短句（不裁字），全文在悬停里。
+  const riskShort = t`风险提示：不预示涨跌，不构成投资建议。`
   const toggleFlag = (flag: AuctionFlag) =>
     onRules?.({
       ...rules,
@@ -231,7 +255,7 @@ export function AuctionScoreView({
   const footer = (
     <footer className="kc-as-foot">
       <p className="kc-as-meta">
-        <span className="kc-as-basis">{basis}</span>
+        <EstimateBadge label={basis} title={risk} className="kc-as-basis" />
         {model.date && <span>{t`竞价 ${model.date} 09:25`}</span>}
         {model.baseReason === null && !model.baseMismatch ? (
           prev && <span>{t`基准 ${prev} 收盘`}</span>
@@ -245,7 +269,7 @@ export function AuctionScoreView({
         <span className="kc-as-recipe">{t`口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权（#2762）`}</span>
       </p>
       <p className="kc-as-risk" title={risk}>
-        {risk}
+        {narrow ? riskShort : risk}
       </p>
     </footer>
   )
@@ -282,7 +306,7 @@ export function AuctionScoreView({
               aria-pressed={tier === item}
               onClick={() => onTier?.(tier === item ? '' : item)}
             >
-              <span className="kc-as-swatch" aria-hidden />
+              <AuctionTierMark tier={item} />
               <span className="kc-as-tier-name">{tierName[item]}</span>
               <span className="kc-as-tier-count">{model.counts[item]}</span>
             </button>
@@ -325,7 +349,7 @@ export function AuctionScoreView({
                 onMinScore?.(String(value))
               }}
             />
-            <span className="kc-as-min-value">{min}</span>
+            <span className="kc-as-min-value">{narrow ? `≥${min}` : min}</span>
           </div>
           <Segmented
             size="sm"
@@ -339,8 +363,9 @@ export function AuctionScoreView({
           />
           {!narrow && (
             <div className="kc-as-flags" role="group" aria-label={t`规则徽记`}>
-              {(['highOpen', 'surge'] as const).map((flag) => (
-                <Tooltip key={flag} label={flagTip(flag)}>
+              {(['highOpen', 'surge'] as const).map((flag) =>
+                ruleTip(
+                  flag,
                   <button
                     type="button"
                     className="kc-as-flag-toggle"
@@ -349,9 +374,9 @@ export function AuctionScoreView({
                     onClick={() => toggleFlag(flag)}
                   >
                     {flagName[flag]}
-                  </button>
-                </Tooltip>
-              ))}
+                  </button>,
+                ),
+              )}
             </div>
           )}
           <Button size="sm" onClick={() => setEditing(true)} aria-label={edited ? t`规则（已改）` : t`规则`}>
@@ -457,7 +482,7 @@ export function AuctionScoreView({
             {group.tier !== null && (
               <div className="kc-as-group" role="row" data-tier={group.tier}>
                 <span role="cell">
-                  <span className="kc-as-swatch" aria-hidden />
+                  <AuctionTierMark tier={group.tier} />
                   {tierName[group.tier]}
                   <span className="kc-as-group-count">{t`${group.rows.length} 只`}</span>
                   {group.tier === 'thin' && (
@@ -514,20 +539,23 @@ export function AuctionScoreView({
                     </span>
                     <span role="cell" className="kc-as-c-flags">
                       {row.limitUp && (
-                        <span className="kc-as-chip is-limit" title={t`竞价涨停`}>
-                          <span className="kc-as-long">{t`竞价`}</span>
-                          {t`涨停`}
-                        </span>
+                        <LimitStatus status="auctionLimit" labels={limitLabels} className="kc-as-chip is-limit" />
                       )}
                       {enabledFlags
                         .filter((flag) => row.flags[flag])
-                        .map((flag) => (
-                          <Tooltip key={flag} label={flagTip(flag)}>
-                            <span className="kc-as-chip" data-flag={flag}>
+                        .map((flag) =>
+                          ruleTip(
+                            flag,
+                            <Tag
+                              tone={flag === 'highOpen' ? 'warn' : 'neutral'}
+                              outlined
+                              className="kc-as-chip"
+                              data-flag={flag}
+                            >
                               {flagShort[flag]}
-                            </span>
-                          </Tooltip>
-                        ))}
+                            </Tag>,
+                          ),
+                        )}
                     </span>
                   </div>
                   {expanded && <AuctionBreakdown row={row} rules={rules} id={`as-why-${row.symbol}`} />}

@@ -364,12 +364,6 @@ msgstr "{0}, reconnecting shortly"
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: flagName[flag]
-#. placeholder {1}: ruleExpression(rules.flags[flag])
-#: src/analysis/adapters/AuctionScoreView.tsx
-msgid "{0}：{1} · {basis} · 默认阈值出自 TSP，结论没有内置"
-msgstr ""
-
 #. placeholder {0}: row.name
 #. placeholder {1}: row.text
 #: src/shell/LocalServiceStatus.tsx
@@ -1386,10 +1380,6 @@ msgstr "{unreadable}; treated as locked: reduce-only, and this action would incr
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.countValue"
 msgstr "{value} trades"
-
-#: src/analysis/adapters/AuctionScoreView.tsx
-msgid "{value}板"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13870,8 +13860,14 @@ msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/adapters/CloseCompareView.tsx
+#: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨停"
 msgstr "Limit up"
@@ -14887,7 +14883,6 @@ msgstr "Down this much from the window high"
 msgid "alerts.rule.badWindow"
 msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
 
-#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "竞价"
@@ -18868,6 +18863,14 @@ msgstr "Advanced: data source priority"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量"
+msgstr ""
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置"
+msgstr ""
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 msgid "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
@@ -23365,6 +23368,10 @@ msgstr "Color shows better or worse, arrows show direction; turnover shows direc
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "风险"
 msgstr "Risk"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：不预示涨跌，不构成投资建议。"
+msgstr ""
 
 #: src/analysis/cycle-tools.ts
 msgid "首板"
