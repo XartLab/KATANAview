@@ -423,3 +423,67 @@ body > .tc-frame:has(.kr) {
     font-size: 11px;
   }
 }
+
+.parts-nav {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  display: flex;
+  overflow-x: auto;
+  white-space: nowrap;
+  align-items: center;
+  z-index: 4;
+  background: #070809ed;
+  gap: 16px;
+  padding: 0 14px;
+  height: 32px;
+  scrollbar-width: none;
+  font: 12px var(--font-sans);
+}
+.parts-nav a {
+  color: var(--ink-60, #bbb);
+  text-decoration: none;
+  line-height: 30px;
+}
+.parts-nav a:hover,
+.parts-nav [aria-current] {
+  color: var(--ink-100, #fff);
+  border-bottom: 2px solid #78ddbd;
+}
+.kr.kr-direct {
+  padding: 0;
+  background: var(--bg-100);
+}
+.kr-direct .kr-stage {
+  border: none;
+  border-radius: 0;
+  flex: 1;
+  min-height: 0;
+}
+.kr-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 9px;
+  flex: none;
+}
+.kr-tools a {
+  margin-left: auto;
+  font-size: 12px;
+}
+.kr-part .kc-panel-header,
+.kr-part .kc-mobile-pane-tabs,
+.kr-part .kc-account-switch,
+.kr-part .k-acct,
+.kr-part .k-pot > [role='tablist'] {
+  display: none;
+}
+.kr-part .kc-account-panel,
+.kr-part .kc-account-panel > .k-pot {
+  min-height: 0;
+  overflow: hidden;
+}
+.tc-preview:has(> .kc-app) {
+  flex: 1 1 0;
+  overflow: hidden;
+}

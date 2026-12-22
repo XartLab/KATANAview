@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { CATALOG_ITEMS } from '../../src/panels/catalog'
+import { isBuilt } from '../../src/panels/registry'
+
+type Piece = readonly [string, string, number, number, number, number]
+const main: Piece[] = [
+  ['account-plan', '账户 · 模拟盘', 920, 330, 0, 0],
+  ['watch-plan', '自选 · 添加品种', 740, 330, 976, 0],
+  ['acct-drawdown', '已平权益回撤', 708, 330, 1772, 0],
+  ['acct-equity', '账户权益', 920, 176, 0, 414],
+  ['acct-limits', '风险管理', 740, 176, 976, 414],
+  ['positions-now', '仓位', 920, 216, 0, 674],
+  ['orders-now', '当前委托', 740, 216, 976, 674],
+  ['fills-now', '成交', 708, 476, 1772, 414],
+]
+const replay: Piece[] = [
+  ['quant-equity', '回测权益与回撤 · 示例', 900, 360, 0, 0],
+  ['quant-distribution', '收益分布 · 示例', 710, 360, 960, 0],
+  ['quant-calendar', '盈亏日历 · 示例', 710, 340, 960, 480],
+  ['unused-replay', '回放控制 · 示例', 900, 340, 0, 480],
+  ['unused-underwater', '水下回撤 · 示例', 900, 370, 0, 940],
+  ['backtest', '策略回测', 710, 370, 960, 940],
+]
+const watching: Piece[] = [
+  ['watchlist', '多股迷你 K 线', 870, 360, 0, 0],
+  ['multiMinute', '多股分时', 870, 360, 940, 0],
+  ['watchlist-risk', '波动与回撤', 870, 345, 0, 480],
+  ['watchlist-scatter', '强弱象限', 870, 345, 940, 480],
+  ['tickerTape', '跑马灯', 1810, 90, 0, 945],
+  ['unused-watch', '自选行情表 · 示例', 870, 320, 0, 1155],
+  ['unused-intraday', '分时走势 · 示例', 870, 320, 940, 1155],
+]
+const book: Piece[] = [
+  ['chart', '图表', 770, 690, 0, 0],
+  ['orderBook', '订单簿 · Delta · DOM', 454, 690, 828, 0],
+  ['ticket', '下单票据 · 模拟盘', 410, 690, 1340, 0],
+  ['depthChart', '深度图', 770, 434, 0, 820],
+  ['unused-book', '五档订单簿 · 示例', 454, 434, 828, 820],
+  ['unused-tape', '逐笔成交 · 示例', 410, 434, 1340, 820],
+]
+const sets = new Map<string, Piece[]>([
+  ['账户与自选', main],
+  ['自选联动', watching],
+  ['盘口与下单', book],
+  ['回测与复盘', replay],
+])
+const placed = new Set([...sets.values()].flat().map(([id]) => id))
+const sectors: Record<string, string> = {
+  'A 股市场':
+    'indices market-breadth market-pulse breadth-distribution breadth-day quotes market-strip fear-greed intraday',
+  'A 股涨停':
+    'limit-ladder ladder-groups seal-times limit-pools seal-book limit-up-feed resealed broken-drop limit-desk',
+  'A 股资金':
+    'dragon-tiger dragon-tiger-traders dragon-tiger-seats fund-flow stock-flow big-orders auction turnover-forecast',
+  'A 股排行': 'popularity soaring gainers losers amount turnover period-rank rps new-high',
+  'A 股板块':
+    'hot-boards board-rank board-rank-rotation sector-map concept-map sina-boards board-members board-rotation board-strength',
+  'A 股题材': 'theme-pool themes theme-rotation theme-members sentiment-history market-phase mainline day-ladder',
+  'A 股复盘': 'daily-digest close-compare similar-days market-changes speed-up speed-down abnormal-edge',
+  'A 股资讯': 'news announcements reminders events financials key-news',
+  外围市场: 'overseas global-indices futures futures-oi',
+}
+const byTool = new Map(
+  Object.entries(sectors).flatMap(([key, ids]) => ids.split(' ').map((id) => ['cn-' + id, key] as const)),
+)
+export const panels = new Map<string, { kind: string; tool?: string }>()
+for (const item of CATALOG_ITEMS) {
+  if (!isBuilt(item.kind) || ['dom', 'bookDelta'].includes(item.kind)) continue
+  const id = item.tool ?? item.kind
+  panels.set(id, item)
+  if (placed.has(id)) continue
+  const group = id.startsWith('cn-')
+    ? (byTool.get(id) ?? 'A 股市场')
+    : [
+          'positions',
+          'orders',
+          'trades',
+          'journal',
+          'accounts',
+          'orderTicket',
+          'riskBoard',
+          'riskManager',
+          'replayTrading',
+        ].includes(id)
+      ? '交易'
+      : [
+            'smartTape',
+            'bidAskTape',
+            'allPrices',
+            'heatmap',
+            'symbolDetails',
+            'tradesLiquidations',
+            'volumeStats',
+            'liquidityStats',
+            'marketStats',
+          ].includes(id)
+        ? '行情'
+        : item.tool || ['analysis', 'screener', 'scriptScreener', 'editor'].includes(id)
+          ? '分析'
+          : ['web', 'news', 'extensionWidget', 'alerts', 'objects', 'help', 'logs'].includes(id)
+            ? '工具'
+            : '工作区'
+  const pieces = sets.get(group) ?? []
+  const i = pieces.length
+  pieces.push([id, item.name, 710, 410, (i % 3) * 777, Math.floor(i / 3) * 540])
+  sets.set(group, pieces)
+}
+const params = new URLSearchParams(location.search)
+const solo = params.get('solo')
+const section = params.get('group') ?? '账户与自选'
+const active = solo ? [...sets.values()].flat().filter(([id]) => id === solo) : (sets.get(section) ?? main)
+export const pieceKey = (id: string) => (solo || id.startsWith('unused-') ? id : 'part-' + id)
+export const views = active.map(([id]) => id).filter((id) => !id.startsWith('unused-'))
+for (const [id, name, w, h, x, y] of active) {
+  const template = document.createElement('template')
+  template.id = solo ? id : pieceKey(id)
+  Object.assign(template.dataset, { name, w, h, x, y })
+  document.body.append(template)
+}
+if (!solo) {
+  const nav = document.createElement('nav')
+  nav.className = 'parts-nav'
+  for (const [key] of sets) {
+    const a = document.createElement('a')
+    a.textContent = key
+    a.href = key === '账户与自选' ? './' : '?group=' + encodeURIComponent(key)
+    if (key === section) a.setAttribute('aria-current', 'page')
+    nav.append(a)
+  }
+  document.body.append(nav)
+  // 原生白板按路径保存同一套缩放。切组时用原生 Fit 显示这一组的完整范围。
+  const key = 'katana:parts:group'
+  if (sessionStorage.getItem(key) !== section) {
+    window.addEventListener(
+      'load',
+      () =>
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLButtonElement>('.tc-controls button[aria-label="Fit all items"]')?.click()
+          sessionStorage.setItem(key, section)
+        }),
+      { once: true },
+    )
+  }
+}

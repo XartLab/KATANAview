@@ -24,13 +24,15 @@ import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
 import { clockMessage } from '../../src/connections/clock'
 import { LogoSources } from '../../src/ui/LogoSources'
 import { Fragment } from 'react'
-import { EntryAudit } from './EntryAudit'
+import { views, panels, pieceKey } from './pieces'
+import { AccountParts } from './AccountParts'
+import { ChartParts } from './ChartParts'
 import { AccountPlan } from './AccountPlan'
 import { WatchPlan } from './WatchPlan'
 import { BoardMargin } from './BoardMargin'
 import { PaperTicket } from './PaperTicket'
 import { createBook } from './book'
-import { ComponentInventory } from './ComponentInventory'
+
 import { setupUnused } from './unused'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
@@ -49,19 +51,7 @@ import '../../src/styles/graphite.css'
 import '@katana-ui/react/ui.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
-const views = [
-  'audit',
-  'account-plan',
-  'watch-plan',
-  'account',
-  'chart',
-  'orderBook',
-  'depthChart',
-  'watchlist',
-  'ticket',
-  'inventory',
-  'atas',
-] as const
+
 const rendering = readRendering()
 applyRendering({ ...rendering, fonts: { ...rendering.fonts, ui: 'inter', num: 'barlow-condensed' } })
 const stopRestyle = installThemeRestyle()
@@ -144,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
 })
 
 for (const id of views) {
-  taste.setup(id, (root) => {
+  taste.setup(pieceKey(id), (root) => {
     const slot = document.createElement('slot')
     root.append(slot)
     const mount = document.createElement('div')
@@ -152,24 +142,21 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
-    if (id === 'audit') {
-      void ready.then(() => {
+    if (id.startsWith('acct-') || id.startsWith('quant-')) {
+      void Promise.all([ready, paper]).then(([, book]) => {
         if (!disposed)
           app.render(
             <I18nProvider i18n={i18n}>
-              <EntryAudit />
+              {id.startsWith('acct-') ? (
+                <AccountParts book={book} part={id.slice(5)} />
+              ) : (
+                <ChartParts part={id.slice(6)} />
+              )}
             </I18nProvider>,
           )
       })
       return () => {
         disposed = true
-        app.unmount()
-        mount.remove()
-      }
-    }
-    if (id === 'inventory' || id === 'atas') {
-      app.render(<ComponentInventory atas={id === 'atas'} />)
-      return () => {
         app.unmount()
         mount.remove()
       }
@@ -191,7 +178,23 @@ for (const id of views) {
     let stop: (() => void) | undefined
     let controller: ConsoleController | undefined
     let baseline: ConsoleController | undefined
-    const quotes = id !== 'account' && id !== 'account-plan'
+    const detail = id.endsWith('-now')
+    const quotes =
+      !detail &&
+      ![
+        'account',
+        'account-plan',
+        'accounts',
+        'positions',
+        'orders',
+        'trades',
+        'journal',
+        'riskManager',
+        'riskBoard',
+        'orderTicket',
+      ].includes(id)
+    const panel = panels.get(id)
+    if (detail) mount.classList.add('kr-part')
     void Promise.all([ready, quotes ? market : demo])
       .then(([, { ledger, execution }]) => {
         if (disposed) return
@@ -211,24 +214,51 @@ for (const id of views) {
           return viewController
         }
         controller = createPreview()
-        const widget = controller.addWidget(ws, 'p1', !quotes ? 'accounts' : id === 'watch-plan' ? 'multiMinute' : id)
+        const widget = controller.addWidget(
+          ws,
+          'p1',
+          detail || id === 'account' || id === 'account-plan'
+            ? 'accounts'
+            : id === 'watch-plan'
+              ? 'multiMinute'
+              : (panel?.kind ?? id),
+          panel?.tool ? { tool: panel.tool } : {},
+        )
         if (!widget) throw new Error('无法载入现用面板 ' + id)
         if (id === 'account-plan') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: 'fills' })
-        if (id === 'watchlist') {
+        if (detail) controller.panelAction(widget, { type: 'set', key: 'accountTab', value: id.slice(0, -4) })
+        if (
+          ['watchlist', 'multiMinute', 'watchlist-risk', 'watchlist-scatter', 'tickerTape', 'scriptScreener'].includes(
+            id,
+          )
+        ) {
           const result = controller.watchlistAction({
             type: 'add',
             list: controller.store.state.prefs.watchlists[0].id,
             symbols: ['BTCUSDT-PERP.BINANCE', 'ETHUSDT-PERP.BINANCE', 'SOLUSDT-PERP.BINANCE'],
           })
           if (!result.ok) throw new Error(result.message)
-          const view = controller.panelAction(widget, { type: 'set', key: 'miniK', value: true })
-          if (!view.ok) throw new Error(view.message)
+          const view =
+            id === 'watchlist'
+              ? controller.panelAction(widget, { type: 'set', key: 'miniK', value: true })
+              : { ok: true, message: '' }
+          if (id === 'watchlist' && !view.ok) throw new Error(view.message)
         }
-        if (quotes && id !== 'watch-plan') {
+        if (quotes && id !== 'watch-plan' && !id.startsWith('cn-')) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
-          if (!choice.ok) throw new Error(choice.message)
+          if (!choice.ok && ['orderBook', 'depthChart', 'chart'].includes(id)) throw new Error(choice.message)
         }
-        if (id === 'account') {
+        if (detail) {
+          const owner = controller
+          void paper.then((book) => {
+            if (disposed) return
+            const pick = () => owner.panelAction(widget, { type: 'set', key: 'account', value: book.selected.state.id })
+            pick()
+            const sub = book.selected.subscribe(pick)
+            stop = () => sub.unsubscribe()
+          })
+        }
+        if (id === 'account' || id === 'account-plan') {
           const owner = controller
           void paper.then((book) => {
             if (disposed) return

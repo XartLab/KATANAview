@@ -145,7 +145,7 @@ export function WatchPlan({
         <>
           <span>这里按品种统计波动与回撤，历史不足时保留自选。</span>
           <a href="?solo=account-plan">账户净值回撤 ↗</a>
-          <a href="?solo=audit&entry=backtest">回测 → 概览 → 权益与回撤 ↗</a>
+          <a href="?solo=quant-equity">回测权益与回撤 · 示例 ↗</a>
         </>
       }
     />

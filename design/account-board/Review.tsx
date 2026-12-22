@@ -33,8 +33,7 @@ const refs = {
 const pages = [
   ['account-plan', '账户'],
   ['watch-plan', '自选'],
-  ['audit', '117 个入口'],
-  ['atas', 'ATAS 对照'],
+
   ['', '整张白板'],
 ]
 export function ReviewNav({ id, title }: { id: string; title: string }) {
@@ -69,6 +68,19 @@ export function Review({
 }) {
   const acct = mode === 'account'
   const [size, setSize] = useState('normal')
+  if (!new URLSearchParams(location.search).has('solo')) {
+    return (
+      <section className={'kr kr-direct kr-' + mode}>
+        <div className="kr-stage kr-after">{after}</div>
+        <div className="kr-tools">
+          {extra}
+          <a href={'?solo=' + mode + '-plan'} target="_blank" rel="noreferrer">
+            放大对照 ↗
+          </a>
+        </div>
+      </section>
+    )
+  }
   return (
     <section className={'kr kr-' + mode} data-size={size}>
       <ReviewNav id={mode + '-plan'} title={acct ? '账户明细' : '自选与联动'} />
