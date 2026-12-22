@@ -20,7 +20,9 @@ import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'
 import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, type ParsedConfig } from './config.ts'
 import { isCnDataset } from './datasets.ts'
 import { providerFor, queryCustom } from './query.ts'
-import { createRecordSource, declaredSchemas } from './source.ts'
+import { createRecordSource, declaredSchemas, historyProviders } from './source.ts'
+import type { Provider } from '../http.ts'
+import { rateBoard, type LimiterIdentity, type LimiterSnapshot, type Metered } from '../rate-meter.ts'
 
 /** 管理接口的路径里占了名字的（/data-sources/preview、/data-sources/venues）：连接的 id 不能用，不然 PUT、DELETE 会打到别处。 */
 const ROUTE_IDS = ['preview', 'venues', 'import-preview']
@@ -58,6 +60,8 @@ export type CustomSources = AdapterSet & {
   validate(text: string): SaveResult
   /** 删一个连接；没有这个连接返回 false。 */
   remove(id: string): Promise<boolean>
+  /** 各连接各数据集的请求口的限频快照（#3002）：每个数据集一个口、各按自己的 rpm，所以不跟别的数据集共用额度。 */
+  rate(): LimiterSnapshot[]
   /** 某个连接存着的原文（给界面改）；没有是 null。 */
   text(id: string): string | null
   /** 某个连接校验过的配置；没有是 null。 */
@@ -95,10 +99,13 @@ function noteOf(config: CustomSourceConfig): SourceInfo['note'] {
   }
 }
 
+/** 按配置接的一个连接：适配器，加它的各个请求口（限速快照用）。 */
+export type CustomAdapter = SourceAdapter & { limiters(): (LimiterIdentity & { meter: Metered })[] }
+
 export function customAdapter(
   config: CustomSourceConfig,
   options: Omit<CustomSourcesOptions, 'reserved'>,
-): SourceAdapter {
+): CustomAdapter {
   const venues = [
     ...new Set([
       ...(config.venue ? [config.venue] : []),
@@ -134,8 +141,23 @@ export function customAdapter(
   const providers = new Map(
     Object.keys(config.datasets).map((id) => [id, providerFor(config, id, { fetch: options.fetch, now: options.now })]),
   )
+  // 记录型的历史请求口在第一次 open 时按那次的时钟建，之后再 open（另一个范围、「重新检测」的 probe-targets.ts）都共用这一套：
+  // 同一个连接同一个数据集只有一个口，限频与冷却记在一处，限速快照读到的就是在用的口（#3003 评审：原来每次 open 新建、快照只读最近一份，
+  // 重新检测一开，面板读的是没人用的新口，一直显示空闲）。
+  let recordProviders: ReadonlyMap<string, Provider> | null = null
+  const limiter = (key: string, meter: Metered) => ({
+    id: `${config.id}:${key}`,
+    source: config.id,
+    upstream: config.name,
+    datasets: [key],
+    meter,
+  })
   return {
     info: () => info,
+    limiters: () => [
+      ...[...providers].map(([id, provider]) => limiter(id, provider)),
+      ...[...(recordProviders ?? [])].map(([schema, provider]) => limiter(schema, provider)),
+    ],
     open: (clock) => {
       const served: ServedSource = {}
       if (Object.keys(config.datasets).length > 0)
@@ -146,11 +168,13 @@ export function customAdapter(
           return queryCustom(config, dataset, params, { provider, token, now: clock.now, signal })
         }
       if (hasRecords(config)) {
+        recordProviders ??= historyProviders(config, { fetch: options.fetch, now: clock.now })
         const records = createRecordSource(config, {
           clock,
           fetch: options.fetch,
           tokenOf: () => options.tokenOf?.(config.id) ?? Promise.resolve(undefined),
           protectedDirs: protectedDirsOf(options),
+          providers: recordProviders,
         })
         const directory = directoryOf(config)
         served.directory = async () => directory
@@ -180,7 +204,7 @@ const admissionProblems = (report: AdmissionReport): ConfigProblem[] =>
 
 export function createCustomSources(options: CustomSourcesOptions): CustomSources {
   const folder = options.dataDir ? join(options.dataDir, 'data-sources') : null
-  type Entry = { text: string; config: CustomSourceConfig; adapter: SourceAdapter; admission: AdmissionReport | null }
+  type Entry = { text: string; config: CustomSourceConfig; adapter: CustomAdapter; admission: AdmissionReport | null }
   const entries = new Map<string, Entry>()
   const listeners = new Set<() => void>()
   const notify = () => {
@@ -212,7 +236,9 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
     return admit(config, records, { now: options.now })
   }
 
+  const rate = rateBoard(() => [...entries.values()].flatMap((entry) => entry.adapter.limiters()))
   return {
+    rate: rate.snapshots,
     list: () => [...entries.values()].map((entry) => entry.adapter),
     watch(listener) {
       listeners.add(listener)

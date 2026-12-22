@@ -9,8 +9,24 @@
 //   这个数不另定：后台请求排进去以后本来也要等满 gapMs 才发，所以多等这一段不让它更晚发出去。
 // 这些都是公开网页接口，不是官方 API，随时会变；格式不对一律当失败报原因（UpstreamError），不猜。
 
-/** 失败是哪一种（数据集取不到时原样变成线上的原因码，#441）：超时、格式变了、别的。 */
+// - 限频的算术是 rate-meter.ts 的令牌桶（容量 1、每分钟补 60000 / gapMs 个，等价于原来的「至少隔 gapMs」，#3002 没改放行行为）；
+//   请求口同时记下排队、发出、被限、冷却，rate() 出只读快照，「数据」面板的「限速排队」读它（经 GET /data-status/rate）。
+
 import { isBackground } from '../priority.ts'
+import {
+  consume,
+  drain,
+  fullBucket,
+  inWindow,
+  readyAt,
+  rpmOfGapMs,
+  snapshotOf,
+  type CoolCause,
+  type MeterState,
+  type RateSnapshot,
+} from './rate-meter.ts'
+
+/** 失败是哪一种（数据集取不到时原样变成线上的原因码，#441）：超时、格式变了、别的。 */
 
 export type UpstreamFailure = 'timeout' | 'format_changed' | 'error'
 
@@ -27,6 +43,8 @@ export type ProviderOptions = {
   /** 给人看的名字（拼进错误原因）。 */
   name: string
   gapMs: number
+  /** 对外说的每分钟几次（按配置接的源给配置里的 rpm）；不给由 gapMs 推出（同「重新检测」的 rpmOfGap）。只用来显示，放行按 gapMs。 */
+  rpm?: number
   jitterMs?: number
   failLimit?: number
   coolMs?: number
@@ -62,6 +80,8 @@ export type Provider = {
   /** 同 request，但 404 是正常结果（「这一天的文件还没有」）：返回 null，不算失败。 */
   optional<T>(url: string, parse: (body: Uint8Array) => T, init?: RequestInit): Promise<T | null>
   health(): ProviderHealth
+  /** 限频器的只读快照（#3002）：排队、预计等待、冷却与原因、最近一分钟发出与被限。 */
+  rate(): RateSnapshot
 }
 
 /** 原文按 UTF-8 解 JSON。 */
@@ -124,28 +144,76 @@ export function createProvider(options: ProviderOptions): Provider {
   const coolMs = options.coolMs ?? 60_000
   const timeoutMs = options.timeoutMs ?? 15_000
   let queue: Promise<unknown> = Promise.resolve()
-  let last = -Infinity
   let failures = 0
   let reason: string | null = null
+  let cause: CoolCause = 'upstream'
   let until = 0
+  // 计数（rate-meter.ts）：桶起始是满的（同原来的「上一次是 -Infinity」）；sent、limited、rejected 只留最近一分钟。
+  const meter: Omit<{ -readonly [K in keyof MeterState]: MeterState[K] }, 'waiting' | 'cooling'> = {
+    bucket: fullBucket(1, options.gapMs > 0 ? 60_000 / options.gapMs : Infinity, now()),
+    rpm: options.rpm ?? rpmOfGapMs(options.gapMs),
+    jitterMs: options.jitterMs ?? 0,
+    inflight: 0,
+    sent: [],
+    limited: [],
+    rejected: [],
+  }
+  /** 排队中的请求（按对象认，同一毫秒进来的几个不会删错），先进先出。 */
+  type Ticket = { at: number }
+  let waiting: readonly Ticket[] = []
+  const note = (key: 'sent' | 'limited' | 'rejected') => {
+    const at = now()
+    meter[key] = [...inWindow(meter[key], at), at]
+  }
 
-  const fail = (text: string, failure: UpstreamFailure = 'error'): never => {
+  const fail = (text: string, failure: UpstreamFailure = 'error', why: CoolCause = 'upstream'): never => {
     failures += 1
     reason = text
+    cause = why
     if (failures >= failLimit) until = now() + coolMs
     throw new UpstreamError(`${options.name}：${text}`, failure)
   }
 
-  async function send(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
+  /** 发出去或放弃时出队；已经出过队的再出一次不动别的。 */
+  const leave = (ticket: Ticket) => {
+    waiting = waiting.filter((item) => item !== ticket)
+  }
+
+  async function send(
+    url: string,
+    init: RequestInit,
+    allowMissing: boolean,
+    entered: Ticket,
+  ): Promise<Uint8Array | null> {
+    // 排队时已经被取消的：轮到它也不发，不记被拒、不记被限（出队在 queued 里的取消监听做了）。
+    init.signal?.throwIfAborted()
     if (until > now()) {
+      leave(entered)
+      note('rejected')
       const zone = options.zone ?? { name: 'UTC', offsetMs: 0 }
       const clock = new Date(until + zone.offsetMs).toISOString().slice(11, 19)
       throw new UpstreamError(`${options.name}连续 ${failures} 次失败，暂停到 ${clock}（${zone.name}）：${reason}`)
     }
-    const wait = last + options.gapMs + random() * (options.jitterMs ?? 0) - now()
-    if (wait > 0) await sleep(wait, init.signal)
+    // 同原来的 last + gapMs + 抖动 - now：桶在上一个请求回来时清空（下面的 finally），readyAt 就是那一刻加一个 gapMs。
+    const wait = readyAt(meter.bucket) + random() * (options.jitterMs ?? 0) - now()
+    if (wait > 0) {
+      note('limited')
+      await sleep(wait, init.signal)
+    }
     init.signal?.throwIfAborted()
-    last = now()
+    leave(entered)
+    meter.bucket = consume(meter.bucket, now()).bucket
+    meter.inflight += 1
+    note('sent')
+    try {
+      return await transfer(url, init, allowMissing)
+    } finally {
+      meter.inflight -= 1
+      meter.bucket = drain(meter.bucket, now())
+    }
+  }
+
+  async function transfer(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
     const timeout = AbortSignal.timeout(timeoutMs)
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
     let response: Response
@@ -160,17 +228,16 @@ export function createProvider(options: ProviderOptions): Provider {
       if (init.signal?.aborted) throw error
       return timeout.aborted
         ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          fail('请求超时', 'timeout')
+          fail('请求超时', 'timeout', 'timeout')
         : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          fail(`连不上（${networkReason(error)}）`)
-    } finally {
-      last = now()
+          fail(`连不上（${networkReason(error)}）`, 'error', 'network')
     }
     if (response.status === 404 && allowMissing) return null
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (response.status === 403) return fail('上游拒绝（403），可能被风控，不重试')
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (!response.ok) return fail(`上游回了 ${response.status}`)
+    if (response.status === 403) return fail('上游拒绝（403），可能被风控，不重试', 'error', 'refused')
+    if (!response.ok)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+      return fail(`上游回了 ${response.status}`, 'error', response.status === 429 ? 'rate_limited' : 'upstream')
     // 正文也要在超时里读完：响应头回来了、正文读到一半停住（2026-11-12 实测东方财富 push2his 从境外出口会这样），
     // 读正文抛的是浏览器原文「The operation was aborted due to timeout」，不能原样漏到界面上。
     try {
@@ -179,11 +246,9 @@ export function createProvider(options: ProviderOptions): Provider {
       if (init.signal?.aborted) throw error
       return timeout.aborted
         ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          fail('请求超时（正文没读完）', 'timeout')
+          fail('请求超时（正文没读完）', 'timeout', 'timeout')
         : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          fail(`正文没读完（${networkReason(error)}）`)
-    } finally {
-      last = now()
+          fail(`正文没读完（${networkReason(error)}）`, 'error', 'network')
     }
   }
 
@@ -228,11 +293,25 @@ export function createProvider(options: ProviderOptions): Provider {
 
   async function queued(url: string, init: RequestInit, allowMissing: boolean) {
     const background = isBackground()
-    if (background) await waitForForegroundIdle(init.signal)
-    else foreground += 1
-    const run = queue.then(() => send(url, init, allowMissing))
+    // 进队就算排队（后台请求等前台排空的那段也算：它确实在等）。
+    const entered: Ticket = { at: now() }
+    waiting = [...waiting, entered]
+    try {
+      if (background) await waitForForegroundIdle(init.signal)
+      else foreground += 1
+    } catch (error) {
+      leave(entered)
+      throw error
+    }
+    // 排在前面的请求后面、还没轮到时被取消：立刻出队（不然要等前面的回来、轮到它 send 才出队，排队数与预计等待一直算着它，#3003 评审）。
+    // 请求结束（发出、失败、取消）就把监听摘掉。
+    const onAbort = () => leave(entered)
+    init.signal?.addEventListener('abort', onAbort, { once: true })
+    const run = queue.then(() => send(url, init, allowMissing, entered))
     queue = run.catch(() => {})
     if (!background) void run.then(foregroundDone, foregroundDone)
+    // 等的时候被取消（sleep 抛了）也要出队。
+    void run.catch(() => leave(entered)).finally(() => init.signal?.removeEventListener('abort', onAbort))
     return run
   }
 
@@ -257,6 +336,15 @@ export function createProvider(options: ProviderOptions): Provider {
     request: async (url, parse, init = {}) => (await parsed(url, parse, init, false))!,
     optional: (url, parse, init = {}) => parsed(url, parse, init, true),
     health: () => ({ state: until > now() ? 'cooling' : 'ok', failures, reason, until }),
+    rate: () =>
+      snapshotOf(
+        {
+          ...meter,
+          waiting: waiting.map((ticket) => ticket.at),
+          cooling: until > now() && reason !== null ? { until, cause, reason, failures } : null,
+        },
+        now(),
+      ),
   }
 }
 

@@ -78,6 +78,17 @@ function fake(fail: readonly string[] = []): Provider & { urls: string[] } {
     },
     optional: () => Promise.resolve(null),
     health: () => ({ state: 'ok', failures: 0, reason: null, until: 0 }),
+    rate: () => ({
+      rpm: null,
+      burst: 1,
+      tokens: 1,
+      queued: 0,
+      inflight: 0,
+      oldestWaitMs: null,
+      etaMs: 0,
+      cooling: null,
+      minute: { sent: 0, limited: 0, rejected: 0, remaining: null },
+    }),
   }
 }
 

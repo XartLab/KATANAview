@@ -42,6 +42,20 @@ export type LaneClient = {
    * 区间是毫秒、UTC 日边界；改坏的日子写 'YYYY-MM-DD'。
    */
   seedDataHealth(lane: Lane, fixture: DataHealthFixture): Promise<void>
+  /**
+   * 往这条车道的限频夹具里压一串请求（#3002；packages/service/src/dev/lane-rate-limit.ts）：最小间隔 gapMs、上游每个耗 latencyMs，
+   * fail 让假上游回 429 / 403 / 502 或超时（连续 3 次进冷却，冷却 coolMs）。这个口记在来源 sim 的日线与分钟线上。
+   */
+  pushRateLimit(
+    lane: Lane,
+    fixture: {
+      requests: number
+      gapMs: number
+      latencyMs: number
+      fail?: 'rate_limited' | 'refused' | 'upstream' | 'timeout'
+      coolMs?: number
+    },
+  ): Promise<void>
   remove(lane: Lane): Promise<void>
   /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
   installPack(dir: string): Promise<string>
@@ -84,6 +98,9 @@ export function laneClient(url: string, admin: string): LaneClient {
     },
     async seedDataHealth(lane, fixture) {
       await control(`/${lane.lane}/data-health`, { method: 'POST', body: JSON.stringify(fixture) })
+    },
+    async pushRateLimit(lane, fixture) {
+      await control(`/${lane.lane}/rate-limit`, { method: 'POST', body: JSON.stringify(fixture) })
     },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })

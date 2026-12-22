@@ -350,7 +350,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | X03 | 自定义 HTTP 数据源 | YAML 声明 URL、方法、鉴权、RPM、批量大小、超时、响应路径、字段映射；数据集按源自由组合 | 部分 | 「连接」窗的「按配置接的数据源」：贴 YAML 或导入文件，键名沿用 TSP（`response_path`、`field_map`、`rpm`、`timeout`），可写 URL、方法、鉴权（无、Bearer、请求头、查询串）、参数映射；能映射到全部标准表格数据集（`cn.*` 18 张以上，加 `crypto.*`、`us.*`、`macro.*`）；K 线、逐笔、盘口也能按配置接（`records`，历史加轮询实时，保存前过一致性检查），也能读本地文件（csv、parquet、dbn），可登记自己的场所（#2262）。不能建任意扩展表（数据集形状要先在标准里定义），没有 WebSocket 实时 | [#2371] | `docs/custom-data-source.md:1-102`；`pages/settings/DataSourceEditor.tsx` |
 | X04 | 数据源插件 | 安装、启用、停用、卸载；TSP 新版支持外部安装包、版本管理（新版暂存、重启后生效、取消、回退）、卸载时受影响的能力恢复默认来源 | 没有 | 【#1642 要做】建议不做：一份接源配置够用，插件体系等有人要 | [#2371] | `操作说明书.md:1051-1061`；`docs/external-data-source-packages.md:1-30` |
 | X05 | 端点测试 | 测数据源地址、鉴权、响应格式、字段映射 | 有 | 「按配置接的数据源」里选一个数据集、填参数点「试取一次」：取到就列前几行（列已换成标准列、带单位），配置不对逐条写哪一项，上游没取到写原因 | — | `操作说明书.md:882-885`；`components/EndpointTestDialog.tsx` |
-| X06 | 令牌桶限流 | 适配各档位 RPM 与批量限制，批量合并、增量拉取 | 部分 | 每个数据集的请求按配置的 `rpm` 排队（默认 60），连续出错先停一会儿；「数据」面板有「限速排队」一列，现在写「—」：各限频器还没有对外的只读计数（待开测量票）；没有批量合并与增量拉取 | [#450] | `docs/features.md:294-296` |
+| X06 | 令牌桶限流 | 适配各档位 RPM 与批量限制，批量合并、增量拉取 | 部分 | 每个数据集的请求按配置的 `rpm` 排队（默认 60），内置 A 股按上游各一个口（最小间隔，即容量 1 的令牌桶，算术照 TSP `_Bucket`、金样例对上，`packages/service/src/exchanges/rate-meter.ts`），连续出错先停一会儿；本机服务出各限频器的只读快照（`GET /data-status/rate`，#3002），「数据」面板的「限速排队」一列写排队条数与预计等待、冷却剩几秒与原因（429、403、超时、连不上、上游报错），详情有每分钟几次、最近 60 秒额度余量条、最近一分钟发出 / 被限、与几个数据集共用这个上游的额度；比 TSP 多的是这些都看得见（TSP 的桶对用户不可见）。没有批量合并与增量拉取；突发容量没跟 TSP（它一分钟的量可一下用完，我们一次一个） | [#450]、[#3002] | `docs/features.md:294-296` |
 | X07 | 全量分钟落盘 | 盘中把全市场当日 1 分钟 K 增量落盘，分钟策略与分时即取即用 | 不做 | 不做：全市场分钟落盘是数据平台的事，用户 2026-11-21 定：数据供给是用户的事，我们做 IDE（待记进 decisions.md；方向同 2026-10-20「不写引擎，把引擎、Agent、交易所接进来」）。 | — | `docs/features.md:208-212` |
 | X08 | HTTP 定时拉取入库 | Tushare 等 API 定时拉取，并入库同台分析 | 不做 | 不做：HTTP 定时拉取入库（ETL 与库）是数据平台的事，用户 2026-11-21 定：数据供给是用户的事，我们做 IDE（待记进 decisions.md；方向同 2026-10-20「不写引擎，把引擎、Agent、交易所接进来」）。数据集由数据源现取，自己的接口走「按配置接的数据源」（X03）。 | — | `docs/features.md:214-224` |
 | X09 | CSV / Excel 上传与 JSON 写入 | 页面上传文件或程序写入扩展表 | 没有 | 【#1642 要做】建议不做：同 X08；成交的导入另有（台账 `import.commit`） | [#2371] | `docs/features.md:216-222` |
@@ -431,6 +431,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#447]: https://github.com/XartLab/KATANAview/issues/447
 [#448]: https://github.com/XartLab/KATANAview/issues/448
 [#450]: https://github.com/XartLab/KATANAview/issues/450
+[#3002]: https://github.com/XartLab/KATANAview/issues/3002
 [#451]: https://github.com/XartLab/KATANAview/issues/451
 [#626]: https://github.com/XartLab/KATANAview/issues/626
 [#1108]: https://github.com/XartLab/KATANAview/issues/1108

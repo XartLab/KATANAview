@@ -338,7 +338,12 @@ export function createProductionSources({
     refresh,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
+    dataStatus: createMainDataStatus({
+      warehouse: history.warehouse,
+      sourceOf: history.sourceOf,
+      // 「限速排队」（#3002）：A 股公开数据各上游的请求口、按配置接的源各数据集的请求口
+      rate: () => [...ashare.rate(), ...custom.rate()],
+    }),
     tasks,
     pageCalls,
     mcp,

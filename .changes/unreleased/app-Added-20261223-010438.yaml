@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: 'Data panel: the Rate-limit queue column now shows real numbers for each dataset''s upstream: how many requests are waiting and roughly how long, or a cooldown countdown with the reason (429, 403, timeout, unreachable, upstream error). Opening a dataset shows its rate limit, the quota left in the last 60 seconds, requests sent and held back in the last minute, and how many datasets share the same upstream quota.'
+time: 2026-12-23T01:04:38.418961786+08:00

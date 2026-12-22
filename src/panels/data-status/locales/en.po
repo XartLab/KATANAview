@@ -7,10 +7,27 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 冷却中拒掉 {rejected} 次"
+msgstr " · {rejected} refused while cooling down"
+
 #. placeholder {0}: health.skipped
 #: src/panels/data-status/DataHealthBody.tsx
 msgid " · 另有 {0} 个别的序列不在体检范围"
 msgstr " · {0} other series are outside the check"
+
+#. placeholder {0}: cell.seconds
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 预计还要约 {0} 秒"
+msgstr " · about {0} s more"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（{named} 等）"
+msgstr " ({named} and more)"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（{named}）"
+msgstr " ({named})"
 
 #. placeholder {0}: issue.minute.first
 #. placeholder {1}: issue.minute.last ?? '—'
@@ -21,6 +38,10 @@ msgstr " (first {0}, last {1})"
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "（有缺值，无法判定，按坏行算）"
 msgstr " (a value is missing, so this cannot be decided; counted as a bad row)"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（被限：发出前等过限频）"
+msgstr " (held back: waited for the rate limit before going out)"
 
 #. placeholder {0}: text.kindName(kind)
 #: src/panels/data-status/DataHealthBody.tsx
@@ -44,6 +65,17 @@ msgstr "Daily and minute bars on all {0} trading days pass: no bad rows, intrada
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
 msgstr "{0} datasets, {1} gaps, {2} with a failed latest fetch"
+
+#. placeholder {0}: cell.count
+#. placeholder {1}: cell.seconds
+#: src/panels/data-status/use-rate-text.ts
+msgid "{0} 条 · 约 {1} 秒"
+msgstr "{0} queued · ~{1} s"
+
+#. placeholder {0}: limiter.queued
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "{0} 条，最早一条已等 {waited} 秒"
+msgstr "{0} queued, the oldest has waited {waited} s"
 
 #. placeholder {0}: row.status.coverage.segments
 #: src/panels/data-status/DataStatusBody.tsx
@@ -69,6 +101,29 @@ msgstr "{0}, plus {more} more rules"
 msgid "{actual} / {expected} 根，缺 {missing} 根"
 msgstr "{actual} / {expected} bars, {missing} missing"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "{cause}，连续 {failures} 次失败"
+msgstr "{cause}, {failures} failures in a row"
+
+#. placeholder {0}: cell.reason
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
+msgstr "{upstream} is cooling down: {cause}, {failures} failures in a row ({0}); requests to this upstream fail at once until it ends"
+
+#. placeholder {0}: cell.count
+#. placeholder {1}: cell.seconds
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：排队 {0} 条，最早一条已等 {waited} 秒；预计还要约 {1} 秒（只算限频，不含上游回应的时间）"
+msgstr "{upstream}: {0} queued, the oldest has waited {waited} s; about {1} s more (rate limit only, not counting the upstream's response time)"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：空闲，不限频"
+msgstr "{upstream}: idle, no rate limit"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：空闲（每分钟最多 {rpm} 次）"
+msgstr "{upstream}: idle (at most {rpm} per minute)"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "「—」的原因"
 msgstr "Why some cells show a dash"
@@ -88,9 +143,29 @@ msgstr "HTTP history, live polled every {0} s"
 msgid "上次取数 {0}：{1}"
 msgstr "Last fetch {0}: {1}"
 
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游报错"
+msgstr "Upstream error"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游拒绝，可能被风控"
+msgstr "Upstream refused, possibly blocked"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游限频"
+msgstr "Upstream rate limit"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "不算坏数据"
 msgstr "Not bad data"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "不限频"
+msgstr "No rate limit"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "与 {sharedCount} 个数据集共用这个上游的额度"
+msgstr "Shares this upstream's quota with {sharedCount} datasets"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "为什么算停牌"
@@ -177,6 +252,10 @@ msgstr "Select all “{0}”"
 msgid "全部 A 股序列"
 msgstr "All A-share series"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "共用"
+msgstr "Shared"
+
 #. placeholder {0}: Math.min(PAGE_ROWS, group.issues.length - visible.length)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "再显示 {0} 条"
@@ -193,6 +272,14 @@ msgstr "Low is above open, close or high"
 #: src/panels/data-status/use-health-text.ts
 msgid "最低价缺失或非有限"
 msgstr "Low is missing or not finite"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "最近 60 秒还能发"
+msgstr "Left in the last 60 s"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "最近一分钟"
+msgstr "Last minute"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "最近一次取数"
@@ -218,6 +305,15 @@ msgstr "High is missing or not finite"
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 msgstr "Written at {0}, before that day’s 15:30 Beijing time settlement line (intraday snapshot)"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "冷却"
+msgstr "Cooldown"
+
+#. placeholder {0}: cell.seconds
+#: src/panels/data-status/use-rate-text.ts
+msgid "冷却 · 还 {0} 秒"
+msgstr "Cooling · {0} s left"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "分钟"
@@ -252,6 +348,10 @@ msgstr "no reason recorded"
 msgid "原来的来源现在没连上，取不了"
 msgstr "The original source is not connected, cannot fetch"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "发出 {sent} 次 · 被限 {limited} 次"
+msgstr "{sent} sent · {limited} held back"
+
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason
 #: src/panels/data-status/DataStatusBody.tsx
@@ -271,10 +371,6 @@ msgstr "Also {0} halts (one per instrument per day), listed below; they are not 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "另有 {hidden} 条没有列出。"
 msgstr "{hidden} more not listed. "
-
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "各数据源的限频器还没有对外的排队计数"
-msgstr "The rate limiters of the data sources do not expose a queue count yet"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "命中的判据"
@@ -372,6 +468,7 @@ msgstr "Data from configured sources does not go into the local warehouse, so th
 
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
+#: src/panels/data-status/RateLimitSection.tsx
 msgid "排队"
 msgstr "Queued"
 
@@ -501,14 +598,26 @@ msgid "正在读数据状态"
 msgstr "Reading data status"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "正在读限频快照"
+msgstr "Reading rate-limit snapshot"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "正常"
 msgstr "Normal"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "每分钟最多 {rpm} 次，逐个发出"
+msgstr "At most {rpm} per minute, sent one by one"
 
 #. placeholder {0}: reply.error
 #: src/panels/data-status/DataStatusBody.tsx
 #: src/panels/data-status/use-health-text.ts
 msgid "没取成（{0}）"
 msgstr "Fetch did not work ({0})"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "没在冷却"
+msgstr "Not cooling down"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有 A 股序列"
@@ -529,6 +638,10 @@ msgstr "No fetch record (never tried, or the record is lost)"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有已闭合的覆盖"
 msgstr "No closed coverage"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "没有排队"
+msgstr "Nothing queued"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有本地仓库"
@@ -649,6 +762,18 @@ msgid "读不到本机服务。停在 {0}"
 msgstr "Cannot reach the local service. Stopped at {0}"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数"
+msgstr "Cannot read the rate-limit snapshot from the local service; the last one is not shown as current"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）"
+msgstr "Cannot read the rate-limit snapshot from the local service (not connected, or the service version does not have it yet)"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "超时"
+msgstr "Timeout"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "还没有接数据源"
 msgstr "No data source connected yet"
 
@@ -683,6 +808,18 @@ msgstr "This series is being refetched; wait for it to finish"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列没有取数记录"
 msgstr "This series has no fetch record"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "这个数据集的来源没有登记限频器，取数不排队"
+msgstr "This dataset's source has no rate limiter; requests are not queued"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "这个数据集的来源没有登记限频器，取数不排队。"
+msgstr "This dataset's source has no rate limiter; requests are not queued."
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "连不上上游"
+msgstr "Cannot reach upstream"
 
 #. placeholder {0}: issue.instrument
 #. placeholder {1}: issue.date
@@ -719,13 +856,21 @@ msgstr "Refetch {0}"
 msgid "重新取全部缺口"
 msgstr "Refetch all gaps"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "限速"
+msgstr "Rate limit"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队"
 msgstr "Rate-limit queue"
 
 #: src/panels/data-status/DataStatusBody.tsx
-msgid "限速排队：{queueWhy}"
-msgstr "Rate-limit queue: {queueWhy}"
+msgid "限速排队：{rateUnavailable}"
+msgstr "Rate-limit queue: {rateUnavailable}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）"
+msgstr "Rate-limit queue: \"—\" means nothing is queued, or the dataset's source has no rate limiter (hover to see which)"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "零量平价：成交量 0，开高低收相等（数据源停牌日给昨收）"
@@ -738,3 +883,15 @@ msgstr "Zero or negative price on a day that is not a halt"
 #: src/panels/data-status/spec.tsx
 msgid "页"
 msgstr "View"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "预计等待只算限频，不含上游回应的时间。"
+msgstr "The estimated wait counts the rate limit only, not the upstream's response time."
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "频率"
+msgstr "Rate"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "额度"
+msgstr "Budget"

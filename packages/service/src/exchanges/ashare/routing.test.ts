@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
 import { goodHeaders, send } from '../../test-support.ts'
-import { ashareInfo } from './index.ts'
+import { ashareAdapter, ashareInfo } from './index.ts'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createAshareRoutingAdmin } from './routing-admin.ts'
 import {
@@ -482,5 +482,18 @@ describe('HTTP：/ashare/routing', () => {
     const request = { method: 'GET', headers: {} } as IncomingMessage
     expect(await route(request, '/ashare/routing', 'agent')).toEqual({ status: 403, body: { error: 'forbidden' } })
     expect(await route(request, '/ashare/routingx', 'ui')).toBeNull()
+  })
+})
+
+describe('内置公开数据的限速快照（#3002）', () => {
+  it('每家上游一个请求口：rpm 由最小间隔推出，K 线记在腾讯与东方财富 push2，几个数据集共用一个口', () => {
+    const limiters = ashareAdapter({ fetch: undefined }).rate()
+    const byName = new Map(limiters.map((item) => [item.upstream, item]))
+    expect(byName.get('腾讯行情')).toMatchObject({ source: 'ashare', rpm: 400, queued: 0, cooling: null })
+    expect(byName.get('腾讯行情')?.datasets).toEqual(expect.arrayContaining(['ohlcv-1d', 'cn.snapshot', 'cn.indices']))
+    expect(byName.get('东方财富行情（push2）')?.datasets).toContain('ohlcv-1d')
+    expect(byName.get('东方财富数据中心')).toMatchObject({ rpm: 50 })
+    expect(byName.get('新浪财经')).toMatchObject({ rpm: 12 })
+    expect(new Set(limiters.map((item) => item.id)).size).toBe(limiters.length)
   })
 })
