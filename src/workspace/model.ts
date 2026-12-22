@@ -26,7 +26,7 @@ import {
   type SplitNode,
 } from './pane/split-tree'
 import { DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
-import { accountPane } from './account-pane'
+import { accountPane, restoreAccountPanes } from './account-pane'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -1431,5 +1431,8 @@ export function loadWorkspaceState(storage: StoragePort): {
   }
   if (raw === null) return { state: initialWorkspaceState(), status: 'fresh' }
   const state = decodeWorkspaceState(raw)
-  return state ? { state, status: 'restored' } : { state: initialWorkspaceState(), status: 'invalid' }
+  if (!state) return { state: initialWorkspaceState(), status: 'invalid' }
+  // 仅在启动时整理读出的副本。模板、导入和窗口间同步仍按各自的布局解码。
+  for (const { layout } of state.workspaces) layout.panes = restoreAccountPanes(layout.panes)
+  return { state, status: 'restored' }
 }

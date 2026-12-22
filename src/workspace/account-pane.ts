@@ -59,3 +59,47 @@ export function accountPane(pane: WorkspacePane, maxConfigBytes: number): Worksp
     .map((item) => (item === account ? { ...item, config } : item))
   return { ...pane, widgets, activeWidgetIndex: widgets.findIndex((item) => item.id === selected?.id) }
 }
+
+// 仅恢复本机存档时处理没有账户面板的旧布局。跨格并排的交易明细、重复视图各有用途，不替用户挑一个。
+// 日志的独立筛选不能套到账户内页，这里只认完全未定制的页。
+export function restoreAccountPanes(panes: WorkspacePane[]): WorkspacePane[] {
+  const widgets = panes.flatMap((pane) => pane.widgets)
+  if (widgets.some((widget) => widget.kind === 'accounts')) return panes
+  const details = widgets.filter((widget) => accountTabs[widget.kind])
+  if (!details.length || new Set(details.map((item) => item.kind)).size !== details.length) return panes
+  const plain = details.filter((widget) => canFold(widget, {}) && Object.keys(widget.config.settings).length === 0)
+  const tables = plain.filter((item) => item.kind !== 'journal')
+  const head = tables[0] ?? plain[0]
+  if (!head) return panes
+  const target = panes.find((pane) => pane.widgets.includes(head))!
+  const matches = (item: PanelInstance) => item.group === head.group && item.symbol === head.symbol
+  if (!tables.every((item) => target.widgets.includes(item) && matches(item))) return panes
+
+  const folded = new Set(plain.filter((item) => target.widgets.includes(item) && matches(item)))
+  // 同格已有多份专业明细时不插入账户，避免下次读档被旧模板归并规则再次折叠。
+  if (target.widgets.filter((item) => accountTabs[item.kind] && matches(item) && !folded.has(item)).length > 1)
+    return panes
+  const active = target.widgets[target.activeWidgetIndex]
+  const anchor = folded.has(active) ? active : head
+  const account = {
+    ...anchor,
+    kind: 'accounts',
+    config: { ...anchor.config, settings: { accountTab: accountTabs[anchor.kind]! } },
+  }
+  const journal = plain.find((item) => item.kind === 'journal' && matches(item))
+  return panes.map((pane) => {
+    const selected = pane.widgets[pane.activeWidgetIndex]
+    if (pane === target) {
+      const kept = pane.widgets.filter((item) => item === anchor || !folded.has(item))
+      return {
+        ...pane,
+        activeWidgetIndex: kept.indexOf(selected),
+        widgets: kept.map((item) => (item === anchor ? account : item)),
+      }
+    }
+    // 只收别格里藏在后台的默认日志，前台页与独占一格的日志保留。
+    if (!journal || !selected || selected === journal || !pane.widgets.includes(journal)) return pane
+    const kept = pane.widgets.filter((item) => item !== journal)
+    return { ...pane, widgets: kept, activeWidgetIndex: kept.indexOf(selected) }
+  })
+}

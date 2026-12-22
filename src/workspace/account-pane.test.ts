@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig } from '../panels/kit/config'
 import type { PanelInstance, Settings } from '../panels/kit/types'
-import { decodeWorkspaceState, initialWorkspaceState, loadWorkspaceState, serializeWorkspaceState } from './model'
+import {
+  decodeWorkspaceState,
+  emptyWorkspaceState,
+  initialWorkspaceState,
+  loadWorkspaceState,
+  serializeWorkspaceState,
+  splitPane,
+} from './model'
 
 function panel(kind: PanelInstance['kind'], settings: Settings = {}): PanelInstance {
   return { id: kind, kind, symbol: 'BTCUSDT-PERP.BINANCE', group: 'C', config: { ...emptyConfig(), settings } }
@@ -94,5 +101,82 @@ describe('工作区同格的旧交易页签', () => {
       panel('journal', { note: 'y'.repeat(60_000) }),
     ]
     expect(read(widgets).widgets).toEqual(widgets)
+  })
+})
+
+function savedPanes(...groups: PanelInstance[][]) {
+  const source = emptyWorkspaceState()
+  const state = groups.length === 3 ? splitPane(source, source.activeWorkspaceId, 'p2', 'down', 'p3') : source
+  for (const [index, widgets] of groups.entries()) {
+    const pane = state.workspaces[0].layout.panes[index]
+    pane.widgets = widgets
+    pane.activeWidgetIndex = 0
+  }
+  const raw = serializeWorkspaceState(state)
+  const restored = loadWorkspaceState({
+    getItem: () => raw,
+    setItem: () => {
+      throw new Error('加载不写回')
+    },
+  })
+  expect(restored.status).toBe('restored')
+  // 导入模板和程序化解码不套用工作台启动时的单页规则。
+  expect(decodeWorkspaceState(raw)?.workspaces[0].layout).toEqual(state.workspaces[0].layout)
+  const next = serializeWorkspaceState(restored.state)
+  expect(loadWorkspaceState({ getItem: () => next, setItem: () => {} }).state).toEqual(restored.state)
+  return restored.state.workspaces[0].layout.panes
+}
+
+describe('恢复没有账户页的旧工作区', () => {
+  it('盘口盯盘：保留主图和订单簿，合并后台日志和同格交易、订单，选中成交', () => {
+    const panes = savedPanes(
+      [panel('chart'), panel('journal')],
+      [panel('trades'), panel('orders')],
+      [panel('orderBook')],
+    )
+    expect(panes.map((p) => p.widgets.map((w) => w.kind))).toEqual([['chart'], ['accounts'], ['orderBook']])
+    expect(panes[1].widgets[0]).toMatchObject({
+      id: 'trades',
+      group: 'C',
+      config: { settings: { accountTab: 'fills' } },
+    })
+    expect(panes.map((p) => p.activeWidgetIndex)).toEqual([0, 0, 0])
+  })
+
+  it.each([
+    ['orders', 'orders'],
+    ['positions', 'positions'],
+    ['trades', 'fills'],
+    ['journal', 'journal'],
+  ])('主图和运行中心：同格后台的 %s 复用原 ID，不抢焦点', (kind, tab) => {
+    const panes = savedPanes([panel('chart')], [panel('runCenter'), panel(kind)])
+    expect(panes[0].widgets).toEqual([panel('chart')])
+    expect(panes[1].activeWidgetIndex).toBe(0)
+    expect(panes[1].widgets[1]).toMatchObject({ id: kind, kind: 'accounts', config: { settings: { accountTab: tab } } })
+  })
+
+  it('独立日志不清空格子，不合并有筛选或不同联动组的日志', () => {
+    const orders = [panel('orders'), panel('positions')]
+    for (const first of [
+      [panel('journal')],
+      [panel('chart'), panel('journal', { instrument: 'custom' })],
+      [panel('chart'), { ...panel('journal'), group: null }],
+    ]) {
+      const panes = savedPanes(first, orders)
+      expect(panes[0].widgets).toEqual(first)
+      expect(panes[1].widgets.map((widget) => widget.kind)).toEqual(['accounts'])
+    }
+  })
+
+  it('已有账户、多份专业视图、自定义工具及跨格独立明细都保留', () => {
+    for (const [a, b] of [
+      [[panel('accounts')], [panel('orders')]],
+      [[panel('positions')], [panel('orders')]],
+      [[panel('chart')], [panel('orders'), { ...panel('orders'), id: 'second' }]],
+      [[panel('chart')], [{ ...panel('trades'), title: '专用' }]],
+      [[panel('chart')], [panel('journal', { source: 'paper' })]],
+      [[panel('chart')], [panel('orders'), panel('journal', { period: 'week' }), panel('trades', { sort: 'id' })]],
+    ])
+      expect(savedPanes(a, b).map((pane) => pane.widgets)).toEqual([a, b])
   })
 })
