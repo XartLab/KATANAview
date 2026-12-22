@@ -21,5 +21,8 @@ export function remainingQty(
   )
   if (matches.length !== 1) return null
   const [order] = matches
-  return dec(order.qty).minus(dec(order.filledQty)).toFixed()
+  return orderRemaining(order)
 }
+
+export const orderRemaining = (order: Pick<Order, 'qty' | 'filledQty'>) =>
+  dec(order.qty).minus(dec(order.filledQty)).toFixed()

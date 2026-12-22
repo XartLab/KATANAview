@@ -8,7 +8,7 @@ import { entryPnlAt } from '../position-lines'
 import { entrySideOk, legMoveHint } from '../trade-actions'
 import { orderLines, planTradeLines, type TradeLineSpec } from '../trade-overlay'
 import { disposeEnvs, ordersOf, PERP, place, t, tradeEnv as env } from '../trade-test-env'
-import { syncTradeLines, type TradeLineEntry } from './trade-lines'
+import { legPnlAt, syncTradeLines, type TradeLineEntry } from './trade-lines'
 
 beforeAll(() => activateLocale('zh-CN'))
 afterEach(disposeEnvs)
@@ -32,6 +32,30 @@ async function limitBuy() {
 const linesOf = (orders: Order[]) => orderLines(orders, PERP, undefined, null, true, false, { projectEntry: pnl })
 
 describe('挂单上的 TP / SL 把手', () => {
+  it('已成交的随单保护再次拖动时只按剩余量投影，不再读原入场单的申报量', async () => {
+    const { ledger, gateway, entry, settle, fake } = await limitBuy()
+    await gateway.setBrackets(entry, { stopLoss: '90' })
+    await settle()
+    fake.feed(PERP, [rawPrint(t(2), 94.5, 5)])
+    await settle()
+    const orders = ordersOf(ledger).map((order) =>
+      order.id === entry ? order : { ...order, state: 'partial' as const, filledQty: '1' },
+    )
+    const [sl] = planTradeLines(orders, null, PERP, { paperPosition: true })
+    expect(sl).toMatchObject({ bracket: { entry }, paperExit: { qty: '1' } })
+    const ports = {
+      pnlAt: (price: number, remaining?: string) => ({
+        text: String((price - 95) * Number(remaining)),
+        tone: 'down' as const,
+      }),
+      legPnlAt: () => {
+        throw new Error('不应再以入场挂单数量计算')
+      },
+    }
+    expect(legPnlAt(ports, sl, 91)?.text).toBe('-4')
+    expect(legPnlAt(ports, sl, 92)?.text).toBe('-3')
+  })
+
   it('能挂的账户：挂单药丸上下各一块能拖的 TP、SL，带入场方向、价、数量；不给 brackets 没有', async () => {
     const { ledger, entry } = await limitBuy()
     const [line] = linesOf(ordersOf(ledger))

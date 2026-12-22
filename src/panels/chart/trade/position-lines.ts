@@ -39,14 +39,23 @@ export function pnlAt(
   row: PositionRow,
   spec: InstrumentSpec | undefined,
   price: string | null,
+  remaining?: string,
 ): PnlText {
   if (price === null) return NO_PNL
   const tick = spec && dec(spec.tickSize).gt(0) ? spec.tickSize : null
+  let money = positionOpenPnl(row, spec, new Map([[row.instrument, price]]))
+  if (remaining !== undefined) {
+    const held = dec(row.qty).abs()
+    const qty = dec(remaining)
+    if (!qty.gt(0) || qty.gt(held)) return NO_PNL
+    // 估算各档相对于当前仓位的浮盈份额。先按台账逐批计价（含反向合约），再按剩余量占比分摊，最后才取整。
+    if (money) money = { ...money, amount: dec(money.amount).times(qty).div(held).toFixed() }
+  }
   return pnlText(unit, {
     qty: row.qty,
     avgPrice: row.avgPrice,
     price,
-    money: positionOpenPnl(row, spec, new Map([[row.instrument, price]])),
+    money,
     tick,
   })
 }

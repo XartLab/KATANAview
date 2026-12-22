@@ -15,6 +15,8 @@ export type GatewayAnswer = { ok: boolean }
 /** 能挂止盈止损的那份持仓（回放账户、本机模拟盘）。key 换了（换账户、换品种），草稿与撤销作废。 */
 export type ProtectionInput = {
   key: string
+  /** 模拟盘从持仓主线拉出新保护时按最新价确定止盈或止损。 */
+  paper?: boolean
   /** 持仓线的 id：草稿在时它不给 TP / SL 把手。 */
   lineId: string
   held: string
@@ -32,7 +34,7 @@ export type OrderLayerPorts = {
   /** 从持仓线上（不是把手）拖出来，松手正好在均价上：不挂单，宿主报原因。 */
   dropAtEntry: (entry: number, price: number) => void
   /** 成交在 price 上的盈亏（拖着委托、止盈止损时第二段写它）；没有持仓是 null。 */
-  pnlAt: (price: number) => PnlText | null
+  pnlAt: (price: number, remaining?: string) => PnlText | null
   /**
    * 挂单上的止盈或止损（照 TradingView 从委托药丸上拖出 TP / SL）：line 是入场单那条线（带 entry），给价是挂或改，null 是撤。
    * 腿的量跟入场单的成交走，网关的 setBrackets 管。

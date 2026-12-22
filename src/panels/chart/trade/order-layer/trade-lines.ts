@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineGhost, PriceLineInput } from '@katanaview/chart'
 import { pillLook } from './pill-state'
+import type { OrderLayerPorts } from './order-layer-contract'
 import { DRAFT_LINE, type LineTone, type TradeLineSpec } from '../trade-overlay'
 
 // 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
@@ -15,6 +16,16 @@ export type TradeLineEntry = {
   hold: boolean
 }
 export type TradeLineColors = Record<LineTone, string>
+
+/** 已成交的模拟保护腿仍可能带入场单号，优先按这条腿的未成交量算当前持仓盈亏。 */
+export function legPnlAt(
+  ports: Pick<OrderLayerPorts, 'pnlAt' | 'legPnlAt'>,
+  spec: TradeLineSpec | undefined,
+  price: number,
+) {
+  if (spec?.paperExit) return ports.pnlAt(price, spec.paperExit.qty)
+  return spec && (spec.entry || spec.bracket) ? ports.legPnlAt(spec, price) : ports.pnlAt(price)
+}
 
 /** 标签条左边的小块：只剩 ⇅（持仓线的颜色）。TP / SL 把手见 ghostsOf；草稿的 ✓ ⟲ 在草稿药丸上，见 draftPill。 */
 function chipsOf(spec: TradeLineSpec, colors: TradeLineColors): PriceLineChip[] {

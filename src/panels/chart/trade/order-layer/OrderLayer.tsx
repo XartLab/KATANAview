@@ -23,7 +23,7 @@ import {
 import type { OrderLayerProps, TicketLines } from './order-layer-contract'
 import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
 import { arrangeLines } from './line-layout'
-import { draftPill, legPreview, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { draftPill, legPnlAt, legPreview, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
 
 // 图上订单层（#253，照 TradingView 2026-12 版图上下单）：委托药丸、持仓标签条与 TP / SL 把手、拖出来的止盈止损草稿药丸。
 // 委托药丸的状态在 pill-state.ts：拖到新价松手，要确认的进待定（⟲ 放回、✓ 确认），不要确认的直接改、留几秒 ⟲ 撤销；在途半透明，没成沿弹簧滑回原价。
@@ -85,6 +85,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
         item.chips.map((chip) => `${chip.key}${chip.draggable ? '*' : ''}`).join(','),
         item.step ?? '',
         item.bracket?.armed ?? '',
+        item.paperExit?.qty ?? '',
         item.interactive,
         item.draggable,
         JSON.stringify(item.look ?? null),
@@ -192,9 +193,6 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const line = legLine(leg, entry)
     return line ? priceText(line.price) : null
   }
-  /** 一条止盈止损线成交在 price 上的盈亏：挂在入场单上的按入场价 × 数量，持仓上的按持仓。 */
-  const legPnl = (spec: TradeLineSpec | undefined, price: number) =>
-    spec && (spec.entry || spec.bracket) ? ports.legPnlAt(spec, price) : ports.pnlAt(price)
   const sendLeg = (leg: ExitLegName, price: number | null, entry?: string) => {
     const host = entryLine(entry)
     if (entry) return host ? ports.attachLeg(host, leg, price) : Promise.resolve({ ok: false })
@@ -265,7 +263,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
           entry?.line.applyOptions({ body: hint, bodyColor: null, opacity: WRONG_SIDE_OPACITY })
           return
         }
-        const shown = entry && spec.leg ? legPnl(spec, event.price) : null
+        const shown = entry && spec.leg ? legPnlAt(ports, spec, event.price) : null
         if (entry && shown && hasPnl(shown)) {
           const { up, down } = palette(chart).look
           entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
@@ -283,12 +281,13 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
       return
     }
     // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损。
-    // 从 TP / SL 把手拖出来的那一边是定的（event.handle）；从线上拖出来的按落在均价哪一边定。
-    if (!protection || spec.price <= 0) return
+    // 从把手拖出的类型是定的。模拟盘从主线拖出时以现价为界，已盈利的仓位也能把止损放在盈利一侧。
+    if (!protection || spec.price <= 0 || !spec.draggable) return dropGhost()
     const { held, last } = protection
     const handleLeg: ExitLegName | null =
       event.handle === 'tp' ? 'takeProfit' : event.handle === 'sl' ? 'stopLoss' : null
-    const legAt = (price: number) => handleLeg ?? dragOutLeg(held, spec.price, price)
+    const reference = protection.paper && last !== null && last > 0 ? last : spec.price
+    const legAt = (price: number) => handleLeg ?? dragOutLeg(held, reference, price)
     const { up, down } = palette(chart).look
     if (event.phase === 'start') {
       dropGhost()
@@ -317,7 +316,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     if (!line) return
     const leg = legAt(event.price)
     if (event.phase !== 'end' || leg === null || !legSideOk(held, leg, event.price, last)) {
-      if (event.phase === 'end' && leg === null) ports.dropAtEntry(spec.price, event.price)
+      if (event.phase === 'end' && leg === null) ports.dropAtEntry(reference, event.price)
       return retract(line, spec.price)
     }
     // 超过确认门槛：留草稿，点「确认」才挂（草稿线画在同一价上，预览线直接摘，不跳）；没设门槛直接挂
@@ -342,7 +341,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   })
 
   // 草稿药丸：名字写「止盈 / 止损」，第二段写成交在那个价上的预计盈亏；能再拖着改价
-  const draftBody = liveDraft ? legPnl(draftEntry, liveDraft.price) : null
+  const draftBody = liveDraft ? legPnlAt(ports, draftEntry, liveDraft.price) : null
   const draftText = liveDraft
     ? `${exitLegName(liveDraft.leg)} ${draftBody && hasPnl(draftBody) ? draftBody.text : ''}`.trim()
     : ''
@@ -364,7 +363,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
       line.applyOptions({ opacity: WRONG_SIDE_OPACITY, body: hint, bodyColor: null })
       return
     }
-    const shown = event.phase === 'move' ? legPnl(draftEntry, event.price) : draftBody
+    const shown = event.phase === 'move' ? legPnlAt(ports, draftEntry, event.price) : draftBody
     line.applyOptions({
       opacity: 1,
       body: shown && hasPnl(shown) ? shown.text : '',
@@ -419,7 +418,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   }, [hasDraft])
   // 改单模式（TradingView 新版：拖了挂单，下单面板跟着进 edit mode）：止盈止损写拖到的价上的盈亏（跟药丸上一样），别的写数量
   const pendingSpec = pending ? specs.find((item) => item.id === pending.line) : undefined
-  const pendingPnl = pending && pendingSpec?.leg ? legPnl(pendingSpec, pending.price) : null
+  const pendingPnl = pending && pendingSpec?.leg ? legPnlAt(ports, pendingSpec, pending.price) : null
   // 改的是挂单：改单卡上带这张单挂着的止盈止损（能在卡上改、撤）
   const pendingEntry = pendingSpec?.entry
   const legPrice = (leg: ExitLegName) => {

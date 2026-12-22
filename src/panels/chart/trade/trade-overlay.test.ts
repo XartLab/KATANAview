@@ -91,6 +91,13 @@ describe('委托线', () => {
       ['takeProfit', true, 'right'],
       ['stopLoss', true, 'right'],
     ])
+    // 当前模拟账户走 planTradeLines，台账包含已成交的入场单。价格应由持仓投影提供。
+    const current = planTradeLines(ordersOf(ledger), null, PERP, {
+      paperPosition: true,
+      project: (_, qty) => ({ text: `持仓 ${qty}`, tone: 'up' }),
+      brackets: { projectEntry: () => ({ text: '入场单', tone: 'down' }) },
+    })
+    expect(current[0]).toMatchObject({ body: '持仓 2', protection: true, paperExit: { qty: '2' } })
     await gateway.cancelAll(account, PERP)
     await settle()
     expect(await gateway.setProtection(account, PERP, { takeProfit: '120' })).toMatchObject({ ok: true })
@@ -128,6 +135,46 @@ describe('委托线', () => {
     // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
     const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
     expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
+  })
+
+  it('模拟盘同价多档按 OCO 组编号，部分成交后只显示该单的剩余量和部分盈亏，不让主线整仓改价', async () => {
+    const { ledger, gateway, fake, account, settle } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '5' })
+    fake.feed(PERP, [rawPrint(t(2), 100, 9)])
+    await settle()
+    expect(await gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '90' })).toMatchObject({
+      ok: true,
+    })
+    await settle()
+    const exits = idleOrders(ledger, PERP)
+    const tp = exits.find((order) => order.type === 'limit')!
+    const sl = exits.find((order) => order.type === 'stop')!
+    // 按网关协议补一档，刻意打乱两档顺序。第一档止盈 3 张已成交 1 张。
+    const orders: Order[] = [
+      { ...sl, id: 's2', exchangeOrderId: 'oco:t2', qty: '2', createdAt: sl.createdAt + 1 },
+      { ...tp, qty: '3', filledQty: '1', state: 'partial' },
+      { ...sl, qty: '2' },
+      { ...tp, id: 't2', qty: '2', createdAt: tp.createdAt + 1 },
+    ]
+    const options = {
+      paperPosition: true,
+      project: (price: number, qty?: string) => ({
+        text: String((price - 100) * Number(qty)),
+        tone: price > 100 ? ('up' as const) : ('down' as const),
+      }),
+    }
+    const row = { qty: '4', avgPrice: '100', pnl: null }
+    const [held, secondSl, firstTp, firstSl, secondTp] = planTradeLines(orders, row, PERP, options)
+    expect(held.draggable).toBe(false)
+    expect(held.chips.map((chip) => chip.key)).toEqual(['reverse'])
+    expect(firstTp).toMatchObject({ title: '止盈 #1 · 2', body: '20', paperExit: { qty: '2' } })
+    expect(firstSl).toMatchObject({ title: '止损 #1 · 2', body: '-20' })
+    expect(secondSl).toMatchObject({ title: '止损 #2 · 2', body: '-20' })
+    expect(secondTp).toMatchObject({ title: '止盈 #2 · 2', body: '20' })
+    expect(planTradeLines(orders, row, PERP)[1].paperExit).toBeUndefined()
+    expect(planTradeLines([orders[1]], row, PERP, options)[0].draggable).toBe(false)
   })
 
   it('止盈止损腿看的不是最新价：标题后面跟上它（止盈 · 标记价）；最新价不写', async () => {

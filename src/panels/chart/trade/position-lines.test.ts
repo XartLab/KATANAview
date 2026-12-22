@@ -6,6 +6,16 @@ import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
 
+it('一档的预计盈亏按剩余量和合约乘数计算，距离仍以均价为基准，缺规格不写钱', () => {
+  const held = row('a', '-100')
+  const small = { ...spec, contractSize: '0.01' }
+  expect(pnlAt('money', held, small, '103', '25').text).toBe('−0.75 USDT')
+  expect(pnlAt('money', held, small, '97', '25').text).toBe('+0.75 USDT')
+  expect(pnlAt('ticks', held, small, '103', '25').text).toBe('−6 跳')
+  expect(pnlAt('money', held, undefined, '103', '25').text).toBe('—')
+  expect(pnlAt('money', held, small, '103', '101').text).toBe('—')
+})
+
 // 图上画哪个账户的持仓（#349）：自动 / 指定、归档与回放账户不画；盈亏文字三种单位，手算。
 
 const BTC = 'BTCUSDT-PERP.BINANCE'

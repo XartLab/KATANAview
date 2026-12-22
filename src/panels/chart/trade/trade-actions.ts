@@ -45,7 +45,7 @@ export function placeAt(
   })
 }
 
-/** 拖线松手：持仓上的保护单走 setProtection（它会按最新价检查止盈止损在不在对的一边），别的委托改价。 */
+/** 模拟持仓可能有多对子单，改单须按原单号定位。回放的持仓保护沿用 setProtection。 */
 export function moveLine(
   execution: ExecutionClient,
   scope: TradeScope,
@@ -53,7 +53,7 @@ export function moveLine(
   price: number,
 ): Promise<ExecutionResult> {
   if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: t`仓位线不能改价` })
-  if (line.protection && !line.bracket && line.leg)
+  if (line.protection && !line.paperExit && !line.bracket && line.leg)
     return execution.setProtection(scope.accountId, scope.instrument, { [line.leg]: priceText(price) })
   return execution.amend(line.target.orderId, { [line.target.field]: priceText(price) })
 }

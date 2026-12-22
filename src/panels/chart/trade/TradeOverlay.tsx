@@ -27,6 +27,7 @@ import { TicketDraftLines } from './TicketDraftLines'
 import type { OrderLayerHandle, OrderLayerPorts, ProtectionInput } from './order-layer/order-layer-contract'
 import {
   ALL_ACCOUNTS,
+  canPullPaper,
   idleOrders,
   idleTradePlan,
   parseTradeLine,
@@ -64,10 +65,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const simulation = scope ? null : draftAccount
   const tradesAccount = typeof settings.tradesAccount === 'string' ? settings.tradesAccount : ALL_ACCOUNTS
   const orderAccount = scope?.accountId ?? (tradesAccount === ALL_ACCOUNTS ? simulation : tradesAccount)
+  const paperScope =
+    scope !== null && accounts.some((account) => account.id === scope.accountId && account.source === 'paper')
 
   // 平时画只读的持仓（实时价）；回放中只画回放账户的（回放时刻的价）
   const readOnly = scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount, simulation)
-  const instruments = useMemo(() => (readOnly.length > 0 ? [symbol] : []), [readOnly.length, symbol])
+  const instruments = useMemo(
+    () => (readOnly.length > 0 || paperScope ? [symbol] : []),
+    [readOnly.length, paperScope, symbol],
+  )
   const livePrices = usePrices(instruments)
 
   // 能下单的交易所账户（#1700）：它们的挂单线能拖、能 ✕，持仓线能点 ✕ 平仓、⇅ 反手
@@ -117,7 +123,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         paperProtection: paperRow
           ? {
               accountId: paperRow.accountId,
-              project: (price) => pnlAt(bracketUnit, paperRow, instrumentSpec, String(price)),
+              project: (price, remaining) => pnlAt(bracketUnit, paperRow, instrumentSpec, String(price), remaining),
             }
           : undefined,
         brackets: { accounts: bracketAccounts, projectEntry },
@@ -150,9 +156,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         symbol,
         {
           ...options,
-          badge: accounts.find((item) => item.id === scope.accountId)?.source === 'paper' ? t`模拟` : undefined,
+          badge: paperScope ? t`模拟` : undefined,
+          paperPosition: paperScope,
           // 止盈止损线上写成交在那个价上的盈亏
-          project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
+          project: heldRow
+            ? (price, remaining) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price), remaining)
+            : undefined,
           ...(bracketAccounts.has(scope.accountId) ? { brackets: { projectEntry } } : {}),
         },
       )
@@ -161,7 +170,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
             id: canEditPosition(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
             editable: canEditPosition(row.accountId),
-            dragOut: row === paperRow,
+            dragOut: row === paperRow && canPullPaper(idle?.lines ?? [], row.qty),
             hasTakeProfit:
               idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
             hasStopLoss:
@@ -253,7 +262,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       if (protectScope && protectRow?.qty)
         void noteResult(chartId, dropProtection(host.execution, protectScope, protectRow.qty, entry, price))
     },
-    pnlAt: (price) => (pnlRow ? pnlAt(bracketUnit, pnlRow, instrumentSpec, String(price)) : null),
+    pnlAt: (price, remaining) => (pnlRow ? pnlAt(bracketUnit, pnlRow, instrumentSpec, String(price), remaining) : null),
     attachLeg: (line, leg, price) =>
       line.entry
         ? noted(attachLeg(host.execution, line.entry.orderId, leg, price, host.store.get().prefs.nativeBracketAttach))
@@ -280,12 +289,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, who, 'close')
     },
   }
-  const latest = trading.last ?? (paperRow ? livePrices.get(symbol) : null)
+  const paper = paperScope || !!paperRow
+  const latest = paper ? (livePrices.get(symbol) ?? (paperScope ? trading.last : null)) : trading.last
   const last = latest == null ? null : Number(latest)
   const protection: ProtectionInput | null =
     protectScope && protectRow?.qty !== undefined
       ? {
-          key: `${protectScope.accountId}|${symbol}`,
+          key: `${protectScope.accountId}|${symbol}|${paper && !canPullPaper(specs, protectRow.qty) ? 'levels' : 'single'}`,
+          paper,
           lineId: POSITION_LINE,
           held: protectRow.qty,
           last,
