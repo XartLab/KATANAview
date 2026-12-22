@@ -69,7 +69,8 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">{t`主题`}</span>
             <span className="kc-appearance-hint">
               {t({
-                message: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑。',
+                message:
+                  'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Paper 是纸面暖白的浅色，版式跟 Graphite 一样；Console 是原来的暖黑。',
                 context: 'tooltip',
               })}
             </span>

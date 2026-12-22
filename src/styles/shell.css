@@ -7,7 +7,7 @@
   flex: 0 0 var(--rail-compact-h);
   min-width: 0;
   padding: 0 var(--inset-x);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
    F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
@@ -93,7 +93,7 @@
   flex-direction: column;
   flex: 0 0 200px;
   padding: 6px 0 12px;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
   overflow-y: auto;
 }
 .kc-settings-nav button {
@@ -125,10 +125,10 @@
   white-space: nowrap;
 }
 .kc-settings-nav button:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-settings-nav button[aria-current='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -337,7 +337,7 @@
 }
 .kc-menu-trigger:hover,
 .kc-menu-trigger[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-menu-trigger:active {
   transform: scale(0.92);
@@ -392,11 +392,12 @@
 }
 .kc-tab-shell:hover {
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
 }
 .kc-tab-shell.active {
   color: var(--ink-100);
   background: var(--bg-300);
+  /* 顶部内高光是「受光的上沿」，各主题都是白色（Paper 的 --plate 也是白高光）；浅底上它几乎看不见，不会变成一道暗线。 */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .kc-tab-shell[draggable='true'] {
@@ -450,7 +451,7 @@
 }
 .kc-tab-close:hover:not(:disabled) {
   color: var(--ink-100);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-tab-rename {
   display: flex;
@@ -463,9 +464,9 @@
   min-width: 0;
   height: 24px;
   padding: 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   font: var(--text-data) var(--font-sans);
   line-height: 1;
 }
@@ -486,7 +487,7 @@
 }
 .kc-tab-add:hover,
 .kc-tab-add[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 /* 「.」快捷菜单的定位锚（#726）：零宽，紧贴在「+」前面，只给弹层找位置，不聚焦、不读屏。 */
@@ -515,7 +516,7 @@
   padding: 2px 4px;
 }
 .kc-layout-row + .kc-layout-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-layout-count {
   flex: 0 0 18px;
@@ -534,7 +535,7 @@
   outline: none;
 }
 .kc-layout-item[data-highlighted] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 .kc-layout-icon rect {
@@ -561,9 +562,7 @@
   border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   outline: 0;
@@ -603,7 +602,7 @@
   min-width: 0;
   padding-left: 8px;
   margin-left: 4px;
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid var(--alpha-white-5);
   overflow-x: auto;
 }
 /* 顶栏上的本机服务状态（决策记录 0020）：状态灯加一句话，平时是灰字，不抢眼；点一下打开连接窗。 */
@@ -634,7 +633,7 @@
   margin-left: 4px;
 }
 .kc-service-status:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-service-status:focus-visible {
@@ -666,7 +665,7 @@
 }
 .kc-trade-lock:hover,
 .kc-pending-queue:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-trade-lock.is-locked {
@@ -761,7 +760,7 @@
   padding: 6px 8px;
   overflow: auto;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-mono);
   line-height: 1.45;
@@ -792,7 +791,7 @@
     color 0.12s;
 }
 .kc-sound-toggle:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-sound-toggle.is-off {
@@ -821,7 +820,7 @@
     color 0.12s;
 }
 .kc-pinned-tool:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 
@@ -1062,7 +1061,7 @@ html.is-pane-dragging * {
   gap: 4px;
   min-width: 0;
   padding: 0 var(--inset-x);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   cursor: default;
 }
@@ -1216,9 +1215,9 @@ html.is-pane-dragging * {
   gap: 2px;
   margin: 8px 12px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--alpha-white-5);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
+  background: rgb(from var(--alpha-white-9) r g b / 0.02);
   min-height: 200px;
   overflow: auto;
 }
@@ -1267,10 +1266,10 @@ html.is-pane-dragging * {
   letter-spacing: var(--text-micro-tracking);
 }
 .kc-manager-row:not(.is-head):hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-manager-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 
@@ -1291,7 +1290,7 @@ html.is-pane-dragging * {
   display: flex;
   gap: 2px;
   margin: 8px 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
 }
 .kc-mine-tab {
   height: 30px;
@@ -1321,9 +1320,9 @@ html.is-pane-dragging * {
   gap: 2px;
   margin: 8px 12px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--alpha-white-5);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
+  background: rgb(from var(--alpha-white-9) r g b / 0.02);
 }
 .kc-mine-row {
   display: grid;
@@ -1345,10 +1344,10 @@ html.is-pane-dragging * {
 }
 .kc-mine-row:not(.is-head):hover,
 .kc-mine-row:not(.is-head):focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-mine-row.is-current {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-mine-name {
   display: flex;
@@ -1766,7 +1765,7 @@ html.is-pane-dragging * {
   cursor: pointer;
 }
 .kc-qs-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-qs-row > svg.lucide {
   width: 16px;
@@ -1815,7 +1814,7 @@ html.is-pane-dragging * {
   justify-items: center;
   align-items: start;
   padding-top: 18vh;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
   overflow: hidden;
 }
@@ -1888,7 +1887,7 @@ html.is-pane-dragging * {
 .kc-gate-command {
   align-self: flex-start;
   padding: var(--space-1) var(--space-2);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-100);
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
@@ -1980,7 +1979,7 @@ html.is-pane-dragging * {
   padding: 8px 12px;
   border: 1px solid var(--line-100);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
 }
@@ -2050,15 +2049,15 @@ html.is-pane-dragging * {
 .kc-tr-text {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   resize: vertical;
 }
 .kc-tr-text.err {
-  border-color: rgba(255, 90, 90, 0.55);
+  border-color: color-mix(in srgb, var(--signal-red) 55%, transparent);
 }
 .kc-tr-issue {
   min-height: 17px;

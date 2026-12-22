@@ -948,18 +948,22 @@ label.kc-run-field {
 .kc-chan-mark[data-preset='feishu'],
 .kc-chan-mark[data-preset='wecom'],
 .kc-chan-mark[data-preset='slack'] {
+  /* 品牌标志的官方底色，不随主题换（Paper 下补的细边在 graphite.css）。 */
   background: #fff;
 }
 .kc-chan-mark[data-preset='dingtalk'] {
   background: #3296fa;
+  /* 品牌色上的白字，不随主题换。 */
   color: #fff;
 }
 .kc-chan-mark[data-preset='discord'] {
   background: #5865f2;
+  /* 品牌色上的白字，不随主题换。 */
   color: #fff;
 }
 .kc-chan-mark[data-preset='telegram'] {
   background: #26a5e4;
+  /* 品牌色上的白字，不随主题换。 */
   color: #fff;
 }
 .kc-chan-list {

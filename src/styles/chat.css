@@ -32,7 +32,7 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   line-height: 1.55;
@@ -124,7 +124,7 @@
   transform: rotate(45deg);
 }
 .kc-chat-step > summary:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
 }
 .kc-chat-step > summary:focus-visible {
@@ -220,7 +220,7 @@
   padding: 8px 12px;
   overflow: auto;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--bg-000) 25%, transparent);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-mono);
   line-height: 1.5;
@@ -284,7 +284,7 @@
 .k-md code {
   padding: 2px 4px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   font: var(--text-data) var(--font-mono);
   font-weight: 400;
 }
@@ -292,7 +292,7 @@
   padding: 8px 12px;
   overflow-x: auto;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--bg-000) 25%, transparent);
 }
 .k-md pre code {
   padding: 0;
@@ -352,10 +352,10 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--alpha-white-9);
   border-radius: 12px;
   background: var(--bg-300);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-overlay-sm);
   animation: kc-chat-rise var(--dur-gentle) var(--ease-gentle);
 }
 .kc-chat-request.is-permission {
@@ -440,8 +440,8 @@
 }
 /* 选中态（键盘选了、还没按回车）：键位标实心 signal-orange，行底提亮、边加深；点一下就直接回答，所以选中只在键盘上出现。 */
 .k-btn.kc-chat-request-choice[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--alpha-white-7);
+  border-color: rgb(from var(--alpha-white-9) r g b / 0.28);
   color: var(--ink-100);
 }
 .k-btn.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
@@ -451,7 +451,7 @@
 }
 .k-btn.pri .kc-chat-request-key {
   border-color: transparent;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
 }
 .kc-chat-request-foot {
@@ -476,13 +476,13 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 8px 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--alpha-white-9);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
   transition: border-color 0.14s;
 }
 .kc-chat-composer:focus-within {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--alpha-white-12);
 }
 .kc-chat-input {
   field-sizing: content;
@@ -535,7 +535,7 @@
   height: 15px;
 }
 .kc-chat-send:hover:not(:disabled) {
-  background: #fff;
+  background: var(--ink-200);
 }
 .kc-chat-send:disabled {
   opacity: 0.3;
@@ -547,7 +547,7 @@
 }
 .kc-chat-send.is-stop {
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
   color: var(--ink-100);
 }
 .kc-chat-send.is-stop svg {
@@ -594,7 +594,7 @@
   gap: 6px;
   margin: 4px 0;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--alpha-white-9);
   border-radius: 12px;
   background: var(--bg-300);
 }
@@ -623,7 +623,7 @@
 .kc-chat-tool-params code {
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
 }

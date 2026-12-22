@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
-import { applyAppearance } from './appearance'
+import { DEFAULT_APPEARANCE, DEFAULT_THEME, THEMES, applyAppearance, decodeAppearance } from './appearance'
 
 const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
@@ -158,6 +158,56 @@ describe('涨跌色不写死绿红', () => {
       for (const [, selector, body] of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const direction = /\.is-(up|down|buy|sell)\b|k-flash-(up|down)|^\s*(0%|100%)/.test(selector!)
         if (direction && /var\(--signal-(green|red)\)/.test(body!)) offenders.push(`${file}: ${selector!.trim()}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('浅色主题 Paper（#2734）', () => {
+  it('设置里能选 Paper，存档里的 paper 读回来还是 paper', () => {
+    expect(THEMES.map(([id]) => id)).toContain('paper')
+    const saved = JSON.parse(JSON.stringify({ ...DEFAULT_APPEARANCE, theme: 'paper' })) as unknown
+    expect(decodeAppearance(saved).theme).toBe('paper')
+    // KatanaUI 里还有、应用没开放的主题读回来回默认，不会套上没走查过的配色。
+    expect(decodeAppearance({ theme: 'midnight' }).theme).toBe(DEFAULT_THEME)
+  })
+
+  it('tokens.css 有 Paper 的主题块与红涨绿跌块', () => {
+    expect(tokensCss).toContain(":root[data-theme='paper'] {")
+    expect(tokensCss).toContain(":root[data-theme='paper'][data-updown='cn'] {")
+  })
+
+  // bg-000 是地面（面板之间的缝），不放正文；ink-300 在它上面只有 4.07:1，列进了 PR 的「应改 KatanaUI tokens」。
+  it('正文三档文字在 Paper 放文字的各层底色（bg-100 到 bg-400）上对比度 ≥ 4.5:1', () => {
+    for (const ink of ['ink-100', 'ink-200', 'ink-300']) {
+      for (const layer of ['bg-200', 'bg-300', 'bg-400']) {
+        expect(contrast(value(ink, 'paper'), value(layer, 'paper')), `${ink} on ${layer}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+describe('样式不写死黑白（#2734）', () => {
+  const files = [...readdirSync('src/styles'), ...readdirSync('src/ui')]
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => (readdirSync('src/ui').includes(name) ? `src/ui/${name}` : `src/styles/${name}`))
+
+  it('白色 / 黑色透明度、#000、#fff 改读 token；按定义就是黑白的（遮罩、取色器、白高光）上一行注释写明「不随主题换」或「白高光」', () => {
+    const offenders: string[] = []
+    for (const file of files) {
+      const lines = readFileSync(file, 'utf8').split('\n')
+      for (const [index, line] of lines.entries()) {
+        if (/^\s*(\/\*|\*)/.test(line)) continue
+        if (
+          !/rgba?\(\s*(255,\s*255,\s*255|0,\s*0,\s*0)\b|rgb\(\s*(255 255 255|0 0 0)\b|#000\b|#fff\b|#000000\b|#ffffff\b/i.test(
+            line,
+          )
+        )
+          continue
+        const above = lines.slice(Math.max(0, index - 3), index).join('\n')
+        if (/不随主题换|白高光/.test(above)) continue
+        offenders.push(`${file}:${index + 1}: ${line.trim()}`)
       }
     }
     expect(offenders).toEqual([])

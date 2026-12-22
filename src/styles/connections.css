@@ -73,9 +73,9 @@
 .kc-conn-form,
 .kc-agent-row,
 .kc-chat-agent {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: var(--radius-overlay);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
 }
 .kc-conn-card {
   display: flex;
@@ -85,7 +85,7 @@
   transition: border-color 0.14s;
 }
 .kc-conn-card.is-on {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgb(from var(--alpha-white-9) r g b / 0.16);
 }
 .kc-conn-card-main {
   display: flex;
@@ -153,7 +153,7 @@
   gap: var(--space-2);
   margin: 0;
   padding-top: var(--space-3);
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
 }
 .kc-conn-facts > div {
   display: grid;
@@ -226,7 +226,7 @@
   padding: var(--space-3);
 }
 .kc-conn-row.is-on {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgb(from var(--alpha-white-9) r g b / 0.16);
 }
 .kc-conn-row-main {
   display: flex;
@@ -386,16 +386,16 @@
   align-items: flex-start;
   gap: var(--space-1);
   padding: var(--space-3);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: var(--radius-overlay);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
 .kc-conn-pick-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgb(from var(--alpha-white-9) r g b / 0.16);
+  background: var(--alpha-white-5);
 }
 .kc-conn-pick-card b {
   color: var(--ink-100);
@@ -483,9 +483,9 @@
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: var(--radius-overlay);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-invite-text {
   flex: 1;
@@ -579,7 +579,7 @@
   flex: none;
   padding: var(--space-hair) var(--space-2);
   border-radius: var(--radius-inner);
-  background: rgba(255, 192, 58, 0.14);
+  background: color-mix(in srgb, var(--signal-amber) 14%, transparent);
   color: var(--signal-amber);
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
@@ -600,7 +600,7 @@
   gap: var(--space-2);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-radius: var(--radius-inner);
-  background: rgba(255, 192, 58, 0.08);
+  background: color-mix(in srgb, var(--signal-amber) 8%, transparent);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -610,7 +610,7 @@
   flex-direction: column;
   gap: var(--space-hair);
   padding: var(--space-1) var(--space-3) var(--space-3);
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
 }
 .kc-agent-line {
   display: flex;
@@ -730,7 +730,7 @@
 
 /* ── 顶栏的本机服务弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
 .kc-service-status[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .k-pop.kc-service-pop {
@@ -773,7 +773,7 @@
 }
 .kc-service-pop-conn:hover,
 .kc-service-pop-conn:focus-visible {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-service-pop-conn-name {
   overflow: hidden;
@@ -824,17 +824,17 @@
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-inner);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
   line-height: 18px;
 }
 .kc-service-pop-advice[data-tone='warn'] {
-  background: rgba(255, 192, 58, 0.1);
+  background: color-mix(in srgb, var(--signal-amber) 10%, transparent);
 }
 .kc-service-pop-advice[data-tone='danger'] {
-  background: rgba(255, 90, 90, 0.12);
+  background: color-mix(in srgb, var(--signal-red) 12%, transparent);
 }
 .kc-service-pop-foot {
   display: flex;
@@ -855,7 +855,7 @@
     align-items: center;
     padding: var(--space-1) var(--space-2);
     border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid var(--alpha-white-5);
     overflow: auto hidden;
   }
   .kc-conn .kc-settings-owner {

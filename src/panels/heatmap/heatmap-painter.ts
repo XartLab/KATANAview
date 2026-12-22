@@ -8,7 +8,7 @@ import { Cutoffs, FrameClock, GroundCache, HeatmapReporter, VOLUME_BIN_PX, begin
 import { gridRects, stepPaths, stepRects, type LevelStep } from './heatmap-lines'
 import { bubbleScale } from './heatmap-camera'
 import { HeatNavigator } from './heatmap-navigation'
-import { HEATMAP_LIVE, HEATMAP_SUMMARY_MS, type HeatmapSummary, type HeatmapView } from './heatmap-view'
+import { HEATMAP_LIVE, HEATMAP_SUMMARY_MS, heatBackground, type HeatmapSummary, type HeatmapView } from './heatmap-view'
 import { followPrice, visibleWindow } from './heatmap-viewport'
 import { paletteById } from './palettes'
 import { createVolumeFieldPainter, type FieldModuleLoader } from './volume-field-painter'
@@ -300,12 +300,12 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
               ...stepRects(steps, [view.colors.ask, view.colors.bid], window, plot, size.ratio, xOf),
             ],
         bubbles,
-        background: view.colors.background,
+        background: heatBackground(view.colors, paletteById(palette).stops),
         buy: view.colors.buy,
         sell: view.colors.sell,
         camera: view3d,
         paths: deep ? stepPaths(steps, [view.colors.ask, view.colors.bid], window) : [],
-        now: deep && status.ready ? { time, color: view.colors.now } : null,
+        now: deep && status.ready ? { time, color: view.colors.plot.now } : null,
         clock: time,
       })
       // 当前盘口的墙还在升降（3D），下一帧接着画。

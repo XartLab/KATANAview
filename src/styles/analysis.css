@@ -228,7 +228,7 @@
 .kc-an-table tr.kc-an-table-group th {
   height: 24px;
   border-bottom: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
 }
 .kc-an-table tr.is-empty td {
@@ -247,7 +247,7 @@
   cursor: pointer;
 }
 .kc-an-table tr.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-table tr.is-link:focus-visible {
   outline: 1px solid var(--line-200);
@@ -264,7 +264,7 @@
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
   line-height: 14px;
@@ -351,7 +351,7 @@
   height: 4px;
   margin-right: 8px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   vertical-align: middle;
   overflow: hidden;
 }
@@ -389,7 +389,7 @@
   height: 28px;
   padding: 0;
   border-bottom: 1px solid var(--line-100);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
   text-align: left;
 }
 .kc-an-group button {
@@ -408,7 +408,7 @@
   cursor: pointer;
 }
 .kc-an-group button:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-group button:focus-visible {
   outline: 1px solid var(--focus-ring);
@@ -473,7 +473,7 @@
   padding: 0 8px;
   height: 24px;
   line-height: 24px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
@@ -516,7 +516,7 @@
   cursor: pointer;
 }
 .kc-an-barlist-row.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-barlist-row.is-link:focus-visible {
   outline: 1px solid var(--line-200);
@@ -664,7 +664,7 @@
   cursor: pointer;
 }
 .kc-an-feed > li.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-feed > li.is-opened {
   box-shadow: inset 2px 0 0 var(--k-content-primary-foreground);
@@ -1130,7 +1130,7 @@
   cursor: pointer;
 }
 .kc-tool-channel-clear:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
 }
 
@@ -1147,9 +1147,7 @@
   border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   pointer-events: none;

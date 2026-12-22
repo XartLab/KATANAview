@@ -21,7 +21,7 @@ export function readStatsPalette(element: Element): StatsChartPalette {
     down: css('--pnl-down'),
     neutral: css('--ink-100'),
     guide: css('--ink-400'),
-    background: css('--bg-100'),
+    background: css('--kc-surface'),
   }
 }
 

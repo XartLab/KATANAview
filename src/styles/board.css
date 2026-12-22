@@ -18,7 +18,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 面板矮了、或窄了合并与堆叠后排得比面板长（board-fit.ts）：看板里上下滚动，格子不压扁、不截掉。
    滚动条的位置一直留着（stable）：出不出滚动条都不改网格的宽，免得宽度在分档的边上来回跳。 */
@@ -35,7 +35,7 @@
   background:
     radial-gradient(circle, var(--ink-300) 1px, transparent 1.5px) calc(var(--board-col) / -2)
       calc(var(--board-row) / -2) / var(--board-col) var(--board-row),
-    var(--bg-100);
+    var(--kc-surface);
 }
 /* 网格里的一格（react-grid-layout 给它定位置与大小），里面的 .kc-board-tile 铺满它。 */
 .kc-board-cell {
@@ -64,10 +64,10 @@
   transform: none !important;
 }
 .kc-board-tile.is-max {
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow:
     0 0 0 1px var(--line-200),
-    0 24px 64px rgba(0, 0, 0, 0.6);
+    0 24px 64px color-mix(in srgb, var(--bg-000) 60%, transparent);
 }
 .kc-board.is-edit .kc-board-tile {
   box-shadow:
@@ -93,7 +93,7 @@
   background: var(--bg-200);
   box-shadow:
     0 0 0 1px var(--signal-orange),
-    0 16px 40px rgba(0, 0, 0, 0.5);
+    0 16px 40px color-mix(in srgb, var(--bg-000) 50%, transparent);
 }
 .kc-board:not(.is-edit) .react-resizable-handle {
   display: none;
@@ -310,10 +310,10 @@
   display: flex;
   flex-direction: column;
   width: min(320px, 100%);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow:
     -1px 0 0 var(--line-200),
-    -24px 0 48px rgba(0, 0, 0, 0.5);
+    -24px 0 48px color-mix(in srgb, var(--bg-000) 50%, transparent);
 }
 .kc-board-library-head {
   display: flex;
@@ -659,7 +659,7 @@
   padding: 8px 12px;
   overflow: auto;
   text-align: center;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow: inset 2px 0 0 var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
@@ -733,7 +733,7 @@
   gap: 8px;
   height: 28px;
   padding: 0 8px 0 12px;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow:
     inset 2px 0 0 var(--signal-amber),
     inset 0 -1px 0 var(--line-200);
@@ -773,7 +773,7 @@
   height: 26px;
   padding: 0 12px;
   overflow: hidden;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow: inset 0 1px 0 var(--line-100);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);

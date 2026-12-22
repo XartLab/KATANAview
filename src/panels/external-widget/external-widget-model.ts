@@ -147,7 +147,7 @@ export function widgetLocale(locale: string): 'zh_CN' | 'en' {
 }
 
 /** 每个主题对应小组件的哪种配色。现在两个主题都是暗色；加主题时这里要补一项（类型会提醒），不认识的按默认主题。 */
-const WIDGET_THEMES: Record<Theme, 'dark' | 'light'> = { console: 'dark', graphite: 'dark' }
+const WIDGET_THEMES: Record<Theme, 'dark' | 'light'> = { console: 'dark', graphite: 'dark', paper: 'light' }
 /** 小组件的配色跟当前主题（#1298）。 */
 export const widgetTheme = (theme: string | undefined): 'dark' | 'light' =>
   WIDGET_THEMES[isTheme(theme) ? theme : DEFAULT_THEME]

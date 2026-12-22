@@ -3186,8 +3186,8 @@ msgstr "Graphite is a cool neutral dark theme, with frosted glass on menus, dial
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
-msgid "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑。"
-msgstr "Graphite is a cool neutral dark theme, with frosted glass on menus, dialogs and the top bar; Console is the original warm dark."
+msgid "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Paper 是纸面暖白的浅色，版式跟 Graphite 一样；Console 是原来的暖黑。"
+msgstr "Graphite is a cool neutral dark theme, with frosted glass on menus, dialogs and the top bar; Paper is a warm paper-white light theme with the same layout as Graphite; Console is the original warm dark."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

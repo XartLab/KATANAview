@@ -16,7 +16,7 @@ import {
 } from './heatmap-frame'
 import { gridRects, stepPaths, stepRects } from './heatmap-lines'
 import { HeatNavigator } from './heatmap-navigation'
-import { HEATMAP_LIVE, type HeatmapView } from './heatmap-view'
+import { HEATMAP_LIVE, heatBackground, type HeatmapView } from './heatmap-view'
 import { MAX_PX_PER_LEVEL, MIN_PX_PER_LEVEL, clamp, followPrice, visibleWindow } from './heatmap-viewport'
 import { paletteById } from './palettes'
 import {
@@ -373,7 +373,7 @@ export function createVolumeFieldPainter(
               ...stepRects(steps, lines, window, plot, size.ratio, xOf),
             ],
         bubbles: [],
-        background: view.colors.background,
+        background: heatBackground(view.colors, paletteById(palette).stops),
         buy: view.colors.buy,
         sell: view.colors.sell,
         camera: view3d,
