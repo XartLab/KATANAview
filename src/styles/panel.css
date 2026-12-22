@@ -6093,7 +6093,7 @@ button.kc-object-name:hover {
 .kc-news-meta {
   display: flex;
   gap: var(--space-2);
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }
 .kc-news-source {
@@ -6128,7 +6128,7 @@ button.kc-object-name:hover {
 .kc-news-note {
   margin: 0;
   padding: var(--space-2);
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 /* 新闻面板（#2189）：列表占满面板，上面按需放两行说明（没配标注模型、中间有一段没取全）。 */
@@ -6168,7 +6168,7 @@ button.kc-object-name:hover {
   font-variant-numeric: tabular-nums;
 }
 .kc-news-stats span {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-news-group {
   display: flex;
@@ -6181,7 +6181,7 @@ button.kc-object-name:hover {
   font-weight: 500;
 }
 .kc-news-group-count {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }
 
@@ -6197,7 +6197,7 @@ button.kc-object-name:hover {
 }
 .kc-news-note-inline {
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-news-summary-body {
   display: flex;
@@ -6234,7 +6234,7 @@ button.kc-object-name:hover {
   background: var(--alpha-white-10);
 }
 .kc-news-hidden {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-news-hidden ul {
   margin: 0;

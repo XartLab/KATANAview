@@ -195,7 +195,7 @@
 }
 .kc-sb-code {
   margin-left: var(--space-1);
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
 }
 /* 封单那一列吃掉剩下的宽；横条最长 240px：宽格里一条拉满整屏的条读不出比例，推导。 */
