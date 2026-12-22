@@ -639,7 +639,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
             undefined,
             EVENTS('today'),
           ),
-          tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
+          tile('pre-auction', [20, 13, 10, 11], ['cn-auction', 'cn-auction-score']),
           tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
         ],
       },

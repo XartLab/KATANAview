@@ -69,6 +69,12 @@ import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
 import { isSimCnEvents, querySimCnEvents, simCnEventsSpecs } from './sim-ashare-events.ts'
+import {
+  isSimCnAuctionBase,
+  querySimCnAuctionBase,
+  querySimCnAuctionScored,
+  simCnAuctionBaseSpecs,
+} from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -135,6 +141,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
       ...simCnEventsSpecs(),
+      ...simCnAuctionBaseSpecs(),
     ],
   }
 }
@@ -264,6 +271,9 @@ export function simAdapter({
         if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
         // A 股事件日历（sim-ashare-events.ts）：确定性的事件，归一在 Rust。
         if (isSimCnEvents(dataset)) return querySimCnEvents(clock, dataset, params)
+        // 竞价基准与竞价榜（#2762，cn-auction-base.ts）：竞价榜在 cn-premarket.ts 那张后面拼上竞价评分要的一批票，基准跟它对得上。
+        if (isSimCnAuctionBase(dataset)) return querySimCnAuctionBase(clock, params)
+        if (dataset === 'cn.auction') return querySimCnAuctionScored(clock, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params, source)
           : isSimCnChanges(dataset)

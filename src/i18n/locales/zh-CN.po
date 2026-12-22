@@ -230,6 +230,19 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
+#. placeholder {0}: pct(row.changePercent)
+#. placeholder {1}: pct(row.limitPercent, false)
+#. placeholder {2}: fixed(part.raw ?? 0)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} ÷ 涨跌幅 {1} = {2}"
+msgstr "{0} ÷ 涨跌幅 {1} = {2}"
+
+#. placeholder {0}: cnAmountText(row.amount)
+#. placeholder {1}: fixed(part.raw, 1)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} × 240 ÷ 5 日均额 = {1} 倍"
+msgstr "{0} × 240 ÷ 5 日均额 = {1} 倍"
+
 #. placeholder {0}: day.date
 #. placeholder {1}: kindNames[kind]
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -393,6 +406,11 @@ msgstr "{0} 测试通过：取到 {1} 行。"
 msgid "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
 msgstr "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
 
+#. placeholder {0}: row.name
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} 的分项构成"
+msgstr "{0} 的分项构成"
+
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} 测试通过：进程在跑。"
@@ -472,6 +490,13 @@ msgstr "{0} 里没有 {key} 这一行"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "{0} 项"
 msgstr "{0} 项"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.score === null ? '—' : row.score.toFixed(2)
+#. placeholder {2}: tierName[row.tier]
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "{0}，{1} 分，{2}"
+msgstr "{0}，{1} 分，{2}"
 
 #. placeholder {0}: today.included
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -608,6 +633,11 @@ msgstr "{0}构建"
 #: src/shell/App.tsx
 msgid "{0}标签菜单"
 msgstr "{0}标签菜单"
+
+#. placeholder {0}: factorName[factor]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "{0}的权重"
+msgstr "{0}的权重"
 
 #. placeholder {0}: page.title
 #: src/shell/menus/quick-search-model.ts
@@ -2230,6 +2260,12 @@ msgstr "{year} 年报"
 msgid "{zone}（{0}）"
 msgstr "{zone}（{0}）"
 
+#. placeholder {0}: flagName[flag]
+#. placeholder {1}: fieldName[condition.field]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "「{0}」的{1}门槛"
+msgstr "「{0}」的{1}门槛"
+
 #. placeholder {0}: issued.name
 #: src/shell/settings/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
@@ -2329,6 +2365,13 @@ msgstr "≥ 85%"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "0 个合约"
 msgstr "0 个合约"
+
+#. placeholder {0}: cnAmountText(row.lateAmount)
+#. placeholder {1}: cnAmountText(row.amount)
+#. placeholder {2}: pct(part.raw, false)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "09:20 后 {0} ÷ {1} = {2}"
+msgstr "09:20 后 {0} ÷ {1} = {2}"
 
 #: src/analysis/premarket-tools.ts
 msgid "09:20 后新增"
@@ -3575,6 +3618,11 @@ msgstr "KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-score.reference"
+msgstr "KATANA 内置分析工具 · 竞价按可改的规则打分、分四档，追高风险与放量高开徽记（规则评分 · 未历史校准；功能参照复盘吧竞价牛与 TSP 追高风险，口径我们自定）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-abnormal-edge.reference"
 msgstr "KATANA 内置分析工具 · 离交易所异常波动阈值近的票（照 tick-stock-panel 的 abnormal_moves）"
 
@@ -4359,6 +4407,10 @@ msgstr "tripReviews 里的复盘 {id} 指着不存在的剧本"
 msgid "ledger.backup.reviewNoTag"
 msgstr "tripReviews 里的复盘 {id} 指着不存在的标签"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "TSP 竞价扫描的量比阈值是 10"
+msgstr "TSP 竞价扫描的量比阈值是 10"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badType"
@@ -4506,6 +4558,14 @@ msgstr "一线红+"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "一线红及以上"
 msgstr "一线红及以上"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "一般关注"
+msgstr "一般关注"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "一般关注 ≥"
+msgstr "一般关注 ≥"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "一进二"
@@ -4861,6 +4921,10 @@ msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有�
 msgid "下边"
 msgstr "下边"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "不中"
+msgstr "不中"
+
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "不再询问"
@@ -5096,6 +5160,10 @@ msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VER
 #: src/connections/sources/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "不认识这个品种：{ref}（要写成「代码.场所」）"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "不设涨跌幅（新股上市初期），高开占不了档位"
+msgstr "不设涨跌幅（新股上市初期），高开占不了档位"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "不载入"
@@ -6809,6 +6877,11 @@ msgstr "再导一个"
 msgid "panel.rebalanceDesk.title"
 msgstr "再平衡台"
 
+#. placeholder {0}: Math.min(view === 'tiers' ? GROUP_PAGE : PAGE, group.rows.length - limitOf(group.tier ?? 'all'))
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "再显示 {0} 只"
+msgstr "再显示 {0} 只"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "再来新的，最旧的一条先收起；触发记录照旧留着"
 msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
@@ -6816,6 +6889,10 @@ msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "最低分"
+msgstr "最低分"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "最后一次取到盘口的时刻（北京时间）"
@@ -7134,6 +7211,11 @@ msgstr "分布"
 msgid "分布柱"
 msgstr "分布柱"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "分数"
+msgstr "分数"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.title"
@@ -7224,6 +7306,10 @@ msgstr "分钟"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.minute"
 msgstr "分钟K"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "分项构成"
+msgstr "分项构成"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -7439,6 +7525,11 @@ msgstr "删掉 {0}"
 msgid "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
 msgstr "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
 
+#. placeholder {0}: item.name
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "删掉「{0}」"
+msgstr "删掉「{0}」"
+
 #: src/shell/agents/AgentRow.tsx
 msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
@@ -7517,6 +7608,10 @@ msgstr "删除这种语言"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "判不了昨日是否涨停"
+msgstr "判不了昨日是否涨停"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "判不了"
 msgstr "判不了"
@@ -7582,6 +7677,10 @@ msgstr "前 3 日"
 #: src/analysis/ashare-tools.ts
 msgid "前 4 日"
 msgstr "前 4 日"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "前 5 个交易日凑不齐成交额（新股、停过牌或存档缺日）"
+msgstr "前 5 个交易日凑不齐成交额（新股、停过牌或存档缺日）"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "前一个交易日在池"
@@ -8262,6 +8361,10 @@ msgstr "叠加指数"
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权（#2762）"
+msgstr "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权（#2762）"
+
 #: src/shell/settings/backup-texts.ts
 msgid "口令不对"
 msgstr "口令不对"
@@ -8299,6 +8402,14 @@ msgstr "另 {hiddenCount} 条没标名"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
 msgstr "另一个服务进程占着这个数据目录，这个进程不启用交易模块"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "另存为"
+msgstr "另存为"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "另存的规则"
+msgstr "另存的规则"
 
 #. placeholder {0}: stat.members.length - MEMBER_ROWS
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -8931,6 +9042,10 @@ msgstr "周期"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "命中"
+msgstr "命中"
+
 #: src/analysis/tools.ts
 msgid "命中天数"
 msgstr "命中天数"
@@ -9043,6 +9158,14 @@ msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "四项合计 {total}，按占比算（不必凑 100）"
+msgstr "四项合计 {total}，按占比算（不必凑 100）"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "四项都是 0：没有分，全部算「数据不足」"
+msgstr "四项都是 0：没有分，全部算「数据不足」"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9463,6 +9586,23 @@ msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 msgid "均值"
 msgstr "均值"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准 {prev} 收盘"
+msgstr "基准 {prev} 收盘"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准的日子对不上，额比与接力两项没算"
+msgstr "基准的日子对不上，额比与接力两项没算"
+
+#. placeholder {0}: problemText(model.baseReason)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准缺，额比与接力两项没算：{0}"
+msgstr "基准缺，额比与接力两项没算：{0}"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "基准里没有这只（新股，或基准没取到）"
+msgstr "基准里没有这只（新股，或基准没取到）"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "均涨"
 msgstr "均涨"
@@ -9857,6 +9997,10 @@ msgstr "失败"
 #: src/shell/workspace/MyStuff.tsx
 msgid "套到当前的图上"
 msgstr "套到当前的图上"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "套用"
+msgstr "套用"
 
 #: src/connections/agent/agent-permissions.ts
 msgctxt "preset"
@@ -10561,6 +10705,10 @@ msgstr "已停"
 #: src/connections/service/engine.ts
 msgid "已停止"
 msgstr "已停止"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "已关"
+msgstr "已关"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11581,6 +11729,14 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "强信号"
+msgstr "强信号"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "强信号 ≥"
+msgstr "强信号 ≥"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "强势"
@@ -11626,6 +11782,14 @@ msgstr "强烈买入"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "强烈卖出"
 msgstr "强烈卖出"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "归一"
+msgstr "归一"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "归一与分档"
+msgstr "归一与分档"
 
 #: src/analysis/financials-model.ts
 msgid "归母净利润"
@@ -11836,6 +12000,10 @@ msgstr "快速涨跌"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
 msgstr "怎么在 OKX 建 API"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "怎么算"
+msgstr "怎么算"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -12393,6 +12561,21 @@ msgstr "投资活动现金流净额"
 msgid "抗跌"
 msgstr "抗跌"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹"
+msgstr "抢筹"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹占比"
+msgstr "抢筹占比"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹贡献"
+msgstr "抢筹贡献"
+
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "报价时刻"
@@ -12565,6 +12748,10 @@ msgstr "按住面板标题或页签拖到别的格子：落在中间并成页签
 msgid "按偏移排"
 msgstr "按偏移排"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "按分"
+msgstr "按分"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "按公告日对齐"
 msgstr "按公告日对齐"
@@ -12582,6 +12769,10 @@ msgctxt "tooltip"
 msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 msgstr "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 
+#: src/analysis/ashare-tools.ts
+msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+msgstr "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
 msgid "按名称搜索"
@@ -12590,6 +12781,10 @@ msgstr "按名称搜索"
 #: src/connections/sources/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "按档位筛"
+msgstr "按档位筛"
 
 #: src/analysis/cycle-tools.ts
 msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。"
@@ -12721,6 +12916,15 @@ msgstr "排行区间"
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
 msgstr "排除 ST 与北交所"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "接力"
+msgstr "接力"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "接力贡献"
+msgstr "接力贡献"
 
 #: src/analysis/cycle-tools.ts
 msgid "排除题材"
@@ -13161,6 +13365,10 @@ msgstr "收起未实装（{count}）"
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "改了立刻按新规则重算；数都有默认值和依据（#2762），校准见测量票 #2763"
+msgstr "改了立刻按新规则重算；数都有默认值和依据（#2762），校准见测量票 #2763"
+
 #: src/agent/ops.ts
 msgid "改列 {id}"
 msgstr "改列 {id}"
@@ -13267,6 +13475,16 @@ msgstr "放宽已生效"
 msgid "execution.risk.cooling"
 msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "放量"
+msgstr "放量"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "放量高开"
+msgstr "放量高开"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "政府"
@@ -13294,6 +13512,10 @@ msgstr "数据"
 #: src/panels/catalog.ts
 msgid "panel.dataStatus.title"
 msgstr "数据"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "数据不足"
+msgstr "数据不足"
 
 #: src/shell/settings/settings-pages.ts
 msgid "数据与扩展"
@@ -13689,6 +13911,11 @@ msgstr "无人值守任务"
 msgid "无异常"
 msgstr "无异常"
 
+#. placeholder {0}: model.idle.length
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "无竞价成交 {0}"
+msgstr "无竞价成交 {0}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
@@ -13860,6 +14087,15 @@ msgstr "昨天"
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 
+#. placeholder {0}: part.raw
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "昨日 {0} 连板"
+msgstr "昨日 {0} 连板"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "昨日没涨停"
+msgstr "昨日没涨停"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "昨天涨停的票今天的平均涨幅"
 msgstr "昨天涨停的票今天的平均涨幅"
@@ -13934,6 +14170,11 @@ msgstr "显示 / 隐藏买一卖一"
 msgid "hotkey.heatmap.toggleHeatmap.name"
 msgstr "显示 / 隐藏热力"
 
+#. placeholder {0}: flagName[flag]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "显示「{0}」"
+msgstr "显示「{0}」"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "显示{name}"
 msgstr "显示{name}"
@@ -13999,6 +14240,10 @@ msgstr "曲线读数"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "更多"
 msgstr "更多"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "更多：规则徽记、复制、导出"
+msgstr "更多：规则徽记、复制、导出"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -14066,6 +14311,18 @@ msgstr "有数据源用到本机服务时才连"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "有数的票"
 msgstr "有数的票"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "有数的项不到覆盖门槛，分数不作数"
+msgstr "有数的项不到覆盖门槛，分数不作数"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "有数的项占权重 {coverage}%，按在的项重新归一"
+msgstr "有数的项占权重 {coverage}%，按在的项重新归一"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "有数的项占权重低于它不分档"
+msgstr "有数的项占权重低于它不分档"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "有新版 {version}"
@@ -14943,6 +15200,10 @@ msgstr "标签的组是 {list}"
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "标记"
+msgstr "标记"
+
 #. placeholder {0}: day.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "校准样本不足（{0} 日）"
@@ -15495,6 +15756,10 @@ msgstr "正在检查…"
 msgid "正在测试…"
 msgstr "正在测试…"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "正在用"
+msgstr "正在用"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在登记…"
 msgstr "正在登记…"
@@ -15899,6 +16164,15 @@ msgstr "没撤成 {0, plural, other {# 项}}：{1}"
 msgid "没改成"
 msgstr "没改成"
 
+#. placeholder {0}: top.toFixed(2)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没有 {min} 分及以上的票：今天最高 {0} 分"
+msgstr "没有 {min} 分及以上的票：今天最高 {0} 分"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "没有 09:20 那份快照，算不了之后新增多少"
+msgstr "没有 09:20 那份快照，算不了之后新增多少"
+
 #: src/shell/settings/BackupSection.tsx
 msgid "没有"
 msgstr "没有"
@@ -16167,6 +16441,10 @@ msgstr "没有版本行"
 #: src/workspace/store.ts
 msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
 msgstr "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "没有竞价涨幅"
+msgstr "没有竞价涨幅"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "没有符合筛选的资讯"
@@ -16904,6 +17182,10 @@ msgstr "涨跌幅"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "涨跌幅分布（家数）"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "涨跌幅档位"
+msgstr "涨跌幅档位"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -18032,6 +18314,11 @@ msgstr "竞价"
 msgid "panel.analysis-tool.cn-auction.title"
 msgstr "竞价"
 
+#. placeholder {0}: model.date
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价 {0} 09:25"
+msgstr "竞价 {0} 09:25"
+
 #: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
 msgstr "竞价上涨"
@@ -18048,6 +18335,20 @@ msgstr "竞价价"
 msgid "竞价总额"
 msgstr "竞价总额"
 
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束，下面是 {0} 的"
+msgstr "竞价未结束，下面是 {0} 的"
+
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束：今天的竞价 09:25 出结果，下面是 {0} 的竞价"
+msgstr "竞价未结束：今天的竞价 09:25 出结果，下面是 {0} 的竞价"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价涨停"
+msgstr "竞价涨停"
+
 #: src/analysis/premarket-tools.ts
 msgid "竞价涨幅"
 msgstr "竞价涨幅"
@@ -18056,6 +18357,21 @@ msgstr "竞价涨幅"
 msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。"
 msgstr "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/auction-score-tool.ts
+msgid "竞价评分"
+msgstr "竞价评分"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-score.title"
+msgstr "竞价评分"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "竞价评分规则"
+msgstr "竞价评分规则"
+
 #: src/analysis/premarket-tools.ts
 msgid "竞价量"
 msgstr "竞价量"
@@ -18063,6 +18379,10 @@ msgstr "竞价量"
 #: src/analysis/premarket-tools.ts
 msgid "竞价金额"
 msgstr "竞价金额"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价额"
+msgstr "竞价额"
 
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "端口"
@@ -18469,6 +18789,10 @@ msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」
 #: src/agent/ops.ts
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "给现在这套规则起个名字"
+msgstr "给现在这套规则起个名字"
 
 #: src/connections/sources/dataset-names.ts
 msgid "统计天数"
@@ -19397,6 +19721,27 @@ msgstr "要选模拟盘或实盘"
 msgid "覆盖"
 msgstr "覆盖"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "覆盖门槛"
+msgstr "覆盖门槛"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则"
+msgstr "规则"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则（已改）"
+msgstr "规则（已改）"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "规则名"
+msgstr "规则名"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则徽记"
+msgstr "规则徽记"
+
 #: src/analysis/cycle-tools.ts
 msgid "观察"
 msgstr "观察"
@@ -19841,6 +20186,10 @@ msgstr "负债率"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "贡献"
 msgstr "贡献"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "贡献 = 100 × 归一 × 权重 ÷ 有数的项的权重和"
+msgstr "贡献 = 100 × 归一 × 权重 ÷ 有数的项的权重和"
 
 #: src/analysis/view-switch.ts
 msgid "贡献条"
@@ -20369,6 +20718,14 @@ msgstr "轻提醒 · {0}"
 msgid "载入到配置框"
 msgstr "载入到配置框"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "较强信号"
+msgstr "较强信号"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "较强信号 ≥"
+msgstr "较强信号 ≥"
+
 #. placeholder {0}: periodName(oldest)
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "较 {0}"
@@ -20710,6 +21067,10 @@ msgstr "还没有发布过版本。"
 msgid "还没有发过令牌。"
 msgstr "还没有发过令牌。"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "还没有另存的规则；最多存 {SAVED_MAX} 套，存满后最早的那套被挤掉"
+msgstr "还没有另存的规则；最多存 {SAVED_MAX} 套，存满后最早的那套被挤掉"
+
 #: src/analysis/cycle-tools.ts
 msgid "还没有可判阶段的交易日"
 msgstr "还没有可判阶段的交易日"
@@ -20846,6 +21207,10 @@ msgstr "这一天没有涨停或跌停"
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一天的竞价榜是空的"
+msgstr "这一天的竞价榜是空的"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这一天没有读数，各成分照实列出"
 msgstr "这一天没有读数，各成分照实列出"
@@ -20898,6 +21263,10 @@ msgstr "这一条看的是在不在，没有阈值"
 msgid "这一格放不下了"
 msgstr "这一格放不下了"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一档没有票"
+msgstr "这一档没有票"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
@@ -20920,6 +21289,11 @@ msgstr "这一版没有写更新说明。"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一组其余的线没标名字，悬停线或看十字线读数"
 msgstr "这一组其余的线没标名字，悬停线或看十字线读数"
+
+#. placeholder {0}: group.rows.length - limitOf(group.tier ?? 'all')
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一组另有 {0} 只没显示；复制与导出含全部"
+msgstr "这一组另有 {0} 只没显示；复制与导出含全部"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "这一组都没有封板时点"
@@ -22535,6 +22909,10 @@ msgstr "顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，
 msgid "顶栏的「布局」把图表一键排成 1–9 张图。"
 msgstr "顶栏的「布局」把图表一键排成 1–9 张图。"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "项"
+msgstr "项"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "顶栏菜单项"
@@ -22715,6 +23093,20 @@ msgstr "颜色是好坏、箭头是方向；成交额只给方向。"
 msgid "颜色来自"
 msgstr "颜色来自"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "额比"
+msgstr "额比"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "额比满分线"
+msgstr "额比满分线"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "额比贡献"
+msgstr "额比贡献"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -22735,9 +23127,17 @@ msgstr "风控拦下：{message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "风控暂停"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。"
+msgstr "风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "风险"
 msgstr "风险"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：不预示涨跌，不构成投资建议。"
+msgstr "风险提示：不预示涨跌，不构成投资建议。"
 
 #: src/analysis/tools.ts
 msgid "风险比例"
@@ -22814,6 +23214,12 @@ msgstr "高于"
 msgid "高台跳水"
 msgstr "高台跳水"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开"
+msgstr "高开"
+
 #: src/analysis/cycle-tools.ts
 msgid "高度"
 msgstr "高度"
@@ -22822,9 +23228,36 @@ msgstr "高度"
 msgid "高开 5 日线"
 msgstr "高开 5 日线"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开到涨跌幅的这一比例记满分"
+msgstr "高开到涨跌幅的这一比例记满分"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开占涨跌幅"
+msgstr "高开占涨跌幅"
+
 #: src/analysis/premarket-tools.ts
 msgid "高开家数"
 msgstr "高开家数"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开波动"
+msgstr "高开波动"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开满分线"
+msgstr "高开满分线"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开满分线（占涨跌幅）"
+msgstr "高开满分线（占涨跌幅）"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开贡献"
+msgstr "高开贡献"
 
 #: src/analysis/cycle-tools.ts
 msgid "高潮"
@@ -22858,6 +23291,18 @@ msgstr "默认四条"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量"
+msgstr "默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置"
+msgstr "默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
+msgstr "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
