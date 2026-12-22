@@ -2046,7 +2046,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
       expect(widgets.some((widget) => widget.kind === trading)).toBe(false)
   })
 
-  it('交易布局留作模板：从模板新建得到五个面板，同在联动组 A', () => {
+  it('交易布局留作模板：从模板新建得到六个面板，同在联动组 A', () => {
     const controller = fresh()
     const id = controller.createWorkspaceFromTemplate('tab-desk', 'trading-desk')!
     const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout
@@ -2054,7 +2054,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
       ['chart'],
       ['watchlist'],
       ['symbolDetails'],
-      ['dom', 'accounts'],
+      ['dom', 'depthChart', 'accounts'],
     ])
     expect(layout.panes.flatMap((pane) => pane.widgets).every((widget) => widget.group === 'A')).toBe(true)
   })

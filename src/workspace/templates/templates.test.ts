@@ -76,7 +76,7 @@ describe('监控模板与按任务命名（#2355）', () => {
   it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
     const spec = byId('order-flow-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
-    expect(kinds(spec.layout)).toEqual(['chart', 'accounts', 'orderBook'])
+    expect(kinds(spec.layout)).toEqual(['chart', 'depthChart', 'watchlist', 'accounts', 'orderBook'])
     const layout = buildLayout(spec, make)
     expect(layout.panes.at(-1)?.widgets.map((w) => [w.kind, w.group])).toEqual([['orderBook', 'A']])
     const right = specCells(spec).at(-1)!

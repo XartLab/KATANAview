@@ -115,7 +115,7 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
-// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度和账户。五个面板同在联动组 A，
+// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、深度曲线和账户。六个面板同在联动组 A，
 // 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
 const tradingDesk = (): WorkspaceSpec => ({
   name: tradingName(),
@@ -137,6 +137,7 @@ const tradingDesk = (): WorkspaceSpec => ({
               {
                 panels: [
                   { kind: 'dom', group: 'A' },
+                  { kind: 'depthChart', group: 'A' },
                   { kind: 'accounts', group: 'A' },
                 ],
               },
@@ -220,7 +221,7 @@ const column = (ratio: number, first: LayoutSpec, second: LayoutSpec): LayoutSpe
   children: [first, second],
 })
 // 盘口在上、成交在下；底栏是账户面板。比例按 1440×900 摊的，不是从 OKX 量的。
-const book = () => column(0.55, cell('dom'), cell('tradesLiquidations'))
+const book = () => column(0.55, cell('dom', 'depthChart'), cell('tradesLiquidations'))
 const account = () => cell('accounts')
 const exchange = (
   id: string,
@@ -258,28 +259,28 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
   exchange(
     'crypto-standard',
     () => t`标准`,
-    () => t`左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
+    () => t`左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志`,
     () => column(0.72, row(0.16, cell('watchlist'), row(0.74, cell('chart'), book())), account()),
   ),
   exchange(
     'crypto-pro-left',
     () => t`专业（盘口在左）`,
-    () => t`左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户`,
+    () => t`左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志`,
     () => column(0.72, row(0.2, book(), row(0.75, cell('chart'), cell('orderTicket'))), account()),
   ),
   exchange(
     'crypto-pro-right',
     () => t`专业（盘口在右）`,
-    () => t`左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
+    () => t`左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志`,
     () => column(0.72, row(0.8, row(0.25, cell('orderTicket'), cell('chart')), book()), account()),
   ),
-  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边下单面板与市场深度叠成两个页签（它的 Order | DOM），
+  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边的下单与市场深度页签旁加上累计深度曲线，
   // 底栏是仓位、订单、账户与交易日志（它的账户管理器；交易日志的统计页是它的 Analytics）
   exchange(
     'crypto-kline',
     () => t`K 线交易`,
-    () => t`一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志`,
-    () => column(0.72, row(0.78, cell('chart'), cell('orderTicket', 'dom')), account()),
+    () => t`一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志`,
+    () => column(0.72, row(0.78, cell('chart'), cell('orderTicket', 'dom', 'depthChart')), account()),
   ),
   exchange(
     'crypto-4-charts',
@@ -318,17 +319,17 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
+    description: () => t`图表、自选、品种详情，右下可切换市场深度、深度曲线与账户`,
     spec: tradingDesk,
   },
   {
     id: 'order-flow-desk',
     group: 'general',
     name: orderFlowName,
-    description: () => t`左上图表，左下账户与交易日志，右侧全高订单簿，内含 Delta 和 DOM`,
+    description: () => t`左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM`,
     spec: () => ({
       name: orderFlowName(),
-      layout: row(0.7, column(0.58, cell('chart'), account()), cell('orderBook')),
+      layout: row(0.7, column(0.58, cell('chart', 'depthChart', 'watchlist'), account()), cell('orderBook')),
     }),
   },
   {

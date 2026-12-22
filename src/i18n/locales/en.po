@@ -4451,8 +4451,8 @@ msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与�
 msgstr "The whole A-share market on one screen: a market status strip on top, sector heat and the limit-up ladder in the middle, market breadth and gainer, loser and turnover rankings below, intraday moves on the right"
 
 #: src/workspace/templates/templates.ts
-msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
-msgstr "One large chart, order ticket and DOM as tabs on the right, positions, orders, accounts and journal at the bottom"
+msgid "一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志"
+msgstr "Large chart with order ticket, DOM and depth curve on the right. Account and journal below."
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -9261,8 +9261,8 @@ msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
 #: src/workspace/templates/templates.ts
-msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
-msgstr "Chart, watchlist and symbol details, with market depth, positions, orders and accounts stacked in the lower right"
+msgid "图表、自选、品种详情，右下可切换市场深度、深度曲线与账户"
+msgstr "Chart, watchlist and symbol details with DOM, depth curve and account tabs in the lower right."
 
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
@@ -10470,8 +10470,8 @@ msgid "左上"
 msgstr "Top left"
 
 #: src/workspace/templates/templates.ts
-msgid "左上图表，左下账户与交易日志，右侧全高订单簿，内含 Delta 和 DOM"
-msgstr "Chart at the top left with the account and trading journal below. A full-height order book on the right includes Delta and DOM views."
+msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
+msgstr "Chart, depth curve and watchlist tabs above the account and journal. The full-height order book on the right includes Delta and DOM."
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
@@ -10486,16 +10486,16 @@ msgid "左边"
 msgstr "Left"
 
 #: src/workspace/templates/templates.ts
-msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr "Order ticket on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+msgid "左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
+msgstr "Order ticket on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
 
 #: src/workspace/templates/templates.ts
-msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
-msgstr "Order book and trades on the left, chart in the middle, order ticket on the right, positions, orders and accounts below"
+msgid "左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志"
+msgstr "Book, depth curve and trades on the left, chart in the middle and order ticket on the right. Account and journal below."
 
 #: src/workspace/templates/templates.ts
-msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
+msgstr "Watchlist on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
 
 #: src/workspace/templates/templates.ts
 msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
