@@ -3923,7 +3923,6 @@ button.kc-object-name:hover {
   display: flex;
   flex: 1;
   align-items: center;
-  justify-content: flex-end;
   min-width: 0;
   height: 30px;
 }
