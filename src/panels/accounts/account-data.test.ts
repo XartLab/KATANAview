@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createLedger, createMemoryPort, type BookInput, type LedgerAction } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
 import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
+import { cancelCurrentOrder } from './cancel-order'
+import type { PanelHost } from '../kit/host'
 
 async function book() {
   let sequence = 0
@@ -56,8 +58,58 @@ async function book() {
     prices: new Map([[BTC_PERP.ref, '125']]),
     classOf: () => null,
   }
-  return { input, accounts, summaries: readSummaries(ledger), fills: readFills(ledger) }
+  return { ledger, input, accounts, summaries: readSummaries(ledger), fills: readFills(ledger) }
 }
+
+describe('账户当前委托的单笔撤单', () => {
+  async function setup() {
+    const { ledger, accounts, input } = await book()
+    const cancel = vi.fn(async (_id: string) => ({ ok: true, message: '' }))
+    const state = { connected: true, locked: true }
+    const tradable = vi.fn(() => true)
+    const execution = { store: { state }, tradable, cancel } as unknown as PanelHost['execution']
+    const order = input.liveOrders[0]
+    const other = accounts.find((account) => account.id !== order.accountId)!
+    const busy = vi.fn()
+    const send = (account = order.accountId, id = order.id) =>
+      cancelCurrentOrder({ execution, ledger }, account, id, busy)
+    return { send, state, tradable, cancel, busy, order, other }
+  }
+
+  it('只对本账户挂单发一次，交易锁由网关判断，失败可重试', async () => {
+    const { send, cancel, busy, order } = await setup()
+    cancel.mockResolvedValueOnce({ ok: false, message: '保护单不能撤' })
+    const first = send()
+    const repeat = send()
+    expect(cancel).toHaveBeenCalledExactlyOnceWith(order.id)
+    expect(busy.mock.calls).toEqual([[true]])
+    expect(await first).toBe('保护单不能撤')
+    await repeat
+    expect(busy.mock.calls).toEqual([[true], [false]])
+    expect(await send()).toBeNull()
+    expect(cancel).toHaveBeenCalledTimes(2)
+  })
+
+  it('拒绝其他账户、失效委托、已断线和不可交易账户', async () => {
+    const { send, cancel, other, order, tradable, state } = await setup()
+    expect(await send(other.id)).toBeTruthy()
+    expect(await send(order.accountId, 'gone')).toBeTruthy()
+    state.connected = false
+    expect(await send()).toBeTruthy()
+    state.connected = true
+    tradable.mockReturnValue(false)
+    expect(await send()).toBeTruthy()
+    expect(cancel).not.toHaveBeenCalled()
+  })
+
+  it('请求异常提示核对状态，解除进行中标记', async () => {
+    const { send, cancel, busy } = await setup()
+    cancel.mockRejectedValueOnce(new Error('连接中断'))
+    expect(await send()).toContain('核对委托状态')
+    expect(busy.mock.calls).toEqual([[true], [false]])
+    expect(await send()).toBeNull()
+  })
+})
 
 describe('账户面板的单账户投影', () => {
   it('同名按 ID 切换；实盘需明确选择，原账户缺失不回退到其他账户', async () => {

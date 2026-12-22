@@ -4,6 +4,7 @@
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
 import {
   AccountEquity,
@@ -14,11 +15,13 @@ import {
   type GridColumnLayout,
   type SortSpec,
 } from '@katana-ui/react/blocks'
-import { formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledger'
+import { formatMoneyAmount, formatPrice, formatQty, type Account } from '@katanaview/ledger'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
+import { cancelCurrentOrder } from './cancel-order'
 import type { accountDetails, accountFills } from './account-data'
 
 // 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
@@ -75,13 +78,13 @@ function rowActions(rows: { id: string; instrument: string }[], open: (row: { in
 export function AccountPanel({
   ctx,
   details,
-  accountId,
+  account,
   controls,
   fills,
   journal,
 }: {
   ctx: PanelContext
-  accountId: string
+  account: Account
   controls: ReactNode
   details: ReturnType<typeof accountDetails>
   fills: Fill[]
@@ -92,6 +95,24 @@ export function AccountPanel({
   const places = useInstrumentPlaces()
   const [sort, setSort] = useState<SortSpec | null>(null)
   const { equity, positions, orders } = details
+  const accountId = account.id
+  const host = usePanelHost()
+  const canCancel = useSelector(host.execution.store, (state) => state.connected && host.execution.tradable(account))
+  const [canceling, setCanceling] = useState<ReadonlySet<string>>(() => new Set())
+  const [failure, setFailure] = useState<string | null>(null)
+  const cancel = ({ id }: { id: string }) => {
+    void cancelCurrentOrder(host, accountId, id, (busy) => {
+      if (busy) setFailure(null)
+      setCanceling((current) => {
+        const next = new Set(current)
+        if (busy) next.add(id)
+        else next.delete(id)
+        return next
+      })
+    }).then((message) => {
+      if (message) setFailure(message)
+    })
+  }
   const openChart = ({ instrument }: { instrument: string }) => {
     if (instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: instrument })
   }
@@ -164,7 +185,23 @@ export function AccountPanel({
         />
       </TabsContent>
       <TabsContent value="orders" {...rowActions(orders, openChart)}>
-        <OrdersTable orders={orders} labels={labels.ORDERS_LABELS} />
+        {failure && (
+          <p className="kc-lt-note is-warn" role="alert">
+            {failure}
+          </p>
+        )}
+        {!failure && !canCancel && orders.length > 0 && (
+          <p className="kc-lt-note" role="status">{t`当前账户暂不可撤单`}</p>
+        )}
+        <OrdersTable
+          orders={
+            canceling.size
+              ? orders.map((order) => (canceling.has(order.id) ? { ...order, status: 'canceling' as const } : order))
+              : orders
+          }
+          labels={labels.ORDERS_LABELS}
+          onCancel={canCancel ? cancel : undefined}
+        />
       </TabsContent>
       <TabsContent value="history">
         {tab === 'history' && <AccountOrderHistory ctx={ctx} accountId={accountId} />}
