@@ -247,6 +247,10 @@
 .kc-as[data-narrow] .kc-as-c-name .k-cn-board {
   display: none;
 }
+.kc-as[data-narrow] .kc-as-why-rules code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .kc-as[data-narrow] .kc-as-why-how {
   white-space: normal;
 }
