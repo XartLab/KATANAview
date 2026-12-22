@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**OKX order books reconnect.** Live depth accepts the current exchange format and still checks update sequence numbers before displaying prices.'
+time: 2026-12-22T12:46:42.514451+08:00
