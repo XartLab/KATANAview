@@ -64,6 +64,9 @@
 
 - **快照多 `instances`（必带）：** 每个实例 `{ id, catalog_id, catalog_version, account, symbols, params, state }`。
   `state` 是 `running`、`paused`、`entries_stopped`、`risk_paused`、`stopped`、`error` 之一（下划线写法；ADR 里的连字符是文字写法）。额度不在帧里：由服务存、服务校验（第 2 张票）。
+  **托管的空引擎从面板挂第一个策略（k-atana #3553）时，`state` 另有三个值：** `attaching`（挂载中，节点要重建，异步）、`failed`（挂载失败）、`cancelled`（面板停止取消了这次挂载）。这三个值的实例行多两个字段，都可不带（旧引擎不带，按 `null`）：
+  `stage`（只有 `attaching` 带：`stopping_node` 停空节点 / `starting_gateway` 拉起网关并核对环境 / `reconciling` 启动对账，不认识的阶段名按 `null`，不拒整帧）、`reason`（`failed`、`cancelled` 带，写原因）。
+  界面上挂载中不显示成运行；`failed`、`cancelled` 的行引擎留着，面板对它发 `remove` 才清；监控把 `failed` 当异常（推送原因）、`attaching` 不当健康运行、`cancelled` 不当异常。这三个状态不在指令迁移表里，不能发 `pause`、`stop` 等，只能 `remove`（`failed`、`cancelled`）。
 - **策略库条目多 `params_schema`（必带）：** JSON Schema 的一个子集，校验函数在 `packages/market/src/wire/engine-params.ts`（界面和服务共用，不加 ajv）。
   顶层必须 `type: object` 且带 `properties`（另可有 `title`、`description`）；每个属性 `type` 取 `number`、`integer`、`string`、`boolean`，可以写 `enum`、`minimum`、`maximum`（只给数）、`default`、`title`、`description`。
   别的写法（`required`、`pattern`、`$ref` ……）整份拒收，错误写明键；条目的 schema 不合，整帧不收。参数校验：不认识的键、错类型、越界、不在 `enum` 里都拒收；没写的键不动。

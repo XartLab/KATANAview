@@ -162,6 +162,29 @@ describe('monitor', () => {
     expect(monitor.snapshot().events.find((event) => event.code === 'instance.unsynced')?.resolvedAt).not.toBeNull()
   })
 
+  it('挂载（k-atana #3553）：挂载中不算健康运行；失败按异常处理、推送原因并在换状态后解除；已取消不算异常', () => {
+    const { monitor, push } = rig()
+    const base = (bridgeFrame().instances as Record<string, unknown>[])[0]!
+    const withState = (state: string, reason: string | null = null) =>
+      frame({ instances: [{ ...base, state, stage: state === 'attaching' ? 'reconciling' : null, reason }] })
+    const health = () => monitor.snapshot().instances[0]?.health
+    push(withState('attaching'))
+    expect(health()?.state).toBe('unknown')
+    push(withState('failed', '网关没起来'))
+    expect(health()).toMatchObject({ state: 'down', reason: '网关没起来' })
+    const failed = monitor.snapshot().events.find((event) => event.code === 'instance.attachFailed')
+    expect(failed).toMatchObject({ tier: 'action', subject: base.id, detail: '网关没起来' })
+    expect(failed?.resolvedAt ?? null).toBeNull()
+    push(withState('cancelled', '面板停止'))
+    expect(health()?.state).toBe('up')
+    expect(monitor.snapshot().events.find((event) => event.code === 'instance.attachFailed')?.resolvedAt).not.toBeNull()
+    expect(
+      monitor
+        .snapshot()
+        .events.some((event) => event.tier === 'action' && event.subject === base.id && event.resolvedAt == null),
+    ).toBe(false)
+  })
+
   it('策略报错：每多一条就记一次，错误数读数跟着变', () => {
     const { monitor, push } = rig()
     const withErrors = (errors: string[]) =>
