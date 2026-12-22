@@ -83,6 +83,7 @@ import { isHelpDoc } from '../panels/help/help-docs'
 import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
+import { createStockPreview } from '../panels/kit/symbol/stock-preview'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
 import { placeWithRoom } from './pane/room-for-panel'
@@ -1657,6 +1658,8 @@ export function createConsoleController(
     hasWorkspace,
     panelAction,
     link,
+    /** 个股预览的浮层状态（#2985）：本窗口一个，面板经 PanelHost 请求打开，外壳挂浮层。 */
+    stockPreview: createStockPreview(),
     receiveArchive,
     claimWorkspace,
     /** 窗口持有的工作区锁（同一工作区只在一个窗口打开，决策记录 0028）：界面读「别的窗口占着哪些」用它。 */

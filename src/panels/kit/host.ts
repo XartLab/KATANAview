@@ -25,6 +25,7 @@ import type { IndicatorTemplate } from './settings/indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing/drawing-tools'
 import type { AlertAction } from '@katanaview/alerts'
 import type { LinkBus } from './link-bus'
+import type { StockPreview } from './symbol/stock-preview'
 import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './order/targets'
 import type { Watchlist, WatchlistAction } from './symbol/watchlists'
@@ -213,6 +214,11 @@ export type PanelHost = {
   verifyAgentWork: (widgetId: string, layerId?: string) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
   link: LinkBus
+  /**
+   * 个股预览（#2985）：宿主挂的单例浮层。列表经 open 请求打开（带来源列表的有序代码与名字），后台刷新经 update 跟上；
+   * 浮层的状态也在它上面（kit/symbol/stock-preview.ts）。界面状态，不进存档、不走 panelAction。
+   */
+  stockPreview: StockPreview
 }
 
 export const PanelHostContext = createContext<PanelHost | null>(null)

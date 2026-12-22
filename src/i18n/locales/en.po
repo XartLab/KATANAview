@@ -4582,6 +4582,11 @@ msgstr "Previous workspace"
 msgid "上一交易日"
 msgstr "Previous day"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.previous.name"
+msgstr "Previous stock"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "上一周"
 msgstr "Previous week"
@@ -4789,6 +4794,11 @@ msgstr "Market overview and turnover forecast on top, theme cards (count, highes
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.next.name"
 msgstr "Next workspace"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.next.name"
+msgstr "Next stock"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "下一周"
@@ -5195,6 +5205,16 @@ msgstr "Stock Flow"
 #: src/connections/sources/dataset-names.ts
 msgid "个股资金流向"
 msgstr "Stock fund flow"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.preview"
+msgstr "Stock preview"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.preview"
+msgstr "Stock preview overlay"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgctxt "unlock tier"
@@ -6755,6 +6775,11 @@ msgstr "Close panel"
 #: src/shell/settings/settings-pages.ts
 msgid "关闭面板前确认"
 msgstr "Confirm before closing panels"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.close.name"
+msgstr "Close preview"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -9383,6 +9408,11 @@ msgstr "Run in a terminal:"
 #: src/shell/settings/McpTokens.tsx
 msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.openChart.name"
+msgstr "Open in the linked chart"
 
 #: src/analysis/katana-catalog.tsx
 msgid "在联动组里换到 {value}"
@@ -22574,6 +22604,20 @@ msgstr "Turnover forecast"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "预览：顶栏"
 msgstr "Preview: top bar"
+
+#: src/analysis/adapters/DataTable.tsx
+msgid "预览个股"
+msgstr "Preview stock"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.table.preview.name"
+msgstr "Preview the stock on the row"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.preview.name"
+msgstr "Preview the stock on the row"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/tools.ts

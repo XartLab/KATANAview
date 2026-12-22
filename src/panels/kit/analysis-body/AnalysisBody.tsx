@@ -34,7 +34,7 @@ import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
 import { watchlistName } from '../symbol/watchlist-name'
 import { RowSequenceContext } from '../../../analysis/adapters/row-sequence'
-import { useTableSequence } from './table-sequence'
+import { PREVIEW_TOOLS, useTableSequence } from './table-sequence'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -108,7 +108,14 @@ export function AnalysisBody({
     [shown, market, lingui.locale],
   )
   // 表报给品种详情的上一只 / 下一只（#2843）：名字写工具名，跟格子标题一致。放在所有提前返回之前（hook 的次序不变）。
-  const sequence = useTableSequence(ctx.instance.id, ctx.instance.group, tool.name, ctx.instance.symbol)
+  // 个股预览（#2985）：接了的工具（PREVIEW_TOOLS，初版是行情明细）把宿主的预览浮层交给表。
+  const sequence = useTableSequence(
+    ctx.instance.id,
+    ctx.instance.group,
+    tool.name,
+    ctx.instance.symbol,
+    PREVIEW_TOOLS.has(String(ctx.settings.tool)) ? host.stockPreview : undefined,
+  )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
   // /mine：自选与持仓的品种（重点资讯判「涉及自选、持仓」）。持仓是台账里数量不为 0 的仓位；只有绑了 /mine 的工具才读台账。

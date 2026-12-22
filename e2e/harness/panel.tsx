@@ -86,12 +86,14 @@ import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../sr
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing/drawing-tools'
 import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
+import { StockPreview } from '../../src/panels/symbol-details/StockPreview'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
 import { PanelMenuContext } from '../../src/panels/kit/toolbar/panel-menu-context'
 import { PanelToolbar } from '../../src/panels/kit/toolbar/PanelToolbar'
 import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
+import { createStockPreview } from '../../src/panels/kit/symbol/stock-preview'
 import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
 import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint/paint-client'
@@ -786,6 +788,7 @@ const host: PanelHost = {
     return { ok: true }
   },
   link,
+  stockPreview: createStockPreview(),
 }
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
@@ -1168,6 +1171,8 @@ createRoot(document.getElementById('root')!).render(
               replayZoneOf(store.state.workspace.workspaces, currentReplay()?.owner ?? null, instrument)
             }
           />
+          {/* 个股预览（#2985）：应用里由外壳挂（shell/App.tsx），测试台照挂一个；它要开的连接窗记进 dialogs。 */}
+          <StockPreview openDialog={(dialog) => dialogs.push(dialog)} />
           {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
           <div className="kc-app">
             <div style={{ display: 'flex', flex: 'none', gap: 8 }}>
