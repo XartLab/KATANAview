@@ -453,7 +453,8 @@ export function createConsoleController(
   const previousAccount = activeWorkspace(loaded.state)
     .layout.panes.flatMap((pane) => pane.widgets)
     .find((widget) => widget.kind === 'accounts')?.config.settings.account
-  prefs.viewAccount ??= typeof previousAccount === 'string' ? previousAccount : ''
+  const legacyAccount = prefs.viewAccount === undefined && typeof previousAccount === 'string' ? previousAccount : ''
+  prefs.viewAccount ??= legacyAccount
   const alignAccounts = (workspace: WorkspaceState, account: string | undefined) =>
     updateWidgetsOfKind(workspace, 'accounts', (item) => {
       if ((item.config.settings.account ?? '') === (account ?? '')) return item
@@ -578,7 +579,12 @@ export function createConsoleController(
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
-    const next = alignAccounts(leaveTrial(change), previous.prefs.viewAccount)
+    const changed = leaveTrial(change)
+    // 拖动分隔条会逐帧提交，格子没换时不扫描面板。
+    const panesChanged = changed.workspaces.some(
+      (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
+    )
+    const next = panesChanged ? alignAccounts(changed, previous.prefs.viewAccount) : changed
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
@@ -586,7 +592,10 @@ export function createConsoleController(
     const outgoing = archived(next)
     const written = persist(before, outgoing)
     // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
-    const workspace = written && written !== outgoing ? mergeIncoming(next, written, owned()) : next
+    const workspace =
+      written && written !== outgoing
+        ? alignAccounts(mergeIncoming(next, written, owned()), previous.prefs.viewAccount)
+        : next
     store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
@@ -744,6 +753,17 @@ export function createConsoleController(
     return store.state.prefs
   }
 
+  // 查看选择只写偏好，避免把其他窗口正在编辑的工作区一并写回。
+  const applyPrefs = (prefs: Prefs) =>
+    store.setState((current) => ({
+      ...current,
+      prefs,
+      workspace:
+        prefs.viewAccount === current.prefs.viewAccount
+          ? current.workspace
+          : alignAccounts(current.workspace, prefs.viewAccount),
+    }))
+
   const commitPrefs = (prefs: Prefs) => {
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
@@ -752,7 +772,7 @@ export function createConsoleController(
     } catch {
       /* 存储不可用时仍在本次会话内生效 */
     }
-    store.setState((current) => ({ ...current, prefs }))
+    applyPrefs(prefs)
   }
 
   let connectionSender: ConnectionSender | null = null
@@ -1200,8 +1220,9 @@ export function createConsoleController(
         if (typeof next === 'string') return fail(next)
         if (widget.kind === 'accounts' && action.key === 'account') {
           const viewAccount = String(next.settings.account ?? '')
-          commitPrefs({ ...freshPrefs(), viewAccount })
-          update((current) => alignAccounts(current, viewAccount))
+          const latest = freshPrefs()
+          if (viewAccount !== latest.viewAccount || viewAccount !== store.state.prefs.viewAccount)
+            commitPrefs({ ...latest, viewAccount })
           return ok()
         }
         const channel = spec.fields.find((item) => item.key === action.key)?.sync
@@ -1712,12 +1733,11 @@ export function createConsoleController(
     },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
-    receivePrefs: () =>
-      store.setState((current) => {
-        const prefs = loadPrefs(storage, current.prefs.connections)
-        prefs.viewAccount ??= current.prefs.viewAccount
-        return { ...current, prefs, workspace: alignAccounts(current.workspace, prefs.viewAccount) }
-      }),
+    receivePrefs: () => {
+      const prefs = loadPrefs(storage, store.state.prefs.connections)
+      prefs.viewAccount ??= legacyAccount
+      applyPrefs(prefs)
+    },
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     createWorkspace: (id: string) => {

@@ -1448,6 +1448,43 @@ describe('控制台状态', () => {
     expect(accounts(reopened).map((item) => item.config.settings.account)).toEqual(Array(3).fill('view-only'))
     expect(reopened.store.state.prefs.tradeAccount).toBe('trade-only')
     expect(reopened.store.state.prefs.viewAccount).toBe('view-only')
+    // 跨标签页只收到偏好变化时也同步；查看选择不进入单个面板的撤销。
+    const last = accounts(reopened)[2]
+    const archive = storage.getItem(WORKSPACE_STORAGE_KEY)
+    reopened.panelAction(last.id, { type: 'set', key: 'account', value: 'another' })
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(archive)
+    const selected = reopened.store.state
+    reopened.panelAction(last.id, { type: 'set', key: 'account', value: 'another' })
+    expect(reopened.store.state).toBe(selected)
+    controller.receivePrefs()
+    expect(accounts(controller).map((item) => item.config.settings.account)).toEqual(Array(3).fill('another'))
+    expect(controller.store.state.prefs.tradeAccount).toBe('trade-only')
+    expect(reopened.panelAction(last.id, { type: 'undo' }).ok).toBe(false)
+  })
+
+  it('没有全局查看偏好的旧存档只继承当前工作区的明确选择，打开不写回', () => {
+    const storage = memory()
+    const state = initialWorkspaceState()
+    const original = state.workspaces[0]
+    const first = original.layout.panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'accounts')!
+    first.config.settings.account = 'old-first'
+    const other = structuredClone(original)
+    other.id = 'old-active'
+    const second = other.layout.panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'accounts')!
+    second.config.settings.account = 'old-second'
+    state.workspaces.push(other)
+    state.activeWorkspaceId = other.id
+    const raw = serializeWorkspaceState(state)
+    storage.setItem(WORKSPACE_STORAGE_KEY, raw)
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.viewAccount).toBe('old-second')
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(raw)
+    controller.activateWorkspace(original.id)
+    const current = controller
+      .activeWorkspace()
+      .layout.panes.flatMap((pane) => pane.widgets)
+      .find((item) => item.kind === 'accounts')
+    expect(current?.config.settings.account).toBe('old-second')
   })
 
   it('当前交易账户（#1702）：下单面板与盘口共用，存进个人偏好（跨标签页现读）、存档里不是字符串的当没选', () => {
