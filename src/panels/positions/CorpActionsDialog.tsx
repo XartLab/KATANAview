@@ -25,6 +25,8 @@ export function CorpActionsDialog({ open, onClose, params }: PanelDialogProps) {
         if (!next) onClose()
       }}
       title={t`公司行为：${target?.label ?? ''}`}
+      // 这个对话框没有状态可说，不画标题前的状态灯（同确认框）
+      plain
       description={t({
         message:
           '除权除息由模拟盘在除权日零点与每天 15:05 核对方案后追加记录，不改历史成交：送转按每 10 股的数折算、成本不变；红利从除权日起计入净值，到账时不扣税，卖出时按持有期补扣。',
