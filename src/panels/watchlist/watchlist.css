@@ -33,7 +33,7 @@
     padding-inline: var(--space-1);
   }
   .kc-wl-type {
-    margin-inline-start: 3px;
+    margin-inline-start: var(--space-1);
     padding-inline: 2px;
   }
 }
