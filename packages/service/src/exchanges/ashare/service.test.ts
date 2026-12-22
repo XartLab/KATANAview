@@ -115,6 +115,24 @@ describe('复权（#460）', () => {
 })
 
 describe('品种目录', () => {
+  it('盘中从上市日增补新股，底包已有的代码不重复，新股等待订阅报价', async () => {
+    const now = () => utc('2026-10-22T02:00:00')
+    fake = await startFakeAshare({
+      now,
+      listings: [
+        { code: '301639', date: '2026-10-22', name: 'IPO' },
+        { code: '301640', date: '2026-10-23', name: 'Tomorrow' },
+        { code: '600519', date: '2026-10-22', name: 'Duplicate' },
+      ],
+    })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now }).open(clock)
+    const { instruments, quotes } = await source.directory!()
+    expect(paths('/tdx/')).toEqual(['/tdx/20261021.zip'])
+    expect(instruments.find((item) => item.ref === '301639.XSHE')?.name).toBe('IPO')
+    expect(instruments.some((item) => item.ref === '301640.XSHE')).toBe(false)
+    expect(instruments.filter((item) => item.ref === '600519.XSHG')).toHaveLength(1)
+    expect(quotes.has('301639.XSHE')).toBe(false)
+  })
   it('来自最近一天的盘后包：股票、ETF、指数进目录，回购与通达信板块不进；行情是那天的收盘', async () => {
     const source = await connect()
     const { instruments, quotes } = await source.directory!()

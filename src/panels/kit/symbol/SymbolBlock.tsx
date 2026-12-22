@@ -24,7 +24,7 @@ import { searchInstruments, type AssetRow } from '@katanaview/market/instruments
 import { AssetIcon, rowName } from '../../../ui/AssetIcon'
 import { Badges } from '../../../ui/Badges'
 import { useBadges } from '../../../ui/use-badge-names'
-import { useSearchDirectory } from '../../../connections/sources/search-directory'
+import { useSearchDirectory, useSearchQuotes } from '../../../connections/sources/search-directory'
 import { loadDirectory, useDirectory } from '../../../connections/sources/data-sources'
 import { VenueLogo } from '../../../ui/VenueLogo'
 import { Button } from '../../../ui/Button'
@@ -143,7 +143,7 @@ function QuickSymbolSearch({
       ),
     [directory, recentRefs],
   )
-  const rows = useMemo(
+  const matches = useMemo(
     () =>
       directory?.status === 'ready'
         ? searchInstruments(
@@ -157,6 +157,7 @@ function QuickSymbolSearch({
         : [],
     [directory, query, category, cn, segment],
   )
+  const rows = useSearchQuotes(matches, connections)
   const pick = (ref: string) => {
     ctx.dispatch({ type: 'symbol', symbol: ref })
     onPicked()

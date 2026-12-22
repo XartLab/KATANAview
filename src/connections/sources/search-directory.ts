@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { isCnVenue } from '@katanaview/market/catalog'
+import type { AssetRow } from '@katanaview/market/instruments'
 import type { Directory } from '@katanaview/market/wire/source'
 import { serviceSources } from './service-sources'
-import { useDirectory, useReplay, type DirectoryState, type DirectoryFailure } from './data-sources'
+import { useDirectory, useLiveQuotes, useReplay, type DirectoryState, type DirectoryFailure } from './data-sources'
 
 // 搜索、自选可以看到尚未接行情的证券。行情订阅、执行、回放只读原目录，不用日参考值撮合。
 type Entry = { part?: Directory; pending: boolean; failure?: DirectoryFailure; loadedAt?: number }
@@ -106,4 +108,27 @@ export function useSearchDirectory(connections: readonly string[], enabled = tru
     for (const id of ids) request(id)
   }, [ids])
   return useMemo(() => withReferences(live, ids, cache), [live, ids, cache])
+}
+
+// 盘后包的成交额仍供排序，搜索结果的价格与涨跌只看当前订阅。只订阅命中页，不轮询整份目录。
+export function useSearchQuotes(matches: AssetRow[], connections: readonly string[]): AssetRow[] {
+  const refs = useMemo(
+    () =>
+      connections.includes('service:ashare')
+        ? matches.flatMap((row) =>
+            row.instruments
+              .filter(({ instrument }) => isCnVenue(instrument.venue))
+              .map(({ instrument }) => instrument.ref),
+          )
+        : [],
+    [matches, connections],
+  )
+  const live = useLiveQuotes(refs, connections)
+  if (!refs.length) return matches
+  return matches.map((row) => ({
+    ...row,
+    instruments: row.instruments.map((item) =>
+      isCnVenue(item.instrument.venue) ? { ...item, quote: live.get(item.instrument.ref) ?? null } : item,
+    ),
+  }))
 }

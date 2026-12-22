@@ -42,6 +42,7 @@ import { parseSymbolQuery, queryChips } from '@katanaview/market/query'
 import { searchAsset, searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
 import { Badges } from '../../ui/Badges'
 import { AssetIcon, rowName } from '../../ui/AssetIcon'
+import { useSearchQuotes } from '../../connections/sources/search-directory'
 import { useServiceSources, type DirectoryState } from '../../connections/sources/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { PanelState } from '../../panels/kit/PanelState'
@@ -196,7 +197,7 @@ export function SymbolSearch({
   // 改筛选从眼下生效的那份改起：回落到「全部」时点了别的，接着「全部」改，不接着藏起来的视图改。
   const changeFilter = (change: (value: SymbolFilter) => SymbolFilter) =>
     setFilter((value) => change(effectiveFilter(value, views)))
-  const rows = useMemo(() => {
+  const matches = useMemo(() => {
     if (directory?.status !== 'ready') return []
     // A 股语境：范围就是沪深北，快捷筛选只剩 segment；计价货币、产品类型这些筛选不起作用。
     const scope: SymbolFilter = cn
@@ -207,6 +208,7 @@ export function SymbolSearch({
       : directory.instruments
     return searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
+  const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)

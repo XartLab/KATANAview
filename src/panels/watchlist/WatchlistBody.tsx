@@ -106,15 +106,11 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     return t`A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）`
   }
   const rowOf = (ref: string): WatchRow => {
-    // 数据源断开了，留着的旧价不算。
-    const connected = !references.has(ref) && sourceFor(ref, connections) !== null
+    // A 股公开目录里的价格是盘后包收盘。等首笔和断流时留空，只有订阅结果能当最新价。
+    const source = references.has(ref) ? null : sourceFor(ref, connections)
+    const initial = source?.id === 'service:ashare' ? null : directory?.quotes.get(ref)
     const row = withAdded(
-      watchRow(
-        ref,
-        directory?.byRef.get(ref),
-        connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
-        at,
-      ),
+      watchRow(ref, directory?.byRef.get(ref), source ? (live.get(ref) ?? initial ?? null) : null, at),
       added.get(ref),
     )
     const fields = cn.byRef.get(ref)

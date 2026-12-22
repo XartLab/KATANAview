@@ -5,10 +5,10 @@
 
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 
-export type TableCache = (key: string, ttlMs: number, load: () => Promise<DatasetTable>) => Promise<DatasetTable>
+export type TableCache<T = DatasetTable> = (key: string, ttlMs: number, load: () => Promise<T>) => Promise<T>
 
-export function createTableCache(now: () => number = Date.now): TableCache {
-  const entries = new Map<string, { at: number; table: Promise<DatasetTable> }>()
+export function createTableCache<T = DatasetTable>(now: () => number = Date.now): TableCache<T> {
+  const entries = new Map<string, { at: number; table: Promise<T> }>()
   return (key, ttlMs, load) => {
     const at = now()
     const hit = entries.get(key)

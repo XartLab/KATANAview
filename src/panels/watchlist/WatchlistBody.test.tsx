@@ -5,6 +5,7 @@ import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
+import { sourceFor } from '../../connections/sources/sources'
 import { useSearchDirectory } from '../../connections/sources/search-directory'
 import { anyConnected, useLiveQuotes } from '../../connections/sources/data-sources'
 import { resolveSettings } from '../kit/config'
@@ -19,6 +20,10 @@ vi.mock('../../connections/sources/data-sources', async (original) => ({
   ...(await original<typeof import('../../connections/sources/data-sources')>()),
   useLiveQuotes: vi.fn(() => new Map()),
   anyConnected: vi.fn(() => false),
+}))
+vi.mock('../../connections/sources/sources', async (original) => ({
+  ...(await original<typeof import('../../connections/sources/sources')>()),
+  sourceFor: vi.fn(() => null),
 }))
 vi.mock('../../connections/sources/search-directory', () => ({ useSearchDirectory: vi.fn(() => null) }))
 vi.mock('./use-daily-prepare', () => ({
@@ -95,4 +100,29 @@ it('未连实时源仍能看到目录收益率和汇率，缺价品种有提示�
   expect(html).toMatch(/(?:美国财政部|US10Y\.UST) · 参考值（非实时）/)
   expect(html).not.toContain('价格都不显示')
   expect(html).not.toContain('0.00%')
+})
+
+it('盘中等行情和断流时都不把盘后包收盘当最新价，收到订阅后才显示', () => {
+  const ref = '600519.XSHG'
+  const items: WatchlistItem[] = [{ type: 'symbol', ref }]
+  const quote = { last: 1200.15, changePercent: 2, quoteVolume: 100 }
+  const directory = {
+    status: 'ready' as const,
+    refreshing: false,
+    instruments: [],
+    byRef: new Map(),
+    quotes: new Map([[ref, quote]]),
+    sources: ['service:ashare'],
+    loadedAt: 0,
+    failures: [],
+  }
+  for (const live of [false, true, false]) {
+    vi.mocked(sourceFor).mockReturnValueOnce({ id: 'service:ashare' } as ReturnType<typeof sourceFor>)
+    vi.mocked(anyConnected).mockReturnValueOnce(true)
+    vi.mocked(useSearchDirectory).mockReturnValueOnce(directory)
+    vi.mocked(useLiveQuotes).mockReturnValueOnce(live ? new Map([[ref, { ...quote, last: 1300.25 }]]) : new Map())
+    const html = render(items)
+    expect(html).not.toContain('1,200.15')
+    expect(html.includes('1,300.25')).toBe(live)
+  }
 })
