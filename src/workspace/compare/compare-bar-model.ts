@@ -10,7 +10,6 @@ import { compareMembers } from './compare-peers'
  * 全页统一切换的周期（复盘吧 Z97：日 / 周 / 月 / 60 / 30 / 15 / 5 / 1 分）：周期 id 的文法见 @katanaview/market/frames（H1 是 60 分钟）。
  */
 export const COMPARE_FRAMES = ['D', 'W', 'MN', 'H1', 'M30', 'M15', 'M5', 'M1'] as const
-export type CompareFrame = (typeof COMPARE_FRAMES)[number]
 
 export type CompareBarState = {
   /** 几只（成员里不同的品种数）。 */
