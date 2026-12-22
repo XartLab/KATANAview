@@ -922,6 +922,14 @@ const ENTRIES = [
     keys: ['Mod+R'],
   },
   {
+    // 个股预览（#2985）：接了预览的 A 股表（行情明细）里，键盘在一行上按空格打开，同自选。
+    id: 'table.preview',
+    title: () => i18n._({ id: 'hotkey.table.preview.name', message: '预览所在行的个股' }),
+    category: 'table',
+    scope: 'table',
+    keys: ['Space'],
+  },
+  {
     id: 'table.contextMenu',
     title: () => i18n._({ id: 'hotkey.table.contextMenu.name', message: '打开行菜单' }),
     category: 'table',

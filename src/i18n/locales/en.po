@@ -22605,6 +22605,15 @@ msgstr "Turnover forecast"
 msgid "预览：顶栏"
 msgstr "Preview: top bar"
 
+#: src/analysis/adapters/DataTable.tsx
+msgid "预览个股"
+msgstr "Preview stock"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.table.preview.name"
+msgstr "Preview the stock on the row"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.preview.name"

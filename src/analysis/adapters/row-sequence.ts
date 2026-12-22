@@ -20,8 +20,29 @@ export type RowSequenceActions = {
   touch: (table: string) => void
 }
 
+/**
+ * 个股预览（#2985）：从这张表的一行打开宿主的个股预览浮层，翻的是这张表此刻显示的顺序；anchor 是触发它的行（浮层从那里升起），
+ * onReturn 在关掉时带回最后看的那只。宿主只对接了预览的工具给它（初版是「行情明细」）。
+ */
+export type RowPreview = {
+  open: (table: string, symbol: string, anchor: Element | null, onReturn: (symbol: string) => void) => void
+  /** 行上按哪个键打开（快捷键表里的 table.preview，写好的字，菜单行尾画它）；分析层不认快捷键表，由宿主给。 */
+  shortcut?: string
+  /** 这一下按键是不是打开预览。 */
+  isKey: (event: {
+    key: string
+    code: string
+    shiftKey: boolean
+    altKey: boolean
+    ctrlKey: boolean
+    metaKey: boolean
+  }) => boolean
+}
+
 export type RowSequenceHost = {
   readonly actions: RowSequenceActions
+  /** 这个面板的表能不能打开个股预览；没有就不画预览的手势。 */
+  readonly preview?: RowPreview
   /** 联动组此刻的品种：表里那一行标成「打开着的」（左边一道强调线，同自选）。 */
   readonly current: string | null
   /** 详情此刻跟着走的是这个面板里的哪张表（表的编号）；不是这个面板的表是 null。 */
@@ -52,7 +73,14 @@ export function useRowSequence(
   symbols: readonly string[] | null,
   scope: RefObject<HTMLElement | null>,
   selector: string,
-): { current: string | null; touch: () => void } {
+): {
+  current: string | null
+  touch: () => void
+  /** 从这张表的一行打开个股预览（宿主没给就是 undefined）。 */
+  preview?: Omit<RowPreview, 'open'> & {
+    open: (symbol: string, anchor: Element | null, onReturn: (symbol: string) => void) => void
+  }
+} {
   const host = use(RowSequenceContext)
   const actions = host?.actions
   const table = useId()
@@ -75,7 +103,20 @@ export function useRowSequence(
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- scope 与 selector 是固定的
   }, [current, leading])
 
-  return { current, touch: () => actions?.touch(table) }
+  const preview = host?.preview
+  return {
+    current,
+    touch: () => actions?.touch(table),
+    ...(preview
+      ? {
+          preview: {
+            ...preview,
+            open: (symbol: string, anchor: Element | null, back: (symbol: string) => void) =>
+              preview.open(table, symbol, anchor, back),
+          },
+        }
+      : {}),
+  }
 }
 
 /** 比这个还小的溢出不算能滚（像素）：fit 高度的表因为边框与取整常多出 1px，把它当滚动区会让行在格子里抖一下。 */

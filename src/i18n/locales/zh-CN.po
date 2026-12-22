@@ -22605,6 +22605,15 @@ msgstr "预测成交"
 msgid "预览：顶栏"
 msgstr "预览：顶栏"
 
+#: src/analysis/adapters/DataTable.tsx
+msgid "预览个股"
+msgstr "预览个股"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.table.preview.name"
+msgstr "预览所在行的个股"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.preview.name"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
-import { tableSymbols, useRowSequence } from './row-sequence'
+import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
@@ -18,7 +18,8 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Eye } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -400,14 +401,35 @@ export function DataTable({
   )
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；节按屏幕从上到下）。
   // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
-  const { current, touch } = useRowSequence(
+  const { current, touch, preview } = useRowSequence(
     onRow && symbolOf && !headOnly ? tableSymbols(sections, symbolOf) : null,
     wrap,
     '.k-grid-row.is-opened',
   )
+  // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
+  const rowOf = (symbol: string) =>
+    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
+  const canPreview = preview !== undefined && symbolOf !== undefined
+  // 关掉预览时最后看的那只：那一行标成选中（DataGrid 的选中底色），滚进视野，焦点回到表上；点了别的行就清掉。
+  // DataGrid 的选择是它自己管的（没有受控的 cursor），所以这一行的选中由这里经 rowProps 画，键盘所在的行不跟过去（应在 KatanaUI 加受控 cursor）。
+  const [returned, setReturned] = useState<string | null>(null)
+  useEffect(() => {
+    if (returned === null) return
+    const row = rowOf(returned)
+    if (!row) return
+    revealRow(row)
+    row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+  }, [returned])
+  const showPreview = (symbol: string) => preview?.open(symbol, rowOf(symbol), setReturned)
+  const previewFrom = (target: EventTarget) => {
+    const symbol = (target as HTMLElement).closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
+    if (symbol) showPreview(symbol)
+    return symbol !== undefined
+  }
   const open = onRow
     ? (row: TableRow) => {
         touch()
+        setReturned(null)
         onRow(row)
       }
     : undefined
@@ -445,7 +467,17 @@ export function DataTable({
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const rowProps = (item: Item): GridRowProps => ({
     ...(onRow && rowLabel ? { 'aria-label': rowLabel(item.row) } : {}),
-    ...(item.muted ? { className: 'is-muted' } : {}),
+    ...(canPreview && symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
+    ...(item.muted || (returned !== null && symbolOf?.(item.row) === returned)
+      ? {
+          className: [
+            item.muted ? 'is-muted' : '',
+            returned !== null && symbolOf?.(item.row) === returned ? 'is-selected' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        }
+      : {}),
   })
   const visible = sections
   // 有两节以上带行时不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样。
@@ -453,7 +485,18 @@ export function DataTable({
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
-      <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
+      <div
+        ref={wrap}
+        className={`kc-an-table-wrap ${className ?? ''}`}
+        onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
+        onKeyDown={
+          canPreview
+            ? (event) => {
+                if (preview?.isKey(event) && previewFrom(event.target)) event.preventDefault()
+              }
+            : undefined
+        }
+      >
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
         {(visible.length === 0 || empty0) && (
           <>
@@ -508,7 +551,7 @@ export function DataTable({
                           const symbol = symbolOf?.(item.row)
                           const add = actions?.addToWatchlist
                           const alert = actions?.newAlert
-                          return symbolMenu({
+                          const menu = symbolMenu({
                             openChart: { label: t`联动到这一行`, onSelect: () => open(item.row) },
                             ...(symbol && add
                               ? {
@@ -530,6 +573,19 @@ export function DataTable({
                                 }
                               : {}),
                           })
+                          // 预览排第一：行尾悬停只出前三颗带图标的，预览是这张表的主操作（双击、空格同它）。
+                          return symbol && canPreview
+                            ? [
+                                {
+                                  key: 'preview',
+                                  label: t`预览个股`,
+                                  icon: <Eye size={14} aria-hidden />,
+                                  shortcut: preview?.shortcut,
+                                  onSelect: () => showPreview(symbol),
+                                },
+                                ...menu,
+                              ]
+                            : menu
                         }
                       : undefined
                   }
