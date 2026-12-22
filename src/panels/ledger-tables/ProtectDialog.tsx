@@ -9,9 +9,9 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readAccounts, readLiveOrders, readSpecs } from '../ledger-tables/ledger-view'
-import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
+import { FormMessage } from './FormMessage'
+import { instrumentCode, readAccounts, readLiveOrders, readSpecs } from './ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import {
   asProtectRequest,
   breakevenPrice,
@@ -22,7 +22,7 @@ import {
   ticksText,
   type ProtectDraft,
   type ProtectRequest,
-} from '../ledger-tables/position-protect'
+} from './position-protect'
 
 // 保护仓位（#1732 F3）：仓位簿行尾 ✎ 与右键「保护仓位…」打开。版式照 2026-10-17 TradingView Paper Trading 的 Protect Position 面板（Exits）：
 // 止盈、止损各一行（勾选 + 价格 + 距均价多少跳），止损行旁「设为开仓价」（ATAS 的 Breakeven，只改价格框），右下角放弃 / 确认。
@@ -30,12 +30,24 @@ import {
 
 const NO_EXITS = { takeProfit: null, stopLoss: null } as const
 
-export function ProtectDialog({ onClose, params }: PanelDialogProps) {
+export function ProtectDialog({
+  onClose,
+  params,
+  beforeConfirm,
+}: PanelDialogProps & { beforeConfirm?: () => string | null }) {
   const request = asProtectRequest(params)
-  return request ? <ProtectForm request={request} onClose={onClose} /> : null
+  return request ? <ProtectForm request={request} onClose={onClose} beforeConfirm={beforeConfirm} /> : null
 }
 
-function ProtectForm({ request, onClose }: { request: ProtectRequest; onClose: () => void }) {
+function ProtectForm({
+  request,
+  onClose,
+  beforeConfirm,
+}: {
+  request: ProtectRequest
+  onClose: () => void
+  beforeConfirm?: () => string | null
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
@@ -70,6 +82,9 @@ function ProtectForm({ request, onClose }: { request: ProtectRequest; onClose: (
     setDraft((prev) => ({ ...prev, [leg]: { ...prev[leg], ...next } }))
 
   const confirm = async () => {
+    if (busy || !connected || !state.ok || unchanged) return
+    const error = beforeConfirm?.()
+    if (error) return setMessage({ text: error, bad: true })
     if (!('change' in planned)) return setMessage({ text: planned.error, bad: true })
     setBusy(true)
     try {

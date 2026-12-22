@@ -22,6 +22,7 @@ import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
+import { manageable, positionVersion } from './position-action'
 import { BitOrders } from './BitOrders'
 import { bitOrders, type accountDetails, type accountFills } from './account-data'
 
@@ -107,6 +108,17 @@ export function AccountPanel({
   )
   const [canceling, setCanceling] = useState<ReadonlySet<string>>(() => new Set())
   const [failure, setFailure] = useState<string | null>(null)
+  const [positionFailure, setPositionFailure] = useState<string | null>(null)
+  const positionAction = (action: 'close' | 'protect') =>
+    canCancel && manageable(account)
+      ? ({ id }: { id: string }) => {
+          const leg = positions.find((row) => row.id === id)?.closeLeg
+          const version = leg && positionVersion(host, ctx, leg)
+          if (!leg || !version) return setPositionFailure(t`账户或仓位状态已变化，请核对后重试`)
+          setPositionFailure(null)
+          ctx.openPanelDialog('position', { action, leg, version })
+        }
+      : undefined
   const cancel = ({ id }: { id: string }) => {
     void cancelCurrentOrder(host, accountId, id, (busy) => {
       if (busy) setFailure(null)
@@ -212,8 +224,15 @@ export function AccountPanel({
       )}
       {tab !== 'assets' && equityExpanded === true && readouts}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
+        {positionFailure && (
+          <p role="alert" className="kc-lt-note is-warn">
+            {positionFailure}
+          </p>
+        )}
         <PositionsTable
           positions={positions}
+          onClose={positionAction('close')}
+          onSetTpsl={positionAction('protect')}
           labels={
             bit
               ? {

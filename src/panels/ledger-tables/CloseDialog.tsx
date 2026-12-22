@@ -47,12 +47,24 @@ function skippedText(plan: PlannedLeg, source: string | undefined): string {
   return t`${plan.accountName}：${plan.reason}`
 }
 
-export function CloseDialog({ onClose, params }: PanelDialogProps) {
+export function CloseDialog({
+  onClose,
+  params,
+  beforeConfirm,
+}: PanelDialogProps & { beforeConfirm?: () => string | null }) {
   const request = asCloseRequest(params)
-  return request ? <CloseConfirm request={request} onClose={onClose} /> : null
+  return request ? <CloseConfirm request={request} onClose={onClose} beforeConfirm={beforeConfirm} /> : null
 }
 
-function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: () => void }) {
+function CloseConfirm({
+  request,
+  onClose,
+  beforeConfirm,
+}: {
+  request: CloseRequest
+  onClose: () => void
+  beforeConfirm?: () => string | null
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
@@ -85,6 +97,9 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
   // 命令发给服务、等回答：这期间确认按钮置灰，免得连点发两遍
   const [busy, setBusy] = useState(false)
   const confirm = async () => {
+    if (blocked) return
+    const error = beforeConfirm?.()
+    if (error) return setMessage({ text: error, bad: true })
     setBusy(true)
     try {
       const result =
@@ -124,7 +139,7 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
         </span>
         <span className="kc-pb-plan-sub">
           {plan.accountName}
-          {!reverse && cancels > 0 ? t` · ${plural(cancels, { other: '同时撤 # 张挂单' })}` : ''}
+          {!reverse && !partial && cancels > 0 ? t` · ${plural(cancels, { other: '同时撤 # 张挂单' })}` : ''}
         </span>
         {pnl && pnlNumber && (
           <span className="kc-pb-plan-sub">

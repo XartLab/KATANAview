@@ -123,3 +123,16 @@
     display: none;
   }
 }
+
+/* KatanaUI 的仓位、委托操作是第二优先级，窄面板仍保留。展开隐藏列时让操作跟着行贴右。 */
+.kc-account-panel :is(.k-pos, .k-ord) :is(.k-grid-col, .k-grid-cell)[data-col='actions'] {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  border-left: 1px solid var(--k-separable-tertiary-borderColor);
+  background: var(--k-surface-base-background);
+}
+.kc-account-panel :is(.k-pos, .k-ord) .k-grid-cell[data-col='actions'] {
+  background-color: var(--k-surface-raised-background);
+  background-image: linear-gradient(var(--dt-tint), var(--dt-tint));
+}

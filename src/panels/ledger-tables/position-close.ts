@@ -183,6 +183,7 @@ export function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: st
     side: plan.side,
     type: 'market',
     qty: canon(dec(qty)),
+    reduceOnly: true,
     // 订单备注写进订单（数据），不随界面语言变：仍是中文字面量。
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是写下去的数据，不翻
     comment: '部分平仓',

@@ -14,6 +14,7 @@ import {
   type BookInput,
   type Trade,
 } from '@katanaview/ledger'
+import type { CloseLeg } from '../ledger-tables/position-book'
 import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
@@ -46,6 +47,8 @@ export function marginAccountId(account?: Account, summary?: AccountSummary) {
 const numberOrMissing = (value: string | null | undefined) => (value == null ? Number.NaN : Number(value))
 const nullable = (value: string | null | undefined) => (value == null ? null : Number(value))
 
+type AccountPosition = Position & { instrument: string; closeLeg?: CloseLeg }
+
 export function accountDetails(
   input: BookInput,
   account: Account,
@@ -55,7 +58,7 @@ export function accountDetails(
   const bit = account.venue?.bit
   if (bit) {
     // BIT 独立的只读快照没有通用台账的成本、保证金和盈亏，不用空台账的 0 填补。
-    const positions: (Position & { instrument: string })[] = bit.positions.map((p) => ({
+    const positions: AccountPosition[] = bit.positions.map((p) => ({
       id: encodeURIComponent(p.symbol),
       instrument: p.symbol,
       symbol: instrumentCode(p.symbol),
@@ -111,11 +114,12 @@ export function accountDetails(
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
-  const positions: (Position & { instrument: string })[] = held.map((p) => {
+  const positions: AccountPosition[] = held.map((p) => {
     const estimate = byRef.get(p.instrument)
     return {
       // 叶行 ID 含分隔符 NUL，传入 data-row 前编码。联动只使用台账原始品种 ID。
       id: encodeURIComponent(p.id),
+      closeLeg: { accountId: p.account.id, instrument: p.instrument, leg: p.leg, qty: p.qty },
       instrument: p.instrument,
       symbol: instrumentCode(p.instrument),
       side: dec(p.qty).isPositive() ? 'long' : 'short',
