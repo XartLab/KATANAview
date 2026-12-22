@@ -242,3 +242,23 @@
 :root[data-theme='paper'] .kc-chan-mark:is([data-preset='feishu'], [data-preset='wecom'], [data-preset='slack']) {
   box-shadow: inset 0 0 0 1px var(--line-100);
 }
+
+/* 大盘云图（KatanaUI MarketHeatmap）的格子字色：件里 useInkContrast 默认「凹底是深的、正文色是浅的」，在 Paper 里两头反了，
+   浅绿、浅红、灰格上挑成了浅字（实测 1.4～1.9:1）。KatanaUI 修好之前，Paper 下按实测对比度直接指定：两端满色格（±3）用浅字
+   （跌红 4.55:1、涨绿 3.67:1），其余五档用正文深字（4.24～8.95:1）。红涨绿跌时两端仍是满色，同一套规则成立。已列进 PR 的「应改 KatanaUI」。 */
+:root[data-theme='paper'] .k-mheat :is([data-step='-3'], [data-step='3']) {
+  --mheat-fg: var(--k-surface-sunken-background);
+}
+:root[data-theme='paper'] .k-mheat :is([data-step='-2'], [data-step='-1'], [data-step='0'], [data-step='1'], [data-step='2']) {
+  --mheat-fg: var(--k-content-primary-foreground);
+}
+
+/* 看板里铺满一格的 A 股全景条（KatanaUI 的 Pulse、情绪读数）自带一层 bg-200 的底，Paper 的内容层是暖白，整格变成一块发灰的卡、跟旁边的格子
+   不一样（卡片套卡片，同上面题材卡的处理）。Paper 下去掉这层底，靠格子本身分组。涨停时刻轴的小卡在 Paper 里是地面色 bg-000，是整页最暗的一块，
+   换成 bg-200。 */
+:root[data-theme='paper'] .kc-board :is(.k-pulse, .k-sentiment) {
+  background: none;
+}
+:root[data-theme='paper'] .kc-board .k-cntl-card {
+  background: var(--bg-200);
+}
