@@ -19,7 +19,7 @@ it('同一止损价可对应不同档位，方向按最新价判断，盈亏按�
   expect(planLevels([first, second], planned.change, spec, '110').unchanged).toBe(true)
   expect(planLevels([first], planned.change, spec, '110').unchanged).toBe(false)
   expect(projectedExit(first, '105', '0.02', '100', spec, '0.001')).toBe('+0.05 USDT')
-  expect(projectedExit({ ...first, qty: '1' }, '105', '-2', '100', spec, '0.001')).toBe('-5.21 USDT')
+  expect(projectedExit({ qty: '1' }, '105', '-2', '100', spec, '0.001')).toBe('-5.21 USDT')
   expect(planLevels([first], snapshot, spec, '105').error).toContain('最新价')
   const short = { ...snapshot, positionQty: '-0.02' }
   expect(planLevels([{ ...first, takeProfit: '90', stopLoss: '100' }], short, spec, '95')).toMatchObject({
@@ -28,6 +28,13 @@ it('同一止损价可对应不同档位，方向按最新价判断，盈亏按�
     change: { positionQty: '-0.02' },
   })
   expect(planLevels([first], short, spec, '110').error).toContain('最新价')
+})
+
+it('浮亏时多头止盈在最新价与成本之间，预估扣除本档开平手续费', () => {
+  const level = { qty: '0.001', takeProfit: '45591.1', stopLoss: '45585.1' }
+  expect(planLevels([level], levelSnapshot([], request, '0.002'), spec, '45589.1').error).toBeNull()
+  expect(projectedExit(level, level.takeProfit, '0.002', '45624.9', spec, '0.001')).toBe('-0.13 USDT')
+  expect(projectedExit(level, '45592', '0.002', '45624.9', spec, '0.001')).toBe('-0.12 USDT')
 })
 
 it('按比例向下对齐数量步长；拆成两档时保留原仓位止损，第二档自行填止盈', () => {

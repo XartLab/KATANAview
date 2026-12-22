@@ -113,7 +113,7 @@ export function planLevels(rows: LevelDraft[], snapshot: ProtectionLevels, spec:
 }
 
 export function projectedExit(
-  level: LevelDraft,
+  level: Pick<LevelDraft, 'qty'>,
   price: string,
   held: string,
   average: string | null,

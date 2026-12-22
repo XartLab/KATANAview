@@ -12,7 +12,7 @@ import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readLiveOrders, readSpecs } from './ledger-view'
 import { ProtectionLevels } from './ProtectionLevels'
-import { levelSnapshot, planLevels, splitLevels, type LevelDraft } from './position-levels'
+import { levelSnapshot, planLevels, projectedExit, splitLevels, type LevelDraft } from './position-levels'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from './use-ledger'
 import {
   asProtectRequest,
@@ -106,7 +106,7 @@ function ProtectForm({
       : null,
   )
   const expanded = levels !== null
-  const prices = usePrices(useMemo(() => (expanded ? [request.instrument] : []), [expanded, request.instrument]))
+  const prices = usePrices(useMemo(() => (paper ? [request.instrument] : []), [paper, request.instrument]))
   const last = prices.get(request.instrument) ?? null
   const plan = levels && snapshot && spec ? planLevels(levels, snapshot, spec, last) : null
   const changed = !!snapshot && (!paper || snapshot.positionQty !== qty)
@@ -140,6 +140,10 @@ function ProtectForm({
 
   const row = (leg: ExitLegName, label: string) => {
     const value = draft[leg]
+    const estimate =
+      paper && spec && value.on && value.price.trim()
+        ? projectedExit({ qty: dec(qty).abs().toFixed() }, value.price, qty, avg, spec, paper.commissionRate)
+        : null
     const bad = 'error' in planned && planned.leg === leg
     return (
       <div className="kc-pb-protect-row" role="group" aria-label={label}>
@@ -158,6 +162,12 @@ function ProtectForm({
         />
         <span className="kc-pb-plan-sub kc-pb-protect-ticks">
           {!entry && value.on && value.price.trim() !== '' ? ticksText(ticksFromAvg(value.price, avg, tick)) : ''}
+          {estimate && (
+            <>
+              <br />
+              {estimate}
+            </>
+          )}
         </span>
         {!entry && leg === 'stopLoss' && (
           <Button
@@ -187,7 +197,7 @@ function ProtectForm({
             ? t`止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。`
             : t({ message: '给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。', context: 'tooltip' })
       }
-      width={expanded ? 640 : 440}
+      width={expanded ? 640 : paper ? 520 : 440}
       className="kc-lt-dialog"
     >
       <div className="k-dlg-body kc-pb-confirm">
@@ -209,6 +219,12 @@ function ProtectForm({
         <p className="kc-pb-plan-sub">
           {account?.name ?? request.accountId}
           {entry && <> · {entry.id}</>}
+          {paper && !expanded && (
+            <>
+              {' '}
+              · {t`最新价`} {last ?? '—'} · {t`预估盈亏含开平手续费`}
+            </>
+          )}
         </p>
         {levels && plan && paper && spec && (
           <ProtectionLevels
