@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 把 noUncheckedIndexedAccess 报出来的「按下标取值可能是 undefined」自动改成 at(数组, 下标)，
 // at 越界会抛 RangeError（越界是我们自己的 bug，不该悄悄变成 undefined）。
 //   node scripts/strict-index-fix.mjs packages/ledger            # 改并打印每一处
