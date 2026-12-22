@@ -237,3 +237,8 @@
   border-color: transparent;
   background: none;
 }
+
+/* 通知渠道的品牌标志：飞书、企业微信、Slack 的官方底色是白，深色主题里白块自成一格；Paper 的内容层是暖白，白块的边看不见，补一条细边（同 json / 无的标志）。 */
+:root[data-theme='paper'] .kc-chan-mark:is([data-preset='feishu'], [data-preset='wecom'], [data-preset='slack']) {
+  box-shadow: inset 0 0 0 1px var(--line-100);
+}

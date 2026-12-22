@@ -445,7 +445,7 @@
 }
 .kc-ot-pick[aria-pressed='true'] {
   border-color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 .kc-ot-pct-track {
@@ -662,11 +662,11 @@
   transition: background-color var(--dur-hover) var(--ease-hover);
 }
 .kc-trade-qty-text:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-trade-qty > input {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--alpha-white-12);
+  background: var(--alpha-white-3);
   outline: none;
 }
 .kc-trade-qty > input::placeholder {
