@@ -30,20 +30,27 @@ import {
 
 const NO_EXITS = { takeProfit: null, stopLoss: null } as const
 
+type Entry = { id: string; qty: string; price: string; side: 'buy' | 'sell'; current: ReturnType<typeof exitPricesOf> }
+
 export function ProtectDialog({
   onClose,
   params,
   beforeConfirm,
-}: PanelDialogProps & { beforeConfirm?: () => string | null }) {
+  entry,
+}: PanelDialogProps & { entry?: Entry; beforeConfirm?: () => string | null }) {
   const request = asProtectRequest(params)
-  return request ? <ProtectForm request={request} onClose={onClose} beforeConfirm={beforeConfirm} /> : null
+  return request ? (
+    <ProtectForm entry={entry} request={request} onClose={onClose} beforeConfirm={beforeConfirm} />
+  ) : null
 }
 
 function ProtectForm({
   request,
   onClose,
   beforeConfirm,
+  entry,
 }: {
+  entry?: Entry
   request: ProtectRequest
   onClose: () => void
   beforeConfirm?: () => string | null
@@ -59,10 +66,10 @@ function ProtectForm({
   useSelector(host.execution.store, (state) => state.quoteVersion)
   const account = accounts.find((item) => item.id === request.accountId)
   const position = host.execution.positions(request.accountId).find((row) => row.instrument === request.instrument)
-  const qty = position?.qty ?? '0'
+  const qty = entry ? (entry.side === 'buy' ? entry.qty : '-' + entry.qty) : (position?.qty ?? '0')
   // 仓位没了（打开后被平掉）：不读出场单（方向无从谈起），框里只写空态
   const flat = dec(qty).isZero()
-  const current = flat ? NO_EXITS : exitPricesOf(orders, request.accountId, request.instrument, qty)
+  const current = entry?.current ?? (flat ? NO_EXITS : exitPricesOf(orders, request.accountId, request.instrument, qty))
   // 打开那一刻的保护单是草稿的起点；之后台账再变（别处改了）不覆盖用户正在填的
   const [draft, setDraft] = useState<ProtectDraft>(() => draftFrom(current))
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
@@ -73,7 +80,7 @@ function ProtectForm({
     { accountId: host.execution.replayAccount()?.id ?? null, tradable: (item) => host.execution.tradable(item) },
   )
   const tick = specs.get(request.instrument)?.tickSize
-  const avg = position?.avgPrice ?? null
+  const avg = entry ? null : (position?.avgPrice ?? null)
   const long = dec(qty).gt(0)
   const planned = protectionChange(current, draft)
   const unchanged = 'change' in planned && Object.keys(planned.change).length === 0
@@ -88,7 +95,9 @@ function ProtectForm({
     if (!('change' in planned)) return setMessage({ text: planned.error, bad: true })
     setBusy(true)
     try {
-      const result = await host.execution.setProtection(request.accountId, request.instrument, planned.change)
+      const result = entry
+        ? await host.execution.setBrackets(entry.id, planned.change)
+        : await host.execution.setProtection(request.accountId, request.instrument, planned.change)
       if (result.ok) onClose()
       else setMessage({ text: result.message, bad: true })
     } finally {
@@ -115,9 +124,9 @@ function ProtectForm({
           onChange={(event) => patch(leg, { price: event.target.value })}
         />
         <span className="kc-pb-plan-sub kc-pb-protect-ticks">
-          {value.on && value.price.trim() !== '' ? ticksText(ticksFromAvg(value.price, avg, tick)) : ''}
+          {!entry && value.on && value.price.trim() !== '' ? ticksText(ticksFromAvg(value.price, avg, tick)) : ''}
         </span>
-        {leg === 'stopLoss' && (
+        {!entry && leg === 'stopLoss' && (
           <Button
             size="sm"
             disabled={!state.ok || avg === null}
@@ -137,15 +146,23 @@ function ProtectForm({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title={t`保护仓位`}
-      description={t({ message: '给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。', context: 'tooltip' })}
+      title={entry ? t`挂单止盈止损` : t`保护仓位`}
+      description={
+        entry
+          ? t`止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。`
+          : t({ message: '给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。', context: 'tooltip' })
+      }
       width={440}
       className="kc-lt-dialog"
     >
       <div className="k-dlg-body kc-pb-confirm">
         <p className="kc-pb-plan-main">
           {instrumentCode(request.instrument)} ·{' '}
-          {flat ? (
+          {entry ? (
+            <>
+              {entry.side === 'buy' ? t`买入` : t`卖出`} {entry.qty} @ {entry.price}
+            </>
+          ) : flat ? (
             t`没有仓位`
           ) : (
             <>
@@ -154,7 +171,10 @@ function ProtectForm({
             </>
           )}
         </p>
-        <p className="kc-pb-plan-sub">{account?.name ?? request.accountId}</p>
+        <p className="kc-pb-plan-sub">
+          {account?.name ?? request.accountId}
+          {entry && <> · {entry.id}</>}
+        </p>
         {!flat && row('takeProfit', t`止盈`)}
         {!flat && row('stopLoss', t({ message: '止损', context: '止盈止损腿' }))}
         {!state.ok && !flat && <p className="kc-pb-plan-sub">{state.why}</p>}

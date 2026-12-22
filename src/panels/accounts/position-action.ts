@@ -22,23 +22,30 @@ export function manageable(account: Account) {
   )
 }
 
-// 点击与确认各读一次当前面板及台账。相同数量也可能是平掉后又开的仓，必须核对原批次。
-// 全平会撤同品种挂单，保护会改写现有出场单，挂单增减或改价也要重新确认。
-export function checkPosition(host: PanelHost, ctx: PanelContext, leg: CloseLeg, previous?: PositionVersion) {
+export function viewedAccount(host: PanelHost, ctx: PanelContext) {
   const { workspace, prefs } = host.store.get()
   const settings = workspace.workspaces
     .find((w) => w.id === ctx.workspaceId)
     ?.layout.panes.flatMap((pane) => pane.widgets)
     .find((widget) => widget.id === ctx.instance.id)?.config.settings
-  if (!settings || settings.privacy || settings.accountList) return blocked(t`账户明细已关闭，请回到仓位行重新操作`)
-  if (leg.leg !== 'net') return blocked(t`对冲账户的分腿还不能单独平`)
-  if (!host.execution.store.state.connected) return blocked(t`交易服务已断开，请恢复连接后重试`)
+  if (!settings || settings.privacy || settings.accountList) return null
   const accounts = readAccounts(host.ledger).filter((a) => a.archivedAt === null)
   const viewed = selectedAccount(
     accounts,
     settings.account,
     settings.account ? null : pickTradeAccount(tradableAccounts(host, accounts), prefs.tradeAccount),
   )
+  return { settings, account: viewed }
+}
+
+// 点击与确认各读一次当前面板及台账。相同数量也可能是平掉后又开的仓，必须核对原批次。
+// 全平会撤同品种挂单，保护会改写现有出场单，挂单增减或改价也要重新确认。
+export function checkPosition(host: PanelHost, ctx: PanelContext, leg: CloseLeg, previous?: PositionVersion) {
+  const view = viewedAccount(host, ctx)
+  const viewed = view?.account
+  if (!view) return blocked(t`账户明细已关闭，请回到仓位行重新操作`)
+  if (leg.leg !== 'net') return blocked(t`对冲账户的分腿还不能单独平`)
+  if (!host.execution.store.state.connected) return blocked(t`交易服务已断开，请恢复连接后重试`)
   if (!viewed || viewed.id !== leg.accountId) return blocked(t`所选账户已变化，请核对账户后重新操作`)
   if (!manageable(viewed) || !host.execution.tradable(viewed)) return blocked(t`当前账户不可交易，请检查账户连接状态`)
   if (viewed.venue?.mismatch.some((m) => m.instrument === leg.instrument))

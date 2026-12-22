@@ -16,6 +16,7 @@ import {
   type SortSpec,
 } from '@katana-ui/react/blocks'
 import { formatMoneyAmount, formatPrice, formatQty, type Account } from '@katanaview/ledger'
+import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
@@ -215,6 +216,13 @@ export function AccountPanel({
           <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
           {!bit && risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
         </TabsList>
+        {tab === 'orders' &&
+          canCancel &&
+          account.source === 'paper' &&
+          manageable(account) &&
+          host.execution.canAttachBrackets(account) && (
+            <OrderBracketsButton ctx={ctx} accountId={accountId} canceling={canceling} />
+          )}
         {controls}
       </div>
       {bit && (
