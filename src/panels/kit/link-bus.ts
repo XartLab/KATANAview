@@ -49,6 +49,8 @@ export type LinkMessage =
 
 /** 草稿药丸要画的：价（限价或触发价，field 说是哪个）、数量与名字，已填的止盈止损。 */
 export type OrderDraftLook = {
+  /** 本机模拟盘草稿按票据同一份费用和基础数量试算，未提交时始终允许调整。 */
+  paper?: { currency: string; lotSize: number; fees: { open: number; close: number } }
   /** 市价参考只定位保护线，不能把拖动的参考价写回委托。 */
   market?: boolean
   accountId?: string

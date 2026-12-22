@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { exitPnl } from '@katana-ui/react/blocks'
 import { t } from '@lingui/core/macro'
 import { pnlText } from '../position-pnl'
 import { entrySideHint, entrySideOk } from '../trade-actions'
@@ -51,4 +52,38 @@ export function ticketDrag(
     money: null,
   })
   return { ok: true, body: `${long ? t`多` : t`空`} · ${distance.text}` }
+}
+
+// 票据与图表共用 KatanaUI 的净盈亏算法，按基础币记量。图上只展示草稿估算，不把它当成成交回报。
+export function draftExitText(
+  draft: NonNullable<TicketDraftProps['draft']>,
+  leg: 'takeProfit' | 'stopLoss',
+  price: number,
+  step: number,
+  moving: boolean,
+) {
+  const feedback = ticketDrag(draft, leg, price, step)
+  const entry = linePrice(draft.price)
+  if (!draft.paper || entry === null) return moving ? feedback.body : draft.qty
+  if (!feedback.ok) return '⚠ ' + feedback.body
+  const side = ticketSide(entry, leg === 'takeProfit' ? price : null, leg === 'stopLoss' ? price : null)
+  if (!side) return feedback.body
+  const spec = draft.paper
+  const basis = {
+    qty: side === 'buy' ? '1' : '-1',
+    avgPrice: draft.price,
+    price: priceText(price),
+    tick: priceText(step),
+    money: null,
+  }
+  const percent = pnlText('percent', basis).text
+  const quantity = Number(draft.qty)
+  const net =
+    quantity > 0 ? exitPnl(side, entry, price, quantity, { contractValue: 1, lotSize: spec.lotSize }, spec.fees) : null
+  const amount =
+    net !== null && Number.isFinite(net)
+      ? pnlText('money', { ...basis, money: { amount: priceText(net), currency: spec.currency } }).text
+      : null
+  if (moving) return [feedback.body, percent, amount].filter(Boolean).join(' · ')
+  return [side === 'buy' ? t`多` : t`空`, amount ?? percent].join(' · ')
 }

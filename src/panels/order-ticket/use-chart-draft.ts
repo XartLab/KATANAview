@@ -21,9 +21,17 @@ export function useChartDraft(
   const [heardEdit, setEdit] = useState<{ symbol: string; edit: OrderEditLook | null }>({ symbol: '', edit: null })
   const edit = heardEdit.symbol === instrument ? heardEdit.edit : null
   const signature = look
-    ? [look.accountId, look.market, look.field, look.price, look.qty, look.title, look.takeProfit, look.stopLoss].join(
-        '|',
-      )
+    ? [
+        look.accountId,
+        look.market,
+        look.field,
+        look.price,
+        look.qty,
+        look.title,
+        look.takeProfit,
+        look.stopLoss,
+        JSON.stringify(look.paper),
+      ].join('|')
     : ''
   const publish = useEffectEvent(() =>
     host.link.publish(widgetId, { type: 'orderDraft', symbol: instrument, draft: look }),

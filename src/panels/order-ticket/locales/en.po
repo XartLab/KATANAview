@@ -600,6 +600,10 @@ msgstr "Adds a Risk size unit: enter what you lose at the stop; quantity comes f
 msgid "数量须为正数且符合数量步长"
 msgstr "Enter a positive quantity in valid size increments"
 
+#: src/panels/order-ticket/use-paper-chart.ts
+msgid "新开单的止盈和止损须分列入场价两侧"
+msgstr "Place the take profit and stop loss on opposite sides of the entry"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "方向"
 msgstr "Side"
@@ -728,6 +732,10 @@ msgstr "Take profit"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "止盈止损"
 msgstr "TP/SL"
+
+#: src/panels/order-ticket/use-paper-chart.ts
+msgid "止盈止损不能等于入场价"
+msgstr "Exit prices must differ from the entry price"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx

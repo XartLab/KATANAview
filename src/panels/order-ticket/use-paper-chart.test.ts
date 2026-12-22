@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, it } from 'vite-plus/test'
-import { readPaperFields } from './use-paper-chart'
+import { activateLocale } from '../../i18n/i18n'
+import { beforeAll, expect, it } from 'vite-plus/test'
+import { exitConflict, readPaperFields } from './use-paper-chart'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const labels = {
   sizingModes: { cost: '成本', quantity: '数量', risk: '风险' },
@@ -54,4 +57,12 @@ it('收起保护时忽略动画中的旧值，平仓和隐藏的票据不投影'
   const hidden = ticket('1', '数量', true)
   hidden.hidden = true
   expect(readPaperFields(hidden, labels)).toBeNull()
+})
+
+it('开仓草稿允许拖动到任意正价，越界时不能提交，分居两侧时恢复', () => {
+  expect(exitConflict('100', '90', '95')).toBeTruthy()
+  expect(exitConflict('100', '110', '105')).toBeTruthy()
+  expect(exitConflict('100', '100', null)).toBeTruthy()
+  expect(exitConflict('100', '90', '105')).toBeNull()
+  expect(exitConflict('100', '110', '95')).toBeNull()
 })

@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef } from 'react'
 import { token } from '../../appearance/css-token'
 import { exitLegName, linePrice } from '../trade-overlay'
 import type { TicketDraftField, TicketDraftProps } from './order-layer-contract'
-import { ticketDrag, ticketDraggable, ticketSide } from './ticket-drag'
+import { draftExitText, ticketDrag, ticketDraggable, ticketSide } from './ticket-drag'
 import { legGhosts, legPreview } from './trade-lines'
 
 // 下单面板正在填的那张单画在图上（照 TradingView 新版，用户 2026-12-18 截图 16：开着下单面板时图上一颗草稿药丸，虚线拉到价格轴）。
@@ -35,6 +35,12 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
     const leg = event.handle === 'tp' ? 'takeProfit' : event.handle === 'sl' ? 'stopLoss' : null
     const field = leg ?? (key === MAIN ? draft.field : (key as TicketDraftField))
     const feedback = ticketDrag(draft, field, event.price, step)
+    // TradingView 模拟限价票据（2026-12-22 在 ETHUSDT.P 交互核对）：价格留在草稿，冲突时阻止提交，仍可继续拖。
+    const keep = feedback.ok || (!!draft.paper && Number.isFinite(event.price) && event.price > 0)
+    const body =
+      field === 'takeProfit' || field === 'stopLoss'
+        ? draftExitText(draft, field, event.price, step, true)
+        : feedback.body
     const held = lines.current.get(key)?.line
     const home = linePrice(key === 'takeProfit' || key === 'stopLoss' ? draft[key] : draft.price)
     if (!draggable) {
@@ -51,12 +57,12 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
           body: draft.qty,
           step,
         })
-      } else if (event.phase === 'move') preview.current?.applyOptions({ price: event.price, body: feedback.body })
+      } else if (event.phase === 'move') preview.current?.applyOptions({ price: event.price, body })
       else {
         const line = preview.current
         preview.current = null
         if (!line) return
-        if (event.phase === 'end' && feedback.ok) {
+        if (event.phase === 'end' && keep) {
           line.remove()
           onMove(leg, event.price)
         } else if (home !== null) {
@@ -69,11 +75,11 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
     }
     if (event.phase === 'start') return
     if (event.phase === 'move') {
-      held?.applyOptions({ body: feedback.body })
+      held?.applyOptions({ body })
       return
     }
     held?.applyOptions({ body: draft.qty })
-    if (event.phase === 'end' && feedback.ok) onMove(field, event.price)
+    if (event.phase === 'end' && keep) onMove(field, event.price)
     else if (home !== null) held?.glideTo(home)
   })
 
@@ -114,7 +120,7 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
             tag: true,
             tagStyle: 'pill',
             title: exitLegName(leg),
-            body: draft.qty,
+            body: draftExitText(draft, leg, price, step, false),
             lineStyle: 'dashed',
             tagDashed: true,
             draggable,
@@ -158,6 +164,7 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
   const signature = draft
     ? [
         draft.accountId,
+        JSON.stringify(draft.paper),
         draft.market,
         draft.field,
         draft.price,

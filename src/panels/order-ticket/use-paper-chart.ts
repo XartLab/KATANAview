@@ -60,6 +60,7 @@ export function usePaperChart(
   last: string | null,
   blocked: boolean,
   labels: OrderTicketLabels,
+  paper: NonNullable<OrderDraftLook['paper']>,
 ) {
   const root = useRef<HTMLDivElement>(null)
   const [limit, setLimit] = useState(last)
@@ -91,6 +92,7 @@ export function usePaperChart(
     fields && entry && !blocked && key !== sent && (!fields.market || fields.exits)
       ? {
           accountId,
+          paper,
           field: 'price',
           market: fields.market,
           price: entry,
@@ -114,5 +116,15 @@ export function usePaperChart(
     })
   }
   const { edit, decide } = useChartDraft(ctx.instance, accountId, instrument, look, onMove)
-  return { root, price, onPriceChange: setLimit, edit, decide, submitted: () => setSent(key) }
+  const conflict = entry && fields && exitConflict(entry, fields.takeProfit, fields.stopLoss)
+  return { root, price, conflict, onPriceChange: setLimit, edit, decide, submitted: () => setSent(key) }
+}
+
+/** 只约束新开单的提交，拖动可继续。持仓保护按触发参考价校验，与开仓成本无关。 */
+export function exitConflict(entry: string, takeProfit: string | null, stopLoss: string | null) {
+  const tp = takeProfit ? Number(takeProfit) - Number(entry) : null
+  const sl = stopLoss ? Number(stopLoss) - Number(entry) : null
+  if (tp === 0 || sl === 0) return t`止盈止损不能等于入场价`
+  if (tp !== null && sl !== null && Math.sign(tp) === Math.sign(sl)) return t`新开单的止盈和止损须分列入场价两侧`
+  return null
 }

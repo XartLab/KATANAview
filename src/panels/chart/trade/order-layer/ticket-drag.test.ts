@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../../../i18n/i18n'
 import type { TicketDraftProps } from './order-layer-contract'
-import { ticketDrag, ticketDraggable } from './ticket-drag'
+import { draftExitText, ticketDrag, ticketDraggable } from './ticket-drag'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -50,4 +50,13 @@ describe('票据草稿从价格推断方向', () => {
     }
     expect(ticketDraggable(0.01)).toBe(true)
   })
+})
+
+it('图上按委托数量计算双边扣费后的估算，并在拖动时显示跳数和百分比', () => {
+  const order = { ...draft, qty: '2', paper: { currency: 'USDT', lotSize: 1, fees: { open: 0.001, close: 0.001 } } }
+  expect(draftExitText(order, 'takeProfit', 110, 0.5, true)).toContain('19.58 USDT')
+  expect(draftExitText(order, 'stopLoss', 95, 0.5, true)).toContain('10.39 USDT')
+  expect(draftExitText(order, 'takeProfit', 110, 0.5, true)).toContain('20 跳')
+  expect(draftExitText(order, 'takeProfit', 110, 0.5, true)).toContain('%')
+  expect(draftExitText({ ...order, stopLoss: '95' }, 'takeProfit', 91, 0.5, false)).toContain('⚠')
 })

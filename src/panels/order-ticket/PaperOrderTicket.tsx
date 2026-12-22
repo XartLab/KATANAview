@@ -86,7 +86,12 @@ export function PaperOrderTicket({
         : available === null || (margin && !setting)
           ? t`等待账户资金和保证金设置`
           : null)
-  const chart = usePaperChart(ctx, account.id, instrument, last, !!blocked, labels)
+  const fees = { open: fee, close: fee + Number(account.paper?.stampRate ?? 0) }
+  const chart = usePaperChart(ctx, account.id, instrument, last, !!blocked, labels, {
+    currency: account.currency,
+    lotSize: Number(step),
+    fees,
+  })
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [pending, setPending] = useState<{ request: OrderRequest; lines: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -260,7 +265,7 @@ export function PaperOrderTicket({
             }}
             account={{
               available: Number(available ?? 0),
-              fees: { open: fee, close: fee + Number(account.paper?.stampRate ?? 0) },
+              fees,
               ...(setting?.brackets[0] ? { maintenanceMarginRate: Number(setting.brackets[0].rate) } : {}),
               ...(held?.avgPrice
                 ? {
@@ -293,8 +298,8 @@ export function PaperOrderTicket({
             triggerPriceTypes={triggers.length > 1 ? triggers : undefined}
             labels={margin ? labels : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }}
             locale={i18n.locale}
-            locked={!!locked}
-            lockedReason={locked ?? undefined}
+            locked={!!locked || !!chart.conflict}
+            lockedReason={locked ?? chart.conflict ?? undefined}
             submitting={busy}
             onSubmit={(draft) => void submit(draft)}
           />
