@@ -1375,3 +1375,7 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
     background: var(--k-status-danger-borderColor);
   }
 }
+
+.kc-conn-uid {
+  margin-left: 6px;
+}

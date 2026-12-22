@@ -237,7 +237,8 @@ export function ConnectionForm({
         <label>{field.label()}</label>
         <Select
           label={field.label()}
-          value={secrets[field.key] ?? ''}
+          value={secrets[field.key] || null}
+          placeholder={t`只有一个时自动用它`}
           options={[
             ['', t`只有一个时自动用它`],
             ...connections
