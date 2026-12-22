@@ -32,12 +32,9 @@ const files = examples.map((path) => {
   const code = input
     .replaceAll("from '../../src/blocks'", "from '@katana-ui/react/blocks'")
     .replaceAll("from '../../src/index'", "from '@katana-ui/react'")
-  // 白板布局和原例共用同一份输入、确认窗。只补导出，不改原件树或交易逻辑。
+  // 白板盘口和原例共用同一份输入。只补导出，不改原件树或交易逻辑。
   if (path === 'patterns/order-to-confirmation.tsx') {
-    return [
-      path,
-      code + '\nexport { INSTRUMENT, ACCOUNT, MARKET, BOOK_BIDS, BOOK_ASKS, BOOK_LABELS, TICKET_LABELS, Confirm }\n',
-    ]
+    return [path, code + '\nexport { MARKET, BOOK_BIDS, BOOK_ASKS, BOOK_LABELS, TICKET_LABELS }\n']
   }
   return [path, code]
 })

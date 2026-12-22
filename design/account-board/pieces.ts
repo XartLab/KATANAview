@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { compareGroup, compareTickets, tradeFlows } from './TradeExamples'
+import { TRADE_PARTS } from './TradingParts'
 import { CATALOG_ITEMS } from '../../src/panels/catalog'
 import { isBuilt } from '../../src/panels/registry'
 
@@ -32,12 +34,15 @@ const watching: Piece[] = [
 const book: Piece[] = [
   ['chart', '图表', 770, 690, 0, 0],
   ['orderBook', '订单簿 · Delta · DOM', 454, 690, 828, 0],
-  ['ticket', '下单票据 · 模拟盘', 410, 690, 1340, 0],
+  ['library-ticket', 'KatanaUI · OrderTicket 原例', 410, 690, 1340, 0],
   ['depthChart', '深度图', 770, 434, 0, 820],
   ['unused-book', '五档订单簿 · 示例', 454, 434, 828, 820],
   ['unused-tape', '逐笔成交 · 示例', 410, 434, 1340, 820],
 ]
 const sets = new Map<string, Piece[]>([
+  [compareGroup, compareTickets],
+  ['交易原件', TRADE_PARTS.map(([id, ...rest]): Piece => ['trade-' + id, ...rest])],
+  ...tradeFlows,
   ['账户与自选', main],
   ['自选联动', watching],
   ['盘口与下单', book],
@@ -64,7 +69,7 @@ const byTool = new Map(
 )
 export const panels = new Map<string, { kind: string; tool?: string }>()
 for (const item of CATALOG_ITEMS) {
-  if (!isBuilt(item.kind) || ['dom', 'bookDelta'].includes(item.kind)) continue
+  if (!isBuilt(item.kind) || ['dom', 'bookDelta', 'orderTicket'].includes(item.kind)) continue
   const id = item.tool ?? item.kind
   panels.set(id, item)
   if (placed.has(id)) continue
@@ -76,7 +81,6 @@ for (const item of CATALOG_ITEMS) {
           'trades',
           'journal',
           'accounts',
-          'orderTicket',
           'riskBoard',
           'riskManager',
           'replayTrading',
@@ -106,15 +110,15 @@ for (const item of CATALOG_ITEMS) {
 }
 const params = new URLSearchParams(location.search)
 const solo = params.get('solo')
-const section = params.get('group') ?? '账户与自选'
+const section = params.get('group') ?? compareGroup
 const active = solo
   ? [...sets.values()]
       .flat()
       .filter(([id]) => id === solo)
       .slice(0, 1)
-  : (sets.get(section) ?? main)
+  : (sets.get(section) ?? compareTickets)
 export const pieceKey = (id: string) =>
-  solo || id.startsWith('unused-') ? id : (section === '自选联动' ? 'watch-' : 'part-') + id
+  solo || id.startsWith('unused-') ? id : (section === compareGroup ? 'native-' : section === '自选联动' ? 'watch-' : 'part-') + id
 export const views = active.map(([id]) => id).filter((id) => !id.startsWith('unused-'))
 for (const [id, name, w, h, x, y] of active) {
   const template = document.createElement('template')
@@ -128,20 +132,21 @@ if (!solo) {
   for (const [key] of sets) {
     const a = document.createElement('a')
     a.textContent = key
-    a.href = key === '账户与自选' ? './' : '?group=' + encodeURIComponent(key)
+    a.href = key === compareGroup ? './' : '?group=' + encodeURIComponent(key)
     if (key === section) a.setAttribute('aria-current', 'page')
     nav.append(a)
   }
   document.body.append(nav)
   // 原生白板按路径保存同一套缩放。切组时用原生 Fit 显示这一组的完整范围。
   const key = 'katana:parts:group'
-  if (sessionStorage.getItem(key) !== section) {
+  const viewport = section + ':' + active.map(([id,,w,h,x,y]) => [id,w,h,x,y].join('/')).join(',')
+  if (sessionStorage.getItem(key) !== viewport) {
     window.addEventListener(
       'load',
       () =>
         requestAnimationFrame(() => {
           document.querySelector<HTMLButtonElement>('.tc-controls button[aria-label="Fit all items"]')?.click()
-          sessionStorage.setItem(key, section)
+          sessionStorage.setItem(key, viewport)
         }),
       { once: true },
     )

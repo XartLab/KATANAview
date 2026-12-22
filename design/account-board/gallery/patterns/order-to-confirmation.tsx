@@ -415,4 +415,4 @@ const pattern: Pattern = {
 }
 export default pattern
 
-export { INSTRUMENT, ACCOUNT, MARKET, BOOK_BIDS, BOOK_ASKS, BOOK_LABELS, TICKET_LABELS, Confirm }
+export { MARKET, BOOK_BIDS, BOOK_ASKS, BOOK_LABELS, TICKET_LABELS }

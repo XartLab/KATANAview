@@ -82,7 +82,7 @@ function Part({ id, book, selected }: { id: string; book: BoardBook; selected: s
         fullWidth
         aria-label="白板模拟账户"
         value={selected}
-        onValueChange={(next) => book.selected.setState(() => ({ id: next }))}
+        onValueChange={(next) => { if (book.accounts.some((account) => account.id === next)) book.selected.setState(() => ({ id: next })) }}
       >
         {book.accounts.map((item) => (
           <ToggleGroupItem key={item.id} value={item.id}>

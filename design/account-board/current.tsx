@@ -25,13 +25,15 @@ import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
 import { clockMessage } from '../../src/connections/clock'
 import { LogoSources } from '../../src/ui/LogoSources'
 import { Fragment } from 'react'
+import { katanaUIVersion } from './board-version'
 import { views, panels, pieceKey } from './pieces'
 import { AccountParts } from './AccountParts'
 import { ChartParts } from './ChartParts'
 import { AccountPlan } from './AccountPlan'
 import { WatchPlan } from './WatchPlan'
 import { BoardMargin } from './BoardMargin'
-import { PaperTicket } from './PaperTicket'
+import { TradingParts } from './TradingParts'
+import { TradeExamples, tradeExamples } from './TradeExamples'
 import { createBook } from './book'
 import { boardExecution } from './board-execution'
 
@@ -54,6 +56,7 @@ import '@katana-ui/react/ui.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
 
+document.title = `KATANA 工作台与 KatanaUI ${katanaUIVersion} · 组件白板`
 const rendering = readRendering()
 applyRendering({ ...rendering, fonts: { ...rendering.fonts, ui: 'inter', num: 'barlow-condensed' } })
 const stopRestyle = installThemeRestyle()
@@ -174,12 +177,16 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
-    if (id.startsWith('acct-') || id.startsWith('quant-')) {
+    if (id.startsWith('acct-') || id.startsWith('quant-') || id.startsWith('trade-') || tradeExamples.has(id)) {
       void Promise.all([ready, paper]).then(([, book]) => {
         if (!disposed)
           app.render(
             <I18nProvider i18n={i18n}>
-              {id.startsWith('acct-') ? (
+              {tradeExamples.has(id) ? (
+                <TradeExamples id={id} />
+              ) : id.startsWith('trade-') ? (
+                <TradingParts id={id.slice(6)} book={book} />
+              ) : id.startsWith('acct-') ? (
                 <AccountParts book={book} part={id.slice(5)} />
               ) : (
                 <ChartParts part={id.slice(6)} />
@@ -193,16 +200,16 @@ for (const id of views) {
         mount.remove()
       }
     }
-    if (id === 'ticket') {
-      void paper
-        .then((book) => {
-          if (!disposed) app.render(<PaperTicket book={book} />)
-        })
-        .catch((error) => {
-          mount.textContent = String(error)
-        })
+    if (id === 'ticket-reference') {
+      app.render(
+        <a href="https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket/"
+          target="_blank" rel="noreferrer" title="打开 TradingView 官方订单面板文档">
+          <img width="315" height="737" referrerPolicy="no-referrer" draggable="false"
+            alt="TradingView 官方 Order Ticket 图，点击查看官方文档"
+            src="https://www.tradingview.com/charting-library-docs/assets/images/order-ticket-panel-0ca1a0cb71b54f3d3b2dc23b071cabda.png" />
+        </a>
+      )
       return () => {
-        disposed = true
         app.unmount()
         mount.remove()
       }
@@ -223,7 +230,6 @@ for (const id of views) {
         'journal',
         'riskManager',
         'riskBoard',
-        'orderTicket',
       ].includes(id)
     const panel = panels.get(id)
     if (detail) mount.classList.add('kr-part')
