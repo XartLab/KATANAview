@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // Copyright (c) 2026 Curry。见 LICENSE-katanaui。只给设计白板使用，无运行中的数据源。
 // 以下标签及固定样例节选自 XartLab/KatanaUI v0.8.0 的 packages/react/gallery（2026-12-22 读取）。
 import type { OrderBookLabels, OrderTicketLabels } from '@katana-ui/react/blocks'

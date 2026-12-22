@@ -124,7 +124,11 @@ export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, va
   const next = coerce(field, value)
   if (next === undefined)
     return i18n._({ id: 'config.badValue', message: '{label}：值不合法', values: { label: textOf(field.label) } })
-  const settings = compactSettings(spec, { ...config.settings, [key]: next })
+  const draft = { ...config.settings, [key]: next }
+  if (field.resetOnChange && !same(next, config.settings[key] ?? field.default)) {
+    for (const dependent of field.resetOnChange) delete draft[dependent]
+  }
+  const settings = compactSettings(spec, draft)
   return JSON.stringify(settings) === JSON.stringify(config.settings) ? config : { ...config, settings }
 }
 

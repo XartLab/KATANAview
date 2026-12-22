@@ -115,7 +115,7 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
-// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、仓位、订单、账户。七个面板同在联动组 A，
+// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度和账户。五个面板同在联动组 A，
 // 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
 const tradingDesk = (): WorkspaceSpec => ({
   name: tradingName(),
@@ -137,8 +137,6 @@ const tradingDesk = (): WorkspaceSpec => ({
               {
                 panels: [
                   { kind: 'dom', group: 'A' },
-                  { kind: 'positions', group: 'A' },
-                  { kind: 'orders', group: 'A' },
                   { kind: 'accounts', group: 'A' },
                 ],
               },
@@ -221,9 +219,9 @@ const column = (ratio: number, first: LayoutSpec, second: LayoutSpec): LayoutSpe
   ratio,
   children: [first, second],
 })
-// 盘口在上、成交在下；底栏是仓位、订单、账户三个页签。比例按 1440×900 摊的，不是从 OKX 量的。
+// 盘口在上、成交在下；底栏是账户面板。比例按 1440×900 摊的，不是从 OKX 量的。
 const book = () => column(0.55, cell('dom'), cell('tradesLiquidations'))
-const account = () => cell('positions', 'orders', 'accounts')
+const account = () => cell('accounts')
 const exchange = (
   id: string,
   name: () => string,
@@ -232,8 +230,8 @@ const exchange = (
 ): WorkspaceTemplate => ({ id, group: 'crypto', name, description, spec: () => ({ name: name(), layout: layout() }) })
 
 // 监控（#2355，父规格 #2351 M-C，用户 2026-11-26：第一屏看到「我的系统现在怎么样、哪里要我处理」，不是一张空 K 线）：
-// 左上大格运行中心（策略 / Agent 的状态、行情时间、异常），右上收件箱（简报、任务、告警），左下仓位 / 订单 / 账户三个页签，右下一张小图表，
-// 给「点一下仓位或告警，看这个品种」用：仓位 / 订单 / 账户与图表同在联动组 A，点一行图表就换到它。运行中心、收件箱不进联动组（它们不看单一品种）。
+// 左上大格运行中心（策略 / Agent 的状态、行情时间、异常），右上收件箱（简报、任务、告警），左下账户面板，右下一张小图表，
+// 给「点一下仓位或告警，看这个品种」用：账户与图表同在联动组 A，点一行图表就换到它。运行中心、收件箱不进联动组（它们不看单一品种）。
 // 比例是体验值，没有出处也没有推导，测量票 #2361 在量（三种窗口下运行中心一屏看完的范围）；定值以那张票为准。
 // 1920×1080 下左列约 1100 像素宽：左 0.58 : 右 0.42；左列上 0.64（运行中心要放得下监控头、任务与实例表）；
 // 右列上 0.68（收件箱的列表加正文），图表只留下面约三分之一，够看走势、不抢位置。
@@ -243,22 +241,13 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
-// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上台账四个页签——账户（概览）、订单、成交、日志，
-// 右下交易日志（默认统计页，带盈亏日历 TradingCalendar）。都是现成面板，不进联动组（它们不看单一品种）。
+// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上账户带交易日志与盈亏日历，右下系统日志。
 // 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
 // 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
-// 下面给统计与日历；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+// 下面给系统日志；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
 const strategyRun = (): WorkspaceSpec => ({
   name: t`策略运行`,
-  layout: row(
-    0.45,
-    alone('runCenter'),
-    column(
-      0.58,
-      { panels: [{ kind: 'accounts' }, { kind: 'orders' }, { kind: 'trades' }, { kind: 'logs' }] },
-      row(0.66, alone('journal'), cell('orderTicket')),
-    ),
-  ),
+  layout: row(0.45, alone('runCenter'), column(0.58, alone('accounts'), row(0.66, alone('logs'), cell('orderTicket')))),
 })
 
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
@@ -290,12 +279,7 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
     'crypto-kline',
     () => t`K 线交易`,
     () => t`一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志`,
-    () =>
-      column(
-        0.72,
-        row(0.78, cell('chart'), cell('orderTicket', 'dom')),
-        cell('positions', 'orders', 'accounts', 'journal'),
-      ),
+    () => column(0.72, row(0.78, cell('chart'), cell('orderTicket', 'dom')), account()),
   ),
   exchange(
     'crypto-4-charts',
@@ -327,7 +311,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'monitor',
     group: 'general',
     name: () => t`监控`,
-    description: () => t`运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理`,
+    description: () => t`运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理`,
     spec: monitor,
   },
   {
@@ -341,21 +325,17 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'order-flow-desk',
     group: 'general',
     name: orderFlowName,
-    description: () => t`左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM`,
+    description: () => t`左上图表，左下账户与交易日志，右侧全高订单簿，内含 Delta 和 DOM`,
     spec: () => ({
       name: orderFlowName(),
-      layout: row(
-        0.7,
-        column(0.73, cell('chart'), cell('accounts', 'positions', 'orders', 'trades')),
-        cell('orderBook'),
-      ),
+      layout: row(0.7, column(0.58, cell('chart'), account()), cell('orderBook')),
     }),
   },
   {
     id: 'strategy-run',
     group: 'general',
     name: () => t`策略运行`,
-    description: () => t`左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历`,
+    description: () => t`左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板`,
     spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({

@@ -10470,8 +10470,8 @@ msgid "左上"
 msgstr "左上"
 
 #: src/workspace/templates/templates.ts
-msgid "左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM"
-msgstr "左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM"
+msgid "左上图表，左下账户与交易日志，右侧全高订单簿，内含 Delta 和 DOM"
+msgstr "左上图表，左下账户与交易日志，右侧全高订单簿，内含 Delta 和 DOM"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
@@ -10498,8 +10498,8 @@ msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订�
 msgstr "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
 
 #: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
-msgstr "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
+msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
+msgstr "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -20518,8 +20518,8 @@ msgid "panel.runCenter.title"
 msgstr "运行中心"
 
 #: src/workspace/templates/templates.ts
-msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
-msgstr "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
+msgid "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
 
 #: src/shell/settings/packs-model.ts
 msgid "运行器"

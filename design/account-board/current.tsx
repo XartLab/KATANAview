@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createStore, useSelector } from '@tanstack/react-store'
+import { useSelector } from '@tanstack/react-store'
 import { I18nProvider } from '@lingui/react'
 import { applyRendering, installThemeRestyle, readRendering } from '@katana-ui/react'
 import { createRoot } from 'react-dom/client'
@@ -23,8 +23,10 @@ import { localService } from '../../src/connections/service/local-service'
 import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
 import { clockMessage } from '../../src/connections/clock'
 import { LogoSources } from '../../src/ui/LogoSources'
+import { Fragment } from 'react'
+import { BoardMargin } from './BoardMargin'
 import { createBook } from './book'
-import { AccountPanel } from './AccountPanel'
+import { setupUnused } from './unused'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -42,7 +44,7 @@ import '../../src/styles/graphite.css'
 import '@katana-ui/react/ui.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
-const views = ['account', 'journal', 'chart', 'orderBook'] as const
+const views = ['account', 'chart', 'orderBook'] as const
 const rendering = readRendering()
 applyRendering({ ...rendering, fonts: { ...rendering.fonts, ui: 'inter', num: 'barlow-condensed' } })
 const stopRestyle = installThemeRestyle()
@@ -76,21 +78,19 @@ import.meta.hot?.dispose(async () => {
   }
 })
 const ready = activateLocale('zh-CN')
-// 白板上是独立的 React 根。账户选择只同步至演示日志的账户筛选，绝不更改下单账户。
-const accountSelection = createStore({ id: '' })
-const selectAccount = (id: string) => accountSelection.setState(() => ({ id }))
-
-function CurrentPanel({ controller, account }: { controller: ConsoleController; account: boolean }) {
+setupUnused()
+function CurrentPanel({ controller }: { controller: ConsoleController }) {
   const workspace = useSelector(controller.store, (s) => s.workspace.workspaces[0])
+  const Provider = workspace.layout.panes.some((p) => p.widgets.some((w) => w.kind === 'accounts'))
+    ? BoardMargin
+    : Fragment
   return (
     <I18nProvider i18n={i18n}>
       <PaintContext value={paint}>
         <FlowContext value={flow}>
           <LogoSources>
             <PanelHostContext value={controller}>
-              {account ? (
-                <AccountPanel onAccount={selectAccount} />
-              ) : (
+              <Provider>
                 <WorkspaceCanvas
                   embedded
                   controller={controller}
@@ -98,7 +98,7 @@ function CurrentPanel({ controller, account }: { controller: ConsoleController; 
                   openDialog={() => {}}
                   onOpenWorkspace={() => {}}
                 />
-              )}
+              </Provider>
             </PanelHostContext>
           </LogoSources>
         </FlowContext>
@@ -128,7 +128,6 @@ for (const id of views) {
     const app = createRoot(mount)
     let disposed = false
     let controller: ConsoleController | undefined
-    let stopFollowing: (() => void) | undefined
     const quotes = id === 'chart' || id === 'orderBook'
     void Promise.all([ready, quotes ? market : demo])
       .then(([, { ledger, execution }]) => {
@@ -145,24 +144,13 @@ for (const id of views) {
         controller.receiveConnections(
           ['binance', 'okx'].map((provider) => ({ ...newConnection({ id: provider, provider }), on: true })),
         )
-        if (id !== 'account') {
-          const widget = controller.addWidget(ws, 'p1', id)
-          if (!widget) throw new Error('无法载入现用面板 ' + id)
-          if (id === 'journal') {
-            const follow = () => {
-              const value = accountSelection.state.id
-              if (value) controller?.panelAction(widget, { type: 'set', key: 'account', value })
-            }
-            const sub = accountSelection.subscribe(follow)
-            stopFollowing = () => sub.unsubscribe()
-            follow()
-          }
-          if (quotes) {
-            const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
-            if (!choice.ok) throw new Error(choice.message)
-          }
+        const widget = controller.addWidget(ws, 'p1', id === 'account' ? 'accounts' : id)
+        if (!widget) throw new Error('无法载入现用面板 ' + id)
+        if (quotes) {
+          const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
+          if (!choice.ok) throw new Error(choice.message)
         }
-        app.render(<CurrentPanel controller={controller} account={id === 'account'} />)
+        app.render(<CurrentPanel controller={controller} />)
       })
       .catch((error) => {
         mount.textContent = String(error)
@@ -170,7 +158,6 @@ for (const id of views) {
       })
     return () => {
       disposed = true
-      stopFollowing?.()
       app.unmount()
       controller?.dispose()
       mount.remove()

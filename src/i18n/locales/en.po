@@ -10470,8 +10470,8 @@ msgid "左上"
 msgstr "Top left"
 
 #: src/workspace/templates/templates.ts
-msgid "左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM"
-msgstr "Chart at the top left with accounts, positions, orders and trades below. A full-height order book on the right includes Delta and DOM views."
+msgid "左上图表，左下账户与交易日志，右侧全高订单簿，内含 Delta 和 DOM"
+msgstr "Chart at the top left with the account and trading journal below. A full-height order book on the right includes Delta and DOM views."
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
@@ -10498,8 +10498,8 @@ msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订�
 msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
 
 #: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
-msgstr ""
+msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
+msgstr "Strategies on the left, account and trading journal at the top right, system logs and order ticket below"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -20518,8 +20518,8 @@ msgid "panel.runCenter.title"
 msgstr "Run Center"
 
 #: src/workspace/templates/templates.ts
-msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
-msgstr "Run Center, Inbox, Positions / Orders / Accounts tabs and a small chart: see how the system is doing and what needs attention first"
+msgid "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "Run Center, Inbox, the account panel and a small chart: see how the system is doing and what needs attention first"
 
 #: src/shell/settings/packs-model.ts
 msgid "运行器"

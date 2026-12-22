@@ -76,7 +76,7 @@ describe('监控模板与按任务命名（#2355）', () => {
   it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
     const spec = byId('order-flow-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
-    expect(kinds(spec.layout)).toEqual(['chart', 'accounts', 'positions', 'orders', 'trades', 'orderBook'])
+    expect(kinds(spec.layout)).toEqual(['chart', 'accounts', 'orderBook'])
     const layout = buildLayout(spec, make)
     expect(layout.panes.at(-1)?.widgets.map((w) => [w.kind, w.group])).toEqual([['orderBook', 'A']])
     const right = specCells(spec).at(-1)!
@@ -84,21 +84,17 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(right.height).toBe(1)
   })
 
-  it('监控：左上运行中心，左下仓位 / 订单 / 账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
+  it('监控：左上运行中心，左下账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
     const spec = byId('monitor').spec()
     expect(spec.name).toBe('监控')
     const parsed = parseWorkspaceSpec(spec)
     expect(parsed.ok ? [] : parsed.problems).toEqual([])
-    expect(kinds(spec.layout)).toEqual(['runCenter', 'positions', 'orders', 'accounts', 'inbox', 'chart'])
+    expect(kinds(spec.layout)).toEqual(['runCenter', 'accounts', 'inbox', 'chart'])
     for (const kind of kinds(spec.layout)) expect([kind, isBuilt(kind as PanelKind)]).toEqual([kind, true])
     const layout = buildLayout(spec, make)
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
       [['runCenter', null]],
-      [
-        ['positions', 'A'],
-        ['orders', 'A'],
-        ['accounts', 'A'],
-      ],
+      [['accounts', 'A']],
       [['inbox', null]],
       [['chart', 'A']],
     ])
@@ -131,7 +127,7 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
   })
 
-  it('策略运行：左边运行中心，右上账户、订单、成交、日志四个页签，右下交易日志（盈亏日历在它的统计页）与下单面板', () => {
+  it('策略运行：左边运行中心，右上账户含交易日志，右下系统日志与下单面板', () => {
     const spec = byId('strategy-run').spec()
     const parsed = parseWorkspaceSpec(spec)
     expect(parsed.ok ? [] : parsed.problems).toEqual([])
@@ -140,8 +136,8 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(byId('strategy-run').group).toBe('general')
     expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['runCenter'],
-      ['accounts', 'orders', 'trades', 'logs'],
-      ['journal'],
+      ['accounts'],
+      ['logs'],
       ['orderTicket'],
     ])
     const cells = splitCells(tree)

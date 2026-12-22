@@ -26,6 +26,24 @@
 .kc-account-panel > .k-acct {
   flex: none;
 }
+.kc-account-switch [data-slot='toggle-group-item'] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-account-panel .k-acct .k-lcd.fill {
+  flex: 1;
+}
+.kc-account-panel .k-acct .k-lcd .t {
+  font-size: var(--text-tag-md-size);
+}
+.kc-account-panel .k-pot .k-grid-col button {
+  padding-inline: var(--space-1);
+}
+.kc-account-panel .k-pot .k-grid-cell.is-end {
+  font-family: var(--font-num);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
 /* 没有占用率时只保留「—」，实盘不画模拟阈值。 */
 .kc-account-panel [data-slot='account-risk'][data-level='none'] :is(.k-acct-track, .k-acct-scale) {
   display: none;
@@ -38,6 +56,7 @@
 .kc-account-panel > .k-pot > [role='tablist'] {
   flex: none;
   justify-content: start;
+  padding-inline: var(--space-3);
   max-width: 100%;
   overflow-x: auto;
 }
@@ -45,6 +64,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: auto;
 }
 .kc-account-panel [role='tabpanel'] > :is(.k-pos, .k-ord) {
   flex: 1;

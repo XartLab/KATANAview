@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG_ITEMS } from '../catalog'
 import { accountColumns, accountColumnSpecs } from '../accounts/accounts-columns'
 import { accountsSpec } from '../accounts/spec'
-import { resolveSettings } from '../kit/config'
+import { tradingAccountSpec } from '../packs/core-trading'
+import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { textOf } from '../../i18n/text'
 import type { MenuEntry, PanelAction, PanelContext, PanelSpec } from '../kit/types'
 import { orderColumns } from './orders-columns'
@@ -17,7 +18,7 @@ import { LEDGER_DIALOGS } from './ledger-dialogs'
 import { DASH, accountRows, orderRows, tradeRows } from './ledger-view'
 
 const SPECS: [string, PanelSpec][] = [
-  ['accounts', accountsSpec],
+  ['accounts', tradingAccountSpec],
   ['positions', positionsSpec],
   ['orders', ordersSpec],
   ['trades', tradesSpec],
@@ -48,6 +49,21 @@ describe('交易表四个面板的契约', () => {
     expect(items[0].source).toBe('ATAS X')
     expect(isBuilt(kind as never)).toBe(true)
     expect(specFor(kind as never)).toBe(spec)
+  })
+
+  it('切换账户只重置与账户相关的日志筛选，保留页签、时段和排序', () => {
+    const keys = tradingAccountSpec.fields.map((field) => field.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    const base = { account: 'A', accountTab: 'journal', page: 'trips', period: 'today', sort: 'account:asc' }
+    const config = {
+      ...emptyConfig(),
+      settings: { ...base, trip: 'A-1', currency: 'USD', instrument: 'AAA', playbook: 'breakout' },
+    }
+    expect(setSetting(tradingAccountSpec, config, 'account', 'A')).toEqual(config)
+    const result = setSetting(tradingAccountSpec, config, 'account', 'B')
+    expect(result).toEqual({ ...config, settings: { ...base, account: 'B' } })
+    expect(tradingAccountSpec.columnInView?.('trips-account', config)).toBe(true)
+    expect(tradingAccountSpec.columnInView?.('balance', config)).toBe(false)
   })
 
   it('每个面板都挂同一组对话框：补录、导入、待确认、整库导出 / 导入 / 重置', () => {

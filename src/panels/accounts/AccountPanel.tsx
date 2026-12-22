@@ -14,8 +14,9 @@ import {
   type GridColumnLayout,
   type SortSpec,
 } from '@katana-ui/react/blocks'
-import { formatMoneyAmount, formatPrice } from '@katanaview/ledger'
+import { formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledger'
 import type { PanelContext } from '../kit/types'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { accountLabels } from './account-labels'
 import type { accountDetails, accountFills } from './account-data'
 
@@ -83,6 +84,7 @@ export function AccountPanel({
 }) {
   const { t } = useLingui()
   const labels = accountLabels()
+  const places = useInstrumentPlaces()
   const [sort, setSort] = useState<SortSpec | null>(null)
   const { equity, positions, orders } = details
   const openChart = ({ instrument }: { instrument: string }) => {
@@ -92,18 +94,28 @@ export function AccountPanel({
   const columns: GridColumn<Fill>[] = [
     { id: 'symbol', type: 'symbol', value: (row) => row.symbol },
     { id: 'side', type: 'side', value: (row) => row.side, format: { labels: labels.ORDERS_LABELS.side } },
-    { id: 'price', type: 'price', value: (row) => row.price, text: (row) => row.price },
-    { id: 'quantity', type: 'quantity', value: (row) => row.quantity, text: (row) => row.quantity },
+    {
+      id: 'price',
+      type: 'price',
+      value: (row) => row.price,
+      text: (row) => formatPrice(row.price, places(row.instrument).price),
+    },
+    {
+      id: 'quantity',
+      type: 'quantity',
+      value: (row) => row.quantity,
+      text: (row) => formatQty(row.quantity, places(row.instrument).qty),
+    },
     { id: 'fees', value: (row) => row.fees },
     { id: 'time', type: 'time', value: (row) => row.time, text: (row) => utc(row.time) },
   ]
   const layout: GridColumnLayout[] = [
-    { id: 'symbol', label: t`品种`, width: 176, visible: true },
-    { id: 'side', label: t`方向`, width: 88, visible: true },
-    { id: 'price', label: t`成交价`, width: 160, visible: true, align: 'end' },
-    { id: 'quantity', label: t`成交数量`, width: 144, visible: true, align: 'end' },
-    { id: 'fees', label: t`手续费`, width: 160, visible: true, align: 'end' },
-    { id: 'time', label: t`成交时间（UTC）`, width: 224, visible: true, align: 'end' },
+    { id: 'symbol', label: t`品种`, width: 128, visible: true },
+    { id: 'side', label: t`方向`, width: 72, visible: true },
+    { id: 'price', label: t`成交价`, width: 110, visible: true, align: 'end' },
+    { id: 'quantity', label: t`成交数量`, width: 110, visible: true, align: 'end' },
+    { id: 'fees', label: t`手续费`, width: 128, visible: true, align: 'end' },
+    { id: 'time', label: t`成交时间（UTC）`, width: 176, visible: true, align: 'end' },
   ]
   const tab = String(ctx.settings.accountTab)
   return (

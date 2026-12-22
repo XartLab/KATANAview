@@ -9,9 +9,8 @@
 
 /* 账户与盈亏高频刷新时只换数值，去掉 KatanaUI 读数的整块涨跌闪光。 */
 .k-live-flash[data-flash][data-slot='pnl-text'],
-:is(.k-acct, .k-pos, .kc-ledger, .kc-account-panel, .kc-journal) .k-live-flash[data-flash] {
+:is(.k-acct, .k-pos, .kc-lt, .kc-account-panel, .kc-jr) .k-live-flash[data-flash] {
   animation: none;
-  background-color: transparent;
 }
 
 /* Controls · Checkbox（LED 方块） */

@@ -103,13 +103,15 @@ export function JournalFilterBar({
           onValue={(value) => set('account', value === ALL ? '' : value)}
         />
       )}
-      <Select
-        label={t`来源`}
-        width={104}
-        value={filter.source || ALL}
-        options={sourceOptions}
-        onValue={(value) => set('source', value === ALL ? '' : value)}
-      />
+      {ctx.instance.kind !== 'accounts' && (
+        <Select
+          label={t`来源`}
+          width={104}
+          value={filter.source || ALL}
+          options={sourceOptions}
+          onValue={(value) => set('source', value === ALL ? '' : value)}
+        />
+      )}
       {(hasEstimated || filter.fills !== 'real') && (
         <Select
           label={t`成交精度`}

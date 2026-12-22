@@ -1918,9 +1918,9 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：左上运行中心，左下仓位 / 订单 / 账户页签，右上收件箱，右下一张图表', () => {
+  it('新用户第一次打开：左上运行中心，左下账户面板，右上收件箱，右下一张图表', () => {
     const controller = fresh()
-    expect(kindsOf(controller)).toEqual([['runCenter'], ['positions', 'orders', 'accounts'], ['inbox'], ['chart']])
+    expect(kindsOf(controller)).toEqual([['runCenter'], ['accounts'], ['inbox'], ['chart']])
     const { layout } = controller.activeWorkspace()
     expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
@@ -1945,23 +1945,21 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
     ])
   })
 
-  it('仓位、订单、账户与图表在联动组 A（点一行，图表换到它），运行中心与收件箱不联动；都没有品种（没连接不放样本）', () => {
+  it('账户与图表在联动组 A（点一行，图表换到它），运行中心与收件箱不联动；都没有品种（没连接不放样本）', () => {
     const controller = fresh()
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
     expect(widgets.map((widget) => [widget.kind, widget.group])).toEqual([
       ['runCenter', null],
-      ['positions', 'A'],
-      ['orders', 'A'],
       ['accounts', 'A'],
       ['inbox', null],
       ['chart', 'A'],
     ])
     expect(widgets.every((widget) => widget.symbol === null)).toBe(true)
-    const positions = widgets.find((widget) => widget.kind === 'positions')!
-    expect(controller.panelAction(positions.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toEqual({ ok: true })
+    const accounts = widgets.find((widget) => widget.kind === 'accounts')!
+    expect(controller.panelAction(accounts.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
     expect(after.filter((widget) => widget.group === 'A').map((widget) => widget.symbol)).toEqual(
-      Array(4).fill('SIM1USDT-PERP.SIM'),
+      Array(2).fill('SIM1USDT-PERP.SIM'),
     )
   })
 
@@ -1973,7 +1971,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
     controller.closeWidgetTab(workspace.id, 'p3', 0)
     expect(kindsOf(controller)).not.toEqual(kindsOf(fresh()))
     expect(controller.resetLayout(workspace.id)).toEqual({ ok: true })
-    expect(kindsOf(controller)).toEqual([['runCenter'], ['positions', 'orders', 'accounts'], ['inbox'], ['chart']])
+    expect(kindsOf(controller)).toEqual([['runCenter'], ['accounts'], ['inbox'], ['chart']])
   })
 
   it('首屏只在内存里换：没动过就不写存档（再开仍是首屏），动过才存、读回来是用户自己的布局，不再套默认', () => {
@@ -2007,7 +2005,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
     storage.setItem(WORKSPACE_STORAGE_KEY, broken)
     const controller = createConsoleController(storage)
     expect(controller.store.state.archiveStatus).toBe('invalid')
-    expect(kindsOf(controller)).toEqual([['runCenter'], ['positions', 'orders', 'accounts'], ['inbox'], ['chart']])
+    expect(kindsOf(controller)).toEqual([['runCenter'], ['accounts'], ['inbox'], ['chart']])
     expect(controller.activeWorkspace().origin).toEqual({ kind: 'template', template: 'monitor' })
     expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBe(broken)
     // 乱存的不是 JSON 也一样
@@ -2015,7 +2013,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
     garbage.setItem(WORKSPACE_STORAGE_KEY, 'not json')
     const again = createConsoleController(garbage)
     expect(again.store.state.archiveStatus).toBe('invalid')
-    expect(kindsOf(again)).toEqual([['runCenter'], ['positions', 'orders', 'accounts'], ['inbox'], ['chart']])
+    expect(kindsOf(again)).toEqual([['runCenter'], ['accounts'], ['inbox'], ['chart']])
   })
 
   it('首屏模板：跨市场与加密是监控，A 股是 A 股复盘，没有美股这个市场范围；新标签的默认只有 A 股，监控不进去', () => {
@@ -2053,7 +2051,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
       expect(widgets.some((widget) => widget.kind === trading)).toBe(false)
   })
 
-  it('交易布局留作模板：从模板新建得到跟旧首屏一样的七个面板，同在联动组 A', () => {
+  it('交易布局留作模板：从模板新建得到五个面板，同在联动组 A', () => {
     const controller = fresh()
     const id = controller.createWorkspaceFromTemplate('tab-desk', 'trading-desk')!
     const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout
@@ -2061,7 +2059,7 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
       ['chart'],
       ['watchlist'],
       ['symbolDetails'],
-      ['dom', 'positions', 'orders', 'accounts'],
+      ['dom', 'accounts'],
     ])
     expect(layout.panes.flatMap((pane) => pane.widgets).every((widget) => widget.group === 'A')).toBe(true)
   })
