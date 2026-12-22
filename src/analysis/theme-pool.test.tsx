@@ -8,6 +8,7 @@ import { activateLocale, i18n } from '../i18n/i18n'
 import { ThemePoolTable } from './adapters/ThemePoolTable'
 import { windowOfCell, windowText } from './adapters/cn-columns'
 import { open, table } from './ashare-test-env'
+import { themeCardsOf, windowOfRow } from './cn-pieces'
 import { sortOfParam, sortParam } from './theme-pool-catalog'
 import type { TableColumn, TableRow } from './table-rows'
 
@@ -121,5 +122,39 @@ describe('最强题材的池子明细（模拟行情）', () => {
     expect(sortOfParam('')).toBeNull()
     expect(sortParam({ id: 'boards', desc: false })).toBe('boards:asc')
     expect(sortParam(null)).toBe('')
+  })
+
+  it('题材卡跟组头对得上：只看封板时，每个题材组头的成交额合计等于那张卡上的成交额；卡上的成员徽标是几天几板', async () => {
+    const { context, component } = open('cn-theme-pool')
+    const cards = component('cards') as {
+      rows: unknown
+      members: { rows: unknown }
+      stocks: { rows: unknown }
+    }
+    const themes = await table(context, cards.rows, (got) => got.length > 0)
+    const reasons = await table(context, cards.members.rows, (got) => got.length > 0)
+    const ladder = await table(context, cards.stocks.rows, (got) => got.length > 0)
+    const extras = new Map(
+      ladder.map((row) => [
+        String(row.symbol),
+        { amount: typeof row.amount === 'number' ? row.amount : null, spark: null, window: windowOfRow(row) },
+      ]),
+    )
+    const built = themeCardsOf(
+      themes,
+      reasons,
+      { theme: 'theme', count: 'count', highest: 'maxStreak' },
+      { code: 'symbol', name: 'name', time: 'firstSealedAt', streak: 'streakLabel', reasons: 'reasons' },
+      'Asia/Shanghai',
+      undefined,
+      extras,
+    )
+    const sealed = (await poolRows()).filter((row) => row.status === 'sealed')
+    const groups = themeGroups(sealed, { reasons: 'reason', boards: 'boards', amount: 'amount' })
+    expect(built.length).toBeGreaterThan(0)
+    for (const card of built) expect(groups.find((group) => group.theme === card.key)?.amount).toBe(card.amount)
+    const a = built.find((card) => card.key === '模拟题材 A')!
+    expect(a.members.map((member) => member.streak)).toContainEqual({ boards: 2, days: 3 })
+    expect(a.bestWindow?.window).toEqual({ days: 3, boards: 3 })
   })
 })
