@@ -2374,6 +2374,11 @@ msgstr "+{0} sh per 10"
 msgid "15 分钟"
 msgstr "15 minutes"
 
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "15分"
+msgstr "15m"
+
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "180 日"
 msgstr "180 days"
@@ -2381,6 +2386,11 @@ msgstr "180 days"
 #: src/analysis/tools.ts
 msgid "1R 目标价"
 msgstr "1R target"
+
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "1分"
+msgstr "1m"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "2 列"
@@ -2481,6 +2491,11 @@ msgstr ""
 msgid "30 日接近度"
 msgstr ""
 
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "30分"
+msgstr "30m"
+
 #: src/analysis/tools.ts
 msgid "3R 目标价"
 msgstr "3R target"
@@ -2530,6 +2545,11 @@ msgstr "Top gainers and losers over 5, 10, 20, 30 and 60 days, computed from the
 msgid "50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置"
 msgstr "50, 120 and 250-day relative strength: three, two or one line red, new entrants and exits today, price position"
 
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "5分"
+msgstr "5m"
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "6 列"
 msgstr "6 columns"
@@ -2557,6 +2577,11 @@ msgstr "60-day low"
 #: src/analysis/ashare-tools.ts
 msgid "60 日新高"
 msgstr "60-day high"
+
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "60分"
+msgstr "60m"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "7 列"
@@ -5892,6 +5917,7 @@ msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
 
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/shell/workspace/CompareDialog.tsx
 msgid "代码"
 msgstr "Symbol"
 
@@ -6101,6 +6127,10 @@ msgstr "Commission must be a decimal string not less than 0"
 #: src/shell/settings/PackDetail.tsx
 msgid "使用"
 msgstr "Use"
+
+#: src/shell/workspace/CompareDialog.tsx
+msgid "例：600519 000001 300750"
+msgstr "e.g. 600519 000001 300750"
 
 #: src/connections/connect/connection.ts
 msgid "例：D:/code/k-atana"
@@ -6566,6 +6596,10 @@ msgstr "Clear all"
 msgid "全部隐藏了"
 msgstr "All hidden"
 
+#: src/shell/workspace/CompareBar.tsx
+msgid "全页周期"
+msgstr "Interval for all charts"
+
 #: src/analysis/premarket-tools.ts
 msgid "公司"
 msgstr "Company"
@@ -6870,6 +6904,10 @@ msgstr "At most {max} alerts can be active at once; stop or delete some first"
 msgid "最多同时显示"
 msgstr "Max toasts at once"
 
+#: src/workspace/store.ts
+msgid "最多对比 10 只，多的 {dropped} 只没放进去"
+msgstr "Up to 10 symbols; {dropped} more were left out"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "最多对比八期"
 msgstr "Compare at most eight periods"
@@ -7150,6 +7188,14 @@ msgstr "Intraday"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "分时 {0}"
 msgstr ""
+
+#: src/shell/workspace/CompareBar.tsx
+msgid "分时：{day}"
+msgstr "Intraday: {day}"
+
+#: src/shell/workspace/CompareBar.tsx
+msgid "分时：最近交易日 · 点任一只日 K 换日子"
+msgstr "Intraday: latest session · click a daily bar to change the day"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -7847,6 +7893,10 @@ msgstr ""
 msgid "hotkey.chart.draw.cross-line.name"
 msgstr "Cross line"
 
+#: src/shell/workspace/CompareBar.tsx
+msgid "十字线与时间同步"
+msgstr "Sync crosshair and time"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.break"
@@ -8171,6 +8221,7 @@ msgstr "Fetch status"
 #: src/shell/settings/PackDetail.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
+#: src/shell/workspace/CompareDialog.tsx
 #: src/shell/workspace/ResetLayoutDialog.tsx
 #: src/shell/workspace/SaveTemplateDialog.tsx
 #: src/workspace/close/CloseConfirmDialog.tsx
@@ -8887,6 +8938,11 @@ msgstr "weeks"
 msgid "周"
 msgstr "Weeks"
 
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "周"
+msgstr "W"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "周一"
@@ -9048,6 +9104,10 @@ msgstr "Four time streams side by side: fast risers, fast fallers, large-order a
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.center.name"
 msgstr "Recenter"
+
+#: src/shell/workspace/CompareBar.tsx
+msgid "回到最新"
+msgstr "Back to latest"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9773,6 +9833,26 @@ msgstr "Multi-intraday"
 msgid "多股同屏"
 msgstr "Side by side"
 
+#: src/shell/workspace/CompareBar.tsx
+#: src/shell/workspace/CompareDialog.tsx
+msgid "多股对比"
+msgstr "Multi-stock compare"
+
+#. placeholder {0}: state.count
+#. placeholder {0}: symbols.length
+#: src/shell/workspace/CompareBar.tsx
+#: src/workspace/store.ts
+msgid "多股对比 · {0} 只"
+msgstr "Multi-stock compare · {0}"
+
+#: src/shell/menus/quick-search-model.ts
+msgid "多股对比…"
+msgstr "Multi-stock compare…"
+
+#: src/shell/menus/quick-search-model.ts
+msgid "多股联动"
+msgstr "Multi-stock link"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgctxt "unlock tier"
 msgid "大"
@@ -10374,6 +10454,10 @@ msgstr "Workspace market"
 #: src/shell/workspace/pane-full-notice.ts
 msgid "工作区开满了，新建不了"
 msgstr "All workspaces are in use; cannot create another"
+
+#: src/workspace/store.ts
+msgid "工作区开满了：先关掉一个"
+msgstr "Too many workspaces: close one first"
 
 #: src/shell/menus/WorkspaceQuickMenu.tsx
 msgid "工作区快捷菜单"
@@ -12698,6 +12782,15 @@ msgstr "Turnover rate"
 msgid "换新令牌"
 msgstr ""
 
+#: src/shell/workspace/CompareDialog.tsx
+msgid "排出"
+msgstr "Lay out"
+
+#. placeholder {0}: Math.min(symbols.length, MAX_COMPARE)
+#: src/shell/workspace/CompareDialog.tsx
+msgid "排出 {0} 只"
+msgstr "Lay out {0}"
+
 #: src/connections/sources/dataset-names.ts
 msgid "排名"
 msgstr ""
@@ -13694,6 +13787,11 @@ msgstr "No issues"
 msgid "market.frame.unit.D"
 msgstr "days"
 
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "日"
+msgstr "D"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 msgctxt "星期几的单字"
 msgid "日"
@@ -14041,6 +14139,11 @@ msgstr "Replace panel"
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.MN"
 msgstr "months"
+
+#: src/shell/workspace/CompareBar.tsx
+msgctxt "周期"
+msgid "月"
+msgstr "M"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
@@ -16188,6 +16291,10 @@ msgstr "No drawing tool {tool}"
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
 msgstr "Nothing needs you"
+
+#: src/workspace/store.ts
+msgid "没有要对比的品种"
+msgstr "No symbols to compare"
 
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "没有要导入的"
@@ -19523,6 +19630,11 @@ msgstr "Order book heatmap"
 msgid "service.binance.depthBufferFull"
 msgstr "Order book buffer overflow"
 
+#. placeholder {0}: bad.join('、')
+#: src/shell/workspace/CompareDialog.tsx
+msgid "认不出：{0}"
+msgstr "Not recognized: {0}"
+
 #: src/shell/settings/backup-texts.ts
 msgid "认不出这个文件"
 msgstr "This file isn't recognized"
@@ -19538,6 +19650,11 @@ msgstr "Could not read this text: it needs both apikey and secretkey. Paste the 
 #: src/analysis/web-page.ts
 msgid "认不得的占位 {bad}：能用的是 {known}"
 msgstr ""
+
+#. placeholder {0}: symbols.length
+#: src/shell/workspace/CompareDialog.tsx
+msgid "认出 {0} 只，只取前 {MAX_COMPARE} 只"
+msgstr "{0} recognized; only the first {MAX_COMPARE} are used"
 
 #: src/shell/settings/McpTokens.tsx
 msgctxt "tooltip"
@@ -20385,6 +20502,10 @@ msgstr "Older half"
 #: src/analysis/tools.ts
 msgid "较晚一半"
 msgstr "Newer half"
+
+#: src/shell/workspace/CompareDialog.tsx
+msgid "输入 2 到 {MAX_COMPARE} 只的代码，新开一页：每只一对日 K 与分时，十字线、缩放时间与交易日跨品种同步。"
+msgstr "Enter 2 to {MAX_COMPARE} codes to open a new page with a daily and an intraday chart for each; crosshair, zoomed time range and trading day stay in sync across symbols."
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"

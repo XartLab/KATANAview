@@ -44,6 +44,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {合并了 # 个市场}}"
 msgstr "{0, plural, other {合并了 # 个市场}}"
 
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{0, plural, other {多股对比 # 只}}"
+msgstr "{0, plural, other {多股对比 # 只}}"
+
 #. placeholder {0}: boards.length
 #: src/panels/watchlist/watchlist-filters.ts
 msgctxt "交易板块"
@@ -349,6 +354,10 @@ msgid "先切到一个列表"
 msgstr "先切到一个列表"
 
 #: src/panels/watchlist/WatchlistTable.tsx
+msgid "先多选几只"
+msgstr "先多选几只"
+
+#: src/panels/watchlist/WatchlistTable.tsx
 msgid "先联动"
 msgstr "先联动"
 
@@ -584,6 +593,10 @@ msgstr "口径"
 msgid "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
 msgstr "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "只取前 {MAX_COMPARE} 只"
+msgstr "只取前 {MAX_COMPARE} 只"
+
 #: src/panels/watchlist/fin-columns.ts
 msgid "只有 A 股股票有上市公司财报，这只不是 A 股"
 msgstr "只有 A 股股票有上市公司财报，这只不是 A 股"
@@ -668,6 +681,14 @@ msgstr "复制一份"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "复制到列表"
 msgstr "复制到列表"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "多股对比"
+msgstr "多股对比"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "多股对比这一组"
+msgstr "多股对比这一组"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "完成"

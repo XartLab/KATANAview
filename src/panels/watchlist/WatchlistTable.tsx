@@ -39,6 +39,7 @@ import { RemoveSectionDialog } from './RemoveSectionDialog'
 import type { DailyView } from './use-daily-prepare'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
+import { MAX_COMPARE } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -404,6 +405,23 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     touchSequence(panelId)
     if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
   }
+  /**
+   * 多股对比（复盘吧 Z97，#3005）：这几只新开一页，每只一对日 K + 分时。合并行用它这一行的品种（几个市场里显示的那一个），不展开。
+   * 最多 10 只，多的宿主不放并在结果里说；结果说一句。
+   */
+  const compare = (refs: readonly string[]) => {
+    const result = host.openCompare(refs)
+    if (!result.ok) onMessage(result.message, true)
+    else if (result.message) onMessage(result.message, false)
+  }
+  /** 菜单里的「多股对比」（行菜单、分组菜单）：两只以上才能点。 */
+  const compareEntry = (refs: readonly string[], label?: string): MenuEntry => ({
+    type: 'item',
+    label: label ?? (refs.length > 1 ? plural(refs.length, { other: '多股对比 # 只' }) : t`多股对比`),
+    hint: refs.length < 2 ? t`先多选几只` : refs.length > MAX_COMPARE ? t`只取前 ${MAX_COMPARE} 只` : undefined,
+    disabled: refs.length < 2,
+    onSelect: () => compare(refs),
+  })
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
     const picked = order.filter((ref) => selection.selected.has(ref))
@@ -743,6 +761,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
+    compareEntry(refs),
     { type: 'separator' },
     {
       type: 'submenu',
@@ -769,6 +788,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
+    compareEntry(refs),
     { type: 'separator' },
     {
       type: 'submenu',
@@ -853,6 +873,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           act({ type: 'collapseSection', list: list.id, section: section.id, collapsed: !section.collapsed }),
       },
       { type: 'item', label: t`改名`, onSelect: () => setEditing(section.id) },
+      compareEntry(group?.rows.map((row) => row.ref) ?? [], t`多股对比这一组`),
       { type: 'separator' },
       {
         type: 'item',

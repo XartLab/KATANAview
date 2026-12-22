@@ -244,13 +244,21 @@ msgstr "{count, plural, one {This range has too many bars for the panel; only th
 msgid "{dates} · {0} 条"
 msgstr "{dates} · {0, plural, one {# item} other {# items}}"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 休市"
+msgstr "{day}: market closed"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 停牌"
+msgstr "{day}: suspended"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 没有分钟线"
+msgstr "{day}: no minute bars"
+
 #: src/panels/chart/intraday/IntradayBar.tsx
 msgid "{days}日"
 msgstr "{days}D"
-
-#: src/panels/chart/intraday/intraday-runner.ts
-msgid "{goalText} 没有分钟线"
-msgstr "No 1-minute bars for {goalText}"
 
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "{goalText} 的分钟线取不到"
@@ -1876,6 +1884,14 @@ msgstr "Exchange logo"
 #: src/panels/chart/ChartBody.tsx
 msgid "交易所：{0}，换品种"
 msgstr "Exchange: {0}, change instrument"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "交易所这天不开市"
+msgstr "The exchange is closed on this day"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "交易所这天开市，这只没有成交；也可能是数据源缺这一天"
+msgstr "The exchange was open but this symbol did not trade; the data source may also be missing this day"
 
 #: src/panels/chart/spec.tsx
 msgid "交易日"
@@ -5245,6 +5261,10 @@ msgstr "Long position"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.chandelier-exit.plot.long"
 msgstr "Long exit"
+
+#: src/panels/chart/spec.tsx
+msgid "多股对比成员"
+msgstr "Multi-stock compare member"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

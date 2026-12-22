@@ -93,6 +93,7 @@ export function QuickSearch({
   workspace,
   openDialog,
   onResetLayout,
+  onCompare,
 }: {
   open: boolean
   onClose: () => void
@@ -101,6 +102,8 @@ export function QuickSearch({
   openDialog: (dialog: ShellDialog) => void
   /** 弹出「恢复默认布局」的确认框（框由外壳挂着，跟工作区菜单是同一个）。 */
   onResetLayout: (workspaceId: string) => void
+  /** 弹出「多股对比」的输入框（#3005，框由外壳挂着）。 */
+  onCompare: () => void
 }) {
   const { i18n, t } = useLingui()
   // 指标的英文原名是搜索别名，英文目录加载好以后重算条目。
@@ -232,6 +235,7 @@ export function QuickSearch({
     const opensDialog =
       entry.run.type === 'dialog' ||
       entry.run.type === 'symbolSearch' ||
+      entry.run.type === 'compare' ||
       (entry.run.type === 'resetLayout' && controller.resetLayoutBlocker(workspace.id) === null)
     keepFocus.current = opensDialog
     // 先关上自己再做：要打开的窗口拿到焦点以后，命令搜索不再动它。
@@ -256,6 +260,7 @@ export function QuickSearch({
       layout: (command) =>
         runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
       openWorkspace: (id) => controller.requestWorkspace(id),
+      compare: onCompare,
     })
     const settle = (done: ActionResult) => {
       if (!done.ok) {

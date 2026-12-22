@@ -59,6 +59,10 @@ msgid "保存"
 msgstr "保存"
 
 #: src/panels/screener/ScreenerBody.tsx
+msgid "先多选几只"
+msgstr "先多选几只"
+
+#: src/panels/screener/ScreenerBody.tsx
 msgid "全市场行情没取到"
 msgstr "全市场行情没取到"
 
@@ -125,6 +129,10 @@ msgstr "另存为…"
 msgid "另存为筛选方案"
 msgstr "另存为筛选方案"
 
+#: src/panels/screener/ScreenerBody.tsx
+msgid "只取前 {MAX_COMPARE} 只"
+msgstr "只取前 {MAX_COMPARE} 只"
+
 #: src/panels/screener/screener-model.ts
 msgid "品种"
 msgstr "品种"
@@ -136,6 +144,10 @@ msgstr "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安�
 #: src/panels/screener/screener-menus.ts
 msgid "复制"
 msgstr "复制"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "多股对比"
+msgstr "多股对比"
 
 #: src/panels/screener/ConditionDialog.tsx
 msgid "字段"
