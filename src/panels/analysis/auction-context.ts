@@ -76,3 +76,38 @@ export function auctionLines(load: AuctionLoad): string[] {
     t`引这些数用槽位：汇总引 cn.auctionRecap（key 写 vane 或 all），个股引 cn.auction（key 写品种代码）。`,
   ]
 }
+
+/** 取不到时多久再试：同 kit/table/use-cn-columns.ts 的 RETRY_MS（30 秒），数据集的刷新周期更长就按周期。 */
+export const AUCTION_RETRY_MS = 30_000
+
+type Timers = { set: (fn: () => void, ms: number) => unknown; clear: (handle: unknown) => void }
+const realTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => clearTimeout(handle as number) }
+
+/**
+ * 复盘对照卡的取数（#2976 评审）：先取一次，之后按数据集的刷新周期（spec.refresh 的秒数，cn.auction 是 60 秒）再取，
+ * 同分析组件 query 的定时重取（analysis/functions.ts）：同一时段里数也会变（09:30 开盘后才有开盘到收盘、看往日时次日收盘后补次日）。
+ * 取不到也再试（周期与 30 秒取大的；周期不是定时的也按 30 秒），首次失败、存档晚到都能自己恢复。返回停止的函数。
+ */
+export function pollAuction(
+  load: (signal: AbortSignal) => Promise<AuctionLoad>,
+  seconds: number | null,
+  onLoad: (load: AuctionLoad) => void,
+  timers: Timers = realTimers,
+): () => void {
+  const controller = new AbortController()
+  let handle: unknown
+  const run = () => {
+    void load(controller.signal).then((result) => {
+      if (controller.signal.aborted) return
+      onLoad(result)
+      const period = seconds === null ? null : seconds * 1000
+      const wait = result.ok ? period : Math.max(period ?? 0, AUCTION_RETRY_MS)
+      if (wait !== null) handle = timers.set(run, wait)
+    })
+  }
+  run()
+  return () => {
+    controller.abort()
+    if (handle !== undefined) timers.clear(handle)
+  }
+}

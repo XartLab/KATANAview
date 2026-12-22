@@ -111,6 +111,7 @@ ${note}`
               time={time}
               query={auctionProvider && ((dataset, params, signal) => auctionProvider.query(dataset, params, signal))}
               source={auctionProvider?.source ?? null}
+              seconds={auctionProvider?.spec.refresh.kind === 'interval' ? auctionProvider.spec.refresh.seconds : null}
               onLink={(symbol) => ctx.dispatch({ type: 'symbol', symbol })}
             />
           )}
