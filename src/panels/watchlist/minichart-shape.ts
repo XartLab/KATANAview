@@ -18,12 +18,13 @@ import {
 /** 上下各留多少像素：线宽 1.25 的一半加抗锯齿的半个像素，贴着涨跌停的线不被格子切掉。 */
 const PAD_Y = 2
 /**
- * 竞价窄栏占宽：照 TSP 竞价窄栏最窄一档（frontend/src/lib/list-columns.ts 的 AUCTION_WIDTH_RATIOS.narrow 0.2，下限 24 像素，
- * MiniIntraday.tsx 的 Math.max(24, …)）；跟右边的连续竞价隔 3 像素。
+ * 竞价窄栏宽 10 像素、跟右边的连续竞价隔 3 像素：栏里只有 09:25 开盘价一个点（半径 2，见 AUCTION_DOT），点两边各留 3 像素，
+ * 指针也落得进去。TSP 的窄栏（总宽 20%–40%）画的是 09:15–09:25 的轨迹与量柱，我们没有轨迹数据，只放一个点不要那么宽（#2981 评审）。
  */
-const AUCTION_SHARE = 0.2
-const AUCTION_MIN = 24
+const AUCTION_WIDTH = 10
 const AUCTION_GAP = 3
+/** 开盘价那一点的半径（像素）。 */
+export const AUCTION_DOT = 2
 
 export type IntradayShape = {
   width: number
@@ -41,8 +42,8 @@ export type IntradayShape = {
   /** 悬停用：交易时段里的柱（09:30 之前的不算）与它们在 0 到 1 上的横坐标（按连续竞价那一段算）。 */
   minutes: Bar[]
   xs: number[]
-  /** 竞价窄栏：开盘价那一段横线。 */
-  auction: { x0: number; x1: number; y: number; tone: 'up' | 'down' | 'flat'; price: number } | null
+  /** 竞价窄栏：栏宽 x1，开盘价那一点在 (x, y)。 */
+  auction: { x: number; x1: number; y: number; tone: 'up' | 'down' | 'flat'; price: number } | null
   /** 末点（画一个小点）。 */
   last: { x: number; y: number }
   /** 纵轴是不是真按涨跌停对称画的（涨跌停轴但这只不设涨跌幅时是 false）。 */
@@ -100,7 +101,7 @@ export function intradayShape(input: {
   const axis = cnAxis(base, low, high, mode, band)
   const span = axis.max - axis.min
   const y = (value: number) => (span > 0 ? PAD_Y + (1 - (value - axis.min) / span) * (height - 2 * PAD_Y) : height / 2)
-  const auctionWidth = auctionPrice === null ? 0 : Math.max(AUCTION_MIN, Math.round(width * AUCTION_SHARE))
+  const auctionWidth = auctionPrice === null ? 0 : AUCTION_WIDTH
   const plotX0 = auctionWidth === 0 ? 0 : auctionWidth + AUCTION_GAP
   const plotWidth = Math.max(1, width - plotX0)
   const xs = slots.map((slot) => slot / (CN_MINUTE_SLOTS - 1))
@@ -126,7 +127,13 @@ export function intradayShape(input: {
     auction:
       auctionPrice === null
         ? null
-        : { x0: 0, x1: auctionWidth, y: y(auctionPrice), tone: toneAgainst(auctionPrice, base), price: auctionPrice },
+        : {
+            x: auctionWidth / 2,
+            x1: auctionWidth,
+            y: y(auctionPrice),
+            tone: toneAgainst(auctionPrice, base),
+            price: auctionPrice,
+          },
     last: { x: xOf(xs[lastIndex]), y: y(closes[lastIndex]) },
     limited: axis.limited,
   }
@@ -156,15 +163,17 @@ export type CandleRect = {
 }
 
 /**
- * 日 K 画进 width × height：等宽等距，实体占一格的 70%（至少 1 像素；同 KatanaUI cn/mini-k-model.ts 的 candleShapes 默认 gap 0.3）；
- * 价格区间是这些蜡烛的最低到最高。没有蜡烛返回 null。
+ * 日 K 画进 width × height，按整像素排，一眼看得出是 K 线（#2981 评审：20 根放 150 像素原来像散点短横）：
+ * 一格够 4 像素时格宽取整、实体 = 格宽 − 1（至少 3 像素，留 1 像素间距）；不够 4 像素但够 2 像素时格宽 2、实体 2、不留间距（60 根放 120 像素以上）；
+ * 再窄（60 根放 84 像素的最窄列）格宽 1、实体 1，只剩轮廓。影线 1 像素、与实体同色（颜色在 CSS），落在实体中间那一列。
+ * 纵轴是这些蜡烛的最低到最高（含影线），上下各留 PAD_Y。不够根数时靠右排（最新的在右边）。没有蜡烛返回 null。
  */
 export function candleShape(
   bars: readonly Bar[],
   count: number,
   width: number,
   height: number,
-): { candles: CnCandle[]; rects: CandleRect[]; slot: number } | null {
+): { candles: CnCandle[]; rects: CandleRect[]; slot: number; offset: number } | null {
   const candles = cnCandles(bars, count)
   if (candles.length === 0) return null
   let low = Infinity
@@ -175,24 +184,24 @@ export function candleShape(
   }
   const span = high - low
   const y = (value: number) => (span > 0 ? PAD_Y + (1 - (value - low) / span) * (height - 2 * PAD_Y) : height / 2)
-  // 格宽按要的根数算（上市不到 60 天的票靠右排，跟交易软件一样最新的在右边）。
-  const slot = width / Math.max(count, candles.length)
-  const offset = width - slot * candles.length
-  const bodyWidth = Math.max(1, slot * 0.7)
+  const room = width / Math.max(count, candles.length)
+  const slot = room >= 4 ? Math.floor(room) : room >= 2 ? 2 : 1
+  const bodyWidth = slot >= 4 ? slot - 1 : slot
+  const offset = Math.max(0, Math.floor(width - slot * candles.length))
   const rects = candles.map(({ bar, tone }, i) => {
-    const x = offset + slot * (i + 0.5)
-    const top = y(Math.max(bar.open, bar.close))
-    const bottom = y(Math.min(bar.open, bar.close))
+    const left = offset + slot * i
+    const top = Math.round(y(Math.max(bar.open, bar.close)))
+    const bottom = Math.round(y(Math.min(bar.open, bar.close)))
     return {
       tone,
-      x: Math.round(x - 0.5) + 0.5,
-      high: y(bar.high),
-      low: y(bar.low),
-      left: x - bodyWidth / 2,
+      x: left + Math.floor((bodyWidth - 1) / 2) + 0.5,
+      high: Math.round(y(bar.high)),
+      low: Math.round(y(bar.low)),
+      left,
       top: Math.min(top, height - PAD_Y - 1),
       bodyWidth,
       bodyHeight: Math.max(1, bottom - top),
     }
   })
-  return { candles, rects, slot }
+  return { candles, rects, slot, offset }
 }

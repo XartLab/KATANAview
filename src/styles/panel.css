@@ -3988,14 +3988,13 @@ button.kc-object-name:hover {
   opacity: 0.08;
 }
 .kc-mini-auction {
-  stroke: var(--ink-300);
-  stroke-width: 2;
+  fill: var(--ink-300);
 }
 .kc-mini-auction.is-up {
-  stroke: var(--pnl-up);
+  fill: var(--pnl-up);
 }
 .kc-mini-auction.is-down {
-  stroke: var(--pnl-down);
+  fill: var(--pnl-down);
 }
 .kc-mini-cross {
   stroke: var(--chart-crosshair);
@@ -4039,6 +4038,13 @@ button.kc-object-name:hover {
 }
 .kc-mini-tip.is-flip {
   transform: translate(-100%, -100%);
+}
+/* 第一行放上面会盖住吸顶的列头：放到格子下面。 */
+.kc-mini-tip.is-below {
+  transform: none;
+}
+.kc-mini-tip.is-flip.is-below {
+  transform: translateX(-100%);
 }
 .kc-mini-tip .is-up {
   color: var(--pnl-up);

@@ -53,11 +53,11 @@ describe('分时小图的几何', () => {
     expect(free.band).toBeNull()
   })
 
-  it('竞价窄栏：左边让出 20%（至少 24 像素），画开盘价；09:30 之前那一点的价优先', () => {
+  it('竞价窄栏：左边让出 10 像素（加 3 像素间隔），栏中间一个点画开盘价；09:30 之前那一点的价优先', () => {
     const shape = intradayShape({ ...base, mode: 'auto', auction: true })!
-    expect(shape.plotX0).toBe(48 + 3)
-    expect(points(shape.price)[0][0]).toBe(51)
-    expect(shape.auction).toMatchObject({ x0: 0, x1: 48, price: 10.1, tone: 'up' })
+    expect(shape.plotX0).toBe(10 + 3)
+    expect(points(shape.price)[0][0]).toBe(13)
+    expect(shape.auction).toMatchObject({ x: 5, x1: 10, price: 10.1, tone: 'up' })
     const preOpen = intradayShape({ ...base, bars: [bar('09:25', 9.8), ...day], mode: 'auto', auction: true })!
     expect(preOpen.auction).toMatchObject({ price: 9.8, tone: 'down' })
     // 关着时 09:30 之前的点不画、不占宽度。
@@ -90,16 +90,30 @@ describe('日 K 小图的几何', () => {
     const bars = [daily(10, 10.5, 0), daily(10.5, 10.2, 1), daily(10.6, 10.6, 2)]
     const shape = candleShape(bars, 20, 200, 30)!
     expect(shape.candles.map((item) => item.tone)).toEqual(['up', 'down', 'up'])
-    expect(shape.rects[2].x).toBe(195.5)
-    expect(shape.rects[0].x).toBeGreaterThan(170)
-    expect(shape.rects.every((rect) => rect.bodyHeight >= 1 && rect.bodyWidth >= 1)).toBe(true)
+    // 一格 10 像素：实体 9、间距 1，影线在实体正中那一列；三根靠右排在 170–200。
+    expect(shape.rects.map((rect) => [rect.left, rect.bodyWidth, rect.x])).toEqual([
+      [170, 9, 174.5],
+      [180, 9, 184.5],
+      [190, 9, 194.5],
+    ])
+    expect(shape.rects.every((rect) => rect.bodyHeight >= 1 && rect.high <= rect.top)).toBe(true)
   })
 
-  it('60 根放进 84 像素：一根不到 1.5 像素，实体至少 1 像素；没有柱返回 null', () => {
+  it('20 根放 150 像素：实体 6 像素、间距 1；60 根放 150 像素：实体 2 像素、不留间距', () => {
+    const bars = Array.from({ length: 61 }, (_, i) => daily(10 + i * 0.01, 10 + i * 0.01 + 0.005, i))
+    const twenty = candleShape(bars, 20, 150, 30)!
+    expect([twenty.slot, twenty.rects[0].bodyWidth]).toEqual([7, 6])
+    expect(twenty.rects[1].left - twenty.rects[0].left - twenty.rects[0].bodyWidth).toBe(1)
+    const sixty = candleShape(bars, 60, 150, 30)!
+    expect([sixty.slot, sixty.rects[0].bodyWidth]).toEqual([2, 2])
+    expect(sixty.rects[1].left - sixty.rects[0].left).toBe(2)
+  })
+
+  it('60 根放进 84 像素（最窄列）：一根 1 像素；没有柱返回 null', () => {
     const bars = Array.from({ length: 61 }, (_, i) => daily(10 + i * 0.01, 10 + i * 0.01 + 0.005, i))
     const shape = candleShape(bars, 60, 84, 18)!
     expect(shape.rects).toHaveLength(60)
-    expect(shape.slot).toBeCloseTo(1.4, 5)
+    expect(shape.slot).toBe(1)
     expect(shape.rects[0].bodyWidth).toBe(1)
     expect(candleShape([], 20, 84, 18)).toBeNull()
   })

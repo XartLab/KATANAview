@@ -6,9 +6,9 @@ import { memo, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { DataSource } from '../../connections/sources/source-types'
 import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
 import { fractionAt, useMiniEntry, type MiniGate } from './mini-entry'
-import { intradayShape, sessionDayState } from './minichart-shape'
+import { AUCTION_DOT, intradayShape, sessionDayState } from './minichart-shape'
 import { MiniDash } from './MiniDash'
-import { changePart, MiniReadout, type Hover, type Part } from './MiniReadout'
+import { changePart, hoverAt, MiniReadout, type Hover, type Part } from './MiniReadout'
 import { useBoxSize, useInWindow, useSettled } from './view-window'
 
 // 自选「图」一组的分时小图（#2978，TSP W06）：昨收实线、价格线按末点相对昨收着色（过昨收涨色、不到跌色、压线平色）、均价线、
@@ -106,7 +106,7 @@ function IntradayChart(props: IntradayProps) {
     const local = event.clientX - box.left
     const index =
       shape.auction && local < shape.plotX0 ? -1 : nearestIndex(shape.xs, fractionAt(event, shape.plotX0, shape.width))
-    setHover({ index, x: event.clientX, y: box.top, doc: event.currentTarget.ownerDocument })
+    setHover(hoverAt(event, index))
   }
   const hoverX =
     hover && shape
@@ -139,12 +139,11 @@ function IntradayChart(props: IntradayProps) {
           {shape.auction && (
             <>
               <rect className="kc-mini-auction-bg" x={0} y={0} width={shape.auction.x1} height={shape.height} />
-              <line
+              <circle
                 className={`kc-mini-auction is-${shape.auction.tone}`}
-                x1={shape.auction.x0 + 3}
-                x2={shape.auction.x1 - 3}
-                y1={shape.auction.y}
-                y2={shape.auction.y}
+                cx={shape.auction.x}
+                cy={shape.auction.y}
+                r={AUCTION_DOT}
               />
             </>
           )}

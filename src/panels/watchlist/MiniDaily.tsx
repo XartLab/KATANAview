@@ -7,7 +7,7 @@ import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
 import { useMiniEntry, type MiniGate } from './mini-entry'
 import { candleShape } from './minichart-shape'
 import { MiniDash } from './MiniDash'
-import { changePart, MiniReadout, type Hover, type Part } from './MiniReadout'
+import { changePart, hoverAt, MiniReadout, type Hover, type Part } from './MiniReadout'
 import { useBoxSize, useInWindow, useSettled } from './view-window'
 
 // 自选「图」一组的日 K 小图（#2978，TSP W06）：最近 20 或 60 根日 K，涨跌色同分时一套 token；最后一根没收时跟着最新价改；悬停出开高低收与涨跌。
@@ -77,9 +77,8 @@ function DailyChart({ symbol, source, count, precision, last }: DailyProps) {
     if (!shape || event.pointerType === 'touch') return
     const rect = event.currentTarget.getBoundingClientRect()
     const local = event.clientX - rect.left
-    const offset = rect.width - shape.slot * shape.candles.length
-    const index = Math.min(shape.candles.length - 1, Math.max(0, Math.floor((local - offset) / shape.slot)))
-    setHover({ index, x: event.clientX, y: rect.top, doc: event.currentTarget.ownerDocument })
+    const index = Math.min(shape.candles.length - 1, Math.max(0, Math.floor((local - shape.offset) / shape.slot)))
+    setHover(hoverAt(event, index))
   }
   const lastCandle = shape?.candles[shape.candles.length - 1]
   const candleCount = shape?.candles.length ?? 0
