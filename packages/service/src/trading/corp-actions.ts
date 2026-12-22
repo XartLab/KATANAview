@@ -134,22 +134,28 @@ export function createCorpActions(options: {
     const from = shiftDay(day, -2 * CATCH_UP_DAYS)
     const signal = new AbortController().signal
     const tables = new Map<string, Promise<Map<string, CorpEvent[]>>>()
-    for (const target of targets) {
-      // 空仓的只为补扣红利税，不用取方案
-      if (!target.held) {
-        out.set(target.instrument, { ok: true, events: [], prevCloses: {} })
+    // 按品种取一次，同一品种的几个账户共用（#2988 评审：原来按账户逐个写、空仓账户会把别的账户取到的方案盖成空的）。
+    // 要不要取：有账户现在有持仓，或者在补跑的窗口里有「没核对上」（那天有持仓、取失败了，之后卖光了也还要补，登记日的持仓享有）。
+    // 都不要的品种只为补扣红利税，给空方案。取到的方案交给每个账户，规划按各自除权日之前的批次算，空仓的账户自然记不出东西。
+    const byInstrument = new Map<string, CorpTarget[]>()
+    for (const target of targets)
+      byInstrument.set(target.instrument, [...(byInstrument.get(target.instrument) ?? []), target])
+    const since = now - 2 * CATCH_UP_DAYS * DAY
+    for (const [instrument, group] of byInstrument) {
+      if (!group.some((item) => item.held || (item.unchecked !== null && item.unchecked >= since))) {
+        out.set(instrument, { ok: true, events: [], prevCloses: {} })
         continue
       }
-      const sourceId = sourceOf(scope, options.allowed, target.instrument)
+      const sourceId = sourceOf(scope, options.allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
-      const fund = asFund(target.instrument)
+      const fund = asFund(instrument)
       const dataset = fund ? CN_ADJUST_FACTORS.id : CN_EVENTS.id
       const sourceInfo: CorpSource = { provider: sourceId ?? '—', dataset, report: null }
       if (!source?.query) {
-        out.set(target.instrument, {
+        out.set(instrument, {
           ok: false,
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 存进台账的原因原文（同数据源回的原因，不随界面语言变）
-          reason: `没有能取 ${dataset} 的数据源（${target.instrument} 的交易所不在模拟盘的数据源里）`,
+          reason: `没有能取 ${dataset} 的数据源（${instrument} 的交易所不在模拟盘的数据源里）`,
           source: sourceInfo,
         })
         continue
@@ -157,8 +163,8 @@ export function createCorpActions(options: {
       try {
         let events: CorpEvent[]
         if (fund) {
-          const table = await source.query(dataset, { symbol: target.instrument }, signal)
-          events = fundEvents(target.instrument, table.rows, table.source.provider)
+          const table = await source.query(dataset, { symbol: instrument }, signal)
+          events = fundEvents(instrument, table.rows, table.source.provider)
         } else {
           let loaded = tables.get(sourceId!)
           if (!loaded) {
@@ -176,7 +182,7 @@ export function createCorpActions(options: {
             })()
             tables.set(sourceId!, loaded)
           }
-          events = (await loaded).get(target.instrument) ?? []
+          events = (await loaded).get(instrument) ?? []
         }
         events = events.filter((event) => event.exDate >= from && event.exDate <= day)
         // 参考价要登记日收盘：日 K 里除权日零点之前的最后一根（不复权）；取不到就不写参考价
@@ -184,7 +190,7 @@ export function createCorpActions(options: {
         for (const event of events) {
           const bars = await source.feed
             ?.getBars({
-              symbol: target.instrument,
+              symbol: instrument,
               interval: 'D',
               end: beijingDayStart(event.exDate) - 1,
               limit: 1,
@@ -194,9 +200,9 @@ export function createCorpActions(options: {
           const close = bars?.at(-1)?.close
           if (close !== undefined && Number.isFinite(close) && close > 0) prevCloses[event.exDate] = decimal(close)
         }
-        out.set(target.instrument, { ok: true, events, prevCloses })
+        out.set(instrument, { ok: true, events, prevCloses })
       } catch (error) {
-        out.set(target.instrument, { ok: false, reason: reasonOf(error), source: sourceInfo })
+        out.set(instrument, { ok: false, reason: reasonOf(error), source: sourceInfo })
       }
     }
     return out

@@ -18,8 +18,11 @@ import {
 // 口径照 TSP paper.py 的盘后管道（settle_day，约 1157–1260 行：ETF 权益登记 → 股票除权与红利到账 → 定版净值，同一 symbol 同日只应用一次），
 // 幂等由规划（同一（kind, key）不再记）与台账动作 corp.add（再写一次跳过）两层守。
 
-/** 一个要核对的（账户，品种）：held 是现在有没有持仓（没有持仓的只为补扣红利税才看）。 */
-export type CorpTarget = { accountId: string; instrument: string; held: boolean }
+/**
+ * 一个要核对的（账户，品种）：held 是现在有没有持仓；unchecked 是最近一条「没核对上」的时刻（没有是 null）——
+ * 那天取方案失败时有持仓，之后卖光了也还要补取（登记日的持仓享有，#2988 评审）。
+ */
+export type CorpTarget = { accountId: string; instrument: string; held: boolean; unchecked: number | null }
 
 /** 服务取回来的这一个品种的方案：取到了（可能是空）或者没取到（原因原话与数据源）。 */
 export type CorpEventsResult =
@@ -29,7 +32,7 @@ export type CorpEventsResult =
 export function createCorpRecorder(deps: { ledger: Ledger; write: (action: LedgerAction) => LedgerResult }) {
   const { ledger } = deps
 
-  /** 模拟盘 A 股账户（没归档）里交易过的品种：有持仓的要看除权，没持仓的只为卖出后补扣红利税。 */
+  /** 模拟盘 A 股账户（没归档）里交易过的品种：有持仓或有没核对上的要取方案，别的只为卖出后补扣红利税。 */
   function targets(): CorpTarget[] {
     const out: CorpTarget[] = []
     const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
@@ -46,8 +49,17 @@ export function createCorpRecorder(deps: { ledger: Ledger; write: (action: Ledge
       const traded = new Set(
         (ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).map((t) => t.instrument),
       )
+      const unchecked = new Map<string, number>()
+      for (const flow of ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[])
+        if (flow.corp?.kind === 'unchecked')
+          unchecked.set(flow.corp.instrument, Math.max(unchecked.get(flow.corp.instrument) ?? 0, flow.time))
       for (const instrument of [...traded].sort())
-        out.push({ accountId: account.id, instrument, held: held.has(instrument) })
+        out.push({
+          accountId: account.id,
+          instrument,
+          held: held.has(instrument),
+          unchecked: unchecked.get(instrument) ?? null,
+        })
     }
     return out
   }

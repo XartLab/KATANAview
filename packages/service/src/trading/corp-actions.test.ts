@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createCorpRecorder } from '@katanaview/execution'
+import type { LedgerAction, LedgerResult } from '@katanaview/ledger'
 import { createLedger, createMemoryPort, type Cashflow, type Trade } from '@katanaview/ledger'
 import { SIM_EX_RIGHTS_DATE, simFactors } from '@katanaview/market/sim'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
@@ -153,7 +154,7 @@ async function setup(query: (dataset: string, params: Record<string, unknown>) =
     log: (message) => logs.push(message),
     changed: () => {},
   })
-  return { ledger, account, corp, logs, setNow: (value: number) => (now = value) }
+  return { ledger, account, corp, logs, write, setNow: (value: number) => (now = value) }
 }
 
 describe('盘后管道', () => {
@@ -227,5 +228,75 @@ describe('红利税盘后补扣', () => {
     expect(await corp.run(at('2026-06-16T15:06:00'))).toBe(1)
     // 持有不到 1 个月：500 × 20%；记在 15:05 定版之后 1 毫秒
     expect(taxes().map((flow) => [flow.amount, flow.time])).toEqual([['-100', at('2026-06-16T15:05:00') + 1]])
+  })
+})
+
+describe('评审 #2988 的两个 P1', () => {
+  const paperAccount = (write: (action: LedgerAction) => LedgerResult, name: string) =>
+    (
+      write({
+        type: 'account.create',
+        name,
+        currency: 'CNY',
+        source: 'paper',
+        paper: {
+          market: 'ashare',
+          initialCash: '100000',
+          commissionRate: '0',
+          commissionMin: '0',
+          stampRate: '0',
+          transferRate: '0',
+          resets: 0,
+          lastResetAt: null,
+        },
+      }) as { id: string }
+    ).id
+
+  it('同一品种另一个账户已空仓：不把持仓账户的方案盖成空的（5012423856）', async () => {
+    const { ledger, account, corp, write, setNow } = await setup(async () => ({
+      rows: dividendRows(SIM_EX_RIGHTS_DATE, '2026-06-12'),
+    }))
+    // 后开的账户：登记日之前买了又卖光
+    const flat = paperAccount(write, '空仓的')
+    write({
+      type: 'trade.add',
+      account: flat,
+      trades: [
+        { instrument: STOCK, side: 'buy', qty: '100', price: '12', time: at('2026-06-11T10:00:00') },
+        { instrument: STOCK, side: 'sell', qty: '100', price: '12.1', time: at('2026-06-11T11:00:00') },
+      ],
+    })
+    setNow(at('2026-06-15T00:00:00'))
+    await corp.run(at('2026-06-15T00:00:00'))
+    expect(ledger.derive().positions(account)[0]!.qty).toBe('1300')
+    expect(ledger.derive().positions(flat)[0]!.qty).toBe('0')
+  })
+
+  it('除权日零点没取到、盘中卖光：15:05 按没核对上的记录补取，红利与红利税都记上（5012423869）', async () => {
+    let broken = true
+    const { ledger, account, corp, write, setNow } = await setup(async () => {
+      if (broken) throw new Error('数据源断了')
+      return { rows: dividendRows(SIM_EX_RIGHTS_DATE, '2026-06-12') }
+    })
+    setNow(at('2026-06-15T00:00:00'))
+    await corp.run(at('2026-06-15T00:00:00'))
+    const kinds = () =>
+      (ledger.queryAll({ kind: 'cashflows', account }) as Cashflow[]).flatMap((flow) =>
+        flow.corp ? [flow.corp.kind] : [],
+      )
+    expect(kinds()).toEqual(['unchecked'])
+    // 盘中卖光（还没送转，只卖得掉 1000）
+    setNow(at('2026-06-15T10:00:00'))
+    write({
+      type: 'trade.add',
+      account,
+      trades: [{ instrument: STOCK, side: 'sell', qty: '1000', price: '9.1', time: at('2026-06-15T10:00:00') }],
+    })
+    broken = false
+    setNow(at('2026-06-15T15:06:00'))
+    await corp.run(at('2026-06-15T15:06:00'))
+    expect(kinds()).toEqual(expect.arrayContaining(['unchecked', 'dividendAccrual', 'dividendPayment', 'dividendTax']))
+    // 送转的 300 股照样到账（登记日持有 1000）
+    expect(ledger.derive().positions(account)[0]!.qty).toBe('300')
   })
 })
