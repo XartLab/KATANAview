@@ -103,7 +103,13 @@ export function planLevels(rows: LevelDraft[], snapshot: ProtectionLevels, spec:
     }
     return null
   }
-  return { used: used.toFixed(), remaining: remaining.toFixed(), error: validate(), change }
+  const unchanged =
+    rows.length === snapshot.levels.length &&
+    rows.every((row, i) => {
+      const previous = snapshot.levels[i]!
+      return (['qty', 'takeProfit', 'stopLoss'] as const).every((key) => parseDec(row[key])?.eq(previous[key]))
+    })
+  return { used: used.toFixed(), remaining: remaining.toFixed(), error: validate(), change, unchanged }
 }
 
 export function projectedExit(

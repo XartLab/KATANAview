@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import '../../i18n/test-locale'
+import { expect, it } from 'vite-plus/test'
+import { BRACKET_TAG, PROTECTION_TAG, legComment, type Order } from '@katanaview/ledger'
+import { BTC_PERP } from '@katanaview/ledger/testing'
+import { draftFrom } from './position-protect'
+import { fromPercent, levelSnapshot, percentage, planLevels, projectedExit, splitLevels } from './position-levels'
+
+const request = { accountId: 'paper', instrument: BTC_PERP.ref }
+const spec = { ...BTC_PERP, allowShort: true, rev: 1, deletedAt: null }
+const first = { qty: '0.01', takeProfit: '120', stopLoss: '105' }
+const second = { ...first, takeProfit: '130' }
+const snapshot = levelSnapshot([], request, '0.02')
+
+it('同一止损价可对应不同档位，方向按最新价判断，盈亏按成本和开平手续费估算', () => {
+  const planned = planLevels([first, second], snapshot, spec, '110')
+  expect(planned).toMatchObject({ used: '0.02', remaining: '0', error: null })
+  expect(planned.change).toEqual({ levels: [first, second], positionQty: '0.02', expectedExits: [] })
+  expect(planLevels([first, second], planned.change, spec, '110').unchanged).toBe(true)
+  expect(planLevels([first], planned.change, spec, '110').unchanged).toBe(false)
+  expect(projectedExit(first, '105', '0.02', '100', spec, '0.001')).toBe('+0.05 USDT')
+  expect(projectedExit({ ...first, qty: '1' }, '105', '-2', '100', spec, '0.001')).toBe('-5.21 USDT')
+  expect(planLevels([first], snapshot, spec, '105').error).toContain('最新价')
+  const short = { ...snapshot, positionQty: '-0.02' }
+  expect(planLevels([{ ...first, takeProfit: '90', stopLoss: '100' }], short, spec, '95')).toMatchObject({
+    error: null,
+    remaining: '0.01',
+    change: { positionQty: '-0.02' },
+  })
+  expect(planLevels([first], short, spec, '110').error).toContain('最新价')
+})
+
+it('按比例向下对齐数量步长；拆成两档时保留原仓位止损，第二档自行填止盈', () => {
+  const draft = draftFrom({ takeProfit: '120', stopLoss: '105' })
+  expect(splitLevels(draft, '-0.021', '0.001')).toEqual([first, { qty: '0.011', takeProfit: '', stopLoss: '105' }])
+  expect(fromPercent('33.33', '-0.02', '0.001')).toBe('0.006')
+  expect(percentage('0.006', '-0.02')).toBe('30')
+  expect(percentage('0.02', '-0.02')).toBe('100')
+  expect(fromPercent('110', '0.02', '0.001')).toBe('')
+  expect(planLevels([{ ...first, percent: '50' }], snapshot, spec, '110').change.levels).toEqual([first])
+})
+
+it('无报价、缺腿、超量、步长不符或超过四档均不得提交', () => {
+  expect(planLevels([first], snapshot, spec, null).error).toContain('最新价')
+  expect(planLevels([{ ...first, stopLoss: '' }], snapshot, spec, '110').error).toContain('止损价')
+  expect(planLevels([first, second, first], snapshot, spec, '110').error).toContain('超过')
+  expect(planLevels([{ ...first, qty: '0.0001' }], snapshot, spec, '110').error).toContain('数量')
+  expect(planLevels([{ ...first, stopLoss: '105.01' }], snapshot, spec, '110').error).toContain('最小价位')
+  const four = [first, second, first, second].map((row) => ({ ...row, qty: '0.005' }))
+  expect(planLevels(four, snapshot, spec, '110').error).toBeNull()
+  expect(planLevels([...four, first], snapshot, spec, '110').error).toContain('4')
+})
+
+it('按 OCO 根单及已结束入场单重开，快照排除其他账户、未成交和仍在途的部分成交父单附件', () => {
+  const leg = (id: string, patch: Partial<Order> = {}) =>
+    ({
+      ...request,
+      id,
+      rev: 2,
+      side: 'sell',
+      type: 'limit',
+      price: '120',
+      state: 'working',
+      comment: legComment(PROTECTION_TAG, 'takeProfit'),
+      qty: '0.01',
+      filledQty: '0',
+      exchangeOrderId: null,
+      ...patch,
+    }) as Order
+  const bracket = (id: string, parentId: string, patch: Partial<Order> = {}) =>
+    leg(id, {
+      exchangeOrderId: 'bracket:' + parentId,
+      parentId,
+      comment: legComment(BRACKET_TAG, 'takeProfit'),
+      price: '130',
+      ...patch,
+    })
+  const orders = [
+    leg('root'),
+    leg('sl', {
+      exchangeOrderId: 'oco:root',
+      type: 'stop',
+      stopPrice: '105',
+      comment: legComment(PROTECTION_TAG, 'stopLoss'),
+    }),
+    leg('entry', { side: 'buy', state: 'filled', filledQty: '0.01', comment: '' }),
+    bracket('tp2', 'entry'),
+    bracket('sl2', 'entry', { type: 'stop', stopPrice: '105', comment: legComment(BRACKET_TAG, 'stopLoss') }),
+    leg('pending', { side: 'buy', comment: '' }),
+    bracket('waiting', 'pending'),
+    leg('partial', { side: 'buy', state: 'partial', filledQty: '0.001', comment: '' }),
+    bracket('pendingExit', 'partial'),
+    leg('other', { accountId: 'other' }),
+    leg('wrong', { side: 'buy' }),
+    leg('ended', { state: 'canceled' }),
+  ]
+  expect(levelSnapshot(orders, request, '0.02')).toEqual({
+    levels: [first, second],
+    positionQty: '0.02',
+    expectedExits: ['root', 'sl', 'tp2', 'sl2'].map((id) => ({ id, rev: 2 })),
+  })
+})

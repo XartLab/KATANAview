@@ -104,6 +104,9 @@ export function ProtectionLevels({
         <Button size="sm" disabled={disabled || rows.length >= MAX_LEVELS} onClick={add}>{t`添加档位`}</Button>
         <span className="kc-pb-plan-sub">{t`最多 4 档，同档止盈止损二选一成交。预估盈亏含开平手续费。`}</span>
       </div>
+      {!plan.error && dec(plan.remaining).gt(0) && (
+        <p role="status" className="kc-pb-plan-sub">{t`确认后，剩余 ${plan.remaining} 不受止盈止损保护。`}</p>
+      )}
       {plan.error && (
         <p role="status" className="kc-pb-plan-sub">
           {plan.error}

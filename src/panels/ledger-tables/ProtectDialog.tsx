@@ -114,12 +114,14 @@ function ProtectForm({
   const long = dec(qty).gt(0)
   const planned = protectionChange(current, draft)
   const unchanged = 'change' in planned && Object.keys(planned.change).length === 0
+  const disabled =
+    busy || !connected || !state.ok || (expanded ? changed || !plan || !!plan.error || plan.unchanged : unchanged)
 
   const patch = (leg: ExitLegName, next: Partial<ProtectDraft[ExitLegName]>) =>
     setDraft((prev) => ({ ...prev, [leg]: { ...prev[leg], ...next } }))
 
   const confirm = async () => {
-    if (busy || !connected || !state.ok || (expanded ? changed || !plan || plan.error : unchanged)) return
+    if (disabled) return
     const error = beforeConfirm?.()
     if (error) return setMessage({ text: error, bad: true })
     const resolved = plan ?? planned
@@ -237,11 +239,7 @@ function ProtectForm({
       </div>
       <footer className="k-dlg-foot">
         <Button onClick={onClose}>{t`放弃`}</Button>
-        <Button
-          variant="primary"
-          disabled={busy || !connected || !state.ok || (expanded ? changed || !plan || !!plan.error : unchanged)}
-          onClick={confirm}
-        >
+        <Button variant="primary" disabled={disabled} onClick={confirm}>
           {t`确认`}
         </Button>
       </footer>
