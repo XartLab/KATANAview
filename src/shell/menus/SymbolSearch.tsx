@@ -65,6 +65,13 @@ import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 // 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」「新面板」时选中的品种加到图上比较，不换品种。
 // 只有能对比的面板（图表）出这一栏。
 
+function assetTypeName(row: AssetRow) {
+  const kind = row.instruments[0]?.instrument.kind
+  if (kind === 'fund') return 'ETF'
+  if (kind === 'convertible') return translateText(/*i18n*/ { id: 'symbol.kind.convertible', message: '可转债' })
+  return translateText(categoryName(row.category))
+}
+
 const COMPARE = [
   ['none', msg`无`],
   ['percent', msg`相同百分比坐标轴`],
@@ -457,7 +464,7 @@ export function SymbolSearch({
                 <>
                   <b>{activeRow.base}</b>
                   <span className="kc-ss-sub">
-                    {rowName(activeRow)} · {translateText(categoryName(activeRow.category))}
+                    {rowName(activeRow)} · {assetTypeName(activeRow)}
                   </span>
                 </>
               ) : (
@@ -769,7 +776,7 @@ function AssetList({
                   <Badges instrument={lead.instrument} />
                 </span>
                 <span>
-                  {rowName(row)} · {translateText(categoryName(row.category))}
+                  {rowName(row)} · {assetTypeName(row)}
                 </span>
               </span>
               {lead.quote && (
