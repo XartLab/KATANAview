@@ -1440,10 +1440,10 @@
           "limit": "none",
           "trail": [2.0, 3.0, 4.0, 4.5, 5.0, null, null, null, null, null, null],
           "trailAmount": [10000000, 20000000, 30000000, 40000000, 50000000, null, null, null, null, null, null],
-          "fromOpen": 1.14,
+          "fromOpen": null,
           "dayChange": 6.2,
           "nextChange": null,
-          "dayNote": null,
+          "dayNote": "noOpen",
           "nextNote": "pending"
         },
         {
@@ -1459,10 +1459,10 @@
           "limit": "none",
           "trail": [2.0, 3.0, 4.0, 3.5, 4.0, null, null, null, null, null, null],
           "trailAmount": [30000000, 50000000, 70000000, 80000000, 90000000, null, null, null, null, null, null],
-          "fromOpen": -1.44,
+          "fromOpen": null,
           "dayChange": 2.5,
           "nextChange": null,
-          "dayNote": null,
+          "dayNote": "noOpen",
           "nextNote": "pending"
         },
         {
@@ -1481,7 +1481,7 @@
           "fromOpen": null,
           "dayChange": null,
           "nextChange": null,
-          "dayNote": null,
+          "dayNote": "noOpen",
           "nextNote": "pending"
         }
       ],
@@ -1492,117 +1492,77 @@
       "recap": {
         "vane": {
           "count": 2,
-          "buyable": 2,
-          "hits": 1,
-          "hitRate": 50.0,
-          "avgFromOpen": -0.15,
+          "buyable": 0,
+          "hits": 0,
+          "hitRate": null,
+          "avgFromOpen": null,
           "avgDayChange": 4.35,
           "sealed": 0,
           "nextCount": 0,
           "nextUp": 0,
           "avgNextChange": null,
-          "best": {
-            "symbol": "600021.XSHG",
-            "name": "模拟盘中甲",
-            "changePercent": 5.0,
-            "amount": 50000000,
-            "fromOpen": 1.14,
-            "dayChange": 6.2,
-            "nextChange": null,
-            "nextNote": "pending",
-            "role": "hit"
-          },
-          "worst": {
-            "symbol": "600022.XSHG",
-            "name": "模拟盘中乙",
-            "changePercent": 4.0,
-            "amount": 90000000,
-            "fromOpen": -1.44,
-            "dayChange": 2.5,
-            "nextChange": null,
-            "nextNote": "pending",
-            "role": "miss"
-          },
+          "best": null,
+          "worst": null,
           "members": [
             {
               "symbol": "600022.XSHG",
               "name": "模拟盘中乙",
               "changePercent": 4.0,
               "amount": 90000000,
-              "fromOpen": -1.44,
+              "fromOpen": null,
               "dayChange": 2.5,
               "nextChange": null,
               "nextNote": "pending",
-              "role": "miss"
+              "role": "void"
             },
             {
               "symbol": "600021.XSHG",
               "name": "模拟盘中甲",
               "changePercent": 5.0,
               "amount": 50000000,
-              "fromOpen": 1.14,
+              "fromOpen": null,
               "dayChange": 6.2,
               "nextChange": null,
               "nextNote": "pending",
-              "role": "hit"
+              "role": "void"
             }
           ]
         },
         "all": {
           "count": 3,
-          "buyable": 2,
-          "hits": 1,
-          "hitRate": 50.0,
-          "avgFromOpen": -0.15,
+          "buyable": 0,
+          "hits": 0,
+          "hitRate": null,
+          "avgFromOpen": null,
           "avgDayChange": 4.35,
           "sealed": 0,
           "nextCount": 0,
           "nextUp": 0,
           "avgNextChange": null,
-          "best": {
-            "symbol": "600021.XSHG",
-            "name": "模拟盘中甲",
-            "changePercent": 5.0,
-            "amount": 50000000,
-            "fromOpen": 1.14,
-            "dayChange": 6.2,
-            "nextChange": null,
-            "nextNote": "pending",
-            "role": "hit"
-          },
-          "worst": {
-            "symbol": "600022.XSHG",
-            "name": "模拟盘中乙",
-            "changePercent": 4.0,
-            "amount": 90000000,
-            "fromOpen": -1.44,
-            "dayChange": 2.5,
-            "nextChange": null,
-            "nextNote": "pending",
-            "role": "miss"
-          },
+          "best": null,
+          "worst": null,
           "members": [
             {
               "symbol": "600021.XSHG",
               "name": "模拟盘中甲",
               "changePercent": 5.0,
               "amount": 50000000,
-              "fromOpen": 1.14,
+              "fromOpen": null,
               "dayChange": 6.2,
               "nextChange": null,
               "nextNote": "pending",
-              "role": "hit"
+              "role": "void"
             },
             {
               "symbol": "600022.XSHG",
               "name": "模拟盘中乙",
               "changePercent": 4.0,
               "amount": 90000000,
-              "fromOpen": -1.44,
+              "fromOpen": null,
               "dayChange": 2.5,
               "nextChange": null,
               "nextNote": "pending",
-              "role": "miss"
+              "role": "void"
             },
             {
               "symbol": "000023.XSHE",

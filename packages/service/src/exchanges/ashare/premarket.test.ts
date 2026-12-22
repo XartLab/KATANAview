@@ -13,6 +13,7 @@ import { createArchive } from './archive.ts'
 import { checkAuctionSnapshot, createAuction, matrixLimits } from './auction.ts'
 import { parseRef, toInstrument } from './symbols.ts'
 import { rulesFor } from '@katanaview/market/rules'
+import { liveReturns } from '@katanaview/market/cn-auction'
 import { startDailyArchive } from './daily.ts'
 import { easternOffset, parseFuturesKline, parseSinaFields, sinaDomesticFuture } from './global-quotes.ts'
 import { parseAnnouncements } from './cninfo.ts'
@@ -409,6 +410,34 @@ describe('集合竞价 cn.auction', () => {
       expect.objectContaining({ group: 'vane', count: 0, hitRate: null, members: '[]' }),
       expect.objectContaining({ group: 'all', count: 2, buyable: 1, hits: 1, hitRate: 100, best: '600519.XSHG' }),
     ])
+  })
+
+  it('盘中没存到 09:25 的最终快照：开盘价不知道，开盘到收盘留空写 noOpen，不拿更早的指示价顶（#2976 评审）', async () => {
+    const archive = createArchive({})
+    // 只存到 09:18 的指示价（1500）；实际开盘与现价都是 1575，拿指示价当开盘会算出 +5%。
+    await archive.write(day, 'cn.auction.0918', snapshot('18', 1e7))
+    const seen: (number | null)[] = []
+    const table = await createAuction({
+      archive,
+      now: () => beijing(`${day}T10:00:00`),
+      returns: async () => ({
+        value: (_symbol, openPrice) => (seen.push(openPrice), liveReturns(1575, 5, openPrice)),
+        availableAt: beijing(`${day}T10:00:00`),
+      }),
+    }).query(day)
+    expect(seen.every((price) => price === null)).toBe(true)
+    expect(table.rows[0]).toMatchObject({ fromOpen: null, dayChange: 5, dayNote: 'noOpen' })
+    // 存到了 09:25：开盘价就是那份的竞价价，开盘到收盘照算。
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const full = await createAuction({
+      archive,
+      now: () => beijing(`${day}T10:00:00`),
+      returns: async () => ({
+        value: (_symbol, openPrice) => liveReturns(1575, 5, openPrice),
+        availableAt: beijing(`${day}T10:00:00`),
+      }),
+    }).query(day)
+    expect(full.rows[0]).toMatchObject({ fromOpen: 5, dayNote: null })
   })
 
   it('没并进任何一样时，拿得到的时刻还是那份快照的', async () => {

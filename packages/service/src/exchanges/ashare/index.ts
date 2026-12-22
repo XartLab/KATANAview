@@ -538,9 +538,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         const live = new Map(table.rows.map((row) => [String(row.symbol), row]))
         const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
         return {
-          value: (symbol: string, auctionPrice: number | null) => {
+          value: (symbol: string, openPrice: number | null) => {
             const row = live.get(symbol)
-            return liveReturns(num(row?.last), num(row?.changePercent), auctionPrice)
+            return liveReturns(num(row?.last), num(row?.changePercent), openPrice)
           },
           availableAt: table.availableAt,
         }

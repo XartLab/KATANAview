@@ -76,7 +76,7 @@ export type AuctionExtras = {
   /** 那天的收益对照（往日读日线存档，当天读现价）。 */
   returns?: (
     date: string,
-  ) => Promise<AuctionExtra<(symbol: string, auctionPrice: number | null) => AuctionReturns> | null>
+  ) => Promise<AuctionExtra<(symbol: string, openPrice: number | null) => AuctionReturns> | null>
 }
 
 /** 日线存档里的一只票（day-bars-calc 的 Series 里用到的几样）。 */

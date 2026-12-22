@@ -391,12 +391,12 @@ function auction(date: string, now: number): DatasetRow[] {
       const limit = stock ? limitOf(stock) : null
       return limit && stock ? { ...limit, prevClose: stock.prev } : null
     },
-    returnsOf: (symbol, auctionPrice) => {
+    returnsOf: (symbol, openPrice) => {
       const stock = bySymbol.get(symbol)!
-      const open = auctionPrice ?? stock.prev
+      const open = openPrice ?? stock.prev
       const close = round(open * (1 + wobble(stock.code, date, 7) * 0.06))
       if (now < Date.parse(`${date}T00:00:00Z`) - BEIJING + AUCTION_OPEN * 60_000) return PRE_OPEN_RETURNS
-      if (now < settledOf(date)) return liveReturns(close, round((close / stock.prev - 1) * 100), auctionPrice)
+      if (now < settledOf(date)) return liveReturns(close, round((close / stock.prev - 1) * 100), openPrice)
       const next = tradingDayOn(new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), 'cn')
       const nextClose = round(close * (1 + wobble(stock.code, date, 11) * 0.07))
       return pastReturns(

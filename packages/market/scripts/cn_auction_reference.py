@@ -120,13 +120,14 @@ def returns_past(day, nxt):
     }
 
 
-def returns_live(live, auction_price):
+def returns_live(live, open_price):
+    """盘中: 开盘价只认 09:25 最终撮合价; 没存到最终那份时开盘价不知道, 开收留空写 noOpen, 不拿指示价顶 (#2976 评审)."""
     last, change = live
     return {
-        "fromOpen": pct(last, auction_price),
+        "fromOpen": None if open_price is None else pct(last, open_price),
         "dayChange": change,
         "nextChange": None,
-        "dayNote": None,
+        "dayNote": "noOpen" if open_price is None else None,
         "nextNote": "pending",
     }
 
@@ -157,7 +158,8 @@ def rows_of(scenario):
                 late = amount - before[2]
         trail = [None if at(stock, m) is None else at(stock, m)[1] for m in range(FIRST, LAST + 1)]
         trail_amount = [None if at(stock, m) is None else at(stock, m)[2] for m in range(FIRST, LAST + 1)]
-        ret = returns_live(stock["live"], price) if "live" in stock else returns_past(stock["day"], stock["next"])
+        open_price = price if final_minute == LAST else None
+        ret = returns_live(stock["live"], open_price) if "live" in stock else returns_past(stock["day"], stock["next"])
         rows.append({
             "symbol": stock["symbol"],
             "name": stock["name"],

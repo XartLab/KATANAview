@@ -14567,6 +14567,10 @@ msgctxt "tooltip"
 msgid "本机服务有没有连上，和它的版本"
 msgstr "本机服务有没有连上，和它的版本"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上"
+msgstr "本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上"
+
 #: src/shell/settings/backup-texts.ts
 msgid "本机服务没接受（{code}）"
 msgstr "本机服务没接受（{code}）"
@@ -18832,6 +18836,10 @@ msgstr "缺品种"
 #: src/i18n/translation-rows.ts
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "缺开盘价"
+msgstr "缺开盘价"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"

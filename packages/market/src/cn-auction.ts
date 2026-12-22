@@ -49,8 +49,11 @@ export type DayBar = { open: number; close: number; prev: number }
  */
 export type DayLookup = { stored: boolean; bar: DayBar | null }
 
-/** 收益为什么没有：存档里没有那一天、那天停牌、次日还没收盘、当天还没开盘（09:30 之前）。null 是有数。 */
-export type ReturnNote = 'noData' | 'suspended' | 'pending' | 'preOpen'
+/**
+ * 收益为什么没有：存档里没有那一天、那天停牌、次日还没收盘、当天还没开盘（09:30 之前）、
+ * 盘中没存到 09:25 的最终竞价快照（开盘价不知道，只有 dayNote 用：全天照样有数，空的只是开盘到收盘）。null 是有数。
+ */
+export type ReturnNote = 'noData' | 'suspended' | 'pending' | 'preOpen' | 'noOpen'
 
 export type AuctionReturns = {
   /** 开盘买到收盘（%）：当日收盘 ÷ 当日开盘 − 1，开盘价就是 09:25 竞价撮合的价。TSP 的 day0_oc。 */
@@ -79,8 +82,11 @@ export type AuctionInput = {
   themes: ReadonlyMap<string, string> | null
   /** 这只票当天的涨跌停口径；不设涨跌幅（新股前几天）、认不出、确认不了是不是新股都是 null。 */
   limitOf: (symbol: string, name: string) => AuctionLimit | null
-  /** 收益对照；给了竞价价（当天现价的 fromOpen 要用）。 */
-  returnsOf: (symbol: string, auctionPrice: number | null) => AuctionReturns
+  /**
+   * 收益对照；给了开盘价（当天现价的 fromOpen 要用）。开盘价只认 09:25 的最终撮合价：最后一份快照不是 09:25 的（服务那一分钟没存到），
+   * 给 null，不拿更早的指示价顶（#2976 评审：指示价 10 元、实际开盘 10.5 元会算出 +5% 的开盘到收盘）。
+   */
+  returnsOf: (symbol: string, openPrice: number | null) => AuctionReturns
 }
 
 const numberOf = (cell: DatasetCell | undefined): number | null =>
@@ -174,17 +180,20 @@ export function pastReturns(day: DayLookup, next: DayLookup | 'pending'): Auctio
   }
 }
 
-/** 当天（还没收盘定稿）的收益对照：全天是现价涨幅、开盘买到收盘是现价 ÷ 竞价价 − 1；次日还没到。 */
+/**
+ * 当天（还没收盘定稿）的收益对照：全天是现价涨幅、开盘买到收盘是现价 ÷ 开盘价 − 1；次日还没到。
+ * 开盘价不知道（null，没存到 09:25 的最终竞价）时开盘到收盘留空、dayNote 写 noOpen，全天照给。
+ */
 export function liveReturns(
   last: number | null,
   changePercent: number | null,
-  auctionPrice: number | null,
+  openPrice: number | null,
 ): AuctionReturns {
   return {
-    fromOpen: percentChange(last, auctionPrice),
+    fromOpen: openPrice === null ? null : percentChange(last, openPrice),
     dayChange: changePercent,
     nextChange: null,
-    dayNote: null,
+    dayNote: openPrice === null ? 'noOpen' : null,
     nextNote: 'pending',
   }
 }
@@ -232,7 +241,8 @@ export function auctionRows(input: AuctionInput): DatasetRow[] {
           ? amount - before
           : null
         : null
-    const returns = input.returnsOf(symbol, price)
+    // 开盘价只认 09:25 那份（集合竞价的撮合价就是开盘价）；最后一份早于 09:25 时开盘价不知道。
+    const returns = input.returnsOf(symbol, final.minute === AUCTION_LAST ? price : null)
     const trail = changes.get(symbol)
     const trailAmount = amounts.get(symbol)
     return {
@@ -324,7 +334,9 @@ const mean = (values: readonly number[]): number | null =>
   values.length === 0 ? null : round2(values.reduce((sum, value) => sum + value, 0) / values.length)
 
 const noteOf = (cell: DatasetCell | undefined): ReturnNote | null =>
-  cell === 'noData' || cell === 'suspended' || cell === 'pending' || cell === 'preOpen' ? cell : null
+  cell === 'noData' || cell === 'suspended' || cell === 'pending' || cell === 'preOpen' || cell === 'noOpen'
+    ? cell
+    : null
 
 /** 竞价对照的汇总（TSP build_recap_context 的「名单当日开收均值」，加命中率、次日、最好最差）。行是 auctionRows 的输出。 */
 export function auctionRecap(rows: readonly DatasetRow[]): AuctionRecap {
