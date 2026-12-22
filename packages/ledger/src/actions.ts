@@ -19,6 +19,7 @@ import {
   type Account,
   type AccountSnapshot,
   type AccountSource,
+  type BitSnapshot,
   type Arrival,
   type Batch,
   type CashflowKind,
@@ -371,7 +372,110 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
   result: { ok: true, ...result } as LedgerResult,
 })
 
-/** 一条保证金设置：形状不对返回原因。 */
+/** BIT 只有只读快照。入口与存档共用校验，保留缺失值，只挑公开字段，不把上游请求或凭据带进账户。 */
+export function bitSnapshotFrom(value: unknown): BitSnapshot | null {
+  const time = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0
+  const rows = (v: unknown): v is unknown[] => Array.isArray(v) && v.length <= MAX_ROWS
+  const optional = (v: unknown) => v === undefined || v === null || normalize(v) !== null
+  if (!isRecord(value) || !time(value.at) || !rows(value.positions) || !rows(value.orders)) return null
+  const cash = normalize(value.cash)
+  if (cash === null || (value.available !== null && normalize(value.available) === null) || !optional(value.equityUsd))
+    return null
+  const result: BitSnapshot = {
+    at: value.at,
+    cash,
+    available: normalize(value.available),
+    ...(value.equityUsd !== undefined ? { equityUsd: normalize(value.equityUsd) } : {}),
+    positions: [],
+    orders: [],
+  }
+  for (const item of value.positions) {
+    if (!isRecord(item)) return null
+    const symbol = text(item.symbol, MAX_ID)
+    const qty = normalize(item.qty)
+    if (!symbol || qty === null || !optional(item.available) || !optional(item.avgPrice)) return null
+    result.positions.push({
+      symbol,
+      qty,
+      ...(item.available !== undefined ? { available: normalize(item.available) } : {}),
+      ...(item.avgPrice !== undefined ? { avgPrice: normalize(item.avgPrice) } : {}),
+    })
+  }
+  for (const item of value.orders) {
+    if (!isRecord(item)) return null
+    const id = text(item.id, MAX_ID)
+    const symbol = text(item.symbol, MAX_ID)
+    const { side, state, type, createdAt, updatedAt } = item
+    const qty = parseDec(item.qty)
+    const filled = parseDec(item.filledQty)
+    if (!id || !symbol || (side !== 'buy' && side !== 'sell') || !qty?.gt(0) || !filled?.gte(0) || filled.gt(qty))
+      return null
+    if (
+      state !== 'working' &&
+      state !== 'partial' &&
+      state !== 'pending' &&
+      state !== 'unknown' &&
+      state !== 'filled' &&
+      state !== 'canceled' &&
+      state !== 'rejected' &&
+      state !== 'expired'
+    )
+      return null
+    if (type !== null && type !== 'market' && type !== 'limit' && type !== 'stop' && type !== 'stop_limit') return null
+    if ((createdAt != null && !time(createdAt)) || (updatedAt != null && !time(updatedAt))) return null
+    if (item.price === undefined || item.avgPrice === undefined || !optional(item.price) || !optional(item.avgPrice))
+      return null
+    result.orders.push({
+      id,
+      symbol,
+      side,
+      state,
+      type,
+      qty: qty.toFixed(),
+      filledQty: filled.toFixed(),
+      price: normalize(item.price),
+      avgPrice: normalize(item.avgPrice),
+      ...(createdAt !== undefined ? { createdAt } : {}),
+      ...(updatedAt !== undefined ? { updatedAt } : {}),
+    })
+  }
+  if (value.fills !== undefined) {
+    if (!rows(value.fills)) return null
+    result.fills = []
+    for (const item of value.fills) {
+      if (!isRecord(item)) return null
+      const id = text(item.id, MAX_ID)
+      const symbol = text(item.symbol, MAX_ID)
+      const orderId = text(item.orderId, MAX_ID)
+      const qty = parseDec(item.qty)
+      const price = parseDec(item.price)
+      const side = item.side
+      if (
+        !id ||
+        !symbol ||
+        (!orderId && item.orderId !== null) ||
+        (side !== 'buy' && side !== 'sell') ||
+        !qty?.gt(0) ||
+        !price?.gt(0) ||
+        !time(item.time) ||
+        !optional(item.fee)
+      )
+        return null
+      result.fills.push({
+        id,
+        symbol,
+        orderId,
+        qty: qty.toFixed(),
+        price: price.toFixed(),
+        side,
+        time: item.time,
+        ...(item.fee !== undefined ? { fee: normalize(item.fee) } : {}),
+      })
+    }
+  }
+  return result
+}
+
 function venueMetaFrom(value: unknown): VenueMeta | Message {
   const bad: Message = /*i18n*/ {
     id: 'ledger.venue.bad',
@@ -398,6 +502,8 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
   }
   const balances = value.balances === undefined || value.balances === null ? null : venueBalancesFrom(value.balances)
   if (balances !== null && isMessage(balances)) return balances
+  const bit = value.bit === undefined ? null : bitSnapshotFrom(value.bit)
+  if (value.bit !== undefined && !bit) return bad
   return {
     link: value.link,
     linkAt: value.linkAt,
@@ -405,6 +511,7 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     hedge: value.hedge,
     mismatch,
     ...(balances ? { balances } : {}),
+    ...(bit ? { bit } : {}),
     ...(typeof value.level === 'string' && value.level !== '' && value.level.length <= 16
       ? { level: value.level }
       : {}),
@@ -2476,7 +2583,13 @@ export function applyLedgerAction(
         }
       }
       if (patch.venue !== undefined) {
-        if (!isAdapter(ctx.origin) || (account.source !== 'sim' && account.source !== 'live'))
+        const bitAccount = account.external?.provider === 'bit'
+        if (
+          !isAdapter(ctx.origin) ||
+          (account.source !== 'sim' && account.source !== 'live') ||
+          bitAccount !== (ctx.origin === 'adapter:bit') ||
+          (!bitAccount && isRecord(patch.venue) && patch.venue.bit !== undefined)
+        )
           return fail(
             /*i18n*/ {
               id: 'ledger.account.venueByAdapter',

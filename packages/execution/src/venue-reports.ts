@@ -27,6 +27,7 @@ import {
   type Account,
   type AccountSource,
   type BitSnapshot,
+  bitSnapshotFrom,
   type InstrumentSpec,
   type Ledger,
   type LedgerAction,
@@ -386,11 +387,15 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 
   /** 服务（重新）启动：还没有人连上账户通道，所有交易所账户先标断开（上次留下的「已连」是过去的事）。 */
-  function startup() {
+  function startup(provider?: ExchangeIdentity['provider']) {
     deps.transaction(() => {
       const at = deps.now()
       for (const account of accounts())
-        if (account.venue && account.venue.link !== 'disconnected')
+        if (
+          (!provider || account.external?.provider === provider) &&
+          account.venue &&
+          account.venue.link !== 'disconnected'
+        )
           setVenue(account, { ...account.venue, link: 'disconnected', linkAt: at })
     })
     deps.changed()
@@ -708,6 +713,26 @@ export function createVenueReports(deps: VenueReportsDeps) {
   /** 整体快照（连上、重连对账后）：委托、成交、持仓对齐一起写，一个事务。 */
   function snapshot(identity: ExchangeIdentity, data: VenueSnapshot): VenueOutcome {
     const outcome: VenueOutcome = { ok: false, fills: 0, orders: 0, dropped: 0 }
+    // BIT 只写账户的原始快照。不记委托事件、成交或对账补齐，也不碰挂单与保护单。
+    if (identity.provider === 'bit') {
+      const bit = bitSnapshotFrom(data.bit)
+      if (!bit || bit.at !== data.at || identity.env !== 'live') return outcome
+      deps.transaction(() => {
+        const account = ensureAccount(identity, false, bit.at)
+        if (!account) return
+        const venue = venueOf(account)
+        if (venue.bit && venue.bit.at > bit.at) return
+        outcome.ok = setVenue(account, {
+          ...venue,
+          bit,
+          link: 'connected',
+          linkAt: venue.link === 'connected' ? venue.linkAt : bit.at,
+        })
+      })
+      if (outcome.ok) deps.changed()
+      return outcome
+    }
+    if (data.bit) return outcome
     const siblings: Order[] = []
     deps.transaction(() => {
       const ensured = ensureAccount(identity, data.hedge, data.at)

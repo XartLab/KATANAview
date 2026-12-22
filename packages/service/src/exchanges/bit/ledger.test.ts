@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, it } from 'vitest'
+import { expect, it } from 'vite-plus/test'
 import { bitRef, bitVenueSnapshot, type BitSnapshot } from './ledger.ts'
 
 it('BIT 账户快照保留未知数，不把现金当权益、持仓或累计成交量当成交', () => {

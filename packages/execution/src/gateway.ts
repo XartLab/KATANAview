@@ -510,7 +510,7 @@ export function createGateway(deps: GatewayDeps) {
   const qmtReports = createVenueReports(reportsDeps('qmt'))
   // 外部引擎（k-atana）的成交走同一条回报路，占自己的写入口 adapter:engine
   const engineReports = createVenueReports(reportsDeps('engine'))
-  const bitReports = createVenueReports(reportsDeps('bit'))
+  const bitReports = createVenueReports({ ...reportsDeps('bit'), changed: () => bump() })
   const reportsOf = (identity: { provider: string }) => {
     if (identity.provider === 'bit') return bitReports
     if (identity.provider === 'qmt') return qmtReports
@@ -519,8 +519,10 @@ export function createGateway(deps: GatewayDeps) {
   const reports: typeof okxReports = {
     link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
     startup: () => {
-      okxReports.startup()
-      qmtReports.startup()
+      okxReports.startup('okx')
+      qmtReports.startup('qmt')
+      engineReports.startup('engine')
+      bitReports.startup('bit')
     },
     snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
     update: (identity, data) => {
