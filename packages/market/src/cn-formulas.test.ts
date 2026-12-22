@@ -2,7 +2,14 @@
 // 选股公式库（#2733）对金样例：cn-formulas.vectors.json 由 scripts/vectors/cn_formulas.py 按口径独立算出（不引 TS 代码，有 TSP 同名种子的照它的表达式原样），
 // 覆盖 10% / 20% / 5% 三种涨跌幅、新股上市头几天、10 送 5 除权、回放截断、本机改过的阈值（含越界夹回）、日线不够。
 import { describe, expect, it } from 'vite-plus/test'
-import { CN_FORMULA_IDS, CN_FORMULAS, cnFormulaParams, cnFormulaScan, type CnFormulaBar } from './cn-formulas'
+import {
+  CN_FORMULA_IDS,
+  CN_FORMULAS,
+  cnFormulaParams,
+  cnFormulaRules,
+  cnFormulaScan,
+  type CnFormulaBar,
+} from './cn-formulas'
 import vectors from './cn-formulas.vectors.json'
 
 type Row = [string, number, number, number, number, number, number, number | null, number | null]
@@ -112,6 +119,26 @@ describe('选股公式（金样例）', () => {
       const keys = new Set(CN_FORMULAS.find((formula) => formula.id === result.id)!.params.map((item) => item.key))
       for (const condition of result.conditions) if (condition.param) expect(keys.has(condition.param)).toBe(true)
     }
+  })
+
+  it('条件的静态口径（界面写「当天涨幅 > 3%」用）：跟金样例里真算出来的比较符、阈值名逐条一样，固定的右边是那个数', () => {
+    const vector = all.find((item) => item.name.startsWith('随机游走 2'))!
+    const [day] = cnFormulaScan(barsOf(vector.bars))
+    for (const result of day.results) {
+      const formula = CN_FORMULAS.find((item) => item.id === result.id)!
+      const rules = cnFormulaRules(formula)
+      expect(rules.map((rule) => rule.id)).toEqual(formula.conditions)
+      for (const [at, condition] of result.conditions.entries()) {
+        expect(rules[at].op, `${formula.id}.${condition.id}`).toBe(condition.op)
+        expect(rules[at].param, `${formula.id}.${condition.id}`).toBe(condition.param)
+        if (rules[at].fixed !== undefined) expect(rules[at].fixed).toBe(condition.right)
+      }
+    }
+    const fixed = (id: string) => cnFormulaRules(CN_FORMULAS.find((formula) => formula.id === id)!)
+    expect(fixed('obv-high').find((rule) => rule.id === 'up')).toEqual({ id: 'up', op: '>', fixed: 0 })
+    expect(fixed('broken-recovery').find((rule) => rule.id === 'broken')).toEqual({ id: 'broken', op: '>=', fixed: 1 })
+    // 跟读数比的（DIF 比 DEA、收盘比 MA20）没有 fixed。
+    expect(fixed('macd-golden')[0]).toEqual({ id: 'cross', op: '>' })
   })
 
   it('没有日线、全是不设涨跌幅的日子：没有结果', () => {

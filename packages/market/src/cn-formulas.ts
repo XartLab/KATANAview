@@ -10,10 +10,15 @@
 //   量按同一个系数反向换算（10 送 10 之后的量除以 2），量比不会在除权日被当成放量。界面上的价格类读数换回「当天」的口径（除以当天的系数），跟当天的行情对得上。
 // - 涨停：不复权收盘 ≥ 涨停价 − 半分钱（存档里是浮点，同 day-bars-calc.ts 的 limitStates）；涨跌停价由调用方按规则表给（rules.ts 的 rulesFor 与 limitPrices）。
 // - 从最后一个「不设涨跌幅」（新股上市初期，涨停价是 null）或数据不对的日子之后才算：上市头几天的暴涨不进均线与量比（同历史牛股不算这几天的窗口）。
-// - 指标的写法照 tick-stock-panel（MIT，backend/app/indicators/pipeline.py@51f0929，2026-12-06 读）：均线是简单平均；EMA 是 α = 2 / (n + 1)、
+// - 指标的写法照 tick-stock-panel（MIT，backend/app/indicators/pipeline.py@2fcd397，2026-12-06 读）：均线是简单平均；EMA 是 α = 2 / (n + 1)、
 //   以第一根为起点的递推（polars ewm_mean adjust=False）；RSI 是 Wilder 平滑（α = 1 / n）；KDJ 的 RSV 用 9 日最高最低、K 与 D 是 α = 1/3 的递推，
 //   9 日最高 = 最低那天 RSV 空着、K 与 D 照上一根；量比 = 今天的量 ÷ 前 5 日（不含今天）的均量；BOLL 是 20 日均线 ± 2 倍样本标准差（ddof = 1）。
 //   代码是我们照口径自己写的，没有搬它的代码。
+// - 提交号：2026-12-06 读的是 51f0929；2026-12-22 对它的 2fcd397 逐条复核了所引种子（strategy/seeds/*.py 的 compute_signals、默认阈值、
+//   required_warmup_bars）与 pipeline.py 的 high_60d（收盘的 60 日滚动最高）、vol_ratio_5d（分母 volume.shift(1).rolling_mean(5)）、RSI，口径没变，
+//   注释里的出处改记 2fcd397。它新加了盘中量比按已交易分钟折算全天（pipeline.py 的 240 / elapsed），我们这里只算收盘后的日线存档，用不上。
+// - 参数的声明（默认、范围、步长各一份，界面照它出数字框）跟 QuantDinger（Apache-2.0，library/indicators/*.py@3a8289f 的
+//   「@param 名 类型 默认 说明 range=min:max:step」）是同一个思路；只看了思路，没有搬代码。
 // - 条件凑不齐数（日线不够这条公式要的根数）时整条公式是 null（判不了），不当成没命中；够了但找不到（近 10 日没有涨停）是没命中。
 
 export type CnFormulaBar = {
@@ -63,7 +68,7 @@ export type CnFormulaSettings = Readonly<Record<string, Readonly<Record<string, 
 const HALF_TICK = 0.005
 /** 读数取 4 位小数（界面最多写 2 位；4 位够分开真不同、又让 TS 与 Python 的浮点尾数不影响比对）。 */
 const DIGITS = 1e4
-/** RSI 分母为 0 时的替代。出处：tick-stock-panel pipeline.py@51f0929 的 RSI（avg_loss == 0 时换成 1e-12）。 */
+/** RSI 分母为 0 时的替代。出处：tick-stock-panel pipeline.py@2fcd397 的 RSI（avg_loss == 0 时换成 1e-12）。 */
 const RSI_EPSILON = 1e-12
 
 /** 列式的一只票：已经去掉不能算的头部，下标 0 是第一根能算的。价格是后复权的。 */
@@ -236,7 +241,7 @@ const limitCondition = (id: string, s: Series, j: number, op: '>=' | '<'): Raw =
 
 /**
  * 第一批 18 条公式（#2733 实现决定 1）：趋势 9、波段 7、区间 2。每个阈值都写「依据:」——有 tick-stock-panel 同名策略种子的照它的默认值
- * （backend/app/strategy/seeds/<文件>@51f0929），没有的是我们定的起始值（「配置」），在卡片设置里可以改，改了只影响本机。
+ * （backend/app/strategy/seeds/<文件>@2fcd397），没有的是我们定的起始值（「配置」），在卡片设置里可以改，改了只影响本机。
  */
 export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
   // ---- 趋势 ----
@@ -268,12 +273,12 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     },
   },
   {
-    // MACD 金叉：出处 tick-stock-panel seeds/macd_golden.py@51f0929（DIF 上穿 DEA 当天 + 量比）。
+    // MACD 金叉：出处 tick-stock-panel seeds/macd_golden.py@2fcd397（DIF 上穿 DEA 当天 + 量比）。
     id: 'macd-golden',
     group: 'trend',
-    // 依据: 出处 TSP seeds/macd_golden.py@51f0929 的 vol_ratio_min 默认 1.5。
+    // 依据: 出处 TSP seeds/macd_golden.py@2fcd397 的 vol_ratio_min 默认 1.5。
     params: [param('volumeRatioMin', 1.5, 0.5, 5, 0.1)],
-    // 依据: 出处 TSP seeds/macd_golden.py@51f0929 的 required_warmup_bars 60（EMA 递推要收敛）。
+    // 依据: 出处 TSP seeds/macd_golden.py@2fcd397 的 required_warmup_bars 60（EMA 递推要收敛）。
     warmup: 60,
     conditions: ['cross', 'crossPrev', 'volume'],
     evaluate: ({ s, x, i, p }) => [
@@ -321,16 +326,16 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     },
   },
   {
-    // RSI 超卖回升：出处 TSP seeds/oversold_reversal.py@51f0929（RSI14 < 30 + 涨幅 > 1% + 站上 MA5，原样）。
+    // RSI 超卖回升：出处 TSP seeds/oversold_reversal.py@2fcd397（RSI14 < 30 + 涨幅 > 1% + 站上 MA5，原样）。
     id: 'rsi-rebound',
     group: 'trend',
     params: [
-      // 依据: 出处 TSP seeds/oversold_reversal.py@51f0929 的 rsi_max 默认 30。
+      // 依据: 出处 TSP seeds/oversold_reversal.py@2fcd397 的 rsi_max 默认 30。
       param('rsiMax', 30, 10, 50, 1),
-      // 依据: 出处 TSP seeds/oversold_reversal.py@51f0929 的 min_change 默认 1.0（%）。
+      // 依据: 出处 TSP seeds/oversold_reversal.py@2fcd397 的 min_change 默认 1.0（%）。
       param('changeMin', 1, 0, 5, 0.5),
     ],
-    // 依据: 出处 TSP seeds/oversold_reversal.py@51f0929 的 required_warmup_bars 60。
+    // 依据: 出处 TSP seeds/oversold_reversal.py@2fcd397 的 required_warmup_bars 60。
     warmup: 60,
     conditions: ['rsi', 'change', 'ma5'],
     evaluate: ({ s, x, i, p }) => [
@@ -340,7 +345,7 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     ],
   },
   {
-    // OBV 新高：能量潮创 60 日新高、当天收涨（TSP 没有 OBV 策略；窗口取它「60 日新高」信号 signal_seeds.py n_day_high@51f0929 的 60 日）。
+    // OBV 新高：能量潮创 60 日新高、当天收涨（TSP 没有 OBV 策略；窗口取它「60 日新高」信号 signal_seeds.py n_day_high@2fcd397 的 60 日）。
     id: 'obv-high',
     group: 'trend',
     params: [],
@@ -353,16 +358,16 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     ],
   },
   {
-    // 60 日新高放量突破：出处 TSP seeds/breakout_new_high_60d.py@51f0929（收盘 > 前 60 日最高收盘 + 涨幅 + 量比，原样）。
+    // 60 日新高放量突破：出处 TSP seeds/breakout_new_high_60d.py@2fcd397（收盘 > 前 60 日最高收盘 + 涨幅 + 量比，原样）。
     id: 'breakout-60d',
     group: 'trend',
     params: [
-      // 依据: 出处 TSP seeds/breakout_new_high_60d.py@51f0929 的 min_change_pct 默认 2.0（%）。
+      // 依据: 出处 TSP seeds/breakout_new_high_60d.py@2fcd397 的 min_change_pct 默认 2.0（%）。
       param('changeMin', 2, 0, 10, 0.5),
-      // 依据: 出处 TSP seeds/breakout_new_high_60d.py@51f0929 的 vol_ratio_min 默认 1.3。
+      // 依据: 出处 TSP seeds/breakout_new_high_60d.py@2fcd397 的 vol_ratio_min 默认 1.3。
       param('volumeRatioMin', 1.3, 0.5, 5, 0.1),
     ],
-    // 依据: 出处 TSP seeds/breakout_new_high_60d.py@51f0929 的 required_warmup_bars 70。
+    // 依据: 出处 TSP seeds/breakout_new_high_60d.py@2fcd397 的 required_warmup_bars 70。
     warmup: 70,
     conditions: ['high', 'change', 'volume'],
     evaluate: ({ s, i, p }) => [
@@ -382,12 +387,12 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     evaluate: ({ s, i }) => [raw('high', s.close[i], '>', maxOf(s.high, i - 20, i - 1), 'price')],
   },
   {
-    // 量价齐升：出处 TSP seeds/volume_price_surge.py@51f0929（收盘上穿 MA20 + 量比 + 收阳，原样）。
+    // 量价齐升：出处 TSP seeds/volume_price_surge.py@2fcd397（收盘上穿 MA20 + 量比 + 收阳，原样）。
     id: 'volume-surge',
     group: 'trend',
-    // 依据: 出处 TSP seeds/volume_price_surge.py@51f0929 的 vol_ratio_min 默认 2.0。
+    // 依据: 出处 TSP seeds/volume_price_surge.py@2fcd397 的 vol_ratio_min 默认 2.0。
     params: [param('volumeRatioMin', 2, 0.5, 10, 0.1)],
-    // 依据: 出处 TSP seeds/volume_price_surge.py@51f0929 的 required_warmup_bars 60。
+    // 依据: 出处 TSP seeds/volume_price_surge.py@2fcd397 的 required_warmup_bars 60。
     warmup: 60,
     conditions: ['cross', 'crossPrev', 'volume', 'bullish'],
     evaluate: ({ s, i, p }) => [
@@ -423,16 +428,16 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     },
   },
   {
-    // 缩量回踩：出处 TSP seeds/pullback_to_support.py@51f0929（收盘在 MA20 ± 2% 里 + 量比 < 0.8 + 收盘 > MA60 + 20 日动量 > 0，原样）。
+    // 缩量回踩：出处 TSP seeds/pullback_to_support.py@2fcd397（收盘在 MA20 ± 2% 里 + 量比 < 0.8 + 收盘 > MA60 + 20 日动量 > 0，原样）。
     id: 'shrink-pullback',
     group: 'swing',
     params: [
-      // 依据: 出处 TSP seeds/pullback_to_support.py@51f0929 的 ma_proximity 默认 0.02（这里写成 2%）。
+      // 依据: 出处 TSP seeds/pullback_to_support.py@2fcd397 的 ma_proximity 默认 0.02（这里写成 2%）。
       param('nearPct', 2, 0.5, 5, 0.5),
-      // 依据: 出处 TSP seeds/pullback_to_support.py@51f0929 的 vol_ratio_max 默认 0.8。
+      // 依据: 出处 TSP seeds/pullback_to_support.py@2fcd397 的 vol_ratio_max 默认 0.8。
       param('volumeRatioMax', 0.8, 0.2, 1.5, 0.1),
     ],
-    // 依据: 出处 TSP seeds/pullback_to_support.py@51f0929 的 required_warmup_bars 60。
+    // 依据: 出处 TSP seeds/pullback_to_support.py@2fcd397 的 required_warmup_bars 60。
     warmup: 60,
     conditions: ['nearLow', 'nearHigh', 'volume', 'ma60', 'momentum'],
     evaluate: ({ s, i, p }) => {
@@ -476,21 +481,21 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     ],
   },
   {
-    // 断板反包：出处 TSP seeds/broken_board_recovery.py@51f0929 的表达式（今天涨停 + 量比 + 涨幅，原样）；它的说明写「连板 ≥ 2 后断板 1–2 天」，
+    // 断板反包：出处 TSP seeds/broken_board_recovery.py@2fcd397 的表达式（今天涨停 + 量比 + 涨幅，原样）；它的说明写「连板 ≥ 2 后断板 1–2 天」，
     // 代码里没判，我们补上这两条（断板天数、断板前连板数），名副其实。
     id: 'broken-recovery',
     group: 'swing',
     params: [
-      // 依据: 出处 TSP seeds/broken_board_recovery.py@51f0929 的 vol_ratio_min 默认 1.5。
+      // 依据: 出处 TSP seeds/broken_board_recovery.py@2fcd397 的 vol_ratio_min 默认 1.5。
       param('volumeRatioMin', 1.5, 0.5, 5, 0.1),
-      // 依据: 出处 TSP seeds/broken_board_recovery.py@51f0929 的 change_pct_min 默认 0.03（这里写成 3%）。
+      // 依据: 出处 TSP seeds/broken_board_recovery.py@2fcd397 的 change_pct_min 默认 0.03（这里写成 3%）。
       param('changeMin', 3, 1, 10, 0.5),
-      // 依据: 出处 TSP seeds/broken_board_recovery.py@51f0929 的说明「断板 1-2 天」：最多断 2 天。
+      // 依据: 出处 TSP seeds/broken_board_recovery.py@2fcd397 的说明「断板 1-2 天」：最多断 2 天。
       param('brokenMax', 2, 1, 5, 1),
-      // 依据: 出处 TSP seeds/broken_board_recovery.py@51f0929 的说明「连板≥2」。
+      // 依据: 出处 TSP seeds/broken_board_recovery.py@2fcd397 的说明「连板≥2」。
       param('streakMin', 2, 1, 5, 1),
     ],
-    // 依据: 出处 TSP seeds/broken_board_recovery.py@51f0929 的 required_warmup_bars 60。
+    // 依据: 出处 TSP seeds/broken_board_recovery.py@2fcd397 的 required_warmup_bars 60。
     warmup: 60,
     conditions: ['limit', 'volume', 'change', 'broken', 'brokenCap', 'streak'],
     evaluate: ({ s, i, p }) => {
@@ -509,16 +514,16 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     },
   },
   {
-    // 超跌反弹：出处 TSP seeds/oversold_bounce.py@51f0929（RSI14 < 30 + 收阳 + 量比，原样）。
+    // 超跌反弹：出处 TSP seeds/oversold_bounce.py@2fcd397（RSI14 < 30 + 收阳 + 量比，原样）。
     id: 'oversold-bounce',
     group: 'swing',
     params: [
-      // 依据: 出处 TSP seeds/oversold_bounce.py@51f0929 的 rsi_max 默认 30。
+      // 依据: 出处 TSP seeds/oversold_bounce.py@2fcd397 的 rsi_max 默认 30。
       param('rsiMax', 30, 10, 50, 1),
-      // 依据: 出处 TSP seeds/oversold_bounce.py@51f0929 的 vol_ratio_min 默认 1.2。
+      // 依据: 出处 TSP seeds/oversold_bounce.py@2fcd397 的 vol_ratio_min 默认 1.2。
       param('volumeRatioMin', 1.2, 0.5, 5, 0.1),
     ],
-    // 依据: 出处 TSP seeds/oversold_bounce.py@51f0929 的 required_warmup_bars 60。
+    // 依据: 出处 TSP seeds/oversold_bounce.py@2fcd397 的 required_warmup_bars 60。
     warmup: 60,
     conditions: ['rsi', 'bullish', 'volume'],
     evaluate: ({ s, x, i, p }) => [
@@ -528,18 +533,18 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     ],
   },
   {
-    // 涨停基因：出处 TSP seeds/active_limit_gene.py@51f0929（近 60 日涨停次数 + 当天没大涨 + 缩量休整，原样）。
+    // 涨停基因：出处 TSP seeds/active_limit_gene.py@2fcd397（近 60 日涨停次数 + 当天没大涨 + 缩量休整，原样）。
     id: 'limit-gene',
     group: 'swing',
     params: [
-      // 依据: 出处 TSP seeds/active_limit_gene.py@51f0929 的 min_limit_count 默认 3。
+      // 依据: 出处 TSP seeds/active_limit_gene.py@2fcd397 的 min_limit_count 默认 3。
       param('countMin', 3, 1, 10, 1),
-      // 依据: 出处 TSP seeds/active_limit_gene.py@51f0929 的 max_change_pct 默认 7.0（%）。
+      // 依据: 出处 TSP seeds/active_limit_gene.py@2fcd397 的 max_change_pct 默认 7.0（%）。
       param('changeMax', 7, 3, 15, 0.5),
-      // 依据: 出处 TSP seeds/active_limit_gene.py@51f0929 的 vol_ratio_max 默认 1.2。
+      // 依据: 出处 TSP seeds/active_limit_gene.py@2fcd397 的 vol_ratio_max 默认 1.2。
       param('volumeRatioMax', 1.2, 0.5, 3, 0.1),
     ],
-    // 依据: 出处 TSP seeds/active_limit_gene.py@51f0929 的 required_warmup_bars 70。
+    // 依据: 出处 TSP seeds/active_limit_gene.py@2fcd397 的 required_warmup_bars 70。
     warmup: 70,
     conditions: ['count', 'change', 'volume'],
     evaluate: ({ s, i, p }) => {
@@ -554,17 +559,17 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
   },
   // ---- 区间 ----
   {
-    // 箱体突破预备：前 10 日窄幅横盘（箱体用 TSP seeds/platform_consolidation_breakout.py@51f0929 的平台口径），收盘贴近箱顶但还没突破
+    // 箱体突破预备：前 10 日窄幅横盘（箱体用 TSP seeds/platform_consolidation_breakout.py@2fcd397 的平台口径），收盘贴近箱顶但还没突破
     // （TSP 那条是突破当天，「预备」是突破前一步，贴近与没突破两条是我们加的）。
     id: 'box-ready',
     group: 'range',
     params: [
-      // 依据: 出处 TSP seeds/platform_consolidation_breakout.py@51f0929 的 range_pct_max 默认 8.0（%）。
+      // 依据: 出处 TSP seeds/platform_consolidation_breakout.py@2fcd397 的 range_pct_max 默认 8.0（%）。
       param('rangeMax', 8, 3, 20, 0.5),
       // 依据: 配置——起始 2%：收盘在箱顶下方 2% 以内算「贴近」。
       param('nearPct', 2, 0.5, 5, 0.5),
     ],
-    // 依据: 出处 TSP seeds/platform_consolidation_breakout.py@51f0929 的 required_warmup_bars（platform_days 10 + 10 = 20）。
+    // 依据: 出处 TSP seeds/platform_consolidation_breakout.py@2fcd397 的 required_warmup_bars（platform_days 10 + 10 = 20）。
     warmup: 20,
     conditions: ['range', 'near', 'inside'],
     evaluate: ({ s, i, p }) => {
@@ -622,6 +627,48 @@ export function cnFormulaParams(formula: CnFormulaDefinition, settings?: CnFormu
       ]
     }),
   )
+}
+
+/** 一个条件的静态口径：比较符、右边来自哪个阈值；右边是固定的数（如「涨幅 > 0」「断板 ≥ 1 天」）时 fixed 是那个数。 */
+export type CnFormulaRule = { id: string; op: CnFormulaOp; param?: string; fixed?: number }
+
+const ruleCache = new Map<string, readonly CnFormulaRule[]>()
+/**
+ * 一条公式每个条件的比较符与阈值名（界面的「条件与阈值」写成「当天涨幅 > 3%」用），从 evaluate 本身读出来，不另抄一份：
+ * 在一段刚够 warmup 根的平盘日线上跑一次（每根开高低收都是 10，量 1000，涨停价 11）。比较符与阈值名写死在每条公式的代码里，跟读数无关；
+ * 右边在两段不同的平盘（价 10 与 20）上都一样的是固定的数（阈值与读数比的那种会随价变）。
+ */
+export function cnFormulaRules(formula: CnFormulaDefinition): readonly CnFormulaRule[] {
+  const cached = ruleCache.get(formula.id)
+  if (cached) return cached
+  const flat = (price: number) => {
+    const bars: CnFormulaBar[] = Array.from({ length: formula.warmup }, (_, at) => ({
+      date: String(at),
+      open: price,
+      high: price,
+      low: price,
+      close: price,
+      prevClose: price,
+      volume: 1000,
+      limitUp: price * 1.1,
+      limitDown: price * 0.9,
+    }))
+    const s = seriesOf(bars)
+    return formula.evaluate({ s, x: indicators(s), i: s.n - 1, p: cnFormulaParams(formula) })
+  }
+  const low = flat(10)
+  const high = flat(20)
+  const rules = low.map((item, at): CnFormulaRule => {
+    const fixed = !item.param && item.kind === 'value' && item.right === high[at].right && Number.isFinite(item.right)
+    return {
+      id: item.id,
+      op: item.op,
+      ...(item.param ? { param: item.param } : {}),
+      ...(fixed ? { fixed: item.right } : {}),
+    }
+  })
+  ruleCache.set(formula.id, rules)
+  return rules
 }
 
 const compare = (left: number, op: CnFormulaOp, right: number) =>

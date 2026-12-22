@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """A 股选股公式库（#2733）的金样例：按票里的口径独立算一遍，写 packages/market/src/cn-formulas.vectors.json，TS 实现（cn-formulas.ts）要逐项对上。
-这份不引 TS 的任何代码。有 tick-stock-panel 同名策略种子的公式（MIT，backend/app/strategy/seeds/*.py@51f0929，2026-12-06 读），
+这份不引 TS 的任何代码。有 tick-stock-panel 同名策略种子的公式（MIT，backend/app/strategy/seeds/*.py，2026-12-06 读 51f0929、2026-12-22 对 2fcd397 复核口径没变），
 条件照它的表达式原样写（如 macd_golden 的 golden & vol_ratio_5d >= vol_ratio_min）；指标照它的 backend/app/indicators/pipeline.py 的口径
 （简单均线、adjust=False 的 EMA、Wilder RSI、9-3-3 KDJ、量比的分母是前 5 日均量、样本标准差的 BOLL），用纯 Python 逐根算。
 没有同名种子的公式照 #2733 的实现决定与 cn-formulas.ts 注释里的口径重写。
