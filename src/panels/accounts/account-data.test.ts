@@ -5,7 +5,7 @@ import { createLedger, createMemoryPort, type BookInput, type LedgerAction } fro
 import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
 import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
-import { accountDetails, accountFills, selectedAccount } from './account-data'
+import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
 
 async function book() {
   let sequence = 0
@@ -95,16 +95,48 @@ describe('账户面板的单账户投影', () => {
       expect(details.orders[0].instrument).toBe(ref)
       expect(accountFills(fills, account.id)[0].instrument).toBe(ref)
       if (account.name === 'BTC') {
-        expect(details.estimated).toBe(true)
-        expect(details.equity.equity).toBe(8005)
+        expect(details.estimated).toBe(false)
+        expect(details.equity.equity).toBeNaN()
         expect(details.equity.unrealizedPnl).toBe(5)
-        expect(details.positions[0].margin).toBeGreaterThan(0)
+        expect(details.positions[0].margin).toBeNull()
       } else {
         expect(details.equity.unrealizedPnl).toBeNaN()
         expect(details.positions[0].markPrice).toBeNaN()
         expect(details.positions[0].unrealizedPnl).toBeNaN()
       }
     }
+  })
+
+  it('独立模拟账户读取匹配的服务快照，换账户不串读，仓位保证金不从汇总反推', async () => {
+    const { input, accounts, summaries } = await book()
+    const btc = accounts.find((a) => a.name === 'BTC')!
+    const summary = summaries.get(btc.id)
+    const snapshot = {
+      accountId: btc.id,
+      currency: btc.currency,
+      balance: '8000',
+      equity: '8005',
+      crossMargin: '12',
+      isolatedMargin: '0',
+      reserved: '11',
+      available: '7982',
+      maintenance: '1',
+      unrealized: '5',
+      missingPrice: [],
+      fundsKnown: true,
+    }
+    expect(marginAccountId(btc, summary)).toBe(btc.id)
+    expect(marginAccountId({ ...btc, source: 'live' }, summary)).toBeNull()
+    const view = accountDetails(input, btc, summary, snapshot)
+    expect(view.equity).toMatchObject({ equity: 8005, available: 7982, usedMargin: 23 })
+    expect(view.positions[0].margin).toBeNull()
+    expect(accountDetails(input, btc, summary, { ...snapshot, accountId: 'other' }).estimated).toBe(false)
+    expect(accountDetails(input, btc, summary, { ...snapshot, currency: 'CNY' }).estimated).toBe(false)
+    const detail = accountDetails(input, btc, summary, {
+      ...snapshot,
+      positions: [{ ref: BTC_PERP.ref, initialMargin: '12', liquidationPrice: null, leverage: 10 }],
+    })
+    expect(detail.positions[0]).toMatchObject({ margin: 12, leverage: 10, liquidationPrice: null })
   })
 
   it('场所模拟与实盘只认同币种快照；冻结额不是保证金，不能把入金当可用', async () => {
@@ -127,6 +159,7 @@ describe('账户面板的单账户投影', () => {
       },
     }
     for (const source of ['live', 'sim'] as const) {
+      expect(marginAccountId({ ...btc, source, venue }, summary)).toBeNull()
       const details = accountDetails(input, { ...btc, source, venue }, summary)
       expect(details.estimated).toBe(false)
       expect(details.equity.equity).toBe(5100)

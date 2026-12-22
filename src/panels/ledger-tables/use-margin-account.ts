@@ -12,31 +12,38 @@ export function useMarginAccount(
   trigger: unknown,
 ): AccountMarginView | null {
   const [view, setView] = useState<{ id: string; value: AccountMarginView | null } | null>(null)
-  const flight = useRef<{ running: boolean; again: boolean }>({ running: false, again: false })
+  const refresh = useRef<(() => void) | null>(null)
   useEffect(() => {
     if (accountId === null) return
-    const run = { live: true }
+    // 合并请求只在同一个账户里做。若 A 的请求在途时切到 B，B 无需等 A 的清理回调。
+    let live = true
+    let running = false
+    let again = false
     const load = async () => {
-      if (flight.current.running) {
-        flight.current.again = true
+      if (running) {
+        again = true
         return
       }
-      flight.current.running = true
+      running = true
       try {
         const result = await execution.margin.account(accountId)
-        if (run.live) setView({ id: accountId, value: result.ok && 'account' in result ? result.account : null })
+        if (live) setView({ id: accountId, value: result.ok && 'account' in result ? result.account : null })
       } finally {
-        flight.current.running = false
-        if (flight.current.again && run.live) {
-          flight.current.again = false
+        running = false
+        if (again && live) {
+          again = false
           void load()
         }
       }
     }
-    void load()
+    refresh.current = load
     return () => {
-      run.live = false
+      live = false
+      refresh.current = null
     }
+  }, [execution, accountId])
+  useEffect(() => {
+    refresh.current?.()
   }, [execution, accountId, trigger])
   return view && view.id === accountId ? view.value : null
 }

@@ -1,20 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 从 design/account-board/use-account-data.ts 移入（2026-12-22）。实盘和交易所模拟盘只认场所快照，
-// 独立模拟账本才用 execution 的保证金模型。这里没有发委托、撤单或改杠杆的入口。
+// 独立模拟账本才读宿主的保证金快照。这里没有发委托、撤单或改杠杆的入口。
 import type { Order, Position } from '@katana-ui/react/blocks'
-import { accountMargin, defaultMarginRules, type MarginInstrumentIn } from '@katanaview/execution'
-import {
-  bookLeaves,
-  canon,
-  dec,
-  exitLegOf,
-  lastPriceOf,
-  type Account,
-  type AccountSummary,
-  type BookInput,
-  type BookLeaf,
-  type Trade,
-} from '@katanaview/ledger'
+import type { AccountMarginView } from '@katanaview/market/wire/trading'
+import { bookLeaves, dec, type Account, type AccountSummary, type BookInput, type Trade } from '@katanaview/ledger'
 import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown) {
@@ -26,42 +15,22 @@ export function selectedAccount(accounts: readonly Account[], selectedId: unknow
   )
 }
 
-function simulatedMargin(account: Account, balance: string | null, input: BookInput, held: BookLeaf[]) {
-  if (account.venue || account.external || balance === null) return null
+// 保证金由宿主给，应用不引入网关和场所（ADR 0029）。当前服务只有账户读数，
+// 宿主若另有逐仓位明细才填强平价与保证金，不能从汇总读数反推。
+type MarginSnapshot = AccountMarginView & {
+  positions?: readonly {
+    ref: string
+    initialMargin: string | null
+    liquidationPrice: string | null
+    leverage: number
+  }[]
+}
+
+export function marginAccountId(account?: Account, summary?: AccountSummary) {
+  if (!account || account.venue || account.external) return null
   if (account.source !== 'paper' && account.source !== 'replay' && account.source !== 'sim') return null
   if (account.source === 'replay' && typeof account.replay?.cash !== 'string') return null
-  const active = input.liveOrders.filter((order) => !exitLegOf(order))
-  const instruments = new Map<string, MarginInstrumentIn>()
-  for (const ref of new Set([...held, ...active].map((p) => p.instrument))) {
-    const spec = input.specs.get(ref)
-    if (spec?.kind !== 'linear' || spec.quote !== account.currency) return null
-    const rules = defaultMarginRules(ref)
-    const setting = account.margin?.find((item) => item.instrument === ref)
-    instruments.set(ref, {
-      ref,
-      contractSize: spec.contractSize,
-      mode: setting?.mode ?? rules.defaultMode,
-      leverage: Math.min(setting?.leverage ?? rules.defaultLeverage, rules.maxLeverage),
-      brackets: rules.brackets,
-      mark: lastPriceOf(input.prices, input.ownQuote, account.id, ref),
-    })
-  }
-  const positions = []
-  for (const p of held) {
-    if (p.avgPrice === null || p.leg !== 'net') return null
-    positions.push({ ref: p.instrument, qty: p.qty, entry: p.avgPrice })
-  }
-  return accountMargin({
-    balance,
-    instruments,
-    positions,
-    orders: active.map((o) => ({
-      ref: o.instrument,
-      side: o.side,
-      qty: canon(dec(o.qty).minus(dec(o.filledQty))),
-      price: o.price ?? o.stopPrice,
-    })),
-  })
+  return summary?.cashflows.some((flow) => flow.currency === account.currency) ? account.id : null
 }
 
 // KatanaUI 0.8.0 的价格、浮盈和权益必填数字，缺值到组件边界才用 NaN，格式化为「—」。
@@ -69,7 +38,12 @@ function simulatedMargin(account: Account, balance: string | null, input: BookIn
 const numberOrMissing = (value: string | null | undefined) => (value == null ? Number.NaN : Number(value))
 const nullable = (value: string | null | undefined) => (value == null ? null : Number(value))
 
-export function accountDetails(input: BookInput, account: Account, summary: AccountSummary | undefined) {
+export function accountDetails(
+  input: BookInput,
+  account: Account,
+  summary: AccountSummary | undefined,
+  snapshot: MarginSnapshot | null = null,
+) {
   const active = input.liveOrders.filter((o) => o.accountId === account.id).sort((a, b) => b.createdAt - a.createdAt)
   const mine = {
     ...input,
@@ -79,9 +53,13 @@ export function accountDetails(input: BookInput, account: Account, summary: Acco
   }
   const held = bookLeaves(mine).filter((p) => p.held)
   const venue = account.venue?.balances?.items.find((item) => item.ccy === account.currency)
-  const balance = summary?.cashflows.some((flow) => flow.currency === account.currency) ? summary.balance : null
-  const margin = simulatedMargin(account, balance, mine, held)
-  const byRef = new Map(margin?.positions.map((item) => [item.ref, item]))
+  const margin =
+    snapshot?.fundsKnown &&
+    snapshot.accountId === marginAccountId(account, summary) &&
+    snapshot.currency === account.currency
+      ? snapshot
+      : null
+  const byRef = new Map(margin?.positions?.map((item) => [item.ref, item]))
   const usedMargin =
     margin && margin.crossMargin !== null && margin.isolatedMargin !== null && margin.reserved !== null
       ? dec(margin.crossMargin).plus(margin.isolatedMargin).plus(margin.reserved).toNumber()
