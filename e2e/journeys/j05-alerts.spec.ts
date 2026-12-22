@@ -1,11 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Page } from '@playwright/test'
+import { test as base, type Page } from '@playwright/test'
+import { APP_ORIGIN } from '../local-service-support'
 import { FIXED_TIME } from '../support'
-import { chart, expect, openAndConnect, setTime, test } from './app'
+import { withAlertService, type SetTime } from './alert-service.mjs'
+import { chart, expect, openAndConnect } from './app'
 
 // J05 告警（docs/product/journeys.md）：参考 TradingView 告警。连上模拟行情，在图上右键某个价位设价格告警，
 // 在下方格子里开告警中心；把时间往前拨到价格穿过那个价位，响铃、弹出提示、告警中心里记一条；再改告警的价位、删掉它。
 // 断言的都是用户看到的：右键菜单与建告警窗、图上的线（画布像素）、告警中心的行与触发记录、弹出的提示、响了几个音。
+
+const test = base.extend<{ setTime: SetTime }>({
+  baseURL: APP_ORIGIN,
+  viewport: { width: 1600, height: 900 },
+  setTime: async ({ page }, use) => {
+    await withAlertService(APP_ORIGIN, FIXED_TIME, async (endpoint, advance) => {
+      await page.addInitScript((service) => {
+        Object.assign(window, {
+          katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
+        })
+      }, endpoint)
+      await page.clock.setFixedTime(FIXED_TIME)
+      await use(async (time) => {
+        await advance(time)
+        await page.clock.setFixedTime(time)
+      })
+    })
+  },
+})
 
 /** 图表所有画布的指纹：告警线是画在图上的，画面变了它就变。 */
 const picture = (page: Page) =>
@@ -20,7 +41,7 @@ const picture = (page: Page) =>
     return hash
   })
 
-test('J05 提醒', async ({ page, lane }) => {
+test('J05 提醒', async ({ page, setTime }) => {
   test.setTimeout(180_000)
   // 提示音只验证响了（不听）：换掉 AudioContext，数一数起了几个音。
   await page.addInitScript(() => {
@@ -99,7 +120,7 @@ test('J05 提醒', async ({ page, lane }) => {
     expect(await tones()).toBe(0)
     // 每次往前拨一刻钟，行情在服务那头按时间走；穿过之后弹出提示。
     for (let step = 1; step <= 48; step++) {
-      await setTime(page, lane, FIXED_TIME + step * 15 * 60_000)
+      await setTime(FIXED_TIME + step * 15 * 60_000)
       const toast = page.locator('.kc-toasts').filter({ hasText: 'SIM1USDT.P' })
       // 提示一出现就停；没出现就再往前拨一刻钟
       if (
@@ -163,9 +184,13 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveValue(String(Number(text)))
     await dialog.getByRole('button', { name: '创建提醒' }).click()
     await expect(dialog).toHaveCount(0)
-    // 告警中心多了这一条（读回的第二个地方）。
-    await expect(
-      rows.filter({ hasText: Number(text).toLocaleString('en-US', { maximumFractionDigits: 10 }) }),
-    ).toBeVisible()
+    // SIM1 的提醒行按一位小数显示，关键价位可能有更多位。核对行上显示的价，再从编辑窗读回完整价。
+    const active = rows.filter({ hasText: '生效' })
+    const displayed = Number(text).toLocaleString('en-US', { maximumFractionDigits: 1 })
+    await expect(active).toContainText(`上穿 ${displayed}`)
+    const exact = Number(text).toLocaleString('en-US', { maximumFractionDigits: 10 })
+    await active.getByRole('button', { name: `编辑：SIM1USDT.P 上穿 ${exact}`, exact: true }).click()
+    const edit = page.getByRole('dialog', { name: '编辑提醒' })
+    await expect(edit.getByRole('spinbutton', { name: '价格' })).toHaveValue(String(Number(text)))
   })
 })
