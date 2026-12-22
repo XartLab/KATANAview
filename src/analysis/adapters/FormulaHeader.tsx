@@ -136,7 +136,7 @@ export function FormulaHeader({
       <button type="button" className="kc-fs-head-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronRight aria-hidden="true" />
         {t`条件与阈值`}
-        <span>{t`${formula?.conditions.length ?? 0} 个条件，${formula?.params.length ?? 0} 个阈值可改`}</span>
+        <span>{t`${lines.length} 个条件，${formula?.params.length ?? 0} 个阈值可改`}</span>
       </button>
       {open && formula && (
         <div className="kc-fs-head-detail">
