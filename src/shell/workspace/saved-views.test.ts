@@ -46,6 +46,18 @@ describe('点「无数据源」预选哪个提供方（#1652）', () => {
     expect(providerForView(view('cme'), sources)).toBeUndefined()
     expect(providerForView(view('all'), sources)).toBeUndefined()
   })
+
+  it('正式构建中，未开但能接入的市场保留入口；美股优先全市场目录，只有 BIT 时也能添加', () => {
+    const us = { id: 'service:bit', venues: ['BIT'] }
+    const both = [...sources, us, { id: 'service:alpaca', venues: ['XNAS', 'ARCX'] }]
+    const entries = visibleViews(true, [{ venue: 'BINANCE' }], SAVED_VIEWS, both)
+    expect(ids(entries)).toEqual(['all', 'us', 'ashare'])
+    expect(entries.filter((entry) => entry.backed).map((entry) => entry.view.id)).toEqual(['all'])
+    expect(providerForView(view('us'), both)).toBe('alpaca')
+    expect(providerForView(view('us'), [us])).toBe('bit')
+    expect(ids(visibleViews(true, [{ venue: 'BIT' }]))).toEqual(['all', 'us'])
+    expect(ids(visibleViews(true, [], SAVED_VIEWS, [sources[0]]))).toEqual(['all'])
+  })
 })
 
 describe('选着的视图被藏起来时按「全部」搜（#1285）', () => {

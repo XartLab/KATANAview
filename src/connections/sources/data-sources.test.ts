@@ -14,7 +14,7 @@ const SOURCES = [fake('service:binance', '币安（本机服务）'), fake('serv
 
 vi.mock('./sources', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./sources')>()
-  return { ...actual, activeSources: () => SOURCES }
+  return { ...actual, activeSources: (ids: string[]) => SOURCES.filter((source) => ids.includes(source.id)) }
 })
 
 // 目录是模块里的单例（还记着各源上次取到的那份）：每个用例重新载入一份，互不带。
@@ -44,6 +44,23 @@ async function load(only?: string) {
 afterEach(() => answers.clear())
 
 describe('品种目录逐源取（#717）', () => {
+  it('单个源尚未返回时启用第二个源，新目录立即重拉，旧结果晚到不能吞掉新市场', async () => {
+    let finish!: (part: Part) => void
+    const slow = new Promise<Part>((resolve) => {
+      finish = resolve
+    })
+    answers.set('service:binance', () => slow)
+    module.loadDirectory(['service:binance'])
+    answers.set('service:binance', () => Promise.resolve(binance))
+    answers.set('service:sim', () => Promise.resolve(sim))
+    const state = await load()
+    expect(state.sources).toEqual(CONNECTIONS)
+    expect(state.byRef.has(sim.instruments[0].ref)).toBe(true)
+    finish({ instruments: [], quotes: new Map() })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(module.currentDirectory()).toBe(state)
+  })
+
   it('两个源一个抛错：目录里有另一个源的品种，状态是 ready，失败的源连原因记在状态里', async () => {
     answers.set('service:binance', () => Promise.reject(new Error('币安不允许这个网络所在的地区访问（HTTP 451）')))
     answers.set('service:sim', () => Promise.resolve(sim))

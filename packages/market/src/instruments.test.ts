@@ -200,6 +200,29 @@ describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => 
     expect(refs('etf').sort()).toEqual(['159915.XSHE', '510300.XSHG'])
     expect(refs(null)).toHaveLength(6)
   })
+
+  it('跨市场空搜索先列出每类已连接资产，稳定币成交额再高也挤不掉股票、指数、ETF 和美股', () => {
+    const markets = [...INSTRUMENTS, ...CATALOG, make('AAPL', 'XNAS', 'stocks', { quote: 'USD' })]
+    const first = (text: string) =>
+      searchInstruments(markets, QUOTES, parseSymbolQuery(text), emptyFilter(), 5, 'markets').map(
+        (row) => row.instruments[0].instrument.ref,
+      )
+    expect(first('')).toEqual(['BTCUSDT-PERP.BINANCE', '600519.XSHG', '000001.XSHG', '510300.XSHG', 'AAPL.XNAS'])
+    expect(first('BTC')).toEqual(['BTCUSDT-PERP.BINANCE', 'WBTCUSDT.BINANCE', 'ETHBTC.BINANCE'])
+    expect(first('ETF')).toEqual(['510300.XSHG', '159915.XSHE'])
+    expect(first('000001.XSHG')).toEqual(['000001.XSHG'])
+    expect(first('000001')).toEqual(['000001.XSHE', '000001.XSHG'])
+    expect(first('AAPL')).toEqual(['AAPL.XNAS'])
+    expect(first('无此品种')).toEqual([])
+  })
+
+  it('美股视图覆盖 Alpaca 和 BIT 的股票与 ETF，排除同名的加密货币', () => {
+    const venues = ['XNAS', 'XNYS', 'ARCX', 'XASE', 'BATS', 'BIT']
+    const symbols = venues.map((venue, index) => make('US' + index, venue, 'stocks', { quote: 'USD' }))
+    const markets = [...symbols, inst('US0USD', 'US0', 'USD', 'spot'), ...CATALOG]
+    const found = searchInstruments(markets, QUOTES, parseSymbolQuery('美股'), emptyFilter())
+    expect(found.flatMap((row) => row.instruments.map((item) => item.instrument.venue))).toEqual(venues)
+  })
 })
 
 describe('contractSize：每张合约折多少标的', () => {
