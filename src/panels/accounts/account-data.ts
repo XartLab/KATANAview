@@ -86,10 +86,12 @@ export function accountDetails(input: BookInput, account: Account, summary: Acco
     margin && margin.crossMargin !== null && margin.isolatedMargin !== null && margin.reserved !== null
       ? dec(margin.crossMargin).plus(margin.isolatedMargin).plus(margin.reserved).toNumber()
       : Number.NaN
+  // 有账户摘要不等于已收到场所快照。还没有仓位记录时，不能把缺报当作零浮盈。
+  const external = account.venue || account.external || account.source === 'live'
   const uncertain = account.venue?.hedge || account.venue?.mismatch.length
   const pnl =
     uncertain ||
-    (!held.length && !venue && !summary) ||
+    (!held.length && (external ? !venue : !summary)) ||
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()

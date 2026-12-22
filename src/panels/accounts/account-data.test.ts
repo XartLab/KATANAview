@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import '../../i18n/test-locale'
+import { describe, expect, it } from 'vite-plus/test'
+import { createLedger, createMemoryPort, type BookInput, type LedgerAction } from '@katanaview/ledger'
+import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
+import { readFills } from '../ledger-tables/book-sellable'
+import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { accountDetails, accountFills, selectedAccount } from './account-data'
+
+async function book() {
+  let sequence = 0
+  const ledger = createLedger({
+    open: () => Promise.resolve(createMemoryPort()),
+    now: () => T0 + 3600_000,
+    newId: () => String(++sequence),
+  })
+  await ledger.ready
+  const adapter = ledger.claimAdapter('accounts-test')
+  function apply(action: LedgerAction) {
+    const result = adapter(action)
+    if (!result.ok) throw new Error(why(result))
+    return result
+  }
+  for (const spec of [BTC_PERP, ETH_PERP]) {
+    apply({ type: 'instrument.upsert', spec })
+    const { id } = apply({ type: 'account.create', name: spec.base, currency: 'USDT', source: 'sim' })
+    if (!id) throw new Error('未生成账户 ID')
+    apply({
+      type: 'cashflow.add',
+      account: id,
+      cashflows: [{ kind: 'deposit', amount: '8000', time: T0, currency: 'USDT' }],
+    })
+    apply({ type: 'trade.add', account: id, trades: [trade(1, 'buy', '1', '120', { instrument: spec.ref })] })
+    apply({
+      type: 'order.add',
+      account: id,
+      orders: [
+        {
+          instrument: spec.ref,
+          side: 'buy',
+          type: 'limit',
+          qty: '1',
+          price: '110',
+          state: 'working',
+          createdAt: T0,
+        },
+      ],
+    })
+  }
+  const accounts = readAccounts(ledger)
+  const input: BookInput = {
+    accounts,
+    positions: readPositions(ledger),
+    specs: readSpecs(ledger),
+    liveOrders: readLiveOrders(ledger),
+    prices: new Map([[BTC_PERP.ref, '125']]),
+    classOf: () => null,
+  }
+  return { input, accounts, summaries: readSummaries(ledger), fills: readFills(ledger) }
+}
+
+describe('账户面板的单账户投影', () => {
+  it('同名仍按 ID 切换，未指定才优先已连接的实盘账户', async () => {
+    const { accounts } = await book()
+    const name = '沪深股票量化中性策略 · 华东高净值客户资产管理计划'
+    const sim = { ...accounts[0], name }
+    const live = {
+      ...accounts[1],
+      name,
+      source: 'live' as const,
+      venue: {
+        link: 'connected' as const,
+        linkAt: T0,
+        baselined: true,
+        mismatch: [],
+        hedge: false,
+      },
+    }
+    expect(selectedAccount([sim, live], '')).toBe(live)
+    expect(selectedAccount([sim, live], sim.id)).toBe(sim)
+    expect(selectedAccount([], live.id)).toBeUndefined()
+  })
+
+  it('仓位、挂单、成交取同一账户，缺行情仍保留仓位和订单，浮盈缺值', async () => {
+    const { input, accounts, summaries, fills } = await book()
+    for (const account of accounts) {
+      const details = accountDetails(input, account, summaries.get(account.id))
+      const symbol = account.name + 'USDT.P'
+      expect(details.positions.map((p) => p.symbol)).toEqual([symbol])
+      expect(details.orders.map((o) => o.symbol)).toEqual([symbol])
+      expect(accountFills(fills, account.id).map((t) => t.symbol)).toEqual([symbol])
+      if (account.name === 'BTC') {
+        expect(details.estimated).toBe(true)
+        expect(details.equity.equity).toBe(8005)
+        expect(details.equity.unrealizedPnl).toBe(5)
+        expect(details.positions[0].margin).toBeGreaterThan(0)
+      } else {
+        expect(details.equity.unrealizedPnl).toBeNaN()
+        expect(details.positions[0].markPrice).toBeNaN()
+        expect(details.positions[0].unrealizedPnl).toBeNaN()
+      }
+    }
+  })
+
+  it('场所模拟与实盘只认同币种快照；冻结额不是保证金，不能把入金当可用', async () => {
+    const { input, accounts, summaries } = await book()
+    const btc = accounts.find((a) => a.name === 'BTC')!
+    const summary = summaries.get(btc.id)
+    const venue = {
+      link: 'disconnected' as const,
+      linkAt: T0,
+      baselined: true,
+      mismatch: [],
+      hedge: false,
+      balances: {
+        at: T0,
+        equityUsd: '7000',
+        items: [
+          { ccy: 'USD', equity: '1900', available: '1800', frozen: '100', equityUsd: '1900' },
+          { ccy: 'USDT', equity: '5100', available: '4500', frozen: '600', equityUsd: '5100' },
+        ],
+      },
+    }
+    for (const source of ['live', 'sim'] as const) {
+      const details = accountDetails(input, { ...btc, source, venue }, summary)
+      expect(details.estimated).toBe(false)
+      expect(details.equity.equity).toBe(5100)
+      expect(details.equity.available).toBe(4500)
+      expect(details.equity.usedMargin).toBeNaN()
+      expect(details.positions[0]).toMatchObject({ margin: null, leverage: null, liquidationPrice: null })
+      const missing = accountDetails(input, { ...btc, source, venue, currency: 'CNY' }, summary)
+      expect(missing.equity.equity).toBeNaN()
+      expect(missing.equity.available).toBeNaN()
+      expect(missing.equity.unrealizedPnl).toBeNaN()
+    }
+    const liveWithoutVenue = accountDetails(input, { ...btc, source: 'live' }, summary)
+    expect(liveWithoutVenue.equity.equity).toBeNaN()
+    expect(liveWithoutVenue.estimated).toBe(false)
+    const noSnapshot = accountDetails({ ...input, positions: [] }, { ...btc, source: 'live' }, summary)
+    expect(noSnapshot.equity.unrealizedPnl).toBeNaN()
+  })
+})

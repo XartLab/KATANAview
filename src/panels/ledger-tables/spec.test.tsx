@@ -175,6 +175,23 @@ describe('列里的文字（用固定的行）', () => {
     expect(textOf(accountColumnSpecs.find((item) => item.id === 'openPnl')!.label)).toBe('浮动盈亏')
   })
 
+  it('账户表：隐私模式下的悬停说明不会露出各币种余额和其他币种盈亏', () => {
+    const hidden = {
+      ...row,
+      privacy: true,
+      otherCurrencies: '已平盈亏 123 USD',
+      venueBalances: {
+        at: 1,
+        equityUsd: '456',
+        items: [{ ccy: 'USDT', equity: '456', available: '450', frozen: '6', equityUsd: '456' }],
+      },
+    }
+    for (const id of ['balance', 'holdings', 'openPnl']) {
+      const column = accountColumns.find((item) => item.id === id)!
+      expect(column.title?.(hidden)).toBeUndefined()
+    }
+  })
+
   it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {
     const order = orderRows(
       [

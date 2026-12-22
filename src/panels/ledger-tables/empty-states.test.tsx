@@ -116,10 +116,30 @@ describe('台账面板的空态：有账户但没有数据', () => {
     expect(html).not.toContain(NO_ACCOUNT)
   })
 
-  it('账户面板：有账户就是表，没有空态', async () => {
+  it('账户面板：有账户直接展示权益和仓位，空仓不造数据', async () => {
     const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, true)
     expect(html).not.toContain(NO_ACCOUNT)
     expect(html).toContain('回放A')
+    expect(html).toContain('data-slot="account-equity"')
+    expect(html).toContain('没有持仓')
+    expect(html).not.toContain('NaN')
+  })
+
+  it('账户面板：第四页只挂选中账户的交易日志，隐私模式不挂明细', async () => {
+    const journal = vi.fn((id: string) => <span>{id}</span>)
+    const body = (privacy: boolean) => (ctx: PanelContext) => (
+      <AccountsBody ctx={{ ...ctx, settings: { ...ctx.settings, accountTab: 'journal', privacy } }} journal={journal} />
+    )
+    const html = await mount('accounts', body(false), true)
+    const [account] = envs[0].ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
+    expect(journal).toHaveBeenCalledWith(account.id)
+    expect(html).toContain(`<span>${account.id}</span>`)
+    journal.mockClear()
+    const hidden = await mount('accounts', body(true), true)
+    expect(journal).not.toHaveBeenCalled()
+    expect(hidden).toContain('••••')
+    expect(hidden).not.toContain('data-slot="account-equity"')
+    expect(hidden).not.toContain('data-slot="positions-table"')
   })
 })
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 取自 XartLab/KatanaUI 0a7c4963 的 gallery/usage/{AccountEquity,PositionsTable,OrdersTable}Usage.tsx。
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。2026-12-22 经白板账户稿移入。
 import { t } from '@lingui/core/macro'

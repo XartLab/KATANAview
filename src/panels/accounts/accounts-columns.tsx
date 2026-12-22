@@ -93,7 +93,9 @@ const venueCell = (id: 'equity' | 'holdings' | 'available'): DataColumn<AccountR
     row.venueBalances === null
       ? i18n._(NO_VENUE_DATA)
       : id === 'holdings'
-        ? holdingsTitle(row)
+        ? row.privacy
+          ? undefined
+          : holdingsTitle(row)
         : balancesAge(row.venueBalances.at, row.stale),
 })
 
@@ -107,7 +109,7 @@ const amount = (
   sort: (row) => value(row) ?? undefined,
   tone:
     id === 'closedPnl' || id === 'netPnl' ? (row) => (row.privacy ? undefined : sign(value(row) ?? '0')) : undefined,
-  title: (row) => row.otherCurrencies || undefined,
+  title: (row) => (row.privacy ? undefined : row.otherCurrencies || undefined),
 })
 
 export const accountColumns: DataColumn<AccountRow>[] = [
@@ -151,7 +153,9 @@ export const accountColumns: DataColumn<AccountRow>[] = [
             message: `${plural(row.missingPrices, { other: '有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有' })}`,
             context: 'tooltip',
           })
-        : row.otherCurrencies || undefined,
+        : row.privacy
+          ? undefined
+          : row.otherCurrencies || undefined,
   },
   amount('fees', (row) => row.fees),
   amount('netPnl', (row) => row.netPnl),
