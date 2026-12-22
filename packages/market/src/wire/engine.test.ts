@@ -376,6 +376,8 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
         params: { risk: '30', entry_period: 20 },
         state: 'paused',
         fillsToday: null,
+        attachStage: null,
+        reason: null,
         pnlToday: null,
       },
     ])
@@ -395,6 +397,33 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
         engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], state }] })
           .success,
       ).toBe(true)
+    // 挂载异步（k-atana #3553）：挂载中、失败、已取消三个状态带 stage、reason，整帧照收；旧引擎不带这两个字段
+    for (const state of ['attaching', 'failed', 'cancelled']) {
+      const frame = engineSnapshotSchema.parse({
+        ...INSTANCE_FRAME,
+        instances: [
+          {
+            ...INSTANCE_FRAME.instances[0],
+            state,
+            stage: 'reconciling',
+            reason: state === 'failed' ? '网关没起来' : null,
+          },
+        ],
+      })
+      expect([frame.instances[0]?.state, frame.instances[0]?.attachStage]).toEqual([state, 'reconciling'])
+    }
+    const failed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      instances: [{ ...INSTANCE_FRAME.instances[0], state: 'failed', reason: '网关没起来' }],
+    })
+    expect([failed.instances[0]?.attachStage, failed.instances[0]?.reason]).toEqual([null, '网关没起来'])
+    const oldEngine = engineSnapshotSchema.parse(INSTANCE_FRAME)
+    expect([oldEngine.instances[0]?.attachStage, oldEngine.instances[0]?.reason]).toEqual([null, null])
+    const unknownStage = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      instances: [{ ...INSTANCE_FRAME.instances[0], state: 'attaching', stage: 'some_future_stage' }],
+    })
+    expect([unknownStage.instances[0]?.state, unknownStage.instances[0]?.attachStage]).toEqual(['attaching', null])
     const bad = { ...INSTANCE_FRAME.instances[0], state: 'entries-stopped' }
     expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: [bad] }).success).toBe(false)
     expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: undefined }).success).toBe(false)

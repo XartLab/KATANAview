@@ -23,6 +23,7 @@ import {
   instanceLed,
   instanceRows,
   instanceStateName,
+  attachStageName,
   isLiveExec,
   minutesUntil,
   pnlTone,
@@ -110,6 +111,12 @@ export function InstancesView({
               label={t`状态：${stateText}`}
             />
             {stateText}
+            {row.instance.state === 'attaching' && row.instance.attachStage && (
+              <span className="kc-run-note-inline">{attachStageName(row.instance.attachStage)}</span>
+            )}
+            {row.instance.reason && (row.instance.state === 'failed' || row.instance.state === 'cancelled') && (
+              <span className="kc-run-note-inline is-warn">{row.instance.reason}</span>
+            )}
           </span>
         )
       },

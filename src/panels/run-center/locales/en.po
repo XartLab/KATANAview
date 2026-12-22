@@ -364,6 +364,10 @@ msgstr "Stop reason"
 msgid "停止引擎"
 msgstr "Stop engine"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "停空节点"
+msgstr ""
+
 #: src/panels/run-center/Channels.tsx
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "Send the bot a message in Telegram first, then press the button below."
@@ -657,6 +661,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
 msgstr "Description"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "启动对账"
+msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -1140,6 +1148,10 @@ msgstr "The report goes to the inbox first, then is pushed; nothing is pushed du
 msgid "报告推送"
 msgstr "Report pushes"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "拉起网关并核对环境"
+msgstr ""
+
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "拦在"
 msgstr "Stopped at"
@@ -1164,6 +1176,18 @@ msgstr "{working} working"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂策略"
 msgstr "Attach strategy"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载中"
+msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载失败"
+msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载已取消"
+msgstr ""
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
