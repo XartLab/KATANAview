@@ -2,7 +2,7 @@
 // 2026-12-22 移自 design/account-board/AccountPanel.tsx，改编自 XartLab/KatanaUI 0a7c4963 的
 // gallery/patterns/position-monitoring.tsx 与 blocks/positions-table/positions-orders-tabs.tsx。
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
-import { useState, type ReactNode } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
 import {
@@ -24,6 +24,52 @@ const thresholds = { warn: 50, danger: 80 }
 type Fill = ReturnType<typeof accountFills>[number]
 const utc = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
 
+// KatanaUI 0.8.0 的 PositionsTable、OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
+// 只在这两页接收普通点击和网格内的回车。行号会随排序改变，用 data-row 对到原始记录。
+function rowActions(rows: { id: string; instrument: string }[], open: (row: { instrument: string }) => void) {
+  const openRow = (id?: string) => {
+    const row = rows.find((item) => item.id === id)
+    if (row) open(row)
+  }
+  return {
+    onClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
+      const target = event.target
+      if (
+        !(target instanceof Element) ||
+        target.closest('button, a, input, select, textarea, [role="button"], [contenteditable]')
+      )
+        return
+      const row = target.closest<HTMLElement>('[role="row"][data-row]')
+      if (row && event.currentTarget.contains(row)) openRow(row.dataset.row)
+    },
+    onKeyDownCapture(event: KeyboardEvent) {
+      const grid = event.target
+      if (
+        event.key !== 'Enter' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        !(grid instanceof HTMLElement) ||
+        grid.role !== 'grid'
+      )
+        return
+      const active = grid.getAttribute('aria-activedescendant')
+      const row = active && grid.ownerDocument.getElementById(active)
+      if (row && grid.contains(row)) openRow(row.dataset.row)
+    },
+  }
+}
+
 export function AccountPanel({
   ctx,
   details,
@@ -39,6 +85,9 @@ export function AccountPanel({
   const labels = accountLabels()
   const [sort, setSort] = useState<SortSpec | null>(null)
   const { equity, positions, orders } = details
+  const openChart = ({ instrument }: { instrument: string }) => {
+    if (instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: instrument })
+  }
   const amount = (value: number) => (Number.isFinite(value) ? formatMoneyAmount(String(value), equity.currency) : '—')
   const columns: GridColumn<Fill>[] = [
     { id: 'symbol', type: 'symbol', value: (row) => row.symbol },
@@ -77,7 +126,7 @@ export function AccountPanel({
           </TabsTrigger>
           {journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
         </TabsList>
-        <TabsContent value="positions">
+        <TabsContent value="positions" {...rowActions(positions, openChart)}>
           <PositionsTable
             positions={positions}
             labels={labels.POSITIONS_LABELS}
@@ -88,7 +137,7 @@ export function AccountPanel({
             hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
           />
         </TabsContent>
-        <TabsContent value="orders">
+        <TabsContent value="orders" {...rowActions(orders, openChart)}>
           <OrdersTable orders={orders} labels={labels.ORDERS_LABELS} />
         </TabsContent>
         <TabsContent value="fills">
@@ -101,6 +150,7 @@ export function AccountPanel({
               layout={layout}
               rows={fills}
               rowId={(row) => row.id}
+              onOpen={openChart}
               density="relaxed"
               sort={sort}
               onSortChange={setSort}

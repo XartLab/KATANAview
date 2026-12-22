@@ -89,6 +89,11 @@ describe('账户面板的单账户投影', () => {
       expect(details.positions.map((p) => p.symbol)).toEqual([symbol])
       expect(details.orders.map((o) => o.symbol)).toEqual([symbol])
       expect(accountFills(fills, account.id).map((t) => t.symbol)).toEqual([symbol])
+      // 展示码去掉了场所，联动图表必须使用带场所的原始品种。
+      const ref = account.name === 'BTC' ? BTC_PERP.ref : ETH_PERP.ref
+      expect(details.positions[0].instrument).toBe(ref)
+      expect(details.orders[0].instrument).toBe(ref)
+      expect(accountFills(fills, account.id)[0].instrument).toBe(ref)
       if (account.name === 'BTC') {
         expect(details.estimated).toBe(true)
         expect(details.equity.equity).toBe(8005)

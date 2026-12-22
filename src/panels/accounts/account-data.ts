@@ -95,10 +95,12 @@ export function accountDetails(input: BookInput, account: Account, summary: Acco
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
-  const positions: Position[] = held.map((p) => {
+  const positions: (Position & { instrument: string })[] = held.map((p) => {
     const estimate = byRef.get(p.instrument)
     return {
-      id: p.id,
+      // 叶行 ID 含分隔符 NUL，传入 data-row 前编码。联动只使用台账原始品种 ID。
+      id: encodeURIComponent(p.id),
+      instrument: p.instrument,
       symbol: instrumentCode(p.instrument),
       side: dec(p.qty).isPositive() ? 'long' : 'short',
       quantity: Math.abs(Number(p.qty)),
@@ -111,8 +113,9 @@ export function accountDetails(input: BookInput, account: Account, summary: Acco
       pricePrecision: p.pricePlaces ?? undefined,
     }
   })
-  const orders: Order[] = active.map((o) => ({
+  const orders: (Order & { instrument: string })[] = active.map((o) => ({
     id: o.id,
+    instrument: o.instrument,
     symbol: instrumentCode(o.instrument),
     side: o.side,
     type: o.type === 'stop' || o.type === 'stop_limit' ? 'conditional' : o.type,
@@ -144,6 +147,7 @@ export function accountFills(trades: readonly Trade[], accountId: string) {
     .reverse()
     .map((trade) => ({
       id: trade.id,
+      instrument: trade.instrument,
       time: trade.time,
       symbol: instrumentCode(trade.instrument),
       side: trade.side,
