@@ -442,6 +442,52 @@
 .kc-an-group-progress .kc-an-cell-bar {
   margin-right: 0;
 }
+/* 最强题材的池子明细（#3004）：组头右边一排读数（最高几板、成交额合计），数字等宽、靠右，组与组之间对得齐。 */
+.kc-an-pool-figures {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-an-pool-figure.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-pool-num {
+  display: inline-block;
+  min-width: 7ch;
+  color: var(--ink-200);
+  text-align: right;
+}
+/* 几天几板的胶囊：样子是 KatanaUI 的连板徽标（k-cn-streak，按板数升档）；断过板的（天数多于板数）只描边、不铺底，跟连板一眼分开。 */
+.kc-an-window[data-broken] {
+  background: none;
+}
+/* 一排题材药丸：第一个是主题材（按它归组），其余淡一档；长题材名在药丸里省略，悬停看全。 */
+.kc-an-themes {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.kc-an-theme {
+  flex: none;
+  max-width: 10em;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-theme.is-main {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
 /* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
    状态标签照旧（它是字，也是这一行为什么淡的原因）。不用整行 opacity：2026-11-12 量过，跌幅对比掉到 2.3:1，低于 readability.md 的 4.5:1；ink-300 在 graphite 上 7.0:1。 */
 .kc-an-grid .is-muted,

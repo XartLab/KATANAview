@@ -3,7 +3,15 @@ import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
 import { tableSymbols, useRowSequence } from './row-sequence'
 import { cnLabelsFor } from './cn-labels'
-import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
+import {
+  cnItemColumn,
+  DAY_STRIP_STEP,
+  poolItemColumn,
+  seatChipText,
+  seatMoreText,
+  SEATS_SHOWN,
+  THEMES_SHOWN,
+} from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
@@ -14,6 +22,7 @@ import {
   type GridColumn,
   type GridColumnLayout,
   type GridRowProps,
+  type SortSpec,
 } from '@katana-ui/react/blocks'
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
@@ -97,7 +106,7 @@ function gridColumns(
         </button>
       )
     }
-    const market = cnItemColumn<Item>(column, labels, linked)
+    const market = cnItemColumn<Item>(column, labels, linked) ?? poolItemColumn<Item>(column)
     if (market) return market
     if (column.item === 'symbol')
       // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
@@ -303,8 +312,28 @@ export function columnWidths(
     // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
     if (column.item === 'bar' || column.item === 'centerBar')
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
-    if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
+    if (
+      column.item === 'badge' ||
+      column.item === 'streak' ||
+      column.item === 'limitStatus' ||
+      column.item === 'board' ||
+      column.item === 'window'
+    )
       return Math.ceil(Math.max(head, cells + 14) + pad)
+    // 一排题材药丸：每个药丸的字加 12px 内距、4px 间隔，最多 THEMES_SHOWN 个加一个「+N」；受文字列的上限管（窄了药丸自己省略）。
+    if (column.item === 'themes') {
+      let row = 0
+      for (const item of items) {
+        const themes = (text?.(item) ?? '').split('+').filter((theme) => theme !== '')
+        const shown = themes.slice(0, THEMES_SHOWN)
+        const more = themes.length > shown.length ? measure(`+${themes.length - shown.length}`) + 16 : 0
+        row = Math.max(
+          row,
+          shown.reduce((total, theme) => total + measure(theme) + 16, more),
+        )
+      }
+      return Math.min(TEXT_CAP, Math.ceil(Math.max(head, row) + pad))
+    }
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
     if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
     // 逐日小格（#2674）：按天数乘每格的宽，不按复制用的那串字量，也不受文字列的上限管。
@@ -358,6 +387,8 @@ export function DataTable({
   cn = false,
   containerWidth,
   stretch = true,
+  sort,
+  onSortChange,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -381,6 +412,12 @@ export function DataTable({
   containerWidth?: number
   /** 放得下时把多出来的宽按比例分给各列（默认）；false 时各列按内容宽、靠左排，余下的留白（列少的表不被拉满整宽）。 */
   stretch?: boolean
+  /**
+   * 点表头排序（#3004）：给了 onSortChange，第一张画表头的表头能点；每节的行在节里排（节的次序不动，照 TradingView 自选表的分组），
+   * 用列自己的排序值（数列是数，A 股的几种格子是它们的排序值，文字列按字）。没有值的行不论正倒序都排在节尾。sort 由调用方存。
+   */
+  sort?: SortSpec | null
+  onSortChange?: (next: SortSpec | null) => void
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
@@ -398,20 +435,6 @@ export function DataTable({
       .map((section) => `${section.key}:${section.rows.map((row) => (first ? String(row[first]) : '')).join(',')}`)
       .join('|'),
   )
-  // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；节按屏幕从上到下）。
-  // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
-  const { current, touch } = useRowSequence(
-    onRow && symbolOf && !headOnly ? tableSymbols(sections, symbolOf) : null,
-    wrap,
-    '.k-grid-row.is-opened',
-  )
-  const open = onRow
-    ? (row: TableRow) => {
-        touch()
-        onRow(row)
-      }
-    : undefined
-  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
   const key = JSON.stringify(columns)
   const scalesKey = columns
     .filter((column) => column.item === 'centerBar')
@@ -427,6 +450,23 @@ export function DataTable({
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
+  const ordered = sort
+    ? sections.map((section) => ({ ...section, rows: sortedRows(section.rows, grid, sort) }))
+    : sections
+  // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
+  // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
+  const { current, touch } = useRowSequence(
+    onRow && symbolOf && !headOnly ? tableSymbols(ordered, symbolOf) : null,
+    wrap,
+    '.k-grid-row.is-opened',
+  )
+  const open = onRow
+    ? (row: TableRow) => {
+        touch()
+        onRow(row)
+      }
+    : undefined
+  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
   const widths = columnWidths(
     columns,
     grid,
@@ -447,10 +487,10 @@ export function DataTable({
     ...(onRow && rowLabel ? { 'aria-label': rowLabel(item.row) } : {}),
     ...(item.muted ? { className: 'is-muted' } : {}),
   })
-  const visible = sections
+  const visible = ordered
   // 有两节以上带行时不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样。
   const collapseColumns = visible.filter((section) => section.rows.length > 0).length <= 1
-  const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
+  const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
       <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
@@ -496,6 +536,9 @@ export function DataTable({
                   density={density}
                   maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
+                  {...(onSortChange && !visible.slice(0, s).some((before) => before.rows.length > 0)
+                    ? { sort: sort ?? null, onSortChange }
+                    : {})}
                   collapseColumns={collapseColumns}
                   containerWidth={containerWidth}
                   interactive={open !== undefined}
@@ -542,6 +585,35 @@ export function DataTable({
       </div>
     </DataGridHostProvider>
   )
+}
+
+const collator = new Intl.Collator('zh-CN', { numeric: true })
+
+/** 一节的行按一列排（DataTable 的 sort）：列的排序值，没有就按它写出来的字；没有值的排在最后。纯函数，不改原数组。 */
+export function sortedRows(
+  rows: readonly TableRow[],
+  grid: readonly GridColumn<Item>[],
+  sort: SortSpec,
+): readonly TableRow[] {
+  const column = grid.find((item) => item.id === sort.id)
+  if (!column) return rows
+  const keyOf = (row: TableRow, index: number): string | number | undefined => {
+    const item: Item = { index, row, muted: false }
+    const key = column.sort ? column.sort(item) : column.text?.(item)
+    return key === '' || key === '—' ? undefined : key
+  }
+  const keyed = rows.map((row, index) => ({ row, key: keyOf(row, index), index }))
+  const sign = sort.desc ? -1 : 1
+  keyed.sort((a, b) => {
+    if (a.key === undefined || b.key === undefined)
+      return a.key === b.key ? a.index - b.index : a.key === undefined ? 1 : -1
+    const order =
+      typeof a.key === 'number' && typeof b.key === 'number'
+        ? a.key - b.key
+        : collator.compare(String(a.key), String(b.key))
+    return order * sign || a.index - b.index
+  })
+  return keyed.map((item) => item.row)
 }
 
 /** 按日分组的节：groupBy 是毫秒时间戳字段，行要已经排好，每到新的一天（显示时区）起一节。 */

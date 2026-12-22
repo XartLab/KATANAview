@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { ThemeGroup } from '@katanaview/market/cn-theme-groups'
+import type { SortSpec } from '@katana-ui/react/blocks'
+import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
+import type { Problem } from '../../i18n/problem'
+import { cnAmountText } from '../format'
+import type { SymbolRowActions } from '../functions'
+import type { CellPick, TableColumn, TableRow } from '../table-rows'
+import { DataTable, type TableSection } from './DataTable'
+
+// 最强题材的池子明细（#3004，复盘吧 Z107「按题材分组或平铺」）：按题材分组时每个题材一个组头（点开合），组头写题材名、家数、最高板、成交额合计；
+// 主组的票在前，跨题材的票（第一个题材是别的）另起一段、淡显。平铺时一节。表头能点着排，各组在组里排（DataTable 的 sort）。
+// 分组的算法在市场包（cn-theme-groups.ts），这里只把组画成节。
+// 应搬到 KatanaUI：DataGrid 已经有分节标题行（rowSection）与组内汇总（sectionAggregates），但分节的表一张表一个滚动区、
+// 节标题跨满整行写不下我们的组头读数，也没有「节里再分一段淡的」；KatanaUI 有了这两样后换成一张 DataGrid。
+
+export type ThemePoolGroup = ThemeGroup<TableRow>
+
+export function ThemePoolTable({
+  columns,
+  groups,
+  flat,
+  sort,
+  onSortChange,
+  reason,
+  empty,
+  cn,
+  exchangeZone,
+  onRow,
+  rowLabel,
+  symbolOf,
+  actions,
+  pick,
+}: ThemePoolTableProps) {
+  const { t } = useLingui()
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const toggle = (key: string) =>
+    setCollapsed((current) => {
+      const next = new Set(current)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  const sections: TableSection[] = flat
+    ? [{ key: 'all', rows: flat }]
+    : groups.flatMap((group): TableSection[] => {
+        const key = group.theme ?? ''
+        const name = group.theme ?? t`没有题材`
+        const open = !collapsed.has(key)
+        const head = (
+          <div className="kc-an-group kc-an-group-head kc-an-pool-head" data-theme={key}>
+            <button type="button" aria-expanded={open} onClick={() => toggle(key)}>
+              <span className="kc-an-group-chevron" aria-hidden="true" />
+              <span className="kc-an-group-title">{name}</span>
+              <span className="kc-an-group-count">{t`${group.count} 只`}</span>
+              <span className="kc-an-pool-figures">
+                {group.maxBoards !== null && group.maxBoards >= 2 ? (
+                  <span className="kc-an-pool-figure is-up">{t`最高 ${group.maxBoards} 板`}</span>
+                ) : null}
+                <span className="kc-an-pool-figure">
+                  {t`成交`}{' '}
+                  <span className="kc-an-pool-num">{group.amount === null ? '—' : cnAmountText(group.amount)}</span>
+                </span>
+              </span>
+            </button>
+          </div>
+        )
+        if (!open) return [{ key: `${key}:head`, title: head, rows: [] }]
+        return [
+          { key, title: head, rows: group.rows },
+          ...(group.cross.length > 0
+            ? [
+                {
+                  key: `${key}:cross`,
+                  title: <p className="kc-an-subgroup">{t`跨题材 · 主归别的题材 · ${group.cross.length}`}</p>,
+                  rows: group.cross,
+                  muted: true,
+                },
+              ]
+            : []),
+        ]
+      })
+  return (
+    <DataTable
+      className="kc-an-grouped kc-an-pool"
+      columns={columns}
+      sections={sections}
+      reason={reason}
+      empty={empty}
+      cn={cn}
+      exchangeZone={exchangeZone}
+      onRow={onRow}
+      rowLabel={rowLabel}
+      symbolOf={symbolOf}
+      actions={actions}
+      pick={pick}
+      sort={sort}
+      onSortChange={onSortChange}
+    />
+  )
+}
+
+type ThemePoolTableProps = {
+  columns: readonly TableColumn[]
+  /** 按题材分好的组（flat 给了就不用）。 */
+  groups: readonly ThemePoolGroup[]
+  /** 平铺：给了就是一节这些行（筛过、照数据集的次序），不分组。 */
+  flat?: readonly TableRow[]
+  sort: SortSpec | null
+  onSortChange?: (next: SortSpec | null) => void
+  reason?: string | Problem | null
+  empty?: string
+  cn?: boolean
+  exchangeZone?: string | null
+  onRow?: (row: TableRow) => void
+  rowLabel?: (row: TableRow) => string
+  symbolOf?: (row: TableRow) => string | undefined
+  actions?: SymbolRowActions
+  pick?: CellPick
+}

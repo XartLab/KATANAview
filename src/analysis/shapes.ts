@@ -74,6 +74,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   CnEvents: ['event'],
   // 重点资讯：只认 cn.keyNews 的列，同上不进「换个画法」的候选。
   KeyNews: ['event'],
+  // 最强题材的池子明细（#3004）：只认 cn.ladder 的列（涨停原因、连板、成交额、几天几板），同上不进「换个画法」的候选。
+  ThemePool: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

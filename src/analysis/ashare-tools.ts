@@ -1328,11 +1328,17 @@ const cnThemes = (): AnalysisDefinition => ({
 })
 
 /**
- * 最强题材（#2465，寻龙看盘第 1 步）：上面题材卡，下面池子明细；点卡脚或题材药丸，明细只剩这个题材。
+ * 最强题材（#2465，寻龙看盘第 1 步；#3004 加深）：上面题材卡，下面池子明细；点卡脚或题材药丸，明细只剩这个题材。
+ * 明细默认按题材分组（ThemePool：组头写家数、最高板、成交额合计，跨题材的票在别的组里淡显），点「按题材分组」药丸切成平铺；
+ * 表头能点着排（几天几板与连板并列，各组在组里排）。题材卡的成员徽标与卡头补几天几板（取自 cn.ladder 的 statDays、statCount）。
  * 信息结构取自复盘吧「寻龙看盘 · 最强题材」（84x.cn/t/xlong/ticai，2026-11-30 读）：最强题材排行 + 池子明细（涨停、炸板、跌停、昨涨停断板）。
  * 明细就是 cn.ladder 的行（封住的与昨天涨停今天没接上的），不另开数据集；一只票的涨停原因里有几个题材（「A+B」），选哪个都筛得到它。
  * 题材过滤是这个工具自己的状态（/params/theme），不走全局联动通道。
  */
+/** 几天几板格子的占位符（cn-columns.ts 的 windowText 换成天数与板数）。 */
+const WINDOW_DAYS = '{d}'
+const WINDOW_BOARDS = '{b}'
+
 function themePool(): AnalysisDefinition {
   const one = (steps: unknown[]) => ({
     '@call': 'transform',
@@ -1346,9 +1352,13 @@ function themePool(): AnalysisDefinition {
   return {
     title: t`最强题材`,
     // 两个筛选放在 /params 下（决策记录 0039）：点一行换了联动品种、面板重建 surface 时选中的题材与状态还在（放在别处会被清掉，2026-11-30 在浏览器里看到）。
-    dataModel: { params: { theme: [], status: [] } },
+    dataModel: { params: { theme: [], status: [], group: ['theme'], sort: '' } },
     components: [
-      { id: 'root', component: 'Column', children: ['cards', 'themePills', 'statusPills', 'table', 'note'] },
+      {
+        id: 'root',
+        component: 'Column',
+        children: ['cards', 'themePills', 'statusPills', 'groupPill', 'table', 'note'],
+      },
       {
         id: 'cards',
         component: 'ThemeCards',
@@ -1408,8 +1418,15 @@ function themePool(): AnalysisDefinition {
         ]),
       },
       {
+        id: 'groupPill',
+        component: 'FilterPills',
+        label: t`明细`,
+        value: { '@path': '/params/group' },
+        options: [{ label: t`按题材分组`, value: 'theme' }],
+      },
+      {
         id: 'table',
-        component: 'Table',
+        component: 'ThemePool',
         rows: one([
           inTheme,
           // 连板只给封住的（没接上的那一档是「本来该到的」档，不是它的连板数）。
@@ -1420,10 +1437,22 @@ function themePool(): AnalysisDefinition {
               'datum.sealAmount !== null && datum.amount !== null && datum.amount > 0 ? datum.sealAmount / datum.amount : null',
             as: 'sealRatio',
           },
+          // 几天几板（#3004）：写成「天数/板数」给 window 格子；这一轮断了或来源没给是空。
+          {
+            calculate:
+              "datum.statDays !== null && datum.statCount !== null ? datum.statDays + '/' + datum.statCount : null",
+            as: 'window',
+          },
         ]),
         filterField: 'status',
         filterValues: { '@path': '/params/status' },
         link: 'symbol',
+        reasonsField: 'reason',
+        boardsField: 'boards',
+        amountField: 'amount',
+        group: { '@path': '/params/group' },
+        theme: { '@path': '/params/theme' },
+        sort: { '@path': '/params/sort' },
         empty: t`这一天这个题材没有涨停，也没有昨天涨停的票`,
         columns: [
           { key: 'name', label: t`名称`, item: 'symbol' },
@@ -1431,6 +1460,17 @@ function themePool(): AnalysisDefinition {
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
           { key: 'spark', label: t`分时`, item: 'spark' },
           { key: 'boards', label: t`连板`, item: 'streak' },
+          // {d}、{b} 是件自己换的占位符：当 Lingui 的变量传进去（WINDOW_DAYS、WINDOW_BOARDS），译文里照样留着，件拿到再换成数。
+          {
+            key: 'window',
+            label: t`几天几板`,
+            item: 'window',
+            map: {
+              first: t`首板`,
+              run: t`${WINDOW_BOARDS}连板`,
+              window: t`${WINDOW_DAYS}天${WINDOW_BOARDS}板`,
+            },
+          },
           { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` } },
           { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
           { key: 'lastSealedAt', label: t`末封`, format: 'clock' },
@@ -1440,15 +1480,15 @@ function themePool(): AnalysisDefinition {
           { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount' },
           { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
           { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
-          { key: 'theme', label: t`题材`, format: 'text' },
-          { key: 'reason', label: t`涨停原因`, format: 'text' },
+          // 涨停原因就是「A+B」的题材串：一排药丸，第一个是主题材（按它归组），其余淡一档。
+          { key: 'reason', label: t`题材`, item: 'themes' },
         ],
       },
       {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。`,
+        text: t`明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。按题材分组时一只票归它的第一个题材，别的题材组里也列出来（淡显）；组头的家数、成交额算组里全部的行。几天几板：这一轮从第一个涨停起的交易日数与其中的涨停数，中间断一天还算同一轮，停牌日不算。封成比 = 封单额 ÷ 成交额。`,
       },
     ],
   }
@@ -1967,7 +2007,6 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因`,
     themePool,
-    { intent: 'ranking' },
   ),
   tool(
     'cn-seal-times',

@@ -24,7 +24,12 @@ export const CELL_ITEMS = [
   'symbol',
   'dayStrip',
 ] as const
-export type CellItem = (typeof CELL_ITEMS)[number]
+/**
+ * 只给内置工具用的格子（#3004「最强题材」的池子明细，目录的 Table 不收，所以不进 Agent 的说明）：
+ * window 几天几板（值是「天数/板数」文字，如 3/2），themes 一排题材药丸（值是「A+B」的涨停原因，第一个是主题材）。
+ */
+export const POOL_CELL_ITEMS = ['window', 'themes'] as const
+export type CellItem = (typeof CELL_ITEMS)[number] | (typeof POOL_CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
 

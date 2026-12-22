@@ -301,8 +301,10 @@ msgstr "Announced {0}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: group.count
 #. placeholder {0}: readouts.weekIpo
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0}"
 
@@ -2208,6 +2210,14 @@ msgstr ""
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.retryIn"
 msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds}}"
+
+#: src/analysis/ashare-tools.ts
+msgid "{WINDOW_BOARDS}连板"
+msgstr "{WINDOW_BOARDS} in a row"
+
+#: src/analysis/ashare-tools.ts
+msgid "{WINDOW_DAYS}天{WINDOW_BOARDS}板"
+msgstr "{WINDOW_BOARDS} in {WINDOW_DAYS} days"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{year} 一季报"
@@ -7000,7 +7010,9 @@ msgid "最近错误"
 msgstr "Last error"
 
 #. placeholder {0}: card.highest
+#. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/ThemePoolTable.tsx
 msgid "最高 {0} 板"
 msgstr "Top {0}B"
 
@@ -7094,6 +7106,10 @@ msgstr "Net"
 #: src/shell/settings/settings-pages.ts
 msgid "减少透明度"
 msgstr "Reduce transparency"
+
+#: src/analysis/ashare-tools.ts
+msgid "几天几板"
+msgstr "Days / boards"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "出池"
@@ -9385,6 +9401,7 @@ msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它
 msgstr ""
 
 #: src/analysis/katana-catalog.tsx
+#: src/analysis/theme-pool-catalog.tsx
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
@@ -12006,6 +12023,7 @@ msgstr "To see this again: Menu › Help › Workspace tour."
 msgid "ledger.prov.intents"
 msgstr "intent"
 
+#: src/analysis/adapters/ThemePoolTable.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "成交"
 msgstr "Fills"
@@ -12637,6 +12655,10 @@ msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal ti
 #: src/shell/connections/ProviderCards.tsx
 msgid "按配置接"
 msgstr "From a config"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材分组"
+msgstr "Group by theme"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
@@ -13846,8 +13868,12 @@ msgid "明日验证没有条件"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
-msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
-msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Seal / turnover = seal order value ÷ turnover value."
+msgid "明细"
+msgstr "Details"
+
+#: src/analysis/ashare-tools.ts
+msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。按题材分组时一只票归它的第一个题材，别的题材组里也列出来（淡显）；组头的家数、成交额算组里全部的行。几天几板：这一轮从第一个涨停起的交易日数与其中的涨停数，中间断一天还算同一轮，停牌日不算。封成比 = 封单额 ÷ 成交额。"
+msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Grouped by theme, a stock belongs to its first theme and is also listed, dimmed, under its other themes; a group's count and turnover cover every row in it. Days / boards: trading days since the first limit-up of the current run and the limit-ups among them; one missed day keeps the run, halted days do not count. Seal / turnover = seal order value ÷ turnover value."
 
 #: src/analysis/ashare-tools.ts
 msgid "昨天"
@@ -16465,6 +16491,10 @@ msgstr "No model is set up: add a model credential under Connections > Agent, or
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
 msgstr "No such panel action: {unknownType}"
+
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "没有题材"
+msgstr "No theme"
 
 #. placeholder {0}: result.status ?? '?'
 #: src/shell/connections/SourceProbePane.tsx
@@ -20319,6 +20349,11 @@ msgstr "Multi-currency margin mode"
 msgid "market.scope.all.name"
 msgstr "All markets"
 
+#. placeholder {0}: group.cross.length
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "跨题材 · 主归别的题材 · {0}"
+msgstr "Also in this theme · main theme elsewhere · {0}"
+
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "Skip to main content"
@@ -22783,6 +22818,7 @@ msgstr "Soaring"
 msgid "首封"
 msgstr "First seal"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "首板"
 msgstr ""

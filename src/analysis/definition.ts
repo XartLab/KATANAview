@@ -99,6 +99,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'ThemePool',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -149,6 +150,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   EmotionCurves: ['rows', 'members'],
   CnEvents: ['rows'],
   KeyNews: ['news'],
+  ThemePool: ['rows'],
 }
 
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
