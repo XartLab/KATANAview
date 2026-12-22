@@ -832,6 +832,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-auction-score.title', message: '竞价评分' }),
+        'cn-auction-score',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-auction-score.reference',
+            message:
+              'KATANA 内置分析工具 · 竞价按可改的规则打分、分四档，追高风险与放量高开徽记（规则评分 · 未历史校准；功能参照复盘吧竞价牛与 TSP 追高风险，口径我们自定）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-sentiment-history.title', message: '情绪走势' }),
         'cn-sentiment-history',
         () =>

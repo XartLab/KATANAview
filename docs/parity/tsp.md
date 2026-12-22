@@ -229,7 +229,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | A01 | 竞价异动（盘前） | 当日竞价强势榜，带竞价涨幅和概念标签，附当日 / 次日真实收益对照 | 部分 | 分析工具「竞价」（`cn-auction`，`cn.auction`）：明细榜、竞价涨幅、竞价金额；没有概念标签与当日 / 次日收益对照（#1823 待定）。数据是本机服务竞价时段存的快照，竞价时段的上游**未验证** | [#2166] | `docs/features.md:157, 161`；`custom/abnormal/extension.tsx`；`screenshots/异动监控.png` |
-| A02 | 追高风险标记 | 高开 ≥5% 的竞价股标「追高风险」（来自 TSP 自己 60 日回测） | 没有 | 没有：不内置这个结论标签（它是 TSP 自己 60 日回测得出的结论）。口径做成可改的规则、标「规则评分 · 未历史校准」，由 M4 规则包（#2370）出；竞价异动的分类规则同属它（#1823） | [#2370] | `docs/features.md:157` |
+| A02 | 追高风险标记 | 高开 ≥5% 的竞价股标「追高风险」（来自 TSP 自己 60 日回测） | 有 | 分析工具「竞价评分」（`cn-auction-score`）的规则徽记「追高风险」：默认 `datum.changePercent >= 0.05`（阈值出自 TSP，结论不内置），可关、可改阈值（也能改成按涨跌幅档位的相对高开），悬停写规则原文与「规则评分 · 未历史校准」；另有「放量高开」（TSP 竞价扫描的高开 5% 且量比 10，用额代量）。用琥珀色，不拿 A 股的涨色当警告。没做：规则包整体（跨格子共享、自加条件，#2370）；竞价快照的真实上游**未验证**（开发在盘外） | [#2762] | `docs/features.md:157` |
 | A03 | 盘中异动 | 涨停 / 炸板 / 翘板 / 跌停 / 新高 / 新低 / 放量等当日信号聚合，按信号优先级和涨跌幅排序 | 部分 | 内置工具「盘中异动」：`cn.changes` 的 22 类盘口异动做成时间流，新的在上面，按「涨跌停、拉升与新高、跳水与新低、大单」筛，点一行联动；另有「涨速」「跌速」「回封」「炸板回落」「大单异动」几个按类取的工具，A 股盯盘看板里排在一起。本机服务另有异动事件源（涨停、炸板、回封、快速拉升、板块异动，30 秒一轮、盘中才取）写进收件箱，按注意力路由定渠道（#2236，`docs/user/ashare-watch.md`）。TSP 的信号优先级排序与多信号聚合没有搬 | [#448] | `docs/features.md:158`；`custom/abnormal/extension.tsx` |
 | A04 | 偏移异动（多日累计） | 交易所异动偏离值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，10 日 +100% / −50%，30 日 +200% / −70%；按接近度分已触发、边缘、观察 | 没有 | 同 A03；数据在（全市场日线存档 260 个交易日，`cn.periodRank` 有 5、10、30 日涨幅），但「偏离值」的算法与多日累计的接近度分档没做；阈值跟品种的交易规则走（决策记录 0019），不写死在面板里 | [#2169] | `docs/features.md:159`；`custom/abnormal/extension.tsx` |
 | A05 | 异动告警 | 在监控中心建异动规则，由后端持续评估，走统一的触发记录、站内通知和外部渠道 | 部分 | 本机服务有异动事件源（`packages/service/src/watch/cn-watch.ts`，#2236）：涨停、炸板、回封、快速拉升（涨幅不低于 5%）、板块异动（涨幅不低于 3%）由服务持续判断，页面关着也跑，写进收件箱并按注意力路由定渠道与原因；规则是内置的固定几条（阈值是起步值，测量票 #2240），不能在监控中心自己建异动规则，打断级别的推送还没接手机（收件箱里照实写「没推」） | [#2169] | `custom/abnormal/extension.tsx` |
@@ -448,6 +448,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2846]: https://github.com/XartLab/KATANAview/issues/2846
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370
+[#2762]: https://github.com/XartLab/KATANAview/issues/2762
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
 [#2851]: https://github.com/XartLab/KATANAview/issues/2851
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377

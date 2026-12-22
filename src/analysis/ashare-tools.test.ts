@@ -65,6 +65,7 @@ describe('A 股的内置工具', () => {
       'cn-reminders',
       'cn-events',
       'cn-auction',
+      'cn-auction-score',
       'cn-sentiment-history',
       'cn-market-phase',
       'cn-mainline',

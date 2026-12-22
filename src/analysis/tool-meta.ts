@@ -103,6 +103,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),
   'cn-auction': meta('pre'),
+  // 18 × 14：名称、分、涨幅、金额、额比、抢筹、连板、徽记八列与上面一排工具放得下（AuctionScoreView 的 NARROW_PX 560 以上不收列）。
+  'cn-auction-score': meta('pre', { w: 18, h: 14 }),
   'cn-overseas': meta('pre'),
   'cn-global-indices': meta('global'),
   'cn-futures': meta('global'),
