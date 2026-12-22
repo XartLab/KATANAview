@@ -20,8 +20,8 @@ msgid "固定"
 msgstr "Fixed"
 
 #: src/panels/ticker-tape/spec.tsx
-msgid "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
-msgstr "Fixed: one row that does not scroll; drag sideways to see what does not fit (like the TradingView Ticker widget)"
+msgid "固定：一排不滚，放不下的横着拖"
+msgstr "Fixed: one row that does not scroll; drag sideways to see what does not fit"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "快"

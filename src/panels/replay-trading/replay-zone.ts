@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useReplay } from '../../connections/data-sources'
+import { useReplay } from '../../connections/sources/data-sources'
 import { resolveSettings } from '../kit/config'
 import { usePanelHost, type HostWorkspaces } from '../kit/host'
-import { chartZoneOf } from '../kit/chart-zone'
+import { chartZoneOf } from '../kit/drawing/chart-zone'
 import { chartSpec } from '../chart/spec'
 import { displayZone } from '../../time/current'
 import { useDisplayZone } from '../../time/use-display-zone'

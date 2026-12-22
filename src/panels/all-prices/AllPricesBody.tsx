@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
+import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -7,21 +8,21 @@ import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
-import { canvasFont } from '../kit/canvas-font'
+import { canvasFont } from '../kit/paint/canvas-font'
 import { textOf } from '../../i18n/text'
 import { resolveColumns } from '../kit/config'
-import { priceDecimals, resolveGrouping } from '../kit/grouping'
+import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { downloadText } from '../kit/download'
-import { MenuEntries } from '../kit/MenuEntries'
-import type { PaintHandle } from '../kit/paint-client'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { MenuEntries } from '../kit/toolbar/MenuEntries'
+import type { PaintHandle } from '../kit/paint/paint-client'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
-import { tableAppearance, tableStyle } from '../kit/table-appearance'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
+import { tableAppearance, tableStyle } from '../kit/table/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/volume-unit'
+import { sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/market/volume-unit'
 import { layoutPriceColumns, readAllPricesPalette } from './all-prices-draw'
 import { PERIODS, SORT_KEYS, nextSort, type PricePeriod, type SortKey, type SortOrder } from './all-prices-model'
 import {
@@ -50,9 +51,9 @@ const hint = (key: SortKey, symbols: UnitSymbols): string => {
     case 'trades':
       return t`笔数：这段时间在这一档成交了几笔`
     case 'bid':
-      return t`主动卖：这段时间在这一档打在买价上的成交量（ATAS 叫 Bid），不是买一的挂单量。${unit}`
+      return t`主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。${unit}`
     case 'ask':
-      return t`主动买：这段时间在这一档打在卖价上的成交量（ATAS 叫 Ask），不是卖一的挂单量。${unit}`
+      return t`主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。${unit}`
     case 'delta':
       return t`Delta = 主动买 − 主动卖，正数带 +。${unit}`
   }
@@ -86,7 +87,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
       symbols={{ base: instrument.base, quote: instrument.quote }}

@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import type { Ledger } from '@katanaview/ledger'
-import { DataTable } from '../kit/DataTable'
+import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'
 import { NoAccounts } from '../ledger-tables/NoAccounts'
@@ -35,6 +35,7 @@ export function AccountsBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame
       ctx={ctx}
+      strip
       notes={rows
         .filter((row) => row.hedge && !row.archived)
         .map((row) => (

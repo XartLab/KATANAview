@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { Resource } from '../connections/agent-permissions'
-import type { DeniedFields } from '../connections/agent-denials'
+import type { Resource } from '../connections/agent/agent-permissions'
+import type { DeniedFields } from '../connections/agent/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { packTools, parsePackToolKey } from '../analysis/pack-tools'
-import { packsStore } from '../connections/packs'
+import { packsStore } from '../connections/service/packs'
 import { withPackTools } from '../panels/pack-catalog'
 import { CATALOG, CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
-import { sourceText } from '../panels/kit/label-text'
+import { sourceText } from '../panels/kit/table/label-text'
 import type { AlertAction } from '@katanaview/alerts'
-import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
-import { emptyBook, templateDirty } from '../panels/kit/templates'
+import type { SymbolFavoriteAction } from '../panels/kit/symbol/symbol-favorites'
+import { emptyBook, templateDirty } from '../panels/kit/settings/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
-import type { WatchlistAction } from '../panels/kit/watchlists'
+import type { WatchlistAction } from '../panels/kit/symbol/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
@@ -25,11 +25,13 @@ import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
-import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/split-tree'
-import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
+import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
+import { DROP_ZONES, isDropZone } from '../workspace/pane/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent-trust'
+import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
+import { alertMirror } from '../connections/service/alerts-mirror'
+import { datasetHealth, lookupSymbol } from './dataset-lookup'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
@@ -124,6 +126,8 @@ export type ReadSpec<A extends unknown[], R> = {
   /** 读之前判：给了函数就按这次的上下文与参数算（读数据集按编号，读工作台按读到的面板，#1272）。 */
   trust: ReadTrust | ((ctx: OpContext, ...args: A) => ReadTrust)
   run: (ctx: OpContext, ...args: A) => R
+  /** 给模型看的参数说明（英文，进自带助手与 MCP 的工具说明）：没写的只说「按顺序传位置参数」。 */
+  hint?: string
 }
 
 /** 只和这个 Agent 自己有关的读（自己的记录、自己的待确认、自己的权限）：不归任何资源，永远允许。 */
@@ -159,7 +163,8 @@ const read = <A extends unknown[], R>(
   resource: Resource,
   trust: ReadSpec<A, R>['trust'],
   run: ReadSpec<A, R>['run'],
-): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run })
+  hint?: string,
+): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run, ...(hint === undefined ? {} : { hint }) })
 const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
 // 资源保留成字面量：句柄的类型据此知道哪些调用会回「试穿」（只有 panels）。显式写了类型参数的调用要把资源也写上。
 const write = <A extends unknown[], R, Res extends Resource = Resource>(
@@ -358,6 +363,17 @@ const sourceField = (field: FieldSpec): FieldSpec => {
     : { ...field, ...text }
 }
 
+// 数据集两个工具的说明（英文，给模型看；进工具表的 description，自带助手与 MCP 共用）。引用的规矩写在这里是因为模型只看得到工具说明，
+// 看不到我们的文档；系统提示里也有同一条（packages/service/src/chat/，只描述状态与依据，不给买卖指令）。
+const DATASETS_LIST_HINT =
+  'Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params.'
+const DATASETS_READ_HINT =
+  'Arguments: [datasetId, params?]. Reads one dataset table, for example args ["cn.ladder", {"date":"2026-11-26"}]; params follow the schema from datasets_list. The result carries the dataset id, name, source (provider, fallback), origin, asOf and availableAt (UTC milliseconds, zone gives the display time zone) and the rows (rowCount of totalRows; when truncated it says how many rows are left out). Always name the dataset id, the source and the data time when you answer from it. Never make up a number that is not in the rows. If ok is false, say the data could not be read and why.'
+const DATASETS_LOOKUP_HINT =
+  'Arguments: [symbol]. Looks one A-share symbol up in every dataset that has a code column, for example args ["600519"]; 600519, sh600519, 600519.SH and 600519.XSHG all work. Returns, per dataset where the symbol appears, its rows (today\'s limit-up board, dragon-tiger seats, unusual moves, ladder tier and so on) with the dataset id, source and asOf; at most 30 rows per dataset, truncated says how many were left out. skipped lists the datasets not scanned and why (external content, needs params, no connection, read failed); never claim the symbol is absent from a skipped dataset. Cite each dataset id, source and data time you use.'
+const DATASETS_HEALTH_HINT =
+  'Takes no arguments. For every dataset: data time (asOf), how many A-share trading days it is behind (weekends and exchange holidays do not count; null for non-A-share datasets), row count, source and refresh, or why it could not be read. Problems come first. Use it when data looks stale or missing, and say which day the data is from.'
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
   describe: read(
@@ -427,6 +443,7 @@ export const OPS = {
   /**
    * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
    * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
+   * 结论节点：elements 里放 { type: 'embeddable', customData: { katana: { kind: 'conclusion', text, sources: ['kref:…'] } } }（#2402）。
    */
   whiteboard: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
@@ -467,8 +484,11 @@ export const OPS = {
     const setting = controller.store.state.prefs.agentReplyLanguage
     return { setting, language: resolveAgentReplyLanguage(setting, i18n.locale) }
   }),
-  /** 价格告警（跟账户走）与触发记录。 */
-  alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+  /** 价格告警与触发记录：本机服务里的那一份（页面读到的镜像）；连不上时是空簿，不拿旧的冒充现在的。 */
+  alerts: read('state', PLATFORM, () => {
+    const { book, link } = alertMirror.get()
+    return structuredClone(link === 'online' ? book : { alerts: [], log: [] })
+  }),
   i18n: {
     /**
      * 查一条界面文案（#1469，检查模式的对外一半）：传 id 或 zh-CN 源文，返回 `{ id, source, translation, origin }`，找不到是 null。
@@ -520,15 +540,37 @@ export const OPS = {
       }
     }),
   },
-  /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
-  datasets: read('state', PLATFORM, () => listDatasets()),
-  /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
-  dataset: read(
-    'state',
-    (_ctx, id: string): ReadTrust =>
-      datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
-    ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
-  ),
+  /**
+   * 本机服务的数据集（#713、#2378）：一个通用的列表与一个通用的读，不按数据集各写一个（A 股的涨停池、梯队、情绪、板块、龙虎榜都从这里读）。
+   * 只读，资源归 state；自带助手与 MCP 的工具表由这张表生成，所以 datasets_list、datasets_read 两边自动都有（决策记录 0060）。
+   */
+  datasets: {
+    /** 能读的数据集：编号、名字、字段（含单位）、参数的 JSON Schema、来源、可信度与形状。 */
+    list: read('state', PLATFORM, () => listDatasets(), DATASETS_LIST_HINT),
+    /**
+     * 取一张数据集的表：返回带数据集编号、来源、数据时刻，行太多时截断并写明还有多少行；external 的整张表包在分隔里给（content），
+     * platform 的给 rows。调用就算读过，不管取没取到。
+     */
+    read: read(
+      'state',
+      (_ctx, id: string): ReadTrust =>
+        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+      ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
+      DATASETS_READ_HINT,
+    ),
+    /**
+     * 按品种查遍带代码列的数据集（#2773，TSP H02）：返回这只票在每张表里的行，每张表带数据集编号、来源、数据时刻；没扫的表列出原因。
+     * 外部内容（新闻、公告）不扫，所以 trust 恒为平台的；要读它们走 datasets.read（读过会让之后的改动先问）。
+     */
+    lookup: read(
+      'state',
+      PLATFORM,
+      ({ controller }, symbol: string) => lookupSymbol(controller, symbol),
+      DATASETS_LOOKUP_HINT,
+    ),
+    /** 每个数据集的健康（#2773，TSP H07）：数据时刻、落后几个 A 股交易日、行数、来源，取不到的原因。 */
+    health: read('state', PLATFORM, ({ controller }) => datasetHealth(controller), DATASETS_HEALTH_HINT),
+  },
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
   history: own(({ agent, since }) =>
@@ -847,8 +889,8 @@ export const OPS = {
     entry: (action) => ({ symbolFavorites: true, action }),
     run: ({ controller }, action) => controller.symbolFavoriteAction(action),
   }),
-  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
-  alert: write<[action: AlertAction], ActionResult>({
+  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。告警在本机服务里判断，连不上本机服务时回失败。 */
+  alert: write<[action: AlertAction], Promise<ActionResult>>({
     resource: 'watch',
     queue: (_controller, action) => {
       const { type } = action

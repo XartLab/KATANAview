@@ -5,7 +5,7 @@ import { describeDataset } from '@katanaview/market/wire/dataset'
 import { CN_INDICES } from '@katanaview/market/wire/cn/market'
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { serviceSources } from '../../connections/service-sources'
+import { serviceSources } from '../../connections/sources/service-sources'
 import { boardSources, providedSpecs, sourceLine, toolSourceLine } from './tile-source'
 
 function info(id: string, provider: string): SourceInfo {

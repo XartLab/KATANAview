@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createHmac } from 'node:crypto'
 /* oxlint-disable katana-i18n/no-cjk-literal -- 推送正文和失败原因这一版只有中文：服务端还没有界面语言的偏好可读，推到手机上的句子随哪种语言要另做决定（PR 里列为待定），不在这一步 */
 // 告警的 Webhook 推送（决策记录 0041、#733 的第 2 到 4 条里「消息体」与「发送」两件事；目的地的存取与界面、触发事件的接线在后面的票）：
 // 四种预设各是一个纯函数（触发记录 → 请求体），发送带超时与重试，目的地的 URL 当秘密：返回给调用方、写进日志的原因里不出现 URL。
@@ -6,16 +7,32 @@
 // 出处（2026-11-09 读）：
 // - 飞书自定义机器人：POST JSON `{"msg_type":"text","content":{"text":"…"}}`，成功回 `code: 0`；失败也可能回 HTTP 200 带非 0 的 `code`
 //   （19024 关键词不匹配、19022 IP 不在白名单、19021 签名不对、9499 请求体不对，11232 限频）；请求体不超过 20 KB
-//   （https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot）。签名校验（sign、timestamp）这一版不做。
+//   （https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot）。签名校验（2026-12-20 读）：请求体多带 timestamp（秒）与 sign，
+//   sign = base64(HMAC-SHA256(key = `${timestamp}\n${密钥}`, 消息为空))；时间戳与现在差一小时以上也回 19021。
+// - 企业微信群机器人（2026-12-20 读 developer.work.weixin.qq.com/document/path/91770）：POST JSON `{"msgtype":"text","text":{"content":"…"}}`，
+//   content 最长 2048 字节；成功回 `errcode: 0`，每个机器人每分钟 20 条，超了回 45009，地址无效回 93000。
+// - 钉钉自定义机器人（2026-12-20 读 open.dingtalk.com 自定义机器人接入）：同样的 text 格式，成功回 `errcode: 0`；安全设置三选一或叠加，
+//   关键词、IP 白名单、加签，三种没过都回 310000；加签是地址上多带 `timestamp`（毫秒）与 `sign`，sign = urlencode(base64(HMAC-SHA256(key = 密钥,
+//   消息 = `${timestamp}\n${密钥}`)))；每个机器人每分钟 20 条，超了回 130101。
+// - Slack Incoming Webhook：POST JSON `{"text":"…"}`，成功回 HTTP 200；限流回 429 加 Retry-After。
 // - Discord：Execute Webhook 的 `content` 最多 2000 个字符（https://docs.discord.com/developers/resources/webhook）。
 // - Telegram：`https://api.telegram.org/bot<token>/sendMessage`，`chat_id` 与 `text`（1 到 4096 个字符）；
 //   限流时 `parameters.retry_after` 是要等的秒数（https://core.telegram.org/bots/api#sendmessage）。
 // - 超时 5 秒、失败重试 2 次、最终失败不影响别的目的地：#733 的第 4 条（Curry 2026-10-22 定的告警推送方案）。
 
-export type WebhookPreset = 'feishu' | 'discord' | 'telegram' | 'json'
+export type WebhookPreset = 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json'
 
-/** 目的地：Telegram 的 url 是带 token 的完整 sendMessage 地址，chatId 必填；别的预设不看 chatId。 */
-export type WebhookDestination = { name: string; url: string; preset: WebhookPreset; chatId?: string }
+/** 能设签名密钥的预设（飞书、钉钉的机器人安全设置里的「签名校验」「加签」）。 */
+export const SIGNED_PRESETS: readonly WebhookPreset[] = ['feishu', 'dingtalk']
+
+/** 目的地：Telegram 的 url 是带 token 的完整 sendMessage 地址，chatId 必填；别的预设不看 chatId。secret 是飞书、钉钉的签名密钥，和地址一样是秘密。 */
+export type WebhookDestination = {
+  name: string
+  url: string
+  preset: WebhookPreset
+  chatId?: string
+  secret?: string
+}
 
 /** 触发记录里推送要用的字段（`@katanaview/alerts` 的 AlertTrigger 满足这个形状；这里不依赖那个包，等服务接上告警时再说）。 */
 export type AlertNotice = {
@@ -47,6 +64,27 @@ const CONDITION_LABELS: Record<string, string> = {
 
 const DISCORD_MAX = 2000
 const TELEGRAM_MAX = 4096
+const WECOM_MAX_BYTES = 2048
+
+/** 按字节截断（企业微信按 UTF-8 字节数限长），不在一个字符中间断开。 */
+function cutBytes(text: string, max: number): string {
+  let bytes = 0
+  let out = ''
+  for (const char of text) {
+    bytes += Buffer.byteLength(char)
+    if (bytes > max) break
+    out += char
+  }
+  return out
+}
+
+/** 飞书的签名：把「时间戳\n密钥」当 HMAC 的密钥，对空消息算 SHA-256，再 base64。 */
+export const feishuSign = (secret: string, seconds: number): string =>
+  createHmac('sha256', `${seconds}\n${secret}`).update('').digest('base64')
+
+/** 钉钉的加签：密钥签「时间戳\n密钥」，base64 后再 urlencode，随时间戳（毫秒）接在地址上。 */
+export const dingtalkSign = (secret: string, millis: number): string =>
+  encodeURIComponent(createHmac('sha256', secret).update(`${millis}\n${secret}`).digest('base64'))
 
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
@@ -55,15 +93,29 @@ export function noticeText(notice: AlertNotice): string {
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
 }
 
-/** 预设的请求体（通用的一句话加附带的字段）。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦下）。 */
+/** 飞书设了签名密钥时，请求体多带 timestamp 与 sign；别的预设（钉钉的签名在地址上）原样。 */
+export function signBody(destination: WebhookDestination, body: object, nowMs: number = Date.now()): object {
+  if (destination.preset !== 'feishu' || !destination.secret) return body
+  const seconds = Math.floor(nowMs / 1000)
+  return { timestamp: String(seconds), sign: feishuSign(destination.secret, seconds), ...body }
+}
+
+/** 预设的请求体（通用的一句话加附带的字段）。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦住）。飞书设了签名密钥时带上 timestamp 与 sign。 */
 export function buildTextBody(
   destination: WebhookDestination,
   text: string,
   data: Record<string, unknown> = {},
+  nowMs: number = Date.now(),
 ): unknown {
   switch (destination.preset) {
     case 'feishu':
-      return { msg_type: 'text', content: { text } }
+      return signBody(destination, { msg_type: 'text', content: { text } }, nowMs)
+    case 'wecom':
+      return { msgtype: 'text', text: { content: cutBytes(text, WECOM_MAX_BYTES) } }
+    case 'dingtalk':
+      return { msgtype: 'text', text: { content: text } }
+    case 'slack':
+      return { text }
     case 'discord':
       return { content: text.slice(0, DISCORD_MAX) }
     case 'telegram':
@@ -72,6 +124,14 @@ export function buildTextBody(
     case 'json':
       return { ...data, text }
   }
+}
+
+/** 发出去的地址：钉钉加签时多带 timestamp 与 sign，别的预设就是原地址。 */
+export function requestUrl(destination: WebhookDestination, nowMs: number = Date.now()): string {
+  if (destination.preset !== 'dingtalk' || !destination.secret) return destination.url
+  const url = new URL(destination.url)
+  url.searchParams.set('timestamp', String(nowMs))
+  return `${url.toString()}&sign=${dingtalkSign(destination.secret, nowMs)}`
 }
 
 /** 价格告警的请求体：一句话是 noticeText，通用 JSON 预设带上整条触发记录。 */
@@ -90,6 +150,10 @@ export function checkDestination(destination: WebhookDestination): string | null
   }
   if (protocol !== 'https:' && protocol !== 'http:') return '地址要以 http:// 或 https:// 开头'
   if (destination.preset === 'telegram' && !destination.chatId) return 'Telegram 目的地要填 chatId'
+  if (destination.secret) {
+    if (!SIGNED_PRESETS.includes(destination.preset)) return '这个渠道没有签名密钥这一项'
+    if (destination.secret.length > 200) return '签名密钥太长'
+  }
   return null
 }
 
@@ -102,6 +166,8 @@ export type SendOptions = {
   /** 没有对方给的等待时间时，两次之间等多久。#733 没定这个数，1000 毫秒是没有依据的默认值，依据由 #1724 定（并入统一退避或单独测量）。 */
   retryDelayMs?: number
   sleep?: (ms: number) => Promise<void>
+  /** 现在的时刻（毫秒）；签名带时间戳，测试要钉住它。 */
+  now?: () => number
 }
 
 export type SendResult = { ok: true; attempts: number } | { ok: false; attempts: number; reason: string }
@@ -144,15 +210,36 @@ const waitHint = (response: Response, body: Record<string, unknown> | null): num
   return undefined
 }
 
+/** 各家回 HTTP 200 却在正文里写失败时的原因（只写文档里确认过的码；没见过的码只写码）。 */
+const FEISHU_HINTS: Record<number, string> = {
+  19021: '签名不对，或这台电脑的时间和标准时间差了一小时以上',
+  19022: '这台电脑的出口 IP 不在机器人的 IP 白名单里',
+  19024: '消息里没有机器人设置的关键词',
+}
+const WECOM_HINTS: Record<number, string> = {
+  93000: '机器人地址无效，或机器人已被停用',
+  45009: '发得太快：企业微信每个机器人每分钟最多 20 条',
+}
+// 300005 是 2026-12-20 用假 token 直接调 oapi.dingtalk.com 实测的返回（errmsg「token is not exist」）；310000、130101 出自钉钉文档。
+const DINGTALK_HINTS: Record<number, string> = {
+  310000: '签名、关键词或 IP 白名单没通过：钉钉三种安全设置没过都回这个码',
+  130101: '发得太快：钉钉每个机器人每分钟最多 20 条',
+  300005: '地址里的 access_token 不存在：回钉钉机器人页重新复制地址',
+}
+
+const withHint = (head: string, hints: Record<number, string>, code: number) =>
+  hints[code] ? `${head}（${hints[code]}）` : head
+
 async function attempt(
   destination: WebhookDestination,
   payload: string,
   doFetch: typeof fetch,
   timeoutMs: number,
+  nowMs: number,
 ): Promise<Attempt> {
   try {
     // 超时信号管到响应体读完为止：头回来了、体迟迟不来，也算超时，走下面的重试。
-    const response = await doFetch(destination.url, {
+    const response = await doFetch(requestUrl(destination, nowMs), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: payload,
@@ -170,8 +257,25 @@ async function attempt(
       if (code !== 0) {
         return {
           ok: false,
-          reason: `飞书返回 code ${Number.isFinite(code) ? code : '缺失'}`,
+          reason: withHint(`飞书返回 code ${Number.isFinite(code) ? code : '缺失'}`, FEISHU_HINTS, code),
           retry: code === FEISHU_RATE_LIMITED,
+        }
+      }
+    }
+    if (destination.preset === 'wecom' || destination.preset === 'dingtalk') {
+      const body = await parseJson(response)
+      const code = Number(body?.errcode)
+      if (code !== 0) {
+        const wecom = destination.preset === 'wecom'
+        return {
+          ok: false,
+          reason: withHint(
+            `${wecom ? '企业微信' : '钉钉'}返回 errcode ${Number.isFinite(code) ? code : '缺失'}`,
+            wecom ? WECOM_HINTS : DINGTALK_HINTS,
+            code,
+          ),
+          // 每分钟 20 条的限额，隔一两秒再发还是超：不重试，直接记失败。
+          retry: false,
         }
       }
     }
@@ -192,11 +296,28 @@ export function sendWebhook(
 }
 
 /** 推一句话（加通用 JSON 预设里附带的字段）：监控事件、合并通知走这个。失败语义同 sendWebhook。 */
-export async function sendWebhookText(
+export function sendWebhookText(
   destination: WebhookDestination,
   text: string,
   data: Record<string, unknown>,
   options: SendOptions = {},
+): Promise<SendResult> {
+  return sendWebhookWith(destination, (at) => buildTextBody(destination, text, data, at), options)
+}
+
+/** 推一个排好的请求体（任务报告的飞书卡片等，#2774）：签名照预设补上，超时、重试、失败语义同 sendWebhookText。 */
+export function sendWebhookBody(
+  destination: WebhookDestination,
+  body: object,
+  options: SendOptions = {},
+): Promise<SendResult> {
+  return sendWebhookWith(destination, (at) => signBody(destination, body, at), options)
+}
+
+async function sendWebhookWith(
+  destination: WebhookDestination,
+  makeBody: (nowMs: number) => unknown,
+  options: SendOptions,
 ): Promise<SendResult> {
   const {
     fetch: doFetch = globalThis.fetch,
@@ -204,13 +325,16 @@ export async function sendWebhookText(
     retries = 2,
     retryDelayMs = 1000,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now = Date.now,
   } = options
   const problem = checkDestination(destination)
   if (problem) return { ok: false, attempts: 0, reason: `${destination.name}：${problem}` }
-  const payload = JSON.stringify(buildTextBody(destination, text, data))
   let last = ''
   for (let attempts = 1; attempts <= retries + 1; attempts++) {
-    const result = await attempt(destination, payload, doFetch, timeoutMs)
+    // 签名带时间戳，每次重试都按现在的时刻重算。
+    const at = now()
+    const payload = JSON.stringify(makeBody(at))
+    const result = await attempt(destination, payload, doFetch, timeoutMs, at)
     if (result.ok) return { ok: true, attempts }
     last = `${destination.name}：${result.reason}`
     if (!result.retry || attempts > retries) return { ok: false, attempts, reason: last }

@@ -82,9 +82,10 @@ describe('交易表四个面板的契约', () => {
     expect(resolveSettings(positionsSpec, {}).sort).toBe('')
   })
 
-  it('交易表默认只显示 6 列，手续费和备注要在设置里打开', () => {
+  it('交易表默认显示 7 列（账户后面是策略），手续费和备注要在设置里打开', () => {
     expect(tradesSpec.columns!.filter((column) => column.visible !== false).map((column) => column.id)).toEqual([
       'account',
+      'strategy',
       'instrument',
       'side',
       'qty',
@@ -118,6 +119,7 @@ describe('交易表的工具条', () => {
       'pending',
       'execution',
       'import',
+      'exportCsv',
       'data',
       'settings',
     ])
@@ -129,6 +131,13 @@ describe('交易表的工具条', () => {
     expect(items.map((item) => item.label)).toEqual(['补录成交…', '导入 CSV…', '整库导出…', '整库导入…', '重置台账…'])
     for (const item of items) item.onSelect()
     expect(dialogs).toEqual(['execution', 'import', 'export', 'restore', 'reset'])
+  })
+
+  it('交易：「导出 CSV」打开按账户导出全部成交的对话框，对话框挂在交易表上', () => {
+    const { ctx, dialogs } = fakeCtx(tradesSpec)
+    entry(tool(tradesSpec, 'exportCsv').menu!(ctx)).onSelect()
+    expect(dialogs).toEqual(['exportCsv'])
+    expect(tradesSpec.dialogs?.exportCsv).toBeDefined()
   })
 
   it('补录成交、导入 CSV 打开各自的对话框', () => {

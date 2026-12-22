@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AdjustFactor } from '@katanaview/market/adjust'
+import type { SealQuote } from '@katanaview/market/wire/cn/seals'
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
 import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
@@ -62,6 +63,11 @@ export type AshareProviderSource = Pick<ServedSource, 'directory' | 'subscribeQu
   feed?: ServedFeed
   /** adjustFactors：这个品种的后复权因子，按生效时间从早到晚，比例口径（见市场包 adjust.ts）；没有除权的品种给空表。 */
   factors?: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>
+  /**
+   * depth5 的批量取（#2768，涨跌停池的封板盘口用）：一批品种（ref）一次的五档快照，量是股；上游没给的品种没有条目。
+   * 只有 subscribeDepth 的源不写它：封板盘口那边照实写「选定的五档源不能批量取」。
+   */
+  depthBatch?: (refs: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, SealQuote>>
 }
 
 /** 一个能给 A 股提供能力的数据源。 */
@@ -82,7 +88,30 @@ export type AshareProvider = {
   watch?(listener: () => void): () => void
   /** 在这个时钟上造取数方法；同一个（provider，时钟）组合层只调一次。 */
   open(clock: ServiceClock): AshareProviderSource
+  /** 「重新检测」（#2784，probe.ts）拿哪只品种试取；不写是 PROBE_SAMPLE。 */
+  sample?: string
+  /** 每项能力的请求口限频（每分钟最多几次）与一次最多几只；不知道的不写，界面写「—」。 */
+  limits?: Readonly<Partial<Record<AshareCapabilityId, ProbeLimits>>>
+  /** 能力之外这个源还能检测的数据集（内置的龙虎榜）：设置页的检测矩阵里多几行。 */
+  probes?: readonly ProbeExtra[]
 }
+
+/** 请求口的限频：rpm 是每分钟最多几次（由请求口的最小间隔推出），batch 是一次请求最多几只；null 是没有这一项或不知道。 */
+export type ProbeLimits = { rpm: number | null; batch: number | null }
+
+/** 能力路由之外的一项检测：取一次，回一句取到了什么（「12 条」）；取不到抛错，错误原文照写。 */
+export type ProbeExtra = {
+  id: string
+  /** 给人看的名字；按配置接的数据源给数据集定义里的英文名（原话），界面按数据集编号换成本地的名字。 */
+  label: Text
+  limits?: ProbeLimits
+  /** 这一项最多等多久；不写是 probe.ts 的 PROBE_TIMEOUT_MS。 */
+  timeoutMs?: number
+  run(signal: AbortSignal): Promise<Text>
+}
+
+/** 请求口的最小间隔换成每分钟最多几次（向下取整：间隔 150 毫秒是 400 次，带抖动的按最小间隔算上限）。 */
+export const rpmOfGap = (gapMs: number): number => Math.floor(60_000 / gapMs)
 
 /** 一组会变的 provider（按配置接的行情源，#1615：清单随时会加会减）：变了就通知。 */
 export type AshareProviderSet = {
@@ -206,7 +235,8 @@ export function resolveRoute(
       ok: false,
       effective,
       provider,
-      // depth5 默认的内置源本来就没有：source_unsupported 是实话；别的能力走不到这里（候选里没有它，API 选不上），库里留着旧选择时才会
+      // 别的源没声明这项能力：候选里没有它、API 选不上，库里留着旧选择时才会走到这里。depth5 写 source_unsupported（只是没有盘口，
+      // 别的能力照常；#2768 之前内置源没有五档时就是这样），别的写没配好
       reason: reason(
         capability === 'depth5' ? 'source_unsupported' : 'not_configured',
         /*i18n*/ {

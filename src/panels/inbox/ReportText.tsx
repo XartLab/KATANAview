@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { footnoteSource } from '../../analysis/cite-source'
 import { extractFootnotes } from '../../analysis/reply-tools'
-import { useServiceSources } from '../../connections/data-sources'
-import { knownDataset } from '../../connections/sources'
+import { adviceMarker } from '../../analysis/trade-advice'
+import { useServiceSources } from '../../connections/sources/data-sources'
+import { knownDataset } from '../../connections/sources/sources'
 import { Cite } from '../../ui/Cite'
 import { Markdown } from '../../ui/Markdown'
 import { BriefBlock } from './BriefBlock'
 
 // 报告正文（#1915 第五刀）：无人值守的运行写的报告引数据带 [^dataset:id] / [^external:标题] 脚注（#1069），画成来源角标，认不出的不画并写明原因。
 // 做法同对话里的 ReplyText（panels/alice-session/，面板之间不互相引入，所以这里照它写一份）：数据集认的是已连接的服务提供的，服务的清单到了或变了重画。
-// 不带「打开原表」（收件箱里没有放到工作区的去处）。
+// 不带「打开原表」（收件箱里没有放到工作区的去处）。像买卖指令的措辞（#2793）在原文上标出、悬停写理由（同 ReplyText）。
 
 const BRIEF_BLOCK = /```katana-brief\n([\s\S]*?)```/g
 
@@ -49,6 +51,9 @@ export function ReportText({
 
 function PlainReport({ text, className }: { text: string; className?: string }) {
   const services = useServiceSources()
+  const { i18n } = useLingui()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算理由
+  const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
   const footnotes = useMemo(
     () =>
       extractFootnotes(text, (id) => {
@@ -63,6 +68,7 @@ function PlainReport({ text, className }: { text: string; className?: string }) 
       <Markdown
         {...(className ? { className } : {})}
         text={footnotes.text}
+        marks={marks}
         slots={footnotes.cites.map((sources, index) => (
           <Cite key={index} sources={sources} />
         ))}

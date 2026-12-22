@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
-import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/bar-flow'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/stats-chart'
+import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/paint/bar-flow'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
+import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/table/stats-chart'
 import { volumeReadout, type VolumeReadout } from './volume-stats-model'
 
 // 成交量统计在画图 Worker 里的那一半：先订 30 分钟 K 线，再拉最近 48 小时的（前 24 小时给「跟前一天比」用），

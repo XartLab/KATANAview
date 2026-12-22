@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // A 股龙虎榜的标准数据集（#628，跟踪票 #626）：日榜 cn.dragonTiger 与一只票的买卖前五席位 cn.dragonTigerSeats。字段与单位只在这里定义。
@@ -36,15 +36,15 @@ export const CN_DRAGON_TIGER: DatasetDefinition = {
     field('price', 'Close', 'number', 'value', CNY),
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
     field('netBuyAmount', 'Net buy', 'number', 'value', CNY),
-    field('buyAmount', 'Buy', 'number', 'value', CNY),
-    field('sellAmount', 'Sell', 'number', 'value', CNY),
-    field('dealAmount', 'Board turnover', 'number', 'value', CNY),
+    additive(field('buyAmount', 'Buy', 'number', 'value', CNY)),
+    additive(field('sellAmount', 'Sell', 'number', 'value', CNY)),
+    additive(field('dealAmount', 'Board turnover', 'number', 'value', CNY)),
     /** 那只票当天的总成交额（上游的 ACCUM_AMOUNT）。 */
-    field('amount', 'Turnover value', 'number', 'value', CNY),
+    additive(field('amount', 'Turnover value', 'number', 'value', CNY)),
     field('netBuyRatio', 'Net buy / turnover', 'number', 'percent', PERCENT),
     field('dealRatio', 'Board turnover / turnover', 'number', 'percent', PERCENT),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
-    field('floatMarketCap', 'Float market cap', 'number', 'value', CNY),
+    additive(field('floatMarketCap', 'Float market cap', 'number', 'value', CNY)),
     field('change1d', 'Change after 1 day', 'number', 'percent', PERCENT),
     field('change2d', 'Change after 2 days', 'number', 'percent', PERCENT),
     field('change5d', 'Change after 5 days', 'number', 'percent', PERCENT),
@@ -73,9 +73,9 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
     field('seatCode', 'Seat code', 'text', 'category'),
     /** 机构专用席位（上游不给具体机构）。 */
     field('institution', 'Institution', 'boolean', 'category'),
-    field('buyAmount', 'Buy', 'number', 'value', CNY),
+    additive(field('buyAmount', 'Buy', 'number', 'value', CNY)),
     field('buyRatio', 'Buy / turnover', 'number', 'percent', PERCENT),
-    field('sellAmount', 'Sell', 'number', 'value', CNY),
+    additive(field('sellAmount', 'Sell', 'number', 'value', CNY)),
     field('sellRatio', 'Sell / turnover', 'number', 'percent', PERCENT),
     field('netAmount', 'Net', 'number', 'value', CNY),
     field('reason', 'Listing reason', 'text', 'category'),
@@ -83,4 +83,62 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
 }
 
 /** 龙虎榜两个数据集，按编号。 */
-export const CN_DRAGON_TIGER_DATASETS: readonly DatasetDefinition[] = [CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS]
+/**
+ * 全日席位（#2463）：某个交易日全部上榜票的席位，一只票的一个席位一行；按席位聚合（「游资」视图）与报头的机构净买、北向净买都从它出。
+ * 由日榜与逐只的席位拼（market cn-dragon-tiger-derived.ts，口径写在那里）：同一只票几条上榜原因只取日榜里排最前的那条；又买又卖的同一个席位只留一行。
+ * kind：institution 机构专用、northbound 沪股通 / 深股通专用、branch 营业部。seatShort 是营业部简称（去掉券商全称与「营业部」后缀），机构与北向是空串。
+ * 席位没取到的票不在表里，来源的 incomplete 写缺哪几只。
+ */
+export const CN_DRAGON_TIGER_DAY: DatasetDefinition<typeof cnTradeDateParams> = {
+  id: 'cn.dragonTigerDay',
+  name: 'Dragon-tiger seats, whole day',
+  shape: 'table',
+  params: cnTradeDateParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('seat', 'Seat', 'text', 'label'),
+    field('seatShort', 'Seat short name', 'text', 'label'),
+    field('seatCode', 'Seat code', 'text', 'category'),
+    field('kind', 'Seat kind', 'text', 'category'),
+    field('buyAmount', 'Buy', 'number', 'value', CNY),
+    field('sellAmount', 'Sell', 'number', 'value', CNY),
+    field('netAmount', 'Net', 'number', 'value', CNY),
+  ],
+}
+
+/**
+ * 上榜个股（#2463）：一只票一行，后面带那一排席位。sealed、streak 来自当天的涨停池，theme 来自涨停原因；池子取不到时这三列是 null（不知道），不写 false / 0。
+ * institutionNet、northboundNet、branchNet 是三类席位各自的净额合计；branchBuyers 是净买入的营业部席位数（「合力」按不少于两个算，复盘吧没写它的口径，待核对）。
+ * seats 是席位数组的 JSON 文字：[{ seat, short, kind, net }]，按净额的绝对值从大到小；表格的 seats 列类型把它画成一排小块。
+ */
+export const CN_DRAGON_TIGER_STOCKS: DatasetDefinition<typeof cnTradeDateParams> = {
+  id: 'cn.dragonTigerStocks',
+  name: 'Dragon-tiger stocks with seats',
+  shape: 'table',
+  params: cnTradeDateParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('reason', 'Listing reason', 'text', 'category'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('netBuyAmount', 'Net buy', 'number', 'value', CNY),
+    field('sealed', 'Sealed limit-up', 'boolean', 'category'),
+    field('streak', 'Consecutive limit-ups', 'number', 'value'),
+    field('theme', 'Theme', 'text', 'category'),
+    field('institutionNet', 'Institution net', 'number', 'value', CNY),
+    field('northboundNet', 'Northbound net', 'number', 'value', CNY),
+    field('branchNet', 'Branch net', 'number', 'value', CNY),
+    field('institutionSeats', 'Institution seats', 'number', 'value'),
+    field('branchBuyers', 'Branches net buying', 'number', 'value'),
+    field('seatCount', 'Seats', 'number', 'value'),
+    field('seats', 'Seats', 'text', 'label'),
+  ],
+}
+
+export const CN_DRAGON_TIGER_DATASETS: readonly DatasetDefinition[] = [
+  CN_DRAGON_TIGER,
+  CN_DRAGON_TIGER_SEATS,
+  CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_STOCKS,
+]

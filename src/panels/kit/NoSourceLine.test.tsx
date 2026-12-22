@@ -3,10 +3,10 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import { NoSourceLine } from './NoSourceLine'
+import { NoSourceLine, type ConnectableBlock } from './NoSourceLine'
 import type { PanelContext } from './types'
 
-const render = (props: { unsupported: string[]; connectable: string[]; how?: string }) =>
+const render = (props: { unsupported: string[]; connectable: ConnectableBlock[] }) =>
   renderMarkup(
     <I18nProvider i18n={i18n}>
       <NoSourceLine ctx={{} as PanelContext} {...props} />
@@ -21,14 +21,18 @@ describe('没有数据源的一行灰字（#2357）', () => {
     expect(html).not.toContain('未实装')
   })
 
-  it('连数据源能补上的：可见的半句说去哪配，后面是「去连接」', () => {
+  it('配了就有的：每块各写去哪配，原因放悬停提示，后面是「去连接」', () => {
     const html = render({
-      unsupported: ['新闻', '财务'],
-      connectable: ['五档盘口'],
-      how: '在「连接 › A 股数据源」指一个有盘口的源',
+      unsupported: ['关键统计'],
+      connectable: [
+        { name: '新闻', how: '装新闻包并起新闻服务' },
+        { name: '五档盘口', how: '在「连接 › A 股数据源」指一个有盘口的源', why: '这个源没有盘口' },
+      ],
     })
-    expect(html).toContain('新闻、财务：尚未支持')
+    expect(html).toContain('关键统计：尚未支持')
+    expect(html).toContain('新闻：还没有数据源，装新闻包并起新闻服务')
     expect(html).toContain('五档盘口：还没有数据源，在「连接 › A 股数据源」指一个有盘口的源')
+    expect(html).toContain('title="这个源没有盘口"')
     expect(html).toContain('去连接')
   })
 

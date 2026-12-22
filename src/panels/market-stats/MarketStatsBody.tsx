@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { translateText } from '../../i18n/translate-message'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { VenueLogo } from '../../ui/VenueLogo'
-import { bandGrouping } from '../kit/book-band'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { bandGrouping } from '../kit/paint/book-band'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import { formatTime } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { LABEL_HEIGHT, TPS_HEIGHT } from './market-stats-draw'
@@ -37,7 +39,11 @@ export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'trades', 'depth', 'depthHistory')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔或订单簿历史`}>
+      <PanelState
+        tag={t`不支持`}
+        title={t`这个数据源不提供逐笔或订单簿历史`}
+        actions={<ChangeSymbolButton ctx={ctx} />}
+      >
         <p>{t`市场统计要逐笔成交、实时订单簿与订单簿历史。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
@@ -50,7 +56,7 @@ export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
       symbol={symbol}
       base={instrument.base}
       quote={instrument.quote}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={resolved.quote?.last ?? null}
     />

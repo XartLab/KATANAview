@@ -11,7 +11,7 @@ import {
   resultOf,
 } from '@katanaview/ledger'
 import { msg, t } from '@lingui/core/macro'
-import type { DataColumn, Tone } from '../kit/DataTable'
+import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from './orders-columns'
 import { tradeColumnSpecs, tradeColumns } from './trades-columns'

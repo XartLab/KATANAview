@@ -4,7 +4,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { formatHourMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
-import { groupSide } from '../kit/grouping'
+import { groupSide } from '../kit/toolbar/grouping'
 import { formatQuantity, type QuantityUnits } from '@katana-ui/react/quant/format'
 
 // 订单簿 Delta（OpenMarket Order Book Delta）的模型：一段时间里每个价位的挂单是多了还是少了。

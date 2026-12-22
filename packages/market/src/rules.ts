@@ -48,6 +48,8 @@ export type RuleLayer = {
     boards?: readonly Board[]
     flags?: readonly InstrumentFlag[]
     kinds?: readonly SecurityKind[]
+    /** 上市日早于这个日期（'YYYY-MM-DD'）才匹配；品种没有 listedOn 时不匹配。用来按注册制改革的日期分层。 */
+    listedBefore?: string
   }
   from?: string
   until?: string
@@ -105,12 +107,13 @@ function tradingDaysBetween(from: string, to: string, calendar?: string): number
   return count
 }
 
-const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolean => {
+const matches = (layer: RuleLayer, instrument: PricedInstrument, date: string): boolean => {
   const { when } = layer
   if (when.venues && !when.venues.includes(instrument.venue)) return false
   if (when.boards && (!instrument.board || !when.boards.includes(instrument.board))) return false
   if (when.flags && !when.flags.some((flag) => instrument.flags?.includes(flag))) return false
   if (when.kinds && !when.kinds.includes(instrument.kind ?? 'stock')) return false
+  if (when.listedBefore && !(instrument.listedOn && instrument.listedOn < when.listedBefore)) return false
   if (layer.from && date < layer.from) return false
   if (layer.until && date >= layer.until) return false
   return true
@@ -120,7 +123,7 @@ const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolea
  * 这个品种在这一刻（毫秒时间戳）适用的规则：交易所默认值，叠板块 / 标记 / 类别的分层，再叠数据源给的品种覆盖；
  * 新上市前几个交易日不设涨跌幅。交易所没有规则（加密货币交易所等）时是 null，调用方当「没有这些规则」处理。
  */
-export function rulesFor(instrument: Instrument, time: number): TradingRules | null {
+export function rulesFor(instrument: PricedInstrument, time: number): TradingRules | null {
   const base = venueById(instrument.venue)?.rules
   if (!base) return null
   const { date } = localClock(time, base.timeZone)
@@ -135,10 +138,73 @@ export function rulesFor(instrument: Instrument, time: number): TradingRules | n
   return rules
 }
 
+/** 交易所当地某一天（'YYYY-MM-DD'）适用的规则：取那天的 UTC 正午，各市场的时区（±11 小时以内）里都还是同一天。 */
+const rulesOn = (instrument: Instrument, date: string) => rulesFor(instrument, Date.parse(`${date}T12:00:00Z`))
+
+const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + DAY).toISOString().slice(0, 10)
+
+/**
+ * 涨跌幅按日期生效的沿革（图表的涨跌停标记逐根取用）：按 from 升序的几段，每段管到下一段的 from 之前，第一段 from 是 null。
+ * 跟 rulesFor 同一套规则，只在规则可能变的那几天取样：各分层的 from / until（创业板 2020-08-24 改制、主板 ST 2026-07-06 等）、
+ * 上市日与上市初期窗口过后的第一个交易日（按休市日历数交易日，同 rulesFor）；相邻同值的并成一段。
+ * 风险警示标记是品种现在的（数据源只给当下的简称），历史上戴帽摘帽的日子不知道，跟 TSP 按当前简称判一样。
+ * 交易所没有规则时是 null。
+ */
+export function priceLimitSchedule(instrument: Instrument): { from: string | null; percent: number | null }[] | null {
+  const first = venueById(instrument.venue)?.rules
+  if (!first) return null
+  const dates = new Set<string>()
+  for (const layer of RULE_LAYERS) {
+    if (layer.from) dates.add(layer.from)
+    if (layer.until) dates.add(layer.until)
+  }
+  const listed = instrument.listedOn
+  if (listed) {
+    dates.add(listed)
+    const days = rulesOn(instrument, listed)?.noLimitListingDays ?? 0
+    // 窗口是上市日起数满 days 个交易日（含上市日）；第 days + 1 个交易日起恢复涨跌幅。
+    let date = listed
+    let count = isTradingDay(date, first.calendar) ? 1 : 0
+    while (days > 0 && count <= days) {
+      date = nextDay(date)
+      if (isTradingDay(date, first.calendar)) count += 1
+    }
+    if (days > 0) dates.add(date)
+  }
+  const sorted = [...dates].sort()
+  const before = new Date(Date.parse(`${sorted[0]}T00:00:00Z`) - DAY).toISOString().slice(0, 10)
+  const spans: { from: string | null; percent: number | null }[] = [
+    { from: null, percent: rulesOn(instrument, before)?.priceLimitPercent ?? null },
+  ]
+  for (const date of sorted) {
+    const percent = rulesOn(instrument, date)?.priceLimitPercent ?? null
+    if (percent !== spans[spans.length - 1].percent) spans.push({ from: date, percent })
+  }
+  return spans
+}
+
 const decimals = (step: number) => {
   const text = String(step)
   const dot = text.indexOf('.')
   return dot < 0 ? 0 : text.length - dot - 1
+}
+
+/** 价格精度要读的品种字段（图表的 PriceGrid 只带这些也能算）。 */
+export type PricedInstrument = Pick<Instrument, 'venue' | 'precision' | 'tickSize'> &
+  Partial<Pick<Instrument, 'board' | 'flags' | 'kind' | 'rules' | 'listedOn'>>
+
+/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）与数据源的品种覆盖盖过目录里的；交易所没有规则的用目录的。 */
+export const tickSizeOf = (instrument: PricedInstrument, at: number = Date.now()): number =>
+  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
+
+/**
+ * 价格显示几位小数，全应用只从这里取：有交易规则的场所（A 股）按规则里的最小变动价位推（ETF 0.001 → 3 位、股票 0.01 → 2 位），
+ * 数据源目录写的 precision 不算数（自定义源、通达信目录给 ETF 写 2 位也照 3 位显示）；没有规则的场所（加密等）用目录的 precision：
+ * 那边精度与最小价位本来就不一一对应（币安有的合约精度 2、最小价位 0.1）。新出口忘了接，src/panels/price-precision.test.ts 会红。
+ */
+export function pricePrecision(instrument: PricedInstrument, at: number = Date.now()): number {
+  const rules = rulesFor(instrument, at)
+  return rules?.tickSize ? decimals(rules.tickSize) : instrument.precision
 }
 
 /**
@@ -172,24 +238,26 @@ export function sessionOf(instrument: Instrument, time: number): SessionSpan | n
   return rules.sessions.find((span) => clock >= span.from && clock < span.to) ?? { ...closed, from: clock, to: clock }
 }
 
+/** 这一天算哪个交易日：开市的日子是它自己，休市日（周末、节假日）算下一个交易日（休市时下的单要到那天才进场）。 */
+export function tradingDayOn(date: string, calendar?: string): string {
+  let at = Date.parse(`${date}T00:00:00Z`)
+  while (!isTradingDay(new Date(at).toISOString().slice(0, 10), calendar)) at += DAY
+  return new Date(at).toISOString().slice(0, 10)
+}
+
 /**
- * 可卖数量（#461，决策记录 0019：T+1 只在显示上体现，不碰执行）：T+1 时交易所当地今天买入的那部分不能卖，T+0 全都能卖。
- * held 是持仓数量，buys 是这个品种的买入成交（数量、时间戳），只看落在今天的。结果夹在 [0, held]；空仓、卖空不扣。
- * 交易所没有规则时是 null，调用方当「可卖等于持仓」。
+ * 算可卖数量要的交收口径（台账包 sellableOfTrades 的 SettlementBasis）：这个品种 T+0 还是 T+1（规则表，T+0 的基金由品种覆盖，不硬编码）、
+ * 当前交易日、一笔成交属于哪个交易日（交易所当地日期按交易日历换算）。周五买入，周一是下一个交易日，可卖；节假日同理。
+ * 算法本身（批次、FIFO、挂单占用）在台账包，下单校验与仓位表共用；这里只给口径。交易所没有规则时是 null，调用方当「可卖等于持仓」。
  */
-export function sellableQty(
+export function settlementBasis(
   instrument: Instrument,
   time: number,
-  held: number,
-  buys: readonly { qty: number; time: number }[],
-): number | null {
+): { settlement: 'T+0' | 'T+1'; today: string; tradeDateOf: (time: number) => string } | null {
   const rules = rulesFor(instrument, time)
   if (!rules) return null
-  if (rules.settlement === 'T+0' || held <= 0) return held
-  const { date } = localClock(time, rules.timeZone)
-  let today = 0
-  for (const buy of buys) if (localClock(buy.time, rules.timeZone).date === date) today += buy.qty
-  return Math.min(held, Math.max(0, held - today))
+  const tradeDateOf = (at: number) => tradingDayOn(localClock(at, rules.timeZone).date, rules.calendar)
+  return { settlement: rules.settlement, today: tradeDateOf(time), tradeDateOf }
 }
 
 /**

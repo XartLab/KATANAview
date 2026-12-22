@@ -3,8 +3,12 @@ import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   buildBody,
+  buildTextBody,
   checkDestination,
+  dingtalkSign,
+  feishuSign,
   noticeText,
+  requestUrl,
   sendWebhook,
   type AlertNotice,
   type WebhookDestination,
@@ -166,7 +170,7 @@ describe('发送', () => {
     expect(await sendWebhook(dest('feishu'), notice, { fetch: wrongKeyword, sleep: noSleep })).toEqual({
       ok: false,
       attempts: 1,
-      reason: '手机：飞书返回 code 19024',
+      reason: '手机：飞书返回 code 19024（消息里没有机器人设置的关键词）',
     })
     const limited = vi
       .fn()
@@ -180,11 +184,94 @@ describe('发送', () => {
     expect((await sendWebhook(dest('feishu'), notice, { fetch: noCode, sleep: noSleep })).ok).toBe(false)
   })
 
+  it('企业微信、钉钉：HTTP 200 但 errcode 不是 0 算失败，限频不重试，原因带人话', async () => {
+    const tooFast = vi.fn(async () => respond(200, { errcode: 45009, errmsg: 'api freq out of limit' }))
+    expect(await sendWebhook(dest('wecom'), notice, { fetch: tooFast, sleep: noSleep })).toEqual({
+      ok: false,
+      attempts: 1,
+      reason: '手机：企业微信返回 errcode 45009（发得太快：企业微信每个机器人每分钟最多 20 条）',
+    })
+    const noToken = vi.fn(async () => respond(200, { errcode: 300005, errmsg: 'token is not exist' }))
+    expect(await sendWebhook(dest('dingtalk'), notice, { fetch: noToken, sleep: noSleep })).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('access_token'),
+    })
+    const refused = vi.fn(async () => respond(200, { errcode: 310000, errmsg: 'sign not match' }))
+    expect((await sendWebhook(dest('dingtalk'), notice, { fetch: refused, sleep: noSleep })).ok).toBe(false)
+    expect(refused).toHaveBeenCalledTimes(1)
+    const fine = vi.fn(async () => respond(200, { errcode: 0, errmsg: 'ok' }))
+    expect(await sendWebhook(dest('wecom'), notice, { fetch: fine, sleep: noSleep })).toEqual({ ok: true, attempts: 1 })
+    const noCode = vi.fn(async () => respond(200, {}))
+    expect((await sendWebhook(dest('dingtalk'), notice, { fetch: noCode, sleep: noSleep })).ok).toBe(false)
+  })
+
+  it('飞书设了密钥：每次重试都用当时的时刻重新签名', async () => {
+    const bodies: { timestamp: string; sign: string }[] = []
+    const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(init?.body as string) as { timestamp: string; sign: string })
+      return bodies.length === 1 ? respond(200, { code: 11232 }) : respond(200, { code: 0 })
+    })
+    let clock = 1_000_000
+    const now = () => (clock += 5000)
+    const result = await sendWebhook(dest('feishu', { secret: 'demo' }), notice, {
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      sleep: noSleep,
+      now,
+    })
+    expect(result.ok).toBe(true)
+    expect(bodies.map((body) => body.timestamp)).toEqual(['1005', '1010'])
+    expect(bodies[0]!.sign).toBe(feishuSign('demo', 1005))
+    expect(bodies[0]!.sign).not.toBe(bodies[1]!.sign)
+  })
+
   it('目的地配错：不发请求，原因里没有 URL', async () => {
     const fetch = vi.fn(async () => respond(204))
     const result = await sendWebhook(dest('telegram'), notice, { fetch })
     expect(result).toEqual({ ok: false, attempts: 0, reason: '手机：Telegram 目的地要填 chatId' })
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('新增的渠道：请求体与签名', () => {
+  it('企业微信、钉钉、Slack 各出各的格式；企业微信按 2048 字节截断且不断在字符中间', () => {
+    expect(buildBody(dest('wecom'), notice)).toEqual({ msgtype: 'text', text: { content: TEXT } })
+    expect(buildBody(dest('dingtalk'), notice)).toEqual({ msgtype: 'text', text: { content: TEXT } })
+    expect(buildBody(dest('slack'), notice)).toEqual({ text: TEXT })
+    const long = buildTextBody(dest('wecom'), '汉'.repeat(1000)) as { text: { content: string } }
+    expect(Buffer.byteLength(long.text.content)).toBe(2046)
+    expect(long.text.content).toBe('汉'.repeat(682))
+  })
+
+  it('飞书签名对得上独立算出来的值（openssl：密钥是「时间戳换行密钥」，消息为空）', () => {
+    expect(feishuSign('demo', 100)).toBe('jquNHnVOwmDRfw+vqTIrY5dooJAgi5EcRtLsQE4wfXg=')
+    expect(buildTextBody(dest('feishu', { secret: 'demo' }), 'x', {}, 100_500)).toEqual({
+      timestamp: '100',
+      sign: 'jquNHnVOwmDRfw+vqTIrY5dooJAgi5EcRtLsQE4wfXg=',
+      msg_type: 'text',
+      content: { text: 'x' },
+    })
+    expect(buildTextBody(dest('feishu'), 'x')).toEqual({ msg_type: 'text', content: { text: 'x' } })
+  })
+
+  it('钉钉加签对得上独立算出来的值，签名 urlencode 后接在地址上', () => {
+    expect(dingtalkSign('SEC-demo-secret', 1_600_000_000_000)).toBe(
+      encodeURIComponent('+MDGdoB5WbF1cF8gssAteukIVkCwPdhfEW4ArBrVKtA='),
+    )
+    const url = requestUrl(
+      dest('dingtalk', { url: 'https://oapi.dingtalk.com/robot/send?access_token=abc', secret: 'SEC-demo-secret' }),
+      1_600_000_000_000,
+    )
+    expect(url).toBe(
+      'https://oapi.dingtalk.com/robot/send?access_token=abc&timestamp=1600000000000&sign=%2BMDGdoB5WbF1cF8gssAteukIVkCwPdhfEW4ArBrVKtA%3D',
+    )
+    expect(requestUrl(dest('dingtalk', { url: SECRET_URL }))).toBe(SECRET_URL)
+  })
+
+  it('签名密钥只有飞书、钉钉能设，太长不行', () => {
+    expect(checkDestination(dest('feishu', { secret: 'abc' }))).toBeNull()
+    expect(checkDestination(dest('dingtalk', { secret: 'abc' }))).toBeNull()
+    expect(checkDestination(dest('slack', { secret: 'abc' }))).toContain('签名密钥')
+    expect(checkDestination(dest('feishu', { secret: 'x'.repeat(201) }))).toContain('太长')
   })
 })
 

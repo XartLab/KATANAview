@@ -5,12 +5,12 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { activeTool } from '../../analysis/tools'
 import { parseViews, viewCandidates, viewName } from '../../analysis/view-switch'
-import { knownDataset } from '../../connections/sources'
+import { knownDataset } from '../../connections/sources/sources'
 import { i18n } from '../../i18n/i18n'
 import { usePanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { ViewSwitch } from './ViewSwitch'
-import { useViewSource } from './view-source'
+import { useViewSource } from '../kit/analysis-body/view-source'
 
 // 工具条上的「画法」（issue #2225，决策记录 0058「落地」第 2 步）：同一份数据换着画，选了存在面板设置 views（{ 工具编号: 组件名 }）。
 // 只对内置工具与「我的工具」出：Agent 给的定义没有工具编号；工具里不止一个数据组件、rows 不是单次 query 的也没有。

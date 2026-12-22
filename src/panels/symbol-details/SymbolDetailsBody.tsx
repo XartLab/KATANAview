@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { StickyNote } from 'lucide-react'
+import { Bell, StickyNote } from 'lucide-react'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument, type Quote24h } from '@katanaview/market/instruments'
-import { openSourceIds } from '../../connections/connection'
-import { useLiveQuotes } from '../../connections/data-sources'
+import { pricePrecision, tickSizeOf } from '@katanaview/market/rules'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { translateText } from '../../i18n/translate-message'
 import '../../styles/symbol-details.css'
 import { AssetIcon, assetName } from '../../ui/AssetIcon'
@@ -16,43 +17,59 @@ import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { usePanelHost } from '../kit/host'
-import { symbolCode, symbolTip } from '../kit/symbol-identity'
-import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market-status'
+import { symbolCode, symbolTip } from '../kit/symbol/symbol-identity'
+import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
-import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
+import { RangeBar } from '@katana-ui/react'
+import { StreakBadge } from '@katana-ui/react/cn'
+import { parseStreakLabel } from '../../analysis/cn-pieces'
+import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
+import { useResolvedSymbol, type ResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { NoSourceLine } from '../kit/NoSourceLine'
-import { SymbolState } from '../kit/SymbolState'
+import { newsMarketOf } from '../kit/news/news-data'
+import { useNewsProvider } from '../kit/news/use-news-provider'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
-import { useMarketStatus } from '../kit/use-market-status'
-import { formatChange, formatPrice, limitOf, tickOf } from '../kit/watchlist-model'
-import { missingReason } from '../kit/missing-reason'
-import { useCnColumns } from '../kit/use-cn-columns'
-import type { CnFields } from '../kit/watchlist-model'
-import type { DataSource } from '../../connections/source-types'
+import { useMarketStatus } from '../kit/market/use-market-status'
+import { formatChange, formatPrice, limitOf } from '../kit/symbol/watchlist-model'
+import { missingReason } from '../kit/market/missing-reason'
+import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/table/use-cn-columns'
+import type { CnFields } from '../kit/symbol/watchlist-model'
+import type { DataSource } from '../../connections/sources/source-types'
+import { levelGroupName, levelName } from './key-level-names'
 import {
   ASHARE_VENUES,
   isAshareStock,
+  keyLevelsAround,
   sealOf,
-  splitUnsourced,
   unsourcedBlocks,
   type Book,
+  type NearbyDetailLevel,
+  type NewsCoverage,
   type UnsourcedBlock,
 } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
+import { SequenceNav } from './SequenceNav'
+import { useSequencePosition } from '../kit/symbol/symbol-sequence'
+import { SymbolNews } from './SymbolNews'
 import {
   PERIODS,
   performanceOf,
   priceChange,
+  priceRanges,
   volumeVersusAverage,
   type Period,
   type VolumeBar,
 } from './symbol-details-model'
 import { useDailyBars, type DailyBars } from './use-daily-bars'
+import { useFinancials } from './use-financials'
+import { FinancialsView } from '../../analysis/adapters/FinancialsView'
 
 // 品种详情（#1730）：自选下方的一块，联动组里当前品种的行情摘要。内容和次序照 TradingView 的 Watchlist 下方详情区
 // （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
-// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（新闻、市值、财报、五档）不占版面，底部一行灰字写缺哪几块（NoSourceLine，#2357），不画假数据。
+// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（不覆盖这个市场或没起服务的新闻、非股票的关键统计、没有盘口的五档）不占版面，
+// 底部一行灰字写缺哪几块（NoSourceLine，#2357），不画假数据。
 // 价和涨跌用自选同一份实时 24 小时行情，所以跟自选同一行一致。
 
 const sign = (value: number) => (value > 0 ? '+' : '')
@@ -62,16 +79,36 @@ const tone = (value: number | null | undefined) =>
 export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
-  if (resolved.state !== 'ready')
-    return (
-      <SymbolState
-        ctx={ctx}
-        resolved={resolved}
-        idle={t`选择一个品种看它的行情摘要`}
-        offline={t`品种详情不显示任何数字`}
-      />
-    )
-  return <Details ctx={ctx} resolved={resolved} />
+  // 上一只 / 下一只（#2720）：在同一联动组的来源列表（自选）里按它此刻显示的顺序切；换品种走面板动作，同组的面板跟着换。
+  // 放在就绪判断外面：切到没连接、已下架的品种（空态）时导航与 [ ] 还在，能接着往下切或退回去（#2722 审查）。
+  const position = useSequencePosition(ctx.instance.group, ctx.instance.symbol)
+  const go = (next: string | null) => {
+    if (next !== null) ctx.dispatch({ type: 'symbol', symbol: next })
+  }
+  // [ 与 ] 只在焦点在这一格里时接（tabIndex=-1 让点到详情里也能拿到焦点）；在输入框里、带修饰键时不接。
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!position || event.altKey || event.ctrlKey || event.metaKey) return
+    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
+    if (event.key === '[' || event.key === ']') {
+      event.preventDefault()
+      go(event.key === '[' ? position.previous : position.next)
+    }
+  }
+  return (
+    <div className="kc-sd-frame" tabIndex={-1} onKeyDown={onKeyDown}>
+      {position && <SequenceNav position={position} onGo={go} />}
+      {resolved.state !== 'ready' ? (
+        <SymbolState
+          ctx={ctx}
+          resolved={resolved}
+          idle={t`选择一个品种看它的行情摘要`}
+          offline={t`品种详情不显示任何数字`}
+        />
+      ) : (
+        <Details ctx={ctx} resolved={resolved} />
+      )}
+    </div>
+  )
 }
 
 function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<ResolvedSymbol, { state: 'ready' }> }) {
@@ -81,7 +118,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const live = useLiveQuotes([symbol], connections)
   const quote = live.get(symbol) ?? resolved.quote
-  const daily = useDailyBars(feed, source.now, source.id, symbol)
+  const daily = useDailyBars(feed, source.now, source.id, symbol, source.adjust === true ? 'forward' : 'none')
   // 回放里的数据源走的是历史，不算市场状态（图例同样）。
   const status = useMarketStatus(instrument, source.replay ? null : source.now)
   const delay = quoteDelayText(instrument.delaySeconds)
@@ -90,18 +127,23 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const ashare = ASHARE_VENUES.includes(instrument.venue)
   const stock = isAshareStock(instrument)
   const cn = useCnColumns({ snapshot: stock, limitUp: false })
+  const limitUp = useCnLimitUpInfo(symbol, stock)
   const depthSupported = feed.subscribeDepth !== undefined
-  const unsourced = unsourcedBlocks({ stock, ashare, depthSupported })
+  // 新闻一节（SymbolNews）只在有新闻源能取时画；不覆盖这个市场、没装新闻包都收进底部那行（#2357）。
+  const newsProvider = useNewsProvider('news.feed')
+  const news: NewsCoverage = newsMarketOf(symbol) === null ? 'no-market' : newsProvider ? 'covered' : 'no-provider'
+  const unsourced = unsourcedBlocks({ stock, ashare, depthSupported, news })
   const blockNames: Record<UnsourcedBlock, string> = {
     news: t`新闻`,
     stats: t`关键统计`,
-    financials: t`财务`,
     depth: t`五档盘口`,
   }
-  // 五档是缺的块里唯一连数据源能补上的（A 股数据源里指一个有盘口的源）：可见的半句说去哪配，原因放悬停提示（NoSourceLine）。
-  const split = splitUnsourced(unsourced)
-  const depthHow = split.connectable.length > 0 ? t`在「连接 › A 股数据源」指一个有盘口的源` : undefined
-  const depthWhy = split.connectable.length > 0 ? (missingReason(source, 'depth') ?? undefined) : undefined
+  // 配了就有的块，可见的半句说去哪配；五档的原因（数据源为什么没有盘口）放悬停提示（NoSourceLine）。
+  const blockHow: Partial<Record<UnsourcedBlock, string>> = {
+    news: t`装新闻包并起新闻服务`,
+    depth: t`在「连接 › A 股数据源」指一个有盘口的源`,
+  }
+  const depthWhy = unsourced.connectable.includes('depth') ? (missingReason(source, 'depth') ?? undefined) : undefined
 
   return (
     <div className="kc-sd" data-symbol={symbol}>
@@ -127,6 +169,16 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </div>
       )}
       <VolumeSection daily={daily} />
+      <RangeSection daily={daily} last={quote?.last} precision={pricePrecision(instrument)} />
+      <KeyLevelsSection
+        ctx={ctx}
+        daily={daily}
+        symbol={symbol}
+        last={quote?.last}
+        limit={ashare ? limitOf(instrument, quote, source.now()) : undefined}
+        precision={pricePrecision(instrument)}
+      />
+      {stock && <LimitUpSection info={limitUp} />}
       {ashare && depthSupported && (
         <DepthSection
           feed={feed}
@@ -137,14 +189,18 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           limit={limitOf(instrument, quote, source.now())}
         />
       )}
+      {news === 'covered' && <SymbolNews ctx={ctx} symbol={symbol} />}
       {stock && <KeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />}
+      {stock && <FinancialsSection symbol={symbol} source={source} />}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
       <NoSourceLine
         ctx={ctx}
-        unsupported={split.unsupported.map((block) => blockNames[block])}
-        connectable={split.connectable.map((block) => blockNames[block])}
-        how={depthHow}
-        why={depthWhy}
+        unsupported={unsourced.unsupported.map((block) => blockNames[block])}
+        connectable={unsourced.connectable.map((block) => ({
+          name: blockNames[block],
+          how: blockHow[block],
+          why: block === 'depth' ? depthWhy : undefined,
+        }))}
       />
     </div>
   )
@@ -198,11 +254,12 @@ function Head({
 function Price({ instrument, quote }: { instrument: Instrument; quote: Quote24h | null }) {
   const change = quote ? priceChange(quote.last, quote.changePercent) : null
   const direction = tone(quote?.changePercent)
-  const digits = { minimumFractionDigits: instrument.precision, maximumFractionDigits: instrument.precision }
+  const places = pricePrecision(instrument)
+  const digits = { minimumFractionDigits: places, maximumFractionDigits: places }
   return (
     <div className="kc-sd-quote">
       <span className="kc-sd-price" data-testid="sd-price">
-        {formatPrice(quote?.last, instrument.precision)}
+        {formatPrice(quote?.last, places)}
       </span>
       <span className="kc-sd-currency">{instrument.quote}</span>
       <span className={`kc-sd-change ${direction}`} data-testid="sd-change">
@@ -226,6 +283,166 @@ function VolumeSection({ daily }: { daily: DailyBars }) {
       ) : (
         <p className="kc-sd-empty" data-state={daily.state}>
           {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * 价格区间（#2468）：当日与 52 周两根条，现价是条上的游标。照 TradingView 品种详情的同名两条（2026-11-30 读）。
+ * 现价跑到区间外（日 K 还没并进这一笔）时条按现价撑开，不把游标画到条外。
+ */
+function RangeSection({ daily, last, precision }: { daily: DailyBars; last: number | undefined; precision: number }) {
+  const { t } = useLingui()
+  const ranges = daily.state === 'ready' ? priceRanges(daily.bars) : null
+  const format = (value: number) => formatPrice(value, precision)
+  return (
+    <section className="kc-sd-section" aria-label={t`价格区间`}>
+      <h4>{t`价格区间`}</h4>
+      {ranges && last !== undefined ? (
+        <div className="kc-sd-ranges">
+          {(
+            [
+              [t`当日`, ranges.day],
+              [t`52 周`, ranges.year],
+            ] as const
+          ).map(([label, range]) => (
+            <div className="kc-sd-range" key={label}>
+              <span className="kc-sd-range-name">{label}</span>
+              <RangeBar
+                label={label}
+                low={Math.min(range.low, last)}
+                high={Math.max(range.high, last)}
+                value={last}
+                format={format}
+                marker="triangle"
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="kc-sd-empty" data-state={daily.state}>
+          {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * 关键价位（#2572，TSP 的关键价位组）：现价两侧最近的各 3 条支撑与阻力，每条写价、离现价的百分比、名字与来源组；
+ * A 股另有今天的涨停价、跌停价一组。点一条用它的价建告警（打开现有的告警窗，价已填好）。
+ * 算法是图表包的 computeKeyLevels（照 TSP 的 levels.py）；没有日 K 写原因，不画假价位。
+ */
+function KeyLevelsSection({
+  ctx,
+  daily,
+  symbol,
+  last,
+  limit,
+  precision,
+}: {
+  ctx: PanelContext
+  daily: DailyBars
+  symbol: string
+  last: number | undefined
+  limit: { up: number; down: number } | undefined
+  precision: number
+}) {
+  const { t } = useLingui()
+  const around = daily.state === 'ready' ? keyLevelsAround(daily.bars, last, limit, precision) : null
+  const heading = <h4>{t`关键价位`}</h4>
+  if (!around)
+    return (
+      <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state={daily.state}>
+        {heading}
+        <p className="kc-sd-empty">{daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}</p>
+      </section>
+    )
+  const row = (level: NearbyDetailLevel) => {
+    const price = formatPrice(level.value, Math.max(2, precision))
+    const group = levelGroupName(level.group)
+    const name = levelName(level)
+    return (
+      <li key={`${level.group}-${level.id}-${level.value}`}>
+        <button
+          type="button"
+          className={`kc-sd-level ${level.distance > 0 ? 'is-up' : 'is-down'}`}
+          data-group={level.group}
+          data-side={level.distance > 0 ? 'above' : 'below'}
+          aria-label={t`${name} ${price}（${group}）：建提醒`}
+          title={t`在 ${price} 建价格提醒`}
+          onClick={() => ctx.openDialog({ type: 'alert', symbol, price: level.value })}
+        >
+          <span className="kc-sd-level-price">{price}</span>
+          <span className="kc-sd-level-distance">{formatChange(level.distance)}</span>
+          <span className="kc-sd-level-name">{name}</span>
+          <span className="kc-sd-level-group">{group}</span>
+          <Bell aria-hidden size={12} />
+        </button>
+      </li>
+    )
+  }
+  const current = formatPrice(around.price, Math.max(2, precision))
+  return (
+    <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state="ready">
+      {heading}
+      {around.above.length + around.below.length === 0 ? (
+        <p className="kc-sd-empty">{t`现价附近没有价位`}</p>
+      ) : (
+        <ul className="kc-sd-levels">
+          {[...around.above].reverse().map(row)}
+          <li className="kc-sd-level-now" aria-label={t`现价 ${current}`}>
+            {current}
+          </li>
+          {around.below.map(row)}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** 涨停与题材（#2468，A 股股票才有）：今天涨停的写几天几板、首封时刻与涨停原因；表里没有它就是今天没有涨停；取不到写原因。 */
+function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
+  const { t, i18n } = useLingui()
+  // 连板写法（「首板」「3天2板」，模拟源写 first、2/2）认得出就画连板徽标，跟题材卡、涨停池同一个件；认不出照原文写。
+  const labels = cnLabelsFor(i18n.locale).streak
+  const streak = (label: string) => {
+    const value = parseStreakLabel(label)
+    return value ? <StreakBadge streak={value} labels={labels} /> : null
+  }
+  // 首封时刻按交易所时间写（A 股只有北京时间一个时区），跟涨停池、梯队里的「首封」一个口径，不跟显示时区走。
+  const clock = (at: number) =>
+    new Intl.DateTimeFormat('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Shanghai',
+    }).format(at)
+  return (
+    <section className="kc-sd-section" aria-label={t`涨停与题材`} data-testid="sd-limit-up">
+      <h4>{t`涨停与题材`}</h4>
+      {info.status === 'ready' && info.row ? (
+        <div className="kc-sd-limit">
+          <p className="kc-sd-limit-head">
+            {info.row.streakLabel &&
+              (streak(info.row.streakLabel) ?? <span className="kc-sd-limit-streak">{info.row.streakLabel}</span>)}
+            {info.row.firstSealedAt !== null && <span>{t`首封 ${clock(info.row.firstSealedAt)}`}</span>}
+          </p>
+          {info.row.reasons ? (
+            <ul className="kc-sd-themes" aria-label={t`题材`}>
+              {info.row.reasons.split('+').map((theme) => (
+                <li key={theme}>{theme}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="kc-sd-empty">{t`没有涨停原因`}</p>
+          )}
+        </div>
+      ) : (
+        <p className="kc-sd-empty" data-state={info.status}>
+          {info.status === 'unavailable' ? info.reason : info.status === 'ready' ? t`今天没有涨停` : t`正在取涨停原因…`}
         </p>
       )}
     </section>
@@ -354,8 +571,10 @@ function DepthSection({
       </section>
     )
   const { book } = depth
-  const seal = quote ? sealOf(quote.last, limit, book, tickOf(instrument, source.now())) : ({ state: 'none' } as const)
-  const precision = instrument.precision
+  const seal = quote
+    ? sealOf(quote.last, limit, book, tickSizeOf(instrument, source.now()))
+    : ({ state: 'none' } as const)
+  const precision = pricePrecision(instrument)
   const asks = [...book.asks].reverse()
   return (
     <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="ready">
@@ -400,5 +619,17 @@ function BookRow({
         {formatCompact(level.amount, 'base')}
       </span>
     </div>
+  )
+}
+
+/** 财务（#2756）：核心指标卡、三表与报告期对比，按数据源时钟那天的公告日对齐；视图同看板的「财务分析」。 */
+function FinancialsSection({ symbol, source }: { symbol: string; source: DataSource }) {
+  const { t } = useLingui()
+  const data = useFinancials(symbol, source.now)
+  return (
+    <section className="kc-sd-section is-financials" aria-label={t`财务`} data-testid="sd-financials">
+      <h4>{t`财务`}</h4>
+      <FinancialsView rows={data.rows} reason={data.reason} date={data.date} replay={source.replay} bounded />
+    </section>
   )
 }

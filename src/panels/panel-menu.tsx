@@ -3,8 +3,8 @@ import { t } from '@lingui/core/macro'
 import { hotkeyKeys } from '../hotkeys/match'
 import { CatalogItems } from './CatalogItems'
 import type { CatalogEntry, PanelKind } from './catalog'
-import { groupEntries } from './kit/common-tools'
-import { templateEntries } from './kit/TemplatesDialog'
+import { groupEntries } from './kit/toolbar/common-tools'
+import { templateEntries } from './kit/settings/TemplatesDialog'
 import type { MenuEntry, PanelContext, Settings } from './kit/types'
 
 // 面板菜单（#1839，用户 2026-11-13 定）：工具条的 ⋮ 与格子标题右键是同一个菜单，项只在这里定义一处，两个入口各自画。

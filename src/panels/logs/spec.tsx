@@ -3,14 +3,16 @@ import { msg, t } from '@lingui/core/macro'
 import { ArrowUpToLine, Download, Settings } from 'lucide-react'
 import { LEVEL_NAMES, LOG_LEVELS, isFeedSource, log, type LogLevel } from '../../logging/log'
 import { downloadText } from '../kit/download'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { LevelToggle } from './LevelToggle'
-import { LogsBody } from './LogsBody'
 import { LogsSettingsDialog } from './LogsSettingsDialog'
 import { LogSearch } from './LogSearch'
 import { levelOptions, sourceOptions, activeLevels, exportFile, toggleLevel } from './logs-view'
+import { lazyBody } from '../kit/lazy-body'
+
+const LogsBody = lazyBody(() => import('./LogsBody'), 'LogsBody')
 
 // 日志：目录「工具」组的「日志」，菜单 › 帮助 › 日志 也打开它（#235）。照 ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测（#232）：
 // Time（最新的在前）、Source、Message 三列；Errors / Warnings / Info / Debug 四个级别开关、Allow auto-scrolling、

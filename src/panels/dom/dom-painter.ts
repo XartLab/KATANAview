@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
-import { groupSide } from '../kit/grouping'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import { groupSide } from '../kit/toolbar/grouping'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import {
   ROW_HEIGHT,
@@ -21,6 +21,7 @@ import {
   depthPressure,
   distanceFromMid,
   domRows,
+  formatAmount,
   midPrice,
   topForCenter,
   type AmountFormat,
@@ -82,6 +83,11 @@ export type DomStatus = {
   hover?: DomHover | null
   /** 净买卖压力：当前画出来的那些档里买量占（买 + 卖）的整数百分比；一边挂单都没有是 null。 */
   pressure?: number | null
+  /** 底栏的买量、卖量合计（照 TradingView 盘口底部的 Bid size / Ask size）：跟压力条同一个范围，按格子的写法写好；没有是空串。 */
+  bidTotal?: string
+  askTotal?: string
+  /** 是不是跟着买一走（底栏的锁）：滚过、或点锁解开以后是 false。 */
+  follow?: boolean
 }
 
 /** 悬停读数：percent 是距中间价的百分比；left / right 是价格列的左右边（读数贴在它旁边）；y 是读数的上边。 */
@@ -102,6 +108,8 @@ export const DOM_RESTORE_TRADES = 'restore-trades'
 export const DOM_RESET_PROFILE = 'reset-profile'
 /** 清空挂单增减（ATAS 的 Clear Depth Changes）；增减与成交列也一起清。 */
 export const DOM_CLEAR_CHANGES = 'clear-changes'
+/** 停在现在这一屏，不再跟着买一走（底栏的锁解开）。 */
+export const DOM_UNFOLLOW = 'unfollow'
 
 export function createDomPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as DomView
@@ -115,7 +123,17 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let anchor: number | null = null
   let wheel = 0
   let top = 0
-  const status: DomStatus = { ready: false, live: false, summary: null, act: null, hover: null, pressure: null }
+  const status: DomStatus = {
+    ready: false,
+    live: false,
+    summary: null,
+    act: null,
+    hover: null,
+    pressure: null,
+    bidTotal: '',
+    askTotal: '',
+    follow: true,
+  }
   const report = (patch: Partial<DomStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof DomStatus] === value)) return
     Object.assign(status, patch)
@@ -268,6 +286,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         else if (input.name === DOM_RESTORE_TRADES) tally.restore()
         else if (input.name === DOM_RESET_PROFILE) tally.reset()
         else if (input.name === DOM_CLEAR_CHANGES) changes.clear()
+        else if (input.name === DOM_UNFOLLOW) anchor ??= top
         env.invalidate()
         return
       }
@@ -340,7 +359,13 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         report({ hover: nextHover })
       }
       const pressure = depthPressure(rows)
-      report({ pressure: pressure === null || best === null ? null : Math.round(pressure.share * 100) })
+      const shown = pressure !== null && best !== null
+      report({
+        pressure: shown ? Math.round(pressure.share * 100) : null,
+        bidTotal: shown ? formatAmount(pressure.buy, view.format) : '',
+        askTotal: shown ? formatAmount(pressure.sell, view.format) : '',
+        follow: anchor === null,
+      })
       const dragged = drag && drag.to !== drag.from ? mine.get(drag.from) : undefined
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)

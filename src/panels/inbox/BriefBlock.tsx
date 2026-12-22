@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import type { EntryState } from '../../analysis/brief/book'
@@ -7,9 +7,10 @@ import { sentenceSegments, sentenceSources } from '../../analysis/brief/display'
 import { parseBrief, type BriefDoc } from '../../analysis/brief/doc'
 import { briefMarkdown } from '../../analysis/brief/markdown'
 import type { ResolvedBrief } from '../../analysis/brief/resolve'
+import { adviceMarker } from '../../analysis/trade-advice'
 import { CiteView } from '../../analysis/views/CiteView'
 import { SegmentsView } from '../../analysis/views/SegmentsView'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -19,6 +20,7 @@ import { copyText, downloadMarkdown } from '../kit/export-markdown'
 // 没有引用、手写了数字、引用解析不到的句子不显示，在底下列「N 句没显示」与原因。
 // 这里只是给人看：点「放进看板」才把稿交给稿件库、作为草稿落进看板那一格（接受、改、退回在那一格里，用户 2026-11-12 定第 6 条）。
 // 「已放进」看的是稿件库里有没有这个来源（origin）的稿，不靠本块记着：刷新、换一条再回来都照样写已放进，也放不进第二份。
+// 像买卖指令的措辞（#2793）在句子上标出（没显示的句子也标），个数由报告顶上的计数条数，不拦「放进看板」。
 
 type State =
   | { kind: 'loading' }
@@ -31,6 +33,8 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections).join(','))
   const sources = useSelector(host.store, (state) => JSON.stringify(state.prefs.datasetSources))
   const parsed = useMemo(() => parseBrief(code), [code])
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算理由
+  const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
   const stamp = `${code}\n${connections}\n${sources}`
   const [done, setDone] = useState<{ stamp: string; state: State } | null>(null)
   useEffect(() => {
@@ -92,7 +96,7 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
           <h4>{section.title}</h4>
           {section.sentences.map((sentence) => (
             <p key={sentence.id}>
-              <SegmentsView segments={sentenceSegments(sentence.text, sentence.slots, resolved.cites)} />
+              <SegmentsView segments={sentenceSegments(sentence.text, sentence.slots, resolved.cites)} marks={marks} />
               <CiteView sources={sentenceSources(i18n, sentence.cites, resolved.cites)} />
             </p>
           ))}
@@ -105,6 +109,7 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
             <p key={index}>
               <SegmentsView
                 segments={sentenceSegments(check.text, check.slots, resolved.cites, check.threshold, check.percent)}
+                marks={marks}
               />
               <CiteView sources={sentenceSources(i18n, check.cites, resolved.cites)} />
             </p>
@@ -115,11 +120,16 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
         <details>
           <summary>{t`${resolved.hidden.length} 句没显示`}</summary>
           <ul>
-            {resolved.hidden.map((item, index) => (
-              <li key={index}>
-                {t`${item.text}：${item.reasons.map((problem) => renderProblem(problem, i18n)).join(sep)}`}
-              </li>
-            ))}
+            {resolved.hidden.map((item, index) => {
+              const why = item.reasons.map((problem) => renderProblem(problem, i18n)).join(sep)
+              return (
+                <li key={index}>
+                  <Trans>
+                    <SegmentsView segments={[{ text: item.text, value: false }]} marks={marks} />：{why}
+                  </Trans>
+                </li>
+              )
+            })}
           </ul>
         </details>
       )}

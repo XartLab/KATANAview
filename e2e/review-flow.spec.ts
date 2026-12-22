@@ -6,6 +6,8 @@ import { openPanel, setTime } from './support'
 // 数取模拟 A 股池里的 cn.sentiment（市场情绪，按交易日一行）：稿里没有一个数，数都是平台按引用填的。
 // 第一条在运行中心里建任务、拨过国庆休市日，证明休市日不跑、交易日 15:30 才跑；
 // 第二条走完盘后线：任务写报告 → 收件箱 → 放进看板当草稿 → 接受 → 刷新还在 → 写明日验证 → 第二天收盘后自动判对错，开盘后才写的标「事后」。
+// 第三条判指数、板块、涨跌分布（#2755）：手写三类条件 → 拨过目标日 15:05 → 判出对错、写实际数与差多少；
+// 再写一条涨跌分布、跳过它的目标日（服务那天收盘后没开着、没存下）→ 判「无法核对」并写原因。
 
 const BUILTIN = { connected: 'builtin', url: 'http://127.0.0.1:47331' }
 /** 北京时间的那一刻（毫秒）。 */
@@ -68,7 +70,7 @@ const caps = { maxSteps: 10, maxTokens: 10_000, maxDurationSec: 60 }
 
 /** 经页面（跟界面同一个来源与凭据）往服务建任务，等同在运行中心里填表保存。 */
 async function createTask(page: Page, task: Record<string, unknown>) {
-  const body = JSON.stringify({ missed: 'skip', caps, ...task })
+  const body = JSON.stringify({ missed: 'skip', caps, push: { mode: 'off', channels: [] }, ...task })
   const status = await page.evaluate(async (payload) => {
     const endpoint = await (
       window as unknown as { katanaDiscover: () => Promise<{ url: string; token: string }> }
@@ -247,9 +249,10 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
   await setTime(page, beijing('2026-11-13T09:40:00'))
   await nextTile.getByRole('button', { name: '手写一条' }).click()
   const form = nextTile.getByRole('group', { name: '手写一条明日验证' })
+  await form.getByRole('button', { name: '其他表', exact: true }).click()
   await form.getByRole('combobox', { name: '数据集' }).click()
   await page.getByRole('option', { name: /市场情绪|Market sentiment/ }).click()
-  await form.getByRole('combobox', { name: '列' }).click()
+  await form.getByRole('combobox', { name: '字段' }).click()
   await page.getByRole('option', { name: /涨停家数|Limit-ups/ }).click()
   await form.getByRole('spinbutton', { name: '阈值' }).fill('0')
   await form.getByRole('button', { name: '写下' }).click()
@@ -270,5 +273,128 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
   expect(verdicts.every((verdict) => verdict === 'hit' || verdict === 'miss')).toBe(true)
   const hits = verdicts.slice(0, 2).filter((verdict) => verdict === 'hit').length
   await expect(nextTile.getByRole('status', { name: '战绩' })).toContainText(`命中${hits} / 2`)
+  expect(errors).toEqual([])
+})
+
+/** 稿件库存进 IndexedDB 的已接受条件数（刷新前等写完）。 */
+const storedChecks = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const request = indexedDB.open('katana.console.briefs')
+        request.onerror = () => reject(request.error)
+        request.onsuccess = () => {
+          const db = request.result
+          const checks = db.transaction('checks').objectStore('checks').getAll()
+          checks.onerror = () => reject(checks.error)
+          checks.onsuccess = () => {
+            db.close()
+            resolve(checks.result.filter((row) => (row as { state: string }).state === 'accepted').length)
+          }
+        }
+      }),
+  )
+
+test('明日验证判指数、板块、涨跌分布：写三类条件，拨过收盘定稿判出实际数；没存档的那天判「无法核对」', async ({
+  page,
+}) => {
+  test.setTimeout(150_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const board = JSON.stringify({ tiles: [{ id: 'next', x: 0, y: 0, w: 40, h: 30, tools: ['cn-next-day'], active: 0 }] })
+  const open = (time: number) =>
+    openPanel(page, {
+      kind: 'analysis',
+      symbol: null,
+      width: 900,
+      height: 900,
+      time,
+      settings: { board },
+      persistBriefs: true,
+    })
+  // 11-12（周四）收盘后写，判 11-13（周五）。
+  await open(beijing('2026-11-12T15:20:00'))
+  const nextTile = page.locator('.kc-board-tile[aria-label="明日验证"]')
+  const form = nextTile.getByRole('group', { name: '手写一条明日验证' })
+  const writeOne = async (fill: () => Promise<void>, preview: RegExp) => {
+    await nextTile.getByRole('button', { name: '手写一条' }).click()
+    await fill()
+    // 写下之前就看得到那句话（阈值按单位写好）与判哪天。
+    await expect(form).toContainText(preview)
+    await form.getByRole('button', { name: '写下' }).click()
+    await expect(form).toHaveCount(0)
+  }
+  const pick = async (name: string, option: string | RegExp) => {
+    await form.getByRole('combobox', { name }).click()
+    await page.getByRole('option', { name: option }).click()
+  }
+
+  // 指数：上证指数 收盘涨跌幅 ≥ -5%（模拟指数的日涨跌在 ±2% 以内，必对）。
+  await writeOne(async () => {
+    await form.getByRole('button', { name: '指数', exact: true }).click()
+    await pick('指数', '上证指数')
+    await pick('字段', '收盘涨跌幅')
+    await pick('比较', /^≥/)
+    await form.getByRole('spinbutton', { name: '阈值' }).fill('-5')
+    await form.getByRole('spinbutton', { name: '阈值' }).press('Enter')
+  }, /将写下\s*上证指数收盘涨跌幅不低于 −5\.00%\s*· 2026-11-13 收盘定稿/)
+  // 板块：搜「半导体」选行业板块，涨幅排名 ≤ 3（模拟行业榜只有三个板块，必对）。
+  await writeOne(async () => {
+    await form.getByRole('button', { name: '板块', exact: true }).click()
+    await form.getByRole('combobox', { name: '板块' }).click()
+    await page.getByRole('combobox', { name: '板块' }).last().fill('半导体')
+    await page.getByRole('option', { name: /半导体/ }).click()
+    await pick('字段', '涨幅排名')
+    await pick('比较', /^≤/)
+    await form.getByRole('spinbutton', { name: '阈值' }).fill('3')
+    await form.getByRole('spinbutton', { name: '阈值' }).press('Enter')
+  }, /半导体（行业）涨幅排名 ≤ 3/)
+  // 涨跌分布：上涨家数 ≥ 3000（模拟市场上涨约 1950 家，必错）。
+  await writeOne(async () => {
+    await form.getByRole('button', { name: '涨跌分布', exact: true }).click()
+    await pick('字段', '上涨家数')
+    await form.getByRole('spinbutton', { name: '阈值' }).fill('3000')
+    await form.getByRole('spinbutton', { name: '阈值' }).press('Enter')
+  }, /全市场上涨家数不低于 3000/)
+  const rows = nextTile.locator('[data-check]')
+  await expect(rows).toHaveCount(3)
+  await expect(nextTile.getByRole('img', { name: '待核' })).toHaveCount(3)
+  await expect.poll(() => storedChecks(page)).toBe(3)
+
+  // 11-13 收盘定稿以后：三条都判出来，写实际数与差多少。指数取那天的日 K，板块与涨跌分布取服务那天 15:05 之后的那一份。
+  await setTime(page, beijing('2026-11-13T15:06:00'))
+  await open(beijing('2026-11-13T15:06:00'))
+  await expect(nextTile.locator('[data-verdict="pending"]')).toHaveCount(0, { timeout: 30_000 })
+  const [index, sector, breadth] = [rows.nth(0), rows.nth(1), rows.nth(2)]
+  await expect(index).toHaveAttribute('data-verdict', 'hit')
+  await expect(index).toContainText(/实际 [+−]?\d+\.\d{2}%/)
+  await expect(index).toContainText(/比阈值高 \d+\.\d{2} 个百分点/)
+  await expect(sector).toHaveAttribute('data-verdict', 'hit')
+  await expect(sector).toContainText(/实际 [123]/)
+  await expect(sector).toContainText(/比阈值靠前 [012] 名|跟阈值持平/)
+  await expect(breadth).toHaveAttribute('data-verdict', 'miss')
+  await expect(breadth).toContainText(/实际 1,?9\d\d/)
+  await expect(breadth).toContainText(/比阈值少 1,?0\d\d 家/)
+  await expect(nextTile.getByRole('img', { name: '对' })).toHaveCount(2)
+  await expect(nextTile.getByRole('img', { name: '错' })).toHaveCount(1)
+  await expect(nextTile.getByRole('status', { name: '战绩' })).toContainText('命中2 / 3')
+
+  // 再写一条涨跌分布，判 11-16（下周一）；然后服务直接跳到 11-17 开盘前，11-16 收盘后没开着，那天的涨跌分布没存下。
+  await writeOne(async () => {
+    await form.getByRole('button', { name: '涨跌分布', exact: true }).click()
+    await pick('字段', '跌停家数')
+    await pick('比较', /^≤/)
+    await form.getByRole('spinbutton', { name: '阈值' }).fill('5')
+    await form.getByRole('spinbutton', { name: '阈值' }).press('Enter')
+  }, /全市场跌停家数不高于 5\s*· 2026-11-16 收盘定稿/)
+  await expect.poll(() => storedChecks(page)).toBe(4)
+  await setTime(page, beijing('2026-11-17T09:00:00'))
+  await open(beijing('2026-11-17T09:00:00'))
+  const gap = nextTile.getByRole('region', { name: '今天的验证' }).locator('[data-check]')
+  await expect(gap).toHaveCount(1)
+  await expect(gap).toHaveAttribute('data-verdict', 'void', { timeout: 30_000 })
+  await expect(gap.getByRole('img', { name: '无法核对' })).toBeVisible()
+  await expect(gap).toContainText('2026-11-16 这一天没有存档')
+  await expect(gap).not.toContainText('实际')
   expect(errors).toEqual([])
 })

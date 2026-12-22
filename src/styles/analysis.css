@@ -84,11 +84,14 @@
 }
 
 /* 读数格（#2192）：画的是 KatanaUI 的 MetricCard（.k-metric），这里只管三件事：紧凑的内距、涨跌色与取不到时的字、lg 的密排大字。
-   不在应用里另写皮：底色、边与标题字都用它自己的。 */
+   标题字用它自己的；边与底色盖掉（2026-12-02 用户定：面板里的卡片边框「太难看了」，#2552，取代 #2192 里「底色、边都用它自己的」）：
+   读数格之间靠间距分开。KatanaUI 的 MetricCard 本身不改。 */
 .kc-an-readout.k-metric {
   display: inline-flex;
   gap: 2px;
-  padding: 6px 12px;
+  padding: 6px 12px 6px 0;
+  border: 0;
+  background: transparent;
 }
 .kc-an-readout .k-metric-value {
   font: var(--text-lcd) var(--font-lcd);
@@ -101,12 +104,9 @@
 .kc-an-readout.is-down .k-metric-value {
   color: var(--pnl-down);
 }
-/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
+/* 取不到时数写「—」（#442、第 98 轮）：跟数同一个字体与基线，退成次要色；原因在卡脚，或在这一排读数下面写一次（ReasonGroup）。 */
 .kc-an-readout.is-unavailable .k-metric-value {
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  letter-spacing: normal;
-  white-space: normal;
 }
 /* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
 .kc-an-readout.is-lg .k-metric-value {
@@ -179,6 +179,10 @@
   min-width: 0;
   overflow-x: auto;
 }
+/* 连板天梯外面的一层（#2843）：只为找「当前那一行」滚进视野，不占版面，天梯照旧是父布局的直接子项。 */
+.kc-an-ladder-scope {
+  display: contents;
+}
 /* 云图（MarketHeatmap）：件自己是 flex 列、画布 flex: 1，要有一个 flex 的父才撑得满。这层壳以前没有样式，是个按内容高的块，
    画布只剩件里写的最小高度 240px（车道里一格 748px，占 32%）；现在跟着一格的高度走，复盘吧的「大盘云图」铺满一屏。
    带「分组」下拉时下拉在上面，云图拿剩下的高。 */
@@ -250,6 +254,10 @@
   outline-offset: -1px;
 }
 
+/* 淡字：不是涨停状态的那一格（梯队里「没涨停」） */
+.kc-an-cell-muted {
+  color: var(--ink-300);
+}
 .kc-an-badge {
   display: inline-flex;
   align-items: center;
@@ -268,6 +276,44 @@
 .kc-an-badge.is-down {
   color: var(--pnl-down);
   background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+}
+/* 品种圆标加名称（#2477）：圆标 18px 在前，名称在后省略；整格不换行。 */
+.kc-an-symbol {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.kc-an-symbol-mark {
+  display: inline-flex;
+  flex: none;
+}
+.kc-an-symbol-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。KatanaUI 的 .k-spark（宽 100%、高 36px）同权重且后加载，所以连写两个类压过它。 */
+.k-spark.kc-an-spark,
+.kc-an-spark {
+  display: block;
+  width: 72px;
+  height: 18px;
+}
+/* 龙虎榜的一排席位（#2463）：小块横着排、不换行（行高不变），放不下的由表格的横向滚动看。净额用等宽数字。 */
+.kc-an-seats {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-seat-net {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 .kc-an-badge.is-warn {
   color: var(--signal-amber);
@@ -405,6 +451,14 @@
 .kc-an-grid .is-muted .kc-an-cell-bar,
 .kc-an-grid .is-muted .kc-an-cell-center {
   opacity: 0.5;
+}
+/* 品种详情按 [ ] 换了品种（#2843）：左边的强调线（is-opened）跟着走到新的一行，DataGrid 自己记的选中（点过的那一行的底色）留在原处，
+   一张表里就有两行像「当前」。打开着的那一行不在选中里时，选中的底色收掉，只留强调线；点一行时它既选中又打开，底色照常，Shift 多选也照常。
+   DataGrid 的选中是件里自己的状态、外面改不了，所以在皮上收（应搬到 KatanaUI：DataGrid 的打开行变了时让选中跟着）。 */
+.kc-an-table-wrap:has(.k-grid-row.is-opened):not(:has(.k-grid-row.is-opened.is-selected))
+  .k-grid-row.is-selected:not(:hover) {
+  --dt-tint: transparent;
+  background: transparent;
 }
 .kc-an-subgroup {
   margin: 0;
@@ -567,6 +621,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 市场全景条下面的数据时间（#2194）：同涨跌分布柱头上的时间一个写法。 */
+.kc-an-pulse-asof {
+  display: block;
+  padding: 4px 12px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 全景条分布柱的区间档名：两端上下两行写，件的省略号不会把它截掉。 */
+.kc-an-bin {
+  display: grid;
+  line-height: 1.2;
+}
+
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */
 .kc-an-feed {
   display: flex;
@@ -596,6 +665,9 @@
 }
 .kc-an-feed > li.is-link:hover {
   background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-feed > li.is-opened {
+  box-shadow: inset 2px 0 0 var(--k-content-primary-foreground);
 }
 .kc-an-feed > li.is-new {
   animation: kc-an-feed-new 1.5s var(--ease-snappy);
@@ -871,12 +943,33 @@
 .kc-an-headline-value.is-accent {
   color: var(--signal-orange);
 }
-/* 取不到时写原因（#442）：跟读数一样退成次要色的正文，可以换行。 */
+/* 取不到的数写「—」（#442、#2863）：退成次要色，字体跟别的数一样（同一条基线，跟没到的「—」一个样子）。
+   原因不写在数的位置，句子或这一排读数下面写一次（.kc-an-headline-reason）。 */
 .kc-an-headline-value.is-unavailable {
   color: var(--ink-300);
-  font-family: var(--font-sans);
-  font-weight: 400;
-  white-space: normal;
+}
+/* 取不到的原因：同一条只写一次，不同的几条一条一行（几条挤在一行里读不出哪句是哪句）；
+   照看板空态铭牌的原因（.kc-board-idle-reason）换行，窄格子里不溢出。 */
+.kc-an-headline-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-an-headline-reason > span {
+  min-width: 0;
+}
+/* 稿件句子里（句子在别人的 <p> 里）：原因接在句末，行内。 */
+.kc-an-headline-reason.is-inline {
+  display: inline;
+  margin-inline-start: var(--space-2);
+}
+.kc-an-headline-reason.is-inline > span + span {
+  margin-inline-start: var(--space-2);
 }
 
 /* Plot 的悬停提示（#1029）：外观是 @katana-ui/react 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
@@ -1039,4 +1132,1111 @@
 .kc-tool-channel-clear:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
+}
+
+/* 悬停小卡（#2194，adapters/HoverLayer.tsx）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。
+   皮肤照弹层（shell.css 的 .kc-tour-pop 写了出处）：7% 白边、overlay 圆角、浮层阴影；不挡鼠标，宽 280。 */
+.kc-an-hover-root {
+  display: contents;
+}
+.kc-an-hovercard {
+  position: fixed;
+  z-index: 50;
+  width: 280px;
+  padding: var(--space-3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-400);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+}
+.kc-an-hovercard-title {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-an-hovercard dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.kc-an-hovercard dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-an-hovercard dt {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-an-hovercard dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 寻龙看盘的视觉打磨（2026-11-30） ---- */
+
+/* 分析件里动效的曲线：ease-out（出得快、收得慢），只用在 opacity、transform、颜色上（Emil Kowalski 的动效原则）；
+   不跟 prefers-reduced-motion（AGENTS.md）。 */
+.kc-an {
+  --kc-an-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 药丸：选中的过渡比件自带的 120ms 稍长一点点，按下去微缩（件自带的 scale）也走同一条曲线。 */
+.kc-an .k-chip {
+  transition:
+    color 160ms var(--kc-an-ease-out),
+    background-color 160ms var(--kc-an-ease-out),
+    border-color 160ms var(--kc-an-ease-out),
+    scale 120ms var(--kc-an-ease-out);
+}
+
+/* A2UI 0.15 起每个组件外面多一层宿主元素（a2ui-react-*，display: contents，#2470）：槽与组件根之间隔着它，下面的选择器都写成「槽 > * > 组件根」。 */
+/* 读数格旁的「标题加一句结论」（龙头、最多题材：Text note 叠 Headline）：跟读数格（.k-metric）同一个壳，一排里高低一致；
+   不在报头里：报头一排数自己有竖线分隔（board.css）。标题照读数格的标题（次要色、500）；非报头的格子里 note 默认收进格头的信息按钮
+   （board.css），这里的标题是这个数的名字（龙头、最多题材），不是说明，要显示出来，不然只剩一句没名字的「模拟创业板 1 板」。 */
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline) {
+  gap: 2px;
+  padding: 6px 12px 6px 0;
+}
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline)
+  .kc-an-text.is-note {
+  display: block;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 500;
+  line-height: 18px;
+}
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight > .kc-an-slot > * > .kc-an-headline {
+  font-size: var(--text-data-size);
+  line-height: 18px;
+  white-space: nowrap;
+}
+/* 一排里有读数格：卡片等高、间距收到 8px（原来 24px 的列间距把卡片隔得很开）。 */
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  ) {
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  )
+  > .kc-an-slot {
+  display: flex;
+}
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  )
+  > .kc-an-slot
+  > * {
+  flex: 1 1 auto;
+}
+
+/* ---- RPS 强度（#2674）：池回溯小格、汇总条、悬停卡、情绪趋势线 ---- */
+
+/* 逐日小格（dayStrip 列）：格 4px、间隔 2px（间距刻度里最小的一档；cn-columns.tsx 的 DAY_STRIP_STEP 跟着它，30 天 180px）。实格在池（涨色，跟涨跌配色走），
+   淡格不在池，虚线框是那天判不了（存档缺、没行情），跟「不在池」分得开。最后一格（当天）高一点，一眼找到今天。 */
+.kc-an-daystrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  vertical-align: middle;
+}
+.kc-an-daystrip-day {
+  flex: none;
+  width: 4px;
+  height: 10px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--k-content-tertiary-foreground) 30%, transparent);
+}
+.kc-an-daystrip-day.is-in {
+  background: var(--pnl-up);
+}
+.kc-an-daystrip-day.is-missing {
+  background: transparent;
+  outline: 1px dashed var(--k-content-secondary-foreground);
+  outline-offset: -1px;
+}
+.kc-an-daystrip-day:last-child {
+  height: 12px;
+}
+
+.kc-an-rps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.kc-an-rps-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-sum {
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-sum b {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-an-rps-notice {
+  margin-left: auto;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-rps-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-an-rps-more {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-an-rps-trend-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-an-rps-trend-caption {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-trend {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.kc-an-rps-trend polyline {
+  fill: none;
+  stroke: var(--k-content-secondary-foreground);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-rps-trend .is-gap {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 悬停卡：宽 304px（RpsHoverCard.tsx 的 CARD_WIDTH），浮层的边与影用 overlay 的 token；出场只淡入加 4px 上移，
+   时长与曲线用 motion token 的 hover 档（120ms、ease-out 型）：扫表时一直在出，取最短的一档（Emil Kowalski：越常用越短）。 */
+.kc-an-rps-card {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 304px;
+  padding: var(--space-3);
+  border: 1px solid var(--k-overlay-border);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-secondary-background);
+  box-shadow: var(--k-overlay-shadow);
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+  animation: kc-an-rps-card-in var(--dur-hover) var(--ease-hover);
+}
+@keyframes kc-an-rps-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kc-an-rps-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-card-name {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-rps-card-code {
+  flex: none;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-an-rps-card-last {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-card-last.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-rps-card-last.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-rps-card-label {
+  margin-top: var(--space-1);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-rps-card-k {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.kc-an-rps-card-m {
+  height: 56px;
+}
+.kc-an-rps-card-m svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kc-an-rps-card-empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 恐贪指数（#2679）：档位色同 KatanaUI 情绪温度的五段（恐慌偏跌色、贪婪偏涨色，A 股涨红跌绿），中性取三级墨色。
+   宽格（≥ 880px）分两列：左列读数、对照与拆解，右列走势占满高；窄于 880px 上下排（读数 → 对照 → 走势 → 拆解），
+   窄于 560px（看板窄格约 520px）拆解收掉原始值一列。不加动效：读数随交易日整块换。 */
+.kc-an-fg {
+  --fg-0: var(--pnl-down);
+  --fg-1: color-mix(in srgb, var(--pnl-down) 55%, var(--k-content-tertiary-foreground));
+  --fg-2: var(--k-content-tertiary-foreground);
+  --fg-text-2: var(--k-content-secondary-foreground);
+  --fg-3: color-mix(in srgb, var(--pnl-up) 55%, var(--k-content-tertiary-foreground));
+  --fg-4: var(--pnl-up);
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-fg-body {
+  display: grid;
+  grid-template-areas: 'top' 'trend' 'parts';
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+.kc-an-fg [data-band='0'] {
+  --fg: var(--fg-0);
+}
+.kc-an-fg [data-band='1'] {
+  --fg: var(--fg-1);
+}
+.kc-an-fg [data-band='2'] {
+  --fg: var(--fg-2);
+}
+/* 中性档的字用二级墨色：三级墨色只够当底带与刻度，当大号数字太淡。 */
+.kc-an-fg-score[data-band='2'],
+.kc-an-fg-band-name[data-band='2'],
+.kc-an-fg-compare b[data-band='2'],
+.kc-an-fg-tip-head b[data-band='2'],
+.kc-an-fg-today[data-band='2'] {
+  --fg: var(--fg-text-2);
+}
+.kc-an-fg [data-band='3'] {
+  --fg: var(--fg-3);
+}
+.kc-an-fg [data-band='4'] {
+  --fg: var(--fg-4);
+}
+.kc-an-fg [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-an-fg [data-tone='down'] {
+  color: var(--pnl-down);
+}
+.kc-an-fg-empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-body) var(--font-sans);
+}
+
+.kc-an-fg-top {
+  display: flex;
+  grid-area: top;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.kc-an-fg-section.is-trend {
+  grid-area: trend;
+}
+.kc-an-fg-section.is-parts {
+  grid-area: parts;
+}
+.kc-an-fg-reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-fg-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.kc-an-fg-score {
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-display-dense) var(--font-num);
+  letter-spacing: var(--text-display-dense-tracking);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-level {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-an-fg-band-name {
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-title) var(--font-sans);
+}
+.kc-an-fg-date {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-scale {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  height: 8px;
+  margin-top: var(--space-1);
+}
+.kc-an-fg-scale > span {
+  background: var(--fg);
+  opacity: 0.3;
+}
+.kc-an-fg-scale > span[data-current='true'] {
+  opacity: 1;
+}
+.kc-an-fg-marker,
+.kc-an-fg-ghost {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 16px;
+  translate: -1px 0;
+  background: var(--k-content-primary-foreground);
+}
+.kc-an-fg-ghost {
+  top: -2px;
+  height: 12px;
+  background: var(--k-content-tertiary-foreground);
+}
+.kc-an-fg-scale-names {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+}
+.kc-an-fg-basis {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-warn {
+  color: var(--k-status-warn-foreground);
+}
+
+.kc-an-fg-compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.kc-an-fg-compare > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--k-container-track-background);
+}
+.kc-an-fg-compare dt {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-compare dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+.kc-an-fg-compare b {
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-title) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-compare-band {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-delta {
+  min-height: 16px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-an-fg-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-fg-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-an-fg-title > span {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-an-fg-trend {
+  position: relative;
+  min-width: 0;
+  height: 168px;
+}
+.kc-an-fg-trend svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: crosshair;
+  outline: none;
+}
+.kc-an-fg-trend svg:focus-visible {
+  outline: 1px solid var(--k-content-secondary-foreground);
+  outline-offset: 2px;
+}
+.kc-an-fg-band {
+  fill: var(--fg);
+  opacity: 0.12;
+}
+.kc-an-fg-grid line {
+  stroke: var(--k-container-track-background);
+}
+/* 极度恐慌 / 极度贪婪的边界（20、80）比中间两条重一档，一眼认得出进没进极端档。 */
+.kc-an-fg-grid.is-edge line {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-opacity: 0.6;
+}
+.kc-an-fg-grid text,
+.kc-an-fg-x {
+  fill: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-lead {
+  fill: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-mid {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 3;
+}
+.kc-an-fg-line {
+  fill: none;
+  stroke: var(--k-content-secondary-foreground);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.kc-an-fg-line.is-thin {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 3 3;
+}
+/* 线平时用二级墨色（读数才是主角），十字线悬停时提亮一档。 */
+.kc-an-fg-trend svg[data-hover='true'] .kc-an-fg-line {
+  stroke: var(--k-content-primary-foreground);
+}
+.kc-an-fg-trend svg[data-hover='true'] .kc-an-fg-line.is-thin {
+  stroke: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-gap rect {
+  fill: var(--k-content-tertiary-foreground);
+  fill-opacity: 0.12;
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.7;
+}
+.kc-an-fg-gap text {
+  fill: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-ring {
+  fill: none;
+  stroke: var(--fg, var(--k-content-primary-foreground));
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+.kc-an-fg-today text {
+  fill: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-dot,
+.kc-an-fg-cross circle {
+  fill: var(--fg, var(--k-content-primary-foreground));
+  stroke: var(--k-container-primary-background);
+  stroke-width: 1.5;
+}
+.kc-an-fg-cross line {
+  stroke: var(--k-content-secondary-foreground);
+  stroke-dasharray: 2 2;
+}
+.kc-an-fg-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 248px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--k-overlay-border);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-secondary-background);
+  box-shadow: var(--k-overlay-shadow);
+  pointer-events: none;
+}
+.kc-an-fg-tip-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-tip-head b {
+  margin-left: auto;
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-title) var(--font-num);
+}
+.kc-an-fg-tip-warn {
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-tip-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--space-3);
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-tip-parts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-an-fg-tip-parts dt {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-tip-parts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-an-fg-parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-parts th,
+.kc-an-fg-parts td {
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--k-container-track-background);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-an-fg-parts thead th {
+  height: 24px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-parts tbody th {
+  font-weight: 500;
+}
+.kc-an-fg-parts th:first-child,
+.kc-an-fg-parts td:first-child {
+  padding-left: 0;
+}
+.kc-an-fg-parts th:last-child,
+.kc-an-fg-parts td:last-child {
+  padding-right: 0;
+}
+.kc-an-fg-parts .is-num {
+  width: 1%;
+  text-align: right;
+}
+.kc-an-fg-parts tr[data-out='true'] th,
+.kc-an-fg-parts tr[data-out='true'] .is-raw {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-out {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-pct {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-an-fg-pct-track {
+  position: relative;
+  flex: 1;
+  min-width: 64px;
+  height: 6px;
+  background: var(--k-container-track-background);
+}
+.kc-an-fg-pct-track::after {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 1px;
+  height: 10px;
+  background: var(--k-content-tertiary-foreground);
+  content: '';
+}
+.kc-an-fg-pct-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--k-content-tertiary-foreground);
+}
+.kc-an-fg-pct-track i[data-tone='up'] {
+  background: var(--pnl-up);
+}
+.kc-an-fg-pct-track i[data-tone='down'] {
+  background: var(--pnl-down);
+}
+.kc-an-fg-pct-value {
+  width: 2.5em;
+  text-align: right;
+}
+.kc-an-fg-foot {
+  margin: 0;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+@container (min-width: 880px) {
+  .kc-an-fg-body {
+    grid-template-areas: 'top trend' 'parts trend';
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+    gap: var(--space-5) var(--space-6);
+  }
+  .kc-an-fg-section.is-trend .kc-an-fg-trend {
+    flex: 1;
+    height: auto;
+    min-height: 168px;
+    max-height: 420px;
+  }
+}
+@container (max-width: 560px) {
+  .kc-an-fg-parts .is-raw {
+    display: none;
+  }
+}
+
+/* 明日验证的一条（#2755）：左边一列判定图形，右边两行——第一行那句话与来源，第二行判定的字、实际数、差多少、那天那一行的角标、原因。
+   图形列定宽，几条上下对齐；字放第二行开头，窄格里不多占一列。第二行字小一档。块之间靠留白分开，不加框（decisions.md 2026-11-11）。 */
+.kc-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: start;
+  min-width: 0;
+  padding-block: 2px;
+}
+/* 事后的那条降一级：字退成辅助色（不用整行 opacity，理由同上面组尾淡的那一段：对比度会掉到 4.5:1 以下）；判定的图形与字照旧。 */
+.kc-check.is-late .kc-check-sentence,
+.kc-check.is-late .kc-check-number {
+  color: var(--ink-300);
+}
+.kc-check-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-check-line,
+.kc-check-meta {
+  /* 句子里的阈值和第二行的实际数、差多少同一种字（正文字体），数字等宽（#2757 审：原来实际数用读数字体，同一行混了两种字）。 */
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  min-width: 0;
+}
+.kc-check-sentence {
+  min-width: 0;
+}
+.kc-check-meta {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+}
+.kc-check-actual {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-check-number {
+  color: var(--ink-100);
+}
+.kc-check-number.is-up {
+  color: var(--pnl-up);
+}
+.kc-check-number.is-down {
+  color: var(--pnl-down);
+}
+.kc-check-note {
+  flex-basis: 100%;
+}
+
+/* 判定：图形 + 字。对是信息蓝、错是正文色、无法核对是琥珀、待核是次要色；不用红绿（红绿在 A 股是涨跌）。 */
+.kc-verdict {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: var(--text-tag-size);
+  font-weight: 700;
+  line-height: 1;
+}
+.kc-verdict-word {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-verdict.is-hit,
+.kc-verdict-word.is-hit {
+  color: var(--signal-blue);
+}
+.kc-verdict.is-hit {
+  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+}
+.kc-verdict.is-miss,
+.kc-verdict-word.is-miss {
+  color: var(--ink-100);
+}
+.kc-verdict.is-void,
+.kc-verdict-word.is-void {
+  color: var(--signal-amber);
+}
+.kc-verdict.is-pending,
+.kc-verdict-word.is-pending {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-verdict.is-pending {
+  border-style: dashed;
+}
+
+/* 手写一条明日验证的表单（#2755）：一行一组（判什么 / 判哪个与字段 / 比较、阈值、判哪天 / 将写下 / 按钮），窄格里各组自己折行。 */
+.kc-check-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-1) var(--space-2);
+}
+.kc-check-form > .k-seg {
+  align-self: flex-start;
+}
+.kc-check-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-check-form-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-check-form-preview {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-search-select-text {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 每日数据汇总（#2681）：一天一行的表，日期带周几与缺档标；题材标签可点（选中的描涨色边）；强度淡底压到 DataGrid 默认的一半（最深约 12%），
+   只当同列相对强弱的提示，不抢数字（派活的「淡底条，但不能花」）。 */
+.kc-an-digest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-digest-grid .k-grid-cell[data-heat] {
+  background: color-mix(in srgb, var(--heat-color) calc(var(--heat, 0) * 12%), transparent);
+}
+.kc-an-digest-date {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-wd {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-digest-gap {
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-digest-none {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-an-digest-tags {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+.kc-an-digest-tag {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: var(--space-hair);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 var(--space-dense);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  cursor: pointer;
+}
+.kc-an-digest-tag:hover {
+  border-color: var(--ink-300);
+}
+.kc-an-digest-tag:focus-visible {
+  outline: var(--focus-ring);
+}
+.kc-an-digest-tag[aria-pressed='true'] {
+  border-color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 12%, transparent);
+}
+.kc-an-digest-tag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-digest-tag-count {
+  color: var(--pnl-up);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-pair {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: var(--space-hair);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-pair .is-up {
+  color: var(--pnl-up);
+}
+.kc-an-digest-pair .is-down {
+  color: var(--pnl-down);
+}
+.kc-an-digest-pair .is-flat,
+.kc-an-digest-sep {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-an-digest-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-an-digest-hint {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-digest-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-an-digest-member {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: var(--space-hair) var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-an-digest-member:hover {
+  border-color: var(--ink-300);
+}
+.kc-an-digest-member:focus-visible {
+  outline: var(--focus-ring);
+}
+.kc-an-digest-member-code,
+.kc-an-digest-member-streak {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-digest-member-streak {
+  color: var(--pnl-up);
+}
+
+/* 收盘今昨对比（#2681）：头一行总评（变好几项、变差几项）与两个日子；差值的颜色是好坏（变好涨色、变差跌色、中性与没变弱色），箭头是方向。 */
+.kc-an-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.kc-an-compare-tally {
+  display: inline-flex;
+  gap: var(--space-3);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-compare-tally .is-better {
+  color: var(--pnl-up);
+}
+.kc-an-compare-tally .is-worse {
+  color: var(--pnl-down);
+}
+.kc-an-compare-tally .is-unknown {
+  color: var(--k-content-tertiary-foreground);
+  font-weight: 400;
+}
+.kc-an-compare-dates {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-compare-delta {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: var(--space-1);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-compare-arrow {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-compare-delta.is-better {
+  color: var(--pnl-up);
+}
+.kc-an-compare-delta.is-worse {
+  color: var(--pnl-down);
+}
+.kc-an-compare-delta.is-neutral,
+.kc-an-compare-delta.is-flat,
+.kc-an-compare-delta.is-unknown {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-an-compare-missing {
+  margin: 0;
+  padding: 0;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  list-style: none;
+}
+/* 今昨对比只有四列：宽格里拉满整宽，数离指标名太远（2026-12-05 截图），限一个能一眼扫完的宽度。依据：推导——四列内容约 410px，留五成余量。 */
+.kc-an-compare {
+  max-width: 640px;
+}
+/* 每日数据汇总的列组（#2685 评审）：指数、宽度、涨停生态、量能、温度、题材各组的第一列左边一条淡线，表头与格子一起画。 */
+.kc-an-digest-grid
+  :is(
+    [data-col='shChange'],
+    [data-col='breadth'],
+    [data-col='limitUp'],
+    [data-col='amount'],
+    [data-col='emotionScore'],
+    [data-col='themes']
+  ) {
+  box-shadow: inset 1px 0 0 var(--line-100);
+}
+.kc-an-digest-more {
+  flex: none;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }

@@ -4,9 +4,8 @@ import { boardTools, isBoardPanel, MAX_BOARD_CHARS, parseBoard } from '../../ana
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { isPackToolKey } from '../../analysis/pack-tools'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
-import { AnalysisPanelBody } from './AnalysisPanelBody'
 import { BoardTools } from './BoardTools'
 import { setBoardUi } from './board-ui'
 import { SectorTool } from './SectorTool'
@@ -16,8 +15,12 @@ import { AnalysisToolPicker, toolMenu } from './AnalysisToolPicker'
 import { intervals } from './intervals'
 import { MyToolDialog } from './MyToolDialog'
 import { AnalysisSymbolBlock } from './AnalysisSymbolBlock'
+import { FreshnessTool } from './FreshnessTool'
 import { RawToggle } from './RawToggle'
 import { ViewTool, viewToolEntry } from './ViewTool'
+import { lazyBody } from '../kit/lazy-body'
+
+const AnalysisPanelBody = lazyBody(() => import('./AnalysisPanelBody'), 'AnalysisPanelBody')
 
 // 分析组件（#176、决策记录 0011）：KATANA 自有，参照对象里没有。一个面板放一份分析工具（A2UI 定义），
 // 数都由平台函数按联动组的品种、自选列表、周期与根数现算；点表里一行，同一联动组的面板换到那个品种。
@@ -129,6 +132,14 @@ export const analysisSpec: PanelSpec = {
       available: notBoard,
       render: (ctx) => <ViewTool ctx={ctx} />,
       menu: viewToolEntry,
+    },
+    // 新鲜度徽标（#2720）：只读的信息块，放不下就收起来，不进 ⋮（重取在正文的「重试」里也有）。
+    {
+      id: 'freshness',
+      label: msg`新鲜度`,
+      side: 'right',
+      available: notBoard,
+      render: (ctx) => <FreshnessTool ctx={ctx} />,
     },
     {
       id: 'raw',

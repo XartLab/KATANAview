@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useBidAsk } from './bid-ask'
+import { useSettingsOnDoubleClick } from './appearance/use-settings-on-double-click'
 import type { ChartFeatureEnv } from './feature-env'
-import { useLegendBox } from './legend-box'
-import { useAlertLines } from './use-alert-lines'
+import { useBidAsk } from './hud/bid-ask'
+import { useLegendBox } from './hud/legend-box'
+import { useStudyMarket } from './indicators/use-study-market'
+import { useIntradayWindow } from './intraday/use-intraday-window'
+import { useReplayClock } from './replay/use-replay-clock'
+import { useReplayLine } from './replay/use-replay-line'
+import { useShowRange } from './timeframe/use-show-range'
+import { useAlertLines } from './trade/use-alert-lines'
+import { useLimitLines } from './trade/use-limit-lines'
+import { useTradeDayPick } from './trade/use-trade-day-pick'
 import { useGroupSync } from './use-group-sync'
-import { useLimitLines } from './use-limit-lines'
 import { usePrevCloseBase } from './use-prev-close-base'
-import { useReplayClock } from './use-replay-clock'
-import { useReplayLine } from './use-replay-line'
-import { useSettingsOnDoubleClick } from './use-settings-on-double-click'
-import { useShowRange } from './use-show-range'
 
 /**
  * 图表面板挂在图上的功能钩子，一行一个、按函数名字母序（features.test.ts 读源码查）：两个 PR 各加一个功能时落在不同行，
@@ -20,6 +23,7 @@ export function useChartFeatures(env: ChartFeatureEnv) {
   useAlertLines(env)
   useBidAsk(env)
   useGroupSync(env)
+  useIntradayWindow(env)
   useLegendBox(env)
   useLimitLines(env)
   usePrevCloseBase(env)
@@ -27,4 +31,6 @@ export function useChartFeatures(env: ChartFeatureEnv) {
   useReplayLine(env)
   useSettingsOnDoubleClick(env)
   useShowRange(env)
+  useStudyMarket(env)
+  useTradeDayPick(env)
 }

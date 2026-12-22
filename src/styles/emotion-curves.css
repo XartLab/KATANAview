@@ -1,0 +1,375 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「情绪走势」件（EmotionCurvesView.tsx、EmotionMembers.tsx，#2703）。颜色只用 token：赚钱 / 亏钱效应的线与 K 线跟 --pnl-up / --pnl-down
+   （「红涨绿跌」设置跟着换），别的曲线由组件给 --series-*。数据面不加装饰动效：十字线、展开都是即时的（AGENTS.md 界面技能表的取舍）。 */
+
+.kc-ec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ec-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ec-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ec-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-ec-legend-date {
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ec-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.kc-ec-legend-name {
+  color: var(--ink-300);
+}
+.kc-ec-legend-value {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ec-chart {
+  position: relative;
+  min-width: 0;
+}
+.kc-ec-chart svg {
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: pan-y;
+}
+.kc-ec-chart svg text {
+  fill: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ec-chart svg .kc-ec-pane-name {
+  fill: var(--ink-200);
+  font-family: var(--font-sans);
+}
+.kc-ec-chart svg .kc-ec-pane-value {
+  fill: var(--ink-200);
+  font-family: var(--font-num);
+}
+.kc-ec-chart svg .kc-ec-pane-value[data-tone='up'] {
+  fill: var(--pnl-up);
+}
+.kc-ec-chart svg .kc-ec-pane-value[data-tone='down'] {
+  fill: var(--pnl-down);
+}
+.kc-ec-chart svg .kc-ec-tick {
+  text-anchor: end;
+}
+.kc-ec-chart svg .kc-ec-date:not([text-anchor]) {
+  text-anchor: middle;
+}
+.kc-ec-chart svg .kc-ec-none {
+  fill: var(--ink-400);
+  font-family: var(--font-sans);
+  text-anchor: middle;
+}
+.kc-ec-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+/* 缺档的日子：整列一条极淡的底，告诉人「这里断开是没数，不是 0」。 */
+.kc-ec-gap {
+  fill: var(--chart-grid);
+  opacity: 0.5;
+}
+.kc-ec-line polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.kc-ec-line circle {
+  fill: currentColor;
+}
+.kc-ec-line .kc-ec-focus {
+  fill: var(--k-surface-overlay-background);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.kc-ec-candle line {
+  stroke: var(--pnl-up);
+  stroke-width: 1;
+}
+.kc-ec-candle rect {
+  fill: var(--pnl-up);
+}
+.kc-ec-candle[data-tone='down'] line {
+  stroke: var(--pnl-down);
+}
+.kc-ec-candle[data-tone='down'] rect {
+  fill: var(--pnl-down);
+}
+.kc-ec-cross {
+  stroke: var(--chart-crosshair);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+.kc-ec-tip {
+  position: absolute;
+  top: var(--space-1);
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  min-width: 140px;
+  max-width: 260px;
+  padding: var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--k-surface-overlay-background);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
+.kc-ec-tip strong {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+}
+.kc-ec-tip span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-ec-tip span:not(:has(i)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.kc-ec-tip i {
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.kc-ec-tip b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-ec-tip b[data-tone='up'],
+.kc-ec-members [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-ec-tip b[data-tone='down'],
+.kc-ec-members [data-tone='down'] {
+  color: var(--pnl-down);
+}
+.kc-ec-tip em {
+  color: var(--ink-400);
+  font-style: normal;
+}
+.kc-ec-note,
+.kc-ec-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ec-empty {
+  padding: var(--space-3) 0;
+}
+
+/* 逐日明细：横向放不下时整表横滚，日期列钉在左边。只管外层表自己的格（> 选择器），展开里嵌的个股表另有一套。
+   钉住的格要不透明，底色用面板的底（shell.css 的 .kc-panel：--bg-300），看不出是另一块。 */
+.kc-ec-table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+  container-type: inline-size;
+}
+.kc-ec-table,
+.kc-ec-members {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ec-table > * > tr > th,
+.kc-ec-table > * > tr > td {
+  padding: 4px var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-200);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-ec-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-300);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ec-table > tbody > tr > th[scope='row'],
+.kc-ec-table > thead > tr > th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font-weight: 400;
+  text-align: left;
+}
+.kc-ec-table > thead > tr > th:first-child {
+  z-index: 2;
+}
+.kc-ec-table > * > tr > .is-missing {
+  max-width: 24ch;
+  overflow: hidden;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.kc-ec-table > tbody > tr > td[data-key='pressureHeight'],
+.kc-ec-table > tbody > tr > td[data-key='bigLoss'] {
+  color: var(--pnl-down);
+}
+.kc-ec-table > tbody > tr > td[data-key='maxStreak'],
+.kc-ec-table > tbody > tr > td[data-key='bigGain'] {
+  color: var(--pnl-up);
+}
+.kc-ec-table > tbody > tr.is-open > th,
+.kc-ec-table > tbody > tr.is-open > td {
+  background: var(--k-focused-background);
+}
+/* 能点开的数：像数一样排，下面一条虚线提示能点；按下去即时反馈，不过渡。 */
+.kc-ec-count {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-ec-count:hover {
+  border-bottom-style: solid;
+}
+.kc-ec-count[aria-expanded='true'] {
+  border-bottom-style: solid;
+  font-weight: 600;
+}
+.kc-ec-count:focus-visible,
+.kc-ec-name:focus-visible,
+.kc-ec-close:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-ec-detail-row > td {
+  padding: 0 0 var(--space-2);
+  background: var(--k-focused-background);
+  text-align: left;
+  white-space: normal;
+}
+.kc-ec-detail {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* 展开的那格跟整表一样宽（表横滚时会很宽）：按外层可见的宽收住，钉在左边，窄格里自己横滚。 */
+  box-sizing: border-box;
+  max-width: min(100cqw, 720px);
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-2) 0;
+}
+.kc-ec-detail header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ec-close {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-ec-close:hover {
+  color: var(--ink-100);
+}
+.kc-ec-members th,
+.kc-ec-members td {
+  padding: 2px var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-200);
+  text-align: right;
+  white-space: nowrap;
+}
+/* 展开的个股表头跟逐日表头同一档墨色（#2708 评审：原来 --ink-400 几乎看不见）。 */
+.kc-ec-members thead th {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ec-members th[scope='row'],
+.kc-ec-members thead th:first-child {
+  text-align: left;
+}
+.kc-ec-members td[data-strong] {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-ec-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  max-width: 18ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-ec-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ec-name small {
+  flex: none;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-ec-name:hover span {
+  text-decoration: underline;
+}

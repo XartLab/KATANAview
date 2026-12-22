@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar } from '@katanaview/chart'
+import {
+  computeKeyLevels,
+  nearbyLevels,
+  type Bar,
+  type KeyLevel,
+  type KeyLevelGroup,
+  type NearbyLevel,
+} from '@katanaview/chart'
 import type { Instrument } from '@katanaview/market/instruments'
 
 // 品种详情（#1730）的纯逻辑：由日 K 算成交量对均量、各段绩效，由 24 小时行情算涨跌额。
@@ -44,6 +51,25 @@ export function volumeVersusAverage(bars: readonly Bar[]): VolumeBar | null {
   const average = window.reduce((sum, bar) => sum + bar.volume, 0) / AVERAGE_DAYS
   if (!Number.isFinite(average) || average <= 0 || !Number.isFinite(last.volume)) return null
   return { volume: last.volume, average, up: last.close >= last.open }
+}
+
+export type PriceRange = { low: number; high: number }
+/** 52 周按日历算：最新一根往前 364 天之内的日 K（加密天天有、A 股只有交易日，都落在同一个窗口里）。 */
+const YEAR_DAYS = 364
+
+/**
+ * 价格区间（#2468，照 TradingView 品种详情的「当日价格范围」「52 周范围」，2026-11-30 读）：当日 = 最新一根日 K 的高低；
+ * 52 周 = 最新一根往前 364 天之内各根的最高与最低。没有日 K 是 null；高低不是数、或高低于低的那一根不算。
+ */
+export function priceRanges(bars: readonly Bar[]): { day: PriceRange; year: PriceRange } | null {
+  const sane = bars.filter((bar) => Number.isFinite(bar.high) && Number.isFinite(bar.low) && bar.high >= bar.low)
+  const last = sane.at(-1)
+  if (!last) return null
+  const window = sane.filter((bar) => bar.time >= last.time - YEAR_DAYS * DAY)
+  return {
+    day: { low: last.low, high: last.high },
+    year: { low: Math.min(...window.map((bar) => bar.low)), high: Math.max(...window.map((bar) => bar.high)) },
+  }
 }
 
 const startOfDay = (time: number) => Math.floor(time / DAY) * DAY
@@ -177,44 +203,83 @@ export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 
 /**
  * A 股股票：板块只有股票有（服务端 symbols.ts 的 toInstrument，ETF、指数不给）。关键统计读的全市场快照 cn.snapshot 只含股票
- * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场归进底部「还没有数据源」，也不去取快照。
+ * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场归进底部那行灰字（尚未支持），也不去取快照。
  */
 export const isAshareStock = (instrument: Pick<Instrument, 'venue' | 'board'>): boolean =>
   ASHARE_VENUES.includes(instrument.venue) && instrument.board !== undefined
 
 /** 品种详情里没有数据源、不画的块（#2357）：次序就是底部那行灰字里的次序。 */
-export type UnsourcedBlock = 'news' | 'stats' | 'financials' | 'depth'
+export type UnsourcedBlock = 'news' | 'stats' | 'depth'
+
+/** 新闻一节对这个品种的情况：covered 是有新闻源能取；no-market 是这个市场的品种新闻服务本来就不覆盖；no-provider 是没装新闻包或没起新闻服务。 */
+export type NewsCoverage = 'covered' | 'no-market' | 'no-provider'
 
 /**
- * 这个品种上缺数据源的块。新闻没有数据源，所有品种都缺；股票有关键统计（全市场快照）、缺财务；
- * 别的品种（ETF、指数、其他市场）缺关键统计（要基本面数据）。五档只对 A 股有意义：数据源没有盘口才算缺。
+ * 这个品种上缺数据源的块，分成两类（NoSourceLine 两类写法不同），各自保持上面的次序：
+ * - unsupported：哪个数据源都补不上。新闻不覆盖这个市场的品种（模拟行情、OKX 这类）；非 A 股股票的关键统计（要基本面数据）。
+ * - connectable：配一个源就能补上。没装新闻包或没起新闻服务时的新闻；A 股数据源没有盘口时的五档。
+ * 财务（#2756）、A 股股票的关键统计（全市场快照）都有数据源，照常画在面板里，不进这里。
  */
 export function unsourcedBlocks({
   stock,
   ashare,
   depthSupported,
+  news,
 }: {
   stock: boolean
   ashare: boolean
   depthSupported: boolean
-}): UnsourcedBlock[] {
-  return [
-    'news',
-    ...(stock ? ['financials' as const] : ['stats' as const]),
-    ...(ashare && !depthSupported ? ['depth' as const] : []),
-  ]
+  news: NewsCoverage
+}): { unsupported: UnsourcedBlock[]; connectable: UnsourcedBlock[] } {
+  return {
+    unsupported: [...(news === 'no-market' ? ['news' as const] : []), ...(stock ? [] : ['stats' as const])],
+    connectable: [
+      ...(news === 'no-provider' ? ['news' as const] : []),
+      ...(ashare && !depthSupported ? ['depth' as const] : []),
+    ],
+  }
 }
 
-/** 缺的块里连一个数据源就能补上的：只有五档（A 股数据源里指一个有盘口的源）。新闻、关键统计、财务现在没有任何数据源提供。 */
-export const CONNECTABLE_BLOCKS: readonly UnsourcedBlock[] = ['depth']
+// ---- 关键价位（#2572，TSP 对齐表 K01、K03、K05、K07、K08、K11、K13）----
+// 算法在图表包的 computeKeyLevels（改写自 TSP 的 levels.py）；这里加 A 股特有的一组「涨跌停价」（图表包不知道品种的涨跌幅规则），
+// 然后取现价两侧最近的各 3 条（TSP 价位提醒窗里「推荐价位」的取法）。点一条就用它的价建告警（走现有告警，不另开一套）。
 
-/** 缺的块分成「尚未支持」与「连接就能补」两类，保持原来的次序（NoSourceLine 两类写法不同）。 */
-export function splitUnsourced(blocks: readonly UnsourcedBlock[]): {
-  unsupported: UnsourcedBlock[]
-  connectable: UnsourcedBlock[]
-} {
-  return {
-    unsupported: blocks.filter((block) => !CONNECTABLE_BLOCKS.includes(block)),
-    connectable: blocks.filter((block) => CONNECTABLE_BLOCKS.includes(block)),
-  }
+export type DetailLevelGroup = KeyLevelGroup | 'limit'
+export type DetailLevel = Omit<KeyLevel, 'group'> & { group: DetailLevelGroup }
+export type NearbyDetailLevel = NearbyLevel<DetailLevel>
+
+/** 每一侧列几条：对齐卡定的 3。 */
+export const LEVELS_PER_SIDE = 3
+
+/**
+ * 现价两侧最近的关键价位。last 是现价（没有现价用最后一根日 K 的收盘）；limit 是今天的涨停价与跌停价（A 股，有昨收与规则才有）；
+ * precision 是品种的价格小数位（最少取两位，同 TSP 取到分）。没有日 K、也没有现价是 null。
+ * 涨跌停价排在最前，同价时它的名字留下（比如涨停价正好是整数关口）。
+ */
+export function keyLevelsAround(
+  bars: readonly Bar[],
+  last: number | null | undefined,
+  limit: { up: number; down: number } | undefined,
+  precision: number,
+): { price: number; above: NearbyDetailLevel[]; below: NearbyDetailLevel[] } | null {
+  const price = last !== undefined && last !== null && Number.isFinite(last) ? last : bars.at(-1)?.close
+  if (price === undefined || !Number.isFinite(price) || price <= 0 || bars.length === 0) return null
+  const digits = Math.max(2, precision)
+  const levels: DetailLevel[] = []
+  if (limit)
+    for (const [id, label, value] of [
+      ['limit-up', 'Limit up', limit.up],
+      ['limit-down', 'Limit down', limit.down],
+    ] as const)
+      if (Number.isFinite(value) && value > 0)
+        levels.push({
+          group: 'limit',
+          id,
+          label,
+          value,
+          side: value > price ? 'resistance' : value < price ? 'support' : 'neutral',
+          strength: 'strong',
+        })
+  levels.push(...Object.values(computeKeyLevels(bars, { precision: digits })).flat())
+  return { price, ...nearbyLevels(levels, price, LEVELS_PER_SIDE, digits) }
 }

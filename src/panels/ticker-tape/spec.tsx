@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
-import { groupTool } from '../kit/common-tools'
-import { ToolButton } from '../kit/PanelToolbar'
+import { groupTool } from '../kit/toolbar/common-tools'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { WatchlistPicker } from '../kit/WatchlistPicker'
-import { TickerTapeBody } from './TickerTapeBody'
+import { WatchlistPicker } from '../kit/symbol/WatchlistPicker'
 import { SPEEDS, type Speed } from './ticker-tape-model'
+import { lazyBody } from '../kit/lazy-body'
+
+const TickerTapeBody = lazyBody(() => import('./TickerTapeBody'), 'TickerTapeBody')
 
 // 跑马灯（#707）：目录「面板 › 跑马灯」。一条横着滚的行情条，品种取一个自选列表；点一个品种，同一联动组跟着换。
 // 照 TradingView 的 Ticker Tape 小组件（见 TickerTapeBody.tsx 的出处），固定方式对应它的 Ticker 小组件。速度档是我们加的。
@@ -26,7 +28,7 @@ const fields = (): FieldSpec[] => [
       ['scroll', t`滚动`],
       ['static', t`固定`],
     ],
-    tip: t`固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）`,
+    tip: t`固定：一排不滚，放不下的横着拖`,
   },
   {
     key: 'speed',

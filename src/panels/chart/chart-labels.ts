@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { ChartLabelId, Localization, StudyLabelId } from '@katanaview/chart'
 import { intlLocale } from '../../i18n/intl-locale'
-import { studyLabel } from './study-input-labels'
+import { studyLabel } from './indicators/study-input-labels'
 
 // 图表包不带翻译表（它单独发布、不引 Lingui）：界面文字由这里按当前界面语言给，每个 id 对应文案目录里的一条 `chart.<id>`。
 // 给不出来的返回 undefined，图表包回到它自带的英文默认。每条的 message 是中文源文；Lingui 对显式 id 的宏要求 message 是字面量，

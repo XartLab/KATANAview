@@ -444,12 +444,12 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
         let high = starts.length - 1
         while (low < high) {
           const mid = (low + high) >> 1
-          if (starts[mid] < position) low = mid + 1
+          if (at(starts, mid) < position) low = mid + 1
           else high = mid
         }
         return low
       }
-      const back = ([from, to]: [number, number]): [number, number] => [starts[from], starts[to]]
+      const back = ([from, to]: [number, number]): [number, number] => [at(starts, from), at(starts, to)]
       const sourceBytes = encoder.encode(source)
       const nameBytes = encoder.encode(newName)
       const sourcePointer = put(sourceBytes)
@@ -516,4 +516,11 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
       }
     },
   }
+}
+
+/** 下标一定在范围内的取值；越界是我们的 bug，别悄悄变成 undefined。 */
+function at(values: ArrayLike<number>, index: number): number {
+  const value = values[index]
+  if (value === undefined) throw new RangeError(`index ${index} out of range ${values.length}`)
+  return value
 }

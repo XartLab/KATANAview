@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useSelector } from '@tanstack/react-store'
 import { ArrowRightToLine } from 'lucide-react'
-import { ToolButton } from '../kit/PanelToolbar'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelContext } from '../kit/types'
 import { heatmapFollowing, heatmapViews } from './HeatmapBody'
 

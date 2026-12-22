@@ -17,6 +17,8 @@ export type AshareEndpoints = {
   eastmoneyDatacenter: string
   /** 新浪复权因子的根地址（{根}/sh600519/hfq.js）。 */
   sinaFactor: string
+  /** 东方财富基金资料（{根}/fhsp_510500.html，ETF 的分红与拆分折算）。 */
+  eastmoneyFund: string
   /** 同花顺涨停揭秘的涨停池。 */
   thsLimitUp: string
   /** 同花顺热榜。 */
@@ -35,4 +37,6 @@ export type AshareEndpoints = {
   cninfo: string
   /** 新浪板块成分（Market_Center.getHQNodeData）。 */
   sinaMembers: string
+  /** 东方财富 F10 的数据中心（财务报表，datacenter.eastmoney.com/securities）。 */
+  eastmoneyF10: string
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { mergeBar } from '../kit/bar-flow'
+import { mergeBar } from '../kit/paint/bar-flow'
 
 // 多股分时每格要的 1 分钟 K 线：先拉最近 limit 根，拉回来之前到的实时那一根先攒着（不漏）；之后实时的并进来。
 // 拉不到就过 RETRY_MS 再拉，不留着旧的当新的。做法同品种详情的 use-daily-bars.ts，只是周期换成 1 分钟。

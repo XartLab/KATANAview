@@ -6,11 +6,12 @@ import {
   applyDepth,
   emptyBook,
   isAshareStock,
+  keyLevelsAround,
   performanceOf,
   priceChange,
+  priceRanges,
   sealOf,
   topOfBook,
-  splitUnsourced,
   unsourcedBlocks,
   volumeVersusAverage,
 } from './symbol-details-model'
@@ -28,6 +29,28 @@ const bar = (time: number, close: number, volume = 100, open = close): Bar => ({
 /** 从 start 起每天一根，收盘价 close(i)。 */
 const series = (start: string, count: number, close: (index: number) => number): Bar[] =>
   Array.from({ length: count }, (_, index) => bar(day(start) + index * DAY, close(index)))
+
+describe('priceRanges', () => {
+  it('当日是最新一根的高低；52 周是最新一根往前 364 天之内的最高与最低，更早的不算', () => {
+    // 500 天，收盘价逐日加 1：最早的 100 → 599。364 天窗口的最低是倒数第 365 根。
+    const bars = series('2025-01-01', 500, (index) => 100 + index)
+    const ranges = priceRanges(bars)!
+    expect(ranges.day).toEqual({ low: 599, high: 599 })
+    expect(ranges.year).toEqual({ low: 599 - 364, high: 599 })
+  })
+
+  it('没有日 K 是 null；高低不是数、高低于低的那一根不算', () => {
+    expect(priceRanges([])).toBeNull()
+    const good = bar(day('2026-01-01'), 10)
+    const broken = { ...bar(day('2026-01-02'), 20), high: Number.NaN }
+    const upsideDown = { ...bar(day('2026-01-03'), 30), high: 1, low: 2 }
+    expect(priceRanges([good, broken, upsideDown])).toEqual({
+      day: { low: 10, high: 10 },
+      year: { low: 10, high: 10 },
+    })
+    expect(priceRanges([broken])).toBeNull()
+  })
+})
 
 describe('priceChange', () => {
   it('由最新价与涨跌幅倒推涨跌额', () => {
@@ -193,29 +216,68 @@ describe('A 股股票', () => {
   })
 })
 
-describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () => {
-  it('非 A 股：新闻、关键统计', () => {
-    expect(unsourcedBlocks({ stock: false, ashare: false, depthSupported: false })).toEqual(['news', 'stats'])
+describe('keyLevelsAround', () => {
+  // 手算：60 根收盘价 10、11、…、69（逐日加 1），每根开 = 收、高 = 收 + 0.5、低 = 收 − 0.5，量 100。最后一根收 69、高 69.5、低 68.5。
+  // 经典枢轴点 P = (69.5 + 68.5 + 69) / 3 = 69，R1 = 2 × 69 − 68.5 = 69.5，S1 = 2 × 69 − 69.5 = 68.5；60 日新高 69.5、新低 9.5。
+  const bars = series('2025-01-01', 60, (index) => 10 + index).map((b) => ({
+    ...b,
+    high: b.close + 0.5,
+    low: b.close - 0.5,
+  }))
+
+  it('现价两侧各取最近 3 条，带离现价的百分比与来源组', () => {
+    const around = keyLevelsAround(bars, 69, undefined, 2)!
+    expect(around.price).toBe(69)
+    expect(around.above).toHaveLength(3)
+    expect(around.below).toHaveLength(3)
+    expect(around.above.every((level) => level.value > 69)).toBe(true)
+    expect(around.below.every((level) => level.value < 69)).toBe(true)
+    // 离现价从近到远：上侧价升、下侧价降。
+    expect(around.above.map((l) => l.value)).toEqual(around.above.map((l) => l.value).sort((a, b) => a - b))
+    expect(around.below.map((l) => l.value)).toEqual(around.below.map((l) => l.value).sort((a, b) => b - a))
+    const r1 = [...around.above, ...around.below].find((level) => level.id === 'R1')
+    expect(r1).toMatchObject({ group: 'pivot', value: 69.5 })
+    expect(r1!.distance).toBeCloseTo((69.5 / 69 - 1) * 100, 9)
   })
-  it('A 股股票：关键统计有数据，缺新闻与财务；数据源没有盘口再加五档', () => {
-    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: true })).toEqual(['news', 'financials'])
-    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: false })).toEqual([
-      'news',
-      'financials',
-      'depth',
-    ])
+
+  it('A 股的涨停价、跌停价是一组，同价时它的名字留下', () => {
+    // 涨停价 69.5 与 R1、60 日新高同价：留涨停价；跌停价 68.9 离现价 0.1，排在下侧第一。
+    const around = keyLevelsAround(bars, 69, { up: 69.5, down: 68.9 }, 2)!
+    const at = around.above.find((level) => level.value === 69.5)!
+    expect(at.group).toBe('limit')
+    expect(at.id).toBe('limit-up')
+    expect(around.below.some((level) => level.id === 'limit-down' && level.value === 68.9)).toBe(true)
   })
-  it('A 股的 ETF、指数：缺新闻与关键统计', () => {
-    expect(unsourcedBlocks({ stock: false, ashare: true, depthSupported: true })).toEqual(['news', 'stats'])
+
+  it('现价缺时用最后一根的收盘；没有日 K 或没有价是 null', () => {
+    expect(keyLevelsAround(bars, undefined, undefined, 2)!.price).toBe(69)
+    expect(keyLevelsAround([], 10, undefined, 2)).toBeNull()
+    expect(keyLevelsAround([], undefined, undefined, 2)).toBeNull()
+    expect(keyLevelsAround(bars, Number.NaN, undefined, 2)!.price).toBe(69)
   })
 })
 
-describe('splitUnsourced：尚未支持与连接就能补（#2357）', () => {
-  it('只有五档连数据源能补，其余是尚未支持', () => {
-    expect(splitUnsourced(['news', 'financials', 'depth'])).toEqual({
-      unsupported: ['news', 'financials'],
-      connectable: ['depth'],
+describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () => {
+  it('不在新闻市场里的非 A 股（模拟行情、OKX）：新闻、关键统计都是尚未支持', () => {
+    expect(unsourcedBlocks({ stock: false, ashare: false, depthSupported: false, news: 'no-market' })).toEqual({
+      unsupported: ['news', 'stats'],
+      connectable: [],
     })
-    expect(splitUnsourced(['news', 'stats'])).toEqual({ unsupported: ['news', 'stats'], connectable: [] })
+  })
+  it('A 股股票：关键统计与财务有数据源；没起新闻服务时新闻是配了就有，数据源没有盘口再加五档', () => {
+    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: true, news: 'covered' })).toEqual({
+      unsupported: [],
+      connectable: [],
+    })
+    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: false, news: 'no-provider' })).toEqual({
+      unsupported: [],
+      connectable: ['news', 'depth'],
+    })
+  })
+  it('A 股的 ETF、指数：关键统计尚未支持', () => {
+    expect(unsourcedBlocks({ stock: false, ashare: true, depthSupported: true, news: 'covered' })).toEqual({
+      unsupported: ['stats'],
+      connectable: [],
+    })
   })
 })

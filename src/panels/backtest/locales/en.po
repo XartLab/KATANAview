@@ -7,6 +7,100 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: analysis.strategy.periods
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 个交易日"
+msgstr ""
+
+#. placeholder {0}: count('limit-down')
+#. placeholder {0}: count('t1')
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 次"
+msgstr "{0}×"
+
+#. placeholder {0}: analysis.sample.trades
+#. placeholder {1}: analysis.sample.heldDays
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 笔交易 · 持仓 {1} 天"
+msgstr ""
+
+#. placeholder {0}: fees.commissionRate * 100
+#. placeholder {1}: fees.commissionMin
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0}%，最低 {1} 元（买卖都收）"
+msgstr ""
+
+#. placeholder {0}: fees.transferRate * 100
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0}%（买卖都收）"
+msgstr ""
+
+#. placeholder {0}: fees.stampRate * 100
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0}%（只收卖出）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{limitUp} 次"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{width}（{date} 起）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/spec.tsx
+msgid "A 股约束"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "T+0"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "T+1 挡住的卖出"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "T+1：当天买的当天不能卖"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "不收（ETF 与可转债免收）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "不设"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "买入持有"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交收"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交易"
+msgstr "Trades"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易列表"
 msgstr "Trades list"
@@ -16,8 +110,27 @@ msgid "交易笔数"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "全部"
-msgstr "All"
+msgid "交易笔数（已平加未平）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "价格口径"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "佣金"
+msgstr "Commission"
+
+#. placeholder {0}: money(result.costs.commission)
+#. placeholder {1}: money(result.costs.stamp)
+#. placeholder {2}: money(result.costs.transfer)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "佣金 {0}，印花税 {1}，过户费 {2}"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "最大亏损"
@@ -32,8 +145,12 @@ msgid "最大盈利"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "净利润"
+msgid "净值曲线"
 msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "净利润"
+msgstr "Net income"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "净盈亏"
@@ -48,16 +165,76 @@ msgid "出场价"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "出场时间"
+msgstr "Exit time"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "分标的"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "分标的统计"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgctxt "tooltip"
 msgid "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "区间收益"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "区间收益（权益）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "印花税"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "口径"
+msgstr "Basis"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "名称"
+msgstr "Description"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "周线/月线没有日频指标"
+msgstr "No daily metrics for weekly/monthly bars"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "品种"
+msgstr "Instrument"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "哪个策略"
 msgstr ""
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤"
+msgstr "Drawdown"
+
 #: src/panels/backtest/spec.tsx
 msgid "回测"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回测设置"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上是不复权价：涨跌停价按前收盘价算"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上是复权价：涨跌停价按复权价算，会偏"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -65,8 +242,32 @@ msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交�
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "夏普"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "夏普、索提诺样本"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "多"
 msgstr "Long"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "够"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "太少，只供参考"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "已平交易"
@@ -81,12 +282,24 @@ msgid "平均每笔"
 msgstr "Average per trade"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "年化收益"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "序号"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "总亏损"
 msgstr "Total loss"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "总盈利"
 msgstr "Total win"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "成交约束"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "手续费"
@@ -101,6 +314,14 @@ msgid "指标"
 msgstr "Indicators"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "收益率"
+msgstr "Return"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "数量"
 msgstr "Qty"
 
@@ -109,8 +330,33 @@ msgid "方向"
 msgstr "Side"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/spec.tsx
+msgid "无风险利率"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "无风险利率 %/年"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "时间"
+msgstr "Time"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
 msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "有持仓的交易日数"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "有持仓的观测日数"
+msgstr "Observed days with a position"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "期末权益"
@@ -146,6 +392,20 @@ msgid "权益曲线与回撤"
 msgstr "Equity curve and drawdown"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "样本交易日数"
+msgstr ""
+
+#. placeholder {0}: sample.trades
+#. placeholder {1}: sample.heldDays
+#: src/panels/backtest/BacktestBody.tsx
+msgid "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "概要"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "概览"
 msgstr "Overview"
 
@@ -158,7 +418,49 @@ msgid "正在回测…"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "没有成交约束的记录"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "没有策略"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300"
+msgstr "CSI 300"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：只有本机服务跑的脚本策略、且品种是 A 股时才有。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：这次回测没有带基准。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。"
+msgstr "CSI 300 comparison: this backtest uses weekly or monthly bars, which have no matching daily benchmark, so the CSI 300 comparison is not provided. Other readings are unaffected."
+
+#. placeholder {0}: benchmark.symbol
+#. placeholder {1}: benchmark.message ?? benchmark.error
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "涨停开盘买不到（撤单）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "涨跌幅"
+msgstr "Change"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "申报单位"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -170,11 +472,19 @@ msgid "空"
 msgstr "Short"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "策略"
+msgstr "Strategy"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "策略在本机服务里跑：连上本机服务后自动出报告。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略没跑成"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "索提诺"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -186,9 +496,55 @@ msgid "胜率"
 msgstr "Win rate"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "费用合计"
+msgstr ""
+
+#. placeholder {0}: constraints.lot.min
+#. placeholder {1}: constraints.lot.step
+#: src/panels/backtest/BacktestBody.tsx
+msgid "起买 {0} 股，之后按 {1} 股递增"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "超额收益（对沪深 300）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "跌停开盘卖不出（顺延）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "过户费"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
+msgstr "This backtest uses weekly or monthly bars, so there are no daily returns. Daily annualised return, Sharpe and Sortino are not provided; period return and the curve are still available."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这次的值"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "进场"
 msgstr "Entry"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "进场价"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "进场时间"
+msgstr "Entry time"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "项"
 msgstr ""

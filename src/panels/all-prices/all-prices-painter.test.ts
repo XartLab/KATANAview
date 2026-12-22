@@ -3,7 +3,7 @@ import type { Datafeed, PriceVolume, Trade, VolumeAtPriceRequest } from '@katana
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { setDisplayZone } from '../../time/current'
 import { AUTO_SIZE } from '@katana-ui/react/quant/format'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { ALL_PRICES_COLUMN_IDS } from './all-prices-draw'
 import {
   ALL_PRICES_EXPORT,

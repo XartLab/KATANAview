@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../connections/connection'
-import { watchlistSymbols } from '../panels/kit/watchlists'
+import { openSourceIds } from '../connections/connect/connection'
+import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
-import { currentDirectory, loadDirectory } from '../connections/data-sources'
-import { liveSourceFor } from '../connections/sources'
+import { currentDirectory, loadDirectory } from '../connections/sources/data-sources'
+import { liveSourceFor } from '../connections/sources/sources'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import type { Drawing } from '@katanaview/chart'
@@ -22,19 +22,22 @@ import {
 import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
-import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
+import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings/settings-model'
+import { alertMirror } from '../connections/service/alerts-mirror'
+import { monitorClient } from '../connections/service/monitor'
+import { createFakeAlertService } from '../connections/service/test-alert-service'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
-import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates'
+import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { withServiceConnections } from './test-connections'
+import { withServiceConnections } from './monitors/test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import type { CatalogItem } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
-vi.mock('../connections/service-sources', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../connections/service-sources')>()
-  const { simWire } = await import('../connections/test-service')
+vi.mock('../connections/sources/service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/sources/service-sources')>()
+  const { simWire } = await import('../connections/service/test-service')
   const wire = simWire()
   const sources = actual.createServiceSources({ link: wire.link })
   sources.set([wire.info])
@@ -818,6 +821,27 @@ describe('控制台状态', () => {
     expect(got).toHaveLength(2)
   })
 
+  it('quickTrade：快捷买卖只递给这一张图、不进存档；不是图表的面板不收；Agent 不能发（只能给建议）', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const peer = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(chart, { type: 'group', group: 'A' })
+    controller.panelAction(peer, { type: 'group', group: 'A' })
+    const got: unknown[] = []
+    const peerGot: unknown[] = []
+    controller.link.subscribe(chart, (message) => got.push(message))
+    controller.link.subscribe(peer, (message) => peerGot.push(message))
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'quickTrade', side: 'buy' })).toEqual({ ok: true })
+    expect(got).toEqual([{ type: 'quickTrade', side: 'buy' }])
+    expect(peerGot).toEqual([])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
+    expect(controller.panelAction(chart, { type: 'quickTrade', side: 'sell' }, { agent: 'claude' }).ok).toBe(false)
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'quickTrade', side: 'buy' }).ok).toBe(false)
+    expect(got).toHaveLength(1)
+  })
+
   it('最近品种：面板换品种成功就记进个人偏好，最新的在前、不重复、最多 5 个；失败的与清空不记', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -1005,7 +1029,7 @@ describe('控制台状态', () => {
     })
     const before = controller.store.state.prefs.connections.find((c) => c.id === 'cabc')
     expect(before?.on).toBe(false)
-    controller.setOneTap(true)
+    controller.setConfirmAbove('100')
     expect(controller.store.state.prefs.connections.find((c) => c.id === 'cabc')?.on).toBe(false)
   })
 
@@ -1245,33 +1269,44 @@ describe('控制台状态', () => {
     expect(createConsoleController(old).store.state.prefs.targets).toEqual([])
   })
 
-  it('价格提醒跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
+  it('价格提醒的修改发给本机服务，不存进个人偏好；Agent 走同一个入口；连不上回那句话', async () => {
+    const fake = createFakeAlertService()
+    vi.spyOn(monitorClient, 'act').mockImplementation(fake.act)
+    vi.spyOn(monitorClient, 'alerts').mockImplementation(fake.read)
     const { storage, controller } = setup()
     const api = connectTestAgent(controller)
-    const created = api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
-    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^a-/) })
-    const id = created.ok ? created.id! : ''
-    controller.recordAlerts([{ id, at: 1, last: 101 }], [])
-    const reloaded = createConsoleController(storage).store.state.prefs.alerts
-    expect(reloaded.alerts[0]).toMatchObject({ id, status: 'triggered', triggeredAt: 1 })
-    expect(reloaded.log).toEqual([expect.objectContaining({ alert: id, last: 101 })])
-    expect(api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '提醒不存在' })
+    const created = await api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^x-/) })
+    expect(fake.book.alerts).toHaveLength(1)
+    // 写完镜像立刻跟上（界面不等下一次轮询）。
+    expect(alertMirror.get().book.alerts.map((item) => item.id)).toEqual([created.ok ? created.id : ''])
+    // 个人偏好里没有告警簿。
+    expect(storage.getItem(PREFS_STORAGE_KEY) ?? '').not.toContain('"alerts"')
+    expect(await api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '提醒不存在' })
     expect(api.history().map((entry) => entry.action.type)).toEqual(['create', 'resume'])
+    fake.down = true
+    expect(await controller.alertAction({ type: 'delete', id: 'x-1' })).toEqual({
+      ok: false,
+      message: '告警由本机服务判断，现在连不上',
+    })
+    expect(fake.book.alerts).toHaveLength(1)
+    // 旧存档里的 alerts 字段读档时忽略（不迁移、不保留兼容）。
+    const old = memory()
+    old.setItem(PREFS_STORAGE_KEY, JSON.stringify({ alerts: { alerts: [{ id: 'old' }], log: [] } }))
+    expect(createConsoleController(old).store.state.prefs).not.toHaveProperty('alerts')
   })
 
-  it('两个标签页都改提醒（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
-    const { storage, controller: a } = setup()
-    const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
-    const b = createConsoleController(storage)
-    // B 新建一条；A 还没收到存储事件就记进来一次触发。
-    b.alertAction({ type: 'create', symbol: 'SIM2USDT-PERP.SIM', condition: 'below', price: 50 })
-    a.recordAlerts([{ id: first.ok ? first.id! : '', at: 1, last: 101 }], [])
-    const saved = createConsoleController(storage).store.state.prefs.alerts
-    expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([
-      ['SIM1USDT-PERP.SIM', 'triggered'],
-      ['SIM2USDT-PERP.SIM', 'active'],
-    ])
-    expect(saved.log).toHaveLength(1)
+  it('服务没有这个品种的行情源：建告警时回服务的话，不建', async () => {
+    const fake = createFakeAlertService()
+    fake.unserved.add('NOPE.SIM')
+    vi.spyOn(monitorClient, 'act').mockImplementation(fake.act)
+    vi.spyOn(monitorClient, 'alerts').mockImplementation(fake.read)
+    const { controller } = setup()
+    expect(await controller.alertAction({ type: 'create', symbol: 'NOPE.SIM', condition: 'above', price: 1 })).toEqual({
+      ok: false,
+      message: '本机服务没有这个品种的行情源，没法判断',
+    })
+    expect(fake.book.alerts).toEqual([])
   })
 
   it('别的标签页改了个人偏好：收到后换成存储里的那份', () => {
@@ -1322,17 +1357,17 @@ describe('控制台状态', () => {
     })
   })
 
-  it('一键交易开关：默认关、存进个人偏好（跨标签页现读）、存档里不是 true 的一律当关', () => {
+  it('确认门槛：默认空（不确认）、存进个人偏好（跨标签页现读）、存档里不是字符串的当空', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
-    expect(controller.store.state.prefs.oneTap).toBe(false)
-    controller.setOneTap(true)
-    expect(controller.store.state.prefs.oneTap).toBe(true)
-    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(true)
-    controller.setOneTap(false)
-    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: 'yes' }))
-    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
+    expect(controller.store.state.prefs.confirmAbove).toBe('')
+    controller.setConfirmAbove(' 1000 ')
+    expect(controller.store.state.prefs.confirmAbove).toBe('1000')
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('1000')
+    controller.setConfirmAbove('')
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('')
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ confirmAbove: 5 }))
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('')
   })
 
   it('当前交易账户（#1702）：下单面板与盘口共用，存进个人偏好（跨标签页现读）、存档里不是字符串的当没选', () => {
@@ -1360,7 +1395,7 @@ describe('控制台状态', () => {
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ displayZone: 'Mars/Olympus' }))
     expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
     // 旧存档里没有这一项：直接用默认，不写迁移
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: true }))
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ confirmAbove: '5' }))
     expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
   })
 

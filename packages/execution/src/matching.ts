@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { D, ZERO, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
 // 没有逐笔的区间按 K 线估算，规则在文件后半（#394，决策记录 0032）。
@@ -34,6 +35,8 @@ export type Print = {
   /** 这笔成交前的买一、卖一价；数据源没给就是 null。 */
   bid: Dec | null
   ask: Dec | null
+  /** 这笔成交时的标记价；数据源没给就是 null（看标记价触发的单按最新价）。 */
+  mark?: Dec | null
 }
 
 /** 场所里一张在场的委托。filled、triggered 由撮合直接改。 */
@@ -46,6 +49,8 @@ export type EngineOrder = {
   limit: Dec | null
   stop: Dec | null
   triggered: boolean
+  /** 触发价看哪种价：mark 看逐笔上的标记价（没有按最新价）；不给是最新价。止损看它判触发，止盈限价看它判「到价才挂出」。 */
+  triggerOn?: 'mark'
   /** 严格晚于它的逐笔才参与。 */
   activeFrom: number
   /** 提交次序：同一笔逐笔上先来的先吃。 */
@@ -99,14 +104,19 @@ export function matchPrint(
 
     let market = order.type === 'market'
     let limit = order.type === 'limit' ? order.limit : null
+    const seen = order.triggerOn === 'mark' && print.mark ? print.mark : print.price
     if (order.type === 'stop' || order.type === 'stop_limit') {
       if (!order.triggered) {
-        const hit = buy ? print.price.gte(order.stop!) : print.price.lte(order.stop!)
+        const hit = buy ? seen.gte(order.stop!) : seen.lte(order.stop!)
         if (!hit) continue
         order.triggered = true
       }
       if (order.type === 'stop') market = true
       else limit = order.limit
+    } else if (order.type === 'limit' && order.triggerOn === 'mark' && print.mark && !order.triggered) {
+      // 止盈限价按标记价触发：标记价到了限价才开始参与撮合，之后同普通限价
+      if (!(buy ? seen.lte(limit!) : seen.gte(limit!))) continue
+      order.triggered = true
     }
 
     // 量分完了，触发仍要判（价格到过触发价就是触发了），只是这一笔没有量可吃。
@@ -215,6 +225,7 @@ export function matchBar(
   rules: MatchRules,
   room: (order: EngineOrder) => Dec = remaining,
   rivals: (order: EngineOrder) => readonly EngineOrder[] = () => [],
+  onFill?: (order: EngineOrder, qty: Dec) => void,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const legs = barPath(bar)
@@ -238,7 +249,7 @@ export function matchBar(
     .sort((a, b) => Number(isStop(b) && !b.triggered) - Number(isStop(a) && !a.triggered) || a.seq - b.seq)
 
   legs.forEach((leg, k) => {
-    const from = k === 0 ? leg.price : legs[k - 1].price
+    const from = k === 0 ? leg.price : at(legs, k - 1).price
     const to = leg.price
     // B8：额度在这个路径点开始时取一次。
     const caps = new Map(queue.map((order) => [order.id, room(order)]))
@@ -263,7 +274,7 @@ export function matchBar(
       }
 
       // 量分完了，触发仍要判，只是这个点没有量可吃。
-      if (available[k].lte(0)) continue
+      if (at(available, k).lte(0)) continue
 
       let price: Dec
       let liquidity: 'maker' | 'taker'
@@ -280,11 +291,12 @@ export function matchBar(
 
       let qty = left
       if (cap.lt(qty)) qty = cap
-      if (available[k].lt(qty)) qty = available[k]
+      if (at(available, k).lt(qty)) qty = at(available, k)
       qty = floorToStep(qty, rules.qtyStep)
       if (qty.lte(ZERO)) continue
       order.filled = order.filled.plus(qty)
-      available[k] = available[k].minus(qty)
+      available[k] = at(available, k).minus(qty)
+      onFill?.(order, qty)
       fills.push({
         orderId: order.id,
         printId: `bar:${bar.time}:${leg.leg}`,

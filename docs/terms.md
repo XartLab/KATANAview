@@ -235,7 +235,7 @@
 | 筛选器 / 基本面 / 经济日历 | 筛选器、经济日历 =；基本面待核对 | Screener / Fundamentals / Economic Calendar | TV 筛选器、经济日历（代码 reference） |  |  |
 | 风险看板 / 因子研究 / 运行中心 / 会话 / 收件箱 / 决策队列 / 分析组件 | 保持（KATANA / OpenAlice 自有，无参照） | Risk Board / Factor Research / Run Center / Session / Inbox / Decision Queue / Analysis panel | — | 自有名词，不做参照；「分析组件」「工具」已在 glossary.md |  |
 
-## 7. 画图工具（`src/panels/chart/drawings.ts`）
+## 7. 画图工具（`src/panels/chart/drawings/drawings.ts`）
 
 TV中文名按 TV绘 读到的标题原样抄，「绘图工具」「绘制工具」后缀省掉。
 

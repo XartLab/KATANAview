@@ -76,16 +76,16 @@ msgid "主动买"
 msgstr "Aggressive buy"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "主动买：这段时间在这一档打在卖价上的成交量（ATAS 叫 Ask），不是卖一的挂单量。{unit}"
-msgstr "Aggressive buy: volume traded at the ask in this level during the period (ATAS calls it Ask), not the resting ask size. {unit}"
+msgid "主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。{unit}"
+msgstr "Aggressive buy: volume traded at the ask in this level during the period, not the resting ask size. {unit}"
 
 #: src/panels/all-prices/spec.tsx
 msgid "主动卖"
 msgstr "Aggressive sell"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "主动卖：这段时间在这一档打在买价上的成交量（ATAS 叫 Bid），不是买一的挂单量。{unit}"
-msgstr "Aggressive sell: volume traded at the bid in this level during the period (ATAS calls it Bid), not the resting bid size. {unit}"
+msgid "主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。{unit}"
+msgstr "Aggressive sell: volume traded at the bid in this level during the period, not the resting bid size. {unit}"
 
 #: src/panels/all-prices/all-prices-model.ts
 #: src/panels/all-prices/spec.tsx

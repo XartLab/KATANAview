@@ -62,8 +62,8 @@ describe('画图 Worker 与成交流 Worker 的依赖图里没有翻译调用', 
   it('扫到了真的模块（不是空扫）：两个入口，且图里有数据源与服务链路', () => {
     expect(ENTRIES.every((entry) => graph.has(entry))).toBe(true)
     expect(graph.size).toBeGreaterThan(40)
-    expect([...graph].some((file) => slash(file).endsWith('connections/service-sources.ts'))).toBe(true)
-    expect([...graph].some((file) => slash(file).endsWith('connections/service-link.ts'))).toBe(true)
+    expect([...graph].some((file) => slash(file).endsWith('connections/sources/service-sources.ts'))).toBe(true)
+    expect([...graph].some((file) => slash(file).endsWith('connections/service/service-link.ts'))).toBe(true)
   })
 
   it('图里没有模块调用 t、i18n._ 或 textOf', () => {

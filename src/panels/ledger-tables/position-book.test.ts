@@ -21,6 +21,7 @@ import {
   sortValue,
   startsExpanded,
   visibleRows,
+  withPnlShare,
   type BookRow,
   type BookView,
 } from './position-book'
@@ -381,7 +382,11 @@ describe('可卖量', () => {
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
     const input = base({
       positions: [position('a1', STOCK, '3000', '228.1'), position('a2', STOCK, '1800', '236.9')],
-      sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
+      sellable: ({ accountId, qty }) => ({
+        available: accountId === 'a2' ? '1000' : qty,
+        t1Locked: accountId === 'a2' ? '800' : '0',
+        reserved: '0',
+      }),
     })
     const [head, first, second] = flat(input, 'symbol')
     expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual([
@@ -791,5 +796,20 @@ describe('回放账户只用回放时刻的价估值（#336）', () => {
     const [head, ...children] = flat(input(own), 'symbol')
     const lastText = (item: BookRow) => positionColumns.find((column) => column.id === 'last')!.text(item)
     expect([head, ...children].map(lastText)).toEqual(['', '150.00', '110.00'])
+  })
+})
+
+describe('浮盈横条', () => {
+  const row = (id: string, level: 0 | 1, amount: string | null, currency = 'USDT'): BookRow =>
+    ({ id, level, holdings: 1, openPnl: amount === null ? null : [{ amount, currency }] }) as BookRow
+  it('同层同币种按绝对值最大的归一，亏的是负数；没有浮盈、多币种的不画', () => {
+    const rows = withPnlShare([
+      row('g', 0, '40'),
+      row('a', 1, '-20'),
+      row('b', 1, '10'),
+      row('c', 1, '5', 'USD'),
+      row('d', 1, null),
+    ])
+    expect(rows.map((item) => item.pnlShare)).toEqual([1, -1, 0.5, 1, undefined])
   })
 })

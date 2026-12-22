@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartLabels, StudyLabelId } from '../model/types'
-import { SOURCES, type Plot, type Source, type StudyDef, type StudyInput, type StudyOutput } from './types'
+import {
+  SOURCES,
+  type MarkText,
+  type Plot,
+  type Source,
+  type StudyDef,
+  type StudyInput,
+  type StudyNote,
+  type StudyOutput,
+} from './types'
 
 // 指标里给人看的文字（输入标签、下拉选项、线的名字、图例短名）在指标定义里只有英文默认。宿主经 `localization.labels` 按 id 给当前语言的文字
 // （图表包不带翻译表，同 #1468 的做法）；id 用指标 id 加稳定的键，所以改默认的英文不会让宿主的翻译对不上。
@@ -23,6 +32,16 @@ export function studyPlotTitle(labels: ChartLabels | null | undefined, study: st
   return text ?? plot.title
 }
 
+/** 读数旁的说明（StudyNote）：宿主给了 `study.<指标>.text.<key>` 就用当前语言（values 填占位符），没给用英文默认。 */
+export function studyNoteText(
+  labels: ChartLabels | null | undefined,
+  study: string,
+  note: StudyNote | null | undefined,
+): string | null {
+  if (!note) return null
+  return labels?.(studyLabelId.text(study, note.key), note.values) ?? note.text
+}
+
 /** 指标的输入表，标签与下拉选项的文字换成宿主给的当前语言；没给的留英文默认。 */
 export function studyInputList(labels: ChartLabels | null | undefined, def: StudyDef): StudyInput[] {
   if (!labels) return def.inputs
@@ -40,15 +59,39 @@ export function studyInputList(labels: ChartLabels | null | undefined, def: Stud
 export const sourceOptions = (labels: ChartLabels | null | undefined): readonly (readonly [Source, string])[] =>
   SOURCES.map(([value, text]) => [value, labels?.(`study.source.${value}`) ?? text] as const)
 
-/** 指标图上写的字（最大价位线上的时段等）：带 textId 的边，宿主给了 labels 就换成当前语言的字，没给留英文 text。在视图里每帧做一次。 */
+/** 一句 MarkText 换成当前语言：给了 id 且宿主有这条翻译就用它（values 填占位符），否则留英文默认。 */
+const localText = (labels: ChartLabels, text: MarkText): string =>
+  (text.id ? labels(text.id, text.values) : undefined) ?? text.text
+
+/** 指标图上写的字：带 textId 的边（最大价位线上的时段等）、带 localized 的形状标注，宿主给了 labels 就换成当前语言，没给留英文。在视图里每帧做一次。 */
 export function localizeOutput(labels: ChartLabels | null | undefined, output: StudyOutput): StudyOutput {
   const edges = output.marks?.edges
-  if (!labels || !edges?.some((edge) => edge.textId)) return output
+  const shapes = output.marks?.shapes
+  const edgesNeed = edges?.some((edge) => edge.textId) ?? false
+  const shapesNeed = shapes?.some((shape) => shape.localized) ?? false
+  if (!labels || (!edgesNeed && !shapesNeed)) return output
   return {
     ...output,
     marks: {
       ...output.marks,
-      edges: edges.map((edge) => (edge.textId ? { ...edge, text: labels(edge.textId) ?? edge.text } : edge)),
+      ...(edges && edgesNeed
+        ? { edges: edges.map((edge) => (edge.textId ? { ...edge, text: labels(edge.textId) ?? edge.text } : edge)) }
+        : {}),
+      ...(shapes && shapesNeed
+        ? {
+            shapes: shapes.map(({ localized, ...shape }) =>
+              localized
+                ? {
+                    ...shape,
+                    ...(localized.text ? { text: localText(labels, localized.text) } : {}),
+                    ...(localized.tooltip
+                      ? { tooltip: localized.tooltip.map((line) => localText(labels, line)).join('\n') }
+                      : {}),
+                  }
+                : shape,
+            ),
+          }
+        : {}),
     },
   }
 }

@@ -21,11 +21,13 @@ msgstr "(Untitled)"
 msgid "{0} 句没显示"
 msgstr "{0} sentences not shown"
 
-#. placeholder {0}: item.text
-#. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(sep)
+#: src/panels/inbox/InboxBody.tsx
+msgid "{count} 处像买卖指令的措辞"
+msgstr "{count, plural, one {# phrase reads} other {# phrases read}} like trade instructions"
+
 #: src/panels/inbox/BriefBlock.tsx
-msgid "{0}：{1}"
-msgstr "{0}: {1}"
+msgid "<0/>：{why}"
+msgstr "<0/>: {why}"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "A 股异动"
@@ -41,7 +43,7 @@ msgstr "Download brief .md"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "价格告警"
-msgstr ""
+msgstr "Price alerts"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "全部"
@@ -103,7 +105,7 @@ msgstr ""
 
 #: src/panels/inbox/inbox-view.ts
 msgid "无人值守任务"
-msgstr ""
+msgstr "Unattended tasks"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "更多"
@@ -111,7 +113,7 @@ msgstr "More"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "未读"
-msgstr ""
+msgstr "Unread"
 
 #. placeholder {0}: inbox.page.unreadCount
 #: src/panels/inbox/InboxBody.tsx
@@ -155,6 +157,10 @@ msgstr ""
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"
 msgstr "No new messages yet"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "这份报告里有 {count} 处像买卖指令的措辞"
+msgstr "{count, plural, one {# phrase} other {# phrases}} in this report read like trade instructions"
 
 #. placeholder {0}: state.problems.map((problem) => renderProblem(problem, i18n)).join(sep)
 #: src/panels/inbox/BriefBlock.tsx

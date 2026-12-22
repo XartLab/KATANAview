@@ -13,6 +13,7 @@ import { defineConfig } from '@playwright/test'
 // - candles-lod：密集 K 线（每根约 0.5 px）按像素列合并，读画布像素断言每列的上下沿与颜色，在 1 倍和 1.75 倍跑；
 // - bars-pattern：K 线形态涂色，按画布像素断言实体中心的颜色，在 1 倍和 1.75 倍跑。
 // - series-markers：序列标记（setSeriesMarkers）的位置、悬停说明牌与命中，按画布像素断言，在 1 倍和 1.75 倍跑；
+// - timescale-marks：时间轴标记（setTimescaleMarks）画在时间轴上方 18px 带里，按画布像素断言位置、环与空心、悬停说明牌与命中，在 1 倍和 1.75 倍跑；
 // - vsa-wsd：VSA WSD 柱副图按画布像素断言柱高与各色，也只在 1.75 倍跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
 // 端口默认 5320，几个工作副本同时跑时各设一个 CHART_E2E_PORT；不复用已有的服务器（理由同面板的配置）。
@@ -27,8 +28,11 @@ export default defineConfig({
   // blob 里的附件只在失败时才有（trace、视频、截图都没开）；成功的一片两套加起来约 0.4 MB（#383 实测），自托管 runner 出境很慢，上传要小。
   reporter: process.env.CI ? [['list'], ['github'], ['blob']] : [['list']],
   // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
-  // 也就跟着机器变。取 8：#383 调研里 8 个 worker 的机器跑得不比 16 个 worker 的慢（不同机器的旁证，没做同机对照）。本地不设，按核数。
-  workers: process.env.CI ? 8 : undefined,
+  // 也就跟着机器变。原来取 8（#383：8 个 worker 的机器跑得不比 16 个 worker 的慢），前提是一个分片独占一台机器。
+  // 现在四个分片的 runner 在同一台机器上，一次运行就是 4 × 8 = 32 个浏览器 worker，两三个 PR 同时跑就成倍：
+  // 2026-11-27 main 在只改文档的提交 c6038a4 上红，分片里成批 30 秒超时、每轮红的用例不同（#2366、#2375）。
+  // 改成 4（一次运行 16 个）。依据：待定，起始值，取保守一边（慢但不超时）；同机对照的测量在 #2366。E2E_WORKERS 可覆盖，给那张票量的时候用。本地不设，按核数。
+  workers: process.env.CI ? Number(process.env.E2E_WORKERS) || 4 : undefined,
   use: { baseURL: `http://127.0.0.1:${port}`, viewport: { width: 800, height: 480 } },
   webServer: {
     command: 'vp dev --config e2e/vite.config.ts',
@@ -45,6 +49,7 @@ export default defineConfig({
       ...(dpr === 1 || dpr === 1.75 ? [/bars-volume-filter\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/candles-lod\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/series-markers\.spec\.ts/] : []),
+      ...(dpr === 1 || dpr === 1.75 ? [/timescale-marks\.spec\.ts/] : []),
       ...(dpr === 1.75
         ? [
             /interaction\.spec\.ts/,
@@ -58,6 +63,8 @@ export default defineConfig({
             /heatmap\.spec\.ts/,
             /drawings\.spec\.ts/,
             /vsa-wsd\.spec\.ts/,
+            /amplitude\.spec\.ts/,
+            /volume-ratio-clock\.spec\.ts/,
           ]
         : []),
     ],

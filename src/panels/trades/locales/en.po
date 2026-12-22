@@ -7,9 +7,17 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "{name}（{count, plural, other {# 笔}}）"
+msgstr "{name} ({count, plural, one {# fill} other {# fills}})"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 笔成交。}}"
 msgstr "{TABLE_LIMIT, plural, one {Showing only the latest # fill.} other {Showing only the latest # fills.}}"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "下载 CSV"
+msgstr "Download CSV"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "交易表"
@@ -19,13 +27,72 @@ msgstr "Trades table"
 msgid "先联动"
 msgstr "Link first"
 
+#: src/panels/trades/ExportCsvDialog.tsx
+msgctxt "tooltip"
+msgid "列与交易表一致；要导回台账，用「台账 › 整库导出」。"
+msgstr "Columns match the trades table. To re-import into the ledger, use Ledger › Export all."
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "北京时间；留空不限"
+msgstr "Beijing time; empty means no limit"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "区间"
+msgstr "Range"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "在图上打开"
 msgstr "Open on chart"
 
-#: src/panels/trades/TradesBody.tsx
-msgid "导入 CSV…"
-msgstr "Import CSV…"
+#: src/panels/trades/spec.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
+#: src/panels/trades/spec.tsx
+msgctxt "tooltip"
+msgid "导出 CSV：按账户导出台账里的全部成交"
+msgstr "Export CSV: every execution in the ledger for one account"
+
+#: src/panels/trades/spec.tsx
+msgid "导出 CSV…"
+msgstr "Export CSV…"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "导出成交 CSV"
+msgstr "Export executions CSV"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "将导出 <0>{count}</0> 行，区间 <1>{shownFrom} – {shownTo}</1>"
+msgstr "Will export <0>{count}</0> rows, range <1>{shownFrom} – {shownTo}</1>"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "成交台账"
+msgstr "executions"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "截止"
+msgstr "To"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "手续费币种"
+msgstr "Fee currency"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgctxt "tooltip"
+msgid "按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。"
+msgstr "Export every execution in the ledger for one account (not just the rows shown in the table). Opens directly in Excel."
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "时间（北京时间）"
+msgstr "Time (Beijing)"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "每个账户导出一个文件"
+msgstr "One file per account"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "没有委托"
@@ -35,21 +102,37 @@ msgstr "No order"
 msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "Not linked: give the trades table and a chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
 
-#: src/panels/trades/TradesBody.tsx
-msgid "补录成交…"
-msgstr "Add trade…"
-
-#: src/panels/trades/TradesBody.tsx
-msgid "补录或导入的成交会出现在这里，最新的在最上面。"
-msgstr "Added or imported fills appear here, newest on top."
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "清空区间"
+msgstr "Clear range"
 
 #: src/panels/trades/spec.tsx
 msgid "表格"
 msgstr "Table"
 
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "账户"
+msgstr "Account"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "起始"
+msgstr "From"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "起始晚于截止：这段区间里没有成交"
+msgstr "Start is after end: no executions in this range"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "还没有成交"
 msgstr "No fills yet"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "还没有账户"
+msgstr "No accounts yet"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgid "这个账户在这段区间里没有成交"
+msgstr "This account has no executions in this range"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "追踪这笔单…"

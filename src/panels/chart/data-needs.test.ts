@@ -2,7 +2,7 @@
 import type { Datafeed } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { dataHave, missingNeeds } from './data-needs'
-import { indicatorDef, needOf, PRESETS } from './indicators'
+import { indicatorDef, needOf, PRESETS } from './indicators/indicators'
 
 const feed = (parts: Partial<Datafeed>): Datafeed => parts as Datafeed
 

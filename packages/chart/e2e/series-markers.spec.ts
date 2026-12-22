@@ -149,14 +149,13 @@ test('悬停：落在标记上命中 mark:series:id、光标变手指，出说�
 test('单击标记：点击事件的 hovered 是它的 id；换一份标记旧的消失、命中也没了', async ({ page }) => {
   const { first, second } = await pick(page)
   await page.evaluate(
-    async ([a, b]) => {
+    async ([a]) => {
       const chart = window.harness.chart!
       const events: (string | null)[] = []
       chart.subscribeClick((event) => events.push(event.hovered))
       Object.assign(window, { clicks: events })
       chart.setSeriesMarkers([{ id: 'a', time: a, position: 'belowBar', shape: 'square', color: '#00e676' }])
       await window.harness.frames(3)
-      void b
     },
     [first.time, second.time],
   )

@@ -114,8 +114,8 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
             baseUrl: options.account?.baseUrl,
             network: options.network,
           }),
-        makeStream: (credentials) =>
-          createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl, network: options.network }),
+        makeStream: (credentials, env) =>
+          createOkxPrivateStream({ credentials, env, wsUrl: options.account?.wsUrl, network: options.network }),
       })
     : null
   // 下单要同步查换算（张数 ↔ 基础币）：目录读到了就缓存在这里，没读到时每次下单触发重读

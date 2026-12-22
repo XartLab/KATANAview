@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Component, Dimension, DimensionState, LinkState, MonitorEvent } from '../../connections/monitor'
+import type { Component, Dimension, DimensionState, LinkState, MonitorEvent } from '../../connections/service/monitor'
 import type { LedState } from '../../ui/Led'
 
 // 监控页（#1991 M1）的纯函数：灯、读数的写法。没有数据就是没有（null），不写 0、不补。

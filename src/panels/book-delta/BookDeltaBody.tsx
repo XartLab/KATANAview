@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useState } from 'react'
 import { textOf } from '../../i18n/text'
-import { priceDecimals, resolveGrouping } from '../kit/grouping'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { PRICE_WIDTH, readBookDeltaPalette } from './book-delta-draw'
 import { historyDepth, PERIODS, type DeltaPeriod } from './book-delta-model'
 import { BOOK_DELTA_CENTER, BOOK_DELTA_PAINTER, type BookDeltaStatus, type BookDeltaView } from './book-delta-painter'
-import { canvasFont } from '../kit/canvas-font'
+import { canvasFont } from '../kit/paint/canvas-font'
 
 // 订单簿 Delta 主体（主线程这一半）：列头是 DOM；行与直方图交给画图 Worker 画，盘口与历史也在 Worker 里收（book-delta-painter.ts）。
 // 这里算画法参数（时段、单位、档位、颜色、字体）、显示状态，把滚轮、指针与「回到中间」转过去。
@@ -38,7 +40,7 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'depth', 'depthHistory')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿历史`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿历史`} actions={<ChangeSymbolButton ctx={ctx} />}>
         <p>{t`订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
@@ -50,7 +52,7 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
     />

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { groupTool } from '../kit/common-tools'
-import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
+import { groupTool } from '../kit/toolbar/common-tools'
+import { SymbolNoteDialog } from '../kit/symbol/SymbolNoteDialog'
 import type { PanelSpec } from '../kit/types'
 import { SymbolDetailsBody } from './SymbolDetailsBody'
 

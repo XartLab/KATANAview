@@ -3,7 +3,7 @@ import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import type { EngineState, EngineStore } from '../../connections/engine'
+import type { EngineState, EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
@@ -55,6 +55,8 @@ const SNAPSHOT: EngineSnapshot = {
       tsLast: NOW - 1000,
     }),
   ],
+  fillsTotal: null,
+  fillsTruncated: false,
   fills: [
     {
       tradeId: 'T-1',
@@ -83,6 +85,7 @@ const SNAPSHOT: EngineSnapshot = {
     },
   ],
   instances: [],
+  instruments: [],
   interventions: null,
 }
 
@@ -117,6 +120,8 @@ const fixed = (state: EngineState): EngineStore => ({
   setParams: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+  catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  create: async () => ({ ok: false as const, message: 'no create' }),
 })
 
 const render = (state: EngineState) =>

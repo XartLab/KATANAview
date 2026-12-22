@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
-import { AA, blend, contrast, parseColor, type Rgb } from '../kit/legible-ink'
+import { AA, blend, contrast, parseColor, type Rgb } from '../kit/paint/legible-ink'
 import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, type DomPalette } from './dom-draw'
 import type { DomRow } from './dom-model'
 

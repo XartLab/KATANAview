@@ -6,7 +6,7 @@ import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
-import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
+import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -14,14 +14,17 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext } from '../kit/host'
-import { ListTable } from '../kit/ListTable'
+import { ListTable } from '../kit/table/ListTable'
+import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { AttachStrategyForm } from './AttachStrategyForm'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
 import {
+  allOrders,
   catalogRows,
   engineIdle,
   type EngineIdle,
@@ -35,6 +38,8 @@ import {
   recentFills,
   recentInterventions,
   roleName,
+  onTick,
+  scopedTo,
   sideName,
   stateName,
   workingOrders,
@@ -66,7 +71,7 @@ function useNow(): number {
   return now
 }
 
-export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
+export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
@@ -77,6 +82,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
+  const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
@@ -135,6 +141,11 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
             {execName(snapshot.engine.exec)}
           </span>
         )}
+        {running && !snapshot?.engine.halted && (
+          <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
+            {t`挂策略`}
+          </Button>
+        )}
         {running && (
           <Button
             variant="danger"
@@ -150,8 +161,18 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         )}
       </header>
       <StopLine state={state.stop} />
+      {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
+      {hosted && idle && <ConnectSuggestion provider="engine" ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted && <MonitorView engineIdle={idleKind} />}
+      {hosted && (
+        <MonitorView
+          engineIdle={idleKind}
+          onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
+          onNewAlert={() =>
+            ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
+          }
+        />
+      )}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
@@ -173,6 +194,17 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
+      )}
+      {snapshot && (
+        <AttachStrategyForm
+          open={attaching}
+          onOpenChange={setAttaching}
+          store={store}
+          // 单测里只渲染面板本身时 ctx 是空的
+          symbol={ctx.instance?.symbol ?? null}
+          taken={snapshot.instances.map((item) => item.id)}
+          live={snapshot.engine.exec === 'okx-live' || snapshot.engine.exec === 'gateway'}
+        />
       )}
       <ConsoleDialog
         open={confirming}
@@ -277,10 +309,16 @@ function SnapshotView({
   now: number
 }) {
   const { t } = useLingui()
-  const plans = planRows(snapshot)
-  const orders = workingOrders(snapshot)
-  const fills = recentFills(snapshot)
-  const last = lastOrderAt(snapshot)
+  const [picked, setPicked] = useState<string | null>(null)
+  const selected = picked !== null && snapshot.instances.some((item) => item.id === picked) ? picked : null
+  const scoped = scopedTo(snapshot, selected)
+  const plans = planRows(scoped)
+  // 选中一个实例时看它的全部订单（含成交了、撤了的），没选时只看挂着的
+  const orders = selected === null ? workingOrders(scoped) : allOrders(scoped)
+  const fills = recentFills(scoped)
+  const last = lastOrderAt(scoped)
+  const of = selected === null ? '' : ` · ${selected}`
+  const tickOf = (id: string) => snapshot.instruments.find((item) => item.instrumentId === id)?.priceIncrement ?? null
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
@@ -292,13 +330,16 @@ function SnapshotView({
         guards={guards}
         rejects={rejects}
         now={now}
+        selected={selected}
+        onSelect={setPicked}
       />
 
       <CatalogView snapshot={snapshot} />
 
       <section aria-label={t`计划`}>
         <h4 className="kc-run-title">
-          {t`计划`} <span>{t`最近下单 ${lastText}`}</span>
+          {t`计划`}
+          {of} <span>{t`最近下单 ${lastText}`}</span>
         </h4>
         {plans.length === 0 ? (
           <p className="kc-run-empty">{t`引擎里没有计划`}</p>
@@ -341,13 +382,16 @@ function SnapshotView({
       <InterventionsView snapshot={snapshot} />
 
       <section aria-label={t`仓位`}>
-        <h4 className="kc-run-title">{t`仓位`}</h4>
-        {snapshot.positions.length === 0 ? (
+        <h4 className="kc-run-title">
+          {t`仓位`}
+          {of}
+        </h4>
+        {scoped.positions.length === 0 ? (
           <p className="kc-run-empty">{t`没有仓位`}</p>
         ) : (
           <ListTable
             label={t`仓位`}
-            rows={snapshot.positions}
+            rows={scoped.positions}
             rowId={(position) => `${position.instrumentId}|${position.strategyId}`}
             columns={[
               { id: 'instrument', label: t`品种`, width: 160, text: (position) => position.instrumentId },
@@ -379,19 +423,22 @@ function SnapshotView({
         )}
       </section>
 
-      <section aria-label={t`挂单`}>
-        <h4 className="kc-run-title">{t`挂单`}</h4>
+      <section aria-label={selected === null ? t`挂单` : t`订单`}>
+        <h4 className="kc-run-title">
+          {selected === null ? t`挂单` : t`订单`}
+          {of}
+        </h4>
         {orders.length === 0 ? (
-          <p className="kc-run-empty">{t`没有挂单`}</p>
+          <p className="kc-run-empty">{selected === null ? t`没有挂单` : t`没有订单`}</p>
         ) : (
           <ListTable
-            label={t`挂单`}
+            label={selected === null ? t`挂单` : t`订单`}
             rows={orders}
             rowId={(order) => order.clientOrderId}
             columns={[
-              { id: 'role', label: t`用途`, width: 90, text: (order) => (order.role ? roleName(order.role) : DASH) },
-              { id: 'side', label: t`方向`, width: 70, text: (order) => sideName(order.orderSide) },
-              { id: 'type', label: t`类型`, width: 90, text: (order) => order.orderType },
+              { id: 'role', label: t`用途`, width: 64, text: (order) => (order.role ? roleName(order.role) : DASH) },
+              { id: 'side', label: t`方向`, width: 50, text: (order) => sideName(order.orderSide) },
+              { id: 'type', label: t`类型`, width: 100, text: (order) => order.orderType },
               { id: 'quantity', label: t`数量`, width: 90, align: 'end', text: (order) => order.quantity },
               { id: 'price', label: t`价格`, width: 100, align: 'end', text: (order) => order.price ?? DASH },
               {
@@ -401,6 +448,14 @@ function SnapshotView({
                 align: 'end',
                 text: (order) => order.triggerPrice ?? DASH,
               },
+              { id: 'filled', label: t`成交量`, width: 90, align: 'end', text: (order) => order.filledQty },
+              {
+                id: 'avg',
+                label: t`均价`,
+                width: 100,
+                align: 'end',
+                text: (order) => (order.avgPx === null ? DASH : onTick(order.avgPx, tickOf(order.instrumentId))),
+              },
               { id: 'status', label: t`状态`, width: 110, text: (order) => order.orderStatus },
             ]}
           />
@@ -408,7 +463,10 @@ function SnapshotView({
       </section>
 
       <section aria-label={t`成交`}>
-        <h4 className="kc-run-title">{t`成交`}</h4>
+        <h4 className="kc-run-title">
+          {t`成交`}
+          {of}
+        </h4>
         {fills.length === 0 ? (
           <p className="kc-run-empty">{t`还没有成交`}</p>
         ) : (
@@ -526,7 +584,7 @@ function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
         {t`策略库`} <span>{t`${rows.length} 个策略`}</span>
       </h4>
       {rows.length === 0 ? (
-        <p className="kc-run-empty">{t`引擎没有发来策略库（要 k-atana #197 以后的引擎）`}</p>
+        <p className="kc-run-empty">{t`引擎没有发来策略库`}</p>
       ) : (
         <ul className="kc-run-catalog">
           {rows.map(({ entry, running }) => (

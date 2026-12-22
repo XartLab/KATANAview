@@ -11,12 +11,18 @@ export type TaskTrigger =
   /** tradingDays: 'cn' 是只在 A 股交易日（沪深休市日历，按 timezone 的日期，没写时区按上海）跑；休市日那一次直接跳过，不补。 */
   | { kind: 'cron'; cron: string; timezone?: string; tradingDays?: 'cn' }
   | { kind: 'manual' }
-  /** 收盘后：周一到周五 15:05（上海），休市日（沪深休市日历，2027 年起没有日历只排除周末）不跑。 */
+  /** 收盘后：周一到周五 15:05（上海），休市日（沪深休市日历，表到 2027 年，2027 年是按国务院放假安排预排、待交易所公告核对；表外的年份只排除周末）不跑。 */
   | { kind: 'afterClose' }
   /** 仓库回补跑完（成功或有跳过都算跑完）。 */
   | { kind: 'backfillDone' }
 
 export type TaskCaps = { maxSteps: number; maxTokens: number; maxDurationSec: number }
+
+/**
+ * 完成后推送（#2774，TSP R06）：off 不推；auto 是报告归档后推到 channels（通知渠道的 id，监控里「通知渠道」配的那些）。
+ * 关掉时选过的渠道留着，再打开不用重选。比 TSP 的全局一个开关细：每个任务自己选推不推、推到哪。
+ */
+export type TaskPush = { mode: 'off' | 'auto'; channels: string[] }
 
 export type Task = {
   id: string
@@ -32,6 +38,7 @@ export type Task = {
   /** 开服务时发现错过了一次定时：补跑一次，还是跳过。 */
   missed: 'catchUp' | 'skip'
   caps: TaskCaps
+  push: TaskPush
   enabled: boolean
   createdAt: number
 }
@@ -40,6 +47,9 @@ export const MAX_TASKS = 50
 export const MAX_NAME = 80
 export const MAX_PROMPT = 20_000
 export const MAX_TOOLS = 64
+/** 一个任务最多推几个渠道：通知渠道本身最多 10 个（alerts/store.ts 的 MAX_DESTINATIONS），这里不另定数。 */
+export const MAX_PUSH_CHANNELS = 10
+const CHANNEL_ID = /^[A-Za-z0-9_-]{1,64}$/
 const MAX_TEXT = 4096
 const MAX_STEPS = 500
 const MAX_TOKENS = 20_000_000
@@ -81,6 +91,16 @@ const str = (value: unknown, max: number): string | null =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max ? value : null
 const cap = (value: unknown, max: number): number | null =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max ? value : null
+
+/** 推送设置：必填（同上限，不替用户猜）；自动推至少选一个渠道，渠道不重复。 */
+export function parsePush(value: unknown): TaskPush | null {
+  if (!isRecord(value) || (value.mode !== 'off' && value.mode !== 'auto') || !Array.isArray(value.channels)) return null
+  const channels = value.channels
+  if (channels.length > MAX_PUSH_CHANNELS || new Set(channels).size !== channels.length) return null
+  if (!channels.every((id): id is string => typeof id === 'string' && CHANNEL_ID.test(id))) return null
+  if (value.mode === 'auto' && channels.length === 0) return null
+  return { mode: value.mode, channels: [...channels] }
+}
 
 export type ParsedTask = Omit<Task, 'id' | 'createdAt'>
 
@@ -132,6 +152,8 @@ export function parseTask(body: unknown): { ok: true; task: ParsedTask } | { ok:
   if (maxTokens === null) return { ok: false, field: 'caps.maxTokens' }
   const maxDurationSec = cap(capsRaw.maxDurationSec, MAX_DURATION_SEC)
   if (maxDurationSec === null) return { ok: false, field: 'caps.maxDurationSec' }
+  const push = parsePush(body.push)
+  if (!push) return { ok: false, field: 'push' }
   return {
     ok: true,
     task: {
@@ -143,6 +165,7 @@ export function parseTask(body: unknown): { ok: true; task: ParsedTask } | { ok:
       trigger,
       missed: body.missed,
       caps: { maxSteps, maxTokens, maxDurationSec },
+      push,
       enabled: body.enabled !== false,
     },
   }

@@ -15,7 +15,7 @@ import { useEffect } from 'react'
 import { App } from './shell/App'
 import { Gate } from './shell/Gate'
 import { trackLastSeen } from './shell/last-seen'
-import { WorkspaceInUse } from './shell/WorkspaceInUse'
+import { WorkspaceInUse } from './shell/workspace/WorkspaceInUse'
 import { PanelHostContext } from './panels/kit/host'
 import type { ConsoleController } from './workspace/store'
 

@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Plus, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
-import { useServiceSources } from '../../connections/data-sources'
-import { knownDataset } from '../../connections/sources'
+import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
+import { useServiceSources } from '../../connections/sources/data-sources'
+import { knownDataset } from '../../connections/sources/sources'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
-import { DataTable, type DataColumn } from '../kit/DataTable'
+import { DataTable, type DataColumn } from '../kit/table/DataTable'
 import { tableCsv } from '@katana-ui/react/blocks'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
@@ -29,8 +30,9 @@ import {
   SCREENER_FIELDS,
   sortRows,
 } from './screener-model'
+import { refreshInterval } from './screener-menus'
 import { useTickers } from './use-tickers'
-import { watchlistName } from '../kit/watchlist-name'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 
 // 筛选器（#705）：标准数据集 crypto.tickers 的全市场行情，按筛选条过滤、按表头排，结果能导出 CSV、送进自选。
 // 上面一条是筛选条（照 TradingView 的 Filter panel：条件是一枚枚标签，点开改，× 删，「重置」清空）；右边是结果数、数据时刻与导出、送进自选。
@@ -47,8 +49,6 @@ const columns: DataColumn<DatasetRow>[] = SCREENER_FIELDS.map((field) => ({
   tone: (row) => cellText(field.id, row[field.id]).tone,
 }))
 
-const REFRESH_MS: Record<string, number> = { '10': 10_000, '60': 60_000 }
-
 export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   useDisplayZone()
@@ -57,7 +57,8 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const service = useServiceSources()
-  const refreshMs = REFRESH_MS[String(ctx.settings.refresh)] ?? null
+  const auto = usePanelRefresh('screener')
+  const refreshMs = refreshInterval(ctx.settings.refresh, auto)
   const tickers = useTickers(connections, choices, refreshMs, service)
   const conditions = useMemo(() => parseConditions(ctx.settings.conditions), [ctx.settings.conditions])
   const sort = typeof ctx.settings.sort === 'string' ? ctx.settings.sort : ''

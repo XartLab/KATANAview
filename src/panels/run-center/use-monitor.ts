@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { monitorClient, type MonitorView } from '../../connections/monitor'
-
-/** 多久读一次现状：起步值（待定，没有实测，#1996），本机往返很快；服务端 5 秒刷新一次状态、引擎每帧都推，读得比它们勤一点。 */
-export const MONITOR_POLL_MS = 1000
+import { MONITOR_POLL_MS, monitorClient, type MonitorView } from '../../connections/service/monitor'
 
 export type UseMonitor = {
   /** null：还没读到（或读不到）。断线后留着最后一次读到的，由 failed 标出来。 */

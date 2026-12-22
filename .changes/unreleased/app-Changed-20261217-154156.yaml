@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**News clusters on the chart show their count in a larger, brighter bubble.** The number of news items in a cluster can be read at a glance at the default zoom.'
+time: 2026-12-17T15:41:56.488712841+08:00

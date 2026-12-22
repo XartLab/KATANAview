@@ -60,15 +60,18 @@ test('J09 回放与训练', async ({ page, lane }) => {
       .click()
     await expect(ticket()).toContainText('已提交：买 0.01')
     // 回放往前走一点，市价单成交，回放交易面板头上出现持仓。
-    await replayBar(page)
-      .getByRole('button', { name: /^播放/ })
-      .click()
+    await replayBar(page).getByRole('button', { name: /^播放/ }).click()
     await setTime(page, lane, FIXED_TIME + 30_000)
     await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
     // 概览的笔数那格：头部写着仓位多 0.01，这一格写明数的是已平仓（0 笔），并另写一行未平仓，两处不再对不上（#1680）
     const trades = replayDesk().locator('[data-card="trades"]')
     await expect(trades).toContainText('已平仓 多 0 / 空 0')
     await expect(trades).toContainText('未平仓：多 0.01')
+    // 净值对基准（#2710）：日收盘取到了（回放还没走过收盘，没有定版点），持仓按回放最新价估了一个未定版的点；回合表还没有平仓
+    const nav = replayDesk().getByRole('region', { name: '净值对基准' })
+    await expect(nav).toContainText('还没有收盘定版的交易日')
+    await expect(nav).toContainText('未定版：当日还没收盘')
+    await expect(replayDesk().getByRole('region', { name: '回合' })).toContainText('还没有平仓')
   })
 
   await test.step('3. 同时开着的实时图不受影响，账户里没有这笔', async () => {
@@ -110,8 +113,7 @@ test('J09 回放与训练', async ({ page, lane }) => {
   })
 })
 
-test('J09 下单面板空态的「开始回放」：切到图表、进回放选起点，不用自己去找回放钮', async ({ page, lane }) => {
-  void lane
+test('J09 下单面板空态的「开始回放」：切到图表、进回放选起点，不用自己去找回放钮', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   // 下单面板加在自选那一格（首屏不带），没有能下单的账户时空态给「连接交易账户」，「开始回放」是旁边的次要入口。
   // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。

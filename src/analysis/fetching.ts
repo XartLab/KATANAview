@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
+import type { FreshSource } from '../connections/sources/freshness'
 import type { Problem } from '../i18n/problem'
 
 // 「现在在取什么」的登记表（#1234）：query 开始取数时报一声（数据集名、来源连接名），取完就撤；
@@ -25,15 +27,28 @@ export type FetchSummary = {
   readonly error: Problem | null
   /** 各数据集最后一次取到的表描述的是哪一刻（键是数据集编号，几个查询取同一个数据集的取最晚）：看板的文头按它写交易日。 */
   readonly asOf: Readonly<Record<string, number>>
+  /** 各查询的新鲜度读数（#2720）：格头的徽标、原数视图都按它算新鲜度（connections/freshness.ts），不另记一份。 */
+  readonly queries: readonly FetchFreshness[]
 }
+
+/**
+ * 一个查询的新鲜度读数（connections/freshness.ts 的 FreshSource）：名字、来源连接、刷新周期（只取一次的是 null）、最近成功、
+ * 最近出错（时刻与原因）、第一次开始取的时刻；A 股的数据集（cn.*）按 A 股时段判盘中。另带数据集编号（没给查询的是 null）。
+ */
+export type FetchFreshness = FreshSource & { readonly dataset: string | null }
 
 /**
  * 一个查询：key 是它的身份（query 每次求值一个，定时重取沿用同一个），dataset 是数据集编号。
  * 同一个数据集可以有几个查询（参数不同，如两只品种的分时），各记各的结果，互不覆盖（#1804 审查）。
  */
-export type FetchQuery = { readonly key: object; readonly dataset: string }
+export type FetchQuery = {
+  readonly key: object
+  readonly dataset: string
+  /** 定时重取的周期（毫秒），只取一次的不给或 null：新鲜度按它分实时、延迟、停更。 */
+  readonly periodMs?: number | null
+}
 
-const IDLE: FetchSummary = { fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {} }
+const IDLE: FetchSummary = { fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {}, queries: [] }
 
 export type FetchRegistry = {
   /**
@@ -55,6 +70,8 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
   let shown: readonly Fetching[] = []
   /** 每个查询最后一次的结果（键是查询的身份，没有查询的用名字）与它取的数据集。 */
   const outcomes = new Map<object | string, { dataset: string | null; outcome: FetchOutcome }>()
+  /** 每个查询的新鲜度读数（键同上）：第一次开始取时建，之后每次取完更新最近成功或最近出错。 */
+  const fresh = new Map<object | string, FetchFreshness>()
   let summary = IDLE
   const listeners = new Set<() => void>()
   const summarize = (): FetchSummary => {
@@ -67,7 +84,15 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
       if (dataset !== null && outcome.asOf !== undefined) asOf[dataset] = Math.max(asOf[dataset] ?? 0, outcome.asOf)
     }
     const since = entries.length > 0 ? Math.min(...entries.map((item) => item.at)) : null
-    return { fetching: entries.length > 0, since, settled: outcomes.size, rows, error, asOf }
+    return {
+      fetching: entries.length > 0,
+      since,
+      settled: outcomes.size,
+      rows,
+      error,
+      asOf,
+      queries: [...fresh.values()],
+    }
   }
   const change = () => {
     shown = entries.map((item) => item.entry)
@@ -77,6 +102,19 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
   return {
     begin(entry, query) {
       const item = { entry: { name: entry.name, source: entry.source }, at: now() }
+      const id = query?.key ?? entry.name
+      if (!fresh.has(id))
+        fresh.set(id, {
+          name: entry.name,
+          dataset: query?.dataset ?? null,
+          source: entry.source,
+          periodMs: query?.periodMs ?? null,
+          lastSuccessAt: null,
+          lastErrorAt: null,
+          lastError: null,
+          since: item.at,
+          session: query && datasetTimeZone(query.dataset) !== null ? 'cn' : 'always',
+        })
       entries = [...entries, item]
       change()
       let finished = false
@@ -84,12 +122,26 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
         if (finished) return
         finished = true
         entries = entries.filter((other) => other !== item)
-        if (outcome) outcomes.set(query?.key ?? entry.name, { dataset: query?.dataset ?? null, outcome })
+        if (outcome) {
+          outcomes.set(id, { dataset: query?.dataset ?? null, outcome })
+          const before = fresh.get(id)
+          // 销毁之后才回来的不记（forget 已经撤掉了它）。
+          if (before) {
+            const at = now()
+            fresh.set(
+              id,
+              outcome.error
+                ? { ...before, lastErrorAt: at, lastError: outcome.error }
+                : { ...before, lastSuccessAt: at },
+            )
+          }
+        }
         change()
       }
     },
     forget(key) {
-      if (outcomes.delete(key)) change()
+      const known = fresh.delete(key)
+      if (outcomes.delete(key) || known) change()
     },
     list: () => shown,
     summary: () => summary,

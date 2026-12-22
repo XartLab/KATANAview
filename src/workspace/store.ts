@@ -2,22 +2,22 @@
 import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
-import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
-import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connection'
-import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
-import { mainInstruments } from '../connections/main-instruments'
-import { sourceHealth } from '../connections/source-health'
+import { isDataSourceId, unknownSymbol } from '../connections/sources/data-sources'
+import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connect/connection'
+import { applyConnectionAction, type ConnectionAction } from '../connections/connect/connection-actions'
+import { mainInstruments } from '../connections/sources/main-instruments'
+import { sourceHealth } from '../connections/sources/source-health'
 import {
   connectedSources,
   datasetProvider,
   decodeDatasetChoices,
   liveSourceFor,
   sourceById,
-} from '../connections/sources'
-import type { DataSource } from '../connections/source-types'
+} from '../connections/sources/sources'
+import type { DataSource } from '../connections/sources/source-types'
 import { now as clockNow } from '../connections/clock'
 import { createBriefBook, type BriefPort } from '../analysis/brief/book'
-import { markTab, NO_TAB_MARKS, pruneMarks, type TabMarks } from './tab-attention'
+import { markTab, NO_TAB_MARKS, pruneMarks, type TabMarks } from './follow/tab-attention'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -34,20 +34,21 @@ import {
   type Levels,
   type AgentScope,
   type Resource,
-} from '../connections/agent-permissions'
-import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
-import { normalizeAliceUrl } from '../connections/alice'
+} from '../connections/agent/agent-permissions'
+import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agent/agents'
+import { normalizeAliceUrl } from '../connections/agent/alice'
 import { applyWhiteboard } from '../panels/kit/whiteboard-model'
-import { alertActionResult } from '../panels/kit/alert-result'
-import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
+import { alertActionResult } from '../panels/kit/alerts/alert-result'
+import { alertsOffline, runAlertAction } from '../connections/service/alerts-mirror'
+import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
+import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
   decodeIndicatorTemplates,
   saveIndicatorTemplate,
   templateLayers,
-} from '../panels/kit/indicator-templates'
+} from '../panels/kit/settings/indicator-templates'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
@@ -60,12 +61,12 @@ import {
   updateColumn,
   updateLayer,
 } from '../panels/kit/config'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
-import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
+import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
+import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
-import { serviceLink } from '../connections/service-sources'
+import { serviceLink } from '../connections/sources/service-sources'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import {
   createLedger,
@@ -83,23 +84,23 @@ import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
-import { collectPending, createProposals, type PendingItem } from './proposals'
-import { placeWithRoom } from './room-for-panel'
-import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
-import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
+import { placeWithRoom } from './pane/room-for-panel'
+import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
+import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
 import {
   allowsSound,
   decodeSoundEvents,
   sameSoundEvents,
   type EventChoice,
   type SoundEventId,
-} from '../panels/kit/sound-events'
+} from '../panels/kit/alerts/sound-events'
 import {
   applyDrawingToolAction,
   decodeDrawingTools,
   EMPTY_DRAWING_TOOLS,
   type DrawingToolAction,
-} from '../panels/kit/drawing-tools'
+} from '../panels/kit/drawing/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_AGENT_REPLY_LANGUAGE, decodeAgentReplyLanguage, type AgentReplyLanguage } from '../i18n/agent-language'
 import { ALL_TRANSLATED, decodeTranslateFlags, MESSAGE_CLASSES, type MessageClass } from '../i18n/message-class'
@@ -107,24 +108,23 @@ import { DEFAULT_LANGUAGE, INSPECT_LOCALE, decodeLanguage, type Language, type L
 import { decodeTranslationOverrides, setOverride, setOverrides } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
-import { decodeCloseMute, type CloseMute } from './close-confirm'
+import { decodeCloseMute, type CloseMute } from './close/close-confirm'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
-import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
-import { describeRule } from '../panels/kit/alerts'
+import type { AlertAction } from '@katanaview/alerts'
 import {
   applySymbolFavoriteAction,
   decodeSymbolFavorites,
   type SymbolFavoriteAction,
-} from '../panels/kit/symbol-favorites'
-import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
-import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
+} from '../panels/kit/symbol/symbol-favorites'
+import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/symbol/recent-symbols'
+import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/order/targets'
 import {
   applyWatchlistAction,
   awaitingAddedPrice,
   decodeWatchlists,
   stampAddedPrices,
   type WatchlistAction,
-} from '../panels/kit/watchlists'
+} from '../panels/kit/symbol/watchlists'
 import type {
   ActionResult,
   AgentOrigin,
@@ -135,7 +135,7 @@ import type {
   TemplateLibrary,
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
-import { placeNewPanel } from './catalog-drop'
+import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
   recentWorkspaces,
@@ -195,8 +195,8 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
-import { presetCount, type LayoutPresetId, type PaneDirection } from './split-tree'
-import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
+import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
+import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
   applyMyTemplateAction,
@@ -205,11 +205,27 @@ import {
   myTemplateWorkspace,
   withFirstScreen,
   WORKSPACE_TEMPLATES,
-} from './templates'
+} from './templates/templates'
+import {
+  decodeTemplateFavorites,
+  decodeTemplateRecents,
+  forgetTemplate,
+  recordTemplateUse,
+  toggleTemplateFavorite,
+} from './templates/template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
-import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
-import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './layout-history'
+import {
+  differs,
+  EMPTY_HISTORY,
+  entryFor,
+  record,
+  restoredSettings,
+  step,
+  type History,
+  type UndoEntry,
+} from './templates/undo'
+import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
@@ -274,13 +290,13 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
-    alerts: decodeAlerts(null),
     alertPrefs: decodeAlertPrefs(null),
     targets: [],
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
-    oneTap: false,
+    confirmAbove: '',
+    nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
     workspaceTourSeen: false,
@@ -299,9 +315,13 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     symbolNotes: {},
     screens: [],
     workspaceTemplates: [],
+    templateFavorites: [],
+    templateRecents: {},
   }
   try {
-    const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
+    const parsed: unknown = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
+    // 读盘的值什么都可能是：每个字段按 unknown 取，再过各自的 decode。
+    const value = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Partial<Record<keyof Prefs, unknown>>
     const list = (input: unknown) =>
       Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
     return {
@@ -317,13 +337,13 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
-      alerts: decodeAlerts(value.alerts),
       alertPrefs: decodeAlertPrefs(value.alertPrefs),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
-      oneTap: value.oneTap === true,
+      confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
+      nativeBracketAttach: value.nativeBracketAttach !== false,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
@@ -342,6 +362,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
       workspaceTemplates: decodeMyTemplates(value.workspaceTemplates),
+      templateFavorites: decodeTemplateFavorites(value.templateFavorites),
+      templateRecents: decodeTemplateRecents(value.templateRecents),
     }
   } catch {
     return empty
@@ -370,8 +392,8 @@ const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { mess
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
 /**
- * 新加品种等实时行情补加入价最多等多久（fetchAddedPrices）：A 股行情盘中 5 秒一轮（ashare/quotes.ts 的 liveMs），
- * 一分钟是 12 轮，够一轮失败后重试几次；收盘后订阅当下就推一次，那时没推的代码之后也不会再推，等满就退。
+ * 新加品种等实时行情补加入价最多等多久（fetchAddedPrices）：A 股行情盘中默认 5 秒一轮（设置里可改，ashare/quotes.ts 每轮读一次），
+ * 一分钟按默认是 12 轮，够一轮失败后重试几次；收盘后订阅当下就推一次，那时没推的代码之后也不会再推，等满就退。
  */
 const ADDED_PRICE_WAIT_MS = 60_000
 
@@ -842,15 +864,21 @@ export function createConsoleController(
   }
 
   const proposals = createProposals()
-  const decidePending = async (id: string, decision: 'accept' | 'reject'): Promise<ActionResult> => {
+  const pendingList = (): PendingItem[] =>
+    collectPending(
+      proposals.store.state.items,
+      execution.store.state.pending,
+      ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
+    )
+  const decidePending = async (id: string, decision: 'accept' | 'reject', reason?: string): Promise<ActionResult> => {
     const cut = id.indexOf(':')
     const kind = id.slice(0, cut)
     const rawId = id.slice(cut + 1)
     const accept = decision === 'accept'
-    if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
+    if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId, reason)
     if (kind === 'order') {
       // 订单在服务里：接受时锁、账户、场所、风控全部重新判，结果是服务的回答
-      const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId)
+      const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId, reason)
       return result.ok ? ok(accept ? (result.message ?? t`已下单`) : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
@@ -1128,13 +1156,15 @@ export function createConsoleController(
     // 页签上的灯只认工作台自己的事件源（#2291）：Agent 要提醒人，走它自己的对话与收件箱。
     by && action.type === 'attention'
       ? fail(t`Agent 不能给页签点灯`)
-      : action.type === 'whiteboard'
-        ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-            whiteboardAction(widgetId, action, by),
-          )
-        : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-            recordedPanelAction(widgetId, action),
-          )
+      : by && action.type === 'quickTrade'
+        ? fail(t`Agent 不能下单：只能给出建议，由人确认后下`)
+        : action.type === 'whiteboard'
+          ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+              whiteboardAction(widgetId, action, by),
+            )
+          : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+              recordedPanelAction(widgetId, action),
+            )
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -1360,6 +1390,12 @@ export function createConsoleController(
         link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
         return ok()
       }
+      case 'quickTrade': {
+        if (widget.kind !== 'chart') return fail(t`只有图表有快捷买卖`)
+        // 是一次交易，不是面板的状态：不进存档、不进撤销，只递给这一个面板（它按确认门槛下单）。
+        link.deliver([widgetId], { type: 'quickTrade', side: action.side })
+        return ok()
+      }
       case 'attention': {
         // 看不见的页签才记（tab-attention.ts）；是视图状态，不进存档。
         const next = markTab(store.state.attention, store.state.workspace, widgetId, action.topic, action.on)
@@ -1405,12 +1441,18 @@ export function createConsoleController(
    * 每次发都现查工作区，开关或联动组刚改过就按新的来。
    */
   const link = createLinkBus(
-    (from, flag) => {
+    (from, flag, across) => {
       const state = store.state.workspace
       const found = findWidget(state, from)
-      return found && (flag === null || found.workspace.sync[flag])
-        ? groupPeers(state, from).map((peer) => peer.id)
-        : []
+      if (!found || (flag !== null && !found.workspace.sync[flag])) return []
+      if (!across) return groupPeers(state, from).map((peer) => peer.id)
+      const group = found.widget.group
+      return group === null
+        ? []
+        : found.workspace.layout.panes
+            .flatMap((pane) => pane.widgets)
+            .filter((item) => item.id !== from && item.group === group)
+            .map((item) => item.id)
     },
     // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
     (from, message) => {
@@ -1658,7 +1700,23 @@ export function createConsoleController(
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: createFromTemplate,
+    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
+      const made = createFromTemplate(id, templateId)
+      // 模板库的「最近用过」（#2723）：只记人从菜单或模板库选的；新标签的默认首屏也走 createFromTemplate，不算。
+      if (made) {
+        const prefs = freshPrefs()
+        commitPrefs({
+          ...prefs,
+          templateRecents: recordTemplateUse(prefs.templateRecents ?? {}, templateId, Date.now()),
+        })
+      }
+      return made
+    },
+    /** 模板库里收藏 / 取消收藏一份模板（#2723），存进个人偏好（跟我的模板同一份）。 */
+    toggleTemplateFavorite: (templateId: string) => {
+      const prefs = freshPrefs()
+      commitPrefs({ ...prefs, templateFavorites: toggleTemplateFavorite(prefs.templateFavorites ?? [], templateId) })
+    },
     /** 把工作区存成我的模板（#2279，工作区标签右键「存为模板…」）：存进个人偏好，「从模板新建」的「我的模板」里列出来。 */
     saveWorkspaceTemplate: (workspaceId: string, name: string): ActionResult => {
       const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
@@ -1677,7 +1735,18 @@ export function createConsoleController(
     removeWorkspaceTemplate: (templateId: string) => {
       const prefs = freshPrefs()
       const result = applyMyTemplateAction(prefs.workspaceTemplates ?? [], { type: 'remove', id: templateId }, () => '')
-      if (result.ok) commitPrefs({ ...prefs, workspaceTemplates: result.list })
+      if (!result.ok) return
+      // 删掉的模板也从模板库的收藏与最近用过里去掉（#2723）。
+      const memory = forgetTemplate(
+        { favorites: prefs.templateFavorites ?? [], recents: prefs.templateRecents ?? {} },
+        templateId,
+      )
+      commitPrefs({
+        ...prefs,
+        workspaceTemplates: result.list,
+        templateFavorites: memory.favorites,
+        templateRecents: memory.recents,
+      })
     },
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
@@ -1835,37 +1904,28 @@ export function createConsoleController(
      * （window.katana.risk.status），不能设、改、删限额。存储与越限状态的写入口在 Gateway 里。
      */
     riskAction: (action: RiskActionInput): Promise<RiskResult> => execution.risk.action(action),
-    /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
-    alertAction: (action: AlertAction): ActionResult => {
-      const prefs = freshPrefs()
-      const { book, result } = applyAlertAction(
-        prefs.alerts,
-        action,
-        Date.now(),
-        () => `a-${crypto.randomUUID().slice(0, 8)}`,
-      )
-      if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
-      return alertActionResult(result)
-    },
-    /** 判定那一侧记进来的结果：触发了的、到期了的（只给告警判定用，不是用户的修改）。 */
-    recordAlerts: (fired: readonly { id: string; at: number; last: number }[], expired: readonly string[]) => {
-      const prefs = freshPrefs()
-      const book = recordAlerts(prefs.alerts, fired, expired, () => `t-${crypto.randomUUID().slice(0, 8)}`)
-      if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
-      // 照 TradingView 的告警日志：触发记品种、条件和成交价，到期记品种。只记真的生效过的（recordAlerts 对不在生效的不改）。
-      for (const hit of fired) {
-        const alert = prefs.alerts.alerts.find((item) => item.id === hit.id && item.status === 'active')
-        if (alert) log.info('alerts', `提醒触发：${alert.symbol} ${describeRule(alert, String)}（成交价 ${hit.last}）`)
-      }
-      for (const id of expired) {
-        const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
-        if (alert) log.warn('alerts', `提醒过期：${alert.symbol} ${describeRule(alert, String)}`)
+    /**
+     * UI 与 Agent 共用：价格告警的任何修改都只走这里。告警簿与判定都在本机服务里（决策记录 0041），这里只把修改发过去；
+     * 连不上本机服务就回失败，不在页面里存一份。
+     */
+    alertAction: async (action: AlertAction): Promise<ActionResult> => {
+      const outcome = await runAlertAction(action)
+      if (outcome.ok) return alertActionResult(outcome.result)
+      return {
+        ok: false,
+        message: outcome.reason === 'offline' ? alertsOffline() : t`本机服务没有接受这次修改`,
       }
     },
-    /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
-    setOneTap: (on: boolean) => {
+    /** 确认门槛（全局一个，图、盘口、仓位簿、下单面板共用）：从存储现读再改。 */
+    setConfirmAbove: (value: string) => {
       const prefs = freshPrefs()
-      if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+      const next = value.trim().slice(0, 24)
+      if (prefs.confirmAbove !== next) commitPrefs({ ...prefs, confirmAbove: next })
+    },
+    /** 「原生随单止盈止损」（全局唯一）：从存储现读再改。 */
+    setNativeBracketAttach: (on: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.nativeBracketAttach !== on) commitPrefs({ ...prefs, nativeBracketAttach: on })
     },
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {
@@ -1996,12 +2056,7 @@ export function createConsoleController(
     acceptTrial,
     revertTrial,
     /** 三处待确认（动作、订单、台账批次）读成同一种 PendingItem，最新的在前。界面订阅三个 store 的版本再调它。 */
-    pendingItems: (): PendingItem[] =>
-      collectPending(
-        proposals.store.state.items,
-        execution.store.state.pending,
-        ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
-      ),
+    pendingItems: pendingList,
     /**
      * 人接受一条待确认（按 PendingItem 的 id 分发）：动作现在才执行；订单交给 Gateway（锁、账户、场所接受时重新校验）；
      * 台账批次入账。只给界面用，不在 window.katana 上（agent/single-gate.test.ts 守着）。
@@ -2009,6 +2064,18 @@ export function createConsoleController(
     acceptPending: (id: string): Promise<ActionResult> => decidePending(id, 'accept'),
     /** 人拒绝一条待确认：动作丢掉，订单标未下单，台账批次去掉。 */
     rejectPending: (id: string): Promise<ActionResult> => decidePending(id, 'reject'),
+    /**
+     * 等得太久没人处理的待确认自动撤回（H04，PENDING_TIMEOUT_MS）：走的是人点「拒绝」同一条路，原因写明是超时，Agent 在 pending() 里读得到。
+     * 返回这次撤回了几条。只撤动作：订单归服务那头的 1 小时过期（决策记录 0029），台账补录留给人；接受了正在执行的不动；撤回失败（服务没连上）留着，下一轮再试。
+     */
+    expirePending: async (at: number = Date.now()): Promise<number> => {
+      const minutes = Math.round(PENDING_TIMEOUT_MS / 60_000)
+      const reason = t`超过 ${minutes} 分钟没人处理，已自动撤回`
+      const results = await Promise.all(
+        stalePending(pendingList(), at).map((id) => decidePending(id, 'reject', reason)),
+      )
+      return results.filter((result) => result.ok).length
+    },
     /** 一个 Agent 的授权：每次现读（别的标签页刚改的也算）；没登记过是 undefined。 */
     agentGrant: (key: string): AgentGrant | undefined => freshPrefs().agentPermissions.agents[key],
     /** 第一次连上来的 Agent 登记一条（默认档：只能读界面状态）；已有的原样返回；登记满了返回 null。 */

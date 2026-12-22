@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { Component } from '../../connections/monitor'
+import type { Component } from '../../connections/service/monitor'
 import {
   ageText,
   countOpenPositions,

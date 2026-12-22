@@ -1,0 +1,345 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「概念强度」件（BoardStrengthView.tsx）与分段贡献条（ContributionBar.tsx）。颜色只用 token；涨跌色只用 --pnl-up / --pnl-down（跟全局的涨跌配色）。
+   块与块之间靠细线和留白分开，不加框；数字等宽、右对齐。行情类的面不加装饰动效。 */
+
+.kc-bs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  container-type: inline-size;
+}
+.kc-bs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-bs-progress {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bs-more,
+.kc-bs-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bs-empty.is-error {
+  color: var(--signal-amber);
+}
+.kc-bs-notes {
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 两榜：宽格并排，窄格上下叠。 */
+.kc-bs-pulse {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2) var(--space-4);
+}
+@container (min-width: 720px) {
+  .kc-bs-pulse {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.kc-bs-list,
+.kc-bs-section {
+  min-width: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-bs-list h3,
+.kc-bs-head h3 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-bs-list.is-up h3 {
+  color: var(--pnl-up);
+}
+.kc-bs-list.is-down h3 {
+  color: var(--pnl-down);
+}
+.kc-bs-list ol {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-bs-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.kc-bs-item:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-bs-item.is-picked {
+  background: var(--k-selectable-background-selected);
+}
+.kc-bs-item-main {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) 3.5ch 7.5ch 4.5ch 48px;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-bs-item-main:focus-visible {
+  outline: 1px solid var(--k-chart-accent-foreground);
+  outline-offset: 1px;
+}
+.kc-bs-rank {
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-bs-name {
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bs-num,
+.kc-bs-cell-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-bs-cell-num.is-partial,
+.kc-bs-readouts .is-partial b {
+  color: var(--signal-amber);
+}
+.kc-bs-split {
+  display: flex;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-100);
+}
+.kc-bs-split i.is-up {
+  background: var(--pnl-up);
+}
+.kc-bs-split i.is-flat {
+  background: var(--ink-400);
+}
+.kc-bs-split i.is-down {
+  background: var(--pnl-down);
+}
+.kc-bs-cover {
+  grid-column: 2 / -1;
+  color: var(--signal-amber);
+  font: var(--text-micro) var(--font-num);
+}
+.kc-bs-leaders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding-left: calc(2ch + var(--space-2));
+}
+.kc-bs-chip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--k-selectable-background-hover);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-bs-chip.is-first {
+  color: var(--ink-100);
+}
+.kc-bs-chip:hover {
+  background: var(--k-selectable-background-selected);
+}
+.kc-bs-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bs-chip > :last-child {
+  flex: none;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 矩阵与成分表。 */
+.kc-bs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.kc-bs-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bs-readouts b {
+  color: var(--ink-100);
+  font-weight: 500;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bs-cell-leader,
+.kc-bs-cell-stock,
+.kc-bs-cell-score {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-bs-cell-score {
+  justify-content: flex-end;
+}
+.kc-bs-cell-leader-name,
+.kc-bs-cell-stock-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bs-cell-leader-name {
+  flex: 1;
+}
+.kc-bs-cell-stock > .k-cn-chip {
+  flex: none;
+}
+.kc-bs-st {
+  color: var(--signal-amber);
+}
+.kc-bs-used {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-num);
+}
+.kc-bs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bs-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 1px;
+  vertical-align: -1px;
+}
+
+/* 分段贡献条：总长 = 满分；缺的项不占长度。 */
+.kc-cb {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-100);
+  cursor: default;
+}
+.kc-cb:focus-visible {
+  outline: 1px solid var(--k-chart-accent-foreground);
+  outline-offset: 1px;
+}
+.kc-cb-seg {
+  flex: none;
+  height: 100%;
+}
+.kc-cb-seg + .kc-cb-seg {
+  box-shadow: inset 1px 0 0 var(--k-container-primary-background);
+}
+.kc-cb-seg.is-dim {
+  opacity: 0.35;
+}
+
+/* 拆解的悬停卡（挂在 body 上，跟着条的位置）。 */
+.kc-bs-card {
+  position: fixed;
+  z-index: 50;
+  min-width: 240px;
+  max-width: 320px;
+  padding: var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--k-surface-overlay-background);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
+.kc-bs-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  color: var(--ink-100);
+}
+.kc-bs-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.kc-bs-card th,
+.kc-bs-card td {
+  padding: 2px var(--space-1);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.kc-bs-card thead th {
+  color: var(--ink-400);
+  text-align: right;
+}
+.kc-bs-card tbody th {
+  text-align: left;
+}
+.kc-bs-card td {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-bs-card td.kc-bs-card-why {
+  color: var(--signal-amber);
+  font-family: var(--font-sans);
+  text-align: left;
+  white-space: normal;
+}
+.kc-bs-card tbody th i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 1px;
+  vertical-align: -1px;
+}
+.kc-bs-card tr.is-hot {
+  background: var(--k-selectable-background-selected);
+  color: var(--ink-100);
+}
+.kc-bs-card tr.is-missing th {
+  color: var(--ink-400);
+}

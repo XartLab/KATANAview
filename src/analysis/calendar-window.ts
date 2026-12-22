@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zonedParts, zonedWallToTime } from '@katanaview/chart'
 import { MACRO_CALENDAR } from '@katanaview/market/wire/macro'
-import type { DatasetProvider } from '../connections/sources'
+import type { DatasetProvider } from '../connections/sources/sources'
 import { type DisplayZone } from '../time/zone'
 
 // 经济日历的取数窗口（#1202）。数据集 macro.calendar 的 back / days 是 UTC 日，服务也只按 UTC 日取、不知道显示时区；

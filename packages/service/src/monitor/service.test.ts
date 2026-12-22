@@ -50,9 +50,17 @@ function rig() {
     },
   } as unknown as ServedSource
   let engineListener: ((view: EngineView) => void) | null = null
+  let infos: SourceInfo[] = [info]
+  const listeners = new Set<() => void>()
   const scope = {
     clock,
-    sources: { list: () => [info], subscribe: () => () => {} },
+    sources: {
+      list: () => infos,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    },
     resolve: () => source,
     engine: {
       watch: (listener: (view: EngineView) => void) => {
@@ -66,6 +74,10 @@ function rig() {
     advance: (ms: number) => {
       now += ms
       for (const tick of ticks) tick()
+    },
+    setSources: (next: SourceInfo[]) => {
+      infos = next
+      for (const listener of listeners) listener()
     },
     trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
@@ -163,14 +175,14 @@ describe('服务端判定告警', () => {
     trade(69_000)
     trade(70_500)
     await flush(service)
-    expect(service.view().alerts.escalated).toEqual([])
+    expect(service.alertsView().escalated).toEqual([])
     advance(15 * 60_000 + 1000)
     await flush(service)
-    expect(service.view().alerts.escalated).toEqual([id])
+    expect(service.alertsView().escalated).toEqual([id])
     expect(hook.received).toHaveLength(2)
     expect(hook.received[1]?.body).toMatchObject({ escalated: true })
     expect(service.ack(id)).toBe(true)
-    expect(service.view().alerts.escalated).toEqual([])
+    expect(service.alertsView().escalated).toEqual([])
     advance(30 * 60_000)
     await flush(service)
     expect(hook.received).toHaveLength(2)
@@ -286,6 +298,112 @@ describe('服务端判定告警', () => {
     advance(6 * 60_000)
     service.monitor.refresh()
     expect(service.view().events.find((event) => event.code === 'alert.health')?.resolvedAt).not.toBeNull()
+  })
+
+  it('签名密钥和地址一样是秘密：视图只说设了没有，不回显', async () => {
+    const { service } = await build()
+    const added = service.destinations.addDestination({
+      name: 'hook',
+      url: 'https://open.feishu.cn/open-apis/bot/v2/hook/abc',
+      preset: 'feishu',
+      secret: 'very-secret-signing-key',
+    })
+    expect(added).toMatchObject({ signed: true })
+    expect(JSON.stringify(service.view())).not.toContain('very-secret-signing-key')
+    expect(
+      service.destinations.addDestination({ name: 'plain', url: 'https://hooks.example.invalid/x', preset: 'slack' }),
+    ).toMatchObject({ signed: false })
+    expect(
+      service.destinations.addDestination({
+        name: 'bad',
+        url: 'https://hooks.example.invalid/y',
+        preset: 'slack',
+        secret: 'nope',
+      }),
+    ).toEqual({ error: '这个渠道没有签名密钥这一项' })
+  })
+
+  it('监控规则可以只发给选定的渠道；选的渠道删光了就回到发给所有开着的', async () => {
+    const { service, engine } = await build()
+    const first = await receiver()
+    const second = await receiver()
+    const a = service.destinations.addDestination({ name: 'a', url: first.url, preset: 'json' })
+    const b = service.destinations.addDestination({ name: 'b', url: second.url, preset: 'json' })
+    if ('error' in a || 'error' in b) throw new Error('渠道没加上')
+    const strategy = (errors: string[]) => ({
+      strategies: [{ ...(bridgeFrame().strategies as Record<string, unknown>[])[0], errors }],
+    })
+    engine(strategy([]))
+    const rule = service.rules.addRule({
+      name: '只发 a',
+      target: 'instance:*',
+      metric: 'errors',
+      threshold: 1,
+      tier: 'action',
+      destinations: [a.id],
+    })
+    expect(rule).toMatchObject({ destinations: [a.id] })
+    expect(
+      service.rules.addRule({
+        name: '渠道不存在',
+        target: 'instance:*',
+        metric: 'errors',
+        threshold: 1,
+        tier: 'action',
+        destinations: ['dffffffff'],
+      }),
+    ).toEqual({ error: 'invalid' })
+    engine(strategy(['x']))
+    await flush(service)
+    expect(first.received).toHaveLength(1)
+    expect(second.received).toEqual([])
+    service.destinations.removeDestination(a.id)
+    expect(service.view().alerts.rules[0]).not.toHaveProperty('destinations')
+  })
+
+  it('页面读的告警镜像：没变指纹不变，变了才变；数据源掉线时生效的告警标「判断不了」', async () => {
+    const { service, setSources, trade, advance } = await build()
+    const empty = service.alertsView()
+    expect(empty).toMatchObject({ alerts: [], log: [], escalated: [], unjudged: [] })
+    expect(service.alertsView().rev).toBe(empty.rev)
+    const created = service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    const id = created.ok ? created.id! : ''
+    const armed = service.alertsView()
+    expect(armed.rev).not.toBe(empty.rev)
+    expect(armed.alerts.map((alert) => alert.id)).toEqual([id])
+    expect(armed.unjudged).toEqual([])
+    setSources([{ ...info, state: 'unavailable' }])
+    const down = service.alertsView()
+    expect(down.unjudged).toEqual([id])
+    expect(down.rev).not.toBe(armed.rev)
+    setSources([info])
+    expect(service.alertsView().unjudged).toEqual([])
+    advance(1000)
+    trade(90)
+    trade(110)
+    const fired = service.alertsView()
+    expect(fired.log).toHaveLength(1)
+    expect(fired.alerts[0]?.status).toBe('triggered')
+    expect(fired.unjudged).toEqual([])
+  })
+
+  it('建告警时服务没有这个品种的行情源：照实回答，不建成一条永远不触发的告警', async () => {
+    const { service, setSources } = await build()
+    const refused = service.act({ type: 'create', symbol: 'BTCUSDT.BINANCE', condition: 'above', price: 100 })
+    expect(refused).toMatchObject({ ok: false, message: { id: 'service.alerts.noSource' } })
+    expect(service.alertsView().alerts).toEqual([])
+    // 校验的问题先于行情源的问题说（价格不对不用先去看行情源）。
+    expect(service.act({ type: 'create', symbol: 'BTCUSDT.BINANCE', condition: 'above', price: 0 })).toMatchObject({
+      ok: false,
+      message: { id: 'alerts.rule.priceBelowZero' },
+    })
+    // 恢复一条停掉的告警时来源已经没了：同样的回答，告警保持停止。
+    const created = service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    const id = created.ok ? created.id! : ''
+    service.act({ type: 'stop', id })
+    setSources([])
+    expect(service.act({ type: 'resume', id })).toMatchObject({ ok: false, message: { id: 'service.alerts.noSource' } })
+    expect(service.alertsView().alerts[0]?.status).toBe('stopped')
   })
 
   it('没有任何数据时视图是空的，不编数', async () => {

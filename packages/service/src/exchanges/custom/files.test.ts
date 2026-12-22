@@ -296,6 +296,10 @@ describe('本地文件作为源', () => {
   })
 
   it('dir 不许是根目录或用户主目录本身（授权太宽），主目录底下具体的数据目录可以', () => {
+    // 假的主目录：以 root 跑时真主目录 /root 在系统目录表里，「主目录底下可以」那条就判不出来
+    const fakeHome = `${dir}-home`
+    vi.stubEnv('HOME', fakeHome)
+    vi.stubEnv('USERPROFILE', fakeHome)
     const detailOf = (target: string) => {
       const parsed = parseConfig(YAML().replace(`dir: ${dir}`, `dir: ${target}`), { venues: ['XFILES'] })
       return parsed.ok ? [] : parsed.problems.filter((problem) => problem.path.join('.') === 'dir')
@@ -308,6 +312,7 @@ describe('本地文件作为源', () => {
     expect(detailOf(`${homedir()}/`)).toHaveLength(1)
     expect(detailOf(`${homedir()}/market-data`)).toEqual([])
     expect(detailOf(dir)).toEqual([])
+    vi.unstubAllEnvs()
   })
 
   it('dir 先解开符号链接再判，主目录的上级（如 /home）也不许：指向主目录或它上级的链接绕不过去（#2258）', async () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useSyncExternalStore } from 'react'
-import { agentClient } from '../../connections/agents'
+import { agentClient } from '../../connections/agent/agents'
 import { hotkeyKeys, matchHotkey, type KeyEventLike } from '../../hotkeys/match'
 import type { PanelHost } from './host'
 import type { ActionResult, MenuEntry, ShellDialog } from './types'
@@ -60,6 +60,19 @@ export function askAgent(
     return { ok: true }
   }
   return host.askAgent(text, source)
+}
+
+/**
+ * 呼出键（agent.open）打开面板以后把光标放进对话输入框，用户能直接打字。面板是刚加的时候要等它渲染出来，最多等 20 帧（起步值，待定，
+ * 没有实测：渲染一般一两帧内完成，20 帧约 330ms 只是兜底；测量票 #2385）；
+ * 开着好几个对话面板时取第一个看得见的（输入框上的 data-agent-input 是 alice-session/ChatComposer.tsx 打的）。
+ */
+export function focusAgentInput(frames = 20): void {
+  const input = [...document.querySelectorAll<HTMLTextAreaElement>('textarea[data-agent-input]')].find(
+    (element) => element.offsetParent !== null,
+  )
+  if (input) input.focus()
+  else if (frames > 0) requestAnimationFrame(() => focusAgentInput(frames - 1))
 }
 
 // ---- 摘要文字交给对话面板的短暂通道 ----

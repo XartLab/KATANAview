@@ -13,7 +13,12 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
+import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
+import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
+import { createAshareProbe } from '../exchanges/ashare/probe.ts'
+import { customProbeTargets } from '../exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -38,11 +43,12 @@ import { createMcpService } from '../mcp/service.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
+import { createRefreshStore, pollingOf, type PollingSettings } from '../refresh/settings.ts'
 import { createCredentialStore } from '../chat/credentials.ts'
 import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market/history-cache'
-import { createConnectionList } from '../connection-list.ts'
+import { composeChannels, createConnectionList } from '../connection-list.ts'
 import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
@@ -77,14 +83,19 @@ import { createMonitorService } from '../monitor/service.ts'
 import { createPackAdmin } from '../packs/admin.ts'
 import { builtinPacksDir } from '../packs/builtin-dir.ts'
 import { mainOnlyPacks } from '../packs/route.ts'
+import { mainOnlyBackup } from '../backup/route.ts'
+import { createSecretsBackup } from '../backup/service.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
+import { createEngineConnections } from '../engines/engine-process.ts'
+import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
+import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
 import { createMemoryVault } from './memory-vault.ts'
-import { simAdapter, simAshareProvider, SIM_SOURCE_ID } from './sim-source.ts'
+import { mainAshareUniverse, simAdapter, simAshareProvider, SIM_SOURCE_ID } from './sim-source.ts'
 import { venueSpyFromEnv } from './venue-spy.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -129,14 +140,22 @@ function ashareFromEnv(
   historyCache: HistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
+  polling: PollingSettings,
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  const providers = ashareProviderSet([simAshareProvider(), ...extra])
+  const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra])
   if (!value || value === 'real')
-    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers, daySeries })
+    return ashareAdapter({
+      dataDir,
+      historyCache,
+      schedule: dataDir ? systemClock : undefined,
+      providers,
+      daySeries,
+      polling,
+    })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries })
+  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries, polling })
 }
 
 /**
@@ -222,14 +241,15 @@ async function main() {
     ...(process.env.KATANA_NETWORK_PROBE_URL ? { probe: { url: process.env.KATANA_NETWORK_PROBE_URL } } : {}),
   })
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
-  const adapters: SourceAdapter[] = [simAdapter()]
+  // 模拟 A 股用 Rust 的模拟全市场（原生模块编出来时；测试车道另起的模拟源仍是写死的几只）。
+  const adapters: SourceAdapter[] = [simAdapter({ universe: mainAshareUniverse() })]
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
   const okxMode = process.env.KATANA_OKX
   let fakeOkx: FakeOkx | null = null
   // 浏览器测试要在测试进程里拨假 OKX 的账户（放一张外部委托、改持仓模式）：它自己起假 OKX，把地址经这两个变量交给服务，服务不再起自己的。
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
-  let connections: ConnectionAdmin | undefined
+  const admins: Record<string, ConnectionAdmin | undefined> = {}
   let okxAccount: OkxAccountManager | null = null
   let okxVenue: VenueFactory | undefined
   let qmtNow: (() => number) | undefined
@@ -259,7 +279,7 @@ async function main() {
       network,
     })
     adapters.push(okx.adapter)
-    connections = okx.connections
+    admins.okx = okx.connections
     okxAccount = okx.account
     okxVenue = okx.venue
   } else if (okxMode !== undefined && okxMode !== '') {
@@ -292,7 +312,7 @@ async function main() {
       console.log(`假 QMT 桥：${url}，token ${bridgeToken}（只在开发入口打印）`)
     }
     const qmtAdmin = createQmtConnectionAdmin(qmt, () => vault.status())
-    connections = composeConnectionAdmin(connections, qmtAdmin)
+    admins.qmt = qmtAdmin
     qmtNow = now
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
@@ -310,19 +330,34 @@ async function main() {
   await tdxSettings.load()
   await tdxLocal.refresh()
   const daySeries = createSeriesStore({ dataDir })
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries)
+  const refresh = createRefreshStore({
+    ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
+    log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
+  })
+  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
-  if (ashare) adapters.push(withDaySeries(ashare, { store: daySeries }))
+  // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
+  if (ashare)
+    adapters.push(
+      withSealBook(
+        withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
+          store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
+        }),
+        { depth: ashare.sealDepth },
+      ),
+    )
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
   const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
   if (alpaca) {
     adapters.push(alpaca.adapter)
-    connections = composeConnectionAdmin(connections, undefined, alpaca.admin)
+    admins.alpaca = alpaca.admin
   }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
-  const tokens = createSourceTokens(createMemoryVault())
+  // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
+  const devVault = createMemoryVault()
+  const tokens = createSourceTokens(devVault)
   const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
   const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
   const custom = createCustomSources({
@@ -366,6 +401,11 @@ async function main() {
       }
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
+  // 「策略引擎」连接：服务替人起 k-atana 的引擎进程（engines/engine-process.ts）。
+  const engineProcess = createEngineConnections({
+    dataDir,
+    log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
+  })
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
     dataDir,
     relax: RELAX_RULES,
@@ -377,13 +417,24 @@ async function main() {
   })
   const pageCalls = createPageCallsService()
   const mcpService = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
-  const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  const tasksService = createTasksService({
+    ...(dataDir ? { dataDir } : {}),
+    chat,
+    inbox,
+    calls: pageCalls,
+    // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
+    channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitorService?.reports ?? null) : null),
+  })
   tasks = tasksService
   // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
-  const packRegistry = createDefaultPackRegistry()
+  // 运行器宿主单独建、交给车道：装进来的包的运行器登记的数据集要进车道的数据源清单（同 production.ts），
+  // 不然新闻包装上了、运行器也起了，页面的数据源清单里还是没有它（j13 第 1 步，PR #2433）。
+  const packRunners = createRunnerHost()
+  const packRegistry = createDefaultPackRegistry({}, packRunners)
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
+        runners: packRunners.adapters,
         adapters,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
@@ -402,7 +453,7 @@ async function main() {
     ? createMonitorService({
         scope: mainScope,
         inbox: inbox.of(MAIN_PRINCIPAL),
-        vault: createMemoryVault(),
+        vault: devVault,
         ...(dataDir ? { dataDir } : {}),
         accounts: accountsOf(okxAccount, qmt),
         // 同上：合并窗口也可缩短（正式默认 GROUP_WAIT_MS 10 秒）。
@@ -429,28 +480,55 @@ async function main() {
     allowedOrigins,
     version: await packageVersion(),
     hub,
+    refresh,
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
+    backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
     credentials: () => tokens.admins(custom),
-    ...(connections ? { connections } : {}),
+    connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({
       dataDir,
-      channel:
-        okxAccount || qmt || alpaca
-          ? {
-              connections: () => [
-                ...(okxAccount?.connections() ?? []),
-                ...(qmt?.connections() ?? []),
-                ...(alpaca?.channel.connections() ?? []),
-              ],
-              connect: (id) => qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? okxAccount?.connect(id) ?? null,
-              disconnect: (id) =>
-                qmt?.disconnect(id) ?? alpaca?.channel.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
-            }
-          : null,
+      channel: composeChannels(
+        ...(okxAccount || qmt || alpaca
+          ? [
+              {
+                connections: () => [
+                  ...(okxAccount?.connections() ?? []),
+                  ...(qmt?.connections() ?? []),
+                  ...(alpaca?.channel.connections() ?? []),
+                ],
+                connect: (id: string) =>
+                  qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? okxAccount?.connect(id) ?? null,
+                disconnect: (id: string) =>
+                  qmt?.disconnect(id) ?? alpaca?.channel.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
+              },
+            ]
+          : []),
+        engineProcess.channel,
+      ),
+      // 探测在开发入口也开着（KATANA_DETECT=off 关，浏览器测试要确定的空态时用）。
+      ...(process.env.KATANA_DETECT === 'off'
+        ? {}
+        : {
+            detect: createDefaultDetection(
+              (message, error) => console.error(`[detect] ${message}`, error ?? ''),
+              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine'],
+            ).list,
+          }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
+    dataSources: firstAdmin(
+      createDataSourceAdmin(custom, tokens, { venues }),
+      createAshareProbeAdmin(
+        createAshareProbe({
+          providers: customProbeTargets(custom, systemClock),
+          clock: systemClock,
+          ...(dataDir ? { dataDir } : {}),
+          file: join('data-sources', 'probe.json'),
+        }),
+        CUSTOM_PROBE_PATH,
+      ),
+    ),
     network,
     chat,
     inbox,
@@ -468,6 +546,7 @@ async function main() {
           ashareRouting: firstAdmin(
             createAshareRoutingAdmin(ashare.routing),
             createTdxLocalAdmin(tdxLocal, tdxSettings),
+            createAshareProbeAdmin(ashare.probe),
           ),
         }
       : {}),
@@ -484,6 +563,7 @@ async function main() {
     stopping = true
     await service.close()
     await packRegistry.dispose()
+    await packRunners.close()
     monitorService?.close()
     await packAdmin.close()
     tasksService.close()
@@ -492,6 +572,7 @@ async function main() {
     await fakeQmt?.close()
     network.close()
     engine?.close()
+    await engineProcess.close()
     await removeHandoff(path, token)
     process.exit(0)
   }
@@ -518,7 +599,13 @@ main().catch((error: unknown) => {
 })
 
 /** 引擎的下单意图只进主范围的网关（#1490）：测试车道共用同一个引擎桥，但不接单。 */
-function mainScopeWithOrders(scope: SourceScope, engine: EngineHost | undefined): SourceScope {
-  if (scope.trading) engine?.attachOrders?.(scope.trading.engineOrders)
+function mainScopeWithOrders(
+  scope: SourceScope,
+  engine: (EngineHost & { attachLedger?(target: NonNullable<SourceScope['trading']>): void }) | undefined,
+): SourceScope {
+  if (scope.trading) {
+    engine?.attachOrders?.(scope.trading.engineOrders)
+    engine?.attachLedger?.(scope.trading)
+  }
   return scope
 }

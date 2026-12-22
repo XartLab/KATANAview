@@ -20,7 +20,7 @@ import {
 } from '@katanaview/ledger'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
-import type { SortSpec } from '../kit/data-table-model'
+import type { SortSpec } from '../kit/table/data-table-model'
 
 // 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
 // 规格：KATANAview 设计系统 components/PositionBook/README.md、portfolio.md §2–§3、product.md §3（读自该仓库，2026-10-16）。
@@ -94,7 +94,11 @@ export type BookRow = {
   instrument: string | null
   /** 有符号数量；非品种的分组行加不出有意义的总量，是 null。 */
   qty: string | null
+  /** T+1 下能卖的量（还没扣挂单）。 */
   avail: string | null
+  /** 今天买入、T+1 锁住的量与挂卖占用的量：可卖少于持仓时说清是哪一部分卡住的。 */
+  t1Locked: string | null
+  reserved: string | null
   /** 持有的仓位数（叶行 1 或 0）。 */
   holdings: number
   inflight: string | null
@@ -128,6 +132,17 @@ export type BookRow = {
   sources: { accountId: string; instrument: string }[]
   /** 这行排在哪（没有指定排序时）。 */
   order: string
+  /** 浮盈在同层、同币种的行里的相对大小（−1…1），浮盈格里画一道横条；只有一个币种的行才有。 */
+  pnlShare?: number
+}
+
+/** 现在还能再下卖单的量：T+1 可卖减去挂卖占用，不足记 0（台账包 sellableBreakdown 的 sellable）；非品种的分组行是 null。 */
+export function sellableNow(row: Pick<BookRow, 'avail' | 'reserved'>): string | null {
+  if (row.avail === null) return null
+  const left = dec(row.avail)
+    .abs()
+    .minus(dec(row.reserved ?? '0'))
+  return canon(left.gt(0) ? left : ZERO)
 }
 
 export type BookTotals = {
@@ -209,6 +224,8 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
   return {
     qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
     avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
+    t1Locked: sameInstrument ? sum((leaf) => leaf.t1Locked) : null,
+    reserved: sameInstrument ? sum((leaf) => leaf.reserved) : null,
     inflight: sameInstrument ? sum((leaf) => leaf.inflight) : null,
     avgPrice,
     last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
@@ -257,6 +274,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     instrument: leaf.instrument,
     qty: leaf.qty,
     avail: leaf.avail,
+    t1Locked: leaf.t1Locked,
+    reserved: leaf.reserved,
     holdings: leaf.held ? 1 : 0,
     inflight: leaf.inflight,
     flightOrders: leaf.flightOrders,
@@ -458,3 +477,20 @@ export function visibleRows(tree: BookTree, sort: SortSpec | null, isExpanded: (
 
 /** 全部分组行的 id（展开全部 / 折叠全部用）。 */
 export const groupIds = (tree: BookTree): string[] => tree.groups.map(({ row }) => row.id)
+
+/** 给浮盈横条算相对大小：同一层（分组 / 子行）、同一币种里按绝对值最大的那个归一。 */
+export function withPnlShare(rows: readonly BookRow[]): BookRow[] {
+  const single = (row: BookRow) => (row.holdings > 0 && row.openPnl?.length === 1 ? row.openPnl[0] : null)
+  const extent = new Map<string, number>()
+  for (const row of rows) {
+    const pnl = single(row)
+    if (!pnl) continue
+    const key = `${row.level}\u0000${pnl.currency}`
+    extent.set(key, Math.max(extent.get(key) ?? 0, Math.abs(Number(pnl.amount))))
+  }
+  return rows.map((row) => {
+    const pnl = single(row)
+    const max = pnl ? (extent.get(`${row.level}\u0000${pnl.currency}`) ?? 0) : 0
+    return pnl && max > 0 ? { ...row, pnlShare: Number(pnl.amount) / max } : row
+  })
+}

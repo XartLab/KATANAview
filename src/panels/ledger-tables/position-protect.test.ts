@@ -18,13 +18,19 @@ const account = (source: Account['source'], id = 'a1') =>
 const leg = { accountId: 'a1', instrument: 'X', leg: 'net' as const, qty: '2' }
 
 describe('protectAvailability', () => {
-  it('只有正在回放的回放账户能挂', () => {
-    expect(protectAvailability([leg], account('replay'), 'a1').ok).toBe(true)
-    expect(protectAvailability([leg], account('replay'), 'other').ok).toBe(false)
-    expect(protectAvailability([leg], account('manual'), 'a1').ok).toBe(false)
-    expect(protectAvailability([leg], account('sim'), 'a1').why).toContain('交易所不支持')
-    expect(protectAvailability([leg, leg], account('replay'), 'a1').ok).toBe(false)
-    expect(protectAvailability([{ ...leg, leg: 'long' as never }], account('replay'), 'a1').ok).toBe(false)
+  it('正在回放的回放账户与装了场所的本机模拟盘能挂', () => {
+    const live = { accountId: 'a1', tradable: () => true }
+    expect(protectAvailability([leg], account('replay'), live).ok).toBe(true)
+    expect(protectAvailability([leg], account('replay'), { accountId: 'other' }).ok).toBe(false)
+    expect(protectAvailability([leg], account('manual'), live).ok).toBe(false)
+    expect(protectAvailability([leg], account('sim'), live).why).toContain('交易所不支持')
+    expect(protectAvailability([leg, leg], account('replay'), live).ok).toBe(false)
+    expect(protectAvailability([{ ...leg, leg: 'long' as never }], account('replay'), live).ok).toBe(false)
+    // 本机模拟盘：场所装配了就能挂（跟平仓同一条路由），没装说清楚，不当成实盘
+    expect(protectAvailability([leg], account('paper'), live).ok).toBe(true)
+    const none = protectAvailability([leg], account('paper'), { accountId: null, tradable: () => false })
+    expect(none.ok).toBe(false)
+    expect(none.why).toContain('模拟盘场所')
   })
 })
 

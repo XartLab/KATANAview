@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import { ListTable } from '../kit/ListTable'
+import { ListTable } from '../kit/table/ListTable'
 import { orderCheckName } from './run-center-model'
 
 /** 最近被网关拒的引擎下单（#1490）：哪个实例、拦在哪一道检查、原因；服务给的，新的在前，没有就不画。 */

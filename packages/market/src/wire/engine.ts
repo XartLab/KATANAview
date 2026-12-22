@@ -38,6 +38,25 @@ const instanceCommandParams = z
   .object({ id: instanceId, reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() })
   .strict()
 
+/** 挂策略时的实例名：引擎用它当策略的 strategy_id（订单标签、计划号前缀），规则照 k-atana 策略库的 _ID。 */
+export const ENGINE_INSTANCE_NAME = /^[A-Za-z0-9_]{1,20}$/
+const paramValues = z
+  .record(z.string().min(1).max(128), z.unknown())
+  .refine((value) => Object.keys(value).length <= 100, 'at most 100 parameters')
+
+/** 挂策略（k-atana attach.py）：策略库编号、实例名、品种（策略有单独的品种参数时）、账户、参数、可选的额度。 */
+export const engineCreateSchema = z
+  .object({
+    catalogId: z.string().min(1).max(128),
+    name: z.string().regex(ENGINE_INSTANCE_NAME, 'letters, digits and underscores, 1-20 characters'),
+    instrument: z.string().min(1).max(128).optional(),
+    account: z.string().min(1).max(128).optional(),
+    params: paramValues,
+    budget: instanceBudgetSchema.optional(),
+  })
+  .strict()
+export type EngineCreateInput = z.input<typeof engineCreateSchema>
+
 export const ENGINE_OPS = {
   // 引擎的现状：先推一次，之后每收到桥的一帧、或服务和桥的连接变了就推。只读。
   'engine.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
@@ -64,23 +83,23 @@ export const ENGINE_OPS = {
   'engine.instance.setParams': {
     kind: 'request',
     roles: UI,
-    params: z
-      .object({
-        id: instanceId,
-        params: z
-          .record(z.string().min(1).max(128), z.unknown())
-          .refine((value) => Object.keys(value).length <= 100, 'at most 100 parameters'),
-      })
-      .strict(),
+    params: z.object({ id: instanceId, params: paramValues }).strict(),
   },
+  // 删实例：只删已停止的、从面板挂上的实例（配置文件里的由引擎拒，写明去改配置）。
+  'engine.instance.remove': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 挂策略的表单要的：引擎能挂哪些策略、每个的参数 schema、节点的账户与能交易的品种。只读。
+  'engine.catalog': { kind: 'request', roles: UI, params: z.object({}).strict() },
+  // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；引擎在运行中的节点上登记启动，新实例随后几帧出现。额度由服务存。
+  'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
 } as const
 
-/** 四个不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
+/** 五个不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
 export const ENGINE_INSTANCE_OPS = {
   'engine.instance.pause': 'pause',
   'engine.instance.stopEntries': 'stop_entries',
   'engine.instance.resume': 'resume',
   'engine.instance.stop': 'stop',
+  'engine.instance.remove': 'remove',
 } as const
 export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
 
@@ -92,7 +111,25 @@ export const engineRoleAllows = (role: Role, op: EngineOpName): boolean =>
 
 // ---- 桥的帧（snake_case，照 Nautilus）→ 我们的形状 ----
 
-const num = z.string().max(64)
+/**
+ * 引擎的十进制写法换成普通写法：k-atana 的数来自 Python 的 Decimal.normalize()，整数会写成指数（100 是 "1E+2"、45720 是 "4.572E+4"），
+ * 界面与台账只认普通十进制（BigInt 相减、台账的 parseDec）。只挪小数点、补零，不经浮点；不是这种写法的原样返回（由用到它的地方判）。
+ */
+export function plainDecimal(text: string): string {
+  const match = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(text)
+  if (!match) return text
+  const [, sign, whole, fraction = '', power] = match
+  const digits = `${whole}${fraction}`
+  const point = whole.length + Number(power)
+  const padded = point <= 0 ? `${'0'.repeat(1 - point)}${digits}` : digits.padEnd(point, '0')
+  const at = Math.max(point, 1)
+  const int = padded.slice(0, at).replace(/^0+(?=\d)/, '')
+  const frac = padded.slice(at).replace(/0+$/, '')
+  const out = frac ? `${int}.${frac}` : int
+  return sign && /[1-9]/.test(out) ? `-${out}` : out
+}
+
+const num = z.string().max(64).transform(plainDecimal)
 const optionalNum = num.nullable()
 const ms = z.number().int().nonnegative()
 const name = z.string().max(128)
@@ -244,6 +281,9 @@ const instanceSchema = z
     symbols: z.array(name).max(100),
     params: z.record(z.string().max(128), z.unknown()),
     state: z.enum(ENGINE_INSTANCE_STATES),
+    // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
+    fills_today: z.number().int().nonnegative().nullable().default(null),
+    pnl_today: optionalNum.default(null),
   })
   .transform((i) => ({
     id: i.id,
@@ -253,6 +293,18 @@ const instanceSchema = z
     symbols: i.symbols,
     params: i.params,
     state: i.state,
+    fillsToday: i.fills_today,
+    pnlToday: i.pnl_today,
+  }))
+
+// 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
+const instrumentSpecSchema = z
+  .object({ instrument_id: name, multiplier: num, price_increment: num, size_increment: num })
+  .transform((i) => ({
+    instrumentId: i.instrument_id,
+    multiplier: i.multiplier,
+    priceIncrement: i.price_increment,
+    sizeIncrement: i.size_increment,
   }))
 
 // 策略库（k-atana #197，docs/adr/2026-10-22-strategy-library.md）：引擎把整个库连同版本和状态随每帧发来。
@@ -331,8 +383,11 @@ export const engineSnapshotSchema = z
     strategies: z.array(strategySchema).max(100),
     catalog: z.array(catalogEntrySchema).max(500).default([]),
     instances: z.array(instanceSchema).max(200),
+    instruments: z.array(instrumentSpecSchema).max(500).default([]),
     orders: z.array(orderSchema).max(5000),
     fills: z.array(fillSchema).max(5000),
+    fills_total: z.number().int().nonnegative().optional(),
+    fills_truncated: z.boolean().optional(),
     positions: z.array(positionSchema).max(1000),
     interventions: z.array(interventionSchema).max(1000).optional(),
   })
@@ -351,8 +406,13 @@ export const engineSnapshotSchema = z
     strategies: s.strategies,
     catalog: s.catalog,
     instances: s.instances,
+    instruments: s.instruments,
     orders: s.orders,
     fills: s.fills,
+    /** 引擎认得的成交总数；旧引擎不报是 null。 */
+    fillsTotal: s.fills_total ?? null,
+    /** fills 不是全部历史（更早的要用 fills 分页请求取）；旧引擎不报按没截断。 */
+    fillsTruncated: s.fills_truncated ?? false,
     positions: s.positions,
     /** 人工干预记录；引擎没带这个字段是 null（界面写「引擎未提供」），带了空数组是「还没有」。 */
     interventions: s.interventions ?? null,
@@ -379,11 +439,118 @@ export const engineAckSchema = z.object({
     'instance.resume',
     'instance.stop',
     'instance.set_params',
+    'instance.create',
+    'instance.remove',
   ]),
   id: name.optional(),
+  /** instance.create 成功时：新实例在节点里的编号（如 Trend-td_btc）；id 是请求里的实例名。 */
+  instance: name.optional(),
   ok: z.boolean(),
   message: z.string().max(2000).optional(),
 })
+
+// fills 分页请求 {"type":"fills","after","limit"} 的回答：引擎全部成交按 (ts_event, trade_id) 从旧到新的一页；next 为 null 是到头了。
+export const ENGINE_FILLS_PAGE = 1000
+export const engineFillsFrameSchema = z
+  .object({
+    v: z.literal(ENGINE_BRIDGE_VERSION),
+    type: z.literal('fills'),
+    fills: z.array(fillSchema).max(ENGINE_FILLS_PAGE),
+    after: z.number().int().nonnegative(),
+    next: z.number().int().nonnegative().nullable(),
+    total: z.number().int().nonnegative(),
+  })
+  .transform((frame) => ({ fills: frame.fills, after: frame.after, next: frame.next, total: frame.total }))
+export type EngineFillsPage = z.output<typeof engineFillsFrameSchema>
+
+// 挂策略的表单数据（桥的 catalog 帧，k-atana attach.catalog_reply）：引擎策略能不能挂、表单 schema、节点的账户与品种。
+export const engineCatalogFrameSchema = z
+  .object({
+    v: z.literal(ENGINE_BRIDGE_VERSION),
+    type: z.literal('catalog'),
+    strategies: z
+      .array(
+        z.object({
+          id: name,
+          name: z.string().max(200),
+          version: name,
+          status: name,
+          markets: z.array(name).max(20),
+          summary: z.string().max(2000),
+          params_schema: paramsSchemaField,
+          instrument_param: name.nullable(),
+          attachable: z.boolean(),
+          reason: z.string().max(2000).optional(),
+        }),
+      )
+      .max(500),
+    venues: z
+      .array(
+        z.object({
+          account: z.string().max(128),
+          exec: name,
+          venue: name,
+          market: name,
+          instruments: z.array(name).max(20_000),
+        }),
+      )
+      .max(20),
+  })
+  .transform((frame) => ({
+    strategies: frame.strategies.map((item) => ({
+      id: item.id,
+      name: item.name,
+      version: item.version,
+      status: item.status,
+      markets: item.markets,
+      summary: item.summary,
+      paramsSchema: item.params_schema,
+      instrumentParam: item.instrument_param,
+      attachable: item.attachable,
+      reason: item.reason ?? null,
+    })),
+    venues: frame.venues,
+  }))
+export type EngineAttachCatalog = z.output<typeof engineCatalogFrameSchema>
+export type EngineAttachable = EngineAttachCatalog['strategies'][number]
+
+export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | { ok: false; message: string }
+/** 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。 */
+export type EngineCreateResult =
+  | { ok: true; id: string; budget?: EngineBudgetResult }
+  | { ok: false; message: string; error?: 'invalid'; fields?: Record<string, string> }
+
+/**
+ * 挂策略转发之前的检查（纯函数，服务用最近一次 catalog 调它；界面也用它在提交前标字段）：
+ * 策略能挂、实例名合规、品种在节点的品种里、账户对得上、参数合它那份 schema（只发改了的、已知的键）。
+ * 过了返回 null；不过返回按字段的错误（键是参数名，或 name / instrument / account / catalogId）。
+ */
+export function checkCreate(catalog: EngineAttachCatalog, input: EngineCreateInput): Record<string, string> | null {
+  const errors: Record<string, string> = {}
+  const entry = catalog.strategies.find((item) => item.id === input.catalogId)
+  if (!entry) return { catalogId: `no strategy "${input.catalogId}" in the engine catalog` }
+  if (!entry.attachable) return { catalogId: entry.reason ?? `strategy "${input.catalogId}" cannot be attached here` }
+  if (!ENGINE_INSTANCE_NAME.test(input.name)) errors.name = 'letters, digits and underscores, 1-20 characters'
+  const venue = catalog.venues[0]
+  if (input.account !== undefined && venue && input.account !== venue.account)
+    errors.account = `the engine only has account "${venue.account}"`
+  if (entry.instrumentParam === null && input.instrument !== undefined)
+    errors.instrument = 'this strategy names its instruments in its parameters'
+  if (entry.instrumentParam !== null) {
+    if (!input.instrument) errors.instrument = 'pick an instrument'
+    else if (venue && !venue.instruments.includes(input.instrument))
+      errors.instrument = `"${input.instrument}" is not tradable on this engine`
+  }
+  const params = { ...input.params }
+  if (entry.instrumentParam) delete params[entry.instrumentParam]
+  const checked = checkParams(entry.paramsSchema, params)
+  if (!checked.ok)
+    for (const line of checked.errors) {
+      const at = line.indexOf(': ')
+      errors[at > 0 ? line.slice(0, at) : 'params'] = at > 0 ? line.slice(at + 2) : line
+    }
+  return Object.keys(errors).length > 0 ? errors : null
+}
 
 // ---- 服务推给界面的 ----
 
@@ -466,6 +633,10 @@ export type EngineHost = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
+  /** 挂策略的表单数据（问引擎的 catalog）。 */
+  catalog(): Promise<EngineCatalogResult>
+  /** 挂策略：服务先检查（checkCreate），过了转给引擎；成功且带了额度就存下额度。 */
+  create(input: EngineCreateInput): Promise<EngineCreateResult>
   /** 桥收到引擎的下单意图时交给谁（入口接线时装上，#1490）；没装就回拒。 */
   attachOrders?(gateway: EngineOrderGateway): void
   /** 改额度：服务自己存和校验，不经引擎。 */

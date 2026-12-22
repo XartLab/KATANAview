@@ -9,7 +9,7 @@ import {
   type ChatBackend,
   type ChatSession,
   type ChatSnapshot,
-} from '../../connections/chat-backend'
+} from '../../connections/agent/chat-backend'
 
 // 一个会话的实况（#181）：拉快照、发问、停止、回答。照 OpenAlice 自己页面的做法（2026-10-10 读自其 useWebConversation，只照行为）：
 // - 忙时 350 毫秒拉一次，闲时 1.5 秒；只收 revision 更新的快照，晚到的旧回复不会把对话倒回去。

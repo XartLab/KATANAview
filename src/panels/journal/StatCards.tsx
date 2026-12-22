@@ -6,7 +6,8 @@ import type { JournalStats } from '@katanaview/ledger'
 import { PnlText } from '@katana-ui/react/quant'
 import { formatMoney, formatPercent, formatPnlMoney, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 
-// 统计页顶上五张卡（照 ATAS X，#232 实测）：净盈亏（笔数）、胜率（盈 / 亏笔数）、盈亏比（盈 / 亏合计）、平均盈 / 亏、最大回撤。
+// 统计页顶上六张卡（照 ATAS X，#232 实测；期望值照 TradingView 账户管理器的 Analytics，2026-12-17）：净盈亏（笔数）、胜率（盈 / 亏笔数）、
+// 盈亏比（盈 / 亏合计）、期望值（每笔平均）、平均盈 / 亏、最大回撤。
 // 每个数的口径写在 ledger/journal-stats.ts 开头与用户文档《交易日志》里，悬停看一句话。
 
 function Card({ title, hint, children, foot }: { title: string; hint: string; children: ReactNode; foot?: ReactNode }) {
@@ -63,6 +64,16 @@ export function StatCards({ stats }: { stats: JournalStats }) {
         }
       >
         <strong>{formatRatio(stats.profitFactor)}</strong>
+      </Card>
+      <Card
+        title={t`期望值`}
+        hint={t({ message: '净盈亏 ÷ 总笔数：平均每笔赚多少（Expectancy）', context: 'tooltip' })}
+        foot={t({ message: `${plural(stats.trades, { other: '每笔，共 # 笔' })}`, context: '交易' })}
+      >
+        <PnlText as="strong" value={stats.expectancy?.toString()}>
+          {formatPnlMoney(stats.expectancy, currency)}
+        </PnlText>
+        {stats.expectancy !== null && unit}
       </Card>
       <Card
         title={t`平均盈 / 亏`}

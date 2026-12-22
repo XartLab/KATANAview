@@ -159,6 +159,7 @@
   font: var(--text-caption) var(--font-sans);
 }
 .kc-sd-track {
+  /* 全圆例外：进度条 */
   position: relative;
   height: 6px;
   border-radius: var(--radius-pill);
@@ -274,4 +275,192 @@
   height: auto;
   padding: 0;
   font: inherit;
+}
+
+/* 价格区间（#2468）：两根 RangeBar 上下排；涨停与题材：一行「几天几板 · 首封」，下面题材一排小标签。 */
+.kc-sd-ranges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* 一根区间条一行：左边名字（当日 / 52 周）定宽，右边条占满。 */
+.kc-sd-range {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.kc-sd-range-name {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-sd-limit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-sd-limit-streak {
+  color: var(--pnl-up);
+  font-weight: 600;
+}
+.kc-sd-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-sd-themes li {
+  padding: 2px 6px;
+  border: var(--hairline);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 关键价位（#2572）：现价之上的价位在上（远的在最上）、现价一条分隔、之下的在下；一行「价 离现价% 名字 来源组 铃」，整行是一个按钮（点了建提醒）。 */
+.kc-sd-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-sd-level {
+  display: grid;
+  grid-template-columns: 5em 4.5em minmax(0, 1fr) auto 12px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-sd-level:hover {
+  background: var(--bg-200);
+}
+.kc-sd-level-price {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.kc-sd-level.is-up .kc-sd-level-distance {
+  color: var(--pnl-up);
+}
+.kc-sd-level.is-down .kc-sd-level-distance {
+  color: var(--pnl-down);
+}
+.kc-sd-level-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-sd-level-group {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-sd-level svg {
+  color: var(--ink-300);
+}
+.kc-sd-level-now {
+  padding: 2px 4px;
+  border-block: var(--hairline);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 上一只 / 下一只（#2720）：品种头上面一条细行，左边列表名（暗字，放不下省略），右边「‹ 第 n / N 只 ›」一组；
+   能点的箭头用次一级的墨色，到头禁用的更暗，看得出哪边走不动。数字等宽，走动时不跳宽。 */
+.kc-sd-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px var(--inset-x) 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-nav-list {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-sd-nav-count {
+  flex: none;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-sd-nav .k-icon-btn:not(:disabled) {
+  color: var(--ink-200);
+}
+.kc-sd-nav .k-icon-btn:disabled {
+  opacity: 0.35;
+}
+/* 详情外面一层（#2722 审查）：导航与 [ ] 在这一层，品种就绪与否（详情或空态）都在它下面，空态里也能接着切。 */
+.kc-sd-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg-100);
+}
+.kc-sd-frame:focus {
+  outline: 0;
+}
+.kc-sd-frame > * {
+  flex: 1;
+  min-height: 0;
+}
+.kc-sd-frame > .kc-sd-nav {
+  flex: none;
+}
+.kc-sd-frame > .kc-sd {
+  height: auto;
+}
+
+/* 新闻一节（#2189）：每条两行，上面时间与来源（灰），下面标题；不画涨跌色。 */
+.kc-sd-news {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-news li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-sd-news a {
+  color: var(--ink-100);
+  text-decoration: none;
+}
+.kc-sd-news a:hover {
+  text-decoration: underline;
+}
+.kc-sd-news-meta {
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
 }

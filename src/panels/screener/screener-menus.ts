@@ -105,6 +105,11 @@ export const REFRESH_OPTIONS = ['10', '60', 'off'] as const
 export const refreshLabel = (value: unknown): string =>
   value === '10' ? t`10 秒` : value === '60' ? t`1 分钟` : t`不刷新`
 
+const REFRESH_MS: Record<string, number> = { '10': 10_000, '60': 60_000 }
+/** 屏幕自己的刷新间隔（毫秒）；设置里把屏幕的自动刷新关了（auto 为假）或选了不刷新是 null。 */
+export const refreshInterval = (value: unknown, auto: boolean): number | null =>
+  auto ? (REFRESH_MS[String(value)] ?? null) : null
+
 export const refreshEntries = (ctx: PanelContext): MenuEntry[] =>
   REFRESH_OPTIONS.map((value) => ({
     type: 'item',

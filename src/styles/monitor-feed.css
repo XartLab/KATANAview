@@ -1,0 +1,306 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 看板「监控通知」格（panels/analysis/MonitorTile）：顶上一条（今天几次、未读、收件箱）、一行筛选，下面一行一条通知。
+   一行四列：类型徽记 · 简称与代码 · 要点数值 · 相对时间；涨跌读 --pnl-up / --pnl-down，别的只用 @katana-ui/tokens。 */
+
+.kc-mfeed {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  container-type: inline-size;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+
+.kc-mfeed-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--row-tight);
+  padding: 2px 4px 2px 8px;
+  border-bottom: 1px solid var(--line-100);
+}
+/* 头一行左边：今天一共几次，撑开，把未读数与按钮推到右边。 */
+.kc-mfeed-total {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 类型筛选单独一行：放不下时横着滚，被截的一侧渐隐（use-overflow-edges 量）；窄格里折行，一个胶囊都不截。 */
+.kc-mfeed-chiprow {
+  --kc-mfeed-fade: 24px;
+  flex: none;
+  padding: 4px 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-100);
+  scrollbar-width: none;
+}
+.kc-mfeed-chiprow::-webkit-scrollbar {
+  display: none;
+}
+.kc-mfeed-chiprow[data-fade-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--kc-mfeed-fade)), transparent);
+}
+.kc-mfeed-chiprow[data-fade-start] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--kc-mfeed-fade));
+}
+.kc-mfeed-chiprow[data-fade-start][data-fade-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--kc-mfeed-fade),
+    #000 calc(100% - var(--kc-mfeed-fade)),
+    transparent
+  );
+}
+.kc-mfeed-chips.k-chips {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+.kc-mfeed-chips .k-chip {
+  flex: none;
+}
+.kc-mfeed-unread {
+  flex: none;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-mfeed-inbox {
+  flex: none;
+  gap: 4px;
+}
+.kc-mfeed-inbox svg {
+  width: 12px;
+  height: 12px;
+}
+
+.kc-mfeed-note {
+  flex: none;
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-mfeed-note[role='alert'] {
+  border-bottom: 1px solid var(--line-100);
+  color: var(--signal-amber);
+}
+
+.kc-mfeed-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.kc-mfeed-list > li {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-mfeed-list > li:last-child {
+  border-bottom: 0;
+}
+
+.kc-mfeed-row {
+  display: grid;
+  /* 简称一栏至少留 8 个字宽（简称加代码），要点能缩（省略号），时间不缩。 */
+  grid-template-areas: 'badge who value age';
+  grid-template-columns: auto minmax(8em, 1fr) minmax(0, max-content) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--row-tight);
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-mfeed-row:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-mfeed-row[aria-current='true'] {
+  background: var(--k-selectable-background-selected);
+}
+.kc-mfeed-row:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+/* 类型徽记：字说是什么，颜色只重复类型的涨跌；定宽（四个汉字），几行的简称从同一列开始。 */
+.kc-mfeed-badge {
+  grid-area: badge;
+  box-sizing: border-box;
+  min-width: calc(4em + 10px);
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  /* 英文的类型名更长（Price alert、Resealed）：最宽 7em，再长截断，全名在 title 里。 */
+  max-width: 7em;
+  overflow: hidden;
+  font: var(--text-caption);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-mfeed-badge[data-tone='up'] {
+  color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
+}
+.kc-mfeed-badge[data-tone='down'] {
+  color: var(--pnl-down);
+  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+}
+/* 价格告警不是方向事件：用状态语气的 info 色，不染涨跌（方向只在要点文字上）。 */
+.kc-mfeed-badge[data-tone='alert'] {
+  color: var(--k-status-info-foreground);
+  background: var(--k-status-info-background);
+}
+
+.kc-mfeed-who {
+  grid-area: who;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* 挤的时候代码先让（收得比简称快得多），简称至少留三个字。 */
+.kc-mfeed-name {
+  flex: 0 1 auto;
+  min-width: 3em;
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+}
+.kc-mfeed-row[data-unread] .kc-mfeed-name {
+  font-weight: 600;
+}
+.kc-mfeed-code {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption-size) var(--font-mono);
+}
+.kc-mfeed-count {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--k-selectable-background-selected);
+  color: var(--ink-200);
+  font: var(--text-caption-size) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-mfeed-dot {
+  flex: none;
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.kc-mfeed-value {
+  grid-area: value;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-mfeed-main,
+.kc-mfeed-extra {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-mfeed-extra {
+  color: var(--ink-300);
+}
+.kc-mfeed-value[data-direction='up'] .kc-mfeed-main {
+  color: var(--pnl-up);
+}
+.kc-mfeed-value[data-direction='down'] .kc-mfeed-main {
+  color: var(--pnl-down);
+}
+.kc-mfeed-age {
+  grid-area: age;
+  min-width: 5.5em;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 新行进入：一次极轻的底色，--dur-flash 里淡掉；只在新行上放一次，不循环。 */
+.kc-mfeed-list > li[data-fresh] .kc-mfeed-row {
+  animation: kc-mfeed-fresh var(--dur-flash) var(--ease-gentle);
+}
+@keyframes kc-mfeed-fresh {
+  from {
+    background: var(--k-selectable-background-selected);
+  }
+}
+
+/* 中等宽度（不到 420px）：附值（价格、告警的成交价）收起，主值留着。 */
+@container (max-width: 420px) {
+  .kc-mfeed-extra {
+    display: none;
+  }
+}
+
+/* 窄格（不到 300px，看板里六七列宽那种）：一行折成两行，上面徽记与简称，下面要点与时间；代码、未读数与按钮上的字收起（按钮读屏名照旧）。 */
+@container (max-width: 300px) {
+  .kc-mfeed-row {
+    grid-template-areas:
+      'badge who who'
+      'value value age';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0;
+    gap: 0 6px;
+    padding: 2px 6px;
+  }
+  .kc-mfeed-value {
+    justify-content: flex-start;
+  }
+  .kc-mfeed-code,
+  .kc-mfeed-total,
+  .kc-mfeed-inbox-text {
+    display: none;
+  }
+  .kc-mfeed-bar {
+    justify-content: flex-end;
+  }
+  /* 窄格里筛选折行：几个胶囊都完整，不横着滚、不截半个字。 */
+  .kc-mfeed-chiprow,
+  .kc-mfeed-chiprow[data-fade-start],
+  .kc-mfeed-chiprow[data-fade-end] {
+    overflow-x: visible;
+    mask-image: none;
+  }
+  .kc-mfeed-chips.k-chips {
+    flex-wrap: wrap;
+    width: auto;
+  }
+  .kc-mfeed-age {
+    min-width: 0;
+  }
+}

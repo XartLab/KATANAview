@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
+import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
+import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
@@ -14,18 +16,24 @@ const ISOLATED = [
     'packages/service',
     'src/connections',
     'src/execution',
-    'src/panels/chart',
     'src/panels/loss-limits',
     'src/panels/risk-board',
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
+  // 图表面板里 vi.mock 的六个留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
+  // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
+  'src/panels/chart/copy-price.test.ts',
+  'src/panels/chart/settings-adjust.test.tsx',
+  'src/panels/chart/hud/ChartStats.test.tsx',
+  'src/panels/chart/trade/ChartTradeBar.test.tsx',
+  'src/panels/chart/export-data.test.ts',
+  'src/panels/chart/hud/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
-  'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
-  'src/workspace/pane-drag.test.ts',
-  'src/shell/DatasetSourcesPane.test.tsx',
+  'src/workspace/pane/pane-drag.test.ts',
+  'src/shell/connections/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
 ]
@@ -63,7 +71,10 @@ export default defineConfig({
     tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
+    assetNamesPlugin(),
     serviceHandoffPlugin(),
+    // 设了 KATANAUI_DIR 时开发服务器直接用本机 KatanaUI 克隆的源码（scripts/katanaui-source-plugin.ts）；没设就没有这个插件。
+    katanauiSourcePlugin(),
   ],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
@@ -73,7 +84,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
-    setupFiles: ['src/i18n/test-locale.ts'],
+    setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
     env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
@@ -89,6 +100,10 @@ export default defineConfig({
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
+    // 默认 5000ms 对整仓扫描类单测不够：2026-12-09 run 48338744336 里 check-typography 17.3 s、market-wire-purity 11.3 s、
+    // shared-mock-leak 6.5 s，12-06 起 12 个失败的门禁运行里有 19 处 5000ms 超时。30 s 留够余量，仍能拦住真卡死的用例。
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
   // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
   // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。
@@ -96,7 +111,7 @@ export default defineConfig({
   run: {
     tasks: {
       'g:check': { command: 'vp check' },
-      'g:lsl': { command: 'ls-lint', cache: { input: [{ auto: true }, '!node_modules/**'] } },
+      'g:lsl': { command: 'node scripts/ls-lint.mjs', cache: { input: [{ auto: true }, '!node_modules/**'] } },
       'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
       'g:components': { command: 'node scripts/check-components.mjs src' },
       'g:typography': { command: 'node scripts/check-typography.mjs' },
@@ -147,6 +162,8 @@ export default defineConfig({
       'factory/**',
       'agentskills.lock.json',
       'agentskills.patches/**',
+      // 录下的新闻服务响应，原样存（scripts/record-news-fixtures.mjs 写出，重录要得到同样的字节）
+      'e2e/fixtures/news/*.json',
     ],
   },
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。
@@ -189,6 +206,8 @@ export default defineConfig({
           'packages/service/src/packs/**',
           // 样板包的运行器：中文是上游 UZI-Skill 的字段名与流派名（数据，不是界面文案），界面文案走包自己的 .po（#2060）。
           'packages/service/example-packs/**',
+          // 假新闻服务只在测试里用，没录到时回给测试的那句话是写给开发者的。
+          'packages/service/src/dev/fake-newsnow.ts',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

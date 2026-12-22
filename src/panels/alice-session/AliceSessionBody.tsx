@@ -4,18 +4,20 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
-import { agentClient } from '../../connections/agents'
-import { withBrief, type ChatBackend, type ChatSession } from '../../connections/chat-backend'
+import { agentClient } from '../../connections/agent/agents'
+import { withBrief, type ChatBackend, type ChatSession } from '../../connections/agent/chat-backend'
 import { textOf, type Text } from '../../i18n/text'
 import { Button } from '../../ui/Button'
-import { usePanelHost } from '../kit/host'
+import { usePanelHost, type PanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
-import type { PanelContext } from '../kit/types'
+import type { ActionResult, PanelContext } from '../kit/types'
+import { nextSlot, nodeElement } from '../kit/whiteboard-model'
+import { i18n } from '../../i18n/i18n'
 import { chatItems, type ChatItem } from './chat-items'
 import { ChatThread } from './ChatThread'
 import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
-import { readSession, writeSession } from '../../connections/agent-session'
+import { readSession, writeSession } from '../../connections/agent/agent-session'
 import { useAliceSession } from './use-alice-session'
 import { AGENT_NAMES } from './agent-name'
 
@@ -56,6 +58,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const key = session ? String(ctx.settings.session) : ''
   const placeTool = {
     place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
+    pin: (definition: string, title?: string) => pinToBoard(host, ctx, definition, title),
     workspaceId: ctx.workspaceId,
   }
   const start = async (text: string) => {
@@ -172,4 +175,24 @@ function LiveChat({
       onStop={live.stop}
     />
   )
+}
+
+/** 工作区里第一个研究白板；没有就在对话旁边开一个。白板上追加卡片节点（人点的，走 append）。 */
+function pinToBoard(host: PanelHost, ctx: PanelContext, definition: string, title?: string): ActionResult {
+  const boardOf = () =>
+    host.store
+      .get()
+      .workspace.workspaces.find((workspace) => workspace.id === ctx.workspaceId)
+      ?.layout.panes.flatMap((pane) => pane.widgets)
+      .find((widget) => widget.kind === 'whiteboard')
+  let board = boardOf()
+  if (!board) {
+    const opened = host.placePanel(ctx.instance.id, 'whiteboard')
+    if (!opened.ok) return opened
+    board = boardOf()
+    if (!board) return { ok: false, message: i18n._(msg`没能打开研究白板`) }
+  }
+  const id = crypto.randomUUID().replaceAll('-', '').slice(0, 21)
+  const node = nodeElement({ kind: 'card', definition, ...(title ? { title } : {}) }, id, nextSlot(board.board))
+  return host.panelAction(board.id, { type: 'whiteboard', op: 'append', elements: [node] })
 }

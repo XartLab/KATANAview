@@ -87,7 +87,8 @@ export function workspaceIdFromUrl(url: string): string | null {
     return null
   }
   const match = /^#\/w\/([^/?#]+)/.exec(hash)
-  return match && VALID_WORKSPACE_ID.test(match[1]) ? match[1] : null
+  const id = match?.[1]
+  return id !== undefined && VALID_WORKSPACE_ID.test(id) ? id : null
 }
 
 /** 恢复时窗口载入的网址：界面的起始网址加上工作区的哈希；没记工作区就是起始网址本身（界面自己选一个没被占着的）。 */

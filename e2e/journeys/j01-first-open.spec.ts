@@ -8,8 +8,7 @@ import { openApp } from '../enter-app'
 // 新建菜单里监控、交易排最前，恢复默认布局回到监控；要交易布局从模板新建；再从菜单进训练场。其余用例从旧的交易布局存档起（e2e/enter-app.ts）。
 // 断言的都是用户看到的：首屏的按钮、面板标题里的品种、表里的行、面板里没有空态、训练页上的标识。
 
-test('J01 第一次打开：首屏是监控，连上行情图表有数；新建菜单与恢复默认布局', async ({ page, lane }) => {
-  void lane
+test('J01 第一次打开：首屏是监控，连上行情图表有数；新建菜单与恢复默认布局', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   const main = page.getByRole('main')
 
@@ -109,8 +108,7 @@ test('J01 第一次打开：首屏是监控，连上行情图表有数；新建�
   })
 })
 
-test('J01 交易布局起步：图表、自选、市场深度都有内容；账户在页签里', async ({ page, lane }) => {
-  void lane
+test('J01 交易布局起步：图表、自选、市场深度都有内容；账户在页签里', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   const main = page.getByRole('main')
   await openApp(page)
@@ -125,8 +123,7 @@ test('J01 交易布局起步：图表、自选、市场深度都有内容；账�
   await expect(main.getByRole('region', { name: /^(运行中心|Smart Tape|市场统计)/ })).toHaveCount(0)
 })
 
-test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane }) => {
-  void lane
+test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible()
   // 从「新建 › 新面板」开一个磁带：不用再选品种、也不用再手动接联动组，直接是图表在看的那个品种。
@@ -141,9 +138,8 @@ test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane
 
 test('J01 第一次进工作区出工作区教程：不抢焦点、跟着布局走、F6 进出；跳过以后刷新不再出，菜单里能再看', async ({
   page,
-  lane,
+  lane: _lane,
 }) => {
-  void lane
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })
   const next = tour.getByRole('button', { name: '下一步' })
@@ -223,9 +219,8 @@ test('J01 第一次进工作区出工作区教程：不抢焦点、跟着布局�
 
 test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模态窗口开着时 F6 不归它，Tab 不困在卡片里；目标挪了卡片跟着挪，没了停在窗口中间', async ({
   page,
-  lane,
+  lane: _lane,
 }) => {
-  void lane
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })
   const next = tour.getByRole('button', { name: '下一步' })
@@ -300,8 +295,10 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
   })
 })
 
-test('J01 工作区教程在真首屏（监控）上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({ page, lane }) => {
-  void lane
+test('J01 工作区教程在真首屏（监控）上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({
+  page,
+  lane: _lane,
+}) => {
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })
   const next = tour.getByRole('button', { name: '下一步' })
@@ -381,8 +378,7 @@ test.describe('数据源只有 K 线', () => {
   // 车道的模拟行情只给 K 线：服务的能力声明如实写缺逐笔、盘口、盘口历史（packages/service/src/dev/lanes.ts），前端没有任何假数据。
   test.use({ barsOnly: true })
 
-  test('J01 第 5 步 数据源只有 K 线时，图表照常能用，订单簿和热力图写明缺什么数据', async ({ page, lane }) => {
-    void lane
+  test('J01 第 5 步 数据源只有 K 线时，图表照常能用，订单簿和热力图写明缺什么数据', async ({ page, lane: _lane }) => {
     test.setTimeout(90_000)
     const main = page.getByRole('main')
 

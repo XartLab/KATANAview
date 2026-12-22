@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { type Instrument } from '@katanaview/market/instruments'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { playEvent } from '../kit/sound-events'
+import { playEvent } from '../kit/alerts/sound-events'
 import { formatQuantity } from '@katana-ui/react/quant'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
-import { tableStyle } from '../kit/table-appearance'
+import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
+import { tableStyle } from '../kit/table/table-appearance'
 import type { PanelContext } from '../kit/types'
 import { flowPalette } from './tl-draw'
 import type { FlowSection } from './tl-model'
@@ -38,7 +40,7 @@ export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
   if (!resolved.feed.subscribeTrades) {
     const why = missingReason(resolved.source, 'trades')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔成交`}>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔成交`} actions={<ChangeSymbolButton ctx={ctx} />}>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -208,7 +210,7 @@ function FlowPane({
       fontSize: appearance.fontSize,
       family: css.getPropertyValue('--font-sans').trim() || 'sans-serif',
       palette: flowPalette((variable) => css.getPropertyValue(variable).trim(), settings.colors, appearance.altRow),
-      decimals: appearance.priceDigits ?? instrument.precision,
+      decimals: appearance.priceDigits ?? pricePrecision(instrument),
       size: appearance.size,
       venueMark: translateText(parseSymbolRef(symbol).venue?.mark ?? '?'),
       sideNames: { long: t`多头`, short: t`空头` },

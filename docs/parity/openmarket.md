@@ -266,7 +266,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel；自选行菜单；指标图例；拖告警线改价） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、价格轴「+」菜单、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`TradePlus.tsx`、`panels/alerts/`）；图上告警线能拖着改价、双击打开编辑窗（`panels/chart/alert-lines.ts`、`use-alert-lines.ts`）；没有铃铛按钮、长按；指标图例入口见 A07 | [#162] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/faq/alerts/where-to-create-alerts |
+| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel；自选行菜单；指标图例；拖告警线改价） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、价格轴「+」菜单、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`TradePlus.tsx`、`panels/alerts/`）；图上告警线能拖着改价、双击打开编辑窗（`panels/chart/trade/alert-lines.ts`、`use-alert-lines.ts`）；没有铃铛按钮、长按；指标图例入口见 A07 | [#162] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/faq/alerts/where-to-create-alerts |
 | A02 | Price alerts：条件 | 触发设置（高于/低于；一次或重复；过期） | 有 | 比参照多：13 种条件（穿越、上穿、下穿、高于、低于、进入 / 离开通道、在通道内 / 外、上涨 / 下跌、上涨 % / 下跌 %）；触发「一次 / 每次 / 每分钟最多一次」；到期；备注（`shell/AlertDialog.tsx`、`packages/alerts/src/types.ts`） | — | https://openmarket.xyz/learn/charting |
 | A03 | Delivery | 投递渠道（应用内弹窗、邮件、Webhook（Discord、Telegram 用预设）、浏览器通知；首页另列 Telegram；另有 Android 应用） | 部分 | 应用内弹窗 + 提示音（`shell/AlertToasts.tsx`）；浏览器系统通知（设置 › 告警里打开，只由判断的那个标签页发，`shell/alert-notify.ts`）；本机服务里写好了 Webhook 适配器（飞书、Discord、Telegram、通用 JSON 四种预设，超时 5 秒、重试 2 次，`packages/service/src/alerts/webhook.ts`），还没接到触发事件，也没有目的地的界面（#733 后几刀）；邮件要后端与账户 | [#733] | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting ；https://openmarket.xyz/ ；https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
 | A04 | 告警数量 | 生效价格告警上限（Free 5，Plus 50） | 有 | 同时生效最多 50 条（`kit/alerts.ts` MAX_ACTIVE_ALERTS），不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
@@ -290,18 +290,18 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；交易密钥最长 180 天；2bps builder fee；地区限制） | 等后端 | Execution Gateway 已有（`packages/execution`），场所有回放、OKX 模拟盘（0048）、QMT 桥；差 Hyperliquid 场所与钱包连接；图表右键的买卖两项在没有回放交易时置灰（`panels/chart/trade-menu.ts`） | [#935] | https://openmarket.xyz/terms |
+| T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；交易密钥最长 180 天；2bps builder fee；地区限制） | 等后端 | Execution Gateway 已有（`packages/execution`），场所有回放、OKX 模拟盘（0048）、QMT 桥；差 Hyperliquid 场所与钱包连接；图表右键的买卖两项在没有回放交易时置灰（`panels/chart/trade/trade-menu.ts`） | [#935] | https://openmarket.xyz/terms |
 | T02 | Brokerage Execution | 券商交易（terms 写目前未开放、未点名 Alpaca；FAQ：CME 期货经 Rithmic；含 paper 账户） | 等后端 | 券商通道只有 A 股的 QMT 桥（`packages/service/src/exchanges/qmt/`、`docs/user/qmt-bridge.md`，只用假桥测过，实盘账号界面暂未开放）；没有美股与 CME 券商；账户、仓位、订单面板已实装（`panels/accounts/`、`positions/`、`orders/`） | [#935] | https://openmarket.xyz/terms |
-| T03 | 下单确认 | 每单发出前确认（terms 写每单确认；FAQ 写默认直发，设置里可开） | 部分 | 下单面板与盘口梯发单前确认（`panels/kit/ConfirmOrder.tsx`，「一键交易」开关控制弹不弹），对回放账户与 OKX 模拟盘账户；实盘账户网关一律拒（0048 第 8 条）；参照两处写法互相矛盾，我们照哪一种没有记决定 | [#935] | https://openmarket.xyz/terms |
+| T03 | 下单确认 | 每单发出前确认（terms 写每单确认；FAQ 写默认直发，设置里可开） | 部分 | 下单面板与盘口梯发单前确认（`panels/kit/order/ConfirmOrder.tsx`，「一键交易」开关控制弹不弹），对回放账户与 OKX 模拟盘账户；实盘账户网关一律拒（0048 第 8 条）；参照两处写法互相矛盾，我们照哪一种没有记决定 | [#935] | https://openmarket.xyz/terms |
 | T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 订单、仓位面板有（`panels/orders/`、`panels/positions/`），读回放账户、OKX 模拟盘账户与台账；差 Hyperliquid 钱包数据与「关注公开地址」 | [#935] | https://openmarket.xyz/privacy |
 | T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 部分 | 账户、仓位面板有（`panels/accounts/`、`panels/positions/`），读回放账户、OKX 模拟盘账户（`exchanges/okx/account/`）与 QMT 桥账户的余额与持仓，经网关写台账；没有美股与 CME 券商账户；QMT 只用假桥测过 | [#935] | https://openmarket.xyz/privacy |
 | T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 差预测市场数据与账户 | [#172] | https://openmarket.xyz/privacy |
 | T07 | Hyperliquid address overlay | 地址成交叠加（见 C68，Plus） | 等后端 | 见 C68 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位：入场、目标、止损，按账户规模与风险算盈亏比；设置里改账户规模与风险） | 有 | 绘图栏「多头仓位」「空头仓位」能画、选中、拖锚点或整体移动、Delete 删；设置窗「输入」页有账户规模、手数、风险（% 或货币）、杠杆、止盈止损档、数量精度（`panels/chart/drawing-settings/InputsTab.tsx`），数量读数照 TradingView 的风险模型（`packages/chart/src/drawings/kinds/position.ts`）；按代码判断，没在浏览器里逐项跑过 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
+| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位：入场、目标、止损，按账户规模与风险算盈亏比；设置里改账户规模与风险） | 有 | 绘图栏「多头仓位」「空头仓位」能画、选中、拖锚点或整体移动、Delete 删；设置窗「输入」页有账户规模、手数、风险（% 或货币）、杠杆、止盈止损档、数量精度（`panels/chart/drawings/drawing-settings/InputsTab.tsx`），数量读数照 TradingView 的风险模型（`packages/chart/src/drawings/kinds/position.ts`）；按代码判断，没在浏览器里逐项跑过 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
 | T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 没有 | 有入口：目录「回测」仍未实装（`panels/registry.ts` 没有对应面板） | [#637] | https://openmarket.xyz/wrun/strategies/overview |
-| T10 | Trade panel（Market / Limit / Pro） | 下单面板（市价、限价；美元或币数量；可选止盈止损；按 T 打开；reduce-only、post-only、GTC / IOC、Pro 标签现在两页都没写，待核对） | 部分 | 目录「下单面板」（`panels/order-ticket/`）：市价、限价、止损、止损限价，数量，随单止盈止损（`ExitRow.tsx`），发单前确认与预估；账户是回放账户或 OKX 模拟盘账户（经 Execution Gateway；现货模式账户下不了合约单会先写原因）；网关已支持有效期（GTC、IOC、FOK、post_only）与只减仓，面板没露出（文件头写「更多设置（有效期）」未做）；没有 Pro 标签、美元计价数量；实盘账户与别的交易所等后端 | [#935] | https://openmarket.xyz/download ；https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker |
+| T10 | Trade panel（Market / Limit / Pro） | 下单面板（市价、限价；美元或币数量；可选止盈止损；按 T 打开；reduce-only、post-only、GTC / IOC、Pro 标签现在两页都没写，待核对） | 部分 | 目录「下单面板」（`panels/order-ticket/`）：限价、市价、计划委托（止损、止损限价），开仓 | 平仓（平仓只减仓），数量单位含名义价值与保证金，随单止盈止损（`ExitFields.tsx`），有效期（GTC、IOC、FOK、post_only），超门槛确认与每边估算；账户是回放账户或 OKX 模拟盘账户（经 Execution Gateway；现货模式账户下不了合约单会先写原因）；没有 Pro 标签；实盘账户与别的交易所等后端 | [#935] | https://openmarket.xyz/download ；https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker |
 | T11 | Account tabs | 账户标签（Balances、Positions、Open orders、Algos、Trade history、Order history、Portfolio；download 页现在没有写，待核对） | 部分 | 目录「表格」有账户、仓位、订单、交易、交易日志等面板（`panels/accounts/`、`positions/`、`orders/`、`trades/`、`journal/`），交易日志里有委托页与成交页；读回放账户、OKX 模拟盘账户与台账，不是一条标签条；没有算法单、组合；真实账户等后端 | [#935] | https://openmarket.xyz/download |
-| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 部分 | 回放交易时图上画委托线与持仓线，可拖动、改止盈止损（`panels/chart/trade-lines.ts`、`TradeOverlay.tsx`）；图上交易只认回放账户（`use-trade-scope.ts`），OKX 模拟盘账户的单与仓不画在图上；真实账户等后端 | [#935] | https://openmarket.xyz/download |
+| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 部分 | 回放交易时图上画委托线与持仓线，可拖动、改止盈止损（`panels/chart/trade/order-layer/trade-lines.ts`、`TradeOverlay.tsx`）；图上交易只认回放账户（`use-trade-scope.ts`），OKX 模拟盘账户的单与仓不画在图上；真实账户等后端 | [#935] | https://openmarket.xyz/download |
 
 （download 页写了下单面板、账户标签与图上持仓（T10–T12）；订单类型、图上拖单、止盈止损编辑等细节文档里仍没有，见文末「未证实」U03。）
 
@@ -573,7 +573,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S136 | `alert(...)` 声明信号 | 文件里声明命名信号，告警对话框里直接选 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
 | S137 | every_bar | 默认只在收线时判断，every_bar 才在实时根判断 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
 | S138 | message / text slot | 通知文字（固定或脚本写的动态文字） | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
-| S139 | Sounds on the chart | 图上触发时的提示音 | 没有 | 无指标信号；提示音只按告警事件开关与选音（#744，`src/shell/SoundSettingsPage.tsx`） | [#744] | https://openmarket.xyz/wrun/functions/alerts |
+| S139 | Sounds on the chart | 图上触发时的提示音 | 没有 | 无指标信号；提示音只按告警事件开关与选音（#744，`src/shell/settings/SoundSettingsPage.tsx`） | [#744] | https://openmarket.xyz/wrun/functions/alerts |
 | S140 | Cloud evaluation | 告警在云端判断，关了页面也响 | 没有 | 判断放进本机服务（已定，#728） | [#728] | https://openmarket.xyz/wrun/functions/alerts |
 
 ### 9.8 策略与回测器

@@ -16,4 +16,11 @@ blob-report/
 /factory/**/__pycache__/
 data-check-report.json
 __pycache__/
-
+# 视觉回归试点（pixelgate）：只提交 CI 容器（Linux）生成的基线 baseline/visual-linux/；本机跑出的别的平台基线与每次运行的产物都不提交。
+e2e/visual/pixelgate/current/
+e2e/visual/pixelgate/diff/
+e2e/visual/pixelgate/report/
+e2e/visual/pixelgate/baseline/*-win32/
+e2e/visual/pixelgate/baseline/*-darwin/
+# 自托管的品种徽标（pnpm logos:sync 下的，商标图归使用者，不进仓库）
+public/logos/

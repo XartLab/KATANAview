@@ -9,6 +9,11 @@
   padding: 0 var(--inset-x);
   background: var(--bg-100);
 }
+/* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
+   F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
+:root:fullscreen .kc-topbar {
+  display: none;
+}
 .kc-topbar > * {
   margin-bottom: 4px;
 }
@@ -238,17 +243,16 @@
   font: var(--text-body) var(--font-sans);
 }
 
-/* 关于窗口（#397）。 */
+/* 「设置 › 关于」：页头是标识加名字与版权，下面是设置行；更新说明与长文窗在页里。 */
 .kc-about {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 24px 24px 12px;
-  text-align: center;
+  gap: 12px;
+  padding: 12px 0 4px;
 }
 .kc-about-mark {
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -259,19 +263,56 @@
   font-weight: 700;
   line-height: 1;
 }
+.kc-about-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .kc-about-name {
   margin: 0;
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
   line-height: 22px;
 }
-.kc-about-facts {
-  margin-top: 8px;
-  text-align: left;
-  font-size: var(--text-body-size);
+.kc-about-text small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
 }
-.kc-about-facts a {
-  color: var(--signal-orange);
+.kc-about-service {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-about-notes {
+  max-height: 160px;
+  margin: 2px 0 6px;
+  padding: 8px 12px;
+  overflow: auto;
+  border: 1px solid var(--line-100);
+  border-radius: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-about-note {
+  margin: 12px 0 0;
+}
+.kc-about-doc {
+  display: block;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-about-doc .k-md {
+  line-height: 1.7;
+}
+.kc-about-doc .k-md td,
+.kc-about-doc .k-md th {
+  white-space: normal;
+  vertical-align: top;
+}
+.kc-about-doc pre {
+  margin: 0;
+  font: var(--text-data) var(--font-mono);
+  white-space: pre-wrap;
 }
 .kc-topbar > .kc-workspaces {
   margin-bottom: 0;
@@ -575,7 +616,7 @@
   margin-left: auto;
   padding: 0 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -611,7 +652,7 @@
   margin-left: 8px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -790,7 +831,8 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--space-1);
+  /* 画布四周不留边距，格子贴到工作台边上（2026-12-02 用户定：「边框挺碍事的」，#2550）。 */
+  padding: 0;
   overflow: hidden;
 }
 .kc-workspace-canvas {
@@ -857,14 +899,23 @@
 .kc-split-branch.is-resizing * {
   user-select: none;
 }
+/* 两格之间只占 1px：就是那条线（2026-12-02 用户定，#2550）。能抓的范围靠 ::after 往两侧各伸 4px，不占布局；
+   两侧各 4px 是估的（合起来 9px，比原来 8px 的缝略宽），鼠标够用、触屏偏窄，待实测（#2550）。 */
 .kc-splitter {
   position: relative;
-  display: grid;
-  place-items: center;
-  min-width: var(--space-2);
-  min-height: var(--space-2);
+  z-index: 2;
+  min-width: 1px;
+  min-height: 1px;
   touch-action: none;
   cursor: col-resize;
+}
+.kc-splitter::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
+.kc-split-column > .kc-splitter::after {
+  inset: -4px 0;
 }
 .kc-splitter::before {
   content: '';
@@ -876,14 +927,9 @@
   background: var(--line-100);
 }
 .kc-splitter-grip {
-  position: relative;
-  display: block;
-  width: 2px;
-  height: 16px;
-  background: var(--line-200);
+  display: none;
 }
-.kc-splitter:hover .kc-splitter-grip,
-.kc-splitter:focus-visible .kc-splitter-grip {
+.kc-splitter:focus-visible::before {
   background: var(--ink-200);
 }
 .kc-split-branch.is-resizing > .kc-splitter::before {
@@ -898,11 +944,8 @@
   left: 0;
   top: calc(50% - 1px);
 }
-.kc-split-branch.is-resizing > .kc-splitter .kc-splitter-grip {
-  background: var(--signal-orange);
-}
 .kc-splitter:hover::before {
-  background: var(--line-200);
+  background: var(--ink-300);
 }
 .kc-split-column > .kc-splitter {
   cursor: row-resize;
@@ -914,10 +957,6 @@
   right: 0;
   width: auto;
   height: 1px;
-}
-.kc-split-column > .kc-splitter .kc-splitter-grip {
-  width: 16px;
-  height: 2px;
 }
 /* 拖面板标题重排布局（#1840，PaneDropOverlay）：ghost 跟指针，落点预览块是松手后面板会占的位置与大小。 */
 /* 拖动入口不让浏览器抢去当滚动 / 缩放手势，触屏上才拖得动。 */
@@ -1008,8 +1047,16 @@ html.is-pane-dragging * {
   background: var(--bg-300);
   box-shadow: var(--plate);
 }
+/* 工作台里的格子没有外框：不描边、不圆角、不投影，格与格之间只靠分隔线（2026-12-02 用户定，#2550）。 */
+.kc-workspace-canvas .kc-pane {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 /* 面板标题栏的高（32）用组件库 PanelFrame 的，不在这里另写（用户 2026-11-14 在 #1928 里定；原来压成 40，照 OpenMarket 图表工具条） */
 .kc-panel-header {
+  /* 标题栏是容器：里面的件（品种按钮，#2558）按它的宽自适应。只约束行内方向，高照旧由内容定。 */
+  container: kc-panel-header / inline-size;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1173,6 +1220,10 @@ html.is-pane-dragging * {
 .kc-widget-tab.active {
   background: var(--bg-000);
   color: var(--ink-100);
+  box-shadow: inset 0 2px 0 var(--line-200);
+}
+/* 焦点在哪一格，看选中标签顶上那条线：当前格是橙色，别的格是中性色（取代角括号，2026-12-02 用户定，#2550）。 */
+.kc-panel.is-focused .kc-widget-tab.active {
   box-shadow: inset 0 2px 0 var(--signal-orange);
 }
 .kc-widget-tab-label {
@@ -1218,44 +1269,6 @@ html.is-pane-dragging * {
 .kc-widget-tab-close:hover {
   background: var(--bg-400);
   color: var(--ink-100);
-}
-.kc-pane-brackets {
-  position: absolute;
-  inset: 0;
-  display: none;
-  pointer-events: none;
-}
-.kc-pane-brackets i {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: var(--signal-orange);
-  border-style: solid;
-}
-.kc-pane-brackets i:nth-child(1) {
-  top: -1px;
-  left: -1px;
-  border-width: 1px 0 0 1px;
-}
-.kc-pane-brackets i:nth-child(2) {
-  top: -1px;
-  right: -1px;
-  border-width: 1px 1px 0 0;
-}
-.kc-pane-brackets i:nth-child(3) {
-  bottom: -1px;
-  right: -1px;
-  border-width: 0 1px 1px 0;
-}
-.kc-pane-brackets i:nth-child(4) {
-  bottom: -1px;
-  left: -1px;
-  border-width: 0 0 1px 1px;
-}
-@media (min-width: 1200px) {
-  .kc-pane-brackets {
-    display: block;
-  }
 }
 
 /* Shell dialogs（外观见 ui.css 的 .k-dlg）. */
@@ -1323,7 +1336,6 @@ html.is-pane-dragging * {
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-manager-row:not(.is-head):hover {
   background: rgba(255, 255, 255, 0.04);
@@ -1401,7 +1413,6 @@ html.is-pane-dragging * {
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-mine-row:not(.is-head):hover,
 .kc-mine-row:not(.is-head):focus-within {
@@ -1490,6 +1501,21 @@ html.is-pane-dragging * {
   flex: none;
   width: 260px;
 }
+/* 到期：「不过期」开关在上，关掉后下面出日期时间框。 */
+.kc-alert-expiry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-block: 8px;
+}
+.kc-alert-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
 /* 上涨下跌：幅度、单位、窗口排一行。 */
 .kc-alert-move {
   display: flex;
@@ -1551,7 +1577,7 @@ html.is-pane-dragging * {
 .kc-packs-badge {
   padding: 2px 8px;
   border: 1px solid var(--line-200, var(--line-100));
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
 }
@@ -1680,6 +1706,34 @@ html.is-pane-dragging * {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
+}
+/* 「设置 › 行情刷新」（#2926）：间隔滑块带读数；一个开关带几个子开关的一节，子行缩进。 */
+.kc-refresh-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  max-width: 240px;
+}
+.kc-refresh-slider .k-sl {
+  flex: 1;
+}
+.kc-refresh-value {
+  min-width: 5ch;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-refresh-section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-refresh-sub {
+  min-height: 36px;
+  padding-left: 16px;
 }
 /* 「设置 › 声音 › 按事件」（#744）：一节小标题，下面每个事件一行，控件靠右：选音、试听、开关。 */
 .kc-sound-events {
@@ -2199,4 +2253,475 @@ html.is-pane-dragging * {
 .kc-gate-service dd {
   margin: 0;
   font-family: var(--font-mono);
+}
+/* 模板库（#2723）：上面一行搜索、排序、看法，下面一行标签，再下面是可滚的卡片网格或列表。卡片等宽列，窄了自己变成两列、一列。 */
+.kc-tlib-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-tlib-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 8px;
+}
+.kc-tlib-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  min-width: 0;
+}
+.kc-tlib-search > svg {
+  position: absolute;
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--k-content-tertiary-foreground);
+  pointer-events: none;
+}
+.kc-tlib-search .k-in {
+  width: 100%;
+  padding-right: 32px;
+  padding-left: 32px;
+}
+/* 浏览器自带的清除叉（白色粗叉）不跟主题：藏起来，换成我们自己的清除钮。 */
+.kc-tlib-search .k-in::-webkit-search-cancel-button {
+  appearance: none;
+}
+.kc-tlib-search .kc-tlib-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+.kc-tlib-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--k-separable-subtle-borderColor);
+}
+.kc-tlib-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--k-separable-subtle-borderColor);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover);
+}
+.kc-tlib-tag svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-tlib-tag:hover {
+  color: var(--k-content-primary-foreground);
+}
+.kc-tlib-tag[aria-pressed='true'] {
+  border-color: var(--k-selectable-borderColor-selected, var(--k-separable-bold-borderColor));
+  background: var(--k-selectable-background-selected);
+  color: var(--k-content-primary-foreground);
+}
+.kc-tlib-tag-count {
+  color: var(--k-content-tertiary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tlib-tag:focus-visible,
+.kc-tlib-head:focus-visible,
+.kc-tlib-row-main:focus-visible {
+  outline: var(--k-focused-outlineWidth, 2px) solid var(--k-focused-outlineColor);
+  outline-offset: 1px;
+}
+.kc-tlib-results {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: auto;
+}
+.kc-tlib-section + .kc-tlib-section {
+  margin-top: 8px;
+}
+.kc-tlib-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 8px;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-tlib-section-note {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 400;
+}
+/* 列宽 200 起：1080 宽的对话框里一行 4 张（每张约 250），720 以下两列，340 以下一列。 */
+.kc-tlib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+/* 精选一排：窄卡，1080 宽里正好 6 张一排（每张约 165）。 */
+.kc-tlib-grid.is-featured {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .kc-tlib-grid.is-featured {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kc-tlib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 一列只留给极窄的窗口（320 宽的手机）：390 宽下两列每张约 165，名字与缩略图都看得清；第二轮截图里一列时一张卡占了大半屏。 */
+@media (max-width: 340px) {
+  .kc-tlib-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kc-tlib-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-body) var(--font-sans);
+  text-align: center;
+}
+.kc-tlib-empty p {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* 列表视图：一行一份；数字列等宽数字、右对齐。 */
+.kc-tlib-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-tlib-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  padding: 0;
+  border-bottom: 1px solid var(--k-separable-subtle-borderColor);
+  background: var(--k-surface-overlay-background);
+  color: var(--k-content-tertiary-foreground);
+  font-weight: 500;
+  text-align: left;
+}
+.kc-tlib-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-tlib-head svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-tlib-head:hover,
+.kc-tlib-table th[aria-sort] {
+  color: var(--k-content-primary-foreground);
+}
+.kc-tlib-table td {
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor, var(--k-separable-subtle-borderColor));
+  color: var(--k-content-secondary-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-tlib-table tbody tr:hover,
+.kc-tlib-table tr.is-current {
+  background: var(--k-selectable-background-hover);
+}
+.kc-tlib-col-star {
+  width: 40px;
+}
+.kc-tlib-table td.kc-tlib-col-star {
+  padding: 0 0 0 8px;
+}
+.kc-tlib-col-group {
+  width: 30%;
+}
+.kc-tlib-col-num {
+  width: 96px;
+}
+.kc-tlib-table th.kc-tlib-col-num .kc-tlib-head {
+  justify-content: flex-end;
+}
+.kc-tlib-table td.kc-tlib-col-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-tlib-table .kc-tcard-star[aria-pressed='false']:not(:focus-visible) {
+  border-color: transparent;
+  background: transparent;
+}
+.kc-tlib-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-tlib-row-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.kc-tlib-row-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+}
+.kc-tlib-status {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tlib-keys {
+  display: flex;
+  gap: 16px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-tlib-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 窄屏不列快捷键提示（触屏用不上，挤在底栏里会把字竖着折开）。 */
+@media (max-width: 720px) {
+  .kc-tlib-keys {
+    display: none;
+  }
+}
+
+/* 「设置 › 导入与备份」（#2925）：照 iOS 设置的分组行（跟监控规则的建表单一套外形）：一节一个小标题，下面一个圆角分组、行间细线。
+   能勾的行整行是按钮，右边是当前值和勾；同名逐项选的行右边是分段切换。 */
+.kc-bk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-2);
+}
+.kc-bk-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-bk-section[data-dragging] .kc-bk-card {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+}
+.kc-bk-section h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-bk-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-bk-card {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--bg-300);
+  list-style: none;
+}
+.kc-bk-card > * + * {
+  border-top: 1px solid var(--line-100);
+}
+.kc-bk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+}
+.kc-bk-row.is-check {
+  cursor: pointer;
+}
+.kc-bk-row.is-check:hover:not(:disabled) {
+  background: var(--bg-400);
+}
+.kc-bk-row.is-check:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.kc-bk-row.is-check:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.kc-bk-row[data-reverted] {
+  color: var(--ink-300);
+}
+.kc-bk-row-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ink-100);
+}
+.kc-bk-row-label > span,
+.kc-bk-row-label small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bk-row-label small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-bk-row-value {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-bk-row-check {
+  flex: none;
+  color: var(--accent);
+}
+.kc-bk-row .k-in {
+  flex: none;
+  width: 180px;
+}
+.kc-bk-row-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-bk-row.is-conflict[data-choice='replace'] .kc-bk-row-label > span {
+  color: var(--signal-amber);
+}
+.kc-bk-file {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-bk-file b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bk-summary {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-bk-skipped {
+  padding: var(--space-1) var(--space-3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bk-skipped summary {
+  cursor: pointer;
+}
+.kc-bk-skipped ul,
+.kc-bk-failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-bk-skipped li,
+.kc-bk-failed li {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-bk-skipped li span,
+.kc-bk-failed li span {
+  overflow: hidden;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bk-failed {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bk-failed small {
+  color: var(--signal-red);
+}
+.kc-bk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.kc-bk-section > .kc-bk-actions:first-child,
+.kc-bk-result .kc-bk-actions {
+  justify-content: flex-start;
+}
+.kc-bk-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bk-note.is-bad {
+  color: var(--signal-red);
+}
+.kc-bk-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }

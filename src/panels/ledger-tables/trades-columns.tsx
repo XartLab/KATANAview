@@ -3,17 +3,19 @@ import { i18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
-import type { DataColumn } from '../kit/DataTable'
+import type { DataColumn } from '../kit/table/DataTable'
 import { AccountBadge } from './AccountBadge'
+import { ownerSort, ownerText } from './attribution'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, SIDE_NAMES, feeText, instrumentCode, type TradeTableRow } from './ledger-view'
 
 // 交易表的列。ATAS X 8.0.15 Tables › Trades，2026-10-11 实测（#232）：Account、Instrument、Direction（Buy 绿 / Sell 红）、Volume、
 // Price、Time（默认按时间倒序，表头箭头）。右键菜单底部灰字显示 Id 与 Exec id（见 ledger-view 的 tradeInfo）。
-// 手续费、备注是我们多加的两列，默认不显示。
+// 策略（这笔成交的委托是哪个策略实例下的）是我们加的，默认显示；手续费、备注也是我们多加的，默认不显示。
 
 export const tradeColumnSpecs: ColumnSpec[] = [
   { id: 'account', label: msg`账户`, width: 130, fixed: true },
+  { id: 'strategy', label: msg`策略`, width: 130 },
   { id: 'instrument', label: msg`品种`, width: 150 },
   { id: 'side', label: msg`方向`, width: 80 },
   { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
@@ -25,6 +27,7 @@ export const tradeColumnSpecs: ColumnSpec[] = [
 
 export const tradeFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
+  { key: 'strategy', label: msg`策略`, tab: 'view', type: 'text', default: '', maxLength: 120 },
 ]
 
 export const tradeColumns: DataColumn<TradeTableRow>[] = [
@@ -37,6 +40,12 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
         <AccountBadge source={row.accountSource} stale={row.stale} />
       </>
     ),
+  },
+  {
+    id: 'strategy',
+    text: (row) => ownerText(row.owner),
+    sort: (row) => ownerSort(row.owner),
+    tone: (row) => (row.owner.kind === 'strategy' ? undefined : 'muted'),
   },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   { id: 'side', text: (row) => i18n._(SIDE_NAMES[row.side]), tone: (row) => (row.side === 'buy' ? 'up' : 'down') },

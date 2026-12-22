@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook, type Bar, type Trade } from '@katanaview/chart'
-import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/bar-flow'
-import { bandSides, levelsOf, type BandSides } from '../kit/book-band'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { statsIndex } from '../kit/stats-chart'
+import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/paint/bar-flow'
+import { bandSides, levelsOf, type BandSides } from '../kit/paint/book-band'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
+import { statsIndex } from '../kit/table/stats-chart'
 import { drawMarketStats, type MarketPalette } from './market-stats-draw'
 import {
   SPARK_MS,

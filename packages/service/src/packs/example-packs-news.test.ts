@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 新闻样板包：映射用夹具测；运行器经 MCP 真起一个进程，对着测试里起的一台假新闻服务取表。
-// 夹具 example-packs/news/fixtures/feed.json 是真实响应裁出来的：2026-11-27 在 newsnow main（2233admin/newsnow 提交 06acca5，
-// 本机 node-server 构建、真采集）上 GET /api/feed?limit=200，挑 4 条（同花顺快讯带标的、豆瓣与腾讯热榜无发布时间、Steam 的 title 与 cleanTitle 不同），
-// 条目原样保留；nextCursor 按该服务的 encodeCursor（server/feed/params.ts）对最后一条重新编码。
+// 新闻包：映射用夹具测；运行器经 MCP 真起一个进程，对着测试里起的假新闻服务取表。
+// 夹具是 scripts/record-news-fixtures.mjs 在 newsnow 真服务（2233admin/newsnow 提交 eba18ff，node-server 构建）上录下的响应
+// （e2e/fixtures/news/before.json、after.json，文件头写着提交号与录制时间；标注是写进库的，不是模型的输出）。
+// 旧的单页夹具（06acca5）不再用：它没有 align、tags，契约已变。
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -14,11 +13,45 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { datasetsOf } from '../runners/table.ts'
+import { loadNewsTape, startFakeNewsnow, type NewsPhase, type RecordedEntry } from '../dev/fake-newsnow.ts'
 import { checkPack } from './author.ts'
 
 const NEWS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'example-packs', 'news')
 const load = async (name: string) => (await import(join(NEWS, name))) as Record<string, any>
-const fixture = async () => JSON.parse(await readFile(join(NEWS, 'fixtures', 'feed.json'), 'utf8'))
+const sortedQuery = (query: Record<string, string>) =>
+  Object.fromEntries(Object.entries(query).sort(([a], [b]) => (a < b ? -1 : 1)))
+/** 录下的一条响应；找不到就让测试红（不是静默地用 undefined）。 */
+function recorded(path: string, query: Record<string, string> = {}, phase: NewsPhase = 'before'): RecordedEntry {
+  const want = JSON.stringify(sortedQuery(query))
+  const found = loadNewsTape(phase).entries.find((entry) => entry.path === path && JSON.stringify(entry.query) === want)
+  if (!found) throw new Error(`夹具里没有 ${path} ${want}`)
+  return found
+}
+const SYMBOL = '605990.XSHG'
+/** checkPack 试取每个数据集用的参数：都是录过的请求。 */
+const TRIAL_PARAMS = {
+  'news.feed': { category: 'finance,财经' },
+  'news.days': { market: 'cn', symbol: '605990.XSHG', tradeDateFrom: '2026-06-01', tradeDateTo: '2026-11-27' },
+  'news.themes': { market: 'cn', tradeDate: '2026-11-26' },
+  'news.meta': {},
+}
+const trialOf = (report: { trials: string[] }, id: string) =>
+  report.trials.find((trial) => trial.includes(`› ${id}：`)) ?? ''
+const DEFAULT_FEED = { category: 'finance,财经', limit: '200' }
+const DAY = (tradeDate: string) => ({ symbol: SYMBOL, market: 'cn', tradeDate, limit: '200' })
+const recordedBody = (path: string, query: Record<string, string> = {}, phase: NewsPhase = 'before') =>
+  recorded(path, query, phase).response as Record<string, any>
+/** 单页夹具：录下的默认时间流的前 4 条，加一个按 newsnow 的 encodeCursor 编出的游标（最后一条）。 */
+const fixture = async () => {
+  const page = recordedBody('/api/feed', DEFAULT_FEED)
+  const items = page.items.slice(0, 4)
+  const last = items.at(-1)
+  return {
+    ...page,
+    items,
+    nextCursor: Buffer.from(JSON.stringify([last.feedTs, last.sourceId, last.itemId])).toString('base64url'),
+  }
+}
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -82,63 +115,174 @@ function stagePack(url: string): string {
 }
 
 describe('新闻样板包的映射', () => {
-  it('按 FeedItemView 取字段：标题用 cleanTitle；feedTs 等于发布时间的标 published，其余标 firstSeen', async () => {
+  it('按 FeedItemView 取字段：标题用 cleanTitle；feedTs 等于发布时间的标 published；key 是 groupId', async () => {
     const { parseFeed } = await load('runner/map.mjs')
-    expect(parseFeed(await fixture()).rows).toEqual([
-      {
-        time: 1795777929000,
-        firstSeenAt: 1795777983170,
-        source: '同花顺 快讯',
-        sourceId: 'ths',
-        title: 'ST葫芦娃：获沙库巴曲缬沙坦钠片药品注册证书',
-        url: 'https://news.10jqka.com.cn/20261127/c682314331.shtml',
-        timeBasis: 'published',
-        seq: 2042,
-        groupId: 2042,
-        sourcesCount: 1,
-        key: '2042',
-      },
-      {
-        time: 1795777875253,
-        firstSeenAt: 1795777875253,
-        source: '豆瓣 热门电影',
-        sourceId: 'douban',
-        title: '电影 假面骑士Zeztz 告别的任务',
-        url: 'https://movie.douban.com/subject/38405371',
-        timeBasis: 'firstSeen',
-        seq: 2022,
-        groupId: 2022,
-        sourcesCount: 1,
-        key: '2022',
-      },
-      {
-        time: 1795777873709,
-        firstSeenAt: 1795777873709,
-        source: '腾讯新闻 综合早报',
-        sourceId: 'tencent-hot',
-        title: 'MiniMax创始人：加快采用华为和阿里AI芯片，减少对英伟达依赖',
-        url: 'https://view.inews.qq.com/a/20261126A0FNMG00',
-        timeBasis: 'firstSeen',
-        seq: 1959,
-        groupId: 1959,
-        sourcesCount: 1,
-        key: '1959',
-      },
-      {
-        time: 1795777872614,
-        firstSeenAt: 1795777872615,
-        source: 'Steam 在线人数',
-        sourceId: 'steam',
-        // 夹具里这条的 title 比 cleanTitle 多一个空格：用的是 cleanTitle
-        title: 'Yu-Gi-Oh! Master Duel',
-        url: 'https://store.steampowered.com/app/1449850/YuGiOh_Master_Duel/',
-        timeBasis: 'published',
-        seq: 1903,
-        groupId: 1903,
-        sourcesCount: 1,
-        key: '1903',
-      },
+    const page = recordedBody('/api/feed', DAY('2026-11-23'))
+    const [row] = parseFeed(page, { market: 'cn' }).rows
+    const [item] = page.items
+    expect(row).toMatchObject({
+      time: item.feedTs,
+      firstSeenAt: item.firstSeenAt,
+      source: item.sourceName,
+      sourceId: item.sourceId,
+      title: item.cleanTitle,
+      url: item.url,
+      timeBasis: 'published',
+      seq: item.seq,
+      groupId: item.groupId,
+      key: String(item.groupId),
+    })
+  })
+  it('金样例 11-24（日线上点那一天）：4 行，3 行标过、1 行没标；列都是服务给的值', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const { rows } = parseFeed(recordedBody('/api/feed', DAY('2026-11-24')), { market: 'cn' })
+    expect(rows).toHaveLength(4)
+    expect(rows.map((row: { tagged: boolean }) => row.tagged).sort()).toEqual([false, true, true, true])
+    const [untagged] = rows.filter((row: { tagged: boolean }) => !row.tagged)
+    // 没标：四个标注列都是 null（不是空串，不是 neutral），themes 也是 null
+    expect(untagged).toMatchObject({ impact: null, direction: null, gist: null, themes: null, tagged: false })
+    const announcements = rows.filter((row: { impact: string | null }) => row.impact === '公告')
+    expect(announcements).toHaveLength(2)
+    for (const row of rows)
+      expect(row).toMatchObject({ symbols: SYMBOL, market: 'cn', tradeDate: '2026-11-24', session: 'open' })
+    // themes：[] 写空串（模型给了但没有），不是 null
+    expect(rows.find((row: { impact: string | null }) => row.impact === '市场情绪').themes).toBe('')
+  })
+  it('金样例 11-25：11-24 15:40 发的新闻，对齐到 11-25，时段盘后', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const { rows } = parseFeed(recordedBody('/api/feed', DAY('2026-11-25')), { market: 'cn' })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      tradeDate: '2026-11-25',
+      session: 'post',
+      impact: '行业与题材',
+      direction: 'neutral',
+    })
+    expect(new Date(rows[0].time).toISOString()).toBe('2026-11-24T07:40:00.000Z')
+  })
+  it('两个来源报道同一件事：sourcesCount 是 2，memberSources 只写另一个来源的名字，不含自己', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const { rows } = parseFeed(recordedBody('/api/feed', DAY('2026-11-23')), { market: 'cn' })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      sourcesCount: 2,
+      source: '同花顺 快讯',
+      memberSources: '金十数据',
+      impact: '公告',
+      direction: 'positive',
+      tagged: true,
+      themes: '增持',
+    })
+  })
+  it('market 列：参数带了就用它；没带、align 正好一项就用那一项；多于一项是 null。tradeDate、session 按那个市场取 align', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const [item] = recordedBody('/api/feed', DAY('2026-11-24')).items
+    const us = { market: 'us', tradeDate: '2026-11-24', session: 'post' }
+    const two = { ...item, align: [...item.align, us] }
+    // 没带 market、两项 align：不猜
+    expect(parseFeed({ items: [two] }).rows[0]).toMatchObject({ market: null, tradeDate: null, session: null })
+    // 带了 market：按它取，不是取第一项（align 取错市场会让这一条红）
+    expect(parseFeed({ items: [two] }, { market: 'us' }).rows[0]).toMatchObject({
+      market: 'us',
+      tradeDate: '2026-11-24',
+      session: 'post',
+    })
+    expect(parseFeed({ items: [two] }, { market: 'cn' }).rows[0]).toMatchObject({ market: 'cn', session: 'open' })
+    // 没带 market、一项 align：用那一项
+    expect(parseFeed({ items: [item] }).rows[0]).toMatchObject({
+      market: 'cn',
+      tradeDate: '2026-11-24',
+      session: 'open',
+    })
+    // 带了 market 但这一条没对齐到它：market 列仍是参数，交易日与时段是 null
+    expect(parseFeed({ items: [item] }, { market: 'crypto' }).rows[0]).toMatchObject({
+      market: 'crypto',
+      tradeDate: null,
+      session: null,
+    })
+  })
+  it('nextCursor 只放在最后一行，其余行是 null', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const page = await fixture()
+    const { rows } = parseFeed(page)
+    expect(rows.map((row: { nextCursor: string | null }) => row.nextCursor)).toEqual([
+      null,
+      null,
+      null,
+      page.nextCursor,
     ])
+  })
+  it('服务缺 tags 或 align（比 eba18ff 旧的服务）：抛错，不把全部条目当成「没标」', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const [item] = (await fixture()).items
+    const { tags: _tags, ...withoutTags } = item
+    const { align: _align, ...withoutAlign } = item
+    expect(() => parseFeed({ items: [withoutTags] })).toThrow('older than newsnow eba18ff')
+    expect(() => parseFeed({ items: [withoutAlign] })).toThrow('older than newsnow eba18ff')
+  })
+  it('days：一天展开成一行 total、每种影响类型一行、每种方向一行、一行 untagged（为 0 也写）', async () => {
+    const { parseDays } = await load('runner/map.mjs')
+    const page = recordedBody('/api/feed/days', {
+      market: 'cn',
+      symbol: SYMBOL,
+      tradeDateFrom: '2026-06-01',
+      tradeDateTo: '2026-11-27',
+    })
+    const { rows } = parseDays(page)
+    const of = (tradeDate: string) =>
+      rows
+        .filter((row: { tradeDate: string }) => row.tradeDate === tradeDate)
+        .map((row: { key: string; count: number }) => [row.key, row.count])
+    expect(of('2026-11-24')).toEqual([
+      ['2026-11-24|total|', 4],
+      ['2026-11-24|impact|公告', 2],
+      ['2026-11-24|impact|市场情绪', 1],
+      ['2026-11-24|direction|positive', 2],
+      ['2026-11-24|direction|negative', 1],
+      ['2026-11-24|untagged|', 1],
+    ])
+    // 全标过的那天 untagged 也写一行，值是 0
+    expect(of('2026-11-23')).toContainEqual(['2026-11-23|untagged|', 0])
+    expect(rows.map((row: { tradeDate: string }) => row.tradeDate)).toEqual(
+      rows.map((row: { tradeDate: string }) => row.tradeDate).sort(),
+    )
+    // 与同一天的 /api/feed 条数一致（服务的口径，规格补充验收）
+    for (const tradeDate of ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26']) {
+      const total = rows.find((row: { key: string }) => row.key === `${tradeDate}|total|`).count
+      expect(recordedBody('/api/feed', DAY(tradeDate)).items).toHaveLength(total)
+    }
+    expect(() => parseDays({})).toThrow('days is not an array')
+  })
+  it('meta：一个（市场，影响类型）一行，order 是表里的序号，tagging 是模型配没配', async () => {
+    const { parseMeta } = await load('runner/map.mjs')
+    const { rows } = parseMeta(recordedBody('/api/feed/meta'))
+    const cn = rows.filter((row: { market: string }) => row.market === 'cn')
+    expect(cn.map((row: { impact: string; order: number }) => [row.order, row.impact])).toEqual([
+      [0, '公告'],
+      [1, '政策与监管'],
+      [2, '行业与题材'],
+      [3, '公司经营'],
+      [4, '外盘与宏观'],
+      [5, '市场情绪'],
+      [6, '其他'],
+    ])
+    expect(rows.filter((row: { market: string }) => row.market === 'us')).toHaveLength(8)
+    expect(new Set(rows.map((row: { tagging: boolean }) => row.tagging))).toEqual(new Set([false]))
+    expect(parseMeta({ ...recordedBody('/api/feed/meta'), tagging: { configured: true } }).rows[0].tagging).toBe(true)
+  })
+  it('themes：一组新闻有几个题材就拆几行；题材是 null 或 [] 的出一行，theme 是 null', async () => {
+    const { themeRows } = await load('runner/map.mjs')
+    const rows = themeRows(
+      recordedBody('/api/feed', { market: 'cn', tradeDate: '2026-11-26', limit: '200' }).items,
+      'cn',
+    )
+    const counts = (theme: string | null) => rows.filter((row: { theme: string | null }) => row.theme === theme).length
+    expect({ 白酒: counts('白酒'), AI: counts('AI'), none: counts(null) }).toEqual({ 白酒: 2, AI: 1, none: 2 })
+    // 同一组有两个题材：两行，key 带题材
+    const item = recordedBody('/api/feed', DAY('2026-11-24')).items.find((one: { tags: unknown }) => one.tags !== null)
+    const two = themeRows([{ ...item, tags: { ...item.tags, themes: ['白酒', 'AI'] } }], 'cn')
+    expect(two.map((row: { key: string }) => row.key)).toEqual([`${item.groupId}|白酒`, `${item.groupId}|AI`])
+    expect(two[0]).toMatchObject({ groupId: item.groupId, session: 'open', impact: item.tags.impact })
   })
   it('来源给了未来的发布时间：服务按首见时间排，timeBasis 写 firstSeen，不写 published', async () => {
     const { parseFeed } = await load('runner/map.mjs')
@@ -222,7 +366,8 @@ describe('新闻样板包的映射', () => {
   })
   it('时点是最新一条的时间；一条都没有就是现在', async () => {
     const { parseFeed, asOfOf } = await load('runner/map.mjs')
-    expect(asOfOf(parseFeed(await fixture()).rows, 1)).toBe(1795777929000)
+    const page = await fixture()
+    expect(asOfOf(parseFeed(page).rows, 1)).toBe(Math.max(...page.items.map((item: { feedTs: number }) => item.feedTs)))
     expect(asOfOf([], 42)).toBe(42)
   })
 })
@@ -312,12 +457,14 @@ describe('新闻样板包的运行器', () => {
     }
     expect(first.nextCursor).toBe(body.nextCursor)
     expect(first.source.incomplete).toBe(`more rows after this page, pass cursor ${body.nextCursor}`)
-    expect(first.rows.map((row) => [row.key, row.seq, row.groupId, row.sourcesCount])).toEqual([
-      ['2042', 2042, 2042, 1],
-      ['2022', 2022, 2022, 1],
-      ['1959', 1959, 1959, 1],
-      ['1903', 1903, 1903, 1],
-    ])
+    expect(first.rows.map((row) => [row.key, row.seq, row.groupId, row.sourcesCount])).toEqual(
+      body.items.map((item: Record<string, number>) => [
+        String(item.groupId),
+        item.seq,
+        item.groupId,
+        item.sourcesCount,
+      ]),
+    )
     const end = await fakeService(200, { ...body, nextCursor: null })
     const last = (await callFeed(end.url)).structuredContent as { nextCursor: string | null; source: object }
     expect(last.nextCursor).toBeNull()
@@ -358,16 +505,15 @@ describe('新闻样板包的运行器', () => {
   }, 120_000)
   it('服务答 200 但形状不对：试取失败，不回空表', async () => {
     const service = await fakeService(200, { entries: [] })
-    const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
-    expect(report.trials).toHaveLength(1)
-    expect(report.trials[0]).toContain('运行器 news › news.feed：试取失败')
-    expect(report.trials[0]).toContain('unexpected shape')
+    const report = await checkPack(stagePack(service.url), { params: TRIAL_PARAMS })
+    expect(trialOf(report, 'news.feed')).toContain('运行器 news › news.feed：试取失败')
+    expect(trialOf(report, 'news.feed')).toContain('unexpected shape')
   }, 120_000)
   it('服务答 200、有条目但全不合格：试取失败，不回空表', async () => {
     const service = await fakeService(200, { items: [{ source: 'jin10', id: '1', title: 'old contract', time: 1 }] })
-    const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
-    expect(report.trials[0]).toContain('试取失败')
-    expect(report.trials[0]).toContain('none has a title, a time and an id')
+    const report = await checkPack(stagePack(service.url), { params: TRIAL_PARAMS })
+    expect(trialOf(report, 'news.feed')).toContain('试取失败')
+    expect(trialOf(report, 'news.feed')).toContain('none has a title, a time and an id')
   }, 120_000)
   it('丢了几条不合格的：表照给，source.incomplete 写明丢了几条', async () => {
     const fixtureBody = await fixture()
@@ -382,17 +528,159 @@ describe('新闻样板包的运行器', () => {
       `1 of 5 items left out: no title, no time or no id; more rows after this page, pass cursor ${fixtureBody.nextCursor}`,
     )
   }, 120_000)
-  it('经 MCP 起进程，从新闻服务取到 news.feed 的表', async () => {
-    const service = await fakeService(200, await fixture())
-    const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
+  it('经 MCP 起进程，对着录下的真服务响应取到四张表；假服务收到的请求都录过', async () => {
+    const { FIELDS } = await load('runner/map.mjs')
+    const fake = await startFakeNewsnow()
+    cleanup.push(() => void fake.close())
+    const report = await checkPack(stagePack(fake.url), { params: TRIAL_PARAMS })
     expect(report.errors).toEqual([])
-    expect(report.trials).toEqual(['运行器 news › news.feed：取到 4 行，11 列'])
-    expect(service.requests).toEqual(['/api/feed?limit=200'])
+    expect(report.trials).toHaveLength(4)
+    expect(trialOf(report, 'news.feed')).toBe(`运行器 news › news.feed：取到 60 行，${FIELDS.length} 列`)
+    for (const id of ['news.days', 'news.themes', 'news.meta']) expect(trialOf(report, id)).toContain('取到')
+    expect(fake.received.filter((request) => !request.recorded)).toEqual([])
+    // feed 默认一页 200 条；themes 带 market 与交易日、不带别的
+    expect(fake.received.map((request) => [request.path, request.query.limit])).toContainEqual(['/api/feed', '200'])
+  }, 120_000)
+  it('feed 的新参数原样进查询串：market、交易日、impact、direction、theme、category（含中文）、q', async () => {
+    const service = await fakeService(200, await fixture())
+    const args = {
+      market: 'cn',
+      tradeDate: '2026-11-24',
+      tradeDateFrom: '2026-11-01',
+      tradeDateTo: '2026-11-30',
+      impact: '公告,政策与监管',
+      direction: 'positive,neutral',
+      theme: '白酒,AI 芯片',
+      category: 'finance,财经',
+      q: '增持 回购',
+      symbol: SYMBOL,
+    }
+    expect((await callFeed(service.url, args)).isError).toBeFalsy()
+    expect(Object.fromEntries(new URL(service.requests[0], 'http://x').searchParams)).toEqual({ limit: '200', ...args })
+  }, 120_000)
+  it('feed 的新参数不合格式的被拒、服务收不到请求', async () => {
+    const service = await fakeService(200, await fixture())
+    const { KEYWORDS_MAX, KEYWORD_LENGTH_MAX, ITEM_LENGTH_MAX } = await load('runner/client.mjs')
+    const bad: Record<string, unknown>[] = [
+      { market: 'hk' },
+      { tradeDate: '2026-1-5' },
+      { tradeDateFrom: '20261105' },
+      { tradeDateTo: '2026-11-05T00:00' },
+      { impact: 'a\nb' },
+      { impact: 'x'.repeat(513) },
+      { impact: 'ok,' + 'y'.repeat(ITEM_LENGTH_MAX + 1) },
+      { theme: '\u0000' },
+      { direction: 'bull' },
+      { direction: 'positive,bear' },
+      { direction: 'Positive' },
+      { category: 'a b' },
+      { category: '../x' },
+      { q: Array.from({ length: KEYWORDS_MAX + 1 }, (_, index) => `w${index}`).join(' ') },
+      { q: 'z'.repeat(KEYWORD_LENGTH_MAX + 1) },
+      { q: `${'a'.repeat(60)} ${'b'.repeat(60)}` },
+    ]
+    for (const args of bad) expect((await callFeed(service.url, args)).isError, JSON.stringify(args)).toBe(true)
+    expect(service.requests).toEqual([])
+    // 边界上的放行：5 个词、64 字的词
+    expect((await callFeed(service.url, { q: 'a b c d e' })).isError).toBeFalsy()
+    expect((await callFeed(service.url, { q: 'z'.repeat(KEYWORD_LENGTH_MAX) })).isError).toBeFalsy()
+  }, 120_000)
+  it('上限与服务一致：录制时从 newsnow 源码里读到的 MAX_LIMIT、MAX_KEYWORDS、MAX_KEYWORD_LENGTH、MAX_ITEM_LENGTH', async () => {
+    const { LIMIT_MAX, KEYWORDS_MAX, KEYWORD_LENGTH_MAX, ITEM_LENGTH_MAX } = await load('runner/client.mjs')
+    const fake = await startFakeNewsnow()
+    cleanup.push(() => void fake.close())
+    expect(fake.constants()).toMatchObject({
+      MAX_LIMIT: LIMIT_MAX,
+      MAX_KEYWORDS: KEYWORDS_MAX,
+      MAX_KEYWORD_LENGTH: KEYWORD_LENGTH_MAX,
+      MAX_ITEM_LENGTH: ITEM_LENGTH_MAX,
+    })
+  })
+  it('登记出四个数据集：news.feed 与 news.themes 是 event，news.days 与 news.meta 是 table；前三个每 60 秒刷新', async () => {
+    const client = await openRunner('http://127.0.0.1:3000')
+    const { tools } = await client.listTools()
+    const found = datasetsOf('news', 'news', tools).map((dataset) => [
+      dataset.spec.id,
+      dataset.spec.shape,
+      dataset.spec.refresh,
+    ])
+    expect(found).toEqual([
+      ['news.feed', 'event', { kind: 'interval', seconds: 60 }],
+      ['news.days', 'table', { kind: 'interval', seconds: 60 }],
+      ['news.themes', 'event', { kind: 'interval', seconds: 60 }],
+      ['news.meta', 'table', { kind: 'once' }],
+    ])
+    const feed = datasetsOf('news', 'news', tools)[0].spec.fields
+    // 几行的来源数加起来没有意义：角色是 label，不是 value（不变量「能不能相加」）
+    expect(feed.find((field) => field.name === 'sourcesCount')?.role).toBe('label')
+  }, 120_000)
+  it('days：参数进查询串，返回长表；区间缺了、市场不对被拒', async () => {
+    const fake = await startFakeNewsnow()
+    cleanup.push(() => void fake.close())
+    const args = { market: 'cn', symbol: SYMBOL, tradeDateFrom: '2026-06-01', tradeDateTo: '2026-11-27' }
+    const result = await (await openRunner(fake.url)).callTool({ name: 'days', arguments: args })
+    expect(result.isError).toBeFalsy()
+    const rows = (result.structuredContent as { rows: { key: string; count: number }[] }).rows
+    expect(rows.find((row) => row.key === '2026-11-24|total|')?.count).toBe(4)
+    expect(fake.received[0]).toMatchObject({ path: '/api/feed/days', query: args })
+    for (const bad of [
+      { market: 'cn', symbol: SYMBOL },
+      { ...args, market: 'hk' },
+      { ...args, tradeDateFrom: 'x' },
+    ])
+      expect((await (await openRunner(fake.url)).callTool({ name: 'days', arguments: bad })).isError).toBe(true)
+    expect(fake.received).toHaveLength(1)
+  }, 120_000)
+  it('themes：一个交易日的新闻按题材拆行，带 market 与交易日；题材是 null 的也有一行', async () => {
+    const fake = await startFakeNewsnow()
+    cleanup.push(() => void fake.close())
+    const result = await (
+      await openRunner(fake.url)
+    ).callTool({
+      name: 'themes',
+      arguments: { market: 'cn', tradeDate: '2026-11-26' },
+    })
+    expect(result.isError).toBeFalsy()
+    const table = result.structuredContent as { rows: { theme: string | null }[]; source: { incomplete?: string } }
+    const count = (theme: string | null) => table.rows.filter((row) => row.theme === theme).length
+    expect({ 白酒: count('白酒'), AI: count('AI'), none: count(null) }).toEqual({ 白酒: 2, AI: 1, none: 2 })
+    expect(table.source.incomplete).toBeUndefined()
+    expect(fake.received[0].query).toEqual({ limit: '200', market: 'cn', tradeDate: '2026-11-26' })
+  }, 120_000)
+  it('themes 翻满 10 页还没到底：source.incomplete 写「另有约 N 条没取」，N 是同参数 days 的条数减去已取的', async () => {
+    const page = await fixture()
+    const requests: string[] = []
+    const server: Server = createServer((request, response) => {
+      requests.push(request.url ?? '')
+      response.writeHead(200, { 'content-type': 'application/json' })
+      if (request.url?.startsWith('/api/feed/days'))
+        response.end(
+          JSON.stringify({
+            days: [{ tradeDate: '2026-11-26', count: 2_345, byImpact: {}, byDirection: {}, untagged: 2_345 }],
+            now: 1,
+          }),
+        )
+      else response.end(JSON.stringify({ ...page, items: page.items.slice(0, 2) }))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    cleanup.push(() => server.close())
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    const result = await (
+      await openRunner(url)
+    ).callTool({ name: 'themes', arguments: { market: 'cn', tradeDate: '2026-11-26' } })
+    expect(result.isError).toBeFalsy()
+    const feedRequests = requests.filter((one) => one.startsWith('/api/feed?'))
+    expect(feedRequests).toHaveLength(10)
+    // 翻页带的是上一页给的游标
+    expect(new URL(feedRequests[1], 'http://x').searchParams.get('cursor')).toBe(page.nextCursor)
+    const incomplete = (result.structuredContent as { source: { incomplete?: string } }).source.incomplete
+    // 10 页 × 2 条 = 20 条已取；2345 - 20
+    expect(incomplete).toBe('另有约 2325 条没取')
   }, 120_000)
   it('新闻服务答错：试取失败，不回空表', async () => {
     const service = await fakeService(503, { message: 'down' })
-    const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
-    expect(report.trials).toHaveLength(1)
-    expect(report.trials[0]).toContain('运行器 news › news.feed：试取失败')
+    const report = await checkPack(stagePack(service.url), { params: TRIAL_PARAMS })
+    expect(report.trials).toHaveLength(4)
+    expect(trialOf(report, 'news.feed')).toContain('运行器 news › news.feed：试取失败')
   }, 120_000)
 })

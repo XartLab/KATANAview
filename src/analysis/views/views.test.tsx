@@ -367,7 +367,7 @@ describe('分析组件的画法', () => {
       />,
     )
     expect(html).toContain('kc-an-gauge-value">72.00%')
-    expect(html).toContain('style="width:72%"')
+    expect(html).toContain('k-gauge-fill kc-an-gauge-fill" style="--fill:0.72"')
     expect(html).toContain('kc-an-badge is-neutral">Warm')
     expect(html).toContain('kc-an-gauge-note">limit-up / (limit-up + broken)')
     const missing = renderToStaticMarkup(
@@ -405,10 +405,11 @@ describe('分析组件的画法', () => {
       { label: 'Up', tone: 'up' as const },
     ]
     const html = textOf(<DistributionChart label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
-    // 柱区默认 96px、柱顶那一行占 16px：最多的一档 80px，一半的 40px。
-    expect(html).toContain('k-dist-count">20</span><i class="k-dist-bar" style="height:80px"')
-    expect(html).toContain('k-dist-count">10</span><i class="k-dist-bar" style="height:40px"')
-    expect(html).toContain('k-dist-count">—</span><i class="k-dist-bar" style="height:0"')
+    // 柱区默认 96px、柱顶那一行占 16px，柱最高 80px（--k-dist-h）；柱高写成占它的比例（--fill）：最多的一档是 1，一半的是 0.5。
+    expect(html).toContain('height:96px;--k-dist-h:80px')
+    expect(html).toContain('data-tone="up" style="--fill:1"><span class="k-dist-count">20</span>')
+    expect(html).toContain('data-tone="down" style="--fill:0.5"><span class="k-dist-count">10</span>')
+    expect(html).toContain('data-tone="up" style="--fill:0"><span class="k-dist-count">—</span>')
     expect(html).toContain('<span data-tone="down">Down <b>10</b></span>')
     expect(html).toContain('<span data-tone="muted">Flat <b>5</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>24</b></span>')
@@ -436,11 +437,12 @@ describe('分析组件的画法', () => {
     )
     expect(zeros).toContain('data-empty="true"')
     expect(zeros).toContain('market closed')
-    expect(zeros).not.toContain('k-dist-bar')
+    expect(zeros).not.toContain('k-dist-fill')
     expect(zeros).not.toContain('distribution-totals')
+    // KatanaUI 0.6.0（图表契约）：空态盖在绘图区上、外框高度不变，不再是图下面的一行字。
     expect(
       textOf(<DistributionChart buckets={buckets.map((bucket) => ({ ...bucket, count: 0 }))} summary={summary} />),
-    ).toContain('<p class="k-dist-empty">—</p>')
+    ).toMatch(/data-slot="chart-state" data-state="empty"[^]*<span class="k-cstate-title" title="—">—<\/span>/)
   })
 
   it('分布柱的负家数跟取不到一样写「—」、不画柱、不进汇总，同分段条的口径（#2192 独立审查）', () => {
@@ -458,7 +460,7 @@ describe('分析组件的画法', () => {
         ]}
       />,
     )
-    expect(html).toContain('data-tone="down"><span class="k-dist-count">—</span><i class="k-dist-bar" style="height:0"')
+    expect(html).toContain('data-tone="down" style="--fill:0"><span class="k-dist-count">—</span>')
     expect(html).not.toContain('-3')
     expect(html).toContain('<span data-tone="down">Down <b>0</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>8</b></span>')
@@ -641,7 +643,9 @@ describe('组件卡的画法（#669）', () => {
     const html = textOf(
       <LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present note="since open" cite={<i>cite</i>} />,
     )
-    expect(html).toContain('<span class="k-lcd tone-up"><span class="t">NAV</span><span class="v">+2.50%</span>')
+    expect(html).toContain(
+      '<span class="k-lcd tone-up"><span class="t">NAV</span><span class="v"><span class="k-live-flash">+2.50%</span></span>',
+    )
     expect(html).toContain('<span class="n">since open</span>')
     expect(html).toContain('<i>cite</i>')
     const missing = textOf(
@@ -669,7 +673,7 @@ describe('组件卡的画法（#669）', () => {
       />,
     )
     expect(bar).toContain('k-meter is-bar" data-tone="accent"')
-    expect(bar).toContain('k-meter-fill" style="width:72%"')
+    expect(bar).toContain('k-meter-fill" style="--fill:0.72"')
     expect(bar).toContain('k-meter-mark" style="left:90%"')
     expect(bar).toContain('k-meter-value">72.00%')
     expect(bar).toContain('kc-an-badge is-neutral">Warm')
@@ -678,7 +682,7 @@ describe('组件卡的画法（#669）', () => {
     )
     expect(needle).toContain('k-meter is-gauge')
     expect(needle).toContain('data-tone="danger"')
-    expect(needle).toContain('k-meter-pin" style="left:calc(6px + (100% - 12px) * 0.25)"')
+    expect(needle).toContain('k-meter-pin" style="--fill:0.25"')
     const sync = textOf(
       <MeterGauge
         label="Paper"
@@ -703,7 +707,7 @@ describe('组件卡的画法（#669）', () => {
       />,
     )
     expect(html).toContain('k-spark-tile-tag">NAV')
-    expect(html).toContain('k-spark-tile-value">1.25')
+    expect(html).toContain('k-spark-tile-value"><span class="k-live-flash">1.25')
     expect(html).toContain('k-spark-tile-line is-series')
     expect(html).toContain('k-spark-tile-limit')
     expect(html).toContain('+1.20%')
@@ -736,7 +740,7 @@ describe('组件卡的画法（#669）', () => {
     setDisplayZone('utc')
     const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
     const lcd = textOf(<LcdFigure label="NAV" shown={formatValue({ stale, value: 0.025 }, 'percent')} present />)
-    expect(lcd).toContain('<span class="v">+2.50%</span>')
+    expect(lcd).toContain('<span class="v"><span class="k-live-flash">+2.50%</span></span>')
     expect(lcd).toContain('停在 14:32 · 上游格式变了')
     const meter = textOf(
       <MeterGauge
@@ -752,7 +756,7 @@ describe('组件卡的画法（#669）', () => {
     const tile = textOf(
       <KpiTile label="NAV" shown={formatValue({ stale, value: 1.25 }, 'number')} present series={[1, 1.25]} />,
     )
-    expect(tile).toContain('k-spark-tile-value">1.25')
+    expect(tile).toContain('k-spark-tile-value"><span class="k-live-flash">1.25')
     expect(tile).toContain('停在 14:32 · 上游格式变了')
     // 没停住的不写。
     expect(textOf(<LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present />)).not.toContain('停在')
@@ -769,7 +773,7 @@ describe('组件卡的画法（#669）', () => {
       />,
     )
     expect(html).toContain('kc-an-gauge-value">72.00%')
-    expect(html).toContain('style="width:72%"')
+    expect(html).toContain('k-gauge-fill kc-an-gauge-fill" style="--fill:0.72"')
     expect(html).toContain('停在 14:32 · 上游格式变了')
     expect(
       textOf(<GaugeView label="Seal rate" value={formatValue(0.72, 'percent', { signed: false })} share={0.72} />),

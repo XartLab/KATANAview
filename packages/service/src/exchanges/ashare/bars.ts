@@ -3,11 +3,13 @@
 // - 日、周、月线：没给区间、要的不超过 640 根时一次取最近的；否则从 end 往回一段一段拉（每段不超过 640 根），拉够 limit 根、过了 start、
 //   或者已经拉到过数据之后碰到一段空的（上市之前）就停。
 // - 分钟线：腾讯只有最近 320 根，按 [start, end] 截；更早的没有就是没有（返回空，图表当到头了）。
-// - 实时：A 股公开接口没有推送，按周期轮询最近两根（盘中 10 秒、收盘后 5 分钟一次），有变化才推。
+// - 实时：A 股公开接口没有推送，按周期轮询最近两根（盘中 10 秒、收盘后 5 分钟一次），有变化才推。盘中间隔与实时行情开关每轮现读
+//   （refresh/settings.ts 的 PollingSettings，设置页改的）：改了马上按新的重排，开关关了不再排，订阅时那一次照取。
 // 单位已在解析时统一：量是股，时间是柱的开盘时间（periods.ts）。
 
 import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
+import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
 import type { Eastmoney } from './eastmoney.ts'
 import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
@@ -26,13 +28,18 @@ export type BarsOptions = {
   tencent: Tencent
   eastmoney: Eastmoney
   now?: () => number
-  /** 盘中、盘后的轮询间隔。 */
-  liveMs?: number
+  /** 盘中间隔与实时行情开关；不给就是默认的 10 秒、开着。 */
+  polling?: PollingSettings
+  /** 非交易时段的间隔：不开放给设置。 */
   idleMs?: number
 }
 
+/** 一次取柱的结果与来源：fallback 是腾讯没取到、转用了东方财富。 */
+export type BarsFrom = { bars: Bar[]; provider: 'tencent' | 'eastmoney'; fallback: boolean }
+
 export type AshareBars = {
   getBars(request: BarsRequest): Promise<Bar[]>
+  getBarsFrom(request: BarsRequest): Promise<BarsFrom>
   subscribeBars(
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
@@ -65,7 +72,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 export function createBars(options: BarsOptions): AshareBars {
   const { tencent, eastmoney } = options
   const now = options.now ?? Date.now
-  const liveMs = options.liveMs ?? 10_000
+  const settings = options.polling ?? pollingOf(createRefreshStore())
   const idleMs = options.idleMs ?? 300_000
 
   async function tencentDaily(symbol: AshareSymbol, unit: 'day' | 'week' | 'month', request: BarsRequest) {
@@ -111,17 +118,31 @@ export function createBars(options: BarsOptions): AshareBars {
   }
 
   async function getBars(request: BarsRequest): Promise<Bar[]> {
+    return (await getBarsFrom(request)).bars
+  }
+
+  /** 同 getBars，另带回柱是哪家给的：北交所只有东方财富（primary），沪深是腾讯，腾讯失败转东方财富（fallback）。 */
+  async function getBarsFrom(request: BarsRequest): Promise<BarsFrom> {
     const symbol = parseRef(request.symbol)
     if (!symbol) throw new Error(`不是 A 股的品种：${request.symbol}`)
     const period = periodOf(request.interval)
     if (!period) throw new Error(`A 股公开数据不提供这个周期：${request.interval}`)
-    if (symbol.venue === 'BJSE') return clip(await fromEastmoney(symbol, period, request), request)
+    if (symbol.venue === 'BJSE')
+      return {
+        bars: clip(await fromEastmoney(symbol, period, request), request),
+        provider: 'eastmoney',
+        fallback: false,
+      }
     try {
-      return clip(await fromTencent(symbol, period, request), request)
+      return { bars: clip(await fromTencent(symbol, period, request), request), provider: 'tencent', fallback: false }
     } catch (first) {
       if (request.signal.aborted || !(first instanceof UpstreamError)) throw first
       try {
-        return clip(await fromEastmoney(symbol, period, request), request)
+        return {
+          bars: clip(await fromEastmoney(symbol, period, request), request),
+          provider: 'eastmoney',
+          fallback: true,
+        }
       } catch (second) {
         if (request.signal.aborted) throw second
         throw new UpstreamError(`${message(first)}；备源也没取到：${message(second)}`)
@@ -136,6 +157,8 @@ export function createBars(options: BarsOptions): AshareBars {
   ): () => void {
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
+    let inFlight = false
+    let enabled = settings.enabled()
     let last: Bar | null = null
     const same = (a: Bar, b: Bar) =>
       a.time === b.time &&
@@ -145,6 +168,7 @@ export function createBars(options: BarsOptions): AshareBars {
       a.close === b.close &&
       a.volume === b.volume
     const poll = async () => {
+      inFlight = true
       try {
         const bars = await getBars({ ...request, limit: 2, signal: abort.signal })
         if (abort.signal.aborted) return
@@ -158,14 +182,28 @@ export function createBars(options: BarsOptions): AshareBars {
         if (abort.signal.aborted) return
         onStatus?.(false, message(error))
       }
-      timer = setTimeout(poll, marketHours(now()) ? liveMs : idleMs)
+      inFlight = false
+      arm()
     }
+    const arm = () => {
+      clearTimeout(timer)
+      if (!abort.signal.aborted && settings.enabled())
+        timer = setTimeout(poll, marketHours(now()) ? settings.barMs() : idleMs)
+    }
+    const stopWatching = settings.onChange(() => {
+      const was = enabled
+      enabled = settings.enabled()
+      if (inFlight) return
+      if (enabled && !was) void poll()
+      else arm()
+    })
     void poll()
     return () => {
       abort.abort()
       clearTimeout(timer)
+      stopWatching()
     }
   }
 
-  return { getBars, subscribeBars }
+  return { getBars, getBarsFrom, subscribeBars }
 }

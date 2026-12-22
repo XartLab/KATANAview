@@ -3,8 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { objectTreeHandlers } from '../kit/chart-objects'
-import { ObjectTreeList } from '../kit/ObjectTreeList'
+import { objectTreeHandlers } from '../kit/drawing/chart-objects'
+import { ObjectTreeList } from '../kit/toolbar/ObjectTreeList'
 import type { PanelContext } from '../kit/types'
 import { objectRows } from './object-rows'
 import { timeframeLabel } from './shared'
@@ -20,7 +20,7 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
   const rows = objectRows(instance.symbol, timeframeLabel(ctx), instance.config.layers, drawings)
   const handlers = useMemo(
     () => ({
-      ...objectTreeHandlers(ctx.dispatch, drawingOps(instance.id)),
+      ...objectTreeHandlers(ctx.dispatch, drawingOps(instance.id, ctx.settings.lockDrawings === true)),
       // 设置窗是图表自己的对话框：这一个关掉，换那一个。
       onSettings: (row: { id: string }) => ctx.openPanelDialog('drawingSettings', { id: row.id }),
     }),

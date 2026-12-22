@@ -26,24 +26,25 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { frameMs } from '@katanaview/market/frames'
-import { symbolCode } from '../kit/symbol-identity'
+import { symbolCode } from '../kit/symbol/symbol-identity'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { currentReplay } from '../../connections/replay'
+import { currentReplay } from '../../connections/sources/replay'
 import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
 import type { PanelContext } from '../kit/types'
-import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './axis-values'
+import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './appearance/axis-values'
 import { useChartFeatures } from './features'
-import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
-import { token } from './css-token'
+import { canvasOptions, colorOrNull, withOpacity } from './appearance/canvas-appearance'
+import { token } from './appearance/css-token'
 import { chartCsv } from './chart-data-csv'
 import { chartLocalization } from './chart-labels'
-import { useChartZone } from '../kit/chart-zone'
-import type { CompareView } from './compare'
-import { paneChangeActions, storedPaneLayout } from './pane-layout'
-import { priceScaleOptions, syncAutoScale } from './price-scale'
+import { useChartZone } from '../kit/drawing/chart-zone'
+import type { CompareView } from './appearance/compare'
+import { paneChangeActions, storedPaneLayout } from './appearance/pane-layout'
+import { priceScaleOptions, syncAutoScale } from './appearance/price-scale'
 import {
+  axisPrecision,
   crosshairOptions,
   effectiveChartType,
   footprintOptions,
@@ -53,24 +54,27 @@ import {
   type PriceGrid,
 } from './shared'
 import { subscribeScriptOutputs } from '../../analysis/script/study'
-import { layerDef, studyLabel } from './studies'
-import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
-import { timeFormatOptions } from './time-axis'
-import type { ChartStatus } from './trade-feed'
-import { PineStrategyOverlay } from './PineStrategyOverlay'
-import { StrategyOverlay } from './StrategyOverlay'
-import { TradeOverlay } from './TradeOverlay'
-import { TradePlus } from './TradePlus'
-import { isDaily } from './go-to-date'
-import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './go-to'
+import { layerDef, studyLabel } from './indicators/studies'
+import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './appearance/style-appearance'
+import { timeFormatOptions } from './appearance/time-axis'
+import type { ChartStatus } from './trade/trade-feed'
+import { PineStrategyOverlay } from './indicators/PineStrategyOverlay'
+import { StrategyOverlay } from './indicators/StrategyOverlay'
+import { TradeOverlay } from './trade/TradeOverlay'
+import { TicketDraftLines } from './trade/TicketDraftLines'
+import { NewsMarks } from './news/NewsMarks'
+import { TradePlus } from './trade/TradePlus'
+import { isDaily } from './timeframe/go-to-date'
+import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './timeframe/go-to'
 import { copyImage } from './copy-price'
 import { liveCharts } from './live-charts'
-import { DrawingImageDialog } from './DrawingImageDialog'
-import { DrawingTableEdit } from './DrawingTableEdit'
-import { DrawingTextEdit } from './DrawingTextEdit'
-import { textHint } from './drawing-text'
-import { useDrawings, type ArmedDrawing } from './use-drawings'
-import { volume24h, type Volume24h } from './volume-24h'
+import { legendRest, onLegendRest } from './hud/legend-rest'
+import { DrawingImageDialog } from './drawings/DrawingImageDialog'
+import { DrawingTableEdit } from './drawings/DrawingTableEdit'
+import { DrawingTextEdit } from './drawings/DrawingTextEdit'
+import { textHint } from './drawings/drawing-text'
+import { useDrawings, type ArmedDrawing } from './drawings/use-drawings'
+import { volume24h, type Volume24h } from './hud/volume-24h'
 import { formatFileStamp } from '../../time/format'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -198,10 +202,7 @@ export function chartOptions(
   return {
     localization: chartLocalization(),
     seriesType: isNativeSeries(chartType) ? chartType : 'candles',
-    precision:
-      settings.precision === 'auto' || settings.precision === undefined
-        ? (grid?.precision ?? null)
-        : Number(settings.precision),
+    precision: axisPrecision(settings, grid),
     colors: {
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),
@@ -315,7 +316,9 @@ function readLegend(
   compares: ReadonlyMap<string, CompareEntry>,
 ): LegendValues | null {
   const bars = api.mainSeries().bars()
-  const at = index ?? bars.length - 1
+  // 不悬停时读最新一根；分时看往日时读那几天的最后一根（legend-rest.ts）。
+  const rest = index === null ? legendRest(api) : null
+  const at = index ?? (rest !== null && rest < bars.length ? rest : bars.length - 1)
   const bar = bars[at]
   if (!bar) return null
   const values: LegendValues['compares'] = {}
@@ -329,8 +332,8 @@ function readLegend(
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),
     compares: values,
-    latest: index === null,
-    volume24h: index === null ? volume24h(bars, api.options().intervalMs) : null,
+    latest: index === null && rest === null,
+    volume24h: index === null && rest === null ? volume24h(bars, api.options().intervalMs) : null,
   }
 }
 
@@ -454,7 +457,9 @@ export function LiveChart({
   // 设置「换周期时图表靠左」开着：连接换掉（换了周期）时记下图的左边缘，新连接的数据到了（第一次 ready）把左边缘放回去。
   // 区间快捷键、转到日期自己定可见范围，在它们之后用（见 go-to.ts 的 connectChart），所以它们优先。
   const latest = useRef(ctx)
-  latest.current = ctx
+  useLayoutEffect(() => {
+    latest.current = ctx
+  })
   useEffect(() => {
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
@@ -481,6 +486,12 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, studies, onLegend])
 
+  // 跟着时钟走的指标（量比的盘中折算）到了整分引擎自己重算：图例跟着重读，不然值和「折算中 · 已过 N 分钟」停在旧时刻（#2715 评审）。
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeStudyClock(() => onLegend(readLegend(api, hovered.current, series.current)))
+  }, [api, onLegend])
+
   // 指标脚本在 Worker 里算（决策记录 0036）：算完让图重算一次、图例跟着刷新。
   useEffect(() => {
     if (!api || !studies.some((spec) => spec.def)) return
@@ -492,7 +503,9 @@ export function LiveChart({
 
   // 比较的品种（#146）：每个一条加上的序列，接它自己的数据源（往左补到主序列最早那一根）。数据到了刷新一次图例。
   const compareStatus = useRef(onCompareStatus)
-  compareStatus.current = onCompareStatus
+  useLayoutEffect(() => {
+    compareStatus.current = onCompareStatus
+  })
   useEffect(() => {
     if (!api) return
     const entries = series.current
@@ -577,10 +590,15 @@ export function LiveChart({
 
   useEffect(() => {
     if (!api) return
-    return api.subscribeCrosshair((event) => {
+    const stopRest = onLegendRest(api, () => onLegend(readLegend(api, hovered.current, series.current)))
+    const stop = api.subscribeCrosshair((event) => {
       hovered.current = event.index
       onLegend(readLegend(api, event.index, series.current))
     })
+    return () => {
+      stop()
+      stopRest()
+    }
   }, [api, onLegend])
 
   // 在图上手动拖了价格轴（或双击回自动）：设置里的「自动缩放」跟着变，走同一个 panelAction（price-scale.ts）。
@@ -622,6 +640,8 @@ export function LiveChart({
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <TicketDraftLines api={api} widgetId={ctx.instance.id} symbol={symbol} />
+      <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
       <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />

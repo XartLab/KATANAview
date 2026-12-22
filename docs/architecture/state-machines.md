@@ -173,6 +173,7 @@
 代价：钱 + 数据（订单/成交/持仓不一致）；把握：7
 
 ### T3 非终态回报没有单调性：乱序 / 旧快照可把 filledQty、state 往回写
+状态：已修（2026-12-20）。规格 `specs/order-reports` 复现了反例，`venue-reports.ts` 加了只许往前走的守卫，回归测试在 `venue-reports.test.ts`。下面是修之前的记录。
 位置：`venue-reports.ts:310-325`、`qmt/manager.ts:196-212`、`qmt/venue.ts:124-137`
 问题：`onUp` 与 `xt connected` 各自 `void reconcile()` 可并发；快照请求与回复之间到达的 `order` 推送（partial）已入台账，随后旧快照（working）把 state/filledQty 回退。桥先推 partial 再回下单 ack 时，ack 把 filledQty 写回 0、state 写回 working。
 没有的守卫/测试：无乱序 / 并发快照用例。
@@ -227,7 +228,7 @@
 代价：用户可见 / 低钱；把握：6
 
 ### T12 价格告警：监控侧运行状态（last、held、trail）在源切换 / 重连时被重置
-位置：`packages/alerts/src/judge.ts:63-101`、`:73`、`src/workspace/alert-monitor.ts:50-88`
+位置：`packages/alerts/src/judge.ts:63-101`、`:73`、`packages/service/src/monitor/service.ts`（判定搬进服务后，#732；监控侧状态仍在源重连时重建，问题没变）
 问题：数据源切换 / 重连时旧 Watch 被丢弃，新 Watch 的 `held` 空，已成立的状态类告警（repeat=every）下一笔被当作「由不成立变成立」再触发一次，事件类（上穿）失去 `last`，可能漏掉重连间隔中的穿越。
 没有的守卫/测试：无源切换 / 重连 / 时钟偏差用例。
 代价：用户可见（漏报 / 重复报）；把握：6
@@ -318,19 +319,19 @@
 代价：用户看到的 / 数据；把握：6（其中 `serve.ts:715` 同步触发 `fail`/`end` 时上游订阅泄漏一条 3，理论路径）
 
 ### C9 连接列表同步（connection-sync）：串行队列 + 计数器，没有超时
-位置：`src/workspace/connection-sync.ts:34-139`，`connection-registry.ts:47-75`
+位置：`src/workspace/monitors/connection-sync.ts:34-139`，`connection-registry.ts:47-75`
 问题：`call()` 的 `fetch` 不带 signal。序列：一个请求挂住 → `queue` 后面全排着、`pending` 永远大于 0 → `refresh()` 直接返回，连接窗不再与服务对账。
 没有的守卫/测试：`connection-sync.test.ts` 三条，没有挂起、交错 refresh。
 代价：用户看到的 / 数据；把握：6
 
 ### C10 本机服务有两套连没连上的判断，一次健康检查失败就清空连接列表
-位置：`src/connections/local-service.ts:183-219`，`src/workspace/connection-sync.ts:118-126`
+位置：`src/connections/service/local-service.ts:183-219`，`src/workspace/monitors/connection-sync.ts:118-126`
 问题：健康检查超时 2 秒、任何一次失败立刻 `disconnected`。序列：服务（单线程 Node）一次检查超时 → `onService` 清空连接列表并撤掉发送口 → 面板退回空态，而 WebSocket 链路仍是 `up` → 3 秒后列表又回来。
 没有的守卫/测试：`local-service.test.ts` 没有「单次失败后下一次成功」的闪断。
 代价：用户看到的；把握：6
 
 ### C11 自定义数据源对账：服务返回空清单就删用户的连接行
-位置：`src/shell/use-custom-sources.ts:49-57`，`packages/service/src/exchanges/custom/sources.ts:116-139`
+位置：`src/shell/connections/use-custom-sources.ts:49-57`，`packages/service/src/exchanges/custom/sources.ts:116-139`
 问题：`custom.list()` 在 `load()` 完成前是空的，无「加载中」标志。序列：前端拿到空 / 不全的清单 → 对服务里没有的 `connectionAction({type:'remove'})` → `DELETE /connection-list/<id>` 写进 `connections.json` → 下次启动补回的新行是新随机 id。
 没有的守卫/测试：`custom-sources.test.ts` 没有「服务清单暂时为空」。
 代价：数据（连接设置丢失）；把握：5
@@ -348,7 +349,7 @@
 代价：只是用户看到的（轻微）；把握：6
 
 ### C14 品种目录加载器：重入保护直接丢请求，没有超时
-位置：`src/connections/data-sources.ts:104-143`（`:108`），`remote.ts:43-82`
+位置：`src/connections/sources/data-sources.ts:104-143`（`:108`），`remote.ts:43-82`
 问题：`directory.status === 'loading' || directory.refreshing` 时新请求直接丢弃。序列：连接 A 连上，`loadDirectory([A])` 在途 → 用户连上 B，`loadDirectory([A,B])` 被丢弃 → 在途那次以旧 `ids=[A]` 发布 → B 的品种不进搜索；`request()` 无超时，REST 挂起则一直 `loading`。
 没有的守卫/测试：`data-sources.test.ts` 没有「加载中集合变化」。
 代价：用户看到的；把握：5
@@ -371,7 +372,7 @@
 方法：读源码和测试，未在浏览器复现；「把握」是读代码得到的。按代价从高到低排序。
 
 ### W1 盘口梯手势机：按下 / 拖动 / 松开
-位置：`src/panels/dom/dom-painter.ts:147-216`、`src/panels/kit/PaintSurface.tsx:113-160`
+位置：`src/panels/dom/dom-painter.ts:147-216`、`src/panels/kit/paint/PaintSurface.tsx:113-160`
 问题：`PaintSurface.tsx:153` 把 `pointercancel` 接到 `onUp`，走 dom-painter.ts:203-215 的提交路径：触摸或笔拖动时浏览器接管成滚动发 cancel，结果提交一次 `move` 或 `place`。下单方向和类型在 `up` 那一刻由 `touch()` 取最优买卖价算（:161-164、:214），按下到松开之间盘口移动，限价买可能变成止损买。
 没有的守卫/测试：pointercancel、Esc、blur、按下到松开之间盘口移动、双击。
 代价：钱（挂单被改到错价、方向或类型变了），是交易所模拟盘账户和 QMT；把握：7
@@ -395,7 +396,7 @@
 代价：数据（面板配置、自选、告警、台账账户元数据被改），钱间接（`ledger.action` 开账户）；把握：7
 
 ### W5 图上委托线拖动改价
-位置：`src/panels/chart/TradeOverlay.tsx:169-230`
+位置：`src/panels/chart/trade/order-layer/OrderLayer.tsx`（`onDrag`，2026-12-18 从 TradeOverlay.tsx 拆出）
 问题：松手后 `entry.dragging=false`，回答前任何 `lineSignature` 变化（回放里浮动盈亏每 250 毫秒变一次）触发 `sync`，`now.price !== spec.price && !dragging` 为真，线弹回旧价，可能再拖一次发出第二个改单。
 没有的守卫/测试：没有测试覆盖松手后到回答前的 sync。
 代价：钱（轻度：重复改单、显示价与实际不一致）；把握：6
@@ -413,25 +414,24 @@
 代价：数据（整个交易台账被重置而没有备份）；把握：8
 
 ### W8 存档状态 `archiveStatus`（saved / unsaved / invalid）：两种坏状态几乎看不见
-位置：`src/workspace/store.ts:439-453`、`src/shell/MainMenu.tsx:66-73`
+位置：`src/workspace/store.ts:439-453`、`src/shell/menus/MainMenu.tsx:66-73`
 问题：`unsaved`（`localStorage` 写满或被禁）在界面上没有任何指示，继续编辑后关页面全部丢；`invalid` 时只有主菜单图标上的小红点，且 `commit` 在 invalid 时直接 `setState` 不 persist（:443-446），关页面就没了。
 没有的守卫/测试：没有测试覆盖 unsaved 的界面呈现。
 代价：数据（布局、面板配置）；把握：8
 
 ### W9 交易账户选择：全局偏好 + 静默回退
-位置：`src/panels/kit/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/dom/use-dom-trading.ts:62-65`
+位置：`src/panels/kit/order/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/dom/use-dom-trading.ts:62-65`
 问题：偏好 `prefs.tradeAccount` 指向的账户断了或被归档，`pickTradeAccount` 悄悄退回第一个可用账户，盘口点价和下单面板随即换账户，没有提示；一键交易下没有确认框。
 没有的守卫/测试：没有"选中账户断开后回退"。
 代价：钱（下到另一个账户里，可能分别是 OKX 模拟盘和 QMT）；把握：6
 
 ### W10 价格告警：`active` 同时代表"已布防"和"正在被盯"
-位置：`src/workspace/alert-monitor.ts:60-92`、`:94-103`
-问题：数据源没连接，或 `liveSourceFor` 返回 null（:78-79），或 `subscribeTrades` 抛异常被 `catch {}` 吞掉（:94-97），这个品种就不被盯，但告警界面上仍是 `active`，没有"未盯上"的标记。
-没有的守卫/测试：没有"断开后告警仍显示生效"的断言。
+位置：`packages/service/src/monitor/service.ts`（原 `src/workspace/monitors/alert-monitor.ts`，#732 删除）
+问题：数据源没连接、认不得品种或 `subscribeTrades` 抛异常，这个品种就不被盯，但告警仍是 `active`。#732 已处理：服务的告警镜像带 `unjudged`（生效但没有行情源可盯的告警 id），告警面板与运行中心在这些行上标「暂时没法判断」；建与恢复时认不得品种直接拒绝。
 代价：用户看到的（漏报警），间接是钱；把握：6
 
 ### W11 回放：两个模块级全局绑定到一个面板 id，没有随面板销毁
-位置：`src/panels/kit/replay-mode.ts:25-44`、`src/panels/chart/ReplayBar.tsx:61-95`
+位置：`src/panels/kit/replay/replay-mode.ts:25-44`、`src/panels/chart/replay/ReplayBar.tsx:61-95`
 问题：控制条只渲染在 owner 图表里（ReplayBar.tsx:60-62）。owner 图表被关、被替换或所在工作区被切走，`currentMode()` 和 `currentReplay()` 仍留在模块变量里，没有任何卸载清理；此后别的图表回放钮灰着，`startReplayFromPanel` 见到 `running` 直接返回成功什么也不做，要刷新页面才恢复。
 没有的守卫/测试：没有"owner 面板消失"这条。
 代价：用户看到的（回放无法停止或开始）；把握：6
@@ -443,19 +443,19 @@
 代价：用户看到的（对话卡住、重复会话）；把握：6
 
 ### W13 连接列表同步（connection-sync.ts）：六个变量
-位置：`src/workspace/connection-sync.ts:50-142`
+位置：`src/workspace/monitors/connection-sync.ts:50-142`
 问题：重连时 `refresh()` 在 `pending > 0` 时直接 return（:107），`controller.setConnectionSender(send)` 只在 `refresh` 里调；断线时在途请求失败，`finish` 之后不重设 sender。界面显示已连上，连接窗动作回"没有连上本机服务"，直到下一次窗口 focus。
 没有的守卫/测试：没有"在途时断线重连"。
 代价：用户看到的；把握：5（读 `refresh` 的早退推出的，没有按序列复现）
 
 ### W14 面板拖拽停靠（WorkspaceCanvas）
-位置：`src/workspace/WorkspaceCanvas.tsx:413-482`
+位置：`src/workspace/pane/WorkspaceCanvas.tsx:413-482`
 问题：`suppressClick.current = true` 在 `pointerup` 时拖动过就置位（:454），预期紧跟的 click 清掉它（:477-479）；停靠把源格子合并掉时 DOM 被卸载，click 可能不发，标志留着吞掉下一次点击（**未在浏览器里验证**，推断）。`useCloseConfirm` 的 `run` 闭包捕获点击时的 `index`（:348-354），确认框期间布局被改，则关掉同一索引上的另一个面板。
 没有的守卫/测试：未发现覆盖停靠后第一次点击的测试。
 代价：用户看到的，可能关错面板（面板配置丢失）；把握：5
 
 ### W15 关工作区标签后的路由：不先抢锁就改路由
-位置：`src/shell/App.tsx:149-157`、`src/shell/my-stuff.ts:130-165`
+位置：`src/shell/App.tsx:149-157`、`src/shell/workspace/my-stuff.ts:130-165`
 问题：关当前标签时 `removeWorkspace` 先把 `activeWorkspaceId` 指向邻居，再 `navigate`，由路由 `beforeLoad` 去 `claimWorkspace`。邻居在另一个窗口开着时，当前窗口落到"这个工作区已在另一个窗口打开"页面；`my-stuff.ts` 已有先 claim 的版本。
 没有的守卫/测试：没有"关当前标签、邻居被别的窗口占着"。
 代价：用户看到的；把握：7
@@ -505,25 +505,25 @@
 代价：用户看到的（吞一击、多出不想要的图形）；把握：a 7；b 5
 
 ### R6 回放：模式/时钟/会话/回放账户/服务端时钟五处手工同步
-位置：src/connections/service-sources.ts:203-226（:216-218）；src/panels/chart/replay-session.ts:101-122
+位置：src/connections/sources/service-sources.ts:203-226（:216-218）；src/panels/chart/replay/replay-session.ts:101-122
 问题：a. syncReplay 的 `.catch` 只把 sent 置 null，一次瞬时失败后浏览器与服务各走各的时钟，直到用户下次点播放/暂停。b. jumpToRealtime 里 `void finishReplayAccount()` 不等就 setReplay(null)/setMode(null)，结束失败时账户留在「回放中」而时钟已没了；exitReplay 不碰账户，我没找到观察者，待核对 src/execution 与 panels/replay-trading。
 没有的守卫/测试：没读到服务同步失败、jumpToRealtime 失败的测试。
 代价：数据（回放账户撮合时钟与图错位；模拟账户，不是真钱）+ 用户看到的；把握：a 7；b 5
 
 ### R7 go-to：模块级 Map + 定时器拼出的协调器
-位置：src/panels/chart/go-to.ts:35-184（take :121）
+位置：src/panels/chart/timeframe/go-to.ts:35-184（take :121）
 问题：`take(id, frame)` 在新连接建立时就取走并删除等待的区间（:121），不等 ready；新连接若 error（数据源没有这个周期），区间静默丢掉。
 没有的守卫/测试：go-to.ts 本身没找到单测，仅间接靠 e2e。
 代价：用户看到的（视图没跳到要的位置，没有解释）；把握：5
 
 ### R8 非时间柱（逐笔建柱）：阶段 + 队列
-位置：src/panels/kit/trade-series.ts:62-255；src/panels/kit/flow-client.ts:26-47
+位置：src/panels/kit/order/trade-series.ts:62-255；src/panels/kit/paint/flow-client.ts:26-47
 问题：a. 实时成交过量时 `today.trim(limit/2)` 后重发整份 `bars`（:116-118），trade-feed 做 `series.setData`，冲掉已 prepend 的「更早几天」（仅一天超过 MAX_BARS_PER_DAY（20000）根时）。c. flow-client 对 Worker 崩溃没有回调，图停在 loading/building 无错误。
 没有的守卫/测试：未见 trade-series.test.ts（待核对）。
 代价：数据（旧天消失）、用户看到的（永远在加载）；把握：a 6；c 7
 
 ### R9 画图 Worker 调度器：一个 draw 抛错，同帧其余脏面板不重画
-位置：src/panels/kit/paint-scheduler.ts:80-93；src/panels/kit/paint-host.ts:112-118
+位置：src/panels/kit/paint/paint-scheduler.ts:80-93；src/panels/kit/paint/paint-host.ts:112-118
 问题：run() 先 `pending=false`，`job.dirty=false` 后 `job.draw()`；draw 抛异常，同帧后面还脏的 job 保持 dirty=true 但没再挂帧，盘口/磁带无新数据时可能永远不重画。
 没有的守卫/测试：没读到 draw 抛错的用例。
 代价：用户看到的（面板冻结在旧盘口/旧磁带，没有「断开」标识）；把握：7

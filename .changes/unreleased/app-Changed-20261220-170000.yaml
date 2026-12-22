@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Notification channels look like a phone settings list.** Each channel is a row with its logo, an on/off switch and a menu for test and delete; the add box shows the logo of the address you pasted."
+time: 2026-12-20T17:00:00Z

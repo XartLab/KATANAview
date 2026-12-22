@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
+import { useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { formatMoneyAmount, accountCode } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
-import { parseSort } from '../kit/data-table-model'
-import { DataTable } from '../kit/DataTable'
+import { parseSort } from '../kit/table/data-table-model'
+import { DataTable } from '../kit/table/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
-import { TARGET_MODES, type TargetMode, type TargetPortfolio } from '../kit/targets'
+import { TARGET_MODES, type TargetMode, type TargetPortfolio } from '../kit/order/targets'
 import { textOptions } from '../../i18n/text'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
@@ -52,7 +52,7 @@ function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: bool
         title={
           summary.fee
             ? t({ message: '按费率表估的，不是实际扣费', context: 'tooltip' })
-            : t({ message: '来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数', context: 'tooltip' })
+            : t({ message: '来源缺失：现在没有费率表，不编数', context: 'tooltip' })
         }
       >
         {t`费用估`}{' '}

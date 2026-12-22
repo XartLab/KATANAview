@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthUpdate } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { PainterEnv } from '../kit/paint-protocol'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { REFRESH_MS, createDepthChartPainter, type DepthChartStatus } from './depth-chart-painter'
 
 function fakeCanvas() {

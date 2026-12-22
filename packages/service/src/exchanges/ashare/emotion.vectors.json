@@ -1,0 +1,444 @@
+[
+  {
+    "name": "一天里各板都有：主板恰在 10% 阈值上（含浮点尾数 9.999…）、20cm、北交所、ST 收跌停、新股与停牌与非股票不计",
+    "options": {
+      "date": "2026-11-20"
+    },
+    "rows": [
+      {
+        "symbol": "600001.XSHG",
+        "name": "主板恰好十个点",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 11.0,
+        "low": 9.8,
+        "close": 10.0,
+        "prevStreak": 3
+      },
+      {
+        "symbol": "600002.XSHG",
+        "name": "主板差一分",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 10.99,
+        "low": 9.5,
+        "close": 10.0,
+        "prevStreak": 2
+      },
+      {
+        "symbol": "600006.XSHG",
+        "name": "浮点尾数",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 3.0,
+        "high": 3.3,
+        "low": 3.0,
+        "close": 3.0,
+        "prevStreak": 0
+      },
+      {
+        "symbol": "300001.XSHE",
+        "name": "创业板大肉",
+        "board": "chinext",
+        "st": false,
+        "newListing": false,
+        "prevClose": 20.0,
+        "high": 22.0,
+        "low": 16.0,
+        "close": 20.1,
+        "prevStreak": 0
+      },
+      {
+        "symbol": "688001.XSHG",
+        "name": "科创板二板",
+        "board": "star",
+        "st": false,
+        "newListing": false,
+        "prevClose": 50.0,
+        "high": 60.0,
+        "low": 50.0,
+        "close": 60.0,
+        "prevStreak": 1
+      },
+      {
+        "symbol": "920001.BJSE",
+        "name": "北交所天地",
+        "board": "bse",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 13.0,
+        "low": 9.0,
+        "close": 9.1,
+        "prevStreak": 5
+      },
+      {
+        "symbol": "000002.XSHE",
+        "name": "ST跌停",
+        "board": "main",
+        "st": true,
+        "newListing": false,
+        "prevClose": 5.0,
+        "high": 5.2,
+        "low": 4.5,
+        "close": 4.5,
+        "prevStreak": 0
+      },
+      {
+        "symbol": "600004.XSHG",
+        "name": "N新股",
+        "board": "main",
+        "st": false,
+        "newListing": true,
+        "prevClose": 10.0,
+        "high": 20.0,
+        "low": 10.0,
+        "close": 10.0,
+        "prevStreak": 0
+      },
+      {
+        "symbol": "600005.XSHG",
+        "name": "停牌",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": null,
+        "low": null,
+        "close": null,
+        "prevStreak": 1
+      },
+      {
+        "symbol": "600003.XSHG",
+        "name": "主板五板",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 8.0,
+        "high": 8.8,
+        "low": 8.8,
+        "close": 8.8,
+        "prevStreak": 4
+      },
+      {
+        "symbol": "510300.XSHG",
+        "name": "不是股票",
+        "board": null,
+        "st": false,
+        "newListing": false,
+        "prevClose": 4.0,
+        "high": 4.8,
+        "low": 3.0,
+        "close": 4.0,
+        "prevStreak": 0
+      }
+    ],
+    "expected": {
+      "latestHeight": 5,
+      "bigLoss": 4,
+      "bigGain": 2,
+      "pressureHeight": 5,
+      "members": [
+        {
+          "symbol": "000002.XSHE",
+          "changePercent": -10,
+          "drawdownPercent": 14,
+          "reboundPercent": 0,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": true,
+          "limitUpClose": false,
+          "prevStreak": 0
+        },
+        {
+          "symbol": "300001.XSHE",
+          "changePercent": 0.5,
+          "drawdownPercent": 9.5,
+          "reboundPercent": 20.5,
+          "bigLoss": false,
+          "bigGain": true,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 0
+        },
+        {
+          "symbol": "600001.XSHG",
+          "changePercent": 0,
+          "drawdownPercent": 10,
+          "reboundPercent": 2,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 3
+        },
+        {
+          "symbol": "600003.XSHG",
+          "changePercent": 10,
+          "drawdownPercent": 0,
+          "reboundPercent": 0,
+          "bigLoss": false,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": true,
+          "prevStreak": 4
+        },
+        {
+          "symbol": "600006.XSHG",
+          "changePercent": 0,
+          "drawdownPercent": 10,
+          "reboundPercent": 0,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 0
+        },
+        {
+          "symbol": "688001.XSHG",
+          "changePercent": 20,
+          "drawdownPercent": 0,
+          "reboundPercent": 20,
+          "bigLoss": false,
+          "bigGain": true,
+          "limitDownClose": false,
+          "limitUpClose": true,
+          "prevStreak": 1
+        },
+        {
+          "symbol": "920001.BJSE",
+          "changePercent": -9,
+          "drawdownPercent": 39,
+          "reboundPercent": 1,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 5
+        }
+      ]
+    }
+  },
+  {
+    "name": "没有大面也没有跌停：压力高度写 0，不写空",
+    "options": {
+      "date": "2026-11-20"
+    },
+    "rows": [
+      {
+        "symbol": "600001.XSHG",
+        "name": "首板",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 11.0,
+        "low": 10.0,
+        "close": 11.0,
+        "prevStreak": 0
+      },
+      {
+        "symbol": "600002.XSHG",
+        "name": "小跌",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 10.2,
+        "low": 9.7,
+        "close": 9.8,
+        "prevStreak": 6
+      }
+    ],
+    "expected": {
+      "latestHeight": 1,
+      "bigLoss": 0,
+      "bigGain": 1,
+      "pressureHeight": 0,
+      "members": [
+        {
+          "symbol": "600001.XSHG",
+          "changePercent": 10,
+          "drawdownPercent": 0,
+          "reboundPercent": 10,
+          "bigLoss": false,
+          "bigGain": true,
+          "limitDownClose": false,
+          "limitUpClose": true,
+          "prevStreak": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "主板 ST 在 2026-07-06 之前是 5%：同样 5 个点的回撤，ST 算大面、非 ST 不算",
+    "options": {
+      "date": "2026-06-01"
+    },
+    "rows": [
+      {
+        "symbol": "000003.XSHE",
+        "name": "ST五个点",
+        "board": "main",
+        "st": true,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 10.5,
+        "low": 10.0,
+        "close": 10.0,
+        "prevStreak": 2
+      },
+      {
+        "symbol": "600001.XSHG",
+        "name": "主板五个点",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 10.5,
+        "low": 10.0,
+        "close": 10.0,
+        "prevStreak": 7
+      }
+    ],
+    "expected": {
+      "latestHeight": 0,
+      "bigLoss": 1,
+      "bigGain": 0,
+      "pressureHeight": 2,
+      "members": [
+        {
+          "symbol": "000003.XSHE",
+          "changePercent": 0,
+          "drawdownPercent": 5,
+          "reboundPercent": 0,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 2
+        }
+      ]
+    }
+  },
+  {
+    "name": "大面的票昨日连板不知道（昨天没存档）：压力高度是 null，不低估成 0",
+    "options": {
+      "date": "2026-11-20"
+    },
+    "rows": [
+      {
+        "symbol": "600001.XSHG",
+        "name": "不知道昨天",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 11.0,
+        "low": 10.0,
+        "close": 10.0,
+        "prevStreak": null
+      },
+      {
+        "symbol": "600002.XSHG",
+        "name": "昨天三板",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 11.0,
+        "low": 9.9,
+        "close": 9.9,
+        "prevStreak": 3
+      }
+    ],
+    "expected": {
+      "latestHeight": 0,
+      "bigLoss": 2,
+      "bigGain": 0,
+      "pressureHeight": null,
+      "members": [
+        {
+          "symbol": "600001.XSHG",
+          "changePercent": 0,
+          "drawdownPercent": 10,
+          "reboundPercent": 0,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": null
+        },
+        {
+          "symbol": "600002.XSHG",
+          "changePercent": -1,
+          "drawdownPercent": 11,
+          "reboundPercent": 0,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 3
+        }
+      ]
+    }
+  },
+  {
+    "name": "阈值可传参：倍数 0.5 时 9.9 个点的回撤也算大面",
+    "options": {
+      "date": "2026-11-20",
+      "bigLossRatio": 0.5,
+      "bigGainRatio": 2
+    },
+    "rows": [
+      {
+        "symbol": "600002.XSHG",
+        "name": "主板差一分",
+        "board": "main",
+        "st": false,
+        "newListing": false,
+        "prevClose": 10.0,
+        "high": 10.99,
+        "low": 9.5,
+        "close": 10.0,
+        "prevStreak": 2
+      },
+      {
+        "symbol": "300001.XSHE",
+        "name": "创业板大肉",
+        "board": "chinext",
+        "st": false,
+        "newListing": false,
+        "prevClose": 20.0,
+        "high": 22.0,
+        "low": 16.0,
+        "close": 20.1,
+        "prevStreak": 0
+      }
+    ],
+    "expected": {
+      "latestHeight": 0,
+      "bigLoss": 1,
+      "bigGain": 0,
+      "pressureHeight": 2,
+      "members": [
+        {
+          "symbol": "600002.XSHG",
+          "changePercent": 0,
+          "drawdownPercent": 9.9,
+          "reboundPercent": 5,
+          "bigLoss": true,
+          "bigGain": false,
+          "limitDownClose": false,
+          "limitUpClose": false,
+          "prevStreak": 2
+        }
+      ]
+    }
+  }
+]

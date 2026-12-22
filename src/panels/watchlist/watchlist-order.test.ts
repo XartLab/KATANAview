@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 // 载入就切到源语言（中文），文案函数才取得到字。
 import '../../i18n/i18n'
-import { applyWatchlistAction, watchlistGroups, type Watchlist, type WatchlistItem } from '../kit/watchlists'
+import { applyWatchlistAction, watchlistGroups, type Watchlist, type WatchlistItem } from '../kit/symbol/watchlists'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 
 // 自选表里手动排顺序（#704）：Alt+↑↓ 挪选中的行（含越过分组边界）、挡住时的原因；算出的落点跟列表的 place 动作一致。
@@ -91,6 +91,9 @@ describe('挡住手动排顺序', () => {
     expect(orderBlock({ sorted: false, filtered: true, aggregated: true })).toBe('aggregated')
     expect(orderBlock({ sorted: false, filtered: true, aggregated: false })).toBe('filtered')
     expect(orderBlock({ sorted: false, filtered: false, aggregated: false })).toBeNull()
+    // 「全部」「未分组」（W12）压过别的原因：切到列表里才排得了
+    expect(orderBlock({ sorted: true, filtered: false, aggregated: false, virtual: true })).toBe('virtual')
+    expect(orderBlockText('virtual')).toContain('切到一个列表里排')
   })
 
   it('每种原因都写明为什么、怎么恢复', () => {

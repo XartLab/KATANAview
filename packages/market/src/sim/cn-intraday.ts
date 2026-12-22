@@ -6,6 +6,7 @@ import { simTradeDate } from './cn-pools'
 import { CN_INTRADAY } from '../wire/cn/intraday'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import type { SimAshareRows } from './ashare-rows'
 
 // 模拟 A 股的分时（cn.intraday，#2204）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/intraday.ts）：当天每分钟一行，09:30 到 11:30、13:00 到 15:00 各含两头，共 242 点；
@@ -111,11 +112,34 @@ function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
   return rows
 }
 
+/**
+ * 两市（上证 + 深证综指）这一天到 now 为止的分钟累计成交额（预测成交的模拟原料），跟 cn.intraday 的分时同一份数。
+ * power 改这一天的成交节奏（累计 = 全天 × 进度^power，分时本身用 1.1）、scale 改全天：模拟的往日节奏用它造出每天不同的形状。
+ */
+export function simTwoMarketCum(
+  date: string,
+  now: number,
+  shape: { power?: number; scale?: number } = {},
+): { clock: string; cum: number }[] {
+  const total = ['000001.XSHG', SZ_COMPOSITE.symbol].reduce(
+    (sum, symbol) => sum + (seriesOf(symbol, date)?.amount ?? 0),
+    0,
+  )
+  const minutes = sessionMinutes(date)
+  const last = minutes.length - 1
+  return minutes.flatMap((time, index) =>
+    time > now
+      ? []
+      : [{ clock: hhmm(time), cum: Math.round(total * (shape.scale ?? 1) * (index / last) ** (shape.power ?? 1.1)) }],
+  )
+}
+
 /** 取模拟分时；参数不对抛 invalid_request，品种不是模拟的指数或 A 股抛 not_found。 */
 export async function querySimCnIntraday(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
+  source?: SimAshareRows,
 ): Promise<DatasetTable> {
   if (!isSimCnIntraday(dataset)) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = CN_INTRADAY.params.safeParse(params)
@@ -125,6 +149,8 @@ export async function querySimCnIntraday(
   const requested = (parsed.data as { symbol?: string }).symbol
   const symbols = requested === undefined ? DEFAULT_SYMBOLS : [requested]
   const rows = symbols.flatMap((symbol) => {
+    const own = source?.intradayRows(symbol, date, now)
+    if (own) return own
     const series = seriesOf(symbol, date)
     if (!series) throw new WireError('not_found', `模拟行情里没有 ${symbol} 的分时`)
     return rowsOf(series, date, now)

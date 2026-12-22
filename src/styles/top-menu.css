@@ -1,0 +1,211 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 顶栏菜单（#2784）：顶栏固定面板上的数字徽标、「设置 › 菜单」的可排序列表与顶栏预览。
+   颜色只读语义 token：徽标「显示」用状态色里的 info（不跟涨跌红绿混用），「静音」用中性色；动效只用 motion token。 */
+
+.kc-pinned-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-count-badge {
+  /* 全圆例外：数字角标，不可点 */
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--k-status-info-foreground);
+  color: var(--k-surface-base-background);
+  font: var(--text-tag) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 16px;
+}
+.kc-count-badge[data-mode='muted'] {
+  background: var(--k-status-neutral-background);
+  color: var(--k-content-secondary-foreground);
+}
+
+/* 设置 › 菜单 */
+.kc-menu-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+.kc-menu-settings > .k-help {
+  margin: 0;
+}
+.kc-menu-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-menu-preview-label {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-menu-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--k-separable-subtle-borderColor);
+  border-radius: var(--radius-md);
+  background: var(--k-surface-sunken-background);
+}
+.kc-menu-preview-bar .kc-pinned-tools {
+  margin-left: 0;
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--k-separable-subtle-borderColor);
+}
+.kc-menu-preview-empty {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-menu-empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  border: 1px dashed var(--k-separable-subtle-borderColor);
+  border-radius: var(--radius-md);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+}
+
+.kc-menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-menu-section h4 {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-menu-section .k-help {
+  margin: 0;
+}
+.kc-menu-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-menu-badges .kc-menu-row {
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--k-container-subtle-background);
+}
+
+/* 可排序列表：一行 = 手柄 · 名字 · 徽标 · 眼睛。 */
+.kc-sortable {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-sortable-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-2) 0 0;
+  border-radius: var(--radius-md);
+  background: var(--k-container-subtle-background);
+  outline: none;
+}
+.kc-sortable-row:focus {
+  outline: 2px solid var(--k-focused-outlineColor);
+  outline-offset: -1px;
+}
+.kc-sortable-handle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  color: var(--k-content-tertiary-foreground);
+  cursor: grab;
+  touch-action: none;
+}
+.kc-sortable-handle:active {
+  cursor: grabbing;
+}
+.kc-sortable-handle svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-menu-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 180px 32px;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-menu-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-menu-name small {
+  flex: none;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-menu-row[data-hidden='true'] .kc-menu-name {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-menu-nobadge {
+  padding-left: var(--space-2);
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-menu-eye {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--k-content-secondary-foreground);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover);
+}
+.kc-menu-eye[aria-pressed='false'] {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-menu-eye:focus-visible {
+  outline: 2px solid var(--k-focused-outlineColor);
+  outline-offset: -2px;
+}
+.kc-menu-eye svg {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kc-menu-eye:hover {
+    background: var(--k-actionable-subtle-background-hover);
+    color: var(--k-content-primary-foreground);
+  }
+}

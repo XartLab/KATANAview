@@ -268,6 +268,19 @@ const ENTRIES = [
     keys: ['Mod+I'],
   },
 
+  // 呼出 Agent 会话（#2378，TSP H01）：不管焦点在哪（含文字输入框里，带修饰键的组合不是打字）都打开或聚焦会话面板，没连 Agent 就打开「连接」里的 Agent 一栏。
+  // 不做悬浮球（用户定）。TSP 用 ⌘K / Ctrl+K 呼出，在我们这里是命令搜索（#697），所以另选 Mod+J：表里没人占，也不是编辑类的键。
+  // 跟 VS Code 与 Cursor 里 Ctrl/Cmd+J 开关底部面板的习惯一致（2026-11-27 凭已知用法写，没逐页核对，待核对）。
+  // 待核对：网页版在真浏览器里，Ctrl+J（下载列表）会不会被浏览器先拿走；测试用的无界面浏览器没有浏览器自己的快捷键，验不了。桌面壳里没有这条。
+  // 跟「问 Agent」（Mod+I，带着选中的东西进输入框、焦点在输入框里不触发）是两件事。
+  {
+    id: 'agent.open',
+    title: () => i18n._({ id: 'hotkey.agent.open.name', message: '打开 Agent 会话' }),
+    category: 'agent',
+    scope: 'global',
+    keys: ['Mod+J'],
+  },
+
   // 图表：视图
   // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）
   {
@@ -387,7 +400,7 @@ const ENTRIES = [
   },
   // 图上交易（#1732 F8）：照 ATAS Trading with Hotkeys 的默认键 Close Position = Q、Reverse = R、Cancel all = E、Cancel limit = Z、
   // Cancel stop = X（help.atas.net trading-with-hotkeys，2026-10-17 读，#349 定照 ATAS 默认、可改）。只在这张图在回放交易里时拦；
-  // 不在时这几个字母照旧开品种搜索。平仓、反手走和按钮同一个确认（一键交易开着直接发）。
+  // 不在时这几个字母照旧开品种搜索。平仓、反手走和按钮同一个确认（没超过确认门槛直接发）。
   {
     id: 'chart.trade.close',
     title: () => i18n._({ id: 'hotkey.chart.trade.close.name', message: '平仓' }),
@@ -572,7 +585,8 @@ const ENTRIES = [
     title: () => i18n._({ id: 'hotkey.chart.type.bars.name', message: '图型：美国线' }),
     category: 'chart',
     scope: 'chart',
-    keys: ['Shift+B'],
+    // ATAS X 是 Shift+B；2026-12-18 用户要图上 Shift+B 市价买（照 TradingView 新版），美国线让到 Shift+O（OHLC）
+    keys: ['Shift+O'],
   },
   {
     id: 'chart.type.hidden',
@@ -587,6 +601,21 @@ const ENTRIES = [
     category: 'chart',
     scope: 'chart',
     keys: ['Shift+M'],
+  },
+  // 图表：左上角的快捷买卖（照 TradingView 新版，2026-12-18 用户截图：悬停 BUY 写「Buy Market | Shift B」）
+  {
+    id: 'chart.trade.buy',
+    title: () => i18n._({ id: 'hotkey.chart.trade.buy.name', message: '市价买' }),
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Shift+B'],
+  },
+  {
+    id: 'chart.trade.sell',
+    title: () => i18n._({ id: 'hotkey.chart.trade.sell.name', message: '市价卖' }),
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Shift+S'],
   },
   // 图表：Footprint 内容与显示方式
   {
@@ -753,6 +782,14 @@ const ENTRIES = [
     category: 'watchlist',
     scope: 'watchlist',
     keys: ['Alt+ArrowDown'],
+  },
+  // 财务列的出处：键盘所在的那一行打开财务格的悬停卡（报告期、公告日、口径），开着时 ← → 换列、Esc 关。I 取 info 的首字母，自选里没有别的裸字母键。
+  {
+    id: 'watchlist.finInfo',
+    title: () => i18n._({ id: 'hotkey.watchlist.finInfo.name', message: '看财务格的出处' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['I'],
   },
 
   // 磁带（智能磁带、Bid/Ask Tape）

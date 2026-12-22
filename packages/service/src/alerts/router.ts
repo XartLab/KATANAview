@@ -10,7 +10,13 @@
 
 import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
-import { sendWebhookText, type SendOptions, type SendResult, type WebhookDestination } from './webhook.ts'
+import {
+  sendWebhookBody,
+  sendWebhookText,
+  type SendOptions,
+  type SendResult,
+  type WebhookDestination,
+} from './webhook.ts'
 
 /** 同类事件合并的窗口：验收写的是 10 秒（#1991）；这个数是否合适待定（#1996）。 */
 export const GROUP_WAIT_MS = 10_000
@@ -51,6 +57,7 @@ const TITLES: Record<string, string> = {
   'alert.health': '监控告警',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
+  'task.report': '任务报告',
 }
 export const eventTitle = (code: string) => TITLES[code] ?? code
 
@@ -66,7 +73,34 @@ export function eventText(events: readonly MonitorEvent[], escalated = false): s
   return `${head}：同类事件 ${events.length} 次（${shown}），最近一次：${last.detail}`.trim()
 }
 
+/**
+ * 点名发给几个渠道的一条（#2774 任务报告推送）：不分组、不升级，每个渠道一份排好的请求体；静默、渠道隔离、重试、投递记录同上。
+ * ignoreSilence：人当场点的「推送」「测试发送」不看静默（静默管的是没人看着时的推送）。
+ */
+export type DirectMessage = {
+  code: string
+  subject: string
+  at: number
+  refs: string[]
+  targets: readonly string[]
+  body: (destination: Destination) => object
+  ignoreSilence?: boolean
+}
+
+/** 点名发送里每个渠道的结果；reason 不含 URL。 */
+export type DirectOutcome = {
+  destination: string
+  name: string
+  status: 'sent' | 'failed' | 'silenced' | 'missing' | 'disabled'
+  reason?: string
+  /** 失败时一共试了几次（webhook.ts 的 SendResult.attempts）。 */
+  attempts?: number
+  at: number
+}
+
 export type Router = {
+  /** 点名发给几个渠道（任务报告推送）；每个渠道一个结果，不抛错。 */
+  push(message: DirectMessage): Promise<DirectOutcome[]>
   /** 一个事件来了（订阅事件流时调）。 */
   handle(event: MonitorEvent): void
   /** 定时调（每几秒一次）：升级没解除的。 */
@@ -87,7 +121,11 @@ export type RouterOptions = {
   publish: (input: InboxInput) => void
   /** 这个事件的状况还没解除吗（升级前问）。 */
   isOpen: (key: string) => boolean
+  /** 这个事件只发给哪几个渠道（渠道 id，监控规则里选的）；返回 undefined 是所有开着的渠道。 */
+  routeOf?: (event: MonitorEvent) => readonly string[] | undefined
   send?: (destination: WebhookDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
+  /** 点名发送用：发一个排好的请求体；默认 sendWebhookBody。 */
+  sendBody?: (destination: WebhookDestination, body: object) => Promise<SendResult>
   sendOptions?: SendOptions
   /** 渠道发送失败了，告诉事件流（notice 级，只进通知中心，不再推）。 */
   failed: (destination: string, reason: string) => void
@@ -95,13 +133,14 @@ export type RouterOptions = {
   escalateAfterMs?: number
 }
 
-type Group = { code: string; events: MonitorEvent[]; cancel: () => void }
+type Group = { code: string; route: readonly string[] | undefined; events: MonitorEvent[]; cancel: () => void }
 
 export function createRouter(options: RouterOptions): Router {
   const groupWait = options.groupWaitMs ?? GROUP_WAIT_MS
   const escalateAfter = options.escalateAfterMs ?? ESCALATE_AFTER_MS
   const send =
     options.send ?? ((destination, text, data) => sendWebhookText(destination, text, data, options.sendOptions))
+  const sendBody = options.sendBody ?? ((destination, body) => sendWebhookBody(destination, body, options.sendOptions))
   const groups = new Map<string, Group>()
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
   const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()
@@ -109,7 +148,7 @@ export function createRouter(options: RouterOptions): Router {
   const inflight = new Set<Promise<void>>()
 
   /** `at` 是判断静默的时刻：新事件用它发生的时刻，升级用现在（推送后才加的静默也要管住升级）。 */
-  const silenced = (event: MonitorEvent, at: number = event.at): Silence | undefined =>
+  const silenced = (event: Pick<MonitorEvent, 'code' | 'subject' | 'at'>, at: number = event.at): Silence | undefined =>
     options
       .silences()
       .find(
@@ -120,8 +159,10 @@ export function createRouter(options: RouterOptions): Router {
           (silence.subject === undefined || silence.subject === event.subject),
       )
 
-  const deliver = (events: readonly MonitorEvent[], escalated: boolean) => {
-    const targets = options.destinations().filter((destination) => destination.enabled)
+  const deliver = (events: readonly MonitorEvent[], escalated: boolean, route?: readonly string[]) => {
+    const targets = options
+      .destinations()
+      .filter((destination) => destination.enabled && (route === undefined || route.includes(destination.id)))
     const first = events[0]!
     const text = eventText(events, escalated)
     const data = {
@@ -166,13 +207,59 @@ export function createRouter(options: RouterOptions): Router {
     const group = groups.get(key)
     if (!group) return
     groups.delete(key)
-    deliver(group.events, false)
+    deliver(group.events, false, group.route)
     const at = options.now()
     for (const event of group.events)
       if (event.key) watching.set(event.key, { event, notifiedAt: at, escalated: false })
   }
 
+  const record = (delivery: Delivery) => {
+    log.unshift(delivery)
+    log.length = Math.min(log.length, MAX_DELIVERIES)
+  }
+
   return {
+    push(message) {
+      const all = options.destinations()
+      const quiet = message.ignoreSilence ? undefined : silenced(message)
+      const work = message.targets.map(async (id): Promise<DirectOutcome> => {
+        const destination = all.find((item) => item.id === id)
+        const at = options.now()
+        if (!destination) return { destination: id, name: id, status: 'missing', reason: '渠道已删除或地址读不出', at }
+        const base = { destination: id, name: destination.name }
+        if (!destination.enabled) return { ...base, status: 'disabled', reason: '渠道已停用', at }
+        if (quiet) return { ...base, status: 'silenced', reason: `静默中（${quiet.note || '无备注'}）`, at }
+        let result: SendResult
+        try {
+          result = await sendBody(destination, message.body(destination))
+        } catch (error) {
+          result = {
+            ok: false,
+            attempts: 0,
+            reason: `${destination.name}：${error instanceof Error ? error.message : 'error'}`,
+          }
+        }
+        record({
+          at: options.now(),
+          destination: destination.name,
+          ok: result.ok,
+          ...(result.ok ? {} : { reason: result.reason }),
+          code: message.code,
+          count: 1,
+          escalated: false,
+          refs: message.refs,
+        })
+        if (!result.ok) options.failed(destination.name, result.reason)
+        return result.ok
+          ? { ...base, status: 'sent', at: options.now() }
+          : { ...base, status: 'failed', reason: result.reason, attempts: result.attempts, at: options.now() }
+      })
+      const run = Promise.all(work)
+      const done = run.then(() => {})
+      inflight.add(done)
+      void done.finally(() => inflight.delete(done))
+      return run
+    },
     handle(event) {
       if (event.tier === 'record') return
       const quiet = event.tier === 'action' ? silenced(event) : undefined
@@ -197,14 +284,17 @@ export function createRouter(options: RouterOptions): Router {
         ts: event.at,
       })
       if (event.tier !== 'action' || quiet) return
-      const existing = groups.get(event.code)
+      // 同一个事件码、同一批渠道的合并成一条；规则选了不同渠道的各发各的。
+      const route = options.routeOf?.(event)
+      const groupKey = route === undefined ? event.code : `${event.code}|${[...route].sort().join(',')}`
+      const existing = groups.get(groupKey)
       if (existing) {
         existing.events.push(event)
         return
       }
-      const group: Group = { code: event.code, events: [event], cancel: () => {} }
-      group.cancel = options.after(groupWait, () => flush(event.code))
-      groups.set(event.code, group)
+      const group: Group = { code: event.code, route, events: [event], cancel: () => {} }
+      group.cancel = options.after(groupWait, () => flush(groupKey))
+      groups.set(groupKey, group)
     },
     tick() {
       const now = options.now()
@@ -218,7 +308,7 @@ export function createRouter(options: RouterOptions): Router {
         if (silenced(item.event, now)) continue
         item.notifiedAt = now
         item.escalated = true
-        deliver([item.event], true)
+        deliver([item.event], true, options.routeOf?.(item.event))
       }
     },
     /** 推送后超时没人确认、已发过升级通知的事件键。 */

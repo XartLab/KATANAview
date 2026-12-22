@@ -44,7 +44,7 @@ test('开屏页：没事直接进工作区，有事列交班清单，点一条�
       const submitted = await submitOrder(agent, 'buy', '0.01')
       expect(submitted.isError).toBe(false)
       await expect(pendingEntry(page)).toHaveText('待确认 1')
-      // 价格告警触发时页面往收件箱发的就是这样一条（来源 alerts，main.tsx 的 onFire）。
+      // 价格告警触发时本机服务往收件箱写的就是这样一条（来源 alerts）；这里用同样的请求造一条。
       const posted = await page.request.post(`${lane.endpoint.url}/inbox`, {
         headers: { Authorization: `Bearer ${lane.endpoint.token}`, Origin: APP_ORIGIN },
         data: { source: 'alerts', title: 'SIM1USDT 上穿 100', body: '价格告警触发', key: 'gate-e2e-1' },

@@ -7,16 +7,23 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
-import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
+import { composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
+import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
+import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
+import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from './exchanges/ashare/probe-admin.ts'
+import { createAshareProbe } from './exchanges/ashare/probe.ts'
+import { customProbeTargets } from './exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
 import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
+import { createEngineConnections } from './engines/engine-process.ts'
+import { createDefaultDetection } from './detectors.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
@@ -44,6 +51,7 @@ import { createMcpService, type McpService } from './mcp/service.ts'
 import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
+import { createRefreshStore, pollingOf, type RefreshStore } from './refresh/settings.ts'
 import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { createRunnerHost, type RunnerHost } from './runners/host.ts'
@@ -56,6 +64,8 @@ import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
 import { createPackAdmin } from './packs/admin.ts'
 import { builtinPacksDir } from './packs/builtin-dir.ts'
 import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
+import { mainOnlyBackup, type BackupAdmin } from './backup/route.ts'
+import { createSecretsBackup } from './backup/service.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -83,6 +93,8 @@ export type ProductionSources = {
   dataSources: DataSourceAdmin
   /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
   network: Network
+  /** 行情刷新的设置（#2926）：A 股轮询的间隔与开关、面板自动刷新、分时与日 K 的压缩；挂在 /refresh/settings。 */
+  refresh: RefreshStore
   /** 自带对话（#1915）：模型只看服务进程的环境变量，没配就报不可用。 */
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
@@ -103,6 +115,8 @@ export type ProductionSources = {
   widgets: WidgetsService
   /** 扩展包（#2058）：内置包随应用发，装进来的在数据目录的 packs/ 下；服务起来时装载。 */
   packs: PacksAdmin
+  /** 备份里的密钥（#2925）：口令信封导出导入，撤回用的旧值存在保险箱里。 */
+  backup: BackupAdmin
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
   closePacks(): Promise<void>
@@ -123,6 +137,7 @@ export function createProductionSources({
     hostProxy: systemProxy ?? null,
     log,
   })
+  const refresh = createRefreshStore({ ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}), log })
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
@@ -179,6 +194,7 @@ export function createProductionSources({
     log,
     schedule: dataDir ? systemClock : undefined,
     providers: ashareProviderSet([tdxLocal.provider]),
+    polling: pollingOf(refresh),
   })
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
@@ -195,7 +211,15 @@ export function createProductionSources({
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      withDaySeries(ashare, { store: daySeries, log }),
+      // 板块盘中轮动的分钟快照（board-intraday.ts）包在外面：它只读 cn.fundFlow，不碰日序列存档。
+      // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
+      withSealBook(
+        withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
+          store: createBoardIntradayStore({ dataDir, log }),
+          log,
+        }),
+        { depth: ashare.sealDepth, log },
+      ),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,
@@ -223,16 +247,26 @@ export function createProductionSources({
         }
       : undefined,
   })
+  // 「策略引擎」连接（docs/user/engine.md）：服务替人起 k-atana 的引擎进程并看着，桥照旧由上面的 engineFromEnv 去连。
+  const engineProcess = createEngineConnections({ dataDir, log })
   const closeSources = sources.close
   sources.close = () => {
     qmt.close()
+    engineProcess.close().catch((error: unknown) => log('engine process could not be stopped', error))
     runners.close().catch((error: unknown) => log('runners could not be closed', error))
     closeSources()
   }
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
   const pageCalls = createPageCallsService()
-  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  tasks = createTasksService({
+    ...(dataDir ? { dataDir } : {}),
+    chat,
+    inbox,
+    calls: pageCalls,
+    // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
+    channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
+  })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
@@ -269,22 +303,39 @@ export function createProductionSources({
     historyControl,
     flushDerivatives: () => derivatives.close(),
     credentials: () => tokens.admins(custom),
-    connections: composeConnectionAdmin(
-      sources.connections,
-      createQmtConnectionAdmin(qmt, () => vault.status()),
-      createAlpacaConnectionAdmin(alpaca, () => vault.status()),
-    ),
+    connections: composeConnectionAdmin({
+      okx: sources.connections,
+      qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
+      alpaca: createAlpacaConnectionAdmin(alpaca, () => vault.status()),
+      engine: engineProcess.admin,
+    }),
     connectionList: createConnectionList({
       dataDir,
-      channel: {
-        connections: () => [...(account?.connections() ?? []), ...qmt.connections(), ...alpaca.connections()],
-        connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? account?.connect(id) ?? null,
-        disconnect: (id) => qmt.disconnect(id) ?? alpaca.disconnect(id) ?? account?.disconnect(id) ?? null,
-      },
+      channel: composeChannels(
+        {
+          connections: () => [...(account?.connections() ?? []), ...qmt.connections(), ...alpaca.connections()],
+          connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? account?.connect(id) ?? null,
+          disconnect: (id) => qmt.disconnect(id) ?? alpaca.disconnect(id) ?? account?.disconnect(id) ?? null,
+        },
+        engineProcess.channel,
+      ),
+      detect: createDefaultDetection(log, ['qmt', 'engine']).list,
       log,
     }),
-    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
+    dataSources: firstAdmin(
+      createDataSourceAdmin(custom, tokens, { venues }),
+      createAshareProbeAdmin(
+        createAshareProbe({
+          providers: customProbeTargets(custom, systemClock),
+          clock: systemClock,
+          ...(dataDir ? { dataDir } : {}),
+          file: join('data-sources', 'probe.json'),
+        }),
+        CUSTOM_PROBE_PATH,
+      ),
+    ),
     network,
+    refresh,
     chat,
     inbox,
     dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
@@ -299,7 +350,12 @@ export function createProductionSources({
       monitor?.close()
     },
     packs: mainOnlyPacks(packAdmin),
+    backup: mainOnlyBackup(createSecretsBackup({ vault })),
     closePacks: () => packAdmin.close(),
-    ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),
+    ashareRouting: firstAdmin(
+      createAshareRoutingAdmin(ashare.routing),
+      createTdxLocalAdmin(tdxLocal, tdxSettings),
+      createAshareProbeAdmin(ashare.probe),
+    ),
   }
 }

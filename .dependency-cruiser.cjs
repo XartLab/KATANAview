@@ -61,10 +61,10 @@ module.exports = {
         '仓库内不引线上约定的总出口 @katanaview/market/wire，只引子路径（@katanaview/market/wire/dataset、.../cn/pools……，与 packages/market/src/wire 下的文件路径一一对应）。' +
         '总出口是几十个 export *：引了它的文件算依赖 wire 下的每一个文件，改一个文件 `vitest related` 就挑出几乎所有单测，并行的 PR 也更容易冲突（#2233，信息隐藏：模块只露窄接口）。' +
         '总出口只给仓库外的使用方（发布到 npm 的 ./wire）。已有的引入用 `pnpm codemod:wire-subpaths` 改。' +
-        '例外：src/connections/dataset-names.test.ts 要遍历整个出口的名字找出全部内置数据集，用的是 import * ，新加的数据集不用登记就被它盖住。',
+        '例外：src/connections/sources/dataset-names.test.ts 要遍历整个出口的名字找出全部内置数据集，用的是 import * ，新加的数据集不用登记就被它盖住。',
       from: {
         path: '^(src|packages/[^/]+/src|scripts|e2e)/',
-        pathNot: '^packages/market/src/wire/index\\.ts$|^src/connections/dataset-names\\.test\\.ts$',
+        pathNot: '^packages/market/src/wire/index\\.ts$|^src/connections/sources/dataset-names\\.test\\.ts$',
       },
       to: { path: '^packages/market/src/wire/index\\.ts$' },
     },
@@ -135,14 +135,14 @@ module.exports = {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index、blocks/index、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
+        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index（0.5.0 起 ./quant/format 这个出口指到 lib/chart/format/index，#2470）、blocks/index、cn/index（A 股件包，#2194 用）、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
         '不伸手进 primitives、theme 里拿内部文件（裸路径引 @katana-ui/react/src/... 之类），内部怎么分层是包自己的事（#2：组件库在 XartLab/KatanaUI，不在本仓库）。' +
         '浏览器测试台（e2e/harness）与脚本（scripts/）不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
       from: { path: '^(src|packages/)' },
       to: {
         path: '/node_modules/@katana-ui/(react|tokens)/',
         pathNot:
-          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|blocks/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
+          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|lib/chart/format/index|blocks/index|cn/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
       },
     },
     {
@@ -179,6 +179,29 @@ module.exports = {
       to: { path: '^(src|packages/(?!pine-wasm/))' },
     },
     {
+      name: 'volume-field-standalone',
+      severity: 'error',
+      comment:
+        '成交量场包（packages/volume-field，MIT，#2819）：katana-volume-field 的 wasm 与加载器，不依赖应用和任何别的 @katanaview 包（MIT 的包不许依赖 AGPL 的代码）。应用引用它可以。',
+      from: { path: '^packages/volume-field/' },
+      to: { path: '^(src|packages/(?!volume-field/))' },
+    },
+    {
+      name: 'data-engine-standalone',
+      severity: 'error',
+      comment:
+        '本机历史数据层（packages/data-engine，#2499）：Rust 写的原生模块加一层 Node 入口，不依赖应用和任何别的 @katanaview 包；只有本机服务引用它（浏览器里不跑查询引擎）。',
+      from: { path: '^packages/data-engine/' },
+      to: { path: '^(src|packages/(?!data-engine/))' },
+    },
+    {
+      name: 'data-engine-only-from-service',
+      severity: 'error',
+      comment: '本机历史数据层是 Node 原生模块，只许本机服务引用：前端与别的包（要能在浏览器里跑）不许碰它。',
+      from: { path: '^(src|packages/(?!service/|data-engine/))' },
+      to: { path: '^packages/data-engine/' },
+    },
+    {
       name: 'script-no-node-builtins',
       severity: 'error',
       comment: '脚本运行时不引入 Node 内置模块（node:*）：浏览器与服务加载同一份。测试文件可以。',
@@ -207,7 +230,7 @@ module.exports = {
       name: 'frontend-not-service',
       severity: 'error',
       comment:
-        '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
+        '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/service/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
       from: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution))/' },
       to: { path: '^packages/(service|desktop)/' },
     },
@@ -307,9 +330,10 @@ module.exports = {
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
+        // 执行包的 ./paper-defaults 只出模拟盘默认费率（paper-defaults.ts，纯常量）：服务的研究接口回测按它算 A 股费用，不另抄一份（#2170）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|paper-defaults)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -410,16 +434,16 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/service/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（服务一侧是内存里的交易主机，前端一侧是真的执行客户端，决策记录 0029），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
       // 服务包的 dev/（开发 / 测试入口：场所间谍 venue-spy.ts 包 test-port.ts 的间谍）和 trading/test-support.ts（协议测试的共用工具）是测试一侧的代码；
       // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
-        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$',
+        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$',
       },
     },
     {
@@ -526,6 +550,14 @@ module.exports = {
           '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|pine-worker|painters)\\.ts$',
       },
       to: {},
+    },
+    {
+      name: 'chart-parts-not-import-entry',
+      severity: 'error',
+      comment:
+        '图表面板的子目录（drawings、indicators、trade 等）是被规格和主体用的零件，不许反过来引入口 spec.tsx；入口只被登记它的包引。',
+      from: { path: '^src/panels/chart/[^/]+/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/panels/chart/spec\\.tsx$' },
     },
     {
       name: 'panels-not-sibling',
@@ -644,11 +676,16 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       comment:
-        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
+        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）；@katanaview/volume-field/volume_field.wasm?url 同理（画图 Worker 里的成交量场，#2819）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
       from: {},
       to: {
         couldNotResolve: true,
-        pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$', '^@katanaview/pine-wasm/pine\\.wasm\\?url$'],
+        pathNot: [
+          '^virtual:',
+          '^@excalidraw/excalidraw/index\\.css$',
+          '^@katanaview/pine-wasm/pine\\.wasm\\?url$',
+          '^@katanaview/volume-field/volume_field\\.wasm\\?url$',
+        ],
       },
     },
   ],

@@ -1,0 +1,321 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「数据 › 体检」（#2787）：画像一排、批量重取条、按类分组的问题清单。颜色只走 token：几类问题用状态语义色（坏行 danger、盘中快照 warn、
+   分钟缺口 info），停牌灰着（不是坏数据）；不用涨红跌绿。高频面不加装饰动效，只有悬停底色走 hover token。 */
+
+.kc-health-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-health-notice {
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--k-status-warn-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-health-batch {
+  display: grid;
+  gap: 8px;
+  padding: 12px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-health-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.kc-health-select > span:first-child {
+  color: var(--k-content-primary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.kc-health-log {
+  display: grid;
+  gap: 2px;
+  max-height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: var(--text-caption-size);
+}
+.kc-health-log li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.kc-health-log-result {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-outcome='fixed'] > .kc-health-log-result,
+.kc-health-result[data-outcome='fixed'] {
+  color: var(--k-status-ok-foreground);
+}
+[data-outcome='still'] > .kc-health-log-result,
+.kc-health-result[data-outcome='still'] {
+  color: var(--k-status-warn-foreground);
+}
+[data-outcome='missed'] > .kc-health-log-result,
+[data-outcome='refused'] > .kc-health-log-result,
+.kc-health-result[data-outcome='missed'],
+.kc-health-result[data-outcome='refused'] {
+  color: var(--k-status-danger-foreground);
+}
+[data-outcome='queued'] > .kc-health-log-result,
+[data-outcome='running'] > .kc-health-log-result,
+.kc-health-result[data-outcome='queued'],
+.kc-health-result[data-outcome='running'] {
+  color: var(--k-content-tertiary-foreground);
+}
+
+.kc-health-pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-health-pass strong {
+  color: var(--k-status-ok-foreground);
+  font-weight: 600;
+}
+
+.kc-health-group {
+  padding: 12px 0 4px;
+  border-bottom: 1px solid var(--line-100);
+  scroll-margin-top: 4px;
+}
+.kc-health-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 0 var(--inset-x) 6px;
+}
+.kc-health-group-head h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+}
+/* 组名前一个小方点表示语气，旁边有组名的字，不只靠颜色。 */
+.kc-health-group-head h4::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--kc-health-tone);
+}
+.kc-health-group[data-tone='danger'],
+.kc-health-issue[data-tone='danger'] {
+  --kc-health-tone: var(--k-status-danger-foreground);
+}
+.kc-health-group[data-tone='warn'],
+.kc-health-issue[data-tone='warn'] {
+  --kc-health-tone: var(--k-status-warn-foreground);
+}
+.kc-health-group[data-tone='info'],
+.kc-health-issue[data-tone='info'] {
+  --kc-health-tone: var(--k-status-info-foreground);
+}
+.kc-health-group[data-tone='neutral'],
+.kc-health-issue[data-tone='neutral'] {
+  --kc-health-tone: var(--k-content-tertiary-foreground);
+}
+.kc-health-check {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 18px;
+}
+
+.kc-health-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-health-issue + .kc-health-issue {
+  border-top: 1px solid var(--line-100);
+}
+.kc-health-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 var(--inset-x);
+}
+.kc-health-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .kc-health-toggle:hover {
+    background: var(--k-actionable-subtle-background-hover);
+  }
+}
+.kc-health-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-health-chevron {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--k-content-tertiary-foreground);
+}
+.kc-health-issue[data-expanded] .kc-health-chevron {
+  transform: rotate(90deg);
+}
+.kc-health-instrument {
+  flex: none;
+  /* 代码加场所（605990.XSHG）约 11 个字宽，字母不等宽：给足最小宽度，后面的日期一列对齐 */
+  min-width: 12ch;
+  max-width: 18ch;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 简称：一列定宽，超长的（*ST 加退市整理期的长简称）截断、title 里是全名。宽度约 7 个汉字，A 股简称多为 4 个字，显示取舍，待定（#2388）。 */
+.kc-health-name {
+  flex: none;
+  width: 7em;
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-health-date {
+  flex: none;
+  color: var(--k-content-primary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.kc-health-schema {
+  flex: none;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--k-status-neutral-background);
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+}
+.kc-health-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--kc-health-tone);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 停牌整行灰着：不是坏数据。 */
+.kc-health-issue[data-tone='neutral'] .kc-health-instrument,
+.kc-health-issue[data-tone='neutral'] .kc-health-date {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-health-result {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kc-health-detail {
+  display: grid;
+  gap: 8px;
+  padding: 4px var(--inset-x) 12px calc(var(--inset-x) + 32px);
+}
+/* 原始行：五列同宽的固定网格（坏行、停牌、盘中快照的表一样宽，列对得上）；成交量带千分位最长约 13 字，取 14ch。 */
+.kc-health-row {
+  width: calc(5 * 14ch);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.kc-health-row col {
+  width: 14ch;
+}
+.kc-health-row td[data-bad],
+.kc-health-row th[data-bad] {
+  color: var(--kc-health-tone);
+  font-weight: 600;
+}
+.kc-health-row td[data-bad] {
+  text-decoration: underline;
+  text-decoration-color: var(--kc-health-tone);
+  text-underline-offset: 3px;
+}
+.kc-health-row caption {
+  padding-bottom: 4px;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  text-align: left;
+}
+.kc-health-row th {
+  padding: 2px 0 2px 16px;
+  color: var(--k-content-tertiary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  text-align: right;
+}
+.kc-health-row td {
+  padding: 2px 0 2px 16px;
+  color: var(--k-content-primary-foreground);
+  text-align: right;
+}
+.kc-health-row th:first-child,
+.kc-health-row td:first-child {
+  padding-left: 0;
+}
+.kc-health-why h5 {
+  margin: 0 0 4px;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-health-why ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 16px;
+}
+.kc-health-why li::marker {
+  color: var(--kc-health-tone);
+}
+.kc-health-detail p {
+  margin: 0;
+}
+.kc-health-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 6px var(--inset-x) 4px;
+}

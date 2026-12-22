@@ -16,7 +16,7 @@ TradingView、NinjaTrader、NautilusTrader 用开高低收的路径估算盘中�
   按逐笔撮合的回放交易接到一段没有逐笔的回放上（时间过去了、逐笔滚出了窗口）不接，原因写出来；按 K 线估算的接到哪一段都还是估算。
 - **有没有逐笔由数据源声明**：`SourceInfo.replayHistory`（`packages/market/src/wire/protocol.ts`）按产品类型给逐笔能从现在往回取多久、取不到时的原因、估算用的最细周期。
   连接器截逐笔（`withHistoryReplay` 的 `tradesFrom`）和回放场所定口径（`replayTradesGap`）读同一张表，不会一个说有、一个说没有。
-  前端从 `src/connections/sources.ts` 的 `replaySourceFor` 取得回放数据源；服务端的 `ReplayPort` 实现在 `packages/service/src/trading/venues.ts`。两端按同一数据源能力声明判定逐笔覆盖，网关读取 `ReplayPort.fidelity`。
+  前端从 `src/connections/sources/sources.ts` 的 `replaySourceFor` 取得回放数据源；服务端的 `ReplayPort` 实现在 `packages/service/src/trading/venues.ts`。两端按同一数据源能力声明判定逐笔覆盖，网关读取 `ReplayPort.fidelity`。
 - **估算不造逐笔**：服务不吐「合成逐笔」，磁带、足迹、成交量分布照旧只有真实成交（[0005](./0005-no-fake-data.md)）。
   回放来源多一路 `ReplayPort.bars`：订最细周期的回放 K 线，只往下交已经收盘的（`closedBars`：后一根出现了才交前一根），只进撮合，不进任何面板。
 - **估算规则**写在 `packages/execution/src/matching.ts` 的后半（`matchBar`），逐条有手算的单测：

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { renderProblem } from '../i18n/problem'
-import { withBrief } from '../connections/chat-backend'
-import { createSimAlice } from '../connections/alice-sim'
+import { withBrief } from '../connections/agent/chat-backend'
+import { createSimAlice } from '../connections/agent/alice-sim'
 import { activateLocale, i18n } from '../i18n/i18n'
 import type { CitedSource } from './cite-source'
 import {
@@ -72,12 +72,12 @@ describe('回复里的分析工具', () => {
     // 显示的数写死、或绑到 Agent 写的数据模型：都不算平台函数给的。
     expect(
       problems('{"title":"x","components":[{"id":"root","component":"Readout","label":"价","value":123}]}'),
-    ).toEqual(['组件 root 的 value 要来自平台函数（{ "call": … }），不能写死或绑到数据模型'])
+    ).toEqual(['组件 root 的 value 要来自平台函数（{ "@call": … }），不能写死或绑到数据模型'])
     expect(
       problems(
-        '{"title":"x","dataModel":{"px":[1,2]},"components":[{"id":"root","component":"Sparkline","values":{"path":"/px"}}]}',
+        '{"title":"x","dataModel":{"px":[1,2]},"components":[{"id":"root","component":"Sparkline","values":{"@path":"/px"}}]}',
       ),
-    ).toEqual(['组件 root 的 values 要来自平台函数（{ "call": … }），不能写死或绑到数据模型'])
+    ).toEqual(['组件 root 的 values 要来自平台函数（{ "@call": … }），不能写死或绑到数据模型'])
   })
 
   it('列出 Agent 写进函数参数的字面量与用到的函数', () => {
@@ -88,12 +88,12 @@ describe('回复里的分析工具', () => {
           id: 'root',
           component: 'Readout',
           label: 'x',
-          value: { call: 'quote', args: { symbol: 'BTCUSDT.BINANCE', field: 'last' } },
+          value: { '@call': 'quote', args: { symbol: 'BTCUSDT.BINANCE', field: 'last' } },
         },
         {
           id: 'b',
           component: 'Sparkline',
-          values: { call: 'closes', args: { symbol: { path: '/symbol' }, interval: 'H4', count: 100 } },
+          values: { '@call': 'closes', args: { symbol: { '@path': '/symbol' }, interval: 'H4', count: 100 } },
         },
       ],
     }

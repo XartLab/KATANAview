@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { CHART_TYPE_GROUPS, CHART_TYPE_HOTKEYS, CHART_TYPES, FOOTPRINT_PRESETS } from './shared'
-import { chartTypeEntries } from './chart-type-menu'
+import { chartTypeEntries } from './appearance/chart-type-menu'
 import { chartSpec } from './spec'
-import { CHART_TYPE_ICONS, chartTypeIcon } from './chart-type-icons'
+import { CHART_TYPE_ICONS, chartTypeIcon } from './appearance/chart-type-icons'
 
 // 图型下拉（#222，照 TradingView 的分组加收藏星）与工具条上的收藏图型。
 
@@ -86,19 +86,22 @@ describe('图型下拉', () => {
     ])
   })
 
-  it('最后一项「分时」是一组设置的快捷入口：基线图、昨收为基准、关倒计时、加 VWAP 均价线，再摆区间 1 天', () => {
+  it('最后一项「分时」是一组设置的快捷入口：基线图、昨收为基准、关倒计时、加 VWAP 均价线（不带标准差带），周期换成 1 分钟', () => {
     const { ctx, actions } = fakeCtx()
     Object.assign(ctx, { instance: { id: 'p1', symbol: null, config: { layers: [] } } })
     const entry = menuOf('chartType', ctx).entries.find(
       (item): item is Item => item.type === 'item' && item.label === PRESET,
     )!
     entry.onSelect!()
-    expect(actions.slice(0, 5)).toEqual([
+    // 看几天、看哪一天由 use-intraday-window.ts 摆可见范围（K16），预设不再摆区间。
+    expect(actions).toEqual([
       { type: 'set', key: 'barType', value: 'time' },
       { type: 'set', key: 'chartType', value: 'baseline' },
       { type: 'set', key: 'baselineAtPrevClose', value: true },
       { type: 'set', key: 'axisCountdown', value: 'off' },
-      { type: 'addLayer', ref: 'vwap-twap' },
+      { type: 'addLayer', ref: 'vwap-twap', params: { band1: 0, band2: 0 } },
+      { type: 'set', key: 'barType', value: 'time' },
+      { type: 'set', key: 'timeframe', value: 'M1' },
     ])
   })
 
@@ -111,7 +114,7 @@ describe('图型下拉', () => {
         足迹图: 'Shift+K',
         空心蜡烛: 'Shift+T',
         线: 'Shift+L',
-        美国线: 'Shift+B',
+        美国线: 'Shift+O',
         隐藏: 'Shift+H',
         面积: 'Shift+M',
       },

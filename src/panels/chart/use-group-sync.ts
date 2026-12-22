@@ -5,6 +5,7 @@ import { usePanelHost } from '../kit/host'
 import type { ChartFeatureEnv } from './feature-env'
 import { barContaining, rangeToTimes, timesToRange } from './group-sync'
 import { crosshairOptions } from './shared'
+import { isIntradayMode } from './intraday/intraday-view'
 
 // 联动组内同步十字线与可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
 // 两样都是视图状态：十字线随鼠标每秒几十次，范围拖动时每帧一次，所以不进存档，也不走 ctx.dispatch / panelAction
@@ -33,7 +34,9 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
   const linked = ctx.instance.group !== null
   // 光标设成圆点、箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
   const crosshairOn = linked && ctx.sync.crosshair && crosshairOptions(ctx.settings).mode === 'normal'
-  const timeOn = linked && ctx.sync.time
+  // 分时模式的图（K16）不收发可见范围：它的横轴由看几天、看哪一天摆定（use-intraday-window.ts），收了别的图的范围会被拨走，
+  // 发出去会把同组的日线图摆成只剩几根。同组的几张分时靠交易日（tradeDate）对齐到同一天，不靠范围。
+  const timeOn = linked && ctx.sync.time && !isIntradayMode(ctx.settings)
   const priceAxisOn = linked && ctx.settings.linkPriceAxis === true
   const symbol = useEffectEvent(() => ctx.instance.symbol)
 

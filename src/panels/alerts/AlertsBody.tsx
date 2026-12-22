@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import type { PriceAlert } from '@katanaview/alerts'
+import type { AlertBook, PriceAlert } from '@katanaview/alerts'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
-import { useDirectory } from '../../connections/data-sources'
+import { alertsOffline } from '../../connections/service/alerts-mirror'
+import { useAlertMirror } from '../../connections/service/use-alert-mirror'
+import { useDirectory } from '../../connections/sources/data-sources'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
-import { statusName } from '../kit/alerts'
+import { alertPrecision, statusName } from '../kit/alerts/alerts'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -36,15 +38,21 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
 // 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能导出 CSV、能清空）。
 // 点一行在联动的图上打开那个品种，双击编辑。价格告警的改动走 PanelHost.alertAction，磁带提醒的开关走 PanelHost.panelAction
-// （跟在磁带里开关是同一个入口）；判定只在页面开着时做，最下面一行说明。
+// （跟在磁带里开关是同一个入口）；价格告警在本机服务里存、在那里判断（决策记录 0041），这里读的是它的镜像：
+// 连不上本机服务时告警与触发记录两页写「现在连不上」，不显示旧的列表、改动的按钮置灰；磁带提醒是面板自己的，不受影响。
 
 type Page = 'alerts' | 'tape' | 'log'
+
+const EMPTY_BOOK: AlertBook = { alerts: [], log: [] }
 
 export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   useLingui()
   useDisplayZone()
   const host = usePanelHost()
-  const book = useSelector(host.store, (state) => state.prefs.alerts)
+  const mirror = useAlertMirror()
+  const offline = mirror.link === 'offline'
+  const pending = mirror.link === 'pending'
+  const book = mirror.link === 'online' ? mirror.book : EMPTY_BOOK
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const workspaces = useSelector(host.store, (state) => state.workspace)
   const directory = useDirectory(connections)
@@ -57,7 +65,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     text: string
     bad: boolean
   } | null>(null)
-  const precision = (ref: string) => directory?.byRef.get(ref)?.precision ?? null
+  const precision = (ref: string) => alertPrecision(directory?.byRef.get(ref))
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
   const tapeRows = tapeAlertRows(workspaces)
@@ -67,10 +75,12 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const logCount = book.log.length
 
   const message = said && said.book === book && said.workspaces === workspaces && said.page === page ? said : null
-  const run = (subject: string, result: ActionResult) => {
-    if (result.ok) return setSaid(null)
-    const reason = result.message
-    setSaid({ book, workspaces, page, text: t`${subject}：${reason}`, bad: true })
+  const run = (subject: string, result: ActionResult | Promise<ActionResult>) => {
+    void Promise.resolve(result).then((done) => {
+      if (done.ok) return setSaid(null)
+      const reason = done.message
+      setSaid({ book, workspaces, page, text: t`${subject}：${reason}`, bad: true })
+    })
   }
   const open = (symbol: string) => {
     if (symbol !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol })
@@ -82,7 +92,15 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   }
 
   let content
-  if (page === 'log') {
+  if ((page === 'log' || page === 'alerts') && (offline || pending)) {
+    content = offline ? (
+      <PanelState title={alertsOffline()}>
+        <p>{t`连上以后这里自己恢复；服务没开时提醒不会触发。`}</p>
+      </PanelState>
+    ) : (
+      <PanelState title={t`正在读取提醒…`} />
+    )
+  } else if (page === 'log') {
     content =
       book.log.length === 0 ? (
         <PanelState title={t`还没有触发记录`}>
@@ -236,7 +254,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               </span>
               <span role="cell" className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
-                <small>{repeatText(alert)}</small>
+                <small>{active && mirror.unjudged.includes(alert.id) ? t`暂时没法判断` : repeatText(alert)}</small>
               </span>
               <span role="cell" className="kc-alerts-time">
                 {expiryText(alert)}
@@ -300,19 +318,26 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           label={t`提醒面板`}
           value={page}
           options={[
-            ['alerts', filter === 'all' ? t`提醒 ${total}` : t`提醒 ${shownCount} / ${total}`],
+            [
+              'alerts',
+              mirror.link !== 'online'
+                ? t`提醒`
+                : filter === 'all'
+                  ? t`提醒 ${total}`
+                  : t`提醒 ${shownCount} / ${total}`,
+            ],
             ['tape', t`Smart Tape 提醒 ${tapeCount}`],
-            ['log', t`触发记录 ${logCount}`],
+            ['log', mirror.link !== 'online' ? t`触发记录` : t`触发记录 ${logCount}`],
           ]}
           onValue={(next) => setPage(next as Page)}
         />
-        {page === 'log' && book.log.length > 0 && (
+        {page === 'log' && !offline && book.log.length > 0 && (
           <span className="kc-alerts-bar-end">
             <Button size="sm" onClick={() => downloadText(logCsv(book.log), logFileName(Date.now()))}>
               <Download aria-hidden="true" />
               {t`导出 CSV`}
             </Button>
-            <Button size="sm" onClick={() => host.alertAction({ type: 'clearLog' })}>
+            <Button size="sm" onClick={() => run(t`清空记录`, host.alertAction({ type: 'clearLog' }))}>
               {t`清空记录`}
             </Button>
           </span>
@@ -325,7 +350,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       <p className="kc-alerts-note">
         {page === 'tape'
           ? t`Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。`
-          : t`只在页面开着时判断；关了页面不触发。`}
+          : t`由本机服务判断，页面关着也触发。`}
         {ctx.instance.group === null && t`没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。`}
       </p>
     </div>

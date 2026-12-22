@@ -2,7 +2,7 @@
 import { useMemo } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { LedgerAction, JournalRow, Account, Playbook } from '@katanaview/ledger'
-import { DataTable } from '../kit/DataTable'
+import { DataTable } from '../kit/table/DataTable'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../ledger-tables/journal-columns'

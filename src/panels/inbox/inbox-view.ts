@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { ChatSession } from '../../connections/chat-backend'
+import type { ChatSession } from '../../connections/agent/chat-backend'
 import {
   SOURCE_ALERTS,
   SOURCE_CN_WATCH,
@@ -8,9 +8,9 @@ import {
   SOURCE_SERVICE,
   SOURCE_TASKS,
   type InboxEntry,
-} from '../../connections/inbox'
-import { reportTitle } from '../../connections/inbox-alice'
-import type { AgentId } from '../../connections/agents'
+} from '../../connections/agent/inbox'
+import { reportTitle } from '../../connections/agent/inbox-alice'
+import type { AgentId } from '../../connections/agent/agents'
 
 // 收件箱格子里不碰 React 的事：来源的名字、列表上写的标题、「回到会话」回哪个会话、翻页的合并。
 

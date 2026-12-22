@@ -12,6 +12,9 @@ import {
   buildReplayReport,
   dec,
   type Account,
+  type FillIn,
+  type InstrumentSpec,
+  type Trade,
   type Trip,
 } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
@@ -19,15 +22,18 @@ import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { ConfirmButton } from '../ledger-tables/ConfirmButton'
 import { annualDaysOf, formatDateTimeOrDash, pnlClass } from '../ledger-tables/journal-view'
+import { needsConfirm, positionNotional } from '../kit/order/confirm-rule'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { textOptions } from '../../i18n/text'
 import type { PanelContext } from '../kit/types'
-import { floatingOf, type TradingState } from '../kit/use-trading'
+import { floatingOf, type TradingState } from '../kit/order/use-trading'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { EstimateBadge } from '../kit/EstimateBadge'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
+import type { NavSource } from './use-nav-series'
+import { orderBatches } from '../ledger-tables/nav-view'
 import { OverviewPage } from './OverviewPage'
 import { ReportCards } from './ReportCards'
 import { TradesPage } from './TradesPage'
@@ -56,6 +62,45 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
     // oxlint-disable-next-line react/exhaustive-deps
     [host.ledger, account, version, annualDays, zone],
   )
+  // 净值与回合的输入：这个回放账户在它的品种上的成交与品种规格（台账变了才重读）
+  const nav = useMemo((): { source: NavSource; batches: FillIn[] } | null => {
+    const meta = account.replay
+    if (!meta) return null
+    const spec = (host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find(
+      (item) => item.ref === meta.instrument,
+    )
+    if (!spec) return null
+    const trades = host.ledger.queryAll({ kind: 'trades', account: account.id, instrument: meta.instrument }) as Trade[]
+    const fills = trades.map((trade): FillIn => ({
+      id: trade.id,
+      kind: trade.kind,
+      side: trade.side,
+      qty: trade.qty,
+      price: trade.price,
+      time: trade.time,
+      seq: trade.seq,
+      fees: trade.fees,
+    }))
+    const source: NavSource = {
+      instrument: meta.instrument,
+      spec: {
+        kind: spec.kind,
+        base: spec.base,
+        quote: spec.quote,
+        tickSize: spec.tickSize,
+        contractSize: spec.contractSize,
+        allowShort: spec.allowShort,
+      },
+      fills,
+      currency: account.currency,
+      cash: meta.cash,
+      start: meta.start,
+      lastTime: meta.lastTime,
+    }
+    return { source, batches: orderBatches(trades, source.spec.kind) }
+    // 台账变了（version）才重新读
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [host.ledger, account, version])
   const page: ReplayPage = isPage(ctx.settings.page) ? ctx.settings.page : 'overview'
   const floating = floatingOf(trading.position, account.currency)
   if (!report) return null
@@ -64,10 +109,12 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const position = trading.position
   const run = (pending: Promise<{ ok: boolean; message?: string }>) =>
     void pending.then((result) => setProblem(result.ok ? null : (result.message ?? t`没做成`)))
-  // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
-  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  // 平仓、反手和图上、仓位簿共用「超过这个名义价值要确认」：超过才弹同一个确认框
   const confirmed = (action: 'close' | 'reverse') => {
-    if (oneTap || !position)
+    if (
+      !position ||
+      !needsConfirm(host, positionNotional(host, account.id, meta.instrument, action === 'reverse' ? 2 : 1))
+    )
       return run(
         action === 'close'
           ? host.execution.close(account.id, meta.instrument)
@@ -173,6 +220,9 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       <div className={`kc-rt-page is-${page}`}>
         {page === 'overview' && (
           <OverviewPage
+            ctx={ctx}
+            nav={nav}
+            last={trading.last}
             report={report}
             floating={floating}
             open={position ? { long, qty: formatQty(dec(position.qty).abs().toFixed(), places.qty) } : null}

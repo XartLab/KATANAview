@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { serviceSources } from '../connections/sources/service-sources'
+import { simWire } from '../connections/service/test-service'
 import { activateLocale } from '../i18n/i18n'
 import {
   decodeWorkspaceState,
@@ -10,19 +12,10 @@ import {
   type StoragePort,
 } from './model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
-import { withServiceConnections } from './test-connections'
-import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace } from './templates'
+import { withServiceConnections } from './monitors/test-connections'
+import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace } from './templates/templates'
 
 // 我的模板（#2279）：把当前工作区存成模板，再从「从模板新建」里建出一个格子、面板、设置、联动组都一样的工作区。
-vi.mock('../connections/service-sources', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../connections/service-sources')>()
-  const { simWire } = await import('../connections/test-service')
-  const wire = simWire()
-  const sources = actual.createServiceSources({ link: wire.link })
-  sources.set([wire.info])
-  return { ...actual, serviceSources: sources }
-})
-
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
   return {
@@ -33,7 +26,14 @@ const memory = (): StoragePort => {
   }
 }
 
-beforeAll(() => activateLocale('zh-CN'))
+// 品种与数据源走本机服务：把模拟行情的数据源说明交给全局的数据源清单，跑完清掉。
+// 不用 vi.mock 换掉 service-sources：shared 项目不隔离（isolate: false），换过的模块会留在 worker 的模块缓存里，
+// 先 import 了 connections/sources.ts 的模块从此读的是 mock 那一份，同一 worker 后面的文件 serviceSources.set 了也读不到（#2667 CI 红）。
+beforeAll(async () => {
+  serviceSources.set([simWire().info])
+  await activateLocale('zh-CN')
+})
+afterAll(() => serviceSources.set([]))
 
 /** 工作区里比得上的那部分：分割树、每格的面板（种类、名字、品种、联动组、设置）、同步开关与市场；面板 id 不比（新建的换新 id）。 */
 const shape = (workspace: ConsoleWorkspace) => ({
@@ -266,5 +266,33 @@ describe('我的模板（#2279）', () => {
       ok: false,
       message: '建这个工作区的那份「我的模板」已经删掉了',
     })
+  })
+})
+
+describe('模板库的收藏与最近用过（#2723）', () => {
+  it('收藏、用模板建工作区记下时间，存进个人偏好，重开还在；删掉我的模板一起忘掉；新标签的默认首屏不算用过', () => {
+    const storage = memory()
+    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+    const controller = withServiceConnections(createConsoleController(storage))
+    controller.toggleTemplateFavorite('crypto-kline')
+    expect(controller.createWorkspaceFromTemplate('ws-kline', 'crypto-kline')).toBe('ws-kline')
+    controller.setMarket('ws-kline', 'cn')
+    controller.activateWorkspace('ws-kline')
+    // A 股的新标签按默认首屏（A 股复盘）建：不进最近用过。
+    controller.createWorkspace('ws-new')
+    const saved = controller.saveWorkspaceTemplate('ws-kline', '我的 K 线')
+    const mine = saved.ok ? saved.id! : ''
+    controller.toggleTemplateFavorite(mine)
+    controller.createWorkspaceFromTemplate('ws-mine', mine)
+
+    const reopened = withServiceConnections(createConsoleController(storage))
+    const prefs = reopened.store.state.prefs
+    expect(prefs.templateFavorites).toEqual([mine, 'crypto-kline'])
+    expect(Object.keys(prefs.templateRecents ?? {}).sort()).toEqual(['crypto-kline', mine].sort())
+    expect(JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!).templateFavorites).toEqual([mine, 'crypto-kline'])
+
+    reopened.removeWorkspaceTemplate(mine)
+    expect(reopened.store.state.prefs.templateFavorites).toEqual(['crypto-kline'])
+    expect(Object.keys(reopened.store.state.prefs.templateRecents ?? {})).toEqual(['crypto-kline'])
   })
 })

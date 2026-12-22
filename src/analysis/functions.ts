@@ -13,7 +13,7 @@ import {
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
-import type { DatasetProvider, DataSource } from '../connections/sources'
+import type { DatasetProvider, DataSource } from '../connections/sources/sources'
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
@@ -32,7 +32,7 @@ import { sessionStatsRows, type SessionRow } from './pine/session-stats'
 // - 还没到时值是 undefined，组件显示「—」；没连接、取不到时值里带原因（format.ts 的 Unavailable，#442），读数与表格照原样写原因。
 //   不拿样本数据填（决策记录 0005）。计算函数的输入里有原因就原样往下传，读数写的是源头的原因。
 // - 比例一律是小数（0.025 是 2.5%），读数按「百分比」格式显示时再乘 100。
-// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
+// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ '@path': '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
 /** 联动组的通道（#444）：品种是面板实例上的，同组所有面板都跟；板块、交易日是带同步的设置，同组的分析组件跟。 */
@@ -53,8 +53,18 @@ export type AnalysisEnv = {
   openTable?: OpenTable
   /** 「现在在取什么」（#1234）：query 取数时在这里登记，表格的加载态读它写 caption。surface 建起来时由 AnalysisSurface 配上；没给就不登记。 */
   fetching?: FetchRegistry
+  /**
+   * 行上除了联动以外能做的事（#2486，照 TradingView 表格行的右键：加自选、建提醒）：宿主给了哪项，行菜单与悬停按钮里就有哪项。
+   * 只对联动品种的行有（行上有品种编号）。watchlist 是加进去的那个列表的名字，写在菜单项上。
+   */
+  rowActions?: SymbolRowActions
   /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
   retry?: () => void
+}
+
+export type SymbolRowActions = {
+  addToWatchlist?: { list: string; run: (symbol: string) => void }
+  newAlert?: (symbol: string) => void
 }
 
 /** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
@@ -466,7 +476,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'query',
       returnType: 'object',
       description:
-        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
+        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "@path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
       schema: z.object({ dataset: DynamicStringSchema, params: DynamicValueSchema.optional() }),
     },
     (args, _context, abort) => {
@@ -503,7 +513,10 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
       function load() {
-        const registered = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null }, { key, dataset })
+        const registered = env.fetching?.begin(
+          { name: spec.name, source: provider!.name ?? null },
+          { key, dataset, periodMs: seconds === null ? null : seconds * 1000 },
+        )
         // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
         const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
         provider!
@@ -571,7 +584,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'transform',
       returnType: 'object',
       description:
-        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
+        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "@path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
       schema: z.object({
         input: DynamicValueSchema.optional(),
         steps: DynamicValueSchema.optional(),
@@ -602,7 +615,13 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             if (sources.length > 0) registerSources(table.rows, sources)
             // 输入表是停住的：变换出的表也带着同一份说明，下游的表格与读数才知道数是旧的（决策记录 0037）。
             const stale = staleOf(args.input)
-            setValue(out, stale ? ({ ...table, stale } as Table) : table)
+            // 输入表的数据集编号带下去（#2194）：表里的钟点属于哪个交易所的时区、金额写不写万 / 亿（cn.*）都按它认，变换不改这两件事。
+            const dataset = (args.input as { dataset?: unknown } | null)?.dataset
+            setValue(out, {
+              ...table,
+              ...(stale ? { stale } : {}),
+              ...(typeof dataset === 'string' ? { dataset } : {}),
+            } as Table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(msg`变换失败：${sub(reasonText(error))}`))

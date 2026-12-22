@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { CRYPTO_FUNDING } from '@katanaview/market/wire/crypto'
 import { useEffect, useState } from 'react'
-import { serviceSources } from '../../connections/service-sources'
+import { serviceSources } from '../../connections/sources/service-sources'
 import { countdownText, fundingText, upcomingFunding, type Funding } from './dom-funding'
 
 // 盘口梯旁的资金费率与下次结算倒计时（#1995 M5）。只有永续有；数据源取不到（现货、没连、上游报错）就整条不出现，不写假数字。

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { newRealmLabel, pagePath, widgetListingSchema, type WidgetListing } from '@katana/widget-sdk'
 import { z } from 'zod/v4'
-import type { ServiceEndpoint } from '../../connections/local-service'
+import type { ServiceEndpoint } from '../../connections/service/local-service'
 
 // 扩展部件从本机服务的登记表取（GET /widgets，决策记录 0053）：登记表里有哪些部件、入口文件的哈希、包声明的联网域名。
 // 页面与入口脚本由服务出在 `w-<随机>.localhost:<端口>` 这个子域名下，每个 realm 一个，浏览器按站点分进程。

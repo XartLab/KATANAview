@@ -17,7 +17,7 @@ import {
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { inputClass } from '../../ui/TextInput'
-import { DataTable } from '../kit/DataTable'
+import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
 import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'

@@ -11,8 +11,11 @@ import { withAdjustment } from '@katanaview/market/adjust'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
+import type { DailyArchive, ResearchSource } from '../../research/market-data.ts'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
+import { createAshareProbe, type AshareProbe } from './probe.ts'
 import {
   capabilityOfInterval,
   CAPABILITY_LABELS,
@@ -42,7 +45,18 @@ export type SelectResult =
   | { ok: false; error: 'unknown_source' | 'not_declared' }
   | { ok: false; error: 'not_ready'; reason: Reason }
 
-export type AshareRouter = SourceAdapter & { routing: AshareRouting }
+/** probe：设置页的「重新检测」（#2784，probe.ts），对能力路由里的每个源逐数据集真取一次。 */
+/**
+ * 封板盘口（seal-book.ts）批量取五档的入口：按 depth5 的路由找生效源；生效源取不到或不能批量取时是原因（不换源）。
+ * 每次调都重新查路由：用户中途换了五档源，下一轮就跟着换。
+ */
+export type SealDepth = (
+  clock: ServiceClock,
+) =>
+  | { ok: true; batch: NonNullable<AshareProviderSource['depthBatch']> }
+  | { ok: false; reason: Reason; unsupported: boolean }
+
+export type AshareRouter = SourceAdapter & { routing: AshareRouting; probe: AshareProbe; sealDepth: SealDepth }
 
 export type RouterOptions = {
   /** 不带路由的能力声明（ashareInfo()）：数据集、目录与行情之外的缺项原样用它。 */
@@ -51,9 +65,24 @@ export type RouterOptions = {
   builtin: AshareProvider
   /** 数据集（query.get）一直由内置的取：它们是标准数据集，选源另有一套（偏好 datasetSources），不跟能力路由走。 */
   query: NonNullable<ServedSource['query']>
+  /** 全市场日线存档的读口：挂在数据源对象上给脚本扫描用（research/market-data.ts），不进线上协议；跟日K 的路由无关，读的就是本机存档。 */
+  dailyArchive?: DailyArchive
   /** 内置之外的 provider（开发入口的模拟行情、本地通达信目录、按配置接的行情源）。 */
   providers?: AshareProviderSet
   store: RoutingStore
+  /** 检测用的时钟（取数方法在它上面开）；不给是墙钟。 */
+  clock?: ServiceClock
+  /** 检测记录存在这里的 ashare/probe.json；不给只在内存里。 */
+  dataDir?: string
+  log?: (message: string, error?: unknown) => void
+}
+
+const wallClock: ServiceClock = {
+  now: () => Date.now(),
+  every(ms, tick) {
+    const timer = setInterval(tick, ms)
+    return () => clearInterval(timer)
+  },
 }
 
 /** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
@@ -92,7 +121,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     }
     capabilities.directory = gate('directory')
     capabilities.quotes = gate('quotes')
-    // 默认的内置源没有五档：沿用原来的写法（腾讯快照只有五档，这一版没接订单簿）。
+    // 五档：#2768 起内置源也有（腾讯行情快照的五档）；生效源是内置、又没声明五档时（测试里的内置桩）沿用 base 的写法。
     const depth = resolve('depth5')
     if (depth.ok || depth.effective !== DEFAULT_ROUTE) capabilities.depth = gate('depth5')
     const usable = new Set([...intervalsOf('bars.daily'), ...intervalsOf('bars.minute')])
@@ -146,9 +175,43 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     },
   }
 
+  const probe = createAshareProbe({
+    providers,
+    clock: options.clock ?? wallClock,
+    ...(options.dataDir ? { dataDir: options.dataDir } : {}),
+    ...(options.log ? { log: options.log } : {}),
+  })
+  // 一个时钟上的 provider 取数方法只造一份（同 open 里的 route）：封板盘口每轮都来问，不能每轮新开。
+  const sealOpened = new WeakMap<ServiceClock, WeakMap<AshareProvider, AshareProviderSource>>()
+  const sealDepth: SealDepth = (clock) => {
+    const resolved = resolve('depth5')
+    if (!resolved.ok)
+      return { ok: false, reason: resolved.reason, unsupported: resolved.reason.code === 'source_unsupported' }
+    let byProvider = sealOpened.get(clock)
+    if (!byProvider) sealOpened.set(clock, (byProvider = new WeakMap()))
+    let source = byProvider.get(resolved.provider)
+    if (!source) byProvider.set(resolved.provider, (source = resolved.provider.open(clock)))
+    if (!source.depthBatch)
+      return {
+        ok: false,
+        unsupported: true,
+        reason: {
+          code: 'source_unsupported',
+          text: /*i18n*/ {
+            id: 'service.ashare.route.noDepthBatch',
+            message: '选定的五档源 {source} 只能逐只订阅，不能批量取涨跌停池的五档',
+            values: { source: resolved.provider.name },
+          },
+        },
+      }
+    return { ok: true, batch: source.depthBatch }
+  }
+
   return {
     info,
     routing,
+    probe,
+    sealDepth,
     watch(listener) {
       const watchAll = () => providers().flatMap((provider) => provider.watch?.(listener) ?? [])
       let stops = watchAll()
@@ -164,7 +227,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         for (const stop of stops) stop()
       }
     },
-    open(clock) {
+    open(clock): ResearchSource {
       // 同一个（provider，时钟）只造一份取数方法；按 provider 对象记，按配置接的那组换掉一个源时旧的跟着作废。
       const opened = new WeakMap<AshareProvider, AshareProviderSource>()
       const route = (capability: AshareCapabilityId): AshareProviderSource => {
@@ -226,6 +289,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           return subscribeQuotes(refs, onQuotes)
         },
         query: options.query,
+        dailyArchive: options.dailyArchive,
       }
     },
   }

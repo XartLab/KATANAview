@@ -18,6 +18,16 @@ export type InboxOrigin = {
   runId?: string
 }
 
+/** 条目的结构化要点：看板「监控通知」格认类型、联动品种、写数值，不拆正文。kind 是来源的事件码（cn.limit_up 这类），subject 是品种引用或板块代码。 */
+export type InboxFacts = {
+  kind: string
+  subject: string
+  name?: string
+  price?: number
+  /** 涨跌幅（%）。 */
+  changePercent?: number
+}
+
 export type InboxInput = {
   /** 谁发的：openalice、service（本机服务的任务）、alerts（价格告警）……；界面按它筛选。 */
   source: string
@@ -31,6 +41,7 @@ export type InboxInput = {
   key?: string
   /** 条目的时间（毫秒）；不给就是现在。镜像别处的条目时给它原来的时间。 */
   ts?: number
+  facts?: InboxFacts
 }
 
 export type InboxEntry = {
@@ -43,6 +54,7 @@ export type InboxEntry = {
   /** 读的时刻（毫秒）；null 是未读。 */
   readAt: number | null
   origin: InboxOrigin
+  facts?: InboxFacts
 }
 
 export type InboxPage = {
@@ -149,6 +161,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
         files: [...(input.files ?? [])],
         readAt: null,
         origin: input.origin ?? { kind: 'manual' },
+        ...(input.facts ? { facts: input.facts } : {}),
         ...(input.key === undefined ? {} : { key: input.key }),
       }
       insert(entry)

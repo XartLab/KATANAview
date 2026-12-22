@@ -64,9 +64,9 @@
 | --- | --- | --- | --- | --- |
 | `datasets`（`categories/datasets.ts`） | 数据集的能力声明，或一份按配置接数据源的 YAML | `{ spec }` 或 `{ source }` | `datasetSpecSchema`；YAML 过 `exchanges/custom/config.ts` 的 `parseConfig`；上游域名要在 `permissions.network` 里 | 只在「设置 › 扩展」详情里列出。**没查到把它建成连接或数据集的代码**（`DatasetItemData` 只有 `packs/author.ts` 的试取在读）。 |
 | `tools`（`categories/tools.ts`） | 分析工具定义 | `{ id, file }` | 服务只查外壳；前端 `src/analysis/pack-tools.ts` 过 `checkDefinition` | 「+ 新面板」的「扩展」组（`src/panels/pack-catalog.ts`），存档键 `ext:<包>:<工具>` |
-| `boards`（`categories/boards.ts`） | 看板 / 工作区模板 | `{ id, file }` | 服务只查外壳；前端 `src/workspace/pack-boards.ts` 的 `checkBoard` | 工作区管理的「从模板新建…」（`src/shell/WorkspaceManagerDialog.tsx`） |
+| `boards`（`categories/boards.ts`） | 看板 / 工作区模板 | `{ id, file }` | 服务只查外壳；前端 `src/workspace/templates/pack-boards.ts` 的 `checkBoard` | 工作区管理的「从模板新建…」（`src/shell/workspace/WorkspaceManagerDialog.tsx`） |
 | `scripts`（`categories/scripts.ts`） | 指标脚本：JSON 声明加 WASM | `{ id, declaration, wasm }` | 能编译；只导入 `katana` 下 6 个名字；导出 `onBar` | 只在「设置 › 扩展」详情里列出。WASM 不送前端（`packs/admin.ts` 的 `wire` 摘掉），**没查到加进指标库的代码**。另：这里只认 6 个导入，0036 在 2026-11-15 已扩到 9 个，带策略的脚本会被拒。 |
-| `i18n`（`categories/i18n.ts`） | `.po` 语言包 | `{ locale, file }` | 只认 `zh-CN`、`en`；要有 `msgid` / `msgstr` | `src/workspace/follow-packs.ts` → `catalogs.registerPack`，只收 `pack.<包>.` 开头的条目 |
+| `i18n`（`categories/i18n.ts`） | `.po` 语言包 | `{ locale, file }` | 只认 `zh-CN`、`en`；要有 `msgid` / `msgstr` | `src/workspace/follow/follow-packs.ts` → `catalogs.registerPack`，只收 `pack.<包>.` 开头的条目 |
 | `palettes`（`categories/palettes.ts`） | 配色 token 集 | `{ id, file }` | 值是颜色白名单，token 名小写短横线（服务与 `src/styles/appearance.ts` 各判一遍） | 设置 › 外观 › 扩展配色 |
 | `help`（`categories/help.ts`） | Markdown 帮助 | `{ id, title, file }` | `.md` 后缀，只收文本 | 帮助面板（`src/panels/help/help-docs.ts`） |
 | `runners`（`packages/service/src/runners/category.ts`） | 进程外运行器，它的 MCP tool 就是数据集 | 清单在 `runners/manifest.ts` | 命令要在 `permissions.runner`；数据集字段对得上；非标准编号带包前缀 | 运行器的数据源并进数据源清单（`production.ts` 传进去的 `RunnerHost`），分析工具用 `query` 取 |
@@ -80,21 +80,21 @@
 
 | 东西 | 存在哪 | 能不能导出 |
 | --- | --- | --- |
-| 自定义数据源（YAML 映射） | 本机服务数据目录的 `data-sources/`；编辑在 `src/shell/CustomSourceEditor.tsx` | 能，单份 YAML |
+| 自定义数据源（YAML 映射） | 本机服务数据目录的 `data-sources/`；编辑在 `src/shell/connections/CustomSourceEditor.tsx` | 能，单份 YAML |
 | 每个数据集用哪个源 | 偏好 `datasetSources` | 没有 |
 | 面板工具条的显隐与顺序 | 面板配置 `PanelConfig.toolbar`，跟工作区存 | 随工作区或面板模板一起 |
-| 面板模板（每种面板一本） | `localStorage` 的 `katana.console.templates.v1` | 能，单个 JSON，能导入（`src/panels/kit/TemplatesDialog.tsx`） |
+| 面板模板（每种面板一本） | `localStorage` 的 `katana.console.templates.v1` | 能，单个 JSON，能导入（`src/panels/kit/settings/TemplatesDialog.tsx`） |
 | 图表的指标模板 | 偏好 `indicatorTemplates` | 没查到 |
 | 快捷键 | 偏好 `hotkeys`，只存改过的（`src/hotkeys/bindings.ts`） | 没有 |
-| 工作区布局 | `localStorage` 的 `katana.console.workspace.v1`，最多 8 个工作区、每个 16 格 | 能，JSON 导出导入（`src/shell/WorkspaceManagerDialog.tsx`）。#2161 里「待核对」的那条：代码里有。 |
-| 布局预设 | 内置 36 个（`src/workspace/split-tree.ts` 的 `LAYOUT_PRESETS`） | 用户不能加 |
+| 工作区布局 | `localStorage` 的 `katana.console.workspace.v1`，最多 8 个工作区、每个 16 格 | 能，JSON 导出导入（`src/shell/workspace/WorkspaceManagerDialog.tsx`）。#2161 里「待核对」的那条：代码里有。 |
+| 布局预设 | 内置 36 个（`src/workspace/pane/split-tree.ts` 的 `LAYOUT_PRESETS`） | 用户不能加 |
 | 联动组与同步开关 | 面板实例的 `group`、工作区的 `sync` | 随工作区 |
-| 「我的」页 | 3 个页签：脚本、图表模板、工作区（`src/shell/my-stuff.ts`） | 页面注明不做发布、分享、导入（`src/shell/MyStuff.tsx`） |
+| 「我的」页 | 3 个页签：脚本、图表模板、工作区（`src/shell/workspace/my-stuff.ts`） | 页面注明不做发布、分享、导入（`src/shell/workspace/MyStuff.tsx`） |
 | 我的脚本 | 偏好 `scripts`，最多 100 份 | 没有 |
 | 我的工具（分析工具） | 偏好 `myTools`，最多 50 份；「我的」页还没接 | 没有 |
 | 主题 | 偏好 `appearance`；2 个内置主题（`src/styles/appearance.ts` 的 `THEMES`） | 用户不能加主题 |
 | 配色 | 只能来自扩展包的 `palettes` | 要写包 |
-| 翻译与自加语言 | 偏好 `translations`，用户语言在 `src/i18n/user-locales.ts` | 能，`.po`（`src/shell/TranslationsSettingsPage.tsx`） |
+| 翻译与自加语言 | 偏好 `translations`，用户语言在 `src/i18n/user-locales.ts` | 能，`.po`（`src/shell/settings/TranslationsSettingsPage.tsx`） |
 | 自选列表 | 偏好 `watchlists` | 能（`src/panels/watchlist/ListsDialog.tsx`） |
 | 提示音开关与音量 | 偏好 `sound`、`soundEvents` | 没有 |
 
@@ -128,7 +128,7 @@
 | 控制器的唯一修改入口 | 界面、Agent、以后的命令都走它 | `src/workspace/store.ts` 的 `panelAction` 等 |
 | 图表引擎 | 是库不是包；`core-chart` 包用它 | `packages/chart` |
 | 数据总线：记录流与数据集的契约、联动通道 | 换数据源不改上层靠它 | `packages/market/src/wire/`、`src/panels/kit/link-bus.ts`、`packages/service/src/sources.ts` |
-| 本机服务的链路与三关 | 包的内容都从这条路来 | `src/connections/local-service.ts`、`packages/service/src/server.ts`、`access.ts` |
+| 本机服务的链路与三关 | 包的内容都从这条路来 | `src/connections/service/local-service.ts`、`packages/service/src/server.ts`、`access.ts` |
 | 设置与存储 | 包的设置要有地方存 | `src/workspace/store.ts`（偏好）、`packages/service/src/data-dir.ts` |
 | 国际化 | 语言目录分层（用户 › 包 › 内置 › 源文） | `src/i18n/`（`layers.ts`、`catalogs.ts`） |
 | 快捷键的匹配与改键 | 表里的条目以后由包登记，匹配留内核 | `src/hotkeys/`（`match.ts`、`bindings.ts`） |
@@ -150,25 +150,25 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 面板种类 | 一种格子：设置 schema、列、工具条、主体 | `PanelSpec`，`src/panels/kit/types.ts` | 40 个，`src/panels/*/spec.tsx`，表在 `src/panels/registry.ts` | `specFor` 的 12 个非测试文件 | 不能 | 进程内 | 部分 |
 | 2 | 面板目录项 | 「+ 新面板」里的一行：名字、分组、市场、参照 | `CatalogEntry`，`src/panels/catalog.ts` | 82 项、10 组 | `src/panels/CatalogItems.tsx`、`src/agent/ops.ts` 的 `catalog`、命令搜索 | 只有分析工具能进「扩展」组（`src/panels/pack-catalog.ts`） | 声明式 | 部分 |
-| 3 | 面板的设置字段 | 一个设置项，设置界面由它生成 | `FieldSpec`，`src/panels/kit/types.ts`（7 种类型） | 各 `spec.tsx` 的 `fields` | `src/panels/kit/SettingsContent.tsx`、`window.katana` 的 `schema` | 不能 | 声明式 | 部分 |
-| 4 | 表格列 | 一列：id、宽、对齐 | `ColumnSpec`，同上 | 各 `spec.tsx` 的 `columns` | `src/panels/kit/DataTable.tsx` | 不能 | 声明式 | 部分 |
-| 5 | 面板工具条项 | 工具条上的一个件，放不下时进「⋮」 | `ToolSpec`，同上 | 各 `spec.tsx` 的 `tools`，共用的在 `src/panels/kit/common-tools.tsx` | `src/panels/kit/PanelToolbar.tsx`；用户能改显隐与顺序 | 不能 | 进程内 | 部分 |
-| 6 | 菜单项 | 主菜单、面板菜单、右键菜单的一行 | 只有行的形状 `MenuEntry`（同上）；没有登记口，要新写 | 写死：`src/shell/MainMenu.tsx`、`src/panels/panel-menu.tsx`、`src/panels/chart/context-menu.ts` | 各菜单自己 | 不能 | 进程内 | 没有 |
-| 7 | 命令 | 一个有名字的操作：说明、可用条件、怎么做 | 没有，要新写。现有三处各管一截：`PanelAction`（28 种，`src/panels/kit/types.ts`）、`HotkeyDef`、`QuickSearchEntry`（`src/shell/quick-search-model.ts`，6 类） | 见 8、9 行 | 工具条、菜单、快捷键、命令搜索、`window.katana` 各取各的 | 不能 | 进程内；外来的只能声明式 | 没有 |
-| 8 | 快捷键 | 动作 id、名字、分类、作用范围、默认键 | `HotkeyDef`，`src/hotkeys/hotkey-table.ts` | 114 个动作、12 类、10 个作用范围 | `src/hotkeys/match.ts`、`src/workspace/follow-hotkeys.ts`、`src/shell/HotkeySettingsPage.tsx`；用户能改键 | 不能 | 声明式 | 部分 |
-| 9 | 命令搜索的条目 | Ctrl/⌘+K 里的一行 | `QuickSearchEntry`，`src/shell/quick-search-model.ts` | 从画图工具、指标、周期、设置项、面板目录现算 | `src/shell/QuickSearch.tsx` | 不能 | 进程内 | 部分 |
-| 10 | 设置页 | 设置窗左栏的一页 | `SettingsPage`，`src/shell/settings-types.ts` | 10 页，`src/shell/settings-pages.ts` | `src/shell/AppSettingsDialog.tsx` | 不能 | 进程内 | 部分 |
+| 3 | 面板的设置字段 | 一个设置项，设置界面由它生成 | `FieldSpec`，`src/panels/kit/types.ts`（7 种类型） | 各 `spec.tsx` 的 `fields` | `src/panels/kit/settings/SettingsContent.tsx`、`window.katana` 的 `schema` | 不能 | 声明式 | 部分 |
+| 4 | 表格列 | 一列：id、宽、对齐 | `ColumnSpec`，同上 | 各 `spec.tsx` 的 `columns` | `src/panels/kit/table/DataTable.tsx` | 不能 | 声明式 | 部分 |
+| 5 | 面板工具条项 | 工具条上的一个件，放不下时进「⋮」 | `ToolSpec`，同上 | 各 `spec.tsx` 的 `tools`，共用的在 `src/panels/kit/toolbar/common-tools.tsx` | `src/panels/kit/toolbar/PanelToolbar.tsx`；用户能改显隐与顺序 | 不能 | 进程内 | 部分 |
+| 6 | 菜单项 | 主菜单、面板菜单、右键菜单的一行 | 只有行的形状 `MenuEntry`（同上）；没有登记口，要新写 | 写死：`src/shell/menus/MainMenu.tsx`、`src/panels/panel-menu.tsx`、`src/panels/chart/context-menu.ts` | 各菜单自己 | 不能 | 进程内 | 没有 |
+| 7 | 命令 | 一个有名字的操作：说明、可用条件、怎么做 | 没有，要新写。现有三处各管一截：`PanelAction`（28 种，`src/panels/kit/types.ts`）、`HotkeyDef`、`QuickSearchEntry`（`src/shell/menus/quick-search-model.ts`，6 类） | 见 8、9 行 | 工具条、菜单、快捷键、命令搜索、`window.katana` 各取各的 | 不能 | 进程内；外来的只能声明式 | 没有 |
+| 8 | 快捷键 | 动作 id、名字、分类、作用范围、默认键 | `HotkeyDef`，`src/hotkeys/hotkey-table.ts` | 114 个动作、12 类、10 个作用范围 | `src/hotkeys/match.ts`、`src/workspace/follow/follow-hotkeys.ts`、`src/shell/settings/HotkeySettingsPage.tsx`；用户能改键 | 不能 | 声明式 | 部分 |
+| 9 | 命令搜索的条目 | Ctrl/⌘+K 里的一行 | `QuickSearchEntry`，`src/shell/menus/quick-search-model.ts` | 从画图工具、指标、周期、设置项、面板目录现算 | `src/shell/menus/QuickSearch.tsx` | 不能 | 进程内 | 部分 |
+| 10 | 设置页 | 设置窗左栏的一页 | `SettingsPage`，`src/shell/settings/settings-types.ts` | 10 页，`src/shell/settings/settings-pages.ts` | `src/shell/settings/AppSettingsDialog.tsx` | 不能 | 进程内 | 部分 |
 | 11 | 外壳对话框 | 面板能请外壳开的对话框 | `ShellDialog` 联合类型，`src/panels/kit/types.ts` | 写死在 `src/shell/ShellDialogs.tsx` | `ctx.openDialog` | 不能 | 进程内 | 没有 |
-| 12 | 顶栏与状态栏项 | 常驻的小件（服务状态、交易锁、声音） | 没有，要新写。仓库里没有状态栏组件 | 写死：`src/shell/LocalServiceStatus.tsx`、`TradeLockToggle.tsx`、`SoundToggle.tsx` | `src/shell/App.tsx` | 不能 | 进程内 | 没有 |
-| 13 | 指标（JS 内置） | 一个指标：参数、算法、画成什么 | `StudyDef`，`packages/chart/src/studies/types.ts`；目录项 `IndicatorDef`，`src/panels/chart/indicators.ts` | 引擎里 212 个（`packages/chart/src/studies/registry.ts`）；指标库 259 项、7 类 | `src/panels/chart/IndicatorDialog.tsx`、`src/panels/chart/studies.ts` | 不能 | 进程内 | 部分 |
-| 14 | 指标预设与指标模板 | 一组指标 | `IndicatorPreset`，`src/panels/chart/indicators.ts`；用户的在 `src/panels/kit/indicator-templates.ts` | 6 个预设 | 指标库、`src/panels/chart/IndicatorTemplatesDialog.tsx` | 不能 | 声明式 | 部分 |
+| 12 | 顶栏与状态栏项 | 常驻的小件（服务状态、交易锁、声音） | 没有，要新写。仓库里没有状态栏组件 | 写死：`src/shell/connections/LocalServiceStatus.tsx`、`TradeLockToggle.tsx`、`SoundToggle.tsx` | `src/shell/App.tsx` | 不能 | 进程内 | 没有 |
+| 13 | 指标（JS 内置） | 一个指标：参数、算法、画成什么 | `StudyDef`，`packages/chart/src/studies/types.ts`；目录项 `IndicatorDef`，`src/panels/chart/indicators/indicators.ts` | 引擎里 212 个（`packages/chart/src/studies/registry.ts`）；指标库 259 项、7 类 | `src/panels/chart/indicators/IndicatorDialog.tsx`、`src/panels/chart/indicators/studies.ts` | 不能 | 进程内 | 部分 |
+| 14 | 指标预设与指标模板 | 一组指标 | `IndicatorPreset`，`src/panels/chart/indicators/indicators.ts`；用户的在 `src/panels/kit/settings/indicator-templates.ts` | 6 个预设 | 指标库、`src/panels/chart/indicators/IndicatorTemplatesDialog.tsx` | 不能 | 声明式 | 部分 |
 | 15 | 脚本（AssemblyScript → WASM） | JSON 声明加 WASM 模块 | 0036；宿主 `packages/script/src/engine.ts`（9 个导入），声明 `src/analysis/script/definition.ts` | 6 个示例（`src/analysis/script/examples.ts`） | `src/script-worker.ts`、`src/analysis/script/study.ts`、`packages/service/src/research/script-runner.ts` | 能登记（`scripts` 类别），**没有使用方**；我的脚本只能存偏好 | WASM | 部分 |
-| 16 | 脚本（Pine） | `.pine` 源码 | `packages/pine-wasm`（GPL-3.0-only），协议 `src/analysis/pine/protocol.ts` | 20 个自带指标（`src/panels/chart/pine-bundled.ts`） | `src/pine-worker.ts`、`src/analysis/pine/study.ts`、`src/panels/editor/` | 不能（清单没有这一类） | WASM | 部分 |
-| 17 | 脚本运行时 | 一门脚本语言的编译与逐根执行 | 没有共同的规范：两个运行时各有协议（`src/analysis/script/protocol.ts`、`src/analysis/pine/protocol.ts`），要新写 | 2 个：AssemblyScript、Pine | `src/panels/chart/studies.ts` 按图层的 `ref`（`script`、`pine`）分支 | 不能 | WASM | 没有 |
-| 18 | 画图工具 | 一个绘图工具：名字、图标、几个点、画法 | 目录项 `DrawingTool`，`src/panels/chart/drawings.ts`；画法在 `packages/chart/src/drawings/kinds/` | 104 个工具、9 组 | 绘图栏、命令搜索、`PanelAction` 的 `drawingTool` | 不能 | 进程内 | 部分 |
-| 19 | 图表类型与柱型 | 一种主图画法；一种建柱方式 | `CHART_TYPES`、`BAR_TYPES`，`src/panels/chart/shared.ts`（数组，没有类型化的登记口） | 17 种图型、10 种柱型 | `src/panels/chart/chart-type-menu.tsx` | 不能 | 进程内 | 部分 |
+| 16 | 脚本（Pine） | `.pine` 源码 | `packages/pine-wasm`（GPL-3.0-only），协议 `src/analysis/pine/protocol.ts` | 20 个自带指标（`src/panels/chart/indicators/pine-bundled.ts`） | `src/pine-worker.ts`、`src/analysis/pine/study.ts`、`src/panels/editor/` | 不能（清单没有这一类） | WASM | 部分 |
+| 17 | 脚本运行时 | 一门脚本语言的编译与逐根执行 | 没有共同的规范：两个运行时各有协议（`src/analysis/script/protocol.ts`、`src/analysis/pine/protocol.ts`），要新写 | 2 个：AssemblyScript、Pine | `src/panels/chart/indicators/studies.ts` 按图层的 `ref`（`script`、`pine`）分支 | 不能 | WASM | 没有 |
+| 18 | 画图工具 | 一个绘图工具：名字、图标、几个点、画法 | 目录项 `DrawingTool`，`src/panels/chart/drawings/drawings.ts`；画法在 `packages/chart/src/drawings/kinds/` | 104 个工具、9 组 | 绘图栏、命令搜索、`PanelAction` 的 `drawingTool` | 不能 | 进程内 | 部分 |
+| 19 | 图表类型与柱型 | 一种主图画法；一种建柱方式 | `CHART_TYPES`、`BAR_TYPES`，`src/panels/chart/shared.ts`（数组，没有类型化的登记口） | 17 种图型、10 种柱型 | `src/panels/chart/appearance/chart-type-menu.tsx` | 不能 | 进程内 | 部分 |
 | 20 | 覆盖层 | 画在图上的一层（成交、持仓线、告警线、策略标记） | 引擎的可画层 `packages/chart/src/primitives/primitive.ts`；应用里没有登记口，要新写 | 写死在图表面板里：`TradeOverlay.tsx`、`StrategyOverlay.tsx`、`PineStrategyOverlay.tsx`、`alert-lines.ts`、`position-lines.ts`、`limit-lines.ts` | `src/panels/chart/ChartBody.tsx` | 不能（#2056 列为待定） | 进程内；外来的只能声明式 | 没有 |
-| 21 | 画家 | 画布面板在 Worker 里的画法 | `PainterFactory`，`src/panels/kit/paint-protocol.ts` | 11 个，`src/painters.ts` | `src/paint-worker.ts`、`e2e/harness/panel.tsx` | 不能 | 进程内（Worker） | 部分 |
+| 21 | 画家 | 画布面板在 Worker 里的画法 | `PainterFactory`，`src/panels/kit/paint/paint-protocol.ts` | 11 个，`src/painters.ts` | `src/paint-worker.ts`、`e2e/harness/panel.tsx` | 不能 | 进程内（Worker） | 部分 |
 | 22 | 周期预设 | 工具条上的一个周期 | `src/panels/kit/timeframe-presets.ts` | 待核对（没数） | 图表的周期工具；用户能加自定义周期（偏好 `customIntervals`） | 不能 | 声明式 | 部分 |
 | 23 | 标准数据集 | 一张表的口径：编号、参数、字段、单位、角色 | `DatasetDefinition`，`packages/market/src/wire/dataset.ts` | A 股 22 个（`wire/cn/datasets.ts`）、宏观 1 个（`wire/macro.ts`）、加密 3 个（`wire/crypto.ts`） | `src/analysis/functions.ts` 的 `query`、`src/agent/datasets.ts`、部件的 `query` | 定义本身不能（`docs/contributing/packs.md`：提 PR）；用户的 YAML 源能映射到全部标准数据集（#2258，`crypto.*`、`us.*`、`macro.*`、`cn.*`） | 声明式 | 部分 |
 | 24 | 数据集（运行器提供） | 进程外算出来的一张表 | 0054；`packages/service/src/runners/table.ts`、`runners/manifest.ts` | 样板 `example-packs/uzi`（4 张表） | 同上 | 能 | 进程外 | 已有 |
@@ -184,27 +184,27 @@
 | 34 | 分析组件（视图目录） | 工具里能用的一种组件 | `COMPONENT_NAMES`，`src/analysis/definition.ts`；实现在 `src/analysis/katana-catalog.tsx` 与 `src/analysis/views/` | 22 个 | 分析工具的渲染 | 不能（0030：目录封闭） | 进程内 | 部分 |
 | 35 | 平台函数 | 工具里能调的一个函数 | `createFunctions`，`src/analysis/functions.ts` | 14 个 | 分析组件；部件的 `call` 只开了 `closes` 一个 | 不能 | 进程内 | 部分 |
 | 36 | 联动通道 | 同组面板一起变的一个量 | `LINK_CHANNELS`，`src/analysis/functions.ts`；`SyncChannel`，`src/panels/kit/types.ts`；通道 `src/panels/kit/link-bus.ts` | 3 个（品种、板块、交易日）加周期 | 面板设置的 `sync`、表格点一格 | 不能 | 进程内 | 部分 |
-| 37 | 看板模板 | 一份摆好的工作区 | `ConsoleWorkspace`，`src/workspace/model.ts`；校验 `src/workspace/pack-boards.ts` | 7 个（`src/workspace/templates.ts`：6 个看板加「多股同屏」） | 工作区管理 | 能（`boards` 类别） | 声明式 | 已有 |
-| 38 | 布局预设 | 一种分格方式 | `LAYOUT_PRESETS`，`src/workspace/split-tree.ts` | 36 个 | `src/shell/LayoutMenu.tsx` | 不能 | 声明式 | 部分 |
-| 39 | 面板模板 | 一种面板的一套设置 | `TemplateBook`，`src/panels/kit/types.ts` | 用户自己存 | `src/panels/kit/TemplatesDialog.tsx` | 包不能带，用户能导入 JSON | 声明式 | 部分 |
+| 37 | 看板模板 | 一份摆好的工作区 | `ConsoleWorkspace`，`src/workspace/model.ts`；校验 `src/workspace/templates/pack-boards.ts` | 7 个（`src/workspace/templates/templates.ts`：6 个看板加「多股同屏」） | 工作区管理 | 能（`boards` 类别） | 声明式 | 已有 |
+| 38 | 布局预设 | 一种分格方式 | `LAYOUT_PRESETS`，`src/workspace/pane/split-tree.ts` | 36 个 | `src/shell/menus/LayoutMenu.tsx` | 不能 | 声明式 | 部分 |
+| 39 | 面板模板 | 一种面板的一套设置 | `TemplateBook`，`src/panels/kit/types.ts` | 用户自己存 | `src/panels/kit/settings/TemplatesDialog.tsx` | 包不能带，用户能导入 JSON | 声明式 | 部分 |
 | 40 | 主题 | 一整套 token | `THEMES`，`src/styles/appearance.ts`；token 来自 `@katana-ui/tokens` | 2 个（Graphite、Console） | 设置 › 外观 | 不能 | 声明式 | 部分 |
 | 41 | 配色 | 盖在主题上的一组颜色 | `packs/categories/palettes.ts`；前端 `PackPalette`，`src/styles/appearance.ts` | 0 个内置 | 设置 › 外观 › 扩展配色 | 能 | 声明式 | 已有 |
 | 42 | 语言包 | 一种语言的文案 | `.po`；分层 `src/i18n/layers.ts` | 2 种（`src/i18n/locales/`） | `src/i18n/catalogs.ts` | 能，只能补包自己的文案，不能加语言 | 声明式 | 已有 |
 | 43 | 帮助 | 一篇文档 | `packs/categories/help.ts` | 22 篇（`src/panels/help/help-docs.ts`） | 帮助面板 | 能 | 声明式 | 已有 |
-| 44 | 提示音与声音事件 | 一个音；一个会响的事件 | `Sound`，`src/panels/kit/alert-sound.ts`；`SoundEvent`，`src/panels/kit/sound-events.ts` | 6 个合成音、9 个事件 | `src/workspace/follow-sound.ts`、设置 › 声音 | 不能 | 声明式 | 部分 |
-| 45 | 告警条件 | 一种触发条件 | `AlertCondition`，`packages/alerts/src/types.ts`；判定 `judge.ts` | 13 种 | `packages/service/src/monitor/`、`src/shell/AlertDialog.tsx` | 不能 | 进程内（纯函数） | 部分 |
-| 46 | 告警渠道 | 告警送到哪 | `Destination`，`packages/service/src/alerts/router.ts`（只有 Webhook 一种形状） | Webhook（`alerts/webhook.ts`）、桌面通知（`src/shell/alert-notify.ts`）、应用内提示（`src/shell/AlertToasts.tsx`）、日志 | 告警路由 | 不能 | 进程内（服务） | 部分 |
+| 44 | 提示音与声音事件 | 一个音；一个会响的事件 | `Sound`，`src/panels/kit/alerts/alert-sound.ts`；`SoundEvent`，`src/panels/kit/alerts/sound-events.ts` | 6 个合成音、9 个事件 | `src/workspace/follow/follow-sound.ts`、设置 › 声音 | 不能 | 声明式 | 部分 |
+| 45 | 告警条件 | 一种触发条件 | `AlertCondition`，`packages/alerts/src/types.ts`；判定 `judge.ts` | 13 种 | `packages/service/src/monitor/`、`src/shell/alerts/AlertDialog.tsx` | 不能 | 进程内（纯函数） | 部分 |
+| 46 | 告警渠道 | 告警送到哪 | `Destination`，`packages/service/src/alerts/router.ts`（只有 Webhook 一种形状） | Webhook（`alerts/webhook.ts`）、桌面通知（`src/shell/alerts/alert-notify.ts`）、应用内提示（`src/shell/alerts/AlertToasts.tsx`）、日志 | 告警路由 | 不能 | 进程内（服务） | 部分 |
 | 47 | 执行场所 | 一家能下单的地方 | `Venue`、`VenueFactory`，`packages/execution/src/types.ts`（出口 `venues.ts`） | 4 个：回放（`packages/execution/src/replay-venue.ts`）、模拟盘（`packages/service/src/trading/paper.ts`）、OKX（`exchanges/okx/trade/venue.ts`）、QMT（`exchanges/qmt/venue.ts`）。Alpaca 没有场所（0051：只接行情） | 只有 `packages/execution/src/gateway.ts` | 永远不能 | 进程内（服务） | 部分 |
 | 48 | 下单守卫（风控规则） | 下单前的一道检查 | 没有登记口，要新写。现有：限额种类 `LimitKind`（`packages/execution/src/risk/types.ts`）、`risk-guard.ts`、`ashare-rules.ts` 的 `checkAshareOrder` | 6 种限额、A 股规则、保证金 | `packages/execution/src/gateway.ts` | 不能；以后只许「只能拒绝」的 | 进程内（服务） | 没有 |
 | 49 | 下单策略与外部引擎 | 自动下单的实例；接进来的引擎 | 0042；`packages/market/src/wire/engine.ts`、`packages/service/src/engines/instance-budgets.ts` | Nautilus 桥（`engines/nautilus-bridge.ts`） | 运行中心 | 不能 | 进程外，经网关 | 部分 |
 | 50 | Agent 工具（`window.katana`） | Agent 能调的一个操作 | `Spec`、`SpecTree`，`src/agent/ops.ts` | 35 个（23 读、3 自有、9 写） | `src/agent/gate.ts` | 不能 | 进程内 | 部分 |
-| 51 | 对话后端与模型 | 一家模型服务 | `src/connections/chat-backend.ts`；预设 `packages/service/src/chat/presets.ts` | 自带对话、OpenAlice、模拟（`src/connections/builtin-chat.ts`、`alice.ts`、`alice-sim.ts`） | 会话面板 | 不能 | 进程内（服务） | 部分 |
+| 51 | 对话后端与模型 | 一家模型服务 | `src/connections/agent/chat-backend.ts`；预设 `packages/service/src/chat/presets.ts` | 自带对话、OpenAlice、模拟（`src/connections/agent/builtin-chat.ts`、`alice.ts`、`alice-sim.ts`） | 会话面板 | 不能 | 进程内（服务） | 部分 |
 | 52 | 运行器 | 一个进程外的命令 | 0054；`packages/service/src/runners/manifest.ts` | 样板 1 个 | `packages/service/src/runners/host.ts` | 能 | 进程外 | 已有 |
 | 53 | 代码部件 | 一段前端代码 | 0053；`packages/widget-sdk/src/manifest.ts`、`protocol.ts` | 模板里 1 个 | `src/panels/extension-widget/` | 能 | iframe | 已有 |
 | 54 | 外部小组件 | 嵌进来的第三方小组件 | `WIDGET_IDS`，`src/panels/external-widget/external-widget-model.ts`（0040） | 13 种 | `src/panels/external-widget/` | 不能 | iframe | 部分 |
 | 55 | 导出格式 | 把数据写成文件 | 没有，要新写 | 写死：13 个文件各自调 `downloadText`（CSV、JSON、`.po`、文本）；服务有 `packages/service/src/warehouse/export-parquet.ts` | 各面板 | 不能 | 进程内 | 没有 |
-| 56 | 连接的提供方 | 「连接」窗里能加的一种连接 | 待核对（`src/connections/connection-registry.ts`、`src/shell/ProviderCards.tsx` 没细读） | 待核对 | 连接窗 | 不能 | 进程内 | 待核对 |
-| 57 | 「我的」页的类别 | 用户自己做的一类东西 | `MY_STUFF_TABS`，`src/shell/my-stuff.ts` | 3 类 | `src/shell/MyStuff.tsx` | 不能 | 进程内 | 部分 |
+| 56 | 连接的提供方 | 「连接」窗里能加的一种连接 | 待核对（`src/connections/connect/connection-registry.ts`、`src/shell/connections/ProviderCards.tsx` 没细读） | 待核对 | 连接窗 | 不能 | 进程内 | 待核对 |
+| 57 | 「我的」页的类别 | 用户自己做的一类东西 | `MY_STUFF_TABS`，`src/shell/workspace/my-stuff.ts` | 3 类 | `src/shell/workspace/MyStuff.tsx` | 不能 | 进程内 | 部分 |
 | 58 | 扩展包类别 | `contributes` 下的一个键 | `PackCategory`，`packages/service/src/packs/types.ts` | 9 类 | `packages/service/src/packs/registry.ts` | 不能（类别只在 `createDefaultPackRegistry` 里登记） | 进程内（服务） | 部分 |
 
 小计：58 行。已有 8、部分 40、没有 9、待核对 1。
@@ -215,19 +215,19 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 
 | 缝 | 规范 | 实现 | 使用方 | 缺什么 |
 | --- | --- | --- | --- | --- |
-| 行情记录流 | `packages/market/src/wire/standard/source.ts`（`DataSource`，0044） | `packages/service/src/exchanges/` 的 7 个目录；`packages/market/src/sim/`（开发） | `packages/service/src/sources.ts` → `src/connections/service-feeds.ts` → 面板 | 适配器的装配写在 `connections-compose.ts`、`production.ts` 里，不是登记 |
+| 行情记录流 | `packages/market/src/wire/standard/source.ts`（`DataSource`，0044） | `packages/service/src/exchanges/` 的 7 个目录；`packages/market/src/sim/`（开发） | `packages/service/src/sources.ts` → `src/connections/sources/service-feeds.ts` → 面板 | 适配器的装配写在 `connections-compose.ts`、`production.ts` 里，不是登记 |
 | 数据集（表） | `packages/market/src/wire/dataset.ts`（`DatasetSpec`、`DatasetTable`，0030） | `exchanges/ashare/datasets.ts`、`exchanges/custom/query.ts`、`exchanges/nasdaq/calendar.ts`、`runners/table.ts` | `src/analysis/functions.ts` 的 `query`、`src/agent/datasets.ts`、部件 SDK | 包的 `datasets` 类别没接上 |
 | 下单 | `packages/execution/src/types.ts`（`Venue`、`OrderRequest`、`GatewayResult`） | 回放、模拟盘、OKX、QMT 4 个场所 | `packages/execution/src/gateway.ts` ← `packages/service/src/trading/ops.ts` ← `src/execution/client.ts` | 不缺；这条缝只对内置包开 |
 | 下单前的检查 | 没有成文的守卫接口 | `risk-guard.ts`、`ashare-rules.ts`、`margin.ts` | `gateway.ts` | 守卫接口（只能拒绝或弃权） |
-| 脚本运行时 | 0036 的 WASM 接口只管 AssemblyScript | `packages/script`、`packages/pine-wasm` | `src/panels/chart/studies.ts`、`src/panels/backtest/`、`src/panels/script-screener/`、`packages/service/src/research/script-runner.ts` | 两个实现共同的规范 |
+| 脚本运行时 | 0036 的 WASM 接口只管 AssemblyScript | `packages/script`、`packages/pine-wasm` | `src/panels/chart/indicators/studies.ts`、`src/panels/backtest/`、`src/panels/script-screener/`、`packages/service/src/research/script-runner.ts` | 两个实现共同的规范 |
 | 存储 | 工作区与偏好：`StoragePort`（`src/workspace/model.ts`）；台账：`LedgerPort`（`packages/ledger/src/port.ts`） | 浏览器 `localStorage`、`src/ledger/idb-store.ts`（IndexedDB）；服务 `packages/service/src/trading/store.ts`（SQLite）、`warehouse/`（DBN 文件）、`secrets/vault.ts` | 控制器、网关、仓库 | 包自己的存储：没有 |
-| 告警投递 | `packages/alerts/src/types.ts`（`AlertTrigger`）；路由 `packages/service/src/alerts/router.ts` | Webhook、桌面通知、应用内提示、提示音、日志 | `packages/service/src/monitor/service.ts`、`src/workspace/alert-monitor.ts` | 渠道接口（现在只有 Webhook 的形状） |
+| 告警投递 | `packages/alerts/src/types.ts`（`AlertTrigger`）；路由 `packages/service/src/alerts/router.ts` | Webhook、桌面通知、应用内提示、提示音、日志 | `packages/service/src/monitor/service.ts` | 渠道接口（现在只有 Webhook 的形状） |
 | 面板 ↔ 宿主 | `src/panels/kit/host.ts`（`PanelHost`）、`kit/types.ts`（`PanelSpec`、`PanelAction`） | `src/workspace/store.ts` 的控制器 | 40 个面板、`src/agent/gate.ts` | 面板的登记口（第 2 步） |
-| 画布画法 | `src/panels/kit/paint-protocol.ts` | 11 个画家 | `src/paint-worker.ts` | 登记口 |
+| 画布画法 | `src/panels/kit/paint/paint-protocol.ts` | 11 个画家 | `src/paint-worker.ts` | 登记口 |
 | 扩展包装载 | `packages/service/src/packs/types.ts`（`PackCategory`） | 9 个类别 | `packs/registry.ts` | 前端没有对应的一层 |
 | 代码部件通道 | `packages/widget-sdk/src/protocol.ts` | `src/panels/extension-widget/` | 包里的部件 | 不缺 |
 | 进程外运行器 | 0054 的 MCP 约定 | 包里的运行器 | `packages/service/src/runners/host.ts` | 进程级的网络隔离（#2068） |
-| 对话后端 | `src/connections/chat-backend.ts` | 自带对话、OpenAlice、模拟 | `src/panels/alice-session/` | 登记口 |
+| 对话后端 | `src/connections/agent/chat-backend.ts` | 自带对话、OpenAlice、模拟 | `src/panels/alice-session/` | 登记口 |
 | 语言目录 | `src/i18n/layers.ts`（用户 › 包 › 内置 › 源文） | 内置 2 种、包、用户 | 全应用 | 不缺 |
 | Agent 操作 | `src/agent/ops.ts`（`Spec`） | 35 个操作 | `src/agent/gate.ts` | 登记口 |
 
@@ -300,9 +300,9 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 | --- | --- | --- | --- | --- | --- |
 | 1 | 这一篇 | `docs/architecture/adr/`、`docs/decisions.md` | 不变 | `pnpm lint:docs` | 3 |
 | 2 | 前端插件宿主，面板登记搬上去 | 见下 | 不变 | 见下 | 新写约 20，改约 6 |
-| 3 | 命令这条缝 | 新的命令表；`src/hotkeys/hotkey-table.ts`、`src/shell/quick-search-model.ts`、`src/shell/MainMenu.tsx`、`src/panels/panel-menu.tsx`、`src/agent/ops.ts`、各 `spec.tsx` 的 `tools` | 不该变；改动面最大，先写规格 | `src/hotkeys/*.test.ts`、`e2e/keyboard-basics.spec.ts`、`e2e/main-menu.spec.ts` | 没估（要先写规格） |
-| 4 | 导出为扩展包、从文件安装 | `src/shell/MyStuff.tsx`、`src/shell/PacksSettingsPage.tsx`、`packages/service/src/packs/admin.ts`、`route.ts`；先把 `datasets`、`scripts` 两类接上使用方 | 新功能 | `e2e/pack-sdk.spec.ts` 加一条：导出 → 卸载 → 从文件装回 → 格子还在 | 没估 |
-| 5 | Pine 做成内置包 | `src/panels/chart/pine-bundled.ts`、`src/panels/chart/studies.ts`、`packs/categories/` 加 `.pine` 一类；写脚本运行时的共同规范 | 20 个指标照旧在指标库里 | 现有的 Pine 单测；`e2e/impact.json` 里 `packages/pine-wasm/**` 对应的 spec | 没估 |
+| 3 | 命令这条缝 | 新的命令表；`src/hotkeys/hotkey-table.ts`、`src/shell/menus/quick-search-model.ts`、`src/shell/menus/MainMenu.tsx`、`src/panels/panel-menu.tsx`、`src/agent/ops.ts`、各 `spec.tsx` 的 `tools` | 不该变；改动面最大，先写规格 | `src/hotkeys/*.test.ts`、`e2e/keyboard-basics.spec.ts`、`e2e/main-menu.spec.ts` | 没估（要先写规格） |
+| 4 | 导出为扩展包、从文件安装 | `src/shell/workspace/MyStuff.tsx`、`src/shell/settings/PacksSettingsPage.tsx`、`packages/service/src/packs/admin.ts`、`route.ts`；先把 `datasets`、`scripts` 两类接上使用方 | 新功能 | `e2e/pack-sdk.spec.ts` 加一条：导出 → 卸载 → 从文件装回 → 格子还在 | 没估 |
+| 5 | Pine 做成内置包 | `src/panels/chart/indicators/pine-bundled.ts`、`src/panels/chart/indicators/studies.ts`、`packs/categories/` 加 `.pine` 一类；写脚本运行时的共同规范 | 20 个指标照旧在指标库里 | 现有的 Pine 单测；`e2e/impact.json` 里 `packages/pine-wasm/**` 对应的 spec | 没估 |
 | 6 | 其余内置功能分批搬 | 按「五」的表，一批一个包 | 不变 | 每批：该包面板的单测与 e2e | 没估 |
 
 ### 第 2 步的细节（能直接派工）

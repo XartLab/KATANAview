@@ -2,9 +2,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
+import { columnGroupOf } from '../kit/table/column-groups'
 import { resolveColumns, resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
-import { filterEntries } from './watchlist-filters'
+import { filterEntries, filterLabel, filterOn } from './watchlist-filters'
 import { watchlistSpec } from './spec'
 
 const items = (entries: readonly MenuEntry[]) =>
@@ -47,8 +48,23 @@ describe('自选的面板契约', () => {
       ['streak', false],
       ['addedAt', false],
       ['sinceAdded', false],
+      // 财务组（TSP 的财务十列）也默认不显示，在列设置里成一组。
+      ['eps', false],
+      ['bps', false],
+      ['roe', false],
+      ['peTtm', false],
+      ['pb', false],
+      ['grossMargin', false],
+      ['netMargin', false],
+      ['revenueYoy', false],
+      ['netIncomeParentYoy', false],
+      ['debtRatio', false],
     ])
     expect(watchlistSpec.columns?.[0].fixed).toBe(true)
+    // 财务十列在列设置里是一组「财务」，别的列不分组。
+    const groups = (watchlistSpec.columns ?? []).map((column) => columnGroupOf(column))
+    expect(groups.filter(Boolean)).toHaveLength(10)
+    expect(groups.slice(-10).every((group) => group !== undefined && textOf(group) === '财务')).toBe(true)
   })
 
   it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
@@ -61,6 +77,7 @@ describe('自选的面板契约', () => {
       summaryStat: 'avg',
       groupStat: 'avg',
       list: '',
+      viewSort: '',
       assetClass: 'all',
       venue: 'all',
       product: 'all',
@@ -73,6 +90,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
       'summaryStat',
       'list',
+      'viewSort',
       'assetClass',
       'venue',
       'board',
@@ -156,6 +174,32 @@ describe('自选的面板契约', () => {
   })
 })
 
+describe('板块筛选多选（W10）', () => {
+  it('勾一个板块是加进去、再勾去掉，菜单不关；「全部板块」清掉；chip 写选中的名字或个数', () => {
+    const { ctx, actions } = fakeCtx({ board: 'chinext' })
+    const entries = items(filterEntries(ctx, 'board', ['main', 'chinext', 'star']))
+    expect(entries.map((entry) => [entry.label, entry.checked, entry.keep ?? false])).toEqual([
+      ['全部板块', false, false],
+      ['主板', false, true],
+      ['创业板', true, true],
+      ['科创板', false, true],
+    ])
+    entries[3].onSelect()
+    entries[2].onSelect()
+    entries[0].onSelect()
+    expect(actions).toEqual([
+      { type: 'set', key: 'board', value: 'chinext,star' },
+      { type: 'set', key: 'board', value: 'all' },
+      { type: 'set', key: 'board', value: 'all' },
+    ])
+    expect(filterLabel(fakeCtx({ board: 'star,chinext' }).ctx, 'board')).toBe('创业板、科创板')
+    expect(filterLabel(fakeCtx({ board: 'main,star,etf' }).ctx, 'board')).toBe('3 个板块')
+    expect(filterLabel(fakeCtx().ctx, 'board')).toBe('全部板块')
+    expect(filterOn(fakeCtx({ board: 'etf' }).ctx, 'board')).toBe(true)
+    expect(filterOn(fakeCtx().ctx, 'board')).toBe(false)
+  })
+})
+
 describe('自选切到英文', () => {
   beforeAll(() => activateLocale('en'))
   afterAll(() => activateLocale('zh-CN'))
@@ -178,8 +222,18 @@ describe('自选切到英文', () => {
       'Streak',
       'Added',
       'Since added',
+      'EPS',
+      'BPS',
+      'ROE',
+      'P/E (TTM)',
+      'P/B',
+      'Gross margin',
+      'Net margin',
+      'Revenue YoY',
+      'Net income YoY',
+      'Debt ratio',
     ])
-    expect(columns).toHaveLength(16)
+    expect(columns).toHaveLength(26)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',
