@@ -365,6 +365,83 @@ function nextDayDoc(date: string) {
   }
 }
 
+// AI 财务分析的稿（#3009）：请求里有一行机器行「katana-brief module=financials symbol=… latest=… periods=…」（analysis/fin-brief/request.ts），
+// 按它交 module 为 financials 的 katana-brief。稿里只有句式与引用（科目 × 报告期 × 口径 × 量度），没有一个数：数由 KATANA 从模拟源的 cn.financials 取。
+// 同一只票每请它写一次，关注点的第二条就换一次（现金流对利润 ↔ 存货）：新旧两份对比时看得到「新」「消失」；
+// 另夹一句没有引用的话，它不显示、列在「格式不对」里。这只票缺期时，引不到的那句进「数据缺口」。
+const FIN_REQUEST = /katana-brief module=financials symbol=(\S+) latest=(\d{4}-\d{2}-\d{2})/
+
+function finDoc(symbol: string, latest: string, again: boolean) {
+  const cashFirst = !again
+  const field = (name: string, basis: string, measure: string) => ({ field: name, period: latest, basis, measure })
+  const metric = (name: string) => ({ metric: name, period: latest })
+  return {
+    module: 'financials',
+    symbol,
+    latestPeriod: latest,
+    facts: {
+      rev: field('revenue', 'quarter', 'value'),
+      revYoy: field('revenue', 'quarter', 'yoy'),
+      revQoq: field('revenue', 'quarter', 'qoq'),
+      np: field('netIncomeParent', 'cumulative', 'value'),
+      npYoy: field('netIncomeParent', 'cumulative', 'yoy'),
+      gm: metric('grossMargin'),
+      nm: metric('netMargin'),
+      cash: metric('cashToProfit'),
+      inv: field('inventory', 'cumulative', 'value'),
+      invQoq: field('inventory', 'cumulative', 'qoq'),
+      debt: metric('debtRatio'),
+      recv: field('receivables', 'cumulative', 'value'),
+      recvQoq: field('receivables', 'cumulative', 'qoq'),
+    },
+    summary: [
+      {
+        text: t`单季营收 ${slot('rev')}，同比 ${slot('revYoy')}，环比 ${slot('revQoq')}。`,
+        slots: { rev: { fact: 'rev' }, revYoy: { fact: 'revYoy' }, revQoq: { fact: 'revQoq' } },
+      },
+      {
+        text: t`年初累计归母净利润 ${slot('np')}，同比 ${slot('npYoy')}。`,
+        slots: { np: { fact: 'np' }, npYoy: { fact: 'npYoy' } },
+      },
+    ],
+    focus: [
+      {
+        text: t`毛利率 ${slot('gm')}，净利率 ${slot('nm')}。`,
+        slots: { gm: { fact: 'gm' }, nm: { fact: 'nm' } },
+      },
+      cashFirst
+        ? {
+            text: t`经营活动现金流净额是净利润的 ${slot('cash')} 倍。`,
+            slots: { cash: { fact: 'cash' } },
+          }
+        : {
+            text: t`存货期末 ${slot('inv')}，比上一季末 ${slot('invQoq')}。`,
+            slots: { inv: { fact: 'inv' }, invQoq: { fact: 'invQoq' } },
+          },
+    ],
+    risks: [
+      { text: t`资产负债率 ${slot('debt')}。`, slots: { debt: { fact: 'debt' } } },
+      {
+        text: t`应收账款期末 ${slot('recv')}，比上一季末 ${slot('recvQoq')}。`,
+        slots: { recv: { fact: 'recv' }, recvQoq: { fact: 'recvQoq' } },
+      },
+      unsourced(),
+    ],
+  }
+}
+
+/** 财务分析请求的回复；不是这种请求是 null。written 是这个模拟 Agent 之前给这只票写过几次。 */
+function finReply(said: string, written: (symbol: string) => number): string[] | null {
+  const match = FIN_REQUEST.exec(said)
+  if (!match) return null
+  const again = written(match[1]) % 2 === 1
+  return [
+    t`这是**模拟 Agent** 按脚本写的财务分析稿：句子里没有数，数由 KATANA 按引用填。`,
+    '',
+    ...fence(finDoc(match[1], match[2], again)),
+  ]
+}
+
 // 测试用的原样回复（#2189 第 13 节）：话里有一行以 reply: 开头，从它后面起的全文原样当模拟 Agent 的回复。
 // 区间总结的浏览器测试靠它交一份指定的 katana-brief（引了区间内外的条目、没来源的句子），不用脚本猜条目的键。
 const VERBATIM = /^reply:[ \t]*/m
@@ -424,6 +501,13 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
   /** 模拟的收件箱，新的在前。 */
   const reports: AliceReport[] = []
   let nextId = 0
+  /** 给每只票写过几次财务分析（#3009）：单数次换一条关注点。 */
+  const finWritten = new Map<string, number>()
+  const finCount = (symbol: string) => {
+    const count = finWritten.get(symbol) ?? 0
+    finWritten.set(symbol, count + 1)
+    return count
+  }
 
   const snapshot = (state: State): ChatSnapshot => ({
     agent: 'sim',
@@ -501,6 +585,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     const said = withoutBrief(prompt)
     const reply = (
       verbatimReply(said) ??
+      finReply(said, finCount) ??
       briefReply(said) ??
       (saysAny(said, KEYWORDS.timeline)
         ? timelineReply()
