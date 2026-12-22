@@ -41,6 +41,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const rows = watchlist.getByRole('row')
+  const added = rows.filter({ hasText: '920999' })
 
   await test.step('1. 连上模拟行情', async () => {
     await openAndConnect(page)
@@ -48,20 +49,38 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(rows.filter({ hasText: 'SIM2USDT' })).toBeVisible()
   })
 
-  await test.step('2. 搜一个品种，加进自选', async () => {
-    await expect(rows.filter({ hasText: '920999' })).toHaveCount(0)
+  await test.step('2. 图表搜索选过加密货币，加入自选仍从全部品种里找北交所股票', async () => {
+    await chart(page)
+      .getByRole('button', { name: /^品种：/ })
+      .click()
+    const search = page.getByRole('dialog', { name: '品种搜索' })
+    const crypto = search
+      .getByRole('navigation', { name: '分类' })
+      .getByRole('button', { name: '加密货币', exact: true })
+    await crypto.click()
+    await expect(crypto).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(search).toHaveCount(0)
+    await expect(added).toHaveCount(0)
     // 自选在宽格子里，「添加品种」直接在工具条上，不收进「更多工具」。
     await watchlist.getByRole('button', { name: '添加品种' }).click()
-    await page.keyboard.type('920999')
-    const found = page.getByRole('dialog').getByRole('row', { name: /920999/ })
+    const add = page.getByRole('dialog', { name: '加入自选' })
+    const all = add.getByRole('navigation', { name: '分类' }).getByRole('button', { name: '全部', exact: true })
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    const input = add.getByRole('textbox', { name: '搜索品种' })
+    await input.fill('920999')
+    const found = add.getByRole('row', { name: /920999/ })
     await expect(found).toBeVisible()
-    await page.keyboard.press('Enter')
+    await input.press('Enter')
     await expect(found).toContainText('已在列表里')
     await page.keyboard.press('Escape')
-    await expect(rows.filter({ hasText: '920999' })).toBeVisible()
+    await expect(add).toHaveCount(0)
+    await expect(added).toBeVisible()
   })
 
-  await test.step('3. 点自选里的一行，图表换到这个品种', async () => {
+  await test.step('3. 点刚加入的股票联动图表，再从自选切回永续合约', async () => {
+    await added.click()
+    await expect(chart(page).getByRole('button', { name: '品种：920999.BJSE' })).toBeVisible()
     await rows.filter({ hasText: 'SIM2USDT' }).click()
     await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     // 同一个品种在自选、图表（工具条与图例）、市场深度、品种详情里是同一个名字：永续都带 .P（#1645）。
