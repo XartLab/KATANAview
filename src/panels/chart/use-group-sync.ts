@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent } from 'react'
+import { isCompareMember } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
 import type { ChartFeatureEnv } from './feature-env'
 import { barContaining, rangeToTimes, timesToRange } from './group-sync'
@@ -31,7 +32,8 @@ function plotWidth(chart: ChartApi): number {
 export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
   const host = usePanelHost()
   const id = ctx.instance.id
-  const linked = ctx.instance.group !== null
+  // 多股对比的成员（#3005，kit/compare-link.ts）不进联动组也收发十字线与范围：宿主把同页的成员算作同伴（品种不同只画竖线、范围按时刻对）。
+  const linked = ctx.instance.group !== null || isCompareMember(ctx.instance)
   // 光标设成圆点、箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
   const crosshairOn = linked && ctx.sync.crosshair && crosshairOptions(ctx.settings).mode === 'normal'
   // 分时模式的图（K16）不收发可见范围：它的横轴由看几天、看哪一天摆定（use-intraday-window.ts），收了别的图的范围会被拨走，

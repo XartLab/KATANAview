@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, ChartApi, ChartPrimitive, PrimitiveHost } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
+import { isCompareMember } from '../../kit/compare-link'
 import type { PanelContext } from '../../kit/types'
 import { useReplayMode } from '../../kit/replay/replay-mode'
 import { drawingLayers } from '../drawings/chart-drawings'
@@ -15,9 +16,12 @@ import { isIntradayMode } from '../intraday/intraday-view'
 // （frontend/src/components/StockPanel.tsx 的 onDateClick，2026-12-05 读，MIT）。
 // 点在绘图、交易线这些可画层上（hovered 不空）、拿着绘图工具、回放选起点时不算。点最新那根是「回到最近一个交易日」（tradeDate 清空）。
 
-/** 这张图是不是能选交易日的日线图：进了联动组（不进组选了也没人跟）、时间柱、日线、不在分时模式。 */
+/**
+ * 这张图是不是能选交易日的日线图：进了联动组或是多股对比的成员（都不是的话选了也没人跟；多股对比里点一只的日 K，
+ * 同页所有分时都换到那天，#3005）、时间柱、日线、不在分时模式。
+ */
 export const picksTradeDay = (ctx: PanelContext): boolean =>
-  ctx.instance.group !== null &&
+  (ctx.instance.group !== null || isCompareMember(ctx.instance)) &&
   ctx.settings.barType === 'time' &&
   ctx.settings.timeframe === 'D' &&
   !isIntradayMode(ctx.settings)

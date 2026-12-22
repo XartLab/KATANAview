@@ -214,6 +214,7 @@ import {
   toggleTemplateFavorite,
 } from './templates/template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { comparePeers, unionPeers } from './compare/compare-peers'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import {
   differs,
@@ -1183,7 +1184,13 @@ export function createConsoleController(
         if (typeof next === 'string') return fail(next)
         const channel = spec.fields.find((item) => item.key === action.key)?.sync
         const synced = channel !== undefined && found.workspace.sync[channel]
-        const syncPeers = synced ? groupPeers(store.state.workspace, widgetId) : []
+        // 交易日还跨品种发给同页的多股对比成员（#3005）：点一只的日 K 一根，所有分时换到那天。周期不跨：分时要留在 1 分钟。
+        const syncPeers = synced
+          ? unionPeers(
+              groupPeers(store.state.workspace, widgetId),
+              channel === 'tradeDate' ? comparePeers(store.state.workspace, widgetId) : [],
+            )
+          : []
         update((current) => {
           let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
           for (const peer of syncPeers) {
@@ -1445,7 +1452,12 @@ export function createConsoleController(
       const state = store.state.workspace
       const found = findWidget(state, from)
       if (!found || (flag !== null && !found.workspace.sync[flag])) return []
-      if (!across) return groupPeers(state, from).map((peer) => peer.id)
+      // 十字线的时刻、可见时间范围还跨品种发给同页的多股对比成员（#3005，compare-peers.ts）：品种不同只画竖线、范围按时刻对。
+      if (!across)
+        return unionPeers(
+          groupPeers(state, from),
+          flag === 'crosshair' || flag === 'time' ? comparePeers(state, from) : [],
+        ).map((peer) => peer.id)
       const group = found.widget.group
       return group === null
         ? []
