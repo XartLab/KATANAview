@@ -2,6 +2,18 @@
 /* KATANA Console 组件库皮肤（应用里的件）。基础件照 OpenMarket（2026-10-05 实测 openmarket.xyz 的样式规则，数值照抄，颜色落到我们的 token）；
    KATANA 自有件（状态灯、LCD 读数窗、数字框、日期时间框、加载骨架、滚动数字、徽标、快捷键方块，#1860）已搬进 @katana-ui/react 的 theme/*.css（类名没改）。按钮、图标按钮、文本框、下拉、分段、滑块、提示、开关、勾选的皮肤已搬进 @katana-ui/react（Tailwind 类，#1794–#1796），这里不再有它们。 */
 
+/* 0.8.0 的 SegmentCounter 也用 .k-seg 画未点亮的数码段。分段按钮保持正常亮度。 */
+.k-seg[data-slot='toggle-group'] {
+  opacity: 1;
+}
+
+/* 账户与盈亏高频刷新时只换数值，去掉 KatanaUI 读数的整块涨跌闪光。 */
+.k-live-flash[data-flash][data-slot='pnl-text'],
+:is(.k-acct, .k-pos, .kc-ledger, .kc-account-panel, .kc-journal) .k-live-flash[data-flash] {
+  animation: none;
+  background-color: transparent;
+}
+
 /* Controls · Checkbox（LED 方块） */
 .k-ck {
   display: inline-flex;
