@@ -41,13 +41,16 @@ export type RecordSourceOptions = {
   protectedDirs?: readonly string[]
   /** 本地文件整读的上限（字节），不给是 files.ts 的 MAX_FILE_BYTES。 */
   maxFileBytes?: number
+  /**
+   * 每个记录型 schema 的历史请求口：给了就用它们（同一个连接打开几次共用一套口，限频与冷却记在同一处，#3003 评审）；
+   * 不给按配置新建（准入、测试）。
+   */
+  providers?: ReadonlyMap<string, Provider>
 }
 
 export type RecordSource = DataSource & {
   /** 等进行中的轮询都落地（测试与准入用：假时钟拨一下，等这一次取完）。 */
   settle(): Promise<void>
-  /** 每个记录型 schema 的历史请求口（按配置的 rpm 限频；#3002 的限速排队读它们的快照）。 */
-  providers(): ReadonlyMap<string, Provider>
 }
 
 const signatureOf = (record: unknown): string =>
@@ -61,14 +64,21 @@ export const declaredSchemas = (config: CustomSourceConfig, mode: 'history' | 'l
       : [],
   )
 
+/** 按配置给每个声明了 history 的记录型 schema 建一个请求口（按它的 rpm、timeout）。 */
+export const historyProviders = (
+  config: CustomSourceConfig,
+  options: { fetch?: typeof fetch; now?: () => number },
+): Map<string, Provider> =>
+  new Map(
+    Object.entries(config.records).flatMap(([schema, record]) =>
+      record.history ? [[schema, providerWith(config, record.history, options)]] : [],
+    ),
+  )
+
 export function createRecordSource(config: CustomSourceConfig, options: RecordSourceOptions): RecordSource {
   const { clock } = options
   const venue = config.venue!
-  const providers = new Map<string, Provider>(
-    Object.entries(config.records).flatMap(([schema, record]) =>
-      record.history ? [[schema, providerWith(config, record.history, { fetch: options.fetch, now: clock.now })]] : [],
-    ),
-  )
+  const providers = options.providers ?? historyProviders(config, { fetch: options.fetch, now: clock.now })
   const pending = new Set<Promise<unknown>>()
 
   const tokenOf = async () => {
@@ -99,7 +109,6 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
     settle: async () => {
       while (pending.size > 0) await Promise.allSettled(pending)
     },
-    providers: () => providers,
     async request<S extends SchemaName>(request: RecordRequest<S>): Promise<RecordOf<S>[]> {
       if (!declares(request.schema, 'history'))
         throw new DataSourceError('unsupported', `${config.name} 没有 ${request.schema} 的历史`)
