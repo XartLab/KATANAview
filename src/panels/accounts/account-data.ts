@@ -3,7 +3,17 @@
 // 独立模拟账本才读宿主的保证金快照。这里没有发委托、撤单或改杠杆的入口。
 import type { Order, Position } from '@katana-ui/react/blocks'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
-import { bookLeaves, dec, type Account, type AccountSummary, type BookInput, type Trade } from '@katanaview/ledger'
+import {
+  bookLeaves,
+  dec,
+  lastPriceOf,
+  type BitSnapshot,
+  type BitOrder,
+  type Account,
+  type AccountSummary,
+  type BookInput,
+  type Trade,
+} from '@katanaview/ledger'
 import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
@@ -42,6 +52,36 @@ export function accountDetails(
   summary: AccountSummary | undefined,
   snapshot: MarginSnapshot | null = null,
 ) {
+  const bit = account.venue?.bit
+  if (bit) {
+    // BIT 独立的只读快照没有通用台账的成本、保证金和盈亏，不用空台账的 0 填补。
+    const positions: (Position & { instrument: string })[] = bit.positions.map((p) => ({
+      id: encodeURIComponent(p.symbol),
+      instrument: p.symbol,
+      symbol: instrumentCode(p.symbol),
+      side: dec(p.qty).isNegative() ? 'short' : 'long',
+      quantity: Math.abs(Number(p.qty)),
+      entryPrice: numberOrMissing(p.avgPrice),
+      markPrice: numberOrMissing(lastPriceOf(input.prices, input.ownQuote, account.id, p.symbol)),
+      liquidationPrice: null,
+      unrealizedPnl: Number.NaN,
+      margin: null,
+      leverage: null,
+      pricePrecision: input.pricePlaces?.(p.symbol) ?? undefined,
+    }))
+    return {
+      positions,
+      orders: [],
+      estimated: false,
+      equity: {
+        equity: numberOrMissing(bit.equityUsd),
+        available: numberOrMissing(bit.available),
+        usedMargin: Number.NaN,
+        unrealizedPnl: Number.NaN,
+        currency: account.currency,
+      },
+    }
+  }
   const active = input.liveOrders.filter((o) => o.accountId === account.id).sort((a, b) => b.createdAt - a.createdAt)
   const mine = {
     ...input,
@@ -117,7 +157,28 @@ export function accountDetails(
   }
 }
 
-export function accountFills(trades: readonly Trade[], accountId: string) {
+export function bitOrders(orders: readonly BitOrder[], history: boolean) {
+  const time = (row: BitOrder) => row.createdAt ?? row.updatedAt ?? -Infinity
+  return orders
+    .filter((o) => history || o.state === 'working' || o.state === 'partial' || o.state === 'pending')
+    .sort((a, b) => time(b) - time(a))
+    .map((o) => ({ ...o, instrument: o.symbol, symbol: instrumentCode(o.symbol) }))
+}
+
+export function accountFills(trades: readonly Trade[], accountId: string, bit?: BitSnapshot) {
+  if (bit)
+    return [...(bit.fills ?? [])]
+      .sort((a, b) => b.time - a.time)
+      .map((f) => ({
+        id: f.id,
+        instrument: f.symbol,
+        time: f.time,
+        symbol: instrumentCode(f.symbol),
+        side: f.side,
+        price: f.price,
+        quantity: f.qty,
+        fees: f.fee ?? '—',
+      }))
   return trades
     .filter((trade) => trade.accountId === accountId && trade.kind === 'fill')
     .reverse()

@@ -39,6 +39,7 @@ import {
   type Side,
   type Trade,
   type VenueBalances,
+  type BitSnapshot,
 } from '@katanaview/ledger'
 
 // 四张表（账户、仓位、订单、交易）的行：从台账读出来、配好显示的字。纯函数，不碰界面，台账的值怎么变成屏幕上的字都在这里。
@@ -176,12 +177,13 @@ export type AccountRow = {
   balance: string | null
   /** 交易所最近报来的余额与权益（#1660）；不是交易所账户、还没报过是 null。 */
   venueBalances: VenueBalances | null
-  closedPnl: string
+  bit?: Pick<BitSnapshot, 'at' | 'equityUsd' | 'available'>
+  closedPnl: string | null
   /** null：有仓位没有行情，算不出。 */
   openPnl: string | null
-  fees: string
+  fees: string | null
   /** 已平净盈亏：账户币种的已平盈亏减手续费（机器人的单多，手续费常常吃掉毛利，单列一格看得见）。 */
-  netPnl: string
+  netPnl: string | null
   /** 其他币种的已平盈亏、手续费、浮动盈亏，悬停里写。 */
   otherCurrencies: string
   /** 有几个仓位没有行情。 */
@@ -232,6 +234,8 @@ export function accountRows(input: {
       // 手续费不按币种位数截（小额的会写成 0.00）
       ...others(fees, account.currency).map((money) => t`手续费 ${formatAmount(money.amount)} ${money.currency}`),
     ]
+    const bit = account.venue?.bit
+    const isBit = !!bit || account.external?.provider === 'bit'
     const stale = account.venue?.link === 'disconnected'
     const state =
       account.archivedAt !== null
@@ -252,17 +256,22 @@ export function accountRows(input: {
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
       // 交易所账户：账户币种的现金（不含浮动盈亏）；没报过、旧库里没有 cash 的是 null。
-      balance: account.venue
-        ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.cash ?? null)
-        : (summary?.balance ?? '0'),
+      ...(bit ? { bit: { at: bit.at, available: bit.available, equityUsd: bit.equityUsd ?? null } } : {}),
+      balance: isBit
+        ? (bit?.cash ?? null)
+        : account.venue
+          ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.cash ?? null)
+          : (summary?.balance ?? '0'),
       venueBalances: account.venue?.balances ?? null,
-      closedPnl: inCurrency(closed, account.currency),
-      openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),
-      fees: inCurrency(fees, account.currency),
-      netPnl: dec(inCurrency(closed, account.currency))
-        .minus(dec(inCurrency(fees, account.currency)))
-        .toFixed(),
-      otherCurrencies: extra.join(t`；`),
+      closedPnl: isBit ? null : inCurrency(closed, account.currency),
+      openPnl: isBit || missing > 0 ? null : inCurrency(openTotals, account.currency),
+      fees: isBit ? null : inCurrency(fees, account.currency),
+      netPnl: isBit
+        ? null
+        : dec(inCurrency(closed, account.currency))
+            .minus(dec(inCurrency(fees, account.currency)))
+            .toFixed(),
+      otherCurrencies: isBit ? '' : extra.join(t`；`),
       missingPrices: missing,
       privacy: input.privacy,
     }
@@ -309,8 +318,13 @@ export function accountCell(
   // 权益、各币种余额、可用：只有交易所账户报来过才有（#1660）；别的账户台账算不出，写「—」，不猜
   if (column === 'equity' || column === 'holdings' || column === 'available') {
     const balances = row.venueBalances
-    const raw =
-      column === 'equity'
+    const raw = row.bit
+      ? column === 'equity'
+        ? row.bit.equityUsd
+        : column === 'available'
+          ? row.bit.available
+          : null
+      : column === 'equity'
         ? balances?.equityUsd
         : column === 'holdings'
           ? holdingsText(balances)

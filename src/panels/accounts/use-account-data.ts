@@ -40,6 +40,6 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
     () => current && accountDetails(input, current, summary, snapshot),
     [input, current, summary, snapshot],
   )
-  const fills = useMemo(() => (current ? accountFills(trades, current.id) : []), [trades, current])
+  const fills = useMemo(() => (current ? accountFills(trades, current.id, current.venue?.bit) : []), [trades, current])
   return { account, accounts, rows, details, fills }
 }

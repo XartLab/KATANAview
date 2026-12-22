@@ -90,18 +90,25 @@ const venueCell = (id: 'equity' | 'holdings' | 'available'): DataColumn<AccountR
   text: (row) => accountCell(row, id),
   sort: (row) => {
     const balances = row.venueBalances
-    const raw =
-      id === 'equity' ? balances?.equityUsd : balances?.items.find((item) => item.ccy === row.currency)?.available
+    const raw = row.bit
+      ? id === 'equity'
+        ? row.bit.equityUsd
+        : row.bit.available
+      : id === 'equity'
+        ? balances?.equityUsd
+        : balances?.items.find((item) => item.ccy === row.currency)?.available
     return id === 'holdings' || raw === null || raw === undefined ? undefined : Number(raw)
   },
   title: (row) =>
-    row.venueBalances === null
-      ? i18n._(NO_VENUE_DATA)
-      : id === 'holdings'
-        ? row.privacy
-          ? undefined
-          : holdingsTitle(row)
-        : balancesAge(row.venueBalances.at, row.stale),
+    row.bit && id !== 'holdings'
+      ? balancesAge(row.bit.at, row.stale)
+      : row.venueBalances === null
+        ? i18n._(NO_VENUE_DATA)
+        : id === 'holdings'
+          ? row.privacy
+            ? undefined
+            : holdingsTitle(row)
+          : balancesAge(row.venueBalances.at, row.stale),
 })
 
 const amount = (
@@ -153,7 +160,7 @@ export const accountColumns: DataColumn<AccountRow>[] = [
     // 正数绿底、负数红底（ATAS 的 Open PnL 整格上色）；隐私模式下不露出正负
     fill: (row) => (row.privacy || row.openPnl === null ? undefined : sign(row.openPnl)),
     title: (row) =>
-      row.openPnl === null
+      row.openPnl === null && row.missingPrices > 0
         ? t({
             message: `${plural(row.missingPrices, { other: '有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有' })}`,
             context: 'tooltip',

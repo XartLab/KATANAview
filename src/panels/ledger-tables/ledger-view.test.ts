@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
-import { describe, expect, it } from 'vite-plus/test'
+import { assert, describe, expect, it } from 'vite-plus/test'
 import {
   type TradeInput,
   formatAmount,
@@ -229,6 +229,8 @@ describe('账户表的行', () => {
   it('已平净盈亏 = 账户币种的已平盈亏 − 手续费', async () => {
     const { ledger } = await populated()
     const [row] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: false })
+    assert.isNotNull(row.closedPnl)
+    assert.isNotNull(row.fees)
     expect(row.netPnl).toBe(dec(row.closedPnl).minus(dec(row.fees)).toFixed())
     expect(accountCell({ ...row, netPnl: '-26.12872743' }, 'netPnl')).toBe('-26.13')
   })
