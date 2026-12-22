@@ -33,6 +33,7 @@ import { WatchPlan } from './WatchPlan'
 import { BoardMargin } from './BoardMargin'
 import { PaperTicket } from './PaperTicket'
 import { createBook } from './book'
+import { boardExecution } from './board-execution'
 
 import { setupUnused } from './unused'
 import '@fontsource-variable/inter'
@@ -79,6 +80,10 @@ const demo = paper.then((book) => {
   source.execution.ownQuote = book.gateway.quote
   return source
 })
+const accountCards = Promise.all([paper, demo]).then(([book, source]) => ({
+  ledger: book.ledger,
+  execution: boardExecution(book, source.execution),
+}))
 const market = isolated(createLedger({ open: async () => createMemoryPort() }))
 import.meta.hot?.dispose(async () => {
   ;(await paper).gateway.dispose()
@@ -222,7 +227,8 @@ for (const id of views) {
       ].includes(id)
     const panel = panels.get(id)
     if (detail) mount.classList.add('kr-part')
-    void Promise.all([ready, quotes ? market : demo])
+    const accountCard = detail || ['account', 'account-plan', 'accounts'].includes(id)
+    void Promise.all([ready, accountCard ? accountCards : quotes ? market : demo])
       .then(([, { ledger, execution }]) => {
         if (disposed) return
         const initial = emptyWorkspaceState()
@@ -295,7 +301,6 @@ for (const id of views) {
                 : {},
         )
         if (!widget) throw new Error('无法载入现用面板 ' + id)
-        if (id === 'account-plan') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: 'fills' })
         if (detail) controller.panelAction(widget, { type: 'set', key: 'accountTab', value: id.slice(0, -4) })
         if (quotes && !id.startsWith('cn-')) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
@@ -328,16 +333,11 @@ for (const id of views) {
         }
         const preview = controller
         if (id === 'account-plan') {
-          void paper.then((book) => {
-            if (!disposed)
-              app.render(
-                <I18nProvider i18n={i18n}>
-                  <AccountPlan controller={preview} book={book}>
-                    <CurrentPanel controller={preview} />
-                  </AccountPlan>
-                </I18nProvider>,
-              )
-          })
+          app.render(
+            <AccountPlan controller={preview} widget={widget}>
+              <CurrentPanel controller={preview} />
+            </AccountPlan>,
+          )
         } else if (isWatch) {
           app.render(
             <I18nProvider i18n={i18n}>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 2026-12-22，直接复用账户明细、AccountPlan 的网关视图和交易日志的回撤图，仅访问白板内存账本。
+// 2026-12-22，直接复用账户明细、白板网关视图和交易日志的回撤图，仅访问白板内存账本。
 import { useSelector } from '@tanstack/react-store'
 import { AccountEquity } from '@katana-ui/react/blocks'
 import { UnderwaterChart } from '@katana-ui/react/quant'
@@ -7,7 +7,6 @@ import {
   computeStats,
   dec,
   formatMoneyAmount,
-  messageText,
   statTripOf,
   utcClock,
   type Account,
@@ -21,6 +20,7 @@ import { formatDuration } from '../../src/panels/ledger-tables/journal-view'
 import { AccountSection } from '../../src/panels/loss-limits/AccountSection'
 import '../../src/styles/loss-limits.css'
 import { boardPrices, type BoardBook } from './book'
+import { boardRiskView } from './board-execution'
 import './account-parts.css'
 
 const readOnly = () => {}
@@ -80,22 +80,8 @@ export function AccountParts({ book, part }: { book: BoardBook; part: string }) 
     )
   }
   if (part === 'limits') {
-    const full = book.gateway.risk.view(id)
-    if (!full) return null
-    const { statuses, incomplete, pnl, tradeCount } = full.evaluation
-    const view = {
-      ...full,
-      evaluation: {
-        statuses: statuses.map((item) => ({ ...item, note: item.note ? messageText(item.note) : null })),
-        incomplete,
-        today: {
-          pnl: pnl.total.toFixed(),
-          tradeCount,
-          missingPrices: pnl.missingPrices,
-          otherCurrency: pnl.otherCurrency,
-        },
-      },
-    }
+    const view = boardRiskView(book, id)
+    if (!view) return null
     return (
       <div className="kb-part-limits">
         <AccountSection

@@ -53,45 +53,28 @@ export function ReviewNav({ id, title }: { id: string; title: string }) {
     </header>
   )
 }
-export function Review({
-  mode,
-  before,
-  after,
-  extra,
-  foot,
-}: {
-  mode: keyof typeof refs
-  before: ReactNode
-  after: ReactNode
-  extra?: ReactNode
-  foot: ReactNode | ((expand: () => void) => ReactNode)
-}) {
-  const acct = mode === 'account'
+export function Review({ panel, foot }: { panel: ReactNode; foot: (expand: () => void) => ReactNode }) {
   const [size, setSize] = useState('normal')
   if (!new URLSearchParams(location.search).has('solo')) {
     return (
-      <section className={'kr kr-direct kr-' + mode}>
-        <div className="kr-stage kr-after">{after}</div>
+      <section className="kr kr-direct kr-account">
+        <div className="kr-stage">{panel}</div>
         <div className="kr-tools">
-          {extra}
-          <a href={'?solo=' + mode + '-plan'} target="_blank" rel="noreferrer">
-            放大对照 ↗
+          <span>模拟盘 · 合成行情 · 仅限当前白板</span>
+          <a href="?solo=account-plan" target="_blank" rel="noreferrer">
+            放大查看 ↗
           </a>
         </div>
       </section>
     )
   }
   return (
-    <section className={'kr kr-' + mode} data-size={size}>
-      <ReviewNav id={mode + '-plan'} title={acct ? '账户明细' : '自选与联动'} />
+    <section className="kr kr-account" data-size={size}>
+      <ReviewNav id="account-plan" title="账户明细" />
       <div className="kr-top">
         <div>
-          <strong>{acct ? '把第一屏留给持仓和委托' : '空列表也能直接开始盯盘'}</strong>
-          <span>
-            {acct
-              ? '模拟盘 · 合成行情 · 上下两块共享查看账户，不改下单账户'
-              : '独立自选 · 公开行情 · 仅在这张画板内生效'}
-          </span>
+          <strong>模拟盘 · 合成行情</strong>
+          <span>撤单仅作用于当前白板，风控设置只读。</span>
         </div>
         <ToggleGroup
           size="sm"
@@ -101,41 +84,25 @@ export function Review({
             if (v) setSize(v)
           }}
         >
-          {Object.entries({ normal: '常规', low: '矮窗', narrow: '窄窗', full: '展开提案' }).map(([id, name]) => (
+          {Object.entries({ normal: '常规', low: '矮窗', narrow: '窄窗', full: '展开' }).map(([id, name]) => (
             <ToggleGroupItem key={id} value={id}>
               {name}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
+      <div className="kr-stage">{panel}</div>
+      <footer className="kr-foot">{foot(() => setSize('full'))}</footer>
       {size !== 'full' && (
-        <>
-          <div className="kr-label">
-            <b>现在</b>
-            {acct
-              ? '切到订单，账户、权益、页签和订单范围占了四层。'
-              : '列表为空时，分时图只能提示去另一个面板添加品种。'}
-          </div>
-          <div className="kr-stage kr-before">{before}</div>
-          <div className="kr-refs">
-            {refs[mode].map(([title, body, url]) => (
-              <a href={url} target="_blank" rel="noreferrer" key={title}>
-                <b>{title} ↗</b>
-                {body}
-              </a>
-            ))}
-          </div>
-        </>
+        <div className="kr-refs">
+          {refs.account.map(([title, body, url]) => (
+            <a href={url} target="_blank" rel="noreferrer" key={title}>
+              <b>{title} ↗</b>
+              {body}
+            </a>
+          ))}
+        </div>
       )}
-      <div className="kr-label kr-next">
-        <b>提案</b>
-        {acct
-          ? '先切当前委托，再切 SIM-B。默认只留一行，权益按需展开。'
-          : '直接加当前品种或搜索，再切换视图。每页共用同一份自选。'}
-        {extra}
-      </div>
-      <div className="kr-stage kr-after">{after}</div>
-      <footer className="kr-foot">{typeof foot === 'function' ? foot(() => setSize('full')) : foot}</footer>
     </section>
   )
 }
