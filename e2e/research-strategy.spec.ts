@@ -161,13 +161,22 @@ test('research-script-scan', async ({ page }) => {
   await scan.click()
   const table = page.getByRole('grid', { name: '扫描结果' })
   await expect(table.getByRole('row')).toHaveCount(4, { timeout: 45_000 })
-  await expect(table.getByRole('columnheader')).toHaveText([
+  // 标题按完整列序及单位核对，排除标题以外的排序箭头和调整列宽手柄。
+  await expect(table.getByRole('columnheader').locator('.k-grid-head-name')).toHaveText([
     '',
-    /^代码/,
+    '代码',
     '名称',
-    '收盘',
-    '涨跌幅',
+    '收盘元',
+    '涨跌幅%',
+    '5日涨幅%',
+    '20日涨幅%',
+    '连板数板',
     '成交额',
+    '换手率%',
+    '量比比前5日',
+    '总市值',
+    '流通市值',
+    'RSI14Wilder',
     'Fast',
     'Slow',
   ])
@@ -176,7 +185,7 @@ test('research-script-scan', async ({ page }) => {
       const cells = [...row.querySelectorAll('[role="gridcell"], [role="rowheader"]')].map(
         (cell) => cell.textContent ?? '',
       )
-      // 前面是勾选、代码、名称、收盘、涨跌幅、成交额；最后两列是脚本的两个输出。
+      // 前两列为勾选和代码，基础行情列后是脚本的两个输出。
       return { symbol: cells[1], fast: Number(cells.at(-2)), slow: Number(cells.at(-1)) }
     }),
   )

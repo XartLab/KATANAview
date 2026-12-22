@@ -82,6 +82,7 @@ async function createTask(page: Page, name: string, reply: string) {
     name,
     prompt: `reply:${reply}`,
     missed: 'skip',
+    push: { mode: 'off', channels: [] },
     caps: { maxSteps: 10, maxTokens: 10_000, maxDurationSec: 60 },
     trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai' },
   })

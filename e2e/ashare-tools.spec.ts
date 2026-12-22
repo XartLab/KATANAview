@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fearGreedSeries, type FearGreedInputRow } from '../packages/market/src/cn-fear-greed.ts'
 import { querySimCnHistory, querySimCnPool } from '../packages/market/src/sim/index.ts'
 import { querySimCnDigest as simDigest } from '../packages/service/src/dev/sim-ashare-digest.ts'
+import { querySimCnEmotion, withSimEmotion } from '../packages/service/src/dev/sim-ashare-emotion.ts'
 import { openPanel } from './support'
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -309,8 +310,12 @@ test('ashare-tools-auction', async ({ page }) => {
 // 存档不写时会红。
 
 const sim = { now: () => EVENING }
-const simRows = async (dataset: string, params: Record<string, unknown> = {}) =>
-  (await querySimCnHistory(sim, dataset, params)).rows
+const simRows = async (dataset: string, params: Record<string, unknown> = {}) => {
+  // 情绪曲线的压力高度、大面大肉及最新连板高度取自模拟全市场，明细同源。
+  if (dataset === 'cn.emotionStocks') return (await querySimCnEmotion(sim, params)).rows
+  const table = await querySimCnHistory(sim, dataset, params)
+  return (dataset === 'cn.sentimentHistory' ? withSimEmotion(table) : table).rows
+}
 
 /** 情绪走势（#2703，EmotionCurves 件）里一条曲线的折线段数：缺档那天断开，所以有缺口的曲线是两段以上。 */
 const curveRuns = (page: Page, curve: string) => page.locator(`.kc-ec-line[data-curve="${curve}"] polyline`).count()
@@ -350,8 +355,15 @@ test('ashare-tools-sentiment-history', async ({ page }) => {
   const detail = page.locator('.kc-ec-detail')
   await expect(detail).toContainText('大面')
   const stocks = (await simRows('cn.emotionStocks', { date: full.date })).filter((row) => row.bigLoss === true)
+  expect(stocks).toHaveLength(Number(full.bigLoss))
   await expect(detail.locator('tbody tr')).toHaveCount(stocks.length)
-  await expect(detail.locator('tbody tr').first()).toContainText(String(stocks[0]!.name).slice(0, 4))
+  // 大面按高点回撤从高到低，回撤相同按代码排。核对所有行，不能只看首行前几个字。
+  stocks.sort(
+    (a, b) => Number(b.drawdownPercent) - Number(a.drawdownPercent) || String(a.symbol).localeCompare(String(b.symbol)),
+  )
+  await expect(detail.locator('tbody th button')).toHaveText(
+    stocks.map((row) => String(row.name) + String(row.symbol).split('.')[0]),
+  )
   await detail.getByRole('button', { name: '收起' }).click()
   await expect(detail).toHaveCount(0)
   // 换成 90 日：行数跟着换。
@@ -906,7 +918,7 @@ test('ashare-tools-key-news', async ({ page }) => {
 
   // 口径收在 ⓘ 里。
   await pane.getByRole('button', { name: '口径' }).click()
-  await expect(page.getByText(/重点按规则判，不用模型/)).toBeVisible()
+  await expect(page.getByText(/重点按规则判：来源标红、标题含监管或政策关键字.*涉及自选或持仓/)).toBeVisible()
   await page.keyboard.press('Escape')
 
   // 点条目上的品种：面板发出换品种（联动组跟着换）。
