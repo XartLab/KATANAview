@@ -9,6 +9,7 @@ import {
   daySummaries,
   intradayDaysOf,
   loadStart,
+  missingDayReason,
   pickDays,
   shortDay,
   stepDate,
@@ -148,6 +149,13 @@ describe('交易所规则', () => {
     expect(stepDate('2026-11-30', -1, '2026-12-04', calendar, true)).toBe('2026-11-27')
     expect(stepDate('2026-11-27', 1, '2026-12-04', calendar, true)).toBe('2026-11-30')
     expect(stepDate('2026-12-03', 1, '2026-12-04', calendar, true)).toBeNull()
+  })
+
+  it('那天没有分钟线：交易所开市是停牌，休市（周末）是休市，没有日历的说不清（多股对比 #3005）', () => {
+    const calendar = rulesFor(stock, NOW)?.calendar
+    expect(missingDayReason('2026-12-02', calendar, true)).toBe('suspended')
+    expect(missingDayReason('2026-12-05', calendar, true)).toBe('closed')
+    expect(missingDayReason('2026-12-02', undefined, false)).toBe('unknown')
   })
 
   it('集合竞价：收盘集合竞价那三分钟（14:57–15:00）是一段', () => {

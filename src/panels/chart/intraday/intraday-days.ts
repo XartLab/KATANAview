@@ -98,6 +98,21 @@ export function pickDays(days: readonly TradingDay[], n: number, target: string 
   return { kind: 'ok', days: days.slice(Math.max(0, end - n + 1), end + 1) }
 }
 
+/**
+ * 「那天没有柱」（pickDays 的 missing）是为什么：交易所那天开市（有日历的品种按日历）而这只没有一根分钟线，是停牌（suspended）；
+ * 那天交易所本来就休市，是 closed；没有交易所日历的（加密货币）说不清，是 unknown。数据源整天缺数也会落进 suspended，
+ * 所以界面上写「停牌」时附一句「也可能是数据源缺这一天」。多股对比（复盘吧 Z97，#3005）里点日 K 一根、同页所有分时换到那天，
+ * 停牌的那只要写「停牌」、不画线；TSP 的分时遇到没数据只写「暂无数据」（frontend/src/components/EChartsIntraday.tsx，提交 2fcd397，MIT），不分原因。
+ */
+export function missingDayReason(
+  date: string,
+  calendar: string | undefined,
+  hasRules: boolean,
+): 'suspended' | 'closed' | 'unknown' {
+  if (!hasRules) return 'unknown'
+  return isTradingDay(date, calendar) ? 'suspended' : 'closed'
+}
+
 /** 某一天的昨收：它前一根柱（前一个交易日的最后一根，A 股是收盘集合竞价那一分钟）的收盘价；图上没有更早的柱是 null。 */
 export function dayPrevClose(bars: readonly Pick<Bar, 'close'>[], day: TradingDay): number | null {
   return day.first > 0 ? (bars[day.first - 1]?.close ?? null) : null
