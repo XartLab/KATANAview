@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { OrderTicketLabels } from '@katana-ui/react/blocks'
+import { parseDec } from '@katanaview/ledger'
+import { t } from '@lingui/core/macro'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { OrderDraftLook } from '../kit/link-bus'
+import type { PanelContext } from '../kit/types'
+import { useChartDraft, type DraftField } from './use-chart-draft'
+
+// @katana-ui/react 0.8.0 blocks/order-ticket.tsx（2026-12-22）：限价可控，数量与保护腿只在组件内部。
+// 仅读取本票据的草稿来画图，不从 DOM 组装交易请求。Switch 的最终 data-slot 是 switch。
+type Leg = 'takeProfit' | 'stopLoss'
+type Labels = Pick<OrderTicketLabels, 'sizingModes' | 'exitUnits'>
+const positive = (value: string) => (parseDec(value.trim())?.gt(0) ? value.trim() : null)
+const switchOf = (root: HTMLElement) =>
+  root.querySelector<HTMLButtonElement>('[data-slot="order-ticket"] button[role="switch"]')
+
+function legInput(root: HTMLElement, leg: Leg, labels: Labels) {
+  const tp = leg === 'takeProfit'
+  const unit = root.querySelector(tp ? '[data-slot="ticket-tp-unit"]' : '[data-slot="ticket-sl-unit"]')
+  // 单位下拉尚未挂好，或填的是百分比、收益率、盈亏额：不能拿价格覆盖原单位。
+  if (unit && (!labels.exitUnits?.price || unit.textContent?.trim() !== labels.exitUnits.price)) return null
+  return root.querySelector<HTMLInputElement>(
+    tp ? 'input[data-slot="ticket-take-profit"]' : 'input[data-slot="ticket-stop-loss"]',
+  )
+}
+
+export function readPaperFields(root: HTMLElement, labels: Labels) {
+  if (root.hidden) return null
+  const amount = root.querySelector<HTMLInputElement>('input[data-slot="ticket-amount"]')
+  const toggle = switchOf(root)
+  // 平仓页没有保护开关，不投影开仓草稿。
+  if (!amount || !toggle) return null
+  const exits = toggle.getAttribute('aria-checked') === 'true'
+  const unit = amount.getAttribute('aria-label')
+  const read = (leg: Leg) => (exits ? positive(legInput(root, leg, labels)?.value ?? '') : null)
+  return {
+    market: !root.querySelector('input[data-slot="ticket-price"]'),
+    exits,
+    qty: unit === labels.sizingModes.quantity ? (positive(amount.value) ?? '') : '',
+    amount: amount.value,
+    unit,
+    takeProfit: read('takeProfit'),
+    stopLoss: read('stopLoss'),
+  }
+}
+
+function writeLeg(root: HTMLElement, leg: Leg, price: string, labels: Labels) {
+  if (root.hidden || switchOf(root)?.getAttribute('aria-checked') !== 'true') return
+  const input = legInput(root, leg, labels)
+  if (!input || input.disabled || input.readOnly || input.value === price) return
+  input.setRangeText(price, 0, input.value.length, 'end')
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+export function usePaperChart(
+  ctx: PanelContext,
+  accountId: string,
+  instrument: string,
+  last: string | null,
+  blocked: boolean,
+  labels: OrderTicketLabels,
+) {
+  const root = useRef<HTMLDivElement>(null)
+  const [limit, setLimit] = useState(last)
+  if (limit === null && last !== null) setLimit(last)
+  const price = limit ?? ''
+  const [fields, setFields] = useState<ReturnType<typeof readPaperFields>>(null)
+  const refresh = useEffectEvent(() => {
+    const next = root.current && readPaperFields(root.current, labels)
+    setFields((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+  })
+  useEffect(() => {
+    const node = root.current
+    if (!node) return
+    refresh()
+    // 键入与图上拖动走 input；切页、切单位、模板、百分比滑块由库重绘，同步其控件变更。
+    const observer = new MutationObserver(refresh)
+    observer.observe(node, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['aria-label', 'aria-checked', 'value', 'hidden'],
+    })
+    node.addEventListener('input', refresh)
+    return () => {
+      observer.disconnect()
+      node.removeEventListener('input', refresh)
+    }
+  }, [])
+  const [sent, setSent] = useState<string | null>(null)
+  // 市价只跟随最新价，不因一笔新行情让已提交的草稿重新出现。
+  const key = JSON.stringify([accountId, instrument, fields, fields?.market ? null : price])
+  const entry = positive(fields?.market ? (last ?? '') : price)
+  const look: OrderDraftLook | null =
+    fields && entry && !blocked && key !== sent && (!fields.market || fields.exits)
+      ? {
+          accountId,
+          field: 'price',
+          market: fields.market,
+          price: entry,
+          qty: fields.qty,
+          title: fields.market ? t`市价参考` : labels.orderTypes.limit,
+          takeProfit: fields.takeProfit,
+          stopLoss: fields.stopLoss,
+        }
+      : null
+  const onMove = (field: DraftField, value: string) => {
+    const node = root.current
+    if (!node || node.hidden || !positive(value) || field === 'stopPrice') return
+    if (field === 'price') return setLimit(value)
+    const toggle = switchOf(node)
+    if (!toggle) return
+    if (toggle.getAttribute('aria-checked') === 'true') return writeLeg(node, field, value, labels)
+    // 从限价入口拖出保护腿：先让原组件展开，再向新挂载的价格框发输入事件。
+    toggle.click()
+    requestAnimationFrame(() => {
+      if (node === root.current) writeLeg(node, field, value, labels)
+    })
+  }
+  const { edit, decide } = useChartDraft(ctx.instance, accountId, instrument, look, onMove)
+  return { root, price, onPriceChange: setLimit, edit, decide, submitted: () => setSent(key) }
+}
