@@ -26,6 +26,7 @@ import { cnCloseCompare, cnDailyDigest } from './digest-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnBoardStrength } from './board-strength-tool'
+import { cnFormulaScreen } from './formula-tool'
 import { cnFinancials } from './financials-tool'
 import {
   cnAbnormalEdge,
@@ -2340,6 +2341,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`概念或行业板块的强度：领涨主线与领跌方向两榜、按强度 / 涨幅 / 龙头 / 成交 / 跌幅排的板块矩阵、成分按龙头分排并拆成 6 项；点板块或股票联动`,
     cnBoardStrength,
+  ),
+  tool(
+    'cn-formula-screen',
+    () => t`选股公式`,
+    () =>
+      t`18 条选股公式（趋势、波段、区间）的今日命中与近 20 日走势，合并成一票一行、看为什么命中；可回放、可改阈值，点一行联动品种`,
+    cnFormulaScreen,
   ),
   tool(
     'cn-financials',

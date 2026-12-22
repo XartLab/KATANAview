@@ -65,6 +65,14 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
 import { type BarsRequest } from '@katanaview/market/datafeed'
 import { limitPrices, rulesFor } from '@katanaview/market/rules'
+import {
+  cnFormulaScreen,
+  parseCnFormulaSettings,
+  type CnFormulaScope,
+  type CnFormulaStock,
+  type CnFormulaTables,
+} from '@katanaview/market/cn-formula-screen'
+import { CN_FORMULA_COUNTS, CN_FORMULA_HITS, cnFormulaParamsSchema } from '@katanaview/market/wire/cn/formulas'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
   createRoutingStore,
@@ -81,6 +89,7 @@ import type { DailyArchive } from '../../research/market-data.ts'
 import { createDailyArchive } from './research-archive.ts'
 import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
 import {
+  boardOfRef,
   buildMatrix,
   dayBarsSpecs,
   emotionAt,
@@ -93,6 +102,7 @@ import {
   periodRankTable,
   RPS_WINDOWS,
   rpsTable,
+  type LimitsOf,
   type Matrix,
   type Series,
 } from './day-bars-calc.ts'
@@ -510,11 +520,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     return matrix
   }
-  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
-  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
-  function statesOf(matrix: Matrix): Uint8Array[] {
-    let states = limitStateCache.get(matrix)
-    if (!states) {
+  /**
+   * 一份矩阵的涨跌停规则：limitsOf 是某只票某天的涨跌停价（那天不设涨跌幅、认不出品种是 null），noLimitDays 是上市头几天不设涨跌幅的天数。
+   * 涨停推算（statesOf）与选股公式（#2733）共用这一套：涨跌停价用规则表（rulesFor）与取整（limitPrices），同下单与图上画的是一套。
+   */
+  const limitRuleCache = new WeakMap<Matrix, { limitsOf: LimitsOf; noLimitDays: (series: Series) => number }>()
+  function limitRulesOf(matrix: Matrix) {
+    let rules = limitRuleCache.get(matrix)
+    if (!rules) {
       const instruments = new Map<string, ReturnType<typeof toInstrument>>()
       const instrumentOf = (ref: string, name: string) => {
         if (!instruments.has(ref)) {
@@ -542,33 +555,86 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         }
         return known
       }
-      states = limitStates(
-        matrix,
-        (series, date, prevClose) => {
+      rules = {
+        limitsOf: (series, date, prevClose) => {
           const instrument = instrumentOf(series.ref, series.name)
           if (!instrument) return null
           const known = steadyOf(series.ref, series.name)
-          const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
-          return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
+          const found = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
+          return found ? limitPrices(found, prevClose, instrument.tickSize) : null
         },
-        noLimitDaysOf(matrix),
-      )
+        noLimitDays: (series) => {
+          const instrument = instrumentOf(series.ref, series.name)
+          return (instrument && lastDay ? rulesFor(instrument, closeOf(lastDay))?.noLimitListingDays : undefined) ?? 0
+        },
+      }
+      limitRuleCache.set(matrix, rules)
+    }
+    return rules
+  }
+  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
+  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
+  function statesOf(matrix: Matrix): Uint8Array[] {
+    let states = limitStateCache.get(matrix)
+    if (!states) {
+      const { limitsOf, noLimitDays } = limitRulesOf(matrix)
+      states = limitStates(matrix, limitsOf, noLimitDays)
       limitStateCache.set(matrix, states)
     }
     return states
   }
-  /** 上市头几天不设涨跌幅的天数（规则表的 noLimitListingDays）：涨停推算与情绪曲线共用。 */
-  function noLimitDaysOf(matrix: Matrix) {
-    return (series: Series) => {
-      const symbol = parseRef(series.ref)
-      const instrument = symbol ? toInstrument(symbol, series.name) : null
-      const last = matrix.calendar.at(-1)
-      return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
-    }
-  }
   /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
   function emotionOf(matrix: Matrix, end: number) {
-    return emotionAt(matrix, statesOf(matrix), end, noLimitDaysOf(matrix))
+    return emotionAt(matrix, statesOf(matrix), end, limitRulesOf(matrix).noLimitDays)
+  }
+  /**
+   * 选股公式（#2733）的两张表：每份矩阵按（终点、范围、阈值）记几份，换阈值、来回切范围不重算（全市场一次约一两秒）。
+   * 上市头几天（存档头一天之后才出现的票，前 noLimitDays 个交易日）当不设涨跌幅，公式从那之后才算，同涨停推算。
+   */
+  const formulaCache = new WeakMap<Matrix, Map<string, CnFormulaTables>>()
+  function formulaTables(matrix: Matrix, end: number, scope: CnFormulaScope, settingsText: string): CnFormulaTables {
+    let tables = formulaCache.get(matrix)
+    if (!tables) {
+      tables = new Map()
+      formulaCache.set(matrix, tables)
+    }
+    const key = `${end}|${scope}|${settingsText}`
+    let found = tables.get(key)
+    if (!found) {
+      const settings = parseCnFormulaSettings(settingsText)
+      if (settings === null)
+        throw new WireError('invalid_request', '参数不对：settings 要是 { 公式编号: { 阈值名: 数 } } 的 JSON')
+      const { limitsOf, noLimitDays } = limitRulesOf(matrix)
+      const firstStored = matrix.stored.indexOf(true)
+      const stocks: CnFormulaStock[] = matrix.series.map((series) => {
+        const first = series.close.findIndex((value) => Number.isFinite(value) && value > 0)
+        const skipUntil = first > firstStored ? first + noLimitDays(series) : 0
+        return {
+          ref: series.ref,
+          name: series.name,
+          board: boardOfRef(series.ref),
+          open: series.open,
+          high: series.high,
+          low: series.low,
+          close: series.close,
+          prev: series.prev,
+          volume: series.volume,
+          amount: series.amount,
+          limitsOf: (at) => (at < skipUntil ? null : limitsOf(series, matrix.calendar[at], series.prev[at])),
+        }
+      })
+      const started = performance.now()
+      const computed = cnFormulaScreen(
+        { calendar: matrix.calendar, stored: matrix.stored, stocks },
+        { end, scope, settings },
+      )
+      const elapsedMs = Math.round(performance.now() - started)
+      found = { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
+      // 依据：配置——一份结果约一两 MB，8 份够换阈值、切范围、回放几天来回看。
+      if (tables.size >= 8) tables.delete(tables.keys().next().value!)
+      tables.set(key, found)
+    }
+    return found
   }
   async function matrixAt(date: string | undefined) {
     const matrix = await matrixOf()
@@ -830,6 +896,29 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           },
         )
       return newHighTable(matrix, end, (options.now ?? Date.now)())
+    }
+    if (dataset === CN_FORMULA_HITS.id || dataset === CN_FORMULA_COUNTS.id) {
+      const parsed = cnFormulaParamsSchema.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { matrix, end } = await matrixAt(parsed.data.date)
+      const tables = formulaTables(matrix, end, parsed.data.scope ?? 'filtered', parsed.data.settings ?? '')
+      // 一只票都判不了（存档到这一天还不够最短的公式要的根数）：写原因，不回一张全是 0 的表。
+      if (tables.counts.every((row) => row.judged === 0))
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还不够算选股公式（最少要几个交易日的连续日线）`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
+      return {
+        dataset,
+        asOf: closeOf(matrix.calendar[end]),
+        availableAt: (options.now ?? Date.now)(),
+        source: { provider: 'tdx', fallback: false },
+        rows: dataset === CN_FORMULA_HITS.id ? tables.hits : tables.counts,
+      }
     }
     if (dataset === CN_BOARD_MEMBERS.id) {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
