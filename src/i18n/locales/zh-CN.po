@@ -2344,6 +2344,10 @@ msgstr "1 小时"
 msgid "market.frame.label.Y"
 msgstr "1 年"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "1　证券账户"
+msgstr "1　证券账户"
+
 #: src/analysis/ashare-tools.ts
 msgid "1 进 2 晋级率"
 msgstr "1 进 2 晋级率"
@@ -2402,6 +2406,10 @@ msgstr "2 板及以上"
 msgid "2 行"
 msgstr "2 行"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "2　证券 API"
+msgstr "2　证券 API"
+
 #: src/analysis/ashare-tools.ts
 msgid "2 进 3 晋级率"
 msgstr "2 进 3 晋级率"
@@ -2455,6 +2463,10 @@ msgstr "3 日接近度"
 #: src/analysis/premarket-tools.ts
 msgid "3 日涨幅"
 msgstr "3 日涨幅"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "3　美股行情"
+msgstr "3　美股行情"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 行"
@@ -3058,6 +3070,15 @@ msgstr "Bid/Ask Tape"
 #: src/analysis/plot-spec.ts
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind 绑到页面控件，用输入控件组件"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+#: src/shell/connections/ProviderCards.tsx
+msgid "BIT 美股"
+msgstr "BIT 美股"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "BIT 美股接入指南"
+msgstr "BIT 美股接入指南"
 
 #: src/analysis/financials-model.ts
 msgid "BPS"
@@ -5265,6 +5286,10 @@ msgstr "主力资金净流入或净流出最多的票，带主力占比、涨跌
 #: src/analysis/cycle-tools.ts
 msgid "主升"
 msgstr "主升"
+
+#: src/workspace/templates/templates.ts
+msgid "主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单"
+msgstr "主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -9260,10 +9285,6 @@ msgstr "图表"
 msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
 
-#: src/workspace/templates/templates.ts
-msgid "图表、自选、品种详情，右下可切换市场深度、深度曲线与账户"
-msgstr "图表、自选、品种详情，右下可切换市场深度、深度曲线与账户"
-
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
@@ -9299,6 +9320,18 @@ msgstr "图表设置 › 价格轴"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.chart"
 msgstr "图表面板"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "在 API 管理里选择 Securities API，设置令牌有效期和出口 IP 白名单。"
+msgstr "在 API 管理里选择 Securities API，设置令牌有效期和出口 IP 白名单。"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "在 BIT App 检查 OpenAPI 行情权限。网页和 App 的行情权限单独计算。"
+msgstr "在 BIT App 检查 OpenAPI 行情权限。网页和 App 的行情权限单独计算。"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "在 BIT 官网登录并开通证券账户，启用邮箱验证和短信或验证器验证。"
+msgstr "在 BIT 官网登录并开通证券账户，启用邮箱验证和短信或验证器验证。"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
@@ -9937,6 +9970,10 @@ msgstr "完整说明"
 msgid "官方"
 msgstr "官方"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "官方接入说明"
+msgstr "官方接入说明"
+
 #: src/analysis/AnalysisSurface.tsx
 #: src/shell/workspace/my-stuff.ts
 msgid "定义不合规"
@@ -10038,6 +10075,10 @@ msgstr "密钥保险箱用不了，不能保存：{reason}"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultUnusable"
 msgstr "密钥保险箱用不了：{reason}"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "密钥可能允许交易。请自行保管，不要粘贴到聊天或自定义 API。"
+msgstr "密钥可能允许交易。请自行保管，不要粘贴到聊天或自定义 API。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -11674,6 +11715,10 @@ msgstr "当前格子移到{where}"
 msgid "当前格子跟{where}的格子合并"
 msgstr "当前格子跟{where}的格子合并"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "当前版本只提供开通指南。登录 BIT 官网后，KATANA 仍无法直接读取你的证券账户。"
+msgstr "当前版本只提供开通指南。登录 BIT 官网后，KATANA 仍无法直接读取你的证券账户。"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
@@ -12195,6 +12240,10 @@ msgstr "打开"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.open.name"
 msgstr "打开 Agent 会话"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "打开 BIT 的 API 管理"
+msgstr "打开 BIT 的 API 管理"
 
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
@@ -14198,6 +14247,10 @@ msgstr "未定价"
 msgid "未实装"
 msgstr "未实装"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "未接入"
+msgstr "未接入"
+
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "未接数据源"
@@ -14915,6 +14968,10 @@ msgstr "查看并确认…"
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "查看新版"
 msgstr "查看新版"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "查看证券 API 开通指南"
+msgstr "查看证券 API 开通指南"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -19216,6 +19273,10 @@ msgstr "行情明细"
 msgid "panel.analysis-tool.cn-quotes.title"
 msgstr "行情明细"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "行情权限"
+msgstr "行情权限"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badFeed"
@@ -20640,6 +20701,10 @@ msgstr "近几日分时只有 {days} 天，暂不估算"
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "近期成交"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "返回选择"
+msgstr "返回选择"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx

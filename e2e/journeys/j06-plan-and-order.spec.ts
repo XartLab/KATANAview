@@ -126,6 +126,17 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
   const connections = await openConnections(page, '连接')
+  await connections.getByRole('button', { name: '添加', exact: true }).click()
+  await connections.getByRole('button', { name: /^BIT 美股/ }).click()
+  const guide = connections.getByRole('region', { name: 'BIT 美股接入指南' })
+  await expect(guide).toContainText('未接入')
+  await expect(guide.getByRole('link', { name: '打开 BIT 的 API 管理' })).toHaveAttribute(
+    'href',
+    'https://www.bit.com/my/api',
+  )
+  await expect(guide.locator('input')).toHaveCount(0)
+  await guide.getByRole('button', { name: '返回选择' }).click()
+  await connections.getByRole('group', { name: '选一个提供方' }).getByRole('button', { name: '取消' }).click()
   await openCryptoPaper(connections)
   await closeConnections(page)
   const ticket = page.getByRole('region', { name: /^下单面板/ })
@@ -153,4 +164,10 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await account.getByRole('tab', { name: '风险管理' }).click()
   await expect(account.getByRole('tabpanel')).toContainText('练习')
   await expect(ticket.getByRole('button', { name: '25%' })).toBeEnabled()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menuitem', { name: '交易', exact: true }).click()
+  await expect(ticket.getByRole('button', { name: '限价', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(ticket).toContainText('SIM1USDT.P')
+  await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
 })

@@ -2344,6 +2344,10 @@ msgstr "1 hour"
 msgid "market.frame.label.Y"
 msgstr "1 year"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "1　证券账户"
+msgstr "1   Securities account"
+
 #: src/analysis/ashare-tools.ts
 msgid "1 进 2 晋级率"
 msgstr "1→2 promotion rate"
@@ -2402,6 +2406,10 @@ msgstr "2+ boards"
 msgid "2 行"
 msgstr "2 rows"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "2　证券 API"
+msgstr "2   Securities API"
+
 #: src/analysis/ashare-tools.ts
 msgid "2 进 3 晋级率"
 msgstr "2→3 promotion rate"
@@ -2455,6 +2463,10 @@ msgstr ""
 #: src/analysis/premarket-tools.ts
 msgid "3 日涨幅"
 msgstr "3-day change"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "3　美股行情"
+msgstr "3   US quotes"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 行"
@@ -3058,6 +3070,15 @@ msgstr "Bid/Ask Tape"
 #: src/analysis/plot-spec.ts
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind to a page control; use an input control component"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+#: src/shell/connections/ProviderCards.tsx
+msgid "BIT 美股"
+msgstr "BIT US stocks"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "BIT 美股接入指南"
+msgstr "BIT US stocks setup guide"
 
 #: src/analysis/financials-model.ts
 msgid "BPS"
@@ -5265,6 +5286,10 @@ msgstr "Stocks with the largest main-force net inflow or outflow, with share, ch
 #: src/analysis/cycle-tools.ts
 msgid "主升"
 msgstr ""
+
+#: src/workspace/templates/templates.ts
+msgid "主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单"
+msgstr "Switch between the chart, watchlist, symbol details, order book, depth chart and tape. Keep the account below and the order ticket on the right."
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -9260,10 +9285,6 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
-#: src/workspace/templates/templates.ts
-msgid "图表、自选、品种详情，右下可切换市场深度、深度曲线与账户"
-msgstr "Chart, watchlist and symbol details with DOM, depth curve and account tabs in the lower right."
-
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
@@ -9299,6 +9320,18 @@ msgstr "Chart settings › Price scale"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.chart"
 msgstr "Chart panel"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "在 API 管理里选择 Securities API，设置令牌有效期和出口 IP 白名单。"
+msgstr "Under API Management, select Securities API, set a token expiry date and allowlist your outbound IP address."
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "在 BIT App 检查 OpenAPI 行情权限。网页和 App 的行情权限单独计算。"
+msgstr "Check your OpenAPI market data permissions in the BIT app. They are separate from web and app permissions."
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "在 BIT 官网登录并开通证券账户，启用邮箱验证和短信或验证器验证。"
+msgstr "Sign in to BIT, open a securities account and enable email verification plus SMS or an authenticator."
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
@@ -9937,6 +9970,10 @@ msgstr "Full instructions"
 msgid "官方"
 msgstr "Official"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "官方接入说明"
+msgstr "Official setup guide"
+
 #: src/analysis/AnalysisSurface.tsx
 #: src/shell/workspace/my-stuff.ts
 msgid "定义不合规"
@@ -10038,6 +10075,10 @@ msgstr "The key vault is unavailable, so the key cannot be saved: {reason}"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultUnusable"
 msgstr "The key vault is unavailable: {reason}"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "密钥可能允许交易。请自行保管，不要粘贴到聊天或自定义 API。"
+msgstr "Credentials may authorize trading. Keep them private and out of chats and custom API fields."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -11674,6 +11715,10 @@ msgstr "Move current pane: {where}"
 msgid "当前格子跟{where}的格子合并"
 msgstr "Merge current pane with neighbour: {where}"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "当前版本只提供开通指南。登录 BIT 官网后，KATANA 仍无法直接读取你的证券账户。"
+msgstr "Only setup guidance is available in this version. Signing in to BIT does not give KATANA access to your securities account."
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
@@ -12195,6 +12240,10 @@ msgstr "Open"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.open.name"
 msgstr "Open Agent session"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "打开 BIT 的 API 管理"
+msgstr "Open BIT API Management"
 
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
@@ -14198,6 +14247,10 @@ msgstr "Not priced"
 msgid "未实装"
 msgstr "Not built"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "未接入"
+msgstr "Not connected"
+
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "No data source yet"
@@ -14915,6 +14968,10 @@ msgstr "Review and approve…"
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "查看新版"
 msgstr "View new version"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "查看证券 API 开通指南"
+msgstr "See the Securities API setup guide"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -19216,6 +19273,10 @@ msgstr "Quotes"
 msgid "panel.analysis-tool.cn-quotes.title"
 msgstr "Quotes"
 
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "行情权限"
+msgstr "Market data permissions"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badFeed"
@@ -20640,6 +20701,10 @@ msgstr "Only {days} recent days of intraday data, no estimate yet"
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "Recent fills"
+
+#: src/shell/connections/BitSecuritiesGuide.tsx
+msgid "返回选择"
+msgstr "Back to providers"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
@@ -22849,7 +22914,7 @@ msgstr "Drop from high"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "高级"
-msgstr ""
+msgstr "Advanced"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"

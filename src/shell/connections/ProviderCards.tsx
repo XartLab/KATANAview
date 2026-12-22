@@ -12,12 +12,14 @@ export function ProviderCards({
   providers,
   custom,
   onPick,
+  onBitGuide,
   onCancel,
 }: {
   providers: readonly ProviderChoice[]
   /** 有本机服务时多一张「自定义 API…」。 */
   custom: boolean
   onPick: (provider: string) => void
+  onBitGuide: () => void
   onCancel: () => void
 }) {
   const { t } = useLingui()
@@ -45,6 +47,10 @@ export function ProviderCards({
           <small id={`${id}-${card.id}`}>{card.hint}</small>
         </button>
       ))}
+      <button type="button" className="kc-conn-pick-card" onClick={onBitGuide}>
+        <b>{t`BIT 美股`}</b>
+        <small>{t`查看证券 API 开通指南`}</small>
+      </button>
       <div className="kc-conn-pick-foot">
         <Button size="sm" onClick={onCancel}>
           {t`取消`}
