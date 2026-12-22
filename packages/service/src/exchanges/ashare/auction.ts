@@ -74,9 +74,7 @@ export type AuctionExtras = {
   /** 那天每只票的涨跌停口径（幅度、最小价位、昨收）；新股不设涨跌幅、确认不了是不是新股的给 null。 */
   limits?: (date: string) => Promise<AuctionExtra<(symbol: string, name: string) => AuctionLimit | null> | null>
   /** 那天的收益对照（往日读日线存档，当天读现价）。 */
-  returns?: (
-    date: string,
-  ) => Promise<AuctionExtra<(symbol: string, openPrice: number | null) => AuctionReturns> | null>
+  returns?: (date: string) => Promise<AuctionExtra<(symbol: string, openPrice: number | null) => AuctionReturns> | null>
 }
 
 /** 日线存档里的一只票（day-bars-calc 的 Series 里用到的几样）。 */
