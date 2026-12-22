@@ -6232,6 +6232,11 @@ msgstr "保存并下一条"
 msgid "service.qmt.unreadable"
 msgstr "保存的桥地址和 token 读不出来：删掉重新连接"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.tooMuch"
+msgstr "保护总量不能超过当前持仓"
+
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "保留本机"
@@ -7279,6 +7284,11 @@ msgstr "分析工具定义"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "分析组件"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.paperOnly"
+msgstr "分档保护仅用于本机加密货币模拟盘"
 
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"
@@ -12591,6 +12601,11 @@ msgstr "持买"
 #: src/analysis/premarket-tools.ts
 msgid "持仓"
 msgstr "持仓"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.stale"
+msgstr "持仓或保护单已变化，请刷新后重试"
 
 #: src/shell/AccountSummary.tsx
 msgid "持仓模式"
@@ -18735,6 +18750,11 @@ msgstr "缺品种"
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.noLast"
+msgstr "缺少最新价，无法判断分档保护方向"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
 msgstr "缺数"
@@ -19854,6 +19874,16 @@ msgstr "说明不超过 500 字"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr "请先在连接中配置 BIT 证券账户"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.invalid"
+msgstr "请单独提交一至四组成对的止盈止损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.pairQty"
+msgstr "请在分档保护中一起修改止盈止损数量"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts

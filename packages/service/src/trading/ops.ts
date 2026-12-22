@@ -699,18 +699,8 @@ export function createTrading(options: TradingOptions): Trading {
     'position.close': (p) => gate().close(p.account, p.instrument, 'ui'),
     'position.reverse': (p) => gate().reverse(p.account, p.instrument, 'ui'),
     'position.flatten': (p) => gate().flatten(p.targets, 'ui'),
-    'protection.set': (p) =>
-      gate().setProtection(
-        p.account,
-        p.instrument,
-        {
-          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
-          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
-          ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
-          ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
-        },
-        'ui',
-      ),
+    'protection.set': ({ account, instrument, cid: _cid, ...protection }) =>
+      gate().setProtection(account, instrument, protection, 'ui'),
     'order.brackets': (p) =>
       gate().setBrackets(
         p.order,

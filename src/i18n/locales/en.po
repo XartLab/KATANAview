@@ -6232,6 +6232,11 @@ msgstr "Save and next"
 msgid "service.qmt.unreadable"
 msgstr "The saved bridge address and token cannot be read: delete the connection and connect again"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.tooMuch"
+msgstr "Total exit size cannot exceed the open position"
+
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "保留本机"
@@ -7279,6 +7284,11 @@ msgstr "Analysis tool definitions"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "Analysis"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.paperOnly"
+msgstr "Multiple exits are available for local crypto paper trading only"
 
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"
@@ -12591,6 +12601,11 @@ msgstr "Long"
 #: src/analysis/premarket-tools.ts
 msgid "持仓"
 msgstr "Open interest"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.stale"
+msgstr "The position or its exits changed. Refresh and try again."
 
 #: src/shell/AccountSummary.tsx
 msgid "持仓模式"
@@ -18735,6 +18750,11 @@ msgstr "The instrument is missing"
 msgid "缺少 {0}"
 msgstr "missing {0}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.noLast"
+msgstr "Waiting for the last price to check the exit levels"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
 msgstr ""
@@ -19854,6 +19874,16 @@ msgstr "The description is at most 500 characters"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.invalid"
+msgstr "Submit one to four take-profit and stop-loss pairs on their own"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.pairQty"
+msgstr "Edit both exit sizes together in the levels editor"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts

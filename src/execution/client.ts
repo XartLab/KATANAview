@@ -507,8 +507,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
     flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>
       command('position.flatten', { targets }),
-    setProtection: (account: string, instrument: string, protection: LegsInput) =>
-      command('protection.set', { account, instrument, ...protection }),
+    setProtection: (
+      account: string,
+      instrument: string,
+      protection: Omit<WithoutCid<'protection.set'>, 'account' | 'instrument'>,
+    ) => command('protection.set', { account, instrument, ...protection }),
     /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
     setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
       command('order.brackets', { order, ...legs }),
