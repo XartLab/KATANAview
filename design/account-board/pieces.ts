@@ -5,7 +5,7 @@ import { isBuilt } from '../../src/panels/registry'
 type Piece = readonly [string, string, number, number, number, number]
 const main: Piece[] = [
   ['account-plan', '账户 · 模拟盘', 920, 330, 0, 0],
-  ['watch-plan', '自选 · 添加品种', 740, 330, 976, 0],
+  ['watch-plan', '自选', 740, 330, 976, 0],
   ['acct-drawdown', '已平权益回撤', 708, 330, 1772, 0],
   ['acct-equity', '账户权益', 920, 176, 0, 414],
   ['acct-limits', '风险管理', 740, 176, 976, 414],
@@ -22,13 +22,12 @@ const replay: Piece[] = [
   ['backtest', '策略回测', 710, 370, 960, 940],
 ]
 const watching: Piece[] = [
-  ['watchlist', '多股迷你 K 线', 870, 360, 0, 0],
-  ['multiMinute', '多股分时', 870, 360, 940, 0],
-  ['watchlist-risk', '波动与回撤', 870, 345, 0, 480],
-  ['watchlist-scatter', '强弱象限', 870, 345, 940, 480],
-  ['tickerTape', '跑马灯', 1810, 90, 0, 945],
-  ['unused-watch', '自选行情表 · 示例', 870, 320, 0, 1155],
-  ['unused-intraday', '分时走势 · 示例', 870, 320, 940, 1155],
+  ['watch-plan', '自选', 596, 842, 0, 0],
+  ['multiMinute', '多股分时', 822, 370, 652, 0],
+  ['watchlist', '多股迷你 K 线', 822, 370, 1530, 0],
+  ['watchlist-risk', '波动与回撤', 822, 370, 652, 472],
+  ['watchlist-scatter', '强弱象限', 822, 370, 1530, 472],
+  ['tickerTape', '跑马灯', 2352, 100, 0, 948],
 ]
 const book: Piece[] = [
   ['chart', '图表', 770, 690, 0, 0],
@@ -108,8 +107,14 @@ for (const item of CATALOG_ITEMS) {
 const params = new URLSearchParams(location.search)
 const solo = params.get('solo')
 const section = params.get('group') ?? '账户与自选'
-const active = solo ? [...sets.values()].flat().filter(([id]) => id === solo) : (sets.get(section) ?? main)
-export const pieceKey = (id: string) => (solo || id.startsWith('unused-') ? id : 'part-' + id)
+const active = solo
+  ? [...sets.values()]
+      .flat()
+      .filter(([id]) => id === solo)
+      .slice(0, 1)
+  : (sets.get(section) ?? main)
+export const pieceKey = (id: string) =>
+  solo || id.startsWith('unused-') ? id : (section === '自选联动' ? 'watch-' : 'part-') + id
 export const views = active.map(([id]) => id).filter((id) => !id.startsWith('unused-'))
 for (const [id, name, w, h, x, y] of active) {
   const template = document.createElement('template')

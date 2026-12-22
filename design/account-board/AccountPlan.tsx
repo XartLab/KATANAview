@@ -168,7 +168,7 @@ export function AccountPlan({
           </Button>
           <span>账户 → 交易日志 → 净值 · 需可用净值记录</span>
           <a href="?solo=quant-equity">回测权益与回撤 · 示例 ↗</a>
-          <a href="?solo=watch-plan">自选波动与回撤 ↗</a>
+          <a href="?solo=watchlist-risk">自选波动与回撤 ↗</a>
         </>
       )}
     />
