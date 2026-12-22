@@ -535,6 +535,8 @@ async function main() {
     dataStatus: createMainDataStatus({
       warehouse: history.warehouse,
       sourceOf: history.sourceOf,
+      // 「限速排队」（#3002）：同 production.ts
+      rate: () => [...(ashare?.rate() ?? []), ...custom.rate()],
       ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
     }),
     tasks: tasksService,

@@ -20,7 +20,8 @@ import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'
 import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, type ParsedConfig } from './config.ts'
 import { isCnDataset } from './datasets.ts'
 import { providerFor, queryCustom } from './query.ts'
-import { createRecordSource, declaredSchemas } from './source.ts'
+import { createRecordSource, declaredSchemas, type RecordSource } from './source.ts'
+import { rateBoard, type LimiterIdentity, type LimiterSnapshot, type Metered } from '../rate-meter.ts'
 
 /** 管理接口的路径里占了名字的（/data-sources/preview、/data-sources/venues）：连接的 id 不能用，不然 PUT、DELETE 会打到别处。 */
 const ROUTE_IDS = ['preview', 'venues', 'import-preview']
@@ -58,6 +59,8 @@ export type CustomSources = AdapterSet & {
   validate(text: string): SaveResult
   /** 删一个连接；没有这个连接返回 false。 */
   remove(id: string): Promise<boolean>
+  /** 各连接各数据集的请求口的限频快照（#3002）：每个数据集一个口、各按自己的 rpm，所以不跟别的数据集共用额度。 */
+  rate(): LimiterSnapshot[]
   /** 某个连接存着的原文（给界面改）；没有是 null。 */
   text(id: string): string | null
   /** 某个连接校验过的配置；没有是 null。 */
@@ -95,10 +98,13 @@ function noteOf(config: CustomSourceConfig): SourceInfo['note'] {
   }
 }
 
+/** 按配置接的一个连接：适配器，加它的各个请求口（限速快照用）。 */
+export type CustomAdapter = SourceAdapter & { limiters(): (LimiterIdentity & { meter: Metered })[] }
+
 export function customAdapter(
   config: CustomSourceConfig,
   options: Omit<CustomSourcesOptions, 'reserved'>,
-): SourceAdapter {
+): CustomAdapter {
   const venues = [
     ...new Set([
       ...(config.venue ? [config.venue] : []),
@@ -134,8 +140,21 @@ export function customAdapter(
   const providers = new Map(
     Object.keys(config.datasets).map((id) => [id, providerFor(config, id, { fetch: options.fetch, now: options.now })]),
   )
+  // 记录型的历史请求口建在 open 里（跟着打开它的时钟）；限速快照读最近一次打开的那一份。
+  let opened: RecordSource | null = null
+  const limiter = (key: string, meter: Metered) => ({
+    id: `${config.id}:${key}`,
+    source: config.id,
+    upstream: config.name,
+    datasets: [key],
+    meter,
+  })
   return {
     info: () => info,
+    limiters: () => [
+      ...[...providers].map(([id, provider]) => limiter(id, provider)),
+      ...[...(opened?.providers() ?? [])].map(([schema, provider]) => limiter(schema, provider)),
+    ],
     open: (clock) => {
       const served: ServedSource = {}
       if (Object.keys(config.datasets).length > 0)
@@ -152,6 +171,7 @@ export function customAdapter(
           tokenOf: () => options.tokenOf?.(config.id) ?? Promise.resolve(undefined),
           protectedDirs: protectedDirsOf(options),
         })
+        opened = records
         const directory = directoryOf(config)
         served.directory = async () => directory
         // 只声明了较细的 K 线周期时（如只有 ohlcv-1m），图表要的较粗周期由已声明的、能整除它的最粗周期合成（5 分钟从 1 分钟、4 小时从 1 小时），
@@ -180,7 +200,7 @@ const admissionProblems = (report: AdmissionReport): ConfigProblem[] =>
 
 export function createCustomSources(options: CustomSourcesOptions): CustomSources {
   const folder = options.dataDir ? join(options.dataDir, 'data-sources') : null
-  type Entry = { text: string; config: CustomSourceConfig; adapter: SourceAdapter; admission: AdmissionReport | null }
+  type Entry = { text: string; config: CustomSourceConfig; adapter: CustomAdapter; admission: AdmissionReport | null }
   const entries = new Map<string, Entry>()
   const listeners = new Set<() => void>()
   const notify = () => {
@@ -212,7 +232,9 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
     return admit(config, records, { now: options.now })
   }
 
+  const rate = rateBoard(() => [...entries.values()].flatMap((entry) => entry.adapter.limiters()))
   return {
+    rate: rate.snapshots,
     list: () => [...entries.values()].map((entry) => entry.adapter),
     watch(listener) {
       listeners.add(listener)

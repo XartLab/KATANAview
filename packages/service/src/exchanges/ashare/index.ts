@@ -121,7 +121,8 @@ import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
-import { createProvider, UpstreamError } from '../http.ts'
+import { createProvider, UpstreamError, type Provider } from '../http.ts'
+import type { LimiterIdentity, Metered } from '../rate-meter.ts'
 import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
 import {
   closeOf,
@@ -294,16 +295,22 @@ type AshareBuiltin = {
   query: NonNullable<ServedSource['query']>
   /** 全市场日线存档给脚本扫描的读口（research-archive.ts）。 */
   dailyArchive: DailyArchive
+  /** 各请求口与经它取的数据集（#3002，「数据」面板的限速排队读它们的快照）。 */
+  limiters: readonly (LimiterIdentity & { meter: Metered })[]
 }
+
+/** A 股的 K 线在仓库里的 schema：分钟、小时、日（bars.ts 给的周期，周、月由日线合成，不另存）。 */
+const ASHARE_BAR_SCHEMAS = ['ohlcv-1m', 'ohlcv-1h', 'ohlcv-1d']
 
 function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
   // 熔断原因里「暂停到几点」写北京时间（A 股的钟，UTC+8、没有夏令时；#1801：原先写 UTC，看 A 股的人对不上）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的时区名，同下面各请求口的名字
   const common = { fetch: options.fetch, now: options.now, zone: { name: '北京时间', offsetMs: 8 * 3_600_000 } }
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const tencentProvider = createProvider({ ...common, name: '腾讯行情', gapMs: TENCENT_GAP_MS })
   const tencent = createTencent(
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    createProvider({ ...common, name: '腾讯行情', gapMs: TENCENT_GAP_MS }),
+    tencentProvider,
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
   )
@@ -437,10 +444,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     jitterMs: 1000,
     headers: SINA_HEADERS,
   })
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const eastmoneyFund = eastmoneyOf('东方财富基金资料')
   const factors = createFactors({
     sina: createSina(sinaProvider, endpoints.sinaFactor),
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    fund: createEastmoneyFund(eastmoneyOf('东方财富基金资料'), endpoints.eastmoneyFund),
+    fund: createEastmoneyFund(eastmoneyFund, endpoints.eastmoneyFund),
     // 基金事件要前收：生效前最后一根不复权日线，不给起点，取数会一段段往前找到为止（走下面的块缓存）。plain 在下面建好，这里调用时它已经在了。
     dailyBars: (ref, end) =>
       plain.getBars({ symbol: ref, interval: 'D', end, limit: 1, signal: new AbortController().signal }),
@@ -457,9 +465,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     jitterMs: 100,
     headers: SINA_QUOTE_HEADERS,
   })
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const tencentGlobal = createProvider({ ...common, name: '腾讯行情（外盘）', gapMs: 150 })
   const globalQuotes = createGlobalQuotes(
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    { tencent: createProvider({ ...common, name: '腾讯行情（外盘）', gapMs: 150 }), sina: sinaQuoteProvider },
+    { tencent: tencentGlobal, sina: sinaQuoteProvider },
     {
       tencentUrl: endpoints.tencentQuote,
       sinaQuoteUrl: endpoints.sinaQuote,
@@ -469,15 +478,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     },
   )
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const cffex = createCffex(createProvider({ ...common, name: '中金所', gapMs: 1000 }), {
-    url: endpoints.cffex,
-    now: options.now,
-  })
+  const cffexProvider = createProvider({ ...common, name: '中金所', gapMs: 1000 })
+  const cffex = createCffex(cffexProvider, { url: endpoints.cffex, now: options.now })
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const cninfo = createCninfo(createProvider({ ...common, name: '巨潮资讯', gapMs: 1000 }), {
-    url: endpoints.cninfo,
-    now: options.now,
-  })
+  const cninfoProvider = createProvider({ ...common, name: '巨潮资讯', gapMs: 1000 })
+  const cninfo = createCninfo(cninfoProvider, { url: endpoints.cninfo, now: options.now })
   const keyNews = createKeyNews({
     news: () => withReason(() => news.query()),
     announcements: () => withReason(() => cninfo.query('all', undefined)),
@@ -901,7 +906,50 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))
     throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
   }
-  return { provider, query, dailyArchive: createDailyArchive(matrixOf) }
+  // 各请求口经它取哪些数据集（#3002）：照上面把每个口传给了谁（2026-12-23 读本文件）。K 线沪深先走腾讯、北交所与腾讯失败时用东方财富 push2（bars.ts），
+  // 两个口都记 K 线；板块行情与涨跌分布（boards.ts）三个东方财富口都用。名字就是请求口的 name（失败原因里也是它）。只列数据集与 K 线 schema，
+  // 不列目录、行情、五档这些能力（它们不是「数据」面板里的行）。
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 请求口的名字（同上面各口的 name，拼进失败原因与面板的上游名），不进界面的翻译 */
+  const uses: [Provider, string, readonly string[]][] = [
+    [
+      tencentProvider,
+      '腾讯行情',
+      [...ASHARE_BAR_SCHEMAS, CN_SNAPSHOT.id, CN_INDICES.id, CN_INTRADAY.id, CN_TURNOVER_PROJECTION.id],
+    ],
+    [eastmoneyQuote, '东方财富行情（push2）', [...ASHARE_BAR_SCHEMAS, CN_BOARDS.id, CN_BREADTH.id]],
+    [eastmoneyCounts, '东方财富行情（push2delay）', [CN_BOARDS.id, CN_BREADTH.id]],
+    [
+      eastmoneyTopic,
+      '东方财富涨停池（push2ex）',
+      [
+        ...CN_POOLS.map((item) => item.id),
+        ...CN_DERIVED.map((item) => item.id),
+        CN_CHANGES.id,
+        CN_BOARDS.id,
+        CN_BREADTH.id,
+      ],
+    ],
+    [eastmoneyData, '东方财富数据中心', [...CN_DRAGON_TIGER_DATASETS.map((item) => item.id), CN_EVENTS.id]],
+    [eastmoneyNews, '东方财富快讯', [CN_NEWS.id]],
+    [eastmoneyF10, '东方财富 F10', [CN_FINANCIALS.id]],
+    [eastmoneyFund, '东方财富基金资料', [CN_ADJUST_FACTORS.id]],
+    [thsProvider, '同花顺', [CN_LIMIT_UP_REASONS.id, CN_HOT_STOCKS.id]],
+    [tdxProvider, '通达信盘后包', []],
+    [sinaProvider, '新浪财经', [CN_ADJUST_FACTORS.id, CN_FUND_FLOW.id, CN_STOCK_FLOW.id, CN_BOARD_MEMBERS.id]],
+    [sinaQuoteProvider, '新浪行情', [CN_OVERSEAS.id, CN_GLOBAL_INDICES.id, CN_FUTURES.id]],
+    [tencentGlobal, '腾讯行情（外盘）', [CN_OVERSEAS.id, CN_GLOBAL_INDICES.id, CN_FUTURES.id]],
+    [cffexProvider, '中金所', [CN_FUTURES_OI.id]],
+    [cninfoProvider, '巨潮资讯', [CN_ANNOUNCEMENTS.id]],
+  ]
+  /* oxlint-enable katana-i18n/no-cjk-literal */
+  const limiters = uses.map(([meter, upstream, datasets]) => ({
+    id: `${ASHARE_SOURCE_ID}:${upstream}`,
+    source: ASHARE_SOURCE_ID,
+    upstream,
+    datasets: [...new Set(datasets)],
+    meter,
+  }))
+  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters }
 }
 
 /**
@@ -909,8 +957,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
  * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
  */
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
-  const { provider, query, dailyArchive } = ashareBuiltin(options)
+  const { provider, query, dailyArchive, limiters } = ashareBuiltin(options)
   return createAshareRouter({
+    limiters,
     base: ashareInfo(),
     builtin: provider,
     query,

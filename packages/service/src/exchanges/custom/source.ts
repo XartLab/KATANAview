@@ -46,6 +46,8 @@ export type RecordSourceOptions = {
 export type RecordSource = DataSource & {
   /** 等进行中的轮询都落地（测试与准入用：假时钟拨一下，等这一次取完）。 */
   settle(): Promise<void>
+  /** 每个记录型 schema 的历史请求口（按配置的 rpm 限频；#3002 的限速排队读它们的快照）。 */
+  providers(): ReadonlyMap<string, Provider>
 }
 
 const signatureOf = (record: unknown): string =>
@@ -97,6 +99,7 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
     settle: async () => {
       while (pending.size > 0) await Promise.allSettled(pending)
     },
+    providers: () => providers,
     async request<S extends SchemaName>(request: RecordRequest<S>): Promise<RecordOf<S>[]> {
       if (!declares(request.schema, 'history'))
         throw new DataSourceError('unsupported', `${config.name} 没有 ${request.schema} 的历史`)
