@@ -153,3 +153,32 @@ test('ashare-tools-formula-screen', async ({ page }) => {
   await expect(rows(page)).toHaveCount(Number(broken.prevHits))
   expect(errors).toEqual([])
 })
+
+// 先出错、再恢复（#2996 Codex P2）：选一个本机存档里没有的交易日，整格只写原因、结果容器不在；清掉交易日（回到最近）以后数据回来，
+// 新出的容器也要量得到宽度——格子缩窄，左栏收成标题位置的下拉，放宽再回来。尺寸观察器只在挂载时绑一次的话，第一次挂载时容器不在、
+// 恢复后的容器没人量，窄了也一直挂着 224px 的左栏。（断开数据源不行：连接变了整个分析件重建，会重新挂载，复现不了。）
+test('ashare-tools-formula-screen 出错后恢复：窄格照样收起左栏', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 1200,
+    height: 900,
+    time: EVENING,
+    settings: { tool: 'cn-formula-screen', tradeDate: '2020-01-02' },
+  })
+  // 这一行是 FormulaScreenView 自己的出错分支（is-unavailable），不是外层的加载态。
+  await expect(page.locator('.kc-an-table-reason.is-unavailable')).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('.kc-fs')).toHaveCount(0)
+  await page.evaluate(() => window.panelHarness.settings({ tradeDate: '' }))
+  await expect(page.locator('.kc-fs-rail-item[data-formula]')).toHaveCount(18, { timeout: 60_000 })
+
+  await page.locator('#pane').evaluate((pane) => (pane.style.width = '560px'))
+  await expect(page.locator('.kc-fs-rail')).toHaveCount(0)
+  await expect(page.locator('.kc-fs-head [aria-label="选股公式"]')).toBeVisible()
+  await page.locator('#pane').evaluate((pane) => (pane.style.width = '1200px'))
+  await expect(page.locator('.kc-fs-rail')).toBeVisible()
+  expect(errors).toEqual([])
+})
