@@ -39,11 +39,13 @@ export function CorpActionsDialog({ open, onClose, params }: PanelDialogProps) {
         </>
       }
     >
-      {entries.length === 0 ? (
-        <p>{t`这条仓位没有公司行为记录。`}</p>
-      ) : (
-        <CorpActions entries={entries} currency={currencyOf} zone={zone} multi={multi} heading={false} />
-      )}
+      <div className="kc-corp-dialog">
+        {entries.length === 0 ? (
+          <p>{t`这条仓位没有公司行为记录。`}</p>
+        ) : (
+          <CorpActions entries={entries} currency={currencyOf} zone={zone} multi={multi} heading={false} />
+        )}
+      </div>
     </ConsoleDialog>
   )
 }

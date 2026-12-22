@@ -164,3 +164,7 @@
 .kc-pb-corp:hover {
   color: var(--ink-100);
 }
+/* 仓位簿打开的公司行为对话框：内容离对话框边留白（同「盈亏由哪些成交构成」的 kc-ot） */
+.kc-corp-dialog {
+  padding: var(--space-3) var(--space-4);
+}

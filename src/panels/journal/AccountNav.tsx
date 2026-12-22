@@ -263,7 +263,11 @@ export function AccountNav({
         nameOf={nameOf}
         selected={selected?.id ?? null}
         onSelect={setSelected}
-        footnote={t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同`}
+        footnote={
+          rounds.rounds.some((round) => !round.income.isZero())
+            ? t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同。除权后的批次按调整后的成本算，净盈亏含分到的红利、减卖出时补扣的红利税`
+            : t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同`
+        }
       />
     </div>
   )

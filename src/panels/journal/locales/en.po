@@ -428,6 +428,10 @@ msgstr "Thu"
 msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
 msgstr ""
 
+#: src/panels/journal/AccountNav.tsx
+msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同。除权后的批次按调整后的成本算，净盈亏含分到的红利、减卖出时补扣的红利税"
+msgstr "Rounds are cut by FIFO lots (one close takes one slice of one opening lot); the Stats and Trades pages count one trade from flat to flat, so the two cuts differ in count and win rate. Lots after ex-rights use the adjusted cost; net P&L includes the dividends they received, minus dividend tax charged on sale"
+
 #: src/panels/journal/spec.tsx
 msgid "回合排序"
 msgstr "Round trip sort"
