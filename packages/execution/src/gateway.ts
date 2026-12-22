@@ -1418,9 +1418,24 @@ export function createGateway(deps: GatewayDeps) {
     if (update.settled && update.settled.length > 0) deps.inflight?.after(update.settled)
     // 成交改了持仓：持仓平了或者反向了，原来的保护单（止盈止损）不再有意义，量比持仓大的缩到持仓那么大。
     const swept = new Set(update.fills.map((fill) => `${fill.accountId}|${fill.instrument}`))
+    // 模拟盘部分成交后撤余单只回委托状态。此时附件才转为持仓保护，能保护的量还要扣去已经出场的量。
+    // 只看刚结束的入场单，收缩或撤销附件自己的回报不会再触发清理。
+    const remainingByEntry = new Map<string, Dec>()
+    for (const { id, patch } of updates) {
+      if (patch.state !== 'canceled' && patch.state !== 'expired') continue
+      const entry = known.get(id)!
+      if (entry.state !== 'partial' || isBracketLeg(entry) || isProtection(entry)) continue
+      const account = accountOf(entry.accountId)
+      if (account?.source !== 'paper' || account.paper?.market !== 'crypto') continue
+      const legs = legsOfEntry(entry)
+      if (!legs.some(isLiveOrder)) continue
+      const remaining = legs.reduce((left, leg) => left.minus(leg.filledQty), dec(patch.filledQty))
+      remainingByEntry.set(id, D.max(remaining, 0))
+      swept.add(`${entry.accountId}|${entry.instrument}`)
+    }
     for (const key of swept) {
       const [accountId, instrument] = splitPair(key, '|')
-      sweepProtection(accountId, instrument)
+      sweepProtection(accountId, instrument, remainingByEntry)
     }
     // 成交改了盈亏与敞口：看看有没有限额越线（越线就给这个账户下锁）。
     for (const accountId of new Set(update.fills.map((fill) => fill.accountId))) {
@@ -1615,7 +1630,7 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 持仓上的保护单跟着持仓走：平了或反向了就撤；比持仓大的缩到持仓那么大（不然成交了会反向开仓）。 */
-  function sweepProtection(accountId: string, instrument: string) {
+  function sweepProtection(accountId: string, instrument: string, remainingByEntry: ReadonlyMap<string, Dec>) {
     const account = accountOf(accountId)
     const target = account ? venueFor(account) : undefined
     if (!account || !target) return
@@ -1636,7 +1651,7 @@ export function createGateway(deps: GatewayDeps) {
         wanted.set(key, D.max(wanted.get(key) ?? 0, dec(order.qty).minus(order.filledQty)))
       }
       for (const [key, qty] of wanted) {
-        const allotment = D.min(qty, free)
+        const allotment = D.min(qty, free, remainingByEntry.get(key) ?? qty)
         budgets.set(key, allotment)
         free = free.minus(allotment)
       }
@@ -3273,9 +3288,25 @@ export function createGateway(deps: GatewayDeps) {
     const long = held.gt(0)
     const side: Side = long ? 'sell' : 'buy'
     const last = target.lastPrice(account, instrument)
-    const exits = ordersOf(accountId).filter(
-      (order) => isLiveOrder(order) && order.instrument === instrument && protectsPosition(account, order),
-    )
+    const working = ordersOf(accountId).filter((order) => isLiveOrder(order) && order.instrument === instrument)
+    const exits = working.filter((order) => protectsPosition(account, order))
+    const coversPosition = (order: Order) => order.side === side && dec(order.qty).minus(order.filledQty).eq(held.abs())
+    // 部分成交的入场单还有活附件时，另挂一组保护会重复占用仓位。已结束但仅覆盖部分仓位的附件可逐单改或整体换档。
+    if (cryptoPaper) {
+      const partial = new Set(working.filter((order) => order.state === 'partial').map((order) => order.id))
+      const pending = working.some((order) => order.parentId && partial.has(order.parentId) && isBracketLeg(order))
+      const needsLevels =
+        new Set(exits.map(protectionGroup)).size > 1 ||
+        exits.some((order) => !isProtection(order) && !coversPosition(order))
+      if (pending || (input.levels === undefined && needsLevels))
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.invalid.multiplePaperExits',
+            message: '同一仓位有多张同类保护单，请在图上逐单修改',
+          },
+        )
+    }
     if (input.levels !== undefined) {
       if (last === null)
         return reject(
@@ -3284,11 +3315,6 @@ export function createGateway(deps: GatewayDeps) {
         )
       return replaceLevels(account, target, spec, held, last, exits, input)
     }
-    if (cryptoPaper && new Set(exits.map(protectionGroup)).size > 1)
-      return reject(
-        'invalid',
-        /*i18n*/ { id: 'execution.invalid.multiplePaperExits', message: '同一仓位有多张同类保护单，请在图上逐单修改' },
-      )
     const legs = [
       {
         key: 'takeProfit' as const,
@@ -3302,12 +3328,7 @@ export function createGateway(deps: GatewayDeps) {
     const live = exits.filter(isProtection)
     // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
     const attached =
-      account.source === 'paper'
-        ? exits.filter(
-            (order) =>
-              order.side === side && !isProtection(order) && dec(order.qty).minus(order.filledQty).eq(held.abs()),
-          )
-        : []
+      account.source === 'paper' ? exits.filter((order) => !isProtection(order) && coversPosition(order)) : []
     const existing = (type: OrderType) =>
       live.find((order) => order.type === type) ?? attached.find((order) => order.type === type)
     // 先校验全部，再动手：设两边时第二边不合法，第一边也不留。

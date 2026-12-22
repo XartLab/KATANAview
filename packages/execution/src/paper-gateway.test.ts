@@ -454,6 +454,72 @@ describe('挂单数没有写死的上限', () => {
 })
 
 describe('模拟盘的只减仓挂单', () => {
+  it('部分成交后撤入场单，每条附件只缩一次，改止损沿用原单并保留互撤', async () => {
+    const resized: string[] = []
+    const env = await setup(
+      (venue) => ({
+        ...venue,
+        amend(orderId, patch) {
+          if (patch.qty !== undefined) resized.push(orderId)
+          return venue.amend(orderId, patch)
+        },
+      }),
+      '0.1',
+    )
+    const id = env.open('crypto')
+    const entry = env.gateway.place({ ...buy(id, PERP, '2', '100'), takeProfit: '110', stopLoss: '90' }, 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    env.batch(PERP, [{ price: 99, amount: 0.5 }])
+    const active = () => env.orders().filter((o) => o.state === 'working' || o.state === 'partial')
+    const legs = active().filter((o) => o.parentId === entry.id)
+    expect(legs.map((o) => o.qty)).toEqual(['2', '2'])
+    const stop = legs.find((o) => o.type === 'stop')!
+    const take = legs.find((o) => o.type === 'limit')!
+    // 入场单还能继续成交，不能在同一份仓位上另挂整仓或分档保护。
+    expect.soft(env.gateway.setProtection(id, PERP, { stopLoss: '95' }, 'ui').ok).toBe(false)
+    const plan = { levels: [{ qty: '0.5', takeProfit: '110', stopLoss: '95' }], positionQty: '0.5', expectedExits: [] }
+    expect.soft(env.gateway.setProtection(id, PERP, plan, 'ui').ok).toBe(false)
+    expect(env.gateway.cancel(entry.id!, 'ui').ok).toBe(true)
+    expect.soft(active().map((o) => o.qty)).toEqual(['0.5', '0.5'])
+    expect.soft(resized.sort()).toEqual([stop.id, take.id].sort())
+    expect(env.gateway.setProtection(id, PERP, { stopLoss: '95' }, 'ui').ok).toBe(true)
+    expect(active()).toHaveLength(2)
+    expect(active().find((o) => o.id === stop.id)).toMatchObject({ stopPrice: '95', qty: '0.5' })
+    env.print(PERP, 94)
+    expect(active()).toEqual([])
+    expect(env.orders().find((o) => o.id === stop.id)).toMatchObject({ state: 'filled', filledQty: '0.5' })
+    expect(env.orders().find((o) => o.id === take.id)?.state).toBe('canceled')
+  })
+
+  it('部分成交撤单不借用原有仓位，部分覆盖时不能用整仓快捷操作重复挂止损', async () => {
+    const env = await setup(undefined, '0.1')
+    const id = env.open('crypto')
+    expect(env.gateway.place(buy(id, PERP, '1'), 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    const entry = env.gateway.place({ ...buy(id, PERP, '2', '100'), takeProfit: '110', stopLoss: '90' }, 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    env.batch(PERP, [
+      { price: 99, amount: 0.5 },
+      { price: 111, amount: 0.2 },
+    ])
+    expect(env.gateway.cancel(entry.id!, 'ui').ok).toBe(true)
+    const active = () => env.orders().filter((o) => o.state === 'working' || o.state === 'partial')
+    const legs = active()
+    expect.soft(legs.map((o) => dec(o.qty).minus(o.filledQty).toString())).toEqual(['0.3', '0.3'])
+    expect(env.gateway.setProtection(id, PERP, { stopLoss: '95' }, 'ui').ok).toBe(false)
+    expect(active()).toEqual(legs)
+    const stop = legs.find((o) => o.type === 'stop')!
+    expect(env.gateway.amend(stop.id, { stopPrice: '95' }, 'ui').ok).toBe(true)
+    env.print(PERP, 94)
+    expect(active()).toEqual([])
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .find((p) => p.instrument === PERP)?.qty,
+    ).toBe('1')
+  })
+
   it('票据减仓和全平同步缩小、撤销已成交入场单的保护腿，不碰未成交挂单', async () => {
     const env = await setup()
     const id = env.open('crypto')
