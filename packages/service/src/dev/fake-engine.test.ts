@@ -34,10 +34,7 @@ type SettledState = Exclude<EngineInstanceState, 'attaching' | 'failed' | 'cance
 const STATES: SettledState[] = ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error']
 
 // null = 非法迁移；删（remove）把实例从帧里拿掉，单独测
-const EXPECTED: Record<
-  Exclude<EngineInstanceCommand, 'remove'>,
-  Record<SettledState, SettledState | null>
-> = {
+const EXPECTED: Record<Exclude<EngineInstanceCommand, 'remove'>, Record<SettledState, SettledState | null>> = {
   pause: { running: 'paused', paused: null, entries_stopped: 'paused', risk_paused: null, stopped: null, error: null },
   stop_entries: {
     running: 'entries_stopped',
