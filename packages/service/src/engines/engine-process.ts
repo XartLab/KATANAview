@@ -8,6 +8,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
+import { syncOkxSecrets, type OkxSecrets } from './engine-creds.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
 import { signalTree } from '../runners/process-tree.ts'
@@ -314,6 +315,8 @@ export function checkEngineSettings(settings: EngineSettings): AdminReply | null
 export type EngineConnectionsOptions = {
   dataDir?: string | undefined
   supervisor?: () => EngineSupervisor
+  /** 起进程前同步一次 OKX 约定密钥的来源（#3198 判据 2，engine-creds.ts）；没有就不动文件。 */
+  okxSecrets?: () => readonly OkxSecrets[]
   log?: (message: string, error?: unknown) => void
 }
 
@@ -330,7 +333,11 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const stored: Stored = load()
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
-
+  const syncSecrets = (settings: EngineSettings) => {
+    const source = options.okxSecrets
+    if (!source) return
+    syncOkxSecrets(settings.folder, source(), process.env, log)
+  }
   function load(): Stored {
     if (!file) return {}
     try {
@@ -393,7 +400,10 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     wanted.add(id)
     const supervisor = supervisorOf(id)
     const { link } = supervisor.state()
-    if (link === 'idle' || link === 'stopped' || link === 'failed') supervisor.start(settings)
+    if (link === 'idle' || link === 'stopped' || link === 'failed') {
+      syncSecrets(settings)
+      supervisor.start(settings)
+    }
     return row(id)
   }
   const disconnect = (id: string) => {
@@ -416,8 +426,11 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       if (failed) return failed
       stored[id] = parsed.settings
       save()
-      // 改了设置：在跑的按新设置重起。
-      if (wanted.has(id)) supervisorOf(id).start(parsed.settings)
+      // 改了设置：在跑的按新设置重起（重起前同步一次约定密钥）。
+      if (wanted.has(id)) {
+        syncSecrets(parsed.settings)
+        supervisorOf(id).start(parsed.settings)
+      }
       return { status: 200, body: { connection: row(id), warnings: [] } }
     },
     async delete(id) {

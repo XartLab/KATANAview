@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -234,6 +234,19 @@ describe('策略引擎连接的管理接口', () => {
     expect(admin.get('e1')).toMatchObject({ id: 'e1', provider: 'engine', link: 'stopped', connected: false })
   })
 
+  it('连上、改设置重起之前，把连接里的 OKX 密钥写进 k-atana 的约定文件（#3198 判据 2）', async () => {
+    const folder = katanaFolder()
+    const records = [{ env: 'demo', apiKey: 'k', apiSecret: 's', apiPassphrase: 'p' }] as const
+    const fake = fakeSupervisor()
+    const engines = createEngineConnections({ supervisor: fake.make, okxSecrets: () => records })
+    await engines.admin.put('e1', { provider: 'engine', env: 'live', folder })
+    engines.channel.connect('e1')
+    const target = join(folder, 'DATA', 'secrets', 'okx-demo.toml')
+    expect(readFileSync(target, 'utf8')).toContain('api_key = "k"')
+    // 在跑的改设置：重起之前再同步一次
+    await engines.admin.put('e1', { provider: 'engine', env: 'live', folder, config: 'config/engine.toml' })
+    expect(readFileSync(target, 'utf8')).toContain('api_key = "k"')
+  })
   it('连上就起进程、断开就停；同一时间只跑一个；设置落盘，重启服务后还在', async () => {
     const folder = katanaFolder()
     const dataDir = katanaFolder()

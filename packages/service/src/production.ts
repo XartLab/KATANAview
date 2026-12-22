@@ -23,6 +23,8 @@ import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { createEngineConnections } from './engines/engine-process.ts'
+import { okxSecretsFrom } from './engines/engine-creds.ts'
+import { createConnectionStore } from './exchanges/okx/account/credentials.ts'
 import { createDefaultDetection } from './detectors.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
@@ -248,7 +250,13 @@ export function createProductionSources({
       : undefined,
   })
   // 「策略引擎」连接（docs/user/engine.md）：服务替人起 k-atana 的引擎进程并看着，桥照旧由上面的 engineFromEnv 去连。
-  const engineProcess = createEngineConnections({ dataDir, log })
+  // 起进程前把连接里存的 OKX 密钥写进 k-atana 的约定文件（#3198 判据 2，engine-creds.ts），引擎不用环境变量。
+  const okxConnections = createConnectionStore(vault)
+  const engineProcess = createEngineConnections({
+    dataDir,
+    log,
+    okxSecrets: okxSecretsFrom(okxConnections),
+  })
   const closeSources = sources.close
   sources.close = () => {
     qmt.close()
