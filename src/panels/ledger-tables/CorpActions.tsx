@@ -6,7 +6,16 @@ import { useId, useMemo, useState } from 'react'
 import { formatDateTime } from '../../time/format'
 import { zoneOffsetLabel, type DisplayZone } from '../../time/zone'
 import '../../styles/corp-actions.css'
-import { corpEntries, entryStatus, entryTitle, planFacts, sourceText, taxRateText, type CorpEntry } from './corp-view'
+import {
+  corpEntries,
+  entryStatus,
+  entryTitle,
+  exchangeZoneOf,
+  planFacts,
+  sourceText,
+  taxRateText,
+  type CorpEntry,
+} from './corp-view'
 import { instrumentCode } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 

@@ -246,6 +246,8 @@ export type CorpPlanInput = {
   now: number
   /** 只给这一刻（含）之前的卖出补扣红利税；不给是 now。盘中跑的时候由调用方给当天零点之前，当天的卖出等盘后（15:05）那一次再扣。 */
   taxBefore?: number
+  /** 红利税记在哪一刻；不给是 now。服务给当天定版时刻之后 1 毫秒（15:05:00），记在那天定版之后、算进下一天的净值。 */
+  taxAt?: number
   /** 这次没取到方案（原因原话、哪个数据源）：有持仓就记一条「没核对上」，同一天只记一次。 */
   unavailable?: { reason: string; source: CorpSource } | null
 }
