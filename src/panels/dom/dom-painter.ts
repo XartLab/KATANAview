@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
-import { groupSide } from '../kit/toolbar/grouping'
+import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import {
@@ -42,6 +42,10 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
+  rowHeight?: number
+  edgeAmounts?: boolean
+  pressureLine?: boolean
+  centerOn?: 'bid' | 'last'
   units: Units
   sensitivity: number
   step: number
@@ -114,6 +118,7 @@ export const DOM_UNFOLLOW = 'unfollow'
 
 export function createDomPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as DomView
+  let rowHeight = view.rowHeight || ROW_HEIGHT
   let size = initialSize
   const book = new OrderBook()
   let tally = new TradeTally(view.tick, view.retention)
@@ -200,7 +205,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   }
   const hit = (x: number, y: number): { index: number; column: DomColumnId; x: number; width: number } | null => {
     if (y < 0 || x < 0 || x > size.width) return null
-    const index = top - Math.floor(y / ROW_HEIGHT)
+    const index = top - Math.floor(y / rowHeight)
     const column = layoutDomColumns(view.columns, size.width).find((item) => x >= item.x && x < item.x + item.width)
     return column ? { index, column: column.id, x: column.x, width: column.width } : null
   }
@@ -209,11 +214,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     askTicks: book.bestAsk() === null ? null : Math.round(book.bestAsk()! / view.tick),
   })
   const pointer = (input: Extract<PaintInput, { type: 'pointer' }>) => {
-    const rowBefore = cursor ? Math.floor(cursor.y / ROW_HEIGHT) : null
+    const rowBefore = cursor ? Math.floor(cursor.y / rowHeight) : null
     if (input.phase === 'leave') cursor = null
     else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y }
     // 读数只跟着「指着哪一档」变：换了一档或进出梯子才重画，指针在同一档里挪不重画。
-    if ((cursor ? Math.floor(cursor.y / ROW_HEIGHT) : null) !== rowBefore) env.invalidate()
+    if ((cursor ? Math.floor(cursor.y / rowHeight) : null) !== rowBefore) env.invalidate()
     if (!view.trade?.interactive) {
       drag = null
       pending = null
@@ -271,6 +276,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     view(next) {
       const previous = view
       view = next as DomView
+      if (!view.trade?.interactive || previous.step !== view.step || previous.rowHeight !== view.rowHeight) {
+        pending = null
+        drag = null
+        hover = null
+      }
+      rowHeight = view.rowHeight || ROW_HEIGHT
       mine = mineByIndex(view.trade?.orders ?? [], view.step)
       // 换了档距：滚到的那一行按价格换算到新档位上，不然同一个序号在新档距下是另一个价，一屏都是空的。
       if (anchor !== null && previous.step !== view.step) anchor = Math.round((anchor * previous.step) / view.step)
@@ -300,21 +311,29 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       if (input.type !== 'wheel') return
       // 滚轮：按像素累计，满一行挪一行；往下滚看更低的价。第一次滚就从「跟着买一」切到「停在这里」。
       wheel += input.deltaY
-      const rows = Math.trunc(wheel / ROW_HEIGHT)
+      const rows = Math.trunc(wheel / rowHeight)
       if (rows === 0) return
-      wheel -= rows * ROW_HEIGHT
+      wheel -= rows * rowHeight
       anchor = (anchor ?? top) - rows
       env.invalidate()
     },
     draw() {
       if (size.width === 0 || size.height === 0) return
-      const count = Math.ceil(size.height / ROW_HEIGHT)
+      const count = Math.ceil(size.height / rowHeight)
       const middle = Math.floor(count / 2)
       const best = bestBidIndex(groupSide(book.bids, view.tick, view.step, 'bid'))
-      if (anchor !== null && best !== null && view.autoCenter > 0 && Math.abs(anchor - middle - best) > view.autoCenter)
-        recenter()
       tally.prune(now)
-      if (anchor === null && best !== null) top = topForCenter(best, middle)
+      const last = tally.last
+      const center =
+        view.centerOn === 'last' && last ? (last.side === 'buy' ? askBucket : bidBucket)(last.ticks, view.step) : best
+      if (
+        anchor !== null &&
+        center !== null &&
+        view.autoCenter > 0 &&
+        Math.abs(anchor - middle - center) > view.autoCenter
+      )
+        recenter()
+      if (anchor === null && center !== null) top = topForCenter(center, middle)
       else if (anchor !== null) top = anchor
       const rows = domRows({
         bids: book.bids,
@@ -337,12 +356,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       let nextHover: DomHover | null = null
       let hoverRow: number | null = null
       if (cursor && mid !== null && cursor.y >= 0 && cursor.y < size.height) {
-        const row = rows[Math.floor(cursor.y / ROW_HEIGHT)]
+        const row = rows[Math.floor(cursor.y / rowHeight)]
         const percent = row ? distanceFromMid(row.price, mid) : null
         const anchorColumn = columns.find((column) => column.id === 'price') ?? columns[0]
         if (row && percent !== null && anchorColumn) {
           hoverRow = row.index
-          const centered = Math.floor(cursor.y / ROW_HEIGHT) * ROW_HEIGHT + (ROW_HEIGHT - HOVER_READOUT_HEIGHT) / 2
+          const centered = Math.floor(cursor.y / rowHeight) * rowHeight + (rowHeight - HOVER_READOUT_HEIGHT) / 2
           nextHover = {
             percent: Math.round(percent * 100) / 100,
             left: anchorColumn.x,
@@ -373,7 +392,9 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       drawDom(g, best === null ? [] : rows, columns, {
         width: size.width,
         height: size.height,
-        rowHeight: ROW_HEIGHT,
+        rowHeight,
+        edgeAmounts: view.edgeAmounts,
+        pressureShare: view.pressureLine ? pressure?.share : null,
         palette: view.palette,
         sensitivity: view.sensitivity,
         decimals: view.decimals,

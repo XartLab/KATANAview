@@ -233,7 +233,7 @@ export type PanelAction =
   | {
       type: 'template'
       /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */
-      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import' | 'link'
+      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import' | 'link' | 'preset'
       name?: string
       newName?: string
       json?: string
@@ -398,6 +398,10 @@ export type PanelSpec = {
    */
   compare?: (symbol: string, scale: 'percent' | 'scale' | 'pane', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
+  /** 多视图共用配置时，仅展示当前视图可编辑的列，保留其余视图的宽度与顺序。 */
+  columnInView?: (id: string, config: PanelConfig) => boolean
+  /** 内置预设仅覆盖列出的字段，列省略时保留当前顺序和宽度。不写入用户的模板簿。 */
+  presets?: readonly { name: string; settings: Settings; columns?: readonly string[] }[]
   tools?: readonly ToolSpec[]
   /**
    * 工具条上已经写着认得出这个面板的标题（图表的品种条、自选的「列表」、分析面板的工具或看板下拉）：单独成格时头部不再写一遍名字，只给读屏。

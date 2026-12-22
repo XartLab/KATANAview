@@ -78,6 +78,26 @@ describe('DOM 画法', () => {
   )
   const base = { height: 40, rowHeight: 20, palette, sensitivity: 50, decimals: 0, font: '12px sans-serif' }
 
+  it('三列报价外对齐，压力线用同一份可见挂单的比例，买一价居中', () => {
+    const narrow = layoutDomColumns(
+      ['bids', 'price', 'asks'].map((id) => ({ id, visible: true, width: 100 })),
+      330,
+    )
+    const { g, texts, rects } = recorder()
+    drawDom(g, [row(11, { ask: 4 }), row(10, { bid: 6, best: true })], narrow, {
+      ...base,
+      width: 330,
+      edgeAmounts: true,
+      pressureShare: 0.6,
+    })
+    expect(texts.find((t) => t.text === '6.00')).toMatchObject({ align: 'left' })
+    expect(texts.find((t) => t.text === '4.00')).toMatchObject({ align: 'right' })
+    expect(texts.find((t) => t.text === '100')).toMatchObject({ align: 'center', x: 165 })
+    expect(rects.slice(-2).map((r) => [r.x, r.w])).toEqual([
+      [0, 198],
+      [198, 132],
+    ])
+  })
   it('六列按宽度比例铺满；隐藏的列不占地方', () => {
     expect(columns.map((column) => [column.id, column.x, column.width])).toEqual([
       ['bids', 0, 100],

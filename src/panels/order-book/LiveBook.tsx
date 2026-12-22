@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { pricePrecision } from '@katanaview/market/rules'
+import { parseDec } from '@katanaview/ledger'
+import { Eraser, ChevronsUp, ChevronsDown } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { BookControls } from './BookControls'
+import { IconButton } from '../../ui/IconButton'
+import { resolveColumns } from '../kit/config'
+import { columnLabel } from '../kit/table/label-text'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { resolveGrouping, priceDecimals } from '../kit/toolbar/grouping'
+import { formatAmount, type DomRow } from '../kit/market/dom-model'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { BookSide } from './BookSide'
+import { useBook, type Source } from './use-book'
+
+export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Source }) {
+  const { t } = useLingui()
+  const { settings: s } = ctx
+  const { instrument, quote } = resolved
+  const { tick, step, options } = resolveGrouping(instrument.tickSize, quote?.last ?? null, Number(s.grouping))
+  const [cursor, setCursor] = useState<{ shift: number; index: number | null; key: string } | null>(null)
+  const axis = [step, s.mode, s.layout, s.fixedCenter, s.emptyLevels].join('/')
+  const offset = cursor?.key === axis ? cursor.shift : 0
+  const anchor = cursor?.key === axis ? cursor.index : null
+  const [markedTicks, mark] = useState<number | null>(null)
+  const marked = markedTicks === null ? null : Math.round(markedTicks / step)
+  const [height, setHeight] = useState(0)
+  const viewport = useRef<HTMLDivElement>(null)
+  const middle = useRef<HTMLDivElement>(null)
+  const vertical = s.layout !== 'split' && s.mode === 'both'
+  const rowHeight = Math.max(Number(s.rowHeight), Number(s.fontSize))
+  const capacity = Math.max(1, Math.floor(height / rowHeight / (vertical ? 2 : 1)))
+  const count = Math.min(capacity, Math.trunc(Number(s.levels)) || capacity)
+  const { frame, clear } = useBook(resolved, s, step, count, offset, anchor)
+  const last = frame?.midPrice ?? frame?.last?.price
+  const direction = frame?.direction
+  const hasData = !!frame
+  useEffect(() => {
+    const el = viewport.current
+    if (!el) return
+    // 回中箭头比中间价行矮，切换时不把省出的空间计成新的一档，避免来回抖动。
+    let centerHeight = middle.current?.offsetHeight ?? 0
+    const resize = new ResizeObserver(() => {
+      if (middle.current && !middle.current.dataset.away) centerHeight = middle.current.offsetHeight
+      setHeight(el.clientHeight - centerHeight)
+    })
+    resize.observe(el)
+    if (middle.current) resize.observe(middle.current)
+    return () => resize.disconnect()
+  }, [hasData, vertical])
+  useEffect(() => {
+    if (!offset || !s.autoCenter) return
+    const timer = setTimeout(() => setCursor(null), Number(s.autoCenter) * 1000)
+    return () => clearTimeout(timer)
+  }, [offset, s.autoCenter, cursor])
+  const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns)
+    .filter((c) => c.visible && !c.id.startsWith('dom_'))
+    .map((c) => ({ ...c, label: columnLabel(ctx.spec.columns, c.id) ?? c.id }))
+  const decimals = priceDecimals(tick, pricePrecision(instrument), step)
+  const digits = Number(s.digits)
+  const places = digits < 0 ? (parseDec(String(instrument.qtyStep))?.decimalPlaces() ?? null) : digits
+  const amount = (v: number) =>
+    s.abbreviate && s.graduated && Math.abs(v) >= 1000
+      ? (v / (Math.abs(v) >= 1e9 ? 1e9 : Math.abs(v) >= 1e6 ? 1e6 : 1000)).toFixed(digits < 0 ? 2 : digits) +
+        (Math.abs(v) >= 1e9 ? 'B' : Math.abs(v) >= 1e6 ? 'M' : 'K')
+      : s.abbreviate && !s.graduated
+        ? formatAmount(v, { abbreviate: true, digits })
+        : places === null
+          ? String(Number(v.toPrecision(12)))
+          : v.toFixed(places)
+  const price = (v: number) => v.toFixed(decimals)
+  const notes = new Map<number, string>()
+  for (const pair of String(s.notes).split(/[;；]/)) {
+    const [key, value] = pair.split('=')
+    if (key?.trim() && value?.trim() && Number.isFinite(Number(key)))
+      notes.set(Math.round(Number(key) / (step * tick)), value.trim())
+  }
+  const format = { columns, price, amount, notes, settings: s }
+  const scroll = (shift: number) => {
+    if (!frame || shift === 0) {
+      setCursor(null)
+      return
+    }
+    const clipped = Math.max(frame.minOffset, Math.min(frame.maxOffset, shift))
+    const index =
+      vertical && !s.fixedCenter && s.emptyLevels && frame.bestIndex !== null ? frame.bestIndex + clipped : null
+    setCursor(clipped ? { shift: clipped, index, key: axis } : null)
+  }
+  const move = (by: number) => {
+    if (!frame) return
+    setCursor((old) => {
+      const prev = old?.key === axis ? old : null
+      const priceAnchor =
+        vertical && !s.fixedCenter && s.emptyLevels && frame.bestIndex != null ? frame.bestIndex : null
+      const from = priceAnchor !== null && prev?.index != null ? prev.index - priceAnchor : (prev?.shift ?? 0)
+      const shift = Math.min(frame.maxOffset, Math.max(frame.minOffset, from + by))
+      return shift ? { shift, index: priceAnchor === null ? null : priceAnchor + shift, key: axis } : null
+    })
+  }
+  const pick = (r: DomRow) => {
+    if (s.click === 'mark') mark(marked === r.index ? null : r.index * step)
+    if (s.click === 'center' && frame) {
+      const rows = frame.asks.includes(r) ? frame.asks : frame.bids
+      const pos = rows.indexOf(r)
+      if (pos >= 0) {
+        const shift =
+          vertical && !s.fixedCenter
+            ? frame.offset + count - (rows === frame.asks ? pos + 1 : frame.asks.length + pos)
+            : rows === frame.asks
+              ? Math.max(0, frame.offset) + pos
+              : Math.min(0, frame.offset) - pos
+        scroll(Math.min(frame.maxOffset, Math.max(frame.minOffset, shift)))
+      }
+    }
+  }
+  const scale = (by: number) => {
+    const value = options[options.indexOf(step) + by]
+    if (value !== undefined) {
+      ctx.dispatch({ type: 'set', key: 'grouping', value })
+      scroll(0)
+    }
+  }
+  const style = {
+    '--ob-grid': columns.map((c) => 'minmax(0,' + c.width + 'fr)').join(' '),
+    '--ob-row':
+      (s.graduated && !s.levels && height > 0 ? Math.max(rowHeight, height / count / (vertical ? 2 : 1)) : rowHeight) +
+      'px',
+    '--ob-font': s.fontSize + 'px',
+    '--ob-last': s.lastSize + 'px',
+    '--ob-bid': s.bidColor || 'var(--k-tone-up-foreground)',
+    '--ob-ask': s.askColor || 'var(--k-tone-down-foreground)',
+    '--ob-text': s.graduated ? '#dbdbdb' : 'var(--ink-100)',
+    '--ob-bg': s.background || 'var(--bg-000)',
+    '--ob-opacity': Number(s.barOpacity) / 100,
+    '--ob-big': s.highlight || 'var(--signal-orange)',
+    '--ob-line': (s.line ? s.lineWidth : 0) + 'px solid ' + (s.lineColor || 'var(--line-100)'),
+    '--ob-min': columns.length * Math.max(1, Number(s.fontSize)) * 4 + 'px',
+  } as CSSProperties
+  const [showSpread, rotate] = useState(false)
+  const cycle = !!(s.view === 'book' && s.rotate && s.share && s.spread && frame?.spread != null)
+  useEffect(() => {
+    if (!cycle) return
+    // OpenMarket 订单簿 route-utils（2026-12-22）副行每 3 秒轮换。
+    const timer = setInterval(() => rotate((value) => !value), 3000)
+    return () => clearInterval(timer)
+  }, [cycle])
+  const share = frame?.share
+  const away = vertical && !s.fixedCenter && frame && Math.abs(frame.offset) >= count ? Math.sign(frame.offset) : 0
+  const balance =
+    share == null ? null : (
+      <span className="kc-ob-share">
+        {t`失衡`} {(share * 100).toFixed(1)}% {t`买`} · {((1 - share) * 100).toFixed(1)}% {t`卖`}
+      </span>
+    )
+  const mid = (
+    <div
+      ref={middle}
+      className="kc-ob-mid"
+      data-away={away || undefined}
+      data-side={direction}
+      data-center={!!s.center}
+    >
+      {away ? (
+        <IconButton label={t`回到最新价`} onClick={() => scroll(0)}>
+          {away > 0 ? <ChevronsDown /> : <ChevronsUp />}
+        </IconButton>
+      ) : (
+        last != null && (
+          <strong key={last} data-side={direction}>
+            {last.toFixed(Math.max(2, pricePrecision(instrument)))}{' '}
+            {direction === 'buy' ? '▲' : direction === 'sell' ? '▼' : ''}
+          </strong>
+        )
+      )}
+      {!away && (
+        <div key={String(cycle && showSpread)}>
+          {s.share && (!cycle || !showSpread) && balance}
+          {s.spread && (!cycle || showSpread) && frame?.spread != null && (
+            <span>
+              {t`价差`} {frame.spread.toFixed(Math.max(2, pricePrecision(instrument)))}{' '}
+              {frame.midPrice ? '(' + ((100 * frame.spread) / frame.midPrice).toFixed(3) + '%)' : ''}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+  const header = (
+    <div role="row" className="kc-ob-cols">
+      {columns.map((c) => (
+        <span key={c.id} role="columnheader" data-col={c.id}>
+          {c.label}
+        </span>
+      ))}
+    </div>
+  )
+  const common = { format, marked, pick }
+  return (
+    <div
+      className="kc-order-book"
+      style={style}
+      data-hover={!!s.hover}
+      data-split={s.layout === 'split' && s.mode === 'both'}
+    >
+      {s.view === 'book' && (
+        <BookControls ctx={ctx}>
+          <DropdownTool
+            title={t`回中与成交统计`}
+            label={<Eraser />}
+            entries={[
+              { type: 'item', label: t`回到中间`, onSelect: () => scroll(0) },
+              { type: 'separator' },
+              { type: 'item', label: t`清除当前成交`, onSelect: () => clear('trades') },
+              { type: 'item', label: t`恢复成交`, onSelect: () => clear('restore') },
+              { type: 'item', label: t`清除挂单增减`, onSelect: () => clear('changes') },
+              { type: 'item', label: t`重置成交分布`, onSelect: () => clear('reset') },
+            ]}
+          />
+        </BookControls>
+      )}
+      {!frame ? (
+        <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
+      ) : (
+        <div className="kc-ob-scroll">
+          <div
+            className="kc-ob-grid"
+            role="table"
+            aria-label={t`订单簿`}
+            tabIndex={0}
+            onWheel={(e) => {
+              if (!e.deltaY || e.shiftKey) return
+              const by = Math.sign(e.deltaY)
+              if (e.altKey) scale(by)
+              else move(-by)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Home') scroll(0)
+              else if (e.key === 'ArrowUp') move(1)
+              else if (e.key === 'ArrowDown') move(-1)
+              else if (e.key === '+' || e.key === '=') scale(1)
+              else if (e.key === '-') scale(-1)
+              else return
+              e.preventDefault()
+            }}
+          >
+            {s.header && (
+              <div className="kc-ob-head">
+                {header}
+                {s.layout === 'split' && s.mode === 'both' && header}
+              </div>
+            )}
+            <div className="kc-ob-viewport" ref={viewport}>
+              {vertical ? (
+                <>
+                  <BookSide {...common} frame={frame} side="ask" />
+                  {mid}
+                  <BookSide {...common} frame={frame} side="bid" />
+                </>
+              ) : (
+                <>
+                  {mid}
+                  <div className="kc-ob-split">
+                    {s.mode !== 'asks' && <BookSide {...common} frame={frame} side="bid" />}
+                    {s.mode !== 'bids' && <BookSide {...common} frame={frame} side="ask" />}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

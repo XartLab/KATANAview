@@ -28,6 +28,10 @@ msgstr "12 hours"
 msgid "4 小时"
 msgstr "4 hours"
 
+#: src/panels/book-delta/book-delta-model.ts
+msgid "5 分钟"
+msgstr "5 minutes"
+
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "不支持"
 msgstr "Not supported"
@@ -52,6 +56,10 @@ msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and th
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "减少"
 msgstr "Decrease"
+
+#: src/panels/book-delta/spec.tsx
+msgid "减少颜色"
+msgstr "Decrease color"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "出错"
@@ -84,9 +92,10 @@ msgctxt "tooltip"
 msgid "回到中间：买一回到中间那一行"
 msgstr "Re-center: puts the Bid on the middle row"
 
+#. placeholder {0}: formatHourMinute(status.since)
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "增加"
-msgstr "Increase"
+msgid "实时累计 · 自 {0} 起"
+msgstr "Live changes since {0}"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgctxt "tooltip"
@@ -115,6 +124,14 @@ msgstr "The data source has order book records only from {0}; pick a shorter per
 #: src/panels/book-delta/book-delta-painter.ts
 msgid "数据源这段时间没有订单簿记录。"
 msgstr "The data source has no order book records for this period."
+
+#: src/panels/book-delta/BookDeltaBody.tsx
+msgid "新增"
+msgstr "Added"
+
+#: src/panels/book-delta/spec.tsx
+msgid "新增颜色"
+msgstr "Increase color"
 
 #: src/panels/book-delta/spec.tsx
 msgid "时段"
@@ -181,8 +198,8 @@ msgid "订单簿 Delta 不显示任何变化"
 msgstr "Order Book Delta shows no changes"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。"
-msgstr "Order Book Delta needs the live order book plus the order book at the period start."
+msgid "订单簿 Delta 需要实时深度。"
+msgstr "Order book Delta requires live market depth."
 
 #. placeholder {0}: books.length
 #: src/panels/book-delta/book-delta-painter.ts
@@ -198,8 +215,8 @@ msgid "设置…"
 msgstr "Settings…"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "这个数据源不提供订单簿历史"
-msgstr "This data source does not provide order book history"
+msgid "这个数据源不提供订单簿"
+msgstr "This data source does not provide an order book"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "选择一个品种看它的挂单增减"

@@ -10469,6 +10469,10 @@ msgstr "3 on the left, 1 on the right"
 msgid "左上"
 msgstr "Top left"
 
+#: src/workspace/templates/templates.ts
+msgid "左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM"
+msgstr "Chart at the top left with accounts, positions, orders and trades below. A full-height order book on the right includes Delta and DOM views."
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
 msgstr "Bottom left"
@@ -17681,6 +17685,10 @@ msgstr "Large buy and sell orders from market changes, plus large bid and ask or
 msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "Rocket launches and quick rebounds from the market changes, newest on top"
 
+#: src/workspace/templates/templates.ts
+msgid "盘口盯盘"
+msgstr "Order flow desk"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
 msgid "盘后"
@@ -19487,6 +19495,11 @@ msgstr "The account of the order does not exist"
 #: src/logging/log.ts
 msgid "订单流 Worker"
 msgstr "Order flow worker"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.orderBook.title"
+msgstr "Order book"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

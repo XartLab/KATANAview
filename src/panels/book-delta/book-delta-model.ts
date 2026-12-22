@@ -16,10 +16,11 @@ import { formatQuantity, type QuantityUnits } from '@katana-ui/react/quant/forma
 //   格里加了又撤的互相抵掉：盘口历史本来就是按格界采样的（OpenMarket 的热力图接口也是按分辨率采样）。
 // 价位一律用「第几档」（合并后的档位序号）算：档位 × 档宽 = 价格，免得浮点数对不齐。
 
-export type DeltaPeriod = '1h' | '4h' | '12h' | '1d'
+export type DeltaPeriod = '5m' | '1h' | '4h' | '12h' | '1d'
 
-/** 照 OpenMarket 的四个时段。 */
+/** 照 OpenMarket Delta 设置，2026-12-22 核对，含 5 分钟。 */
 export const PERIODS: readonly (readonly [DeltaPeriod, MessageDescriptor])[] = [
+  ['5m', msg`5 分钟`],
   ['1h', msg`1 小时`],
   ['4h', msg`4 小时`],
   ['12h', msg({ message: '12 小时', context: 'period' })],
@@ -27,6 +28,7 @@ export const PERIODS: readonly (readonly [DeltaPeriod, MessageDescriptor])[] = [
 ]
 
 const PERIOD_MS: Record<DeltaPeriod, number> = {
+  '5m': 300_000,
   '1h': 3_600_000,
   '4h': 14_400_000,
   '12h': 43_200_000,
@@ -120,6 +122,23 @@ export function levelChange(before: Book | null, after: Book | null, index: numb
 /** 按数量单位：币照写，美元按这一档的价格折算。 */
 export const inUnits = (amount: number, price: number, units: QuantityUnits) =>
   units === 'usd' ? amount * price : amount
+
+/** 只扫两本出现过的价位，避免稀疏盘口把每一个空跳都走一遍。减少包括撤单与成交。 */
+export function deltaTotals(start: Book | null, now: Book | null, width: number, units: QuantityUnits) {
+  if (!start || !now || start.low > now.high || now.low > start.high) return null
+  let added = 0
+  let removed = 0
+  const include = (index: number) => {
+    const change = levelChange(start, now, index)
+    if (!change) return
+    const amount = inUnits(change, index * width, units)
+    if (amount > 0) added += amount
+    else removed -= amount
+  }
+  for (const index of now.levels.keys()) include(index)
+  for (const index of start.levels.keys()) if (!now.levels.has(index)) include(index)
+  return { added, removed }
+}
 
 export type DeltaRow = {
   /** 档位；价格 = index × 档宽。 */

@@ -10469,6 +10469,10 @@ msgstr "左 3 右 1"
 msgid "左上"
 msgstr "左上"
 
+#: src/workspace/templates/templates.ts
+msgid "左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM"
+msgstr "左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
 msgstr "左下"
@@ -17681,6 +17685,10 @@ msgstr "盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上
 msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
 
+#: src/workspace/templates/templates.ts
+msgid "盘口盯盘"
+msgstr "盘口盯盘"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
 msgid "盘后"
@@ -19487,6 +19495,11 @@ msgstr "订单所属的账户不存在"
 #: src/logging/log.ts
 msgid "订单流 Worker"
 msgstr "订单流 Worker"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.orderBook.title"
+msgstr "订单簿"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

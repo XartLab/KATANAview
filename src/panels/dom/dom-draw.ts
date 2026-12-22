@@ -90,7 +90,19 @@ export type DomPalette = {
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
 
 /** 从元素上读主题对应的颜色。KATANA 主题用 tokens 里给 DOM 定的买卖色阶；Ocean 照 OpenMarket 截图的紫 → 黄。 */
-export function readPalette(element: Element, theme: DomTheme): DomPalette {
+export function readPalette(
+  element: Element,
+  theme: DomTheme,
+  bars?: { bid: string; ask: string; opacity: number },
+): DomPalette {
+  const palette = themePalette(element, theme)
+  if (bars?.bid) palette.bidRamp = [bars.bid]
+  if (bars?.ask) palette.askRamp = [bars.ask]
+  if (bars && bars.opacity >= 0) palette.barAlpha = bars.opacity / 100
+  return palette
+}
+
+function themePalette(element: Element, theme: DomTheme): DomPalette {
   const style = getComputedStyle(element)
   const base = {
     text: css(style, '--ink-100'),
@@ -143,6 +155,8 @@ export function rampColor(ramp: readonly string[], t: number, alpha = 1): string
 }
 
 export type DrawOptions = {
+  edgeAmounts?: boolean
+  pressureShare?: number | null
   width: number
   height: number
   rowHeight: number
@@ -204,6 +218,12 @@ export function drawDom(
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
+    if (row.best && options.pressureShare != null) {
+      g.globalAlpha = palette.barAlpha
+      g.fillStyle = palette.muted
+      g.fillRect(0, y, width, rowHeight)
+      g.globalAlpha = 1
+    }
     if ((options.trade && options.trade.hover === row.index) || options.hoverRow === row.index) {
       g.globalAlpha = 0.1
       g.fillStyle = palette.text
@@ -221,15 +241,30 @@ export function drawDom(
           const bar = depth > 0 ? (value / depth) * span : 0
           const ramp = column.id === 'bids' ? palette.bidRamp : palette.askRamp
           const heated = heat(column.id === 'bids' ? (row.bidLevel ?? 0) : (row.askLevel ?? 0), levelMax, sensitivity)
-          g.fillStyle = rampColor(ramp, heated, palette.barAlpha)
+          // 自选纯色时热度控制透明度，让同色的大单与小单仍有区别。
+          const opacity = ramp.length === 1 ? palette.barAlpha * Math.sqrt(heated) : palette.barAlpha
+          g.fillStyle = rampColor(ramp, heated, opacity)
           const left = column.id === 'bids' ? x + span - bar : x
           g.fillRect(left, y + 1, bar, rowHeight - 2)
           // 色条叠在画布后面的底色上：字压着的是叠好之后的颜色（below）。
-          barredText(g, formatAmount(value, amountFormat), textAt, mid, 'right', palette.text, font, below, {
-            left,
-            right: left + bar,
-            color: blend(rampRgb(ramp, heated), palette.barAlpha, below),
-          })
+          // #2983，OpenMarket DOM 2026-12-22 实测买单靠左、卖单靠右，离外侧边缘约 8px。
+          const edge = Math.min(8, span / 2)
+          const at = options.edgeAmounts ? (column.id === 'bids' ? x + edge : x + span - edge) : textAt
+          barredText(
+            g,
+            formatAmount(value, amountFormat),
+            at,
+            mid,
+            options.edgeAmounts && column.id === 'bids' ? 'left' : 'right',
+            palette.text,
+            font,
+            below,
+            {
+              left,
+              right: left + bar,
+              color: blend(rampRgb(ramp, heated), opacity, below),
+            },
+          )
           break
         }
         case 'buys':
@@ -397,7 +432,15 @@ export function drawDom(
         }
       }
     }
-    if (row.best) {
+    if (row.best && options.pressureShare != null) {
+      // #2983，OpenMarket 买一行底部双色条约 3px。沿用当前窗口的单档挂单压力。
+      const split = width * options.pressureShare
+      const h = Math.min(3, rowHeight)
+      g.fillStyle = palette.bidRamp.at(-1) ?? palette.buys
+      g.fillRect(0, y + rowHeight - h, split, h)
+      g.fillStyle = palette.askRamp.at(-1) ?? palette.sells
+      g.fillRect(split, y + rowHeight - h, width - split, h)
+    } else if (row.best) {
       g.fillStyle = palette.bestLine
       g.fillRect(0, y, width, 1)
       g.fillRect(0, y + rowHeight - 1, width, 1)

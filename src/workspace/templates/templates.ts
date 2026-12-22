@@ -261,6 +261,10 @@ const strategyRun = (): WorkspaceSpec => ({
   ),
 })
 
+// OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
+// 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动，不预填品种。
+const orderFlowName = () => t`盘口盯盘`
+
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
   exchange(
     'crypto-standard',
@@ -332,6 +336,20 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     name: tradingName,
     description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
     spec: tradingDesk,
+  },
+  {
+    id: 'order-flow-desk',
+    group: 'general',
+    name: orderFlowName,
+    description: () => t`左上图表，左下账户、仓位、订单和成交，右侧全高订单簿，内含 Delta 和 DOM`,
+    spec: () => ({
+      name: orderFlowName(),
+      layout: row(
+        0.7,
+        column(0.73, cell('chart'), cell('accounts', 'positions', 'orders', 'trades')),
+        cell('orderBook'),
+      ),
+    }),
   },
   {
     id: 'strategy-run',

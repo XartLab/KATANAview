@@ -33,6 +33,30 @@ export function applyTemplateAction(
 ): TemplateOutcome | string {
   const name = action.name?.trim()
   switch (action.op) {
+    case 'preset': {
+      const preset = spec.presets?.find((item) => item.name === name)
+      if (!preset) return t`没有模板 ${name ?? ''}`.trim()
+      const columns = resolveColumns(spec.columns, config.columns)
+      const ids = preset.columns
+      const ordered = ids
+        ? resolveColumns(spec.columns, [
+            ...ids.flatMap((id) =>
+              columns.filter((column) => column.id === id).map((column) => ({ ...column, visible: true })),
+            ),
+            ...columns.filter((column) => !ids.includes(column.id)).map((column) => ({ ...column, visible: false })),
+          ])
+        : config.columns
+      return {
+        book,
+        config: {
+          ...config,
+          settings: compactSettings(spec, { ...config.settings, ...preset.settings }),
+          columns: ordered,
+          template: null,
+        },
+        message: t`已应用模板 ${name ?? ''}`,
+      }
+    }
     case 'load': {
       const item = name ? book.items[name] : undefined
       if (!item) return t`没有模板 ${name ?? ''}`.trim()

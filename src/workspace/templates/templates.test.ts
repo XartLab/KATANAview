@@ -73,6 +73,17 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
+  it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
+    const spec = byId('order-flow-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    expect(kinds(spec.layout)).toEqual(['chart', 'accounts', 'positions', 'orders', 'trades', 'orderBook'])
+    const layout = buildLayout(spec, make)
+    expect(layout.panes.at(-1)?.widgets.map((w) => [w.kind, w.group])).toEqual([['orderBook', 'A']])
+    const right = specCells(spec).at(-1)!
+    expect(right.width).toBeCloseTo(0.3)
+    expect(right.height).toBe(1)
+  })
+
   it('监控：左上运行中心，左下仓位 / 订单 / 账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
     const spec = byId('monitor').spec()
     expect(spec.name).toBe('监控')

@@ -1,0 +1,465 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 11:42+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/order-book/spec.tsx
+msgid "1 秒"
+msgstr "1 second"
+
+#: src/panels/order-book/spec.tsx
+msgid "30 秒"
+msgstr "30 seconds"
+
+#: src/panels/order-book/spec.tsx
+msgid "5 秒"
+msgstr "5 seconds"
+
+#: src/panels/order-book/spec.tsx
+msgid "Delta"
+msgstr "Delta"
+
+#: src/panels/order-book/spec.tsx
+msgid "上下排列"
+msgstr "Stack vertically"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/order-book/spec.tsx
+msgid "中心线"
+msgstr "Center line"
+
+#: src/panels/order-book/spec.tsx
+msgid "中心线粗细"
+msgstr "Center line width"
+
+#: src/panels/order-book/spec.tsx
+msgid "中心线颜色"
+msgstr "Center line color"
+
+#: src/panels/order-book/spec.tsx
+msgid "主动买"
+msgstr "Aggressive buy"
+
+#: src/panels/order-book/spec.tsx
+msgid "主动卖"
+msgstr "Aggressive sell"
+
+#: src/panels/order-book/spec.tsx
+msgid "主动成交统计"
+msgstr "Aggressive trade metric"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "买"
+msgstr "Buy"
+
+#: src/panels/order-book/spec.tsx
+msgid "买卖占比"
+msgstr "Bid and ask shares"
+
+#: src/panels/order-book/spec.tsx
+msgid "买挂单"
+msgstr "Resting bids"
+
+#: src/panels/order-book/spec.tsx
+msgid "买盘"
+msgstr "Bids"
+
+#: src/panels/order-book/spec.tsx
+msgid "买盘颜色"
+msgstr "Bid color"
+
+#: src/panels/order-book/spec.tsx
+msgid "价位合并"
+msgstr "Price level grouping"
+
+#: src/panels/order-book/spec.tsx
+msgid "价位备注"
+msgstr "Price level notes"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "价差"
+msgstr "Spread"
+
+#: src/panels/order-book/spec.tsx
+msgid "价差内"
+msgstr "Inside spread"
+
+#: src/panels/order-book/spec.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/order-book/spec.tsx
+msgid "低于买一"
+msgstr "Below best bid"
+
+#: src/panels/order-book/spec.tsx
+msgctxt "depth bars"
+msgid "关闭"
+msgstr "Off"
+
+#: src/panels/order-book/spec.tsx
+msgid "最新价字号"
+msgstr "Last price font size"
+
+#: src/panels/order-book/spec.tsx
+msgid "最新价居中"
+msgstr "Center last price"
+
+#: src/panels/order-book/spec.tsx
+msgid "最新成交"
+msgstr "Last trade"
+
+#: src/panels/order-book/spec.tsx
+msgid "净变化"
+msgstr "Net change"
+
+#: src/panels/order-book/spec.tsx
+msgid "刷新间隔"
+msgstr "Refresh interval"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/order-book/spec.tsx
+msgid "单档"
+msgstr "Per level"
+
+#: src/panels/order-book/spec.tsx
+msgid "单档和累计"
+msgstr "Per level and cumulative"
+
+#: src/panels/order-book/spec.tsx
+msgid "单档条最大宽度"
+msgstr "Maximum bar width per level"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "卖"
+msgstr "Sell"
+
+#: src/panels/order-book/spec.tsx
+msgid "卖挂单"
+msgstr "Resting asks"
+
+#: src/panels/order-book/spec.tsx
+msgid "卖盘"
+msgstr "Asks"
+
+#: src/panels/order-book/spec.tsx
+msgid "卖盘颜色"
+msgstr "Ask color"
+
+#: src/panels/order-book/spec.tsx
+msgid "原始数量"
+msgstr "Base quantity"
+
+#: src/panels/order-book/spec.tsx
+msgid "双边"
+msgstr "Both"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "回中与成交统计"
+msgstr "Centering and trade statistics"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "回到中间"
+msgstr "Re-center"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "回到最新价"
+msgstr "Go to last price"
+
+#: src/panels/order-book/spec.tsx
+msgid "固定中线，分开滚动买卖盘"
+msgstr "Pin the center line and scroll each side separately"
+
+#: src/panels/order-book/spec.tsx
+msgid "增减与成交"
+msgstr "Changes & trades"
+
+#: src/panels/order-book/spec.tsx
+msgid "备注"
+msgstr "Note"
+
+#: src/panels/order-book/spec.tsx
+msgid "大单颜色"
+msgstr "Large order color"
+
+#: src/panels/order-book/spec.tsx
+msgid "大单高亮阈值"
+msgstr "Large order highlight threshold"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "失衡"
+msgstr "Imbalance"
+
+#: src/panels/order-book/spec.tsx
+msgid "居中查看"
+msgstr "Center this level"
+
+#: src/panels/order-book/spec.tsx
+msgid "左右并列"
+msgstr "Side by side"
+
+#: src/panels/order-book/spec.tsx
+msgid "布局"
+msgstr "Layout"
+
+#: src/panels/order-book/spec.tsx
+msgid "总计"
+msgstr "Total"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "恢复成交"
+msgstr "Restore trades"
+
+#: src/panels/order-book/spec.tsx
+msgid "悬停高亮"
+msgstr "Highlight on hover"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交与交互"
+msgstr "Trades and interactions"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交保留时长"
+msgstr "Trade retention period"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交分布"
+msgstr "Volume profile"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交笔数"
+msgstr "Trade count"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/order-book/spec.tsx
+msgid "报价字号"
+msgstr "Quote font size"
+
+#: src/panels/order-book/spec.tsx
+msgid "挂单增减"
+msgstr "Order changes"
+
+#: src/panels/order-book/spec.tsx
+msgid "挂撤方向色条"
+msgstr "Color bars by order additions and removals"
+
+#: src/panels/order-book/spec.tsx
+msgid "挂撤色条时间窗"
+msgstr "Time window for order change bars"
+
+#: src/panels/order-book/spec.tsx
+msgid "按价格折算金额"
+msgstr "Notional value"
+
+#: src/panels/order-book/spec.tsx
+msgid "按挂单量分级着色"
+msgstr "Shade by resting size"
+
+#: src/panels/order-book/spec.tsx
+msgid "排列"
+msgstr "Arrangement"
+
+#: src/panels/order-book/spec.tsx
+msgctxt "depth changes"
+msgid "撤单"
+msgstr "Pulling"
+
+#: src/panels/order-book/spec.tsx
+msgid "数字缩写"
+msgstr "Abbreviate numbers"
+
+#: src/panels/order-book/spec.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/order-book/spec.tsx
+msgid "数量单位"
+msgstr "Size unit"
+
+#: src/panels/order-book/spec.tsx
+msgid "数量变化闪烁"
+msgstr "Flash on size changes"
+
+#: src/panels/order-book/spec.tsx
+msgid "数量小数位"
+msgstr "Quantity decimals"
+
+#: src/panels/order-book/spec.tsx
+msgid "新增"
+msgstr "Added"
+
+#: src/panels/order-book/spec.tsx
+msgid "无操作"
+msgstr "Do nothing"
+
+#: src/panels/order-book/spec.tsx
+msgid "日落"
+msgstr "Sunset"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示价差"
+msgstr "Show spread"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示列名"
+msgstr "Show column headers"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示提示"
+msgstr "Show tooltips"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示空价位"
+msgstr "Show empty price levels"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "未连接行情源"
+msgstr "Market data disconnected"
+
+#: src/panels/order-book/spec.tsx
+msgid "标记价位"
+msgstr "Mark price level"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "正在等订单簿"
+msgstr "Waiting for the order book"
+
+#: src/panels/order-book/spec.tsx
+msgid "每侧档数"
+msgstr "Levels per side"
+
+#: src/panels/order-book/spec.tsx
+msgid "每条写成 价格=备注，多条用分号分隔"
+msgstr "Enter price=note for each level. Separate entries with semicolons."
+
+#: src/panels/order-book/spec.tsx
+msgid "流动性热力"
+msgstr "Liquidity heatmap"
+
+#: src/panels/order-book/spec.tsx
+msgid "海洋"
+msgstr "Ocean"
+
+#: src/panels/order-book/spec.tsx
+msgid "深度条"
+msgstr "Depth bars"
+
+#: src/panels/order-book/spec.tsx
+msgid "深度条不透明度"
+msgstr "Depth bar opacity"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "清除当前成交"
+msgstr "Clear current trades"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "清除挂单增减"
+msgstr "Clear depth changes"
+
+#: src/panels/order-book/spec.tsx
+msgid "滚动后自动回中"
+msgstr "Auto-center after scrolling"
+
+#: src/panels/order-book/spec.tsx
+msgid "点击价位"
+msgstr "Click a price level"
+
+#: src/panels/order-book/spec.tsx
+msgid "热力图主题"
+msgstr "Heatmap theme"
+
+#: src/panels/order-book/spec.tsx
+msgid "热力灵敏度"
+msgstr "Heat sensitivity"
+
+#: src/panels/order-book/spec.tsx
+msgid "盘口方向"
+msgstr "Book side"
+
+#: src/panels/order-book/spec.tsx
+msgid "累计"
+msgstr "Cumulative"
+
+#: src/panels/order-book/spec.tsx
+msgid "累计阶梯线"
+msgstr "Cumulative depth line"
+
+#: src/panels/order-book/spec.tsx
+msgid "背景色"
+msgstr "Background color"
+
+#: src/panels/order-book/spec.tsx
+msgid "行高"
+msgstr "Row height"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/BookControls.tsx
+#: src/panels/order-book/LiveBook.tsx
+msgid "订单簿"
+msgstr "Order book"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/BookControls.tsx
+msgid "订单簿视图"
+msgstr "Order book view"
+
+#: src/panels/order-book/BookControls.tsx
+msgid "订单簿设置"
+msgstr "Order book settings"
+
+#: src/panels/order-book/BookControls.tsx
+msgid "订单簿预设与模板"
+msgstr "Order book presets and templates"
+
+#: src/panels/order-book/spec.tsx
+msgid "足迹"
+msgstr "Footprint"
+
+#: src/panels/order-book/spec.tsx
+msgid "跳"
+msgstr "ticks"
+
+#: src/panels/order-book/spec.tsx
+msgid "轮换显示价差和买卖占比"
+msgstr "Alternate between spread and bid/ask shares"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "这个数据源不提供订单簿"
+msgstr "This data source does not provide an order book"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "选择一个品种看它的订单簿"
+msgstr "Pick an instrument to see its order book"
+
+#: src/panels/order-book/spec.tsx
+msgid "配色"
+msgstr "Colors"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "重置成交分布"
+msgstr "Reset volume profile"
+
+#: src/panels/order-book/spec.tsx
+msgid "风暴"
+msgstr "Storm"
+
+#: src/panels/order-book/spec.tsx
+msgid "高于卖一"
+msgstr "Above best ask"
+
+#: src/panels/order-book/spec.tsx
+msgid "默认"
+msgstr "Default"

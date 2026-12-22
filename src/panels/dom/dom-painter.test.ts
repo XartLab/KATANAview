@@ -131,6 +131,17 @@ function setup(patch: Partial<DomView> = {}) {
 }
 
 describe('市场深度的画家（Worker 里那一半）', () => {
+  it('行高和居中基准共用同一个价梯坐标，最新成交优先，滚动一行后停止跟随', () => {
+    const { painter, source, texts } = setup({ rowHeight: 25, centerOn: 'last' })
+    source.depth(book)
+    source.trades([{ id: 'test', price: 101, amount: 1, time: 2, side: 'buy' }])
+    painter.draw()
+    expect(texts.filter((t) => /^\d+$/.test(t))).toEqual(['103', '102', '101', '100'])
+    painter.input({ type: 'wheel', deltaY: 25 })
+    painter.draw()
+    expect(texts.filter((t) => /^\d+$/.test(t))).toEqual(['102', '101', '100', '99'])
+    painter.dispose()
+  })
   it('订单簿来了：标脏、回报已就绪，画出来的价格以买一为中心', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)

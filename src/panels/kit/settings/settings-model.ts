@@ -69,7 +69,7 @@ export function settingsObjects(
   const columnsName = i18n._({ id: 'settings.columns', message: '列' })
   const toolbarName = i18n._({ id: 'settings.toolbar', message: '工具条' })
   const panelName = i18n._({ id: 'settings.panel', message: '面板' })
-  if (spec.columns?.length)
+  if (spec.columns?.some((c) => spec.columnInView?.(c.id, config) ?? true))
     tabs.push({
       id: 'columns',
       name: columnsName,

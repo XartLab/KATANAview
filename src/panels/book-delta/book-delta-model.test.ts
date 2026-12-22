@@ -6,6 +6,7 @@ import {
   BUCKETS,
   bucketLabel,
   deltaRows,
+  deltaTotals,
   deltaWindow,
   formatChange,
   histogram,
@@ -23,8 +24,27 @@ const book = (entries: [number, number][], low?: number, high?: number): Book =>
 }
 
 describe('订单簿 Delta 的时段', () => {
+  it('整本增减只计两次快照共同覆盖的价位，独立于屏幕窗口，可逐档换算金额', () => {
+    const start = book([
+      [1, 30],
+      [3, 4],
+      [5, 2],
+      [6, 1],
+    ])
+    const now = book([
+      [2, 3],
+      [5, 1],
+      [6, 3],
+      [8, 60],
+    ])
+    expect(deltaTotals(start, now, 10, 'base')).toEqual({ added: 5, removed: 5 })
+    expect(deltaTotals(start, now, 10, 'usd')).toEqual({ added: 180, removed: 170 })
+    expect(deltaTotals(start, null, 10, 'base')).toBeNull()
+    expect(deltaTotals(start, book([[8, 1]]), 10, 'base')).toBeNull()
+  })
   it('12 格，格界对齐到格长；最后一格是现在所在的这一格', () => {
     const now = Date.UTC(2026, 9, 8, 3, 7, 30)
+    expect(deltaWindow('5m', now).step).toBe(25_000)
     expect(deltaWindow('1h', now)).toEqual({ start: Date.UTC(2026, 9, 8, 2, 10), step: 300_000 })
     expect(deltaWindow('4h', now)).toEqual({ start: Date.UTC(2026, 9, 7, 23, 20), step: 1_200_000 })
     expect(deltaWindow('12h', now)).toEqual({ start: Date.UTC(2026, 9, 7, 16), step: 3_600_000 })

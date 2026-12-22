@@ -471,9 +471,10 @@ function MoveButtons({
 function ColumnsSection({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const specs = ctx.spec.columns ?? []
-  const columns = resolveColumns(specs, ctx.instance.config.columns)
+  const allColumns = resolveColumns(specs, ctx.instance.config.columns)
+  const columns = allColumns.filter((c) => ctx.spec.columnInView?.(c.id, ctx.instance.config) ?? true)
   return (
-    <div className="kc-list-editor">
+    <div className="kc-list-editor" data-view-columns={ctx.spec.columnInView ? true : undefined}>
       <div className="kc-list-head">
         <span>{t`显示`}</span>
         <span>{t`列`}</span>
@@ -498,7 +499,8 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
                   label={t`整组显示：${textOf(group)}`}
                   onChange={(checked) => {
                     for (const item of members)
-                      if (item.visible !== checked) ctx.dispatch({ type: 'column', id: item.id, visible: checked })
+                      if (item.visible !== checked && !specs.find((s) => s.id === item.id)?.fixed)
+                        ctx.dispatch({ type: 'column', id: item.id, visible: checked })
                   }}
                 />
                 <span>
@@ -530,7 +532,9 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
               <MoveButtons
                 index={index}
                 count={columns.length}
-                onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })}
+                onMove={(to) =>
+                  ctx.dispatch({ type: 'moveColumn', id: column.id, to: allColumns.indexOf(columns[to]!) })
+                }
                 label={textOf(spec.label)}
               />
             </div>

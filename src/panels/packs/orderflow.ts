@@ -7,6 +7,7 @@ import { domSpec } from '../dom/spec'
 import { heatmapSpec } from '../heatmap/spec'
 import { liquidityStatsSpec } from '../liquidity-stats/spec'
 import { marketStatsSpec } from '../market-stats/spec'
+import { orderBookSpec } from '../order-book/spec'
 import { tapeSpec } from '../tape/spec'
 import { tradesLiquidationsSpec } from '../trades-liquidations/spec'
 import { volumeStatsSpec } from '../volume-stats/spec'
@@ -21,6 +22,7 @@ export const orderflow = panelPack(
     bidAskSpec,
     allPricesSpec,
     heatmapSpec,
+    orderBookSpec({ dom: domSpec, delta: bookDeltaSpec }),
     bookDeltaSpec,
     tradesLiquidationsSpec,
     volumeStatsSpec,

@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useState } from 'react'
+import { formatHourMinute } from '../../time/format'
 import { textOf } from '../../i18n/text'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
@@ -37,11 +38,11 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   const { feed, source, symbol, instrument, quote } = resolved
-  if (!feed.subscribeDepth || !feed.getDepthHistory) {
-    const why = missingReason(source, 'depth', 'depthHistory')
+  if (!feed.subscribeDepth) {
+    const why = missingReason(source, 'depth')
     return (
-      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿历史`} actions={<ChangeSymbolButton ctx={ctx} />}>
-        <p>{t`订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。`}</p>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿`} actions={<ChangeSymbolButton ctx={ctx} />}>
+        <p>{t`订单簿 Delta 需要实时深度。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -49,6 +50,7 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
   return (
     <DeltaLadder
       key={symbol}
+      liveOnly={!feed.getDepthHistory}
       ctx={ctx}
       source={source.id}
       symbol={symbol}
@@ -60,6 +62,7 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function DeltaLadder({
+  liveOnly,
   ctx,
   source,
   symbol,
@@ -67,6 +70,7 @@ function DeltaLadder({
   tick,
   price,
 }: {
+  liveOnly: boolean
   ctx: PanelContext
   source: string
   symbol: string
@@ -85,15 +89,16 @@ function DeltaLadder({
   })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const view = (element: HTMLElement): BookDeltaView => ({
+    liveOnly,
     period: period(settings.period),
     units: settings.units === 'usd' ? 'usd' : 'base',
     tick: grouping.tick,
     step: grouping.step,
     depth: historyDepth(price, grouping.tick * grouping.step),
     decimals: priceDecimals(tick, precision, grouping.step),
-    lastDecimals: precision,
-    palette: readBookDeltaPalette(element),
-    font: canvasFont(element, 'data', 'sans'),
+    lastDecimals: Math.max(precision, 2),
+    palette: readBookDeltaPalette(element, String(settings.deltaUpColor ?? ''), String(settings.deltaDownColor ?? '')),
+    font: canvasFont(element, 13, 'sans'),
     nowLabel: t`现在`,
   })
 
@@ -120,7 +125,7 @@ function DeltaLadder({
           {t`价格`}
         </span>
         <span className="kc-book-delta-col" title={t({ message: '挂单比时段起点多了', context: 'tooltip' })}>
-          {t`增加`}
+          {t`新增`}
         </span>
         <span
           className="kc-book-delta-col"
@@ -129,6 +134,11 @@ function DeltaLadder({
           {t`减少`}
         </span>
       </div>
+      {status.since != null && (
+        <div className="kc-canvas-table-status" role="status">
+          {t`实时累计 · 自 ${formatHourMinute(status.since)} 起`}
+        </div>
+      )}
       {status.history === 'ready' && !status.covered && (
         <div className="kc-canvas-table-status" role="status">
           {t`时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。`}

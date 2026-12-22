@@ -111,6 +111,7 @@ function DomLadder({
   useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
+  const showTrade = settings.tradeBar !== false
   const trading = useDomTrading(ctx, symbol, trade, price)
   const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
@@ -119,7 +120,7 @@ function DomLadder({
     setStatus(next)
     if (next.act && next.act.seq !== lastAct.current) {
       lastAct.current = next.act.seq
-      trading.act(next.act)
+      if (showTrade) trading.act(next.act)
     }
   }
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
@@ -135,8 +136,17 @@ function DomLadder({
     tick: grouping.tick,
     decimals: priceDecimals(tick, precision, grouping.step),
     columns,
-    palette: readPalette(element, theme),
-    font: canvasFont(element, 'data', 'sans'),
+    palette: readPalette(element, theme, {
+      bid: String(settings.bidBarColor ?? ''),
+      ask: String(settings.askBarColor ?? ''),
+      opacity: Number(settings.barOpacity),
+    }),
+    // 自定义行高不能把相邻报价挤到同一行，最小高度按买一的加粗字号算。
+    rowHeight: Math.max(Number(settings.rowHeight), Math.ceil((Number(settings.fontSize) || 12) * 1.17)),
+    centerOn: settings.centerOn === 'last' ? 'last' : 'bid',
+    edgeAmounts: !!settings.edgeAmounts,
+    pressureLine: !!settings.pressureLine,
+    font: canvasFont(element, Number(settings.fontSize) || 'data', 'sans'),
     retention: Math.max(0, Number(settings.retention)) * 1000,
     flow: settings.flow === 'count' ? 'count' : 'volume',
     flowDisplay: settings.flowDisplay === 'bar' || settings.flowDisplay === 'number' ? settings.flowDisplay : 'both',
@@ -148,7 +158,9 @@ function DomLadder({
         ? { width: Math.max(1, Number(settings.centerLineWidth)), color: String(settings.centerLineColor ?? '') }
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
-    trade: trading.account ? { orders: trading.marks, interactive: trading.ready, placeable: trading.placeable } : null,
+    trade: trading.account
+      ? { orders: trading.marks, interactive: showTrade && trading.ready, placeable: showTrade && trading.placeable }
+      : null,
     position,
   })
   const commands = useRef<DomCommands | null>(null)
@@ -235,33 +247,35 @@ function DomLadder({
           data-dom-theme={theme}
           onKeyDown={onKeyDown}
         >
-          <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
-          <DomFunding source={source} symbol={symbol} now={now} />
-          <div
-            className="kc-dom-pressure"
-            role="img"
-            aria-label={
-              pressure === null ? t`净买卖压力：没有数据` : t`净买卖压力：买 ${pressure}%，卖 ${100 - pressure}%`
-            }
-            title={t({
-              message: '当前画出来的那些档里，买单量合计与卖单量合计各占多少',
-              context: 'tooltip',
-            })}
-          >
-            <span className="kc-dom-pressure-label is-buy">{pressure === null ? t`买 —` : t`买 ${pressure}%`}</span>
-            <span className="kc-dom-pressure-bar" aria-hidden="true">
-              {pressure !== null && (
-                <>
-                  <i className="is-buy" style={{ width: `${pressure}%` }} />
-                  <i className="is-sell" style={{ width: `${100 - pressure}%` }} />
-                </>
-              )}
-            </span>
-            <span className="kc-dom-pressure-label is-sell">
-              {pressure === null ? t`卖 —` : t`卖 ${100 - pressure}%`}
-            </span>
-          </div>
-          <div className="kc-dom-head">
+          {showTrade && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />}
+          {settings.showFunding !== false && <DomFunding source={source} symbol={symbol} now={now} />}
+          {!settings.pressureLine && (
+            <div
+              className="kc-dom-pressure"
+              role="img"
+              aria-label={
+                pressure === null ? t`净买卖压力：没有数据` : t`净买卖压力：买 ${pressure}%，卖 ${100 - pressure}%`
+              }
+              title={t({
+                message: '当前画出来的那些档里，买单量合计与卖单量合计各占多少',
+                context: 'tooltip',
+              })}
+            >
+              <span className="kc-dom-pressure-label is-buy">{pressure === null ? t`买 —` : t`买 ${pressure}%`}</span>
+              <span className="kc-dom-pressure-bar" aria-hidden="true">
+                {pressure !== null && (
+                  <>
+                    <i className="is-buy" style={{ width: `${pressure}%` }} />
+                    <i className="is-sell" style={{ width: `${100 - pressure}%` }} />
+                  </>
+                )}
+              </span>
+              <span className="kc-dom-pressure-label is-sell">
+                {pressure === null ? t`卖 —` : t`卖 ${100 - pressure}%`}
+              </span>
+            </div>
+          )}
+          <div className="kc-dom-head" data-edge-amounts={!!settings.edgeAmounts}>
             {layout.map((column) => (
               <span
                 key={column.id}
@@ -273,7 +287,11 @@ function DomLadder({
                   depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
                 })}
               >
-                {columnLabel(ctx.spec.columns, column.id)}
+                {settings.edgeAmounts && column.id === 'bids'
+                  ? t`买单`
+                  : settings.edgeAmounts && column.id === 'asks'
+                    ? t`卖单`
+                    : columnLabel(ctx.spec.columns, column.id)}
               </span>
             ))}
           </div>
@@ -303,7 +321,7 @@ function DomLadder({
                 domViews.delete(instance.id)
               }
             }}
-            className={`kc-dom-rows${trading.placeable ? ' is-trading' : ''}`}
+            className={`kc-dom-rows${showTrade && trading.placeable ? ' is-trading' : ''}`}
             canvasClassName="kc-dom-canvas"
             label={t`${code} 市场深度`}
             description={domSummary(status, price, precision, trading.account ? { orders: trading.marks, tick } : null)}
@@ -312,14 +330,18 @@ function DomLadder({
             {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
             {hover && <DomHoverReadout hover={hover} />}
           </PaintSurface>
-          <DomFooter
-            trading={trading}
-            bidTotal={status.bidTotal ?? ''}
-            askTotal={status.askTotal ?? ''}
-            follow={status.follow !== false}
-            onLock={() => (status.follow === false ? commands.current?.center() : commands.current?.unfollow())}
-          />
-          <DomQuickTrade ctx={ctx} symbol={symbol} base={trade.base} trading={trading} />
+          {showTrade && (
+            <>
+              <DomFooter
+                trading={trading}
+                bidTotal={status.bidTotal ?? ''}
+                askTotal={status.askTotal ?? ''}
+                follow={status.follow !== false}
+                onLock={() => (status.follow === false ? commands.current?.center() : commands.current?.unfollow())}
+              />
+              <DomQuickTrade ctx={ctx} symbol={symbol} base={trade.base} trading={trading} />
+            </>
+          )}
         </div>
       </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}

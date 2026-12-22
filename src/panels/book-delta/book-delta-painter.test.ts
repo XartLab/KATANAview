@@ -30,8 +30,8 @@ function fakeCanvas() {
       fills = 0
     },
     fillRect() {},
-    fillText(text: string) {
-      texts.push(text)
+    fillText(text: string, _x: number, y: number) {
+      if (y >= HEAD_HEIGHT || y === HEAD_HEIGHT / 2) texts.push(text)
     },
     measureText(text: string) {
       return { width: text.length * 7 }
@@ -160,9 +160,10 @@ const later = (i: number): DepthSnapshot => ({
 const history = () => [first, ...Array.from({ length: BUCKETS - 1 }, (_, i) => later(i + 1))]
 
 async function setup({
+  liveOnly = false,
   lastTrade = null,
   height = HEAD_HEIGHT + 11 * ROW_HEIGHT,
-}: { lastTrade?: Trade | null; height?: number } = {}) {
+}: { liveOnly?: boolean; lastTrade?: Trade | null; height?: number } = {}) {
   const { canvas, texts, fills } = fakeCanvas()
   const source = fakeFeed(lastTrade)
   const statuses: BookDeltaStatus[] = []
@@ -176,7 +177,7 @@ async function setup({
     gpu: { draw: () => false, error: () => null },
   }
   // 默认最新价那一条下面 11 行：买一 100 在第 6 行（中间），最上面一行是 105。
-  const painter = createBookDeltaPainter(env, view, { width: WIDTH, height, ratio: 1 })
+  const painter = createBookDeltaPainter(env, { ...view, liveOnly }, { width: WIDTH, height, ratio: 1 })
   source.live(true)
   source.depth(book)
   await Promise.resolve()
@@ -203,6 +204,33 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('只有实时深度时按接收时间起算，不请求历史、不把第一本当新增，断线重置基准', async () => {
+    const { painter, source, texts, statuses } = await setup({ liveOnly: true })
+    expect(source.requests).toEqual([])
+    expect(statuses.at(-1)?.since).toBe(NOW)
+    painter.draw()
+    expect(changes(texts)).toEqual([])
+    source.depth({
+      ...book,
+      bids: [
+        { price: 100, amount: 5 },
+        { price: 98, amount: 1 },
+      ],
+    })
+    painter.draw()
+    expect(changes(texts)).toEqual(['+2.00', '-1.00'])
+    vi.advanceTimersByTime(STEP)
+    painter.draw()
+    expect(changes(texts)).toEqual(['+2.00', '-1.00'])
+    source.live(false)
+    source.live(true)
+    source.depth(book)
+    painter.draw()
+    expect(changes(texts)).toEqual([])
+    expect(statuses.at(-1)?.since).toBe(NOW + STEP)
+    painter.dispose()
   })
 
   it('打开时要时段里 12 格格初的那一本，按档宽合并、每侧要 depth 档；要到之后每个价位是现在减第一本', async () => {
@@ -377,7 +405,7 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     expect(fills()).toBe(2)
     vi.advanceTimersByTime(FLASH_MS)
     painter.draw()
-    expect(fills()).toBe(0)
+    expect(fills()).toBe(1)
   })
 
   it('释放时退订订单簿与逐笔、作废没回来的历史，之后过了格界也不再要', async () => {

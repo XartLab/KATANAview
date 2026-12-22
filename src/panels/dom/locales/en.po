@@ -109,9 +109,17 @@ msgstr ""
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
 
+#: src/panels/dom/spec.tsx
+msgid "买一行显示买卖压力"
+msgstr "Show bid and ask pressure on the best bid row"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "买入"
 msgstr "Buy"
+
+#: src/panels/dom/DomBody.tsx
+msgid "买单"
+msgstr "Bids"
 
 #: src/panels/dom/spec.tsx
 msgid "买卖单深度"
@@ -130,6 +138,10 @@ msgstr "Resting bids: buy orders still waiting to trade, accumulated from the be
 msgctxt "tooltip"
 msgid "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "Resting bids: buy orders still waiting to trade at each price; unit follows the $ / coin switch in the toolbar. The bar grows from the right edge of the column to the left; its length is this level ÷ the largest level on screen. Bar color is a heat map: the closer to the largest single level on screen, the brighter (sensitivity is in settings)"
+
+#: src/panels/dom/spec.tsx
+msgid "买盘柱条"
+msgstr "Bid bars"
 
 #. placeholder {0}: bidTotal || '—'
 #: src/panels/dom/DomFooter.tsx
@@ -177,6 +189,10 @@ msgstr "Stays here: click to re-center"
 #: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
 msgstr "Re-center all"
+
+#: src/panels/dom/spec.tsx
+msgid "最优买价"
+msgstr "Best bid"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -248,6 +264,10 @@ msgstr "Best ask {price}, size {amount}"
 msgid "卖出"
 msgstr "Sell"
 
+#: src/panels/dom/DomBody.tsx
+msgid "卖单"
+msgstr "Asks"
+
 #: src/panels/dom/spec.tsx
 msgid "卖挂单"
 msgstr "Resting asks"
@@ -261,6 +281,10 @@ msgstr "Resting asks: sell orders still waiting to trade, accumulated from the b
 msgctxt "tooltip"
 msgid "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "Resting asks: sell orders still waiting to trade at each price; unit follows the $ / coin switch in the toolbar. The bar grows from the left edge of the column to the right; its length is this level ÷ the largest level on screen. Bar color is a heat map: the closer to the largest single level on screen, the brighter (sensitivity is in settings)"
+
+#: src/panels/dom/spec.tsx
+msgid "卖盘柱条"
+msgstr "Ask bars"
 
 #. placeholder {0}: askTotal || '—'
 #: src/panels/dom/DomFooter.tsx
@@ -339,6 +363,10 @@ msgstr "Live order book not connected"
 #: src/panels/dom/dom-summary.ts
 msgid "实时订单簿未连接"
 msgstr "Live order book not connected"
+
+#: src/panels/dom/spec.tsx
+msgid "居中于"
+msgstr "Center on"
 
 #: src/panels/dom/spec.tsx
 msgid "币"
@@ -433,6 +461,10 @@ msgid "我的挂单：我自己挂在这一档的委托"
 msgstr "My orders: my own working orders at this level"
 
 #: src/panels/dom/spec.tsx
+msgid "报价字号"
+msgstr "Quote font size"
+
+#: src/panels/dom/spec.tsx
 msgid "挂单增减"
 msgstr "Order changes"
 
@@ -480,6 +512,10 @@ msgctxt "tooltip"
 msgid "数量按币，或按价位折成美元"
 msgstr "Size in coins, or converted to USD at each price"
 
+#: src/panels/dom/spec.tsx
+msgid "数量贴两侧"
+msgstr "Align sizes to the outer edges"
+
 #: src/panels/dom/DomTradeBar.tsx
 msgid "无持仓"
 msgstr "No position"
@@ -490,12 +526,24 @@ msgid "显示"
 msgstr "Display"
 
 #: src/panels/dom/spec.tsx
+msgid "显示交易条并允许点价交易"
+msgstr "Show trading controls and enable click-to-trade"
+
+#: src/panels/dom/spec.tsx
+msgid "显示资金费率"
+msgstr "Show funding rate"
+
+#: src/panels/dom/spec.tsx
 msgid "未命名"
 msgstr "Untitled"
 
 #: src/panels/dom/use-dom-trading.ts
 msgid "未连接本机服务，不能下单"
 msgstr "Not connected to the local service; cannot place orders"
+
+#: src/panels/dom/spec.tsx
+msgid "柱条不透明度"
+msgstr "Bar opacity"
 
 #: src/panels/dom/spec.tsx
 msgid "模板"
@@ -654,6 +702,10 @@ msgstr "Auto re-center"
 msgctxt "unit"
 msgid "行"
 msgstr "rows"
+
+#: src/panels/dom/spec.tsx
+msgid "行高"
+msgstr "Row height"
 
 #: src/panels/dom/spec.tsx
 msgid "设置"

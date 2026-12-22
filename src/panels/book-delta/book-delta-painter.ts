@@ -19,6 +19,7 @@ import {
   BUCKETS,
   bucketLabel,
   deltaRows,
+  deltaTotals,
   deltaWindow,
   histogram,
   inUnits,
@@ -42,6 +43,8 @@ export const BOOK_DELTA_CENTER = 'center'
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type BookDeltaView = {
+  /** 只有实时订阅的来源没有可查询的时段起点。 */
+  liveOnly?: boolean
   period: DeltaPeriod
   units: QuantityUnits
   tick: number
@@ -62,6 +65,7 @@ export type BookDeltaView = {
  * 两种都由 message 说明。covered 为 false 时，时段起点那本没铺到现价附近（价格走远了），买一那一行变没变不知道。
  */
 export type BookDeltaStatus = {
+  since?: number
   type: 'status'
   ready: boolean
   live: boolean
@@ -79,12 +83,12 @@ export const FLASH_MS = 800
 export const RETRY_MS = 10_000
 
 /** 时段、档位变了才重新要历史。 */
-const sourceKey = (view: BookDeltaView) => `${view.period}:${view.tick}:${view.step}`
+const sourceKey = (view: BookDeltaView) => `${view.period}:${view.tick}:${view.step}:${!!view.liveOnly}`
 
 export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as BookDeltaView
   let size = initialSize
-  const book = new OrderBook()
+  let book = new OrderBook()
   let key = sourceKey(view)
   let range: DeltaWindow = deltaWindow(view.period, env.now())
   /** 各格格初的那一本（数据源那一刻没有记录的是 null）；还没要到是 null。 */
@@ -129,6 +133,15 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     retry = setTimeout(load, RETRY_MS)
   }
 
+  // 缺少历史接口时只记录实际观察到的盘口。起点落在当前格内，之前的格保留为空。
+  function beginLive() {
+    if (book.time === null || snapshots || !view.liveOnly) return
+    const baseline = live()
+    if (!baseline) return
+    snapshots = Array.from({ length: BUCKETS }, (_, i) => (i === BUCKETS - 1 ? baseline : null))
+    report({ history: 'ready', since: env.now(), message: undefined })
+  }
+
   function load() {
     request?.abort()
     clearTimeout(retry)
@@ -138,6 +151,10 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     const group = width()
     report({ history: 'loading', message: undefined })
     env.invalidate()
+    if (view.liveOnly) {
+      beginLive()
+      return
+    }
     env.feed.getDepthHistory!({
       symbol: env.symbol,
       start: range.start,
@@ -163,9 +180,19 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     (update) => {
       book.apply(update)
       if (book.time !== null) report({ ready: true })
+      beginLive()
       env.invalidate()
     },
-    (connected) => report({ live: connected }),
+    (connected) => {
+      if (!connected && view.liveOnly) {
+        book = new OrderBook()
+        snapshots = null
+        last = null
+        report({ ready: false, history: 'loading', since: undefined })
+        env.invalidate()
+      }
+      report({ live: connected })
+    },
   )
 
   const setLast = (price: number) => {
@@ -196,7 +223,12 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     if (current <= lastStart) return
     if (current === lastStart + range.step && snapshots && status.live && book.time !== null) {
       range = { start: range.start + range.step, step: range.step }
-      settle([...snapshots.slice(1), live()])
+      const next = [...snapshots.slice(1), live()]
+      if (view.liveOnly) {
+        snapshots = next
+        if (status.since !== undefined && range.start >= status.since) report({ since: undefined })
+        env.invalidate()
+      } else settle(next)
     } else {
       load()
     }
@@ -274,19 +306,20 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
       if (anchor === null && best !== null) top = best + Math.floor(count / 2)
       else if (anchor !== null) top = anchor
       const now = live()
+      const start = (view.liveOnly ? snapshots?.find((snapshot) => snapshot !== null) : snapshots?.[0]) ?? null
       const rows =
         best === null
           ? []
           : deltaRows({
               now,
-              start: snapshots ? snapshots[0] : null,
+              start,
               top,
               count,
               width: width(),
               units: view.units,
               best,
             })
-      report({ covered: !snapshots?.[0] || rows.find((row) => row.best)?.known !== false })
+      report({ covered: !start || best === null || (best >= start.low && best <= start.high) })
       layout = layoutLadder(rows, selected, size.height)
       const open = layout.chart
       const chart =
@@ -295,7 +328,11 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
               values: histogram(snapshots, now, open.index).map((value) =>
                 value === null ? null : inUnits(value, open.index * width(), view.units),
               ),
-              starts: snapshots.map((_, i) => range.start + i * range.step),
+              starts: snapshots.map((snapshot, i) =>
+                snapshot
+                  ? Math.max(status.since ?? range.start, range.start + i * range.step)
+                  : range.start + i * range.step,
+              ),
             }
           : null
       const g = env.canvas.getContext('2d')!
@@ -312,6 +349,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
         hover,
         selected,
         chart,
+        totals: deltaTotals(start, now, width(), view.units),
         last: last && { price: last.price, direction: last.direction, flash: performance.now() - last.at < FLASH_MS },
       })
     },

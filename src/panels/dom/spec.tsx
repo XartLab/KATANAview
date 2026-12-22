@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { BOOK_COLORS, BOOK_TEXT } from '../kit/market/book-defaults'
 import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
@@ -33,6 +34,48 @@ const THEMES = [
 ] as const
 
 const fields: FieldSpec[] = [
+  // #2983，2026-12-22 实测 OpenMarket DOM 的三列、边缘数字和双色压力线。原始颜色留空跟随主题。
+  { key: 'bidBarColor', label: msg`买盘柱条`, tab: 'display', type: 'color', default: '' },
+  { key: 'askBarColor', label: msg`卖盘柱条`, tab: 'display', type: 'color', default: '' },
+  {
+    key: 'barOpacity',
+    label: msg`柱条不透明度`,
+    tab: 'display',
+    type: 'number',
+    default: -1,
+    auto: -1,
+    min: -1,
+    max: 100,
+    step: 1,
+    unit: '%',
+  },
+  { key: 'edgeAmounts', label: msg`数量贴两侧`, tab: 'display', type: 'bool', default: false },
+  { key: 'pressureLine', label: msg`买一行显示买卖压力`, tab: 'display', type: 'bool', default: false },
+  {
+    key: 'fontSize',
+    label: msg`报价字号`,
+    tab: 'display',
+    type: 'number',
+    default: 0,
+    auto: 0,
+    min: 0,
+    step: 1,
+    unit: 'px',
+  },
+  { key: 'showFunding', label: msg`显示资金费率`, tab: 'display', type: 'bool', default: true },
+  { key: 'rowHeight', label: msg`行高`, tab: 'display', type: 'number', default: 20, min: 1, step: 1, unit: 'px' },
+  {
+    key: 'centerOn',
+    label: msg`居中于`,
+    tab: 'display',
+    type: 'enum',
+    default: 'bid',
+    options: [
+      ['bid', msg`最优买价`],
+      ['last', msg`最新成交`],
+    ],
+  },
+  { key: 'tradeBar', label: msg`显示交易条并允许点价交易`, tab: 'trades', type: 'bool', default: true },
   {
     key: 'units',
     label: msg`单位`,
@@ -340,6 +383,43 @@ export const domSpec: PanelSpec = {
   ],
   fields,
   columns,
+  presets: [
+    // 颜色与行高取 #2983 同一份 320px 参考图，柱条不透明度取网页设置的填充默认值。
+    {
+      name: 'OpenMarket DOM',
+      columns: ['bids', 'price', 'asks'],
+      settings: {
+        bidBarColor: BOOK_COLORS.bid,
+        askBarColor: BOOK_COLORS.ask,
+        barOpacity: 18,
+        edgeAmounts: true,
+        pressureLine: true,
+        rowHeight: 20,
+        centerOn: 'bid',
+        tradeBar: false,
+        showFunding: false,
+        fontSize: BOOK_TEXT.body,
+        sensitivity: 33,
+      },
+    },
+    {
+      name: 'KATANA DOM',
+      columns: ['bids', 'buys', 'price', 'sells', 'asks', 'delta', 'mine'],
+      settings: {
+        bidBarColor: '',
+        askBarColor: '',
+        barOpacity: -1,
+        edgeAmounts: false,
+        pressureLine: false,
+        rowHeight: 20,
+        centerOn: 'bid',
+        showFunding: true,
+        fontSize: BOOK_TEXT.auto,
+        theme: 'ocean',
+        sensitivity: 50,
+      },
+    },
+  ],
   tools,
   Body: DomBody,
   dialogs: { close: CloseDialog },

@@ -28,6 +28,10 @@ msgstr "12 小时"
 msgid "4 小时"
 msgstr "4 小时"
 
+#: src/panels/book-delta/book-delta-model.ts
+msgid "5 分钟"
+msgstr "5 分钟"
+
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "不支持"
 msgstr "不支持"
@@ -52,6 +56,10 @@ msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档�
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "减少"
 msgstr "减少"
+
+#: src/panels/book-delta/spec.tsx
+msgid "减少颜色"
+msgstr "减少颜色"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "出错"
@@ -84,9 +92,10 @@ msgctxt "tooltip"
 msgid "回到中间：买一回到中间那一行"
 msgstr "回到中间：买一回到中间那一行"
 
+#. placeholder {0}: formatHourMinute(status.since)
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "增加"
-msgstr "增加"
+msgid "实时累计 · 自 {0} 起"
+msgstr "实时累计 · 自 {0} 起"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgctxt "tooltip"
@@ -115,6 +124,14 @@ msgstr "数据源从 {0} 起才有订单簿记录，选短一点的时段。"
 #: src/panels/book-delta/book-delta-painter.ts
 msgid "数据源这段时间没有订单簿记录。"
 msgstr "数据源这段时间没有订单簿记录。"
+
+#: src/panels/book-delta/BookDeltaBody.tsx
+msgid "新增"
+msgstr "新增"
+
+#: src/panels/book-delta/spec.tsx
+msgid "新增颜色"
+msgstr "新增颜色"
 
 #: src/panels/book-delta/spec.tsx
 msgid "时段"
@@ -181,8 +198,8 @@ msgid "订单簿 Delta 不显示任何变化"
 msgstr "订单簿 Delta 不显示任何变化"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。"
-msgstr "订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。"
+msgid "订单簿 Delta 需要实时深度。"
+msgstr "订单簿 Delta 需要实时深度。"
 
 #. placeholder {0}: books.length
 #: src/panels/book-delta/book-delta-painter.ts
@@ -198,8 +215,8 @@ msgid "设置…"
 msgstr "设置…"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "这个数据源不提供订单簿历史"
-msgstr "这个数据源不提供订单簿历史"
+msgid "这个数据源不提供订单簿"
+msgstr "这个数据源不提供订单簿"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "选择一个品种看它的挂单增减"

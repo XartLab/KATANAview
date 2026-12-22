@@ -519,6 +519,8 @@ export type DomInput = {
   /** 最上面一行的档位序号；往下一行减一。 */
   top: number
   count: number
+  /** 折叠空档或双边并列时，调用方只要求这些档位。普通 DOM 不传，仍按连续价格画。 */
+  indices?: readonly number[]
   /** 我们自己的挂单按档位归好的（dom-orders.ts 的 mineByIndex）；没给就没有。 */
   mine?: ReadonlyMap<number, MineCell>
   /** 买单、卖单两列写单档还是累计，默认单档。 */
@@ -573,6 +575,7 @@ export function domRows({
   changeMode = 'both',
   top,
   count,
+  indices,
   mine,
   depth = 'single',
 }: DomInput): DomRow[] {
@@ -597,8 +600,8 @@ export function domRows({
   // 最新成交按主动方向归档，跟主动买卖列一样：买往上、卖往下。
   const lastIndex = last && (last.side === 'buy' ? askBucket(last.ticks, step) : bidBucket(last.ticks, step))
   const rows: DomRow[] = []
-  for (let offset = 0; offset < count; offset += 1) {
-    const index = top - offset
+  for (let offset = 0; offset < (indices?.length ?? count); offset += 1) {
+    const index = indices?.[offset] ?? top - offset
     const price = index * step * tick
     const bidLevel = bidUnits.get(index) ?? null
     const askLevel = askUnits.get(index) ?? null
