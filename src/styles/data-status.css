@@ -99,3 +99,41 @@
   padding: 8px var(--inset-x) 12px;
   list-style: none;
 }
+
+/* 限速排队（#3002）：等宽数字，格子占满列宽，每秒刷新数字变位数也不挤动旁边；冷却是琥珀描边的标签（不用红绿，红绿留给涨跌）。 */
+.kc-data-queue {
+  display: inline-block;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-data-num {
+  font-variant-numeric: tabular-nums;
+}
+/* 详情里的「限速」：左边一列名目、右边读数；余量条最宽 280px（一行读数加条的版面取舍，没有实测依据，待定（#2388））。 */
+.kc-data-rate-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: center;
+  margin: 0 0 6px;
+}
+.kc-data-rate-grid dt {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-data-rate-grid dd {
+  margin: 0;
+}
+.kc-data-rate-meter {
+  max-width: 280px;
+}
+.kc-data-rate-cool {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.kc-data-rate .kc-data-title .kc-data-muted {
+  font-weight: 400;
+}
