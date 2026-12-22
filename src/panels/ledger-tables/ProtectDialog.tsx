@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
-import { dec, exitPricesOf, formatAvgPrice, formatQty, type ExitLegName } from '@katanaview/ledger'
+import { useMemo, useState } from 'react'
+import { dec, exitPricesOf, formatAvgPrice, formatQty, type ExitLegName, type Order } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -11,7 +11,9 @@ import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readLiveOrders, readSpecs } from './ledger-view'
-import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
+import { ProtectionLevels } from './ProtectionLevels'
+import { levelSnapshot, planLevels, splitLevels, type LevelDraft } from './position-levels'
+import { useInstrumentPlaces, useLedgerRead, usePrices } from './use-ledger'
 import {
   asProtectRequest,
   breakevenPrice,
@@ -79,7 +81,35 @@ function ProtectForm({
     account,
     { accountId: host.execution.replayAccount()?.id ?? null, tradable: (item) => host.execution.tradable(item) },
   )
-  const tick = specs.get(request.instrument)?.tickSize
+  const spec = specs.get(request.instrument)
+  const tick = spec?.tickSize
+  const paper =
+    !entry &&
+    account?.source === 'paper' &&
+    account.paper?.market === 'crypto' &&
+    account.positionMode === 'netting' &&
+    !account.venue?.bit &&
+    !account.venue?.hedge &&
+    !flat
+      ? account.paper
+      : null
+  // 打开时冻结原保护单和持仓量，确认只能替换这一组。父单可能已成交，不限于在途订单。
+  const [snapshot] = useState(() =>
+    paper
+      ? levelSnapshot(host.ledger.queryAll({ kind: 'orders', account: request.accountId }) as Order[], request, qty)
+      : null,
+  )
+  const [levels, setLevels] = useState<LevelDraft[] | null>(() =>
+    snapshot &&
+    (snapshot.levels.length > 1 || (snapshot.levels.length === 1 && !dec(snapshot.levels[0]!.qty).eq(dec(qty).abs())))
+      ? snapshot.levels
+      : null,
+  )
+  const expanded = levels !== null
+  const prices = usePrices(useMemo(() => (expanded ? [request.instrument] : []), [expanded, request.instrument]))
+  const last = prices.get(request.instrument) ?? null
+  const plan = levels && snapshot && spec ? planLevels(levels, snapshot, spec, last) : null
+  const changed = !!snapshot && (!paper || snapshot.positionQty !== qty)
   const avg = entry ? null : (position?.avgPrice ?? null)
   const long = dec(qty).gt(0)
   const planned = protectionChange(current, draft)
@@ -89,15 +119,16 @@ function ProtectForm({
     setDraft((prev) => ({ ...prev, [leg]: { ...prev[leg], ...next } }))
 
   const confirm = async () => {
-    if (busy || !connected || !state.ok || unchanged) return
+    if (busy || !connected || !state.ok || (expanded ? changed || !plan || plan.error : unchanged)) return
     const error = beforeConfirm?.()
     if (error) return setMessage({ text: error, bad: true })
-    if (!('change' in planned)) return setMessage({ text: planned.error, bad: true })
+    const resolved = plan ?? planned
+    if (!('change' in resolved)) return setMessage({ text: resolved.error, bad: true })
     setBusy(true)
     try {
       const result = entry
-        ? await host.execution.setBrackets(entry.id, planned.change)
-        : await host.execution.setProtection(request.accountId, request.instrument, planned.change)
+        ? await host.execution.setBrackets(entry.id, resolved.change)
+        : await host.execution.setProtection(request.accountId, request.instrument, resolved.change)
       if (result.ok) onClose()
       else setMessage({ text: result.message, bad: true })
     } finally {
@@ -148,11 +179,13 @@ function ProtectForm({
       }}
       title={entry ? t`挂单止盈止损` : t`保护仓位`}
       description={
-        entry
-          ? t`止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。`
-          : t({ message: '给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。', context: 'tooltip' })
+        expanded
+          ? t`确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。`
+          : entry
+            ? t`止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。`
+            : t({ message: '给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。', context: 'tooltip' })
       }
-      width={440}
+      width={expanded ? 640 : 440}
       className="kc-lt-dialog"
     >
       <div className="k-dlg-body kc-pb-confirm">
@@ -175,14 +208,40 @@ function ProtectForm({
           {account?.name ?? request.accountId}
           {entry && <> · {entry.id}</>}
         </p>
-        {!flat && row('takeProfit', t`止盈`)}
-        {!flat && row('stopLoss', t({ message: '止损', context: '止盈止损腿' }))}
+        {levels && plan && paper && spec && (
+          <ProtectionLevels
+            rows={levels}
+            onChange={setLevels}
+            plan={plan}
+            spec={spec}
+            average={avg}
+            rate={paper.commissionRate}
+            last={last}
+            disabled={busy || changed || !state.ok}
+          />
+        )}
+        {!expanded && !flat && row('takeProfit', t`止盈`)}
+        {!expanded && !flat && row('stopLoss', t({ message: '止损', context: '止盈止损腿' }))}
+        {expanded && changed && <FormMessage text={t`仓位已变化，请重新打开保护仓位`} bad />}
+        {!expanded && paper && spec && snapshot && (
+          <div>
+            <Button
+              size="sm"
+              disabled={busy || changed || !state.ok}
+              onClick={() => setLevels(splitLevels(draft, qty, spec.qtyStep))}
+            >{t`添加档位`}</Button>
+          </div>
+        )}
         {!state.ok && !flat && <p className="kc-pb-plan-sub">{state.why}</p>}
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
         <Button onClick={onClose}>{t`放弃`}</Button>
-        <Button variant="primary" disabled={busy || !connected || !state.ok || unchanged} onClick={confirm}>
+        <Button
+          variant="primary"
+          disabled={busy || !connected || !state.ok || (expanded ? changed || !plan || !!plan.error : unchanged)}
+          onClick={confirm}
+        >
           {t`确认`}
         </Button>
       </footer>
