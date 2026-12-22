@@ -226,6 +226,12 @@
   border-color: var(--line-100);
   box-shadow: var(--shadow-overlay);
 }
+/* 指标库（main 12-15 之后改成的浮在图上的几块：搜索条、来源分段、结果卡）用的是 92%～94% 不透明的 bg-300 半透明底，
+   Paper 下跟菜单、对话框一样改实色 bg-400 加细边，投影照留（它们确实浮在图上）。 */
+:root[data-theme='paper'] :is(.kc-ib-search, .kc-ib-source, .kc-ib-card) {
+  background: var(--bg-400);
+  border-color: var(--line-100);
+}
 :root[data-theme='paper'] .k-dlg {
   background: var(--bg-400);
   border-color: var(--line-100);
