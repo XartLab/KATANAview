@@ -345,6 +345,7 @@ describe('策略引擎连接的管理接口', () => {
       apiKey: `fake-key-${id}`,
       apiSecret: `fake-secret-${id}`,
       apiPassphrase: `fake-pass-${id}`,
+      uid: `uid-${id}`,
     })
     let records = [record('d1', 'demo'), record('l1', 'live')]
     const reply = async (account: string | undefined, env: 'demo' | 'live') => {
@@ -374,6 +375,7 @@ describe('策略引擎连接的管理接口', () => {
       api_key: 'fake-key-d1',
       api_secret: 'fake-secret-d1',
       api_passphrase: 'fake-pass-d1',
+      account_uid: 'uid-d1',
     })
     records = [...records, record('d2', 'demo')]
     expect((await reply(undefined, 'demo')).error).toContain('选一个')
@@ -381,6 +383,8 @@ describe('策略引擎连接的管理接口', () => {
     // 选的账户环境不对、或已经删了：不退回别的连接
     expect((await reply('l1', 'demo')).error).toContain('实盘账户')
     expect((await reply('gone', 'demo')).error).toContain('读不到')
+    records = [{ ...record('d3', 'demo'), uid: undefined } as never]
+    expect((await reply(undefined, 'demo')).error).toContain('UID')
     records = [record('l1', 'live')]
     expect((await reply(undefined, 'demo')).error).toContain('没有 OKX 模拟盘连接')
   })

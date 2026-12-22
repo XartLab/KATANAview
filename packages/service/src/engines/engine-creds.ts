@@ -14,6 +14,8 @@ export type OkxSecrets = {
   apiKey: string
   apiSecret: string
   apiPassphrase: string
+  /** 保存连接时记下的账户 uid。 */
+  uid?: string | undefined
 }
 
 const ENV_WORD = { demo: '模拟盘', live: '实盘' } as const
@@ -42,8 +44,12 @@ export function credentialsReply(
       return refuse(`有 ${mine.length} 个 OKX ${ENV_WORD[env]}连接：在「策略引擎」连接里选一个交给引擎`)
     picked = mine[0]!
   }
-  const { apiKey, apiSecret, apiPassphrase } = picked
-  return JSON.stringify({ api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase }) + '\n'
+  const { apiKey, apiSecret, apiPassphrase, uid } = picked
+  // 引擎凭 account_uid 核对这把密钥属于那个账户（engine.toml 的 expected_subaccount 同一道检查），这条路上一律要带。
+  if (uid === undefined) return refuse('这个 OKX 连接还没记下账户 UID：在连接设置里重新填一次密钥')
+  return (
+    JSON.stringify({ api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase, account_uid: uid }) + '\n'
+  )
 }
 
 /** 从保险箱的连接列表取 OKX 密钥：读得动的才交出来，只读不缓存。 */
@@ -59,6 +65,7 @@ export const okxSecretsFrom = (store: ConnectionStore) => (): readonly OkxSecret
             apiKey: loaded.record.credentials.apiKey,
             apiSecret: loaded.record.credentials.apiSecret,
             apiPassphrase: loaded.record.credentials.passphrase,
+            uid: loaded.record.uid,
           },
         ]
       : []

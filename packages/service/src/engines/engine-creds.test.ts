@@ -13,9 +13,15 @@ describe('交给引擎的 OKX 密钥', () => {
       provider: 'okx',
       env: 'demo',
       credentials: { apiKey: 'fake-key', apiSecret: 'fake"secret', passphrase: 'fake-pass' },
+      uid: '7700123456',
     })
     const line = credentialsReply('demo', source(), undefined)
     expect(line.endsWith('\n') && line.indexOf('\n') === line.length - 1).toBe(true)
-    expect(JSON.parse(line)).toEqual({ api_key: 'fake-key', api_secret: 'fake"secret', api_passphrase: 'fake-pass' })
+    expect(JSON.parse(line)).toEqual({
+      api_key: 'fake-key',
+      api_secret: 'fake"secret',
+      api_passphrase: 'fake-pass',
+      account_uid: '7700123456',
+    })
   })
 })
