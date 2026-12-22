@@ -798,6 +798,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['I'],
   },
+  {
+    // 照 macOS 访达的「快速查看」：选中一行按空格看一眼，再按 Esc 回来（#2985）。
+    id: 'watchlist.preview',
+    title: () => i18n._({ id: 'hotkey.watchlist.preview.name', message: '预览所在行的个股' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Space'],
+  },
 
   // 磁带（智能磁带、Bid/Ask Tape）
   {

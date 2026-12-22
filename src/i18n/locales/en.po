@@ -22605,6 +22605,11 @@ msgstr "Turnover forecast"
 msgid "预览：顶栏"
 msgstr "Preview: top bar"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.preview.name"
+msgstr "Preview the stock on the row"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/tools.ts
 msgid "领涨"
