@@ -12,8 +12,8 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
   test.setTimeout(180_000)
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   const orderWrites = () => rig.fake.account.writes().filter((item) => item.path === '/api/v5/trade/order')
-  // 照 OKX 下单区（2026-12-18）：开多 / 开空两颗按钮并排，按钮名就是方向与数量
-  const buy = ticket.getByRole('button', { name: /^开多 0\.01 BTC/ })
+  // 照 OKX 下单区（2026-12-18）：买入 / 卖出两颗按钮并排，按钮名就是方向与数量
+  const buy = ticket.getByRole('button', { name: /^买入 0\.01 BTC/ })
 
   await test.step('1. 连上模拟行情和本机假 OKX。', async () => {
     await openApp(page)
@@ -46,13 +46,13 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await ticket.getByLabel('止损', { exact: true }).fill('59000')
     await ticket.getByLabel('止盈', { exact: true }).fill('62000')
     // 入场按现价 60,010.0、一张 0.01 BTC：止损到了亏 10.10，止盈到了赚 19.90，盈亏比 19.90 ÷ 10.10 = 1.97。
-    // 按价填的止盈止损只对开多成立：开空那颗按钮灰着、写原因。
-    await expect(ticket).toContainText('开多 −10.10 USDT')
-    await expect(ticket).toContainText('开多 +19.90 USDT')
+    // 按价填的止盈止损只对买入成立：卖出那颗按钮灰着、写原因。
+    await expect(ticket).toContainText('买入 −10.10 USDT')
+    await expect(ticket).toContainText('买入 +19.90 USDT')
     await expect(
-      ticket.getByRole('status').filter({ hasText: /^计划（开多）：风险 [−-]10\.10 USDT · 盈亏比 1\.97R$/ }),
+      ticket.getByRole('status').filter({ hasText: /^计划（买入）：风险 [−-]10\.10 USDT · 盈亏比 1\.97R$/ }),
     ).toBeVisible()
-    await expect(ticket.getByRole('button', { name: /^开空 / })).toBeDisabled()
+    await expect(ticket.getByRole('button', { name: /^卖出 / })).toBeDisabled()
     await expect(ticket).toContainText('止盈要低于入场价')
   })
 
@@ -61,13 +61,13 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await page.getByRole('menuitem', { name: '设置…' }).click()
     await page.getByRole('textbox', { name: '超过这个名义价值要确认' }).fill('100')
     await page.keyboard.press('Escape')
-    const confirm = page.getByRole('dialog', { name: '确认开多 BTCUSDT.P' })
+    const confirm = page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
     // 刚选的品种第一次点下单：标记价要先订阅，预检回「稍等一下再下」，等标记价到了再点。
     await expect(async () => {
       await buy.click()
       await expect(confirm).toBeVisible({ timeout: 2_000 })
     }).toPass({ timeout: 20_000 })
-    await expect(confirm).toContainText('开多 BTCUSDT.P · 0.01 BTC · 市价')
+    await expect(confirm).toContainText('买入 BTCUSDT.P · 0.01 BTC · 市价')
     await expect(confirm).toContainText('止盈 62,000.0 · 止损 59,000.0')
     // 取消：什么也没发出去
     await confirm.getByRole('button', { name: '取消' }).click()
@@ -83,17 +83,17 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await expect(lock).toHaveAttribute('aria-pressed', 'true')
     await buy.click()
     await expect(ticket).toContainText('交易已锁定：开仓、加仓、反手会被拒，只能减仓')
-    await expect(page.getByRole('dialog', { name: '确认开多 BTCUSDT.P' })).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })).toHaveCount(0)
     expect(orderWrites()).toHaveLength(0)
     // 解锁，确认：经网关发给交易所一张市价单，随单带着止损与止盈两张保护单。
     await lock.click()
     await expect(lock).toHaveAttribute('aria-pressed', 'false')
     await buy.click()
     await page
-      .getByRole('dialog', { name: '确认开多 BTCUSDT.P' })
-      .getByRole('button', { name: '开多', exact: true })
+      .getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
+      .getByRole('button', { name: '买入', exact: true })
       .click()
-    await expect(ticket).toContainText('已提交：开多 买 0.01')
+    await expect(ticket).toContainText('已提交：买入 买 0.01')
     expect(orderWrites()).toHaveLength(1)
     expect(orderWrites()[0]!.body).toMatchObject({ ordType: 'market', side: 'buy', sz: '1' })
     // 止盈止损在同一项里（OKX 的一对 OCO）、不带 sz：保护数量由交易所按成交量定（#2332）
@@ -105,8 +105,10 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
   })
 
   await test.step('5. 订单表里出现这一单。', async () => {
-    await page.getByRole('tab', { name: /^订单/ }).click()
-    const orders = page.getByRole('region', { name: /^订单/ }).getByRole('grid')
+    await page.getByRole('tab', { name: /^账户/ }).click()
+    const account = page.getByRole('region', { name: /^账户/ })
+    await account.getByRole('tab', { name: '全部委托' }).click()
+    const orders = account.getByRole('grid', { name: '订单表' })
     const rows = orders.getByRole('row').filter({ has: page.getByRole('gridcell') })
     await expect(rows).toHaveCount(3)
     await expect(rows.filter({ hasText: '买入市价' })).toContainText('已成交')

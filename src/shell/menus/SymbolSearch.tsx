@@ -216,7 +216,17 @@ export function SymbolSearch({
 
   return (
     <Dialog open={dialog !== null} onOpenChange={onOpenChange}>
-      <DialogContent bare className="kc-ss" onCloseAutoFocus={closeAutoFocus(returnFocus)}>
+      <DialogContent
+        bare
+        className="kc-ss"
+        onOpenAutoFocus={(event) => {
+          // 当前品种的移除按钮排在输入框前面，弹窗默认会把焦点给它，吞掉打开后直接敲的代码。
+          if (!searchInput.current) return
+          event.preventDefault()
+          searchInput.current.focus()
+        }}
+        onCloseAutoFocus={closeAutoFocus(returnFocus)}
+      >
         <DialogTitle bare className="kc-visually-hidden">
           {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
         </DialogTitle>
