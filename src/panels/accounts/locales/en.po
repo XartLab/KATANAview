@@ -82,6 +82,11 @@ msgstr "Margin utilization"
 msgid "全部撤单"
 msgstr "Cancel all"
 
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "全部订单"
+msgstr "All orders"
+
 #: src/panels/accounts/account-labels.ts
 msgid "最新价"
 msgstr "Last"
@@ -180,6 +185,7 @@ msgid "强平距离"
 msgstr "Distance to liquidation"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/AccountPanel.tsx
 msgid "当前订单"
 msgstr "Open orders"
 
@@ -340,6 +346,18 @@ msgstr "Table"
 msgid "订单"
 msgstr "Order"
 
+#: src/panels/accounts/accounts-columns.tsx
+msgid "订单排序"
+msgstr "Order sorting"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "订单范围"
+msgstr "Order scope"
+
+#: src/panels/accounts/AccountOrderHistory.tsx
+msgid "订单表"
+msgstr "Orders table"
+
 #. placeholder {0}: position.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "设置止盈止损 {0}"
@@ -387,6 +405,10 @@ msgstr "Equity over the last 48 periods"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "还没有成交"
 msgstr "No fills yet"
+
+#: src/panels/accounts/AccountOrderHistory.tsx
+msgid "还没有订单"
+msgstr "No orders yet"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "连接交易账户"

@@ -82,6 +82,11 @@ msgstr "保证金占用率"
 msgid "全部撤单"
 msgstr "全部撤单"
 
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "全部订单"
+msgstr "全部订单"
+
 #: src/panels/accounts/account-labels.ts
 msgid "最新价"
 msgstr "最新价"
@@ -180,6 +185,7 @@ msgid "强平距离"
 msgstr "强平距离"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/AccountPanel.tsx
 msgid "当前订单"
 msgstr "当前订单"
 
@@ -340,6 +346,18 @@ msgstr "表格"
 msgid "订单"
 msgstr "订单"
 
+#: src/panels/accounts/accounts-columns.tsx
+msgid "订单排序"
+msgstr "订单排序"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "订单范围"
+msgstr "订单范围"
+
+#: src/panels/accounts/AccountOrderHistory.tsx
+msgid "订单表"
+msgstr "订单表"
+
 #. placeholder {0}: position.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "设置止盈止损 {0}"
@@ -387,6 +405,10 @@ msgstr "近 48 个周期权益"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "还没有成交"
 msgstr "还没有成交"
+
+#: src/panels/accounts/AccountOrderHistory.tsx
+msgid "还没有订单"
+msgstr "还没有订单"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "连接交易账户"

@@ -11,7 +11,7 @@ export const accountTabs: Readonly<Partial<Record<PanelInstance['kind'], string>
   journal: 'journal',
 }
 
-function canFold(widget: PanelInstance, settings: Settings) {
+function canFold(widget: PanelInstance, settings: Settings, preserveOrderSort = false) {
   const { config } = widget
   if (
     widget.title ||
@@ -26,6 +26,8 @@ function canFold(widget: PanelInstance, settings: Settings) {
     config.toolbar.hidden.length
   )
     return false
+  if (preserveOrderSort && widget.kind === 'orders' && typeof config.settings.sort === 'string')
+    return Object.keys(config.settings).length === 1 && config.settings.sort.length <= 40
   if (widget.kind !== 'journal') return Object.keys(config.settings).length === 0
   // 内嵌日志强制使用账户页的账户、忽略来源；不吞掉独立来源或冲突的日志筛选。
   if (config.settings.source || config.settings.navAccount) return false
@@ -67,7 +69,11 @@ export function restoreAccountPanes(panes: WorkspacePane[]): WorkspacePane[] {
   if (widgets.some((widget) => widget.kind === 'accounts')) return panes
   const details = widgets.filter((widget) => accountTabs[widget.kind])
   if (!details.length || new Set(details.map((item) => item.kind)).size !== details.length) return panes
-  const plain = details.filter((widget) => canFold(widget, {}) && Object.keys(widget.config.settings).length === 0)
+  // 旧订单表按列排序后只写入 sort，账户的全部订单页能保留它。策略和其他自定义过滤不折叠。
+  const plain = details.filter(
+    (widget) =>
+      canFold(widget, {}, true) && (widget.kind !== 'journal' || Object.keys(widget.config.settings).length === 0),
+  )
   const tables = plain.filter((item) => item.kind !== 'journal')
   const head = tables[0] ?? plain[0]
   if (!head) return panes
@@ -81,10 +87,17 @@ export function restoreAccountPanes(panes: WorkspacePane[]): WorkspacePane[] {
     return panes
   const active = target.widgets[target.activeWidgetIndex]
   const anchor = folded.has(active) ? active : head
+  const orderSort = tables.find((item) => item.kind === 'orders')?.config.settings.sort
   const account = {
     ...anchor,
     kind: 'accounts',
-    config: { ...anchor.config, settings: { accountTab: accountTabs[anchor.kind]! } },
+    config: {
+      ...anchor.config,
+      settings: {
+        accountTab: accountTabs[anchor.kind]!,
+        ...(typeof orderSort === 'string' ? { orderHistory: true, orderSort } : {}),
+      },
+    },
   }
   const journal = plain.find((item) => item.kind === 'journal' && matches(item))
   return panes.map((pane) => {

@@ -155,6 +155,19 @@ describe('恢复没有账户页的旧工作区', () => {
     expect(panes[1].widgets[1]).toMatchObject({ id: kind, kind: 'accounts', config: { settings: { accountTab: tab } } })
   })
 
+  it('保留单独订单的排序，在账户内打开全部订单，不影响账户表排序', () => {
+    const panes = savedPanes([panel('chart')], [panel('orders', { sort: 'state:asc' }), panel('runCenter')])
+    expect(panes[1].widgets[0].kind).toBe('accounts')
+    expect(panes[1].widgets[0].config.settings).toEqual({
+      accountTab: 'orders',
+      orderHistory: true,
+      orderSort: 'state:asc',
+    })
+    expect(panes[1].activeWidgetIndex).toBe(0)
+    const filtered = panel('orders', { sort: 'time:asc', strategy: 'selected' })
+    expect(savedPanes([panel('chart')], [filtered])[1].widgets[0]).toEqual(filtered)
+  })
+
   it('独立日志不清空格子，不合并有筛选或不同联动组的日志', () => {
     const orders = [panel('orders'), panel('positions')]
     for (const first of [

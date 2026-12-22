@@ -83,6 +83,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
           ) : details ? (
             <AccountPanel
               key={account.id}
+              accountId={account.id}
               ctx={ctx}
               details={details}
               fills={fills}

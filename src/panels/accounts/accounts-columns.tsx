@@ -43,6 +43,8 @@ export const accountColumnSpecs: ColumnSpec[] = [
 export const accountFields: FieldSpec[] = [
   // 从面板内改，不进设置窗（view 不在 tabs 里）。账户 ID 和页签独立保存，切账户不重置页签。
   { key: 'account', label: msg`账户`, tab: 'view', type: 'text', default: '', maxLength: 80, noHistory: true },
+  { key: 'orderHistory', label: msg`全部订单`, tab: 'view', type: 'bool', default: false },
+  { key: 'orderSort', label: msg`订单排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
   { key: 'accountList', label: msg`账户表`, tab: 'view', type: 'bool', default: false },
   {
     key: 'accountTab',

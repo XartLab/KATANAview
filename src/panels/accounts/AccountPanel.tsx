@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import { Tabs, TabsContent, TabsList, TabsTrigger, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
 import {
   AccountEquity,
   DataGrid,
@@ -17,6 +17,7 @@ import {
 import { formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledger'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import type { accountDetails, accountFills } from './account-data'
 
@@ -74,10 +75,12 @@ function rowActions(rows: { id: string; instrument: string }[], open: (row: { in
 export function AccountPanel({
   ctx,
   details,
+  accountId,
   fills,
   journal,
 }: {
   ctx: PanelContext
+  accountId: string
   details: ReturnType<typeof accountDetails>
   fills: Fill[]
   journal?: () => ReactNode
@@ -118,6 +121,7 @@ export function AccountPanel({
     { id: 'time', label: t`成交时间（UTC）`, width: 176, visible: true, align: 'end' },
   ]
   const tab = String(ctx.settings.accountTab)
+  const history = ctx.settings.orderHistory === true
   return (
     <>
       <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
@@ -131,7 +135,8 @@ export function AccountPanel({
             {t`仓位`} {positions.length}
           </TabsTrigger>
           <TabsTrigger value="orders">
-            {t`订单`} {orders.length}
+            {t`订单`}
+            {!history && ' ' + orders.length}
           </TabsTrigger>
           <TabsTrigger value="fills">
             {t`成交`} {fills.length}
@@ -149,8 +154,27 @@ export function AccountPanel({
             hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
           />
         </TabsContent>
-        <TabsContent value="orders" {...rowActions(orders, openChart)}>
-          <OrdersTable orders={orders} labels={labels.ORDERS_LABELS} />
+        <TabsContent value="orders" {...(history ? {} : rowActions(orders, openChart))}>
+          <div className="kc-account-switch">
+            <ToggleGroup
+              size="sm"
+              aria-label={t`订单范围`}
+              value={history ? 'all' : 'working'}
+              onValueChange={(value) => {
+                if (value) ctx.dispatch({ type: 'set', key: 'orderHistory', value: value === 'all' })
+              }}
+            >
+              <ToggleGroupItem value="working">
+                {t`当前订单`} {orders.length}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="all">{t`全部订单`}</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          {history ? (
+            tab === 'orders' && <AccountOrderHistory ctx={ctx} accountId={accountId} />
+          ) : (
+            <OrdersTable orders={orders} labels={labels.ORDERS_LABELS} />
+          )}
         </TabsContent>
         <TabsContent value="fills">
           {fills.length === 0 ? (

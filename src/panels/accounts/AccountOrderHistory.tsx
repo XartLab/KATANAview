@@ -39,18 +39,11 @@ export function AccountOrderHistory({ ctx, accountId }: { ctx: PanelContext; acc
   }, [orders, accounts, places, intentStrategy, unverified, rejected])
   if (!rows.length) return <PanelState title={t`还没有订单`} />
 
-  // 两张表有同名列。订单表只保存自己的排序，调宽、重置列都不能动到账户总表。
-  const table: PanelContext = {
-    ...ctx,
-    spec: { ...ctx.spec, columns: specs },
-    instance: { ...ctx.instance, config: { ...ctx.instance.config, columns: [] } },
-    dispatch: (action) =>
-      action.type === 'column' || action.type === 'moveColumn' ? { ok: true } : ctx.dispatch(action),
-  }
   return (
     <DataTable<OrderTableRow>
       key={accountId}
-      ctx={table}
+      ctx={ctx}
+      fixedLayout
       columns={columns}
       columnSpecs={specs}
       rows={rows}
