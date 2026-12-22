@@ -1,0 +1,159 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「数据 › 盘后」（#2998）：头上一行最后成功与「现在跑」，下面一块「现在」，再下面运行记录（点开看各阶段）。
+   颜色只走 token：状态用状态语义色（成功 ok、部分成功 warn、失败 danger），不用涨红跌绿；字写清状态，颜色只重复。高频面不加装饰动效。 */
+
+.kc-close-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-close-notice {
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--k-status-warn-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-close-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-100);
+}
+.kc-close-now strong {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+
+.kc-close-runs,
+.kc-close-stages,
+.kc-close-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-close-run {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-close-run-head {
+  display: grid;
+  /* 列宽按内容定、靠左排：面板放大以后不把开始时刻、耗时甩到最右边（宽面板里眼睛要横扫一整行）。 */
+  grid-template-columns: 11ch 10ch 6ch 21ch 9ch;
+  justify-content: start;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px var(--inset-x);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-close-run-head:hover {
+  background: var(--k-surface-hover, var(--line-100));
+}
+.kc-close-run-head:focus-visible {
+  outline: 2px solid var(--k-focus-ring, var(--ink-100));
+  outline-offset: -2px;
+}
+.kc-close-date,
+.kc-close-when,
+.kc-close-took,
+.kc-close-count {
+  font-variant-numeric: tabular-nums;
+}
+.kc-close-date {
+  color: var(--k-content-primary-foreground);
+}
+.kc-close-when,
+.kc-close-took,
+.kc-close-count {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-close-took {
+  text-align: right;
+}
+
+.kc-close-stages {
+  display: grid;
+  gap: 12px;
+  padding: 4px var(--inset-x) 12px calc(var(--inset-x) + 12px);
+}
+.kc-close-stage-head {
+  display: grid;
+  /* 进度条最宽 360px：放大的面板里一条横贯全宽的条读不出比例，也离右边的数太远。 */
+  grid-template-columns: 9ch 10ch minmax(80px, 360px) 12ch 9ch;
+  justify-content: start;
+  align-items: center;
+  gap: 12px;
+}
+.kc-close-stage-name {
+  color: var(--k-content-primary-foreground);
+  font-weight: 500;
+}
+.kc-close-stage[data-state='skipped'] .kc-close-stage-name,
+.kc-close-stage[data-state='pending'] .kc-close-stage-name {
+  color: var(--ink-300);
+}
+.kc-close-bar {
+  min-width: 0;
+}
+.kc-close-count {
+  text-align: right;
+}
+.kc-close-counts {
+  margin: 4px 0 0;
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-close-notes {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: var(--text-caption-size);
+}
+.kc-close-notes li {
+  overflow-wrap: anywhere;
+}
+.kc-close-notes li[data-level='info'] {
+  color: var(--ink-300);
+}
+.kc-close-notes li[data-level='warn'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-close-notes li[data-level='error'] {
+  color: var(--k-status-danger-foreground);
+}
+.kc-close-detail {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+.kc-close-detail .kc-close-stages {
+  padding-bottom: 4px;
+}
+.kc-close-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 0 var(--inset-x) 0 calc(var(--inset-x) + 12px);
+}
+.kc-close-now-bar {
+  flex: 1 1 160px;
+  min-width: 120px;
+  max-width: 360px;
+  align-self: center;
+}
+/* 标签在格子里按字宽，不撑满那一列（不然「未开始」的描边像一个输入框）。 */
+.kc-close-run-head > .k-tag,
+.kc-close-stage-head > .k-tag {
+  justify-self: start;
+}
