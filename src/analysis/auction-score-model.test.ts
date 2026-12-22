@@ -67,6 +67,22 @@ describe('竞价评分件的模型', () => {
     expect(model.scored[0].parts.map((part) => part.missing)).toEqual([null, 'noBase', null, 'noBase'])
   })
 
+  it('基准带上市日：上市第 3 个交易日、简称不带新股前缀的也按不设涨跌幅算，不标竞价涨停', () => {
+    const fresh = {
+      symbol: '301901.XSHE',
+      name: '模拟次新',
+      price: 36,
+      changePercent: 0.2,
+      amount: 1e8,
+      lateAmount: 5e7,
+    }
+    const base = { symbol: '301901.XSHE', prevClose: 30, avgAmount5: null, prevStreak: null, listedOn: '2026-09-28' }
+    const [row] = auctionModel(auctionTable([fresh]), baseTable([base]), DEFAULT_AUCTION_RULES).scored
+    expect(row.limitPercent).toBeNull()
+    expect(row.limitUp).toBe(false)
+    expect(row.parts[0].missing).toBe('noLimit')
+  })
+
   it('竞价表取不到：写原因，不打分', () => {
     const reason = unavailable('没存竞价快照')
     const model = auctionModel(reason, baseTable(BASES), DEFAULT_AUCTION_RULES)

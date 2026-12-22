@@ -94,11 +94,13 @@ function inputOf(row: TableRow): AuctionInput | null {
   }
 }
 
+/** cn.auctionBase 的一行。listedOn 要带上：上市第 2–5 个交易日简称不一定带 C，规则表只能靠上市日判不设涨跌幅（#2765 审查）。 */
 const baseOf = (row: TableRow): AuctionBase => ({
   prevClose: num(row.prevClose),
   prevAmount: num(row.prevAmount),
   avgAmount5: num(row.avgAmount5),
   prevStreak: num(row.prevStreak),
+  listedOn: text(row.listedOn),
 })
 
 const asOfOf = (value: unknown): number | null =>

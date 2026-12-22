@@ -41,6 +41,8 @@ type AuctionPick = readonly [
   late: number | null,
   avg5: number | null | 'none',
   streak: number | null,
+  /** 上市了几个交易日（含竞价那天，1 是上市首日）；不写是老股。基准的 listedOn 由它推（规则表按上市日判不设涨跌幅）。 */
+  listedDays?: number,
 ]
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 简称是行情数据（模拟源照 A 股简称写中文），不是界面文案 */
@@ -76,6 +78,8 @@ const PICKS: readonly AuctionPick[] = [
   ['004905.XSHE', '模拟缺快照', 10, 2, 4e7, null, 1e9, 0],
   ['309704.XSHE', 'N模拟新股', 28, 35, 1.5e8, 6e7, 'none', null],
   ['309705.XSHE', 'C模拟次新', 40, 2, 2e7, null, 'none', null],
+  // 上市第 3 个交易日、简称不带 C（有的行情源不给前缀）：只能靠基准的上市日判不设涨跌幅，涨 20% 不算竞价涨停（#2765 审查）。
+  ['309706.XSHE', '模拟上市三日', 30, 20, 1.1e8, 4e7, null, null, 3],
 ]
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
@@ -132,15 +136,15 @@ function stressRow(index: number): { row: DatasetRow; avg5: number; streak: numb
 
 /** 模拟品种目录里沪深的股票（cn.auction 原来的行，同 cn-premarket.ts 的筛法）在基准里的样子：昨收是品种基准价，日均与连板按次序写死。 */
 const instrumentBase = () =>
-  SIM_INSTRUMENTS.filter(
-    (item) => (item.venue === 'XSHG' || item.venue === 'XSHE') && item.kind !== 'fund',
-  ).map((item, index) => ({
-    symbol: item.ref,
-    name: item.name ?? item.code,
-    prevClose: item.sim.price,
-    avg5: (index + 2) * 25_000_000 * [3, 12, 0.6, 40][index % 4],
-    streak: [0, 1, 2, 0][index % 4],
-  }))
+  SIM_INSTRUMENTS.filter((item) => (item.venue === 'XSHG' || item.venue === 'XSHE') && item.kind !== 'fund').map(
+    (item, index) => ({
+      symbol: item.ref,
+      name: item.name ?? item.code,
+      prevClose: item.sim.price,
+      avg5: (index + 2) * 25_000_000 * [3, 12, 0.6, 40][index % 4],
+      streak: [0, 1, 2, 0][index % 4],
+    }),
+  )
 
 /** 补进 cn.auction 的行（不含模拟品种目录里原有的那几只）。压测日是一万行；别的交易日是 PICKS 加一只停牌。 */
 function simAuctionExtraRows(date: string): DatasetRow[] {
@@ -170,13 +174,28 @@ function simAuctionMissing(date: string): void {
 }
 
 /** 基准的五天：前四天的成交额围着日均上下摆，最后一天是昨收那天；凑不齐的（null）让中间一天没数。 */
-function baseRow(symbol: string, name: string, prevClose: number, avg5: number | null, streak: number | null) {
+function baseRow(
+  symbol: string,
+  name: string,
+  prevClose: number,
+  avg5: number | null,
+  streak: number | null,
+  listedOn: string | null = null,
+) {
   const wobble = [0.8, 1.1, 0.9, 1.3, 0.9]
   const days = wobble.map((factor, at) => ({
     close: at === wobble.length - 1 ? prevClose : round(prevClose * (0.96 + at * 0.01)),
     amount: avg5 === null ? (at === 2 ? null : 1e8) : avg5 * factor,
   }))
-  return { symbol, name, ...auctionBaseOf(days, streak) }
+  return { symbol, name, ...auctionBaseOf(days, streak, listedOn) }
+}
+
+/** 竞价那天往前数，上市第 listedDays 个交易日是竞价那天时的上市日。 */
+function listedOnFor(date: string, listedDays: number | undefined): string | null {
+  if (listedDays === undefined) return null
+  let day = date
+  for (let step = 1; step < listedDays; step++) day = previousTradingDay(day, 'cn')
+  return day
 }
 
 /**
@@ -233,8 +252,8 @@ export async function querySimCnAuctionBase(
         })
       : [
           ...instrumentBase().map((item) => baseRow(item.symbol, item.name, item.prevClose, item.avg5, item.streak)),
-          ...PICKS.filter((pick) => pick[6] !== 'none').map(([ref, name, prevClose, , , , avg5, streak]) =>
-            baseRow(ref, name, prevClose, avg5 === 'none' ? null : avg5, streak),
+          ...PICKS.filter((pick) => pick[6] !== 'none').map(([ref, name, prevClose, , , , avg5, streak, listedDays]) =>
+            baseRow(ref, name, prevClose, avg5 === 'none' ? null : avg5, streak, listedOnFor(date, listedDays)),
           ),
           baseRow(SUSPENDED.ref, SUSPENDED.name, SUSPENDED.prevClose, 1e8, 0),
         ]

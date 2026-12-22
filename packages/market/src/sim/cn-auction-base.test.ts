@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_AUCTION_RULES, scoreAuction, type AuctionBase, type AuctionInput } from '../cn-auction-score'
-import { querySimCnAuctionBase, querySimCnAuctionScored, SIM_AUCTION_MISSING_DATE, SIM_AUCTION_STRESS_DATE } from './cn-auction-base'
+import {
+  querySimCnAuctionBase,
+  querySimCnAuctionScored,
+  SIM_AUCTION_MISSING_DATE,
+  SIM_AUCTION_STRESS_DATE,
+} from './cn-auction-base'
 
 // 模拟的竞价评分数据（#2762）：竞价榜按默认规则打分，四档、数据不足、无竞价成交、两条规则都要有，界面与浏览器测试才测得到各种情形。
 
@@ -33,7 +38,11 @@ describe('模拟的竞价评分数据', () => {
     expect(scored.some((row) => row.limitUp)).toBe(true)
     // 缺数的几种原因都有：新股没有基准、停过牌五天凑不齐、没有 09:20 快照。
     const missing = new Set(scored.flatMap((row) => row.parts.map((part) => part.missing)))
-    for (const reason of ['noBase', 'shortHistory', 'noLate']) expect(missing).toContain(reason)
+    for (const reason of ['noBase', 'shortHistory', 'noLate', 'noLimit']) expect(missing).toContain(reason)
+    // 上市第 3 天、简称不带 C 的那只：靠基准的上市日判不设涨跌幅，涨 20% 不算竞价涨停。
+    const fresh = scored.find((row) => row.symbol === '309706.XSHE')
+    expect(fresh?.limitPercent).toBeNull()
+    expect(fresh?.limitUp).toBe(false)
   })
 
   it('基准的数据时刻是上一个交易日 15:00；今天 09:25 之前点名要今天的也给', async () => {
