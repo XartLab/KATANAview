@@ -119,7 +119,7 @@
   display: inline-flex;
   flex: none;
   align-items: flex-end;
-  gap: 1px;
+  gap: 2px;
   height: 10px;
 }
 .kc-as-mark > span {
