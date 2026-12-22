@@ -258,6 +258,26 @@ describe('运行中心', () => {
     expect(view('running')).not.toContain('启动引擎')
   })
 
+  it('引擎进程：启动中写走到哪一步，起不来写原因（#3198）', () => {
+    const view = (phase: EngineProcessPhase, more: { step?: string; reason?: string }) =>
+      renderToString(
+        <I18nProvider i18n={i18n}>
+          <EngineProcessView
+            phase={phase}
+            failure=""
+            {...more}
+            onStart={() => {}}
+            onStop={() => {}}
+            onRetry={() => {}}
+          />
+        </I18nProvider>,
+      )
+    expect(view('starting', { step: '正在启动网关' })).toContain('正在启动网关')
+    expect(view('starting', {})).toContain('进程启动中')
+    expect(view('running', { step: '正在启动网关' })).toContain('进程在跑')
+    expect(view('failed', { reason: 'exec-connect timeout' })).toContain('进程起不来：exec-connect timeout')
+  })
+
   it('四种情况的纯判断：有快照、协议不匹配不算没引擎', () => {
     const view = (over: object) =>
       ({ link: 'connected', url: '', snapshot: null, receivedAt: null, budgets: {}, ...over }) as never

@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { engineProcessStore, requestEngineProcess } from '../../connections/service/engine-process'
+import { engineProcessStore, requestEngineProcess, engineStageText } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -46,6 +46,8 @@ export function EngineProcessControl() {
     <EngineProcessView
       phase={phase}
       failure={failure}
+      step={engineStageText(row?.stage)}
+      reason={row?.reason}
       onStart={() => set(true)}
       onStop={() => set(false)}
       // 连接还记着「连着」而进程起不来：断开再连，服务重新起一次。
@@ -60,12 +62,18 @@ export function EngineProcessControl() {
 export function EngineProcessView({
   phase,
   failure,
+  step,
+  reason,
   onStart,
   onStop,
   onRetry,
 }: {
   phase: EngineProcessPhase
   failure: string
+  /** 启动到哪一步（engineStageText）。 */
+  step?: string | undefined
+  /** 起不来的原因（服务看护层给的最后几行）。 */
+  reason?: string | undefined
   onStart: () => void
   onStop: () => void
   onRetry: () => void
@@ -81,7 +89,11 @@ export function EngineProcessView({
   }
   return (
     <span className="kc-run-process" data-phase={phase}>
-      <span role="status">{failure || words[phase]}</span>
+      <span role="status">
+        {failure ||
+          (phase === 'starting' && step) ||
+          (phase === 'failed' && reason ? t`进程起不来：${reason}` : words[phase])}
+      </span>
       {phase === 'off' ? (
         <Button size="sm" variant="primary" onClick={onStart}>
           {t`启动引擎`}

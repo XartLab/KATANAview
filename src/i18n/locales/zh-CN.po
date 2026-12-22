@@ -15481,6 +15481,10 @@ msgstr "正在取财务报表…"
 msgid "正在取这一天的票…"
 msgstr "正在取这一天的票…"
 
+#: src/connections/service/engine-process.ts
+msgid "正在启动网关"
+msgstr "正在启动网关"
+
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
 msgstr "正在找本机服务"
@@ -15493,6 +15497,10 @@ msgstr "正在找本机服务…"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
 msgstr "正在撤掉…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在核对账户"
+msgstr "正在核对账户"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "正在检查…"
@@ -15518,6 +15526,10 @@ msgstr "正在看你不在时的变化"
 #: src/shell/agents/AgentInvite.tsx
 msgid "正在等待你的 Agent"
 msgstr "正在等待你的 Agent"
+
+#: src/connections/service/engine-process.ts
+msgid "正在装载节点"
+msgstr "正在装载节点"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在装进来并读清单…"
@@ -15563,6 +15575,10 @@ msgstr "正在连接 OKX 账户"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "正在连接…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在连接交易所"
+msgstr "正在连接交易所"
 
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts

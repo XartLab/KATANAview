@@ -2243,6 +2243,10 @@ msgid "进程起不来"
 msgstr "进程起不来"
 
 #: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程起不来：{reason}"
+msgstr "进程起不来：{reason}"
+
+#: src/panels/run-center/EngineProcessControl.tsx
 msgid "进程重启中"
 msgstr "进程重启中"
 

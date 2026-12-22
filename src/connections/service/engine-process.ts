@@ -5,9 +5,20 @@
 // 这里。30 秒内用上一次的结果（connection-detect.ts 的 DETECT_TTL_MS 量级）；运行中心只在没引擎时问。
 // 服务的回答在这里自己校验（服务的包不进前端的依赖图），形状不对的丢掉；行里没有密钥的任何片段。
 
+import { t } from '@lingui/core/macro'
+import '../../i18n/i18n'
 import type { ServiceEndpoint } from './local-service'
 
-export type EngineProcessRow = { link: string; reason?: string }
+export type EngineProcessRow = { link: string; reason?: string; stage?: string }
+
+/** 启动到哪一步（服务看护层的 stage）；没报过或认不出的是 undefined。 */
+export function engineStageText(stage: string | undefined): string | undefined {
+  if (stage === 'account') return t`正在核对账户`
+  if (stage === 'load') return t`正在装载节点`
+  if (stage === 'gateway') return t`正在启动网关`
+  if (stage === 'node') return t`正在连接交易所`
+  return undefined
+}
 
 const PATH = '/connections'
 /** 30 秒内再问用上一次的结果（同 detected.ts 与服务端 DETECT_TTL_MS 的量级；起步值，待定）。 */
@@ -25,7 +36,8 @@ export function parseEngineProcessRow(json: unknown): EngineProcessRow | null {
   )
   if (!row) return null
   const reason = typeof row.reason === 'string' && row.reason !== '' ? row.reason : undefined
-  return { link: row.link, ...(reason === undefined ? {} : { reason }) }
+  const stage = 'stage' in row && typeof row.stage === 'string' ? row.stage : undefined
+  return { link: row.link, ...(reason === undefined ? {} : { reason }), ...(stage === undefined ? {} : { stage }) }
 }
 
 // ---- 这次打开页面期间的现状（同 sources/detected.ts 的模式）----

@@ -15481,6 +15481,10 @@ msgstr "Loading financial statements…"
 msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
 
+#: src/connections/service/engine-process.ts
+msgid "正在启动网关"
+msgstr "Starting the gateway"
+
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
 msgstr "Looking for the local service"
@@ -15493,6 +15497,10 @@ msgstr "Looking for the local service…"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
 msgstr "Removing…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在核对账户"
+msgstr "Checking the account"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "正在检查…"
@@ -15518,6 +15526,10 @@ msgstr "Checking what changed while you were away"
 #: src/shell/agents/AgentInvite.tsx
 msgid "正在等待你的 Agent"
 msgstr "Waiting for your Agent"
+
+#: src/connections/service/engine-process.ts
+msgid "正在装载节点"
+msgstr "Loading the engine node"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在装进来并读清单…"
@@ -15563,6 +15575,10 @@ msgstr "Connecting to the OKX account"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "Connecting…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在连接交易所"
+msgstr "Connecting to the exchange"
 
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts

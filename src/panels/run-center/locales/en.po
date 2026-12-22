@@ -2243,6 +2243,10 @@ msgid "进程起不来"
 msgstr "Process failed to start"
 
 #: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程起不来：{reason}"
+msgstr "Process failed to start: {reason}"
+
+#: src/panels/run-center/EngineProcessControl.tsx
 msgid "进程重启中"
 msgstr "Process restarting"
 

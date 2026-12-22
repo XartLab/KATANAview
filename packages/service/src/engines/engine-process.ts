@@ -26,6 +26,12 @@ export const SETTLE_MS = 5000
 export const MAX_QUICK_EXITS = 5
 /** 停的时候 SIGTERM 后等多久再 SIGKILL（同 runners/transport.ts 的 CLOSE_GRACE_MS 的量级，待定）。 */
 export const STOP_GRACE_MS = 5000
+/**
+ * 引擎报了一步（KATANA-STAGE）以后这么久没有下一步也没就绪，算卡死。
+ * 依据: sandbox 配真 uta 实测整个启动约 25 秒，最长一步 19 秒；引擎自己的连接限时是 35 秒（k-atana 的 CONNECT_TIMEOUT_SECS），2026-12-22。
+ * 只从第一条 STAGE 起算：`uv run` 头一次装依赖可能要几分钟。
+ */
+export const STAGE_TIMEOUT_MS = 90_000
 /** 原因里留几行 stderr。 */
 const REASON_LINES = 3
 const TAIL_CHARS = 4000
@@ -33,6 +39,16 @@ const CREDENTIALS_REQUEST = /^KATANA-CREDENTIALS-REQUEST (demo|live)$/
 const ENGINE_READY = 'KATANA-ENGINE-READY'
 const GATEWAY_UP = 'KATANA-GATEWAY-UP'
 const GATEWAY_DOWN = 'KATANA-GATEWAY-DOWN'
+const STAGE = 'KATANA-STAGE'
+const ENGINE_FAILED = 'KATANA-ENGINE-FAILED'
+const STAGES = ['account', 'load', 'gateway', 'node'] as const
+export type EngineStage = (typeof STAGES)[number]
+const STAGE_NAMES: Record<EngineStage, string> = {
+  account: '核对账户',
+  load: '装载节点',
+  gateway: '启动网关',
+  node: '连接交易所',
+}
 /** 引擎日志带终端颜色码；INFO 行不是原因，留着会把真正那一句挤出去。 */
 // eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;]*m/g
@@ -43,7 +59,7 @@ export type EngineSettings = { folder: string; config?: string; python?: string;
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
 
-export type EngineState = { link: EngineLink; reason?: string; pid?: number }
+export type EngineState = { link: EngineLink; reason?: string; pid?: number; stage?: EngineStage }
 
 /** 起进程要用到的那一小部分（单测里用假的）。 */
 export type ChildLike = {
@@ -175,6 +191,19 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   let pending: unknown = null
   let settle: unknown = null
   let generation = 0
+  let stuck: unknown = null
+  /** 这次点启动以后就绪过没有：没有过的连接失败直接报，不重试五轮。 */
+  let everReady = false
+
+  const unstick = () => {
+    if (stuck !== null) timers.clear(stuck)
+    stuck = null
+  }
+  /** 放弃这次启动：收掉进程，不再重启。 */
+  const giveUp = (why: string) => {
+    void halt().catch((error: unknown) => log('engine stop failed', error))
+    publish({ link: 'failed', reason: why })
+  }
 
   /** 正在收的那次停：没收完不起新的（端口、uta 还被旧进程占着）。 */
   let halting: Promise<void> | null = null
@@ -211,7 +240,26 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
         spawned.stdin?.write(credentials(asked[1] as OkxSecrets['env'], settings!))
         return
       }
+      if (line.startsWith(`${STAGE} `)) {
+        const stage = STAGES.find((name) => name === line.slice(STAGE.length + 1))
+        if (stage === undefined || readyAt !== null) return
+        publish({ link: 'starting', stage, ...pid })
+        unstick()
+        stuck = timers.set(() => {
+          stuck = null
+          giveUp(`卡在「${STAGE_NAMES[stage]}」超过 ${STAGE_TIMEOUT_MS / 1000} 秒\n${reason() ?? ''}`.trim())
+        }, STAGE_TIMEOUT_MS)
+        return
+      }
+      if (line.startsWith(`${ENGINE_FAILED} `)) {
+        const why = line.slice(ENGINE_FAILED.length + 1)
+        tail = (tail + why + '\n').slice(-TAIL_CHARS)
+        if (!everReady) giveUp(why)
+        return
+      }
       if (line === ENGINE_READY) {
+        unstick()
+        everReady = true
         readyAt = now()
         publish({ link: 'running', ...pid })
         settle = timers.set(() => {
@@ -252,6 +300,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       generation += 1
       if (settle !== null) timers.clear(settle)
       settle = null
+      unstick()
       child = null
       publish({ link: 'failed', reason: `${command}: ${error.message}` })
     })
@@ -260,6 +309,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       if (own !== generation) return
       if (settle !== null) timers.clear(settle)
       settle = null
+      unstick()
       child = null
       const why = reason() ?? `exited with ${code ?? signal}`
       log(`engine exited (${code ?? signal})`)
@@ -284,6 +334,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     if (settle !== null) timers.clear(settle)
     pending = null
     settle = null
+    unstick()
     const running = child
     child = null
     if (!running) return
@@ -316,6 +367,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       tail = ''
       quickExits = 0
       delay = RESTART_BASE_MS
+      everReady = false
       if (before || pending !== null || halting) {
         publish({ link: 'starting' })
         const own = before || pending !== null ? halt() : halting!
@@ -468,6 +520,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       connected,
       link: connected ? state.link : 'stopped',
       ...(state.reason ? { reason: state.reason } : {}),
+      ...(state.stage ? { stage: state.stage } : {}),
       warnings: [],
     }
   }

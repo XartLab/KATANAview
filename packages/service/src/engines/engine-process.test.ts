@@ -11,6 +11,7 @@ import {
   MAX_QUICK_EXITS,
   RESTART_BASE_MS,
   SETTLE_MS,
+  STAGE_TIMEOUT_MS,
   STOP_GRACE_MS,
   type ChildLike,
   type Timers,
@@ -94,6 +95,50 @@ function harness() {
 const settings = { folder: '/k-atana' }
 
 describe('引擎进程的看护', () => {
+  it('启动中带着走到哪一步；从没就绪过的连接失败直接报原因，不重试五轮', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.say('KATANA-STAGE account')
+    expect(h.supervisor.state()).toMatchObject({ link: 'starting', stage: 'account' })
+    h.children[0]!.say('KATANA-STAGE node')
+    h.children[0]!.say('KATANA-ENGINE-FAILED 节点没跑起来: ws://127.0.0.1:1 没连上')
+    expect(h.supervisor.state()).toEqual({ link: 'failed', reason: '节点没跑起来: ws://127.0.0.1:1 没连上' })
+    expect(h.kills).toEqual([[100, 'SIGTERM']])
+    h.children[0]!.exit(1)
+    await h.advance(60_000)
+    expect(h.children).toHaveLength(1)
+    expect(h.supervisor.state().link).toBe('failed')
+  })
+
+  it('就绪过以后重启时连不上，照旧退避重试', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    await h.advance(SETTLE_MS)
+    h.children[0]!.exit(1)
+    await h.advance(RESTART_BASE_MS)
+    h.children[1]!.say('KATANA-ENGINE-FAILED 节点没跑起来')
+    expect(h.supervisor.state().link).not.toBe('failed')
+  })
+
+  it('卡在某一步超时算起不来；没报过步骤（uv 装依赖）不计时；就绪了不计时', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    await h.advance(STAGE_TIMEOUT_MS * 3)
+    expect(h.supervisor.state().link).toBe('starting')
+    h.children[0]!.say('KATANA-STAGE gateway')
+    await h.advance(STAGE_TIMEOUT_MS)
+    expect(h.supervisor.state()).toMatchObject({ link: 'failed', reason: expect.stringContaining('启动网关') })
+    expect(h.kills).toEqual([[100, 'SIGTERM']])
+
+    const ok = harness()
+    ok.supervisor.start(settings)
+    ok.children[0]!.say('KATANA-STAGE node')
+    ok.children[0]!.ready()
+    await ok.advance(STAGE_TIMEOUT_MS * 2)
+    expect(ok.supervisor.state().link).toBe('running')
+  })
+
   it('命令：默认 uv run python，没装 uv 用 python；没填 toml 只传 --config（k-atana 用自己的默认位置），相对路径按文件夹算', () => {
     expect(engineCommand(settings, () => true)).toEqual({
       command: 'uv',
