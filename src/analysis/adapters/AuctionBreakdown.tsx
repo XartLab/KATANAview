@@ -48,7 +48,10 @@ export function AuctionBreakdown({ row, rules, id }: { row: AuctionScored; rules
   const coverage = Math.round(row.coverage * 100)
   // 点的是表底下的一行时，展开的分项落在可视区外，看着像没反应（走查第三轮，400 宽的格子）：挂上时滚进视野，已在视野里就不动。
   const region = useRef<HTMLDivElement>(null)
-  useEffect(() => region.current?.scrollIntoView?.({ block: 'nearest' }), [])
+  // 块语句、不回值：新版 Chromium 的 scrollIntoView 返回 Promise，直接返回会被 React 当成清理函数报错。
+  useEffect(() => {
+    region.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
   return (
     <div className="kc-as-why" id={id} role="region" aria-label={t`${row.name} 的分项构成`} ref={region}>
       <div className="kc-as-why-head">
