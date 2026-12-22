@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 热力图主线程与画图 Worker 两边共用的东西：画家的名字、命令、画法参数与回报的形状。不引画法与 three.js，主线程的包才轻。
+import type { HeatStop } from '@katanaview/chart'
 
 export const HEATMAP_PAINTER = 'heatmap'
 /** 命令：回到实时（工具条按钮）。 */
@@ -90,6 +91,46 @@ export function plotColors(
     crosshair: mix(0.8),
     background: island.bg,
   }
+}
+
+/**
+ * 热力区（GPU 那层）铺的底色。深色主题用面板底。浅色主题（Paper）整块要是深色岛，岛里的线与字（plotColors）按深底配色：
+ * 取色板里感知明度（OKLab L）最低的那档，没挂单的空格跟最冷的格子连成一片；不取第 0 档，因为分叉色板的第 0 档是一端的亮色
+ * （「橙 → 暗 → 蓝 → 绿」是亮橙 #f08c2e、「红 → 黑 → 绿」是红，岛里的字压在上面只有 2～3.5:1，#2991 Codex P2）。
+ * 最暗的那档也托不住岛里的字（< 4.5:1，如「红 → 白 → 绿」整套都不深）时，退回岛自己的底色（LCD 窗的 --lcd-bg）。
+ */
+export function heatBackground(
+  colors: Pick<HeatmapColors, 'light' | 'background' | 'plot'>,
+  stops: readonly HeatStop[],
+): string {
+  if (!colors.light) return colors.background
+  const darkest = stops
+    .map(([, color]) => color)
+    .filter((color) => rgbOf(color) !== null)
+    .sort((a, b) => oklabLightness(a) - oklabLightness(b))[0]
+  return darkest !== undefined && contrastOf(colors.plot.text, darkest) >= 4.5 ? darkest : colors.plot.background
+}
+
+const rgbOf = (hex: string): number[] | null => {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim())
+  return match ? match.slice(1).map((c) => parseInt(c, 16) / 255) : null
+}
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+/** OKLab 的 L（Björn Ottosson，线性 sRGB → LMS → 立方根）。 */
+function oklabLightness(hex: string): number {
+  const [r, g, b] = rgbOf(hex)!.map(linear) as [number, number, number]
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+}
+/** WCAG 对比度；有一个不是 #rrggbb 就当作够（不拦）。 */
+function contrastOf(a: string, b: string): number {
+  const [x, y] = [rgbOf(a), rgbOf(b)]
+  if (!x || !y) return Infinity
+  const lum = (rgb: number[]) => 0.2126 * linear(rgb[0]!) + 0.7152 * linear(rgb[1]!) + 0.0722 * linear(rgb[2]!)
+  const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
 }
 
 /** a 占 share、b 占其余，按 sRGB 通道混成 #rrggbb；有一个不是 #rrggbb 就原样给 a。 */

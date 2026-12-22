@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { TIME_AXIS_HEIGHT, plotColors } from './heatmap-view'
+import { TIME_AXIS_HEIGHT, heatBackground, plotColors } from './heatmap-view'
+import { PALETTES } from './palettes'
 import { formatTime } from '../../time/format'
 import {
   drawOverlay,
@@ -589,6 +590,17 @@ describe('浅色主题：热力区是深色岛，岛里的线与字和外面的�
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
     return (hi! + 0.05) / (lo! + 0.05)
   }
+
+  it('每套色板铺的热力底都是深色岛：岛里的字 ≥ 4.5:1、十字线与「现在」线 ≥ 3:1（Codex P2：分叉「橙 → 暗 → 蓝 → 绿」第 0 档是亮橙）', () => {
+    for (const palette of PALETTES) {
+      const ground = heatBackground(paper, palette.stops)
+      expect(contrast(island.text, ground), `${palette.id} ${ground}`).toBeGreaterThanOrEqual(4.5)
+      for (const line of [island.crosshair, island.now])
+        expect(contrast(line, ground), `${palette.id} ${ground} ${line}`).toBeGreaterThanOrEqual(3)
+    }
+    // 深色主题不铺色板，用面板底。
+    expect(heatBackground({ ...paper, light: false }, PALETTES[0]!.stops)).toBe(paper.background)
+  })
 
   it('深色主题：岛里岛外同一套颜色', () => {
     expect(plotColors(outer, null)).toEqual(outer)
