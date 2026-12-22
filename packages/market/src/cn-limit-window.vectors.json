@@ -1,0 +1,867 @@
+{
+  "generator": "packages/market/scripts/cn_limit_window_reference.py",
+  "source": "tick-stock-panel 2fcd397 backend/app/price_limits.py + backend/app/indicators/pipeline.py:914-958 + tivelo_data legacy filter_halt_days; run rule from #3004",
+  "tickSize": 0.01,
+  "roundGap": 1,
+  "stocks": [
+    {
+      "name": "Main board, three boards in a row",
+      "symbol": "600100.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.1,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 13.31,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, true, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 3
+        }
+      ]
+    },
+    {
+      "name": "One-day break then a comeback board stays in the run (5 days 4 boards)",
+      "symbol": "600101.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.1,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.8,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 12.98,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-09",
+          "close": 14.28,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, true, false, true, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 2
+        },
+        {
+          "days": 4,
+          "boards": 3
+        },
+        {
+          "days": 5,
+          "boards": 4
+        }
+      ]
+    },
+    {
+      "name": "Two days without a board ends the run; the next board starts a new one",
+      "symbol": "600102.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 10.8,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 10.5,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.55,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-09",
+          "close": 12.71,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, false, false, true, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 1
+        },
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        }
+      ]
+    },
+    {
+      "name": "Halted days neither break the run nor count as days",
+      "symbol": "000103.XSHE",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 11.0,
+          "halted": true,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.0,
+          "halted": true,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 12.1,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-09",
+          "close": 11.9,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-10",
+          "close": 11.9,
+          "halted": true,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-11",
+          "close": 13.09,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, null, null, true, false, null, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        null,
+        null,
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 2
+        },
+        null,
+        {
+          "days": 4,
+          "boards": 3
+        }
+      ]
+    },
+    {
+      "name": "Alternating boards and breaks: 9 days 5 boards",
+      "symbol": "000104.XSHE",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 10.9,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.99,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.7,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-09",
+          "close": 12.87,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-10",
+          "close": 12.5,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-11",
+          "close": 13.75,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-12",
+          "close": 13.2,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-13",
+          "close": 14.52,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, false, true, false, true, false, true, false, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 1
+        },
+        {
+          "days": 3,
+          "boards": 2
+        },
+        {
+          "days": 4,
+          "boards": 2
+        },
+        {
+          "days": 5,
+          "boards": 3
+        },
+        {
+          "days": 6,
+          "boards": 3
+        },
+        {
+          "days": 7,
+          "boards": 4
+        },
+        {
+          "days": 8,
+          "boards": 4
+        },
+        {
+          "days": 9,
+          "boards": 5
+        }
+      ]
+    },
+    {
+      "name": "Long run past ten days is not capped: 11 days 9 boards",
+      "symbol": "002105.XSHE",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 5.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 5.5,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 6.05,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 6.66,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 6.5,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-09",
+          "close": 7.15,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-10",
+          "close": 7.87,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-11",
+          "close": 8.66,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-12",
+          "close": 8.4,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-13",
+          "close": 9.24,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-16",
+          "close": 10.16,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-17",
+          "close": 11.18,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, true, true, false, true, true, true, false, true, true, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 3
+        },
+        {
+          "days": 4,
+          "boards": 3
+        },
+        {
+          "days": 5,
+          "boards": 4
+        },
+        {
+          "days": 6,
+          "boards": 5
+        },
+        {
+          "days": 7,
+          "boards": 6
+        },
+        {
+          "days": 8,
+          "boards": 6
+        },
+        {
+          "days": 9,
+          "boards": 7
+        },
+        {
+          "days": 10,
+          "boards": 8
+        },
+        {
+          "days": 11,
+          "boards": 9
+        }
+      ]
+    },
+    {
+      "name": "ST (before 2026-07-06) uses 5 percent",
+      "symbol": "600106.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 4.0,
+          "percent": 5.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 4.2,
+          "percent": 5.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 4.41,
+          "percent": 5.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 4.5,
+          "percent": 5.0
+        }
+      ],
+      "limitUp": [false, true, true, false],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 2
+        }
+      ]
+    },
+    {
+      "name": "ChiNext uses 20 percent; a 10 percent day is not a board",
+      "symbol": "300107.XSHE",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 20.0,
+          "percent": 20.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 24.0,
+          "percent": 20.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 26.4,
+          "percent": 20.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 31.68,
+          "percent": 20.0
+        }
+      ],
+      "limitUp": [false, true, false, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 1
+        },
+        {
+          "days": 3,
+          "boards": 2
+        }
+      ]
+    },
+    {
+      "name": "Beijing exchange uses 30 percent",
+      "symbol": "920108.BJ",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 30.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 13.0,
+          "percent": 30.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 16.9,
+          "percent": 30.0
+        }
+      ],
+      "limitUp": [false, true, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        }
+      ]
+    },
+    {
+      "name": "ChiNext before 2020-08-24 was 10 percent",
+      "symbol": "300109.XSHE",
+      "days": [
+        {
+          "date": "2020-08-19",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2020-08-20",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2020-08-21",
+          "close": 12.1,
+          "percent": 10.0
+        },
+        {
+          "date": "2020-08-24",
+          "close": 13.31,
+          "percent": 20.0
+        }
+      ],
+      "limitUp": [false, true, true, false],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 2
+        }
+      ]
+    },
+    {
+      "name": "Ex-rights day uses the reference previous close",
+      "symbol": "600110.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 20.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 22.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.1,
+          "prevClose": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 13.31,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, true, true],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 2
+        },
+        {
+          "days": 3,
+          "boards": 3
+        }
+      ]
+    },
+    {
+      "name": "Missing close is not a board and counts as a day without one",
+      "symbol": "600111.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": null,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 12.1,
+          "prevClose": 11.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.5,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-09",
+          "close": 11.2,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, false, true, false, false],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 1
+        },
+        {
+          "days": 3,
+          "boards": 2
+        },
+        {
+          "days": 4,
+          "boards": 2
+        },
+        null
+      ]
+    },
+    {
+      "name": "Within half a tick of the limit is a board; a full tick below is not",
+      "symbol": "600112.XSHG",
+      "days": [
+        {
+          "date": "2026-03-02",
+          "close": 10.0,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 10.996,
+          "percent": 10.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.09,
+          "percent": 10.0
+        }
+      ],
+      "limitUp": [false, true, false],
+      "windows": [
+        null,
+        {
+          "days": 1,
+          "boards": 1
+        },
+        {
+          "days": 2,
+          "boards": 1
+        }
+      ]
+    }
+  ],
+  "groups": {
+    "rows": [
+      {
+        "symbol": "600100.XSHG",
+        "reason": "Robots+Chips",
+        "boards": 3,
+        "amount": 300000000
+      },
+      {
+        "symbol": "600101.XSHG",
+        "reason": "Robots",
+        "boards": 1,
+        "amount": 100000000
+      },
+      {
+        "symbol": "600102.XSHG",
+        "reason": "Chips",
+        "boards": 2,
+        "amount": 200000000
+      },
+      {
+        "symbol": "600103.XSHG",
+        "reason": " Chips + Robots + Chips ",
+        "boards": null,
+        "amount": 50000000
+      },
+      {
+        "symbol": "600104.XSHG",
+        "reason": "Power",
+        "boards": 1,
+        "amount": null
+      },
+      {
+        "symbol": "600105.XSHG",
+        "reason": "",
+        "boards": 1,
+        "amount": 10000000
+      },
+      {
+        "symbol": "600106.XSHG",
+        "reason": null,
+        "boards": null,
+        "amount": 20000000
+      },
+      {
+        "symbol": "600107.XSHG",
+        "reason": "Power+Drones",
+        "boards": 4,
+        "amount": 70000000
+      }
+    ],
+    "cases": [
+      {
+        "focus": [],
+        "groups": [
+          {
+            "theme": "Chips",
+            "rows": ["600102.XSHG", "600103.XSHG"],
+            "cross": ["600100.XSHG"],
+            "count": 3,
+            "maxBoards": 3,
+            "amount": 550000000
+          },
+          {
+            "theme": "Robots",
+            "rows": ["600100.XSHG", "600101.XSHG"],
+            "cross": ["600103.XSHG"],
+            "count": 3,
+            "maxBoards": 3,
+            "amount": 450000000
+          },
+          {
+            "theme": "Power",
+            "rows": ["600104.XSHG", "600107.XSHG"],
+            "cross": [],
+            "count": 2,
+            "maxBoards": 4,
+            "amount": 70000000
+          },
+          {
+            "theme": "Drones",
+            "rows": [],
+            "cross": ["600107.XSHG"],
+            "count": 1,
+            "maxBoards": 4,
+            "amount": 70000000
+          },
+          {
+            "theme": null,
+            "rows": ["600105.XSHG", "600106.XSHG"],
+            "cross": [],
+            "count": 2,
+            "maxBoards": 1,
+            "amount": 30000000
+          }
+        ]
+      },
+      {
+        "focus": ["Robots"],
+        "groups": [
+          {
+            "theme": "Robots",
+            "rows": ["600100.XSHG", "600101.XSHG"],
+            "cross": ["600103.XSHG"],
+            "count": 3,
+            "maxBoards": 3,
+            "amount": 450000000
+          }
+        ]
+      },
+      {
+        "focus": ["Drones", "Nothing"],
+        "groups": [
+          {
+            "theme": "Drones",
+            "rows": [],
+            "cross": ["600107.XSHG"],
+            "count": 1,
+            "maxBoards": 4,
+            "amount": 70000000
+          }
+        ]
+      }
+    ]
+  }
+}
