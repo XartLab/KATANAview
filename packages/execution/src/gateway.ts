@@ -3138,7 +3138,7 @@ export function createGateway(deps: GatewayDeps) {
           { key, type: legKind(key) },
           level[key],
           level.qty,
-          root,
+          root ? { link: 'oco', parentId: root } : null,
         )
         if (!made.ok || !made.id) {
           for (const id of added) {
@@ -3167,7 +3167,7 @@ export function createGateway(deps: GatewayDeps) {
     leg: { key: ExitLegName; type: OrderType },
     price: string,
     qty: string,
-    root: string | null,
+    group: { link: 'oco' | 'bracket'; parentId: string } | null,
     trigger?: TriggerPxType | null,
   ): GatewayResult {
     const accountId = account.id
@@ -3188,8 +3188,12 @@ export function createGateway(deps: GatewayDeps) {
           ...(trigger ? { triggerPxType: trigger } : {}),
           state: 'working',
           createdAt: now,
-          ...(root ? { exchangeOrderId: `oco:${root}` } : {}),
-          comment: legComment(PROTECTION_TAG, leg.key),
+          ...(group?.link === 'bracket'
+            ? { parentId: group.parentId, exchangeOrderId: legGroup('venue', group.parentId) }
+            : group
+              ? { exchangeOrderId: `oco:${group.parentId}` }
+              : {}),
+          comment: legComment(group?.link === 'bracket' ? BRACKET_TAG : PROTECTION_TAG, leg.key),
         },
       ],
     })
@@ -3211,8 +3215,8 @@ export function createGateway(deps: GatewayDeps) {
         price: leg.type === 'limit' ? price : null,
         stopPrice: leg.type === 'stop' ? price : null,
         ...(trigger ? { triggerPxType: trigger } : {}),
-        parentId: root,
-        link: root ? 'oco' : null,
+        parentId: group?.parentId ?? null,
+        link: group?.link ?? null,
       },
       account,
     )
@@ -3385,7 +3389,19 @@ export function createGateway(deps: GatewayDeps) {
           : sibling.id
         : null
       const qty = cryptoPaper && sibling ? dec(sibling.qty).minus(sibling.filledQty) : held.abs()
-      const made = submitProtection(target, account, instrument, side, leg, price, canon(qty), root, trigger)
+      // 成交后补随单保护的另一腿，仍归原入场单。另开 OCO 组会在部分平仓时被当成第二档撤掉。
+      const entryId = cryptoPaper ? attached[0]?.parentId : null
+      const made = submitProtection(
+        target,
+        account,
+        instrument,
+        side,
+        leg,
+        price,
+        canon(qty),
+        entryId ? { link: 'bracket', parentId: entryId } : root ? { link: 'oco', parentId: root } : null,
+        trigger,
+      )
       if (!made.ok) return made
     }
     bump()

@@ -158,6 +158,32 @@ describe('模拟盘分档保护', () => {
     return { ...env, id, active, qty, replace }
   }
 
+  it.each([
+    { initial: { takeProfit: '110' }, extra: { stopLoss: '95' }, trigger: 94 },
+    { initial: { stopLoss: '95' }, extra: { takeProfit: '110' }, trigger: 111 },
+  ])('成交后补齐随单保护 $extra，部分平仓后两腿仍同组，补上的腿能平掉余仓', async ({ initial, extra, trigger }) => {
+    const env = await setup()
+    const id = env.open('crypto')
+    const entry = env.gateway.place({ ...buy(id, PERP, '2'), ...initial }, 'ui')
+    expect(entry.ok).toBe(true)
+    env.print(PERP, 100)
+    expect(env.gateway.setProtection(id, PERP, extra, 'ui').ok).toBe(true)
+    expect(env.gateway.place({ ...sell(id, PERP, '1'), reduceOnly: true }, 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    const active = () => env.orders().filter((order) => order.state === 'working' || order.state === 'partial')
+    expect(active()).toHaveLength(2)
+    for (const leg of active()) expect(leg).toMatchObject({ parentId: entry.ok && entry.id, qty: '1' })
+    expect(env.gateway.setProtection(id, PERP, { stopLoss: '96' }, 'ui').ok).toBe(true)
+    env.print(PERP, trigger)
+    expect(active()).toEqual([])
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((p) => !dec(p.qty).isZero()),
+    ).toEqual([])
+  })
+
   it('两组随单保护减仓后同笔穿过两档也不能开反向仓', async () => {
     const env = await setup()
     const id = env.open('crypto')
