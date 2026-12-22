@@ -227,6 +227,8 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       return
     }
     child = spawned
+    /** 卡步被杀了、还没退出：之后它报的步骤不再理，免得顶掉补 SIGKILL 的闹钟。 */
+    let killing = false
     /** 引擎报就绪的时刻；没报过是 null。 */
     let readyAt: number | null = null
     tail = ''
@@ -242,12 +244,21 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       }
       if (line.startsWith(`${STAGE} `)) {
         const stage = STAGES.find((name) => name === line.slice(STAGE.length + 1))
-        if (stage === undefined || readyAt !== null) return
+        if (stage === undefined || readyAt !== null || killing) return
         publish({ link: 'starting', stage, ...pid })
         unstick()
         stuck = timers.set(() => {
           stuck = null
-          giveUp(`卡在「${STAGE_NAMES[stage]}」超过 ${STAGE_TIMEOUT_MS / 1000} 秒\n${reason() ?? ''}`.trim())
+          const why = `卡在「${STAGE_NAMES[stage]}」超过 ${STAGE_TIMEOUT_MS / 1000} 秒`
+          if (!everReady) return giveUp(`${why}\n${reason() ?? ''}`.trim())
+          // 跑起来过的引擎还管着仓位：只杀这一个进程，退出后照常按退避重试。
+          killing = true
+          tail = (tail + why + '\n').slice(-TAIL_CHARS)
+          killTree(spawned, 'SIGTERM')
+          stuck = timers.set(() => {
+            stuck = null
+            killTree(spawned, 'SIGKILL')
+          }, STOP_GRACE_MS)
         }, STAGE_TIMEOUT_MS)
         return
       }

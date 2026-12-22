@@ -12,6 +12,7 @@ import {
   RESTART_BASE_MS,
   SETTLE_MS,
   STAGE_TIMEOUT_MS,
+  RESTART_MAX_MS,
   STOP_GRACE_MS,
   type ChildLike,
   type Timers,
@@ -119,6 +120,30 @@ describe('引擎进程的看护', () => {
     await h.advance(RESTART_BASE_MS)
     h.children[1]!.say('KATANA-ENGINE-FAILED 节点没跑起来')
     expect(h.supervisor.state().link).not.toBe('failed')
+  })
+
+  it('跑起来过、重启时卡在某一步：只杀进程，继续按退避重试（引擎还管着仓位）', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    await h.advance(SETTLE_MS)
+    h.children[0]!.exit(1)
+    await h.advance(RESTART_BASE_MS)
+    h.children[1]!.say('KATANA-STAGE gateway')
+    await h.advance(STAGE_TIMEOUT_MS)
+    expect(h.kills).toEqual([[101, 'SIGTERM']])
+    expect(h.supervisor.state().link).not.toBe('failed')
+    // 不理 SIGTERM 的补 SIGKILL；其间再报步骤也不能把这只闹钟顶掉。
+    h.children[1]!.say('KATANA-STAGE node')
+    await h.advance(STOP_GRACE_MS)
+    expect(h.kills).toEqual([
+      [101, 'SIGTERM'],
+      [101, 'SIGKILL'],
+    ])
+    h.children[1]!.exit(null, 'SIGKILL')
+    expect(h.supervisor.state()).toMatchObject({ link: 'restarting', reason: expect.stringContaining('启动网关') })
+    await h.advance(RESTART_MAX_MS)
+    expect(h.children).toHaveLength(3)
   })
 
   it('卡在某一步超时算起不来；没报过步骤（uv 装依赖）不计时；就绪了不计时', async () => {
