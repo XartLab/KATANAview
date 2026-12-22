@@ -46,7 +46,9 @@ const plan = fc.record({
   cash: fc.constantFrom('0', '0.5', '1', '2.5', '3.21', '12'),
 })
 
-type Case = { ops: fc.TypeOf<typeof op>[]; plans: fc.TypeOf<typeof plan>[] }
+type Op = { day: number; minute: number; side: 'buy' | 'sell'; lots: number; odd: number; cents: number }
+type Plan = { day: number; bonus: string; cash: string }
+type Case = { ops: Op[]; plans: Plan[] }
 
 function build({ ops, plans }: Case): { trades: CorpTradeIn[]; events: CorpEvent[] } {
   const sorted = [...ops].sort((a, b) => a.day - b.day || a.minute - b.minute)
@@ -152,7 +154,8 @@ describe('除权与分红的性质', () => {
           const fills: FillIn[] = [
             ...input.trades.map((trade): FillIn => {
               const corp = corpAdjustOfTrade(trade)
-              return { ...trade, kind: 'fill', fees: [], ...(corp ? { corp } : {}) }
+              const { corp: _record, ...rest } = trade
+              return { ...rest, kind: 'fill', fees: [], ...(corp ? { corp } : {}) }
             }),
             ...input.flows.flatMap((flow): FillIn[] => {
               const corp = corpAdjustOfFlow(flow)
