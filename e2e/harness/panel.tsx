@@ -581,6 +581,8 @@ const host: PanelHost = {
     askedAgent.push(text)
     return { ok: true }
   },
+  // 多股对比（#3005）要开新工作区，测试台只有一个面板没有工作区：照实回没做成。
+  openCompare: () => ({ ok: false, message: 'harness: no workspaces' }),
   placePanel: (beside, kind, settings = {}) => {
     placedPanels.push({ beside, kind, settings })
     return { ok: true, id: `placed-${placedPanels.length}` }

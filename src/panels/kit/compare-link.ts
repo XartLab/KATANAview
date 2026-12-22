@@ -13,3 +13,8 @@ export const COMPARE_LINK = 'compareLink'
 export const isCompareMember = (widget: Pick<PanelInstance, 'config'>): boolean =>
   widget.config.settings[COMPARE_LINK] === true
 
+/**
+ * 最多几只：复盘吧多股联动最多 10 只同屏（对齐表 Z97）。每只两张图，10 只是 20 格，工作区的格子上限 MAX_PANES 因此是 20。
+ * 放在这里是因为面板（自选、选股的菜单）要写「只取前 10 只」，宿主（workspace/compare/compare-layout.ts）按它截。
+ */
+export const MAX_COMPARE = 10

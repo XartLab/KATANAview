@@ -214,7 +214,11 @@ import {
   toggleTemplateFavorite,
 } from './templates/template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { buildCompareLayout, compareSymbols, type CompareRole } from './compare/compare-layout'
 import { comparePeers, unionPeers } from './compare/compare-peers'
+import { COMPARE_LINK } from '../panels/kit/compare-link'
+import { LINK_GROUPS } from '../ui/Led'
+import { INTRADAY_AVERAGE, INTRADAY_AVERAGE_PARAMS, INTRADAY_SETTINGS } from '../panels/chart/intraday/intraday-preset'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import {
   differs,
@@ -1664,6 +1668,81 @@ export function createConsoleController(
     return { ok: true, ids }
   }
 
+  /**
+   * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开，控制器自己不改路由，
+   * 先拿到工作区的锁（决策记录 0028），再把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去，
+   * 路由再拿锁时是本窗口已经持有、一定成。先拿锁是因为 elsewhere() 是上次刷新时的样子，别的窗口可能刚把它打开（PR #2298 审查）。
+   * 工作区不存在、在另一个窗口里开着（拿不到锁）、或这个窗口没有界面在听时不切，返回原因。
+   */
+  const requestWorkspace = async (id: string): Promise<ActionResult> => {
+    if (!hasWorkspace(id)) return fail(t`工作区不存在`)
+    if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
+    if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
+    const had = locks.held().has(id)
+    if (!(await locks.claim(id))) return fail(t`这个工作区在另一个窗口里开着`)
+    // 等锁的时候工作区被删了、或界面卸掉了：放掉刚拿的锁，不切。
+    if (!hasWorkspace(id) || workspaceRequests.size === 0) {
+      if (!had) locks.release(id)
+      return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
+    }
+    await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
+    // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
+    // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
+    // 没切过去就照实回没切成，命令搜索与 Agent 不能把它当成功。
+    if (store.state.workspace.activeWorkspaceId !== id) {
+      if (!had) locks.release(id)
+      return fail(t`没切过去：被后来的切换顶掉了`)
+    }
+    return ok()
+  }
+
+  /**
+   * 多股对比（复盘吧 Z97，#3005）：新开一个工作区，每只股票一格日 K + 分时（compare/compare-layout.ts 排版），切过去。
+   * 每张图都是多股对比的成员（compareLink）：同页跨品种同步十字线时刻、可见时间范围与交易日；前四只的那一对进联动组 A–D（换品种两张一起换），
+   * 联动组只有四个字母（KatanaUI 的 LinkGroup），第五只起不进组。工作区开十字线、时间、交易日同步，关周期同步（分时要留在 1 分钟，周期由多股对比条一处切全页日 K）。
+   * 搭出来是普通工作区：可拖、可存成我的模板。代码去重、超过 10 只只取前 10 只（message 里说）；工作区开满了失败。
+   */
+  const openCompare = (input: readonly string[]): ActionResult => {
+    const { symbols, dropped } = compareSymbols(input)
+    if (symbols.length === 0) return fail(t`没有要对比的品种`)
+    const id = `ws-${crypto.randomUUID()}`
+    if (created(addWorkspace(store.state.workspace, id), id) === null) return fail(t`工作区开满了：先关掉一个`)
+    const make = (role: CompareRole, symbol: string, index: number): PanelInstance => {
+      const settings: Settings =
+        role === 'daily'
+          ? { barType: 'time', timeframe: 'D', [COMPARE_LINK]: true }
+          : // 分时那张不画新闻标记：格子窄，一分钟线上的标记挤成一排；新闻在日 K 上看（日 K 照默认）。
+            { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true }
+      let instance = newInstanceWith('chart', settings) ?? newInstance('chart')
+      if (role === 'intraday' && !instance.config.layers.some((layer) => layer.ref === INTRADAY_AVERAGE)) {
+        const config = addLayer(instance.config, INTRADAY_AVERAGE, `l-${crypto.randomUUID().slice(0, 8)}`, {
+          ...INTRADAY_AVERAGE_PARAMS,
+        })
+        if (typeof config !== 'string') instance = { ...instance, config }
+      }
+      return { ...instance, symbol, group: LINK_GROUPS[index] ?? null }
+    }
+    const layout = buildCompareLayout(symbols, make)
+    const name = t`多股对比 · ${symbols.length} 只`
+    update((current) => ({
+      ...current,
+      workspaces: current.workspaces.map((workspace) => {
+        if (workspace.id !== id) return workspace
+        const { autoName: _auto, ...named } = workspace
+        return {
+          ...named,
+          name,
+          layout,
+          sync: { ...workspace.sync, crosshair: true, time: true, tradeDate: true, interval: false },
+        }
+      }),
+    }))
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+    logCreated(id, '多股对比新建')
+    void requestWorkspace(id)
+    return { ok: true, id, ...(dropped > 0 ? { message: t`最多对比 10 只，多的 ${dropped} 只没放进去` } : {}) }
+  }
+
   return {
     store,
     hasWorkspace,
@@ -2413,33 +2492,8 @@ export function createConsoleController(
       updatePaneLayout(workspaceId, (current) =>
         splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`),
       ),
-    /**
-     * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开，控制器自己不改路由，
-     * 先拿到工作区的锁（决策记录 0028），再把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去，
-     * 路由再拿锁时是本窗口已经持有、一定成。先拿锁是因为 elsewhere() 是上次刷新时的样子，别的窗口可能刚把它打开（PR #2298 审查）。
-     * 工作区不存在、在另一个窗口里开着（拿不到锁）、或这个窗口没有界面在听时不切，返回原因。
-     */
-    requestWorkspace: async (id: string): Promise<ActionResult> => {
-      if (!hasWorkspace(id)) return fail(t`工作区不存在`)
-      if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
-      if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
-      const had = locks.held().has(id)
-      if (!(await locks.claim(id))) return fail(t`这个工作区在另一个窗口里开着`)
-      // 等锁的时候工作区被删了、或界面卸掉了：放掉刚拿的锁，不切。
-      if (!hasWorkspace(id) || workspaceRequests.size === 0) {
-        if (!had) locks.release(id)
-        return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
-      }
-      await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
-      // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
-      // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
-      // 没切过去就照实回没切成，命令搜索与 Agent 不能把它当成功。
-      if (store.state.workspace.activeWorkspaceId !== id) {
-        if (!had) locks.release(id)
-        return fail(t`没切过去：被后来的切换顶掉了`)
-      }
-      return ok()
-    },
+    requestWorkspace,
+    openCompare,
     /** 界面登记「请切到工作区」的处理（可以返回 Promise：切换走完才结束）；返回注销函数。 */
     onWorkspaceRequest: (listener: (id: string) => unknown) => {
       workspaceRequests.add(listener)
