@@ -129,6 +129,16 @@ describe('引擎进程的看护', () => {
     expect(h.supervisor.state()).toEqual({ link: 'running', pid: 100 })
   })
 
+  it('原因里不带颜色码与 INFO 行', () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.say('\u001b[31m网关没有就绪 (退出码 2)\u001b[0m')
+    h.children[0]!.say('\u001b[32m2026-12-22\u001b[0m | \u001b[1mINFO    \u001b[0m | 引擎实际限额')
+    h.children[0]!.say('2026-12-22T06:12:11Z [INFO] KATANA-001: Disposed')
+    h.children[0]!.exit(1)
+    expect(h.supervisor.state().reason).toBe('网关没有就绪 (退出码 2)')
+  })
+
   it('网关掉线就不再显示在跑，原因照它说的；恢复了才回来', () => {
     const h = harness()
     h.supervisor.start(settings)

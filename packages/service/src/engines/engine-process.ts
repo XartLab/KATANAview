@@ -33,6 +33,10 @@ const CREDENTIALS_REQUEST = /^KATANA-CREDENTIALS-REQUEST (demo|live)$/
 const ENGINE_READY = 'KATANA-ENGINE-READY'
 const GATEWAY_UP = 'KATANA-GATEWAY-UP'
 const GATEWAY_DOWN = 'KATANA-GATEWAY-DOWN'
+/** 引擎日志带终端颜色码；INFO 行不是原因，留着会把真正那一句挤出去。 */
+// eslint-disable-next-line no-control-regex
+const ANSI = /\u001b\[[0-9;]*m/g
+const INFO_LINE = /\| INFO\s*\||\[INFO\]/
 
 /** account：交给引擎的 OKX 连接 id（不是密钥）；不填且那个环境只有一个就用它。 */
 export type EngineSettings = { folder: string; config?: string; python?: string; account?: string }
@@ -199,7 +203,9 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     tail = ''
     partial = ''
     const pid = spawned.pid === undefined ? {} : { pid: spawned.pid }
-    const onLine = (line: string) => {
+    const onLine = (raw: string) => {
+      const line = raw.replace(ANSI, '')
+      if (INFO_LINE.test(line)) return
       const asked = CREDENTIALS_REQUEST.exec(line)
       if (asked) {
         spawned.stdin?.write(credentials(asked[1] as OkxSecrets['env'], settings!))
