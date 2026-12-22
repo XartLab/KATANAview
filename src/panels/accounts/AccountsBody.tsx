@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
-import { Tag, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
+import { Tag } from '@katana-ui/react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '../../ui/Button'
+import { Select } from '../../ui/Select'
 import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
 import { AccountBadge } from '../ledger-tables/AccountBadge'
@@ -21,6 +23,36 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
   const { account, accounts, rows, details, fills } = useAccountData(ctx.settings.account, list, privacy)
   const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
   const names = new Set(accounts.map((item) => item.name))
+  const expanded = ctx.settings.equityExpanded === true
+  const controls = (
+    <>
+      <Select
+        label={t`切换账户`}
+        placeholder={t`选择账户`}
+        value={account?.id ?? null}
+        options={accounts.map((item) => [
+          item.id,
+          names.size === accounts.length ? item.name : `${item.name} · ${item.id}`,
+        ])}
+        onValue={(value) => ctx.dispatch({ type: 'set', key: 'account', value })}
+      />
+      {account && <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />}
+      {expanded && details?.estimated && <Tag>{t`保证金估算`}</Tag>}
+      {details && (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={expanded}
+          aria-label={expanded ? t`收起账户权益` : t`展开账户权益`}
+          onClick={() => ctx.dispatch({ type: 'set', key: 'equityExpanded', value: !expanded })}
+        >
+          {t`权益`}
+          {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+        </Button>
+      )}
+      <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
+    </>
+  )
   const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : account?.venue?.hedge ? [account] : []
   return (
     <LedgerFrame
@@ -54,25 +86,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
         </>
       ) : (
         <div className="kc-account-panel">
-          <div className="kc-account-switch">
-            <ToggleGroup
-              size="sm"
-              aria-label={t`切换账户`}
-              value={account?.id ?? null}
-              onValueChange={(value) => {
-                if (value) ctx.dispatch({ type: 'set', key: 'account', value })
-              }}
-            >
-              {accounts.map((item) => (
-                <ToggleGroupItem key={item.id} value={item.id}>
-                  {names.size === accounts.length ? item.name : `${item.name} · ${item.id}`}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            {account && <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />}
-            {details?.estimated && <Tag>{t`保证金估算`}</Tag>}
-            <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
-          </div>
+          {!details && <div className="kc-account-switch">{controls}</div>}
           {!!account?.venue?.mismatch.length && (
             <p className="kc-lt-note is-warn" role="status">{t`持仓与交易所不符，以交易所为准`}</p>
           )}
@@ -84,6 +98,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
             <AccountPanel
               key={account.id}
               accountId={account.id}
+              controls={controls}
               ctx={ctx}
               details={details}
               fills={fills}

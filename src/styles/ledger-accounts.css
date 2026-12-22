@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 面板壳控制高度；小窗里让外层能上下滚动，页签、账户名和表格各自能横滚。 */
+/* 页签和账户控件同排，沿用设计白板 AccountPlan 的顺序。仅明细区纵滚。 */
 .kc-account-panel {
   container: account-panel / size;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  overflow: hidden;
 }
 .kc-account-switch {
   display: flex;
@@ -15,20 +16,53 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
   white-space: nowrap;
 }
 .kc-account-switch > * {
   flex: none;
 }
-.kc-account-switch > .k-btn:last-child {
+.kc-account-switch:not(.kc-account-bar) > .k-btn:last-child {
   margin-left: auto;
 }
-.kc-account-panel > .k-acct {
-  flex: none;
+.kc-account-switch.kc-account-bar {
+  padding-block: 0;
+  border-bottom: 1px solid var(--k-container-subtle-borderColor);
 }
-.kc-account-switch [data-slot='toggle-group-item'] {
+.kc-account-bar > [role='tablist'] {
+  /* 给两个四字页签及数量预留约 12 个字宽，其余横滚。极窄时两侧各保留半行入口。 */
+  flex: 1 1 max-content;
+  min-width: min(12em, 50cqi);
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  gap: 0;
+  border-bottom: 0;
+}
+.kc-account-bar [role='tab'] {
+  flex: none;
+  padding-inline: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.kc-account-switch .k-sel {
+  /* 约十个汉字和下拉箭头，最多半行。完整名称与重名账户的 ID 在下拉中核对。 */
+  max-width: min(22ch, 50cqi);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+.kc-account-panel .k-acct {
+  flex: none;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.kc-account-panel .k-acct-readouts {
+  display: flex;
+}
+.kc-account-panel .k-acct-readouts > div {
+  flex: 1 0 max-content;
 }
 .kc-account-panel .k-acct .k-lcd.fill {
   flex: 1;
@@ -50,15 +84,8 @@
 }
 .kc-account-panel > .k-pot {
   flex: 1;
-  /* 矮窗仍留一条页签、表头和两条 relaxed 数据行。 */
-  min-height: 10rem;
-}
-.kc-account-panel > .k-pot > [role='tablist'] {
-  flex: none;
-  justify-content: start;
-  padding-inline: var(--space-3);
-  max-width: 100%;
-  overflow-x: auto;
+  min-height: 0;
+  gap: 0;
 }
 .kc-account-panel > .k-pot > [role='tabpanel']:not([hidden]) {
   display: flex;
@@ -71,23 +98,12 @@
   min-height: 0;
 }
 /* 底栏常见高度约 200px。完整账户卡与可读的表格各需约 10rem，放不下两块时将读数并为一行。
-   表头和页签仍在上方；过长账户名和金额保留全文，允许横滚。 */
+   表头和页签仍在上方，过长金额保留全文，允许横滚。 */
 @container account-panel (height < 20rem) {
-  .kc-account-switch {
-    padding-block: var(--space-hair);
-  }
-  .kc-account-panel > .k-acct {
+  .kc-account-panel .k-acct {
     flex-direction: row;
     align-items: center;
     padding-block: var(--space-hair);
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-  .kc-account-panel .k-acct-readouts {
-    display: flex;
-  }
-  .kc-account-panel .k-acct-readouts > div {
-    flex: none;
   }
   .kc-account-panel .k-lcd.fill {
     flex-direction: row;

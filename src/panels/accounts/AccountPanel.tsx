@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { Tabs, TabsContent, TabsList, TabsTrigger, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
 import {
   AccountEquity,
   DataGrid,
@@ -76,11 +76,13 @@ export function AccountPanel({
   ctx,
   details,
   accountId,
+  controls,
   fills,
   journal,
 }: {
   ctx: PanelContext
   accountId: string
+  controls: ReactNode
   details: ReturnType<typeof accountDetails>
   fills: Fill[]
   journal?: () => ReactNode
@@ -120,81 +122,71 @@ export function AccountPanel({
     { id: 'fees', label: t`手续费`, width: 128, visible: true, align: 'end' },
     { id: 'time', label: t`成交时间（UTC）`, width: 176, visible: true, align: 'end' },
   ]
-  const tab = String(ctx.settings.accountTab)
-  const history = ctx.settings.orderHistory === true
+  // 复用旧存档的订单页与范围，首行即可切换，不再套第二组页签。
+  const { accountTab, orderHistory, equityExpanded } = ctx.settings
+  const tab = accountTab === 'orders' && orderHistory === true ? 'history' : String(accountTab)
+  const select = (value: string) => {
+    const next = value === 'history' ? 'orders' : value
+    if (next === 'orders' && orderHistory !== (value === 'history'))
+      ctx.dispatch({ type: 'set', key: 'orderHistory', value: value === 'history' })
+    if (accountTab !== next) ctx.dispatch({ type: 'set', key: 'accountTab', value: next })
+  }
   return (
-    <>
-      <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
-      <Tabs
-        className="k-pot"
-        value={tab}
-        onValueChange={(value) => ctx.dispatch({ type: 'set', key: 'accountTab', value })}
-      >
+    <Tabs className="k-pot" value={tab} onValueChange={select}>
+      <div className="kc-account-switch kc-account-bar">
         <TabsList variant="line" aria-label={t`账户明细`}>
           <TabsTrigger value="positions">
             {t`仓位`} {positions.length}
           </TabsTrigger>
           <TabsTrigger value="orders">
-            {t`订单`}
-            {!history && ' ' + orders.length}
+            {t`当前委托`} {orders.length}
           </TabsTrigger>
+          <TabsTrigger value="history">{t`全部委托`}</TabsTrigger>
           <TabsTrigger value="fills">
             {t`成交`} {fills.length}
           </TabsTrigger>
           {journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
         </TabsList>
-        <TabsContent value="positions" {...rowActions(positions, openChart)}>
-          <PositionsTable
-            positions={positions}
-            labels={labels.POSITIONS_LABELS}
-            formatAmount={amount}
-            formatPrice={(value, p) =>
-              Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
-            }
-            hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
+        {controls}
+      </div>
+      {equityExpanded === true && (
+        <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
+      )}
+      <TabsContent value="positions" {...rowActions(positions, openChart)}>
+        <PositionsTable
+          positions={positions}
+          labels={labels.POSITIONS_LABELS}
+          formatAmount={amount}
+          formatPrice={(value, p) =>
+            Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
+          }
+          hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
+        />
+      </TabsContent>
+      <TabsContent value="orders" {...rowActions(orders, openChart)}>
+        <OrdersTable orders={orders} labels={labels.ORDERS_LABELS} />
+      </TabsContent>
+      <TabsContent value="history">
+        {tab === 'history' && <AccountOrderHistory ctx={ctx} accountId={accountId} />}
+      </TabsContent>
+      <TabsContent value="fills">
+        {fills.length === 0 ? (
+          <p role="status" className="k-pos-empty">{t`还没有成交`}</p>
+        ) : (
+          <DataGrid
+            label={t`账户成交`}
+            columns={columns}
+            layout={layout}
+            rows={fills}
+            rowId={(row) => row.id}
+            onOpen={openChart}
+            density="relaxed"
+            sort={sort}
+            onSortChange={setSort}
           />
-        </TabsContent>
-        <TabsContent value="orders" {...(history ? {} : rowActions(orders, openChart))}>
-          <div className="kc-account-switch">
-            <ToggleGroup
-              size="sm"
-              aria-label={t`订单范围`}
-              value={history ? 'all' : 'working'}
-              onValueChange={(value) => {
-                if (value) ctx.dispatch({ type: 'set', key: 'orderHistory', value: value === 'all' })
-              }}
-            >
-              <ToggleGroupItem value="working">
-                {t`当前订单`} {orders.length}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="all">{t`全部订单`}</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          {history ? (
-            tab === 'orders' && <AccountOrderHistory ctx={ctx} accountId={accountId} />
-          ) : (
-            <OrdersTable orders={orders} labels={labels.ORDERS_LABELS} />
-          )}
-        </TabsContent>
-        <TabsContent value="fills">
-          {fills.length === 0 ? (
-            <p role="status" className="k-pos-empty">{t`还没有成交`}</p>
-          ) : (
-            <DataGrid
-              label={t`账户成交`}
-              columns={columns}
-              layout={layout}
-              rows={fills}
-              rowId={(row) => row.id}
-              onOpen={openChart}
-              density="relaxed"
-              sort={sort}
-              onSortChange={setSort}
-            />
-          )}
-        </TabsContent>
-        {journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
-      </Tabs>
-    </>
+        )}
+      </TabsContent>
+      {journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
+    </Tabs>
   )
 }

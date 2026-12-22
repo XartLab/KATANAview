@@ -116,19 +116,43 @@ describe('台账面板的空态：有账户但没有数据', () => {
     expect(html).not.toContain(NO_ACCOUNT)
   })
 
-  it('账户面板：有账户直接展示权益和仓位，空仓不造数据', async () => {
+  it('账户面板：默认收起权益，首行包含明细页签与账户选择，空仓不造数据', async () => {
     const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, true)
     expect(html).not.toContain(NO_ACCOUNT)
     expect(html).toContain('回放A')
-    expect(html).toContain('data-slot="account-equity"')
+    expect(html).toContain('当前委托')
+    expect(html).toContain('全部委托')
+    expect(html).toContain('切换账户')
+    expect(html).not.toContain('data-slot="account-equity"')
     expect(html).toContain('没有持仓')
     expect(html).not.toContain('NaN')
   })
 
-  it('账户面板：第四页只挂选中账户的交易日志，隐私模式不挂明细', async () => {
+  it('账户面板：展开权益保留完整卡片，旧存档的全部委托直接进入历史页', async () => {
+    const html = await mount(
+      'accounts',
+      (ctx) => (
+        <AccountsBody
+          ctx={{
+            ...ctx,
+            settings: { ...ctx.settings, equityExpanded: true, accountTab: 'orders', orderHistory: true },
+          }}
+        />
+      ),
+      true,
+    )
+    expect(html).toContain('data-slot="account-equity"')
+    expect(html).toContain('还没有订单')
+    expect(html).not.toContain('订单范围')
+  })
+
+  it('账户面板：只挂选中账户的交易日志，隐私模式不挂明细', async () => {
     const journal = vi.fn((id: string) => <span>{id}</span>)
     const body = (privacy: boolean) => (ctx: PanelContext) => (
-      <AccountsBody ctx={{ ...ctx, settings: { ...ctx.settings, accountTab: 'journal', privacy } }} journal={journal} />
+      <AccountsBody
+        ctx={{ ...ctx, settings: { ...ctx.settings, accountTab: 'journal', equityExpanded: true, privacy } }}
+        journal={journal}
+      />
     )
     const html = await mount('accounts', body(false), true)
     const [account] = envs[0].ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
