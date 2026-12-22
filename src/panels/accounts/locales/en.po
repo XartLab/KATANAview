@@ -208,6 +208,10 @@ msgstr "Filled quantity"
 msgid "成交时间（UTC）"
 msgstr "Fill time (UTC)"
 
+#: src/panels/accounts/AccountsBody.tsx
+msgid "所选账户暂不可用，请切换账户"
+msgstr "The selected account is unavailable. Switch accounts to continue."
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "手续费"
@@ -340,6 +344,10 @@ msgstr "Order"
 #: src/panels/accounts/account-labels.ts
 msgid "设置止盈止损 {0}"
 msgstr "Set take profit and stop loss for {0}"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "请选择要查看的账户"
+msgstr "Select an account to view."
 
 #: src/panels/accounts/account-labels.ts
 msgid "警告"

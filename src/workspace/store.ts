@@ -345,6 +345,8 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
       nativeBracketAttach: value.nativeBracketAttach !== false,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
+      viewAccount:
+        typeof value.viewAccount === 'string' && value.viewAccount.length <= 80 ? value.viewAccount : undefined,
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
       displayZone: decodeDisplayZone(value.displayZone),
@@ -446,10 +448,23 @@ export function createConsoleController(
             config: configForNewPanel(specFor(kind), savedTemplates[kind]),
           })),
         }
+  // 查看选择仅供账户面板共用，不读写交易账户。旧存档只认当前工作区已明确选择的账户。
+  const prefs = loadPrefs(storage, [])
+  const previousAccount = activeWorkspace(loaded.state)
+    .layout.panes.flatMap((pane) => pane.widgets)
+    .find((widget) => widget.kind === 'accounts')?.config.settings.account
+  prefs.viewAccount ??= typeof previousAccount === 'string' ? previousAccount : ''
+  const alignAccounts = (workspace: WorkspaceState, account: string | undefined) =>
+    updateWidgetsOfKind(workspace, 'accounts', (item) => {
+      if ((item.config.settings.account ?? '') === (account ?? '')) return item
+      // 沿用账户字段的 resetOnChange，仅清掉上个账户的过滤条件，保留页签、时段和列。
+      const config = setSetting(specFor('accounts'), item.config, 'account', account ?? '')
+      return typeof config === 'string' ? item : { ...item, config }
+    })
   const store = createStore<ConsoleState>({
-    workspace: loaded.state,
+    workspace: alignAccounts(loaded.state, prefs.viewAccount),
     templates: savedTemplates,
-    prefs: loadPrefs(storage, []),
+    prefs,
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     attention: NO_TAB_MARKS,
     settingsDock: null,
@@ -563,7 +578,7 @@ export function createConsoleController(
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
-    const next = leaveTrial(change)
+    const next = alignAccounts(leaveTrial(change), previous.prefs.viewAccount)
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
@@ -719,7 +734,9 @@ export function createConsoleController(
   const freshPrefs = (): Prefs => {
     try {
       if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
-        return loadPrefs(storage, store.state.prefs.connections)
+        const next = loadPrefs(storage, store.state.prefs.connections)
+        next.viewAccount ??= store.state.prefs.viewAccount
+        return next
       }
     } catch {
       /* 存储不可用 */
@@ -1181,6 +1198,12 @@ export function createConsoleController(
       case 'set': {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
+        if (widget.kind === 'accounts' && action.key === 'account') {
+          const viewAccount = String(next.settings.account ?? '')
+          commitPrefs({ ...freshPrefs(), viewAccount })
+          update((current) => alignAccounts(current, viewAccount))
+          return ok()
+        }
         const channel = spec.fields.find((item) => item.key === action.key)?.sync
         const synced = channel !== undefined && found.workspace.sync[channel]
         const syncPeers = synced ? groupPeers(store.state.workspace, widgetId) : []
@@ -1537,7 +1560,7 @@ export function createConsoleController(
     archiveRaw = raw
     const held = owned()
     const local = store.state.workspace
-    const workspace = mergeIncoming(local, received, held)
+    const workspace = alignAccounts(mergeIncoming(local, received, held), store.state.prefs.viewAccount)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
@@ -1690,7 +1713,11 @@ export function createConsoleController(
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
     receivePrefs: () =>
-      store.setState((current) => ({ ...current, prefs: loadPrefs(storage, current.prefs.connections) })),
+      store.setState((current) => {
+        const prefs = loadPrefs(storage, current.prefs.connections)
+        prefs.viewAccount ??= current.prefs.viewAccount
+        return { ...current, prefs, workspace: alignAccounts(current.workspace, prefs.viewAccount) }
+      }),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     createWorkspace: (id: string) => {

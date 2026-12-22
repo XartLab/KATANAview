@@ -33,10 +33,10 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
     >
       {!account && rows.length === 0 ? (
         <NoAccounts ctx={ctx} />
-      ) : list || !account ? (
+      ) : list || accounts.length === 0 ? (
         <>
           <div className="kc-account-switch">
-            {account && <Button size="sm" onClick={() => showList(false)}>{t`账户明细`}</Button>}
+            {accounts.length > 0 && <Button size="sm" onClick={() => showList(false)}>{t`账户明细`}</Button>}
             <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}>
               {t`连接交易账户`}
             </Button>
@@ -58,7 +58,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
             <ToggleGroup
               size="sm"
               aria-label={t`切换账户`}
-              value={account.id}
+              value={account?.id ?? null}
               onValueChange={(value) => {
                 if (value) ctx.dispatch({ type: 'set', key: 'account', value })
               }}
@@ -69,14 +69,18 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
-            <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
+            {account && <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />}
             {details?.estimated && <Tag>{t`保证金估算`}</Tag>}
             <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
           </div>
-          {!!account.venue?.mismatch.length && (
+          {!!account?.venue?.mismatch.length && (
             <p className="kc-lt-note is-warn" role="status">{t`持仓与交易所不符，以交易所为准`}</p>
           )}
-          {details ? (
+          {!account ? (
+            <p role="status" className="k-pos-empty">
+              {ctx.settings.account ? t`所选账户暂不可用，请切换账户` : t`请选择要查看的账户`}
+            </p>
+          ) : details ? (
             <AccountPanel
               key={account.id}
               ctx={ctx}

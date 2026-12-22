@@ -208,6 +208,10 @@ msgstr "成交数量"
 msgid "成交时间（UTC）"
 msgstr "成交时间（UTC）"
 
+#: src/panels/accounts/AccountsBody.tsx
+msgid "所选账户暂不可用，请切换账户"
+msgstr "所选账户暂不可用，请切换账户"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "手续费"
@@ -340,6 +344,10 @@ msgstr "订单"
 #: src/panels/accounts/account-labels.ts
 msgid "设置止盈止损 {0}"
 msgstr "设置止盈止损 {0}"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "请选择要查看的账户"
+msgstr "请选择要查看的账户"
 
 #: src/panels/accounts/account-labels.ts
 msgid "警告"

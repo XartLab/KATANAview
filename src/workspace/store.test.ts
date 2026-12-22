@@ -1425,6 +1425,31 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('')
   })
 
+  it('查看账户在已有、新建、重置与重开的工作区一致，不改变交易账户或页签', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    const accounts = (host: typeof controller) =>
+      host.store.state.workspace.workspaces.flatMap((workspace) =>
+        workspace.layout.panes.flatMap((pane) => pane.widgets.filter((item) => item.kind === 'accounts')),
+      )
+    const first = accounts(controller)[0]
+    controller.setTradeAccount('trade-only')
+    controller.panelAction(first.id, { type: 'set', key: 'accountTab', value: 'journal' })
+    controller.panelAction(first.id, { type: 'set', key: 'instrument', value: 'BTCUSDT-PERP.BINANCE' })
+    const other = controller.createWorkspaceFromTemplate('other', 'monitor')!
+    const second = accounts(controller)[1]
+    expect(controller.panelAction(second.id, { type: 'set', key: 'account', value: 'view-only' })).toEqual({ ok: true })
+    controller.activateWorkspace(controller.store.state.workspace.workspaces[0].id)
+    expect(accounts(controller)[0].config.settings).toEqual({ accountTab: 'journal', account: 'view-only' })
+    expect(controller.resetLayout(other).ok).toBe(true)
+    controller.createWorkspaceFromTemplate('third', 'monitor')
+    expect(accounts(controller).map((item) => item.config.settings.account)).toEqual(Array(3).fill('view-only'))
+    const reopened = createConsoleController(storage)
+    expect(accounts(reopened).map((item) => item.config.settings.account)).toEqual(Array(3).fill('view-only'))
+    expect(reopened.store.state.prefs.tradeAccount).toBe('trade-only')
+    expect(reopened.store.state.prefs.viewAccount).toBe('view-only')
+  })
+
   it('当前交易账户（#1702）：下单面板与盘口共用，存进个人偏好（跨标签页现读）、存档里不是字符串的当没选', () => {
     const storage = memory()
     const controller = createConsoleController(storage)

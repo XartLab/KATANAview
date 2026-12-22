@@ -7,12 +7,8 @@ import { bookLeaves, dec, type Account, type AccountSummary, type BookInput, typ
 import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown) {
-  return (
-    accounts.find((item) => item.id === selectedId) ??
-    accounts.find((item) => item.source === 'live' && item.venue?.link === 'connected') ??
-    accounts.find((item) => item.venue?.link === 'connected') ??
-    accounts.at(0)
-  )
+  if (selectedId) return accounts.find((item) => item.id === selectedId)
+  return accounts.find((item) => item.source !== 'live')
 }
 
 // 保证金由宿主给，应用不引入网关和场所（ADR 0029）。当前服务只有账户读数，

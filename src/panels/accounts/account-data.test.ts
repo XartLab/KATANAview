@@ -60,7 +60,7 @@ async function book() {
 }
 
 describe('账户面板的单账户投影', () => {
-  it('同名仍按 ID 切换，未指定才优先已连接的实盘账户', async () => {
+  it('同名按 ID 切换；实盘需明确选择，原账户缺失不回退到其他账户', async () => {
     const { accounts } = await book()
     const name = '沪深股票量化中性策略 · 华东高净值客户资产管理计划'
     const sim = { ...accounts[0], name }
@@ -76,7 +76,10 @@ describe('账户面板的单账户投影', () => {
         hedge: false,
       },
     }
-    expect(selectedAccount([sim, live], '')).toBe(live)
+    expect(selectedAccount([live, sim], '')).toBe(sim)
+    expect(selectedAccount([live], '')).toBeUndefined()
+    expect(selectedAccount([live], live.id)).toBe(live)
+    expect(selectedAccount([sim, live], 'missing')).toBeUndefined()
     expect(selectedAccount([sim, live], sim.id)).toBe(sim)
     expect(selectedAccount([], live.id)).toBeUndefined()
   })
