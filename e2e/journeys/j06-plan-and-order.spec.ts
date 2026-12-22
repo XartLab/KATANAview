@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ChartApi } from '@katanaview/chart'
 import { chart } from './app'
 import { closeConnections, openConnections, openCryptoPaper } from './agent-kit'
 import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
@@ -43,8 +44,48 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await ticket.getByRole('button', { name: '市价', exact: true }).click()
     await ticket.getByRole('checkbox', { name: '止盈止损' }).click()
     await expect(ticket.getByRole('status').filter({ hasText: '计划：填止损才算得出风险和 R' })).toBeVisible()
+    await expect(buy).toBeDisabled()
     await ticket.getByLabel('止损', { exact: true }).fill('59000')
     await ticket.getByLabel('止盈', { exact: true }).fill('62000')
+    await expect(chart(page)).toContainText('市价参考')
+    const locate = chart(page).getByRole('button', { name: /^定位图外交易线/ })
+    await locate.click()
+    await expect(locate).toHaveCount(0)
+    // 在图表真实命中区拖动标签。标签避让后可能已经离开价格对应的纵坐标。
+    for (const [key, label, original, other, untouched] of [
+      ['takeProfit', '止盈', '62000', '止损', '59000'],
+      ['stopLoss', '止损', '59000', '止盈', '62000'],
+    ] as const) {
+      const input = ticket.getByLabel(label, { exact: true })
+      const point = await page.evaluate((key) => {
+        const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartApi> }).katanaCharts
+        const api = [...charts.values()][0]!
+        const box = api.element.getBoundingClientRect()
+        for (let x = Math.floor(box.width / 2); x > 0; x -= 8) {
+          for (let y = 0; y < box.height; y += 3) {
+            if (api.hitAt(x, y) === 'trade:ticket:' + key && api.hitAt(x - 2, y + 2) === 'trade:ticket:' + key) {
+              return { x: box.left + x - 1, y: box.top + y + 1 }
+            }
+          }
+        }
+        throw Error('未找到票据线 ' + key)
+      }, key)
+      await page.mouse.move(point.x, point.y)
+      await page.mouse.down()
+      await page.mouse.move(point.x, point.y + 38, { steps: 8 })
+      await page.mouse.up()
+      await expect
+        .poll(
+          async () => {
+            const price = Number((await input.inputValue()).replaceAll(',', ''))
+            return price > 0 && price < Number(original)
+          },
+          { message: label + '拖价回填' },
+        )
+        .toBe(true)
+      await expect(ticket.getByLabel(other, { exact: true })).toHaveValue(untouched)
+      await input.fill(original)
+    }
     // 入场按现价 60,010.0、一张 0.01 BTC：止损到了亏 10.10，止盈到了赚 19.90，盈亏比 19.90 ÷ 10.10 = 1.97。
     // 按价填的止盈止损只对买入成立：卖出那颗按钮灰着、写原因。
     await expect(ticket).toContainText('买入 −10.10 USDT')
@@ -184,4 +225,48 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await expect(ticket.getByRole('button', { name: '限价', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(ticket).toContainText('SIM1USDT.P')
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
+})
+
+test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓', async ({ page, rig: _rig }) => {
+  await openApp(page, '/', { firstScreen: true })
+  await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
+  await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  const account = page.getByRole('region', { name: /^账户（窗格/ })
+  await ticket.getByRole('button', { name: '开模拟盘账户' }).click()
+  const paper = page.getByRole('region', { name: '模拟盘', exact: true })
+  await expect(paper.getByRole('button', { name: '加密', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await paper.getByRole('button', { name: '开模拟盘账户' }).click()
+  await expect(ticket).toContainText('练习')
+  await ticket.getByRole('button', { name: '市价', exact: true }).click()
+  await ticket.getByRole('textbox', { name: '数量', exact: true }).fill('0.02')
+  await ticket.getByRole('button', { name: /^(买入|开多) 0\.02 / }).click()
+  await ticket.getByRole('button', { name: '查看委托' }).click()
+  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toContainText('已成交')
+  await account.getByRole('tab', { name: /^仓位/ }).click()
+  const close = account.getByRole('button', { name: /^平仓 SIM1USDT/ })
+  const confirm = page.getByRole('dialog', { name: '平仓', exact: true })
+  await close.click()
+  await confirm.getByRole('checkbox', { name: '部分平仓' }).click()
+  await confirm.getByRole('textbox', { name: '平仓数量' }).fill('0.01')
+  await confirm.getByRole('button', { name: '平仓', exact: true }).click()
+  await expect(confirm).toHaveCount(0)
+  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toContainText('0.01')
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
+  await account.getByRole('button', { name: /^设置止盈止损 SIM1USDT/ }).click()
+  const protection = page.getByRole('dialog', { name: '保护仓位' })
+  for (const [leg, price] of [
+    ['止盈', '200000'],
+    ['止损', '1000'],
+  ] as const) {
+    await protection.getByRole('checkbox', { name: leg, exact: true }).check()
+    await protection.getByRole('textbox', { name: leg + '价' }).fill(price)
+  }
+  await protection.getByRole('button', { name: '确认', exact: true }).click()
+  await expect(protection).toHaveCount(0)
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*2/)
+  await close.click()
+  await confirm.getByRole('button', { name: '平仓', exact: true }).click()
+  await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*0/)
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
 })

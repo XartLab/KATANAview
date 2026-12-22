@@ -536,7 +536,24 @@
   display: none;
 }
 /* 两颗下单钮并排：开多（绿）在左、开空（红）在右，跟 OKX 一样；按钮下一行是这一边的估算或下不了的原因 */
+.kc-ot-feedback,
+.kc-ot-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot > * {
+  flex-shrink: 0;
+}
 .kc-ot-gos {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: var(--space-1);
+  background: var(--tile);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);

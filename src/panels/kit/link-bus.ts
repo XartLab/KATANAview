@@ -33,7 +33,13 @@ export type LinkMessage =
    */
   | { type: 'orderDraft'; symbol: string; draft: OrderDraftLook | null }
   | { type: 'orderDraftAsk' }
-  | { type: 'orderDraftMove'; symbol: string; field: 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'; price: string }
+  | {
+      type: 'orderDraftMove'
+      symbol: string
+      accountId?: string
+      field: 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'
+      price: string
+    }
   /**
    * 图上拖了一张挂单、等确认（照 TradingView 新版：下单面板跟着进改单模式，确认 / 放弃）：edit 为 null 是改单结束了。
    * 面板点确认 / 放弃发 orderEditDecide 回给图。
@@ -43,6 +49,9 @@ export type LinkMessage =
 
 /** 草稿药丸要画的：价（限价或触发价，field 说是哪个）、数量与名字，已填的止盈止损。 */
 export type OrderDraftLook = {
+  /** 市价参考只定位保护线，不能把拖动的参考价写回委托。 */
+  market?: boolean
+  accountId?: string
   field: 'price' | 'stopPrice'
   price: string
   qty: string

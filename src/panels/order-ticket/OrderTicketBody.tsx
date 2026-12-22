@@ -2,6 +2,9 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { now as clockNow } from '../../connections/clock'
+import { useNow } from '../../ui/use-now'
+import { paperMarketFor, ticketLot } from './paper-instrument'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -177,7 +180,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /**
- * 没有能下单的账户（#1667）：「连接交易账户」是主按钮，能走通就直接放它，走不通（服务没连上、服务没装配账户场所）就禁用并写原因；
+ * 没有能下单的账户（#1667）：本机模拟盘可用时可直接开模拟账户，能走通就直接放它，走不通（服务没连上、服务没装配账户场所）就禁用并写原因；
  * 「开始回放」是次按钮。回放已经开着但还没建账户时，次按钮是「打开回放交易」。
  */
 function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
@@ -186,14 +189,30 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const venues = useSelector(host.execution.store, (state) => state.venues)
   const storage = useSelector(host.execution.store, (state) => state.storage.state)
   const entry = tradeEntry(trading.connected, venues, storage)
+  const resolved = useResolvedSymbol(ctx.instance.symbol ?? null)
+  const paperMarket =
+    resolved.state === 'ready' ? paperMarketFor(resolved.instrument) : ctx.instance.symbol ? null : 'crypto'
   return (
     <PanelState
-      tag={t`不能下单`}
       title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
       actions={
         <>
+          {!trading.replaying && entry.open && entry.paper && paperMarket && (
+            <Button
+              variant="primary"
+              disabled={!trading.connected || storage !== 'ok'}
+              onClick={() =>
+                ctx.openDialog({
+                  type: 'connections',
+                  page: 'connections',
+                  add: { paperMarket },
+                })
+              }
+            >
+              {t`开模拟盘账户`}
+            </Button>
+          )}
           <Button
-            variant="primary"
             disabled={!entry.open}
             title={entry.open ? undefined : entry.reason}
             onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}
@@ -229,12 +248,19 @@ function ExchangeTicket({
   const host = usePanelHost()
   const symbol = ctx.instance.symbol
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  // 交易规则按当地交易日切换，按分钟刷新以跨日更新申报单位。
+  const now = useNow(60_000, clockNow)
   const resolved = useResolvedSymbol(symbol)
   const quotes = useLiveQuotes(symbol ? [symbol] : [], resolved.state === 'ready' ? [resolved.source.id] : connections)
   const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
   if (!symbol || resolved.state !== 'ready')
     return (
-      <PanelState tag={t`不能下单`} title={symbol ? t`品种还没就绪` : t`还没选品种`}>
+      <PanelState
+        title={symbol ? t`品种还没就绪` : t`还没选品种`}
+        actions={
+          <Button variant="primary" onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
+        }
+      >
         {symbol && <p>{t`${symbol} 的品种目录还没取到，或它的数据源没连接。`}</p>}
       </PanelState>
     )
@@ -244,16 +270,22 @@ function ExchangeTicket({
     tickSize: String(instrument.tickSize),
     // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
     contractSize: '1',
-    qtyStep: String(instrument.qtyStep ?? 0),
-    base: instrument.base,
+    ...ticketLot(instrument, now),
+    base: instrument.kind === 'fund' ? t`份` : instrument.category === 'stocks' ? t`股` : instrument.base,
     margin: instrument.product !== 'spot',
     demoAvailable: demoMarginAvailable(account, instrument),
-    ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
     ...(faceValue === null ? {} : { faceValue }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
-  const blocked =
-    instrument.product !== 'spot' && account.venue?.level === '1'
+  const paperMarket = paperMarketFor(instrument)
+  const wrongMarket = account.source === 'paper' && account.paper?.market !== paperMarket
+  const blocked = wrongMarket
+    ? paperMarket === null
+      ? t`当前品种不支持本机模拟下单，仍可查看行情。`
+      : paperMarket === 'ashare'
+        ? t`请切换到 A 股模拟盘账户。`
+        : t`请切换到加密模拟盘账户。`
+    : instrument.product !== 'spot' && account.venue?.level === '1'
       ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
       : null
   const live = quotes.get(symbol) ?? resolved.quote
@@ -268,6 +300,13 @@ function ExchangeTicket({
       last={live ? String(live.last) : null}
       spec={spec}
       blocked={blocked}
+      openMarket={
+        wrongMarket &&
+        paperMarket &&
+        !choices.some((choice) => choice.source === 'paper' && choice.paper?.market === paperMarket)
+          ? paperMarket
+          : null
+      }
       book={book}
     />
   )
@@ -281,6 +320,7 @@ function OrderTicketForm({
   instrument,
   last,
   spec: given,
+  openMarket = null,
   blocked = null,
   book = null,
 }: {
@@ -292,6 +332,7 @@ function OrderTicketForm({
   last: string | null
   spec?: TicketSpec
   /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
+  openMarket?: 'ashare' | 'crypto' | null
   blocked?: string | null
   /** 买一卖一（数据源给盘口时）；回放账户没有。 */
   book?: TopOfBook | null
@@ -311,6 +352,7 @@ function OrderTicketForm({
   const [action, setAction] = useState<TicketAction>('open')
   const [prices, setPrices] = useState<Prices>(BLANK)
   const [exitsOn, setExitsOn] = useState(false)
+  const [previewSide, setPreviewSide] = useState<Side>('buy')
   // 止盈、止损各自的触发价类型（场所只有最新价时不画下拉，也不带进请求）
   const [triggers, setTriggers] = useState<Record<'takeProfit' | 'stopLoss', TriggerPxType>>({
     takeProfit: 'last',
@@ -458,16 +500,25 @@ function OrderTicketForm({
       takeProfit: takeProfit.trim() === '' ? null : takeProfit,
       stopLoss: stopLoss.trim() === '' ? null : stopLoss,
     })
-    const wrong =
-      plan.reward?.lte(0) === true
-        ? side === 'buy'
-          ? t`止盈要高于入场价`
-          : t`止盈要低于入场价`
-        : plan.risk?.lte(0) === true
+    // 勾选了保护就不能悄悄发成裸单，尤其是跳数转价格失败时。
+    const missingExit = withExits && !prices.takeProfit.trim() && !prices.stopLoss.trim()
+    const invalidExit =
+      withExits &&
+      ((prices.takeProfit.trim() && !parseDec(takeProfit.trim())?.gt(0)) ||
+        (prices.stopLoss.trim() && !parseDec(stopLoss.trim())?.gt(0)))
+    const wrong = missingExit
+      ? t`填写止盈或止损价`
+      : invalidExit
+        ? t`检查止盈止损价格或跳数`
+        : plan.reward?.lte(0) === true
           ? side === 'buy'
-            ? t`止损要低于入场价`
-            : t`止损要高于入场价`
-          : null
+            ? t`止盈要高于入场价`
+            : t`止盈要低于入场价`
+          : plan.risk?.lte(0) === true
+            ? side === 'buy'
+              ? t`止损要低于入场价`
+              : t`止损要高于入场价`
+            : null
     const short = reducing ? reduceBlock(canClose, quantity) : null
     const blockedBy = reducing
       ? short === 'none'
@@ -485,7 +536,23 @@ function OrderTicketForm({
           : null
       : wrong
     const coins = quantity ? quantity.times(dec(contractSize)) : null
-    return { side, price, entry, qty, request, quantity, notional, fee, plan, basis, canClose, blockedBy, coins }
+    return {
+      side,
+      price,
+      entry,
+      qty,
+      takeProfit,
+      stopLoss,
+      request,
+      quantity,
+      notional,
+      fee,
+      plan,
+      basis,
+      canClose,
+      blockedBy,
+      coins,
+    }
   }
   const buy = legOf('buy')
   const sell = legOf('sell')
@@ -536,7 +603,7 @@ function OrderTicketForm({
         ? `${textOf(UNIT_NAMES.find(([key]) => key === id)![1])} ${currency}`
         : textOf(UNIT_NAMES.find(([key]) => key === id)![1])
   // 改了框里的值，上一次提交的错误就过时了：清掉（成功的回显留着）
-  const clearError = () => setMessage((current) => (current?.bad ? null : current))
+  const clearError = () => setMessage(null)
   const setTyped = (value: string) => {
     clearError()
     ctx.dispatch({ type: 'set', key: 'qty', value })
@@ -768,24 +835,28 @@ function OrderTicketForm({
       onValue: (type: TriggerPxType) => setTriggers((current) => ({ ...current, [key]: type })),
     },
   })
-  // 图上的草稿药丸：只画带价的单（限价、计划委托的触发价）；对手价 / 排队价模式两边价不同，不画
-  const draftField: 'price' | 'stopPrice' | null = needsStop(type) ? 'stopPrice' : needsPrice(type) ? 'price' : null
-  const draftPrice = draftField === 'stopPrice' ? stopPrice : draftField === 'price' && !bbo ? neutralPrice : ''
-  const exitAt = (key: 'takeProfit' | 'stopLoss') =>
-    !reducing && exitsOk && exitsOn && !byTicks[key] && parseDec(prices[key].trim()) ? prices[key].trim() : null
+  // 市价单没有委托价，以最新价为参考。跳数和对手价要按当前预览方向换算。
+  const market = type === 'market'
+  const preview = !buy.blockedBy && sell.blockedBy ? buy : !sell.blockedBy && buy.blockedBy ? sell : legs[previewSide]
+  const draftField = needsStop(type) ? ('stopPrice' as const) : ('price' as const)
+  const draftPrice = market ? (last ?? '') : draftField === 'stopPrice' ? stopPrice : preview.price
+  const validPrice = (value: string) => (parseDec(value.trim())?.gt(0) ? value.trim() : null)
   const draftShape =
-    draftField && !closing && parseDec(draftPrice.trim())?.gt(0)
+    !reducing && validPrice(draftPrice) && (!market || exitsOn)
       ? {
           field: draftField,
+          accountId: account.id,
+          market,
           price: draftPrice.trim(),
-          qty: buy.coins ? formatQty(buy.coins.toFixed(), qtyPlaces) : buy.qty,
-          title: typeName(type),
-          takeProfit: exitAt('takeProfit'),
-          stopLoss: exitAt('stopLoss'),
+          qty: preview.coins ? formatQty(preview.coins.toFixed(), qtyPlaces) : preview.qty,
+          title: market ? t`市价参考` : typeName(type),
+          takeProfit: validPrice(preview.takeProfit),
+          stopLoss: validPrice(preview.stopLoss),
         }
       : null
-  const draftKey = draftShape ? JSON.stringify(draftShape) : null
-  const draftLook = draftKey !== null && draftKey !== placedDraft ? draftShape : null
+  // 成交后只在用户改动草稿时重画，实时行情跳动不能让已提交的草稿重现。
+  const draftKey = draftShape ? JSON.stringify([type, prices, typed, unit, byTicks, exitsOn, bbo, previewSide]) : null
+  const draftLook = blocked === null && draftKey !== null && draftKey !== placedDraft ? draftShape : null
   const fromChart = (field: DraftField, price: string) => {
     clearError()
     if (field === 'price') setBbo(null)
@@ -793,7 +864,21 @@ function OrderTicketForm({
     setByTicks((current) => ({ ...current, [field]: false }))
     setPrices((current) => ({ ...current, [field]: price }))
   }
-  const { edit, decide } = useChartDraft(ctx.instance.id, instrument, draftLook, fromChart)
+  const { edit, decide } = useChartDraft(ctx.instance, account.id, instrument, draftLook, fromChart)
+  const showOrders = () => {
+    const shown = host.showPanel('accounts')
+    if (!shown.ok) return setMessage({ text: shown.message, bad: true })
+    if (!shown.id) return
+    for (const [key, value] of [
+      ['account', account.id],
+      ['accountList', false],
+      ['orderHistory', true],
+      ['accountTab', 'orders'],
+    ] as const) {
+      const changed = host.panelAction(shown.id, { type: 'set', key, value })
+      if (!changed.ok) return setMessage({ text: changed.message, bad: true })
+    }
+  }
   const plans = planLines()
   // OpenMarket 的市价、限价、高级三项；高级仍只提供已有的计划委托，不改变请求类型。
   const [limitTab, marketTab] = textOptions(ENTRY_TABS)
@@ -854,6 +939,15 @@ function OrderTicketForm({
                 onValue={host.setTradeAccount}
               />
             </div>
+          )}
+          {openMarket && (
+            <Button
+              onClick={() =>
+                ctx.openDialog({ type: 'connections', page: 'connections', add: { paperMarket: openMarket } })
+              }
+            >
+              {openMarket === 'ashare' ? t`开 A 股模拟盘账户` : t`开加密模拟盘账户`}
+            </Button>
           )}
           {layout === 'tabs' && (
             <div className="kc-ot-action">
@@ -995,6 +1089,24 @@ function OrderTicketForm({
               stopLoss={exitField('stopLoss')}
             />
           )}
+          {!reducing &&
+            ((exitsOn && exitsOk && (byTicks.takeProfit || byTicks.stopLoss)) || (type === 'limit' && bbo)) && (
+              <div className="kc-ot-preview">
+                <span>{t`图上预览`}</span>
+                <Segmented
+                  label={t`图上预览方向`}
+                  size="sm"
+                  value={preview.side}
+                  options={[
+                    ['buy', sideName('buy')],
+                    ['sell', sideName('sell')],
+                  ]}
+                  onValue={(value) => {
+                    if (value === 'buy' || value === 'sell') setPreviewSide(value)
+                  }}
+                />
+              </div>
+            )}
           <div className="kc-ot-opts">
             {closing && (
               <Checkbox checked disabled onChange={() => {}}>
@@ -1024,7 +1136,12 @@ function OrderTicketForm({
             <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
           )}
           {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
-          <FormMessage text={message?.text ?? null} bad={message?.bad} />
+          {message && (
+            <div className="kc-ot-feedback">
+              <FormMessage text={message.text} bad={message.bad} />
+              {!message.bad && <Button size="sm" onClick={showOrders}>{t`查看委托`}</Button>}
+            </div>
+          )}
           <div className="kc-ot-gos">
             {(['buy', 'sell'] as const).map((side) => (
               <SideButton
