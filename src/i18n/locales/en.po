@@ -5591,6 +5591,10 @@ msgstr "The trade lock storage content cannot be read"
 msgid "execution.lock.storageUnreadable"
 msgstr "The trade lock storage cannot be read"
 
+#: src/connections/connect/connection.ts
+msgid "交给引擎的 OKX 账户"
+msgstr "OKX account for the engine"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "Product type"
@@ -8394,6 +8398,10 @@ msgstr "Count"
 #: src/analysis/ashare-tools.ts
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "Counts only stocks sealed today, by first seal time; seals before 09:30 count in the 09:30 slot."
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "只有一个时自动用它"
+msgstr "Use the only one automatically"
 
 #: src/workspace/store.ts
 msgid "只有图表有快捷买卖"
@@ -14393,8 +14401,8 @@ msgid "本机服务在交易时段每分钟存一份新浪板块资金流向，�
 msgstr "While the market is open the local service saves a Sina sector money-flow snapshot every minute; minutes it was off stay gaps. Change is the constituent average; net inflow is all inflow minus outflow (not the main-force measure)."
 
 #: src/connections/connect/connection.ts
-msgid "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。"
-msgstr ""
+msgid "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。引擎要 OKX 密钥时，从这里的 OKX 连接里经管道交给它，不写文件；同一环境有多个连接时要在「高级」里选一个。"
+msgstr "The local service starts the strategy engine in this folder (python scripts/katana.py engine), restarts it if it exits, and stops it when you disconnect or close KATANA. The run center shows its strategies through the engine bridge. When the engine needs OKX keys, they are piped to it from your OKX connection and never written to a file. If one environment has several connections, pick one under Advanced."
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/remote.ts

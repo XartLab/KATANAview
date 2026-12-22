@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -18,6 +18,9 @@ import {
 
 class FakeChild extends EventEmitter implements ChildLike {
   readonly stderr = new EventEmitter()
+  /** 写进 stdin 的行。 */
+  readonly written: string[] = []
+  readonly stdin = { write: (line: string) => this.written.push(line), on: () => {} }
   readonly pid: number
   constructor(pid: number) {
     super()
@@ -25,6 +28,12 @@ class FakeChild extends EventEmitter implements ChildLike {
   }
   kill() {
     return true
+  }
+  say(line: string) {
+    this.stderr.emit('data', Buffer.from(line + '\n'))
+  }
+  ready() {
+    this.say('KATANA-ENGINE-READY')
   }
   exit(code: number | null, signal: NodeJS.Signals | null = null) {
     this.emit('exit', code, signal)
@@ -88,24 +97,91 @@ describe('引擎进程的看护', () => {
   it('命令：默认 uv run python，没装 uv 用 python；没填 toml 只传 --config（k-atana 用自己的默认位置），相对路径按文件夹算', () => {
     expect(engineCommand(settings, () => true)).toEqual({
       command: 'uv',
-      args: ['run', 'python', join('scripts', 'katana.py'), 'engine', '--config'],
+      args: ['run', 'python', join('scripts', 'katana.py'), 'engine', '--credentials-stdin', '--config'],
     })
     expect(engineCommand({ ...settings, config: 'my.toml', python: ' py -3.13 ' }, () => true)).toEqual({
       command: 'py',
-      args: ['-3.13', join('scripts', 'katana.py'), 'engine', '--config', join('/k-atana', 'my.toml')],
+      args: [
+        '-3.13',
+        join('scripts', 'katana.py'),
+        'engine',
+        '--credentials-stdin',
+        '--config',
+        join('/k-atana', 'my.toml'),
+      ],
     })
     expect(engineCommand(settings, () => false).command).toBe('python')
     // 完整解释器路径（Windows 常带空格）整段当一条命令，不按空格切
     expect(engineCommand({ ...settings, python: process.execPath }, () => false).command).toBe(process.execPath)
   })
 
-  it('起在 k-atana 文件夹里；活过一段时间才算 running', async () => {
+  it('起在 k-atana 文件夹里；引擎报就绪才算 running，活得再久没报也不算', async () => {
     const h = harness()
     h.supervisor.start(settings)
     expect(h.calls[0]!.cwd).toBe('/k-atana')
     expect(h.supervisor.state().link).toBe('starting')
-    await h.advance(SETTLE_MS)
+    await h.advance(10 * SETTLE_MS)
+    expect(h.supervisor.state().link).toBe('starting')
+    // 半行不认，换行到了才算
+    h.children[0]!.stderr.emit('data', Buffer.from('KATANA-ENGINE-'))
+    expect(h.supervisor.state().link).toBe('starting')
+    h.children[0]!.say('READY')
     expect(h.supervisor.state()).toEqual({ link: 'running', pid: 100 })
+  })
+
+  it('网关掉线就不再显示在跑，原因照它说的；恢复了才回来', () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.say('KATANA-GATEWAY-UP')
+    expect(h.supervisor.state().link).toBe('starting')
+    h.children[0]!.ready()
+    h.children[0]!.say('KATANA-GATEWAY-DOWN 网关进程退出 (退出码 3)')
+    expect(h.supervisor.state()).toEqual({ link: 'restarting', reason: '网关进程退出 (退出码 3)', pid: 100 })
+    h.children[0]!.say('KATANA-GATEWAY-UP')
+    expect(h.supervisor.state()).toEqual({ link: 'running', pid: 100 })
+  })
+
+  it('每次都活得久却从不就绪（uta 起不来，引擎等够超时才退）：最后算起不来，不在跑与重启间来回', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    for (let index = 0; index < MAX_QUICK_EXITS; index += 1) {
+      await h.advance(30_000)
+      expect(h.supervisor.state().link).toBe('starting')
+      h.children.at(-1)!.say('网关没有就绪')
+      h.children.at(-1)!.exit(1)
+      await h.advance(RESTART_BASE_MS * 2 ** index)
+    }
+    expect(h.supervisor.state()).toEqual({ link: 'failed', reason: '网关没有就绪' })
+  })
+
+  it('引擎要密钥：按环境把那一行写进它的 stdin，请求行不进原因；进程重起后再要一次再给', async () => {
+    const c = clock()
+    const children: FakeChild[] = []
+    const asked: string[] = []
+    const supervisor = createEngineSupervisor({
+      timers: c.timers,
+      now: c.now,
+      hasUv: () => true,
+      spawn: () => {
+        const child = new FakeChild(100 + children.length)
+        children.push(child)
+        return child
+      },
+      killTree: () => {},
+      credentials: (env) => {
+        asked.push(env)
+        return `line-${env}\n`
+      },
+    })
+    supervisor.start(settings)
+    children[0]!.say('KATANA-CREDENTIALS-REQUEST demo')
+    expect(children[0]!.written).toEqual(['line-demo\n'])
+    children[0]!.exit(1)
+    expect(supervisor.state().reason).toBe('exited with 1')
+    await c.advance(RESTART_BASE_MS)
+    children[1]!.say('KATANA-CREDENTIALS-REQUEST demo')
+    expect(children[1]!.written).toEqual(['line-demo\n'])
+    expect(asked).toEqual(['demo', 'demo'])
   })
 
   it('退出了按退避重启（1、2、4 秒），原因是最后几行 stderr；活稳了退避从头算', async () => {
@@ -129,8 +205,9 @@ describe('引擎进程的看护', () => {
     expect(h.children).toHaveLength(3)
     await h.advance(1)
     expect(h.children).toHaveLength(4)
-    await h.advance(SETTLE_MS + 10)
+    h.children[3]!.ready()
     expect(h.supervisor.state().link).toBe('running')
+    await h.advance(SETTLE_MS + 10)
     h.children[3]!.exit(0)
     await h.advance(RESTART_BASE_MS)
     expect(h.children).toHaveLength(5)
@@ -250,19 +327,54 @@ describe('策略引擎连接的管理接口', () => {
     expect(admin.get('e1')).toMatchObject({ id: 'e1', provider: 'engine', link: 'stopped', connected: false })
   })
 
-  it('连上、改设置重起之前，把连接里的 OKX 密钥写进 k-atana 的约定文件（#3198 判据 2）', async () => {
+  it('引擎要密钥：只交一个连接、只交它要的环境；有多个要人在设置里选', async () => {
     const folder = katanaFolder()
-    const records = [{ env: 'demo', apiKey: 'k', apiSecret: 's', apiPassphrase: 'p' }] as const
-    const fake = fakeSupervisor()
-    const engines = createEngineConnections({ supervisor: fake.make, okxSecrets: () => records })
-    await engines.admin.put('e1', { provider: 'engine', env: 'live', folder })
-    engines.channel.connect('e1')
-    const target = join(folder, 'DATA', 'secrets', 'okx-demo.toml')
-    expect(readFileSync(target, 'utf8')).toContain('api_key = "k"')
-    // 在跑的改设置：重起之前再同步一次
-    await engines.admin.put('e1', { provider: 'engine', env: 'live', folder, config: 'config/engine.toml' })
-    expect(readFileSync(target, 'utf8')).toContain('api_key = "k"')
+    const record = (id: string, env: 'demo' | 'live') => ({
+      id,
+      env,
+      apiKey: `fake-key-${id}`,
+      apiSecret: `fake-secret-${id}`,
+      apiPassphrase: `fake-pass-${id}`,
+    })
+    let records = [record('d1', 'demo'), record('l1', 'live')]
+    const reply = async (account: string | undefined, env: 'demo' | 'live') => {
+      const children: FakeChild[] = []
+      const engines = createEngineConnections({
+        okxSecrets: () => records,
+        supervisor: (given) =>
+          createEngineSupervisor({
+            ...given,
+            hasUv: () => true,
+            spawn: () => {
+              const child = new FakeChild(100)
+              children.push(child)
+              return child
+            },
+            killTree: (child) => (child as FakeChild).exit(0),
+          }),
+      })
+      await engines.admin.put('e1', { provider: 'engine', folder, ...(account ? { account } : {}) })
+      engines.channel.connect('e1')
+      children[0]!.say(`KATANA-CREDENTIALS-REQUEST ${env}`)
+      await engines.close()
+      return JSON.parse(children[0]!.written[0]!) as Record<string, string>
+    }
+    // 模拟盘只拿到模拟盘的那一个
+    expect(await reply(undefined, 'demo')).toEqual({
+      api_key: 'fake-key-d1',
+      api_secret: 'fake-secret-d1',
+      api_passphrase: 'fake-pass-d1',
+    })
+    records = [...records, record('d2', 'demo')]
+    expect((await reply(undefined, 'demo')).error).toContain('选一个')
+    expect((await reply('d2', 'demo')).api_key).toBe('fake-key-d2')
+    // 选的账户环境不对、或已经删了：不退回别的连接
+    expect((await reply('l1', 'demo')).error).toContain('实盘账户')
+    expect((await reply('gone', 'demo')).error).toContain('读不到')
+    records = [record('l1', 'live')]
+    expect((await reply(undefined, 'demo')).error).toContain('没有 OKX 模拟盘连接')
   })
+
   it('连上就起进程、断开就停；同一时间只跑一个；设置落盘，重启服务后还在', async () => {
     const folder = katanaFolder()
     const dataDir = katanaFolder()
@@ -322,6 +434,28 @@ describe('真起一个进程', () => {
     expect(supervisor.state()).toEqual({ link: 'restarting', reason: 'config not found' })
     await supervisor.stop()
     expect(supervisor.state().link).toBe('stopped')
+  })
+
+  it('密钥经真管道来回：子进程要、父进程给，收到才报就绪', async () => {
+    const folder = katanaFolder()
+    writeFileSync(
+      join(folder, 'scripts', 'katana.py'),
+      [
+        "process.stderr.write('KATANA-CREDENTIALS-REQUEST demo\\n')",
+        "process.stdin.once('data', (line) => {",
+        "  if (JSON.parse(line).api_key === 'fake-key') process.stderr.write('KATANA-ENGINE-READY\\n')",
+        '})',
+        'setInterval(() => {}, 1000)',
+      ].join('\n'),
+    )
+    const supervisor = createEngineSupervisor({
+      hasUv: () => false,
+      credentials: () => JSON.stringify({ api_key: 'fake-key' }) + '\n',
+    })
+    supervisor.start({ folder, python: process.execPath })
+    await until(() => supervisor.state().link === 'running')
+    expect(supervisor.state().link).toBe('running')
+    await supervisor.stop()
   })
 
   it('一直在跑的进程：停的时候整组收掉', async () => {

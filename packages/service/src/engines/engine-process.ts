@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 这些原因写给引擎、由它原样打到 stderr 上，和引擎自己的中文报错同一行；服务端还没有界面语言可读（同 alerts/webhook.ts） */
 // 「策略引擎」连接（docs/user/engine.md）：用户只填 k-atana 文件夹，服务在那里起 `<python> scripts/katana.py engine --config [<toml>]`，
 // 退出了按退避重启，断开、删掉连接或服务关闭时停掉；最后几行 stderr 是这一行的原因。引擎起来以后照旧由 nautilus-bridge.ts 去连它的桥。
 // 设置不保密，存在数据目录的 engine-connections.json（不进保险箱）；没有数据目录就只在内存里。
-// 管理接口与别的提供方同形（ConnectionAdmin），请求体 {provider: 'engine', env, folder, config?, python?}。
+// 管理接口与别的提供方同形（ConnectionAdmin），请求体 {provider: 'engine', env, folder, config?, python?, account?}。
+// 引擎的 stderr 里有几种现状行（k-atana backend/app/engine）：要密钥、就绪、网关掉线与恢复；密钥只经它的 stdin 回过去。
 
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
-import { syncOkxSecrets, type OkxSecrets } from './engine-creds.ts'
+import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
 import { signalTree } from '../runners/process-tree.ts'
@@ -18,17 +20,22 @@ export const ENGINE_PROVIDER = 'engine'
 /** 退避：1 秒起、每次翻倍、最多 30 秒（起步值，待定，没有实测）。 */
 export const RESTART_BASE_MS = 1000
 export const RESTART_MAX_MS = 30_000
-/** 活过这么久算起来了（running），退避从头算（起步值，待定：python 起 Nautilus 通常几秒）。 */
+/** 就绪以后又活过这么久算起稳了，退避从头算（起步值，待定）。 */
 export const SETTLE_MS = 5000
-/** 连着这么多次没活过 SETTLE_MS 就算起不来（failed），不再重启，等人改设置（起步值，待定）。 */
+/** 连着这么多次没就绪（或就绪后没活过 SETTLE_MS）就算起不来（failed），不再重启，等人改设置（起步值，待定）。 */
 export const MAX_QUICK_EXITS = 5
 /** 停的时候 SIGTERM 后等多久再 SIGKILL（同 runners/transport.ts 的 CLOSE_GRACE_MS 的量级，待定）。 */
 export const STOP_GRACE_MS = 5000
 /** 原因里留几行 stderr。 */
 const REASON_LINES = 3
 const TAIL_CHARS = 4000
+const CREDENTIALS_REQUEST = /^KATANA-CREDENTIALS-REQUEST (demo|live)$/
+const ENGINE_READY = 'KATANA-ENGINE-READY'
+const GATEWAY_UP = 'KATANA-GATEWAY-UP'
+const GATEWAY_DOWN = 'KATANA-GATEWAY-DOWN'
 
-export type EngineSettings = { folder: string; config?: string; python?: string }
+/** account：交给引擎的 OKX 连接 id（不是密钥）；不填且那个环境只有一个就用它。 */
+export type EngineSettings = { folder: string; config?: string; python?: string; account?: string }
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
 
@@ -37,6 +44,7 @@ export type EngineState = { link: EngineLink; reason?: string; pid?: number }
 /** 起进程要用到的那一小部分（单测里用假的）。 */
 export type ChildLike = {
   readonly pid?: number | undefined
+  stdin: { write(line: string): unknown; on(event: 'error', listener: (error: Error) => void): unknown } | null
   stderr: { on(event: 'data', listener: (chunk: Buffer | string) => void): unknown } | null
   once(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
   once(event: 'error', listener: (error: Error) => void): unknown
@@ -59,13 +67,15 @@ export type SupervisorOptions = {
   /** 有没有 uv；默认问一次 `uv --version`。 */
   hasUv?: () => boolean
   onChange?: (state: EngineState) => void
+  /** 引擎要密钥时回给它的那一行（engine-creds.ts 的 credentialsReply）；不给就回「没有密钥来源」。 */
+  credentials?: (env: OkxSecrets['env'], settings: EngineSettings) => string
   log?: (message: string, error?: unknown) => void
 }
 
 const realSpawn: SpawnEngine = (command, args, cwd) =>
   spawn(command, [...args], {
     cwd,
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: ['pipe', 'ignore', 'pipe'],
     shell: false,
     detached: process.platform !== 'win32',
     windowsHide: true,
@@ -104,7 +114,7 @@ export const configPath = (settings: EngineSettings): string | null => {
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
-/** 要起的命令：python 命令 + scripts/katana.py engine --config [<toml>]。 */
+/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
 export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
   // 完整解释器路径（Windows 常带空格，如 C:\Program Files\Python313\python.exe）整段当一条命令；存在这个文件就不按空格切。
   const pythonRaw = settings.python?.trim()
@@ -114,7 +124,14 @@ export function engineCommand(settings: EngineSettings, hasUv: () => boolean): {
   const config = configPath(settings)
   return {
     command: base[0]!,
-    args: [...base.slice(1), join('scripts', 'katana.py'), 'engine', '--config', ...(config === null ? [] : [config])],
+    args: [
+      ...base.slice(1),
+      join('scripts', 'katana.py'),
+      'engine',
+      '--credentials-stdin',
+      '--config',
+      ...(config === null ? [] : [config]),
+    ],
   }
 }
 
@@ -140,12 +157,15 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   const killTree = options.killTree ?? realKillTree
   const hasUv = options.hasUv ?? realHasUv
   const log = options.log ?? (() => {})
+  const credentials = options.credentials ?? (() => JSON.stringify({ error: '本机服务没有可用的密钥保险箱' }) + '\n')
 
   let settings: EngineSettings | null = null
   let child: ChildLike | null = null
   let exited: Promise<void> = Promise.resolve()
   let state: EngineState = { link: 'idle' }
   let tail = ''
+  /** 还没等到换行的半行。 */
+  let partial = ''
   let quickExits = 0
   let delay = RESTART_BASE_MS
   let pending: unknown = null
@@ -159,7 +179,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     state = next
     options.onChange?.(state)
   }
-  const reason = () => lastLines(tail)
+  const reason = () => lastLines(tail + partial)
 
   const launch = () => {
     pending = null
@@ -174,20 +194,51 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       return
     }
     child = spawned
-    const startedAt = now()
+    /** 引擎报就绪的时刻；没报过是 null。 */
+    let readyAt: number | null = null
+    tail = ''
+    partial = ''
+    const pid = spawned.pid === undefined ? {} : { pid: spawned.pid }
+    const onLine = (line: string) => {
+      const asked = CREDENTIALS_REQUEST.exec(line)
+      if (asked) {
+        spawned.stdin?.write(credentials(asked[1] as OkxSecrets['env'], settings!))
+        return
+      }
+      if (line === ENGINE_READY) {
+        readyAt = now()
+        publish({ link: 'running', ...pid })
+        settle = timers.set(() => {
+          settle = null
+          quickExits = 0
+          delay = RESTART_BASE_MS
+        }, SETTLE_MS)
+        return
+      }
+      // 网关（uta）的现状只在引擎就绪以后改界面：起的时候一直是 starting。
+      if (line === GATEWAY_UP) {
+        if (readyAt !== null) publish({ link: 'running', ...pid })
+        return
+      }
+      if (line.startsWith(`${GATEWAY_DOWN} `)) {
+        const why = line.slice(GATEWAY_DOWN.length + 1)
+        tail = (tail + why + '\n').slice(-TAIL_CHARS)
+        if (readyAt !== null) publish({ link: 'restarting', reason: why, ...pid })
+        return
+      }
+      tail = (tail + line + '\n').slice(-TAIL_CHARS)
+    }
     publish({ link: 'starting', ...(spawned.pid === undefined ? {} : { pid: spawned.pid }) })
     let done!: () => void
     exited = new Promise((resolve) => (done = resolve))
+    // 引擎正要退出时写 stdin 会 EPIPE：原因看它自己的 stderr。
+    spawned.stdin?.on('error', (error) => log('engine stdin closed', error))
     spawned.stderr?.on('data', (chunk) => {
-      tail = (tail + chunk.toString()).slice(-TAIL_CHARS)
+      if (own !== generation) return
+      const lines = (partial + chunk.toString()).split(/\r?\n/)
+      partial = lines.pop()!.slice(-TAIL_CHARS)
+      for (const line of lines) onLine(line)
     })
-    settle = timers.set(() => {
-      settle = null
-      if (own !== generation || child !== spawned) return
-      quickExits = 0
-      delay = RESTART_BASE_MS
-      publish({ link: 'running', ...(spawned.pid === undefined ? {} : { pid: spawned.pid }) })
-    }, SETTLE_MS)
     // 命令不存在（ENOENT）这类起不来的：重启也没用，等人改设置。
     spawned.once('error', (error) => {
       done()
@@ -206,7 +257,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       child = null
       const why = reason() ?? `exited with ${code ?? signal}`
       log(`engine exited (${code ?? signal})`)
-      if (now() - startedAt < SETTLE_MS) quickExits += 1
+      if (readyAt === null || now() - readyAt < SETTLE_MS) quickExits += 1
       else {
         quickExits = 0
         delay = RESTART_BASE_MS
@@ -313,7 +364,11 @@ export function parseEngineSettings(body: unknown): { ok: true; settings: Engine
   if (!folder) return invalid(NO_FOLDER, 'folder')
   const config = text(record.config, 1000)
   const python = text(record.python, 300)
-  return { ok: true, settings: { folder, ...(config ? { config } : {}), ...(python ? { python } : {}) } }
+  const account = text(record.account, 43)
+  return {
+    ok: true,
+    settings: { folder, ...(config ? { config } : {}), ...(python ? { python } : {}), ...(account ? { account } : {}) },
+  }
 }
 
 const isDir = (path: string) => {
@@ -335,8 +390,8 @@ export function checkEngineSettings(settings: EngineSettings): AdminReply | null
 
 export type EngineConnectionsOptions = {
   dataDir?: string | undefined
-  supervisor?: () => EngineSupervisor
-  /** 起进程前同步一次 OKX 约定密钥的来源（#3198 判据 2，engine-creds.ts）；没有就不动文件。 */
+  supervisor?: (supervisorOptions: SupervisorOptions) => EngineSupervisor
+  /** 引擎要密钥时从哪里取（#3198 判据 2，engine-creds.ts）。 */
   okxSecrets?: () => readonly OkxSecrets[]
   log?: (message: string, error?: unknown) => void
 }
@@ -350,15 +405,10 @@ export type EngineConnections = {
 export function createEngineConnections(options: EngineConnectionsOptions = {}): EngineConnections {
   const log = options.log ?? (() => {})
   const file = options.dataDir ? join(options.dataDir, 'engine-connections.json') : null
-  const makeSupervisor = options.supervisor ?? (() => createEngineSupervisor({ log }))
+  const makeSupervisor = options.supervisor ?? createEngineSupervisor
   const stored: Stored = load()
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
-  const syncSecrets = (settings: EngineSettings) => {
-    const source = options.okxSecrets
-    if (!source) return
-    syncOkxSecrets(settings.folder, source(), process.env, log)
-  }
   function load(): Stored {
     if (!file) return {}
     try {
@@ -391,7 +441,10 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const supervisorOf = (id: string) => {
     let found = supervisors.get(id)
     if (!found) {
-      found = makeSupervisor()
+      found = makeSupervisor({
+        log,
+        credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
+      })
       supervisors.set(id, found)
     }
     return found
@@ -424,7 +477,6 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     const supervisor = supervisorOf(id)
     const { link } = supervisor.state()
     if (!wasWanted || link === 'idle' || link === 'stopped' || link === 'failed') {
-      syncSecrets(settings)
       supervisor.start(settings)
     }
     return row(id)
@@ -449,11 +501,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       if (failed) return failed
       stored[id] = parsed.settings
       save()
-      // 改了设置：在跑的按新设置重起（重起前同步一次约定密钥）。
-      if (wanted.has(id)) {
-        syncSecrets(parsed.settings)
-        supervisorOf(id).start(parsed.settings)
-      }
+      // 改了设置：在跑的按新设置重起。
+      if (wanted.has(id)) supervisorOf(id).start(parsed.settings)
       return { status: 200, body: { connection: row(id), warnings: [] } }
     },
     async delete(id) {

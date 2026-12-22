@@ -46,6 +46,8 @@ export type ProviderField = {
   /** 保密：输入框遮住，服务存进保险箱；不保密的明文显示。 */
   secret: boolean
   placeholder?: () => string
+  /** 不是打字而是从已有连接里挑一个：填这个提供方的连接 id；不挑就不交。 */
+  pick?: 'okx'
 }
 
 export type ProviderInfo = {
@@ -163,12 +165,19 @@ const PROVIDERS: readonly ProviderInfo[] = [
         secret: false,
         placeholder: () => t`默认：装了 uv 用 uv run python，否则 python`,
       },
+      {
+        key: 'account',
+        label: () => t`交给引擎的 OKX 账户`,
+        required: false,
+        secret: false,
+        pick: 'okx',
+      },
     ],
     envs: ['live'],
     process: true,
     hint: () => t`填 k-atana 文件夹`,
     help: () =>
-      t`本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。`,
+      t`本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。引擎要 OKX 密钥时，从这里的 OKX 连接里经管道交给它，不写文件；同一环境有多个连接时要在「高级」里选一个。`,
   },
 ]
 
