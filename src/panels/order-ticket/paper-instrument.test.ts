@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from '@katanaview/market/instruments'
-import { paperMarketFor, ticketLot } from './paper-instrument'
+import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
 
 const stock: Instrument = {
   ref: '600519.XSHG',
@@ -18,9 +18,22 @@ const stock: Instrument = {
 }
 const time = Date.UTC(2026, 11, 22)
 describe('票据按市场选模拟账户与申报单位', () => {
-  it('A 股和 ETF 进证券账户，不把指数和美股塞进币账户', () => {
-    expect(paperMarketFor(stock)).toBe('ashare')
-    expect(paperMarketFor({ category: 'stocks', venue: 'XSHE' })).toBe('ashare')
+  it('沪深北的面板品种和回放品种均只读，不影响其他市场', () => {
+    for (const ref of [stock.ref, '159915.XSHE', '920999.BJSE']) {
+      expect(ticketReadOnly(ref)).toBe(true)
+      expect(ticketReadOnly(null, ref)).toBe(true)
+      expect(ticketReadOnly('BTCUSDT-PERP.BINANCE', ref)).toBe(true)
+    }
+    expect(ticketReadOnly(null)).toBe(false)
+    expect(ticketReadOnly('AAPL.XNAS')).toBe(false)
+    expect(ticketReadOnly('BTCUSDT-PERP.BINANCE', 'SIM1USDT-PERP.SIM')).toBe(false)
+  })
+
+  it('本机只给加密品种开模拟盘，不把沪深北证券、指数和美股当作币', () => {
+    expect(paperMarketFor(stock)).toBeNull()
+    expect(paperMarketFor({ category: 'stocks', venue: 'XSHE' })).toBeNull()
+    expect(paperMarketFor({ category: 'stocks', venue: 'BJSE' })).toBeNull()
+    expect(paperMarketFor({ category: 'crypto', venue: 'XSHG' })).toBeNull()
     expect(paperMarketFor({ category: 'indices', venue: 'XSHG' })).toBeNull()
     expect(paperMarketFor({ category: 'stocks', venue: 'XNAS' })).toBeNull()
     expect(paperMarketFor({ category: 'crypto', venue: 'OKX' })).toBe('crypto')

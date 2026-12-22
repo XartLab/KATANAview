@@ -40,7 +40,7 @@ type Props = {
   last: string | null
   book: TopOfBook | null
   blocked: string | null
-  openMarket: 'ashare' | 'crypto' | null
+  openMarket: 'crypto' | null
 }
 
 // design/account-board/PaperTicket.tsx 用的同一个 0.8.0 票据。工作台只接台账、联动与执行网关。
@@ -257,7 +257,7 @@ export function PaperOrderTicket({
         <Button
           onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: { paperMarket: openMarket } })}
         >
-          {openMarket === 'ashare' ? t`开 A 股模拟盘账户` : t`开加密模拟盘账户`}
+          {t`开加密模拟盘账户`}
         </Button>
       )}
       {message && (

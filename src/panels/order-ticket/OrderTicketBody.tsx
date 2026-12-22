@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
-import { paperMarketFor, ticketLot } from './paper-instrument'
+import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -154,6 +154,7 @@ type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' |
 }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
@@ -161,6 +162,20 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
+  if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument))
+    return (
+      <PanelState
+        title={t`A 股暂不支持手动交易`}
+        actions={
+          <>
+            <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
+            {!trading.replaying && (
+              <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
+            )}
+          </>
+        }
+      />
+    )
   if (!account) return <NoAccount ctx={ctx} trading={trading} />
   if (account.source === 'replay') {
     const instrument = account.replay?.instrument ?? null
@@ -283,9 +298,7 @@ function ExchangeTicket({
   const blocked = wrongMarket
     ? paperMarket === null
       ? t`当前品种不支持本机模拟下单，仍可查看行情。`
-      : paperMarket === 'ashare'
-        ? t`请切换到 A 股模拟盘账户。`
-        : t`请切换到加密模拟盘账户。`
+      : t`请切换到加密模拟盘账户。`
     : instrument.product !== 'spot' && account.venue?.level === '1'
       ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
       : null
@@ -334,7 +347,7 @@ function OrderTicketForm({
   last: string | null
   spec?: TicketSpec
   /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
-  openMarket?: 'ashare' | 'crypto' | null
+  openMarket?: 'crypto' | null
   blocked?: string | null
   /** 买一卖一（数据源给盘口时）；回放账户没有。 */
   book?: TopOfBook | null
@@ -950,7 +963,7 @@ function OrderTicketForm({
                 ctx.openDialog({ type: 'connections', page: 'connections', add: { paperMarket: openMarket } })
               }
             >
-              {openMarket === 'ashare' ? t`开 A 股模拟盘账户` : t`开加密模拟盘账户`}
+              {t`开加密模拟盘账户`}
             </Button>
           )}
           {layout === 'tabs' && (

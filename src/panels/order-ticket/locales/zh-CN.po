@@ -59,6 +59,10 @@ msgstr "{label}触发价类型"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "A 股暂不支持手动交易"
+msgstr "A 股暂不支持手动交易"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "下单"
@@ -419,11 +423,6 @@ msgstr "平多"
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "平空"
 msgstr "平空"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-#: src/panels/order-ticket/PaperOrderTicket.tsx
-msgid "开 A 股模拟盘账户"
-msgstr "开 A 股模拟盘账户"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -911,10 +910,6 @@ msgstr "订单类型"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "请先完成或放弃当前确认，再从图上选价"
 msgstr "请先完成或放弃当前确认，再从图上选价"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "请切换到 A 股模拟盘账户。"
-msgstr "请切换到 A 股模拟盘账户。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "请切换到加密模拟盘账户。"

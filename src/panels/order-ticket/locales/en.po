@@ -59,6 +59,10 @@ msgstr "{label} trigger price type"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "A 股暂不支持手动交易"
+msgstr "Manual trading is unavailable for A-shares"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "Order"
@@ -420,11 +424,6 @@ msgstr "Close long"
 msgid "平空"
 msgstr "Close short"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-#: src/panels/order-ticket/PaperOrderTicket.tsx
-msgid "开 A 股模拟盘账户"
-msgstr ""
-
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "ticket action"
@@ -439,7 +438,7 @@ msgstr "Open or close"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "开加密模拟盘账户"
-msgstr ""
+msgstr "Open a crypto paper trading account"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -474,7 +473,7 @@ msgstr "Liquidation price"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "当前品种不支持本机模拟下单，仍可查看行情。"
-msgstr ""
+msgstr "Local paper trading is unavailable for this instrument. You can still view market data."
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "总占用"
@@ -913,12 +912,8 @@ msgid "请先完成或放弃当前确认，再从图上选价"
 msgstr "Finish or dismiss the current confirmation before picking a chart price"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "请切换到 A 股模拟盘账户。"
-msgstr ""
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "请切换到加密模拟盘账户。"
-msgstr ""
+msgstr "Switch to a crypto paper trading account."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "账户"
