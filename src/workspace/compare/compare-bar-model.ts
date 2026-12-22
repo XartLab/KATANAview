@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PanelInstance, Settings } from '../../panels/kit/types'
+import type { ActionResult, PanelAction, PanelInstance, Settings } from '../../panels/kit/types'
 import type { ConsoleWorkspace } from '../model'
 import { compareMembers } from './compare-peers'
 
@@ -49,5 +49,29 @@ export function compareBarState(
     frame,
     tradeDate: picked ? String(picked.settings.tradeDate) : null,
     synced: workspace.sync.crosshair && workspace.sync.time,
+  }
+}
+
+/**
+ * 条上一处切全页日 K 的周期，分时不动。改图都经 panelAction（跟界面、window.katana 同一个入口）。
+ * 工作区开着「周期」同步时，同组的日 K 与分时会互相带：改日 K 的周期把同组分时也改了，再把分时拨回 1 分钟又把日 K 改回去（评审 #3006）。
+ * 所以切的这一会儿先把周期同步关上（也是 panelAction 的 sync），切完再按原样开回来；同步关着时只动日 K。
+ */
+export function setCompareFrame(
+  state: CompareBarState,
+  panelAction: (widgetId: string, action: PanelAction) => ActionResult,
+  frame: string,
+  intervalSynced: boolean,
+): void {
+  const anchor = state.candles[0] ?? state.intraday[0]
+  if (anchor === undefined) return
+  if (intervalSynced) panelAction(anchor, { type: 'sync', flag: 'interval', value: false })
+  try {
+    for (const id of state.candles) {
+      panelAction(id, { type: 'set', key: 'barType', value: 'time' })
+      panelAction(id, { type: 'set', key: 'timeframe', value: frame })
+    }
+  } finally {
+    if (intervalSynced) panelAction(anchor, { type: 'sync', flag: 'interval', value: true })
   }
 }

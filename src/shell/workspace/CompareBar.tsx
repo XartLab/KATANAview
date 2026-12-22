@@ -7,7 +7,7 @@ import { intlLocale } from '../../i18n/intl-locale'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
-import { COMPARE_FRAMES, compareBarState } from '../../workspace/compare/compare-bar-model'
+import { COMPARE_FRAMES, compareBarState, setCompareFrame } from '../../workspace/compare/compare-bar-model'
 import type { ConsoleWorkspace } from '../../workspace/model'
 import type { ConsoleController } from '../../workspace/store'
 
@@ -32,15 +32,7 @@ export function CompareBar({ workspace, controller }: { workspace: ConsoleWorksp
     M5: t({ message: '5分', context: '周期' }),
     M1: t({ message: '1分', context: '周期' }),
   }
-  const setFrame = (frame: string) => {
-    for (const id of state.candles) {
-      controller.panelAction(id, { type: 'set', key: 'barType', value: 'time' })
-      controller.panelAction(id, { type: 'set', key: 'timeframe', value: frame })
-    }
-    // 工作区开着周期同步时，同组的分时会跟着日 K 换周期：拨回 1 分钟（分时只看 1 分钟线）。
-    if (workspace.sync.interval)
-      for (const id of state.intraday) controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'M1' })
-  }
+  const setFrame = (frame: string) => setCompareFrame(state, controller.panelAction, frame, workspace.sync.interval)
   const setSynced = (on: boolean) => {
     controller.panelAction(first, { type: 'sync', flag: 'crosshair', value: on })
     controller.panelAction(first, { type: 'sync', flag: 'time', value: on })

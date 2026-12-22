@@ -7,7 +7,7 @@ import { resolveSettings } from '../../panels/kit/config'
 import { specFor } from '../../panels/registry'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
 import { createConsoleController, TEMPLATE_STORAGE_KEY } from '../store'
-import { compareBarState } from './compare-bar-model'
+import { compareBarState, setCompareFrame } from './compare-bar-model'
 
 // 多股对比（复盘吧 Z97，#3005）在控制器上走一遍：一键排出一页、成员之间跨品种同步十字线 / 范围 / 交易日、周期不跨。
 
@@ -100,6 +100,19 @@ describe('评审 #3006 的两条（Codex P2）', () => {
       intradayDays: '1',
     })
     expect(settings(intraday.id)).toMatchObject({ chartType: 'baseline', baselineAtPrevClose: true, timeframe: 'M1' })
+  })
+
+  it('工作区开着周期同步时条上切「周」：日 K 都是周线、分时都还是 1 分钟，周期同步开关切完照旧开着', () => {
+    const { controller, workspace, widgets, settings } = setup()
+    const first = widgets()[0].id
+    controller.panelAction(first, { type: 'sync', flag: 'interval', value: true })
+    const resolve = (widget: ReturnType<typeof widgets>[number]) =>
+      resolveSettings(specFor(widget.kind), widget.config.settings)
+    setCompareFrame(compareBarState(workspace(), resolve)!, controller.panelAction, 'W', workspace().sync.interval)
+    const all = widgets()
+    for (const [index, widget] of all.entries())
+      expect(settings(widget.id).timeframe, `第 ${index} 张`).toBe(index % 2 === 0 ? 'W' : 'M1')
+    expect(workspace().sync.interval).toBe(true)
   })
 })
 
