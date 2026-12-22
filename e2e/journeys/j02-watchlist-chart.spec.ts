@@ -397,6 +397,7 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
     await page.getByRole('menuitem', { name: '工作区管理…' }).click()
     const manager = page.getByRole('dialog')
     await expect(manager).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '工作区管理…', includeHidden: true })).toHaveCount(0)
     await f10FromBody()
     await expect(manager).toBeVisible()
     await page.keyboard.press('Escape')
