@@ -17,7 +17,7 @@ import {
   type Connection,
 } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../../connections/connect/connection-list'
-import { describeConnection } from '../../connections/connect/connection-state'
+import { bitAccount, describeConnection } from '../../connections/connect/connection-state'
 import { createConnectionVault } from '../../connections/connect/connection-vault'
 import { newConnectionId } from '../../connections/connect/connection-actions'
 import type { CustomSourcesClient, CustomSourceSummary } from '../../connections/sources/custom-sources'
@@ -35,7 +35,6 @@ import { Button } from '../../ui/Button'
 import type { ConsoleController } from '../../workspace/store'
 import { AccountSummary } from '../AccountSummary'
 import { announceConnected } from './connected-notice'
-import { BitSecuritiesGuide } from './BitSecuritiesGuide'
 import { ConnectionForm } from './ConnectionForm'
 import { CustomSourceEditor } from './CustomSourceEditor'
 import { ProviderCards } from './ProviderCards'
@@ -75,7 +74,6 @@ export function ConnectionList({
   const [adding, setAdding] = useState(add !== undefined)
   // 添加的第一屏是提供方卡片（#1671）；预选的提供方要填表（密钥或本机路径）时直接进它的表单（免密钥的还是给卡片：点一下就连）。
   const [pick, setPick] = useState<string | null>(add?.provider && needsForm(add.provider) ? add.provider : null)
-  const [bitGuide, setBitGuide] = useState(false)
   const [fromCards, setFromCards] = useState(pick === null)
   const [connected, setConnected] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
@@ -107,7 +105,6 @@ export function ConnectionList({
     setConnected(null)
     setFromEntry(false)
     setPick(null)
-    setBitGuide(false)
     setFromCards(true)
     setAdding(true)
   }
@@ -159,18 +156,23 @@ export function ConnectionList({
       setTesting(null)
       return
     }
-    if (isProcessConnection(connection)) {
-      // 本机进程：重新问一次服务里这一行（在不在跑、最后几行错误输出），这就是测试。
+    if (isProcessConnection(connection) || connection.provider === 'bit') {
+      // 既有 BIT 连接只查服务端的同步状态；密钥校验在配置表单内。
       const endpoint = localService.endpoint()
       const listed = endpoint ? await createConnectionVault(endpoint).list() : null
       const row = listed?.ok ? listed.rows.find((item) => item.id === connection.id) : undefined
+      const bit = bitAccount(row)
       const result: TestResult = !listed
         ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
         : !listed.ok
           ? { ok: false, text: t`测试没通过：${listed.message}` }
-          : row?.link === 'running'
-            ? { ok: true, text: t`${testedAt()} 测试通过：进程在跑。` }
-            : { ok: false, text: t`测试没通过：${row?.reason ?? t`进程没有在跑`}` }
+          : connection.provider === 'bit'
+            ? bit.status.kind === 'connected'
+              ? { ok: true, text: t`${testedAt()} BIT 账户已连接，只读同步。` }
+              : { ok: false, text: bit.detail || t`BIT 账户尚未连接。` }
+            : row?.link === 'running'
+              ? { ok: true, text: t`${testedAt()} 测试通过：进程在跑。` }
+              : { ok: false, text: t`测试没通过：${row?.reason ?? t`进程没有在跑`}` }
       await server.refresh()
       setTests((current) => ({ ...current, [connection.id]: result }))
       setTesting(null)
@@ -260,10 +262,8 @@ export function ConnectionList({
           {connected}
         </p>
       )}
-      {adding && bitGuide && <BitSecuritiesGuide onBack={() => setBitGuide(false)} />}
-      {adding && pick === null && !bitGuide && (
+      {adding && pick === null && (
         <ProviderCards
-          onBitGuide={() => setBitGuide(true)}
           providers={providers}
           custom={customClient !== null}
           onCancel={() => setAdding(false)}
@@ -302,7 +302,8 @@ export function ConnectionList({
             setAdding(false)
             setSaved((current) => ({ ...current, [id]: warnings }))
             const row = controller.store.state.prefs.connections.find((item) => item.id === id)
-            if (row) succeed(connectionName(row))
+            if (row?.provider === 'bit') setConnected(t`BIT 美股配置已保存，连接状态见下方。`)
+            else if (row) succeed(connectionName(row))
             void server.refresh()
             void tdx.refresh()
           }}
@@ -338,7 +339,8 @@ export function ConnectionList({
             const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
             const customId = customSourceOf(connection)
             const editingCustom = customId === null ? null : (summaries?.find((item) => item.id === customId) ?? null)
-            const showSummary = connection.on && row?.active && account.live && account.state !== null
+            const showSummary =
+              connection.provider !== 'bit' && connection.on && row?.active && account.live && account.state !== null
             return (
               <ConnectionRow
                 key={connection.id}

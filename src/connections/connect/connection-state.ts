@@ -270,6 +270,35 @@ function describeProcess(connection: Connection, context: ConnectionContext): Co
  * - 本机服务或行情通道有问题，三条通道一起说（账户和下单也经过它们）。
  * - 行情请求失败（context.failure，比如币安 451）只改行情通道：能力声明可用、请求却不行，不能写「已连接」。
  */
+// BIT 的账户绑定这条连接本身，不借用 OKX 推送或同为 live 的下单场所。
+export function bitAccount(row: ServerConnection | null | undefined): Channel {
+  if (row === undefined) return channel({ kind: 'verifying' })
+  if (!row || row.stored === 'unreadable')
+    return channel({ kind: 'unconfigured', reason: row?.reason ?? t`请重新填写 BIT 密钥。` })
+  if (row.heldBy || (row.reason && row.link !== 'live'))
+    return channel({ kind: 'unavailable', reason: row.reason ?? t`账户通道已被其他连接占用。` })
+  if (row.connected && row.active && row.link === 'live') return channel({ kind: 'connected', stale: false })
+  if (row.link === 'error') return channel({ kind: 'error', category: 'other', reason: t`BIT 账户同步失败。` })
+  return channel({ kind: 'verifying' })
+}
+
+function bitChannels(connection: Connection, server: ConnectionContext['server'], market: Channel): ConnectionChannels {
+  const account = bitAccount(server)
+  const trading = {
+    ...channel({ kind: 'unavailable', na: true, reason: t`BIT 只同步账户、持仓和订单。` }),
+    text: t`不可下单`,
+  }
+  if (connection.fields.bitApi === 'uta') {
+    return { account, trading, market: channel({ kind: 'unavailable', na: true, reason: t`UTA 行情需另接数据源。` }) }
+  }
+  // 公共行情能力不能替代本连接的认证，尤其是在服务尚未收到启用请求时。
+  return {
+    market: market.status.kind === 'connected' && account.status.kind !== 'connected' ? account : market,
+    account,
+    trading,
+  }
+}
+
 export function describeConnection(connection: Connection, context: ConnectionContext): ConnectionChannels {
   if (isCustomConnection(connection)) return describeCustom(connection, context)
   if (isLocalPathConnection(connection)) return describeLocalPath(context)
@@ -299,10 +328,13 @@ export function describeConnection(connection: Connection, context: ConnectionCo
     default:
       break
   }
-  if (!info) return all({ kind: 'unavailable', reason: t`本机服务没有这个数据源` })
+  if (!info) {
+    const unavailable = all({ kind: 'unavailable', reason: t`本机服务没有这个数据源` })
+    return connection.provider === 'bit' ? bitChannels(connection, context.server, unavailable.market) : unavailable
+  }
 
   // 行情
-  const missingMarket = firstMissing(info, MARKET)
+  const missingMarket = firstMissing(info, connection.provider === 'bit' ? ['quotes'] : MARKET)
   const market: ChannelStatus = missingMarket
     ? missing(missingMarket)
     : info.state === 'needs_setup'
@@ -316,6 +348,8 @@ export function describeConnection(connection: Connection, context: ConnectionCo
               reason: marketFailureReason(connection, context.failure),
             }
           : { kind: 'connected', stale: false }
+
+  if (connection.provider === 'bit') return bitChannels(connection, context.server, channel(market))
 
   // 要密钥、但只读行情的（Alpaca，#1995）：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
   if (needsSecrets(connection.provider) && !hasAccount(connection.provider)) {

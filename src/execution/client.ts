@@ -474,6 +474,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   /** 账户在服务里对应的场所；找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
   const venueOf = (account: Account) => {
+    // BIT 只读同步，不借用同为 live 的交易场所。
+    if (account.external?.provider === 'bit') return undefined
     const qmt = account.external?.provider === 'qmt'
     return store.state.venues.find(
       (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
@@ -550,7 +552,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
      * 交易所账户要服务里装了这种来源的场所、账户通道连着（#407）；手工、导入账户没有场所。实盘账户没有场所，下单一律拒。
      */
     tradable: (account: Account): boolean => {
-      if (account.archivedAt !== null) return false
+      if (account.archivedAt !== null || account.external?.provider === 'bit') return false
       if (account.source === 'replay') return store.state.replayAccount === account.id
       // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
       if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
-import { MAX_CONNECTIONS, type Connection } from './connection'
+import { MAX_CONNECTIONS, type BitOptions, type Connection } from './connection'
 
 // 连接列表的唯一修改入口（#1458）：连接窗里的「添加、设置、连接 / 断开、删除」都变成这几个动作，经 controller.connectionAction 改偏好。
 // 纯函数，不碰 React：输入现有列表和动作，输出新列表或一句不能做的原因。
@@ -10,6 +10,7 @@ import { MAX_CONNECTIONS, type Connection } from './connection'
 export type ConnectionPatch = {
   name?: string
   autoConnect?: boolean
+  bit?: BitOptions
 }
 
 export type ConnectionAction =
@@ -62,9 +63,12 @@ export function applyConnectionAction(connections: readonly Connection[], action
       const { autoName: _auto, ...rest } = found
       const kept = action.patch.name === undefined ? found : rest
       const autoConnect = action.patch.autoConnect ?? found.autoConnect
+      // 只接收两个公开配置，不把表单草稿或额外字段带入偏好。
+      const { bit } = action.patch
+      const fields = found.provider === 'bit' && bit ? { bitApi: bit.bitApi, symbols: bit.symbols } : kept.fields
       return {
         ok: true,
-        connections: connections.map((item) => (item.id === action.id ? { ...kept, name, autoConnect } : item)),
+        connections: connections.map((item) => (item.id === action.id ? { ...kept, name, autoConnect, fields } : item)),
       }
     }
     case 'setOn': {
