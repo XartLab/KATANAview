@@ -82,6 +82,18 @@ export async function openAndConnect(page: Page) {
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
 }
 
+/** 新工作区默认直接提交。要核对确认框的流程，先从面板设置里打开名义价值门槛。 */
+export async function setConfirmAbove(page: Page, amount: string) {
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  await ticket.getByRole('button', { name: '面板菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const threshold = page.getByRole('textbox', { name: '超过这个名义价值要确认' })
+  await threshold.fill(amount)
+  await expect(threshold).toHaveValue(amount)
+  await page.keyboard.press('Escape')
+  await expect(threshold).toBeHidden()
+}
+
 /** 把这条流程的车道和浏览器的时钟一起拨到 time（服务那头先拨，返回时该推的行情已经在路上）。 */
 export async function setTime(page: Page, lane: Lane, time: number) {
   await lanes.setTime(lane, time)

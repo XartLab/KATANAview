@@ -121,7 +121,10 @@ export async function pickBtcPerp(page: Page) {
     .click()
   await expect(page.getByRole('textbox', { name: '搜索品种' })).toBeFocused()
   await page.keyboard.type('BTCUSDT')
-  await page.getByRole('button', { name: /^BTCUSDT OKX 永续/ }).click()
+  await page
+    .getByRole('dialog', { name: '品种搜索' })
+    .getByRole('button', { name: /^BTCUSDT\.P OKX 永续/ })
+    .click()
   await expect(chart(page).getByRole('group', { name: 'BTCUSDT.P 图表' })).toBeVisible()
 }
 

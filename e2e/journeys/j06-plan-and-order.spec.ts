@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
-import { chart } from './app'
+import { chart, setConfirmAbove } from './app'
 import { closeConnections, openConnections, openCryptoPaper } from './agent-kit'
 import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
 
@@ -100,10 +100,7 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
   })
 
   await test.step('3. 超过门槛的单二次确认（面板设置，默认不确认）。', async () => {
-    await ticket.getByRole('button', { name: '面板菜单' }).click()
-    await page.getByRole('menuitem', { name: '设置…' }).click()
-    await page.getByRole('textbox', { name: '超过这个名义价值要确认' }).fill('100')
-    await page.keyboard.press('Escape')
+    await setConfirmAbove(page, '100')
     const confirm = page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
     // 刚选的品种第一次点下单：标记价要先订阅，预检回「稍等一下再下」，等标记价到了再点。
     await expect(async () => {
