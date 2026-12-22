@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 面板壳控制高度；小窗里让外层能上下滚动，页签、账户名和表格各自能横滚。 */
+.kc-account-panel {
+  container: account-panel / size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-account-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.kc-account-switch > * {
+  flex: none;
+}
+.kc-account-switch > .k-btn:last-child {
+  margin-left: auto;
+}
+.kc-account-panel > .k-acct {
+  flex: none;
+}
+/* 没有占用率时只保留「—」，实盘不画模拟阈值。 */
+.kc-account-panel [data-slot='account-risk'][data-level='none'] :is(.k-acct-track, .k-acct-scale) {
+  display: none;
+}
+.kc-account-panel > .k-pot {
+  flex: 1;
+  /* 矮窗仍留一条页签、表头和两条 relaxed 数据行。 */
+  min-height: 10rem;
+}
+.kc-account-panel > .k-pot > [role='tablist'] {
+  flex: none;
+  justify-content: start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.kc-account-panel > .k-pot > [role='tabpanel']:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-account-panel [role='tabpanel'] > :is(.k-pos, .k-ord) {
+  flex: 1;
+  min-height: 0;
+}
+/* 底栏常见高度约 200px。完整账户卡与可读的表格各需约 10rem，放不下两块时将读数并为一行。
+   表头和页签仍在上方；过长账户名和金额保留全文，允许横滚。 */
+@container account-panel (height < 20rem) {
+  .kc-account-switch {
+    padding-block: var(--space-hair);
+  }
+  .kc-account-panel > .k-acct {
+    flex-direction: row;
+    align-items: center;
+    padding-block: var(--space-hair);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .kc-account-panel .k-acct-readouts {
+    display: flex;
+  }
+  .kc-account-panel .k-acct-readouts > div {
+    flex: none;
+  }
+  .kc-account-panel .k-lcd.fill {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+    padding-block: var(--space-hair);
+  }
+  .kc-account-panel .k-lcd.fill .v {
+    font-size: var(--text-data-size);
+  }
+  .kc-account-panel :is(.k-acct-track, .k-acct-scale) {
+    display: none;
+  }
+}

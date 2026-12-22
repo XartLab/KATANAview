@@ -1,62 +1,95 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useMemo } from 'react'
-import type { Ledger } from '@katanaview/ledger'
+import type { ReactNode } from 'react'
+import { Tag, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
+import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
+import { AccountBadge } from '../ledger-tables/AccountBadge'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'
 import { NoAccounts } from '../ledger-tables/NoAccounts'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
-import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from '../ledger-tables/use-ledger'
 import { accountColumns } from './accounts-columns'
+import { AccountPanel } from './AccountPanel'
+import { useAccountData } from './use-account-data'
+import '../../styles/ledger-accounts.css'
 
-// 账户表（目录「表格」组的「账户」，#237）：每个台账账户一行，余额、已平 / 浮动盈亏、手续费都从成交算（ledger/derive.ts）。
-// 隐私开关（工具条的眼睛）遮住金额。浮动盈亏要实时价：有行情才算，没有写「—」。
-
-const readBundle = (ledger: Ledger) => ({
-  accounts: readAccounts(ledger),
-  summaries: readSummaries(ledger),
-  positions: readPositions(ledger),
-  specs: readSpecs(ledger),
-})
-
-export function AccountsBody({ ctx }: { ctx: PanelContext }) {
+export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (accountId: string) => ReactNode }) {
   const { t } = useLingui()
-  const bundle = useLedgerRead(readBundle)
-  const state = useLedgerState()
-  const prices = usePrices(useMemo(() => [...new Set(bundle.positions.map((p) => p.instrument))], [bundle.positions]))
-  const ownQuote = useOwnQuote()
   const privacy = ctx.settings.privacy === true
-  const rows = useMemo(
-    () => accountRows({ ...bundle, prices, ownQuote, state, privacy }),
-    [bundle, prices, ownQuote, state, privacy],
-  )
+  const list = ctx.settings.accountList === true
+  const { account, accounts, rows, details, fills } = useAccountData(ctx.settings.account, list, privacy)
+  const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
+  const names = new Set(accounts.map((item) => item.name))
+  const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : account?.venue?.hedge ? [account] : []
   return (
     <LedgerFrame
       ctx={ctx}
-      strip
-      notes={rows
-        .filter((row) => row.hedge && !row.archived)
-        .map((row) => (
-          <p key={row.id} className="kc-lt-note" role="status">
-            {t`${row.name}：对冲持仓模式暂不对账，持仓以交易所为准`}
-          </p>
-        ))}
+      notes={warnings.map((row) => (
+        <p key={row.id} className="kc-lt-note" role="status">
+          {t`${row.name}：对冲持仓模式暂不对账，持仓以交易所为准`}
+        </p>
+      ))}
     >
-      {rows.length === 0 ? (
+      {!account && rows.length === 0 ? (
         <NoAccounts ctx={ctx} />
+      ) : list || !account ? (
+        <>
+          <div className="kc-account-switch">
+            {account && <Button size="sm" onClick={() => showList(false)}>{t`账户明细`}</Button>}
+            <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}>
+              {t`连接交易账户`}
+            </Button>
+          </div>
+          <DataTable
+            ctx={ctx}
+            columns={accountColumns}
+            rows={rows}
+            rowId={(row) => row.id}
+            label={t`账户表`}
+            exportName="accounts"
+            rowClass={(row) => (row.archived ? 'is-ended' : undefined)}
+            panelMenu={() => blankEntries(ctx)}
+          />
+        </>
       ) : (
-        <DataTable
-          ctx={ctx}
-          columns={accountColumns}
-          rows={rows}
-          rowId={(row) => row.id}
-          label={t`账户表`}
-          exportName="accounts"
-          rowClass={(row) => (row.archived ? 'is-ended' : undefined)}
-          panelMenu={() => blankEntries(ctx)}
-        />
+        <div className="kc-account-panel">
+          <div className="kc-account-switch">
+            <ToggleGroup
+              size="sm"
+              aria-label={t`切换账户`}
+              value={account.id}
+              onValueChange={(value) => {
+                if (value) ctx.dispatch({ type: 'set', key: 'account', value })
+              }}
+            >
+              {accounts.map((item) => (
+                <ToggleGroupItem key={item.id} value={item.id}>
+                  {names.size === accounts.length ? item.name : `${item.name} · ${item.id}`}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
+            <Tag>{details?.estimated ? t`保证金估算 · 只读` : t`只读`}</Tag>
+            <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
+          </div>
+          {!!account.venue?.mismatch.length && (
+            <p className="kc-lt-note is-warn" role="status">{t`持仓与交易所不符，以交易所为准`}</p>
+          )}
+          {details ? (
+            <AccountPanel
+              key={account.id}
+              ctx={ctx}
+              details={details}
+              fills={fills}
+              journal={journal && (() => journal(account.id))}
+            />
+          ) : (
+            <p role="status" className="k-pos-empty">
+              {t`隐私模式`} · ••••
+            </p>
+          )}
+        </div>
       )}
     </LedgerFrame>
   )
