@@ -41,6 +41,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.periodRank': msg`区间涨跌`,
   'cn.rps': msg`RPS 相对强度`,
   'cn.newHigh': msg`百日新高`,
+  'cn.bullHistory': msg`历史牛股`,
+  'cn.bullPath': msg`历史牛股走势`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
   'cn.marketPhase': msg`情绪周期`,

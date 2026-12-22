@@ -1,0 +1,408 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「历史牛股」件（BullHistoryView.tsx、BullPathChart.tsx）。颜色只用 token；涨跌色只用 --pnl-up / --pnl-down（跟全局的涨跌配色走）。
+   数字等宽、右对齐；块与块之间靠细线和留白分开，不加框。行情类的面不加装饰动效。
+   宽格（≥ 680px）排行在左、详情在右（固定 280px）；窄格详情叠在排行下面。 */
+
+.kc-bull {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+/* 件撑满格子的高（排行自己滚，不让整格滚）：分析体的竖排与这一格的槽都让出剩下的高。 */
+.kc-an-stack:has(> .kc-an-slot > * > .kc-bull) {
+  flex: 1;
+  min-height: 0;
+}
+.kc-an-slot:has(> * > .kc-bull) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-bull-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-bull-tags {
+  display: inline-flex;
+  gap: 2px;
+}
+.kc-bull-tag {
+  padding: 0 var(--space-2);
+  height: 22px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-bull-tag:hover {
+  border-color: var(--line-200);
+}
+.kc-bull-tag.is-off {
+  background: transparent;
+  color: var(--ink-300);
+  text-decoration: line-through;
+}
+.kc-bull-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bull-count {
+  color: var(--ink-200);
+}
+.kc-bull-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bull-warn {
+  color: var(--signal-amber);
+}
+
+.kc-bull-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* 窄格：排行在上占六成，详情在下、自己滚。 */
+  grid-template-rows: minmax(120px, 1fr) auto;
+  gap: var(--space-3);
+  flex: 1;
+  min-height: 0;
+}
+/* 窄格选中了：详情占满整块（排行收起），左上角「←」回排行；宽格两栏并排，不收。 */
+@container (max-width: 679px) {
+  .kc-bull-body.has-pick {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .kc-bull-body.has-pick .kc-bull-table {
+    display: none;
+  }
+  .kc-bull-body.has-pick .kc-bull-detail {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+.kc-bull-back {
+  display: none;
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+@container (max-width: 679px) {
+  .kc-bull-back {
+    display: inline-block;
+  }
+}
+@container (min-width: 680px) {
+  .kc-bull-body,
+  .kc-bull-body.has-pick {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+.kc-bull-table {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.kc-bull-detail {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+@container (min-width: 680px) {
+  .kc-bull-detail {
+    padding: 0 0 0 var(--space-3);
+    border-top: 0;
+    border-left: 1px solid var(--line-100);
+  }
+}
+
+.kc-bull-empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bull-empty.is-reason {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--signal-amber);
+}
+.kc-bull-empty.is-reason p {
+  margin: 0;
+  color: var(--ink-300);
+}
+
+/* 排行里的格 */
+.kc-bull-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.kc-bull-stock-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bull-marks {
+  display: inline-flex;
+  gap: 2px;
+}
+.kc-bull-stock-code {
+  flex: none;
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bull-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bull-num.is-up {
+  color: var(--pnl-up);
+}
+.kc-bull-num.is-down {
+  color: var(--pnl-down);
+}
+.kc-bull-num.is-muted,
+.kc-bull-theme.is-muted,
+.kc-bull-muted {
+  color: var(--ink-300);
+}
+.kc-bull-theme {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右边：没选时的题材分布 */
+.kc-bull-overview h4,
+.kc-bull-peers h4 {
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-bull-hint {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-bull-themes,
+.kc-bull-peers ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-bull-theme-bar,
+.kc-bull-peer {
+  display: grid;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-bull-theme-bar {
+  grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 2.5em;
+}
+.kc-bull-theme-bar:hover,
+.kc-bull-peer:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-bull-theme-bar.is-active {
+  background: var(--k-selectable-background-selected);
+}
+.kc-bull-theme-name,
+.kc-bull-peer-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bull-theme-bar .kc-bull-num {
+  text-align: right;
+}
+.kc-bull-theme-meter {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-100);
+}
+.kc-bull-theme-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ink-300);
+}
+
+/* 右边：选中的那只 */
+.kc-bull-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.kc-bull-pick-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-bull-pick-name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bull-pick-gain {
+  flex: none;
+  margin-left: auto;
+  color: var(--pnl-up);
+  font: var(--text-title) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bull-pick-span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bull-chart-box {
+  min-height: 96px;
+}
+.kc-bull-chart-fit {
+  width: 100%;
+  min-width: 0;
+}
+.kc-bull-chart {
+  display: block;
+  max-width: 100%;
+}
+.kc-bull-chart-band {
+  fill: var(--pnl-up);
+  opacity: 0.08;
+}
+.kc-bull-chart-line {
+  fill: none;
+  stroke: var(--ink-300);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.kc-bull-chart-run {
+  fill: none;
+  stroke: var(--pnl-up);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kc-bull-chart-limit {
+  fill: var(--pnl-up);
+}
+.kc-bull-chart-start {
+  fill: var(--bg-100);
+  stroke: var(--pnl-up);
+  stroke-width: 1.5;
+}
+.kc-bull-chart-top {
+  fill: var(--pnl-up);
+  stroke: var(--bg-100);
+  stroke-width: 1;
+}
+.kc-bull-chart-tag {
+  fill: var(--ink-200);
+  font-size: var(--text-micro-size);
+  font-family: var(--font-sans);
+}
+.kc-bull-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bull-facts dt {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-bull-facts dd {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bull-fact-theme {
+  grid-column: span 2;
+  min-width: 0;
+}
+.kc-bull-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.kc-bull-peer {
+  grid-template-columns: minmax(0, 1fr) auto auto 3.4em;
+}
+.kc-bull-peer .kc-bull-num {
+  text-align: right;
+}
+.kc-bull-peer-span,
+.kc-bull-peer-overlap {
+  color: var(--ink-300);
+}
+
+/* 窄格没选时不摆题材分布（地方不够），只留一行提示。 */
+@container (max-width: 679px) {
+  .kc-bull-overview h4,
+  .kc-bull-overview .kc-bull-themes,
+  .kc-bull-overview .kc-bull-muted {
+    display: none;
+  }
+}

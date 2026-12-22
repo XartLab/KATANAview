@@ -1,0 +1,3734 @@
+{
+  "note": "Golden scenario for cn-bull-history (#2990). Hand-made prices, not real companies. Each stock lists its own trading days only (suspended days are absent). Covers: limit-up streaks, ex-rights (prev is the reference price), suspension, a missing archive day (gap), IPO guard (5 days; BSE 1 day), all-falling (no run), ST 5% limits, top near the archive end (drawdown unavailable), still rising after the top (drawdown 0), equal lows (later start), a 60-day slow bull, a missing prev close, and the limit-up reason archive (noArchive / noReason / ties).",
+  "calendar": [
+    "2026-01-05",
+    "2026-01-06",
+    "2026-01-07",
+    "2026-01-08",
+    "2026-01-09",
+    "2026-01-12",
+    "2026-01-13",
+    "2026-01-14",
+    "2026-01-15",
+    "2026-01-16",
+    "2026-01-19",
+    "2026-01-20",
+    "2026-01-21",
+    "2026-01-22",
+    "2026-01-23",
+    "2026-01-26",
+    "2026-01-27",
+    "2026-01-28",
+    "2026-01-29",
+    "2026-01-30",
+    "2026-02-02",
+    "2026-02-03",
+    "2026-02-04",
+    "2026-02-05",
+    "2026-02-06",
+    "2026-02-09",
+    "2026-02-10",
+    "2026-02-11",
+    "2026-02-12",
+    "2026-02-13",
+    "2026-02-16",
+    "2026-02-17",
+    "2026-02-18",
+    "2026-02-19",
+    "2026-02-20",
+    "2026-02-23",
+    "2026-02-24",
+    "2026-02-25",
+    "2026-02-26",
+    "2026-02-27",
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05",
+    "2026-03-06",
+    "2026-03-09",
+    "2026-03-10",
+    "2026-03-11",
+    "2026-03-12",
+    "2026-03-13",
+    "2026-03-16",
+    "2026-03-17",
+    "2026-03-18",
+    "2026-03-19",
+    "2026-03-20",
+    "2026-03-23",
+    "2026-03-24",
+    "2026-03-25",
+    "2026-03-26",
+    "2026-03-27",
+    "2026-03-30",
+    "2026-03-31",
+    "2026-04-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-06",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-09",
+    "2026-04-10",
+    "2026-04-13",
+    "2026-04-14",
+    "2026-04-15",
+    "2026-04-16",
+    "2026-04-17",
+    "2026-04-20",
+    "2026-04-21",
+    "2026-04-22",
+    "2026-04-23",
+    "2026-04-24",
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-04-30",
+    "2026-05-01",
+    "2026-05-04",
+    "2026-05-05",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08"
+  ],
+  "windows": [10, 20, 60],
+  "stocks": [
+    {
+      "symbol": "600001.XSHG",
+      "note": "连板拉升后回落",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 9.9,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 9.7,
+          "prev": 9.9,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 9.8,
+          "prev": 9.7,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 9.51,
+          "prev": 9.8,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 9.37,
+          "prev": 9.51,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 10.31,
+          "prev": 9.37,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 11.34,
+          "prev": 10.31,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 12.47,
+          "prev": 11.34,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 12.84,
+          "prev": 12.47,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 14.12,
+          "prev": 12.84,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 13.41,
+          "prev": 14.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 13.68,
+          "prev": 13.41,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 14.23,
+          "prev": 13.68,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 13.66,
+          "prev": 14.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 13.25,
+          "prev": 13.66,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 12.98,
+          "prev": 13.25,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 12.98,
+          "prev": 12.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 12.85,
+          "prev": 12.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 12.63,
+          "prev": 12.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 12.75,
+          "prev": 12.63,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 12.83,
+          "prev": 12.75,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 12.83,
+          "prev": 12.83,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 12.65,
+          "prev": 12.83,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 12.47,
+          "prev": 12.65,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 12.57,
+          "prev": 12.47,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 12.72,
+          "prev": 12.57,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 12.91,
+          "prev": 12.72,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 13.08,
+          "prev": 12.91,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 13.22,
+          "prev": 13.08,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 13.04,
+          "prev": 13.22,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-16",
+          "close": 13.23,
+          "prev": 13.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-17",
+          "close": 13.0,
+          "prev": 13.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-18",
+          "close": 13.19,
+          "prev": 13.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-19",
+          "close": 13.1,
+          "prev": 13.19,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-20",
+          "close": 13.03,
+          "prev": 13.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-23",
+          "close": 13.19,
+          "prev": 13.03,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-24",
+          "close": 13.02,
+          "prev": 13.19,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-25",
+          "close": 12.94,
+          "prev": 13.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-26",
+          "close": 12.95,
+          "prev": 12.94,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-27",
+          "close": 12.79,
+          "prev": 12.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-02",
+          "close": 12.87,
+          "prev": 12.79,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-03",
+          "close": 12.63,
+          "prev": 12.87,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.49,
+          "prev": 12.63,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-05",
+          "close": 12.53,
+          "prev": 12.49,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-06",
+          "close": 12.55,
+          "prev": 12.53,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-09",
+          "close": 12.33,
+          "prev": 12.55,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-10",
+          "close": 12.29,
+          "prev": 12.33,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-11",
+          "close": 12.31,
+          "prev": 12.29,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-12",
+          "close": 12.2,
+          "prev": 12.31,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-13",
+          "close": 12.02,
+          "prev": 12.2,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-16",
+          "close": 12.22,
+          "prev": 12.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-17",
+          "close": 12.1,
+          "prev": 12.22,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-18",
+          "close": 11.94,
+          "prev": 12.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-19",
+          "close": 11.86,
+          "prev": 11.94,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-20",
+          "close": 11.68,
+          "prev": 11.86,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-23",
+          "close": 11.68,
+          "prev": 11.68,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-24",
+          "close": 11.67,
+          "prev": 11.68,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-25",
+          "close": 11.9,
+          "prev": 11.67,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-26",
+          "close": 11.98,
+          "prev": 11.9,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-27",
+          "close": 11.98,
+          "prev": 11.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-30",
+          "close": 11.79,
+          "prev": 11.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-31",
+          "close": 11.88,
+          "prev": 11.79,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-01",
+          "close": 11.81,
+          "prev": 11.88,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-02",
+          "close": 11.81,
+          "prev": 11.81,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-03",
+          "close": 11.67,
+          "prev": 11.81,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-06",
+          "close": 11.78,
+          "prev": 11.67,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-07",
+          "close": 11.9,
+          "prev": 11.78,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-08",
+          "close": 12.0,
+          "prev": 11.9,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-09",
+          "close": 12.22,
+          "prev": 12.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-10",
+          "close": 12.38,
+          "prev": 12.22,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-13",
+          "close": 12.45,
+          "prev": 12.38,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-14",
+          "close": 12.38,
+          "prev": 12.45,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-15",
+          "close": 12.3,
+          "prev": 12.38,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-16",
+          "close": 12.06,
+          "prev": 12.3,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-17",
+          "close": 11.85,
+          "prev": 12.06,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-20",
+          "close": 11.97,
+          "prev": 11.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-21",
+          "close": 12.19,
+          "prev": 11.97,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-22",
+          "close": 12.26,
+          "prev": 12.19,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-23",
+          "close": 12.27,
+          "prev": 12.26,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-24",
+          "close": 12.49,
+          "prev": 12.27,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-27",
+          "close": 12.33,
+          "prev": 12.49,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-28",
+          "close": 12.27,
+          "prev": 12.33,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-29",
+          "close": 12.37,
+          "prev": 12.27,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-30",
+          "close": 12.12,
+          "prev": 12.37,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-01",
+          "close": 12.35,
+          "prev": 12.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-04",
+          "close": 12.29,
+          "prev": 12.35,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-05",
+          "close": 12.29,
+          "prev": 12.29,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-06",
+          "close": 12.14,
+          "prev": 12.29,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-07",
+          "close": 12.18,
+          "prev": 12.14,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-08",
+          "close": 12.27,
+          "prev": 12.18,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "000002.XSHE",
+      "note": "除权：第 16 天起价格减半，昨收是参考价",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 20.2,
+          "prev": 20.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 20.6,
+          "prev": 20.2,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 20.6,
+          "prev": 20.6,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 20.39,
+          "prev": 20.6,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 21.0,
+          "prev": 20.39,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 22.05,
+          "prev": 21.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 22.93,
+          "prev": 22.05,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 23.39,
+          "prev": 22.93,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 22.92,
+          "prev": 23.39,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 23.15,
+          "prev": 22.92,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 23.8,
+          "prev": 23.15,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 23.58,
+          "prev": 23.8,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 23.27,
+          "prev": 23.58,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 23.56,
+          "prev": 23.27,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 23.66,
+          "prev": 23.56,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 11.72,
+          "prev": 11.83,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 11.56,
+          "prev": 11.72,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 11.59,
+          "prev": 11.56,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 11.93,
+          "prev": 11.59,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 12.04,
+          "prev": 11.93,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 12.02,
+          "prev": 12.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 11.95,
+          "prev": 12.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 11.96,
+          "prev": 11.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 11.82,
+          "prev": 11.96,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 11.79,
+          "prev": 11.82,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 11.94,
+          "prev": 11.79,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 11.95,
+          "prev": 11.94,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 12.15,
+          "prev": 11.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 12.05,
+          "prev": 12.15,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 11.99,
+          "prev": 12.05,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-16",
+          "close": 12.13,
+          "prev": 11.99,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-17",
+          "close": 12.07,
+          "prev": 12.13,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-18",
+          "close": 12.04,
+          "prev": 12.07,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-19",
+          "close": 11.98,
+          "prev": 12.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-20",
+          "close": 12.07,
+          "prev": 11.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-23",
+          "close": 12.14,
+          "prev": 12.07,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-24",
+          "close": 12.48,
+          "prev": 12.14,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-25",
+          "close": 12.54,
+          "prev": 12.48,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-26",
+          "close": 12.8,
+          "prev": 12.54,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-27",
+          "close": 12.64,
+          "prev": 12.8,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "000003.XSHE",
+      "note": "停牌：第 8 到 13 个日历交易日停牌，复牌后接着涨",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 8.0,
+          "prev": 8.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 7.84,
+          "prev": 8.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 7.6,
+          "prev": 7.84,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 7.75,
+          "prev": 7.6,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 8.14,
+          "prev": 7.75,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 8.95,
+          "prev": 8.14,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 9.85,
+          "prev": 8.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 10.44,
+          "prev": 9.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 10.65,
+          "prev": 10.44,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 10.85,
+          "prev": 10.65,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 11.12,
+          "prev": 10.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 10.91,
+          "prev": 11.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 11.23,
+          "prev": 10.91,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 11.41,
+          "prev": 11.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 11.33,
+          "prev": 11.41,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 11.32,
+          "prev": 11.33,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 11.21,
+          "prev": 11.32,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 11.38,
+          "prev": 11.21,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 11.6,
+          "prev": 11.38,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 11.31,
+          "prev": 11.6,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 11.56,
+          "prev": 11.31,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 11.25,
+          "prev": 11.56,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 10.99,
+          "prev": 11.25,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 11.05,
+          "prev": 10.99,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-16",
+          "close": 11.22,
+          "prev": 11.05,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-17",
+          "close": 10.91,
+          "prev": 11.22,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-18",
+          "close": 10.59,
+          "prev": 10.91,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-19",
+          "close": 10.9,
+          "prev": 10.59,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-20",
+          "close": 11.12,
+          "prev": 10.9,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-23",
+          "close": 11.12,
+          "prev": 11.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-24",
+          "close": 11.06,
+          "prev": 11.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-25",
+          "close": 11.0,
+          "prev": 11.06,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-26",
+          "close": 11.04,
+          "prev": 11.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-27",
+          "close": 11.33,
+          "prev": 11.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-02",
+          "close": 11.57,
+          "prev": 11.33,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.67,
+          "prev": 11.57,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-04",
+          "close": 11.51,
+          "prev": 11.67,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.64,
+          "prev": 11.51,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.37,
+          "prev": 11.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-09",
+          "close": 11.52,
+          "prev": 11.37,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "600004.XSHG",
+      "note": "存档缺日：第 9 天前缺一天，区间不跨缺日",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 5.1,
+          "prev": 5.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 5.25,
+          "prev": 5.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 5.46,
+          "prev": 5.25,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 6.01,
+          "prev": 5.46,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 5.89,
+          "prev": 6.01,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 5.95,
+          "prev": 5.89,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 5.95,
+          "prev": 5.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 5.89,
+          "prev": 5.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 6.18,
+          "prev": 5.89,
+          "percent": 10.0,
+          "gap": true
+        },
+        {
+          "date": "2026-01-16",
+          "close": 6.55,
+          "prev": 6.18,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 6.54,
+          "prev": 6.55,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 6.46,
+          "prev": 6.54,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 6.42,
+          "prev": 6.46,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 6.45,
+          "prev": 6.42,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 6.62,
+          "prev": 6.45,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 6.82,
+          "prev": 6.62,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 7.02,
+          "prev": 6.82,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 6.89,
+          "prev": 7.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 7.02,
+          "prev": 6.89,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 6.9,
+          "prev": 7.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 6.88,
+          "prev": 6.9,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 7.04,
+          "prev": 6.88,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 7.26,
+          "prev": 7.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 7.13,
+          "prev": 7.26,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 7.38,
+          "prev": 7.13,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 7.29,
+          "prev": 7.38,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 7.32,
+          "prev": 7.29,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 7.35,
+          "prev": 7.32,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 7.27,
+          "prev": 7.35,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 7.52,
+          "prev": 7.27,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "301005.XSHE",
+      "note": "新股：上市头 5 天（不设涨跌幅）不能当启动日",
+      "tickSize": 0.01,
+      "guardUntil": 5,
+      "days": [
+        {
+          "date": "2026-02-02",
+          "close": 33.0,
+          "prev": 15.0,
+          "percent": null,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 41.25,
+          "prev": 33.0,
+          "percent": null,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 48.67,
+          "prev": 41.25,
+          "percent": null,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 43.8,
+          "prev": 48.67,
+          "percent": null,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 49.06,
+          "prev": 43.8,
+          "percent": null,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 46.61,
+          "prev": 49.06,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 43.35,
+          "prev": 46.61,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 41.62,
+          "prev": 43.35,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 42.45,
+          "prev": 41.62,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 46.7,
+          "prev": 42.45,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-16",
+          "close": 51.37,
+          "prev": 46.7,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-17",
+          "close": 53.42,
+          "prev": 51.37,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-18",
+          "close": 51.82,
+          "prev": 53.42,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-19",
+          "close": 51.3,
+          "prev": 51.82,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-20",
+          "close": 52.84,
+          "prev": 51.3,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-23",
+          "close": 53.47,
+          "prev": 52.84,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-24",
+          "close": 52.84,
+          "prev": 53.47,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-25",
+          "close": 52.23,
+          "prev": 52.84,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-26",
+          "close": 50.79,
+          "prev": 52.23,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-27",
+          "close": 51.25,
+          "prev": 50.79,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-02",
+          "close": 52.5,
+          "prev": 51.25,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-03",
+          "close": 53.9,
+          "prev": 52.5,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-04",
+          "close": 53.14,
+          "prev": 53.9,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-05",
+          "close": 53.27,
+          "prev": 53.14,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-06",
+          "close": 53.37,
+          "prev": 53.27,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-09",
+          "close": 53.87,
+          "prev": 53.37,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-10",
+          "close": 54.33,
+          "prev": 53.87,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-11",
+          "close": 55.96,
+          "prev": 54.33,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-12",
+          "close": 57.3,
+          "prev": 55.96,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-13",
+          "close": 57.45,
+          "prev": 57.3,
+          "percent": 20.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "920006.BJSE",
+      "note": "北交所新股：上市首日不能当启动日",
+      "tickSize": 0.01,
+      "guardUntil": 1,
+      "days": [
+        {
+          "date": "2026-03-30",
+          "close": 18.0,
+          "prev": 6.0,
+          "percent": null,
+          "gap": false
+        },
+        {
+          "date": "2026-03-31",
+          "close": 12.6,
+          "prev": 18.0,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-01",
+          "close": 16.38,
+          "prev": 12.6,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-02",
+          "close": 18.02,
+          "prev": 16.38,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-03",
+          "close": 17.12,
+          "prev": 18.02,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-06",
+          "close": 20.54,
+          "prev": 17.12,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-07",
+          "close": 21.57,
+          "prev": 20.54,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-08",
+          "close": 19.41,
+          "prev": 21.57,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-09",
+          "close": 19.41,
+          "prev": 19.41,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-10",
+          "close": 21.35,
+          "prev": 19.41,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-13",
+          "close": 21.78,
+          "prev": 21.35,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-14",
+          "close": 21.34,
+          "prev": 21.78,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-15",
+          "close": 21.55,
+          "prev": 21.34,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-16",
+          "close": 21.33,
+          "prev": 21.55,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-17",
+          "close": 21.33,
+          "prev": 21.33,
+          "percent": 30.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-20",
+          "close": 21.33,
+          "prev": 21.33,
+          "percent": 30.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "600007.XSHG",
+      "note": "一路下跌：没有正涨幅的一段",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 29.4,
+          "prev": 30.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 28.81,
+          "prev": 29.4,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 28.23,
+          "prev": 28.81,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 27.67,
+          "prev": 28.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 27.12,
+          "prev": 27.67,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 26.58,
+          "prev": 27.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 26.05,
+          "prev": 26.58,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 25.53,
+          "prev": 26.05,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 25.02,
+          "prev": 25.53,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 24.52,
+          "prev": 25.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 24.03,
+          "prev": 24.52,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 23.55,
+          "prev": 24.03,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 23.08,
+          "prev": 23.55,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 22.62,
+          "prev": 23.08,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 22.17,
+          "prev": 22.62,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 21.73,
+          "prev": 22.17,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 21.3,
+          "prev": 21.73,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 20.87,
+          "prev": 21.3,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 20.45,
+          "prev": 20.87,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 20.04,
+          "prev": 20.45,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 19.64,
+          "prev": 20.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 19.25,
+          "prev": 19.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 18.86,
+          "prev": 19.25,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 18.48,
+          "prev": 18.86,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 18.11,
+          "prev": 18.48,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 17.75,
+          "prev": 18.11,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 17.39,
+          "prev": 17.75,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 17.04,
+          "prev": 17.39,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 16.7,
+          "prev": 17.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 16.37,
+          "prev": 16.7,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "600008.XSHG",
+      "note": "ST：5% 涨停，连板",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 3.0,
+          "prev": 3.0,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 2.97,
+          "prev": 3.0,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 3.12,
+          "prev": 2.97,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 3.28,
+          "prev": 3.12,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 3.44,
+          "prev": 3.28,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 3.61,
+          "prev": 3.44,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 3.5,
+          "prev": 3.61,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 3.54,
+          "prev": 3.5,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 3.54,
+          "prev": 3.54,
+          "percent": 5.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "688009.XSHG",
+      "note": "科创 20%：见顶在存档最后几天，见顶后不足 5 日",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 50.0,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 52.5,
+          "prev": 50.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 63.0,
+          "prev": 52.5,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 69.3,
+          "prev": 63.0,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 74.84,
+          "prev": 69.3,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 73.34,
+          "prev": 74.84,
+          "percent": 20.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 72.61,
+          "prev": 73.34,
+          "percent": 20.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "000010.XSHE",
+      "note": "N=10 的窗口外继续涨：见顶后 5 日不跌，回撤是 0",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 12.36,
+          "prev": 12.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 12.73,
+          "prev": 12.36,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 13.11,
+          "prev": 12.73,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 13.5,
+          "prev": 13.11,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 13.91,
+          "prev": 13.5,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 14.33,
+          "prev": 13.91,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 14.76,
+          "prev": 14.33,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 15.2,
+          "prev": 14.76,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 15.66,
+          "prev": 15.2,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 16.13,
+          "prev": 15.66,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 16.61,
+          "prev": 16.13,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 17.11,
+          "prev": 16.61,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 17.62,
+          "prev": 17.11,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 18.15,
+          "prev": 17.62,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 18.69,
+          "prev": 18.15,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 19.25,
+          "prev": 18.69,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 19.83,
+          "prev": 19.25,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 20.42,
+          "prev": 19.83,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 21.03,
+          "prev": 20.42,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 21.66,
+          "prev": 21.03,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 22.31,
+          "prev": 21.66,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 22.98,
+          "prev": 22.31,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 23.67,
+          "prev": 22.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 24.38,
+          "prev": 23.67,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 25.11,
+          "prev": 24.38,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 25.86,
+          "prev": 25.11,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 26.64,
+          "prev": 25.86,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 27.44,
+          "prev": 26.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 28.26,
+          "prev": 27.44,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 29.11,
+          "prev": 28.26,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-16",
+          "close": 29.98,
+          "prev": 29.11,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-17",
+          "close": 30.88,
+          "prev": 29.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-18",
+          "close": 31.81,
+          "prev": 30.88,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-19",
+          "close": 32.76,
+          "prev": 31.81,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-20",
+          "close": 33.74,
+          "prev": 32.76,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-23",
+          "close": 34.75,
+          "prev": 33.74,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-24",
+          "close": 35.79,
+          "prev": 34.75,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-25",
+          "close": 36.86,
+          "prev": 35.79,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-26",
+          "close": 37.97,
+          "prev": 36.86,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-27",
+          "close": 39.11,
+          "prev": 37.97,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "600011.XSHG",
+      "note": "两个相同的最低价：取晚的那天当启动日",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 10.0,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 9.0,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 9.5,
+          "prev": 9.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 9.0,
+          "prev": 9.5,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 9.9,
+          "prev": 9.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 10.8,
+          "prev": 9.9,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 10.5,
+          "prev": 10.8,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 10.4,
+          "prev": 10.5,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 10.3,
+          "prev": 10.4,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 10.2,
+          "prev": 10.3,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 10.1,
+          "prev": 10.2,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 10.0,
+          "prev": 10.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 10.0,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 10.0,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 10.0,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 10.0,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "002012.XSHE",
+      "note": "慢牛：60 日窗口比 10、20 日涨得多",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 6.1,
+          "prev": 6.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 6.14,
+          "prev": 6.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 6.25,
+          "prev": 6.14,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 6.3,
+          "prev": 6.25,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 6.32,
+          "prev": 6.3,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 6.44,
+          "prev": 6.32,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 6.48,
+          "prev": 6.44,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 6.6,
+          "prev": 6.48,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 6.65,
+          "prev": 6.6,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 6.69,
+          "prev": 6.65,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 6.75,
+          "prev": 6.69,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 6.86,
+          "prev": 6.75,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 6.88,
+          "prev": 6.86,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 7.02,
+          "prev": 6.88,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 7.07,
+          "prev": 7.02,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 7.17,
+          "prev": 7.07,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 7.22,
+          "prev": 7.17,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 7.26,
+          "prev": 7.22,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 7.39,
+          "prev": 7.26,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 7.48,
+          "prev": 7.39,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-02",
+          "close": 7.59,
+          "prev": 7.48,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-03",
+          "close": 7.61,
+          "prev": 7.59,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-04",
+          "close": 7.72,
+          "prev": 7.61,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-05",
+          "close": 7.87,
+          "prev": 7.72,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-06",
+          "close": 7.98,
+          "prev": 7.87,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-09",
+          "close": 8.1,
+          "prev": 7.98,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-10",
+          "close": 8.12,
+          "prev": 8.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-11",
+          "close": 8.23,
+          "prev": 8.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-12",
+          "close": 8.32,
+          "prev": 8.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-13",
+          "close": 8.43,
+          "prev": 8.32,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-16",
+          "close": 8.46,
+          "prev": 8.43,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-17",
+          "close": 8.54,
+          "prev": 8.46,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-18",
+          "close": 8.64,
+          "prev": 8.54,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-19",
+          "close": 8.66,
+          "prev": 8.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-20",
+          "close": 8.69,
+          "prev": 8.66,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-23",
+          "close": 8.85,
+          "prev": 8.69,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-24",
+          "close": 8.97,
+          "prev": 8.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-25",
+          "close": 9.1,
+          "prev": 8.97,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-26",
+          "close": 9.12,
+          "prev": 9.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-02-27",
+          "close": 9.21,
+          "prev": 9.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-02",
+          "close": 9.41,
+          "prev": 9.21,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-03",
+          "close": 9.6,
+          "prev": 9.41,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-04",
+          "close": 9.65,
+          "prev": 9.6,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-05",
+          "close": 9.74,
+          "prev": 9.65,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-06",
+          "close": 9.79,
+          "prev": 9.74,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-09",
+          "close": 10.0,
+          "prev": 9.79,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-10",
+          "close": 10.04,
+          "prev": 10.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-11",
+          "close": 10.23,
+          "prev": 10.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-12",
+          "close": 10.29,
+          "prev": 10.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-13",
+          "close": 10.42,
+          "prev": 10.29,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-16",
+          "close": 10.62,
+          "prev": 10.42,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-17",
+          "close": 10.68,
+          "prev": 10.62,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-18",
+          "close": 10.86,
+          "prev": 10.68,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-19",
+          "close": 10.89,
+          "prev": 10.86,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-20",
+          "close": 10.94,
+          "prev": 10.89,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-23",
+          "close": 11.14,
+          "prev": 10.94,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-24",
+          "close": 11.22,
+          "prev": 11.14,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-25",
+          "close": 11.34,
+          "prev": 11.22,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-26",
+          "close": 11.41,
+          "prev": 11.34,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-27",
+          "close": 11.66,
+          "prev": 11.41,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-30",
+          "close": 11.88,
+          "prev": 11.66,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-03-31",
+          "close": 12.0,
+          "prev": 11.88,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-01",
+          "close": 12.04,
+          "prev": 12.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-02",
+          "close": 12.1,
+          "prev": 12.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-03",
+          "close": 12.17,
+          "prev": 12.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-06",
+          "close": 12.33,
+          "prev": 12.17,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-07",
+          "close": 12.41,
+          "prev": 12.33,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-08",
+          "close": 12.56,
+          "prev": 12.41,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-09",
+          "close": 12.78,
+          "prev": 12.56,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-10",
+          "close": 13.05,
+          "prev": 12.78,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-13",
+          "close": 13.12,
+          "prev": 13.05,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-14",
+          "close": 13.37,
+          "prev": 13.12,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-15",
+          "close": 13.64,
+          "prev": 13.37,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-16",
+          "close": 13.71,
+          "prev": 13.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-17",
+          "close": 13.85,
+          "prev": 13.71,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-20",
+          "close": 14.1,
+          "prev": 13.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-21",
+          "close": 14.23,
+          "prev": 14.1,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-22",
+          "close": 14.3,
+          "prev": 14.23,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-23",
+          "close": 14.45,
+          "prev": 14.3,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-24",
+          "close": 14.67,
+          "prev": 14.45,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-27",
+          "close": 14.84,
+          "prev": 14.67,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-28",
+          "close": 14.96,
+          "prev": 14.84,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-29",
+          "close": 15.04,
+          "prev": 14.96,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-04-30",
+          "close": 15.24,
+          "prev": 15.04,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-01",
+          "close": 15.36,
+          "prev": 15.24,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-04",
+          "close": 15.64,
+          "prev": 15.36,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-05",
+          "close": 15.85,
+          "prev": 15.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-06",
+          "close": 16.09,
+          "prev": 15.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-07",
+          "close": 16.15,
+          "prev": 16.09,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-05-08",
+          "close": 16.31,
+          "prev": 16.15,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    },
+    {
+      "symbol": "600013.XSHG",
+      "note": "昨收缺一天：那天接不上前一天",
+      "tickSize": 0.01,
+      "guardUntil": 0,
+      "days": [
+        {
+          "date": "2026-01-05",
+          "close": 7.28,
+          "prev": 7.0,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-06",
+          "close": 7.57,
+          "prev": 7.28,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-07",
+          "close": 7.87,
+          "prev": 7.57,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-08",
+          "close": 8.18,
+          "prev": 7.87,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-09",
+          "close": 8.51,
+          "prev": 8.18,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-12",
+          "close": 8.85,
+          "prev": 8.51,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-13",
+          "close": 9.2,
+          "prev": 8.85,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-14",
+          "close": 9.57,
+          "prev": 9.2,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-15",
+          "close": 9.95,
+          "prev": 9.57,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-16",
+          "close": 10.35,
+          "prev": 9.95,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-19",
+          "close": 10.76,
+          "prev": null,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-20",
+          "close": 11.19,
+          "prev": 10.76,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-21",
+          "close": 11.64,
+          "prev": 11.19,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-22",
+          "close": 12.11,
+          "prev": 11.64,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-23",
+          "close": 12.59,
+          "prev": 12.11,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-26",
+          "close": 13.09,
+          "prev": 12.59,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-27",
+          "close": 13.61,
+          "prev": 13.09,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-28",
+          "close": 14.15,
+          "prev": 13.61,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-29",
+          "close": 14.72,
+          "prev": 14.15,
+          "percent": 10.0,
+          "gap": false
+        },
+        {
+          "date": "2026-01-30",
+          "close": 15.31,
+          "prev": 14.72,
+          "percent": 10.0,
+          "gap": false
+        }
+      ]
+    }
+  ],
+  "reasonArchive": [
+    "2026-01-12",
+    "2026-01-13",
+    "2026-01-14",
+    "2026-01-15",
+    "2026-03-30",
+    "2026-03-31",
+    "2026-04-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-06",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-09",
+    "2026-04-10",
+    "2026-04-13",
+    "2026-04-14",
+    "2026-04-15",
+    "2026-04-16",
+    "2026-04-17",
+    "2026-04-20",
+    "2026-04-21",
+    "2026-04-22",
+    "2026-04-23",
+    "2026-04-24",
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-04-30",
+    "2026-05-01",
+    "2026-05-04",
+    "2026-05-05",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08"
+  ],
+  "reasons": {
+    "600001.XSHG": {
+      "2026-01-12": "机器人+减速器",
+      "2026-01-13": "机器人+AI眼镜",
+      "2026-01-14": "减速器+机器人",
+      "2026-01-16": "机器人"
+    },
+    "000003.XSHE": {},
+    "920006.BJSE": {
+      "2026-04-01": "低空经济+无人机",
+      "2026-04-06": "无人机+低空经济"
+    },
+    "002012.XSHE": {
+      "2026-04-13": "算力"
+    },
+    "600008.XSHG": {}
+  }
+}

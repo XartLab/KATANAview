@@ -119,6 +119,8 @@ const META: Readonly<Record<string, Meta>> = {
   // 24 × 20：两榜并排（各 6 行，每行两行高）、矩阵 13 行、成分表放得下十来行；窄于 720px 的格两榜上下叠（board-strength.css 的容器查询）。没实测，照这个推。
   'cn-board-strength': meta('theme', { w: 24, h: 20 }),
   'cn-new-high': meta('screen'),
+  // 20 × 12：「选股分析」里它跟百日新高叠在右上那一格；宽格（≥ 680px）排行在左、详情在右，窄了详情叠到下面（bull-history.css）。
+  'cn-bull-history': meta('screen', { w: 20, h: 12 }),
   // 网页格（#2746）20 × 12：半宽、24 行网格的一半高，网页的标题与几屏正文看得清；看板默认的 8 × 6 只放得下地址条。没实测，照这个推。
   'web-page': { size: { w: 20, h: 12 } },
   // 监控通知 12 × 11：同「今日重要提醒」，带类型筛的事件列表；不归 A 股的类，价格告警哪个市场都有。

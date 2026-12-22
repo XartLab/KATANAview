@@ -40,6 +40,9 @@
     "e2e/trade-advice.spec.ts",
     "e2e/web-page-tile.spec.ts"
   ],
+  "src/analysis/**/*ull*istory*": ["e2e/ashare-bull-history.spec.ts"],
+  "src/analysis/adapters/BullPathChart.tsx": ["e2e/ashare-bull-history.spec.ts"],
+  "packages/**/*bull*": ["e2e/ashare-bull-history.spec.ts"],
   "src/**": ["*smoke*"],
   "packages/**": ["*smoke*"],
   "e2e/**": ["*smoke*"],
