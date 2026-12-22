@@ -4,7 +4,7 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
-import { ChartCandlestick, Flame, Plus, Settings, SlidersHorizontal } from 'lucide-react'
+import { ChartCandlestick, Flame, Settings, SlidersHorizontal } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -24,7 +24,7 @@ import { FIN_COLUMN_SPECS } from './fin-columns'
 // 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
 // 多个列表、增删品种、价格 / 24h 涨跌 / 24h 成交额 / 市场类型字母、持仓量与资金费率（数据源没有就是「—」）、价格闪烁、
 // 点列头排序（按列表各自记住）、键盘、多选、联动开图、筛选 chip。列表跟账户走（kit/watchlists.ts），面板只记显示哪一个。
-// 工具条就是 OpenMarket 的控制条：列表、筛选 chip、添加、齿轮。
+// 工具条就是 OpenMarket 的控制条：列表、筛选 chip、齿轮。添加品种固定在列表内筛选框旁，窄面板也不折叠。
 
 const fields: FieldSpec[] = [
   {
@@ -191,10 +191,6 @@ const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => (
 /** 板块与数值筛选是 A 股才用的：工具条放不下时比别的工具先收进 ⋮（缺省 5，数大的先收），不挤掉添加与设置。8 只是比现有工具的 5 大即可，没有实测依据，待定。 */
 const BOARD_TOOLS_FOLD = 8
 
-// 「全部」「未分组」里加品种：搜索窗把虚拟视图的 id 认成第一个普通列表（ShellDialogs），页脚能换
-const addSymbols = (ctx: PanelContext) =>
-  ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
-
 const toggleMiniK = (ctx: PanelContext) => ctx.dispatch({ type: 'set', key: 'miniK', value: !ctx.settings.miniK })
 const tools: ToolSpec[] = [
   groupTool,
@@ -267,22 +263,6 @@ const tools: ToolSpec[] = [
       </ToolButton>
     ),
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`数值筛选…`, onSelect: () => ctx.openPanelDialog('ranges') }),
-  },
-  {
-    id: 'add',
-    label: msg`添加品种`,
-    side: 'right',
-    available: (ctx) => !showingHot(ctx),
-    render: (ctx) => (
-      <ToolButton
-        label={t`添加品种`}
-        title={t({ message: '添加品种：打开品种搜索，点一下加进这个列表', context: 'tooltip' })}
-        onClick={() => addSymbols(ctx)}
-      >
-        <Plus />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({ type: 'item', label: t`添加品种…`, onSelect: () => addSymbols(ctx) }),
   },
   {
     id: 'settings',

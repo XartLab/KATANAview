@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { Search, X } from 'lucide-react'
+import { Plus, Search, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { homeList, isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/symbol/watchlists'
+import { isVirtualView, resolveView, watchlistSections, watchlistSymbols } from '../kit/symbol/watchlists'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { now as clockNow } from '../../connections/clock'
 import { resolveColumns } from '../kit/config'
@@ -26,6 +26,8 @@ import { useCnColumns } from '../kit/table/use-cn-columns'
 import { useCnFinancials } from '../kit/table/use-cn-financials'
 import { FIN_READING_KEYS } from '@katanaview/market/cn-fin-reading'
 import { finIneligible, finRowState } from './fin-columns'
+import { addWatchlistSymbols, selectWatchlistSymbol } from './watchlist-actions'
+import './watchlist.css'
 import { WatchlistMiniK } from './WatchlistMiniK'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
@@ -153,8 +155,11 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     for (const key of ['assetClass', 'venue', 'product', 'board']) ctx.dispatch({ type: 'set', key, value: 'all' })
     ctx.dispatch({ type: 'set', key: 'ranges', value: '' })
   }
-  const addSymbols = () =>
-    ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: virtual ? homeList(lists).id : list.id })
+  const addSymbols = () => addWatchlistSymbols(ctx, lists)
+  const openSymbol = (symbol: string) => {
+    const error = selectWatchlistSymbol(ctx, symbol)
+    setSaid(error === null ? null : { list: list.id, text: error, bad: true })
+  }
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape' && text) {
       event.stopPropagation()
@@ -170,14 +175,19 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
 
   let content
   if (refs.length === 0 && !sectioned && !anyOn) {
-    // 没连数据源也就没处搜品种：写一句状态，不放按钮。连上第一个数据源时会用它的主要品种填上（store 的 seedEmptyWatchlist）。
-    content = <PanelState title={t`连上行情后放入主要品种`} />
-  } else if (refs.length === 0 && virtual) {
     content = (
       <PanelState
-        title={list.id === '@all' ? t`所有列表都还没有品种` : t`没有未分组的品种`}
-        actions={list.id === '@all' ? <Button onClick={addSymbols}>{t`添加品种…`}</Button> : undefined}
-      >
+        title={t`连上行情后放入主要品种`}
+        actions={
+          <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+            {t({ message: '连接…', context: 'button' })}
+          </Button>
+        }
+      />
+    )
+  } else if (refs.length === 0 && virtual) {
+    content = (
+      <PanelState title={list.id === '@all' ? t`所有列表都还没有品种` : t`没有未分组的品种`}>
         <p>
           {list.id === '@all'
             ? t`「全部」把所有列表的品种去重合在一起看。`
@@ -187,7 +197,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     )
   } else if (refs.length === 0 && !sectioned) {
     content = (
-      <PanelState title={t`「${listName}」还没有品种`} actions={<Button onClick={addSymbols}>{t`添加品种…`}</Button>}>
+      <PanelState title={t`「${listName}」还没有品种`}>
         <p>{t`在品种搜索里点一下加一个，可以连着加几个。`}</p>
       </PanelState>
     )
@@ -214,7 +224,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
                 preparing: daily.of(ref)?.state === 'preparing',
               })),
         )}
-        onSelect={(symbol) => ctx.dispatch({ type: 'symbol', symbol })}
+        onSelect={openSymbol}
       />
     )
   } else {
@@ -227,6 +237,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         groups={groups}
         tableRef={table}
         onAdd={addSymbols}
+        onOpen={openSymbol}
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
         filtered={filtered}
         daily={daily}
@@ -236,6 +247,28 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div className="kc-wl">
+      <div className="kc-wl-actions">
+        <label className="kc-wl-search">
+          <Search aria-hidden="true" />
+          <input
+            aria-label={t`在「${listName}」里搜索`}
+            placeholder={t`筛选自选`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onSearchKey}
+          />
+          {text && (
+            <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
+              <X />
+            </button>
+          )}
+        </label>
+
+        <Button size="sm" onClick={addSymbols}>
+          <Plus aria-hidden="true" size={14} />
+          {t`添加品种`}
+        </Button>
+      </div>
       {!anyOn && refs.length > 0 && (
         <div className="kc-wl-note" role="status">
           <span>{t`没连数据源，价格都不显示。`}</span>
@@ -244,21 +277,6 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         </div>
       )}
-      <label className="kc-wl-search">
-        <Search aria-hidden="true" />
-        <input
-          aria-label={t`在「${listName}」里搜索`}
-          placeholder={t`搜索品种…`}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={onSearchKey}
-        />
-        {text && (
-          <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
-            <X />
-          </button>
-        )}
-      </label>
       <div className="kc-wl-body">{content}</div>
       {hidden > 0 && (
         <p className="kc-wl-note is-foot kc-wl-hidden" role="status">

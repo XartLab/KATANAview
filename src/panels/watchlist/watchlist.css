@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 添加按钮不进可折叠的面板工具条。极窄时换行，输入框和添加入口都能聚焦。 */
+.kc-wl-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--inset-x);
+}
+.kc-wl-actions .kc-wl-search {
+  flex: 1 1 7em;
+  min-width: 0;
+  margin: 0;
+}
+.kc-wl-actions > button {
+  flex: none;
+}

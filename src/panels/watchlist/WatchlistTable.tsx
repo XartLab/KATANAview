@@ -283,6 +283,7 @@ type Props = {
   groups: readonly RowGroup[]
   tableRef: RefObject<HTMLDivElement | null>
   onAdd: () => void
+  onOpen: (symbol: string) => void
   /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
   onMessage: (message: string, bad: boolean) => void
   /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
@@ -294,7 +295,18 @@ type Props = {
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered, daily }: Props) {
+export function WatchlistTable({
+  ctx,
+  list,
+  lists,
+  groups,
+  tableRef,
+  onAdd,
+  onOpen,
+  onMessage,
+  filtered,
+  daily,
+}: Props) {
   useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
@@ -402,7 +414,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
 
   const open = (ref: string) => {
     touchSequence(panelId)
-    if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
+    if (ref !== opened) onOpen(ref)
   }
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
