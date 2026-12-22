@@ -4,7 +4,7 @@
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
-import { bullSeriesOf, createBullHistory } from './bull-history.ts'
+import { bullCacheStats, bullSeriesOf, createBullHistory } from './bull-history.ts'
 import { buildMatrix, type Matrix } from './day-bars-calc.ts'
 import type { DayFile, DayRow } from './day-bars.ts'
 
@@ -175,6 +175,24 @@ describe('cn.bullHistory', () => {
     expect(table.rows.every((item) => String(item.topDate) <= CALENDAR[11]!)).toBe(true)
     const later = await service(matrix).query('cn.bullHistory', { days: '10' })
     expect(later.rows[0]!.archiveTo).toBe(CALENDAR[19])
+  })
+})
+
+describe('缓存（#2993 Codex P2）', () => {
+  it('来回切复盘日期：序列只留一份（按存档最后一天摆），排行只留最近几张，不按日期越攒越多', async () => {
+    const matrix = matrixOf({
+      '600001.XSHG': rising(10, Array(20).fill(1.02)),
+      '000002.XSHE': rising(10, Array(20).fill(1.01)),
+    })
+    const bull = service(matrix)
+    for (const date of CALENDAR.slice(11)) await bull.query('cn.bullHistory', { days: '10', date })
+    const stats = bullCacheStats(matrix)
+    expect(stats.series).toBe(1)
+    expect(stats.tables).toBeLessThanOrEqual(6)
+    // 切回最早那天，结果跟第一次一样（截出来的序列没有串到之后的日子）。
+    const back = await bull.query('cn.bullHistory', { days: '10', date: CALENDAR[11] })
+    expect(back.rows.every((row) => String(row.topDate) <= CALENDAR[11]!)).toBe(true)
+    expect(back.rows[0]!.archiveTo).toBe(CALENDAR[11])
   })
 })
 

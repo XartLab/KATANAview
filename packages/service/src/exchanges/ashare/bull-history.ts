@@ -81,19 +81,40 @@ export function bullSeriesOf(
   return { series, board, input: { days, tickSize: TICK, guardUntil: isNew ? noLimitDays(series) : 0 }, at }
 }
 
-const seriesCache = new WeakMap<Matrix, Map<string, BullSeries[]>>()
+/** 一份矩阵只摆一次序列：按存档的最后一天摆；复盘往日时从它截到那天（截出来的不记，用完就丢），不按日期各存一份全市场。 */
+const seriesCache = new WeakMap<Matrix, BullSeries[]>()
+/**
+ * 排行只记最近 TABLE_KEEP 张（按用过的先后淘汰）。依据：三个窗口 × 两个终点——看今天时三个窗口来回切，
+ * 复盘时在相邻两天之间比；再往前的日子重算一次约 0.4 秒（模拟全市场 4400 只实测），不必常驻。
+ */
+const TABLE_KEEP = 6
 const tableCache = new WeakMap<Matrix, Map<string, DatasetRow[]>>()
 
-function allSeries(matrix: Matrix, end: number, noLimitDays: (series: Series) => number): BullSeries[] {
-  let byEnd = seriesCache.get(matrix)
-  if (!byEnd) seriesCache.set(matrix, (byEnd = new Map()))
-  const key = String(end)
-  let list = byEnd.get(key)
+function fullSeries(matrix: Matrix, noLimitDays: (series: Series) => number): BullSeries[] {
+  let list = seriesCache.get(matrix)
   if (!list) {
-    list = matrix.series.flatMap((series) => bullSeriesOf(matrix, series, end, noLimitDays) ?? [])
-    byEnd.set(key, list)
+    const last = matrix.calendar.length - 1
+    list = matrix.series.flatMap((series) => bullSeriesOf(matrix, series, last, noLimitDays) ?? [])
+    seriesCache.set(matrix, list)
   }
   return list
+}
+
+/** 到 end（矩阵日历下标，含）为止的序列：从按最后一天摆的那份截前缀（下标是递增的，二分找截到哪）。 */
+function allSeries(matrix: Matrix, end: number, noLimitDays: (series: Series) => number): BullSeries[] {
+  const list = fullSeries(matrix, noLimitDays)
+  if (end >= matrix.calendar.length - 1) return list
+  return list.flatMap((item) => {
+    let low = 0
+    let high = item.at.length
+    while (low < high) {
+      const mid = (low + high) >> 1
+      if (item.at[mid]! <= end) low = mid + 1
+      else high = mid
+    }
+    if (low === 0) return []
+    return [{ ...item, input: { ...item.input, days: item.input.days.slice(0, low) }, at: item.at.slice(0, low) }]
+  })
 }
 
 /** 存档的覆盖：到 end 为止存下的交易日数与起止；缺了的天数（日历里有、没存到）。 */
@@ -141,10 +162,10 @@ export function bullHistoryTable(options: {
   if (!byKey) tableCache.set(matrix, (byKey = new Map()))
   const key = `${end}|${window}|${options.reasonsVersion}`
   let rows = byKey.get(key)
-  if (!rows) {
-    rows = rankRows(allSeries(matrix, end, options.noLimitDays), window, reasons, cover)
-    byKey.set(key, rows)
-  }
+  if (rows) byKey.delete(key)
+  else rows = rankRows(allSeries(matrix, end, options.noLimitDays), window, reasons, cover)
+  byKey.set(key, rows)
+  while (byKey.size > TABLE_KEEP) byKey.delete(byKey.keys().next().value!)
   const backfilling = matrix.calendar.findIndex((_, k) => matrix.stored[k]) > 0
   // 原因写在 new Error 里（决策记录 0034，同 changes.ts）：界面按每行的 archiveFrom / archiveTo / archiveDays 自己写说明，这句给 Agent 与日志。
   const incomplete =
@@ -341,3 +362,9 @@ export function createBullHistory(options: BullHistoryOptions) {
     },
   }
 }
+
+/** 测试用：这份矩阵上记着几份全市场序列（0 或 1）、几张排行。 */
+export const bullCacheStats = (matrix: Matrix) => ({
+  series: seriesCache.has(matrix) ? 1 : 0,
+  tables: tableCache.get(matrix)?.size ?? 0,
+})
