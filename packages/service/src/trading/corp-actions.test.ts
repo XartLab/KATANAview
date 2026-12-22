@@ -202,3 +202,30 @@ describe('盘后管道', () => {
     expect(await corp.run(at('2026-06-12T15:06:00'))).toBe(0)
   })
 })
+
+describe('红利税盘后补扣', () => {
+  it('除权日之后盘中卖出：上午那一次不扣，15:05 那一次扣，记在盘后', async () => {
+    const { ledger, account, corp, setNow } = await setup(async () => ({
+      rows: dividendRows(SIM_EX_RIGHTS_DATE, '2026-06-12'),
+    }))
+    setNow(at('2026-06-15T00:00:00'))
+    await corp.run(at('2026-06-15T00:00:00'))
+    const write = ledger.claimAdapter('seller')
+    setNow(at('2026-06-16T10:00:00'))
+    write({
+      type: 'trade.add',
+      account,
+      trades: [{ instrument: STOCK, side: 'sell', qty: '1300', price: '9.5', time: at('2026-06-16T10:00:00') }],
+    })
+    const taxes = () =>
+      (ledger.queryAll({ kind: 'cashflows', account }) as Cashflow[]).filter(
+        (flow) => flow.corp?.kind === 'dividendTax',
+      )
+    expect(await corp.run(at('2026-06-16T10:00:00'))).toBe(0)
+    expect(taxes()).toHaveLength(0)
+    setNow(at('2026-06-16T15:05:00'))
+    expect(await corp.run(at('2026-06-16T15:05:00'))).toBe(1)
+    // 持有不到 1 个月：500 × 20%
+    expect(taxes().map((flow) => [flow.amount, flow.time])).toEqual([['-100', at('2026-06-16T15:05:00')]])
+  })
+})

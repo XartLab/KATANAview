@@ -244,6 +244,8 @@ export type CorpPlanInput = {
   prevCloses?: Readonly<Record<string, string>>
   /** 现在：除权日零点到了才记送转与应收，到账日零点到了才记到账；红利税记在这一刻（盘后补扣）。 */
   now: number
+  /** 只给这一刻（含）之前的卖出补扣红利税；不给是 now。盘中跑的时候由调用方给当天零点之前，当天的卖出等盘后（15:05）那一次再扣。 */
+  taxBefore?: number
   /** 这次没取到方案（原因原话、哪个数据源）：有持仓就记一条「没核对上」，同一天只记一次。 */
   unavailable?: { reason: string; source: CorpSource } | null
 }
@@ -376,9 +378,10 @@ export function planCorpActions(input: CorpPlanInput): CorpPlan {
 
   // 红利税：卖出吃到带红利的批次，按每段的持有期补扣；整笔舍入到分，0 不记
   const { sells } = replayLots(trades, flows, input.now + 1)
+  const taxBefore = input.taxBefore ?? input.now
   for (const sell of sells) {
     const key = taxKey(instrument, sell.sellId)
-    if (have.has(`dividendTax|${key}`)) continue
+    if (sell.time > taxBefore || have.has(`dividendTax|${key}`)) continue
     const sellDay = beijingDay(sell.time)
     const lines: CorpTaxLine[] = []
     let total = ZERO

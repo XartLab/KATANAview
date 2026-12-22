@@ -53,7 +53,13 @@ export function createCorpRecorder(deps: { ledger: Ledger; write: (action: Ledge
   }
 
   /** 规划并写进台账；没有新的记录返回 0。写不进去（台账拒绝）返回台账的原因。 */
-  function record(target: CorpTarget, found: CorpEventsResult, now: number): LedgerResult | { ok: true; added: 0 } {
+  function record(
+    target: CorpTarget,
+    found: CorpEventsResult,
+    now: number,
+    /** 只给这一刻之前的卖出补扣红利税（盘中跑时当天的卖出等盘后再扣）；不给是 now。 */
+    taxBefore: number = now,
+  ): LedgerResult | { ok: true; added: 0 } {
     const account = ledger.queryAll({ kind: 'accounts' }).find((item) => (item as Account).id === target.accountId) as
       | Account
       | undefined
@@ -73,6 +79,7 @@ export function createCorpRecorder(deps: { ledger: Ledger; write: (action: Ledge
       events: found.ok ? found.events : [],
       prevCloses: found.ok ? found.prevCloses : {},
       now,
+      taxBefore,
       unavailable: found.ok ? null : { reason: found.reason, source: found.source },
     })
     if (plan.trades.length + plan.flows.length === 0) return { ok: true, added: 0 }
