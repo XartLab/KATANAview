@@ -1708,11 +1708,12 @@ export function createConsoleController(
     const id = `ws-${crypto.randomUUID()}`
     if (created(addWorkspace(store.state.workspace, id), id) === null) return fail(t`工作区开满了：先关掉一个`)
     const make = (role: CompareRole, symbol: string, index: number): PanelInstance => {
+      // 两张都不画新闻标记：十只同屏时每张日 K 都挂一条「没有新闻数据源…」之类的状态牌，八格里出现四次（评审 #3006）；
+      // 分时格子窄，一分钟线上的标记挤成一排。要看新闻在那一张图的设置里打开。
       const settings: Settings =
         role === 'daily'
-          ? { barType: 'time', timeframe: 'D', [COMPARE_LINK]: true }
-          : // 分时那张不画新闻标记：格子窄，一分钟线上的标记挤成一排；新闻在日 K 上看（日 K 照默认）。
-            { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true }
+          ? { barType: 'time', timeframe: 'D', newsMarks: false, [COMPARE_LINK]: true }
+          : { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true }
       let instance = newInstanceWith('chart', settings) ?? newInstance('chart')
       if (role === 'intraday' && !instance.config.layers.some((layer) => layer.ref === INTRADAY_AVERAGE)) {
         const config = addLayer(instance.config, INTRADAY_AVERAGE, `l-${crypto.randomUUID().slice(0, 8)}`, {

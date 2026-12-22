@@ -44,7 +44,12 @@ describe('一键排出一页', () => {
     expect(all.map((widget) => widget.symbol)).toEqual(SYMBOLS.flatMap((symbol) => [symbol, symbol]))
     expect(all.map((widget) => widget.group)).toEqual(['A', 'A', 'B', 'B', 'C', 'C', 'D', 'D', null, null])
     const [daily, intraday] = all
-    expect(settings(daily.id)).toMatchObject({ barType: 'time', timeframe: 'D', chartType: 'candles' })
+    expect(settings(daily.id)).toMatchObject({
+      barType: 'time',
+      timeframe: 'D',
+      chartType: 'candles',
+      newsMarks: false,
+    })
     expect(settings(intraday.id)).toMatchObject({ timeframe: 'M1', chartType: 'baseline', baselineAtPrevClose: true })
     // 分时带均价线（不带标准差带），跟点「分时」预设得到的一样。
     expect(intraday.config.layers).toEqual([
