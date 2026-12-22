@@ -14,6 +14,7 @@ import {
   emptyWorkspaceState,
   addWorkspace,
   isolatePane,
+  splitPane,
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
 } from '../../src/workspace/model'
@@ -24,7 +25,9 @@ import { localService } from '../../src/connections/service/local-service'
 import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
 import { clockMessage } from '../../src/connections/clock'
 import { LogoSources } from '../../src/ui/LogoSources'
-import { Fragment } from 'react'
+import { Fragment, useEffect, useMemo } from 'react'
+import { BTC_PERP } from '@katanaview/ledger/testing'
+import { useLastClose } from '../../src/panels/chart/hud/last-close'
 import { katanaUIVersion } from './board-version'
 import { views, panels, pieceKey } from './pieces'
 import { AccountParts } from './AccountParts'
@@ -34,7 +37,7 @@ import { WatchPlan } from './WatchPlan'
 import { BoardMargin } from './BoardMargin'
 import { TradingParts } from './TradingParts'
 import { TradeExamples, tradeExamples } from './TradeExamples'
-import { createBook } from './book'
+import { checkResult, createBook, type BoardBook } from './book'
 import { boardExecution } from './board-execution'
 
 import { setupUnused } from './unused'
@@ -87,8 +90,46 @@ const accountCards = Promise.all([paper, demo]).then(([book, source]) => ({
   ledger: book.ledger,
   execution: boardExecution(book, source.execution),
 }))
+// 交易画板只消费图上的公开收盘价。这里的账户、撮合和交易锁全部留在本页。
+const deskIds = views.filter((id) => id.startsWith('desk-'))
+const desk = deskIds.length
+  ? createBook(true).then((book) => {
+      const { ledger, execution } = isolated(book.ledger)
+      return { book, ledger, execution: boardExecution(book, execution, true) }
+    })
+  : null
+const started = new WeakSet<BoardBook>()
+function DemoQuotes({ book, widget, controller }: { book: BoardBook; widget: string; controller: ConsoleController }) {
+  const symbol = useSelector(controller.store, ({ workspace }) =>
+    workspace.workspaces[0]?.layout.panes.flatMap((p) => p.widgets).find((w) => w.id === widget)?.symbol,
+  )
+  const price = useLastClose(widget)?.close
+  useEffect(() => {
+    if (symbol !== BTC_PERP.ref || !price || !Number.isFinite(price)) return
+    const instrument = BTC_PERP.ref
+    book.print(instrument, price, 1)
+    if (started.has(book)) return
+    started.add(book)
+    // 只在白板初始化时演示一笔已成交的单和一笔离现价约 1% 的挂单，数量均为一个最小交易单位。
+    const order = { account: book.selected.state.id, instrument, side: 'buy' as const, qty: BTC_PERP.qtyStep }
+    checkResult(book.gateway.place({ ...order, type: 'market' }, 'ui'))
+    book.print(instrument, price, 1)
+    const tick = Number(BTC_PERP.tickSize)
+    const bid = (Math.floor((price * 0.99) / tick) * tick).toFixed(BTC_PERP.tickSize.split('.')[1]?.length ?? 0)
+    checkResult(book.gateway.place({ ...order, type: 'limit', price: bid }, 'ui'))
+  }, [price, book, symbol])
+  return null
+}
+let deskController: ConsoleController | undefined
+let deskOwners = 0
 const market = isolated(createLedger({ open: async () => createMemoryPort() }))
 import.meta.hot?.dispose(async () => {
+  if (desk) {
+    const preview = await desk
+    preview.book.gateway.dispose()
+    preview.execution.dispose()
+    preview.ledger.close()
+  }
   ;(await paper).gateway.dispose()
   stopRestyle()
   feeds.stop()
@@ -105,15 +146,19 @@ function CurrentPanel({
   controller,
   onAdd,
   ws,
+  pane,
 }: {
   controller: ConsoleController
   onAdd?: (id?: string) => void
   ws?: string
+  pane?: string
 }) {
-  const workspace = useSelector(
-    controller.store,
-    (s) => s.workspace.workspaces.find((w) => w.id === ws) ?? s.workspace.workspaces[0],
-  )
+  const state = useSelector(controller.store, (s) => s.workspace)
+  // 白板上分开摆放各窗格，控制器里仍是同一工作区、同一联动组，图表和票据共享草稿。
+  const workspace = useMemo(() => {
+    const visible = ws && pane ? isolatePane(state, ws, pane) : state
+    return visible.workspaces.find((w) => w.id === ws) ?? visible.workspaces[0]
+  }, [state, ws, pane])
   const Provider = workspace.layout.panes.some((p) => p.widgets.some((w) => w.kind === 'accounts'))
     ? BoardMargin
     : Fragment
@@ -216,6 +261,7 @@ for (const id of views) {
     }
     let stop: (() => void) | undefined
     let controller: ConsoleController | undefined
+    const isDesk = deskIds.includes(id)
     const isWatch = linked.includes(id)
     const detail = id.endsWith('-now')
     const quotes =
@@ -234,13 +280,16 @@ for (const id of views) {
     const panel = panels.get(id)
     if (detail) mount.classList.add('kr-part')
     const accountCard = detail || ['account', 'account-plan', 'accounts'].includes(id)
-    void Promise.all([ready, accountCard ? accountCards : quotes ? market : demo])
-      .then(([, { ledger, execution }]) => {
+    void Promise.all([ready, isDesk && desk ? desk : accountCard ? accountCards : quotes ? market : demo])
+      .then(async ([, { ledger, execution }]) => {
         if (disposed) return
         const initial = emptyWorkspaceState()
         const ws = isWatch ? 'board-' + id : initial.activeWorkspaceId
+        const pane = isDesk ? 'p' + (deskIds.indexOf(id) + 1) : 'p1'
         const createPreview = () => {
-          const state = isWatch
+          const state = isDesk
+            ? deskIds.slice(1).reduce((prev, _, i) => splitPane(prev, ws, 'p1', 'right', 'p' + (i + 2)),isolatePane(initial, ws, 'p1', true))
+            : isWatch
             ? linked.reduce(
                 (state, key) => isolatePane(addWorkspace(state, 'board-' + key), 'board-' + key, 'p1'),
                 initial,
@@ -268,7 +317,11 @@ for (const id of views) {
           )
           return viewController
         }
-        if (isWatch) {
+        if (isDesk) {
+          deskController ??= createPreview()
+          controller = deskController
+          deskOwners++
+        } else if (isWatch) {
           if (!watchController) {
             watchController = createPreview()
             if (!sessionLists) {
@@ -292,12 +345,12 @@ for (const id of views) {
         } else controller = createPreview()
         const widget = controller.addWidget(
           ws,
-          'p1',
+          pane,
           detail || id === 'account' || id === 'account-plan'
             ? 'accounts'
             : id === 'watch-plan'
               ? 'watchlist'
-              : (panel?.kind ?? id),
+              : (isDesk ? id.slice(5) : (panel?.kind ?? id)),
           id === 'watch-plan'
             ? { miniK: false, density: 'compact', layout: 'table', summary: false }
             : id === 'watchlist'
@@ -307,6 +360,9 @@ for (const id of views) {
                 : {},
         )
         if (!widget) throw new Error('无法载入现用面板 ' + id)
+        if (isDesk) controller.panelAction(widget, { type: 'group', group: 'A' })
+        if (id === 'desk-chart') controller.panelAction(widget, { type: 'set', key: 'orderQty', value: Number(BTC_PERP.qtyStep) })
+        if (id === 'desk-accounts') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: 'orders' })
         if (detail) controller.panelAction(widget, { type: 'set', key: 'accountTab', value: id.slice(0, -4) })
         if (quotes && !id.startsWith('cn-')) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
@@ -338,7 +394,16 @@ for (const id of views) {
           })
         }
         const preview = controller
-        if (id === 'account-plan') {
+        if (isDesk && desk) {
+          const { book } = await desk
+          if (disposed) return
+          app.render(
+            <>
+              {id === 'desk-chart' && <DemoQuotes book={book} widget={widget} controller={preview} />}
+              <CurrentPanel controller={preview} ws={ws} pane={pane} />
+            </>,
+          )
+        } else if (id === 'account-plan') {
           app.render(
             <AccountPlan controller={preview} widget={widget}>
               <CurrentPanel controller={preview} />
@@ -365,7 +430,12 @@ for (const id of views) {
       disposed = true
       app.unmount()
       stop?.()
-      if (isWatch && controller) {
+      if (isDesk && controller) {
+        if (--deskOwners === 0) {
+          deskController?.dispose()
+          deskController = undefined
+        }
+      } else if (isWatch && controller) {
         if (--owners === 0) {
           watchController?.dispose()
           watchController = undefined
