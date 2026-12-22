@@ -41,14 +41,18 @@ test('对话：含指令措辞的回答标出三处、悬停写理由、点计�
   await box.press('Enter')
   const first = turns.first()
   await expect(first.getByText('AI 生成，仅供参考，不构成投资建议')).toBeVisible({ timeout: 30_000 })
-  // 原文一字不改：三处在原处标出，其余照常。
-  await expect(first.locator('.kc-chat-text')).toHaveText(ADVICE)
+  // 提示卡关闭时仍挂在正文中。逐字核对可见原文，理由在悬停后另验。
+  const answer = first.locator('.kc-chat-text')
+  await expect(answer).toBeVisible()
+  await expect(answer).toHaveText(ADVICE, { useInnerText: true })
   const marks = first.locator('mark.k-mark')
   await expect(marks).toHaveText(['买入', '止损位', '加仓'])
 
   // 悬停：写类别与理由。
   await marks.first().hover()
-  await expect(page.getByRole('tooltip')).toContainText('像操作指令：「买入」前面有「建议」，是在劝人这样操作')
+  const reason = page.getByRole('tooltip')
+  await expect(reason).toBeVisible()
+  await expect(reason).toContainText('像操作指令：「买入」前面有「建议」，是在劝人这样操作')
 
   // 计数行：点一下到第一处（焦点落在那一处、行尾写理由），再点到第二处。
   const counter = first.getByRole('button', { name: /这条回答里有 3 处像买卖指令的措辞/ })

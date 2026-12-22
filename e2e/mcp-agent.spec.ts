@@ -104,7 +104,8 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   await expect(row).not.toContainText('还没用过')
   await expect(row).toContainText('最近使用')
   const agents = dialog.getByRole('region', { name: '已连上的 Agent' })
-  await expect(agents.getByText('claude-code')).toBeVisible()
+  const agentName = agents.getByText('claude-code', { exact: true })
+  await expect(agentName).toBeVisible()
   await expect(agents.getByText('命令行 Agent')).toBeVisible()
 
   // 作废是二次确认：第一下只变成「确认作废」，列表还在。
@@ -116,5 +117,5 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   // 同一个令牌再连：401。
   await expect(connectAgent(url, token)).rejects.toThrow(/401|Unauthorized|unauthorized/)
   // 授权不删：登记还在，要删在 Agent 行里点。
-  await expect(agents.getByText('claude-code')).toBeVisible()
+  await expect(agentName).toBeVisible()
 })
