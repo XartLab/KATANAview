@@ -78,6 +78,8 @@ export type PriceLineOptions = {
   body: string
   bodyColor: string | null
   closable: boolean
+  /** 可关闭的委托药丸常驻 ×，无需先悬停。待确认、撤销按钮和拖动中仍隐藏。 */
+  alwaysShowClose?: boolean
   tagAlign: 'left' | 'right'
   /** 标签条离它贴着的那一边（右对齐是价格轴、左对齐是窗格左边）再挪开多少 CSS 像素（照 ATAS Position › Offset）。 */
   tagOffset: number
@@ -127,6 +129,7 @@ const DEFAULTS = {
   body: '',
   bodyColor: null,
   closable: false,
+  alwaysShowClose: false,
   tagAlign: 'left',
   tagOffset: 0,
   tagShift: 0,
@@ -513,6 +516,7 @@ export function priceLine(input: PriceLineInput) {
           title: options.title,
           offset: options.tagOffset,
           cancel: options.closable && cancelArmed && !dragging,
+          alwaysShowClose: options.alwaysShowClose,
           buttons: options.buttons,
         }
         if (hasPill()) {
@@ -581,10 +585,10 @@ export function priceLine(input: PriceLineInput) {
         const near = (c: { cx: number; cy: number; r: number }) => Math.hypot(x - c.cx, y - c.cy) <= c.r + 1
         const button = pillBox.buttons.find(near)
         if (button) return { id: `${id}:${button.key}`, cursor: 'pointer' }
-        // ⊖ 在悬停时露出来：从药丸挪过去的那几个像素算在它里面，指针不会半路掉出悬停
+        // 常驻的 × 从首帧就能点。悬停型 ⊖ 沿用原来的命中范围。
         if (
           pillBox.cancel &&
-          hovered &&
+          (options.alwaysShowClose || hovered) &&
           x >= pillBox.cancel.cx - pillBox.cancel.r &&
           x < pillBox.left &&
           near({ ...pillBox.cancel, r: pillBox.cancel.r + 2 })
@@ -610,7 +614,7 @@ export function priceLine(input: PriceLineInput) {
       const left = Math.min(
         pillBox.left,
         ...pillBox.buttons.map((button) => button.cx - button.r),
-        ...(pillBox.cancel && hovered ? [pillBox.cancel.cx - pillBox.cancel.r] : []),
+        ...(pillBox.cancel && (options.alwaysShowClose || hovered) ? [pillBox.cancel.cx - pillBox.cancel.r] : []),
       )
       return [{ left, top: pillBox.top, right: pillBox.right, bottom: pillBox.bottom }]
     },

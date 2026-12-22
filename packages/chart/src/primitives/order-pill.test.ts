@@ -82,6 +82,34 @@ const idsAt = (line: ReturnType<typeof priceLine>, y: number) =>
   new Set(xs.map((x) => line.primitive.hitTest!(x, y)?.id ?? null))
 
 describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
+  it('工作台委托首帧有可直接点击的 ×，拖动区仍可拖，待确认与只读时不能撤单', () => {
+    const line = pill({ alwaysShowClose: true, tagShift: 20 })
+    const view = frame([line.primitive])
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    const y = view.price.yOf(100) + 20
+    const close = xs.find((x) => line.primitive.hitTest!(x, y)?.id === 'order-1:close')
+    expect(close).toBeDefined()
+    const cx = close! + PILL.cancel / 2
+    expect(line.primitive.hitTest!(cx, y)).toEqual({ id: 'order-1:close', cursor: 'pointer' })
+    expect(line.primitive.hitTest!(cx + PILL.cancel, y)?.drag).toBeDefined()
+    expect(calls.some((call) => call.op === 'arc' && call.args[0] === cx && call.args[2] === PILL.cancel / 2)).toBe(
+      true,
+    )
+    // × 是两条相交的斜线，不是普通的悬停减号。
+    const strokes = calls.filter(
+      (call) => call.op === 'lineTo' && Math.abs(Number(call.args[0]) - cx) < PILL.cancel / 2,
+    )
+    expect(strokes.some((call) => Number(call.args[1]) < y)).toBe(true)
+    expect(strokes.some((call) => Number(call.args[1]) > y)).toBe(true)
+    line.applyOptions({ buttons: [{ key: 'confirm', icon: 'confirm' }] })
+    drawMain(ctx, view)
+    expect(idsAt(line, y).has('order-1:close')).toBe(false)
+    line.applyOptions({ buttons: [], closable: false })
+    drawMain(ctx, view)
+    expect(idsAt(line, y).has('order-1:close')).toBe(false)
+  })
+
   it('空心药丸写「数量 │ 名字」，尖头朝价格轴、离轴留出把手点的位置；价格轴上不再写名字', () => {
     const line = pill()
     const { ctx, calls } = recorder()

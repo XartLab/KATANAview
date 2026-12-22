@@ -203,6 +203,7 @@ describe('图上的交易线', () => {
       () => {},
     )
     expect(created.map((input) => input.color)).toEqual([LOOK.up, LOOK.down, COLORS.sell])
+    expect(created.map((input) => input.alwaysShowClose)).toEqual([false, false, true])
   })
 
   it('只读的线（手工 / 导入账户的仓位）：没有 id、不能拖、没有 ✕，只画', () => {

@@ -86,6 +86,7 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, 
     bodyColor: spec.bodyTone === null ? null : spec.bodyTone === 'up' ? up : down,
     tag: true,
     closable: spec.interactive,
+    alwaysShowClose: spec.interactive && spec.target.kind === 'order' && !spec.leg,
     draggable: spec.draggable,
     tagAlign: spec.align,
     tagOffset: spec.look?.offset ?? 0,
@@ -163,6 +164,7 @@ export function syncTradeLines(
       const patch: Partial<PriceLineInput> = {}
       if (now.id !== next.id) patch.id = next.id
       if (now.closable !== next.closable) patch.closable = next.closable
+      if (now.alwaysShowClose !== next.alwaysShowClose) patch.alwaysShowClose = next.alwaysShowClose
       if (now.price !== spec.price && !existing.dragging && !existing.hold) patch.price = spec.price
       if (now.title !== next.title) patch.title = next.title
       // 拖着、待定时第二段写的是拖到的价上的盈亏，不被台账的更新顶回数量

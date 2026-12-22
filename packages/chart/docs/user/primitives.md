@@ -68,6 +68,8 @@ const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') sa
 
 `phase` 是 `start`（开始挪）、`move`（每一步）、`end`（松手，新价）、`cancel`（放回原处，原来的价）。
 
+委托线上设置 `tag: true`、`tagStyle: 'pill'`、`closable: true` 后，默认悬停显示撤单按钮。加上 `alwaysShowClose: true` 可以常驻显示 ×，单击命中 `${id}:close`。拖动中及确认、撤销按钮占位时会隐藏它。
+
 ### 标签条与往外拖
 
 委托线、持仓线在线上带一块标签条（照 TradingView）：`tag: true` 画，`title` 是名字（线的颜色做底），`body` 是第二段字（数量、浮动盈亏，字色 `bodyColor`），
