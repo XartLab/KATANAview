@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -33,6 +33,7 @@ import { AccountModeTag } from './AccountModeTag'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { useTrading, type TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
+import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { instrumentCode, readAccounts, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
@@ -89,6 +90,8 @@ import {
   actionName,
   bboPrice,
   midpointPrice,
+  paperMarginAvailable,
+  ticketKey,
   closable,
   isAction,
   layoutOf,
@@ -158,6 +161,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     if (!instrument) return null
     return (
       <OrderTicketForm
+        key={ticketKey(account.id, instrument)}
         ctx={ctx}
         trading={trading}
         account={account}
@@ -252,6 +256,7 @@ function ExchangeTicket({
   const live = quotes.get(symbol) ?? resolved.quote
   return (
     <OrderTicketForm
+      key={ticketKey(account.id, symbol)}
       ctx={ctx}
       trading={trading}
       account={account}
@@ -292,6 +297,14 @@ function OrderTicketForm({
   const host = usePanelHost()
   const specs = useLedgerRead(readSpecs)
   const places = useInstrumentPlaces()
+  // 按账户、品种重建表单，面板设置仍在 ctx。预检在途时切走，旧表单不得再弹确认或发单。
+  const active = useRef(false)
+  useLayoutEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   const [action, setAction] = useState<TicketAction>('open')
   const [prices, setPrices] = useState<Prices>(BLANK)
   const [exitsOn, setExitsOn] = useState(false)
@@ -351,7 +364,7 @@ function OrderTicketForm({
   const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
   // 平仓按仓位的量填：金额单位换成币
   const closeUnit: QtyUnit = isMoneyUnit(unit) ? 'base' : unit
-  const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument)
+  const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument, trading.connected)
   const qtyStep = parseDec(spec?.qtyStep ?? '0')?.gt(0) ? spec!.qtyStep : (appQtyStep(instrument) ?? '0')
   const contractSize = spec?.contractSize ?? '1'
   const contractIsRequestUnit = faceValue !== null && parseDec(faceValue)?.eq(parseDec(contractSize) ?? 0) === true
@@ -492,9 +505,20 @@ function OrderTicketForm({
     scope,
   )
   const summaries = useLedgerRead(readSummaries)
-  const available = margin
-    ? (buyMargin.availableBefore ?? sellMargin.availableBefore)
-    : spotAvailable(account, summaries.get(account.id))
+  // 本机加密模拟盘按账户直接读可用保证金。数量为零或持续跳价时，按单估算可能根本没有回包。
+  const paperMargin = margin && account.source === 'paper' && account.paper?.market === 'crypto'
+  const version = useSelector(host.execution.store, (state) => state.version)
+  const quoteVersion = useSelector(host.execution.store, (state) => state.quoteVersion)
+  const trigger = useMemo(
+    () => ({ version, quoteVersion, summaries, setting }),
+    [version, quoteVersion, summaries, setting],
+  )
+  const snapshot = useMarginAccount(host.execution, paperMargin && trading.connected ? account.id : null, trigger)
+  const available = paperMargin
+    ? paperMarginAvailable(account, snapshot)
+    : margin
+      ? (buyMargin.availableBefore ?? sellMargin.availableBefore)
+      : spotAvailable(account, summaries.get(account.id))
   // 滑块与「可开」按一个中性价算（限价框的价，对手价模式与市价用最新价）
   const neutral: QtyBasis = {
     ...buy.basis,
@@ -676,6 +700,7 @@ function OrderTicketForm({
   }
 
   const send = async (side: Side, request: OrderRequest) => {
+    if (!active.current) return
     setBusy(true)
     try {
       const result = await host.execution.place(request)
@@ -702,6 +727,7 @@ function OrderTicketForm({
     } finally {
       setBusy(false)
     }
+    if (!active.current) return
     if (!checked.ok) return setMessage({ text: checked.message, bad: true })
     setMessage(null)
     if (needsConfirm(host, leg.notional)) return setConfirming({ side, request: leg.request, lines: confirmLines(leg) })

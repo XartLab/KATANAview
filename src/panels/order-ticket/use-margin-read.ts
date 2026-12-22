@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, OrderRequest } from '../../execution/client'
+import { ticketKey } from './ticket-actions'
 import { onMarginChanged } from './margin-change'
 
 // 下单面板的杠杆行与估算块读的保证金数据（决策记录 0026）：规则、账户余额、强平价都在服务里的网关算，这里隔一小会儿问一次
@@ -15,15 +16,17 @@ export function useMarginSetting(
   execution: ExecutionClient,
   account: string,
   instrument: string,
+  connected: boolean,
 ): { setting: MarginSettingView | null; reload: () => void } {
   const [read, setRead] = useState<{ key: string; setting: MarginSettingView | null }>({ key: '', setting: null })
   const [nonce, setNonce] = useState(0)
-  const key = JSON.stringify([account, instrument])
+  const key = JSON.stringify([account, instrument, connected])
   const fetchSetting = useEffectEvent(async () => {
     const asked = await execution.margin.setting(account, instrument)
     return asked.ok && 'setting' in asked ? asked.setting : null
   })
   useEffect(() => {
+    if (!connected) return
     let current = true
     void fetchSetting().then((setting) => {
       if (current) setRead({ key, setting })
@@ -31,7 +34,7 @@ export function useMarginSetting(
     return () => {
       current = false
     }
-  }, [key, nonce])
+  }, [key, nonce, connected])
   // 同一账户同一品种的另一个面板改了杠杆或模式：这里也重读
   useEffect(
     () =>
@@ -58,7 +61,7 @@ export function useMarginEstimate(
 ): { estimate: MarginEstimate | null; availableBefore: string | null } {
   const [read, setRead] = useState<MarginEstimate | null>(null)
   const [available, setAvailable] = useState<{ scope: string; value: string } | null>(null)
-  const scopeKey = JSON.stringify([scope.account, scope.instrument])
+  const scopeKey = ticketKey(scope.account, scope.instrument)
   const key = JSON.stringify([request, last, setting?.mode, setting?.leverage])
   const fetchEstimate = useEffectEvent(async () => {
     if (!setting || !request) return null

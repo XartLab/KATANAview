@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { D, dec, parseDec, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
+import { D, dec, parseDec, type Account, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
+import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { Text } from '../../i18n/text'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 
@@ -78,6 +79,18 @@ export function actionName(action: TicketAction, side: Side, margin: boolean): T
   if (!margin) return side === 'buy' ? msg`买入` : msg`卖出`
   if (action === 'open') return side === 'buy' ? msg`开多` : msg`开空`
   return side === 'sell' ? msg`平多` : msg`平空`
+}
+
+/** 表单里的确认、价格、提示只属于这一账户和品种；盘口更新不参与标识。 */
+export const ticketKey = (account: string, instrument: string) => JSON.stringify([account, instrument])
+
+/** 账户保证金已扣掉持仓与挂单占用。缺读数时不以余额或旧单估算代替。 */
+export function paperMarginAvailable(
+  account: Pick<Account, 'id' | 'currency'>,
+  snapshot: Pick<AccountMarginView, 'accountId' | 'currency' | 'fundsKnown' | 'available'> | null,
+): string | null {
+  if (!snapshot?.fundsKnown || snapshot.accountId !== account.id || snapshot.currency !== account.currency) return null
+  return snapshot.available
 }
 
 /** 平仓页这一颗按钮能平多少：卖钮平多头、买钮平空头；没有那一边的仓位是 0。held 是净持仓（多正空负）。 */

@@ -2,9 +2,56 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
 import { textOf } from '../../i18n/text'
-import { actionName, bboPrice, closable, layoutOf, midpointPrice, reduceBlock } from './ticket-actions'
+import { contractsForPct, pctOfAvailable } from '../kit/order/order-ticket-qty'
+import {
+  actionName,
+  bboPrice,
+  closable,
+  layoutOf,
+  midpointPrice,
+  paperMarginAvailable,
+  reduceBlock,
+  ticketKey,
+} from './ticket-actions'
 
 const book = { bid: 100, ask: 101 }
+
+describe('票据的账户边界', () => {
+  const account = { id: 'paper-a', currency: 'USDT' }
+  const view = {
+    accountId: account.id,
+    currency: account.currency,
+    fundsKnown: true,
+    available: '1200',
+    balance: '2000',
+  }
+  const basis = { contractSize: '0.01', faceValue: '0.01', margin: true, price: '60000', leverage: 20 }
+
+  it('只有换账户、换品种才创建新表单', () => {
+    const instrument = 'BTCUSDT-PERP.BINANCE'
+    const before = ticketKey(account.id, instrument)
+    expect(ticketKey(account.id, instrument)).toBe(before)
+    expect(ticketKey('paper-b', instrument)).not.toBe(before)
+    expect(ticketKey(account.id, 'ETHUSDT-PERP.BINANCE')).not.toBe(before)
+  })
+  it('无草稿也能按账户的可用保证金计算比例，不按账面余额猜', () => {
+    const funds = paperMarginAvailable(account, view)
+    expect(funds).toBe('1200')
+    expect(pctOfAvailable(null, funds, basis)).toBe(0)
+    expect(contractsForPct(25, funds, basis, '1')?.toFixed()).toBe('10')
+    expect(pctOfAvailable(dec('10'), funds, basis)).toBe(25)
+    expect(pctOfAvailable(null, funds, { ...basis, leverage: null })).toBeNull()
+    expect(pctOfAvailable(null, funds, { ...basis, price: null })).toBeNull()
+  })
+  it('别的账户、错币种、资金未知和缺价都不借用余额，真实零值保留', () => {
+    expect(paperMarginAvailable(account, null)).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, accountId: 'paper-b' })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, currency: 'CNY' })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, fundsKnown: false })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, available: null })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, available: '0' })).toBe('0')
+  })
+})
 
 describe('中间价快选', () => {
   it('按十进制取买卖中点，半跳照票据跳数四舍五入', () => {
