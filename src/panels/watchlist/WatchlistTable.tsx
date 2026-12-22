@@ -86,6 +86,7 @@ import {
   type WatchRow,
 } from '../kit/symbol/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
+import { rowTops, rowWindow, WINDOW_MIN } from './row-window'
 import { BOARD_NAME } from '../kit/table/cn-columns'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
@@ -379,9 +380,82 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     if (opened !== null && order.includes(opened))
       setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened, anchor: opened }))
   }
-  const scrollTo = useEffectEvent((ref: string) =>
-    document.getElementById(rowId(ref))?.scrollIntoView({ block: 'nearest' }),
-  )
+  // 行窗口（row-window.ts）：行多（「全部」视图几张列表合起来）时只渲染看得见的一段，上下各用一块空白顶住高度。
+  // 每一项是分组标题行或品种行，按显示的次序排；高度取渲染出来的第一行、第一个标题行量到的（密度、主题换了跟着变）。
+  const itemKeys: string[] = []
+  const itemKinds: ('section' | 'row')[] = []
+  for (const group of groups) {
+    if (group.section) {
+      itemKeys.push(`section-${group.section.id}`)
+      itemKinds.push('section')
+    }
+    if (!group.section?.collapsed)
+      for (const row of group.rows) {
+        itemKeys.push(row.ref)
+        itemKinds.push('row')
+      }
+  }
+  const windowed = itemKeys.length > WINDOW_MIN
+  // 起步的猜测值（宽松 40、紧凑 26，标题行 28，列头 26），渲染出来以后按量到的改。
+  const [sizes, setSizes] = useState({ head: 26, row: comfortable ? 40 : 26, section: 28 })
+  const headPx = sizes.head
+  const itemTops = rowTops(itemKinds.map((kind) => (kind === 'row' ? sizes.row : sizes.section)))
+  const [span, setSpan] = useState<{ start: number; end: number }>({ start: 0, end: 0 })
+  const measureWindow = useEffectEvent(() => {
+    const grid = tableRef.current
+    const body = grid?.parentElement
+    if (!grid || !body) return
+    const px = (selector: string, fallback: number) =>
+      (grid.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0) || fallback
+    const measured = {
+      head: standard ? 0 : px('.kc-wl-head', sizes.head),
+      row: px('.kc-wl-row', sizes.row),
+      section: px('.kc-wl-section', sizes.section),
+    }
+    if (measured.head !== sizes.head || measured.row !== sizes.row || measured.section !== sizes.section) {
+      setSizes(measured)
+      return
+    }
+    const next = rowWindow(itemTops, body.scrollTop - headPx, body.clientHeight)
+    setSpan((before) => (before.start === next.start && before.end === next.end ? before : next))
+  })
+  useEffect(() => {
+    const body = tableRef.current?.parentElement
+    if (!windowed || !body) return
+    let frame = 0
+    const schedule = () => {
+      if (frame === 0)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          measureWindow()
+        })
+    }
+    const resize = new ResizeObserver(schedule)
+    resize.observe(body)
+    body.addEventListener('scroll', schedule, { passive: true })
+    schedule()
+    return () => {
+      cancelAnimationFrame(frame)
+      resize.disconnect()
+      body.removeEventListener('scroll', schedule)
+    }
+  }, [windowed, tableRef])
+  // 行变了（筛选、排序、换列表、折叠）窗口按新的行重算；没变时 setSpan 不重渲染。
+  useEffect(() => {
+    if (windowed) measureWindow()
+  })
+  const scrollTo = useEffectEvent((ref: string) => {
+    const element = document.getElementById(rowId(ref))
+    if (element) {
+      element.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    // 行窗口开着、这一行还没渲染：按行高算出它在哪，滚到视口中间，窗口跟着渲染出来。
+    const item = itemKeys.indexOf(ref)
+    const body = tableRef.current?.parentElement
+    if (item < 0 || !body) return
+    body.scrollTo({ top: Math.max(0, headPx + itemTops[item] - body.clientHeight / 2) })
+  })
   // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。手动顺序里键盘那一行被挪了位置（Alt+↑↓）也跟过去；
   // 按列排序时行情会把行换来换去，不跟。
   const cursorAt = block === null && cursor !== null ? order.indexOf(cursor) : -1
@@ -902,6 +976,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     ) +
     (showSummary ? 1 : 0)
 
+  const start = windowed ? Math.min(span.start, itemKeys.length) : 0
+  const end = windowed ? Math.min(Math.max(span.end, start), itemKeys.length) : itemKeys.length
+
   const renderRow = (row: WatchRow, index: number) => {
     const selected = selection.selected.has(row.ref)
     const venue = row.venue ? venueById(row.venue) : undefined
@@ -1150,46 +1227,65 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 )
               })}
             </div>
-            {groups.map((group, g) => [
-              group.section && (
-                <WatchlistSectionRow
-                  key={`section-${group.section.id}`}
-                  section={group.section}
-                  total={group.total}
-                  average={group.average}
-                  stat={{ key: statKey, stats: group.stats }}
-                  rowIndex={firstRowOf[g]}
-                  columns={columns.map((column) => column.id)}
-                  editing={editing === group.section.id}
-                  drop={dropMark({ section: group.section.id })}
-                  onToggle={() =>
-                    group.section &&
-                    act({
-                      type: 'collapseSection',
-                      list: list.id,
-                      section: group.section.id,
-                      collapsed: !group.section.collapsed,
-                    })
-                  }
-                  onStartEdit={() => group.section && setEditing(group.section.id)}
-                  onRename={(name) => {
-                    if (!group.section) return false
-                    const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
-                    if (ok) {
-                      setEditing(null)
-                      tableRef.current?.focus()
-                    }
-                    return ok
-                  }}
-                  onCancelEdit={() => setEditing(null)}
-                  onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
-                  onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
-                />
-              ),
-              ...(group.section?.collapsed ? [] : group.rows).map((row, k) =>
-                renderRow(row, firstRowOf[g] + (group.section ? 1 : 0) + k),
-              ),
-            ])}
+            {windowed && start > 0 && (
+              <div
+                role="presentation"
+                className="kc-wl-gap"
+                style={{ gridColumn: '1 / -1', height: itemTops[start] }}
+              />
+            )}
+            {groups
+              .flatMap((group, g) => [
+                ...(group.section
+                  ? [
+                      <WatchlistSectionRow
+                        key={`section-${group.section.id}`}
+                        section={group.section}
+                        total={group.total}
+                        average={group.average}
+                        stat={{ key: statKey, stats: group.stats }}
+                        rowIndex={firstRowOf[g]}
+                        columns={columns.map((column) => column.id)}
+                        editing={editing === group.section.id}
+                        drop={dropMark({ section: group.section.id })}
+                        onToggle={() =>
+                          group.section &&
+                          act({
+                            type: 'collapseSection',
+                            list: list.id,
+                            section: group.section.id,
+                            collapsed: !group.section.collapsed,
+                          })
+                        }
+                        onStartEdit={() => group.section && setEditing(group.section.id)}
+                        onRename={(name) => {
+                          if (!group.section) return false
+                          const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
+                          if (ok) {
+                            setEditing(null)
+                            tableRef.current?.focus()
+                          }
+                          return ok
+                        }}
+                        onCancelEdit={() => setEditing(null)}
+                        onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
+                        onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
+                      />,
+                    ]
+                  : []),
+                ...(group.section?.collapsed ? [] : group.rows).map(
+                  (row, k) => () => renderRow(row, firstRowOf[g] + (group.section ? 1 : 0) + k),
+                ),
+              ])
+              .slice(start, end)
+              .map((item) => (typeof item === 'function' ? item() : item))}
+            {windowed && end < itemKeys.length && (
+              <div
+                role="presentation"
+                className="kc-wl-gap"
+                style={{ gridColumn: '1 / -1', height: itemTops[itemKeys.length] - itemTops[end] }}
+              />
+            )}
             {showSummary && (
               <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">
                 {columns.map((column) => {
