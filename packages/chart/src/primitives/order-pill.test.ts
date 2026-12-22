@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { priceLine } from './price-line'
 import { PILL } from './order-pill'
+import { hitPrimitives } from './primitive'
 import { PriceScale } from '../model/price-scale'
 import type { Frame } from '../render/frame'
 import { drawMain } from '../render/main-layer'
@@ -82,6 +83,21 @@ const idsAt = (line: ReturnType<typeof priceLine>, y: number) =>
   new Set(xs.map((x) => line.primitive.hitTest!(x, y)?.id ?? null))
 
 describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
+  it('同价时后挂的草稿横线不抢前一张委托的 ×，按钮外仍按原顺序拖动草稿', () => {
+    const order = pill({ alwaysShowClose: true })
+    const ticket = pill({ id: 'ticket', tagShift: 48, closable: false })
+    const primitives = [order.primitive, ticket.primitive]
+    const view = frame(primitives)
+    drawMain(recorder().ctx, view)
+    const y = view.price.yOf(100)
+    const x = xs.find((x) => order.primitive.hitTest!(x, y)?.id === 'order-1:close')! + PILL.cancel / 2
+    expect(hitPrimitives(primitives, 'main', x, y)?.id).toBe('order-1:close')
+    expect(hitPrimitives(primitives, 'main', x - PILL.cancel, y)?.id).toBe('ticket')
+    expect(hitPrimitives(primitives, 'main', x - PILL.cancel, y)?.drag).toBeDefined()
+    const top = { layer: 'top', hitTest: () => ({ id: 'top' }) } as const
+    expect(hitPrimitives([top, ...primitives], 'main', x, y)?.id).toBe('top')
+  })
+
   it('工作台委托首帧有可直接点击的 ×，拖动区仍可拖，待确认与只读时不能撤单', () => {
     const line = pill({ alwaysShowClose: true, tagShift: 20 })
     const view = frame([line.primitive])
@@ -91,7 +107,7 @@ describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
     const close = xs.find((x) => line.primitive.hitTest!(x, y)?.id === 'order-1:close')
     expect(close).toBeDefined()
     const cx = close! + PILL.cancel / 2
-    expect(line.primitive.hitTest!(cx, y)).toEqual({ id: 'order-1:close', cursor: 'pointer' })
+    expect(line.primitive.hitTest!(cx, y)).toEqual({ id: 'order-1:close', cursor: 'pointer', part: 'button' })
     expect(line.primitive.hitTest!(cx + PILL.cancel, y)?.drag).toBeDefined()
     expect(calls.some((call) => call.op === 'arc' && call.args[0] === cx && call.args[2] === PILL.cancel / 2)).toBe(
       true,
@@ -103,6 +119,8 @@ describe('委托药丸（照 TradingView 2026-12 版图上的委托）', () => {
     expect(strokes.some((call) => Number(call.args[1]) < y)).toBe(true)
     expect(strokes.some((call) => Number(call.args[1]) > y)).toBe(true)
     line.applyOptions({ buttons: [{ key: 'confirm', icon: 'confirm' }] })
+    // 确认按钮刚接管、还没重绘，上一帧的撤单命中也应失效。
+    expect(idsAt(line, y).has('order-1:close')).toBe(false)
     drawMain(ctx, view)
     expect(idsAt(line, y).has('order-1:close')).toBe(false)
     line.applyOptions({ buttons: [], closable: false })

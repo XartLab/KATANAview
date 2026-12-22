@@ -588,14 +588,19 @@ export function priceLine(input: PriceLineInput) {
         // 常驻的 × 从首帧就能点。悬停型 ⊖ 沿用原来的命中范围。
         if (
           pillBox.cancel &&
+          options.closable &&
+          cancelArmed &&
+          origin === null &&
           (options.alwaysShowClose || hovered) &&
           x >= pillBox.cancel.cx - pillBox.cancel.r &&
           x < pillBox.left &&
           near({ ...pillBox.cancel, r: pillBox.cancel.r + 2 })
         )
-          return { id: `${id}:close`, cursor: 'pointer' }
+          return options.alwaysShowClose
+            ? { id: `${id}:close`, cursor: 'pointer', part: 'button' }
+            : { id: `${id}:close`, cursor: 'pointer' }
         if (inside(pillBox)) return options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
-        return Math.abs(y - drawnAt) > HIT_PX ? null : line()
+        return Math.abs(y - drawnAt) > HIT_PX ? null : { ...line(), part: 'line' }
       }
       if (tagBox && inside(tagBox)) {
         const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)

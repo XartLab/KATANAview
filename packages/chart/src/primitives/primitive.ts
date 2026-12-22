@@ -72,7 +72,37 @@ export type PrimitiveAxisLabel = { price: number; text: string; background: stri
 export type PrimitiveDrag = { move(x: number, y: number): void; end(): void; cancel(): void }
 
 /** 命中测试的结果：id 会出现在单击 / 双击事件的 hovered 里；cursor 是悬停时的鼠标样式；给了 drag 就能拖。 */
-export type PrimitiveHit = { id: string; cursor?: string; drag?: PrimitiveDrag }
+export type PrimitiveHit = {
+  id: string
+  cursor?: string
+  drag?: PrimitiveDrag
+  /** 同层重叠时，穿过按钮的线让给按钮。其他命中保留原先的叠放顺序。 */
+  part?: 'line' | 'button'
+}
+
+const LAYERS = ['top', 'normal', 'bottom'] as const
+
+/** 从上往下，层内从最后挂上的开始找。坐标相对当前窗格。 */
+export function hitPrimitives(
+  primitives: readonly ChartPrimitive[],
+  pane: string,
+  x: number,
+  y: number,
+): PrimitiveHit | null {
+  for (const layer of LAYERS) {
+    let line: PrimitiveHit | null = null
+    for (let k = primitives.length - 1; k >= 0; k--) {
+      const primitive = primitives[k]
+      if (!primitive.hitTest || (primitive.layer ?? 'normal') !== layer || (primitive.pane ?? 'main') !== pane) continue
+      const hit = primitive.hitTest(x, y)
+      if (!hit) continue
+      if (hit.part === 'line') line ??= hit
+      else return hit.part === 'button' ? hit : (line ?? hit)
+    }
+    if (line) return line
+  }
+  return null
+}
 
 export type PrimitiveHost = {
   /** 状态变了，请引擎重画（下一帧）。 */
