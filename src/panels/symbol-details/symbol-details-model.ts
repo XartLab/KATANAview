@@ -203,10 +203,42 @@ export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 
 /**
  * A 股股票：板块只有股票有（服务端 symbols.ts 的 toInstrument，ETF、指数不给）。关键统计读的全市场快照 cn.snapshot 只含股票
- * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场写「未实装」，也不去取快照。
+ * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场归进底部那行灰字（尚未支持），也不去取快照。
  */
 export const isAshareStock = (instrument: Pick<Instrument, 'venue' | 'board'>): boolean =>
   ASHARE_VENUES.includes(instrument.venue) && instrument.board !== undefined
+
+/** 品种详情里没有数据源、不画的块（#2357）：次序就是底部那行灰字里的次序。 */
+export type UnsourcedBlock = 'news' | 'stats' | 'depth'
+
+/** 新闻一节对这个品种的情况：covered 是有新闻源能取；no-market 是这个市场的品种新闻服务本来就不覆盖；no-provider 是没装新闻包或没起新闻服务。 */
+export type NewsCoverage = 'covered' | 'no-market' | 'no-provider'
+
+/**
+ * 这个品种上缺数据源的块，分成两类（NoSourceLine 两类写法不同），各自保持上面的次序：
+ * - unsupported：哪个数据源都补不上。新闻不覆盖这个市场的品种（模拟行情、OKX 这类）；非 A 股股票的关键统计（要基本面数据）。
+ * - connectable：配一个源就能补上。没装新闻包或没起新闻服务时的新闻；A 股数据源没有盘口时的五档。
+ * 财务（#2756）、A 股股票的关键统计（全市场快照）都有数据源，照常画在面板里，不进这里。
+ */
+export function unsourcedBlocks({
+  stock,
+  ashare,
+  depthSupported,
+  news,
+}: {
+  stock: boolean
+  ashare: boolean
+  depthSupported: boolean
+  news: NewsCoverage
+}): { unsupported: UnsourcedBlock[]; connectable: UnsourcedBlock[] } {
+  return {
+    unsupported: [...(news === 'no-market' ? ['news' as const] : []), ...(stock ? [] : ['stats' as const])],
+    connectable: [
+      ...(news === 'no-provider' ? ['news' as const] : []),
+      ...(ashare && !depthSupported ? ['depth' as const] : []),
+    ],
+  }
+}
 
 // ---- 关键价位（#2572，TSP 对齐表 K01、K03、K05、K07、K08、K11、K13）----
 // 算法在图表包的 computeKeyLevels（改写自 TSP 的 levels.py）；这里加 A 股特有的一组「涨跌停价」（图表包不知道品种的涨跌幅规则），

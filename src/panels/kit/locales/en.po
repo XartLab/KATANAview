@@ -83,6 +83,11 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
+#. placeholder {0}: unsupported.join('、')
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{0}：尚未支持"
+msgstr "{0}: not supported yet"
+
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgctxt "tooltip"
@@ -218,6 +223,14 @@ msgstr "{name}, {state}, no timing"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}: instrument list unavailable ({reason})"
 
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{name}：还没有数据源"
+msgstr "{name}: no data source yet"
+
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{name}：还没有数据源，{how}"
+msgstr "{name}: no data source yet, {how}"
+
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "{panelName}设置"
 msgstr "{panelName} settings"
@@ -341,10 +354,11 @@ msgid "不再提示"
 msgstr "Don't show again"
 
 #: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgid "不联动"
 msgstr "Unlinked"
 
-#: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgctxt "tooltip"
 msgid "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
 msgstr "Unlinked: this panel changes symbol on its own and does not move other panels; open to pick a link group"
@@ -757,6 +771,11 @@ msgid "原生随单止盈止损"
 msgstr "Native attached TP/SL"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
+msgid "去连接"
+msgstr "Connect"
+
+#: src/panels/kit/NoSourceLine.tsx
+msgctxt "button"
 msgid "去连接"
 msgstr "Connect"
 
@@ -2158,28 +2177,32 @@ msgstr "USD"
 msgid "联动组"
 msgstr "Link group"
 
-#. placeholder {0}: ctx.instance.group
 #: src/panels/kit/toolbar/common-tools.tsx
-msgid "联动组 {0}"
-msgstr "Link group {0}"
-
-#. placeholder {0}: ctx.instance.group
-#: src/panels/kit/toolbar/common-tools.tsx
-msgctxt "tooltip"
-msgid "联动组 {0}"
-msgstr "Link group {0}"
-
-#. placeholder {0}: ctx.instance.group
-#: src/panels/kit/toolbar/common-tools.tsx
-msgctxt "tooltip"
-msgid "联动组 {0}：同组的面板一起换品种，在这里点开换组"
-msgstr "Link group {0}: panels in the same group change symbol together; open to switch group"
-
-#: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgid "联动组 {group}"
 msgstr "Link group {group}"
 
-#: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}"
+msgstr "Link group {group}"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group} · {code}"
+msgstr "Link group {group} · {code}"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}，当前品种 {code}：同组的面板一起换品种，在这里点开换组"
+msgstr "Link group {group}, current symbol {code}: panels in the group change symbol together; open to change group"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}：同组的面板一起换品种，在这里点开换组"
+msgstr "Link group {group}: panels in the group change symbol together; open to change group"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgctxt "tooltip"
 msgid "联动组：不联动"
 msgstr "Link group: none"

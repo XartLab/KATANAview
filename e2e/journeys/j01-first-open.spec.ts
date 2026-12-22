@@ -262,16 +262,22 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await expect(tour).toBeVisible()
   })
 
-  await test.step('4. 第 2 步贴第一个格子的联动组色点；往那一格加一个面板，头部多出页签、色点往右挪，高亮框和卡片一起挪过去。', async () => {
+  await test.step('4. 第 2 步贴第一个格子的联动组色点；往那一格加一个面板，色点往右挪（一行放得下）或连同工具条落到第二行（放不下，#2357），高亮框和卡片一起挪过去。', async () => {
     await next.click()
     await expect(tour).toContainText('第 2 步，共 3 步')
     await expect.poll(() => cardHugsRing(page)).toBe(true)
-    const before = (await card.boundingBox())!.x
+    const before = (await card.boundingBox())!
     await page.getByRole('button', { name: '新建' }).click()
     await page.getByRole('menuitem', { name: '新面板' }).click()
     await page.getByRole('menuitem', { name: 'Smart Tape', exact: true }).click()
     await expect(page.getByRole('tab', { name: /^Smart Tape/ })).toBeVisible()
-    await expect.poll(async () => (await card.boundingBox())!.x - before).toBeGreaterThan(50)
+    // 页签加工具一行放得下就同一行（色点往右挪），放不下页签独占第一行、色点落到第二行（往下挪一行，32，#2357）：哪种看窗口宽度，卡片挪了就行。
+    await expect
+      .poll(async () => {
+        const now = (await card.boundingBox())!
+        return now.x - before.x > 50 || now.y - before.y > 20
+      })
+      .toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
   })
 

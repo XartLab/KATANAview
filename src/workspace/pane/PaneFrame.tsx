@@ -31,6 +31,8 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { matchHotkey } from '../../hotkeys/match'
 import { tabKeyAction } from './pane-tabs'
 import type { PaneDirection } from './split-tree'
+import { PaneTabs } from './PaneTabs'
+import { useStackedHead } from './use-stacked-head'
 import { TrialMark } from '../TrialMark'
 import { markText, NO_TAB_MARKS, type TabMarks } from '../follow/tab-attention'
 import type { CloseFocus } from '../close/use-close-confirm'
@@ -85,8 +87,9 @@ function focusTabAfter(from: HTMLElement, next: number) {
   requestAnimationFrame(() => tabIn(host, next)?.focus())
 }
 
+// 按 data-index（页签在格子里的序号）找：放不下的页签收进了「…」，tablist 里的次序不等于格子里的次序（#2357）。
 const tabIn = (host: Element | null | undefined, index: number) =>
-  host?.querySelectorAll<HTMLElement>('[role="tab"]')[index] ?? null
+  host?.querySelector<HTMLElement>(`[role="tab"][data-index="${index}"]`) ?? null
 
 /**
  * 改过的面板先弹确认框（#750）：确认关了，焦点落到关掉以后的相邻标签（跟当场关一样）；取消了回到按下去的那个控件。
@@ -207,6 +210,8 @@ export function PaneFrame({
     if (closed && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
+  // 页签加工具一行放得下就一行，放不下才把工具落到第二行（use-stacked-head.ts）。
+  const { head: headRef, stacked } = useStackedHead(tabbed)
   // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
   const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
   const menu = panelMenuEntries(ctx, {
@@ -239,65 +244,140 @@ export function PaneFrame({
     closeAll: actions.onCloseAll,
   })
 
-  // 标签排在头部最左（#2138）。tablist 里只有 tab（pane-drag 按它在兄弟里的序号认是第几个）。
+  // 格子里有几个面板时，页签按自然宽度排、名字写全；页签加当前页签的工具一行放得下就同一行（跟只有一个面板时一样，不多占一行，#2138），
+  // 放不下才把工具落到第二行（#2357：原来一律挤在一行，名字被工具挤成「仓… 订…」）。页签自己一行也放不下的收进「…」（PaneTabs），当前页签始终可见。
+  // tablist 里只有 tab（pane-drag 按 data-index 认是第几个）。
+  const tabItems = widgets.map((item) => {
+    const mark = item.id === widget?.id ? undefined : attention[item.id]
+    const news = mark && markTone(mark) ? markText(mark) : null
+    const name = widgetLabel(item)
+    return { name: tabLabel(item), full: news ? t`${name}（${news}）` : name, marked: news !== null }
+  })
+  const renderTab = (index: number) => {
+    const item = widgets[index]
+    const active = index === activeWidgetIndex
+    // 没在前面的页签有事时点灯（#2291）：灯不单靠颜色，读屏名字与悬停提示后面写上是什么事。
+    const mark = active ? undefined : attention[item.id]
+    const tone = markTone(mark)
+    const news = mark && tone ? markText(mark) : null
+    const full = tabItems[index].full
+    return (
+      <div
+        key={item.id}
+        role="tab"
+        data-index={index}
+        // 条上可能只画了一部分页签：位置与总数按格子里全部页签计（#2357）。
+        aria-posinset={index + 1}
+        aria-setsize={widgets.length}
+        id={tabId(index)}
+        aria-selected={active}
+        aria-controls={panelId}
+        aria-keyshortcuts="Delete Alt+ArrowLeft Alt+ArrowRight"
+        aria-label={full}
+        tabIndex={active ? 0 : -1}
+        title={full}
+        className={`kc-widget-tab${active ? ' active' : ''}`}
+        onKeyDown={(event) => onTabKey(event, index)}
+        // 中键关标签（浏览器、VS Code 的习惯）。
+        onAuxClick={(event) => {
+          if (event.button !== 1) return
+          event.preventDefault()
+          actions.onCloseTab(index)
+        }}
+        // 头部右键是当前面板的菜单：在别的标签上右键先切过去（切换会重建格子，这一下不出菜单），免得菜单对着的不是点的那个。
+        onContextMenu={(event) => {
+          if (active) return
+          event.preventDefault()
+          event.stopPropagation()
+          actions.onSelectTab(index)
+        }}
+      >
+        {tone && news && (
+          <span className="kc-widget-tab-mark">
+            <Led small state={tone} label={news} />
+          </span>
+        )}
+        <span className="kc-widget-tab-label">{tabLabel(item)}</span>
+        {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
+        <span
+          className="kc-widget-tab-close"
+          aria-hidden="true"
+          onClick={(event) => {
+            event.stopPropagation()
+            actions.onCloseTab(index)
+          }}
+        >
+          ×
+        </span>
+      </div>
+    )
+  }
   const tabs = tabbed && (
-    <div role="tablist" className="kc-widget-tabs" aria-label={t`格子内的面板`}>
-      {widgets.map((item, index) => {
-        const active = index === activeWidgetIndex
-        // 没在前面的页签有事时点灯（#2291）：灯不单靠颜色，读屏名字与悬停提示后面写上是什么事。
-        const mark = active ? undefined : attention[item.id]
-        const tone = markTone(mark)
-        const news = mark && tone ? markText(mark) : null
-        const name = widgetLabel(item)
-        const full = news ? t`${name}（${news}）` : name
-        return (
-          <div
-            key={item.id}
-            role="tab"
-            id={tabId(index)}
-            aria-selected={active}
-            aria-controls={panelId}
-            aria-keyshortcuts="Delete Alt+ArrowLeft Alt+ArrowRight"
-            aria-label={full}
-            tabIndex={active ? 0 : -1}
-            title={full}
-            className={`kc-widget-tab${active ? ' active' : ''}`}
-            onKeyDown={(event) => onTabKey(event, index)}
-            // 中键关标签（浏览器、VS Code 的习惯）。
-            onAuxClick={(event) => {
-              if (event.button !== 1) return
-              event.preventDefault()
-              actions.onCloseTab(index)
-            }}
-            // 头部右键是当前面板的菜单：在别的标签上右键先切过去（切换会重建格子，这一下不出菜单），免得菜单对着的不是点的那个。
-            onContextMenu={(event) => {
-              if (active) return
-              event.preventDefault()
-              event.stopPropagation()
-              actions.onSelectTab(index)
-            }}
-          >
-            {tone && news && (
-              <span className="kc-widget-tab-mark">
-                <Led small state={tone} label={news} />
-              </span>
-            )}
-            <span className="kc-widget-tab-label">{tabLabel(item)}</span>
-            {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
-            <span
-              className="kc-widget-tab-close"
-              aria-hidden="true"
-              onClick={(event) => {
-                event.stopPropagation()
-                actions.onCloseTab(index)
-              }}
-            >
-              ×
-            </span>
-          </div>
+    <PaneTabs
+      label={t`格子内的面板`}
+      inline={!stacked}
+      toolsInRow={!stacked && !!toolbar}
+      items={tabItems}
+      active={activeWidgetIndex}
+      onSelect={actions.onSelectTab}
+      renderTab={renderTab}
+    />
+  )
+
+  const onHeadDoubleClick = (event: MouseEvent<HTMLElement>) => {
+    if (canMaximize && !isControl(event.target)) actions.onMaximize()
+  }
+  const header = (
+    <PanelFrameHeader
+      className={`kc-panel-header${tabbed ? ' is-tabbed' : ''}${stacked ? ' is-stacked' : ''}`}
+      title={title}
+      heading={widget ? title : undefined}
+      // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
+      headingHidden={titleHidden}
+      classNames={{
+        title: titleHidden ? 'kc-visually-hidden' : 'kc-pane-title',
+        actions: 'kc-pane-actions',
+      }}
+      // 叠了几个面板：一行放得下，页签与工具条同在这一行；放不下，这一行只有页签，工具条在下面第二行（head）。一个面板：一行。
+      toolbar={
+        tabbed ? (
+          <>
+            {tabs}
+            {!stacked && toolbar}
+          </>
+        ) : (
+          toolbar
         )
-      })}
+      }
+      actions={
+        <>
+          {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
+          {maximized && (
+            <IconButton label={t`还原`} onClick={actions.onMaximize}>
+              <Minimize2 />
+            </IconButton>
+          )}
+          <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
+            <X />
+          </IconButton>
+        </>
+      }
+      onDoubleClick={tabbed ? undefined : onHeadDoubleClick}
+    >
+      {trial && <TrialMark />}
+      {widget?.origin && widget.verified === false && (
+        <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
+      )}
+    </PanelFrameHeader>
+  )
+  // 右键菜单与双击最大化对两行一起管（工具条空白处的右键本来就冒泡到头部）。
+  const head = tabbed ? (
+    <div ref={headRef} className={`kc-pane-head${stacked ? ' is-stacked' : ''}`} onDoubleClick={onHeadDoubleClick}>
+      {header}
+      {stacked && toolbar && <div className="kc-pane-toolrow">{toolbar}</div>}
     </div>
+  ) : (
+    header
   )
 
   return (
@@ -309,48 +389,7 @@ export function PaneFrame({
     >
       <PanelMenuContext.Provider value={menu}>
         <ContextMenu>
-          <ContextMenuTrigger asChild>
-            <PanelFrameHeader
-              className="kc-panel-header"
-              title={title}
-              heading={widget ? title : undefined}
-              // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
-              headingHidden={titleHidden}
-              classNames={{
-                title: titleHidden ? 'kc-visually-hidden' : 'kc-pane-title',
-                actions: 'kc-pane-actions',
-              }}
-              toolbar={
-                tabbed || toolbar ? (
-                  <>
-                    {tabs}
-                    {toolbar}
-                  </>
-                ) : undefined
-              }
-              actions={
-                <>
-                  {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
-                  {maximized && (
-                    <IconButton label={t`还原`} onClick={actions.onMaximize}>
-                      <Minimize2 />
-                    </IconButton>
-                  )}
-                  <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
-                    <X />
-                  </IconButton>
-                </>
-              }
-              onDoubleClick={(event) => {
-                if (canMaximize && !isControl(event.target)) actions.onMaximize()
-              }}
-            >
-              {trial && <TrialMark />}
-              {widget?.origin && widget.verified === false && (
-                <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
-              )}
-            </PanelFrameHeader>
-          </ContextMenuTrigger>
+          <ContextMenuTrigger asChild>{head}</ContextMenuTrigger>
           <ContextMenuContent aria-label={t`面板菜单`}>
             <MenuEntries entries={menu} />
           </ContextMenuContent>

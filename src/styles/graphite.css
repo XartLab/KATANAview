@@ -31,7 +31,7 @@
 }
 
 /* ── 玻璃 · 条（顶栏、面板头）：贴着内容的功能层，只要底、模糊和顶部高光，不要大影子 ── */
-:root[data-theme='graphite'] :is(.kc-topbar, .kc-panel-header) {
+:root[data-theme='graphite'] :is(.kc-topbar, .kc-panel-header, .kc-pane-toolrow) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);

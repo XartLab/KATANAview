@@ -83,6 +83,11 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} 副本"
 
+#. placeholder {0}: unsupported.join('、')
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{0}：尚未支持"
+msgstr "{0}：尚未支持"
+
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgctxt "tooltip"
@@ -218,6 +223,14 @@ msgstr "{name}，{state}，无时间"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}：品种目录没取到（{reason}）"
 
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{name}：还没有数据源"
+msgstr "{name}：还没有数据源"
+
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{name}：还没有数据源，{how}"
+msgstr "{name}：还没有数据源，{how}"
+
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "{panelName}设置"
 msgstr "{panelName}设置"
@@ -341,10 +354,11 @@ msgid "不再提示"
 msgstr "不再提示"
 
 #: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgid "不联动"
 msgstr "不联动"
 
-#: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgctxt "tooltip"
 msgid "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
 msgstr "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
@@ -757,6 +771,11 @@ msgid "原生随单止盈止损"
 msgstr "原生随单止盈止损"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
+msgid "去连接"
+msgstr "去连接"
+
+#: src/panels/kit/NoSourceLine.tsx
+msgctxt "button"
 msgid "去连接"
 msgstr "去连接"
 
@@ -2158,28 +2177,32 @@ msgstr "美元"
 msgid "联动组"
 msgstr "联动组"
 
-#. placeholder {0}: ctx.instance.group
 #: src/panels/kit/toolbar/common-tools.tsx
-msgid "联动组 {0}"
-msgstr "联动组 {0}"
-
-#. placeholder {0}: ctx.instance.group
-#: src/panels/kit/toolbar/common-tools.tsx
-msgctxt "tooltip"
-msgid "联动组 {0}"
-msgstr "联动组 {0}"
-
-#. placeholder {0}: ctx.instance.group
-#: src/panels/kit/toolbar/common-tools.tsx
-msgctxt "tooltip"
-msgid "联动组 {0}：同组的面板一起换品种，在这里点开换组"
-msgstr "联动组 {0}：同组的面板一起换品种，在这里点开换组"
-
-#: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgid "联动组 {group}"
 msgstr "联动组 {group}"
 
-#: src/panels/kit/toolbar/common-tools.tsx
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}"
+msgstr "联动组 {group}"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group} · {code}"
+msgstr "联动组 {group} · {code}"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}，当前品种 {code}：同组的面板一起换品种，在这里点开换组"
+msgstr "联动组 {group}，当前品种 {code}：同组的面板一起换品种，在这里点开换组"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}：同组的面板一起换品种，在这里点开换组"
+msgstr "联动组 {group}：同组的面板一起换品种，在这里点开换组"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
 msgctxt "tooltip"
 msgid "联动组：不联动"
 msgstr "联动组：不联动"

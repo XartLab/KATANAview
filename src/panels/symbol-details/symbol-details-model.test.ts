@@ -12,6 +12,7 @@ import {
   priceRanges,
   sealOf,
   topOfBook,
+  unsourcedBlocks,
   volumeVersusAverage,
 } from './symbol-details-model'
 
@@ -253,5 +254,30 @@ describe('keyLevelsAround', () => {
     expect(keyLevelsAround([], 10, undefined, 2)).toBeNull()
     expect(keyLevelsAround([], undefined, undefined, 2)).toBeNull()
     expect(keyLevelsAround(bars, Number.NaN, undefined, 2)!.price).toBe(69)
+  })
+})
+
+describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () => {
+  it('不在新闻市场里的非 A 股（模拟行情、OKX）：新闻、关键统计都是尚未支持', () => {
+    expect(unsourcedBlocks({ stock: false, ashare: false, depthSupported: false, news: 'no-market' })).toEqual({
+      unsupported: ['news', 'stats'],
+      connectable: [],
+    })
+  })
+  it('A 股股票：关键统计与财务有数据源；没起新闻服务时新闻是配了就有，数据源没有盘口再加五档', () => {
+    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: true, news: 'covered' })).toEqual({
+      unsupported: [],
+      connectable: [],
+    })
+    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: false, news: 'no-provider' })).toEqual({
+      unsupported: [],
+      connectable: ['news', 'depth'],
+    })
+  })
+  it('A 股的 ETF、指数：关键统计尚未支持', () => {
+    expect(unsourcedBlocks({ stock: false, ashare: true, depthSupported: true, news: 'covered' })).toEqual({
+      unsupported: ['stats'],
+      connectable: [],
+    })
   })
 })

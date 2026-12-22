@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { Led } from '../../../ui/Led'
+import { DropdownTool } from './MenuEntries'
+import { useContext } from 'react'
+import { SymbolYieldedContext, useShowsSymbolBlock } from '../link-main'
+import { symbolCode } from '../symbol/symbol-identity'
+import { SymbolFlash, useSymbolFlash } from '../symbol/SymbolFlash'
+import type { MenuEntry, PanelContext } from '../types'
+
+/**
+ * 工具条上的联动组：色点 + 组字母，点开换组。组里别的格子画了品种框（link-main.ts）、这一格没画时，悬停提示里写当前品种：
+ * 这一格只留色点与组名，要看它跟着哪个品种，悬停就知道（#2357）。
+ */
+export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readonly MenuEntry[] }) {
+  const { t } = useLingui()
+  const { group, symbol } = ctx.instance
+  const shows = useShowsSymbolBlock(ctx.instance)
+  // 这一格没画品种框，换品种的闪烁就落在组标记上；画了品种框的格子由品种框闪，这里不重复。
+  const yielded = useContext(SymbolYieldedContext)
+  const flash = useSymbolFlash(symbol)
+  const code = group !== null && !shows && symbol !== null ? symbolCode(symbol) : null
+  return (
+    <DropdownTool
+      className="kc-tool-group"
+      title={
+        group
+          ? code
+            ? t({ message: `联动组 ${group} · ${code}`, context: 'tooltip' })
+            : t({ message: `联动组 ${group}`, context: 'tooltip' })
+          : t({ message: `联动组：不联动`, context: 'tooltip' })
+      }
+      hint={
+        group
+          ? code
+            ? t({
+                message: `联动组 ${group}，当前品种 ${code}：同组的面板一起换品种，在这里点开换组`,
+                context: 'tooltip',
+              })
+            : t({
+                message: `联动组 ${group}：同组的面板一起换品种，在这里点开换组`,
+                context: 'tooltip',
+              })
+          : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
+      }
+      label={
+        <>
+          <SymbolFlash count={yielded ? flash : 0} group={group} />
+          <Led bare group={group} label={group ? t`联动组 ${group}` : t`不联动`} />
+          {/* 组字母跟颜色一起写出来：只靠颜色分组，色弱的人分不出 A 与 C，看别的面板时也不知道是哪一组（#1647）。 */}
+          <span className="kc-group-letter" aria-hidden="true">
+            {group ?? '–'}
+          </span>
+        </>
+      }
+      entries={entries}
+    />
+  )
+}

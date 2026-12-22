@@ -201,6 +201,10 @@ msgstr "Create a price alert at {price}"
 msgid "在「{name}」里切换品种"
 msgstr "Switch symbols in “{name}”"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在「连接 › A 股数据源」指一个有盘口的源"
+msgstr "in Connections › A-share sources, point to a source that has an order book"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "Sealed volume"
@@ -208,10 +212,6 @@ msgstr "Sealed volume"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "Seal value"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "Market cap and earnings need fundamentals data; no source yet"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "布林上轨"
@@ -273,6 +273,7 @@ msgstr "Fibonacci"
 msgid "斐波那契 {percent}%"
 msgstr "Fib {percent}%"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "News"
@@ -284,14 +285,6 @@ msgstr "No data"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "More"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "Not built"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未接数据源"
-msgstr "No data source yet"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "枢轴位 P"
@@ -404,6 +397,10 @@ msgid "缺口位"
 msgstr "Gaps"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "装新闻包并起新闻服务"
+msgstr "install the news pack and start the news service"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "Financials"
 
@@ -422,10 +419,6 @@ msgstr "No news for this symbol yet"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "这个市场的品种没有新闻"
 msgstr "No news for symbols in this market"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "This data source has no five-level order book: in Connections › A-share data sources, point \"Five-level depth\" at a source that has one"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"

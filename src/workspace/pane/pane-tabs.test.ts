@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { tabIndexAfterMove, tabInsertGap, tabKeyAction } from './pane-tabs'
+import { fitPaneTabs, headFitsOneRow, paneTabGap, tabIndexAfterMove, tabInsertGap, tabKeyAction } from './pane-tabs'
 
 describe('格子 Tab 条的键盘操作（WAI-ARIA APG Tabs）', () => {
   it('左右箭头循环切换，Home / End 到头尾', () => {
@@ -32,5 +32,47 @@ describe('拖标签的落点（#1928）', () => {
     expect(tabIndexAfterMove(2, 0)).toBe(0)
     expect(tabIndexAfterMove(1, 1)).toBe(1)
     expect(tabIndexAfterMove(1, 2)).toBe(1)
+  })
+})
+
+describe('fitPaneTabs：页签一行放不下时留哪些（#2357）', () => {
+  // 四个页签各 60 宽，「…」32 宽。
+  const widths = [60, 60, 60, 60]
+  it('放得下就全留', () => {
+    expect(fitPaneTabs(widths, 0, 240, 32)).toEqual([0, 1, 2, 3])
+  })
+  it('放不下：留前面的，给「…」让出位置', () => {
+    expect(fitPaneTabs(widths, 0, 230, 32)).toEqual([0, 1, 2])
+    expect(fitPaneTabs(widths, 0, 200, 32)).toEqual([0, 1])
+    expect(fitPaneTabs(widths, 1, 130, 32)).toEqual([1])
+  })
+  it('当前页签在被收起的一段里：它换掉最后一个可见的，始终可见', () => {
+    expect(fitPaneTabs(widths, 3, 230, 32)).toEqual([0, 1, 3])
+    expect(fitPaneTabs(widths, 3, 200, 32)).toEqual([0, 3])
+    expect(fitPaneTabs(widths, 3, 130, 32)).toEqual([3])
+  })
+  it('再窄也至少留当前这一个', () => {
+    expect(fitPaneTabs(widths, 2, 40, 32)).toEqual([2])
+    expect(fitPaneTabs(widths, 0, 10, 32)).toEqual([0])
+  })
+})
+
+describe('paneTabGap：条上的缝换算成格子里的缝', () => {
+  it('缝在某个可见页签前，就是它前面；末尾缝接在最后一个可见页签后面', () => {
+    expect(paneTabGap([0, 1, 3], 0)).toBe(0)
+    expect(paneTabGap([0, 1, 3], 2)).toBe(3)
+    expect(paneTabGap([0, 1, 3], 3)).toBe(4)
+    expect(paneTabGap([], 0)).toBe(0)
+  })
+})
+
+describe('headFitsOneRow：页签加工具放不放得下一行（#2357）', () => {
+  it('放得下同一行，放不下才两行；差一个缝（12）都算放不下', () => {
+    expect(headFitsOneRow(200, 300, 600)).toBe(true)
+    expect(headFitsOneRow(200, 300, 512)).toBe(true)
+    expect(headFitsOneRow(200, 300, 511)).toBe(false)
+  })
+  it('没有工具永远一行', () => {
+    expect(headFitsOneRow(900, 0, 100)).toBe(true)
   })
 })

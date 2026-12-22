@@ -201,6 +201,10 @@ msgstr "在 {price} 建价格提醒"
 msgid "在「{name}」里切换品种"
 msgstr "在「{name}」里切换品种"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在「连接 › A 股数据源」指一个有盘口的源"
+msgstr "在「连接 › A 股数据源」指一个有盘口的源"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "封单量"
@@ -208,10 +212,6 @@ msgstr "封单量"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "封单额"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "市值、财报要基本面数据，还没有数据源"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "布林上轨"
@@ -273,6 +273,7 @@ msgstr "斐波那契"
 msgid "斐波那契 {percent}%"
 msgstr "斐波那契 {percent}%"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "新闻"
@@ -284,14 +285,6 @@ msgstr "无数据"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "未实装"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未接数据源"
-msgstr "未接数据源"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "枢轴位 P"
@@ -404,6 +397,10 @@ msgid "缺口位"
 msgstr "缺口位"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "装新闻包并起新闻服务"
+msgstr "装新闻包并起新闻服务"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "财务"
 
@@ -422,10 +419,6 @@ msgstr "这个品种还没有新闻"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "这个市场的品种没有新闻"
 msgstr "这个市场的品种没有新闻"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"

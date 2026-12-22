@@ -34,6 +34,7 @@ import { settingsOpeners } from '../../panels/kit/settings/settings-opener'
 import { sameConfig } from '../../panels/kit/settings/settings-model'
 import { TemplatesDialog } from '../../panels/kit/settings/TemplatesDialog'
 import { emptyBook } from '../../panels/kit/settings/templates'
+import { LinkMainContext } from '../../panels/kit/link-main'
 import { PanelToolbar } from '../../panels/kit/toolbar/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../../panels/kit/types'
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../../panels/registry'
@@ -54,6 +55,7 @@ import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from '../templates/catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { linkMainOf } from '../link-main-panels'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
@@ -305,6 +307,12 @@ export function WorkspaceCanvas({
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
   const flip = usePaneFlip(mainRef, layout, workspace.id)
+  // 分析面板用「我的工具」时，看它的定义绑没绑品种（link-main-panels.ts 的 hasSymbolBlock）。
+  const myTools = useSelector(controller.store, (state) => state.prefs.myTools)
+  const linkMain = useMemo(
+    () => linkMainOf(layout.panes, visiblePaneId, myTools),
+    [layout.panes, visiblePaneId, myTools],
+  )
   // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
   // 旧工作区的格子已卸载，只做进场这一半。中途再切会从起点重新滑（不是从当前位置续）；旧工作区被关掉的那次不滑。
   const workspaceIds = useSelector(controller.store, (state) =>
@@ -501,22 +509,24 @@ export function WorkspaceCanvas({
       actions,
     }
     return (
-      <CatalogHostContext.Provider key={id} value={hostStore}>
-        <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
-          {widget ? (
-            <ActivePanel
-              key={widget.id}
-              workspace={workspace}
-              widget={widget}
-              controller={controller}
-              openDialog={openDialog}
-              frame={frame}
-            />
-          ) : (
-            <PaneFrame {...frame} />
-          )}
-        </div>
-      </CatalogHostContext.Provider>
+      <LinkMainContext.Provider key={id} value={linkMain}>
+        <CatalogHostContext.Provider value={hostStore}>
+          <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
+            {widget ? (
+              <ActivePanel
+                key={widget.id}
+                workspace={workspace}
+                widget={widget}
+                controller={controller}
+                openDialog={openDialog}
+                frame={frame}
+              />
+            ) : (
+              <PaneFrame {...frame} />
+            )}
+          </div>
+        </CatalogHostContext.Provider>
+      </LinkMainContext.Provider>
     )
   }
 

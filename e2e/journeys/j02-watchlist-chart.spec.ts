@@ -50,7 +50,10 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(rows.filter({ hasText: 'SIM2USDT' }).locator('.kc-wl-pair-text')).toHaveText(name)
     await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
-    await expect(page.getByRole('region', { name: /^市场深度/ }).locator('.kc-symbol-block-code')).toContainText(name)
+    // 联动组里品种框只在图表（主面板）上画一次（#2357）：市场深度只留联动色点，悬停色点看品种。
+    const depth = page.getByRole('region', { name: /^市场深度/ })
+    await expect(depth.locator('.kc-symbol-block')).toHaveCount(0)
+    await expect(depth.getByRole('button', { name: `联动组 A · ${name}` })).toBeVisible()
     await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.kc-sd-code b')).toHaveText(name)
     // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
@@ -217,6 +220,13 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     // 财务块接上了模拟源的财务数据集（#2756）：写出按公告日对齐，不再是「未接数据源」
     await expect(details.getByTestId('sd-financials')).toContainText('按公告日对齐')
     await expect(details.getByTestId('sd-financials')).not.toContainText('未接数据源')
+    // 没有数据源的块不占版面（#2357 实现决定 3）：没有「未实装」行；新闻要么有新闻源照常画，要么收进底部一行灰字，行尾「去连接」。
+    await expect(details.getByText('未实装')).toHaveCount(0)
+    await expect(
+      details
+        .getByTestId('sd-news')
+        .or(details.getByTestId('no-source-connectable').filter({ hasText: '新闻：还没有数据源' })),
+    ).toBeVisible()
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
   })
 

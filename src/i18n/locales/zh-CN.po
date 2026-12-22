@@ -14000,6 +14000,11 @@ msgstr "曲线读数"
 msgid "更多"
 msgstr "更多"
 
+#. placeholder {0}: folded.length
+#: src/workspace/pane/PaneTabs.tsx
+msgid "更多页签（{0}）"
+msgstr "更多页签（{0}）"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.updated"
