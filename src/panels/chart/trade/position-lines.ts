@@ -103,11 +103,12 @@ export function entryPnlAt(
   entry: Pick<Order, 'accountId' | 'instrument' | 'side' | 'qty' | 'price' | 'stopPrice'>,
   spec: InstrumentSpec | undefined,
   price: number,
+  account?: Account,
 ): PnlText {
   const at = entry.price ?? entry.stopPrice
   if (at === null) return NO_PNL
   const direction = entry.side === 'buy' ? 'long' : 'short'
-  return pnlAt(
+  return protectionPnlAt(
     unit,
     {
       accountId: entry.accountId,
@@ -120,7 +121,8 @@ export function entryPnlAt(
       fees: [],
     },
     spec,
-    String(price),
+    price,
+    account,
   )
 }
 

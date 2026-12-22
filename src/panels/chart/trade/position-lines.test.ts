@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import type { Account, AccountSource, InstrumentSpec, PositionRow } from '@katanaview/ledger'
-import { pnlAt, protectionPnlAt, readOnlyLineId, readOnlyRows } from './position-lines'
+import { entryPnlAt, pnlAt, protectionPnlAt, readOnlyLineId, readOnlyRows } from './position-lines'
 import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -82,6 +82,24 @@ describe('本机加密模拟盘保护线的净盈亏', () => {
       lastResetAt: null,
     },
   }
+  it('未成交挂单与模拟持仓的净盈亏一致，拖动保护价和修改入场价都重算双边佣金', () => {
+    const entry = {
+      accountId: 'a',
+      instrument: BTC,
+      side: 'buy',
+      price: '45270',
+      stopPrice: null,
+      qty: '0.003',
+    } as const
+    const contract = { ...spec, tickSize: '0.1', qtyStep: '0.001' }
+    expect(entryPnlAt('money', entry, contract, 45648.7, paper)).toEqual({ text: '+0.86 USDT', tone: 'up' })
+    expect(entryPnlAt('money', entry, contract, 44751.6, paper)).toEqual({ text: '-1.83 USDT', tone: 'down' })
+    expect(entryPnlAt('money', { ...entry, price: '45370' }, contract, 45648.7, paper).text).toBe('+0.56 USDT')
+    expect(entryPnlAt('money', entry, contract, 45300, paper)).toEqual({ text: '-0.18 USDT', tone: 'down' })
+    expect(entryPnlAt('ticks', entry, contract, 45300, paper).text).toBe('+300 跳')
+    expect(entryPnlAt('money', entry, contract, 45648.7, account('a', 1, 'replay')).text).toBe('+1.14 USDT')
+  })
+
   it('与保护框统一，空单按单档剩余量扣开平两边佣金，现货和合约都按乘数折算', () => {
     expect(protectionPnlAt('money', row('a', '-2'), spec, 105, paper, '1')).toEqual({
       text: '-5.21 USDT',

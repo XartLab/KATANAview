@@ -104,7 +104,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
   // 挂单上的止盈止损（从委托药丸拖出 TP / SL）：场所没说不能的账户；腿的预计盈亏按入场价 × 入场单数量
-  const projectEntry = (entry: Order, price: number) => entryPnlAt(bracketUnit, entry, instrumentSpec, price)
+  // 首单还没有持仓行，直接按入场委托的账户取费率。画线和拖动都用同一套金额口径。
+  const projectEntry = (entry: Order, price: number) =>
+    entryPnlAt(
+      bracketUnit,
+      entry,
+      instrumentSpec,
+      price,
+      accounts.find((account) => account.id === entry.accountId),
+    )
   const bracketAccounts = new Set(
     accounts.filter((account) => host.execution.canAttachBrackets(account)).map((account) => account.id),
   )
@@ -272,7 +280,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     legPnlAt: (line, price) => {
       const id = line.entry?.orderId ?? line.bracket?.entry
       const entry = id
-        ? (host.ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === id)
+        ? (host.ledger.queryAll({ kind: 'orders', instrument: symbol }) as Order[]).find(
+            (item) => item.id === id && (orderAccount === null || item.accountId === orderAccount),
+          )
         : undefined
       return entry ? projectEntry(entry, price) : null
     },
