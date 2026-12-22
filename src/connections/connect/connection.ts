@@ -177,7 +177,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     process: true,
     hint: () => t`填 k-atana 文件夹`,
     help: () =>
-      t`本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。引擎要 OKX 密钥时，从这里的 OKX 连接里经管道交给它，不写文件；同一环境有多个连接时要在「高级」里选一个。`,
+      t`本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
   },
 ]
 

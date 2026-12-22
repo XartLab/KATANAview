@@ -14401,8 +14401,8 @@ msgid "本机服务在交易时段每分钟存一份新浪板块资金流向，�
 msgstr "While the market is open the local service saves a Sina sector money-flow snapshot every minute; minutes it was off stay gaps. Change is the constituent average; net inflow is all inflow minus outflow (not the main-force measure)."
 
 #: src/connections/connect/connection.ts
-msgid "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。引擎要 OKX 密钥时，从这里的 OKX 连接里经管道交给它，不写文件；同一环境有多个连接时要在「高级」里选一个。"
-msgstr "The local service starts the strategy engine in this folder (python scripts/katana.py engine), restarts it if it exits, and stops it when you disconnect or close KATANA. The run center shows its strategies through the engine bridge. When the engine needs OKX keys, they are piped to it from your OKX connection and never written to a file. If one environment has several connections, pick one under Advanced."
+msgid "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
+msgstr "The local service starts the strategy engine in this folder, restarts it if it exits, and stops it when you disconnect or close KATANA. OKX keys go to it through a pipe from your OKX connection here and are never written to a file. With several connections in one environment, pick one under Advanced."
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/remote.ts
