@@ -1434,6 +1434,8 @@ describe('控制台状态', () => {
       )
     const first = accounts(controller)[0]
     controller.setTradeAccount('trade-only')
+    expect(accounts(controller)[0].config.settings.account).toBe('trade-only')
+    expect(controller.store.state.prefs.viewAccount).toBe('trade-only')
     controller.panelAction(first.id, { type: 'set', key: 'accountTab', value: 'journal' })
     controller.panelAction(first.id, { type: 'set', key: 'instrument', value: 'BTCUSDT-PERP.BINANCE' })
     const other = controller.createWorkspaceFromTemplate('other', 'monitor')!

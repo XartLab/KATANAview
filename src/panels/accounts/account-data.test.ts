@@ -128,7 +128,11 @@ describe('账户面板的单账户投影', () => {
         hedge: false,
       },
     }
+    const paper = { ...sim, id: 'other-paper' }
     expect(selectedAccount([live, sim], '')).toBe(sim)
+    expect(selectedAccount([live, sim], '', live)).toBe(sim)
+    expect(selectedAccount([sim, paper], '', paper)).toBe(paper)
+    expect(selectedAccount([sim, paper], sim.id, paper)).toBe(sim)
     expect(selectedAccount([live], '')).toBeUndefined()
     expect(selectedAccount([live], live.id)).toBe(live)
     expect(selectedAccount([sim, live], 'missing')).toBeUndefined()

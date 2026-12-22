@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { usePanelHost } from '../kit/host'
 import { readFills } from '../ledger-tables/book-sellable'
 import { accountRows, readSummaries } from '../ledger-tables/ledger-view'
@@ -16,7 +18,12 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
   const summaries = useLedgerRead(readSummaries)
   const trades = useLedgerRead(readFills)
   const accounts = useMemo(() => input.accounts.filter((a) => a.archivedAt === null), [input.accounts])
-  const account = selectedAccount(accounts, selectedId)
+  const host = usePanelHost()
+  const tradeAccount = useSelector(host.store, (s) => s.prefs.tradeAccount)
+  const trading = useSelector(host.execution.store, () =>
+    selectedId ? null : pickTradeAccount(tradableAccounts(host, accounts), tradeAccount),
+  )
+  const account = selectedAccount(accounts, selectedId, trading)
   const showList = list || !account
   const rows = useMemo(
     () => (showList ? accountRows({ ...input, summaries, state, privacy }) : []),
@@ -24,12 +31,11 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
   )
   const current = showList || privacy ? undefined : account
   const summary = current && summaries.get(current.id)
-  const { execution } = usePanelHost()
   const trigger = useMemo(
     () => ({ summary, prices: input.prices, ownQuote: input.ownQuote }),
     [summary, input.prices, input.ownQuote],
   )
-  const snapshot = useMarginAccount(execution, marginAccountId(current, summary), trigger)
+  const snapshot = useMarginAccount(host.execution, marginAccountId(current, summary), trigger)
   const details = useMemo(
     () => current && accountDetails(input, current, summary, snapshot),
     [input, current, summary, snapshot],

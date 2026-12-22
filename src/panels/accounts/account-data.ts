@@ -6,8 +6,10 @@ import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import { bookLeaves, dec, type Account, type AccountSummary, type BookInput, type Trade } from '@katanaview/ledger'
 import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
 
-export function selectedAccount(accounts: readonly Account[], selectedId: unknown) {
+export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
+  // 未手选过查看账户时，优先看下单面板正在用的非实盘账户。实盘仍需要明确选择。
+  if (trading && trading.source !== 'live') return trading
   return accounts.find((item) => item.source !== 'live')
 }
 

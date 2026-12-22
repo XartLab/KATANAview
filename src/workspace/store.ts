@@ -449,7 +449,7 @@ export function createConsoleController(
             config: configForNewPanel(specFor(kind), savedTemplates[kind]),
           })),
         }
-  // 查看选择仅供账户面板共用，不读写交易账户。旧存档只认当前工作区已明确选择的账户。
+  // 查看选择仅供账户面板共用，不会反过来切换下单目标。旧存档只认当前工作区已明确选择的账户。
   const prefs = loadPrefs(storage, [])
   const previousAccount = activeWorkspace(loaded.state)
     .layout.panes.flatMap((pane) => pane.widgets)
@@ -1998,7 +1998,9 @@ export function createConsoleController(
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {
       const prefs = freshPrefs()
-      if (prefs.tradeAccount !== id) commitPrefs({ ...prefs, tradeAccount: id })
+      // 明确选择下单目标时，所有工作区的账户明细都跟过去。单独查账不改变下单目标。
+      if (prefs.tradeAccount !== id || prefs.viewAccount !== id)
+        commitPrefs({ ...prefs, tradeAccount: id, viewAccount: id })
     },
     /** 关闭改过的面板前确认（#750）：mute 是对话框里选的「不再询问 / 今天不再问」存下的值，null 是重新打开（设置 › 通用）。 */
     setCloseMute: (mute: CloseMute) => {
