@@ -50,7 +50,7 @@ export function MarkCounter({
     node.focus({ preventScroll: true })
     // 重放高亮：先摘掉（连上一处还没闪完的一起摘，一次只亮一处）、强制重排一次再挂上，连点同一处也会再闪一下。
     for (const head of heads) head.removeAttribute('data-located')
-    node.offsetWidth
+    void node.offsetWidth
     node.setAttribute('data-located', '')
     node.addEventListener('animationend', () => node.removeAttribute('data-located'), { once: true })
     setAt({ index, label: node.dataset.label ?? '' })
