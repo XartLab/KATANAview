@@ -16,7 +16,7 @@ import { PanelHostContext, usePanelHost, type PanelHost } from '../../src/panels
 import { usePositionBookInput } from '../../src/panels/ledger-tables/use-book-input'
 
 function simulatedMargin(account: Account, balance: string | null, input: BookInput, held: BookLeaf[]) {
-  if (account.source !== 'sim' || account.venue || balance === null) return null
+  if (account.source !== 'paper' || account.venue || balance === null) return null
   const active = input.liveOrders.filter((order) => !exitLegOf(order))
   const instruments = new Map<string, MarginInstrumentIn>()
   for (const ref of new Set([...held, ...active].map((p) => p.instrument))) {

@@ -72,9 +72,9 @@ export const coverage: Array<{
   {
     task: '买卖深度曲线',
     atas: 'DOM 看瞬时挂单，未核到同款独立累计曲线。',
-    current: '已有独立深度曲线，按真实订单簿计算双侧累计量。',
-    gap: 'KATANA 扩展。交易模板可直接挂现成面板，窄栏再考虑 DepthChart。',
-    place: '加密交易 → 盘口旁',
+    current: '深度曲线共用盘口订阅，精简图与专业画布可切换。',
+    gap: '独立累计曲线为 KATANA 扩展。ATAS 同款交互待核。',
+    place: '盘口盯盘 → 深度曲线',
     source: dom,
     evidence: 'src/panels/depth-chart/depth-chart-painter.ts',
   },
@@ -153,8 +153,8 @@ export const coverage: Array<{
   {
     task: '净值与回撤',
     atas: '统计最大回撤并绘制权益曲线。',
-    current: '已有金额回撤、净值对基准和镜像回撤区间。',
-    gap: '独立水下图是 KATANA 扩展。UnderwaterChart 只接可计算的回撤率。',
+    current: '账户日志中可查看净值、金额回撤和水下回撤率。',
+    gap: '回撤率用定版净值计算。尚未核实策略回测报表的覆盖范围。',
     place: '日志 → 净值、回放 → 概览',
     source: 'https://atas.net/modules/trading-journal/',
     evidence: 'src/panels/ledger-tables/NavBenchmark.tsx · src/panels/ledger-tables/nav-view.ts',

@@ -25,7 +25,9 @@ import { clockMessage } from '../../src/connections/clock'
 import { LogoSources } from '../../src/ui/LogoSources'
 import { Fragment } from 'react'
 import { BoardMargin } from './BoardMargin'
+import { PaperTicket } from './PaperTicket'
 import { createBook } from './book'
+import { ComponentInventory } from './ComponentInventory'
 import { setupUnused } from './unused'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
@@ -44,7 +46,7 @@ import '../../src/styles/graphite.css'
 import '@katana-ui/react/ui.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
-const views = ['account', 'chart', 'orderBook'] as const
+const views = ['account', 'chart', 'orderBook', 'ticket', 'inventory', 'atas'] as const
 const rendering = readRendering()
 applyRendering({ ...rendering, fonts: { ...rendering.fonts, ui: 'inter', num: 'barlow-condensed' } })
 const stopRestyle = installThemeRestyle()
@@ -65,9 +67,15 @@ const flow = createFlowClient(() => {
 function isolated(ledger: Ledger) {
   return { ledger, execution: createExecutionClient({ ledger, link: createServiceLink({ lazy: true }).link }) }
 }
-const demo = createBook().then(isolated)
+const paper = createBook()
+const demo = paper.then((book) => {
+  const source = isolated(book.ledger)
+  source.execution.ownQuote = book.gateway.quote
+  return source
+})
 const market = isolated(createLedger({ open: async () => createMemoryPort() }))
 import.meta.hot?.dispose(async () => {
+  ;(await paper).gateway.dispose()
   stopRestyle()
   feeds.stop()
   worker.terminate()
@@ -127,6 +135,28 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
+    if (id === 'inventory' || id === 'atas') {
+      app.render(<ComponentInventory atas={id === 'atas'} />)
+      return () => {
+        app.unmount()
+        mount.remove()
+      }
+    }
+    if (id === 'ticket') {
+      void paper
+        .then((book) => {
+          if (!disposed) app.render(<PaperTicket book={book} />)
+        })
+        .catch((error) => {
+          mount.textContent = String(error)
+        })
+      return () => {
+        disposed = true
+        app.unmount()
+        mount.remove()
+      }
+    }
+    let stop: (() => void) | undefined
     let controller: ConsoleController | undefined
     const quotes = id === 'chart' || id === 'orderBook'
     void Promise.all([ready, quotes ? market : demo])
@@ -150,6 +180,21 @@ for (const id of views) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
           if (!choice.ok) throw new Error(choice.message)
         }
+        if (id === 'account') {
+          const owner = controller
+          void paper.then((book) => {
+            if (disposed) return
+            const follow = () => {
+              const selected = owner.activeWorkspace().layout.panes[0]?.widgets.find((item) => item.id === widget)
+                ?.config.settings.account
+              const id = book.accounts.find((a) => a.id === selected)?.id ?? book.accounts[0].id
+              if (book.selected.state.id !== id) book.selected.setState(() => ({ id }))
+            }
+            const sub = owner.store.subscribe(follow)
+            stop = () => sub.unsubscribe()
+            follow()
+          })
+        }
         app.render(<CurrentPanel controller={controller} />)
       })
       .catch((error) => {
@@ -159,6 +204,7 @@ for (const id of views) {
     return () => {
       disposed = true
       app.unmount()
+      stop?.()
       controller?.dispose()
       mount.remove()
     }

@@ -6,18 +6,6 @@ import type { IntradayPoint } from '@katana-ui/react/cn'
 import type { ReturnSample, UnderwaterPoint } from '@katana-ui/react/quant'
 
 // patterns/order-to-confirmation.tsx
-const SYMBOL = 'BTC-USDT-SWAP'
-export const INSTRUMENT = {
-  symbol: SYMBOL,
-  base: 'BTC',
-  quote: 'USDT',
-  contractValue: 0.01,
-  lotSize: 0.01,
-  minSize: 0.01,
-  tickSize: 0.1,
-  sizeUnit: '张',
-}
-export const ACCOUNT = { available: 250, fees: { open: 0.0005, close: 0.0005 }, maintenanceMarginRate: 0.004 }
 export const MARKET = { last: 60000, bid: 59999.9, ask: 60000.1, maxBuy: 61200, minSell: 58800 }
 export const BOOK_BIDS = [
   { price: 59999.9, size: 1.2 },

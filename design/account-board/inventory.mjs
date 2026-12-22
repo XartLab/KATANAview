@@ -238,7 +238,7 @@ const replacements = [
   [
     'DepthChart',
     'src/panels/depth-chart/DepthChartBody.tsx',
-    '可显示买卖累计曲线。现有深度订阅、绘制和悬停读数由绘图 Worker 协作完成，需要先衔接盘口快照。',
+    '精简视图已接入，专业视图保留原画布与悬停读数。',
   ],
   [
     'TradeTape',

@@ -3,20 +3,17 @@
 // packages/react/gallery/patterns/order-to-confirmation.tsx 与 usage/ 下各同名组件的 *Usage.tsx。
 // 只在设计白板上展示组件。不载入模拟网关、真实账户、行情订阅或计时器。
 import { createRoot } from 'react-dom/client'
-import { DepthChart, OrderBook, OrderTicket, ReplayTransport, TradeTape, type Trade } from '@katana-ui/react/blocks'
+import { DepthChart, OrderBook, ReplayTransport, TradeTape, type Trade } from '@katana-ui/react/blocks'
 
 import { IntradaySeries, MiniKCardGrid } from '@katana-ui/react/cn'
 import { UnderwaterChart } from '@katana-ui/react/quant'
 import { Watchlist } from '@katana-ui/react/quotes'
 import {
-  ACCOUNT,
   BOOK_ASKS,
   BOOK_BIDS,
   BOOK_LABELS,
   DEMO_UNDERWATER,
-  INSTRUMENT,
   MARKET,
-  TICKET_LABELS,
   duration,
   minuteSeries,
   series,
@@ -81,23 +78,6 @@ const previews = {
         large: '大单',
         empty: '还没有成交',
       }}
-    />
-  ),
-  'unused-ticket': (
-    <OrderTicket
-      instrument={INSTRUMENT}
-      account={ACCOUNT}
-      market={MARKET}
-      maxLeverage={125}
-      defaultLeverage={100}
-      marginModes={['isolated', 'cross']}
-      defaultAmount="10"
-      triggerPriceTypes={['last', 'mark', 'index']}
-      labels={TICKET_LABELS}
-      locale="zh-CN"
-      locked
-      lockedReason="示例数据 · 只读，无法下单"
-      onSubmit={noop}
     />
   ),
   'unused-intraday': (

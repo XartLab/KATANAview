@@ -23,6 +23,20 @@
         height: 100%;
         min-height: 0;
       }
+      .board-ticket {
+        padding: var(--space-3);
+        overflow: auto;
+      }
+      .board-ticket-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding-block: var(--space-2);
+        font: var(--text-body) var(--font-sans);
+      }
+      .board-ticket-bar button:last-child {
+        margin-left: auto;
+      }
     </style>
     <script src="./canvas.js"></script>
     <script type="module" src="./current.tsx"></script>
@@ -30,7 +44,7 @@
   <body class="console-mode">
     <template
       id="account"
-      data-name="账户与交易日志 · 演示台账"
+      data-name="账户与交易日志 · 模拟盘"
       data-w="1024"
       data-h="720"
       data-x="0"
@@ -47,7 +61,7 @@
     ></template>
     <template
       id="unused-depth"
-      data-name="买卖深度图 · 未用 · 示例数据"
+      data-name="买卖深度图 · 已接入 · 示例数据"
       data-w="676"
       data-h="360"
       data-x="0"
@@ -70,8 +84,8 @@
       data-y="835"
     ></template>
     <template
-      id="unused-ticket"
-      data-name="合约下单票据（只读） · 未用 · 示例数据"
+      id="ticket"
+      data-name="模拟盘下单 · 同步账户"
       data-w="434"
       data-h="800"
       data-x="1706"
@@ -87,7 +101,7 @@
     ></template>
     <template
       id="unused-underwater"
-      data-name="复盘回撤图 · 未用 · 示例数据"
+      data-name="复盘回撤图 · 已接入 · 示例数据"
       data-w="854"
       data-h="352"
       data-x="764"
@@ -116,6 +130,22 @@
       data-h="176"
       data-x="1706"
       data-y="1723"
+    ></template>
+    <template
+      id="inventory"
+      data-name="KatanaUI · 使用情况与新旧对照"
+      data-w="1030"
+      data-h="780"
+      data-x="0"
+      data-y="2030"
+    ></template>
+    <template
+      id="atas"
+      data-name="ATAS · 工作区与功能对照"
+      data-w="1030"
+      data-h="780"
+      data-x="1100"
+      data-y="2030"
     ></template>
   </body>
 </html>
