@@ -15,6 +15,7 @@ export function useChartDraft(
   instrument: string,
   look: OrderDraftLook | null,
   onMove: (field: DraftField, price: string) => void,
+  onDismiss?: () => void,
 ): { edit: OrderEditLook | null; decide: (confirm: boolean) => void } {
   const host = usePanelHost()
   // 记下是哪个品种的改单：换了品种就不算
@@ -46,6 +47,13 @@ export function useChartDraft(
   const moved = useEffectEvent(onMove)
   const heard = useEffectEvent((message: LinkMessage) => {
     if (message.type === 'orderDraftAsk') publish()
+    else if (
+      message.type === 'orderDraftDismiss' &&
+      message.symbol === instrument &&
+      message.accountId === accountId &&
+      look?.paper
+    )
+      onDismiss?.()
     else if (
       message.type === 'orderDraftMove' &&
       message.symbol === instrument &&

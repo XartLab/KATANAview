@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { ChartApi, PriceLine, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { token } from '../../appearance/css-token'
-import { exitLegName, linePrice } from '../trade-overlay'
+import { CLOSE_SUFFIX, exitLegName, linePrice } from '../trade-overlay'
 import type { TicketDraftField, TicketDraftProps } from './order-layer-contract'
 import { draftExitText, ticketDrag, ticketDraggable, ticketSide } from './ticket-drag'
 import { legGhosts, legPreview } from './trade-lines'
@@ -16,7 +16,7 @@ const MAIN = 'trade:ticket'
 // 与 OrderLayer 的预览线一致，等价格线 glideTo 弹簧走完再摘。
 const RETRACT_MS = 300
 
-export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDraftProps) {
+export function TicketDraftPill({ api, draft, step, onMove, onLines, onDismiss }: TicketDraftProps) {
   const { t } = useLingui()
   const lines = useRef(new Map<string, { line: PriceLine; stop: () => void; dragging: boolean }>())
   const preview = useRef<PriceLine | null>(null)
@@ -27,6 +27,14 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
     retracting.current.line.remove()
     retracting.current = null
   }
+  const dismissible = Boolean(draft?.paper && onDismiss)
+  const dismiss = useEffectEvent(() => onDismiss?.())
+  useEffect(() => {
+    if (!api || !dismissible) return
+    return api.subscribeClick(({ hovered }) => {
+      if (hovered === MAIN + CLOSE_SUFFIX) dismiss()
+    })
+  }, [api, dismissible])
   const draggable = ticketDraggable(step)
   const arrange = useEffectEvent(() => onLines?.(lines.current))
   const onDrag = useEffectEvent((chart: ChartApi, key: string, event: PriceLineDragEvent) => {
@@ -89,13 +97,16 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
     const mainPrice = linePrice(draft?.price ?? null)
     if (draft && mainPrice !== null) {
       const free = (['takeProfit', 'stopLoss'] as const).filter((leg) => linePrice(draft[leg]) === null)
+      const title = draft.market ? t`市价参考` : draft.title
       want.set(MAIN, {
         price: mainPrice,
         color: token('--accent', '#ff7a1a'),
         id: MAIN,
         tag: true,
         tagStyle: 'pill',
-        title: draft.market ? t`市价参考` : draft.title,
+        title: draft.paper ? t`草稿 · ${title}` : title,
+        closable: dismissible,
+        alwaysShowClose: dismissible,
         body: draft.qty,
         lineStyle: 'dashed',
         tagDashed: true,
@@ -119,7 +130,7 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
             id: `${MAIN}:${leg}`,
             tag: true,
             tagStyle: 'pill',
-            title: exitLegName(leg),
+            title: draft.paper ? t`草稿 · ${exitLegName(leg)}` : exitLegName(leg),
             body: draftExitText(draft, leg, price, step, false),
             lineStyle: 'dashed',
             tagDashed: true,
@@ -163,6 +174,7 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
   })
   const signature = draft
     ? [
+        dismissible,
         draft.accountId,
         JSON.stringify(draft.paper),
         draft.market,

@@ -11050,6 +11050,15 @@ msgstr "Range"
 msgid "范围图柱不支持回放"
 msgstr "Range bars do not support replay"
 
+#. placeholder {0}: exitLegName(leg)
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "草稿 · {0}"
+msgstr "Draft · {0}"
+
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "草稿 · {title}"
+msgstr "Draft · {title}"
+
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
 msgstr "Draft: {draftText} (click ✓ on the draft to place it, ⟲ to discard)"

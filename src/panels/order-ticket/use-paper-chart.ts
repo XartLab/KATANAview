@@ -115,9 +115,11 @@ export function usePaperChart(
       if (node === root.current) writeLeg(node, field, value, labels)
     })
   }
-  const { edit, decide } = useChartDraft(ctx.instance, accountId, instrument, look, onMove)
+  // 关闭的只是本次预览，不清空票据，也不触发撤单。编辑任一字段后恢复。
+  const dismiss = () => setSent(key)
+  const { edit, decide } = useChartDraft(ctx.instance, accountId, instrument, look, onMove, dismiss)
   const conflict = entry && fields && exitConflict(entry, fields.takeProfit, fields.stopLoss)
-  return { root, price, conflict, onPriceChange: setLimit, edit, decide, submitted: () => setSent(key) }
+  return { root, price, conflict, onPriceChange: setLimit, edit, decide, submitted: dismiss }
 }
 
 /** 只约束新开单的提交，拖动可继续。持仓保护按触发参考价校验，与开仓成本无关。 */

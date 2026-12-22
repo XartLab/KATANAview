@@ -21,9 +21,11 @@ describe('联动组内的短暂通道', () => {
     const peers = vi.fn((_from: string, _flag: SyncFlag | null, _across: boolean) => [])
     const bus = createLinkBus(peers)
     bus.publish('ticket', { type: 'orderDraftAsk' })
+    bus.publish('chart', { type: 'orderDraftDismiss', symbol: 'A', accountId: 'paper' })
     bus.publish('chart', { type: 'orderEdit', symbol: 'A', edit: null })
     expect(peers.mock.calls).toEqual([
       ['ticket', null, true],
+      ['chart', null, true],
       ['chart', null, true],
     ])
   })

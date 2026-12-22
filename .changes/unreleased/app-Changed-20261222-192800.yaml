@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Cancel a working order directly on the chart.** Its cancel button stays visible even when another line crosses it. Paper ticket drafts are marked separately. Closing the preview keeps your ticket values and leaves orders untouched.'
+time: 2026-12-22T19:28:00+08:00

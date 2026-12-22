@@ -33,6 +33,7 @@ export type LinkMessage =
    */
   | { type: 'orderDraft'; symbol: string; draft: OrderDraftLook | null }
   | { type: 'orderDraftAsk' }
+  | { type: 'orderDraftDismiss'; symbol: string; accountId: string }
   | {
       type: 'orderDraftMove'
       symbol: string
@@ -87,6 +88,7 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   quickTrade: null,
   orderDraft: null,
   orderDraftAsk: null,
+  orderDraftDismiss: null,
   orderDraftMove: null,
   orderEdit: null,
   orderEditDecide: null,
@@ -96,6 +98,7 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
 export const ACROSS_KINDS: ReadonlySet<LinkMessage['type']> = new Set([
   'orderDraft',
   'orderDraftAsk',
+  'orderDraftDismiss',
   'orderDraftMove',
   'orderEdit',
   'orderEditDecide',

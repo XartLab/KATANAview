@@ -83,5 +83,6 @@ export type TicketDraftProps = {
   onLines?: (lines: TicketLines) => void
   /** 最小价位（拖到的价吸附到它）；不知道是 0。 */
   step: number
+  onDismiss?: () => void
   onMove: (field: TicketDraftField, price: number) => void
 }

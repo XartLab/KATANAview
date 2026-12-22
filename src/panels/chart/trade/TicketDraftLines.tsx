@@ -43,6 +43,7 @@ export function TicketDraftLines({
       draft={draft}
       onLines={onLines}
       step={step}
+      onDismiss={() => host.link.publish(widgetId, { type: 'orderDraftDismiss', symbol, accountId })}
       onMove={(field, price) =>
         host.link.publish(widgetId, { type: 'orderDraftMove', symbol, accountId, field, price: priceText(price) })
       }
