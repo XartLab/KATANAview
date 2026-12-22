@@ -51,7 +51,7 @@ export function RateLimitSection({
       </h4>
       <dl className="kc-data-rate-grid">
         <dt>{t`频率`}</dt>
-        <dd className="kc-data-num">{rpm === null ? t`不限频` : t`每分钟最多 ${rpm} 次，一次一个`}</dd>
+        <dd className="kc-data-num">{rpm === null ? t`不限频` : t`每分钟最多 ${rpm} 次，逐个发出`}</dd>
         {room && (
           <>
             <dt>{t`额度`}</dt>
@@ -73,7 +73,7 @@ export function RateLimitSection({
         </dd>
         <dt>{t`最近一分钟`}</dt>
         <dd className="kc-data-num">
-          {t`发出 ${sent} 次 · 被限 ${limited} 次`}
+          {t`发出 ${sent} 次 · 被限 ${limited} 次（发出前等过限频）`}
           {rejected > 0 && t` · 冷却中拒掉 ${rejected} 次`}
         </dd>
         <dt>{t`冷却`}</dt>
@@ -99,7 +99,7 @@ export function RateLimitSection({
           </>
         )}
       </dl>
-      <p className="kc-data-muted">{t`预计等待只算限频，不含上游回应的时间；被限是发出前因限频等过的次数。`}</p>
+      <p className="kc-data-muted">{t`预计等待只算限频，不含上游回应的时间。`}</p>
     </section>
   )
 }

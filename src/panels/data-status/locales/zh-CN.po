@@ -345,8 +345,8 @@ msgid "原来的来源现在没连上，取不了"
 msgstr "原来的来源现在没连上，取不了"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "发出 {sent} 次 · 被限 {limited} 次"
-msgstr "发出 {sent} 次 · 被限 {limited} 次"
+msgid "发出 {sent} 次 · 被限 {limited} 次（发出前等过限频）"
+msgstr "发出 {sent} 次 · 被限 {limited} 次（发出前等过限频）"
 
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason
@@ -602,8 +602,8 @@ msgid "正常"
 msgstr "正常"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "每分钟最多 {rpm} 次，一次一个"
-msgstr "每分钟最多 {rpm} 次，一次一个"
+msgid "每分钟最多 {rpm} 次，逐个发出"
+msgstr "每分钟最多 {rpm} 次，逐个发出"
 
 #. placeholder {0}: reply.error
 #: src/panels/data-status/DataStatusBody.tsx
@@ -881,8 +881,8 @@ msgid "页"
 msgstr "页"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "预计等待只算限频，不含上游回应的时间；被限是发出前因限频等过的次数。"
-msgstr "预计等待只算限频，不含上游回应的时间；被限是发出前因限频等过的次数。"
+msgid "预计等待只算限频，不含上游回应的时间。"
+msgstr "预计等待只算限频，不含上游回应的时间。"
 
 #: src/panels/data-status/RateLimitSection.tsx
 msgid "频率"

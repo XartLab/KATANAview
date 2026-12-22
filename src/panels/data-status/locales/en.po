@@ -345,8 +345,8 @@ msgid "原来的来源现在没连上，取不了"
 msgstr "The original source is not connected, cannot fetch"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "发出 {sent} 次 · 被限 {limited} 次"
-msgstr "{sent} sent · {limited} held back"
+msgid "发出 {sent} 次 · 被限 {limited} 次（发出前等过限频）"
+msgstr "{sent} sent · {limited} held back (waited for the rate limit first)"
 
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason
@@ -602,8 +602,8 @@ msgid "正常"
 msgstr "Normal"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "每分钟最多 {rpm} 次，一次一个"
-msgstr "At most {rpm} per minute, one at a time"
+msgid "每分钟最多 {rpm} 次，逐个发出"
+msgstr "At most {rpm} per minute, sent one by one"
 
 #. placeholder {0}: reply.error
 #: src/panels/data-status/DataStatusBody.tsx
@@ -881,8 +881,8 @@ msgid "页"
 msgstr "View"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "预计等待只算限频，不含上游回应的时间；被限是发出前因限频等过的次数。"
-msgstr "The estimated wait counts the rate limit only, not the upstream's response time; \"held back\" counts requests that waited for the rate limit before going out."
+msgid "预计等待只算限频，不含上游回应的时间。"
+msgstr "The estimated wait counts the rate limit only, not the upstream's response time."
 
 #: src/panels/data-status/RateLimitSection.tsx
 msgid "频率"

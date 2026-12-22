@@ -75,10 +75,10 @@ describe('限速排队一格', () => {
 describe('详情里的限速', () => {
   it('频率、额度余量、排队与预计等待、最近一分钟、共用上游', () => {
     const text = textOf(render(<RateLimitSection row={row} limiter={limiter()} unavailable={null} />))
-    expect(text).toContain('每分钟最多 60 次，一次一个')
+    expect(text).toContain('每分钟最多 60 次，逐个发出')
     expect(text).toContain('48 / 60')
     expect(text).toContain('3 条，最早一条已等 5 秒 · 预计还要约 12 秒')
-    expect(text).toContain('发出 12 次 · 被限 8 次')
+    expect(text).toContain('发出 12 次 · 被限 8 次（发出前等过限频）')
     expect(text).toContain('没在冷却')
     expect(text).toContain('与 3 个数据集共用这个上游的额度（ohlcv-1m, cn.snapshot, cn.indices）')
   })

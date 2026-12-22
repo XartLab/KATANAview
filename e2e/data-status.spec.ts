@@ -62,7 +62,7 @@ test('预置一个缺口：缺口数 1、灯是黄的；点重新取，缺口数
   await expect(queue).toHaveAttribute('data-queue', 'queued')
   await expect(queue).toHaveText(/^[1-9]\d* 条 · 约 [1-9]\d* 秒$/)
   const rate = detail.getByRole('region', { name: '限速' })
-  await expect(rate).toContainText('每分钟最多 100 次，一次一个')
+  await expect(rate).toContainText('每分钟最多 100 次，逐个发出')
   await expect(rate).toContainText(/[1-9]\d* 条，最早一条已等 \d+ 秒/)
   await expect(rate).toContainText('与 1 个数据集共用这个上游的额度（ohlcv-1m）')
   // 排空：回到「—」（空闲），最近一分钟发出 8 次
