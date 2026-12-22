@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Biggest N-day run per stock (A-share bull history).** A pure function finds each stock''s largest N-day gain from forward-adjusted closes (suspended days do not count toward N, newly listed stocks cannot start a run in their no-limit days), with the limit-ups and highest streak inside the run, the drawdown in the five days after the top, the most frequent limit-up theme, and the same-period runs that overlap it by at least half.'
+time: 2026-12-22T16:14:52.437655541+08:00
