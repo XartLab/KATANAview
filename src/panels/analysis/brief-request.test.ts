@@ -35,4 +35,13 @@ describe('稿件请求里的新闻一节', () => {
     expect(none).not.toContain('没给你')
     expect(none).not.toContain('没取到')
   })
+
+  it('复盘带竞价对照的几行（来源与时点）；可引 cn.auctionRecap 与 cn.auction；早报与明日验证不带那几行', () => {
+    const lines = ['竞价对照（cn.auctionRecap，2026-11-26）：来源是本机服务……', '风向标 10 只……']
+    const recap = briefRequest('recap', '2026-11-26', '复盘总结', all, 0, lines)
+    for (const line of lines) expect(recap).toContain(line)
+    expect(recap).toContain('- cn.auctionRecap {"date":"2026-11-26"}')
+    expect(recap).toContain('- cn.auction {"date":"2026-11-26"}')
+    expect(briefRequest('morning', '2026-11-27', '早报', all, 0, lines)).not.toContain('风向标')
+  })
 })

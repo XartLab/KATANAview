@@ -1,0 +1,614 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「竞价」件（AuctionDeskView.tsx）与竞价对照卡（AuctionRecapCard.tsx，复盘总结格也用）。颜色只用 token：涨跌跟 --pnl-up / --pnl-down
+   （根节点 data-updown 换红涨绿跌与绿涨红跌），别的是墨色层级。数字一律等宽；行情面不加装饰动效，筛、展开、点开都是即时的。 */
+
+.kc-auc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  container-type: inline-size;
+}
+.kc-auc-muted {
+  color: var(--ink-300);
+}
+.kc-auc-num {
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-auc-num.is-up {
+  color: var(--pnl-up);
+}
+.kc-auc-num.is-down {
+  color: var(--pnl-down);
+}
+.kc-auc-num.is-big {
+  font: var(--text-title) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 最上面一行：时段与回退（还没到竞价、竞价进行中、盘中按现价、非交易日回退）。 */
+.kc-auc-strip {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--k-status-neutral-background);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 竞价对照卡。 */
+.kc-auc-recap {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--bg-100);
+  min-width: 0;
+}
+.kc-auc-recap > p {
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auc-recap-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-auc-recap-title {
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  color: var(--ink-100);
+  white-space: nowrap;
+}
+.kc-auc-recap-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-auc-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--k-status-warn-background);
+  color: var(--k-status-warn-foreground);
+}
+.kc-auc-info {
+  margin-left: auto;
+}
+.kc-auc-rule {
+  max-width: 340px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auc-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+/* 窄格（约 330px）两列两行。 */
+@container (max-width: 520px) {
+  .kc-auc-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kc-auc-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+button.kc-auc-metric {
+  cursor: pointer;
+}
+button.kc-auc-metric:hover {
+  background: var(--k-selectable-background-hover);
+}
+button.kc-auc-metric:focus-visible {
+  outline: 2px solid var(--k-chart-accent-foreground);
+  outline-offset: -2px;
+}
+.kc-auc-metric-label {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-auc-metric-value {
+  line-height: 1.2;
+}
+.kc-auc-metric-sub {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-auc-metric-sub .kc-auc-num {
+  font: inherit;
+}
+.kc-auc-metric.is-extremes {
+  gap: 2px;
+}
+.kc-auc-extreme {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+.kc-auc-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.kc-auc-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kc-auc-pop {
+  min-width: 220px;
+  max-width: 300px;
+  max-height: 320px;
+  overflow: auto;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auc-pop-title {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-200);
+}
+.kc-auc-pop-sub {
+  margin: var(--space-2) 0 2px;
+  color: var(--ink-300);
+}
+.kc-auc-pop ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-auc-member {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 2px 0;
+}
+/* 名单分布：每只一根以 0 为中线的小柱（开盘到收盘），封涨停的画空心方块，当日没数的画灰点。宽卡里柱下写名字。 */
+.kc-auc-recap-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* 宽（放大的格、单开的面板）：四个数在左，分布在右，不把四个数摊满整行。 */
+@container (min-width: 900px) {
+  .kc-auc-recap-body {
+    display: grid;
+    grid-template-columns: minmax(0, 640px) minmax(360px, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+  }
+}
+.kc-auc-dist {
+  --h: 28px;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.kc-auc-dist li {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+.kc-auc-dist-item {
+  position: relative;
+  height: var(--h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(var(--chart-grid), var(--chart-grid)) 0 50% / 100% 1px no-repeat;
+  cursor: pointer;
+}
+.kc-auc-dist-name {
+  display: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (min-width: 900px) {
+  .kc-auc-dist {
+    --h: 44px;
+  }
+  .kc-auc-dist-name {
+    display: block;
+  }
+}
+.kc-auc-dist-item::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  height: max(2px, calc(var(--share) * var(--h) / 2));
+  border-radius: 1px;
+}
+.kc-auc-dist-item.is-up::after {
+  bottom: 50%;
+  background: var(--pnl-up);
+}
+.kc-auc-dist-item.is-down::after {
+  top: 50%;
+  background: var(--pnl-down);
+}
+.kc-auc-dist-item.is-sealed::after {
+  top: calc(50% - 5px);
+  height: 8px;
+  left: calc(50% - 4px);
+  right: auto;
+  width: 8px;
+  background: none;
+  border: 1.5px solid var(--pnl-up);
+}
+.kc-auc-dist-item.is-void::after,
+.kc-auc-dist-item.is-miss:not(.is-up):not(.is-down)::after {
+  top: calc(50% - 2px);
+  height: 4px;
+  left: calc(50% - 2px);
+  right: auto;
+  width: 4px;
+  border-radius: 50%;
+  background: var(--ink-400);
+}
+.kc-auc-dist-item:hover {
+  background-color: var(--k-selectable-background-hover);
+}
+
+/* 筛选一行：三组药丸一排，放不下横着滑（不折成好几排把表挤没，#2668 第三轮截图）；置顶开关在右边。 */
+.kc-auc-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-auc-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-auc-filters::-webkit-scrollbar {
+  display: none;
+}
+.kc-auc-pills {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.kc-auc-pills .k-chip {
+  border-radius: var(--radius-control);
+  white-space: nowrap;
+}
+.kc-auc-filters > .kc-auc-pills + .kc-auc-pills {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line-200);
+}
+.kc-auc-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-auc-count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 20px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表格的格子。 */
+.kc-auc-grid .is-mine {
+  background: color-mix(in srgb, var(--k-chart-accent-foreground) 6%, transparent);
+}
+.kc-auc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.kc-auc-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-100);
+}
+.kc-auc-code {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-auc.is-narrow .kc-auc-code {
+  display: none;
+}
+.kc-auc-name .k-cn-board {
+  flex: none;
+}
+.kc-auc-star {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--signal-amber);
+  fill: currentColor;
+}
+.kc-auc-tier {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-auc-tier.is-high {
+  background: color-mix(in srgb, var(--pnl-up) 18%, transparent);
+  color: var(--pnl-up);
+}
+.kc-auc-themes {
+  display: inline-flex;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+.kc-auc-theme {
+  min-width: 0;
+  max-width: 7em;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-3);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-auc-change {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  width: 100%;
+}
+.kc-auc-limit {
+  padding: 0 2px;
+  border-radius: var(--radius-sm);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
+  white-space: nowrap;
+}
+.kc-auc-limit.is-up {
+  background: var(--pnl-up);
+  color: var(--bg-000);
+}
+.kc-auc-limit.is-down {
+  background: var(--pnl-down);
+  color: var(--bg-000);
+}
+.kc-auc-na {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  color: var(--ink-300);
+}
+.kc-auc-na small {
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-400);
+}
+
+/* 小台阶线：本身是按钮，点了展开这一行。 */
+.kc-auc-spark {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: zoom-in;
+}
+.kc-auc-spark[aria-expanded='true'] {
+  background: var(--k-selectable-background-selected);
+  cursor: zoom-out;
+}
+.kc-auc-spark:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-auc-step {
+  fill: none;
+  stroke: var(--ink-200);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.kc-auc-step.is-up {
+  stroke: var(--pnl-up);
+}
+.kc-auc-step.is-down {
+  stroke: var(--pnl-down);
+}
+.kc-auc-step.is-big {
+  stroke-width: 2;
+}
+.kc-auc-zero {
+  stroke: var(--chart-grid);
+  stroke-dasharray: 2 2;
+}
+.kc-auc-cut {
+  stroke: var(--line-200);
+}
+
+/* 展开的大图。 */
+.kc-auc-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* 11 分钟拉到整行宽（1600px）台阶就失了比例：限一个宽。 */
+  max-width: 760px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2);
+}
+.kc-auc-chart-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-auc-chart-time {
+  color: var(--ink-100);
+}
+.kc-auc-chart-value {
+  font: var(--text-data) var(--font-num);
+}
+.kc-auc-chart-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-auc-chart-value.is-down {
+  color: var(--pnl-down);
+}
+.kc-auc-chart-range {
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-auc-chart-plot {
+  position: relative;
+  height: 154px;
+  cursor: crosshair;
+}
+.kc-auc-chart-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kc-auc-vol {
+  fill: var(--alpha-white-6);
+}
+.kc-auc-vol.is-on {
+  fill: var(--ink-300);
+}
+.kc-auc-hover {
+  fill: var(--ink-400);
+  fill-opacity: 0.14;
+}
+.kc-auc-chart-zero,
+.kc-auc-chart-cut {
+  position: absolute;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.kc-auc-chart-zero {
+  left: 2px;
+  transform: translateY(-100%);
+}
+.kc-auc-chart-cut {
+  top: 0;
+  padding-left: 4px;
+}
+.kc-auc-chart-axis {
+  position: relative;
+  height: 14px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-auc-chart-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+/* 看板小格里的对照卡：标题一行、四个数一行（数与标签同行），不画最好最差与名单分布。 */
+.kc-auc-recap.is-compact {
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+}
+.kc-auc-recap.is-compact .kc-auc-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+}
+.kc-auc-recap.is-compact .kc-auc-metric {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: 2px var(--space-1);
+  margin-left: calc(-1 * var(--space-1));
+}
+.kc-auc-recap.is-compact .kc-auc-num.is-big {
+  font: var(--text-data) var(--font-num);
+  font-weight: 600;
+}
+/* 窄格里药丸横着滑：右边淡出，看得出后面还有。 */
+.kc-auc.is-narrow .kc-auc-filters {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+.kc-auc-recap-reason {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 窄格里涨跌停标缩成一个小方块（悬停写「竞价涨停」），不挤掉涨幅。 */
+.kc-auc-limit.is-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 1px;
+}

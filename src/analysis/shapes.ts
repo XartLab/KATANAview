@@ -74,6 +74,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   CnEvents: ['event'],
   // 重点资讯：只认 cn.keyNews 的列，同上不进「换个画法」的候选。
   KeyNews: ['event'],
+  // 竞价（#2666）：对照卡、药丸、竞价榜都在件里，只认 cn.auction 的列，同上不进「换个画法」的候选。
+  AuctionDesk: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

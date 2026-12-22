@@ -8,7 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以这里的百分比列一律按小数写。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { auction: 60, announcements: 90 } as const
+const ROWS = { announcements: 90 } as const
 
 const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -372,72 +372,26 @@ export const cnReminders = (): AnalysisDefinition => {
   }
 }
 
-/** 集合竞价：明细榜按竞价金额排，上面是几个统计读数；点一行联动品种。 */
-export const cnAuction = (): AnalysisDefinition => {
-  const rows = query('cn.auction', DATE)
-  const total = transform(rows, [
+/**
+ * 集合竞价（#2666）：一个 AuctionDesk 件（竞价对照卡、层级 / 盘面 / 板块药丸、自选置顶、竞价榜与走势大图，auction-catalog.tsx），
+ * 交易日绑联动组的 /tradeDate；药丸与置顶存在 dataModel 的 params 里（默认自选置顶）。
+ */
+export const cnAuction = (): AnalysisDefinition => ({
+  title: t`竞价`,
+  dataModel: { params: { tiers: [], sides: [], boards: [], pin: true } },
+  components: [
+    { id: 'root', component: 'Column', children: ['desk', 'note'] },
     {
-      aggregate: [
-        { op: 'count', as: 'count' },
-        { op: 'sum', field: 'amount', as: 'amount' },
-      ],
+      id: 'desk',
+      component: 'AuctionDesk',
+      rows: query('cn.auction', DATE),
+      date: { '@path': '/tradeDate' },
+      watchlist: { '@path': '/watchlist' },
+      params: { '@path': '/params' },
     },
-  ])
-  const side = (filter: string) => transform(rows, [{ filter }, { aggregate: [{ op: 'count', as: 'count' }] }])
-  return {
-    title: t`竞价`,
-    components: [
-      { id: 'root', component: 'Column', children: ['stats', 'table', 'note'] },
-      { id: 'stats', component: 'Row', children: ['amount', 'up', 'down'] },
-      {
-        id: 'amount',
-        component: 'Readout',
-        label: t`竞价总额`,
-        value: field(total, 'amount'),
-        format: 'cnAmount',
-        signed: false,
-        size: 'lg',
-      },
-      {
-        id: 'up',
-        component: 'Readout',
-        label: t`高开家数`,
-        value: field(side('datum.changePercent > 0'), 'count'),
-        format: 'number',
-        digits: 0,
-        signed: false,
-      },
-      {
-        id: 'down',
-        component: 'Readout',
-        label: t`低开家数`,
-        value: field(side('datum.changePercent < 0'), 'count'),
-        format: 'number',
-        digits: 0,
-        signed: false,
-      },
-      {
-        id: 'table',
-        component: 'Table',
-        rows,
-        link: 'symbol',
-        sortBy: 'amount',
-        descending: true,
-        limit: ROWS.auction,
-        empty: t`这一天没有竞价数据`,
-        columns: [
-          { key: 'name', label: t`名称`, item: 'symbol' },
-          { key: 'price', label: t`竞价价`, format: 'price', signed: false },
-          { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar' },
-          { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false },
-          { key: 'lateAmount', label: t`09:20 后新增`, format: 'cnAmount', signed: false },
-          { key: 'volume', label: t`竞价量`, format: 'cnAmount', signed: false },
-        ],
-      },
-      note(
-        'note',
-        t`竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。`,
-      ),
-    ],
-  }
-}
+    note(
+      'note',
+      t`竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照；服务没开着的日子没有数据，写原因、不补。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机的全市场日线存档，收盘前按现价。未匹配量与竞价评分这一版没有。`,
+    ),
+  ],
+})

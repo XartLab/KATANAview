@@ -2227,9 +2227,9 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-auction',
     () => t`竞价`,
-    () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
+    () =>
+      t`竞价榜带题材、层级、09:15–09:25 走势与当日 / 次日收益，按层级、盘面、板块筛，自选置顶；上面是竞价强的票后来怎样；点一行联动`,
     cnAuction,
-    { intent: 'ranking' },
   ),
   tool(
     'cn-sentiment-history',

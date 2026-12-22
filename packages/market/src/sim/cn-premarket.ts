@@ -1,8 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
-import { simTradeDate } from './cn-pools'
-import { isTradingDay, previousTradingDay } from '../rules'
+import {
+  AUCTION_FIRST,
+  AUCTION_LAST,
+  AUCTION_NO_CANCEL,
+  AUCTION_OPEN,
+  AUCTION_SETTLED,
+  auctionDay,
+  auctionRecapRows,
+  auctionRows,
+  beijingClock,
+  liveReturns,
+  pastReturns,
+  PRE_OPEN_RETURNS,
+} from '../cn-auction'
+import type { Instrument } from '../instruments'
+import { boardOf, flagsOf, isTradingDay, limitPrices, previousTradingDay, rulesFor, tradingDayOn } from '../rules'
 import { CN_PREMARKET_DATASETS } from '../wire/cn/premarket'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
@@ -169,23 +183,229 @@ function announcements(now: number, kind: string): DatasetRow[] {
   )
 }
 
-function auction(): DatasetRow[] {
-  // 集合竞价排行只列股票（模拟 ETF 不进，加它时不改这张表原来的行）。
-  const stocks = SIM_INSTRUMENTS.filter(
-    (item) => (item.venue === 'XSHG' || item.venue === 'XSHE') && item.kind !== 'fund',
+/**
+ * 模拟的竞价榜（#2666）：模拟 A 股品种加一批只在竞价榜里出现的模拟票，造出 09:15–09:25 的逐分钟快照，再跑真实源的同一份算法（cn-auction.ts）。
+ * 造的情形：各板块都有（含北交所、ST）、竞价涨停与跌停各至少一只、平盘一只、超长简称一只；09:21 那份快照整份缺（服务那一分钟没取到），
+ * 有一只票 09:16–09:17 不在快照里、一只 09:22 才进快照：走势都要断开、不插值。昨日连板 0 到 5 板都有，有板的票带题材；
+ * 有一只票次日停牌（次日写「停牌」，不写 0）。竞价进行中只给已经过去的那几分钟（这一分钟的快照还没「存」）。
+ * 收益对照：往日由代码与日期算一个固定的收盘与次日；当天（15:05 之前）给现价的，次日还没到。
+ */
+type SimAuctionStock = {
+  venue: 'XSHG' | 'XSHE' | 'BJSE'
+  code: string
+  name: string
+  /** 昨收。 */
+  prev: number
+  /** 09:25 的竞价涨幅（百分数）；'up'、'down' 是涨停价、跌停价。 */
+  final: number | 'up' | 'down'
+  /** 昨日连板数。 */
+  streak: number
+  /** 竞价金额（元，最后一份）。 */
+  amount: number
+  /** 哪几分钟（分钟数）不在快照里。 */
+  missing?: readonly number[]
+  /** 次日停牌。 */
+  haltNext?: boolean
+}
+
+const at = (hhmm: number) => Math.floor(hhmm / 100) * 60 + (hhmm % 100)
+
+/* oxlint-disable katana-i18n/no-cjk-literal -- 品种简称与题材是行情数据（模拟源写中文名，同模拟品种名），不是界面文案 */
+const SIM_AUCTION_EXTRA: readonly SimAuctionStock[] = [
+  { venue: 'XSHG', code: '605989', name: '模拟机器人', prev: 18.36, final: 'up', streak: 2, amount: 4.2e8 },
+  { venue: 'XSHE', code: '004996', name: '模拟算力', prev: 9.87, final: 'up', streak: 1, amount: 2.6e8 },
+  { venue: 'XSHG', code: '605988', name: '模拟低空', prev: 23.5, final: 7.32, streak: 3, amount: 3.1e8 },
+  { venue: 'XSHE', code: '309789', name: '模拟光模块', prev: 112.4, final: 12.6, streak: 1, amount: 5.4e8 },
+  { venue: 'XSHG', code: '689989', name: '模拟存储芯片', prev: 66.2, final: 4.85, streak: 0, amount: 1.9e8 },
+  {
+    venue: 'XSHE',
+    code: '004995',
+    name: '模拟固态电池',
+    prev: 14.02,
+    final: 5.6,
+    streak: 5,
+    amount: 6.8e8,
+    haltNext: true,
+  },
+  {
+    venue: 'XSHG',
+    code: '605987',
+    name: '模拟稀土',
+    prev: 31.8,
+    final: 3.41,
+    streak: 0,
+    amount: 1.2e8,
+    missing: [at(916), at(917)],
+  },
+  { venue: 'XSHE', code: '004994', name: '模拟创新药', prev: 42.15, final: 2.2, streak: 1, amount: 9.6e7 },
+  { venue: 'BJSE', code: '920998', name: '模拟北证精工', prev: 15.6, final: 9.4, streak: 0, amount: 4.1e7 },
+  {
+    venue: 'XSHG',
+    code: '605986',
+    name: '*ST模拟超长简称控股集团',
+    prev: 3.21,
+    final: 'down',
+    streak: 0,
+    amount: 1.6e7,
+  },
+  {
+    venue: 'XSHE',
+    code: '309788',
+    name: '模拟消费电子',
+    prev: 27.9,
+    final: -2.85,
+    streak: 0,
+    amount: 8.8e7,
+    // 09:22 才进快照（如临时停牌后复牌）：09:20 那份里没有它，「09:20 后新增」判不了，是 null。
+    missing: [915, 916, 917, 918, 919, 920, 921].map(at),
+  },
+  { venue: 'XSHG', code: '605985', name: '模拟银行', prev: 6.12, final: 0, streak: 0, amount: 2.3e8 },
+  { venue: 'XSHE', code: '004993', name: '模拟煤炭', prev: 8.44, final: -1.42, streak: 0, amount: 7.5e7 },
+  { venue: 'XSHG', code: '689988', name: '模拟半导体设备', prev: 158.3, final: -4.1, streak: 2, amount: 3.6e8 },
+  { venue: 'XSHE', code: '004992', name: '模拟军工', prev: 19.7, final: 1.17, streak: 4, amount: 2.9e8 },
+  { venue: 'XSHG', code: '605984', name: '模拟电力', prev: 5.05, final: -0.4, streak: 0, amount: 6.1e7 },
+  { venue: 'XSHE', code: '309787', name: '模拟AI应用', prev: 45.6, final: 8.9, streak: 1, amount: 4.7e8 },
+  { venue: 'XSHG', code: '605983', name: '模拟黄金', prev: 12.9, final: -6.2, streak: 1, amount: 1.4e8 },
+]
+
+/** 有板的票的题材（上一个交易日的涨停原因，「+」连）：按次序轮着给。 */
+const SIM_AUCTION_THEMES = [
+  '机器人+减速器',
+  '算力+液冷服务器',
+  '低空经济+无人机',
+  '固态电池+锂电',
+  '军工+商业航天',
+  'AI应用+多模态',
+  '黄金+有色',
+]
+/* oxlint-enable katana-i18n/no-cjk-literal */
+
+/** 模拟 A 股品种自己的竞价情形：按品种表的次序轮着给。 */
+const SIM_AUCTION_OWN: readonly Pick<SimAuctionStock, 'final' | 'streak' | 'amount'>[] = [
+  { final: 4.2, streak: 1, amount: 5.0e7 },
+  { final: -1.3, streak: 0, amount: 7.5e7 },
+  { final: 9.9, streak: 0, amount: 1.0e8 },
+  { final: -6.5, streak: 1, amount: 1.25e8 },
+  { final: 6.0, streak: 1, amount: 3.0e7 },
+  { final: 2.5, streak: 0, amount: 2.0e7 },
+]
+
+/** 一个随代码与日期变、同一天固定的数（-1 到 1）。 */
+const wobble = (code: string, date: string, salt: number) => {
+  let hash = salt
+  for (const char of `${code}${date}`) hash = (hash * 31 + char.charCodeAt(0)) % 1_000_003
+  return (hash / 1_000_003) * 2 - 1
+}
+
+const instrumentOf = (stock: SimAuctionStock): Instrument => ({
+  ref: `${stock.code}.${stock.venue}`,
+  code: stock.code,
+  symbol: stock.code,
+  venue: stock.venue,
+  category: 'stocks',
+  product: 'spot',
+  base: stock.code,
+  quote: 'CNY',
+  precision: 2,
+  tickSize: 0.01,
+  name: stock.name,
+  ...(boardOf(stock.venue, stock.code) ? { board: boardOf(stock.venue, stock.code)! } : {}),
+  ...(flagsOf(stock.name).length ? { flags: flagsOf(stock.name) } : {}),
+})
+
+function simAuctionStocks(): SimAuctionStock[] {
+  // 集合竞价排行只列股票（模拟 ETF 不进）。
+  const own = SIM_INSTRUMENTS.filter(
+    (item) => (item.venue === 'XSHG' || item.venue === 'XSHE' || item.venue === 'BJSE') && item.kind !== 'fund',
   )
-  return stocks.map((item, index) => {
-    const changePercent = [4.2, -1.3, 9.9, -6.5][index % 4]
-    return {
-      symbol: item.ref,
-      name: item.name ?? item.code,
-      board: item.board ?? null,
-      price: round(item.sim.price * (1 + changePercent / 100)),
-      changePercent,
-      amount: (index + 2) * 25_000_000,
-      volume: (index + 2) * 1_400_000,
-      lateAmount: index % 2 === 0 ? (index + 2) * 9_000_000 : null,
-    }
+  return [
+    ...own.map((item, index) => ({
+      venue: item.venue as SimAuctionStock['venue'],
+      code: item.code ?? item.symbol,
+      name: item.name ?? item.symbol,
+      prev: item.sim.price,
+      ...SIM_AUCTION_OWN[index % SIM_AUCTION_OWN.length]!,
+    })),
+    ...SIM_AUCTION_EXTRA,
+  ]
+}
+
+const settledOf = (date: string) => Date.parse(`${date}T00:00:00Z`) - BEIJING + AUCTION_SETTLED * 60_000
+
+function auction(date: string, now: number): DatasetRow[] {
+  const stocks = simAuctionStocks()
+  const { date: today, minute: clock } = beijingClock(now)
+  const minutes: number[] = []
+  // 09:21 那份整份缺：服务那一分钟没取到。当天竞价进行中只给已经过去的分钟。
+  for (let minute = AUCTION_FIRST; minute <= AUCTION_LAST; minute++)
+    if (minute !== at(921) && (date !== today || minute < clock)) minutes.push(minute)
+  const limitOf = (stock: SimAuctionStock) => {
+    const instrument = instrumentOf(stock)
+    const rules = rulesFor(instrument, Date.parse(`${date}T01:25:00Z`))
+    return rules && rules.priceLimitPercent !== null
+      ? { percent: rules.priceLimitPercent, tick: instrument.tickSize }
+      : null
+  }
+  const finalPrice = (stock: SimAuctionStock): number => {
+    if (typeof stock.final === 'number') return round(stock.prev * (1 + stock.final / 100))
+    const limit = limitOf(stock)
+    const prices = limit ? limitPrices({ priceLimitPercent: limit.percent }, stock.prev, limit.tick) : null
+    return prices ? prices[stock.final] : stock.prev
+  }
+  const snapshots = minutes.map((minute) => {
+    // 走势：09:15 从最终涨幅的一部分起，09:20 前上下晃（可撤单），09:20 后收向最终价；金额随时间攒起来。
+    const progress = (minute - AUCTION_FIRST) / (AUCTION_LAST - AUCTION_FIRST)
+    const rows = stocks
+      .filter((stock) => !stock.missing?.includes(minute))
+      .map((stock) => {
+        const last = finalPrice(stock)
+        const target = (last / stock.prev - 1) * 100
+        const swing = minute < AUCTION_NO_CANCEL ? wobble(stock.code, date, minute) * 2.4 : 0
+        const changePercent = minute === AUCTION_LAST ? round(target) : round(target * (0.45 + 0.55 * progress) + swing)
+        const amount = Math.round(stock.amount * (0.2 + 0.8 * progress))
+        return {
+          symbol: `${stock.code}.${stock.venue}`,
+          name: stock.name,
+          board: boardOf(stock.venue, stock.code),
+          last: minute === AUCTION_LAST ? last : round(stock.prev * (1 + changePercent / 100)),
+          changePercent,
+          amount,
+          volume: Math.round(amount / last),
+        }
+      })
+    return { minute, rows }
+  })
+  const bySymbol = new Map(stocks.map((stock) => [`${stock.code}.${stock.venue}`, stock]))
+  let themeIndex = 0
+  const themes = new Map<string, string>()
+  for (const stock of stocks)
+    if (stock.streak > 0)
+      themes.set(`${stock.code}.${stock.venue}`, SIM_AUCTION_THEMES[themeIndex++ % SIM_AUCTION_THEMES.length]!)
+  return auctionRows({
+    snapshots,
+    prevStreaks: new Map(stocks.map((stock) => [`${stock.code}.${stock.venue}`, stock.streak])),
+    themes,
+    // 模拟源知道昨收，照真实源「有昨收就用」的口径给上。
+    limitOf: (symbol) => {
+      const stock = bySymbol.get(symbol)
+      const limit = stock ? limitOf(stock) : null
+      return limit && stock ? { ...limit, prevClose: stock.prev } : null
+    },
+    returnsOf: (symbol, openPrice) => {
+      const stock = bySymbol.get(symbol)!
+      const open = openPrice ?? stock.prev
+      const close = round(open * (1 + wobble(stock.code, date, 7) * 0.06))
+      if (now < Date.parse(`${date}T00:00:00Z`) - BEIJING + AUCTION_OPEN * 60_000) return PRE_OPEN_RETURNS
+      if (now < settledOf(date)) return liveReturns(close, round((close / stock.prev - 1) * 100), openPrice)
+      const next = tradingDayOn(new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), 'cn')
+      const nextClose = round(close * (1 + wobble(stock.code, date, 11) * 0.07))
+      return pastReturns(
+        { stored: true, bar: { open, close, prev: stock.prev } },
+        now < settledOf(next)
+          ? 'pending'
+          : { stored: true, bar: stock.haltNext ? null : { open: close, close: nextClose, prev: close } },
+      )
+    },
   })
 }
 
@@ -229,10 +449,29 @@ export async function querySimCnPremarket(
       rows = announcements(now, kind ?? 'all')
       break
     default: {
-      // cn.auction：09:25 之前的今天、不是交易日由 simTradeDate 报原因；只有一个整日的快照，没有「没存过」的日子。
-      const date = simTradeDate(now, requested)
-      rows = auction()
-      asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + (9 * 60 + 25) * 60_000)
+      // cn.auction 与 cn.auctionRecap：取哪一天同真实源（cn-auction.ts 的 auctionDay）；只有一份整日的数，没有「没存过」的日子。
+      const day = auctionDay(requested, now, (date) => isTradingDay(date, 'cn'))
+      // 原因的字写在 new WireError(…) 的参数里（同真实源 auction.ts 的写法）：服务说的话，不是界面文案。
+      if ('reason' in day && day.reason === 'before')
+        throw new WireError('source_error', `还没到 ${day.date} 的集合竞价（09:15 开始）`, {
+          code: 'not_ready',
+          text: `还没到 ${day.date} 的集合竞价（09:15 开始）`,
+        })
+      if ('reason' in day)
+        throw new WireError('source_error', `${day.date} 还没到，没有这一天的竞价`, {
+          code: 'not_ready',
+          text: `${day.date} 还没到，没有这一天的竞价`,
+        })
+      const auctionRowsOfDay = auction(day.date, now)
+      if (auctionRowsOfDay.length === 0)
+        throw new WireError('source_error', `${day.date} 的集合竞价刚开始，第一份快照还没存好`, {
+          code: 'not_ready',
+          text: `${day.date} 的集合竞价刚开始，第一份快照还没存好`,
+        })
+      rows = dataset === 'cn.auctionRecap' ? auctionRecapRows(auctionRowsOfDay) : auctionRowsOfDay
+      const { date: today, minute } = beijingClock(now)
+      const last = day.date === today ? Math.min(minute - 1, AUCTION_LAST) : AUCTION_LAST
+      asOf = Date.parse(`${day.date}T00:00:00Z`) - BEIJING + last * 60_000 + 30_000
     }
   }
   return { dataset, asOf, availableAt: now, source: { provider: PROVIDER, fallback: false }, rows }

@@ -548,16 +548,14 @@ describe('A 股的内置工具', () => {
     },
   )
 
-  it('竞价：明细榜有行；高开、低开家数与总额是从明细算出来的数', async () => {
-    const { context, component } = open('cn-auction')
-    const rows = await table(context, component('table').rows, (got) => got.length > 0)
-    const amount = await resolve<number>(context, component('amount').value, (got) => typeof got === 'number')
-    expect(amount).toBe(rows.reduce((sum, row) => sum + Number(row.amount), 0))
-    const up = await resolve<number>(context, component('up').value, (got) => typeof got === 'number')
-    expect(up).toBe(rows.filter((row) => Number(row.changePercent) > 0).length)
-    const down = await resolve<number>(context, component('down').value, (got) => typeof got === 'number')
-    expect(down).toBe(rows.filter((row) => Number(row.changePercent) < 0).length)
+  it('竞价：一个 AuctionDesk 件，表里带题材、层级、走势与收益几列；药丸与置顶存在 params 里', async () => {
+    const { context, component, surface } = open('cn-auction')
+    const rows = await table(context, component('desk').rows, (got) => got.length > 0)
+    expect(rows.some((row) => typeof row.themes === 'string' && row.themes !== '')).toBe(true)
+    expect(rows.some((row) => typeof row.prevStreak === 'number' && row.prevStreak >= 1)).toBe(true)
+    expect(rows.every((row) => typeof row.trail === 'string')).toBe(true)
     expect(rows.some((row) => row.lateAmount === null)).toBe(true)
+    expect(surface.dataModel.get('/params')).toEqual({ tiers: [], sides: [], boards: [], pin: true })
   })
 
   it('板块资金与个股资金：下拉换行业、换净流出，表跟着换成另一批；净流出一侧都是负数', async () => {

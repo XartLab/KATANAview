@@ -38,6 +38,9 @@ const DATED: readonly [string, Record<string, unknown>][] = [
   ['cn.breadth', {}],
   ['cn.boards', { type: 'concept' }],
   ['cn.boards', { type: 'industry' }],
+  // 竞价对照（#2666，TSP R08）：那天竞价强的票后来怎样的汇总，与它出自的竞价榜。
+  ['cn.auctionRecap', {}],
+  ['cn.auction', {}],
 ]
 
 /** 发给 Agent 的那句话里的机器行：模拟 Agent 按它认模块与日期（connections/alice-sim.ts）。 */
@@ -55,6 +58,8 @@ export function briefRequest(
   provided: (dataset: string) => boolean,
   /** 那一天的新闻比给的行数多几条（news.days 的总数减去给的行数）；0 是没有多出来的，null 是总数没取到。 */
   newsOverflow: number | null = 0,
+  /** 复盘的竞价对照：几行带来源与时点的数（auction-context.ts 的 auctionLines）；不给就不写。 */
+  auction: readonly string[] = [],
 ): string {
   const dataDate = module === 'morning' ? morningDataDate(date) : date
   const next = nextTradingDay(date)
@@ -90,6 +95,7 @@ export function briefRequest(
     if (newsOverflow === null) lines.push(t`新闻一共有多少条没取到，可能不止上面这些。`)
     else if (newsOverflow > 0) lines.push(t`另有 ${newsOverflow} 条新闻没给你。`)
   }
+  if (module === 'recap') lines.push(...auction)
   if (module === 'recap')
     lines.push(
       t`另用第二个代码块交 ${next} 的明日验证（module 写 nextDay，tradeDate 写 ${date}）；条件只能用这些按日存档的数据集：${judgeable}。`,
