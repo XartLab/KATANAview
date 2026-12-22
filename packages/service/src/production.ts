@@ -40,6 +40,7 @@ import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
+import { createClosePipelineService, type ClosePipelineService } from './close-pipeline/service.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
@@ -79,6 +80,11 @@ export type ProductionOptions = {
    * 日序列存档的补报还会混进错误报告；测试用 false 关掉它，用 { now } 钉在盘中验证关掉确实管用。
    */
   cnWatch?: false | { now?: () => number }
+  /**
+   * 盘后管道（#2998）开机就起主范围的调度：补跑时同样会把 A 股数据源建起来、向外取数。默认开；false 只在页面第一次读它时才起
+   * （同 cnWatch：给 child.test.ts 一个跟钟点与网络无关的结果）。
+   */
+  closePipelineAtStart?: false
 }
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
@@ -117,6 +123,8 @@ export type ProductionSources = {
   packs: PacksAdmin
   /** 备份里的密钥（#2925）：口令信封导出导入，撤回用的旧值存在保险箱里。 */
   backup: BackupAdmin
+  /** 盘后管道（#2998）：记录与增强表存在数据目录的 ashare/close/ 下；主范围开机就起调度（补跑错过的日子）。服务关的时候由 createService 关。 */
+  closePipeline: ClosePipelineService
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
   closePacks(): Promise<void>
@@ -130,6 +138,7 @@ export function createProductionSources({
   log,
   systemProxy,
   cnWatch: cnWatchOption,
+  closePipelineAtStart,
 }: ProductionOptions): ProductionSources {
   const network = createNetwork({
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
@@ -268,6 +277,9 @@ export function createProductionSources({
     channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
   })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
+  const closePipeline = createClosePipelineService({ hub: sources.hub, ...(dataDir ? { dataDir } : {}), log })
+  // 主范围开机就起调度：页面没开也按时跑、补跑错过的日子（别的范围第一次有人看时才起）。
+  if (closePipelineAtStart !== false) closePipeline.of(MAIN_PRINCIPAL)
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
     ? createMonitorService({
@@ -342,6 +354,7 @@ export function createProductionSources({
     tasks,
     pageCalls,
     mcp,
+    closePipeline,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),

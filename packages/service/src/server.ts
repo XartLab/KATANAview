@@ -37,6 +37,8 @@ import { routeDataHealth } from './data-status/health-route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
+import { routeClosePipeline } from './close-pipeline/route.ts'
+import { createClosePipelineService, type ClosePipelineService } from './close-pipeline/service.ts'
 import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { handleMcp, MCP_PATH, routeMcpAdmin } from './mcp/route.ts'
@@ -102,6 +104,11 @@ export type ServiceOptions = {
   packs?: PacksAdmin
   /** 备份里的密钥（#2925），挂在 /backup/secrets；不给就没有这一族路由。 */
   backup?: BackupAdmin
+  /**
+   * 盘后管道（#2998），挂在 /close-pipeline：不给就按 hub 造一个只在内存里的（第一次有人看时那个范围才起调度）；正式入口给落盘的那个并让主范围开机就起。
+   * 给 false 没有这一族路由。
+   */
+  closePipeline?: ClosePipelineService | false
   /** 研究工作流（脚本回测与扫描，#1993），挂在 /research：不给就用一个自己的脚本线程（第一次用到才起）；给 false 没有这一族路由。 */
   research?: ScriptRunner | false
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
@@ -177,6 +184,8 @@ export function createService(options: ServiceOptions): Service {
   const hub = options.hub ?? createMainHub()
   // 脚本线程第一次用到才起（script-runner.ts），不用研究工作流的服务不多一个线程。
   const research = options.research === false ? undefined : (options.research ?? createScriptRunner())
+  const closePipeline =
+    options.closePipeline === false ? undefined : (options.closePipeline ?? createClosePipelineService({ hub }))
   const tuning = options.tuning ?? {}
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
@@ -296,6 +305,8 @@ export function createService(options: ServiceOptions): Service {
     if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
       return
     if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeClosePipeline(closePipeline, request, response, pathname, decision.role, decision.principal, cors))
+      return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
@@ -383,6 +394,7 @@ export function createService(options: ServiceOptions): Service {
       })
       derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
+      closePipeline?.close()
       hub.close?.()
       await research?.close()
     },

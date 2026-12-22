@@ -177,6 +177,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
 
   // A 股异动源（#2236）盘中会把 A 股数据源建起来、向外取数，日序列存档的补报与取数失败都走同一个 report，结果就随跑的钟点与网络变。
   // 这两条都跟钟点和网络无关（production.ts 的 cnWatch）：一条把异动源的钟点钉在周六（盘外：不建数据源、不取数），一条把它关掉。
+  // 盘后管道（#2998）开机补跑也会建 A 股数据源，两条都关掉它开机就起的调度（closePipelineAtStart: false）。
   // 反面（人工验过）：把钟点钉在交易日 10:00 而不关它，两条断言都红：出网取数、报告里多出补报与「cn watch: … 连不上」。
   const secondInit = async (production: ChildHooks['production']) => {
     const fetched: string[] = []
@@ -209,11 +210,11 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
   }
 
   it('init 来了第二次：不再起第二个服务，报告并以 1 退出（异动源的钟点在周六盘外）', async () => {
-    await secondInit({ cnWatch: { now: () => Date.parse('2026-11-28T10:00:00+08:00') } })
+    await secondInit({ cnWatch: { now: () => Date.parse('2026-11-28T10:00:00+08:00') }, closePipelineAtStart: false })
   })
 
   it('同一条在异动源关着时：盘中也不向外取数，报告里只有这一条', async () => {
-    await secondInit({ cnWatch: false })
+    await secondInit({ cnWatch: false, closePipelineAtStart: false })
   })
 
   it('还没 init 就收到 shutdown：直接以 0 退出', async () => {

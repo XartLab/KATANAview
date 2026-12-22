@@ -8,10 +8,12 @@ const DataPanelBody = lazyBody(() => import('./DataPanelBody'), 'DataPanelBody')
 
 // 数据（#2377）：本地仓库里每个数据集的来源、覆盖、缺口与最近取数，缺口旁有「重新取」；按配置接的数据源只列声明。
 // 「体检」页（#2787）：A 股日 K 自检、停牌、分钟缺口与批量重取。切页是设置 page（工具条上的分段按钮），不进设置窗（view 不在 tabs 里）。
+// 「盘后」页（#2998）：A 股盘后管道的状态、各阶段进度、运行记录与「现在跑」。
 
 const PAGES = [
   ['datasets', msg`数据集`],
   ['health', msg`体检`],
+  ['close', msg`盘后`],
 ] as const
 
 export const dataStatusSpec: PanelSpec = {

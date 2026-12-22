@@ -505,6 +505,16 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
 - **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
 
+### 盘后管道（#2998）
+
+`close-pipeline/`：每个 A 股交易日 15:35 之后、那天的全市场日线就绪后，跑「取数 → 校验 → 重算增强表」，口径写在 #2998。
+取数走研究工作流的两个口（`research/universe.ts`：A 股公开数据读全市场日线存档，模拟行情读品种目录与 K 线），校验用市场包 `data-health.ts` 的日 K 判据，
+增强表是市场包 `cn-close-enrich.ts`（TSP `compute_indicators` 的列，金样例对上），存 `<数据目录>/ashare/close/{日期}.json.gz`（一行一只票），运行记录在同目录 `runs.json`（50 条）。
+服务开着每分钟看一次（范围的时钟，测试车道拨时钟就能走一遍），开机补最近 30 个自然日里没跑过的交易日，一次一个。
+到那天为止存档要存够增强表最长的回看窗口（61 天）才跑；存档补满 260 天后，按不满 260 根算过的日子各重算一次（`refill`）。
+HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /close-pipeline/run {date?}` 手动跑（在跑 409、日子不对 400），`GET /close-pipeline/enriched?date=&symbol=` 增强表的一行。
+主范围由正式入口开机就起（`production.ts`），别的范围（测试车道、开发入口）第一次有人看时才起，范围没了就停；只有主范围落盘。
+
 ### 能力路由（#1614，父规格 #1613）
 
 对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的六种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
