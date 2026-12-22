@@ -90,7 +90,7 @@ export async function setConfirmAbove(page: Page, amount: string) {
   const threshold = page.getByRole('textbox', { name: '超过这个名义价值要确认' })
   await threshold.fill(amount)
   await expect(threshold).toHaveValue(amount)
-  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '关闭设置', exact: true }).click()
   await expect(threshold).toBeHidden()
 }
 
