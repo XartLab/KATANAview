@@ -477,6 +477,8 @@
 
 /* ---- 展开的分项 ---- */
 .kc-as-why {
+  /* 展开时滚进视野（AuctionBreakdown）：让出吸顶的表头与组头（各 24px），分项头不被盖住。 */
+  scroll-margin-top: 48px;
   padding: var(--space-2) var(--space-3) var(--space-3) var(--space-6);
   border-bottom: 1px solid var(--hairline);
   background: var(--k-surface-sunken-background, var(--bg-000));
