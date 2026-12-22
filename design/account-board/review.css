@@ -240,6 +240,13 @@ body > .tc-frame:has(.kr) {
   margin-left: auto;
   font-size: 12px;
 }
+/* 整板缩放时 Radix 会把仍在屏内的账户选择器误判为脱离锚点，给浮层写入行内隐藏样式。
+   仅恢复当前打开的账户下拉，窗口独显和工作台保留原来的定位行为。 */
+body:has(.kr-direct .kc-account-bar [role='combobox'][aria-expanded='true'])
+  > [data-radix-popper-content-wrapper]:has(.k-sel-pop) {
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
 .kr-part .kc-panel-header,
 .kr-part .kc-mobile-pane-tabs,
 .kr-part .kc-account-switch,
