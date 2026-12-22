@@ -267,7 +267,7 @@ export const VENUES: readonly Venue[] = [
     timeZone: 'Asia/Shanghai',
     name: /*i18n*/ { id: 'market.venue.bse.name', message: '北交所' },
     mark: /*i18n*/ { id: 'market.venue.bse.mark', message: '北' },
-    classes: ['stocks'],
+    classes: ['stocks', 'indices'],
     products: ['spot'],
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['bj', '北京'],
@@ -366,6 +366,8 @@ export type CnSegment = (typeof CN_SEGMENTS)[number][0]
 /** 沪深北三家 A 股交易所。 */
 export const CN_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 export const isCnVenue = (venue: string): boolean => CN_VENUES.includes(venue)
+const US_VENUES: readonly string[] = ['XNAS', 'XNYS', 'XCBO', 'ARCX', 'XASE', 'BATS', 'BIT']
+export const isUsVenue = (venue: string): boolean => US_VENUES.includes(venue)
 
 export function inCnSegment(
   instrument: { venue: string; category: AssetClass; kind?: 'stock' | 'fund' | 'convertible' },
@@ -404,14 +406,15 @@ export const SAVED_VIEWS: readonly SavedView[] = [
     id: 'us',
     name: /*i18n*/ { id: 'market.view.us', message: '美股' },
     category: 'stocks',
-    venues: ['XNAS', 'XNYS', 'XCBO', 'ARCX', 'XASE', 'BATS', 'BIT'],
+    venues: US_VENUES,
   },
   { id: 'hk', name: /*i18n*/ { id: 'market.view.hk', message: '港股' }, category: 'stocks', venues: ['XHKG'] },
   {
     id: 'ashare',
     name: /*i18n*/ { id: 'market.view.ashare', message: 'A 股' },
-    category: 'stocks',
-    venues: ['XSHG', 'XSHE', 'BJSE'],
+    // 目录包括沪深北的指数，按交易所圈定范围。股票、指数等类别由额外的搜索词筛选。
+    category: 'all',
+    venues: CN_VENUES,
   },
 ]
 

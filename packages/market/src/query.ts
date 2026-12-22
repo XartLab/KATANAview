@@ -117,7 +117,9 @@ const push = <T>(list: T[], value: T) => {
 export function parseSymbolQuery(input: string): ParsedQuery {
   const parsed: ParsedQuery = { text: '', products: [], venues: [], quote: null, classes: [], views: [], ratio: false }
   const rest: string[] = []
-  for (const word of input.trim().split(/\s+/).filter(Boolean)) {
+  // 允许把界面上显示的「A 股」连同中间空格一起粘贴进来。
+  const normalized = input.trim().replace(/(^|\s)a\s+股(?=\s|$)/gi, '$1ashare')
+  for (const word of normalized.split(/\s+/).filter(Boolean)) {
     if (word.includes('/')) {
       parsed.ratio = true
       rest.push(word)

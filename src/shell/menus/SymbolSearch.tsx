@@ -348,6 +348,7 @@ export function SymbolSearch({
                 <div className="kc-ss-field">
                   <span>{t`交易所`}</span>
                   <VenueFilter
+                    directory={directory}
                     category={shown.category}
                     value={shown.venues}
                     onValue={(venues) => changeFilter((value) => ({ ...value, venues }))}
@@ -513,10 +514,12 @@ export function SymbolSearch({
 
 /** 交易所多选下拉（照 OpenMarket scope-filter-menu）：搜索 + 两列勾选 + 全选 / 全部清除 / 完成。按当前分类列出。 */
 function VenueFilter({
+  directory,
   category,
   value,
   onValue,
 }: {
+  directory: DirectoryState | null
   category: Category
   value: string[]
   onValue: (venues: string[]) => void
@@ -525,6 +528,10 @@ function VenueFilter({
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const all = venuesFor(category)
+  const available = useMemo(
+    () => new Set(directory?.status === 'ready' ? directory.instruments.map((instrument) => instrument.venue) : []),
+    [directory],
+  )
   const shown = all.filter(
     (venue) =>
       !search.trim() ||
@@ -574,6 +581,7 @@ function VenueFilter({
           {shown.length === 0 && <p className="kc-venue-empty">{t`没有匹配的交易所`}</p>}
           {shown.map((venue) => {
             const checked = value.includes(venue.id)
+            const connected = available.has(venue.id)
             return (
               <button
                 type="button"
@@ -585,7 +593,11 @@ function VenueFilter({
               >
                 <VenueLogo venue={venue} />
                 <span className="kc-venue-name">{translateText(venue.name)}</span>
-                <Led bare label={t`${translateText(venue.name)} 未连接`} />
+                <Led
+                  bare
+                  state={connected ? 'ok' : 'off'}
+                  label={connected ? t`已连接` : t`${translateText(venue.name)} 未连接`}
+                />
                 <span className="kc-venue-check">{checked && <Check />}</span>
               </button>
             )

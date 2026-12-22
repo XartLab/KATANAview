@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyView, inCnSegment, isCnVenue, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
+import {
+  applyView,
+  inCnSegment,
+  isCnVenue,
+  isUsVenue,
+  type AssetClass,
+  type ProductType,
+  type SymbolFilter,
+} from './catalog'
 import type { ParsedQuery } from './query'
 import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 
@@ -107,6 +115,8 @@ const usdVolume = (row: InstrumentRow) => (row.quote && STABLE.has(row.instrumen
  */
 function rank(instrument: Instrument, text: string): number | null {
   if (!text) return 7
+  // 证券接口的 .US 是市场后缀，不指向某个特定交易所，也不能误选同名数字货币。
+  if (text.endsWith('.US')) return isUsVenue(instrument.venue) && instrument.code === text.slice(0, -3) ? 0 : null
   if (instrument.ref === text || (text === 'ETF' && instrument.kind === 'fund')) return 0
   const name = instrument.name?.toUpperCase() ?? ''
   if (instrument.base === text || name === text) return 0

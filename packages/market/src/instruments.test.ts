@@ -223,6 +223,22 @@ describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => 
     const found = searchInstruments(markets, QUOTES, parseSymbolQuery('美股'), emptyFilter())
     expect(found.flatMap((row) => row.instruments.map((item) => item.instrument.venue))).toEqual(venues)
   })
+
+  it('市场词与品种类别能组合搜索，带 .US 的代码只命中美股目录', () => {
+    const markets = [
+      ...CATALOG,
+      make('AAPL', 'BIT', 'stocks', { quote: 'USD' }),
+      make('AAPL', 'XNAS', 'stocks', { quote: 'USD' }),
+      inst('AAPLUSDT', 'AAPL', 'USDT', 'spot'),
+    ]
+    const refsOf = (text: string) =>
+      searchInstruments(markets, QUOTES, parseSymbolQuery(text), emptyFilter()).flatMap((row) =>
+        row.instruments.map((item) => item.instrument.ref),
+      )
+    expect(refsOf('A 股 指数')).toEqual(['000001.XSHG'])
+    expect(refsOf('A股 ETF')).toEqual(['510300.XSHG', '159915.XSHE'])
+    expect(refsOf('aapl.us')).toEqual(['AAPL.BIT', 'AAPL.XNAS'])
+  })
 })
 
 describe('contractSize：每张合约折多少标的', () => {
