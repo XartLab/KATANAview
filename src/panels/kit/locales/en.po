@@ -33,6 +33,11 @@ msgstr ", "
 msgid "；"
 msgstr "; "
 
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgctxt "原因之间的分隔符"
+msgid "；"
+msgstr ""
+
 #: src/panels/kit/table/summary-text.ts
 msgid "。"
 msgstr ". "
@@ -55,6 +60,12 @@ msgstr "{0, plural, one {# market} other {# markets}}"
 #: src/panels/kit/table/DataTable.tsx
 msgid "{0, plural, other {选了 # 行}}"
 msgstr "{0, plural, other {# rows selected}}"
+
+#. placeholder {0}: titleOf(shown)
+#. placeholder {1}: STATES[shown.state]
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "{0} · {1}"
+msgstr ""
 
 #. placeholder {0}: resolved.symbol
 #: src/panels/kit/symbol/SymbolState.tsx
@@ -104,6 +115,11 @@ msgstr "{0} width"
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "{0}显示"
 msgstr "Show {0}"
+
+#. placeholder {0}: blockTitle(gap.block)
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "{0}里有一句没显示：引的数取不到"
+msgstr ""
 
 #: src/panels/kit/symbol/watchlist-name.ts
 #: src/panels/kit/workspace-name.ts
@@ -277,6 +293,19 @@ msgstr "5 minutes"
 #: src/panels/kit/table/CnSegmentNav.tsx
 msgid "A 股分类"
 msgstr "A-share categories"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "AI 生成，仅供参考，不构成投资建议"
+msgstr "AI-generated, for reference only. Not investment advice."
+
+#: src/panels/kit/fin-ai/FinAiButton.tsx
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "AI 财务分析"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiButton.tsx
+msgid "AI 财务分析（有 {drafts} 份草稿待处理）"
+msgstr ""
 
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "Ask（主动买）"
@@ -546,6 +575,18 @@ msgstr "Show all"
 msgid "全部连接…"
 msgstr "Connect all…"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "关掉"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "关注点与风险：新出现 {added} 条，消失 {removed} 条"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "关闭对比"
+msgstr "Close comparison"
+
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "关闭设置"
 msgstr "Close settings"
@@ -748,6 +789,11 @@ msgstr "Best ask size"
 msgid "卖出"
 msgstr "Sell"
 
+#. placeholder {0}: entries.length
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "历史 · {0} 份（按报告期归档）"
+msgstr ""
+
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "The reasons are above; fix the connection, then press Retry."
@@ -820,6 +866,11 @@ msgstr "Remove as default for new panels: {name}"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "另存为新模板…"
 msgstr "Save as new template…"
+
+#. placeholder {0}: resolved.hidden.length
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "另有 {0} 句格式不对，没显示"
+msgstr ""
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "只取一次（不定时刷新）"
@@ -991,6 +1042,7 @@ msgstr "Enter a trigger price"
 msgid "填限价"
 msgstr "Enter a limit price"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/table/DataTable.tsx
 msgid "复制"
@@ -1049,6 +1101,10 @@ msgstr "Done"
 msgid "实盘、模拟、回放账户不能放进同一个目标组合"
 msgstr "Live, paper and replay accounts can't go in the same target portfolio"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "审稿"
+msgstr ""
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "宽"
 msgstr "Width"
@@ -1078,6 +1134,10 @@ msgstr "Export: {name}"
 msgctxt "tooltip"
 msgid "导出为文件"
 msgstr "Export to file"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "展开"
+msgstr "Expand"
 
 #: src/panels/kit/order/trace/TraceRow.tsx
 msgid "展开 {name}"
@@ -1175,6 +1235,7 @@ msgstr "Removed {0} from favorites"
 msgid "已取消默认模板"
 msgstr "Default template cleared"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "已复制"
 msgstr "Copied"
@@ -1213,6 +1274,10 @@ msgstr "Restored factory settings"
 msgid "已截断，共 {0} 字；复制得到全文。"
 msgstr "Truncated, {0} characters in all; copy to get the full text."
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "已接受"
+msgstr "Accepted"
+
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "已收藏 {0}"
@@ -1243,6 +1308,10 @@ msgstr "Already in the list"
 msgid "已经有叫「{name}」的筛选方案"
 msgstr "A screen named \"{name}\" already exists"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "已被替换"
+msgstr ""
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "已触发"
 msgstr "Triggered"
@@ -1259,6 +1328,10 @@ msgstr ""
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
 msgstr "When a connected data source disconnects or fails"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "已退回"
+msgstr ""
 
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "已隐藏"
@@ -1296,6 +1369,18 @@ msgstr "Market status: {0} (from the exchange's sessions and holidays)"
 msgid "常驻"
 msgstr "Pinned"
 
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "平台写"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "平台写，不编"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "平台按简称判"
+msgstr ""
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "应用「{name}」"
@@ -1321,6 +1406,11 @@ msgstr "Market open"
 msgctxt "tooltip"
 msgid "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
 msgstr "On: when the venue (OKX) supports attached TP/SL, the working order has no fills and has no TP/SL yet, it is cancelled and re-placed with the TP/SL attached (queue position is lost). Off, or conditions not met: the gateway holds the TP/SL and sends them after the entry fills, leaving one round trip unprotected between the fill and the send."
+
+#. placeholder {0}: listText(note.uses)
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "引了：{0}"
+msgstr ""
 
 #: src/panels/kit/order/order-ticket-qty.ts
 msgctxt "qty unit"
@@ -1379,6 +1469,11 @@ msgstr "Turnover ({quote})"
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
 
+#. placeholder {0}: listText(resolved.coverage.missing.map(periodOf))
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "报告期缺：{0}"
+msgstr ""
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "拒单"
@@ -1404,9 +1499,20 @@ msgstr "Indicators"
 msgid "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
 msgstr "Indicator templates are full (at most {MAX_INDICATOR_TEMPLATES}); delete some first"
 
+#. placeholder {0}: resolved.table.date
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "按 {0} 之前公告的报告对齐"
+msgstr ""
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "Estimated from bars"
+
+#. placeholder {0}: resolved.table.date
+#. placeholder {1}: notes.length
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "按公告日对齐，截至 {0} · 共 {1} 条"
+msgstr ""
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "按提醒自己的音高"
@@ -1428,6 +1534,10 @@ msgstr ""
 #: src/panels/kit/symbol/watchlists.ts
 msgid "排序的列不合法"
 msgstr "Invalid sort column"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "接受"
+msgstr "Accept"
 
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "提示音"
@@ -1451,6 +1561,7 @@ msgstr "Undo changes"
 msgid "收藏：{0}"
 msgstr "Add to favorites: {0}"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "Less"
@@ -1561,6 +1672,11 @@ msgctxt "tooltip"
 msgid "断开过的本机服务恢复时（第一次连上不响）"
 msgstr "When a disconnected local service comes back (silent on the first connection)"
 
+#. placeholder {0}: label(newer)
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "新 · {0}"
+msgstr ""
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "新名字：{name}"
 msgstr "New name: {name}"
@@ -1609,6 +1725,11 @@ msgstr "Unknown instrument"
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "无设置"
 msgstr "No settings"
+
+#. placeholder {0}: label(older)
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "旧 · {0}"
+msgstr ""
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
@@ -1732,10 +1853,15 @@ msgstr "Weights can have up to {WEIGHT_PLACES} decimal places"
 msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "Total weights can't exceed 100% (now {0}%)"
 
+#: src/panels/kit/fin-ai/FinAiReport.tsx
 #: src/panels/kit/market/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "Source"
+
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "来源 {n}：{text}"
+msgstr ""
 
 #. placeholder {0}: draft.source
 #: src/panels/kit/ask-agent.ts
@@ -1848,6 +1974,10 @@ msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "Perpetual contract (.P)"
 
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "没有：最近的报告期都在，引到的数都取到了"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -1870,6 +2000,10 @@ msgstr "No layer {id}"
 #: src/panels/kit/config.ts
 msgid "config.noTool"
 msgstr "No tool {id}"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "没有报告期"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1945,6 +2079,10 @@ msgstr "No connection provides dataset {missing}"
 msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 msgstr "No connection provides financial statements (dataset cn.financials): connect A-share public data, or add your own source in the same shape"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "没连 Agent：点了先去连接"
+msgstr ""
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上 {found}"
 msgstr ""
@@ -1980,6 +2118,14 @@ msgstr ""
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "生成前"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "生成前 · 截至 {date}"
 msgstr ""
 
 #: src/panels/kit/alerts/alerts.ts
@@ -2243,6 +2389,19 @@ msgstr "At least {ROW_GAP}px taller than the font size"
 msgid "至少要选一个账户"
 msgstr "Select at least one account"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "草稿"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "草稿：接受前不算数"
+msgstr ""
+
+#. placeholder {0}: entry.advice
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "草稿：接受前不算数。稿里有 {0} 处像买卖指令的措辞，已在句子上标出"
+msgstr ""
+
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
 msgid "蓝"
@@ -2281,6 +2440,14 @@ msgstr "Quote {quote}"
 msgid "计划委托"
 msgstr "Trigger order"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "让 Agent 写"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "让 Agent 重写"
+msgstr ""
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "设为新建面板默认"
 msgstr "Set as default for new panels"
@@ -2312,6 +2479,14 @@ msgstr "Settings object: {0}"
 msgid "设置页签"
 msgstr "Settings tabs"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "请求已放进对话输入框，发出去后 Agent 交的稿收在这里"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "请求放进对话输入框，你点发送；数由平台按引用取，不由模型写"
+msgstr ""
+
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgid "调整「{0}」列宽"
@@ -2328,6 +2503,10 @@ msgstr "Invalid asset symbol"
 #: src/panels/kit/order/confirm-rule.ts
 msgid "超过这个名义价值要确认"
 msgstr "Confirm above this notional value"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "跟它对比"
+msgstr ""
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "轻提醒 · 中音"
@@ -2364,6 +2543,10 @@ msgstr "Run timeline"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "还没有已公布的报告，写不了"
+msgstr ""
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "还没有模板"
@@ -2438,6 +2621,10 @@ msgstr "These words can be typed directly, in any order"
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "这只票还没有分析稿。"
+msgstr ""
+
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "This order"
@@ -2496,6 +2683,19 @@ msgstr "Connect market data to start charting"
 msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "When the connected local service disconnects"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "退回"
+msgstr ""
+
+#. placeholder {0}: shown.reason
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "退回的理由：{0}"
+msgstr ""
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "退回的理由（可不写）"
+msgstr ""
 
 #. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
 #: src/panels/kit/analysis-body/AnalysisBody.tsx

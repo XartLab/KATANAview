@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**AI financial analysis for A-share stocks.** The Financials section of symbol details and the Financials tool now have an AI financial analysis button. Before you ask, it shows which report periods are available and which are missing. The agent writes a summary, points to watch and risks; every number is filled in by KATANA from the financial statements and labelled with its report period, figures that cannot be found are listed as data gaps, and ST / *ST warnings and Beijing Stock Exchange codes are handled. Reports are drafts until you accept them, can be copied as Markdown, are archived per report period and can be compared side by side with an older one, with new and dropped points marked.'
+time: 2026-12-23T07:18:47.286444717+08:00

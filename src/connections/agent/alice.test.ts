@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createAliceClient, normalizeAliceUrl } from './alice'
 import { ChatGone, ChatMissing, chatBusy, type ChatSnapshot } from './chat-backend'
 import { createSimAlice, withSimQuestions, type SimSchedule } from './alice-sim'
+import { parseFinBrief } from '../../analysis/fin-brief/doc'
 
 const SNAPSHOT: ChatSnapshot = {
   agent: 'claude',
@@ -350,6 +351,35 @@ describe('模拟 Agent', () => {
     expect(JSON.stringify(done.messages.filter((message) => message.role === 'assistant'))).toContain(
       '{\\"module\\":\\"range\\"}',
     )
+  })
+
+  it('财务分析的请求（#3009）：按机器行交一份 module 为 financials 的稿，认得出、没有一个手写的数；同一只票再写一次关注点换一条', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    const replyOf = async (latest: string) => {
+      const session = await sim.start(
+        `请写财务分析。\nkatana-brief module=financials symbol=605990.XSHG latest=${latest} periods=${latest}`,
+      )
+      flush()
+      const done = (await sim.read(session))!
+      const text = done.messages
+        .filter((message) => message.role === 'assistant')
+        .flatMap((message) => message.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])))
+        .join('\n')
+      const block = /```katana-brief\n([\s\S]*?)\n```/.exec(text)![1]
+      const parsed = parseFinBrief(block)
+      if (!parsed.ok) throw new Error('认不出')
+      return parsed.doc
+    }
+    const q3 = await replyOf('2026-09-30')
+    const h1 = await replyOf('2026-06-30')
+    expect(q3.symbol).toBe('605990.XSHG')
+    expect(q3.latestPeriod).toBe('2026-09-30')
+    const sentences = [...q3.summary, ...q3.focus, ...q3.risks]
+    // 有一句故意没有引用（看板上不显示）；别的句子都不手写数字。
+    expect(sentences.filter((item) => Object.keys(item.slots).length === 0)).toHaveLength(1)
+    expect(sentences.every((item) => !/[0-9%]/.test(item.text.replace(/\{[A-Za-z]+\}/g, '')))).toBe(true)
+    expect(q3.focus[1].text).not.toBe(h1.focus[1].text)
   })
 
   it('没有的会话是 ChatMissing', async () => {

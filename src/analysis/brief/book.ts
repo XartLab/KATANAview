@@ -22,6 +22,7 @@ import {
   unitOf,
 } from './resolve'
 import { createRangeBook, type RangeBook } from './range-book'
+import { createFinBook, type FinBook, type FinPort } from '../fin-brief/book'
 
 // 稿件库（规格 #1802）：三个模块各交易日的稿（各个版本）与明日验证的条件、判定结果。
 // 只经这里改：收稿（人在对话里点「放进看板」的 Agent 代码块）、接受、改、退回、手写明日验证、判定；每一下记一条日志（谁、什么时候、哪一篇），给 #267 的采纳统计留底。
@@ -92,6 +93,8 @@ export type BriefPort = {
   load(): Promise<BriefData>
   putEntry(entry: BriefEntry): Promise<void>
   putCheck(check: CheckEntry): Promise<void>
+  /** AI 财务分析稿（#3009）存在同一个库里；不给就只在内存里。 */
+  fin?: FinPort
 }
 
 export const memoryBriefPort = (): BriefPort => {
@@ -176,6 +179,8 @@ export type BriefBook = {
   judge(): Promise<void>
   /** K 线「区间事件」栏的 Agent 总结（#2189）：只在内存里，不进上面的稿件库。 */
   range: RangeBook
+  /** AI 财务分析稿（#3009）：一只票一个报告期一档，同样先是草稿、人接受才算数。 */
+  financials: FinBook
 }
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -527,6 +532,7 @@ export function createBriefBook({
     store,
     ready,
     range: createRangeBook({ lookup, now }),
+    financials: createFinBook({ port: port.fin, lookup, now }),
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,
