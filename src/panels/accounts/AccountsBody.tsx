@@ -16,7 +16,15 @@ import { AccountPanel } from './AccountPanel'
 import { useAccountData } from './use-account-data'
 import '../../styles/ledger-accounts.css'
 
-export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (accountId: string) => ReactNode }) {
+export function AccountsBody({
+  ctx,
+  journal,
+  risk,
+}: {
+  ctx: PanelContext
+  journal?: (accountId: string) => ReactNode
+  risk?: (accountId: string) => ReactNode
+}) {
   const { t } = useLingui()
   const privacy = ctx.settings.privacy === true
   const list = ctx.settings.accountList === true
@@ -24,6 +32,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
   const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
   const names = new Set(accounts.map((item) => item.name))
   const expanded = ctx.settings.equityExpanded === true
+  const assets = ctx.settings.accountTab === 'assets'
   const controls = (
     <>
       <Select
@@ -37,8 +46,8 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
         onValue={(value) => ctx.dispatch({ type: 'set', key: 'account', value })}
       />
       {account && <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />}
-      {expanded && details?.estimated && <Tag>{t`保证金估算`}</Tag>}
-      {details && (
+      {(expanded || assets) && details?.estimated && <Tag>{t`保证金估算`}</Tag>}
+      {details && !assets && (
         <Button
           size="sm"
           variant="ghost"
@@ -103,6 +112,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
               details={details}
               fills={fills}
               journal={journal && (() => journal(account.id))}
+              risk={risk && (() => risk(account.id))}
             />
           ) : (
             <p role="status" className="k-pos-empty">

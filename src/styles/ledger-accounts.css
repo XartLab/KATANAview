@@ -97,6 +97,11 @@
   flex: 1;
   min-height: 0;
 }
+/* 账户内只列一个账户，短底栏让标题、限额与统计随页签一起滚动。 */
+.kc-account-panel [role='tabpanel'] > .kc-ll,
+.kc-account-panel .kc-ll-list {
+  flex: none;
+}
 /* 底栏常见高度约 200px。完整账户卡与可读的表格各需约 10rem，放不下两块时将读数并为一行。
    表头和页签仍在上方，过长金额保留全文，允许横滚。 */
 @container account-panel (height < 20rem) {

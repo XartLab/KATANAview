@@ -146,21 +146,33 @@ describe('台账面板的空态：有账户但没有数据', () => {
     expect(html).not.toContain('订单范围')
   })
 
-  it('账户面板：只挂选中账户的交易日志，隐私模式不挂明细', async () => {
-    const journal = vi.fn((id: string) => <span>{id}</span>)
+  it.each([false, true])('资产页只画一份当前账户权益，原展开设置为 %s', async (equityExpanded) => {
+    const html = await mount(
+      'accounts',
+      (ctx) => <AccountsBody ctx={{ ...ctx, settings: { ...ctx.settings, accountTab: 'assets', equityExpanded } }} />,
+      true,
+    )
+    expect(html.match(/data-slot="account-equity"/g)).toHaveLength(1)
+    expect(html).not.toContain('展开账户权益')
+    expect(html).not.toContain('收起账户权益')
+  })
+
+  it.each(['journal', 'risk'])('账户面板：只挂选中账户的 %s，隐私模式不挂明细', async (accountTab) => {
+    const renderView = vi.fn((id: string) => <span>{id}</span>)
     const body = (privacy: boolean) => (ctx: PanelContext) => (
       <AccountsBody
-        ctx={{ ...ctx, settings: { ...ctx.settings, accountTab: 'journal', equityExpanded: true, privacy } }}
-        journal={journal}
+        ctx={{ ...ctx, settings: { ...ctx.settings, accountTab, equityExpanded: true, privacy } }}
+        journal={accountTab === 'journal' ? renderView : undefined}
+        risk={accountTab === 'risk' ? renderView : undefined}
       />
     )
     const html = await mount('accounts', body(false), true)
     const [account] = envs[0].ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
-    expect(journal).toHaveBeenCalledWith(account.id)
+    expect(renderView).toHaveBeenCalledWith(account.id)
     expect(html).toContain(`<span>${account.id}</span>`)
-    journal.mockClear()
+    renderView.mockClear()
     const hidden = await mount('accounts', body(true), true)
-    expect(journal).not.toHaveBeenCalled()
+    expect(renderView).not.toHaveBeenCalled()
     expect(hidden).toContain('••••')
     expect(hidden).not.toContain('data-slot="account-equity"')
     expect(hidden).not.toContain('data-slot="positions-table"')

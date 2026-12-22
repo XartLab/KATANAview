@@ -20,6 +20,51 @@ vi.mock('../ledger-tables/use-ledger', async (importOriginal) => ({
 const mount = () => mountRisk((ctx) => <LossLimitsBody ctx={ctx} />)
 
 describe('亏损限额面板', () => {
+  it('账户内的统计与历史只读所选账户的视图；独立面板仍可看全部并重置', async () => {
+    let selected: string | undefined
+    const env = await mountRisk((ctx) => (
+      <LossLimitsBody
+        ctx={{
+          ...ctx,
+          instance: { ...ctx.instance, kind: selected === undefined ? 'riskManager' : 'accounts' },
+          settings: { account: selected ?? '' },
+        }}
+      />
+    ))
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    await env.loseTo(94)
+    await env.evaluate()
+    expect(env.execution.risk.view(env.account)?.history.length).toBeGreaterThan(0)
+    const other = env.ledger.action(
+      { type: 'account.create', name: '手工B', source: 'manual', currency: 'USDT' } as never,
+      'ui',
+    )
+    if (!other.ok || !other.id) throw new Error('未生成手工账户')
+    const view = vi.spyOn(env.execution.risk, 'view')
+    selected = env.account
+    const first = env.html()
+    expect(first).toContain('1 条限额 · 越限 1')
+    expect(first).not.toContain('手工B')
+    expect(view).toHaveBeenCalledExactlyOnceWith(selected)
+    view.mockClear()
+    selected = other.id
+    const second = env.html()
+    expect(second).toContain('手工B')
+    expect(second).not.toContain('回放A')
+    expect(second).not.toContain('日亏限额')
+    expect(view).toHaveBeenCalledExactlyOnceWith(selected)
+    selected = ''
+    expect(env.html()).not.toContain('回放A')
+    env.execution.store.setState((state) => ({ ...state, riskStatus: 'unreadable' }))
+    selected = env.account
+    expect(env.html()).not.toContain('重置风控设置')
+    selected = undefined
+    const full = env.html()
+    expect(full).toContain('重置风控设置')
+    expect(full).toContain('回放A')
+    expect(full).toContain('手工B')
+  })
+
   it('规格：目录「表格」组的「风险管理」，已实装，没有设置页', async () => {
     expect(lossLimitsSpec.kind).toBe('riskManager')
     expect(lossLimitsSpec.tabs).toEqual([])

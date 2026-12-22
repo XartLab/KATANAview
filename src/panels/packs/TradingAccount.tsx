@@ -2,11 +2,13 @@
 import { AccountsBody } from '../accounts/AccountsBody'
 import { accountsSpec } from '../accounts/spec'
 import { journalSpec } from '../journal/spec'
+import { lossLimitsSpec } from '../loss-limits/spec'
 import type { PanelContext } from '../kit/types'
 
 const Journal = journalSpec.Body
+const RiskManager = lossLimitsSpec.Body
 
-/** 账户与日志共享一个面板实例。未手选时也把账户面板实际展示的账户交给日志。 */
+/** 日志和风险管理跟随面板实际展示的账户，未手选时也只查这一个账户。 */
 export function TradingAccount({ ctx }: { ctx: PanelContext }) {
   return (
     <AccountsBody
@@ -17,6 +19,7 @@ export function TradingAccount({ ctx }: { ctx: PanelContext }) {
           ctx={{ ...ctx, settings: { ...ctx.settings, account, navAccount: account, source: '' } }}
         />
       )}
+      risk={(account) => <RiskManager key={account} ctx={{ ...ctx, settings: { ...ctx.settings, account } }} />}
     />
   )
 }

@@ -82,6 +82,7 @@ export function AccountPanel({
   controls,
   fills,
   journal,
+  risk,
 }: {
   ctx: PanelContext
   account: Account
@@ -89,6 +90,7 @@ export function AccountPanel({
   details: ReturnType<typeof accountDetails>
   fills: Fill[]
   journal?: () => ReactNode
+  risk?: () => ReactNode
 }) {
   const { t } = useLingui()
   const labels = accountLabels()
@@ -146,6 +148,9 @@ export function AccountPanel({
   // 复用旧存档的订单页与范围，首行即可切换，不再套第二组页签。
   const { accountTab, orderHistory, equityExpanded } = ctx.settings
   const tab = accountTab === 'orders' && orderHistory === true ? 'history' : String(accountTab)
+  const readouts = (
+    <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
+  )
   const select = (value: string) => {
     const next = value === 'history' ? 'orders' : value
     if (next === 'orders' && orderHistory !== (value === 'history'))
@@ -167,12 +172,12 @@ export function AccountPanel({
             {t`成交`} {fills.length}
           </TabsTrigger>
           {journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
+          <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
+          {risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
         </TabsList>
         {controls}
       </div>
-      {equityExpanded === true && (
-        <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
-      )}
+      {tab !== 'assets' && equityExpanded === true && readouts}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
         <PositionsTable
           positions={positions}
@@ -224,6 +229,8 @@ export function AccountPanel({
         )}
       </TabsContent>
       {journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
+      <TabsContent value="assets">{tab === 'assets' && readouts}</TabsContent>
+      {risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
     </Tabs>
   )
 }

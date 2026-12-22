@@ -58,6 +58,8 @@ export const accountFields: FieldSpec[] = [
       ['orders', msg`订单`],
       ['fills', msg`成交`],
       ['journal', msg`交易日志`],
+      ['assets', msg`资产`],
+      ['risk', msg`风险管理`],
     ],
   },
   { key: 'privacy', label: msg`隐私模式`, tab: 'view', type: 'bool', default: false },
