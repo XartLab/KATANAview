@@ -68,7 +68,7 @@
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| Z40 | 复盘总结 | 一句话总结与四个时段的盘面解读 | 部分 | 看板格「复盘总结」（`cn-recap`），做法同 Z30；四个时段的盘面解读要等指数分时；真实 Agent 与真实数据源未验证 | [#2165] | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
+| Z40 | 复盘总结 | 一句话总结与四个时段的盘面解读 | 有 | 看板格「复盘总结」（`cn-recap`），稿的做法同 Z30；格顶的四段条（#2977）不靠 Agent：上证 / 深成 / 创业板指分时切开盘、上午、下午、尾盘四段，每段段涨跌、迷你走势、形态词、成交占比，全天一句话，点段看分钟明细，三条可并排；算法是市场包纯函数（`cn-recap-periods.ts`，Python 参考脚本出金样例）。比复盘吧多了数、能核到分钟、缺分钟照实写。形态阈值待校准（#2979）；Agent 稿还不能引用四段的数；真实 Agent 与真实数据源未验证 | [#2165] [#2977] | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z41 | 收盘速览 | 指数、成交、涨停跌停炸板率、昨日对比 | 有 | 内置工具「今昨对比」（`cn-close-compare`，`cn.closeCompare`，差值与好坏在 Rust 数据层 `data-engine/src/ashare/digest.rs` 判，#2681）：今天与上一交易日并排三大指数、两市成交额、涨跌家数、涨停、跌停、炸板率、连板高度、赚钱效应、温度，每项差值、箭头与好坏（颜色是好坏、箭头是方向），头一行总评变好几项、变差几项；放在「盘前盘中盘后」盘后第一格的首个页签，旁边仍有「市场全景」「市场状态」。三大指数与温度从本机日序列存档按日读（#2681 起每天收盘后存），装机以前的日子写「—」。真实数据源未验证（见文首） | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z42 | 情绪与盈亏效应 | 普涨与接力分开判断 | 有 | `cn.sentiment`、`cn.prevLimitUp`、`cn.breadth` 经「市场宽度」「涨停池」显示 | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z43 | 题材热点、连板梯队与掉队样本、龙虎榜资金一览 | 盘后表格组 | 有 | 「盘前盘中盘后」的「盘后」页签与「涨停复盘」看板（`cn-limit-up-review`） | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
@@ -112,6 +112,7 @@
 | Z87 | 个股盯盘工作区 | 候选列表、主图、详情联动 | 有 | 工作区模板「个股盯盘」（A 股 · 盘中盯盘）：自选候选列表、主图、品种详情同一联动组，点一行三块一起换（`src/workspace/templates/templates.ts`，#2168）；复盘吧页面本身没有再读 | [#2168] | `docs/decisions.md` 2026-11-11 条 |
 [#2164]: https://github.com/XartLab/KATANAview/issues/2164
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
+[#2977]: https://github.com/XartLab/KATANAview/issues/2977
 [#2723]: https://github.com/XartLab/KATANAview/issues/2723
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2699]: https://github.com/XartLab/KATANAview/issues/2699
