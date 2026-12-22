@@ -17,6 +17,7 @@ import {
   pathWindow,
   peersOf,
   themeCounts,
+  unfitWindows,
   yearsOf,
   type BullParams,
   type BullPeer,
@@ -205,6 +206,13 @@ export function BullHistoryView(props: BullHistoryViewProps) {
   const months = useMemo(() => monthsOf(rows, params.year), [rows, params.year])
   const themes = useMemo(() => themeCounts(filterBull(rows, { ...params, theme: '' })), [rows, params])
   const cover = coverageOf(rows)
+  // 要的 N 存档不够时服务给了小一档（#2993）：行里的 window 是实际的；够不着的档在分段里灰着，悬停写原因。
+  const actual = rows[0]?.window ?? null
+  const fellBack = actual !== null && actual !== Number(params.days)
+  const unfit = cover ? unfitWindows(cover.days) : []
+  const unfitReasons: Record<string, string> = Object.fromEntries(
+    unfit.map((n) => [String(n), t`存档覆盖 ${cover!.days} 天，不足 ${n} 日`]),
+  )
   const selected = rows.find((row) => row.symbol === params.pick) ?? null
   const peers = useMemo(
     () => (selected ? peersOf(rows, selected, params.exclude) : []),
@@ -232,6 +240,7 @@ export function BullHistoryView(props: BullHistoryViewProps) {
           ['60', t`60 日`],
         ]}
         onValue={(days) => props.onParams({ days, pick: '' })}
+        disabled={unfitReasons}
       />
       <Select
         label={t`见顶年份`}
@@ -328,6 +337,18 @@ export function BullHistoryView(props: BullHistoryViewProps) {
           </span>
         )}
       </p>
+      {fellBack && cover && (
+        <p className="kc-bull-fallback" data-testid="bull-fallback" role="status">
+          <span>{t`存档只覆盖 ${cover.days} 个交易日，不足 ${params.days} 日；下面是能算的最长窗口 ${actual} 日`}</span>
+          <button
+            type="button"
+            className="kc-bull-link"
+            onClick={() => props.onParams({ days: String(actual), pick: '' })}
+          >
+            {t`改选 ${actual} 日`}
+          </button>
+        </p>
+      )}
       <div className={`kc-bull-body${selected ? ' has-pick' : ''}`}>
         <div className="kc-bull-table" ref={table.ref}>
           {shown.length === 0 ? (

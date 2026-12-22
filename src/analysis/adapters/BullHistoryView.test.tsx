@@ -138,6 +138,19 @@ describe('历史牛股件', () => {
     expect(html).not.toContain('data-testid="bull-detail"')
   })
 
+  it('要的 N 不够、服务给了小一档（#2993）：写明不足几日、下面是几日，给「改选 10 日」，够不着的档灰着写原因', () => {
+    const short = rows.map((row) => ({ ...row, archiveDays: 15, window: 10 }))
+    const html = render(<BullHistoryView {...props({ rows: short, params: parseBullParams({ days: '20' }) })} />)
+    expect(html).toContain('data-testid="bull-fallback"')
+    expect(html).toContain('存档只覆盖 15 个交易日，不足 20 日；下面是能算的最长窗口 10 日')
+    expect(html).toContain('改选 10 日')
+    expect(html).toContain('存档覆盖 15 天，不足 60 日')
+    // 要的那一档够了就不出提示。
+    expect(
+      render(<BullHistoryView {...props({ rows: short, params: parseBullParams({ days: '10' }) })} />),
+    ).not.toContain('bull-fallback')
+  })
+
   it('板块标签按钮：筛掉的写成「已筛掉」，aria-pressed 是 false', () => {
     const html = render(<BullHistoryView {...props({ params: parseBullParams({ exclude: 'st' }) })} />)
     expect(html).toMatch(/aria-pressed="false"[^>]*title="已筛掉ST/)

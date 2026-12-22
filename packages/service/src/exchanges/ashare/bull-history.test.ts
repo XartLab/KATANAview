@@ -146,17 +146,26 @@ describe('cn.bullHistory', () => {
     expect(table.source.incomplete).toBeUndefined()
   })
 
-  it('存档不到 N + 1 天：回 not_ready，原因里写覆盖几天、不足 N 日', async () => {
+  it('哪个 N 都不够（存档不到 11 天）：回 not_ready，原因里写覆盖几天、不足 N 日', async () => {
     const matrix = matrixOf({ '600001.XSHG': rising(10, Array(20).fill(1.01)) }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
     const query = service(matrix).query('cn.bullHistory', { days: '10' })
     await expect(query).rejects.toBeInstanceOf(WireError)
     await expect(query).rejects.toMatchObject({ reason: { code: 'not_ready', text: '存档覆盖 10 天，不足 10 日' } })
-    // 20 日窗口同理；够了的 N（这里没有）照算。
     await expect(service(matrix).query('cn.bullHistory', { days: '20' })).rejects.toMatchObject({
-      reason: { text: '存档覆盖 10 天，不足 20 日' },
+      reason: { text: '存档覆盖 10 天，不足 10 日' },
     })
   })
 
+  it('要的 N 不够、小一档的够（#2993 Codex P2）：不抛错，给能算的最大一档，window 写实际的，incomplete 写原因', async () => {
+    // 存档 15 天：20 日、60 日不够，10 日够。
+    const matrix = matrixOf({ '600001.XSHG': rising(10, Array(20).fill(1.01)) }, [0, 1, 2, 3, 4])
+    for (const days of ['20', '60']) {
+      const table = await service(matrix).query('cn.bullHistory', { days })
+      expect(table.rows.length).toBeGreaterThan(0)
+      expect(table.rows.every((row) => row.window === 10 && Number(row.days) <= 10)).toBe(true)
+      expect(table.source.incomplete).toContain(`存档覆盖 15 天，不足 ${days} 日，先给 10 日`)
+    }
+  })
   it('存档还在回补（头几天没存）写进 incomplete；中间缺日也写', async () => {
     const backfilling = matrixOf({ '600001.XSHG': rising(10, Array(20).fill(1.01)) }, [0, 1, 2])
     const table = await service(backfilling).query('cn.bullHistory', { days: '10' })

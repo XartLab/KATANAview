@@ -36,6 +36,8 @@ export type BullRow = {
   archiveFrom: string | null
   archiveTo: string | null
   archiveDays: number | null
+  /** 这一行实际是几日窗口（要的 N 存档不够时，服务给小一档）。 */
+  window: number | null
 }
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
@@ -81,6 +83,7 @@ export function parseBullRows(rows: readonly TableRow[]): BullRow[] {
         archiveFrom: DATE.test(text(row.archiveFrom)) ? text(row.archiveFrom) : null,
         archiveTo: DATE.test(text(row.archiveTo)) ? text(row.archiveTo) : null,
         archiveDays: num(row.archiveDays),
+        window: num(row.window),
       },
     ]
   })
@@ -156,6 +159,9 @@ export function themeCounts(rows: readonly BullRow[]): { theme: string; count: n
     .map(([theme, count]) => ({ theme, count }))
     .sort((a, b) => b.count - a.count || (a.theme < b.theme ? -1 : a.theme > b.theme ? 1 : 0))
 }
+
+/** 存档覆盖 days 个交易日时，哪几档窗口算不了（N 日要 N + 1 天）。 */
+export const unfitWindows = (days: number): number[] => CN_BULL_WINDOWS.filter((n) => days < n + 1)
 
 /** 回看范围：每行都带存档的起止与天数，取第一行的（同一张表每行一样）。 */
 export function coverageOf(rows: readonly BullRow[]): { from: string; to: string; days: number } | null {

@@ -9,6 +9,7 @@ import {
   bullLimitStreaks,
   bullRun,
   bullTheme,
+  CN_BULL_WINDOWS,
   type BullDay,
   type BullInput,
 } from '@katanaview/market/cn-bull-history'
@@ -136,7 +137,8 @@ export function archiveCoverage(matrix: Matrix, end: number) {
 }
 
 /**
- * cn.bullHistory：窗口 window 的排行。存档到 end 为止存下的交易日不到 window + 1 天时抛 not_ready（写明覆盖几天、不足 N 日）；
+ * cn.bullHistory：窗口 days 的排行。存档到 end 为止存下的交易日不到 days + 1 天时，给够得着的最大一档（行里 window 写实际的，incomplete 写原因）；
+ * 哪一档都不够（不到 11 天）才抛 not_ready（写明覆盖几天、不足 10 日）；
  * 存档里有缺日（还在回补，或那天没取到）时照算，source.incomplete 写覆盖与缺了几天。reasonsVersion 变了（涨停原因多存了一天）就重算题材。
  */
 export function bullHistoryTable(options: {
@@ -150,14 +152,19 @@ export function bullHistoryTable(options: {
   provider: string
 }): DatasetTable {
   const { matrix, end, reasons } = options
-  const window = Number(options.days)
+  const wanted = Number(options.days)
   const cover = archiveCoverage(matrix, end)
-  if (cover.days < window + 1)
+  // 要的 N 不够、小一档的够：给能算的最大一档（行里 window 写实际的），不抛错——抛了看板的通用失败层会盖住整个件，用户连窗口都换不了（#2993 Codex P2）。
+  const fits = (n: number) => cover.days >= n + 1
+  const window = fits(wanted) ? wanted : ([...CN_BULL_WINDOWS].reverse().find(fits) ?? null)
+  if (window === null) {
+    const least = CN_BULL_WINDOWS[0]
     throw new WireError(
       'source_error',
-      `日线存档到 ${cover.to} 只覆盖 ${cover.days} 个交易日，不足 ${window} 日，算不了 ${window} 日最大涨幅；服务在后台回补最近 260 个交易日`,
-      { code: 'not_ready', text: `存档覆盖 ${cover.days} 天，不足 ${window} 日` },
+      `日线存档到 ${cover.to} 只覆盖 ${cover.days} 个交易日，不足 ${least} 日，算不了最大涨幅；服务在后台回补最近 260 个交易日`,
+      { code: 'not_ready', text: `存档覆盖 ${cover.days} 天，不足 ${least} 日` },
     )
+  }
   let byKey = tableCache.get(matrix)
   if (!byKey) tableCache.set(matrix, (byKey = new Map()))
   const key = `${end}|${window}|${options.reasonsVersion}`
@@ -168,7 +175,9 @@ export function bullHistoryTable(options: {
   while (byKey.size > TABLE_KEEP) byKey.delete(byKey.keys().next().value!)
   const backfilling = matrix.calendar.findIndex((_, k) => matrix.stored[k]) > 0
   // 原因写在 new Error 里（决策记录 0034，同 changes.ts）：界面按每行的 archiveFrom / archiveTo / archiveDays 自己写说明，这句给 Agent 与日志。
-  const incomplete =
+  const fallback =
+    window !== wanted ? new Error(`存档覆盖 ${cover.days} 天，不足 ${wanted} 日，先给 ${window} 日`).message : null
+  const archive =
     cover.missing > 0
       ? new Error(
           `日线存档 ${cover.from} 至 ${cover.to} 存下 ${cover.days} 个交易日，中间缺 ${cover.missing} 天（缺日前后的价格接不上，区间不跨缺日）`,
@@ -178,6 +187,7 @@ export function bullHistoryTable(options: {
             `日线存档只覆盖 ${cover.from} 至 ${cover.to} 的 ${cover.days} 个交易日，还在回补最近 ${matrix.calendar.length} 个交易日`,
           ).message
         : null
+  const incomplete = [fallback, archive].filter((part) => part !== null).join('; ') || null
   return {
     dataset: CN_BULL_HISTORY.id,
     asOf: closeOf(cover.to),

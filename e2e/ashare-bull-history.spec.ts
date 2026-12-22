@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
@@ -87,4 +88,18 @@ test('ashare-bull-history', async ({ page }) => {
   await expect(st).toHaveCount(0)
   await bull.getByRole('group', { name: '板块标签：点了筛掉' }).getByRole('button', { name: 'ST', exact: true }).click()
   await expect(st).toHaveCount(before)
+
+  // 复盘到存档开头几周（#2993）：60 日不够，件不被通用失败层盖住，写明不足几日、给能算的最长一档，点「改选」换过去。
+  const scope = await bull.getByTestId('bull-scope').innerText()
+  const from = /回看范围 (\d{4}-\d{2}-\d{2})/.exec(scope)![1]!
+  const early = new Date(Date.parse(`${from}T00:00:00Z`) + 35 * 86_400_000).toISOString().slice(0, 10)
+  await bull.getByLabel('窗口', { exact: true }).getByText('60 日', { exact: true }).click()
+  await fillDateTime(page.locator('.kc-pane'), '交易日的日期', early)
+  const fallback = bull.getByTestId('bull-fallback')
+  await expect(fallback).toContainText(/不足 60 日；下面是能算的最长窗口 (10|20) 日/)
+  await expect(page.locator('.kc-board-idle')).toHaveCount(0)
+  const shorter = /最长窗口 (\d+) 日/.exec(await fallback.innerText())![1]!
+  await fallback.getByRole('button', { name: `改选 ${shorter} 日` }).click()
+  await expect(fallback).toHaveCount(0)
+  await expect(rows.first()).toBeVisible()
 })

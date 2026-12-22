@@ -36,7 +36,8 @@ export const cnBullHistoryParams = z.object({ days: z.enum(CN_BULL_DAYS), date: 
  * drawdownPercent 是见顶后 5 个交易日里最低收盘相对见顶收盘的跌幅（≤ 0，不跌是 0）；afterDays 是见顶后能接上的交易日数，不足 5 时 drawdownPercent 是 null。
  * archiveFrom / archiveTo / archiveDays：这张表用到的日线存档的起止与存下的交易日数，每行一样。
  * st 按见顶日那天的简称判（PIT）；board 是 main、chinext、star、bse。
- * 存档的交易日不到 N + 1 天时回 not_ready（写明存档覆盖几天、不足 N 日），不回空表；存档还在回补时 source.incomplete 写覆盖了几天。
+ * 存档的交易日不到 N + 1 天时给够得着的最大一档（window 写实际是几日，source.incomplete 写「存档覆盖 X 天，不足 N 日，先给 M 日」）；
+ * 哪一档都不够（不到 11 天）才回 not_ready（写明存档覆盖几天、不足 10 日），不回空表；存档还在回补时 source.incomplete 也写覆盖了几天。
  */
 export const CN_BULL_HISTORY: DatasetDefinition<typeof cnBullHistoryParams> = {
   id: 'cn.bullHistory',
@@ -64,6 +65,7 @@ export const CN_BULL_HISTORY: DatasetDefinition<typeof cnBullHistoryParams> = {
     field('afterDays', 'Days after top', 'number', 'value'),
     field('startIndex', 'Start index', 'number', 'value'),
     field('topIndex', 'Top index', 'number', 'value'),
+    /** 实际是几日窗口：要的 N 存档不够时比 days 小。 */
     field('window', 'Window', 'number', 'value'),
     field('archiveFrom', 'Archive from', 'text', 'category'),
     field('archiveTo', 'Archive to', 'text', 'category'),

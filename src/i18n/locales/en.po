@@ -10002,6 +10002,17 @@ msgstr "Save as template…"
 msgid "存档不全"
 msgstr "Archive incomplete"
 
+#. placeholder {0}: cover.days
+#. placeholder {1}: params.days
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "存档只覆盖 {0} 个交易日，不足 {1} 日；下面是能算的最长窗口 {actual} 日"
+msgstr "The archive covers only {0} trading days, short of {1}; below is the longest window it allows, {actual} days"
+
+#. placeholder {0}: cover!.days
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "存档覆盖 {0} 天，不足 {n} 日"
+msgstr "The archive covers {0} days, short of {n}"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "存档里头一天"
 msgstr ""
@@ -13329,6 +13340,10 @@ msgstr "Change account {account}"
 #: src/agent/ops.ts
 msgid "改账户 {account}：名字改为「{renamed}」"
 msgstr "Change account {account}: rename to \"{renamed}\""
+
+#: src/analysis/adapters/BullHistoryView.tsx
+msgid "改选 {actual} 日"
+msgstr "Switch to {actual} days"
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "改键"
