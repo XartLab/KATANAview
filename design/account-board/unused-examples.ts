@@ -94,20 +94,6 @@ export const BOOK_LABELS: OrderBookLabels = {
   empty: '没有档位',
 }
 
-// usage/MiniKCardGridUsage.tsx
-export const series = (start: number, step: number) =>
-  Array.from({ length: 30 }, (_, i) => {
-    const open = start + i * step
-    return {
-      time: String(i + 1),
-      volume: i % 7,
-      open,
-      high: open + 0.5,
-      low: open - 0.2,
-      close: open + (i % 3 === 2 ? -0.1 : 0.35),
-    }
-  })
-
 // usage/intraday-demo-data.ts
 const pad = (value: number) => String(value).padStart(2, '0')
 const clock = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`

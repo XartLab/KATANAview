@@ -1,33 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 2026-12-22 对照 ATAS 官方帮助与本仓库。统计只描述对齐表，场景另按源码核对。
-export const summary = {
-  source: 'docs/parity/atas-x.md · cebd7568 · 按 scripts/parity/verify.py 的七列规则逐行重算',
-  total: 1023,
-  present: 337,
-  partial: 212,
-  missing: 404,
-  backend: 67,
-  excluded: 3,
-  limits: '表头仍写 982 行。各节口径不同，含重复场景和待核条目。旧标记「等后端」仍有 67 行。下列场景核对了源码，未逐项在浏览器验收。',
-  // 节名、行数、有、部分、没有、等后端、不做。保留旧分类，便于与原表逐节核对。
-  sections: [
-    ['模块', 48, 11, 17, 20, 0, 0],
-    ['图表', 130, 65, 36, 29, 0, 0],
-    ['指标', 331, 42, 41, 214, 34, 0],
-    ['绘图', 69, 47, 10, 12, 0, 0],
-    ['智能盘口', 76, 37, 15, 24, 0, 0],
-    ['成交带', 47, 40, 6, 1, 0, 0],
-    ['交易', 99, 30, 30, 38, 0, 1],
-    ['回放与复盘', 46, 18, 21, 5, 0, 2],
-    ['热力图', 40, 15, 6, 19, 0, 0],
-    ['告警', 24, 9, 2, 13, 0, 0],
-    ['工作区', 62, 21, 20, 21, 0, 0],
-    ['连接与数据', 30, 0, 3, 2, 25, 0],
-    ['版本新增', 4, 0, 0, 0, 4, 0],
-    ['待核', 17, 2, 5, 6, 4, 0],
-  ],
-}
-
 const help = 'https://help.atas.net/en/support/solutions/articles/'
 const dom = help + '72000602621-smart-dom-window-overview'
 const journal = help + '72000660488-trading-journal-trading-statistics-'
@@ -54,9 +26,9 @@ export const coverage: Array<{
   {
     task: '多股同屏',
     atas: '可组合多张图表。未核到 A 股迷你 K 卡墙。',
-    current: '多股模板并排完整图表，自选按需补日 K。',
-    gap: 'KATANA 扩展。用 MiniKCardGrid 看一组自选，点卡片联动主图。',
-    place: 'A 股个股盯盘 → 自选',
+    current: '自选可切换迷你日 K 卡片，点击卡片联动同组图表。',
+    gap: '迷你 K 是 KATANA 扩展。日线缺失时不生成替代行情。',
+    place: '盘口盯盘、交易 → 自选',
     source: help + '72000602516-workspace-setting',
     evidence: 'src/panels/watchlist/WatchlistBody.tsx',
   },
@@ -137,7 +109,7 @@ export const coverage: Array<{
     atas: '按账户、品种、剧本筛选，核对交易与成交。',
     current: '账户内日志固定所选账户，独立日志可看全库。',
     gap: '多账户任意组合筛选与整份统计表导出尚待补齐。',
-    place: '账户 → 日志、独立交易日志',
+    place: '账户 → 交易日志',
     source: journal,
     evidence: 'src/panels/packs/TradingAccount.tsx · src/panels/journal/journal-data.ts',
   },

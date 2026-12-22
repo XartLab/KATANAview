@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+/* 原生画布按内容决定卡片高度，长清单固定在卡片内部滚动。 */
+.tc-frame > .tc-preview:has(.kb-audit) {
+  flex: 1 1 0;
+  overflow: hidden;
+}
 .kb-audit {
+  min-height: 0;
+  width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -156,4 +163,26 @@
 }
 .kb-totals b {
   font-size: 16px;
+}
+
+.kb-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 2px;
+  position: sticky;
+  top: 0;
+  background: var(--bg-100, #111);
+  z-index: 1;
+}
+.kb-list article {
+  overflow-wrap: anywhere;
+}
+.kb-list td:first-child {
+  max-width: 340px;
+}
+.kb-list p + p {
+  color: var(--ink-100);
+  margin-block: 3px;
 }

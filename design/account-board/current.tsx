@@ -46,7 +46,7 @@ import '../../src/styles/graphite.css'
 import '@katana-ui/react/ui.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
-const views = ['account', 'chart', 'orderBook', 'ticket', 'inventory', 'atas'] as const
+const views = ['account', 'chart', 'orderBook', 'depthChart', 'watchlist', 'ticket', 'inventory', 'atas'] as const
 const rendering = readRendering()
 applyRendering({ ...rendering, fonts: { ...rendering.fonts, ui: 'inter', num: 'barlow-condensed' } })
 const stopRestyle = installThemeRestyle()
@@ -158,7 +158,7 @@ for (const id of views) {
     }
     let stop: (() => void) | undefined
     let controller: ConsoleController | undefined
-    const quotes = id === 'chart' || id === 'orderBook'
+    const quotes = id !== 'account'
     void Promise.all([ready, quotes ? market : demo])
       .then(([, { ledger, execution }]) => {
         if (disposed) return
@@ -176,6 +176,16 @@ for (const id of views) {
         )
         const widget = controller.addWidget(ws, 'p1', id === 'account' ? 'accounts' : id)
         if (!widget) throw new Error('无法载入现用面板 ' + id)
+        if (id === 'watchlist') {
+          const result = controller.watchlistAction({
+            type: 'add',
+            list: controller.store.state.prefs.watchlists[0].id,
+            symbols: ['BTCUSDT-PERP.BINANCE', 'ETHUSDT-PERP.BINANCE', 'SOLUSDT-PERP.BINANCE'],
+          })
+          if (!result.ok) throw new Error(result.message)
+          const view = controller.panelAction(widget, { type: 'set', key: 'miniK', value: true })
+          if (!view.ok) throw new Error(view.message)
+        }
         if (quotes) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
           if (!choice.ok) throw new Error(choice.message)

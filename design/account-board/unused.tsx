@@ -3,9 +3,9 @@
 // packages/react/gallery/patterns/order-to-confirmation.tsx 与 usage/ 下各同名组件的 *Usage.tsx。
 // 只在设计白板上展示组件。不载入模拟网关、真实账户、行情订阅或计时器。
 import { createRoot } from 'react-dom/client'
-import { DepthChart, OrderBook, ReplayTransport, TradeTape, type Trade } from '@katana-ui/react/blocks'
+import { OrderBook, ReplayTransport, TradeTape, type Trade } from '@katana-ui/react/blocks'
 
-import { IntradaySeries, MiniKCardGrid } from '@katana-ui/react/cn'
+import { IntradaySeries } from '@katana-ui/react/cn'
 import { UnderwaterChart } from '@katana-ui/react/quant'
 import { Watchlist } from '@katana-ui/react/quotes'
 import {
@@ -16,13 +16,12 @@ import {
   MARKET,
   duration,
   minuteSeries,
-  series,
   tradingClocks,
 } from './unused-examples'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
 
-// 同一份固定的合约规格和五档报价，深度图、订单簿、成交带与票据可对照。
+// 同一份固定的合约规格和五档报价，订单簿与成交带可对照。
 const book = { bids: BOOK_BIDS, asks: BOOK_ASKS, priceDecimals: 1, sizeDecimals: 2 }
 const trades: Trade[] = [0.4, 0.2, -6.5, 1.1, -0.3, -0.7, 0.5, -1.2, 0.6, 2.4, -1.7, 0.1, 0.8, -0.3, -0.2].map(
   (signedSize, i) => ({
@@ -39,21 +38,6 @@ const start = Date.UTC(2026, 0, 5, 9, 30)
 const noop = () => undefined
 
 const previews = {
-  'unused-depth': (
-    <DepthChart
-      {...book}
-      height="fill"
-      labels={{
-        chart: '深度图',
-        bid: '买盘',
-        ask: '卖盘',
-        mid: '中间价',
-        total: '累计量',
-        offset: '距中间价',
-        empty: '没有档位',
-      }}
-    />
-  ),
   'unused-book': (
     <OrderBook
       {...book}
@@ -152,28 +136,6 @@ const previews = {
         skipTicks: '跳过 tick 数',
         skip: '跳过',
         synced: (n) => `同步中 · ${n} 个面板`,
-      }}
-    />
-  ),
-  'unused-mini': (
-    <MiniKCardGrid
-      movingAverages
-      volume
-      columns={4}
-      items={[
-        { code: '600101', name: '示例甲', candles: series(12, 0.3), hitTime: '24' },
-        { code: '600102', name: '示例乙', candles: series(29, -0.3) },
-        { code: '000103', name: '示例丙', candles: series(21, 0.06) },
-        { code: '000104', name: '示例丁', candles: series(19, -0.08) },
-      ]}
-      labels={{
-        region: '选股结果',
-        card: (name, code, change, price, emptyText) =>
-          [name, code, emptyText, price, change].filter(Boolean).join(' '),
-        chart: (count) => `最近 ${count} 根 K 线`,
-        noCandles: '暂无 K 线',
-        empty: '暂无结果',
-        unavailable: '暂无数据',
       }}
     />
   ),

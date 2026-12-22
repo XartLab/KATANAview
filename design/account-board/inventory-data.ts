@@ -326,7 +326,7 @@ export const inventory: Array<{ name: string; entry: string; entries: string[]; 
   {"name":"MetricCard","entry":"@katana-ui/react/quotes","entries":["@katana-ui/react/quotes","@katana-ui/react/quant"],"uses":["src/analysis/adapters/ReadoutCard.tsx"],"indirect":false},
   {"name":"MetricCardGrid","entry":"@katana-ui/react/quotes","entries":["@katana-ui/react/quotes","@katana-ui/react/quant"],"uses":[],"indirect":false},
   {"name":"MiniChart","entry":"@katana-ui/react","entries":["@katana-ui/react","@katana-ui/react/quotes"],"uses":[],"indirect":false},
-  {"name":"MiniKCardGrid","entry":"@katana-ui/react/cn","entries":["@katana-ui/react/cn"],"uses":[],"indirect":false},
+  {"name":"MiniKCardGrid","entry":"@katana-ui/react/cn","entries":["@katana-ui/react/cn"],"uses":["src/panels/watchlist/WatchlistMiniK.tsx"],"indirect":false},
   {"name":"MiniKline","entry":"@katana-ui/react/cn","entries":["@katana-ui/react/cn"],"uses":[],"indirect":false},
   {"name":"MorphIcon","entry":"@katana-ui/react","entries":["@katana-ui/react"],"uses":[],"indirect":false},
   {"name":"MorphSurface","entry":"@katana-ui/react","entries":["@katana-ui/react"],"uses":[],"indirect":false},

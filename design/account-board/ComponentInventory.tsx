@@ -2,7 +2,9 @@
 import { useState } from 'react'
 import { Input, Tag, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
 import { inventory, replacements } from './inventory-data'
-import { coverage, summary } from './atas-coverage'
+import { coverage } from './atas-coverage'
+import { tables, labels } from './parity'
+import { ParityRows } from './ParityRows'
 import './inventory.css'
 
 const direct = inventory.filter((item) => item.uses.length)
@@ -15,11 +17,12 @@ const categories = [
   ['indirect', '库内间接', indirect.length],
   ['unused', '未接入', unused.length],
 ] as const
-const totals = [summary.present, summary.partial, summary.missing, summary.backend, summary.excluded]
-const labels = ['已有', '部分', '缺失', '等后端', '不做']
 const flows = [
   ['scenes', '使用场景', coverage.length],
-  ['sections', '逐节统计', summary.total],
+  ['sections', '逐节统计', tables.atas.sections.length],
+  ['atas', 'ATAS X', tables.atas.rows.length],
+  ['tradingview', 'TradingView', tables.tradingview.rows.length],
+  ['openmarket', 'OpenMarket', tables.openmarket.rows.length],
 ] as const
 
 export function ComponentInventory({ atas }: { atas: boolean }) {
@@ -27,13 +30,24 @@ export function ComponentInventory({ atas }: { atas: boolean }) {
   const [search, setSearch] = useState('')
   const match = (values: string[]) => values.join(' ').toLowerCase().includes(search.toLowerCase().trim())
   const components = view === 'used' ? direct : view === 'indirect' ? indirect : unused
+  const table = view === 'tradingview' || view === 'openmarket' ? tables[view] : tables.atas
   const all = atas ? flows : categories
   return (
     <section className="kb-audit">
       <header>
-        <strong>{atas ? 'ATAS 对齐' : 'KatanaUI 组件盘点'}</strong>
+        <strong>
+          {atas
+            ? view === 'tradingview'
+              ? 'TradingView 对齐'
+              : view === 'openmarket'
+                ? 'OpenMarket 对齐'
+                : 'ATAS 对齐'
+            : 'KatanaUI 组件盘点'}
+        </strong>
         <Tag>{atas ? 'KATANA 工作台' : 'v0.8.0'}</Tag>
-        <span>{atas ? '对齐表 ' + summary.total.toLocaleString('en-US') + ' 行' : inventory.length + ' 种组件'}</span>
+        <span>
+          {atas ? '对齐表 ' + table.rows.length.toLocaleString('en-US') + ' 行' : inventory.length + ' 种组件'}
+        </span>
       </header>
       <div className="kb-filters">
         <ToggleGroup
@@ -66,7 +80,7 @@ export function ComponentInventory({ atas }: { atas: boolean }) {
         <div className="kb-totals">
           {labels.map((label, i) => (
             <span key={label}>
-              {label} <b>{totals[i]}</b>
+              {label} <b>{table.totals[i]}</b>
             </span>
           ))}
         </div>
@@ -113,7 +127,7 @@ export function ComponentInventory({ atas }: { atas: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {summary.sections
+              {table.sections
                 .filter(([name]) => match([String(name)]))
                 .map((row) => (
                   <tr key={row[0]}>
@@ -124,6 +138,8 @@ export function ComponentInventory({ atas }: { atas: boolean }) {
                 ))}
             </tbody>
           </table>
+        ) : atas ? (
+          <ParityRows rows={table.rows} search={search} />
         ) : view === 'legacy' ? (
           overlaps
             .filter((item) => match(Object.values(item)))
@@ -160,7 +176,7 @@ export function ComponentInventory({ atas }: { atas: boolean }) {
       </div>
       <footer>
         {atas
-          ? summary.limits
+          ? '按仓库对齐表逐行重算，保留历史标记。条目可能重复或滞后，不能当作实测通过率。'
           : view === 'legacy'
             ? '这些面板已有同类库组件。逐项核对专业功能后再替换，数量包含在未接入中。'
             : '按 src/ 生产代码静态引用统计，包含条件分支和适配层。白板示例与测试不计入工作台。'}
