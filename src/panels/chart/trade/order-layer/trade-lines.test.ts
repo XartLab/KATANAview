@@ -90,6 +90,29 @@ describe('图上的交易线', () => {
     expect(draft.line.options().tagShift).toBe(0)
   })
 
+  it('票据止盈低于入场价，剩余止损把手在高价方向，倒置后跟着翻转', () => {
+    const { chart } = fakeChart()
+    const main = chart.createPriceLine({
+      price: 100,
+      color: LOOK.up,
+      ghosts: [{ key: 'sl', at: 'below', color: LOOK.down, text: 'SL', always: true }],
+    })
+    const ticket = new Map([
+      ['trade:ticket', { line: main, dragging: false }],
+      ['takeProfit', { line: chart.createPriceLine({ price: 95, color: LOOK.up }), dragging: false }],
+    ])
+    const range = () => ({ low: 0, high: 200 })
+    for (const inverted of [false, true]) {
+      const project = (p: number) => (inverted ? p : 200 - p)
+      arrangeLines(
+        { visiblePriceRange: range, priceToCoordinate: project, coordinateToPrice: project },
+        new Map(),
+        ticket,
+      )
+      expect(main.options().ghosts[0].at).toBe(inverted ? 'below' : 'above')
+    }
+  })
+
   it('图外订单和票据在倒置轴提示定位，范围保留当前视图；首帧无范围时不误报', () => {
     const { chart } = fakeChart()
     const entries = new Map<string, TradeLineEntry>()

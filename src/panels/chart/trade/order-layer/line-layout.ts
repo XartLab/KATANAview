@@ -2,6 +2,7 @@
 import type { ChartApi, PriceLine, PriceRange } from '@katanaview/chart'
 import { columnOf, LABEL_STEP, spreadLabels, type LabelSlot } from './label-spread'
 import type { TicketLines } from './order-layer-contract'
+import { ticketSide } from './ticket-drag'
 import type { TradeLineEntry } from './trade-lines'
 
 type Axis = Pick<ChartApi, 'visiblePriceRange' | 'priceToCoordinate' | 'coordinateToPrice'>
@@ -53,7 +54,15 @@ export function arrangeLines(
   for (const [id, { line, dragging, hold, spec }] of orders) {
     add(id, line, dragging || hold, columnOf(spec.tone, spec.align), (spec.entry?.side ?? spec.positionSide) === 'sell')
   }
-  for (const [id, { line, dragging }] of ticket) add(`ticket:${id}`, line, dragging, 'right')
+  for (const [id, { line, dragging }] of ticket) {
+    const short =
+      ticketSide(
+        line.options().price,
+        ticket.get('takeProfit')?.line.options().price ?? null,
+        ticket.get('stopLoss')?.line.options().price ?? null,
+      ) === 'sell'
+    add(`ticket:${id}`, line, dragging, 'right', short)
+  }
   const shifts = spreadLabels(slots, LABEL_STEP, height)
   for (const [id, line] of labels) {
     const tagShift = shifts.get(id) ?? 0
