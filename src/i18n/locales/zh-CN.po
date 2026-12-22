@@ -8338,6 +8338,10 @@ msgstr "另有 {0} 期已在表里、还没到生效日（公告当天不算）�
 msgid "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
 msgstr "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
 
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "另有 {cross} 只主归其他题材，淡显"
+msgstr "另有 {cross} 只主归其他题材，淡显"
+
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
@@ -20349,11 +20353,6 @@ msgstr "跨币种保证金模式"
 msgid "market.scope.all.name"
 msgstr "跨市场"
 
-#. placeholder {0}: group.cross.length
-#: src/analysis/adapters/ThemePoolTable.tsx
-msgid "跨题材 · 主归别的题材 · {0}"
-msgstr "跨题材 · 主归别的题材 · {0}"
-
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "跳到主内容"
@@ -20820,6 +20819,10 @@ msgstr "还没用过"
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
 msgstr "还没配置"
+
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "这 {cross} 只都主归其他题材，淡显"
+msgstr "这 {cross} 只都主归其他题材，淡显"
 
 #: src/analysis/ashare-tools.ts
 msgid "这 5 个交易日都没有涨停题材"

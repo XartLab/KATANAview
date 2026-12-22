@@ -8338,6 +8338,10 @@ msgstr "{0} more period(s) are in the table but not effective yet (the announcem
 msgid "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
 msgstr "{0} more row(s) have an unrecognized period (not a quarter end, or no announcement date) and are not shown"
 
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "另有 {cross} 只主归其他题材，淡显"
+msgstr "{cross} more belong mainly to other themes (dimmed)"
+
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
@@ -20349,11 +20353,6 @@ msgstr "Multi-currency margin mode"
 msgid "market.scope.all.name"
 msgstr "All markets"
 
-#. placeholder {0}: group.cross.length
-#: src/analysis/adapters/ThemePoolTable.tsx
-msgid "跨题材 · 主归别的题材 · {0}"
-msgstr "Also in this theme · main theme elsewhere · {0}"
-
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "Skip to main content"
@@ -20820,6 +20819,10 @@ msgstr ""
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
 msgstr "Not set up yet"
+
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "这 {cross} 只都主归其他题材，淡显"
+msgstr "All {cross} belong mainly to other themes (dimmed)"
 
 #: src/analysis/ashare-tools.ts
 msgid "这 5 个交易日都没有涨停题材"

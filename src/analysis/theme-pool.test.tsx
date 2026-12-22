@@ -68,10 +68,14 @@ describe('最强题材的池子明细（模拟行情）', () => {
     )
     expect(html).toContain('模拟题材 A 2 只')
     expect(html).toContain('模拟题材 B 1 只')
-    expect(html).toContain('跨题材 · 主归别的题材 · 1')
+    // 模拟题材 B 组只有 605990 一只，它主归模拟题材 A。
+    expect(html).toContain('这 1 只都主归其他题材，淡显')
+    expect(html).not.toContain('另有')
     expect(html).toContain('没有题材')
     expect(html).toContain('3天2板')
     expect(html).toContain('2天1板')
+    // 连板的票（605990 当天 3 连板）几天几板跟连板列一样，格子留空，不再写「3连板」。
+    expect(html).not.toContain('>3连板<')
     // 组头的成交额是组里全部行之和（跨题材的也算），跟题材卡同一口径。
     const a = groups[0]!
     expect(a.amount).toBe([...a.rows, ...a.cross].reduce((sum, row) => sum + Number(row.amount), 0))

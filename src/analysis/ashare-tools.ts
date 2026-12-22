@@ -1465,6 +1465,8 @@ function themePool(): AnalysisDefinition {
             key: 'window',
             label: t`几天几板`,
             item: 'window',
+            // 跟连板列一样的（连板的票）留空，只画断过板的与昨天涨停今天没接上的。
+            sameAs: 'boards',
             map: {
               first: t`首板`,
               run: t`${WINDOW_BOARDS}连板`,

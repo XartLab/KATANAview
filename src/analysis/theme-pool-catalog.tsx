@@ -32,6 +32,7 @@ const PoolColumnSchema = z
     map: z.record(z.string(), z.string()).optional(),
     nameKey: z.string().optional(),
     pin: z.boolean().optional(),
+    sameAs: z.string().optional(),
     rules: z
       .array(
         z

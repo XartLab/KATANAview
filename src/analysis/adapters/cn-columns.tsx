@@ -228,6 +228,11 @@ export function poolItemColumn<R extends Item>(column: TableColumn): GridColumn<
       cell: (item) => {
         const window = windowOfCell(read(item))
         if (window === null) return '—'
+        // 跟连板列写的一样（连板的票：天数等于板数、板数就是这一行的连板数）就留空，不重复画一枚药丸（#3004 评审：满屏「首板 / 首板」）；
+        // 悬停写出读数，复制与排序照旧。留空而不写「—」：「—」在别的列是「取不到」，这里是「同连板」。
+        const boards = column.sameAs ? item.row[column.sameAs] : undefined
+        if (window.days === window.boards && typeof boards === 'number' && boards === window.boards)
+          return <span className="kc-an-window-same" title={windowText(window, column.map)} />
         // 跟连板徽标同一套样子（KatanaUI 的 k-cn-streak，醒目程度按板数升档），只是字是几天几板；断过板的（天数多于板数）低一档的暗一点。
         return (
           <span

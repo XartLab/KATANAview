@@ -34,6 +34,10 @@ export function ThemePoolTable({
   pick,
 }: ThemePoolTableProps) {
   const { t } = useLingui()
+  // 跨题材那一段的小标题（#3004 评审：「跨题材 · 主归别的题材 · 6」读不懂）：组里有主归这个题材的票时写「另有 N 只…」，
+  // 一只都没有（全是别的题材顺带的，如涨停原因里排在后面的行业）时写「这 N 只都…」，免得像是漏了主组。N 为 0 时不出这一段。
+  const crossText = (own: number, cross: number) =>
+    own > 0 ? t`另有 ${cross} 只主归其他题材，淡显` : t`这 ${cross} 只都主归其他题材，淡显`
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const toggle = (key: string) =>
     setCollapsed((current) => {
@@ -72,7 +76,7 @@ export function ThemePoolTable({
             ? [
                 {
                   key: `${key}:cross`,
-                  title: <p className="kc-an-subgroup">{t`跨题材 · 主归别的题材 · ${group.cross.length}`}</p>,
+                  title: <p className="kc-an-subgroup">{crossText(group.rows.length, group.cross.length)}</p>,
                   rows: group.cross,
                   muted: true,
                 },

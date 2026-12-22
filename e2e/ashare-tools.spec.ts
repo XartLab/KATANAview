@@ -152,19 +152,21 @@ test('ashare-tools-theme-pool', async ({ page }) => {
   const window = page.locator('[data-col="window"]')
   await expect(window.filter({ hasText: '3天2板' }).first()).toBeVisible()
   await expect(window.filter({ hasText: '2天1板' }).first()).toBeVisible()
-  await expect(window.filter({ hasText: '3连板' }).first()).toBeVisible()
+  // 连板的票（605990 当天 3 连板）几天几板跟连板列一样，格子留空（悬停写「3连板」），不再重复画药丸。
+  await expect(window.locator('[title="3连板"]').first()).toBeAttached()
+  await expect(window.filter({ hasText: /^\d+连板$/ })).toHaveCount(0)
   // 几天几板在连板右边。
   const headers = await page.getByRole('columnheader').allTextContents()
   expect(headers.indexOf('几天几板')).toBe(headers.indexOf('连板') + 1)
-  // 第一组（模拟题材 A）里的顺序：默认照梯队（3 连板在前）；按几天几板从少到多排，3 天 2 板换到前面。
+  // 第一组（模拟题材 A）里的顺序：默认照梯队（3 连板在前，几天几板格留空）；按几天几板从少到多排，3 天 2 板换到前面。
   const firstGroup = page.locator('.kc-an-grid').first().locator('[data-row]')
   const order = () => firstGroup.locator('[data-col="window"]').allTextContents()
-  await expect.poll(order).toEqual(['3连板', '3天2板'])
+  await expect.poll(order).toEqual(['', '3天2板'])
   const header = page.getByRole('columnheader', { name: '几天几板' })
   await header.click()
   if ((await header.getAttribute('aria-sort')) === 'descending') await header.click()
   await expect(header).toHaveAttribute('aria-sort', 'ascending')
-  await expect.poll(order).toEqual(['3天2板', '3连板'])
+  await expect.poll(order).toEqual(['3天2板', ''])
   // 切成平铺：组头没了，行还在。
   await page.getByRole('button', { name: '按题材分组' }).click()
   await expect(heads).toHaveCount(0)
