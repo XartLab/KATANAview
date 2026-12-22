@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, sellableOfTrades, type BookInput, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import {
+  canon,
+  dec,
+  sellableOfTrades,
+  sellableTradeOf,
+  type BookInput,
+  type Ledger,
+  type Order,
+  type Trade,
+} from '@katanaview/ledger'
 import { settlementBasis } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
 
@@ -37,12 +46,7 @@ export function sellableOf(
     const basis = instrument ? settlementBasis(instrument, now) : null
     if (!basis) return null
     const key = position.accountId + SEP + position.instrument
-    const trades = (byPosition.get(key) ?? []).map((trade) => ({
-      side: trade.side,
-      qty: trade.qty,
-      time: trade.time,
-      opening: trade.kind === 'opening',
-    }))
+    const trades = (byPosition.get(key) ?? []).map(sellableTradeOf)
     return sellableOfTrades(trades, sells.get(key) ?? [], basis)
   }
 }

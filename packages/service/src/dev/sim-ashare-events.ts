@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { eventWindow, windowWeeks } from '@katanaview/market/cn-events'
-import { SIM_INSTRUMENTS } from '@katanaview/market/sim'
+import { SIM_EX_RIGHTS_DATE, SIM_INSTRUMENTS } from '@katanaview/market/sim'
+import { previousTradingDay } from '@katanaview/market/rules'
 import { CN_EVENTS, type RawCnEvent } from '@katanaview/market/wire/cn/events'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -10,6 +11,9 @@ import { eventRows } from '../exchanges/ashare/events.ts'
 // 事件按锚定日那两周的交易日排（本周第几个交易日、下周第几个交易日），同一锚定日取两次逐项相等。故意放进的情形：
 // 跨周（本周六的解禁顺延到下周一）、同一只票同一天几件事（科创板那只解禁加业绩预约）、一只票几类事（ST 那只停牌、复牌、送转），
 // 比例缺值的解禁、未定价的新股，以及最坏情况：下周三一天 30 条解禁、超长简称、*ST 前缀。
+// 分红送转（#2984）：模拟盘按除权日记送转与红利，所以能交易的模拟品种只给跟模拟价格对得上的方案——深主板（004998）在 SIM_EX_RIGHTS_DATE
+// 那次 10 送 3 派 5（价格路径在那天按参考价跳下来，市场包 sim/ashare.ts），日子固定，锚定日那两周盖住它才出现。跟着锚定日走的演示用
+// 一只不能交易的代码（605991），ST 那只只给股权登记（除权在窗口外）：不然模拟盘每周都会被记一次价格上没有的分红。
 
 const PROVIDER = 'sim'
 const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' }
@@ -42,6 +46,7 @@ function rawEvents(anchor: string): RawCnEvent[] {
   const star = ref('689990')
   const bse = ref('920999')
   const st = ref('004997')
+  const demoDividend = { symbol: '605991.XSHG', name: '模拟分红股份' }
   const unlock = (
     who: { symbol: string; name: string },
     date: string,
@@ -106,7 +111,7 @@ function rawEvents(anchor: string): RawCnEvent[] {
     },
     {
       kind: 'dividendRecord',
-      ...sh,
+      ...demoDividend,
       date: day(thisWeek, 2),
       value: 3.2,
       unit: 'CNY',
@@ -115,7 +120,7 @@ function rawEvents(anchor: string): RawCnEvent[] {
     },
     {
       kind: 'dividendEx',
-      ...sh,
+      ...demoDividend,
       date: day(thisWeek, 3),
       value: 3.2,
       unit: 'CNY',
@@ -123,13 +128,34 @@ function rawEvents(anchor: string): RawCnEvent[] {
       source: PROVIDER,
     },
     {
-      kind: 'dividendEx',
+      kind: 'dividendRecord',
       ...st,
       date: day(nextWeek, 1),
       value: null,
       unit: 'CNY',
       bonus: 4,
       detail: '10转4股',
+      source: PROVIDER,
+    },
+    // 跟模拟价格对得上的那一次（日子固定）
+    {
+      kind: 'dividendRecord',
+      ...sz,
+      date: previousTradingDay(SIM_EX_RIGHTS_DATE, 'cn'),
+      value: 5,
+      unit: 'CNY',
+      bonus: 3,
+      detail: '10送3股派5元(含税)',
+      source: PROVIDER,
+    },
+    {
+      kind: 'dividendEx',
+      ...sz,
+      date: SIM_EX_RIGHTS_DATE,
+      value: 5,
+      unit: 'CNY',
+      bonus: 3,
+      detail: '10送3股派5元(含税)',
       source: PROVIDER,
     },
     { kind: 'suspend', ...st, date: day(thisWeek, 0), detail: '拟筹划重大资产重组', source: PROVIDER },

@@ -1,0 +1,170 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 公司行为（#2984）：一次方案一行，标题与状态一行、几个日子与前后股数一行（小字标签在上、等宽数字在下，同净值的读数行），展开是方案原文与来源。
+   行与行之间靠细线分开，不加框；不用涨跌色（A 股红涨与国际绿涨两套配色里意思相反），只有「不享有」「没核对上」用提醒色。 */
+.kc-corp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-corp-bar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-corp-heading {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-corp-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-corp-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line-100);
+  min-width: 0;
+}
+.kc-corp-item:first-child {
+  border-top: 0;
+}
+.kc-corp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-corp-sym {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-corp-name {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-corp-status {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-200);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-corp-status.is-muted {
+  background: transparent;
+  color: var(--ink-300);
+}
+.kc-corp-status.is-warn {
+  color: var(--signal-amber);
+}
+.kc-corp-more {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.kc-corp-more:hover,
+.kc-corp-more[aria-expanded='true'] {
+  color: var(--ink-100);
+}
+.kc-corp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+.kc-corp-facts > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-corp-facts dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-corp-facts dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-corp-line,
+.kc-corp-excluded {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-corp-excluded {
+  color: var(--signal-amber);
+}
+.kc-corp-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-100);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-corp-detail p {
+  margin: 0;
+}
+.kc-corp-k {
+  margin-right: var(--space-2);
+  color: var(--ink-300);
+}
+.kc-corp-note {
+  color: var(--ink-300);
+}
+/* 交易日志的成交页：公司行为写在表上面，最多占四成高，多了自己滚，表占剩下的 */
+.kc-corp-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.kc-corp-page-top {
+  flex: 0 1 auto;
+  max-height: 40%;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-corp-page > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 仓位簿代码旁的「除权」：同别的小标签（kc-pb-tag），做成按钮 */
+.kc-pb-corp {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.kc-pb-corp:hover {
+  color: var(--ink-100);
+}
+/* 仓位簿打开的公司行为对话框：内容离对话框边留白（同「盈亏由哪些成交构成」的 kc-ot） */
+.kc-corp-dialog {
+  padding: var(--space-3) var(--space-4);
+}

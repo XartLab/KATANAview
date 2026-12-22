@@ -14,6 +14,9 @@ export type CloseControls = {
   protect: (row: BookRow) => void
   /** 点盈亏数字：列出构成它的成交（#1992）。 */
   pnlFills: (row: BookRow) => void
+  /** 公司行为（#2984）：这一行底下最近一次除权的日子与条数（没有是 null）、点代码旁的「除权」打开明细。 */
+  corp: (row: BookRow) => { kind: 'plan' | 'unchecked' | 'tax'; exDate: string | null; count: number } | null
+  corpActions: (row: BookRow) => void
 }
 
 export const CloseControlsContext = createContext<CloseControls | null>(null)

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dedupeIndexKey, type LedgerData } from './data.ts'
+import { dedupeIndexKey, isEffective, type LedgerData } from './data.ts'
 import { isMessage, joinMessages } from './message.ts'
 import { isMultiple, normalize, parseDec } from './num.ts'
 import {
   ACCOUNT_SOURCES,
+  CORP_KINDS,
   INSTRUMENT_KINDS,
   INTENT_BYS,
   INTENT_VERDICTS,
@@ -23,6 +24,8 @@ import {
   type Batch,
   type CashflowKind,
   type Cashflow,
+  type CorpAction,
+  type CorpKind,
   type Changes,
   type CostMethod,
   type Fee,
@@ -160,6 +163,11 @@ export type CashflowInput = {
   instrument?: string | null
   note?: string
 }
+
+/** 公司行为的送转成交（#2984）：价格恒为 0，配对时摊进原有批次（corp-actions.ts）。 */
+export type CorpTradeInput = { instrument: string; side: Side; qty: string; time: number; corp: CorpAction }
+/** 公司行为的资金流水（#2984）：红利应收与没核对上金额是 0，到账为正，红利税为负。 */
+export type CorpCashflowInput = { instrument: string; time: number; currency: string; amount: string; corp: CorpAction }
 
 export type InstrumentInput = {
   ref: string
@@ -306,6 +314,11 @@ export type LedgerAction =
   | { type: 'order.delete'; ids: string[] }
   | { type: 'cashflow.add'; account: string; cashflows: CashflowInput[] }
   | { type: 'cashflow.delete'; ids: string[] }
+  /**
+   * 公司行为（#2984，TSP P11）：送转成交与红利应收、到账、红利税、没核对上的资金流水一批写进来，只由适配器写（模拟盘的盘后管道），只追加；
+   * 同一（kind, key）已经有了的跳过（幂等，重跑不二次应用）。
+   */
+  | { type: 'corp.add'; account: string; trades: CorpTradeInput[]; cashflows: CorpCashflowInput[] }
   /**
    * 意图、策略版本、账户快照、对账记录（#429）：由适配器写（网关、服务里的定时作业），挂在一个批次上，撤销批次时一起去掉；
    * 手工、导入账户只接受界面与导入来源，规则同成交（writeDenied）。Agent 不写这四类。
@@ -1177,6 +1190,192 @@ function addSimple<K extends 'orders' | 'cashflows'>(
       values: { pending: pendingPrefix(batchRecord.state === 'pending'), length: records.length },
     },
   })
+}
+
+/** 一条公司行为的形状：kind 认得、key 与品种是字符串、数是十进制字符串。存的是规划出来的原样，这里只挡明显不对的。 */
+function corpFrom(value: unknown, instrument: string, where: Message): CorpAction | Message {
+  const bad: Message = /*i18n*/ {
+    id: 'ledger.corp.bad',
+    message: '{where}：corp 要有 kind、key、instrument（跟这一条的品种相同）、cash',
+    values: { where },
+  }
+  if (!isRecord(value)) return bad
+  if (!CORP_KINDS.includes(value.kind as CorpKind)) return bad
+  if (typeof value.key !== 'string' || value.key === '' || value.instrument !== instrument) return bad
+  if (normalize(value.cash) === null) return bad
+  return value as unknown as CorpAction
+}
+
+function addCorp(
+  data: LedgerData,
+  action: { account: string; trades: unknown; cashflows: unknown },
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (!isAdapter(ctx.origin))
+    return fail(/*i18n*/ { id: 'ledger.corp.adapterOnly', message: '公司行为只由适配器记（模拟盘的盘后管道）' })
+  const account = data.accounts.get(action.account)
+  if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
+  const denied = writeDenied(account, ctx.origin)
+  if (denied) return fail(denied)
+  const tradeList = Array.isArray(action.trades) ? (action.trades as unknown[]) : []
+  const flowList = Array.isArray(action.cashflows) ? (action.cashflows as unknown[]) : []
+  if (tradeList.length + flowList.length === 0)
+    return fail(/*i18n*/ { id: 'ledger.fail.noRecords', message: '没有记录' })
+  if (tradeList.length + flowList.length > MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.cashflow.tooMany', message: '一次最多 {MAX_ROWS} 条', values: { MAX_ROWS } })
+  // 已有的（kind, key）：这个账户里还生效的成交与资金流水上的 corp
+  const have = new Set<string>()
+  for (const trade of data.trades.values())
+    if (trade.accountId === account.id && trade.corp && isEffective(data, trade))
+      have.add(`${trade.corp.kind}|${trade.corp.key}`)
+  for (const flow of data.cashflows.values())
+    if (
+      flow.accountId === account.id &&
+      flow.corp &&
+      flow.deletedAt === null &&
+      data.batches.get(flow.batchId)?.state === 'applied'
+    )
+      have.add(`${flow.corp.kind}|${flow.corp.key}`)
+  const batch = `b-${ctx.newId()}`
+  const base = { accountId: account.id, batchId: batch, origin: ctx.origin, rev: 0, deletedAt: null }
+  const trades: Trade[] = []
+  const cashflows: Cashflow[] = []
+  let skipped = 0
+  let seq = data.seq
+  const timeOk = (time: unknown): time is number =>
+    typeof time === 'number' && Number.isSafeInteger(time) && time > 0 && time <= ctx.now + FUTURE_SKEW
+  for (let index = 0; index < tradeList.length; index += 1) {
+    const where = /*i18n*/ { id: 'ledger.where.tradeNo', message: '第 {n} 笔', values: { n: index + 1 } }
+    const input = tradeList[index]
+    if (!isRecord(input))
+      return fail(within(where, /*i18n*/ { id: 'ledger.parse.notObjectShort', message: '不是对象' }))
+    const instrument = text(input.instrument, MAX_ID)
+    if (!instrument || !data.instruments.has(instrument))
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.trade.unknownSpec',
+          message: '{where}：台账里没有品种 {instrument} 的规格，先 instrument.upsert',
+          values: { where, instrument: instrument ?? '?' },
+        },
+      )
+    const qty = normalize(input.qty)
+    if (qty === null || !parseDec(qty)!.gt(0) || (input.side !== 'buy' && input.side !== 'sell'))
+      return fail(
+        /*i18n*/ { id: 'ledger.trade.badQty', message: '{where}：qty 要是大于 0 的十进制字符串', values: { where } },
+      )
+    if (!timeOk(input.time))
+      return fail(
+        /*i18n*/ { id: 'ledger.trade.badTime', message: '{where}：time 是 UTC 毫秒时间戳', values: { where } },
+      )
+    const corp = corpFrom(input.corp, instrument, where)
+    if (isMessage(corp)) return fail(corp)
+    const mark = `${corp.kind}|${corp.key}`
+    if (corp.kind !== 'split')
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.corp.tradeIsSplit',
+          message: '{where}：公司行为的成交只有送转（split）',
+          values: { where },
+        },
+      )
+    if (have.has(mark)) {
+      skipped += 1
+      continue
+    }
+    have.add(mark)
+    seq += 1
+    trades.push({
+      ...base,
+      id: `t-${ctx.newId()}`,
+      instrument,
+      kind: 'fill',
+      side: input.side,
+      qty,
+      price: '0',
+      time: input.time,
+      seq,
+      execId: null,
+      orderId: null,
+      fees: [],
+      liquidity: null,
+      positionSide: null,
+      effectHint: null,
+      note: '',
+      playbookId: null,
+      dedupeKey: `corp|${mark}`,
+      corp,
+    })
+  }
+  for (let index = 0; index < flowList.length; index += 1) {
+    const where = /*i18n*/ { id: 'ledger.where.recordNo', message: '第 {n} 条', values: { n: index + 1 } }
+    const input = flowList[index]
+    if (!isRecord(input))
+      return fail(within(where, /*i18n*/ { id: 'ledger.parse.notObjectShort', message: '不是对象' }))
+    const instrument = text(input.instrument, MAX_ID)
+    const currency = text(input.currency, 16)
+    const amount = normalize(input.amount)
+    if (!instrument || !currency || amount === null)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.corp.badFlow',
+          message: '{where}：要有 instrument、currency、amount（十进制字符串）',
+          values: { where },
+        },
+      )
+    if (!timeOk(input.time))
+      return fail(/*i18n*/ { id: 'ledger.cashflow.badTime', message: '{where}：time 是 UTC 毫秒', values: { where } })
+    const corp = corpFrom(input.corp, instrument, where)
+    if (isMessage(corp)) return fail(corp)
+    if (corp.kind === 'split')
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.corp.flowIsNotSplit',
+          message: '{where}：送转记成成交，不记资金流水',
+          values: { where },
+        },
+      )
+    const mark = `${corp.kind}|${corp.key}`
+    if (have.has(mark)) {
+      skipped += 1
+      continue
+    }
+    have.add(mark)
+    cashflows.push({
+      ...base,
+      id: `c-${ctx.newId()}`,
+      time: input.time,
+      kind: 'dividend',
+      currency,
+      amount,
+      instrument,
+      note: '',
+      corp,
+    })
+  }
+  if (trades.length + cashflows.length === 0)
+    return done(
+      {},
+      { added: 0, skipped, message: /*i18n*/ { id: 'ledger.corp.nothingNew', message: '公司行为都已经记过了' } },
+    )
+  const ids = emptyBatchIds()
+  ids.trades.push(...trades.map((trade) => trade.id))
+  ids.cashflows.push(...cashflows.map((flow) => flow.id))
+  const batchRecord = newBatch(ctx, 'corp.add', account.id, ids, trades.length + cashflows.length, skipped, null)
+  batchRecord.id = batch
+  return done(
+    { trades, cashflows, batches: [batchRecord] },
+    {
+      batchId: batch,
+      ids: [...ids.trades, ...ids.cashflows],
+      added: trades.length + cashflows.length,
+      skipped,
+      message: /*i18n*/ {
+        id: 'ledger.corp.added',
+        message: '记了 {length} 条公司行为',
+        values: { length: trades.length + cashflows.length },
+      },
+    },
+  )
 }
 
 function updateOrders(
@@ -2688,6 +2887,8 @@ export function applyLedgerAction(
       return addSimple(data, 'cashflows', action.account, action.cashflows, ctx, action.type)
     case 'cashflow.delete':
       return deleteSimple(data, 'cashflows', action.ids, ctx)
+    case 'corp.add':
+      return addCorp(data, action, ctx)
     case 'intent.add':
       return addProvenance(data, 'intents', action.account, action.intents, ctx, action.type)
     case 'intent.update':

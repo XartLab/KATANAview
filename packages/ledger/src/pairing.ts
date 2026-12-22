@@ -2,6 +2,7 @@
 import { canon, D, dec, type Dec, ZERO } from './num.ts'
 import type { CostMethod, Fee, InstrumentKind, Money, Side } from './types.ts'
 import { at } from './at.ts'
+import { apportion, type CorpAdjust } from './corp-actions.ts'
 
 // 开平仓配对与盈亏（纯函数，字符串进、字符串出；决策记录 0014）。以后慢了只把这一个函数换成别的实现（Rust / WASM），调用方不动。
 // 规则的参照（2026-10-11，凭文档记忆，待核对）：Beancount 的 booking 方法（FIFO、AVERAGE；一笔分录不能同时减仓又加仓，要拆成两段）、
@@ -16,6 +17,11 @@ export type FillIn = {
   time: number
   seq: number
   fees: readonly Fee[]
+  /**
+   * 公司行为（#2984，corp-actions.ts）：送转（split）按前后股数把原有批次的股数摊大、成本不变；红利应收（income）按登记股数摊进批次，
+   * 平仓时按这一段的数量带进 Match.income。带这一项的不开仓、不平仓，数量、价格、费用都不看。
+   */
+  corp?: CorpAdjust | null
 }
 
 export type SpecIn = {
@@ -52,6 +58,8 @@ export type Match = {
   /** fees 里开仓那笔的一份（FIFO 是这一批分到的；均价法是均价仓位里按数量分到的；缺开仓数据是空）。平仓那笔的一份 = fees − openFees。 */
   openFees: Money[]
   flags: MatchFlag[]
+  /** 这一段带着的现金红利（税前，盈亏币种，#2984）：开仓批次在除权日分到的红利按这一段的数量拆出来。没有就没有这一项。 */
+  income?: string
 }
 
 export type Lot = { id: string; direction: 'long' | 'short'; qty: string; price: string; time: number }
@@ -142,7 +150,42 @@ function ticksOf(spec: SpecIn, direction: 1 | -1, open: Dec, close: Dec): string
   return tick.gt(0) ? canon(close.minus(open).times(direction).div(tick)) : null
 }
 
-type Open = { id: string; direction: 1 | -1; qty: Dec; price: Dec; time: number; bag: FeeBag }
+type Open = { id: string; direction: 1 | -1; qty: Dec; price: Dec; time: number; bag: FeeBag; income: Dec }
+
+/** 批次按公司行为调整（corp-actions.ts 的 apportion）：股数按累计分摊，成本、费用、红利跟着批次走，总数不变。 */
+function adjustLots(lots: Open[], corp: CorpAdjust): Open[] {
+  const before = dec(corp.before)
+  const after = corp.kind === 'split' ? dec(corp.after) : before
+  const cash = corp.kind === 'income' ? dec(corp.cash) : ZERO
+  const work = lots.map((lot) => ({
+    lot,
+    qty: lot.qty,
+    cost: lot.price.times(lot.qty),
+    income: lot.income,
+    bags: [lot.bag],
+  }))
+  // 分到 0 股的批次（折算比例小于 1）并进下一批：费用也跟着并
+  const kept = apportion(work, before, after, cash)
+  const keptSet = new Set(kept)
+  let pending: FeeBag[] = []
+  for (const item of work) {
+    if (!keptSet.has(item)) {
+      pending.push(...item.bags)
+      continue
+    }
+    for (const bag of pending) addBag(item.lot.bag, bag)
+    pending = []
+  }
+  const last = kept.at(-1)
+  if (last) for (const bag of pending) addBag(last.lot.bag, bag)
+  return kept.map((item) => {
+    const lot = item.lot
+    lot.price = item.qty.gt(0) ? item.cost.div(item.qty) : lot.price
+    lot.qty = item.qty
+    lot.income = item.income
+    return lot
+  })
+}
 
 /** 一腿上的配对。fills 不用排好序（内部按 time、seq、id 排）。 */
 export function pairFills(
@@ -156,7 +199,7 @@ export function pairFills(
   const totalFees: FeeBag = new Map()
   const lots: Open[] = []
   // 均价法：只有一个持仓均价
-  let avg: { direction: 1 | -1; qty: Dec; price: Dec; time: number; bag: FeeBag } | null = null
+  let avg: Open | null = null
 
   // 这一边的成交能不能开新仓
   const canOpen = (side: Side): boolean =>
@@ -180,6 +223,12 @@ export function pairFills(
   }
 
   for (const raw of sorted(fills)) {
+    if (raw.corp) {
+      // 公司行为只调整现有批次（A 股模拟盘只有多头）；空仓时没有可调的
+      if (method === 'fifo') lots.splice(0, lots.length, ...adjustLots(lots, raw.corp))
+      else if (avg) avg = adjustLots([avg], raw.corp)[0] ?? null
+      continue
+    }
     const { fill, price, bag, qty } = prepare(raw, spec)
     let left = qty
     addBag(totalFees, bag)
@@ -203,8 +252,11 @@ export function pairFills(
           const closeFees = takeShare(bag, m, left)
           addBag(lotFees, closeFees)
           const { pnl, currency } = pnlOf(spec, lot.direction, lot.price, price, m)
+          const income = lot.income.isZero() ? ZERO : lot.income.times(m).div(lot.qty)
+          lot.income = lot.income.minus(income)
           record(
             {
+              ...(income.isZero() ? {} : { income: canon(income) }),
               closeId: fill.id,
               openId: lot.id,
               direction: name(lot.direction),
@@ -232,8 +284,11 @@ export function pairFills(
           const closeFees = takeShare(bag, m, left)
           addBag(openBag, closeFees)
           const { pnl, currency } = pnlOf(spec, avg.direction, avg.price, price, m)
+          const income = avg.income.isZero() ? ZERO : avg.income.times(m).div(avg.qty)
+          avg.income = avg.income.minus(income)
           record(
             {
+              ...(income.isZero() ? {} : { income: canon(income) }),
               closeId: fill.id,
               openId: null,
               direction: name(avg.direction),
@@ -287,13 +342,13 @@ export function pairFills(
       // 开仓（含反手后的余量）
       const share = takeShare(bag, left, left)
       if (method === 'fifo') {
-        lots.push({ id: fill.id, direction, qty: left, price, time: fill.time, bag: share })
+        lots.push({ id: fill.id, direction, qty: left, price, time: fill.time, bag: share, income: ZERO })
       } else if (avg && avg.qty.gt(0) && avg.direction === direction) {
         avg.price = avg.price.times(avg.qty).plus(price.times(left)).div(avg.qty.plus(left))
         avg.qty = avg.qty.plus(left)
         addBag(avg.bag, share)
       } else {
-        avg = { direction, qty: left, price, time: fill.time, bag: share }
+        avg = { id: 'average', direction, qty: left, price, time: fill.time, bag: share, income: ZERO }
       }
     }
   }

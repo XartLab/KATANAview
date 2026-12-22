@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Account, Batch, InstrumentSpec, Round, Trade } from '@katanaview/ledger'
+import type { Account, Batch, Cashflow, InstrumentSpec, Ledger, Round, Trade } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -21,13 +21,14 @@ import {
   type NavState,
 } from '../ledger-tables/nav-view'
 import { RoundsTable } from '../ledger-tables/RoundsTable'
+import { CorpActions, useCorpEntries } from '../ledger-tables/CorpActions'
 import { mergeStatus, useManyDayCloses } from '../ledger-tables/use-day-closes'
-import { useOwnQuote } from '../ledger-tables/use-ledger'
+import { useLedgerRead, useOwnQuote } from '../ledger-tables/use-ledger'
 import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { canon, D, pairFills } from '@katanaview/ledger'
-import { accountBenchmark, mainInstrument, navAccountMeta, navFills, navLastPrices } from './nav-page-model'
+import { accountBenchmark, mainInstrument, navAccountMeta, navFills, navIncome, navLastPrices } from './nav-page-model'
 
 // 「净值」页里一个账户的净值与回合（#2728）：取账户做过的全部品种与基准的日 K，台账成交 → 净值（带记账时刻）与 FIFO 回合。
 
@@ -52,6 +53,16 @@ export function AccountNav({
   const zone = useDisplayZone()
   const meta = navAccountMeta(account, now)!
   const live = useMemo(() => trades.filter((trade) => trade.time >= meta.start), [trades, meta.start])
+  // 公司行为的资金流水（红利应收、红利税，#2984）：净值从除权日起计红利，回合带上分到的红利
+  const readFlows = useMemo(
+    () => (ledger: Ledger) =>
+      (ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[]).filter(
+        (flow) => flow.corp && flow.time >= meta.start,
+      ),
+    [account.id, meta.start],
+  )
+  const flows = useLedgerRead(readFlows)
+  const corpRows = useCorpEntries({ accountId: account.id })
   const instruments = useMemo(() => [...new Set(live.map((trade) => trade.instrument))].sort(), [live])
   const main = mainInstrument(live)
   const choice: BenchmarkChoice = isBenchmark(ctx.settings.benchmark) ? ctx.settings.benchmark : 'auto'
@@ -111,6 +122,11 @@ export function AccountNav({
             batches,
             meta.recorded,
           ),
+          income: navIncome(
+            flows.filter((flow) => flow.instrument === instrument),
+            batches,
+            meta.recorded,
+          ),
           closes: state?.state === 'ready' ? state.closes : [],
           last: null,
         }
@@ -125,7 +141,7 @@ export function AccountNav({
     }
     // specOf 读的是同一份 specs；asOf 只在跨过收盘时才要换（settledKey），每分钟的变化交给下面的估算点
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [ready, closes, live, batches, benchState, settledKey, meta.start, account.currency])
+  }, [ready, closes, live, flows, batches, benchState, settledKey, meta.start, account.currency])
   const settled = useMemo(() => (input ? navSettled(input) : null), [input])
   // 手里还有仓位的品种（只有它们要估算点的价）
   const held = useMemo(
@@ -168,6 +184,7 @@ export function AccountNav({
             fills: orderBatches(
               live.filter((trade) => trade.instrument === instrument),
               specOf(instrument)!.kind,
+              flows.filter((flow) => flow.instrument === instrument),
             ),
             dayOf: (time: number) => tradingDayOf(time, instrument),
             bars: state?.state === 'ready' ? state.closes : null,
@@ -175,7 +192,7 @@ export function AccountNav({
         }),
       ),
     // oxlint-disable-next-line react/exhaustive-deps
-    [live, closes, specs],
+    [live, flows, closes, specs],
   )
   const [selected, setSelected] = useState<Round | null>(null)
   const nav: NavState = {
@@ -231,6 +248,13 @@ export function AccountNav({
         foreign={foreign}
         nameOf={multi ? nameOf : undefined}
       />
+      <CorpActions
+        entries={corpRows.filter((entry) => entry.time >= meta.start)}
+        currency={account.currency}
+        zone={zone}
+        multi={multi}
+        nameOf={nameOf}
+      />
       <RoundsTable
         ctx={ctx}
         model={rounds}
@@ -239,7 +263,11 @@ export function AccountNav({
         nameOf={nameOf}
         selected={selected?.id ?? null}
         onSelect={setSelected}
-        footnote={t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同`}
+        footnote={
+          rounds.rounds.some((round) => !round.income.isZero())
+            ? t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同。除权后的批次按调整后的成本算，净盈亏含分到的红利、减卖出时补扣的红利税`
+            : t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同`
+        }
       />
     </div>
   )

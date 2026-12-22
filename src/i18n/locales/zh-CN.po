@@ -1764,6 +1764,11 @@ msgstr "{where}：contractSize 要大于 0"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.corp.bad"
+msgstr "{where}：corp 要有 kind、key、instrument（跟这一条的品种相同）、cash"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.order.badCreatedAt"
 msgstr "{where}：createdAt 是 UTC 毫秒"
 
@@ -2017,6 +2022,11 @@ msgstr "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到�
 msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
 msgstr "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.tradeIsSplit"
+msgstr "{where}：公司行为的成交只有送转（split）"
+
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}：写法只能是 {detail}"
@@ -2126,6 +2136,11 @@ msgstr "{where}：要写 venue（供数的场所，内置的或在下面登记�
 msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 msgstr "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.badFlow"
+msgstr "{where}：要有 instrument、currency、amount（十进制字符串）"
+
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
 msgstr "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
@@ -2152,6 +2167,11 @@ msgstr "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次�
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr "{where}：这一版不能按配置接 {detail}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.flowIsNotSplit"
+msgstr "{where}：送转记成成交，不记资金流水"
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -4959,6 +4979,11 @@ msgstr "不是合法的 JSON：{0}"
 msgid "不是完整的网址：要以 https:// 开头"
 msgstr "不是完整的网址：要以 https:// 开头"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.parse.notObjectShort"
+msgstr "不是对象"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "不是工作区文件"
 msgstr "不是工作区文件"
@@ -6569,6 +6594,16 @@ msgstr "全部隐藏了"
 #: src/analysis/premarket-tools.ts
 msgid "公司"
 msgstr "公司"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.adapterOnly"
+msgstr "公司行为只由适配器记（模拟盘的盘后管道）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.nothingNew"
+msgstr "公司行为都已经记过了"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/key-news-catalog.tsx
@@ -19547,6 +19582,11 @@ msgstr "让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具�
 #: src/shell/menus/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "训练场 · 看盘快问（demo）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.added"
+msgstr "记了 {length} 条公司行为"
 
 #. placeholder {0}: item.schema
 #: src/shell/connections/ImportPreview.tsx

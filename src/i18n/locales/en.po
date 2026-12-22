@@ -1764,6 +1764,11 @@ msgstr "{where}: contractSize must be greater than 0"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.corp.bad"
+msgstr "{where}: corp needs kind, key, instrument (the same as this record's instrument) and cash"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.order.badCreatedAt"
 msgstr "{where}: createdAt must be UTC milliseconds"
 
@@ -2017,6 +2022,11 @@ msgstr "{where}: cannot be a system folder (such as /etc or C:\\Windows). Point 
 msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
 msgstr "{where}: cannot request {detail}. Link-local and cloud metadata addresses are never contacted (they can hand out the cloud machine's temporary credentials); services on this machine and the local network are fine"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.tradeIsSplit"
+msgstr "{where}: the only corporate-action trade is a bonus/split share delivery (split)"
+
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}: the format must be one of {detail}"
@@ -2126,6 +2136,11 @@ msgstr ""
 msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 msgstr "{where}: write the full absolute path (on Windows, starting with a drive letter, such as D:\\data). A relative path would be resolved against the service working folder, ~ is not expanded, and network shares and device paths are not accepted"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.badFlow"
+msgstr "{where}: needs instrument, currency and amount (a decimal string)"
+
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
 msgstr "{where}: set a paginator, or declare single_page with max_records (the upstream's one-page cap). With neither, only one request is sent and a window with more records than one page is silently cut short while looking complete"
@@ -2152,6 +2167,11 @@ msgstr "{where}: the polling interval cannot be shorter than {detail} seconds. E
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.flowIsNotSplit"
+msgstr "{where}: bonus/split shares are recorded as a trade, not a cash flow"
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -4959,6 +4979,11 @@ msgstr "Not valid JSON: {0}"
 msgid "不是完整的网址：要以 https:// 开头"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.parse.notObjectShort"
+msgstr "not an object"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "不是工作区文件"
 msgstr "Not a workspace file"
@@ -6569,6 +6594,16 @@ msgstr "All hidden"
 #: src/analysis/premarket-tools.ts
 msgid "公司"
 msgstr "Company"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.adapterOnly"
+msgstr "Corporate actions are recorded only by an adapter (the paper account's after-close pipeline)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.nothingNew"
+msgstr "All corporate actions were already recorded"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/key-news-catalog.tsx
@@ -19547,6 +19582,11 @@ msgstr ""
 #: src/shell/menus/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.corp.added"
+msgstr "Recorded {length} corporate actions"
 
 #. placeholder {0}: item.schema
 #: src/shell/connections/ImportPreview.tsx

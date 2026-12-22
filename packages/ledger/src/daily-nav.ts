@@ -23,6 +23,9 @@ import type { Money } from './types.ts'
 //   settledNav（之后不变），和现在的 nav；收盘之后才记进台账的成交（补成交，recordedAt 晚于收盘）、收盘之后删掉的成交（removedAt），
 //   各记一条冲正（corrections，带时刻、原因、前后两个值与涉及的成交），按发生的先后追加。没有 recordedAt 的成交当成收盘前就在
 //   （回放的成交时刻是回放时间、记账时刻是墙上时间，两者不可比，回放不传）。
+// - 除权与分红（#2984，TSP P11）：送转成交（fills 里带 corp 的）在配对时把批次股数摊大、成本不变；现金红利从除权日零点起计进净值
+//   （income：应收为正，红利税补扣为负），到账只是应收变现金，净值不变。所以除权日收盘价跳低、股数变多、红利记应收，净值不出现假跌
+//   （TSP paper.py 1345、1498 行「已除权的股数不乘除权前原价」是同一件事的另一面）。收盘后才补记的公司行为同样记冲正，原因 corpAction。
 // - 年化按定版的交易日数折算：(期末净值 ÷ 初始资金)^(一年交易日数 ÷ 定版天数) − 1，一年取几天由调用方按市场给（NAV_YEAR_DAYS）。
 
 export type DayClose = {
@@ -56,11 +59,22 @@ export type NavFill = FillIn & {
   removedAt?: number | null
 }
 
+/** 计进净值的现金红利（#2984）：红利应收从除权日零点起为正，红利税补扣从补扣那一刻起为负；记账、删除时刻同 NavFill。 */
+export type NavIncome = {
+  id: string
+  time: number
+  amount: string
+  recordedAt?: number
+  removedAt?: number | null
+}
+
 export type NavInstrument = {
   instrument: string
   spec: SpecIn
   fills: readonly NavFill[]
   closes: readonly DayClose[]
+  /** 公司行为带来的现金（红利应收、红利税）；没有是空或不给。 */
+  income?: readonly NavIncome[]
 }
 
 export type NavInput = {
@@ -81,8 +95,8 @@ export type NavInput = {
   yearDays?: number
 }
 
-/** 冲正的原因：收盘后补记的成交；收盘后删掉的成交。 */
-export type NavCorrectionReason = 'lateFill' | 'removedFill'
+/** 冲正的原因：收盘后补记的成交；收盘后删掉的成交；收盘后才补记的公司行为（送转、红利、红利税，#2984）。 */
+export type NavCorrectionReason = 'lateFill' | 'removedFill' | 'corpAction'
 
 /** 一条冲正：某天定版以后，这一刻台账的变化改了那天的净值。只追加。 */
 export type NavCorrection = {
@@ -111,6 +125,8 @@ export type NavPoint = {
   realized: Dec
   fees: Dec
   unrealized: Dec | null
+  /** 公司行为带来的现金：现金红利（从除权日起，含还没到账的应收）减红利税补扣（#2984）。 */
+  income: Dec
   /** 用了更早收盘价的品种（停牌，或估算点没有最新价）。 */
   stale: string[]
   /** 有持仓却没有任何价格的品种。 */
@@ -198,7 +214,7 @@ type Valued = Omit<
 >
 
 /** 在 at 这一刻，台账里有没有这笔成交（已经记进来、还没删）。 */
-const knownAt = (fill: NavFill, at: number): boolean =>
+const knownAt = (fill: Pick<NavFill, 'recordedAt' | 'removedAt'>, at: number): boolean =>
   (fill.recordedAt === undefined || fill.recordedAt <= at) &&
   (fill.removedAt === undefined || fill.removedAt === null || fill.removedAt > at)
 
@@ -213,11 +229,14 @@ function valueAt(
   let realized = ZERO
   let fees = ZERO
   let unrealized = ZERO
+  let income = ZERO
   let marketValue: Dec | null = ZERO
   const stale: string[] = []
   const missing: string[] = []
   const foreign: string[] = []
   for (const item of input.instruments) {
+    for (const flow of item.income ?? [])
+      if (flow.time <= cutoff && knownAt(flow, ledgerAt)) income = income.plus(dec(flow.amount))
     const fills = item.fills.filter((fill) => fill.time <= cutoff && knownAt(fill, ledgerAt))
     if (fills.length === 0) continue
     const paired = pairFills(fills, item.spec, 'fifo')
@@ -247,10 +266,11 @@ function valueAt(
   const base = input.initialCash === null ? ZERO : dec(input.initialCash)
   const ok = missing.length === 0 && foreign.length === 0
   return {
-    nav: ok ? base.plus(realized).minus(fees).plus(unrealized) : null,
+    nav: ok ? base.plus(realized).minus(fees).plus(unrealized).plus(income) : null,
     marketValue: ok ? marketValue : null,
     realized,
     fees,
+    income,
     unrealized: ok ? unrealized : null,
     stale,
     missing,
@@ -392,13 +412,19 @@ function buildSettled(input: NavInput): NavSeries {
       if (!entry.fillIds.includes(id)) entry.fillIds.push(id)
       byTime.set(at, entry)
     }
-    for (const item of input.instruments)
+    for (const item of input.instruments) {
       for (const fill of item.fills) {
         if (fill.time > settleAt) continue
-        if (fill.recordedAt !== undefined) add(fill.recordedAt, 'lateFill', fill.id)
+        if (fill.recordedAt !== undefined) add(fill.recordedAt, fill.corp ? 'corpAction' : 'lateFill', fill.id)
         // 收盘后才记进来、又在之后删掉的：补的那一刻、删的那一刻各是一条（净值先变后回到原样，两条都留着，不抵消）
         if (fill.removedAt !== undefined && fill.removedAt !== null) add(fill.removedAt, 'removedFill', fill.id)
       }
+      for (const flow of item.income ?? []) {
+        if (flow.time > settleAt) continue
+        if (flow.recordedAt !== undefined) add(flow.recordedAt, 'corpAction', flow.id)
+        if (flow.removedAt !== undefined && flow.removedAt !== null) add(flow.removedAt, 'corpAction', flow.id)
+      }
+    }
     return [...byTime]
       .sort(([a], [b]) => a - b)
       .map(([at, entry]) => ({ at, reasons: entry.reasons, fillIds: entry.fillIds }))

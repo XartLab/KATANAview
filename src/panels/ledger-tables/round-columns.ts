@@ -124,12 +124,18 @@ export function roundColumns(
             : '',
       tone: (row) => (row.kind === 'round' ? toneOf(row.round.net) : undefined),
       title: (row) =>
-        row.kind === 'round'
-          ? t({
-              message: `毛盈亏 ${money(row.round, row.round.gross)} − 费用 ${formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())}`,
-              context: 'tooltip',
-            })
-          : undefined,
+        row.kind !== 'round'
+          ? undefined
+          : row.round.income.isZero()
+            ? t({
+                message: `毛盈亏 ${money(row.round, row.round.gross)} − 费用 ${formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())}`,
+                context: 'tooltip',
+              })
+            : // 除权分红（#2984）：这一段分到的红利算进净盈亏，卖出时按持有期补扣的红利税减掉
+              t({
+                message: `毛盈亏 ${money(row.round, row.round.gross)} − 费用 ${formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())} + 红利 ${formatAmount(row.round.income.toFixed())} − 红利税 ${formatAmount(row.round.dividendTax.toFixed())}`,
+                context: 'tooltip',
+              }),
     },
     {
       id: 'rdRatio',

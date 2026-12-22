@@ -180,6 +180,23 @@ msgstr "Breakeven (move stop to entry price)"
 msgid "先联动"
 msgstr "Link first"
 
+#. placeholder {0}: target?.label ?? ''
+#: src/panels/positions/CorpActionsDialog.tsx
+msgid "公司行为：{0}"
+msgstr "Corporate actions: {0}"
+
+#. placeholder {0}: corp.count
+#: src/panels/positions/CorpBadge.tsx
+msgid "公司行为：{label}，共 {0} 条"
+msgstr "Corporate actions: {label}, {0} records"
+
+#. placeholder {0}: corp.exDate
+#. placeholder {1}: corp.count
+#: src/panels/positions/CorpBadge.tsx
+msgid "公司行为：{label}（最近一次除权日 {0}），共 {1} 条"
+msgstr "Corporate actions: {label} (latest ex-date {0}), {1} records"
+
+#: src/panels/positions/CorpActionsDialog.tsx
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "关闭"
 msgstr "Close"
@@ -372,6 +389,10 @@ msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
 msgstr "For futures and perpetuals the market value is notional and is not added to total market value"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "未核对"
+msgstr "Unchecked"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "Weight"
@@ -483,6 +504,10 @@ msgstr "View {view}"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "红利税"
+msgstr "Dividend tax"
+
 #: src/panels/positions/ProtectDialog.tsx
 msgctxt "tooltip"
 msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
@@ -545,6 +570,15 @@ msgctxt "tooltip"
 msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
 msgstr "These accounts have different last prices (a replay account uses only the price at the replay moment): expand to see each account"
 
+#: src/panels/positions/CorpBadge.tsx
+msgctxt "tooltip"
+msgid "这条仓位有除权除息记录：送转、红利、红利税与不享有的批次，点开看明细与方案原文"
+msgstr "This position has ex-rights records: bonus shares, dividends, dividend tax and lots not entitled. Open for details and the plan text"
+
+#: src/panels/positions/CorpActionsDialog.tsx
+msgid "这条仓位没有公司行为记录。"
+msgstr "This position has no corporate-action records."
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "这里还没有成交。"
 msgstr "No fills here yet."
@@ -552,3 +586,12 @@ msgstr "No fills here yet."
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "追踪这笔单"
 msgstr "Trace this order"
+
+#: src/panels/positions/CorpBadge.tsx
+msgid "除权"
+msgstr "Ex-rights"
+
+#: src/panels/positions/CorpActionsDialog.tsx
+msgctxt "tooltip"
+msgid "除权除息由模拟盘在除权日零点与每天 15:05 核对方案后追加记录，不改历史成交：送转按每 10 股的数折算、成本不变；红利从除权日起计入净值，到账时不扣税，卖出时按持有期补扣。"
+msgstr "The paper account checks distribution plans at midnight on the ex-date and at 15:05 every day and appends records without changing past trades: bonus shares are converted per 10 shares with cost unchanged; dividends count toward net value from the ex-date, no tax is withheld when paid, and tax is charged on sale by holding period."

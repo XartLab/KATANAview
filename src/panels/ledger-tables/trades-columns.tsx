@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
-import { formatDateTime } from '../../time/format'
+import { formatDate, formatDateTime } from '../../time/format'
+import { zoneOffsetLabel } from '../../time/zone'
 import type { DataColumn } from '../kit/table/DataTable'
 import { AccountBadge } from './AccountBadge'
 import { ownerSort, ownerText } from './attribution'
@@ -48,10 +49,30 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
     tone: (row) => (row.owner.kind === 'strategy' ? undefined : 'muted'),
   },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
-  { id: 'side', text: (row) => i18n._(SIDE_NAMES[row.side]), tone: (row) => (row.side === 'buy' ? 'up' : 'down') },
+  {
+    id: 'side',
+    // 公司行为的送转（#2984）不是买卖：写「送转」，不上涨跌色，悬停是整句
+    text: (row) => (row.corp ? t`送转` : i18n._(SIDE_NAMES[row.side])),
+    title: (row) => row.corp ?? undefined,
+    tone: (row) => (row.corp ? 'muted' : row.side === 'buy' ? 'up' : 'down'),
+  },
   { id: 'qty', kind: 'number', text: (row) => formatQty(row.qty, row.places.qty), sort: (row) => row.qty },
-  { id: 'price', kind: 'number', text: (row) => formatPrice(row.price, row.places.price), sort: (row) => row.price },
-  { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
+  {
+    id: 'price',
+    kind: 'number',
+    text: (row) => (row.corp ? DASH : formatPrice(row.price, row.places.price)),
+    sort: (row) => row.price,
+  },
+  {
+    id: 'time',
+    kind: 'time',
+    // 送转那一笔（#2984）是交易所的除权日零点：写交易所时区的那一天加「除权日」（按显示时区写会落到前一天；带秒与偏移放不下 160px 的列），
+    // 悬停是交易所时区的完整时刻与偏移
+    text: (row) => (row.corpZone ? t`${formatDate(row.time, row.corpZone)} 除权日` : formatDateTime(row.time)),
+    title: (row) =>
+      row.corpZone ? `${formatDateTime(row.time, row.corpZone)} ${zoneOffsetLabel(row.corpZone, row.time)}` : undefined,
+    sort: (row) => row.time,
+  },
   { id: 'fees', text: (row) => feeText(row.fees) },
   { id: 'note', text: (row) => row.note || DASH, title: (row) => row.note || undefined },
 ]
