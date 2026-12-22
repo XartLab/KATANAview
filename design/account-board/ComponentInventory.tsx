@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { katanaUIVersion } from './board-version'
 import { useState } from 'react'
 import { Input, Tag, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
 import { inventory, replacements } from './inventory-data'
@@ -44,7 +45,7 @@ export function ComponentInventory({ atas }: { atas: boolean }) {
                 : 'ATAS 对齐'
             : 'KatanaUI 组件盘点'}
         </strong>
-        <Tag>{atas ? 'KATANA 工作台' : 'v0.8.0'}</Tag>
+        <Tag>{atas ? 'KATANA 工作台' : `v${katanaUIVersion}`}</Tag>
         <span>
           {atas ? '对齐表 ' + table.rows.length.toLocaleString('en-US') + ' 行' : inventory.length + ' 种组件'}
         </span>

@@ -1,98 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // Copyright (c) 2026 Curry。见 LICENSE-katanaui。只给设计白板使用，无运行中的数据源。
 // 以下标签及固定样例节选自 XartLab/KatanaUI v0.8.0 的 packages/react/gallery（2026-12-22 读取）。
-import type { OrderBookLabels, OrderTicketLabels } from '@katana-ui/react/blocks'
 import type { IntradayPoint } from '@katana-ui/react/cn'
 import type { ReturnSample, UnderwaterPoint } from '@katana-ui/react/quant'
 
-// patterns/order-to-confirmation.tsx
-export const MARKET = { last: 60000, bid: 59999.9, ask: 60000.1, maxBuy: 61200, minSell: 58800 }
-export const BOOK_BIDS = [
-  { price: 59999.9, size: 1.2 },
-  { price: 59999.5, size: 0.8 },
-  { price: 59998, size: 2.4 },
-  { price: 59995, size: 3.1 },
-  { price: 59990, size: 4.6 },
-]
-export const BOOK_ASKS = [
-  { price: 60000.1, size: 0.9 },
-  { price: 60000.5, size: 1.6 },
-  { price: 60002, size: 2 },
-  { price: 60005, size: 2.7 },
-  { price: 60010, size: 3.8 },
-]
-
-export const TICKET_LABELS: OrderTicketLabels = {
-  action: '开仓或平仓',
-  actions: { open: '开仓', close: '平仓' },
-  side: '方向',
-  buy: '买入',
-  sell: '卖出',
-  marginMode: '保证金模式',
-  marginModes: { cross: '全仓', isolated: '逐仓' },
-  leverage: '杠杆',
-  orderType: '委托类型',
-  orderTypes: { limit: '限价', market: '市价' },
-  price: '价格',
-  marketPrice: '按市价',
-  best: '最优价',
-  sizingMode: '填法',
-  sizingModes: { cost: '按成本', quantity: '按数量', risk: '按风险' },
-  percent: '占可用的比例',
-  available: '可用',
-  maxOpen: { buy: '可开多', sell: '可开空' },
-  exits: '止盈止损',
-  exitTemplate: '出场模板',
-  noTemplate: '不用模板',
-  takeProfit: '止盈价',
-  stopLoss: '止损价',
-  custody: { venue: '交易所托管', local: '本机触发' },
-  exitUnits: { price: '价格', change: '涨跌幅', roe: '收益率', pnl: '盈亏额' },
-  exitUnit: '止盈止损的填法',
-  triggerPrice: '触发价',
-  triggerPrices: { last: '最新价', mark: '标记价格', index: '指数价格' },
-  exitSides: { buy: '多', sell: '空' },
-  size: '张数',
-  notional: '订单价值',
-  margin: '保证金',
-  fees: '手续费（开 + 平）',
-  cost: '总占用',
-  liquidation: '强平价',
-  estimate: '预估',
-  breakeven: '保本价',
-  rewardRisk: '盈亏比',
-  averageAfter: '成交后均价',
-  issues: {
-    'below-min': '不足最小下单量',
-    'exceeds-available': '超过可用余额',
-    'no-stop': '按风险算要先填止损价',
-    'stop-wrong-side': '止损在盈利一侧',
-  },
-  submit: { buy: '开多', sell: '开空' },
-  submitClose: { buy: '平空', sell: '平多' },
-  feeRate: '费率',
-  calculator: '计算器',
-  contractValue: '单张委托价值',
-  maxBuyPrice: '最高买价',
-  minSellPrice: '最低卖价',
-  positionBuilder: '仓位创建器',
-  transfer: '划转资金',
-  help: '委托类型说明',
-  stepUp: '价格加一档',
-  stepDown: '价格减一档',
-}
-
-export const BOOK_LABELS: OrderBookLabels = {
-  list: '订单簿',
-  modes: { group: '显示模式', both: '买卖', bids: '只看买', asks: '只看卖' },
-  tick: '合并档位',
-  columns: { price: '价格', size: '数量', total: '累计' },
-  bid: '买',
-  ask: '卖',
-  spread: '价差',
-  share: (bid, ask) => `买盘占 ${bid}，卖盘占 ${ask}`,
-  empty: '没有档位',
-}
+export { MARKET, BOOK_BIDS, BOOK_ASKS, BOOK_LABELS, TICKET_LABELS } from './gallery/patterns/order-to-confirmation'
 
 // usage/intraday-demo-data.ts
 const pad = (value: number) => String(value).padStart(2, '0')

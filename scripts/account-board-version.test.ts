@@ -27,7 +27,7 @@ describe('组件白板的 KatanaUI 版本', () => {
     const html = read(`${board}/index.html`)
     const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]
     expect(title).toBeDefined()
-    const stale = ['current.tsx', 'ComponentInventory.tsx', 'pieces.ts']
+    const stale = ['current.tsx', 'ComponentInventory.tsx', 'pieces.ts', 'TradeExamples.tsx']
       .filter((file) => existsSync(`${board}/${file}`))
       .flatMap((file) =>
         read(`${board}/${file}`)
