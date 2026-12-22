@@ -53,7 +53,7 @@ import type { ShellDialog } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
-import { effectiveFilter, providerForView, visibleViews } from '../workspace/saved-views'
+import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from '../workspace/saved-views'
 import { SavedViewOption } from '../workspace/SavedViewOption'
 import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 
@@ -308,7 +308,7 @@ export function SymbolSearch({
             </nav>
           )}
         </header>
-        {(directory?.status === 'ready' || directory?.status === 'error') && (
+        {directory && directory.failures.length > 0 && (
           <DirectoryFailures failures={directory.failures} onRetry={onRetry} onFix={onConnect} />
         )}
         <div className="kc-ss-body">
@@ -321,6 +321,7 @@ export function SymbolSearch({
                     key={item.id}
                     view={item}
                     backed={backed}
+                    directoryState={backed ? undefined : viewDirectoryState(item, sources, directory)}
                     selected={view === item.id}
                     onSelect={() => selectView(item.id)}
                     onConnect={() => {

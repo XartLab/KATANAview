@@ -8,6 +8,7 @@ import {
   type SymbolFilter,
 } from '@katanaview/market/catalog'
 import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
+import type { DirectoryState } from '../../connections/sources/data-sources'
 
 /**
  * 点「无数据源」添加连接时预选哪个提供方：本机服务报的数据源里，声明的交易所和这个视图圈的交易所有交集的第一个（A 股视图 → ashare）；
@@ -27,6 +28,23 @@ export function providerForView(
 
 /** 品种搜索左栏的一项已保存视图；backed：已连数据源的品种目录里有它圈的交易所。 */
 export type ViewEntry = { view: SavedView; backed: boolean }
+
+/** 目录还在拉取或拉取失败都不同于缺连接。用服务声明的场所匹配，不能拿模拟源代替行情源。 */
+export function viewDirectoryState(
+  view: SavedView,
+  sources: readonly { id: string; venues: readonly string[] }[],
+  directory: Pick<DirectoryState, 'pending' | 'sources' | 'failures'> | null,
+) {
+  if (!directory) return undefined
+  const matches = (ids: readonly string[]) =>
+    providerForView(
+      view,
+      sources.filter((item) => ids.includes(item.id)),
+    )
+  if (matches(directory.pending ?? [])) return 'loading'
+  if (matches(directory.failures.map((failure) => failure.source))) return 'error'
+  return matches(directory.sources) ? 'empty' : undefined
+}
 
 /**
  * 品种搜索左栏列哪些已保存视图（#722，产品稿「路线」：点了没反应的入口先藏起来）。

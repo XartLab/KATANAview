@@ -44,21 +44,51 @@ async function load(only?: string) {
 afterEach(() => answers.clear())
 
 describe('品种目录逐源取（#717）', () => {
-  it('单个源尚未返回时启用第二个源，新目录立即重拉，旧结果晚到不能吞掉新市场', async () => {
+  it('旧源尚未返回时启用第二个源，先展示新市场，不重复发起旧请求，断开后忽略晚到的旧目录', async () => {
     let finish!: (part: Part) => void
     const slow = new Promise<Part>((resolve) => {
       finish = resolve
     })
-    answers.set('service:binance', () => slow)
+    const oldSource = vi.fn(() => slow)
+    answers.set('service:binance', oldSource)
     module.loadDirectory(['service:binance'])
-    answers.set('service:binance', () => Promise.resolve(binance))
     answers.set('service:sim', () => Promise.resolve(sim))
-    const state = await load()
-    expect(state.sources).toEqual(CONNECTIONS)
-    expect(state.byRef.has(sim.instruments[0].ref)).toBe(true)
-    finish({ instruments: [], quotes: new Map() })
+    module.loadDirectory(CONNECTIONS)
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(module.currentDirectory()).toBe(state)
+    const state = module.currentDirectory()
+    expect(state.status).toBe('ready')
+    expect(state.pending).toEqual(['service:binance'])
+    expect(oldSource).toHaveBeenCalledTimes(1)
+    expect(state.byRef.has(sim.instruments[0].ref)).toBe(true)
+    expect(module.lookupInstrument(state, 'BTCUSDT.BINANCE', 'service:binance')).toBeNull()
+    module.loadDirectory(['service:sim'])
+    finish(binance)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(module.currentDirectory().sources).toEqual(['service:sim'])
+    expect(module.currentDirectory().byRef.has('BTCUSDT.BINANCE')).toBe(false)
+  })
+
+  it('同时取多个源时，快的先发布，重开复用在途请求，慢的失败不覆盖快源', async () => {
+    let fail!: (error: Error) => void
+    const slow = new Promise<Part>((_, reject) => {
+      fail = reject
+    })
+    const fastSource = vi.fn(() => Promise.resolve(binance))
+    const slowSource = vi.fn(() => slow)
+    answers.set('service:binance', fastSource)
+    answers.set('service:sim', slowSource)
+    module.loadDirectory(CONNECTIONS)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(module.currentDirectory()).toMatchObject({ status: 'ready', refreshing: true, pending: ['service:sim'] })
+    expect(module.currentDirectory().byRef.has('BTCUSDT.BINANCE')).toBe(true)
+    module.loadDirectory(CONNECTIONS)
+    expect(fastSource).toHaveBeenCalledTimes(1)
+    expect(slowSource).toHaveBeenCalledTimes(1)
+    fail(new Error('超时'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(module.currentDirectory()).toMatchObject({ status: 'ready', refreshing: false, pending: [] })
+    expect(module.currentDirectory().failures.map((item) => item.source)).toEqual(['service:sim'])
+    expect(module.currentDirectory().byRef.has('BTCUSDT.BINANCE')).toBe(true)
   })
 
   it('两个源一个抛错：目录里有另一个源的品种，状态是 ready，失败的源连原因记在状态里', async () => {

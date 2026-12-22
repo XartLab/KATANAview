@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { activeView, applyView, emptyFilter, SAVED_VIEWS } from '@katanaview/market/catalog'
-import { effectiveFilter, providerForView, visibleViews } from './saved-views'
+import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from './saved-views'
 
 // 品种搜索的已保存视图（#722）：正式构建只列已连数据源撑得起的；开发构建全列，没支撑的标出来。
 const ids = (entries: ReturnType<typeof visibleViews>) => entries.map((entry) => entry.view.id)
@@ -57,6 +57,21 @@ describe('点「无数据源」预选哪个提供方（#1652）', () => {
     expect(providerForView(view('us'), [us])).toBe('bit')
     expect(ids(visibleViews(true, [{ venue: 'BIT' }]))).toEqual(['all', 'us'])
     expect(ids(visibleViews(true, [], SAVED_VIEWS, [sources[0]]))).toEqual(['all'])
+  })
+
+  it('A 股已连时区分等待目录、上游失败、目录为空，不再提示缺连接', () => {
+    const ashare = view('ashare')
+    const current = { sources: ['service:binance'], failures: [] }
+    expect(viewDirectoryState(ashare, sources, current)).toBeUndefined()
+    expect(viewDirectoryState(ashare, sources, { ...current, pending: ['service:ashare'] })).toBe('loading')
+    expect(viewDirectoryState(ashare, sources, { ...current, pending: ['service:sim'] })).toBeUndefined()
+    expect(viewDirectoryState(ashare, sources, { sources: ['service:ashare'], failures: [] })).toBe('empty')
+    expect(
+      viewDirectoryState(ashare, sources, {
+        sources: ['service:ashare'],
+        failures: [{ source: 'service:ashare', name: 'A 股', message: '超时' }],
+      }),
+    ).toBe('error')
   })
 })
 
