@@ -492,6 +492,13 @@
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
 }
+.kc-as-why-name {
+  display: none;
+}
+.kc-as[data-narrow] .kc-as-why-name {
+  display: inline;
+  overflow-wrap: anywhere;
+}
 .kc-as-why-note {
   color: var(--ink-300);
   font-weight: 400;

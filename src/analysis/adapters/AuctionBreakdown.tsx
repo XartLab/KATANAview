@@ -8,6 +8,7 @@ import {
   type AuctionScored,
 } from '@katanaview/market/cn-auction-score'
 import { useLingui } from '@lingui/react/macro'
+import { useEffect, useRef } from 'react'
 import { cnAmountText, formatValue } from '../format'
 
 // 竞价评分的一行展开（#2762）：为什么是这个分。四项各一行「原始量（怎么算的）→ 归一 → × 权重 → 贡献」，缺的项写原因；
@@ -45,10 +46,15 @@ export function AuctionBreakdown({ row, rules, id }: { row: AuctionScored; rules
     }
   }
   const coverage = Math.round(row.coverage * 100)
+  // 点的是表底下的一行时，展开的分项落在可视区外，看着像没反应（走查第三轮，400 宽的格子）：挂上时滚进视野，已在视野里就不动。
+  const region = useRef<HTMLDivElement>(null)
+  useEffect(() => region.current?.scrollIntoView?.({ block: 'nearest' }), [])
   return (
-    <div className="kc-as-why" id={id} role="region" aria-label={t`${row.name} 的分项构成`}>
+    <div className="kc-as-why" id={id} role="region" aria-label={t`${row.name} 的分项构成`} ref={region}>
       <div className="kc-as-why-head">
         <span>{t`分项构成`}</span>
+        {/* 窄格里行上的长简称会被省略，这里写全名（宽格里行上已完整，不再写）。 */}
+        <span className="kc-as-why-name">{row.name}</span>
         <span className="kc-as-why-note">
           {coverage < 100
             ? t`有数的项占权重 ${coverage}%，按在的项重新归一`
