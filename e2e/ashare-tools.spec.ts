@@ -140,7 +140,8 @@ test('ashare-tools-theme-pool', async ({ page }) => {
   await expect(heads.first()).toBeVisible()
   await expect(heads.locator('.kc-an-group-title')).toHaveText(['模拟题材 A', '模拟题材 B', '没有题材'])
   await expect(heads.first()).toContainText('2 只')
-  await expect(page.locator('.kc-an-subgroup').filter({ hasText: '跨题材' })).toBeVisible()
+  // 模拟题材 B 组只有 605990 一只，它主归模拟题材 A：小标题写「这 1 只都主归其他题材，淡显」；A 组没有跨题材的票，不出这一行。
+  await expect(page.locator('.kc-an-subgroup')).toHaveText(['这 1 只都主归其他题材，淡显'])
   // 跨题材的那一行（605990 在模拟题材 B 组里）是淡的：字退成辅助色，跟主组里同一只的字色不一样。
   const muted = page.locator('.k-grid-row.is-muted')
   await expect(muted).toHaveCount(1)
