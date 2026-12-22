@@ -72,6 +72,12 @@ describe('图上画哪个账户的仓位', () => {
     expect(readOnlyRows(accounts, positions, BTC, 'auto').map((r) => r.accountId)).toEqual(['early'])
   })
 
+  it('模拟交易所账户下自动只显示本账户，不以其他持仓代替；指定账户不变', () => {
+    expect(readOnlyRows(accounts, positions, BTC, 'auto', 'late').map((row) => row.accountId)).toEqual(['late'])
+    expect(readOnlyRows(accounts, positions, BTC, 'auto', 'flat')).toEqual([])
+    expect(readOnlyRows(accounts, positions, BTC, 'early', 'late').map((row) => row.accountId)).toEqual(['early'])
+  })
+
   it('指定：只画指定的那个；它没有这个品种的仓位就什么都不画（不悄悄换成别的账户）', () => {
     expect(readOnlyRows(accounts, positions, BTC, 'late').map((r) => [r.accountId, r.qty])).toEqual([['late', '2']])
     expect(readOnlyRows(accounts, positions, BTC, 'flat')).toEqual([])

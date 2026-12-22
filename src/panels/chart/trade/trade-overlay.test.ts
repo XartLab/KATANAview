@@ -543,6 +543,17 @@ describe('平时的成交与挂单（#716：不只回放账户）', () => {
     expect(idleTradePlan({ ...input, withOrders: false }).lines).toEqual([])
   })
 
+  it('模拟交易所预览时默认委托只跟当前账户，保留成交标记；显式选另一个账户只读', () => {
+    const both = { ...input, simulation: 'okx', editable: new Set(['okx', 'manual']) }
+    const plan = idleTradePlan(both)
+    expect(plan.lines.map((line) => line.id)).toEqual([orderLineId('o2', 'price')])
+    expect(plan.markers.map((marker) => marker.id)).toEqual(['f1', 'f2'])
+    const other = idleTradePlan({ ...both, account: 'manual' })
+    expect(other.lines.map((line) => line.id)).toEqual([readOnlyOrderLineId('manual', 'o1', 'price')])
+    expect(other.lines[0]).toMatchObject({ interactive: false, draggable: false })
+    expect(other.markers.map((marker) => marker.id)).toEqual(['f1'])
+  })
+
   it('「成交与委托账户」选一个账户：只画它的成交与挂单', () => {
     const plan = idleTradePlan({ ...input, account: 'okx' })
     expect(plan.markers.map((marker) => marker.id)).toEqual(['f2'])

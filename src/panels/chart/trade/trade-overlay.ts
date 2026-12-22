@@ -473,6 +473,8 @@ export type IdleTradeInput = {
   instrument: string
   /** 设置「成交与委托账户」：ALL_ACCOUNTS 或一个账户 id。 */
   account: string
+  /** 正在预览的模拟交易所账户。默认只画它的挂单，指定别的账户仍可查阅，不接受操作。 */
+  simulation?: string | null
   /** 能下单的交易所账户号（#1700）：它们的委托线能拖、能 ✕；别的账户只画。 */
   editable?: ReadonlySet<string>
   /** 设置「成交标记」「成交标签」。 */
@@ -494,8 +496,14 @@ export type IdleTradeInput = {
 export function idleTradePlan(input: IdleTradeInput) {
   const picked = (id: string) => input.account === ALL_ACCOUNTS || input.account === id
   const active = new Set(input.accounts.filter((a) => a.archivedAt === null && picked(a.id)).map((a) => a.id))
-  const lined = new Set(input.accounts.filter((a) => isPositionLineAccount(a) && picked(a.id)).map((a) => a.id))
-  const editable = input.editable ?? new Set<string>()
+  const lineAccount = input.account === ALL_ACCOUNTS ? (input.simulation ?? ALL_ACCOUNTS) : input.account
+  const lined = new Set(
+    input.accounts
+      .filter((a) => isPositionLineAccount(a) && (lineAccount === ALL_ACCOUNTS || a.id === lineAccount))
+      .map((a) => a.id),
+  )
+  const editable =
+    input.simulation && input.simulation !== lineAccount ? new Set<string>() : (input.editable ?? new Set<string>())
   const lines = input.withOrders
     ? [
         ...orderLines(

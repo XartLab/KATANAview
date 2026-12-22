@@ -14,20 +14,22 @@ import type { PositionInput } from './trade-overlay'
 // 图上画哪个账户的持仓、盈亏怎么写（#349）。
 // 回放交易中（回放跟着这张图）只画回放账户的持仓：它的现价是回放到的那一刻的价，别的账户的现价是实时的，两边混着画对不上。
 // 平时画手工 / 导入这类账户的持仓（只读，只显示、不能在图上改），现价用实时价；回放账户的持仓是回放时刻的，不在平时的图上画。
-// 同一品种好几个账户都有持仓时，设置里的「持仓账户」决定画哪个：指定了就画它（它没有这个品种的持仓就不画），自动取建账最早的那个。
+// 同一品种好几个账户都有持仓时，指定了就画它。自动优先当前模拟交易所账户，未选时才取建账最早的那个。
 
 export function readOnlyRows(
   accounts: readonly Account[],
   positions: readonly PositionRow[],
   instrument: string,
   setting: string,
+  simulation: string | null = null,
 ): PositionRow[] {
   const held = positions.filter((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const candidates = accounts
     .filter(isPositionLineAccount)
     .filter((account) => held.some((row) => row.accountId === account.id))
     .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
-  const chosen = setting === 'auto' ? candidates[0] : candidates.find((account) => account.id === setting)
+  const id = setting === 'auto' ? simulation : setting
+  const chosen = id === null ? candidates[0] : candidates.find((account) => account.id === id)
   return chosen ? held.filter((row) => row.accountId === chosen.id) : []
 }
 

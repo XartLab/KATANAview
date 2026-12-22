@@ -58,9 +58,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
   const bracketUnit = isPnlUnit(settings.bracketPnl) ? settings.bracketPnl : 'money'
   const positionAccount = typeof settings.positionAccount === 'string' ? settings.positionAccount : 'auto'
+  const simulation = scope ? null : draftAccount
 
   // 平时画只读的持仓（实时价）；回放中只画回放账户的（回放时刻的价）
-  const readOnly = scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount)
+  const readOnly = scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount, simulation)
   const instruments = useMemo(() => (readOnly.length > 0 ? [symbol] : []), [readOnly.length, symbol])
   const livePrices = usePrices(instruments)
 
@@ -76,7 +77,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       ) ?? null)
     : null
   // 平时（不在回放）能下单的账户的持仓线：✕ 平仓、⇅ 反手用它的账户
-  const liveRow = scope ? null : (readOnly.find((row) => tradable.has(row.accountId)) ?? null)
+  const canEditPosition = (id: string) => tradable.has(id) && (simulation === null || id === simulation)
+  const liveRow = scope ? null : (readOnly.find((row) => canEditPosition(row.accountId)) ?? null)
   // 能给已有持仓挂止盈止损的：回放账户（scope）与本机模拟盘；交易所账户不能（#1700）。以前平时的持仓线一律不能拖出，模拟盘也被挡了
   const paperRow =
     liveRow && accounts.find((item) => item.id === liveRow.accountId)?.source === 'paper' ? liveRow : null
@@ -101,6 +103,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
         instrument: symbol,
         account: typeof settings.tradesAccount === 'string' ? settings.tradesAccount : ALL_ACCOUNTS,
+        simulation,
         showFills,
         labels,
         withOrders: !following,
@@ -145,8 +148,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     : [
         ...(showPosition ? readOnly : []).flatMap((row) => {
           const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
-            id: tradable.has(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
-            editable: tradable.has(row.accountId),
+            id: canEditPosition(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
+            editable: canEditPosition(row.accountId),
             dragOut: row === paperRow,
             hasTakeProfit: idle?.lines.some((line) => line.protection && line.leg === 'takeProfit') ?? false,
             hasStopLoss: idle?.lines.some((line) => line.protection && line.leg === 'stopLoss') ?? false,
