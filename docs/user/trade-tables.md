@@ -1,9 +1,9 @@
 # 交易表
 
 在「+ › 新面板 › 表格 › 账户」选择账户，上方显示权益与可用资金，下方可切换**仓位、订单、成交、[交易日志](trading-journal.md)**。
-切换账户时保留当前页签，明细与统计一起切换。点「账户表」可对照多个账户。打开隐私模式会隐藏单个账户的明细。
+各工作区共用查看账户。切换时保留各页签，明细与统计一起更新。所选账户暂不可用时会提示重选，查看账户不会改变下单目标。点「账户表」可对照多个账户。打开隐私模式会隐藏单个账户的明细。
 
-需要单独对照时，目录仍可添加仓位、订单、交易等面板。它们共用 KATANA 的[交易台账](../architecture/adr/0014-trade-ledger-has-its-own-layer-and-store.md)。
+在面板菜单或快速搜索里选仓位、订单、交易、交易日志会进入当前工作区的账户页签。原来单独保存的专业视图仍可用。它们共用 KATANA 的[交易台账](../architecture/adr/0014-trade-ledger-has-its-own-layer-and-store.md)。
 在账户明细中查看交易记录不会下单（[决策记录 0006](../architecture/adr/0006-single-execution-gateway.md)）。
 
 行为照 ATAS X 8.0.15 的 Tables，2026-10-11 实测（[#232](https://github.com/XartLab/KATANAview/issues/232)）。
