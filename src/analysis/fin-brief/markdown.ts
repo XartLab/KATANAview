@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { FIN_BLOCKS, type FinBlock } from './doc'
-import { factLabel, finSentenceText, sourceText } from './display'
+import { finSentenceText } from './display'
+import { finFootnotes, footnoteText } from './footnotes'
 import { basisNotes, gapText, listText, periodOf, riskNote } from './notes'
 import type { FinResolved } from './resolve'
 
@@ -25,32 +26,16 @@ export function finMarkdown(resolved: FinResolved, { draft }: { draft: boolean }
   const period = resolved.latestPeriod ? periodOf(resolved.latestPeriod) : '—'
   const lines = [t`# AI 财务分析 · ${name} · ${period}`, '']
   if (draft) lines.push(t`> 草稿：还没有接受。`, '')
-  const notes: string[] = []
-  const noteOf = (fact: string) => {
-    const frozen = resolved.facts[fact]
-    if (!frozen) return ''
-    const text = `${frozen.ref.period}|${factLabel(frozen)}`
-    if (!notes.includes(text)) notes.push(text)
-    return `[^${notes.indexOf(text) + 1}]`
-  }
-  const footnote = new Map<string, string>()
+  // 脚注照界面（footnotes.ts）：同一行只编一个号，句末 [^n]，文末一条一条列「表 · 报告期 · 行」与引了哪些数。
+  const notes = finFootnotes(resolved)
   for (const block of FIN_BLOCKS) {
     const risk = block === 'risks' ? riskNote(resolved.risk) : null
     if (resolved.blocks[block].length === 0 && !risk) continue
     lines.push(`## ${blockTitle(block)}`, '')
     if (risk) lines.push(`- ${risk}`)
     for (const sentence of resolved.blocks[block]) {
-      const marks = sentence.facts.map((fact) => {
-        const mark = noteOf(fact)
-        const frozen = resolved.facts[fact]
-        if (frozen && mark)
-          footnote.set(
-            mark,
-            `cn.financials ${symbol} · ${factLabel(frozen)} · ${frozen.sources.map(sourceText).join(' · ')}`,
-          )
-        return mark
-      })
-      lines.push(`- ${finSentenceText(sentence, resolved.facts)}${[...new Set(marks)].join('')}`)
+      const marks = notes.of(sentence).map((n) => `[^${n}]`)
+      lines.push(`- ${finSentenceText(sentence, resolved.facts)}${marks.join('')}`)
     }
     lines.push('')
   }
@@ -63,8 +48,11 @@ export function finMarkdown(resolved: FinResolved, { draft }: { draft: boolean }
     for (const gap of gaps) lines.push(`- ${gap}`)
     lines.push('')
   }
-  for (const [mark, text] of footnote) lines.push(`${mark}: ${text}`)
-  if (footnote.size > 0) lines.push('')
+  for (const note of notes.list) {
+    const uses = listText(note.uses)
+    lines.push(`[^${note.n}]: ${footnoteText(note, symbol, 'cn.financials')} · ${t`引了：${uses}`}`)
+  }
+  if (notes.list.length > 0) lines.push('')
   lines.push(t`> AI 生成，仅供参考，不构成投资建议；数由 KATANA 按引用从 cn.financials 取。`)
   return `${lines.join('\n')}\n`
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { previousQuarterEnd, type FinFactReason, type FinFactSource } from '@katanaview/market/cn-fin-analysis'
+import { previousQuarterEnd, type FinFactReason } from '@katanaview/market/cn-fin-analysis'
 import { lastYearPeriodEnd, previousPeriodEnd, reportTypeOf } from '@katanaview/market/cn-financials'
 import { unavailable } from '../format'
 import { headlineSegments, type HeadlineSegment } from '../headline'
@@ -18,7 +18,7 @@ const FIELD_LABELS = (): Map<string, string> =>
   ])
 
 /** 科目或核心指标的名字（悬停、脚注、复制用）。 */
-export function factName(fact: FrozenFact): string {
+function factName(fact: FrozenFact): string {
   if ('metric' in fact.ref) {
     const id = fact.ref.metric
     return METRIC_CARDS.find((card) => card.id === id)?.label() ?? id
@@ -41,19 +41,6 @@ export function factShortName(fact: FrozenFact): string {
   const measure = measureName(fact)
   return measure ? `${factName(fact)} ${measure}` : factName(fact)
 }
-
-/** 「2026 三季报 · 单季 · 营业总收入 同比」：句后的报告期标签与脚注都用它。 */
-export function factLabel(fact: FrozenFact): string {
-  const head = fact.sources[0] ? periodName(fact.sources[0]) : fact.ref.period
-  const measure = measureName(fact)
-  return [head, basisName(fact.basis), measure ? `${factName(fact)} ${measure}` : factName(fact)].join(' · ')
-}
-
-/** 用到的一期：「报告期 2026-09-30 · 公告 2026-10-27（更正版）」。 */
-export const sourceText = (source: FinFactSource): string =>
-  source.revised
-    ? t`报告期 ${source.periodEnd} · 公告 ${source.announceDate}（更正版）`
-    : t`报告期 ${source.periodEnd} · 公告 ${source.announceDate}`
 
 /** 同比、环比的基期：去年同一报告期、上一季。 */
 function basePeriodOf(fact: FrozenFact): string | null {
@@ -134,13 +121,3 @@ export const finSentenceText = (
 /** 句后那枚小标：报告期与口径（「2026 三季报 · 单季」），科目名句子里已经有了，不重复。 */
 export const periodLabel = (fact: FrozenFact): string =>
   [fact.sources[0] ? periodName(fact.sources[0]) : fact.ref.period, basisName(fact.basis)].join(' · ')
-
-/** 一句引的各个数的报告期标签（去重）。 */
-export const sentencePeriods = (sentence: Pick<FinSentence, 'facts'>, facts: Readonly<Record<string, FrozenFact>>) => [
-  ...new Set(sentence.facts.flatMap((name) => (facts[name] ? [periodLabel(facts[name])] : []))),
-]
-
-/** 一句引的各个数的全名（去重）：悬停与来源卡里写。 */
-export const sentenceLabels = (sentence: Pick<FinSentence, 'facts'>, facts: Readonly<Record<string, FrozenFact>>) => [
-  ...new Set(sentence.facts.flatMap((name) => (facts[name] ? [factLabel(facts[name])] : []))),
-]

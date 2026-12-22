@@ -544,14 +544,15 @@ msgstr "{0}: {1} more"
 msgid "{0}。点「重新检查」重新连接。"
 msgstr "{0}. Click \"Recheck\" to reconnect."
 
+#. placeholder {0}: factShortName(fact)
 #. placeholder {0}: names[curve.key]
 #. placeholder {0}: panelName(found.widget.kind)
-#. placeholder {0}: state.config.positionModeName
+#. placeholder {1}: basisName(fact.basis)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
-#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/fin-brief/footnotes.ts
 #: src/shell/AccountSummary.tsx
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
@@ -1647,6 +1648,18 @@ msgstr "The {source} account has no venue yet"
 #: src/ui/FreshnessBadge.tsx
 msgid "{status}：{reading}"
 msgstr "{status}: {reading}"
+
+#. placeholder {0}: note.source.periodEnd
+#. placeholder {1}: note.source.announceDate
+#: src/analysis/fin-brief/footnotes.ts
+msgid "{symbol} {0} 那一行（{1} 公告，更正版）"
+msgstr ""
+
+#. placeholder {0}: note.source.periodEnd
+#. placeholder {1}: note.source.announceDate
+#: src/analysis/fin-brief/footnotes.ts
+msgid "{symbol} {0} 那一行（{1} 公告）"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -11657,6 +11670,10 @@ msgstr "Abnormal fluctuation edge"
 msgid "panel.analysis-tool.cn-abnormal-edge.title"
 msgstr "Abnormal edge"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "引了：{uses}"
+msgstr ""
+
 #. placeholder {0}: listText(periods.map(periodOf))
 #: src/analysis/fin-brief/notes.ts
 msgid "引到的报告期：{0}。"
@@ -12567,18 +12584,6 @@ msgstr ""
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "报告期 {0}"
 msgstr "Period {0}"
-
-#. placeholder {0}: source.periodEnd
-#. placeholder {1}: source.announceDate
-#: src/analysis/fin-brief/display.ts
-msgid "报告期 {0} · 公告 {1}"
-msgstr ""
-
-#. placeholder {0}: source.periodEnd
-#. placeholder {1}: source.announceDate
-#: src/analysis/fin-brief/display.ts
-msgid "报告期 {0} · 公告 {1}（更正版）"
-msgstr ""
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "报告期对比"

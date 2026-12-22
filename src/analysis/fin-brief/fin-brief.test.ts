@@ -8,6 +8,7 @@ import { createFinBook, entriesOf, finKey, memoryFinPort } from './book'
 import { blockDiff } from './diff'
 import { finSentenceText } from './display'
 import { FIN_MODULE, parseFinBrief } from './doc'
+import { finFootnotes } from './footnotes'
 import { finMarkdown } from './markdown'
 import { coverageNotes } from './notes'
 import { finRequest } from './request'
@@ -207,10 +208,27 @@ describe('新旧对比、复制、请求', () => {
     expect(text).toContain('## 口径说明')
     expect(text).toContain('## 数据缺口')
     expect(text).toContain('草稿')
-    expect(text).toMatch(
-      /\[\^1\]: cn\.financials 605990\.XSHG · 2026 三季报 · 单季 · 营业总收入 · 报告期 2026-09-30 · 公告 2026-10-27/,
+    // 脚注按「行」编号：同一期同一版只编一个号、只列一次；句末是上标编号，不是一句一枚来源。
+    expect(text).toMatch(/^- 单季营收 .+。\[\^1\]\[\^2\]\[\^3\]$/m)
+    expect(text).toContain(
+      '[^1]: cn.financials · 2026 三季报 · 605990.XSHG 2026-09-30 那一行（2026-10-27 公告） · 引了：营业总收入（单季）、营业总收入 同比（单季）',
     )
+    expect(text).toContain('[^2]: cn.financials · 2026 中报 · 605990.XSHG 2026-06-30 那一行')
+    expect(text).toContain('[^3]: cn.financials · 2025 三季报 · 605990.XSHG 2025-09-30 那一行')
+    expect(text.match(/^\[\^\d+\]: /gm)).toHaveLength(3)
     expect(text).not.toContain('{a}')
+  })
+
+  it('脚注：同一行只编一个号；资产负债率、毛利率引的都是三季报那一行，跟摘要共用 1 号', async () => {
+    const book = createFinBook({ lookup: lookupAt(at('2026-10-28T10:00:00')) })
+    await book.receive({ origin: 'o', agent: 'a', source: docOf(MAIN, '2026-09-30') })
+    const entry = book.store.state.entries[0]
+    const notes = finFootnotes(entry)
+    expect(notes.list.map((note) => note.source.periodEnd)).toEqual(['2026-09-30', '2026-06-30', '2025-09-30'])
+    expect(notes.of(entry.blocks.summary[0])).toEqual([1, 2, 3])
+    expect(notes.of(entry.blocks.focus[0])).toEqual([1])
+    expect(notes.of(entry.blocks.risks[0])).toEqual([1])
+    expect(notes.list[0].uses).toContain('负债率（期末）')
   })
 
   it('请求写明能引哪几期、缺哪几期，带模拟 Agent 认的机器行', async () => {

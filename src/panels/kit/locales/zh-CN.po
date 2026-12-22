@@ -94,12 +94,6 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} 副本"
 
-#. placeholder {0}: periods[0]
-#. placeholder {1}: periods.length
-#: src/panels/kit/fin-ai/FinAiReport.tsx
-msgid "{0} 等 {1} 种"
-msgstr "{0} 等 {1} 种"
-
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgctxt "tooltip"
@@ -165,10 +159,6 @@ msgstr "{label}：上下键挑一行，{0} 复制，{1} 导出，{2} 重置列�
 #: src/panels/kit/config.ts
 msgid "config.badValue"
 msgstr "{label}：值不合法"
-
-#: src/panels/kit/fin-ai/FinAiReport.tsx
-msgid "{label}（{periods}）"
-msgstr "{label}（{periods}）"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "{label}上移"
@@ -378,10 +368,6 @@ msgstr "下跌 %"
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
 msgstr "不再提示"
-
-#: src/panels/kit/fin-ai/FinAiPanel.tsx
-msgid "不比了"
-msgstr "不比了"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "不联动"
@@ -596,6 +582,10 @@ msgstr "关掉"
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "关注点与风险：新出现 {added} 条，消失 {removed} 条"
 msgstr "关注点与风险：新出现 {added} 条，消失 {removed} 条"
+
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "关闭对比"
+msgstr "关闭对比"
 
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "关闭设置"
@@ -1417,6 +1407,11 @@ msgctxt "tooltip"
 msgid "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
 msgstr "开着：交易所（OKX）支持随单止盈止损、这张挂单一手没成交、也没挂过止盈止损时，撤了它带止盈止损重新挂（排队位置丢失）。关着或不满足条件：由网关代管，入场单成交后才把止盈止损发出去，成交到发出之间有一次往返没有保护。"
 
+#. placeholder {0}: listText(note.uses)
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "引了：{0}"
+msgstr "引了：{0}"
+
 #: src/panels/kit/order/order-ticket-qty.ts
 msgctxt "qty unit"
 msgid "张"
@@ -1503,6 +1498,11 @@ msgstr "指标"
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
 msgstr "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
+
+#. placeholder {0}: resolved.table.date
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "按 {0} 之前公告的报告对齐"
+msgstr "按 {0} 之前公告的报告对齐"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
@@ -1853,10 +1853,15 @@ msgstr "权重最多 {WEIGHT_PLACES} 位小数"
 msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "权重合计不能超过 100%（现在是 {0}%）"
 
+#: src/panels/kit/fin-ai/FinAiReport.tsx
 #: src/panels/kit/market/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "来源"
+
+#: src/panels/kit/fin-ai/FinAiReport.tsx
+msgid "来源 {n}：{text}"
+msgstr "来源 {n}：{text}"
 
 #. placeholder {0}: draft.source
 #: src/panels/kit/ask-agent.ts

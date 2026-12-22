@@ -169,7 +169,7 @@ function Opened({ symbol, rows, date }: FinAiProps) {
                         aria-pressed={entry.id === comparing}
                         onClick={() => setComparing(entry.id === comparing ? null : entry.id)}
                       >
-                        {entry.id === comparing ? t`不比了` : t`跟它对比`}
+                        {entry.id === comparing ? t`关闭对比` : t`跟它对比`}
                       </Button>
                     )}
                   </li>
@@ -274,7 +274,7 @@ function Compare({ newer, older, onExit }: { newer: FinEntry; older: FinEntry; o
       <div className="kc-finai-compare-bar">
         <span>{t`关注点与风险：新出现 ${added} 条，消失 ${removed} 条`}</span>
         <Button size="sm" onClick={onExit}>
-          {t`不比了`}
+          {t`关闭对比`}
         </Button>
       </div>
       <div className="kc-finai-compare-cols">

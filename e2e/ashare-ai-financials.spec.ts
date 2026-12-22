@@ -100,7 +100,15 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
     // 句子里是平台填的数：金额写亿、同比写百分数，没有占位符。
     await expect(summary).toContainText(/单季营收 [\d,.]+亿，同比 [+−]\d+\.\d{2}%/)
     await expect(summary).not.toContainText('{')
-    await expect(summary.locator('.kc-finai-period')).toHaveText('2026 中报 · 单季')
+    // 出处是句末的上标脚注：同一行只编一个号，悬停写「表 · 报告期 · 行」，点了高亮稿末来源清单里那一条。
+    await expect(summary.locator('.kc-finai-fn')).toHaveText(['1', '2', '3'])
+    await expect(summary.locator('.kc-finai-fn').first()).toHaveAttribute(
+      'title',
+      /财务报表 · 2026 中报 · 605990\.XSHG 2026-06-30 那一行/,
+    )
+    await expect(ai(page).locator('.k-cite')).toHaveCount(1)
+    await summary.locator('.kc-finai-fn').nth(2).click()
+    await expect(ai(page).locator('[data-block="sources"] li.is-active')).toContainText('2025 中报')
     // 平台写的口径说明与数据缺口单列；手写数字、没有引用的那句没显示。
     await expect(ai(page).locator('[data-block="basis"]')).toContainText('按公告日对齐，截至 2026-09-01')
     await expect(ai(page).locator('[data-block="gaps"]')).toBeVisible()
@@ -133,14 +141,14 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
   })
 
   await test.step('6. 复制：Markdown 里四块与报告期脚注都在', async () => {
-    await compare(page).getByRole('button', { name: '不比了' }).click()
+    await compare(page).getByRole('button', { name: '关闭对比' }).click()
     await ai(page).getByRole('button', { name: '复制', exact: true }).click()
     await expect(ai(page).getByRole('button', { name: '已复制' })).toBeVisible()
     const text = await page.evaluate(() => navigator.clipboard.readText())
     expect(text).toContain('## 报告摘要')
     expect(text).toContain('## 口径说明')
     expect(text).toMatch(
-      /\[\^1\]: cn\.financials 605990\.XSHG · 2026 三季报 · 单季 · 营业总收入 · 报告期 2026-09-30 · 公告 2026-10-27/,
+      /\[\^1\]: cn\.financials · 2026 三季报 · 605990\.XSHG 2026-09-30 那一行（2026-10-27 公告） · 引了：营业总收入（单季）/,
     )
   })
 

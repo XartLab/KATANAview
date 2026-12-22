@@ -382,3 +382,50 @@
 .kc-fin-bar .kc-finai-toggle[aria-expanded='true'] {
   background: var(--bg-300);
 }
+
+/* 脚注（#3011 评审第 2 条）：句末小号上标编号，点了跳到稿末的来源清单。 */
+.kc-finai-marks {
+  display: inline-flex;
+  gap: 2px;
+  align-self: flex-start;
+  vertical-align: super;
+  line-height: 1;
+}
+.kc-finai-fn {
+  min-width: 12px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--signal-blue);
+  font: var(--text-micro) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-finai-fn:hover,
+.kc-finai-fn:focus-visible {
+  background: var(--k-selectable-background-hover);
+}
+.kc-finai-sources h5 {
+  align-items: center;
+}
+.kc-finai-sources ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-sources li::marker {
+  color: var(--signal-blue);
+  font-family: var(--font-num);
+}
+.kc-finai-sources li.is-active {
+  background: var(--k-selectable-background-hover);
+}
+.kc-finai-source-uses {
+  display: block;
+  color: var(--ink-300);
+}

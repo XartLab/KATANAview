@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { BlockDiff } from '../../../analysis/fin-brief/diff'
 import { FIN_BLOCKS, type FinBlock } from '../../../analysis/fin-brief/doc'
-import {
-  factLabel,
-  finSegments,
-  sentenceLabels,
-  sentencePeriods,
-  sourceText,
-} from '../../../analysis/fin-brief/display'
+import { finSegments } from '../../../analysis/fin-brief/display'
+import { finFootnotes, footnoteText } from '../../../analysis/fin-brief/footnotes'
 import { blockTitle } from '../../../analysis/fin-brief/markdown'
 import { basisNotes, gapText, listText, periodOf, riskNote } from '../../../analysis/fin-brief/notes'
-import type { FinResolved, FinSentence, FrozenFact } from '../../../analysis/fin-brief/resolve'
+import type { FinResolved } from '../../../analysis/fin-brief/resolve'
 import { adviceMarker } from '../../../analysis/trade-advice'
 import { SegmentsView } from '../../../analysis/views/SegmentsView'
 import { datasetName } from '../../../connections/sources/dataset-names'
@@ -22,7 +17,8 @@ import { DiffMark } from '../../../ui/DiffMark'
 import { SourcedLine } from '../../../ui/SourcedLine'
 
 // 一份财务分析稿（#3009）：Agent 写的三块（摘要、关注点、风险）+ 平台写的口径说明与数据缺口。
-// 每句后面跟一枚报告期小标（第一处引用的「2026 三季报 · 单季 · 营业总收入 同比」，几处引用写「等 N 处」）和来源角标（cn.financials 那几期、公告日、取数时点）。
+// 出处写成脚注（#3011 评审第 2 条）：句末小号上标编号，悬停看「表 · 报告期 · 行」与引了哪些数，点了跳到稿末的来源清单并高亮那一条；
+// 同一行（同一期同一版）只编一个号、清单里只列一次。数都来自同一张表，来源角标（数据集、来源、取数时点）只在清单标题上写一次。
 // 对比时（diff 给了）关注点与风险前面标「新」「消失」；消失的那几句只在旧的那份里画、划掉。
 
 /** 对比里这一份是哪一边：新的那份标「新」，旧的那份标「消失」。 */
@@ -35,26 +31,23 @@ export function FinAiReport({ resolved, diff }: { resolved: FinResolved; diff?: 
   const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
   const risk = riskNote(resolved.risk)
   const notes = basisNotes(resolved)
-  // 一句的数都来自同一张表：合成一枚来源角标，卡里逐个写「哪一期、什么口径、哪个科目」与用到的报告期、公告日。
-  const sourceOf = (sentence: FinSentence): Source[] => {
-    const facts = sentence.facts.flatMap((name) => (resolved.facts[name] ? [resolved.facts[name]] : []))
-    if (facts.length === 0) return []
-    const notes = facts.map((fact: FrozenFact) => {
-      const label = factLabel(fact)
-      const periods = fact.sources.map(sourceText).join(separator)
-      return t`${label}（${periods}）`
-    })
-    return [
-      {
-        kind: 'dataset',
-        id: 'cn.financials',
-        name: datasetName(i18n, 'cn.financials'),
-        provider: resolved.table.provider,
-        official: resolved.table.official,
-        asOf: resolved.table.asOf,
-        note: notes.join(separator),
-      },
-    ]
+  const footnotes = useMemo(() => finFootnotes(resolved), [resolved])
+  const table = datasetName(i18n, 'cn.financials')
+  const idBase = useId()
+  const [active, setActive] = useState<number | null>(null)
+  const noteId = (n: number) => `${idBase}fn${n}`
+  const jump = (n: number) => {
+    setActive(n)
+    document.getElementById(noteId(n))?.scrollIntoView({ block: 'nearest' })
+  }
+  const source: Source = {
+    kind: 'dataset',
+    id: 'cn.financials',
+    name: table,
+    provider: resolved.table.provider,
+    official: resolved.table.official,
+    asOf: resolved.table.asOf,
+    note: t`按 ${resolved.table.date} 之前公告的报告对齐`,
   }
   const markOf = (block: FinBlock, id: string) => {
     const blockDiff = diff?.blocks[block]
@@ -79,8 +72,6 @@ export function FinAiReport({ resolved, diff }: { resolved: FinResolved; diff?: 
                 </SourcedLine>
               )}
               {sentences.map((sentence) => {
-                const periods = sentencePeriods(sentence, resolved.facts)
-                const labels = sentenceLabels(sentence, resolved.facts)
                 const mark = markOf(block, sentence.id)
                 return (
                   <SourcedLine
@@ -88,14 +79,26 @@ export function FinAiReport({ resolved, diff }: { resolved: FinResolved; diff?: 
                     mark={mark}
                     muted={diff?.side === 'older' && mark !== undefined}
                     foot={
-                      <>
-                        {periods[0] && (
-                          <span className="kc-finai-period" title={labels.join('\n')}>
-                            {periods.length > 1 ? t`${periods[0]} 等 ${periods.length} 种` : periods[0]}
-                          </span>
-                        )}
-                        <Cite sources={sourceOf(sentence)} />
-                      </>
+                      <span className="kc-finai-marks">
+                        {footnotes.of(sentence).map((n) => {
+                          const note = footnotes.list[n - 1]
+                          const text = note
+                            ? `${footnoteText(note, resolved.symbol, table)} · ${listText(note.uses)}`
+                            : ''
+                          return (
+                            <button
+                              key={n}
+                              type="button"
+                              className="kc-finai-fn"
+                              title={text}
+                              aria-label={t`来源 ${n}：${text}`}
+                              onClick={() => jump(n)}
+                            >
+                              {n}
+                            </button>
+                          )
+                        })}
+                      </span>
                     }
                   >
                     <span data-sentence={sentence.id}>
@@ -108,6 +111,27 @@ export function FinAiReport({ resolved, diff }: { resolved: FinResolved; diff?: 
           </section>
         )
       })}
+      {footnotes.list.length > 0 && (
+        <section className="kc-finai-block kc-finai-sources" data-block="sources">
+          <h5>
+            {t`来源`}
+            <Cite sources={[source]} />
+          </h5>
+          <ol>
+            {footnotes.list.map((note) => (
+              <li
+                key={note.n}
+                id={noteId(note.n)}
+                value={note.n}
+                className={note.n === active ? 'is-active' : undefined}
+              >
+                <span className="kc-finai-source-row">{footnoteText(note, resolved.symbol, table)}</span>
+                <span className="kc-finai-source-uses">{t`引了：${listText(note.uses)}`}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {/* 口径说明默认合着：第一条（对齐到哪天）写在标题行上，点开看全部。对比时两边各一份太占地方，只在全文里给。 */}
       {!diff && (
         <details className="kc-finai-block is-platform kc-finai-basis" data-block="basis">
