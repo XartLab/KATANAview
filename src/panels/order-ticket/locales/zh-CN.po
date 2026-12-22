@@ -71,10 +71,6 @@ msgstr "下单账户"
 msgid "下单面板"
 msgstr "下单面板"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "不能下单"
-msgstr "不能下单"
-
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "中间价"
 msgstr "中间价"
@@ -103,6 +99,10 @@ msgstr "价格"
 #: src/panels/order-ticket/spec.tsx
 msgid "价格快选"
 msgstr "价格快选"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "份"
+msgstr "份"
 
 #. placeholder {0}: read.estimate ? money(dec(read.estimate.initialMargin)) : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -229,9 +229,21 @@ msgstr "品种还没就绪"
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "图上预览"
+msgstr "图上预览"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "图上预览方向"
+msgstr "图上预览方向"
+
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
 msgstr "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填写止盈或止损价"
+msgstr "填写止盈或止损价"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "多"
@@ -274,6 +286,10 @@ msgstr "市价"
 msgid "市价 ≈ {0}"
 msgstr "市价 ≈ {0}"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "市价参考"
+msgstr "市价参考"
+
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "ticket action"
 msgid "平仓"
@@ -287,6 +303,10 @@ msgstr "平多"
 msgid "平空"
 msgstr "平空"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开 A 股模拟盘账户"
+msgstr "开 A 股模拟盘账户"
+
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "ticket action"
 msgid "开仓"
@@ -296,6 +316,10 @@ msgstr "开仓"
 msgid "开仓或平仓"
 msgstr "开仓或平仓"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开加密模拟盘账户"
+msgstr "开加密模拟盘账户"
+
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "开多"
 msgstr "开多"
@@ -303,6 +327,10 @@ msgstr "开多"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "开始回放"
 msgstr "开始回放"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开模拟盘账户"
+msgstr "开模拟盘账户"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "开止盈止损、填止损才能按风险金额算数量"
@@ -316,6 +344,10 @@ msgstr "开空"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "强平 {0}"
 msgstr "强平 {0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "当前品种不支持本机模拟下单，仍可查看行情。"
+msgstr "当前品种不支持本机模拟下单，仍可查看行情。"
 
 #. placeholder {0}: fee ? `${money(fee)} ${currency}` : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -428,6 +460,14 @@ msgstr "杠杆倍数"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "杠杆滑块"
 msgstr "杠杆滑块"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "查看委托"
+msgstr "查看委托"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "检查止盈止损价格或跳数"
+msgstr "检查止盈止损价格或跳数"
 
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgctxt "paper"
@@ -612,6 +652,14 @@ msgid "订单类型"
 msgstr "订单类型"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "请切换到 A 股模拟盘账户。"
+msgstr "请切换到 A 股模拟盘账户。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "请切换到加密模拟盘账户。"
+msgstr "请切换到加密模拟盘账户。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "账户"
 msgstr "账户"
 
@@ -657,6 +705,10 @@ msgstr "这张单的止盈止损"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "选择品种"
+msgstr "选择品种"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx

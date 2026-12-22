@@ -1485,6 +1485,12 @@ msgstr "下单…"
 msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 msgstr "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 
+#. placeholder {0}: draft.qty
+#. placeholder {1}: draft.price
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "下单面板的草稿：市价参考 {0} @ {1}（可拖出止盈止损）"
+msgstr "下单面板的草稿：市价参考 {0} @ {1}（可拖出止盈止损）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vwap-twap.plot.lower1"
@@ -5472,6 +5478,10 @@ msgstr "完成"
 msgid "定义不合规，加到图上后图例写原因"
 msgstr "定义不合规，加到图上后图例写原因"
 
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "定位图外交易线（{outside}）"
+msgstr "定位图外交易线（{outside}）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.body"
@@ -5763,6 +5773,10 @@ msgstr "市价卖 {qty}"
 msgctxt "tooltip"
 msgid "市价卖 {qty}（交易已锁定：只许减仓）"
 msgstr "市价卖 {qty}（交易已锁定：只许减仓）"
+
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "市价参考"
+msgstr "市价参考"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -10613,6 +10627,10 @@ msgstr "缩放"
 msgctxt "tooltip"
 msgid "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放"
 msgstr "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放"
+msgstr "缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"

@@ -90,10 +90,6 @@ msgstr "{head}：{detail}"
 msgid "{label}：{0}"
 msgstr "{label}：{0}"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgid "{label}价"
-msgstr "{label}价"
-
 #: src/panels/positions/PositionsBody.tsx
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
@@ -145,7 +141,6 @@ msgid "代码 · 名称"
 msgstr "代码 · 名称"
 
 #: src/panels/positions/PnlFillsDialog.tsx
-#: src/panels/positions/ProtectDialog.tsx
 msgid "价格"
 msgstr "价格"
 
@@ -153,10 +148,6 @@ msgstr "价格"
 #: src/panels/positions/PositionsBody.tsx
 msgid "估算"
 msgstr "估算"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "保护仓位"
-msgstr "保护仓位"
 
 #. placeholder {0}: row.main
 #: src/panels/positions/CloseButton.tsx
@@ -266,7 +257,6 @@ msgid "均价"
 msgstr "均价"
 
 #: src/panels/positions/positions-columns.tsx
-#: src/panels/positions/ProtectDialog.tsx
 msgid "多"
 msgstr "多"
 
@@ -346,10 +336,6 @@ msgstr "排序"
 msgid "操作"
 msgstr "操作"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgid "放弃"
-msgstr "放弃"
-
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "数据可能过期"
@@ -381,18 +367,9 @@ msgctxt "仓位簿列"
 msgid "止损"
 msgstr "止损"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgctxt "止盈止损腿"
-msgid "止损"
-msgstr "止损"
-
 #: src/panels/positions/PositionsBody.tsx
 msgid "止损已移到开仓价"
 msgstr "止损已移到开仓价"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "止盈"
-msgstr "止盈"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
@@ -402,10 +379,6 @@ msgstr "止盈"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "没归进分笔的成交"
 msgstr "没归进分笔的成交"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "没有仓位"
-msgstr "没有仓位"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -465,10 +438,6 @@ msgstr "盈亏由哪些成交构成"
 msgid "盈亏由哪些成交构成…"
 msgstr "盈亏由哪些成交构成…"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgid "确认"
-msgstr "确认"
-
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角"
@@ -479,14 +448,8 @@ msgid "视角 {view}"
 msgstr "视角 {view}"
 
 #: src/panels/positions/positions-columns.tsx
-#: src/panels/positions/ProtectDialog.tsx
 msgid "空"
 msgstr "空"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgctxt "tooltip"
-msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
-msgstr "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing
@@ -507,10 +470,6 @@ msgstr "补录的成交没有委托，没有链路可追"
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "表格"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "设为开仓价"
-msgstr "设为开仓价"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"

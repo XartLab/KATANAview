@@ -8613,6 +8613,11 @@ msgstr "Available at"
 msgid "可排序项"
 msgstr "sortable item"
 
+#. js-lingui-explicit-id
+#: src/shell/menus/SymbolSearch.tsx
+msgid "symbol.kind.convertible"
+msgstr ""
+
 #: src/logging/log.ts
 msgid "台账"
 msgstr "Ledger"
@@ -9091,6 +9096,7 @@ msgid "service.ashare.cap.directory"
 msgstr "Symbol directory"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
 
@@ -15334,6 +15340,10 @@ msgstr "Simulated EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
+#: src/shell/connections/ConnectionsDialog.tsx
+msgid "模拟交易"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -15542,6 +15552,7 @@ msgid "正在取 K 线…"
 msgstr ""
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
 
@@ -16109,6 +16120,7 @@ msgid "service.network.noVault"
 msgstr "No vault is available: saving the proxy username and password requires the desktop app"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "没有可用的品种"
 msgstr "No instruments available"
 
@@ -18407,6 +18419,10 @@ msgstr "Cumulative"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "线协议"
 msgstr "Wire protocol"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "练习"
+msgstr ""
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"

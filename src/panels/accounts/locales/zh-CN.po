@@ -60,6 +60,10 @@ msgstr "买"
 msgid "交易日志"
 msgstr "交易日志"
 
+#: src/panels/accounts/position-action.ts
+msgid "交易服务已断开，请恢复连接后重试"
+msgstr "交易服务已断开，请恢复连接后重试"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "今日委托"
 msgstr "今日委托"
@@ -138,6 +142,10 @@ msgstr "占用保证金（含挂单）"
 msgid "危险"
 msgstr "危险"
 
+#: src/panels/accounts/position-action.ts
+msgid "原持仓批次已变化，请返回仓位行重新操作"
+msgstr "原持仓批次已变化，请返回仓位行重新操作"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
 msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
@@ -185,6 +193,10 @@ msgstr "委托编号"
 #: src/panels/accounts/account-labels.ts
 msgid "安全"
 msgstr "安全"
+
+#: src/panels/accounts/position-action.ts
+msgid "对冲账户的分腿还不能单独平"
+msgstr "对冲账户的分腿还不能单独平"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "尚未收到 BIT 账户快照"
@@ -259,6 +271,10 @@ msgstr "当前委托"
 msgid "当前订单"
 msgstr "当前订单"
 
+#: src/panels/accounts/position-action.ts
+msgid "当前账户不可交易，请检查账户连接状态"
+msgstr "当前账户不可交易，请检查账户连接状态"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/cancel-order.ts
 msgid "当前账户暂不可撤单"
@@ -298,6 +314,10 @@ msgstr "成交数量"
 msgid "成交时间（UTC）"
 msgstr "成交时间（UTC）"
 
+#: src/panels/accounts/position-action.ts
+msgid "所选账户已变化，请核对账户后重新操作"
+msgstr "所选账户已变化，请核对账户后重新操作"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "所选账户暂不可用，请切换账户"
 msgstr "所选账户暂不可用，请切换账户"
@@ -314,6 +334,16 @@ msgstr "持仓 / 可用"
 #: src/panels/accounts/AccountsBody.tsx
 msgid "持仓与交易所不符，以交易所为准"
 msgstr "持仓与交易所不符，以交易所为准"
+
+#. placeholder {0}: leg.qty
+#. placeholder {1}: held.qty
+#: src/panels/accounts/position-action.ts
+msgid "持仓数量已从 {0} 变为 {1}，请重新确认"
+msgstr "持仓数量已从 {0} 变为 {1}，请重新确认"
+
+#: src/panels/accounts/position-action.ts
+msgid "持仓方向已改变，请核对仓位后重新操作"
+msgstr "持仓方向已改变，请核对仓位后重新操作"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
@@ -483,6 +513,19 @@ msgstr "订单表"
 msgid "设置止盈止损 {0}"
 msgstr "设置止盈止损 {0}"
 
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/position-action.ts
+msgid "该仓位已不存在，请返回仓位列表"
+msgstr "该仓位已不存在，请返回仓位列表"
+
+#: src/panels/accounts/position-action.ts
+msgid "该品种的持仓与交易所不符，请核对仓位"
+msgstr "该品种的持仓与交易所不符，请核对仓位"
+
+#: src/panels/accounts/position-action.ts
+msgid "该品种的挂单已变化，请核对当前委托后重新操作"
+msgstr "该品种的挂单已变化，请核对当前委托后重新操作"
+
 #: src/panels/accounts/cancel-order.ts
 msgid "该委托已不在当前账户的挂单中"
 msgstr "该委托已不在当前账户的挂单中"
@@ -508,6 +551,10 @@ msgstr "账户成交"
 #: src/panels/accounts/AccountsBody.tsx
 msgid "账户明细"
 msgstr "账户明细"
+
+#: src/panels/accounts/position-action.ts
+msgid "账户明细已关闭，请回到仓位行重新操作"
+msgstr "账户明细已关闭，请回到仓位行重新操作"
 
 #: src/panels/accounts/account-labels.ts
 msgid "账户权益"
