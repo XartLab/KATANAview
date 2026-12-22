@@ -8,6 +8,7 @@ import {
   formulaList,
   formulaRows,
   formulaSettings,
+  lastHitDay,
   movingAverage,
   paramsOf,
   parseBars,
@@ -112,5 +113,19 @@ describe('选股公式的界面模型', () => {
     )
     expect(sortFormulaRows(rows, 'volumeRatio').map((row) => row.symbol)).toEqual(['C', 'A', 'B'])
     expect(sortFormulaRows(rows, 'hits').map((row) => row.symbol)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('空结果的出路：那天之前最近一次有命中的交易日与只数；0 与没数的日子跳过，20 天都没有是 null', () => {
+    const card = formulaCards(counts, { hidden: [], watch: [], settings: {} })[0]
+    const make = (history: (number | null)[]) => ({
+      ...card,
+      history,
+      dates: ['2026-09-28', '2026-09-29', '2026-09-30'],
+    })
+    expect(lastHitDay(make([3, 0, 0]), '2026-09-30')).toEqual({ date: '2026-09-28', hits: 3 })
+    expect(lastHitDay(make([3, null, 5]), '2026-09-30')).toEqual({ date: '2026-09-28', hits: 3 })
+    // 只看 before 之前：那天自己有命中不算（回放到那天时结果本来就不空）。
+    expect(lastHitDay(make([0, 2, 5]), '2026-09-29')).toBeNull()
+    expect(lastHitDay(make([0, 0, 0]), '2026-09-30')).toBeNull()
   })
 })

@@ -4,7 +4,7 @@ import { querySimCnFormula } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
 // 选股公式（#2733，复盘吧 Z94、tick-stock-panel S03 / S09）：左栏选公式、头上看口径与阈值、展开一行看为什么命中、点一行联动品种、
-// 键盘 ↑↓ 换股（联动）与 ← 换交易日、切到卡片视图（迷你日 K）、盯着一条、在策略池里拿掉一条。
+// 键盘 ↑↓ 换股（联动）与 ← 换交易日、切到卡片视图（迷你日 K）、盯着一条、在策略池里拿掉一条、「回到最近」、空结果里跳到最近一次有命中的那天。
 // 数取服务测试车道里的模拟 A 股（packages/market/src/sim/cn-formulas.ts，跟真实源同一份公式），2026-09-30（周三）北京时间 20:00。
 // 期望值用同一份夹具函数算（querySimCnFormula），不手抄数；另有不从夹具来的断言（18 条公式、命中上百只、卡片里有蜡烛），夹具空了会红。
 
@@ -60,6 +60,10 @@ test('ashare-tools-formula-screen', async ({ page }) => {
   await expect(page.locator('.kc-fs-head-basis')).toContainText('DIF 当天上穿 DEA')
   await page.getByRole('button', { name: /条件与阈值/ }).click()
   await expect(page.getByRole('list', { name: '要同时满足的条件' }).locator('li')).toHaveCount(3)
+  // 跟阈值比的条件写成整句，比较符与现在用的阈值补在后面。
+  await expect(page.getByRole('list', { name: '要同时满足的条件' }).locator('li').nth(2)).toHaveText(
+    '量比（今天 ÷ 前 5 日均量） ≥ 1.5',
+  )
   await expect(page.getByRole('spinbutton', { name: '最低量比' })).toHaveValue('1.5')
   await expect(page.locator('.kc-fs-sum')).toContainText(`命中 ${macd.hits} 只`)
   const macdSymbols = hits.filter((row) => String(row.hits).split(',').includes('macd-golden')).map((row) => row.name)
@@ -133,5 +137,19 @@ test('ashare-tools-formula-screen', async ({ page }) => {
     .toBe(true)
 
   await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-29')
+
+  // 「回到最近」：清掉联动组的交易日（面板发 set tradeDate 空串），回到 09-30。
+  await page.getByRole('button', { name: '回到最近' }).click()
+  await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-30')
+  // 空的时候给出路：「断板反包」09-30 一只都没命中，写最近一次有命中的那天，点了回放过去。
+  const broken = counts.find((row) => row.formula === 'broken-recovery')!
+  expect(broken.hits).toBe(0)
+  await railItem(page, 'broken-recovery').click()
+  const empty = page.locator('.kc-fs-empty-state')
+  await expect(empty).toContainText('2026-09-30 没有票命中「断板反包」')
+  await expect(empty).toContainText('最近一次是 2026-09-29')
+  await empty.getByRole('button', { name: '看 2026-09-29' }).click()
+  await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-29')
+  await expect(rows(page)).toHaveCount(Number(broken.prevHits))
   expect(errors).toEqual([])
 })

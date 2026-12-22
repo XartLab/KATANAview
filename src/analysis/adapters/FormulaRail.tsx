@@ -93,7 +93,11 @@ export function FormulaRail({
                         label={t`近 ${card.history.length} 个交易日每天的命中只数`}
                       />
                     </span>
-                    <span className="kc-fs-rail-count" data-slot="formula-count">
+                    <span
+                      className="kc-fs-rail-count"
+                      data-slot="formula-count"
+                      data-zero={card.hits === 0 ? '' : undefined}
+                    >
                       {card.hits ?? '—'}
                     </span>
                     <span className="kc-fs-rail-delta" data-slot="formula-delta">

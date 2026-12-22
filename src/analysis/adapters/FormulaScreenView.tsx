@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CN_FORMULAS } from '@katanaview/market/cn-formulas'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { SymbolMark, symbolMenu } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
@@ -19,6 +18,7 @@ import { formatValue } from '../format'
 import {
   formulaCards,
   formulaRows,
+  lastHitDay,
   listText,
   paramsOf,
   resonance,
@@ -378,37 +378,56 @@ export function FormulaScreenView({
       </p>
     )
   const dayText = endDate || t`这一天`
-  const empty = (
+  // 空的时候给下一步：近 20 个交易日里这条公式最近一次有命中的那天，点了跳过去（回放）；20 天都没有就写一句，不留一块空白。
+  const lastHit = activeCard ? lastHitDay(activeCard, endDate) : null
+  const empty = hits.reason ? (
     <p className="kc-an-table-reason">
-      {hits.reason ? (
-        <ReasonText reason={hits.reason} />
-      ) : active ? (
-        t`${dayText} 没有票命中「${nameOf(active)}」`
-      ) : (
-        t`${dayText} 策略池里的公式都没有命中`
-      )}
+      <ReasonText reason={hits.reason} />
     </p>
+  ) : (
+    <div className="kc-fs-empty-state" role="status">
+      <p className="kc-fs-empty-title">
+        {active ? t`${dayText} 没有票命中「${nameOf(active)}」` : t`${dayText} 策略池里的公式都没有命中`}
+      </p>
+      {activeCard &&
+        (lastHit ? (
+          <p className="kc-fs-empty-hint">
+            <Trans>
+              最近一次是 {lastHit.date}，命中 <b>{lastHit.hits}</b> 只
+            </Trans>
+            {onDate && (
+              <Button size="sm" onClick={() => onDate(lastHit.date)}>
+                {t`看 ${lastHit.date}`}
+              </Button>
+            )}
+          </p>
+        ) : (
+          <p className="kc-fs-empty-hint">{t`近 ${activeCard.history.length} 个交易日都没有命中，可以在「条件与阈值」里放宽阈值`}</p>
+        ))}
+    </div>
   )
   return (
     <div className={`kc-fs${wide ? ' is-wide' : ''}`} ref={root} onKeyDownCapture={onKeyDown}>
       {wide && <FormulaRail cards={cards} total={all.length} focus={active} onFocus={(id) => onFocus?.(id)} />}
       <div className="kc-fs-main">
-        {!wide && (
-          <Select
-            label={t`选股公式`}
-            value={active ?? 'all'}
-            width={220}
-            options={[
-              ['all', t`全部公式（${all.length} 只）`],
-              ...cards.map((card): readonly [string, string] => [
-                card.id,
-                t`${nameOf(card.id)}（${card.hits ?? '—'} 只）`,
-              ]),
-            ]}
-            onValue={(value) => onFocus?.(value === 'all' ? '' : value)}
-          />
-        )}
         <FormulaHeader
+          title={
+            wide ? undefined : (
+              <Select
+                label={t`选股公式`}
+                value={active ?? 'all'}
+                width={220}
+                options={[
+                  ['all', t`全部公式（${all.length} 只）`],
+                  ...cards.map((card): readonly [string, string] => [
+                    card.id,
+                    t`${nameOf(card.id)}（${card.hits ?? '—'} 只）`,
+                  ]),
+                ]}
+                onValue={(value) => onFocus?.(value === 'all' ? '' : value)}
+              />
+            )
+          }
           focus={active}
           pooled={cards.length}
           values={active ? paramsOf(settings, active) : {}}
@@ -447,6 +466,11 @@ export function FormulaScreenView({
                 <ChevronRight aria-hidden="true" />
               </button>
             </Tooltip>
+            {date && onDate && (
+              <button type="button" className="kc-fs-today" onClick={() => onDate('')}>
+                {t`回到最近`}
+              </button>
+            )}
           </span>
           <Tooltip label={elapsedMs === null ? t`扫描的只数` : t`这次算了 ${(elapsedMs / 1000).toFixed(2)} 秒`}>
             <span className="kc-fs-pill">
@@ -513,7 +537,7 @@ export function FormulaScreenView({
             {t`导出 CSV`}
           </Button>
           <Button size="sm" onClick={() => setPoolOpen(true)} disabled={!onHidden}>
-            {t`策略池 ${cards.length}/${CN_FORMULAS.length}`}
+            {t`策略池`}
           </Button>
           <IconButton label={t`键盘操作`} title={t`← → 换交易日，↑ ↓ 换股并联动，Esc 收起`} className="kc-fs-keys">
             <Keyboard aria-hidden="true" />

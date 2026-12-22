@@ -1,16 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CN_FORMULAS, cnFormulaById } from '@katanaview/market/cn-formulas'
+import { CN_FORMULAS, cnFormulaById, cnFormulaRules, type CnFormulaOp } from '@katanaview/market/cn-formulas'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronRight, Eye, EyeOff } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
-import { formulaTexts, groupName, PARAM_UNITS } from '../formula-texts'
+import { CONDITION_UNITS, formulaTexts, groupName, PARAM_UNITS } from '../formula-texts'
+import { conditionText } from './FormulaWhy'
 
 // 选中公式的头（#2733）：照复盘吧公式选股的顶部（公式名 + 标签 + 一句话口径 + 可展开的「口径说明」，84x.cn/xg 2026-12-06 看），口径常驻眼前，不藏在对话框里。
 // 口径的出处不上界面（普通用户不需要知道参考了谁），记在 formula-texts.ts 与 cn-formulas.ts 的注释。
 // 展开后是要同时满足的条件与可调的阈值（数字框就地改，点「应用」才写回，因为每改一次服务要对全市场重算）；「盯着」也在这里。
 // 选「全部」时只写一句合并结果是什么。阈值的范围与依据在市场包 cn-formulas.ts。
+// 条件清单写成能读的整句：跟阈值比的补上比较符与现在用的值（「当天涨幅 > 3%」，比较符与阈值名从 cnFormulaRules 读，不另抄一份）；
+// 两个读数相比、又带阈值的（「收盘 ≥ 箱顶 ×（1 − 贴近）」）在后面括注那个阈值现在是几。
+// 窄格（左栏收起时）把选公式的下拉放在标题的位置（title），不在下拉下面再写一遍公式名。
+
+const OPS: Readonly<Record<CnFormulaOp, string>> = { '>': '>', '>=': '≥', '<': '<', '<=': '≤' }
+const HAS_OP = /[<>≤≥]/
 
 export function FormulaHeader({
   focus,
@@ -20,6 +27,7 @@ export function FormulaHeader({
   watched,
   onApply,
   onWatch,
+  title,
 }: {
   /** 选中的公式；null 是「全部」。 */
   focus: string | null
@@ -31,6 +39,8 @@ export function FormulaHeader({
   watched: boolean
   onApply?: (id: string, values: Record<string, number>) => void
   onWatch?: (watched: boolean) => void
+  /** 换掉标题（窄格里是选公式的下拉）。 */
+  title?: ReactNode
 }) {
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
@@ -42,7 +52,7 @@ export function FormulaHeader({
     return (
       <header className="kc-fs-head">
         <div className="kc-fs-head-line">
-          <h3 className="kc-fs-head-name">{t`全部公式`}</h3>
+          {title ?? <h3 className="kc-fs-head-name">{t`全部公式`}</h3>}
           <span className="kc-fs-tag">{t`${pooled} / ${CN_FORMULAS.length} 条`}</span>
         </div>
         <p className="kc-fs-head-basis">{t`策略池里的公式合并成一票一行，同时命中条数多的在前。`}</p>
@@ -54,11 +64,39 @@ export function FormulaHeader({
     const unit = PARAM_UNITS[key]
     return unit === '%' ? '%' : unit === 'x' ? t`倍` : unit === 'days' ? t`天` : unit === 'times' ? t`次` : undefined
   }
+  const units = CONDITION_UNITS[focus] ?? {}
+  const paramText = (key: string, value: number) => {
+    const unit = PARAM_UNITS[key]
+    return unit === '%'
+      ? `${value}%`
+      : unit === 'days'
+        ? t`${value} 天`
+        : unit === 'times'
+          ? t`${value} 次`
+          : String(value)
+  }
+  const line = (id: string) => {
+    const label = texts.conditions[id] ?? id
+    const rule = formula ? cnFormulaRules(formula).find((item) => item.id === id) : undefined
+    if (!rule) return label
+    if (HAS_OP.test(label)) {
+      if (!rule.param) return label
+      const name = texts.params[rule.param] ?? rule.param
+      const value = paramText(rule.param, values[rule.param])
+      return t`${label}（${name} ${value}）`
+    }
+    const right = rule.param
+      ? paramText(rule.param, values[rule.param])
+      : rule.fixed !== undefined
+        ? conditionText(rule.fixed, units[id] ?? 'price')
+        : null
+    return right === null ? label : `${label} ${OPS[rule.op]} ${right}`
+  }
   const changed = formula?.params.some((item) => draft.values[item.key] !== values[item.key]) ?? false
   return (
     <header className="kc-fs-head">
       <div className="kc-fs-head-line">
-        <h3 className="kc-fs-head-name">{texts.name}</h3>
+        {title ?? <h3 className="kc-fs-head-name">{texts.name}</h3>}
         {formula && <span className="kc-fs-tag">{groupName(formula.group)}</span>}
         {tuned && <span className="kc-fs-tag is-tuned">{t`阈值改过`}</span>}
         <span className="kc-fs-head-spacer" />
@@ -79,7 +117,7 @@ export function FormulaHeader({
         <div className="kc-fs-head-detail">
           <ol className="kc-fs-head-conditions" aria-label={t`要同时满足的条件`}>
             {formula.conditions.map((condition) => (
-              <li key={condition}>{texts.conditions[condition] ?? condition}</li>
+              <li key={condition}>{line(condition)}</li>
             ))}
           </ol>
           {formula.params.length > 0 ? (

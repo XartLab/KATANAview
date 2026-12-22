@@ -196,6 +196,16 @@ export function formulaCards(
   })
 }
 
+/** 这条公式在 before 之前（不含）最近一次有命中的交易日与只数；近 20 日都没有是 null。 */
+export function lastHitDay(card: FormulaCard, before: string): { date: string; hits: number } | null {
+  for (let at = card.history.length - 1; at >= 0; at--) {
+    const hits = card.history[at]
+    const date = card.dates[at]
+    if (date && date < before && hits !== null && hits > 0) return { date, hits }
+  }
+  return null
+}
+
 function conditionsOf(value: unknown): FormulaCondition[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((item): FormulaCondition[] => {
