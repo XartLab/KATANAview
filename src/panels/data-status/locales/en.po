@@ -541,6 +541,10 @@ msgid "按 A 股交易日历"
 msgstr "A-share trading calendar"
 
 #: src/panels/data-status/ClosePipelineBody.tsx
+msgid "按最多 {history} 根日线算"
+msgstr "Computed on up to {history} daily bars"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
 msgid "按现在的数据把这一天再跑一遍，覆盖那天的增强表"
 msgstr "Runs this day again on the current data and replaces its enriched table"
 
@@ -898,6 +902,13 @@ msgstr "Waiting for the market-wide daily bars of {0}: the archive ends at {1} (
 msgid "等 A 股数据源：连上之后跑 {0}"
 msgstr "Waiting for an A-share data source: {0} runs once one is connected"
 
+#. placeholder {0}: value.date
+#. placeholder {1}: value.have
+#. placeholder {2}: value.need
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等日线存档补齐：{0} 的日线到了，但到那天只存了 {1} 天，增强表最长要回看 {2} 天（首次安装时存档从新往旧补，约一小时）"
+msgstr "Waiting for the daily archive to fill: {0} is in, but only {1} days are stored up to then and the enriched table looks back up to {2} days (on first install the archive fills from newest to oldest, about an hour)"
+
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
 #: src/panels/data-status/DatasetDetail.tsx
@@ -927,6 +938,10 @@ msgstr "Filled {0} segments, {1} rows"
 #: src/panels/data-status/use-pipeline-text.ts
 msgid "补跑"
 msgstr "Catch-up"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "补齐后重算"
+msgstr "Recomputed after backfill"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "表格数据集"

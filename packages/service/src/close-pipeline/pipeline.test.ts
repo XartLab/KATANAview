@@ -36,6 +36,11 @@ type Fake = {
   /** 目标日那根是坏行（高低反了）的票。 */
   bad: Set<string>
   queries: string[]
+  /** 存档里每只票到目标日有几个交易日的日线（模拟首次安装时存档还在往回补）。 */
+  history: number
+  /** 前几次读日线照常给，之后 failing 才生效（模拟「看该不该跑时还在，正式取数时上游断了」）；不给是一直生效。 */
+  failAfter?: number
+  reads: number
 }
 
 function fakeSource(fake: Fake, symbols: string[]): ResearchSource {
@@ -50,8 +55,10 @@ function fakeSource(fake: Fake, symbols: string[]): ResearchSource {
       return { ok: true, asOf: date, members: symbols.map((symbol) => ({ symbol, name: `名${symbol}` })) }
     },
     async bars(symbol, asOf, limit) {
-      if (fake.failing.has(symbol)) return { ok: false, error: 'invalid_bar', message: `${symbol} 那天的日线不可用` }
-      const days = tradingDays(asOf!, Math.min(limit, 80))
+      fake.reads++
+      if (fake.failing.has(symbol) && fake.reads > (fake.failAfter ?? 0))
+        return { ok: false, error: 'invalid_bar', message: `${symbol} 那天的日线不可用` }
+      const days = tradingDays(asOf!, Math.min(limit, fake.history))
       const bars: ScanBar[] = days.map((date, i) => {
         const close = 10 + Math.sin(i / 3) + i * 0.01
         const broken = i === days.length - 1 && fake.bad.has(symbol)
@@ -122,8 +129,15 @@ afterEach(() => {
   dirs = []
 })
 
-function setup(options: { now: number; stored?: string[]; dataDir?: string; source?: boolean }) {
-  const fake: Fake = { stored: new Set(options.stored ?? [D]), failing: new Set(), bad: new Set(), queries: [] }
+function setup(options: { now: number; stored?: string[]; dataDir?: string; source?: boolean; history?: number }) {
+  const fake: Fake = {
+    stored: new Set(options.stored ?? [D]),
+    failing: new Set(),
+    bad: new Set(),
+    queries: [],
+    history: options.history ?? 80,
+    reads: 0,
+  }
   const clock = createManualClock(options.now)
   const hub = hubOf(clock, options.source === false ? null : fakeSource(fake, symbols))
   const service = createClosePipelineService({ hub, ...(options.dataDir ? { dataDir: options.dataDir } : {}) })
@@ -230,9 +244,10 @@ describe('盘后管道：一次运行', () => {
     expect(scope.enriched(D)!.rows.map((row) => row[0])).toEqual(['600001.XSHG'])
   })
 
-  it('一只都取不到：取数失败，后面的阶段跳过，不写增强表', async () => {
+  it('看的时候日线在、正式取数时一只都取不到：取数失败，后面的阶段跳过，不写增强表', async () => {
     const { service, fake } = setup({ now: at(D, '16:00') })
     for (const symbol of symbols) fake.failing.add(symbol)
+    fake.failAfter = symbols.length // 看该不该跑时每只读一次
     const scope = service.of(MAIN_PRINCIPAL)!
     await settle(scope)
     const run = scope.state().runs.find((item) => item.date === D)!
@@ -240,6 +255,15 @@ describe('盘后管道：一次运行', () => {
     expect(run.stages.map((stage) => stage.state)).toEqual(['failed', 'skipped', 'skipped'])
     expect(scope.enriched(D)).toBeNull()
     expect(scope.state().lastSuccess).toBeNull()
+  })
+
+  it('一只的日线都读不到：不跑，写明在等那天的日线', async () => {
+    const { service, fake } = setup({ now: at(D, '16:00') })
+    for (const symbol of symbols) fake.failing.add(symbol)
+    const scope = service.of(MAIN_PRINCIPAL)!
+    await settle(scope)
+    expect(scope.state().runs).toEqual([])
+    expect(scope.state().waiting).toMatchObject({ date: D, reason: 'data' })
   })
 })
 
@@ -360,5 +384,32 @@ describe('盘后管道：HTTP 接口', () => {
     } finally {
       await server.close()
     }
+  })
+})
+
+describe('盘后管道：日线存档的历史还在回补（首次安装）', () => {
+  it('目标日有了但历史不够 61 天：不跑，写明在等存档补齐（已到几天 / 需几天）', async () => {
+    const { service } = setup({ now: at(D, '16:00'), history: 30 })
+    const scope = service.of(MAIN_PRINCIPAL)!
+    await settle(scope)
+    expect(scope.state().runs).toEqual([])
+    expect(scope.state().waiting).toEqual({ date: D, reason: 'history', have: 30, need: 61 })
+  })
+
+  it('够 61 天就跑并记下用了几天；存档补满 260 天后，按残缺历史算过的那天自动重算一次，之后不再重算', async () => {
+    const { service, fake, clock } = setup({ now: at(D, '16:00'), history: 61 })
+    const scope = service.of(MAIN_PRINCIPAL)!
+    await settle(scope)
+    expect(scope.state().runs.map((run) => [run.date, run.via, run.history])).toEqual([[D, 'schedule', 61]])
+    fake.history = 260
+    clock.set(at(D, '16:01'))
+    await settle(scope)
+    expect(scope.state().runs.map((run) => [run.date, run.via, run.history])).toEqual([
+      [D, 'refill', 260],
+      [D, 'schedule', 61],
+    ])
+    clock.set(at(D, '16:02'))
+    await settle(scope)
+    expect(scope.state().runs).toHaveLength(2)
   })
 })

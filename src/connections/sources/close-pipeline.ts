@@ -8,7 +8,8 @@ import type { ServiceEndpoint } from '../service/local-service'
 export type StageId = 'fetch' | 'validate' | 'compute'
 export type StageState = 'pending' | 'running' | 'done' | 'partial' | 'failed' | 'skipped'
 export type RunStatus = 'running' | 'done' | 'partial' | 'failed'
-export type RunVia = 'schedule' | 'catchUp' | 'manual'
+/** refill：存档补齐后，把按残缺历史算过的那天自动重算的一次。 */
+export type RunVia = 'schedule' | 'catchUp' | 'manual' | 'refill'
 export type NoteCode =
   | 'no_source'
   | 'universe'
@@ -54,10 +55,15 @@ export type PipelineRun = {
   startedAt: number
   endedAt: number | null
   tookMs: number | null
+  /** 算增强表时最长的一段日线有几根；没到计算阶段是 null。 */
+  history: number | null
   stages: PipelineStage[]
 }
 
-export type PipelineWaiting = { date: string; reason: 'close' | 'data' | 'source'; detail?: string }
+export type PipelineWaiting =
+  | { date: string; reason: 'close' | 'data' | 'source'; detail?: string }
+  /** 那天有了，存档里到那天的日线还不够增强表最长的回看窗口：已到 have 天，要 need 天。 */
+  | { date: string; reason: 'history'; have: number; need: number }
 
 export type PipelineState = {
   source: string | null
@@ -83,7 +89,7 @@ const oneOf = <T extends string>(value: unknown, options: readonly T[]): value i
 const STAGES = ['fetch', 'validate', 'compute'] as const
 const STAGE_STATES = ['pending', 'running', 'done', 'partial', 'failed', 'skipped'] as const
 const STATUSES = ['running', 'done', 'partial', 'failed'] as const
-const VIAS = ['schedule', 'catchUp', 'manual'] as const
+const VIAS = ['schedule', 'catchUp', 'manual', 'refill'] as const
 const LEVELS = ['info', 'warn', 'error'] as const
 const CODES = [
   'no_source',
@@ -130,7 +136,7 @@ function parseStage(value: unknown): PipelineStage | null {
 
 export function parseRun(value: unknown): PipelineRun | null {
   if (!isRecord(value)) return null
-  const { id, date, via, source, status, startedAt, endedAt, tookMs, stages } = value
+  const { id, date, via, source, status, startedAt, endedAt, tookMs, history, stages } = value
   if (!str(id) || !str(date) || !oneOf(via, VIAS) || !oneOf(status, STATUSES) || !num(startedAt)) return null
   return {
     id,
@@ -141,6 +147,7 @@ export function parseRun(value: unknown): PipelineRun | null {
     startedAt,
     endedAt: numOrNull(endedAt),
     tookMs: numOrNull(tookMs),
+    history: numOrNull(history),
     stages: Array.isArray(stages) ? stages.flatMap((stage) => parseStage(stage) ?? []) : [],
   }
 }
@@ -157,9 +164,11 @@ export function parsePipelineState(value: unknown): PipelineState | null {
         ? { date: last.date, endedAt: last.endedAt, status: last.status }
         : null,
     waiting:
-      isRecord(waiting) && str(waiting.date) && oneOf(waiting.reason, ['close', 'data', 'source'] as const)
-        ? { date: waiting.date, reason: waiting.reason, ...(str(waiting.detail) ? { detail: waiting.detail } : {}) }
-        : null,
+      isRecord(waiting) && str(waiting.date) && waiting.reason === 'history' && num(waiting.have) && num(waiting.need)
+        ? { date: waiting.date, reason: 'history', have: waiting.have, need: waiting.need }
+        : isRecord(waiting) && str(waiting.date) && oneOf(waiting.reason, ['close', 'data', 'source'] as const)
+          ? { date: waiting.date, reason: waiting.reason, ...(str(waiting.detail) ? { detail: waiting.detail } : {}) }
+          : null,
     checking: value.checking === true,
     runs: value.runs.flatMap((run) => parseRun(run) ?? []),
   }

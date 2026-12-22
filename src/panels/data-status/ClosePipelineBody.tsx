@@ -174,7 +174,7 @@ function RunItem({
         <div id={panelId} className="kc-close-detail">
           <ol className="kc-close-stages" aria-label={t`${run.date} 的各阶段`}>
             {run.stages.map((stage) => (
-              <StageItem key={stage.id} stage={stage} />
+              <StageItem key={stage.id} stage={stage} history={run.history} />
             ))}
           </ol>
           {run.status !== 'running' && (
@@ -191,7 +191,7 @@ function RunItem({
   )
 }
 
-function StageItem({ stage }: { stage: PipelineStage }) {
+function StageItem({ stage, history }: { stage: PipelineStage; history: number | null }) {
   const { t } = useLingui()
   const text = usePipelineText()
   const { done, total } = stageProgress(stage)
@@ -202,6 +202,7 @@ function StageItem({ stage }: { stage: PipelineStage }) {
     for (const dataset of datasetCounts(stage)) counts.push(t`${text.dataset(dataset.id)} ${dataset.rows} 行`)
   if (stage.id === 'validate' && stage.counts.usable !== undefined) counts.push(t`${stage.counts.usable} 只可用`)
   if (stage.id === 'compute' && stage.counts.rows !== undefined) counts.push(t`增强表 ${stage.counts.rows} 行 × 37 列`)
+  if (stage.id === 'compute' && history !== null) counts.push(t`按最多 ${history} 根日线算`)
   const showBar = stage.state === 'running' || total > 0
   return (
     <li className="kc-close-stage" data-state={stage.state}>

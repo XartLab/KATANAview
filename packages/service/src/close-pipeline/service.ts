@@ -5,6 +5,9 @@
 //   15:30 才结束，量与额此前还会变，留 5 分钟（2026-12-22 读）。TSP 到点就拉；我们的真实日线来自通达信盘后包（17 点前后发布，
 //   day-bars.ts 17:30 起取），所以一般 17:30 后第一分钟取到当天包就跑，没就绪就等、写清在等什么。
 // - 服务开着每分钟看一次（同 daily.ts，用范围的时钟：测试车道的手动时钟拨到哪算到哪），一次只跑一个（单飞，同 TSP _run_tracked）。
+// - 历史够了才跑：到那天为止存档里要有增强表最长回看窗口那么多天（NEED_HISTORY = 61），不够就等、界面写已到几天 / 要几天。
+//   首次安装时全市场日线存档从新往旧补，当天先到、历史后到；按残缺历史算的长窗口列是空的、EMA 起点也不对（#3000 Codex P2）。
+//   存档补满（最近一个收了盘的交易日存够 BAR_LIMIT 根）以后，按不满 BAR_LIMIT 根算过、且现在能拿到更多的日子各自动重算一次（via refill）。
 // - 补跑：最近 30 个自然日里没跑过的交易日（daily.ts 的 KEEP_DAYS：上游四池只留约 30 天，再早的取数阶段读不到），新的先跑。
 //   TSP 错过一小时（misfire_grace_time=3600）就不补。
 // - 幂等：跑成功或部分成功的日子不再自动跑；自动跑失败的不自动重试（数据没就绪不算失败，是在等），人点「重跑」。手动跑失败不挡自动。
@@ -20,10 +23,12 @@ import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { KEEP_DAYS, recentTradingDays } from '../exchanges/ashare/daily.ts'
 import { beijingDate } from '../exchanges/ashare/periods.ts'
+import { LONGEST_WINDOW } from '@katanaview/market/cn-close-enrich'
 import type { ResearchSource } from '../research/market-data.ts'
 import { loaderFor, resolveUniverse } from '../research/universe.ts'
 import type { SourceHub } from '../sources.ts'
 import {
+  BAR_LIMIT,
   ENRICHED_VERSION,
   newRun,
   pruneEnriched,
@@ -44,13 +49,19 @@ export const KEEP_RUNS = 50
 /** 先找哪个数据源：A 股公开数据，没有（开发与测试车道关了它）用模拟行情。 */
 export const SOURCE_IDS = ['ashare', 'sim'] as const
 /** 运行记录文件的版本：形状变了就加一，旧文件不读（不写迁移，见 AGENTS.md「不保留兼容层」）。 */
-const STATE_VERSION = 1
+/** 2：运行加了 history、已跑过的日子记用了几根（#2998 Codex P2）。 */
+const STATE_VERSION = 2
 
 /** 那天北京时间 15:35 的毫秒 epoch。 */
 export const runAfter = (date: string): number => Date.parse(`${date}T00:00:00Z`) - BEIJING + RUN_AFTER_MINUTE * MINUTE
 
-/** 现在在等什么：close 是那天还没到 15:35；data 是那天的日线还没在数据源里（detail 是原因）；source 是没有 A 股数据源。 */
-export type Waiting = { date: string; reason: 'close' | 'data' | 'source'; detail?: string }
+/**
+ * 现在在等什么：close 是那天还没到 15:35；data 是那天的日线还没在数据源里（detail 是原因）；source 是没有 A 股数据源；
+ * history 是那天有了、但存档里到那天的日线还不够增强表最长的回看窗口（have 已到几天，need 要几天；首次安装时存档从新往旧回补）。
+ */
+export type Waiting =
+  | { date: string; reason: 'close' | 'data' | 'source'; detail?: string }
+  | { date: string; reason: 'history'; have: number; need: number }
 
 export type PipelineState = {
   /** 管道用的数据源；没有是 null。 */
@@ -84,7 +95,19 @@ export type ClosePipelineService = {
   close(): void
 }
 
-type Settled = Record<string, { status: 'done' | 'partial' | 'failed'; via: RunVia }>
+/** 跑过的日子：history 是那次用了几根日线（自动重算看它）。 */
+type Settled = Record<string, { status: 'done' | 'partial' | 'failed'; via: RunVia; history?: number }>
+
+/**
+ * 跑之前要的历史：增强表最长的回看窗口（cn-close-enrich.ts 的 LONGEST_WINDOW：60 日均线、60 日高低与 60 日动量要 61 根）。
+ * 不够就等：首次安装时全市场日线存档从最新一天往回补（day-bars.ts，约一小时），当天先到、历史后到，这时算出来长窗口的列全是空的。
+ */
+export const NEED_HISTORY = LONGEST_WINDOW
+/**
+ * 看几只票的历史取最长的：新股、长期停牌的票本来就短，多看几只不被它带偏；存档按天整体回补，在市的票历史一样长。
+ * 5 是起步值（没有实测，待定）：真实存档里一只票一次读，五只不到毫秒。
+ */
+const HISTORY_SAMPLE = 5
 
 /** 最近一个过了 15:35 的交易日（往前最多找 30 天）。 */
 export function latestClosedDay(now: number): string | null {
@@ -95,23 +118,29 @@ export function latestClosedDay(now: number): string | null {
   return null
 }
 
-/** 那天的日线在不在数据源里：存档看 universe(date) 是不是这一天；没有存档的（模拟行情）看第一只票的日线最后一天。 */
-export async function probeDay(
-  source: ResearchSource,
-  date: string,
-  signal: AbortSignal,
-): Promise<{ ok: true } | { ok: false; detail: string }> {
-  if (source.dailyArchive) {
-    const found = await source.dailyArchive.universe(date)
-    if (!found.ok) return { ok: false, detail: found.message }
-    return found.asOf === date ? { ok: true } : { ok: false, detail: found.asOf }
-  }
+/**
+ * 那天能不能跑：日线在不在数据源里（存档看 universe(date) 是不是这一天；模拟行情看目录与 K 线），
+ * 再看到那天为止存了几天的日线（取前几只里最长的，最多 BAR_LIMIT 根）。
+ */
+export type Probe =
+  | { state: 'ready'; have: number }
+  | { state: 'data'; detail: string }
+  | { state: 'history'; have: number }
+
+export async function probeDay(source: ResearchSource, date: string, signal: AbortSignal): Promise<Probe> {
   const universe = await resolveUniverse(source, { kind: 'all', asset: 'stock', asOf: date }, signal)
-  if (!universe.ok) return { ok: false, detail: universe.message }
-  const first = universe.members[0]
-  if (!first) return { ok: false, detail: '' }
-  const bars = await loaderFor(source, { interval: 'D', asOf: date, limit: 1 })(first, signal)
-  return bars.ok ? { ok: true } : { ok: false, detail: bars.message ?? bars.error }
+  if (!universe.ok) return { state: 'data', detail: universe.message }
+  if (universe.asOf !== null && universe.asOf !== date) return { state: 'data', detail: universe.asOf }
+  const load = loaderFor(source, { interval: 'D', asOf: date, limit: BAR_LIMIT })
+  let have = 0
+  let detail = ''
+  for (const member of universe.members.slice(0, HISTORY_SAMPLE)) {
+    const bars = await load(member, signal)
+    if (bars.ok) have = Math.max(have, bars.bars.length)
+    else detail ||= bars.message ?? bars.error
+  }
+  if (have === 0) return { state: 'data', detail }
+  return have >= NEED_HISTORY ? { state: 'ready', have } : { state: 'history', have }
 }
 
 export function createClosePipelineService(options: {
@@ -231,7 +260,11 @@ export function createClosePipelineService(options: {
           // 手动跑失败不盖掉那天已有的结果（不然自动会把跑成功过的日子再跑一遍）。
           const keepOld = run.via === 'manual' && run.status === 'failed' && settled[date]
           if (run.status !== 'running' && !keepOld)
-            settled[date] = { status: run.status as 'done' | 'partial' | 'failed', via: run.via }
+            settled[date] = {
+              status: run.status as 'done' | 'partial' | 'failed',
+              via: run.via,
+              ...(run.history !== null ? { history: run.history } : {}),
+            }
           running = null
           const keepFrom = beijingDate(clock.now() - (KEEP_DAYS - 1) * DAY)
           for (const key of Object.keys(settled)) if (key < keepFrom) delete settled[key]
@@ -259,28 +292,53 @@ export function createClosePipelineService(options: {
         // 界面上的「在等什么」只写最新那个没跑的日子：补跑的老日子取不到（存档里本来就没有）就跳过，不一直挂在那里。
         let next: Waiting | null = null
         let first = true
+        // 存档补满了没有（最近一个收了盘的交易日存够 BAR_LIMIT 根）：补满以后，之前按残缺历史算过的日子各重算一次（refill）。
+        // 没补满时不重算：回补每天多一天，跟着重算会一天跑好几遍。只在有要看的日子时问一次。
+        let full: boolean | null = null
+        const archiveFull = async (source: ResearchSource) => {
+          if (full !== null) return full
+          const latest = latestClosedDay(now)
+          const probe = latest ? await probeDay(source, latest, controller.signal) : null
+          full = probe !== null && probe.state === 'ready' && probe.have >= BAR_LIMIT
+          return full
+        }
         for (const date of days) {
-          if (autoDone(date)) continue
-          const newest = first
-          first = false
+          const entry = settled[date]
+          const short = !!entry && entry.status !== 'failed' && entry.history !== undefined && entry.history < BAR_LIMIT
+          if (autoDone(date) && !short) continue
+          const refill = autoDone(date)
+          const newest = first && !refill
+          if (!refill) first = false
           if (now < runAfter(date)) {
             if (newest) next = { date, reason: 'close' }
             continue
           }
           const picked = pick()
           if (!picked) {
+            if (refill) continue
             next = { date, reason: 'source' }
             break
           }
-          const ready = await probeDay(picked.source, date, controller.signal).catch(
-            (error: unknown): { ok: false; detail: string } => ({
-              ok: false,
-              detail: error instanceof Error ? error.message : String(error),
-            }),
-          )
+          if (refill && !(await archiveFull(picked.source).catch(() => false))) continue
+          const ready = await probeDay(picked.source, date, controller.signal).catch((error: unknown): Probe => ({
+            state: 'data',
+            detail: error instanceof Error ? error.message : String(error),
+          }))
           if (stopped || running) return
-          if (!ready.ok) {
-            if (newest) next = { date, reason: 'data', detail: ready.detail }
+          if (refill) {
+            if (ready.state === 'ready' && ready.have > (entry?.history ?? BAR_LIMIT)) {
+              waiting = next
+              launch(date, 'refill')
+              return
+            }
+            continue
+          }
+          if (ready.state !== 'ready') {
+            if (newest)
+              next =
+                ready.state === 'history'
+                  ? { date, reason: 'history', have: ready.have, need: NEED_HISTORY }
+                  : { date, reason: 'data', detail: ready.detail }
             continue
           }
           waiting = next

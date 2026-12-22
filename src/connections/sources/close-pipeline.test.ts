@@ -53,6 +53,13 @@ describe('盘后管道的客户端（形状自己校验）', () => {
     expect(fetch!.counts).toEqual({ members: 3 })
     expect(fetch!.notes).toEqual([{ code: 'load_failed', level: 'warn', count: 1, samples: ['000002.XSHE'] }])
     expect(parsePipelineState({ nope: true })).toBeNull()
+    // 在等存档补齐：带已到几天、要几天；补齐后重算的那次认得
+    const refill = parsePipelineState({
+      runs: [{ id: 'r', date: '2026-12-15', via: 'refill', status: 'done', startedAt: 1, history: 260, stages: [] }],
+      waiting: { date: '2026-12-16', reason: 'history', have: 30, need: 61 },
+    })
+    expect(refill!.waiting).toEqual({ date: '2026-12-16', reason: 'history', have: 30, need: 61 })
+    expect(refill!.runs[0]).toMatchObject({ via: 'refill', history: 260 })
   })
 
   it('「现在跑」：成功回运行，409 回原因码，连不上是 offline', async () => {

@@ -76,7 +76,8 @@ export type Stage = {
   notes: Note[]
 }
 
-export type RunVia = 'schedule' | 'catchUp' | 'manual'
+/** refill：那天先按存档里残缺的历史算过（首次安装存档还在往回补），存档补齐后自动重算的那一次。 */
+export type RunVia = 'schedule' | 'catchUp' | 'manual' | 'refill'
 export type RunStatus = 'running' | 'done' | 'partial' | 'failed'
 
 export type PipelineRun = {
@@ -91,6 +92,8 @@ export type PipelineRun = {
   endedAt: number | null
   /** 整次用了多少毫秒（真实时间）；没跑完是 null。 */
   tookMs: number | null
+  /** 算增强表时手上最长的一段日线有几根（≤ BAR_LIMIT）：存档还在回补时它短，补齐后据它判要不要重算。没到计算阶段是 null。 */
+  history: number | null
   stages: Stage[]
 }
 
@@ -160,6 +163,7 @@ export function newRun(id: string, date: string, via: RunVia, at: number): Pipel
     startedAt: at,
     endedAt: null,
     tookMs: null,
+    history: null,
     stages: STAGES.map(newStage),
   }
 }
@@ -372,6 +376,7 @@ export async function runPipeline(run: PipelineRun, deps: RunDeps): Promise<Pipe
   // ---- 重算增强表
   begin(computeStage)
   computeStage.total = usable.length
+  run.history = usable.reduce((longest, item) => Math.max(longest, item.bars.length), 0)
   const rows: (string | number | null)[][] = []
   try {
     for (const item of usable) {

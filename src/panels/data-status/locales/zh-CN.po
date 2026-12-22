@@ -541,6 +541,10 @@ msgid "按 A 股交易日历"
 msgstr "按 A 股交易日历"
 
 #: src/panels/data-status/ClosePipelineBody.tsx
+msgid "按最多 {history} 根日线算"
+msgstr "按最多 {history} 根日线算"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
 msgid "按现在的数据把这一天再跑一遍，覆盖那天的增强表"
 msgstr "按现在的数据把这一天再跑一遍，覆盖那天的增强表"
 
@@ -898,6 +902,13 @@ msgstr "等 {0} 的全市场日线：存档最晚到 {1}（盘后包 17 点前�
 msgid "等 A 股数据源：连上之后跑 {0}"
 msgstr "等 A 股数据源：连上之后跑 {0}"
 
+#. placeholder {0}: value.date
+#. placeholder {1}: value.have
+#. placeholder {2}: value.need
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等日线存档补齐：{0} 的日线到了，但到那天只存了 {1} 天，增强表最长要回看 {2} 天（首次安装时存档从新往旧补，约一小时）"
+msgstr "等日线存档补齐：{0} 的日线到了，但到那天只存了 {1} 天，增强表最长要回看 {2} 天（首次安装时存档从新往旧补，约一小时）"
+
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
 #: src/panels/data-status/DatasetDetail.tsx
@@ -927,6 +938,10 @@ msgstr "补上 {0} 段、{1} 行"
 #: src/panels/data-status/use-pipeline-text.ts
 msgid "补跑"
 msgstr "补跑"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "补齐后重算"
+msgstr "补齐后重算"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "表格数据集"

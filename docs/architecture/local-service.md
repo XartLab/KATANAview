@@ -511,6 +511,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 取数走研究工作流的两个口（`research/universe.ts`：A 股公开数据读全市场日线存档，模拟行情读品种目录与 K 线），校验用市场包 `data-health.ts` 的日 K 判据，
 增强表是市场包 `cn-close-enrich.ts`（TSP `compute_indicators` 的列，金样例对上），存 `<数据目录>/ashare/close/{日期}.json.gz`（一行一只票），运行记录在同目录 `runs.json`（50 条）。
 服务开着每分钟看一次（范围的时钟，测试车道拨时钟就能走一遍），开机补最近 30 个自然日里没跑过的交易日，一次一个。
+到那天为止存档要存够增强表最长的回看窗口（61 天）才跑；存档补满 260 天后，按不满 260 根算过的日子各重算一次（`refill`）。
 HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /close-pipeline/run {date?}` 手动跑（在跑 409、日子不对 400），`GET /close-pipeline/enriched?date=&symbol=` 增强表的一行。
 主范围由正式入口开机就起（`production.ts`），别的范围（测试车道、开发入口）第一次有人看时才起，范围没了就停；只有主范围落盘。
 

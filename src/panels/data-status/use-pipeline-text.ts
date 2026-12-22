@@ -70,7 +70,8 @@ export function usePipelineText(): PipelineText {
   }
   const status = (value: RunStatus) =>
     value === 'running' ? t`在跑` : value === 'done' ? t`成功` : value === 'partial' ? t`部分成功` : t`失败`
-  const via = (value: RunVia) => (value === 'schedule' ? t`收盘后` : value === 'catchUp' ? t`补跑` : t`手动`)
+  const via = (value: RunVia) =>
+    value === 'schedule' ? t`收盘后` : value === 'catchUp' ? t`补跑` : value === 'refill' ? t`补齐后重算` : t`手动`
   const dataset = (id: string) => {
     switch (id) {
       case 'cn.limitUp':
@@ -132,15 +133,17 @@ export function usePipelineText(): PipelineText {
     }
   }
   const waiting = (value: PipelineWaiting) =>
-    value.reason === 'close'
-      ? t`等 ${value.date} 收盘：北京时间 15:35 之后跑（科创板、创业板盘后固定价 15:30 才停）`
-      : value.reason === 'source'
-        ? t`等 A 股数据源：连上之后跑 ${value.date}`
-        : value.detail && /^\d{4}-\d{2}-\d{2}$/.test(value.detail)
-          ? t`等 ${value.date} 的全市场日线：存档最晚到 ${value.detail}（盘后包 17 点前后发布）`
-          : value.detail
-            ? t`等 ${value.date} 的全市场日线：${value.detail}`
-            : t`等 ${value.date} 的全市场日线`
+    value.reason === 'history'
+      ? t`等日线存档补齐：${value.date} 的日线到了，但到那天只存了 ${value.have} 天，增强表最长要回看 ${value.need} 天（首次安装时存档从新往旧补，约一小时）`
+      : value.reason === 'close'
+        ? t`等 ${value.date} 收盘：北京时间 15:35 之后跑（科创板、创业板盘后固定价 15:30 才停）`
+        : value.reason === 'source'
+          ? t`等 A 股数据源：连上之后跑 ${value.date}`
+          : value.detail && /^\d{4}-\d{2}-\d{2}$/.test(value.detail)
+            ? t`等 ${value.date} 的全市场日线：存档最晚到 ${value.detail}（盘后包 17 点前后发布）`
+            : value.detail
+              ? t`等 ${value.date} 的全市场日线：${value.detail}`
+              : t`等 ${value.date} 的全市场日线`
   const duration = (ms: number) => {
     if (ms < 1000) return t`不到 1 秒`
     const { minutes, seconds } = minutesSeconds(ms)

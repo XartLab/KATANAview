@@ -34,6 +34,7 @@ const run = (id: string, over: Partial<PipelineRun> = {}): PipelineRun => ({
   startedAt: 0,
   endedAt: 1,
   tookMs: 1,
+  history: null,
   stages: [],
   ...over,
 })
