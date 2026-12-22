@@ -44,9 +44,9 @@ import { AuctionRulesDialog } from './AuctionRulesDialog'
 import { cnLabelsFor } from './cn-labels'
 import '../../styles/auction-score.css'
 
-// 「竞价评分」一格（#2762，TSP A02「追高风险」、复盘吧 Z92「竞价牛」）：上面四档家数（点一档只看那一档）、最低分滑块、分组 / 按分、两条规则徽记的开关与规则编辑；
+// 「竞价评分」一格（#2762，TSP A02「追高风险标记」、复盘吧 Z92「竞价牛」）：上面四档家数（点一档只看那一档）、最低分滑块、分组 / 按分、两条规则徽记的开关与规则编辑；
 // 中间一行一只，名称带板块标，分数配一条档位色的短条，竞价涨幅按涨跌上色（红涨绿跌跟设置走），点一行联动品种并在下面展开分项构成；
-// 页脚写「规则评分 · 未历史校准」、竞价与基准的数据时刻、一行风险提示。档位用一套单色相的明度（蓝），不跟涨跌的红绿混；追高风险用琥珀色（A 股红是涨，不拿红当警告）。
+// 页脚写「规则评分 · 未历史校准」、竞价与基准的数据时刻、一行风险提示。档位用一套单色相的明度（蓝），不跟涨跌的红绿混；高开波动用警示色（琥珀；A 股红是涨，不拿红当警告）。
 // 高频刷新的面不加装饰动效：行不做入场动画，只有展开的分项有一次淡入（展开是用户点出来的，见 auction-score.css）。
 // 复制、导出拿当前筛选下的全部行（不受显示行数影响，不变量：显示方式只管怎么画）。
 
@@ -144,8 +144,8 @@ export function AuctionScoreView({
     weak: t`偏弱`,
     thin: t`数据不足`,
   }
-  const flagName: Record<AuctionFlag, string> = { chase: t`追高风险`, surge: t`放量高开` }
-  const flagShort: Record<AuctionFlag, string> = { chase: t`追高`, surge: t`放量` }
+  const flagName: Record<AuctionFlag, string> = { highOpen: t`高开波动`, surge: t`放量高开` }
+  const flagShort: Record<AuctionFlag, string> = { highOpen: t`高开`, surge: t`放量` }
   const basis = t`规则评分 · 未历史校准`
   const flagTip = (flag: AuctionFlag) =>
     t`${flagName[flag]}：${ruleExpression(rules.flags[flag])} · ${basis} · 默认阈值出自 TSP，结论没有内置`
@@ -156,7 +156,7 @@ export function AuctionScoreView({
   const limitOf = (key: string) => shown[key] ?? (view === 'tiers' ? GROUP_PAGE : PAGE)
   const top = model.scored.find((row) => row.score !== null)?.score ?? null
   const edited = !sameAuctionRules(rules, DEFAULT_AUCTION_RULES)
-  const enabledFlags = (['chase', 'surge'] as const).filter((flag) => rules.flags[flag].enabled)
+  const enabledFlags = (['highOpen', 'surge'] as const).filter((flag) => rules.flags[flag].enabled)
 
   const pct = (value: number | null, digits = 2) =>
     value === null ? { text: '—' } : formatValue(value, 'percent', { digits, signed: true })
@@ -193,7 +193,7 @@ export function AuctionScoreView({
     { label: t`抢筹占比`, value: (row) => row.lateShare },
     { label: t`昨日连板`, value: (row) => row.prevStreak },
     { label: t`竞价涨停`, value: (row) => row.limitUp },
-    { label: flagName.chase, value: (row) => row.flags.chase },
+    { label: flagName.highOpen, value: (row) => row.flags.highOpen },
     { label: flagName.surge, value: (row) => row.flags.surge },
     { label: t`高开贡献`, value: (row) => row.parts[0]?.points ?? null },
     { label: t`额比贡献`, value: (row) => row.parts[1]?.points ?? null },
@@ -339,7 +339,7 @@ export function AuctionScoreView({
           />
           {!narrow && (
             <div className="kc-as-flags" role="group" aria-label={t`规则徽记`}>
-              {(['chase', 'surge'] as const).map((flag) => (
+              {(['highOpen', 'surge'] as const).map((flag) => (
                 <Tooltip key={flag} label={flagTip(flag)}>
                   <button
                     type="button"
@@ -364,7 +364,7 @@ export function AuctionScoreView({
                 <Ellipsis size={14} aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="bottom" align="end" sideOffset={2} aria-label={t`更多`}>
-                {(['chase', 'surge'] as const).map((flag) => (
+                {(['highOpen', 'surge'] as const).map((flag) => (
                   <DropdownMenuCheckboxItem
                     key={flag}
                     checked={rules.flags[flag].enabled}

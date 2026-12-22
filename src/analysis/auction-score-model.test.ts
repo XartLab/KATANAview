@@ -125,7 +125,7 @@ describe('规则的文字形式与纯函数判得一样（经真的 Vega 数据�
     }),
   )
   const rules: [string, AuctionFlagRule][] = [
-    ['追高风险（默认）', DEFAULT_AUCTION_RULES.flags.chase],
+    ['高开波动（默认）', DEFAULT_AUCTION_RULES.flags.highOpen],
     ['放量高开（默认）', DEFAULT_AUCTION_RULES.flags.surge],
     ['额比 < 30（缺数不算满足）', { enabled: true, conditions: [{ field: 'amountRatio', op: '<', value: 30 }] }],
     ['高开占涨跌幅 ≥ 0.5', { enabled: true, conditions: [{ field: 'gapRel', op: '>=', value: 0.5 }] }],

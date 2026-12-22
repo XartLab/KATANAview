@@ -142,7 +142,7 @@ describe('竞价评分（#2762 的口径）', () => {
 
 describe('规则', () => {
   it('文字形式是 transform 里能用的表达式；「<」与非正门槛先要求有数', () => {
-    expect(ruleExpression(DEFAULT_AUCTION_RULES.flags.chase)).toBe('datum.changePercent >= 0.05')
+    expect(ruleExpression(DEFAULT_AUCTION_RULES.flags.highOpen)).toBe('datum.changePercent >= 0.05')
     expect(ruleExpression(DEFAULT_AUCTION_RULES.flags.surge)).toBe(
       'datum.changePercent >= 0.05 && datum.amountRatio >= 10',
     )
@@ -156,9 +156,9 @@ describe('规则', () => {
     const row = { changePercent: 0.01, gapRel: 0.1, amountRatio: null, lateShare: 0.2, prevStreak: 0, score: 10 }
     expect(ruleHolds({ ...rule, conditions: [...rule.conditions] }, row)).toBe(false)
     expect(ruleHolds({ ...rule, conditions: [...rule.conditions] }, { ...row, amountRatio: 2 })).toBe(true)
-    expect(ruleHolds({ ...DEFAULT_AUCTION_RULES.flags.chase, enabled: false }, { ...row, changePercent: 0.09 })).toBe(
-      false,
-    )
+    expect(
+      ruleHolds({ ...DEFAULT_AUCTION_RULES.flags.highOpen, enabled: false }, { ...row, changePercent: 0.09 }),
+    ).toBe(false)
   })
 
   it('读存档：坏的与越界的用默认或夹住，四档夹成从高到低', () => {
@@ -169,13 +169,16 @@ describe('规则', () => {
         weights: { gap: 500, ratio: -3, late: 'x' },
         ratioFull: 0.5,
         tiers: { strong: 40, firm: 60, watch: 80 },
-        flags: { chase: { enabled: false, conditions: [{ field: 'nope', op: '>=', value: 1 }] } },
+        flags: { highOpen: { enabled: false, conditions: [{ field: 'nope', op: '>=', value: 1 }] } },
       }),
     )
     expect(rules.weights).toEqual({ gap: 100, ratio: 0, late: 25, relay: 25 })
     expect(rules.ratioFull).toBe(1.5)
     expect(rules.tiers).toEqual({ strong: 40, firm: 40, watch: 40 })
-    expect(rules.flags.chase).toEqual({ enabled: false, conditions: DEFAULT_AUCTION_RULES.flags.chase.conditions })
+    expect(rules.flags.highOpen).toEqual({
+      enabled: false,
+      conditions: DEFAULT_AUCTION_RULES.flags.highOpen.conditions,
+    })
   })
 })
 

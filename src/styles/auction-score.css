@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 竞价评分件（AuctionScoreView.tsx，#2762）。颜色只用 token：
    - 档位是一套单色相（蓝）的明度：强信号实色、较强七成、一般四成、偏弱是墨色，数据不足是虚线框。不用涨跌的红绿（A 股红涨绿跌，档位跟涨跌混了会读错）。
-   - 追高风险用琥珀（--signal-amber）：A 股里红是涨，不拿红当警告；竞价涨停用涨色（跟红涨绿跌设置走）。
+   - 高开波动用琥珀（--signal-amber）：A 股里红是涨，不拿红当警告；竞价涨停用涨色（跟红涨绿跌设置走）。
    行情类的面不加装饰动效：行不做入场、悬停即时变色；只有点开的分项淡入一次（用户点出来的，时长用 motion token）。 */
 
 .kc-as {
@@ -171,7 +171,7 @@
   color: var(--ink-100);
   text-decoration: none;
 }
-.kc-as-flag-toggle[data-flag='chase'][aria-pressed='true'] {
+.kc-as-flag-toggle[data-flag='highOpen'][aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--signal-amber) 55%, transparent);
   background: color-mix(in srgb, var(--signal-amber) 12%, transparent);
 }
@@ -396,7 +396,7 @@
   font: var(--text-tag) var(--font-sans);
   white-space: nowrap;
 }
-.kc-as-chip[data-flag='chase'] {
+.kc-as-chip[data-flag='highOpen'] {
   border-color: color-mix(in srgb, var(--signal-amber) 45%, transparent);
   background: color-mix(in srgb, var(--signal-amber) 14%, transparent);
   color: var(--signal-amber);

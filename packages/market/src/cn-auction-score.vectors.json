@@ -143,11 +143,52 @@
         "openGap": -0.034749034749034693,
         "volRatio": 80.0
       }
+    },
+    {
+      "note": "昨收与量是数字字符串",
+      "snapshot": {
+        "prevClose": "10",
+        "open": 10.5,
+        "lastPrice": 10.5,
+        "volume": " 2000 "
+      },
+      "volMa5": 48000.0,
+      "expect": {
+        "kind": "hit",
+        "openGap": 0.05,
+        "volRatio": 10.0
+      }
+    },
+    {
+      "note": "量是布尔值：当缺",
+      "snapshot": {
+        "prevClose": 10.0,
+        "open": 10.5,
+        "lastPrice": 10.5,
+        "volume": true
+      },
+      "volMa5": 48000.0,
+      "expect": {
+        "kind": "invalid"
+      }
+    },
+    {
+      "note": "均量是字符串 nan：当缺",
+      "snapshot": {
+        "prevClose": 10.0,
+        "open": 10.5,
+        "lastPrice": 10.5,
+        "volume": 2000.0
+      },
+      "volMa5": "nan",
+      "expect": {
+        "kind": "baseline"
+      }
     }
   ],
   "score": [
     {
-      "note": "主板恰好高开 5%：高开项满分，追高风险亮",
+      "note": "主板恰好高开 5%：高开项满分，高开波动亮",
       "date": "2026-12-07",
       "row": {
         "symbol": "600001.XSHG",
@@ -181,13 +222,13 @@
         "tier": "firm",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
     },
     {
-      "note": "主板高开 4.99%：追高风险不亮",
+      "note": "主板高开 4.99%：高开波动不亮",
       "date": "2026-12-07",
       "row": {
         "symbol": "600002.XSHG",
@@ -221,7 +262,7 @@
         "tier": "firm",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }
@@ -261,7 +302,7 @@
         "tier": "strong",
         "limitUp": true,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -301,7 +342,7 @@
         "tier": "firm",
         "limitUp": true,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -341,7 +382,7 @@
         "tier": "firm",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -381,7 +422,7 @@
         "tier": "watch",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -421,7 +462,7 @@
         "tier": "firm",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -461,7 +502,7 @@
         "tier": "weak",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }
@@ -501,7 +542,7 @@
         "tier": "watch",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }
@@ -541,7 +582,7 @@
         "tier": "weak",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }
@@ -577,7 +618,7 @@
         "tier": "thin",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": false
         }
       }
@@ -613,7 +654,7 @@
         "tier": "strong",
         "limitUp": true,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": false
         }
       }
@@ -653,7 +694,7 @@
         "tier": "firm",
         "limitUp": true,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -694,7 +735,7 @@
         "tier": "weak",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": false
         }
       }
@@ -735,7 +776,7 @@
         "tier": "firm",
         "limitUp": true,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": true
         }
       }
@@ -771,7 +812,7 @@
         "tier": "thin",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }
@@ -811,13 +852,13 @@
         "tier": "weak",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }
     },
     {
-      "note": "改过的规则：高开权重 50、其余 10，满分线 0.3 与 5，四档 80/60/30，追高改成相对涨跌幅 ≥ 0.5",
+      "note": "改过的规则：高开权重 50、其余 10，满分线 0.3 与 5，四档 80/60/30，高开波动改成相对涨跌幅 ≥ 0.5",
       "date": "2026-12-07",
       "row": {
         "symbol": "300012.XSHE",
@@ -847,7 +888,7 @@
           "watch": 30
         },
         "flags": {
-          "chase": {
+          "highOpen": {
             "enabled": true,
             "conditions": [
               {
@@ -892,7 +933,7 @@
         "tier": "firm",
         "limitUp": false,
         "flags": {
-          "chase": true,
+          "highOpen": true,
           "surge": false
         }
       }
@@ -939,7 +980,7 @@
         "tier": "thin",
         "limitUp": false,
         "flags": {
-          "chase": false,
+          "highOpen": false,
           "surge": false
         }
       }

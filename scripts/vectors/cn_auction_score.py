@@ -2,13 +2,16 @@
 """竞价评分与 TSP 竞价扫描的参考实现（#2762），跑出 packages/market/src/cn-auction-score.vectors.json。
 
 两部分，都独立于 TS 代码照口径写：
-- tsp：TSP（shy3130/tick-stock-panel，提交 ef7a9c9，MIT，2026-12-07 读）backend/app/custom/auction_scan/__init__.py 的
+- tsp：TSP（shy3130/tick-stock-panel，提交 2fcd397，MIT，2026-12-22 读；跟 2026-12-07 读的 ef7a9c9 口径相同）backend/app/custom/auction_scan/__init__.py 的
   scan_auction_snapshots 的判法（竞价价取 open>0 否则 last_price；昨收、竞价价、量缺或 <=0 跳过；5 日均量缺或 <=0 跳过；
-  open_gap = (price - prev) / prev，ratio = volume * 240 / ma5，两项加 1e-12 后 >= 阈值命中）。只照它的口径重写，不导入它的代码。
+  open_gap = (price - prev) / prev，ratio = volume * 240 / ma5，两项加 1e-12 后 >= 阈值命中）。照它的口径重写；
+  给 --tsp <tick-stock-panel 检出> 时再把 TSP 自己的 scan_auction_snapshots（从它的源码按 AST 摘出这一个纯函数与它用到的常量，
+  不 import 它的包、不拷进本仓库）在每个样例上跑一遍，跟这里的判法逐条对：命中与否、跳过的原因、命中时它取整后的高开幅度与量比。
 - score：#2762 正文「口径」表手写的公式（高开占涨跌幅、额比取对数、09:20 后占比、k/(k+1)；缺项按在的权重重新归一；覆盖 < 门槛不分档；
   四档 75/50/25；规则条件缺数判不满足）。涨跌幅档位只写了用到的几种：主板 10%、2026-07-06 前主板 ST 5%、创业板 / 科创板 20%、北交所 30%。
 
-用法：python3 -I scripts/vectors/cn_auction_score.py > packages/market/src/cn-auction-score.vectors.json
+用法：python3 -I scripts/vectors/cn_auction_score.py [--tsp <tick-stock-panel 检出>] > packages/market/src/cn-auction-score.vectors.json
+（对不上就报错退出，不写输出。）
 """
 
 import json
@@ -52,7 +55,7 @@ DEFAULT_RULES = {
     "minCoverage": 0.5,
     "tiers": {"strong": 75, "firm": 50, "watch": 25},
     "flags": {
-        "chase": {"enabled": True, "conditions": [{"field": "changePercent", "op": ">=", "value": 0.05}]},
+        "highOpen": {"enabled": True, "conditions": [{"field": "changePercent", "op": ">=", "value": 0.05}]},
         "surge": {
             "enabled": True,
             "conditions": [
@@ -200,7 +203,7 @@ def score_row(row, base, rules, date):
         "coverage": coverage,
         "tier": tier,
         "limitUp": limit_up,
-        "flags": {"chase": holds(rules["flags"]["chase"], ctx), "surge": holds(rules["flags"]["surge"], ctx)},
+        "flags": {"highOpen": holds(rules["flags"]["highOpen"], ctx), "surge": holds(rules["flags"]["surge"], ctx)},
     }
 
 
@@ -210,10 +213,10 @@ def base(prev_close, avg5, streak):
 
 # 评分的情形：(说明, 交易日, 竞价行, 基准, 规则改动)
 SCORE_CASES = [
-    ("主板恰好高开 5%：高开项满分，追高风险亮",
+    ("主板恰好高开 5%：高开项满分，高开波动亮",
      "2026-12-07", {"symbol": "600001.XSHG", "name": "甲主板", "price": 10.5, "changePercent": 0.05, "amount": 2.0e7, "lateAmount": 8.0e6},
      base(10.0, 1.0e8, 0), None),
-    ("主板高开 4.99%：追高风险不亮",
+    ("主板高开 4.99%：高开波动不亮",
      "2026-12-07", {"symbol": "600002.XSHG", "name": "乙主板", "price": 10.49, "changePercent": 0.0499, "amount": 2.0e7, "lateAmount": 8.0e6},
      base(10.0, 1.0e8, 0), None),
     ("一字涨停竞价：竞价涨停、放量高开亮、强信号",
@@ -261,12 +264,12 @@ SCORE_CASES = [
     ("基准里五天凑不齐（停过牌）：额比缺，接力在",
      "2026-12-07", {"symbol": "600011.XSHG", "name": "复牌股", "price": 9.5, "changePercent": -0.05, "amount": 1.2e7, "lateAmount": 3.0e6},
      base(10.0, None, 0), None),
-    ("改过的规则：高开权重 50、其余 10，满分线 0.3 与 5，四档 80/60/30，追高改成相对涨跌幅 ≥ 0.5",
+    ("改过的规则：高开权重 50、其余 10，满分线 0.3 与 5，四档 80/60/30，高开波动改成相对涨跌幅 ≥ 0.5",
      "2026-12-07", {"symbol": "300012.XSHE", "name": "改规则", "price": 22.0, "changePercent": 0.1, "amount": 3.0e7, "lateAmount": 6.0e6},
      base(20.0, 2.0e8, 0),
      {"weights": {"gap": 50, "ratio": 10, "late": 10, "relay": 10}, "gapFull": 0.3, "ratioFull": 5,
       "tiers": {"strong": 80, "firm": 60, "watch": 30},
-      "flags": {"chase": {"enabled": True, "conditions": [{"field": "gapRel", "op": ">=", "value": 0.5}]},
+      "flags": {"highOpen": {"enabled": True, "conditions": [{"field": "gapRel", "op": ">=", "value": 0.5}]},
                 "surge": {"enabled": False, "conditions": DEFAULT_RULES["flags"]["surge"]["conditions"]}}}),
     ("权重全是 0：没有分、数据不足",
      "2026-12-07", {"symbol": "600013.XSHG", "name": "零权重", "price": 10.3, "changePercent": 0.03, "amount": 1.0e7, "lateAmount": 5.0e6},
@@ -285,6 +288,10 @@ TSP_CASES = [
     ("新股没有 5 日均量", {"prevClose": 20.0, "open": 26.0, "lastPrice": 26.0, "volume": 1000.0}, None),
     ("一字涨停", {"prevClose": 7.77, "open": 8.55, "lastPrice": 8.55, "volume": 400000.0}, 1200000.0),
     ("低开", {"prevClose": 7.77, "open": 7.5, "lastPrice": 7.5, "volume": 400000.0}, 1200000.0),
+    # TSP 的 _to_finite_float 认数字字符串、不认布尔：上游 JSON 里价格偶尔是字符串。
+    ("昨收与量是数字字符串", {"prevClose": "10", "open": 10.5, "lastPrice": 10.5, "volume": " 2000 "}, 48000.0),
+    ("量是布尔值：当缺", {"prevClose": 10.0, "open": 10.5, "lastPrice": 10.5, "volume": True}, 48000.0),
+    ("均量是字符串 nan：当缺", {"prevClose": 10.0, "open": 10.5, "lastPrice": 10.5, "volume": 2000.0}, "nan"),
 ]
 
 
@@ -298,7 +305,53 @@ def merged(change):
     return rules
 
 
+def load_tsp_scan(root):
+    """从 TSP 检出的 auction_scan/__init__.py 摘出 scan_auction_snapshots 与它用到的函数、常量，单独编译执行（不 import app 包）。"""
+    import ast
+    from pathlib import Path
+
+    path = Path(root) / "backend" / "app" / "custom" / "auction_scan" / "__init__.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    functions = {"_to_finite_float", "_is_a_share_stock_symbol", "ScanStats", "scan_auction_snapshots"}
+    constants = {"MIN_OPEN_GAP_PCT", "MIN_AUCTION_VOL_RATIO", "TRADING_MINUTES_PER_DAY", "BOUNDARY_EPS"}
+    body = [
+        node for node in tree.body
+        if (isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in functions)
+        or (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in constants for t in node.targets))
+    ]
+    found = {node.name for node in body if hasattr(node, "name")}
+    if found != functions:
+        raise SystemExit(f"TSP 的 auction_scan 里没找到：{sorted(functions - found)}（文件挪了或改了名）")
+    namespace = {}
+    exec("import math\nfrom dataclasses import dataclass\nfrom datetime import date\nfrom typing import Any\n", namespace)
+    exec(compile(ast.Module(body=body, type_ignores=[]), str(path), "exec"), namespace)
+    return namespace["scan_auction_snapshots"]
+
+
+def check_against_tsp(scan, cases):
+    """每个样例单独喂给 TSP 的扫描（一只主板票），跟 tsp_scan 的判法逐条对。"""
+    from datetime import date as day
+
+    symbol = "600000.SH"
+    for note, snap, ma5 in cases:
+        row = {"symbol": symbol, "prev_close": snap["prevClose"], "open": snap["open"],
+               "last_price": snap["lastPrice"], "volume": snap["volume"]}
+        matched, stats = scan([row], {} if ma5 is None else {symbol: ma5}, {}, target_date=day(2026, 9, 30),
+                              collected_at="vectors")
+        ours = tsp_scan(snap, ma5)
+        theirs = ("invalid" if stats.skipped_invalid else "baseline" if stats.skipped_missing_baseline
+                  else "hit" if matched else "miss")
+        if ours["kind"] != theirs:
+            raise SystemExit(f"{note}：我们判 {ours['kind']}，TSP 判 {theirs}")
+        if theirs == "hit" and (round(ours["openGap"], 6) != matched[0]["open_gap_pct"]
+                                or round(ours["volRatio"], 4) != matched[0]["auction_vol_ratio"]):
+            raise SystemExit(f"{note}：高开幅度或量比跟 TSP 对不上：{ours} / {matched[0]}")
+    sys.stderr.write(f"TSP scan_auction_snapshots 逐条对上：{len(cases)} 个样例\n")
+
+
 def main():
+    if "--tsp" in sys.argv:
+        check_against_tsp(load_tsp_scan(sys.argv[sys.argv.index("--tsp") + 1]), TSP_CASES)
     out = {
         "tsp": [
             {"note": note, "snapshot": snap, "volMa5": ma5, "expect": tsp_scan(snap, ma5)}

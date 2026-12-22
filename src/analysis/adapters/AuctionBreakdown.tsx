@@ -95,9 +95,9 @@ export function AuctionBreakdown({ row, rules, id }: { row: AuctionScored; rules
         </tbody>
       </table>
       <ul className="kc-as-why-rules">
-        {(['chase', 'surge'] as const).map((flag) => (
+        {(['highOpen', 'surge'] as const).map((flag) => (
           <li key={flag} data-hit={row.flags[flag] || undefined}>
-            <span>{flag === 'chase' ? t`追高风险` : t`放量高开`}</span>
+            <span>{flag === 'highOpen' ? t`高开波动` : t`放量高开`}</span>
             <span className="kc-as-why-rule-state">
               {!rules.flags[flag].enabled ? t`已关` : row.flags[flag] ? t`命中` : t`不中`}
             </span>

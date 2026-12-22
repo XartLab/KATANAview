@@ -72,7 +72,7 @@ export function AuctionRulesDialog({
   }
   const unitOf = (field: AuctionRuleField) =>
     PERCENT_FIELDS.has(field) ? '%' : field === 'amountRatio' ? t`倍` : field === 'prevStreak' ? t`板` : t`分`
-  const flagName: Record<AuctionFlag, string> = { chase: t`追高风险`, surge: t`放量高开` }
+  const flagName: Record<AuctionFlag, string> = { highOpen: t`高开波动`, surge: t`放量高开` }
   const total = AUCTION_FACTORS.reduce((sum, factor) => sum + rules.weights[factor], 0)
   const edited = !sameAuctionRules(rules, DEFAULT_AUCTION_RULES)
   const set = (next: Partial<AuctionRules>) => onRules(parseAuctionRules({ ...rules, ...next }))
@@ -194,7 +194,7 @@ export function AuctionRulesDialog({
         </section>
         <section className="kc-as-rule-section" aria-label={t`规则徽记`}>
           <h3>{t`规则徽记`}</h3>
-          {(['chase', 'surge'] as const).map((flag) => (
+          {(['highOpen', 'surge'] as const).map((flag) => (
             <div key={flag} className="kc-as-rule-flag" data-flag={flag}>
               <div className="kc-as-rule-flag-head">
                 <Toggle
@@ -227,7 +227,7 @@ export function AuctionRulesDialog({
             </div>
           ))}
           <p className="kc-as-rule-hint">
-            {t`默认阈值来自 TSP（追高：它 60 日回测的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。我们没内置它的回测结论。`}
+            {t`默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。`}
           </p>
         </section>
         <section className="kc-as-rule-section" aria-label={t`另存的规则`}>

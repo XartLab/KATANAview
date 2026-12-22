@@ -2236,7 +2236,7 @@ export const ashareTools: readonly BuiltInTool[] = [
     'cn-auction-score',
     () => t`竞价评分`,
     () =>
-      t`按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、追高风险与放量高开徽记、点一行看分项；可回看往日、导出 CSV`,
+      t`按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV`,
     cnAuctionScore,
   ),
   tool(

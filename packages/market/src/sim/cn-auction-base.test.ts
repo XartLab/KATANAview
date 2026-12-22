@@ -33,7 +33,7 @@ describe('模拟的竞价评分数据', () => {
     const tiers = new Set(scored.map((row) => row.tier))
     expect([...tiers].sort()).toEqual(['firm', 'strong', 'thin', 'watch', 'weak'])
     expect(idle.length).toBeGreaterThan(0)
-    expect(scored.some((row) => row.flags.chase)).toBe(true)
+    expect(scored.some((row) => row.flags.highOpen)).toBe(true)
     expect(scored.some((row) => row.flags.surge)).toBe(true)
     expect(scored.some((row) => row.limitUp)).toBe(true)
     // 缺数的几种原因都有：新股没有基准、停过牌五天凑不齐、没有 09:20 快照。

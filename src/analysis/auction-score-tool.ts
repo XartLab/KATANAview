@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 
-// 内置工具「竞价评分」（#2762，TSP A02「追高风险」、复盘吧 Z92「竞价牛」；规则包 #2370 的第一块）：一个 AuctionScore 件。
+// 内置工具「竞价评分」（#2762，TSP A02「追高风险标记」、复盘吧 Z92「竞价牛」；规则包 #2370 的第一块）：一个 AuctionScore 件。
 // 竞价榜 cn.auction 与竞价基准 cn.auctionBase 都绑联动组的交易日（工具条上选日子就是回看那天）；规则与筛选存在这一格的参数里。
 
 const path = (name: string) => ({ '@path': `/params/${name}` })

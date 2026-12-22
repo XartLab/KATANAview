@@ -2,14 +2,17 @@
 import type { Instrument } from './instruments'
 import { boardOf, flagsOf, limitPrices, rulesFor, type Board } from './rules'
 
-// A 股竞价评分与规则徽记（#2762，TSP A02「追高风险」、复盘吧 Z92「竞价牛」；规则包 #2370 的第一块）。纯函数：本机服务、模拟源、界面跑同一份。
+// A 股竞价评分与规则徽记（#2762，TSP A02「追高风险标记」、复盘吧 Z92「竞价牛」；规则包 #2370 的第一块）。纯函数：本机服务、模拟源、界面跑同一份。
 // 口径写死在 #2762（每个数的依据也在那里），这里只照着算；界面一律标「规则评分 · 未历史校准」，校准挂测量票 #2763。
 //
 // 参考（只看口径，代码自己写）：
-// - TSP shy3130/tick-stock-panel，提交 ef7a9c9，MIT，2026-12-07 读：backend/app/custom/auction_scan/__init__.py 的竞价扫描
-//   （高开幅度、竞价量比 = 竞价量 × 240 ÷ 前 5 日均量、1e-12 容差）；backend/app/services/auction_benchmark.py 文件头与
-//   frontend/src/custom/abnormal/Page.tsx:165 的「追高风险 = 高开 ≥ 5%」（它自己 60 日回测的结论，我们只拿阈值当默认，结论不内置）。
-// - QuantDinger（Apache-2.0，提交 08da2f4）backend_api_python/app/services/fast_analysis_scoring.py：加权和里缺数据的项不参与、按在的项重新归一。
+// - TSP shy3130/tick-stock-panel，提交 2fcd397，MIT，2026-12-22 读（2026-12-07 初读 ef7a9c9）：backend/app/custom/auction_scan/__init__.py
+//   的 scan_auction_snapshots（高开幅度、竞价量比 = 竞价量 × 240 ÷ 前 5 日均量、1e-12 容差，两版口径相同）；
+//   frontend/src/custom/abnormal/Page.tsx:165、328 的高开标记。ef7a9c9 里它叫「追高风险」（_BENCH_CHASE_RISK_PCT，依据是名单
+//   开盘买入的均值为负）；2fcd397 改成中性的「高开 ≥5%」（_BENCH_HIGH_OPEN_PCT，依据改成「历史样本里高开 ≥5% 的子集当日开收波动显著放大」，
+//   「追高」也进了它的禁用措辞表 ai_provider.py:96）。我们照新的：徽记叫「高开波动」，阈值 5% 当默认，它的统计结论不内置。
+// - QuantDinger（OpenByteInc/QuantDinger，Apache-2.0，提交 3a8289f，2026-12-22 读）backend_api_python/app/services/fast_analysis_scoring.py:88–110：
+//   加权和里缺数据的项不参与、按在的项的权重和重新归一。
 //
 // 单位：输入输出的比例一律是小数（分析工具 query 换过的口径，0.05 是 5%），金额是元；涨跌幅档位照规则表（rules.ts）。
 
@@ -43,8 +46,8 @@ export type AuctionRuleField = (typeof AUCTION_RULE_FIELDS)[number]
 export const AUCTION_RULE_OPS = ['>=', '>', '<=', '<'] as const
 export type AuctionRuleOp = (typeof AUCTION_RULE_OPS)[number]
 export type AuctionCondition = { field: AuctionRuleField; op: AuctionRuleOp; value: number }
-/** 规则徽记：chase 追高风险、surge 放量高开（竞价异动，#1823）。条件全部满足才亮。 */
-export const AUCTION_FLAGS = ['chase', 'surge'] as const
+/** 规则徽记：highOpen 高开波动、surge 放量高开（竞价异动，#1823）。条件全部满足才亮。 */
+export const AUCTION_FLAGS = ['highOpen', 'surge'] as const
 export type AuctionFlag = (typeof AUCTION_FLAGS)[number]
 export type AuctionFlagRule = { enabled: boolean; conditions: AuctionCondition[] }
 
@@ -69,7 +72,7 @@ export type AuctionRules = {
  * - ratioFull 10：TSP auction_scan 的 MIN_AUCTION_VOL_RATIO。
  * - minCoverage 0.5：有数的项要过半权重，分数才主要由数据而不是缺失决定（推导）。
  * - 四档 75 / 50 / 25：0–100 四等分，没校准时不偏置（推导）。
- * - 追高风险 changePercent ≥ 0.05：TSP 前端 _BENCH_CHASE_RISK_PCT（它 60 日回测的阈值，结论不内置）。
+ * - 高开波动 changePercent ≥ 0.05：TSP 前端 _BENCH_HIGH_OPEN_PCT（2fcd397；它历史样本统计的阈值，结论不内置）。
  * - 放量高开 changePercent ≥ 0.05 且 amountRatio ≥ 10：TSP auction_scan 的两个默认阈值（它用量，我们用额，理由见 auctionRatio）。
  */
 export const DEFAULT_AUCTION_RULES: AuctionRules = {
@@ -79,7 +82,7 @@ export const DEFAULT_AUCTION_RULES: AuctionRules = {
   minCoverage: 0.5,
   tiers: { strong: 75, firm: 50, watch: 25 },
   flags: {
-    chase: { enabled: true, conditions: [{ field: 'changePercent', op: '>=', value: 0.05 }] },
+    highOpen: { enabled: true, conditions: [{ field: 'changePercent', op: '>=', value: 0.05 }] },
     surge: {
       enabled: true,
       conditions: [
@@ -157,7 +160,7 @@ export function parseAuctionRules(value: unknown): AuctionRules {
     minCoverage: numberIn(raw.minCoverage, base.minCoverage, AUCTION_RULE_LIMITS.minCoverage),
     tiers: { strong, firm, watch },
     flags: {
-      chase: readFlag(flags.chase, base.flags.chase),
+      highOpen: readFlag(flags.highOpen, base.flags.highOpen),
       surge: readFlag(flags.surge, base.flags.surge),
     },
   }
@@ -439,7 +442,7 @@ export function scoreAuctionRow(
   }
   return {
     ...scored,
-    flags: { chase: ruleHolds(rules.flags.chase, scored), surge: ruleHolds(rules.flags.surge, scored) },
+    flags: { highOpen: ruleHolds(rules.flags.highOpen, scored), surge: ruleHolds(rules.flags.surge, scored) },
   }
 }
 
@@ -497,14 +500,21 @@ export type TspAuctionScan =
 /**
  * TSP 竞价扫描的对照实现（auction_scan/__init__.py 的 scan_auction_snapshots，逐条照它的口径）：竞价价取开盘价（> 0）否则最新价；
  * 昨收、竞价价、竞价量缺或 ≤ 0 是 invalid（停牌、无竞价）；5 日均量缺或 ≤ 0 是 baseline；高开幅度与量比都加 1e-12 后 ≥ 阈值才命中。
- * 金样例由 Python 参考实现（scripts/vectors/cn_auction_score.py）跑出、逐位对上。界面的「放量高开」是它换成额之后的同一条规则。
+ * 金样例由 Python 参考实现（scripts/vectors/cn_auction_score.py）跑出、逐位对上，那份参考实现再拿 TSP 自己的函数逐条核对过（--tsp）。
+ * 界面的「放量高开」是它换成额之后的同一条规则。
  */
 export function tspAuctionScan(
   snapshot: TspAuctionSnapshot,
   volMa5: unknown,
   thresholds: { minOpenGap: number; minVolRatio: number } = { minOpenGap: 0.05, minVolRatio: 10 },
 ): TspAuctionScan {
-  const value = (input: unknown) => (typeof input === 'number' && Number.isFinite(input) ? input : null)
+  const value = (input: unknown) => {
+    // 照 TSP 的 _to_finite_float：数字与数字字符串（去掉首尾空白）认，布尔、空串、NaN、无穷当缺。
+    // 没照搬的边角：Python 的 float 还认下划线分隔（"1_000"）与全角数字，上游不会给，这里当缺。
+    const parsed =
+      typeof input === 'number' ? input : typeof input === 'string' && input.trim() !== '' ? Number(input) : NaN
+    return Number.isFinite(parsed) ? parsed : null
+  }
   const prevClose = value(snapshot.prevClose)
   const open = value(snapshot.open)
   const price = open !== null && open > 0 ? open : value(snapshot.lastPrice)

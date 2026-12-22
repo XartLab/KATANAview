@@ -10576,7 +10576,7 @@ msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟�
 msgstr "All shortcuts, grouped by category. Rebind, clear or restore defaults. A clash with another action is not saved. Changed keys apply to all workspaces"
 
 #: src/analysis/ashare-tools.ts
-msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、追高风险与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 msgstr ""
 
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -18089,16 +18089,6 @@ msgstr "Consecutive limit-downs"
 msgid "迷你图"
 msgstr "Sparkline"
 
-#: src/analysis/adapters/AuctionScoreView.tsx
-msgid "追高"
-msgstr ""
-
-#: src/analysis/adapters/AuctionBreakdown.tsx
-#: src/analysis/adapters/AuctionRulesDialog.tsx
-#: src/analysis/adapters/AuctionScoreView.tsx
-msgid "追高风险"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
 msgid "desktop.service.crashed.quit"
@@ -18831,6 +18821,7 @@ msgstr "High dive"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 #: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "高开"
 msgstr ""
 
@@ -18850,6 +18841,12 @@ msgstr ""
 #: src/analysis/premarket-tools.ts
 msgid "高开家数"
 msgstr "Opened higher"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开波动"
+msgstr ""
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 msgid "高开满分线"
@@ -18873,7 +18870,7 @@ msgid "默认的工作区名、连接名等新建时起的名字，按界面语�
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
-msgid "默认阈值来自 TSP（追高：它 60 日回测的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。我们没内置它的回测结论。"
+msgid "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts

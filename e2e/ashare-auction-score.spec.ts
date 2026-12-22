@@ -10,7 +10,7 @@ import {
 import { querySimCnAuctionBase, querySimCnAuctionScored } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
-// 竞价评分（#2762，TSP A02「追高风险」、复盘吧 Z92「竞价牛」）：四档家数、点一档只看那一档、最低分滑块、点一行展开分项并联动、
+// 竞价评分（#2762，TSP A02「追高风险标记」、复盘吧 Z92「竞价牛」）：四档家数、点一档只看那一档、最低分滑块、点一行展开分项并联动、
 // 规则徽记的悬停原文与开关、规则编辑（改权重、另存、恢复默认）、导出 CSV、09:25 之前写「竞价未结束」、没存快照的往日写原因。
 // 数取服务测试车道里的模拟 A 股（packages/market/src/sim/cn-auction-base.ts），2026-09-30（周三）北京时间 20:00。
 // 期望值用同一份夹具与同一份纯函数算（不手抄数）；另有不从夹具来的断言（四档都非空、最强那只是一字连板），夹具空了会红。
@@ -108,17 +108,17 @@ test('ashare-auction-score', async ({ page }) => {
   )
   expect(linked).toContain('605901.XSHG')
 
-  // 规则徽记：行上的「追高」悬停写规则原文与「规则评分 · 未历史校准」；关掉「追高风险」行上的「追高」就没了。
-  const chase = page.locator('.kc-as-row .kc-as-chip[data-flag="chase"]')
-  const chaseCount = scored.filter((row) => (row.score ?? -1) >= 60 && row.flags.chase).length
-  await expect(chase).toHaveCount(chaseCount)
-  await chase.first().hover()
+  // 规则徽记：行上的「高开」悬停写规则原文与「规则评分 · 未历史校准」；关掉「高开波动」行上的「高开」就没了。
+  const highOpen = page.locator('.kc-as-row .kc-as-chip[data-flag="highOpen"]')
+  const highOpenCount = scored.filter((row) => (row.score ?? -1) >= 60 && row.flags.highOpen).length
+  await expect(highOpen).toHaveCount(highOpenCount)
+  await highOpen.first().hover()
   await expect(page.locator('.k-tip').first()).toContainText('datum.changePercent >= 0.05')
   await expect(page.locator('.k-tip').first()).toContainText('规则评分 · 未历史校准')
-  await page.getByRole('button', { name: '追高风险', exact: true }).click()
-  await expect(chase).toHaveCount(0)
-  await page.getByRole('button', { name: '追高风险', exact: true }).click()
-  await expect(chase).toHaveCount(chaseCount)
+  await page.getByRole('button', { name: '高开波动', exact: true }).click()
+  await expect(highOpen).toHaveCount(0)
+  await page.getByRole('button', { name: '高开波动', exact: true }).click()
+  await expect(highOpen).toHaveCount(highOpenCount)
 
   // 规则编辑：高开权重改成 0，分数跟着变、按钮写「已改」；另存为一个名字；恢复默认回到原来的分。
   const before = await scores(page)
@@ -149,7 +149,7 @@ test('ashare-auction-score', async ({ page }) => {
   const file = await (await download).path()
   const lines = (await readFile(file, 'utf8')).trim().split(/\r\n/)
   expect(lines[0]).toContain('分数')
-  expect(lines[0]).toContain('追高风险')
+  expect(lines[0]).toContain('高开波动')
   expect(lines[0]).toContain('高开贡献')
   expect(lines).toHaveLength(scored.filter((row) => (row.score ?? -1) >= 60).length + 1)
   expect(errors).toEqual([])
@@ -157,15 +157,15 @@ test('ashare-auction-score', async ({ page }) => {
 
 test('ashare-auction-score-states', async ({ page }) => {
   // 09:25 之前、看板里的窄格（400 宽）打开：给的是上一个交易日的竞价，写「竞价未结束」与那一天；
-  // 窄格里徽记开关、复制、导出收进「更多」菜单，关掉追高风险行上的「追高」就没了。
+  // 窄格里徽记开关、复制、导出收进「更多」菜单，关掉高开波动行上的「高开」就没了。
   await open(page, MORNING, {}, 400)
   await expect(page.locator('.kc-as-banner')).toHaveText(/竞价未结束.*2026-09-29/, { timeout: 60_000 })
-  const chase = page.locator('.kc-as-row .kc-as-chip[data-flag="chase"]')
-  await expect(chase.first()).toBeVisible()
+  const highOpen = page.locator('.kc-as-row .kc-as-chip[data-flag="highOpen"]')
+  await expect(highOpen.first()).toBeVisible()
   await page.getByRole('button', { name: /^更多/ }).click()
   await expect(page.getByRole('menuitem', { name: '导出 CSV' })).toBeVisible()
-  await page.getByRole('menuitemcheckbox', { name: '追高风险' }).click()
-  await expect(chase).toHaveCount(0)
+  await page.getByRole('menuitemcheckbox', { name: '高开波动' }).click()
+  await expect(highOpen).toHaveCount(0)
   // 没存竞价快照的往日：写原因，不画 0、不留空。
   await open(page, EVENING, { tradeDate: '2026-09-24' })
   await expect(page.locator('.kc-as-empty.is-unavailable')).toContainText('竞价快照', { timeout: 60_000 })

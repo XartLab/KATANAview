@@ -10576,8 +10576,8 @@ msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟�
 msgstr "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 
 #: src/analysis/ashare-tools.ts
-msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、追高风险与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
-msgstr "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、追高风险与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+msgstr "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -18083,16 +18083,6 @@ msgstr "连跌停"
 msgid "迷你图"
 msgstr "迷你图"
 
-#: src/analysis/adapters/AuctionScoreView.tsx
-msgid "追高"
-msgstr "追高"
-
-#: src/analysis/adapters/AuctionBreakdown.tsx
-#: src/analysis/adapters/AuctionRulesDialog.tsx
-#: src/analysis/adapters/AuctionScoreView.tsx
-msgid "追高风险"
-msgstr "追高风险"
-
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
 msgid "desktop.service.crashed.quit"
@@ -18823,6 +18813,7 @@ msgstr "高台跳水"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 #: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "高开"
 msgstr "高开"
 
@@ -18842,6 +18833,12 @@ msgstr "高开占涨跌幅"
 #: src/analysis/premarket-tools.ts
 msgid "高开家数"
 msgstr "高开家数"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开波动"
+msgstr "高开波动"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 msgid "高开满分线"
@@ -18865,8 +18862,8 @@ msgid "默认的工作区名、连接名等新建时起的名字，按界面语�
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
-msgid "默认阈值来自 TSP（追高：它 60 日回测的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。我们没内置它的回测结论。"
-msgstr "默认阈值来自 TSP（追高：它 60 日回测的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。我们没内置它的回测结论。"
+msgid "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
+msgstr "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
 
 #: src/analysis/ashare-tools.ts
 msgid "龙头"
