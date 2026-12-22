@@ -219,6 +219,16 @@ export const VENUES: readonly Venue[] = [
     aliases: ['bzx'],
   },
   {
+    // BIT 证券只报美股代码，场所保留行情来源，不推测上市交易所。
+    id: 'BIT',
+    word: 'bit',
+    timeZone: 'America/New_York',
+    name: 'BIT',
+    mark: 'BI',
+    classes: ['stocks'],
+    products: ['spot'],
+  },
+  {
     id: 'XCBO',
     word: 'cboe',
     timeZone: 'America/Chicago',
@@ -394,7 +404,7 @@ export const SAVED_VIEWS: readonly SavedView[] = [
     id: 'us',
     name: /*i18n*/ { id: 'market.view.us', message: '美股' },
     category: 'stocks',
-    venues: ['XNAS', 'XNYS', 'XCBO'],
+    venues: ['XNAS', 'XNYS', 'XCBO', 'ARCX', 'XASE', 'BATS', 'BIT'],
   },
   { id: 'hk', name: /*i18n*/ { id: 'market.view.hk', message: '港股' }, category: 'stocks', venues: ['XHKG'] },
   {

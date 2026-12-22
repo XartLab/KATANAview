@@ -113,6 +113,11 @@ export function ShellDialogs({
         canCompare={compare !== undefined}
         onOpenChange={close}
         onConnect={() => onOpen({ type: 'connections' })}
+        onEnableAshare={() => {
+          controller.setConnection('service:ashare', true)
+          if (!openSourceIds(controller.store.state.prefs.connections).includes('service:ashare'))
+            onOpen({ type: 'connections' })
+        }}
         onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider } })}
         onFormula={() =>
           onOpen({

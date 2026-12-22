@@ -151,6 +151,7 @@ function QuickSymbolSearch({
             parseSymbolQuery(query),
             cn ? { ...emptyFilter(), venues: [...CN_VENUES], segment } : { ...emptyFilter(), category },
             8,
+            'markets',
           )
         : [],
     [directory, query, category, cn, segment],
@@ -355,9 +356,10 @@ function QuickRows({
             .filter((row) => row.category === group)
             .map((row) => {
               const lead = row.instruments[0]
-              const open = expanded === row.base
+              const key = row.category + ':' + row.base
+              const open = expanded === key
               return (
-                <div key={row.base} className={`kc-qs-asset${open ? ' is-open' : ''}`}>
+                <div key={key} className={`kc-qs-asset${open ? ' is-open' : ''}`}>
                   <div
                     className="kc-qs-row"
                     role="button"
@@ -382,7 +384,7 @@ function QuickRows({
                       aria-expanded={open}
                       onClick={(event) => {
                         event.stopPropagation()
-                        onExpand(row.base)
+                        onExpand(key)
                       }}
                     >
                       {t`${plural(row.instruments.length, { other: '# 个市场' })}`}

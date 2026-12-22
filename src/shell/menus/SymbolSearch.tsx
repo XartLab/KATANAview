@@ -88,6 +88,7 @@ export function SymbolSearch({
   canCompare,
   onOpenChange,
   onConnect,
+  onEnableAshare,
   onAddConnection,
   onFormula,
   onPick,
@@ -117,6 +118,7 @@ export function SymbolSearch({
   onOpenChange: (open: boolean) => void
   /** 打开「连接」窗（出错的源「去连接修」）。 */
   onConnect: () => void
+  onEnableAshare?: () => void
   /** 打开「连接」窗的「添加」表单；provider 是预选的提供方（没有就不预选）。 */
   onAddConnection: (provider?: string) => void
   onFormula: () => void
@@ -138,8 +140,8 @@ export function SymbolSearch({
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [active, setActive] = useState(0)
   const [note, setNote] = useState<string | null>(null)
-  // 在 A 股语境里点了「其他市场」或别的市场的视图：这一次打开里换回通用的检索入口。
-  const [leftCn, setLeftCn] = useState(false)
+  // 视图选择只改变这次搜索的市场，不改工作区偏好。
+  const [selectedMarket, setSelectedMarket] = useState<SearchMarket | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   // 每次打开（换了 dialog）从头填：跟上一次打开的比，在渲染时调整。
   const [openedFor, setOpenedFor] = useState<typeof dialog>(null)
@@ -150,20 +152,26 @@ export function SymbolSearch({
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
     setActive(0)
     setNote(null)
-    setLeftCn(false)
+    setSelectedMarket(null)
     setFilter((value) => (value.segment ? { ...value, segment: null } : value))
   }
-  const cn = market === 'cn' && !leftCn
-  // 离开 A 股语境时按钮会被换掉，焦点要还给搜索框，否则这时按 Enter 选不中第一行。
-  const leaveCn = () => {
-    setLeftCn(true)
+  const cn = (selectedMarket ?? market) === 'cn'
+  const selectView = (id: string) => {
+    setSelectedMarket(id === 'ashare' ? 'cn' : 'general')
+    setFilter(applyView(id))
     setActive(0)
     searchInput.current?.focus()
   }
+  // 离开 A 股语境时按钮会被换掉，焦点要还给搜索框，否则这时按 Enter 选不中第一行。
+  const leaveCn = () => {
+    selectView('all')
+  }
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
-  // 正式构建只列已连数据源撑得起的视图（#722）；选着的视图被藏起来时按「全部」搜和显示，存的选择不动（#1285）。
-  const views = useMemo(() => visibleViews(import.meta.env.PROD, directory?.instruments ?? []), [directory])
+  const views = useMemo(
+    () => visibleViews(import.meta.env.PROD, directory?.instruments ?? [], undefined, sources),
+    [directory, sources],
+  )
   const shown = useMemo(() => effectiveFilter(filter, views), [filter, views])
   // 改筛选从眼下生效的那份改起：回落到「全部」时点了别的，接着「全部」改，不接着藏起来的视图改。
   const changeFilter = (change: (value: SymbolFilter) => SymbolFilter) =>
@@ -174,8 +182,10 @@ export function SymbolSearch({
     const scope: SymbolFilter = cn
       ? { category: 'all', venues: [...CN_VENUES], quote: null, products: [], segment: filter.segment }
       : { ...shown, segment: null }
-    const found = searchInstruments(directory.instruments, directory.quotes, parsed, scope)
-    return favoritesOnly ? found.filter((row) => favorites.includes(row.base)) : found
+    const instruments = favoritesOnly
+      ? directory.instruments.filter((instrument) => favorites.includes(instrument.base))
+      : directory.instruments
+    return searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
@@ -200,13 +210,16 @@ export function SymbolSearch({
   }
   const chips = queryChips(parsed)
   const view = cn ? 'ashare' : activeView(shown)
-  const setCategory = (category: Category) =>
+  const setCategory = (category: Category) => {
+    if (category === 'all') return selectView('all')
+    setActive(0)
     changeFilter((value) => ({
       ...value,
       category,
       venues: value.venues.filter((id) => venuesFor(category).some((venue) => venue.id === id)),
       products: value.products.filter((id) => productsFor(category).includes(id)),
     }))
+  }
   const toggleProduct = (id: ProductType) =>
     changeFilter((value) => ({
       ...value,
@@ -309,12 +322,20 @@ export function SymbolSearch({
                     view={item}
                     backed={backed}
                     selected={view === item.id}
-                    onSelect={() => {
-                      // 别的市场的视图：离开 A 股语境；点 A 股视图是回到 A 股语境。
-                      setLeftCn(item.id !== 'ashare')
-                      setFilter(applyView(item.id))
+                    onSelect={() => selectView(item.id)}
+                    onConnect={() => {
+                      const provider = providerForView(item, sources)
+                      if (
+                        onEnableAshare &&
+                        provider === 'ashare' &&
+                        sources.some((s) => s.id === 'service:ashare' && s.state === 'ready')
+                      ) {
+                        selectView(item.id)
+                        if (directory?.sources.includes('service:ashare')) onRetry('service:ashare')
+                        else onEnableAshare()
+                      } else if (provider) onAddConnection(provider)
+                      else onConnect()
                     }}
-                    onConnect={() => onAddConnection(providerForView(item, sources))}
                   />
                 ))}
               </div>
@@ -706,7 +727,7 @@ function AssetList({
         const starred = favorites.includes(row.base)
         return (
           <div
-            key={row.base}
+            key={row.category + ':' + row.base}
             role="row"
             aria-selected={index === active}
             className="kc-ss-asset"

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyView, inCnSegment, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
+import { applyView, inCnSegment, isCnVenue, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
 import type { ParsedQuery } from './query'
 import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 
@@ -107,6 +107,7 @@ const usdVolume = (row: InstrumentRow) => (row.quote && STABLE.has(row.instrumen
  */
 function rank(instrument: Instrument, text: string): number | null {
   if (!text) return 7
+  if (instrument.ref === text || (text === 'ETF' && instrument.kind === 'fund')) return 0
   const name = instrument.name?.toUpperCase() ?? ''
   if (instrument.base === text || name === text) return 0
   if (instrument.base.startsWith(text) || name.startsWith(text)) return 1
@@ -131,6 +132,7 @@ export function searchInstruments(
   query: ParsedQuery,
   filter: SymbolFilter,
   limit = 60,
+  order: 'volume' | 'markets' = 'volume',
 ): AssetRow[] {
   if (query.ratio) return []
   const views = query.views.map(applyView)
@@ -156,18 +158,20 @@ export function searchInstruments(
     if (products.length && !products.includes(instrument.product)) continue
     const score = rank(instrument, text)
     if (score === null) continue
-    const group = groups.get(instrument.base) ?? { rank: score, rows: [], category: instrument.category }
+    // 上证指数和深市股票都可以叫 000001，美股与币种也会同名；各自保留独立入口。
+    const key = instrument.category + ':' + instrument.base
+    const group = groups.get(key) ?? { rank: score, rows: [], category: instrument.category }
     group.rank = Math.min(group.rank, score)
     group.rows.push({ instrument, quote: quotes.get(instrument.ref) ?? null })
-    groups.set(instrument.base, group)
+    groups.set(key, group)
   }
-  return [...groups.entries()]
-    .map(([base, group]) => {
+  const ranked = [...groups.values()]
+    .map((group) => {
       const rows = group.rows.sort(
         (a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0),
       )
       return {
-        base,
+        base: rows[0].instrument.base,
         category: group.category,
         rank: group.rank,
         instruments: rows,
@@ -177,6 +181,19 @@ export function searchInstruments(
       }
     })
     .sort((a, b) => a.rank - b.rank || b.volume - a.volume || b.turnover - a.turnover)
+  // 空搜索先展示各市场各类资产的第一名，再按原成交额排序。否则稳定币计价的合约会占满首屏。
+  // 只处理已经通过筛选的结果。输入代码、拼音或简称后仍然按相关性排，自选初始化仍用成交额。
+  const leaders = new Map<string, (typeof ranked)[number]>()
+  if (order === 'markets' && !text) {
+    for (const row of ranked) {
+      const first = row.instruments[0].instrument
+      const market = isCnVenue(first.venue) ? 'cn' : first.category === 'stocks' ? first.quote : ''
+      const key = [first.category, market, first.kind ?? ''].join(':')
+      if (!leaders.has(key)) leaders.set(key, row)
+    }
+  }
+  const selected = new Set(leaders.values())
+  return [...selected, ...ranked.filter((row) => !selected.has(row))]
     .slice(0, limit)
     .map(({ rank: _rank, turnover: _turnover, ...row }) => row)
 }

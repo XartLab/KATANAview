@@ -11,16 +11,17 @@ import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
 
 /**
  * 点「无数据源」添加连接时预选哪个提供方：本机服务报的数据源里，声明的交易所和这个视图圈的交易所有交集的第一个（A 股视图 → ashare）；
- * 模拟行情不算；没有这样的数据源（Hyperliquid、CME、美股、港股现在没有）返回 undefined，表单落在默认提供方。
+ * 模拟行情不算。美股优先提供全市场目录的 Alpaca，BIT 只列账户配置和持有的品种。
  */
 export function providerForView(
   view: SavedView,
   sources: readonly { id: string; venues: readonly string[] }[],
 ): string | undefined {
   // 模拟行情声明了所有交易所的历史，但它不是这些交易所的数据源，不当提供方推荐。
-  const found = sources.find(
+  const matching = sources.filter(
     (source) => !source.venues.includes(SIM_VENUE.id) && view.venues?.some((venue) => source.venues.includes(venue)),
   )
+  const found = matching.find((source) => source.id === SERVICE_PREFIX + 'alpaca') ?? matching[0]
   return found?.id.slice(SERVICE_PREFIX.length)
 }
 
@@ -30,19 +31,20 @@ export type ViewEntry = { view: SavedView; backed: boolean }
 /**
  * 品种搜索左栏列哪些已保存视图（#722，产品稿「路线」：点了没反应的入口先藏起来）。
  * 「有数据源支撑」= 已连数据源拉回的品种目录里，至少一个品种的交易所在这个视图圈的交易所里；不圈交易所的（全部）总算有。
- * 正式构建只列有支撑的；开发构建全列，没支撑的由界面标「无数据源」（开发时只连模拟行情，交易所是 sim，不藏才能看到全部视图）。
+ * 正式构建也列出可以当场开启或配置的行情源。没有数据、也没法接入的市场只在开发时列出。
  */
 export function visibleViews(
   isProd: boolean,
   instruments: readonly { venue: string }[],
   views: readonly SavedView[] = SAVED_VIEWS,
+  sources: readonly { id: string; venues: readonly string[] }[] = [],
 ): ViewEntry[] {
   const venues = new Set(instruments.map((instrument) => instrument.venue))
   const entries = views.map((view) => ({
     view,
     backed: !view.venues?.length || view.venues.some((id) => venues.has(id)),
   }))
-  return isProd ? entries.filter((entry) => entry.backed) : entries
+  return isProd ? entries.filter((entry) => entry.backed || providerForView(entry.view, sources)) : entries
 }
 
 /**

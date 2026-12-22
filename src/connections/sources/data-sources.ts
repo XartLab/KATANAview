@@ -86,6 +86,9 @@ const rawId = (id: string) => id.replace(/^service:/, '')
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+// 打开搜索时服务可能仍在逐个恢复连接。相同来源复用在途请求，来源变化则立即换批，旧响应不能覆盖新目录。
+let loadingSources: readonly string[] | undefined
+
 /** 按 ids 的顺序把各源的那份合成目录；一份都没有、全是失败时是 error。 */
 function compose(ids: readonly string[], failures: readonly DirectoryFailure[]): DirectoryState {
   const present = ids.flatMap((id) => parts.get(id) ?? [])
@@ -110,8 +113,10 @@ export function loadDirectory(connections: readonly string[], force = false, onl
   const sources = activeSources(connections)
   const ids = sources.map((source) => source.id)
   const same = ids.join(',') === directory.sources.join(',')
-  if (directory.status === 'loading' || directory.refreshing) return
-  if (!force && same && directory.status === 'ready' && Date.now() - directory.loadedAt < 60_000) return
+  if (loadingSources?.join(',') === ids.join(',')) return
+  if (!loadingSources && !force && same && directory.status === 'ready' && Date.now() - directory.loadedAt < 60_000)
+    return
+  loadingSources = ids
   const single = only !== undefined && same && ids.includes(only)
   const targets = single ? sources.filter((source) => source.id === only) : sources
   // 连接变了：别的源上次的那份不再留（只在同一组数据源里，没取到时才用上次的结果）。
@@ -119,6 +124,8 @@ export function loadDirectory(connections: readonly string[], force = false, onl
   const hadData = directory.instruments.length > 0 && same
   publish({ ...directory, status: hadData ? 'ready' : 'loading', refreshing: hadData })
   void Promise.allSettled(targets.map((source) => source.directory())).then((results) => {
+    if (loadingSources !== ids) return
+    loadingSources = undefined
     const failed = new Map<string, DirectoryFailure>()
     results.forEach((result, index) => {
       const source = targets[index]
