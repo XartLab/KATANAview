@@ -1903,6 +1903,10 @@ msgstr "Session"
 msgid "交易面板"
 msgstr "Trading panel"
 
+#: src/panels/chart/trade/trade-menu.ts
+msgid "仅本机模拟盘支持从图上打开下单面板"
+msgstr "Open an order ticket from the chart with a local paper account"
+
 #: src/panels/chart/spec.tsx
 msgid "仅横线"
 msgstr "Horizontal only"
@@ -4927,7 +4931,7 @@ msgstr "Dot marker"
 msgid "在 {0} 下单"
 msgstr "Place order at {0}"
 
-#. placeholder {0}: priceLabel(price)
+#. placeholder {0}: priceLabel(limit)
 #: src/panels/chart/trade/trade-menu.ts
 msgid "在 {0} 下单…"
 msgstr "Place order at {0}…"
@@ -8189,7 +8193,6 @@ msgid "study.unfinished-auction.title"
 msgstr "Unfinished Auction"
 
 #: src/panels/chart/drawings/drawing-rail/GroupButton.tsx
-#: src/panels/chart/trade/trade-menu.ts
 msgid "未实装"
 msgstr "Not built"
 

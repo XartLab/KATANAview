@@ -119,7 +119,11 @@ export function usePaperChart(
   const dismiss = () => setSent(key)
   const { edit, decide } = useChartDraft(ctx.instance, accountId, instrument, look, onMove, dismiss)
   const conflict = entry && fields && exitConflict(entry, fields.takeProfit, fields.stopLoss)
-  return { root, price, conflict, onPriceChange: setLimit, edit, decide, submitted: dismiss }
+  const quoteLimit = (value: string) => {
+    setSent(null)
+    setLimit(value)
+  }
+  return { root, price, conflict, onPriceChange: setLimit, quoteLimit, edit, decide, submitted: dismiss }
 }
 
 /** 只约束新开单的提交，拖动可继续。持仓保护按触发参考价校验，与开仓成本无关。 */

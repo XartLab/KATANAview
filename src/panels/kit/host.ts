@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { createTicketPriceInbox, TicketPrice } from './order/ticket-price'
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent/agent-permissions'
 import type { Connection } from '../../connections/connect/connection'
@@ -189,6 +190,8 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
+  ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
    * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。

@@ -6103,6 +6103,10 @@ msgstr "Price scale: logarithmic"
 msgid "hotkey.chart.priceScalePercent.name"
 msgstr "Price scale: percentage"
 
+#: src/workspace/store.ts
+msgid "价格须为正数"
+msgstr "Price must be positive"
+
 #: src/workspace/backup/backup-entries.ts
 msgid "任务"
 msgstr "Task"
@@ -9380,6 +9384,10 @@ msgstr "Candles that charts and replay have loaded are stored on this machine. N
 msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "Candles that charts and replay have loaded are stored on this machine: see the space used, clear local history"
+
+#: src/workspace/store.ts
+msgid "图表品种已变化，请重新选择价格"
+msgstr "Chart symbol changed. Pick a new price."
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
@@ -15441,6 +15449,10 @@ msgstr "Simulated market"
 msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
 
+#: src/workspace/store.ts
+msgid "模拟账户已变化，请重新选择价格"
+msgstr "Paper account changed. Pick a new price."
+
 #: src/panels/panel-menu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "模板"
@@ -19874,6 +19886,10 @@ msgstr "The description is at most 500 characters"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr ""
+
+#: src/workspace/store.ts
+msgid "请先把图表和下单面板加入同一联动组"
+msgstr "Link the chart and order ticket to the same group first"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

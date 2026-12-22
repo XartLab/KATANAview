@@ -2,8 +2,9 @@
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { dec, formatMoneyAmount, formatPrice, type Account } from '@katanaview/ledger'
+import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
 import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
 import { Button } from '../../ui/Button'
@@ -103,6 +104,42 @@ export function PaperOrderTicket({
     }
   }, [])
   const fail = (text: string) => setMessage({ text, bad: true })
+  // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
+  const receivePrice = useEffectEvent((quote: TicketPrice) => {
+    if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
+    if (active.current && (pending || busy || chart.edit)) {
+      fail(t`请先完成或放弃当前确认，再从图上选价`)
+      return
+    }
+    const node = chart.root.current
+    if (!node) return
+    const select = (slot: string, label: string) => {
+      const control = Array.from(node.querySelectorAll<HTMLButtonElement>(`[data-slot="${slot}"] button`)).find(
+        (button) => button.textContent?.trim() === label,
+      )
+      if (
+        control &&
+        control.getAttribute('aria-selected') !== 'true' &&
+        control.getAttribute('aria-pressed') !== 'true'
+      )
+        control.click()
+    }
+    select('ticket-action', labels.actions.open)
+    select('ticket-type', labels.orderTypes.limit)
+    chart.quoteLimit(quote.price)
+    setMessage(null)
+    requestAnimationFrame(() => {
+      if (chart.root.current !== node || node.hidden) return
+      const price = node.querySelector<HTMLInputElement>('input[data-slot="ticket-price"]')
+      price?.focus({ preventScroll: true })
+      price?.select()
+    })
+  })
+  const waitingForTicket = !!(margin && !setting && !blocked)
+  useLayoutEffect(() => {
+    if (waitingForTicket) return
+    return host.ticketPrices.subscribe(ctx.instance.id, (quote) => receivePrice(quote))
+  }, [host, ctx.instance.id, waitingForTicket])
   const showOrders = () => {
     const shown = host.showPanel('accounts')
     if (!shown.ok) return fail(shown.message)

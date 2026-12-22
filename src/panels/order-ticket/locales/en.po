@@ -908,6 +908,10 @@ msgstr "Order value"
 msgid "订单类型"
 msgstr "Order type"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "请先完成或放弃当前确认，再从图上选价"
+msgstr "Finish or dismiss the current confirmation before picking a chart price"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "请切换到 A 股模拟盘账户。"
 msgstr ""

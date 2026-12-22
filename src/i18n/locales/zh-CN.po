@@ -6103,6 +6103,10 @@ msgstr "价格轴：对数"
 msgid "hotkey.chart.priceScalePercent.name"
 msgstr "价格轴：百分比"
 
+#: src/workspace/store.ts
+msgid "价格须为正数"
+msgstr "价格须为正数"
+
 #: src/workspace/backup/backup-entries.ts
 msgid "任务"
 msgstr "任务"
@@ -9380,6 +9384,10 @@ msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向
 msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
+
+#: src/workspace/store.ts
+msgid "图表品种已变化，请重新选择价格"
+msgstr "图表品种已变化，请重新选择价格"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
@@ -15441,6 +15449,10 @@ msgstr "模拟行情"
 msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
+#: src/workspace/store.ts
+msgid "模拟账户已变化，请重新选择价格"
+msgstr "模拟账户已变化，请重新选择价格"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "模板"
@@ -19874,6 +19886,10 @@ msgstr "说明不超过 500 字"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr "请先在连接中配置 BIT 证券账户"
+
+#: src/workspace/store.ts
+msgid "请先把图表和下单面板加入同一联动组"
+msgstr "请先把图表和下单面板加入同一联动组"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

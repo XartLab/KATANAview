@@ -77,6 +77,9 @@ import {
   type Batch,
   messageText,
 } from '@katanaview/ledger'
+import { LINK_GROUPS } from '../ui/Led'
+import { createTicketPriceInbox, type TicketPrice } from '../panels/kit/order/ticket-price'
+import { pickTradeAccount, tradableAccounts } from '../panels/kit/order/trade-accounts'
 import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
 import { parseHelpAddress } from '../panels/help/help-address'
 import { isHelpDoc } from '../panels/help/help-docs'
@@ -432,6 +435,7 @@ export function createConsoleController(
     briefs: briefPort,
   }: WindowPorts = {},
 ) {
+  const ticketPrices = createTicketPriceInbox()
   const read = loadWorkspaceState(storage)
   const savedTemplates = loadTemplates(storage)
   // 无存档或存档损坏时按市场套用首屏模板（跨市场和加密用交易，A 股用复盘），只改内存。
@@ -1719,6 +1723,7 @@ export function createConsoleController(
 
   return {
     store,
+    ticketPrices: { subscribe: ticketPrices.subscribe },
     hasWorkspace,
     panelAction,
     link,
@@ -2331,6 +2336,58 @@ export function createConsoleController(
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
       return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
+    },
+    // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
+    openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {
+      const source = findWidget(store.state.workspace, chartId)
+      if (
+        !source ||
+        source.widget.kind !== 'chart' ||
+        source.widget.symbol !== quote.instrument ||
+        source.workspace.id !== store.state.workspace.activeWorkspaceId
+      )
+        return fail(t`图表品种已变化，请重新选择价格`)
+      const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+      const selected = pickTradeAccount(tradableAccounts({ execution }, accounts), store.state.prefs.tradeAccount)
+      if (selected?.source !== 'paper' || selected.id !== quote.accountId)
+        return fail(t`模拟账户已变化，请重新选择价格`)
+      if (!(Number(quote.price) > 0) || !Number.isFinite(Number(quote.price))) return fail(t`价格须为正数`)
+      const { layout, id: ws } = source.workspace
+      const items = layout.panes.flatMap((pane) => pane.widgets.map((widget, index) => ({ pane, widget, index })))
+      const origin = items.find(({ widget }) => widget.id === chartId)!
+      // 不抢其它联动组的票据。独立图表优先和已有的独立票据使用空闲组。
+      const group = source.widget.group ?? LINK_GROUPS.find((g) => !items.some(({ widget }) => widget.group === g))
+      if (!group) return fail(t`请先把图表和下单面板加入同一联动组`)
+      const tickets = items.filter(
+        ({ widget }) =>
+          widget.kind === 'orderTicket' &&
+          widget.group === source.widget.group &&
+          (!widget.symbol || widget.symbol === quote.instrument),
+      )
+      const target =
+        tickets.find(({ pane, index }) => pane.id !== origin.pane.id && pane.activeWidgetIndex === index) ?? tickets[0]
+      const ticket = target?.widget ?? newInstance('orderTicket')
+      if (!target) {
+        const placed = updateLayoutRecorded(ws, (current) =>
+          placeWidgetBeside(current, ws, origin.pane.id, ticket, `p-${crypto.randomUUID()}`),
+        )
+        if (!placed) return fail(t`放不下：格子与这个格子的标签都满了`)
+      } else {
+        update((current) => selectPaneWidget(current, ws, target.pane.id, target.index))
+        if (layout.maximizedPaneId && layout.maximizedPaneId !== target.pane.id)
+          update((current) => togglePaneMaximize(current, ws, layout.maximizedPaneId!))
+      }
+      for (const widget of [source.widget, ticket]) {
+        if (widget.group === group) continue
+        const result = panelAction(widget.id, { type: 'group', group })
+        if (!result.ok) return result
+      }
+      if (findWidget(store.state.workspace, ticket.id)?.widget.symbol !== quote.instrument) {
+        const result = panelAction(ticket.id, { type: 'symbol', symbol: quote.instrument })
+        if (!result.ok) return result
+      }
+      ticketPrices.send(ticket.id, quote)
+      return { ok: true, id: ticket.id }
     },
     /**
      * 打开帮助（#1462）：address 是 `help:<文档名>#<锚点>`（见 panels/help/help-address.ts），文档名为空是目录页。

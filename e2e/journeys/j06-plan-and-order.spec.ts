@@ -273,12 +273,16 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
   await form.getByRole('textbox', { name: '按数量', exact: true }).fill('0.01')
 
   // 按 J05 在主图右键。菜单值来自点击时的价轴，不能拿随后变化的最新价作比较。
-  const box = (await plot.locator('.kc-chart-plot').boundingBox())!
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3, { button: 'right' })
-  const item = page.getByRole('menuitem', { name: /^在 [\d,.]+ 下单…/ })
-  await expect(item).toBeEnabled()
-  const picked = Number((await item.innerText()).match(/在 ([\d,.]+) 下单…/)![1].replaceAll(',', ''))
-  await item.click()
+  const pickPrice = async () => {
+    const box = (await plot.locator('.kc-chart-plot').boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3, { button: 'right' })
+    const item = page.getByRole('menuitem', { name: /^在 [\d,.]+ 下单…/ })
+    await expect(item).toBeEnabled()
+    const picked = Number((await item.innerText()).match(/在 ([\d,.]+) 下单…/)![1].replaceAll(',', ''))
+    await item.click()
+    return picked
+  }
+  const picked = await pickPrice()
   await expect(form.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(price).toBeVisible()
   await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(picked)
@@ -295,6 +299,14 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
     .toBe('trade:ticket')
   const account = page.getByRole('region', { name: /^账户（窗格/ })
   await account.getByRole('tab', { name: '全部委托' }).click()
+  await expect(account).toContainText('还没有订单')
+
+  // 关闭票据再选价，新窗格要接住挂载前送到的价格。
+  await ticket.locator('.kc-panel-header').getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(ticket).toHaveCount(0)
+  const reopened = await pickPrice()
+  await expect(price).toBeVisible()
+  await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(reopened)
   await expect(account).toContainText('还没有订单')
 })
 
