@@ -85,3 +85,36 @@ test('自选里双击打开个股预览，翻页换内容与序号，Esc 关掉�
   })
   expect(errors).toEqual([])
 })
+
+// 行情明细的键盘入口（#2986 评审）：方向键挑一行后焦点留在表格容器上，当前行由 aria-activedescendant 指着；
+// 这时按空格要打开那一行的预览（不是只认点在行上的事件）。
+test('行情明细：方向键挑一行再按空格，打开的是键盘所在那一行的预览（#2985）', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 900,
+    height: 620,
+    time: Date.parse('2026-09-30T20:00:00+08:00'),
+    settings: { tool: 'cn-quotes' },
+  })
+  await page.setViewportSize({ width: 1600, height: 900 })
+  const grid = page.locator('.kc-an-grid [role=grid]').first()
+  const rows = page.locator('.kc-an-grid .k-grid-row[data-symbol]')
+  await expect(rows.nth(2)).toBeVisible({ timeout: 30_000 })
+  await grid.focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  const cursor = await grid.getAttribute('aria-activedescendant')
+  expect(cursor).toBeTruthy()
+  const symbol = await page.locator(`[id="${cursor}"]`).getAttribute('data-symbol')
+  expect(symbol).toBeTruthy()
+  await page.keyboard.press('Space')
+  const preview = page.getByTestId('stock-preview')
+  await expect(preview).toBeVisible()
+  await expect(preview.locator('.kc-pv-pane:not([data-hidden])')).toHaveAttribute('data-symbol', symbol!)
+  await expect(preview.getByTestId('pv-position')).toContainText('行情明细')
+  expect(errors).toEqual([])
+})

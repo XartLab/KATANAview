@@ -421,8 +421,11 @@ export function DataTable({
     row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
   }, [returned])
   const showPreview = (symbol: string) => preview?.open(symbol, rowOf(symbol), setReturned)
-  const previewFrom = (target: EventTarget) => {
-    const symbol = (target as HTMLElement).closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
+  // 双击：事件落在行上，往上找；键盘：焦点在表格容器上，键盘所在的行由 aria-activedescendant 指着（同 RpsBoardView 的定位）。
+  const previewFrom = (target: EventTarget, keyboard = false) => {
+    const active = keyboard ? (target as Element).getAttribute?.('aria-activedescendant') : null
+    const from = active ? document.getElementById(active) : (target as HTMLElement)
+    const symbol = from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
     if (symbol) showPreview(symbol)
     return symbol !== undefined
   }
@@ -492,7 +495,7 @@ export function DataTable({
         onKeyDown={
           canPreview
             ? (event) => {
-                if (preview?.isKey(event) && previewFrom(event.target)) event.preventDefault()
+                if (preview?.isKey(event) && previewFrom(event.target, true)) event.preventDefault()
               }
             : undefined
         }
