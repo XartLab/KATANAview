@@ -139,10 +139,10 @@ function run(key: string, slot: Slot) {
     })
 }
 
-/** 超了上限先丢没人看、最久没取的。 */
-function trim() {
+/** 超了上限先丢没人看、最久没取的；keep 是刚建的那一条（还没记引用，不能丢，#2981 评审）。 */
+function trim(keep: string) {
   if (slots.size <= MAX_ENTRIES) return
-  const idle = [...slots.entries()].filter(([, slot]) => slot.refs === 0 && !slot.running)
+  const idle = [...slots.entries()].filter(([key, slot]) => key !== keep && slot.refs === 0 && !slot.running)
   idle.sort((a, b) => a[1].touched - b[1].touched)
   for (const [key, slot] of idle.slice(0, slots.size - MAX_ENTRIES)) {
     clearTimeout(slot.timer)
@@ -172,13 +172,13 @@ function slotOf(kind: MiniKind, source: DataSource, symbol: string): [string, Sl
       entry: EMPTY,
       refs: 0,
       at: 0,
-      touched: 0,
+      touched: (touch += 1),
       queued: false,
       running: false,
       timer: undefined,
     }
     slots.set(key, slot)
-    trim()
+    trim(key)
   }
   return [key, slot]
 }

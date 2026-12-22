@@ -21,7 +21,7 @@ const STOCKS = ['605990.XSHG', '004998.XSHE', '309790.XSHE', '689990.XSHG', '920
 
 /** 每次 getBars 记下请求，等用例 release 才用真的模拟数据回答。 */
 function gated() {
-  const calls: { request: BarsRequest; release: () => Promise<void> }[] = []
+  const calls: { request: BarsRequest; release: () => Promise<void>; answer: (bars: Bar[]) => void }[] = []
   const real = sim.feed()
   const source: DataSource = {
     ...sim,
@@ -32,6 +32,7 @@ function gated() {
           calls.push({
             request,
             release: () => real.getBars({ ...request, signal: new AbortController().signal }).then(resolve, reject),
+            answer: resolve,
           })
         }),
     }),
@@ -133,6 +134,27 @@ describe('自选小图的取数', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     await vi.waitFor(() => expect(readMini('minute', source, STOCKS[2]).error).toBe('上游超时'))
     expect(readMini('minute', source, STOCKS[2]).bars).toBe(bars)
+    release()
+  })
+
+  it('缓存满 500 只以后，新滚进视口的第 501 只照样发请求、取到数（不被淘汰掉）', async () => {
+    const { source, calls } = gated()
+    // 先让 500 只取完并放手（都进缓存、都没人看）；这 500 只直接答空表，不经链路（链路对一下子开 500 个通道限流）。
+    for (let i = 0; i < 500; i += 1) {
+      const release = acquireMini('day', source, `F${i}USDT.SIM`)
+      calls[i].answer([])
+      await settle()
+      release()
+    }
+    await settle()
+    expect(miniStats().entries).toBe(500)
+    const release = acquireMini('day', source, STOCKS[0])
+    expect(calls).toHaveLength(501)
+    expect(calls[500].request.symbol).toBe(STOCKS[0])
+    await calls[500].release()
+    await settle()
+    await vi.waitFor(() => expect(readMini('day', source, STOCKS[0]).bars?.length).toBeGreaterThan(20))
+    expect(miniStats().entries).toBe(500)
     release()
   })
 })
