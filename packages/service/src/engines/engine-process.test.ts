@@ -174,6 +174,20 @@ describe('引擎进程的看护', () => {
     expect(h.children).toHaveLength(1)
   })
 
+  it('停还没收完又启动：等旧进程走了才起新的，旧的那次停不盖掉新状态（#3198 一键起停）', async () => {
+    const h = harness()
+    h.supervisor.start({ folder: '/k' })
+    const stopping = h.supervisor.stop()
+    h.supervisor.start({ folder: '/k' })
+    await flush()
+    expect(h.children).toHaveLength(1)
+    h.children[0]!.exit(null, 'SIGTERM')
+    await stopping
+    await flush()
+    expect(h.children).toHaveLength(2)
+    expect(h.supervisor.state().link).toBe('starting')
+  })
+
   it('停在退避中：等着的那次重启取消', async () => {
     const h = harness()
     h.supervisor.start(settings)
@@ -262,6 +276,20 @@ describe('策略引擎连接的管理接口', () => {
     engines.channel.disconnect('e1')
     expect(fake.log.at(-1)).toBe('stop')
     expect(createEngineConnections({ dataDir }).admin.get('e1')).toMatchObject({ id: 'e1' })
+  })
+
+  it('断开后马上再连上：旧进程走了起新的，不停在 stopped（#3198 一键起停）', async () => {
+    const folder = katanaFolder()
+    const h = harness()
+    const engines = createEngineConnections({ dataDir: katanaFolder(), supervisor: () => h.supervisor })
+    await engines.admin.put('e1', { provider: 'engine', folder })
+    engines.channel.connect('e1')
+    engines.channel.disconnect('e1')
+    engines.channel.connect('e1')
+    h.children[0]!.exit(null, 'SIGTERM')
+    await flush()
+    expect(h.children).toHaveLength(2)
+    expect(engines.admin.get('e1')).toMatchObject({ connected: true, link: 'starting' })
   })
 
   it('删掉连接：停进程、删设置', async () => {

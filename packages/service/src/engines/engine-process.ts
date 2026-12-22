@@ -152,6 +152,9 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   let settle: unknown = null
   let generation = 0
 
+  /** 正在收的那次停：没收完不起新的（端口、uta 还被旧进程占着）。 */
+  let halting: Promise<void> | null = null
+
   const publish = (next: EngineState) => {
     state = next
     options.onChange?.(state)
@@ -218,7 +221,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     })
   }
 
-  const halt = async (): Promise<void> => {
+  const end = async (): Promise<void> => {
     generation += 1
     if (pending !== null) timers.clear(pending)
     if (settle !== null) timers.clear(settle)
@@ -240,6 +243,15 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     }
   }
 
+  const halt = (): Promise<void> => {
+    const previous = halting
+    const run = Promise.all([previous, end()]).then(() => {
+      if (halting === run) halting = null
+    })
+    halting = run
+    return run
+  }
+
   return {
     start(next) {
       const before = child
@@ -247,9 +259,14 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       tail = ''
       quickExits = 0
       delay = RESTART_BASE_MS
-      if (before || pending !== null) {
-        halt()
-          .then(launch)
+      if (before || pending !== null || halting) {
+        publish({ link: 'starting' })
+        const own = before || pending !== null ? halt() : halting!
+        own
+          .then(() => {
+            // 期间又停了、或又改了设置：这一次不起，听后来的那次。
+            if (settings === next && !child) launch()
+          })
           .catch((error: unknown) => log('engine restart failed', error))
         return
       }
@@ -258,7 +275,8 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     async stop() {
       settings = null
       await halt()
-      publish({ link: 'stopped' })
+      // 收进程的时候又点了启动：状态归那次启动，这里不盖成 stopped。
+      if (settings === null) publish({ link: 'stopped' })
     },
     state: () => state,
   }
@@ -400,10 +418,12 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     const settings = stored[id]
     if (!settings) return null
     if ([...wanted].some((other) => other !== id)) return { busy: true as const }
+    // 刚断开、进程还没收完时 link 还是旧的：原来没要连着的，一律再起（看护层等旧进程走了才起）。
+    const wasWanted = wanted.has(id)
     wanted.add(id)
     const supervisor = supervisorOf(id)
     const { link } = supervisor.state()
-    if (link === 'idle' || link === 'stopped' || link === 'failed') {
+    if (!wasWanted || link === 'idle' || link === 'stopped' || link === 'failed') {
       syncSecrets(settings)
       supervisor.start(settings)
     }
