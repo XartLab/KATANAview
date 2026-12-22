@@ -152,6 +152,34 @@ describe('一家上游的请求口', () => {
     expect(provider.rate().minute.limited).toBe(1)
   })
 
+  it('限速快照：排在前一个请求后面、还没轮到就被取消的，立刻出队，不等前一个回来（#3003 评审）', async () => {
+    let clock = 0
+    const gates: (() => void)[] = []
+    const provider = createProvider({
+      name: 'x',
+      gapMs: 1000,
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms
+      },
+      fetch: () => new Promise<Response>((resolve) => gates.push(() => resolve(new Response('{"ok":1}')))),
+    })
+    const first = provider.request('a', json)
+    await expect.poll(() => gates.length).toBe(1)
+    const stop = new AbortController()
+    const behind = provider.request('b', json, { signal: stop.signal })
+    expect(provider.rate().queued).toBe(1)
+    stop.abort(new Error('不要了'))
+    // 前一个还在途：被取消的那个已经不算排队，也不算预计等待
+    expect(provider.rate()).toMatchObject({ queued: 0, inflight: 1, oldestWaitMs: null, etaMs: 0 })
+    gates[0]()
+    await first
+    await expect(behind).rejects.toThrow('不要了')
+    // 轮到它时不发、也不记被限
+    expect(gates).toHaveLength(1)
+    expect(provider.rate().minute).toMatchObject({ sent: 1, limited: 0 })
+  })
+
   it('格式认不出也算失败（参与熔断），原因写清楚', async () => {
     const { provider } = rig()
     await expect(

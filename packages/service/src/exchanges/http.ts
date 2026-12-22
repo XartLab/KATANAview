@@ -185,6 +185,8 @@ export function createProvider(options: ProviderOptions): Provider {
     allowMissing: boolean,
     entered: Ticket,
   ): Promise<Uint8Array | null> {
+    // 排队时已经被取消的：轮到它也不发，不记被拒、不记被限（出队在 queued 里的取消监听做了）。
+    init.signal?.throwIfAborted()
     if (until > now()) {
       leave(entered)
       note('rejected')
@@ -301,11 +303,15 @@ export function createProvider(options: ProviderOptions): Provider {
       leave(entered)
       throw error
     }
+    // 排在前面的请求后面、还没轮到时被取消：立刻出队（不然要等前面的回来、轮到它 send 才出队，排队数与预计等待一直算着它，#3003 评审）。
+    // 请求结束（发出、失败、取消）就把监听摘掉。
+    const onAbort = () => leave(entered)
+    init.signal?.addEventListener('abort', onAbort, { once: true })
     const run = queue.then(() => send(url, init, allowMissing, entered))
     queue = run.catch(() => {})
     if (!background) void run.then(foregroundDone, foregroundDone)
     // 等的时候被取消（sleep 抛了）也要出队。
-    void run.catch(() => leave(entered))
+    void run.catch(() => leave(entered)).finally(() => init.signal?.removeEventListener('abort', onAbort))
     return run
   }
 
