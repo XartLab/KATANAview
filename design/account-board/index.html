@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="graphite" data-updown="intl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KATANA 工作台现用组件 · 隔离演示</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #000;
+        --canvas: #000;
+        --canvas-ink: #b6b6bc;
+        --canvas-ink-strong: #fff;
+        --canvas-panel: #1b1b1c;
+        --canvas-line: rgba(255, 255, 255, 0.14);
+      }
+      body .tc-frame {
+        background: var(--bg-100, #101010);
+      }
+      .tc-preview > .kc-app {
+        height: 100%;
+        min-height: 0;
+      }
+      .tc-preview .k-acct {
+        flex: none;
+      }
+      .tc-preview .account-code {
+        font-family: var(--font-wide);
+      }
+      .tc-preview .k-acct .k-lcd.fill {
+        flex: 1;
+      }
+      .tc-preview .k-acct .k-lcd .n {
+        font-family: 'Maple Mono NF CN', var(--font-mono);
+      }
+      .tc-preview .k-acct .k-lcd .t {
+        font-size: var(--text-tag-md-size);
+      }
+      .tc-preview .k-pot,
+      .tc-preview .k-pot [role='tabpanel'] {
+        min-height: 0;
+        flex: 1;
+      }
+      .tc-preview .k-pot [role='tabpanel'] {
+        overflow: auto;
+      }
+      .tc-preview .k-pot [role='tablist'] {
+        margin-inline: var(--space-3);
+      }
+      .tc-preview .k-pot .k-grid-col button {
+        padding-inline: var(--space-1);
+      }
+      .tc-preview .k-pot .k-grid-cell.is-end {
+        font-family: var(--font-num);
+        font-size: var(--text-body-size);
+        font-weight: 600;
+      }
+    </style>
+    <script src="./canvas.js"></script>
+    <script type="module" src="./current.tsx"></script>
+  </head>
+  <body class="console-mode">
+    <template
+      id="account"
+      data-name="账户 · KatanaUI 0.8.0"
+      data-w="1024"
+      data-h="420"
+      data-x="0"
+      data-y="0"
+    ></template>
+    <template
+      id="journal"
+      data-name="交易日志 · 演示台账"
+      data-w="1024"
+      data-h="510"
+      data-x="0"
+      data-y="525"
+    ></template>
+    <template id="chart" data-name="图表" data-w="640" data-h="1035" data-x="1100" data-y="0"></template>
+    <template
+      id="orderBook"
+      data-name="订单簿 · Delta · DOM"
+      data-w="354"
+      data-h="1035"
+      data-x="1786"
+      data-y="0"
+    ></template>
+  </body>
+</html>
