@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { chart } from './app'
+import { closeConnections, openConnections, openCryptoPaper } from './agent-kit'
 import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
 
 // J06 计划并下一笔带止损止盈的单（docs/product/journeys.md）：参考 TradingView 右侧下单面板加 ATAS。
@@ -118,4 +119,38 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
       '止损 0.01',
     ])
   })
+})
+
+test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async ({ page, rig: _rig }) => {
+  await openApp(page, '/', { firstScreen: true })
+  await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
+  await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
+  const connections = await openConnections(page, '连接')
+  await openCryptoPaper(connections)
+  await closeConnections(page)
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  const account = page.getByRole('region', { name: /^账户（窗格/ })
+  await expect(ticket).toContainText('练习')
+  await ticket.getByRole('button', { name: '限价', exact: true }).click()
+  await ticket.getByRole('textbox', { name: '价格', exact: true }).fill('100')
+  await ticket.getByRole('textbox', { name: '数量', exact: true }).fill('0.01')
+  await ticket.getByRole('button', { name: /^(买入|开多) 0\.01 / }).click()
+  await expect(ticket).toContainText('已提交')
+  await account.getByRole('tab', { name: /^当前委托/ }).click()
+  const cancel = account.getByRole('button', { name: /^撤单 SIM1USDT/ })
+  await expect(cancel).toBeVisible()
+  await cancel.click()
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
+  await account.getByRole('tab', { name: '全部委托' }).click()
+  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toContainText('撤')
+  await ticket.getByRole('button', { name: '市价', exact: true }).click()
+  await ticket.getByRole('button', { name: /^(买入|开多) 0\.01 / }).click()
+  await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
+  await account.getByRole('tab', { name: /^成交/ }).click()
+  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toBeVisible()
+  await account.getByRole('tab', { name: '资产' }).click()
+  await expect(account.locator('.k-acct')).toBeVisible()
+  await account.getByRole('tab', { name: '风险管理' }).click()
+  await expect(account.getByRole('tabpanel')).toContainText('练习')
+  await expect(ticket.getByRole('button', { name: '25%' })).toBeEnabled()
 })

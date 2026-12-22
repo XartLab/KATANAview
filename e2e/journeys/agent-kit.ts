@@ -80,17 +80,20 @@ export async function issueAndConnect(page: Page) {
  */
 export async function openPaperAccountAndGrant(page: Page) {
   const connections = await openConnections(page, '连接')
-  const paper = connections.getByRole('region', { name: '模拟盘' })
-  await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('练习')
-  await paper.getByRole('combobox', { name: '模拟盘市场' }).click()
-  await page.getByRole('option', { name: '加密' }).click()
-  await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-  await expect(paper.getByText('练习')).toBeVisible()
+  await openCryptoPaper(connections)
   await connections.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: 'Agent' }).click()
   await expandPermissions(connections)
   await setLevel(connections, '读交易数据', '允许')
   await setLevel(connections, '提交订单', '先问')
   await closeConnections(page)
+}
+
+export async function openCryptoPaper(connections: Locator) {
+  const paper = connections.getByRole('region', { name: '模拟盘' })
+  await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('练习')
+  await paper.getByRole('button', { name: '加密', exact: true }).click()
+  await paper.getByRole('button', { name: '开模拟盘账户' }).click()
+  await expect(paper.getByText('练习')).toBeVisible()
 }
 
 /** Agent 提一笔市价单（经 MCP 的 execution_submit，账户是人开的「练习」）。 */

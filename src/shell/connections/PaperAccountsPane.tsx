@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
-import { Select } from '../../ui/Select'
+import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
 
@@ -61,7 +61,8 @@ export function PaperAccountsPane({ controller }: { controller: ConsoleControlle
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Select
+        <Segmented
+          size="sm"
           value={market}
           label={t`模拟盘市场`}
           options={MARKETS.map((value) => [value, marketName(value)] as const)}
