@@ -8,6 +8,10 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "{symbol} 深度曲线"
+msgstr "{symbol} 深度曲线"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "{symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位"
 msgstr "{symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位"
 
@@ -16,12 +20,21 @@ msgid "不支持"
 msgstr "不支持"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+#: src/panels/depth-chart/spec.tsx
+msgid "专业"
+msgstr "专业"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "中间价"
 msgstr "中间价"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "买卖比"
 msgstr "买卖比"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "买盘"
+msgstr "买盘"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "买盘和卖盘都有挂单时才画深度曲线。"
@@ -36,8 +49,16 @@ msgid "买量"
 msgstr "买量"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "份"
+msgstr "份"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "加载中"
 msgstr "加载中"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "卖盘"
+msgstr "卖盘"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "卖盘累计"
@@ -56,6 +77,14 @@ msgid "已断开"
 msgstr "已断开"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "张"
+msgstr "张"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "挂单量"
+msgstr "挂单量"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
@@ -68,12 +97,34 @@ msgid "深度曲线要实时订单簿。"
 msgstr "深度曲线要实时订单簿。"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+#: src/panels/depth-chart/spec.tsx
+msgid "深度视图"
+msgstr "深度视图"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "画不出来"
 msgstr "画不出来"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+#: src/panels/depth-chart/spec.tsx
+msgid "精简"
+msgstr "精简"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "累计挂单量"
+msgstr "累计挂单量"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "股"
+msgstr "股"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "订单簿只有一边有挂单，算不出中间价"
 msgstr "订单簿只有一边有挂单，算不出中间价"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "距中间价"
+msgstr "距中间价"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "距中间价 {bp} bp"

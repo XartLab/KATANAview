@@ -8,6 +8,10 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "{symbol} 深度曲线"
+msgstr "{symbol} depth chart"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "{symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位"
 msgstr "{symbol} Depth chart: cumulative resting orders on both sides of the mid price, bids on the left and asks on the right; hover the chart for a price level"
 
@@ -16,12 +20,21 @@ msgid "不支持"
 msgstr "Not supported"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+#: src/panels/depth-chart/spec.tsx
+msgid "专业"
+msgstr "Professional"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "中间价"
 msgstr "Mid price"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "买卖比"
 msgstr "Bid/Ask"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "买盘"
+msgstr "Bids"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "买盘和卖盘都有挂单时才画深度曲线。"
@@ -36,8 +49,16 @@ msgid "买量"
 msgstr "Bids"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "份"
+msgstr "units"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "加载中"
 msgstr "Loading"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "卖盘"
+msgstr "Asks"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "卖盘累计"
@@ -56,6 +77,14 @@ msgid "已断开"
 msgstr "Disconnected"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "张"
+msgstr "contracts"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "挂单量"
+msgstr "Resting size"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
@@ -68,12 +97,34 @@ msgid "深度曲线要实时订单簿。"
 msgstr "The depth chart needs a live order book."
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+#: src/panels/depth-chart/spec.tsx
+msgid "深度视图"
+msgstr "Depth view"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "画不出来"
 msgstr "Can't draw"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+#: src/panels/depth-chart/spec.tsx
+msgid "精简"
+msgstr "Compact"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "累计挂单量"
+msgstr "Cumulative size"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "股"
+msgstr "Shares"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "订单簿只有一边有挂单，算不出中间价"
 msgstr "Only one side of the order book has orders, so there is no mid price"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "距中间价"
+msgstr "Distance from mid"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
 msgid "距中间价 {bp} bp"

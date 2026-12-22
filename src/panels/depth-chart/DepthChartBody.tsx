@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
+import { DepthChart } from '@katana-ui/react/blocks'
+import { decimalsOfTick } from '@katana-ui/react/quant/format'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useState } from 'react'
 import { canvasFont } from '../kit/paint/canvas-font'
@@ -14,13 +17,59 @@ import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { readDepthPalette } from './depth-chart-draw'
 import { DEPTH_CHART_PAINTER, type DepthChartStatus, type DepthChartView } from './depth-chart-painter'
+import './depth-chart.css'
 
-// 深度曲线主体（主线程这一半）：头上一行（中间价；指着图时换成指针处的读数）和底部一行 bp 档位读数是 DOM，
-// 曲线交给画图 Worker 画，盘口也在 Worker 里收（depth-chart-painter.ts）。
+// 两个视图共用同一个 Worker 订阅。专业模式由 Worker 画；精简模式只让它回传可见档位。
 
 export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
+  const compact = ctx.settings.view !== 'professional'
+  const instrument = resolved.state === 'ready' ? resolved.instrument : null
+  // 数据源已将加密永续量换成基础币、A 股五档换成股；交易所期货保留张数，不能再乘合约面值。
+  const unit =
+    instrument?.category === 'crypto'
+      ? instrument.base
+      : instrument?.category === 'stocks'
+        ? instrument.kind === 'fund'
+          ? t`份`
+          : t`股`
+        : instrument?.category === 'futures' && instrument.product === 'future'
+          ? t`张`
+          : ''
+  return (
+    <div className="kc-depth">
+      <div className="kc-depth-head kc-depth-controls">
+        <ToggleGroup
+          size="sm"
+          aria-label={t`深度视图`}
+          value={compact ? 'compact' : 'professional'}
+          onValueChange={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
+        >
+          <ToggleGroupItem value="compact">{t`精简`}</ToggleGroupItem>
+          <ToggleGroupItem value="professional">{t`专业`}</ToggleGroupItem>
+        </ToggleGroup>
+        {unit && (
+          <span>
+            {t`挂单量`} · {unit}
+          </span>
+        )}
+      </div>
+      <DepthSource ctx={ctx} resolved={resolved} compact={compact} />
+    </div>
+  )
+}
+
+function DepthSource({
+  ctx,
+  resolved,
+  compact,
+}: {
+  ctx: PanelContext
+  resolved: ReturnType<typeof useResolvedSymbol>
+  compact: boolean
+}) {
+  const { t } = useLingui()
   if (resolved.state !== 'ready')
     return (
       <SymbolState
@@ -41,10 +90,12 @@ export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return (
-    <DepthChart
-      key={symbol}
+    <DepthPlot
+      key={`${source.id}/${symbol}`}
       source={source.id}
       symbol={symbol}
+      compact={compact}
+      qtyStep={instrument.qtyStep}
       decimals={priceDecimals(instrument.tickSize, pricePrecision(instrument), 1)}
     />
   )
@@ -52,13 +103,26 @@ export function DepthChartBody({ ctx }: { ctx: PanelContext }) {
 
 const WAITING: DepthChartStatus = { type: 'status', state: 'waiting', mid: null, bands: null, hover: null }
 
-function DepthChart({ source, symbol, decimals }: { source: string; symbol: string; decimals: number }) {
+function DepthPlot({
+  source,
+  symbol,
+  decimals,
+  compact,
+  qtyStep,
+}: {
+  source: string
+  symbol: string
+  decimals: number
+  compact: boolean
+  qtyStep?: number
+}) {
   const { t } = useLingui()
   const [status, setStatus] = useState<DepthChartStatus>(WAITING)
   const view = (element: HTMLElement): DepthChartView => ({
     palette: readDepthPalette(element),
     font: canvasFont(element, 'caption', 'mono'),
     decimals,
+    compact,
   })
   const { hover } = status
   const bp = hover ? `${hover.bp >= 0 ? '+' : '−'}${Math.abs(hover.bp).toFixed(1)}` : ''
@@ -74,23 +138,25 @@ function DepthChart({ source, symbol, decimals }: { source: string; symbol: stri
     )
 
   return (
-    <div className="kc-depth">
-      <div className="kc-depth-head">
-        {hover ? (
-          <span className="kc-depth-hover">
-            <span className="kc-depth-value">{hover.price.toFixed(decimals)}</span>
-            <span>{t`距中间价 ${bp} bp`}</span>
-            <span className={hover.side === 'bid' ? 'is-bid' : 'is-ask'}>
-              {hover.side === 'bid' ? t`买盘累计` : t`卖盘累计`} {formatQuantity(hover.cum, 'base')}
+    <>
+      {!compact && (
+        <div className="kc-depth-head">
+          {hover ? (
+            <span className="kc-depth-hover">
+              <span className="kc-depth-value">{hover.price.toFixed(decimals)}</span>
+              <span>{t`距中间价 ${bp} bp`}</span>
+              <span className={hover.side === 'bid' ? 'is-bid' : 'is-ask'}>
+                {hover.side === 'bid' ? t`买盘累计` : t`卖盘累计`} {formatQuantity(hover.cum, 'base')}
+              </span>
             </span>
-          </span>
-        ) : (
-          <span className="kc-depth-mid">
-            {t`中间价`}{' '}
-            <span className="kc-depth-value">{status.mid === null ? '—' : status.mid.toFixed(decimals)}</span>
-          </span>
-        )}
-      </div>
+          ) : (
+            <span className="kc-depth-mid">
+              {t`中间价`}{' '}
+              <span className="kc-depth-value">{status.mid === null ? '—' : status.mid.toFixed(decimals)}</span>
+            </span>
+          )}
+        </div>
+      )}
       <PaintSurface
         kind={DEPTH_CHART_PAINTER}
         source={source}
@@ -100,29 +166,52 @@ function DepthChart({ source, symbol, decimals }: { source: string; symbol: stri
         onStatus={(next) => {
           if ((next as DepthChartStatus).type === 'status') setStatus(next as DepthChartStatus)
         }}
-        className="kc-depth-plot"
+        className={compact ? 'kc-depth-plot kc-depth-compact' : 'kc-depth-plot'}
         canvasClassName="kc-depth-canvas"
         label={t`${symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位`}
       >
+        {compact && status.levels && (
+          <DepthChart
+            {...status.levels}
+            height="fill"
+            priceDecimals={decimals}
+            sizeDecimals={
+              qtyStep && qtyStep > 0
+                ? decimalsOfTick(qtyStep)
+                : Math.max(0, ...[...status.levels.bids, ...status.levels.asks].map(({ size }) => decimalsOfTick(size)))
+            }
+            labels={{
+              chart: t`${symbol} 深度曲线`,
+              bid: t`买盘`,
+              ask: t`卖盘`,
+              mid: t`中间价`,
+              total: t`累计挂单量`,
+              offset: t`距中间价`,
+              empty: t`正在等订单簿`,
+            }}
+          />
+        )}
         {overlay}
       </PaintSurface>
-      <dl className="kc-depth-foot">
-        {(status.bands ?? []).map((band) => (
-          <div key={band.band} className="kc-depth-band" data-band={band.band}>
-            <dt>±{band.band} bp</dt>
-            <dd className="is-bid" data-field="bid">
-              <span className="kc-depth-label">{t`买量`}</span> <span>{formatQuantity(band.bid, 'base')}</span>
-            </dd>
-            <dd className="is-ask" data-field="ask">
-              <span className="kc-depth-label">{t`卖量`}</span> <span>{formatQuantity(band.ask, 'base')}</span>
-            </dd>
-            <dd data-field="ratio">
-              <span className="kc-depth-label">{t`买卖比`}</span>{' '}
-              <span>{band.ratio === null ? '—' : `${band.ratio.toFixed(2)}×`}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+      {!compact && (
+        <dl className="kc-depth-foot">
+          {(status.bands ?? []).map((band) => (
+            <div key={band.band} className="kc-depth-band" data-band={band.band}>
+              <dt>±{band.band} bp</dt>
+              <dd className="is-bid" data-field="bid">
+                <span className="kc-depth-label">{t`买量`}</span> <span>{formatQuantity(band.bid, 'base')}</span>
+              </dd>
+              <dd className="is-ask" data-field="ask">
+                <span className="kc-depth-label">{t`卖量`}</span> <span>{formatQuantity(band.ask, 'base')}</span>
+              </dd>
+              <dd data-field="ratio">
+                <span className="kc-depth-label">{t`买卖比`}</span>{' '}
+                <span>{band.ratio === null ? '—' : `${band.ratio.toFixed(2)}×`}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
   )
 }
