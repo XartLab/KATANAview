@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CN_FORMULAS, cnFormulaById, cnFormulaRules, type CnFormulaOp } from '@katanaview/market/cn-formulas'
+import { CN_FORMULAS, cnFormulaById, cnFormulaRules } from '@katanaview/market/cn-formulas'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { CONDITION_UNITS, formulaTexts, groupName, PARAM_UNITS } from '../formula-texts'
-import { conditionText } from './FormulaWhy'
+import { pairRanges } from '../formula-model'
+import { conditionText, HAS_OP, OPS, rangeKey } from './FormulaWhy'
 
 // 选中公式的头（#2733）：照复盘吧公式选股的顶部（公式名 + 标签 + 一句话口径 + 可展开的「口径说明」，84x.cn/xg 2026-12-06 看），口径常驻眼前，不藏在对话框里。
 // 口径的出处不上界面（普通用户不需要知道参考了谁），记在 formula-texts.ts 与 cn-formulas.ts 的注释。
@@ -15,9 +16,6 @@ import { conditionText } from './FormulaWhy'
 // 条件清单写成能读的整句：跟阈值比的补上比较符与现在用的值（「当天涨幅 > 3%」，比较符与阈值名从 cnFormulaRules 读，不另抄一份）；
 // 两个读数相比、又带阈值的（「收盘 ≥ 箱顶 ×（1 − 贴近）」）在后面括注那个阈值现在是几。
 // 窄格（左栏收起时）把选公式的下拉放在标题的位置（title），不在下拉下面再写一遍公式名。
-
-const OPS: Readonly<Record<CnFormulaOp, string>> = { '>': '>', '>=': '≥', '<': '<', '<=': '≤' }
-const HAS_OP = /[<>≤≥]/
 
 export function FormulaHeader({
   focus,
@@ -65,8 +63,10 @@ export function FormulaHeader({
     return unit === '%' ? '%' : unit === 'x' ? t`倍` : unit === 'days' ? t`天` : unit === 'times' ? t`次` : undefined
   }
   const units = CONDITION_UNITS[focus] ?? {}
-  const paramText = (key: string, value: number) => {
+  /** bare：区间的下限那头只写数（「3 ≤ 距涨停 ≤ 10 天」），单位写在上限后面一次。 */
+  const paramText = (key: string, value: number, bare = false) => {
     const unit = PARAM_UNITS[key]
+    if (bare && unit !== '%') return String(value)
     return unit === '%'
       ? `${value}%`
       : unit === 'days'
@@ -85,13 +85,38 @@ export function FormulaHeader({
       const value = paramText(rule.param, values[rule.param])
       return t`${label}（${name} ${value}）`
     }
-    const right = rule.param
-      ? paramText(rule.param, values[rule.param])
+    const right = rightOf(id)
+    return right === null ? label : `${label} ${OPS[rule.op]} ${right}`
+  }
+  const rightOf = (id: string, bare = false) => {
+    const rule = formula ? cnFormulaRules(formula).find((item) => item.id === id) : undefined
+    if (!rule) return null
+    return rule.param
+      ? paramText(rule.param, values[rule.param], bare)
       : rule.fixed !== undefined
         ? conditionText(rule.fixed, units[id] ?? 'price')
         : null
-    return right === null ? label : `${label} ${OPS[rule.op]} ${right}`
   }
+  // 同一个量的下限与上限（断板天数 ≥ 1、≤ 2 天）读成一条「1 ≤ 断板天数 ≤ 2 天」，同「为什么命中」。
+  const rules = formula ? cnFormulaRules(formula) : []
+  const lines = pairRanges(
+    rules,
+    (rule) => rangeKey(texts.conditions[rule.id] ?? rule.id),
+    (rule) => rule.op,
+  ).map((entry) => {
+    if (entry.kind === 'one') return { id: entry.item.id, text: line(entry.item.id) }
+    const label = texts.conditions[entry.lower.id] ?? entry.lower.id
+    const low = rightOf(entry.lower.id, true)
+    const high = rightOf(entry.upper.id)
+    const lowOp = OPS[entry.lower.op === '>' ? '<' : '<=']
+    return {
+      id: entry.lower.id,
+      text:
+        low === null || high === null
+          ? t`${line(entry.lower.id)}；${line(entry.upper.id)}`
+          : `${low} ${lowOp} ${label} ${OPS[entry.upper.op]} ${high}`,
+    }
+  })
   const changed = formula?.params.some((item) => draft.values[item.key] !== values[item.key]) ?? false
   return (
     <header className="kc-fs-head">
@@ -116,8 +141,8 @@ export function FormulaHeader({
       {open && formula && (
         <div className="kc-fs-head-detail">
           <ol className="kc-fs-head-conditions" aria-label={t`要同时满足的条件`}>
-            {formula.conditions.map((condition) => (
-              <li key={condition}>{line(condition)}</li>
+            {lines.map((item) => (
+              <li key={item.id}>{item.text}</li>
             ))}
           </ol>
           {formula.params.length > 0 ? (

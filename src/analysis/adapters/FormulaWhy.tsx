@@ -2,13 +2,19 @@
 import { useLingui } from '@lingui/react/macro'
 import { Check, X } from 'lucide-react'
 import { formatValue } from '../format'
-import type { FormulaCondition, FormulaHitRow } from '../formula-model'
+import { pairRanges, type FormulaCondition, type FormulaHitRow } from '../formula-model'
 import { CONDITION_UNITS, formulaTexts, type ConditionUnit } from '../formula-texts'
 
 // 合并表一行展开后的「为什么命中」（#2733）：命中的每条公式一节，逐条写条件、实际值、比较符、阈值（或比的那个读数）与过没过。
 // 读数口径在市场包 cn-formulas.ts：价格类是当天的价位（不复权），百分比是百分数、量比是倍数、天数与次数是整数。
 
-const OPS: Readonly<Record<FormulaCondition['op'], string>> = { '>': '>', '>=': '≥', '<': '<', '<=': '≤' }
+export const OPS: Readonly<Record<FormulaCondition['op'], string>> = { '>': '>', '>=': '≥', '<': '<', '<=': '≤' }
+/** 条件名里自带比较符的是两个读数相比的整句（「收盘 ≥ MA20」），不跟别的条件合成区间。 */
+export const HAS_OP = /[<>≤≥]/
+/** 同一个量的上下限合成一行用的键：条件名本身；整句的条件没有键。 */
+export const rangeKey = (label: string): string | null => (HAS_OP.test(label) ? null : label)
+
+const passOf = (a: boolean | null, b: boolean | null) => (a === false || b === false ? false : a && b ? true : null)
 
 /** 一个读数按它的单位写；没有写「—」（找不到，如近 10 日没有涨停）。 */
 export function conditionText(value: number | null, unit: ConditionUnit): string {
@@ -43,18 +49,37 @@ export function FormulaWhy({ row, watched }: { row: FormulaHitRow; watched: read
             ) : (
               <table className="kc-fs-why-table">
                 <tbody>
-                  {conditions.map((condition) => {
-                    const unit = units[condition.id] ?? 'price'
+                  {pairRanges(
+                    conditions,
+                    (condition) => rangeKey(texts.conditions[condition.id] ?? condition.id),
+                    (condition) => condition.op,
+                  ).map((entry) => {
+                    // 同一个量的下限与上限（断板天数 ≥ 1、≤ 2）读成一行「1 ≤ 断板天数 ≤ 2」，实际值写一次。
+                    const first = entry.kind === 'one' ? entry.item : entry.lower
+                    const unit = units[first.id] ?? 'price'
+                    const label = texts.conditions[first.id] ?? first.id
+                    const pass = entry.kind === 'one' ? first.pass : passOf(entry.lower.pass, entry.upper.pass)
+                    const flip = (op: FormulaCondition['op']) => OPS[op === '>' ? '<' : op === '>=' ? '<=' : op]
                     return (
-                      <tr key={condition.id} data-pass={String(condition.pass)}>
-                        <th scope="row">{texts.conditions[condition.id] ?? condition.id}</th>
-                        <td className="kc-fs-why-num">{conditionText(condition.left, unit)}</td>
-                        <td className="kc-fs-why-op">{OPS[condition.op]}</td>
-                        <td className="kc-fs-why-num">{conditionText(condition.right, unit)}</td>
+                      <tr key={first.id} data-pass={String(pass)} data-range={entry.kind === 'range' ? '' : undefined}>
+                        <th scope="row">
+                          {entry.kind === 'one'
+                            ? label
+                            : `${conditionText(entry.lower.right, unit)} ${flip(entry.lower.op)} ${label} ${OPS[entry.upper.op]} ${conditionText(entry.upper.right, unit)}`}
+                        </th>
+                        <td className="kc-fs-why-num">{conditionText(first.left, unit)}</td>
+                        {entry.kind === 'one' ? (
+                          <>
+                            <td className="kc-fs-why-op">{OPS[first.op]}</td>
+                            <td className="kc-fs-why-num">{conditionText(first.right, unit)}</td>
+                          </>
+                        ) : (
+                          <td colSpan={2} />
+                        )}
                         <td className="kc-fs-why-mark">
-                          {condition.pass === true ? (
+                          {pass === true ? (
                             <Check aria-label={t`满足`} />
-                          ) : condition.pass === false ? (
+                          ) : pass === false ? (
                             <X aria-label={t`不满足`} />
                           ) : (
                             '—'

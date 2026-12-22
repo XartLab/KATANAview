@@ -533,6 +533,12 @@ msgstr "{0}，存档里没有上一交易日"
 msgid "{0}，稍后自动重连"
 msgstr "{0}，稍后自动重连"
 
+#. placeholder {0}: line(entry.lower.id)
+#. placeholder {1}: line(entry.upper.id)
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "{0}；{1}"
+msgstr "{0}；{1}"
+
 #. placeholder {0}: series.name
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "{0}："
@@ -20973,8 +20979,8 @@ msgid "panel.tickerTape.title"
 msgstr "跑马灯"
 
 #: src/analysis/formula-texts.ts
-msgid "距最近一次涨停（交易日）"
-msgstr "距最近一次涨停（交易日）"
+msgid "距上次涨停天数"
+msgstr "距上次涨停天数"
 
 #: src/panels/panel-menu.tsx
 msgid "跟上边的格子合并"

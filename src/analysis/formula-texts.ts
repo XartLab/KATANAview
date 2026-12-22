@@ -151,8 +151,8 @@ export function formulaTexts(id: string): FormulaTexts {
         name: t`涨停回马枪`,
         basis: t`10 个交易日内涨停过，之后至少回调两根、收盘没跌破涨停那天的开盘价，今天收阳。`,
         conditions: {
-          recent: t`距最近一次涨停（交易日）`,
-          gap: t`距最近一次涨停（交易日）`,
+          recent: t`距上次涨停天数`,
+          gap: t`距上次涨停天数`,
           hold: t`涨停后最低收盘 ≥ 涨停日开盘`,
           bullish,
         },

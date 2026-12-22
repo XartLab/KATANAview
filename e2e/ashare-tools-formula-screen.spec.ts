@@ -151,6 +151,17 @@ test('ashare-tools-formula-screen', async ({ page }) => {
   await empty.getByRole('button', { name: '看 2026-09-29' }).click()
   await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-29')
   await expect(rows(page)).toHaveCount(Number(broken.prevHits))
+  // 同一个量的下限与上限读成一行区间：「为什么命中」与「条件与阈值」都写「1 ≤ 断板天数 ≤ 2」，不分成两条。
+  const brokenRow = rows(page).first()
+  const brokenName = (await brokenRow.locator('.kc-an-symbol-name').innerText()).trim()
+  await brokenRow.getByRole('button', { name: `${brokenName} 为什么命中` }).click()
+  const brokenWhy = page.getByRole('region', { name: '断板反包 为什么命中' })
+  await expect(brokenWhy.locator('tr[data-range] th')).toHaveText('1 ≤ 断板天数 ≤ 2')
+  await expect(brokenWhy.locator('th', { hasText: '断板天数' })).toHaveCount(1)
+  await page.getByRole('button', { name: /条件与阈值/ }).click()
+  await expect(page.getByRole('list', { name: '要同时满足的条件' }).locator('li')).toContainText([
+    '1 ≤ 断板天数 ≤ 2 天',
+  ])
   expect(errors).toEqual([])
 })
 

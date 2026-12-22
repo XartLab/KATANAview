@@ -9,6 +9,7 @@ import {
   formulaRows,
   formulaSettings,
   lastHitDay,
+  pairRanges,
   movingAverage,
   paramsOf,
   parseBars,
@@ -127,5 +128,33 @@ describe('选股公式的界面模型', () => {
     // 只看 before 之前：那天自己有命中不算（回放到那天时结果本来就不空）。
     expect(lastHitDay(make([0, 2, 5]), '2026-09-29')).toBeNull()
     expect(lastHitDay(make([0, 0, 0]), '2026-09-30')).toBeNull()
+  })
+
+  it('同一个量的下限与上限合成一行区间，放在先出现的那条的位置；两个读数相比的（key 是 null）不合', () => {
+    const items = [
+      { id: 'limit', key: null, op: '>=' as const },
+      { id: 'brokenCap', key: '断板天数', op: '<=' as const },
+      { id: 'volume', key: '量比', op: '>=' as const },
+      { id: 'broken', key: '断板天数', op: '>=' as const },
+      { id: 'other', key: null, op: '<=' as const },
+    ]
+    const out = pairRanges(
+      items,
+      (item) => item.key,
+      (item) => item.op,
+    )
+    expect(out.map((item) => (item.kind === 'one' ? item.item.id : `${item.lower.id}..${item.upper.id}`))).toEqual([
+      'limit',
+      'broken..brokenCap',
+      'volume',
+      'other',
+    ])
+    // 两条都是下限：不合。
+    const same = pairRanges(
+      [items[2], { id: 'v2', key: '量比', op: '>' as const }],
+      (item) => item.key,
+      (item) => item.op,
+    )
+    expect(same.map((item) => item.kind)).toEqual(['one', 'one'])
   })
 })

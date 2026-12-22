@@ -206,6 +206,42 @@ export function lastHitDay(card: FormulaCard, before: string): { date: string; h
   return null
 }
 
+/** 条件清单里的一项：单条，或同一个量的下限与上限合成的一个区间（「1 ≤ 断板天数 ≤ 2」）。 */
+export type RangeItem<T> = { kind: 'one'; item: T } | { kind: 'range'; lower: T; upper: T }
+
+const isLower = (op: CnFormulaOp) => op === '>' || op === '>='
+/**
+ * 同一个量（key 一样）一条是下限（> / ≥）、一条是上限（< / ≤）时合成一项区间，放在先出现的那条的位置；别的照原样。
+ * 「为什么命中」与「条件与阈值」用：断板天数 ≥ 1 与 ≤ 2、距最近一次涨停 ≤ 10 与 ≥ 3、MA20 斜率 ≥ 1% 与 ≤ 6% 各读成一行。
+ * key 是 null 的不参与（两个读数相比的整句条件）。
+ */
+export function pairRanges<T>(
+  items: readonly T[],
+  key: (item: T) => string | null,
+  op: (item: T) => CnFormulaOp,
+): RangeItem<T>[] {
+  const used = new Set<number>()
+  const out: RangeItem<T>[] = []
+  for (const [at, item] of items.entries()) {
+    if (used.has(at)) continue
+    const name = key(item)
+    const mate =
+      name === null
+        ? -1
+        : items.findIndex(
+            (other, j) => j > at && !used.has(j) && key(other) === name && isLower(op(other)) !== isLower(op(item)),
+          )
+    if (mate < 0) {
+      out.push({ kind: 'one', item })
+      continue
+    }
+    used.add(mate)
+    const [lower, upper] = isLower(op(item)) ? [item, items[mate]] : [items[mate], item]
+    out.push({ kind: 'range', lower, upper })
+  }
+  return out
+}
+
 function conditionsOf(value: unknown): FormulaCondition[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((item): FormulaCondition[] => {

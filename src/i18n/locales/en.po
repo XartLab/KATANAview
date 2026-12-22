@@ -533,6 +533,12 @@ msgstr "{0}; no previous trading day in the archive"
 msgid "{0}，稍后自动重连"
 msgstr "{0}, reconnecting shortly"
 
+#. placeholder {0}: line(entry.lower.id)
+#. placeholder {1}: line(entry.upper.id)
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "{0}；{1}"
+msgstr ""
+
 #. placeholder {0}: series.name
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "{0}："
@@ -20973,8 +20979,8 @@ msgid "panel.tickerTape.title"
 msgstr "Ticker Tape"
 
 #: src/analysis/formula-texts.ts
-msgid "距最近一次涨停（交易日）"
-msgstr "Trading days since the last limit-up"
+msgid "距上次涨停天数"
+msgstr "Trading days since last limit-up"
 
 #: src/panels/panel-menu.tsx
 msgid "跟上边的格子合并"
