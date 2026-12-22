@@ -1,30 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it, vi } from 'vite-plus/test'
-import { useMarginAccount } from './use-margin-account'
-import type { PanelHost } from '../kit/host'
+import { marginReader } from './use-margin-account'
 
-// 测试环境没有 DOM；保留同一组件的 ref，在账户变化时先清理旧 effect 再运行新 effect。
-const state = vi.hoisted(() => ({ ref: undefined as unknown, effects: [] as Array<() => void | (() => void)> }))
-vi.mock('react', async (original) => ({
-  ...(await original<typeof import('react')>()),
-  useState: () => [null, () => {}],
-  useRef: (initial: unknown) => (state.ref ??= { current: initial }),
-  useEffect: (effect: () => void) => state.effects.push(effect),
-}))
+it('A 的请求在途时立即切到 B，只交付 B 的结果', async () => {
+  const query = vi.fn(async (_id: string) => ({ ok: true as const, account: null }))
+  const old = vi.fn()
+  const next = vi.fn()
+  const first = marginReader(query, 'A', old)
+  const pending = first.refresh()
+  first.dispose()
+  const second = marginReader(query, 'B', next)
+  await Promise.all([pending, second.refresh()])
+  expect(query.mock.calls.map(([id]) => id)).toEqual(['A', 'B'])
+  expect(old).not.toHaveBeenCalled()
+  expect(next).toHaveBeenCalledOnce()
+})
 
-it('读取 A 还未返回时切到 B，不能丢掉 B 的请求', async () => {
-  const account = vi.fn(async (_id: string) => ({ ok: true, account: null }))
-  const execution = { margin: { account } } as unknown as PanelHost['execution']
-  function render(id: string) {
-    useMarginAccount(execution, id, id)
-    const cleanups = state.effects.splice(0).map((effect) => effect())
-    return () => cleanups.forEach((cleanup) => cleanup?.())
-  }
-  const first = render('A')
-  first()
-  const second = render('B')
-  await Promise.resolve()
-  await Promise.resolve()
-  expect(account.mock.calls.map(([id]) => id)).toEqual(['A', 'B'])
-  second()
+it('同账户在途时多次刷新合并为一次后续请求', async () => {
+  const query = vi.fn(async () => ({ ok: true as const, account: null }))
+  const reader = marginReader(query, 'A', vi.fn())
+  const pending = [reader.refresh(), reader.refresh(), reader.refresh()]
+  expect(query).toHaveBeenCalledOnce()
+  await Promise.all(pending)
+  expect(query).toHaveBeenCalledTimes(2)
 })
