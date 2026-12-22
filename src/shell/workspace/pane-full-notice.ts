@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import type { PanelKind } from '../../panels/catalog'
 import type { ActionResult, Settings } from '../../panels/kit/types'
 import { MAX_PANES, MAX_WORKSPACES, addPaneWidget, type PaneId, type WorkspaceState } from '../../workspace/model'
+import { openMenuPanel } from '../../workspace/open-menu-panel'
 import type { ConsoleController } from '../../workspace/store'
 
 // 格子满了的出路（#1668）：往一个已经放满页签的格子里再开面板，原来只说「这个格子放不下了」，没有下一步。
@@ -75,7 +76,7 @@ export function openPanel(
   kind: PanelKind,
   settings?: Settings,
 ): { id: string | null; offered: boolean } {
-  const id = controller.addWidget(workspaceId, paneId, kind, settings)
+  const id = openMenuPanel(controller, workspaceId, paneId, kind, settings)
   if (id !== null) return { id, offered: false }
   const offer = paneFullOffer(controller.store.state.workspace, workspaceId, paneId, kind, settings)
   if (!offer || listeners.size === 0) return { id: null, offered: false }
@@ -88,7 +89,7 @@ export function openInNewPane(controller: ConsoleController, offer: PaneFullOffe
   if (!controller.splitPane(offer.workspaceId, offer.paneId, 'right')) return { ok: false, message: t`拆不出新格子` }
   const workspace = controller.store.state.workspace.workspaces.find((item) => item.id === offer.workspaceId)
   const fresh = workspace?.layout.focusedPaneId
-  if (!fresh || controller.addWidget(offer.workspaceId, fresh, offer.kind, offer.settings) === null)
+  if (!fresh || openMenuPanel(controller, offer.workspaceId, fresh, offer.kind, offer.settings) === null)
     return { ok: false, message: t`新格子拆出来了，面板没加进去` }
   return { ok: true }
 }
@@ -98,7 +99,7 @@ export async function openInNewWorkspace(controller: ConsoleController, offer: P
   const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
   if (id === null) return { ok: false, message: t`工作区开满了，新建不了` }
   const pane = controller.store.state.workspace.workspaces.find((item) => item.id === id)?.layout.focusedPaneId
-  if (!pane || controller.addWidget(id, pane, offer.kind, offer.settings) === null)
+  if (!pane || openMenuPanel(controller, id, pane, offer.kind, offer.settings) === null)
     return { ok: false, message: t`新工作区建好了，面板没加进去` }
   return controller.requestWorkspace(id)
 }

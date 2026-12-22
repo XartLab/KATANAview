@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Splitter } from '@katana-ui/react'
+import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
 import { isHotkey } from '../../hotkeys/match'
 import { usePackCatalog } from '../../panels/pack-catalog'
@@ -430,7 +431,7 @@ export function WorkspaceCanvas({
     const widget = pane.widgets[pane.activeWidgetIndex] ?? null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
-      onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
+      onChoose: (kind, settings) => openMenuPanel(controller, workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index, focusAfter) =>
         closing.request(

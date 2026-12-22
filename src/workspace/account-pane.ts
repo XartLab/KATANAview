@@ -4,7 +4,7 @@ import type { WorkspacePane } from './model'
 
 // 原交易模板的同格组合是仓位 + 订单 + 账户，或账户 + 订单 + 成交，可混排 DOM、日志等。
 // 只收同品种、同组且无独立定制的配套工具。单独加的一页、重复实例、定制的列和工具条不动。
-const tabs: Partial<Record<PanelInstance['kind'], string>> = {
+export const accountTabs: Readonly<Partial<Record<PanelInstance['kind'], string>>> = {
   positions: 'positions',
   orders: 'orders',
   trades: 'fills',
@@ -37,7 +37,7 @@ export function accountPane(pane: WorkspacePane, maxConfigBytes: number): Worksp
   if (accounts.length !== 1) return pane
   const account = accounts[0]
   const details = pane.widgets.filter(
-    (item) => tabs[item.kind] && item.group === account.group && item.symbol === account.symbol,
+    (item) => accountTabs[item.kind] && item.group === account.group && item.symbol === account.symbol,
   )
   if (details.length < 2 || new Set(details.map((item) => item.kind)).size !== details.length) return pane
   const settings = { ...account.config.settings }
@@ -47,7 +47,7 @@ export function accountPane(pane: WorkspacePane, maxConfigBytes: number): Worksp
   if (journal) Object.assign(settings, journal.config.settings)
   const active = pane.widgets[pane.activeWidgetIndex]
   if (folded.has(active)) {
-    settings.accountTab = tabs[active.kind]!
+    settings.accountTab = accountTabs[active.kind]!
     delete settings.accountList
   }
   const selected = folded.has(active) ? account : active
