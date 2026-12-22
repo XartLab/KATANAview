@@ -5,7 +5,7 @@ import { rawPrint } from '@katanaview/execution/testing'
 import type { Order } from '@katanaview/ledger'
 import { activateLocale } from '../../../../i18n/i18n'
 import { entryPnlAt } from '../position-lines'
-import { entrySideOk } from '../trade-actions'
+import { entrySideOk, legMoveHint } from '../trade-actions'
 import { orderLines, planTradeLines, type TradeLineSpec } from '../trade-overlay'
 import { disposeEnvs, ordersOf, PERP, place, t, tradeEnv as env } from '../trade-test-env'
 import { syncTradeLines, type TradeLineEntry } from './trade-lines'
@@ -53,6 +53,16 @@ describe('挂单上的 TP / SL 把手', () => {
     const tp = lines.find((line) => line.leg === 'takeProfit')!
     // (105 − 95) × 2 = 20
     expect(tp).toMatchObject({ title: '止盈', body: '20', bracket: { entry, armed: false }, draggable: true })
+    // 现价 100、入场 95，挂单的止盈移到 96 仍然有效。止损限价单有两条线，按限价判。
+    const held = { held: '1', last: 100 }
+    const trigger = {
+      ...host,
+      target: { kind: 'order', orderId: entry, field: 'stopPrice' },
+      entry: { ...host.entry!, price: 99 },
+    } as const
+    expect(legMoveHint(tp, 96, [trigger, ...lines], held)).toBeNull()
+    expect(legMoveHint(tp, 95, lines, held)).toBe('要高于入场价')
+    expect(legMoveHint(host, 90, lines, held)).toBeNull()
     const [position] = planTradeLines(ordersOf(ledger), { qty: '1', avgPrice: '96', pnl: null }, PERP)
     expect(position.chips.map((chip) => chip.key)).toContain('takeProfit')
   })

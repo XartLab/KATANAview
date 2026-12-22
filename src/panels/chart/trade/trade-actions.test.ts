@@ -5,6 +5,7 @@ import { activateLocale } from '../../../i18n/i18n'
 import {
   closeLine,
   dropProtection,
+  legMoveHint,
   legSideOk,
   moveLine,
   placeAt,
@@ -149,6 +150,14 @@ describe('从仓位线拖出止盈止损', () => {
       ['limit', '110', '保护单：止盈'],
       ['stop', '90', '保护单：止损'],
     ])
+    const lines = orderLines(orders, PERP)
+    const tp = lines.find((line) => line.leg === 'takeProfit')!
+    const sl = lines.find((line) => line.leg === 'stopLoss')!
+    const position = { held: '1', last: 103 }
+    expect(legMoveHint(tp, 102, lines, position)).toBe('要高于现价')
+    expect(legMoveHint(sl, 103, lines, position)).toBe('要低于现价')
+    expect(legMoveHint(sl, 102, lines, position)).toBeNull()
+    expect(legMoveHint(tp, 102, lines, null)).toBeNull()
   })
 
   it('空头反过来：均价上方是止损，下方是止盈', async () => {

@@ -7,7 +7,7 @@ import { Button } from '../../../../ui/Button'
 import '../../../../styles/chart-trade-lines.css'
 import { token } from '../../appearance/css-token'
 import { hasPnl } from '../position-pnl'
-import { entrySideHint, entrySideOk, legSideOk, sideHint } from '../trade-actions'
+import { entrySideHint, entrySideOk, legMoveHint, legSideOk, sideHint } from '../trade-actions'
 import {
   CLOSE_SUFFIX,
   CONFIRM_SUFFIX,
@@ -161,7 +161,12 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const paintPill = (entry: TradeLineEntry, state: PillState) => {
     const look = pillLook(state)
     entry.hold = look.hold
-    entry.line.applyOptions({ buttons: look.buttons, tagDashed: look.dashed, opacity: look.opacity })
+    entry.line.applyOptions({
+      buttons: look.buttons,
+      tagDashed: look.dashed,
+      opacity: look.opacity,
+      draggable: state.kind === 'committing' ? false : entry.spec.draggable,
+    })
     const target = look.price ?? entry.spec.price
     if (entry.dragging) return
     // 放回、没成：沿弹簧滑回去；待定、提交中按住拖到的价
@@ -171,6 +176,8 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   }
   const stepPill = (id: string, event: PillEvent) => {
     const next = pillStep(pillOf(id), event)
+    // 在途时忽略后续拖动和重复确认，同一笔改价只发一次。
+    if (next === pillOf(id)) return
     setPill(id, next)
     if (next.kind === 'committing') commitPill(id)
   }
@@ -260,16 +267,21 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
         if (spec.id === undoLine) setUndo(null)
         return stepPill(spec.id, { type: 'dragStart', price: event.price })
       }
+      const hint = legMoveHint(spec, event.price, specs, protection)
       if (event.phase === 'move') {
         stepPill(spec.id, { type: 'dragMove', price: event.price })
+        if (hint) {
+          entry?.line.applyOptions({ body: hint, bodyColor: null, opacity: WRONG_SIDE_OPACITY })
+          return
+        }
         const shown = entry && spec.leg ? legPnl(spec, event.price) : null
         if (entry && shown && hasPnl(shown)) {
           const { up, down } = palette(chart).look
           entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
-        }
+        } else if (spec.leg) entry?.line.applyOptions({ body: spec.body, bodyColor: null })
         return
       }
-      if (event.phase === 'cancel') {
+      if (event.phase === 'cancel' || hint) {
         entry?.line.applyOptions({ body: spec.body, bodyColor: null })
         return stepPill(spec.id, { type: 'dragCancel' })
       }
@@ -353,18 +365,28 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const moveDraft = useEffectEvent((chart: ChartApi, line: PriceLine, event: PriceLineDragEvent) => {
     if (!liveDraft || (!protection && !draftEntry)) return
     const { up, down } = palette(chart).look
-    const showPnl = (price: number) => {
-      const shown = legPnl(draftEntry, price)
-      if (shown && hasPnl(shown)) line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'down' ? down : up })
-    }
     if (event.phase === 'start') return
-    if (event.phase === 'move') return showPnl(event.price)
-    const ok = draftEntry?.entry
-      ? entrySideOk(draftEntry.entry, liveDraft.leg, event.price)
-      : protection !== null && legSideOk(protection.held, liveDraft.leg, event.price, protection.last)
-    if (event.phase === 'end' && ok) return setDraft({ ...liveDraft, price: event.price })
-    showPnl(liveDraft.price)
-    line.glideTo(liveDraft.price)
+    const { leg } = liveDraft
+    const entry = draftEntry?.entry
+    const hint = entry
+      ? !entrySideOk(entry, leg, event.price)
+        ? entrySideHint(entry, leg)
+        : null
+      : protection && !legSideOk(protection.held, leg, event.price, protection.last)
+        ? sideHint(leg, protection.held)
+        : null
+    if (event.phase === 'end' && !hint) return setDraft({ ...liveDraft, price: event.price })
+    if (event.phase === 'move' && hint) {
+      line.applyOptions({ opacity: WRONG_SIDE_OPACITY, body: hint, bodyColor: null })
+      return
+    }
+    const shown = event.phase === 'move' ? legPnl(draftEntry, event.price) : draftBody
+    line.applyOptions({
+      opacity: 1,
+      body: shown && hasPnl(shown) ? shown.text : '',
+      bodyColor: shown?.tone === 'down' ? down : shown?.tone === 'up' ? up : null,
+    })
+    if (event.phase !== 'move') line.glideTo(liveDraft.price)
   })
   const drawDraft = useEffectEvent((chart: ChartApi) => {
     if (!liveDraft) return null

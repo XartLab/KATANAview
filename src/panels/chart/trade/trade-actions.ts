@@ -122,6 +122,29 @@ export function entrySideHint(entry: { side: 'buy' | 'sell' }, leg: ExitLegName)
   return above ? t`要高于入场价` : t`要低于入场价`
 }
 
+/** 已挂的腿拖着改价，沿用拖出时的方向校验。缺少参照价时仍由网关判断。 */
+export function legMoveHint(
+  line: TradeLineSpec,
+  price: number,
+  lines: readonly TradeLineSpec[],
+  position: { held: string; last: number | null } | null,
+): string | null {
+  const { leg, bracket } = line
+  if (!leg) return null
+  if (bracket) {
+    const matches = (item: TradeLineSpec) => item.entry?.orderId === bracket.entry
+    // 止损限价入场单的把手在限价线上，普通止损单只有触发线。
+    const host =
+      lines.find((item) => matches(item) && item.target.kind === 'order' && item.target.field === 'price') ??
+      lines.find(matches)
+    const entry = host?.entry
+    return entry && !entrySideOk(entry, leg, price) ? entrySideHint(entry, leg) : null
+  }
+  return line.protection && position && !legSideOk(position.held, leg, price, position.last)
+    ? sideHint(leg, position.held)
+    : null
+}
+
 /** 从委托药丸上拖出来的止盈止损（挂、改；null 撤）：经网关的 setBrackets，挂在这张入场单上。 */
 export function attachLeg(
   execution: ExecutionClient,
