@@ -24,6 +24,9 @@ import { startServiceFeeds } from '../../src/connections/sources/service-feeds'
 import { clockMessage } from '../../src/connections/clock'
 import { LogoSources } from '../../src/ui/LogoSources'
 import { Fragment } from 'react'
+import { EntryAudit } from './EntryAudit'
+import { AccountPlan } from './AccountPlan'
+import { WatchPlan } from './WatchPlan'
 import { BoardMargin } from './BoardMargin'
 import { PaperTicket } from './PaperTicket'
 import { createBook } from './book'
@@ -46,7 +49,19 @@ import '../../src/styles/graphite.css'
 import '@katana-ui/react/ui.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
-const views = ['account', 'chart', 'orderBook', 'depthChart', 'watchlist', 'ticket', 'inventory', 'atas'] as const
+const views = [
+  'audit',
+  'account-plan',
+  'watch-plan',
+  'account',
+  'chart',
+  'orderBook',
+  'depthChart',
+  'watchlist',
+  'ticket',
+  'inventory',
+  'atas',
+] as const
 const rendering = readRendering()
 applyRendering({ ...rendering, fonts: { ...rendering.fonts, ui: 'inter', num: 'barlow-condensed' } })
 const stopRestyle = installThemeRestyle()
@@ -87,7 +102,7 @@ import.meta.hot?.dispose(async () => {
 })
 const ready = activateLocale('zh-CN')
 setupUnused()
-function CurrentPanel({ controller }: { controller: ConsoleController }) {
+function CurrentPanel({ controller, onAdd }: { controller: ConsoleController; onAdd?: () => void }) {
   const workspace = useSelector(controller.store, (s) => s.workspace.workspaces[0])
   const Provider = workspace.layout.panes.some((p) => p.widgets.some((w) => w.kind === 'accounts'))
     ? BoardMargin
@@ -103,7 +118,9 @@ function CurrentPanel({ controller }: { controller: ConsoleController }) {
                   embedded
                   controller={controller}
                   workspace={workspace}
-                  openDialog={() => {}}
+                  openDialog={(dialog) => {
+                    if (dialog.type === 'instruments') onAdd?.()
+                  }}
                   onOpenWorkspace={() => {}}
                 />
               </Provider>
@@ -135,6 +152,21 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
+    if (id === 'audit') {
+      void ready.then(() => {
+        if (!disposed)
+          app.render(
+            <I18nProvider i18n={i18n}>
+              <EntryAudit />
+            </I18nProvider>,
+          )
+      })
+      return () => {
+        disposed = true
+        app.unmount()
+        mount.remove()
+      }
+    }
     if (id === 'inventory' || id === 'atas') {
       app.render(<ComponentInventory atas={id === 'atas'} />)
       return () => {
@@ -158,24 +190,30 @@ for (const id of views) {
     }
     let stop: (() => void) | undefined
     let controller: ConsoleController | undefined
-    const quotes = id !== 'account'
+    let baseline: ConsoleController | undefined
+    const quotes = id !== 'account' && id !== 'account-plan'
     void Promise.all([ready, quotes ? market : demo])
       .then(([, { ledger, execution }]) => {
         if (disposed) return
         const initial = emptyWorkspaceState()
         const ws = initial.activeWorkspaceId
-        const memory = new Map([[WORKSPACE_STORAGE_KEY, serializeWorkspaceState(isolatePane(initial, ws, 'p1'))]])
-        // 交易客户端只持有未连接的独立链路，画布只用内存工作区，绝不打开用户存档。
-        controller = createConsoleController(
-          { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) },
-          ledger,
-          execution,
-        )
-        controller.receiveConnections(
-          ['binance', 'okx'].map((provider) => ({ ...newConnection({ id: provider, provider }), on: true })),
-        )
-        const widget = controller.addWidget(ws, 'p1', id === 'account' ? 'accounts' : id)
+        const createPreview = () => {
+          const memory = new Map([[WORKSPACE_STORAGE_KEY, serializeWorkspaceState(isolatePane(initial, ws, 'p1'))]])
+          // 交易客户端只持有未连接的独立链路，画布只用内存工作区，绝不打开用户存档。
+          const viewController = createConsoleController(
+            { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) },
+            ledger,
+            execution,
+          )
+          viewController.receiveConnections(
+            ['binance', 'okx'].map((provider) => ({ ...newConnection({ id: provider, provider }), on: true })),
+          )
+          return viewController
+        }
+        controller = createPreview()
+        const widget = controller.addWidget(ws, 'p1', !quotes ? 'accounts' : id === 'watch-plan' ? 'multiMinute' : id)
         if (!widget) throw new Error('无法载入现用面板 ' + id)
+        if (id === 'account-plan') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: 'fills' })
         if (id === 'watchlist') {
           const result = controller.watchlistAction({
             type: 'add',
@@ -186,7 +224,7 @@ for (const id of views) {
           const view = controller.panelAction(widget, { type: 'set', key: 'miniK', value: true })
           if (!view.ok) throw new Error(view.message)
         }
-        if (quotes) {
+        if (quotes && id !== 'watch-plan') {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
           if (!choice.ok) throw new Error(choice.message)
         }
@@ -205,7 +243,31 @@ for (const id of views) {
             follow()
           })
         }
-        app.render(<CurrentPanel controller={controller} />)
+        const preview = controller
+        if (id === 'account-plan') {
+          void paper.then((book) => {
+            if (!disposed)
+              app.render(
+                <I18nProvider i18n={i18n}>
+                  <AccountPlan controller={preview} book={book}>
+                    <CurrentPanel controller={preview} />
+                  </AccountPlan>
+                </I18nProvider>,
+              )
+          })
+        } else if (id === 'watch-plan') {
+          baseline = createPreview()
+          baseline.addWidget(ws, 'p1', 'multiMinute')
+          app.render(
+            <I18nProvider i18n={i18n}>
+              <WatchPlan
+                controller={preview}
+                before={<CurrentPanel controller={baseline} />}
+                render={(onAdd) => <CurrentPanel controller={preview} onAdd={onAdd} />}
+              />
+            </I18nProvider>,
+          )
+        } else app.render(<CurrentPanel controller={preview} />)
       })
       .catch((error) => {
         mount.textContent = String(error)
@@ -215,6 +277,7 @@ for (const id of views) {
       disposed = true
       app.unmount()
       stop?.()
+      baseline?.dispose()
       controller?.dispose()
       mount.remove()
     }

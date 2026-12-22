@@ -1,0 +1,425 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+body main > .tc-frame:has(.kr),
+body > .tc-frame:has(.kr) {
+  width: min(100%, 1180px) !important;
+  margin-inline: auto;
+  height: 100dvh !important;
+}
+.tc-preview:has(.kr) {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.kr {
+  --edge: rgba(255, 255, 255, 0.105);
+  --quiet: var(--ink-60, #aaa);
+  --mint: #78ddbd;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0 22px;
+  background: #0b0c0e;
+  color: var(--ink-100);
+  font: 13px/1.5 var(--font-sans);
+  overflow: auto;
+  container: review/inline-size;
+}
+.kr :is(h2, p) {
+  margin: 0;
+}
+.kr a {
+  color: var(--quiet);
+  text-decoration: none;
+}
+.kr a:hover {
+  color: var(--ink-100);
+}
+.kr-head,
+.kr-head > div,
+.kr-head nav,
+.kr-label,
+.kr-strip,
+.kr-tabs,
+.kr-top,
+.kr-foot,
+.kr-list,
+.kr-start > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kr-head,
+.kr-top,
+.kr-label,
+.kr-strip,
+.kr-refs,
+.kr-foot,
+.kr-list {
+  flex: none;
+}
+.kr-head,
+.kr-top {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.kr-head {
+  border-bottom: 1px solid var(--edge);
+  padding: 13px 0;
+}
+.kr-head > div > span,
+.kr-id,
+.kr-count {
+  font: 500 12px/1.5 var(--font-num, monospace);
+  color: var(--quiet);
+}
+.kr-head > div > span {
+  letter-spacing: 0.12em;
+  color: var(--mint);
+}
+.kr-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.kr-head nav {
+  gap: 20px;
+  font-size: 12px;
+}
+.kr-head [aria-current] {
+  color: var(--mint);
+}
+.kr-top {
+  padding: 14px 0 7px;
+}
+.kr-top strong {
+  font-size: 20px;
+  font-weight: 600;
+  display: block;
+}
+.kr-top > div:first-child > span,
+.kr-label,
+.kr-foot,
+.kr-note,
+.kr-list,
+.kr-start > span {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.kr-label {
+  min-height: 40px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 5px;
+}
+.kr-label > b {
+  font-size: 13px;
+  color: var(--ink-100);
+  margin-right: 4px;
+}
+.kr-label > :last-child:not(b) {
+  margin-left: auto;
+}
+.kr-label.kr-next > b,
+.kr-refs a:first-child b,
+.kr-foot a {
+  color: var(--mint);
+}
+.kr-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 0 215px;
+  overflow: hidden;
+  background: var(--bg-100);
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+}
+.kr-after {
+  border-color: #78ddbd55;
+}
+.kr-before {
+  filter: saturate(0.8);
+}
+.kr[data-size='narrow'] .kr-stage {
+  width: min(100%, 460px);
+  margin-inline: auto;
+}
+.kr[data-size='low'] .kr-stage {
+  flex: none;
+  height: 180px;
+}
+.kr[data-size='full'] .kr-stage {
+  flex: 1 0 360px;
+}
+.kr-refs {
+  display: grid;
+  grid-template-columns: 1.1fr 1.16fr 1fr 1fr;
+  padding: 16px 0 12px;
+}
+.kr-refs a {
+  font-size: 12px;
+  padding-inline: 16px;
+  border-left: 1px solid var(--edge);
+  line-height: 1.6;
+}
+.kr-refs a:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.kr-refs b {
+  font-size: 12px;
+  display: block;
+  color: var(--ink-100);
+  margin-bottom: 3px;
+}
+.kr-live {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.kr-strip {
+  justify-content: space-between;
+  height: 36px;
+  border-bottom: 1px solid var(--edge);
+  padding-inline: 12px;
+  gap: 8px;
+  white-space: nowrap;
+}
+.kr-views,
+.kr-views > .kr-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+}
+.kr-strip > * {
+  flex: none;
+}
+.kr-strip {
+  container: strip/inline-size;
+}
+.kr-strip .kr-tabs {
+  min-width: 0;
+  justify-content: flex-start;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  height: 100%;
+  gap: 0;
+  scrollbar-width: thin;
+}
+.kr-strip .kr-tabs [role='tab'] {
+  flex: none;
+  padding-inline: 7px;
+}
+@container strip (max-width:560px) {
+  .kr-strip .kr-tabs [role='tab'] {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+}
+@container strip (max-width:440px) {
+  .kr-strip .kr-tabs [role='tab'] {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .kr-strip .kr-count {
+    display: none;
+  }
+}
+@container strip (max-width:370px) {
+  .kr-strip .kr-tabs {
+    scrollbar-width: thin;
+  }
+}
+
+.kr-list button {
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  background: transparent;
+  color: var(--quiet);
+  padding: 0;
+  border: 0;
+  font: inherit;
+}
+.kr-list button:hover {
+  color: var(--ink-100);
+}
+.kr-live .kc-panel-header,
+.kr-live .kc-mobile-pane-tabs,
+.kr-live .kc-account-switch,
+.kr-live .k-pot > [role='tablist'],
+.kr-live[data-summary='none'] .k-acct,
+.kr-live[data-summary='assets'] .k-pot {
+  display: none;
+}
+.kr-live .kc-account-panel,
+.kr-live .kc-account-panel > .k-pot {
+  min-height: 0;
+  overflow: hidden;
+}
+.kr-live .kc-account-panel > .k-pot > [role='tabpanel']:has(> .k-pos, > .k-ord) {
+  overflow: hidden;
+}
+.kr-live[data-summary='line'] .kc-account-panel > .k-acct {
+  display: flex;
+  gap: 12px;
+  height: 34px;
+  align-items: center;
+  overflow: auto;
+  padding: 0 12px;
+}
+.kr-live[data-summary='line'] .k-acct-readouts,
+.kr-live[data-summary='line'] .k-acct .k-lcd.fill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.kr-live[data-summary='line'] .k-acct .k-lcd.fill {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  gap: 6px;
+  box-shadow: none;
+}
+.kr-live[data-summary='line'] .k-acct .k-lcd.fill .v {
+  font-size: 13px;
+}
+.kr-live[data-summary='line'] :is(.k-acct-track, .k-acct-scale) {
+  display: none;
+}
+.kr-live:is([data-summary='assets'], [data-summary='cards']) .kc-account-panel > .k-acct {
+  display: grid;
+  height: auto;
+  overflow: auto;
+  padding: 10px;
+  max-height: 100%;
+}
+.kr-live:is([data-summary='assets'], [data-summary='cards']) .kc-account-panel {
+  overflow: auto;
+}
+.kr-live[data-summary='cards'] .kc-account-panel > .k-pot {
+  min-height: 140px;
+}
+.kr-live:is([data-summary='assets'], [data-summary='cards']) .kc-account-panel .k-acct-readouts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(112px, 1fr));
+  gap: 8px;
+  min-width: 490px;
+}
+.kr-live:is([data-summary='assets'], [data-summary='cards']) .kc-account-panel .k-lcd.fill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px;
+  gap: 8px;
+  background: #ffffff05;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+.kr-live:is([data-summary='assets'], [data-summary='cards']) .kc-account-panel .k-lcd.fill .v {
+  font-size: 18px;
+}
+.kr-risk {
+  overflow: auto;
+  padding: 10px;
+}
+.kr-note {
+  padding: 6px 12px;
+}
+.kr-foot {
+  padding: 13px 0;
+  flex-wrap: wrap;
+}
+.kr-foot a:first-of-type {
+  margin-left: auto;
+}
+.kr-start {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.kr-start strong {
+  font-size: 15px;
+}
+.kr-start > div {
+  margin-top: 8px;
+  gap: 8px;
+}
+.kr-list {
+  border-top: 1px solid var(--edge);
+  padding: 6px 12px;
+  overflow: auto;
+  white-space: nowrap;
+}
+.kr-list button {
+  color: var(--mint);
+}
+@container review (max-width:740px) {
+  .kr-head nav {
+    gap: 12px;
+  }
+  .kr-refs {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .kr-refs a {
+    padding: 0;
+    border: 0;
+  }
+  .kr-top strong {
+    font-size: 17px;
+  }
+  .kr-foot a:first-of-type {
+    margin-left: 0;
+  }
+  .kr-tabs {
+    font-size: 12px;
+    gap: 10px;
+  }
+}
+
+@media (max-height: 800px) {
+  main > .tc-frame .kr-head {
+    padding: 8px 0;
+  }
+  main > .tc-frame .kr-top {
+    padding: 8px 0 3px;
+  }
+  main > .tc-frame .kr-refs {
+    padding: 10px 0 6px;
+  }
+  main > .tc-frame .kr-refs a {
+    line-height: 1.45;
+  }
+  main > .tc-frame .kr-stage {
+    flex-basis: 165px;
+  }
+  main > .tc-frame .kr-foot {
+    padding: 8px 0;
+  }
+  main > .tc-frame .kr-label {
+    min-height: 33px;
+  }
+  main > .tc-frame .kr[data-size='full'] .kr-stage {
+    flex-basis: 360px;
+  }
+}
+@media (max-height: 650px) {
+  main > .tc-frame .kr-top strong {
+    font-size: 16px;
+  }
+  main > .tc-frame .kr-before {
+    flex-basis: 140px;
+  }
+  main > .tc-frame .kr:not(.kr-audit) .kr-top > div:first-child > span {
+    font-size: 11px;
+  }
+}
