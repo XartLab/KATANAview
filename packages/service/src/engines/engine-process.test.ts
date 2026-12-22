@@ -146,6 +146,24 @@ describe('引擎进程的看护', () => {
     expect(h.children).toHaveLength(3)
   })
 
+  it('跑起来过的引擎连续卡步超过上限仍一直退避重试', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    await h.advance(SETTLE_MS)
+    h.children[0]!.exit(1)
+    for (let i = 1; i <= MAX_QUICK_EXITS * 2; i += 1) {
+      await h.advance(RESTART_MAX_MS)
+      const child = h.children[i]!
+      child.say('KATANA-STAGE node')
+      await h.advance(STAGE_TIMEOUT_MS)
+      child.exit(null, 'SIGTERM')
+      expect(h.supervisor.state().link).toBe('restarting')
+    }
+    await h.advance(RESTART_MAX_MS)
+    expect(h.children).toHaveLength(MAX_QUICK_EXITS * 2 + 2)
+  })
+
   it('卡在某一步超时算起不来；没报过步骤（uv 装依赖）不计时；就绪了不计时', async () => {
     const h = harness()
     h.supervisor.start(settings)

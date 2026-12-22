@@ -22,7 +22,7 @@ export const RESTART_BASE_MS = 1000
 export const RESTART_MAX_MS = 30_000
 /** 就绪以后又活过这么久算起稳了，退避从头算（起步值，待定）。 */
 export const SETTLE_MS = 5000
-/** 连着这么多次没就绪（或就绪后没活过 SETTLE_MS）就算起不来（failed），不再重启，等人改设置（起步值，待定）。 */
+/** 点启动以后从没就绪过、连着这么多次退出就算起不来（failed），不再重启，等人改设置（起步值，待定）。就绪过以后不设上限。 */
 export const MAX_QUICK_EXITS = 5
 /** 停的时候 SIGTERM 后等多久再 SIGKILL（同 runners/transport.ts 的 CLOSE_GRACE_MS 的量级，待定）。 */
 export const STOP_GRACE_MS = 5000
@@ -329,7 +329,8 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
         quickExits = 0
         delay = RESTART_BASE_MS
       }
-      if (quickExits >= MAX_QUICK_EXITS) {
+      // 跑起来过的引擎管着仓位（断网、交易所抽风都可能连着失败很久）：一直退避重试，不设上限。
+      if (!everReady && quickExits >= MAX_QUICK_EXITS) {
         publish({ link: 'failed', reason: why })
         return
       }
