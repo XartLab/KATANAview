@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ThemeCard, themeCardFigures, type ThemeCardLabels } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
+import { windowSortKey } from '@katanaview/market/cn-limit-window'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import type { PoolThemeCard } from '../cn-pieces'
@@ -11,11 +12,12 @@ import { HoverLayer, type HoverInfo } from './HoverLayer'
 // 选中态、成交额条、成员分时都是件本体画的（KatanaUI #278，#2470 升上来）：应用层不再自己给卡描边。
 // 最高几天几板（#3004）：件的卡头只有「几涨停」「最高几板」两枚胶囊，没有放几天几板的地方。这里不用 ThemeCards 整排，逐张画 ThemeCard
 // （外面那层照 ThemeCards：k-theme-cards 一排、k-theme-cell 一格，成交额条按这一排最大的定满格），每张卡给自己的文案，
-// 把「最高几板」那枚胶囊写成「3板 · 5天4板」。应搬到 KatanaUI：ThemeCardData 加一项「最强几天几板」，卡头自己画一枚胶囊。
+// 「最高几板」那枚胶囊写这张卡最强的一轮（几天几板强过最高连板时写「10天9板」）。应搬到 KatanaUI：ThemeCardData 加一项「最强几天几板」，卡头自己画一枚胶囊。
 
 /**
- * 卡头「最高几板」胶囊的字：最高连板两板以上写「3板」；这张卡最强的几天几板断过板（天数多于板数）就接在后面「3板 · 5天4板」，
- * 最高连板不到两板时只写它「3天2板」。连板的（天数等于板数）不重复写。两样都没有是 null（不画胶囊，件的规矩：两板以下不画）。
+ * 卡头「最高几板」胶囊的字：这张卡最强的一轮。最高连板（天数等于板数）与最强的断过板的几天几板比排序值（板数多的强，同板数天数少的强），
+ * 连板强写「4板」，几天几板强写「10天9板」；只写一个。两样都不到两板是 null（不画胶囊，件的规矩：两板以下不画）。
+ * 试过两个都写（「4板 · 10天9板」）：220px 的卡里胶囊把题材名挤成「消.」（2026-12-23 在浏览器里看到），所以只写强的那个。
  */
 export function highestText(
   highestBoard: (boards: number) => string,
@@ -23,9 +25,11 @@ export function highestText(
   maxStreak: number | null | undefined,
   best: { days: number; boards: number } | null | undefined,
 ): string | null {
-  const streak = maxStreak !== null && maxStreak !== undefined && maxStreak >= 2 ? highestBoard(maxStreak) : null
-  const window = best && best.days > best.boards ? daysBoards(best.days, best.boards) : null
-  return streak && window ? `${streak} · ${window}` : (streak ?? window)
+  const streak = maxStreak !== null && maxStreak !== undefined && maxStreak >= 2 ? maxStreak : null
+  const window = best && best.days > best.boards && best.boards >= 2 ? best : null
+  if (window && (streak === null || windowSortKey(window)! > windowSortKey({ days: streak, boards: streak })!))
+    return daysBoards(window.days, window.boards)
+  return streak === null ? null : highestBoard(streak)
 }
 
 /** 题材卡：每张卡一个题材（名称、涨停家数、最高板、成交额、催化、成员）；点成员联动到这只票，点卡头或卡脚选这个题材。 */
