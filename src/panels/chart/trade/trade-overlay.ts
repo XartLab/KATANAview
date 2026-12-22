@@ -79,6 +79,8 @@ export type TradeLineSpec = {
   target: TradeTarget
   price: number
   tone: LineTone
+  /** 持仓朝向决定止盈、止损把手的上下顺序，不解析本地化的标题。 */
+  positionSide?: Side
   /** 标签条第一段：「买 限价」「止盈」「多」。 */
   title: string
   /** 标签条第二段：数量，持仓线上是数量加浮动盈亏。 */
@@ -284,6 +286,7 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     target: { kind: 'position' },
     price,
     tone: 'position',
+    positionSide: qty.gt(0) ? 'buy' : 'sell',
     title:
       (options.badge ? `${options.badge} ` : '') +
       (qty.gt(0)
@@ -314,8 +317,8 @@ export function planTradeLines(
   const live = orderLines(orders, instrument, options.project, options.qtyPlaces ?? null, true, false, options.brackets)
   const held = positionLine(position, {
     ...options,
-    hasTakeProfit: live.some((line) => line.leg === 'takeProfit'),
-    hasStopLoss: live.some((line) => line.leg === 'stopLoss'),
+    hasTakeProfit: live.some((line) => line.protection && line.leg === 'takeProfit'),
+    hasStopLoss: live.some((line) => line.protection && line.leg === 'stopLoss'),
   })
   return [...(held ? [held] : []), ...live]
 }

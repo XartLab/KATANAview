@@ -155,7 +155,7 @@ describe('仓位线', () => {
       interactive: true,
     })
     const short = positionLine({ qty: '-2', avgPrice: '100', pnl: pnl('+3.00 USDT', 'up') })!
-    expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up' })
+    expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up', positionSide: 'sell' })
     expect(positionLine({ qty: '1', avgPrice: '100', pnl: null })).toMatchObject({ body: '—', bodyTone: null })
     // 盈亏单位选「隐藏」：标签只留方向与数量
     expect(positionLine({ qty: '3', avgPrice: '100', pnl: pnl('', null) })).toMatchObject({ title: '多 3', body: '' })

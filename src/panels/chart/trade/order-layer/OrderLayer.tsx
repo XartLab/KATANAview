@@ -29,7 +29,7 @@ import { draftPill, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './
 // 委托药丸的状态在 pill-state.ts：拖到新价松手，要确认的进待定（⟲ 放回、✓ 确认），不要确认的直接改、留几秒 ⟲ 撤销；在途半透明，没成沿弹簧滑回原价。
 // 止盈止损把手：按住持仓标签条上的 TP / SL 往外拖，预览线 1:1 跟手、吸附到最小价位、写预计盈亏；放在最新价错的一边变淡、写原因，松手弹回不发单；
 // 发出去等回答时半透明写「提交中」，成了等那一边的线接上再摘，没成滑回标签条；超过确认门槛的留草稿药丸（⟲ 放弃、✓ 确认）。
-// 挂单药丸（照 TradingView）：悬停、待定时上下露出 TP / SL 虚线小块，拖出来按入场价 × 数量写预计盈亏、按入场价判一边，松手挂在这张单上
+// 挂单药丸（照 TradingView）：上下显示可拖出的 TP / SL 虚线小块，拖出来按入场价 × 数量写预计盈亏、按入场价判一边，松手挂在这张单上
 // （同一条确认门槛：超过的留草稿 ⟲ ✓）；挂上的腿在入场单成交前是虚框，之后实框，能拖着改价、✕ 撤。
 // 只认契约（order-layer-contract.ts）：线从哪来、单怎么发由宿主给。
 
@@ -79,6 +79,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
         item.title,
         item.body,
         item.bodyTone,
+        item.positionSide ?? item.entry?.side ?? '',
         item.chips.map((chip) => `${chip.key}${chip.draggable ? '*' : ''}`).join(','),
         item.step ?? '',
         item.bracket?.armed ?? '',

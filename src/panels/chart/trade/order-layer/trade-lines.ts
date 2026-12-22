@@ -30,12 +30,17 @@ function chipsOf(spec: TradeLineSpec, colors: TradeLineColors): PriceLineChip[] 
 
 const isLeg = (key: string) => key === 'takeProfit' || key === 'stopLoss'
 
-/** 止盈 / 止损把手：TP 在标签条上方（涨色），SL 在下方（跌色），悬停露出；能拖的才给。 */
-export function legGhosts(keys: readonly ('takeProfit' | 'stopLoss')[], up: string, down: string): PriceLineGhost[] {
+/** 能拖的把手从第一帧就可见、可命中。空头的止盈在低价一侧。 */
+export function legGhosts(
+  keys: readonly ('takeProfit' | 'stopLoss')[],
+  up: string,
+  down: string,
+  short = false,
+): PriceLineGhost[] {
   return keys.map((key) =>
     key === 'takeProfit'
-      ? { key: 'tp', text: 'TP', color: up, at: 'above' }
-      : { key: 'sl', text: 'SL', color: down, at: 'below' },
+      ? { key: 'tp', text: 'TP', color: up, at: short ? 'below' : 'above', always: true }
+      : { key: 'sl', text: 'SL', color: down, at: short ? 'above' : 'below', always: true },
   )
 }
 
@@ -44,6 +49,7 @@ const ghostsOf = (spec: TradeLineSpec, up: string, down: string) =>
     spec.chips.filter((chip) => isLeg(chip.key) && chip.draggable).map((chip) => chip.key as 'takeProfit' | 'stopLoss'),
     up,
     down,
+    (spec.entry?.side ?? spec.positionSide) === 'sell',
   )
 
 /** 这条线的画法：持仓线实线粗一点，委托线虚线；标签条第二段的涨跌色由调用方按图的涨跌色给。 */
@@ -164,7 +170,8 @@ export function syncTradeLines(
     const line = chart.createPriceLine(inputOf(spec, colors, look.up, look.down))
     const entry: TradeLineEntry = { line, spec, dragging: false, hold: false, stop: () => {} }
     entry.stop = line.subscribeDrag((event) => {
-      if (event.phase === 'start') entry.dragging = true
+      // 从把手拉的是新线。原标签仍参与排布，行情刷新时不能跳回原价坐标盖住旁边的标签。
+      if (event.phase === 'start') entry.dragging = !event.handle && entry.spec.draggable === true
       else if (event.phase !== 'move') entry.dragging = false
       onDrag(entry.spec, event)
     })

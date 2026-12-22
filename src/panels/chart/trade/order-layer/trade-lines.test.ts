@@ -17,7 +17,7 @@ function fakeChart() {
   const chart = {
     createPriceLine(input: PriceLineInput): PriceLine {
       created.push(input)
-      let options = { ...input } as PriceLineOptions
+      let options = { ghosts: [], ...input } as PriceLineOptions
       return {
         options: () => options,
         applyOptions: (patch) => {
@@ -209,7 +209,7 @@ describe('图上的交易线', () => {
     expect(applied).toHaveLength(0)
     syncTradeLines(entries, [held(['reverse', 'stopLoss'])], chart, COLORS, LOOK, () => {})
     expect(applied).toHaveLength(1)
-    expect(applied[0].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below' }])
+    expect(applied[0].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below', always: true }])
     expect(applied[0].chips).toBeUndefined()
   })
 
@@ -225,7 +225,56 @@ describe('图上的交易线', () => {
     syncTradeLines(entries, [held], chart, COLORS, LOOK, () => {})
     expect(created[0].step).toBe(0.5)
     expect(created[0].chips).toEqual([])
-    expect(created[0].ghosts).toEqual([{ key: 'tp', text: 'TP', color: LOOK.up, at: 'above' }])
+    expect(created[0].ghosts).toEqual([{ key: 'tp', text: 'TP', color: LOOK.up, at: 'above', always: true }])
+  })
+
+  it('空仓与卖出挂单的止损在上，止盈在下，首次按下不必等悬停', () => {
+    const { chart, created } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const chips = (['takeProfit', 'stopLoss'] as const).map((key) => ({ key, interactive: false, draggable: true }))
+    const held = spec('p', { tone: 'position', positionSide: 'sell', chips })
+    const sell = spec('e', { entry: { orderId: 'e', side: 'sell', price: 95, qty: '1' }, chips })
+    syncTradeLines(entries, [held, sell], chart, COLORS, LOOK, () => {})
+    for (const line of created) {
+      expect(line.ghosts).toMatchObject([
+        { key: 'tp', at: 'below', always: true },
+        { key: 'sl', at: 'above', always: true },
+      ])
+    }
+  })
+
+  it('药丸靠近顶边，止盈把手不出界，同价的另一标签不压住止损把手', () => {
+    const { chart } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const chips = (['takeProfit', 'stopLoss'] as const).map((key) => ({ key, interactive: false, draggable: true }))
+    const a = spec('a', { chips, price: 100 })
+    const b = spec('b', { price: 100 })
+    syncTradeLines(entries, [a, b], chart, COLORS, LOOK, () => {})
+    arrangeLines(
+      {
+        visiblePriceRange: () => ({ low: 0, high: 100 }),
+        priceToCoordinate: (price) => 100 - price,
+        coordinateToPrice: (y) => 100 - y,
+      },
+      entries,
+      new Map(),
+    )
+    const y = entries.get(a.id)!.line.options().tagShift
+    expect(y).toBeGreaterThanOrEqual(10 + 3 + 15)
+    expect(entries.get(b.id)!.line.options().tagShift - y).toBeGreaterThanOrEqual(20 + 3 + 15)
+    arrangeLines(
+      {
+        visiblePriceRange: () => ({ low: 0, high: 100 }),
+        priceToCoordinate: (price) => price,
+        coordinateToPrice: (y) => y,
+      },
+      entries,
+      new Map(),
+    )
+    expect(entries.get(a.id)!.line.options().ghosts).toMatchObject([
+      { key: 'tp', at: 'below' },
+      { key: 'sl', at: 'above' },
+    ])
   })
 
   it('台账里没了的线摘掉并退订；新出现的加上；没变的不动', () => {

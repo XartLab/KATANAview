@@ -6,6 +6,9 @@ import type { TradeLineEntry } from './trade-lines'
 
 type Axis = Pick<ChartApi, 'visiblePriceRange' | 'priceToCoordinate' | 'coordinateToPrice'>
 
+// 图表包 primitives/order-pill.ts 的 PILL.ghostHeight + ghostGap（2026-12-22）。
+const HANDLE_SPACE = 15 + 3
+
 /** 相同价位的挂单、持仓、票据三者共用一个价格轴。只移动标签，不动挂单的价格和线。 */
 export function arrangeLines(
   chart: Axis,
@@ -21,10 +24,11 @@ export function arrangeLines(
   const labels = new Map<string, PriceLine>()
   const range = { ...visible }
   let outside = 0
-  const add = (id: string, line: PriceLine, moving: boolean, column: LabelSlot['column']) => {
+  const inverted = top !== null && bottom !== null && top > bottom
+  const add = (id: string, line: PriceLine, moving: boolean, column: LabelSlot['column'], short = false) => {
     labels.set(id, line)
     if (moving) return
-    const { price } = line.options()
+    const { price, ghosts } = line.options()
     if (!Number.isFinite(price)) return
     if (price < visible.low || price > visible.high) {
       outside++
@@ -33,10 +37,21 @@ export function arrangeLines(
       return
     }
     const y = chart.priceToCoordinate(price)
-    if (y !== null && Number.isFinite(y)) slots.push({ id, y, column })
+    // 倒置价格轴后收益方向随轴一起翻转，不能只调换文字而留下旧的命中区。
+    const at = (key: string) => ((key === 'tp') === (short === inverted) ? 'above' : 'below')
+    if (ghosts.some((ghost) => ghost.at !== at(ghost.key)))
+      line.applyOptions({ ghosts: ghosts.map((ghost) => ({ ...ghost, at: at(ghost.key) })) })
+    if (y !== null && Number.isFinite(y))
+      slots.push({
+        id,
+        y,
+        column,
+        above: ghosts.some((ghost) => ghost.always && at(ghost.key) === 'above') ? HANDLE_SPACE : 0,
+        below: ghosts.some((ghost) => ghost.always && at(ghost.key) === 'below') ? HANDLE_SPACE : 0,
+      })
   }
   for (const [id, { line, dragging, hold, spec }] of orders) {
-    add(id, line, dragging || hold, columnOf(spec.tone, spec.align))
+    add(id, line, dragging || hold, columnOf(spec.tone, spec.align), (spec.entry?.side ?? spec.positionSide) === 'sell')
   }
   for (const [id, { line, dragging }] of ticket) add(`ticket:${id}`, line, dragging, 'right')
   const shifts = spreadLabels(slots, LABEL_STEP, height)

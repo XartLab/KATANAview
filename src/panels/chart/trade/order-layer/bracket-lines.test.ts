@@ -6,7 +6,7 @@ import type { Order } from '@katanaview/ledger'
 import { activateLocale } from '../../../../i18n/i18n'
 import { entryPnlAt } from '../position-lines'
 import { entrySideOk } from '../trade-actions'
-import { orderLines, type TradeLineSpec } from '../trade-overlay'
+import { orderLines, planTradeLines, type TradeLineSpec } from '../trade-overlay'
 import { disposeEnvs, ordersOf, PERP, place, t, tradeEnv as env } from '../trade-test-env'
 import { syncTradeLines, type TradeLineEntry } from './trade-lines'
 
@@ -53,6 +53,8 @@ describe('挂单上的 TP / SL 把手', () => {
     const tp = lines.find((line) => line.leg === 'takeProfit')!
     // (105 − 95) × 2 = 20
     expect(tp).toMatchObject({ title: '止盈', body: '20', bracket: { entry, armed: false }, draggable: true })
+    const [position] = planTradeLines(ordersOf(ledger), { qty: '1', avgPrice: '96', pnl: null }, PERP)
+    expect(position.chips.map((chip) => chip.key)).toContain('takeProfit')
   })
 
   it('入场单成交一部分：腿生效，变实框', async () => {
@@ -126,7 +128,7 @@ describe('腿的框线', () => {
     const colors = { buy: '#0a0', sell: '#a00', position: '#08f' }
     syncTradeLines(entries, [leg, entry], fake.chart, colors, { up: '#0f0', down: '#f00' }, () => {})
     expect(fake.created[0].tagDashed).toBe(true)
-    expect(fake.created[1].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below' }])
+    expect(fake.created[1].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below', always: true }])
     syncTradeLines(
       entries,
       [{ ...leg, bracket: { entry: 'e', armed: true } }, entry],
