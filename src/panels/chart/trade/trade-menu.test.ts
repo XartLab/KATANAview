@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { createLedger, createMemoryPort } from '@katanaview/ledger'
+import { BTC_PERP, T0 } from '@katanaview/ledger/testing'
+import * as tradeNotes from '../../kit/order/trade-note'
 import { activateLocale } from '../../../i18n/i18n'
 import { setReplay, startReplay } from '../../../connections/sources/replay'
 import { rawPrint } from '@katanaview/execution/testing'
@@ -113,7 +116,7 @@ describe('右键菜单里的买卖两项', () => {
     expect(items(noPrice).every((entry) => entry.disabled && entry.hint === '指针不在价格上')).toBe(true)
   })
 
-  it('「下单…」一直灰着：没有账户写「没有账户」，有账户写「未实装」，选了也不下单', async () => {
+  it('「下单…」在没有账户、回放账户时明确原因，选了也不下单', async () => {
     const off = await menuEnv(false)
     expect(orderTicketEntry(off.host, off.ctx, 95, false)).toMatchObject({
       label: '在 95 下单…',
@@ -122,7 +125,7 @@ describe('右键菜单里的买卖两项', () => {
     })
     const on = await menuEnv()
     const ticket = orderTicketEntry(on.host, on.ctx, 95, false)
-    expect(ticket).toMatchObject({ disabled: true, hint: '未实装' })
+    expect(ticket).toMatchObject({ disabled: true, hint: '仅本机模拟盘支持从图上打开下单面板' })
     if (ticket.type === 'item') ticket.onSelect()
     await on.settle()
     expect(ordersOf(on.ledger)).toHaveLength(0)
@@ -155,6 +158,59 @@ describe('线上的右键菜单', () => {
     items(entries)[0].onSelect()
     await settle()
     expect(ordersOf(ledger)[0].state).toBe('canceled')
+  })
+
+  it('右键与加号共用的票据项：按最小价位对齐，只打开当前模拟账户的票据，失败提示原因', async () => {
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => T0 })
+    await ledger.ready
+    const note = vi.spyOn(tradeNotes, 'noteResult')
+    try {
+      const apply = ledger.claimAdapter('trade-menu-test')
+      apply({ type: 'instrument.upsert', spec: { ...BTC_PERP, tickSize: '0.25' } })
+      const paper = apply({ type: 'account.create', name: '模拟', currency: 'USDT', source: 'paper' })
+      if (!paper.ok || !paper.id) throw Error('建账失败')
+      const openOrderTicket = vi.fn(() => ({ ok: true }) as { ok: true } | { ok: false; message: string })
+      const place = vi.fn()
+      const host = {
+        ledger,
+        execution: { replayAccount: () => undefined, tradable: () => true, place },
+        store: { get: () => ({ prefs: { tradeAccount: paper.id } }) },
+        openOrderTicket,
+      } as unknown as PanelHost
+      const ctx = { instance: { id: CHART, symbol: BTC_PERP.ref } } as PanelContext
+      const entry = (price: number | null, rescaled = false) => items([orderTicketEntry(host, ctx, price, rescaled)])[0]
+      for (const disabled of [
+        entry(null),
+        entry(NaN),
+        entry(Infinity),
+        entry(-1),
+        entry(0),
+        entry(0.01),
+        entry(95, true),
+      ]) {
+        expect(disabled.disabled).toBe(true)
+        expect(disabled.hint).toBeTruthy()
+        disabled.onSelect()
+      }
+      expect(openOrderTicket).not.toHaveBeenCalled()
+      expect(entry(95.125)).toMatchObject({ label: '在 95.25 下单…', disabled: false })
+      entry(95.125).onSelect()
+      expect(openOrderTicket).toHaveBeenCalledWith(CHART, {
+        accountId: paper.id,
+        instrument: BTC_PERP.ref,
+        price: '95.25',
+      })
+      openOrderTicket.mockReturnValueOnce({ ok: false, message: '没有空余位置' })
+      entry(95.1).onSelect()
+      expect(note).toHaveBeenCalledWith(CHART, expect.any(Promise))
+      await expect(note.mock.calls.at(-1)![1]).resolves.toMatchObject({ ok: false, message: '没有空余位置' })
+      expect(place).not.toHaveBeenCalled()
+      expect(ordersOf(ledger)).toHaveLength(0)
+    } finally {
+      note.mockRestore()
+      tradeNotes.clearNote(CHART)
+      ledger.close()
+    }
   })
 
   it('止盈止损腿：多一项「触发价」（最新价 / 标记价），选了改这条腿，只有一种价的场所不出这一项', async () => {
