@@ -39,6 +39,10 @@ msgstr " (first {0}, last {1})"
 msgid "（有缺值，无法判定，按坏行算）"
 msgstr " (a value is missing, so this cannot be decided; counted as a bad row)"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（被限：发出前等过限频）"
+msgstr " (held back: waited for the rate limit before going out)"
+
 #. placeholder {0}: text.kindName(kind)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} {value}，跳到这一组"
@@ -345,8 +349,8 @@ msgid "原来的来源现在没连上，取不了"
 msgstr "The original source is not connected, cannot fetch"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "发出 {sent} 次 · 被限 {limited} 次（发出前等过限频）"
-msgstr "{sent} sent · {limited} held back (waited for the rate limit first)"
+msgid "发出 {sent} 次 · 被限 {limited} 次"
+msgstr "{sent} sent · {limited} held back"
 
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason

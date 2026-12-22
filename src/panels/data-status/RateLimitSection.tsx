@@ -73,8 +73,9 @@ export function RateLimitSection({
         </dd>
         <dt>{t`最近一分钟`}</dt>
         <dd className="kc-data-num">
-          {t`发出 ${sent} 次 · 被限 ${limited} 次（发出前等过限频）`}
+          {t`发出 ${sent} 次 · 被限 ${limited} 次`}
           {rejected > 0 && t` · 冷却中拒掉 ${rejected} 次`}
+          {limited > 0 && <span className="kc-data-muted">{t`（被限：发出前等过限频）`}</span>}
         </dd>
         <dt>{t`冷却`}</dt>
         <dd>

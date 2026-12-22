@@ -78,7 +78,7 @@ describe('详情里的限速', () => {
     expect(text).toContain('每分钟最多 60 次，逐个发出')
     expect(text).toContain('48 / 60')
     expect(text).toContain('3 条，最早一条已等 5 秒 · 预计还要约 12 秒')
-    expect(text).toContain('发出 12 次 · 被限 8 次（发出前等过限频）')
+    expect(text).toContain('发出 12 次 · 被限 8 次（被限：发出前等过限频）')
     expect(text).toContain('没在冷却')
     expect(text).toContain('与 3 个数据集共用这个上游的额度（ohlcv-1m, cn.snapshot, cn.indices）')
   })
