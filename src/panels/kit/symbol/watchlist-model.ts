@@ -44,6 +44,9 @@ export const COLUMN_IDS = [
   'sinceAdded',
   // 财务（默认都不显示，算法在市场包 cn-fin-reading.ts）
   ...FIN_READING_KEYS,
+  // 图（#2978，默认不显示）：分时小图、日 K 小图；格子里画图，不按它们排序
+  'intraday',
+  'dailyK',
 ] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
@@ -81,6 +84,12 @@ export type WatchRow = {
 /** 这一列是不是财务列。 */
 export const isFinColumn = (column: string): column is FinReadingKey =>
   (FIN_READING_KEYS as readonly string[]).includes(column)
+
+/** 「图」一组的列：分时小图、日 K 小图。 */
+export const CHART_COLUMNS = ['intraday', 'dailyK'] as const
+export type ChartColumn = (typeof CHART_COLUMNS)[number]
+export const isChartColumn = (column: string): column is ChartColumn =>
+  (CHART_COLUMNS as readonly string[]).includes(column)
 
 /** A 股快照（cn.snapshot）与涨停池（cn.limitUp）里一只票的数；连板数 0 是今天不在涨停池。 */
 export type CnFields = {

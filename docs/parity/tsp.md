@@ -91,7 +91,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | W03 | 批量导入：截图识别 | 上传最多 10 张截图，由服务端识别代码，确认后加入 | 没有 | 建议不做：要图像识别服务；粘贴代码已覆盖多数场景 | [#171] | `components/WatchlistImportDialog.tsx:25, 295-318` |
 | W04 | 表格视图 | 自选以表格显示，可排序、可选列 | 有 | 自选面板就是表：品种、现价、24 小时涨跌、24 小时成交额等（`src/panels/watchlist/`） | — | `pages/Watchlist.tsx` |
 | W05 | 卡片视图 | 每个标的一张卡片 | 没有 | 建议不做：自选照 TradingView 是表，不做卡片网格版式 | [#171] | `pages/Watchlist.tsx:466-700` |
-| W06 | 自定义列 | 勾选要显示的列，约 60 列：价格、成交、均线、区间、技术指标、动量、连板、信号、财务、加入信息 | 部分 | 自选设置里能显隐 26 列：品种、现价、24 小时涨跌、24 小时成交额、持仓量、资金费率，加 A 股的板块、换手、量比、总市值、流通市值、涨跌停价、距涨停、连板、加入日、加入以来（默认不显示；`cn.snapshot`、`cn.limitUp`，#2168），以及成组的「财务」十列（见 C07）；列设置里能分组、整组勾；TSP 约 60 列里的均线、动量等技术指标类列不搬（要的走指标），信号、日 K、分时小图列没有 | [#2371] | `lib/watchlist-columns.ts:28-99` |
+| W06 | 自定义列 | 勾选要显示的列，约 60 列：价格、成交、均线、区间、技术指标、动量、连板、信号、财务、加入信息 | 部分 | 自选设置里能显隐 26 列：品种、现价、24 小时涨跌、24 小时成交额、持仓量、资金费率，加 A 股的板块、换手、量比、总市值、流通市值、涨跌停价、距涨停、连板、加入日、加入以来（默认不显示；`cn.snapshot`、`cn.limitUp`，#2168），以及成组的「财务」十列（见 C07）与「图」两列：分时小图（A 股，昨收基线、均价线、午休拼接、自适应 / 涨跌停对称轴、竞价段可开，悬停出读数）、日 K 小图（近 20 / 60 根），只取看得见的行（#2978）；列设置里能分组、整组勾；TSP 约 60 列里的均线、动量等技术指标类列不搬（要的走指标），信号列没有（等 #2968） | [#2371] [#2978] | `lib/watchlist-columns.ts:28-99`、`components/stock-table/MiniIntraday.tsx`、`MiniCandlestick.tsx` |
 | W07 | 行内迷你日 K 与分时列 | 表里每行带小 K 线、分时图 | 没有 | 建议不做：2026-10-15 记录自选不加行内小图，照 TradingView | [#171] | `lib/watchlist-columns.ts:83-84` |
 | W08 | 点列头排序 | 按任一字段升降序 | 有 | 点列头：名字先 A 到 Z、数字先大到小，再点反过来，第三下回到加入顺序，按列表各自记住 | — | `pages/Watchlist.tsx:1269-1293` |
 | W09 | 搜索结果里的分组勾选 | 搜索框里已在自选的标的显示对勾，并能在结果里勾选加入或移出其他分组 | 有 | 品种搜索里已在当前列表的打勾，点一下加、再点去掉；每行尾的「列表」按钮点开是所有列表的复选，勾一个菜单不关，一个品种能同时勾进、勾出几个列表，按钮左边画它所在的有颜色列表的小点（`src/shell/menus/SymbolListsMenu.tsx`，#2652）；搜索窗页脚能换回车加进哪个列表（#2168） | [#2652] | `pages/Watchlist.tsx:260, 388-431, 1549-1557` |
@@ -450,6 +450,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
 [#2851]: https://github.com/XartLab/KATANAview/issues/2851
+[#2978]: https://github.com/XartLab/KATANAview/issues/2978
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2925]: https://github.com/XartLab/KATANAview/issues/2925
 [#2378]: https://github.com/XartLab/KATANAview/issues/2378

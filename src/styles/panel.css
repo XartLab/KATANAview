@@ -3910,6 +3910,152 @@ button.kc-object-name:hover {
   color: var(--pnl-down);
   font-weight: 500;
 }
+/* 自选「图」一组的小图（#2978）：分时与日 K 画在格子里。高度固定（宽松 30、紧凑 18），不把行撑高；颜色全走 token，涨跌色跟「涨跌颜色」设置互换。
+   行情每秒刷新的面，不加过渡与动画。 */
+.kc-wl-chart {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+}
+.kc-mini {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 30px;
+}
+.kc-wl-grid.is-compact .kc-mini {
+  height: 18px;
+}
+.kc-mini-svg {
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+}
+.kc-mini-dash {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-mini-line {
+  fill: none;
+  stroke: var(--ink-300);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kc-mini-dot {
+  fill: var(--ink-300);
+}
+.kc-mini-svg.is-up .kc-mini-line {
+  stroke: var(--pnl-up);
+}
+.kc-mini-svg.is-up .kc-mini-dot {
+  fill: var(--pnl-up);
+}
+.kc-mini-svg.is-down .kc-mini-line {
+  stroke: var(--pnl-down);
+}
+.kc-mini-svg.is-down .kc-mini-dot {
+  fill: var(--pnl-down);
+}
+/* 昨收：实线，比价格线淡一档（照 TSP 的昨收基准线，实线比虚线显眼）。 */
+.kc-mini-base {
+  stroke: var(--ink-400);
+  stroke-width: 1;
+}
+.kc-mini-avg {
+  fill: none;
+  stroke: var(--signal-amber);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.kc-mini-band {
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.6;
+}
+.kc-mini-band.is-up {
+  stroke: var(--pnl-up);
+}
+.kc-mini-band.is-down {
+  stroke: var(--pnl-down);
+}
+.kc-mini-auction-bg {
+  fill: var(--ink-400);
+  opacity: 0.08;
+}
+.kc-mini-auction {
+  fill: var(--ink-300);
+}
+.kc-mini-auction.is-up {
+  fill: var(--pnl-up);
+}
+.kc-mini-auction.is-down {
+  fill: var(--pnl-down);
+}
+.kc-mini-cross {
+  stroke: var(--chart-crosshair);
+  stroke-width: 1;
+}
+.kc-mini-candle line {
+  stroke: var(--ink-300);
+}
+.kc-mini-candle rect {
+  fill: var(--ink-300);
+}
+.kc-mini-candle.is-up line {
+  stroke: var(--pnl-up);
+}
+.kc-mini-candle.is-up rect {
+  fill: var(--pnl-up);
+}
+.kc-mini-candle.is-down line {
+  stroke: var(--pnl-down);
+}
+.kc-mini-candle.is-down rect {
+  fill: var(--pnl-down);
+}
+/* 悬停读数：跟着指针，在格子上方；不挡指针。 */
+.kc-mini-tip {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  gap: var(--space-2);
+  padding: 2px 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+.kc-mini-tip.is-flip {
+  transform: translate(-100%, -100%);
+}
+/* 第一行放上面会盖住吸顶的列头：放到格子下面。 */
+.kc-mini-tip.is-below {
+  transform: none;
+}
+.kc-mini-tip.is-flip.is-below {
+  transform: translateX(-100%);
+}
+.kc-mini-tip .is-up {
+  color: var(--pnl-up);
+}
+.kc-mini-tip .is-down {
+  color: var(--pnl-down);
+}
+.kc-wl-col-mode {
+  color: var(--ink-400);
+  font-weight: 400;
+}
 .kc-wl-value {
   margin-right: -4px;
   padding: 2px 4px;

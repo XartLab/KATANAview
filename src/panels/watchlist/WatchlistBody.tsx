@@ -207,6 +207,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
         filtered={filtered}
         daily={daily}
+        sourceOf={(ref) => sourceFor(ref, connections)}
       />
     )
   }

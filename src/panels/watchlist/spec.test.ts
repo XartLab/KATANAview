@@ -59,12 +59,16 @@ describe('自选的面板契约', () => {
       ['revenueYoy', false],
       ['netIncomeParentYoy', false],
       ['debtRatio', false],
+      // 图组（#2978）：分时小图、日 K 小图，默认不显示。
+      ['intraday', false],
+      ['dailyK', false],
     ])
     expect(watchlistSpec.columns?.[0].fixed).toBe(true)
-    // 财务十列在列设置里是一组「财务」，别的列不分组。
+    // 财务十列在列设置里是一组「财务」、两个小图是一组「图」，别的列不分组。
     const groups = (watchlistSpec.columns ?? []).map((column) => columnGroupOf(column))
-    expect(groups.filter(Boolean)).toHaveLength(10)
-    expect(groups.slice(-10).every((group) => group !== undefined && textOf(group) === '财务')).toBe(true)
+    expect(groups.filter(Boolean)).toHaveLength(12)
+    expect(groups.slice(-12, -2).every((group) => group !== undefined && textOf(group) === '财务')).toBe(true)
+    expect(groups.slice(-2).every((group) => group !== undefined && textOf(group) === '图')).toBe(true)
   })
 
   it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
@@ -73,6 +77,10 @@ describe('自选的面板契约', () => {
       layout: 'table',
       rowMode: 'normal',
       logo: true,
+      // 图组的设置（#2978）：分时自适应纵轴、不带竞价段、日 K 近 20 根。
+      intradayAxis: 'auto',
+      auction: false,
+      dailyBars: '20',
       summary: true,
       summaryStat: 'avg',
       groupStat: 'avg',
@@ -232,8 +240,10 @@ describe('自选切到英文', () => {
       'Revenue YoY',
       'Net income YoY',
       'Debt ratio',
+      'Intraday',
+      'Daily',
     ])
-    expect(columns).toHaveLength(26)
+    expect(columns).toHaveLength(28)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',
