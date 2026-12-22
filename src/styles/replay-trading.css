@@ -235,12 +235,31 @@
 .kc-paper-ticket .kc-ot-symbol {
   flex: 1;
 }
-.kc-paper-ticket .kc-ot-mode {
+.kc-paper-ticket > .kc-ot-top > :is(.k-sel, .kc-ot-account) {
+  min-width: 0;
+  max-width: 48%;
+}
+/* 只截名称，保留下拉箭头、触发器的键盘焦点环和完整模式牌。 */
+.kc-paper-ticket > .kc-ot-top > .kc-ot-account,
+.kc-ot :is(.kc-ot-top, .kc-ot-block) > .k-sel [data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ot :is(.kc-ot-top, .kc-ot-block) > .k-sel [data-slot='select-icon'] {
   flex: none;
 }
-.kc-paper-ticket > .kc-ot-top > [role='combobox'] {
-  width: auto;
-  max-width: 48%;
+/* 品种 96（与标题栏同宽）、选择框 120、模式牌约 40、两处间距各 8。
+   放不下时品种由标题栏显示；回放品种和标题不同时必须保留。 */
+@container kc-ticket-heading (max-width: 272px) {
+  .kc-ot-symbol:not([data-distinct]) {
+    display: none;
+  }
+  .kc-paper-ticket > .kc-ot-top > :is(.k-sel, .kc-ot-account) {
+    flex: 1;
+    max-width: none;
+  }
 }
 /* OpenMarket 桌面交易栏（2026-12-22 量自 route-core-BOlF3qot.js、HLTradeTicketPanel-CBumpshw.css）：
    初宽 316，字段间距 8，头部至少 40，类型页签至少 30。宽度跟面板走，保留宽松模式原间距。 */
@@ -258,6 +277,7 @@
   margin: 0;
 }
 .kc-ot-top {
+  container: kc-ticket-heading / inline-size;
   display: flex;
   min-height: 40px;
   align-items: flex-start;
@@ -283,6 +303,8 @@
 }
 /* 模式牌：点阵字的短标签（组件卡 OrderTicket 的账户牌），回放是蓝色描边 */
 .kc-ot-mode {
+  flex: none;
+  white-space: nowrap;
   padding: 2px 6px;
   border: 1px solid var(--signal-blue);
   border-radius: var(--radius-inner);

@@ -891,7 +891,9 @@ function OrderTicketForm({
     <div className="kc-ot" data-density={ctx.settings.density === 'comfortable' ? 'comfortable' : 'compact'}>
       <header className="kc-ot-top">
         <div className="kc-ot-id">
-          <span className="kc-ot-symbol">{code}</span>
+          <span className="kc-ot-symbol" data-distinct={instrument !== ctx.instance.symbol || undefined}>
+            {code}
+          </span>
           <span className="kc-ot-account">
             {account.name}
             {account.replay?.fidelity === 'bar' && (
