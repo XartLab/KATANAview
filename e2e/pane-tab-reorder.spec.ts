@@ -223,13 +223,14 @@ test('head-rows-toolless: 没有工具条的格子（选中 tools 为空的面�
 }) => {
   await defaultTabs(page)
   const pane = panes(page).filter({ has: page.getByRole('tab', { name: '市场深度' }) })
-  // 面板菜单把「数据」（tools 为空）加进右下格：第 5 个页签；选中它，这一格没有工具条。
+  // 面板菜单把「对象树」（tools 为空）加进右下格：第 5 个页签；选中它，这一格没有工具条。
+  // （原来用「数据」，#2789 给它加了「页」的分段工具，不再是没有工具条的面板。）
   const spot = await grabPoint(pane)
   await page.mouse.click(spot.x, spot.y, { button: 'right' })
   await page.getByRole('menuitem', { name: '添加面板' }).click()
-  await page.getByRole('menuitem', { name: '数据', exact: true }).click()
+  await page.getByRole('menuitem', { name: '对象树', exact: true }).click()
   await expect(tabsOf(page)).toHaveCount(5)
-  await pane.getByRole('tab', { name: '数据', exact: true }).click()
+  await pane.getByRole('tab', { name: '对象树', exact: true }).click()
   await expect(pane.getByRole('toolbar', { name: '面板工具条' })).toHaveCount(0)
   // 拖窄右栏：一行里没有工具条，页签自己也放不下，收进「…N」；当前页签始终在条上。
   const splitter = page.getByRole('separator', { name: '调整左右分割线' })
