@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import type { Account, AccountSource, InstrumentSpec, PositionRow } from '@katanaview/ledger'
-import { pnlAt, readOnlyLineId, readOnlyRows } from './position-lines'
+import { pnlAt, protectionPnlAt, readOnlyLineId, readOnlyRows } from './position-lines'
 import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -67,6 +67,52 @@ const spec: InstrumentSpec = {
   rev: 0,
   deletedAt: null,
 }
+
+describe('本机加密模拟盘保护线的净盈亏', () => {
+  const paper: Account = {
+    ...account('a', 1, 'paper'),
+    paper: {
+      market: 'crypto',
+      initialCash: '1000',
+      commissionRate: '0.001',
+      commissionMin: '0',
+      stampRate: '0',
+      transferRate: '0',
+      resets: 0,
+      lastResetAt: null,
+    },
+  }
+  it('与保护框统一，空单按单档剩余量扣开平两边佣金，现货和合约都按乘数折算', () => {
+    expect(protectionPnlAt('money', row('a', '-2'), spec, 105, paper, '1')).toEqual({
+      text: '-5.21 USDT',
+      tone: 'down',
+    })
+    const small = { ...spec, contractSize: '0.01' }
+    // 25 张 × 0.01，毛盈 0.75，开平佣金合计 0.05075。拖到 104 再重算。
+    const held = row('a', '100')
+    expect(protectionPnlAt('money', held, small, 103, paper, '25').text).toBe('+0.70 USDT')
+    expect(protectionPnlAt('money', held, small, 104, paper, '25').text).toBe('+0.95 USDT')
+    expect(protectionPnlAt('money', held, small, 103, paper).text).toBe('+2.80 USDT')
+    expect(protectionPnlAt('money', row('a', '1'), { ...spec, kind: 'spot' }, 100.1, paper)).toEqual({
+      text: '-0.10 USDT',
+      tone: 'down',
+    })
+    expect(protectionPnlAt('money', held, small, 103, paper, '101').text).toBe('—')
+    expect(protectionPnlAt('money', held, undefined, 103, paper).text).toBe('—')
+  })
+
+  it('跳数与百分比仍是距离，浮盈、回放与其他市场不套入加密账户费率', () => {
+    const held = row('a', '2')
+    expect(protectionPnlAt('ticks', held, spec, 103, paper, '1').text).toBe('+6 跳')
+    expect(protectionPnlAt('percent', held, spec, 103, paper, '1').text).toBe('+3.00%')
+    expect(protectionPnlAt('hidden', held, spec, 103, paper).text).toBe('')
+    expect(pnlAt('money', held, spec, '103').text).toBe('+6.00 USDT')
+    expect(protectionPnlAt('money', held, spec, 103, account('a', 1, 'replay'), '1').text).toBe('+3.00 USDT')
+    expect(
+      protectionPnlAt('money', held, spec, 103, { ...paper, paper: { ...paper.paper!, market: 'ashare' } }, '1').text,
+    ).toBe('+3.00 USDT')
+  })
+})
 
 describe('图上画哪个账户的仓位', () => {
   const accounts = [account('late', 20), account('early', 10), account('flat', 5), account('arch', 1, 'manual', 99)]

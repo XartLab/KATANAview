@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { exitPnl } from '@katana-ui/react/blocks'
 import {
   dec,
+  parseDec,
   positionOpenPnl,
   type Account,
   type InstrumentSpec,
@@ -58,6 +60,38 @@ export function pnlAt(
     money,
     tick,
   })
+}
+
+/** 保护线与分档保护框的金额口径一致：本机加密模拟盘用均价和剩余量，扣开、平两次佣金，金额保留两位。 */
+export function protectionPnlAt(
+  unit: PnlUnit,
+  row: PositionRow,
+  spec: InstrumentSpec | undefined,
+  price: number,
+  account: Account | undefined,
+  remaining?: string,
+): PnlText {
+  if (unit !== 'money' || account?.source !== 'paper' || account.paper?.market !== 'crypto')
+    return pnlAt(unit, row, spec, String(price), remaining)
+  if (account.id !== row.accountId || !spec || (spec.kind !== 'spot' && spec.kind !== 'linear')) return NO_PNL
+  const held = dec(row.qty)
+  const qty = remaining === undefined ? held.abs() : parseDec(remaining)
+  const rate = parseDec(account.paper.commissionRate)
+  if (!qty?.gt(0) || qty.gt(held.abs()) || !rate || !(price > 0) || !row.avgPrice || !dec(row.avgPrice).gt(0))
+    return NO_PNL
+  const amount = exitPnl(
+    held.gt(0) ? 'buy' : 'sell',
+    Number(row.avgPrice),
+    price,
+    qty.toNumber(),
+    { contractValue: Number(spec.contractSize), lotSize: Number(spec.qtyStep) },
+    { open: rate.toNumber(), close: rate.toNumber() },
+  )
+  if (!Number.isFinite(amount)) return NO_PNL
+  return {
+    text: `${amount > 0 ? '+' : ''}${amount.toFixed(2)} ${spec.quote}`,
+    tone: amount > 0 ? 'up' : amount < 0 ? 'down' : null,
+  }
 }
 
 /**

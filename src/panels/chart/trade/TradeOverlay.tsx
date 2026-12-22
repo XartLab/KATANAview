@@ -20,7 +20,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { remainingQty, tradeStep } from './trade-inputs'
 import { useTradeScope } from './use-trade-scope'
 import { isPnlUnit, nextPnlUnit } from './position-pnl'
-import { entryPnlAt, pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
+import { entryPnlAt, protectionPnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines } from './order-layer/trade-lines'
 import { OrderLayer } from './order-layer/OrderLayer'
 import { TicketDraftLines } from './TicketDraftLines'
@@ -96,6 +96,11 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const protectScope: TradeScope | null =
     scope ?? (paperRow ? { accountId: paperRow.accountId, instrument: symbol } : null)
   const protectRow = scope ? heldRow : paperRow
+  // 持仓拖出、已挂的子单、拖动预览和待确认共用同一份仓位与费率。
+  const pnlRow = heldRow ?? liveRow
+  const pnlAccount = accounts.find((account) => account.id === pnlRow?.accountId)
+  const projectProtection = (price: number, remaining?: string) =>
+    pnlRow ? protectionPnlAt(bracketUnit, pnlRow, instrumentSpec, price, pnlAccount, remaining) : null
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
   // 挂单上的止盈止损（从委托药丸拖出 TP / SL）：场所没说不能的账户；腿的预计盈亏按入场价 × 入场单数量
@@ -123,7 +128,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         paperProtection: paperRow
           ? {
               accountId: paperRow.accountId,
-              project: (price, remaining) => pnlAt(bracketUnit, paperRow, instrumentSpec, String(price), remaining),
+              project: projectProtection,
             }
           : undefined,
         brackets: { accounts: bracketAccounts, projectEntry },
@@ -159,9 +164,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           badge: paperScope ? t`模拟` : undefined,
           paperPosition: paperScope,
           // 止盈止损线上写成交在那个价上的盈亏
-          project: heldRow
-            ? (price, remaining) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price), remaining)
-            : undefined,
+          project: heldRow ? projectProtection : undefined,
           ...(bracketAccounts.has(scope.accountId) ? { brackets: { projectEntry } } : {}),
         },
       )
@@ -245,7 +248,6 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       return result
     })
   const actor = (): TradeScope => scope ?? liveScope ?? { accountId: '', instrument: symbol }
-  const pnlRow = heldRow ?? liveRow
   const ports: OrderLayerPorts = {
     confirmMove: (spec, price) => {
       // 裸挂单没有持仓，不能从持仓推账户。跟画线取同一品种、同一账户下当前仍然有效的订单。
@@ -262,7 +264,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       if (protectScope && protectRow?.qty)
         void noteResult(chartId, dropProtection(host.execution, protectScope, protectRow.qty, entry, price))
     },
-    pnlAt: (price, remaining) => (pnlRow ? pnlAt(bracketUnit, pnlRow, instrumentSpec, String(price), remaining) : null),
+    pnlAt: projectProtection,
     attachLeg: (line, leg, price) =>
       line.entry
         ? noted(attachLeg(host.execution, line.entry.orderId, leg, price, host.store.get().prefs.nativeBracketAttach))
