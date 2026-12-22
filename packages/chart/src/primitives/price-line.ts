@@ -30,6 +30,20 @@ import {
 
 export type { PriceLineButton, PriceLineGhost } from './order-pill'
 
+// 用十进制移动小数点，避免 1.005 / 0.01 略小于 100.5，也兼容 2.5e-7 这样的步长。
+function shiftDecimal(value: number, places: number): number {
+  const [digits, exponent = '0'] = String(value).split('e')
+  return Number(`${digits}e${Number(exponent) + places}`)
+}
+
+function snapToStep(raw: number, step: number): number {
+  const [digits, exponent = '0'] = String(step).split('e')
+  const places = (digits.split('.')[1]?.length ?? 0) - Number(exponent)
+  const units = Number(digits.replace('.', ''))
+  const ticks = Math.round(shiftDecimal(raw, places) / units)
+  return shiftDecimal(ticks * units, -places)
+}
+
 /**
  * title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id），'out' 是线不动、只报拖到的价；
  * tag：画标签条（title、body、✕）；body：标签条里的第二段字（数量、浮动盈亏），空就不画这一段；bodyColor 是它的字色（null 用图的文字色）；
@@ -372,8 +386,8 @@ export function priceLine(input: PriceLineInput) {
   let popAt: number | null = null
   const snap = (raw: number) => {
     const step = options.step
-    const stepped = step > 0 ? Math.round(raw / step) * step : raw
-    return Number(stepped.toFixed(precision))
+    // 指定了最小价位时只按它吸附，价轴显示的小数位可能比实际步长少。
+    return step > 0 ? snapToStep(raw, step) : Number(raw.toFixed(precision))
   }
   const makeDrag = (handle?: string) => {
     const out = handle !== undefined || options.draggable === 'out'

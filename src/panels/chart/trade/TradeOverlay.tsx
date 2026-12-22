@@ -16,6 +16,8 @@ import { traceFillMarker } from './trade-menu'
 import { needsConfirm, notionalOf } from '../../kit/order/confirm-rule'
 import { requestPositionAction } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
+import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
+import { remainingQty, tradeStep } from './trade-inputs'
 import { useTradeScope } from './use-trade-scope'
 import { isPnlUnit, nextPnlUnit } from './position-pnl'
 import { entryPnlAt, pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
@@ -53,12 +55,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const allSpecs = useLedgerRead(readSpecs)
   const positionRows = useLedgerRead(readPositions)
   const instrumentSpec = allSpecs.get(symbol)
+  const resolved = useResolvedSymbol(symbol, chartId)
   const places = useInstrumentPlaces()(symbol)
   const settings = ctx.settings
   const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
   const bracketUnit = isPnlUnit(settings.bracketPnl) ? settings.bracketPnl : 'money'
   const positionAccount = typeof settings.positionAccount === 'string' ? settings.positionAccount : 'auto'
   const simulation = scope ? null : draftAccount
+  const tradesAccount = typeof settings.tradesAccount === 'string' ? settings.tradesAccount : ALL_ACCOUNTS
+  const orderAccount = scope?.accountId ?? (tradesAccount === ALL_ACCOUNTS ? simulation : tradesAccount)
 
   // 平时画只读的持仓（实时价）；回放中只画回放账户的（回放时刻的价）
   const readOnly = scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount, simulation)
@@ -102,7 +107,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         trades: showFills ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]) : [],
         trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
         instrument: symbol,
-        account: typeof settings.tradesAccount === 'string' ? settings.tradesAccount : ALL_ACCOUNTS,
+        account: tradesAccount,
         simulation,
         showFills,
         labels,
@@ -170,9 +175,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         }),
         ...(idle?.lines ?? []),
       ]
-  const tick = Number(instrumentSpec?.tickSize)
-  const step = Number.isFinite(tick) && tick > 0 ? tick : undefined
-  const specs = pinTradeLines(planned, rescaled).map((item) => (step === undefined ? item : { ...item, step }))
+  const step = tradeStep(resolved.state === 'ready' ? resolved.instrument : null, instrumentSpec?.tickSize)
+  const frozen = rescaled || step === undefined
+  const specs = pinTradeLines(planned, frozen).map((item) => (step === undefined ? item : { ...item, step }))
   const liveScope: TradeScope | null = liveRow ? { accountId: liveRow.accountId, instrument: symbol } : null
   // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
   const tripList = idle
@@ -234,10 +239,11 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const pnlRow = heldRow ?? liveRow
   const ports: OrderLayerPorts = {
     confirmMove: (spec, price) => {
-      const order = (host.ledger.queryAll({ kind: 'orders', account: actor().accountId }) as Order[]).find(
-        (item) => spec.target.kind === 'order' && item.id === spec.target.orderId,
-      )
-      const rest = order ? dec(order.qty).minus(dec(order.filledQty)).toFixed() : null
+      // 裸挂单没有持仓，不能从持仓推账户。跟画线取同一品种、同一账户下当前仍然有效的订单。
+      const rest =
+        spec.target.kind === 'order'
+          ? remainingQty(idleOrders(host.ledger, symbol), orderAccount, spec.target.orderId)
+          : null
       return needsConfirm(host, notionalOf(rest, price))
     },
     moveOrder: (spec, price) => noted(moveLine(host.execution, actor(), spec, price)),
@@ -286,7 +292,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           confirm: needsConfirm(host, notionalOf(protectRow.qty, last ?? Number(protectRow.avgPrice))),
         }
       : null
-  const identity = JSON.stringify([symbol, ctx.instance.group, scope?.accountId ?? liveScope?.accountId, draftAccount])
+  const identity = JSON.stringify([
+    symbol,
+    ctx.instance.group,
+    scope?.accountId ?? liveScope?.accountId,
+    draftAccount,
+    orderAccount,
+    step,
+  ])
   return (
     <>
       <OrderLayer
@@ -296,10 +309,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         lines={specs}
         protection={protection}
         ports={ports}
-        frozen={rescaled}
+        frozen={frozen}
         onEdit={(edit) => host.link.publish(chartId, { type: 'orderEdit', symbol, edit })}
       />
-      {draftAccount && ctx.instance.group !== null && !rescaled && (
+      {draftAccount && ctx.instance.group !== null && !rescaled && step !== undefined && (
         <TicketDraftLines
           key={identity + ':ticket'}
           api={api}
@@ -307,7 +320,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           symbol={symbol}
           accountId={draftAccount}
           onLines={(lines) => layer.current?.ticketLines(lines)}
-          step={step ?? 0}
+          step={step}
         />
       )}
     </>
