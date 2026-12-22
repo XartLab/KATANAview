@@ -115,7 +115,8 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 4px 16px;
-  align-items: center;
+  /* 名目与读数按首行基线对齐：额度那一行的读数是余量条，名目对着条上的那行小字，不悬在条中间。 */
+  align-items: baseline;
   margin: 0 0 6px;
 }
 .kc-data-rate-grid dt {

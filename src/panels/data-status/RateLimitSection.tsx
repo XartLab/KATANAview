@@ -69,7 +69,7 @@ export function RateLimitSection({
         <dt>{t`排队`}</dt>
         <dd className="kc-data-num">
           {limiter.queued === 0 ? t`没有排队` : t`${limiter.queued} 条，最早一条已等 ${waited} 秒`}
-          {cell.kind === 'queued' && <span className="kc-data-muted">{t` · 预计还要约 ${cell.seconds} 秒`}</span>}
+          {cell.kind === 'queued' && t` · 预计还要约 ${cell.seconds} 秒`}
         </dd>
         <dt>{t`最近一分钟`}</dt>
         <dd className="kc-data-num">
@@ -123,7 +123,8 @@ function CoolingLine({
       <Tag tone="warn" outlined>
         {text}
       </Tag>
-      <span>{t`${cause}：${reason}，连续 ${failures} 次失败`}</span>
+      <span>{t`${cause}，连续 ${failures} 次失败`}</span>
+      <span className="kc-data-muted">{reason}</span>
     </span>
   )
 }

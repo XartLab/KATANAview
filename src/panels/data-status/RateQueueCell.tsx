@@ -34,7 +34,7 @@ export function RateQueueCell({ limiter, unavailable }: { limiter: RateLimiter |
         <Tag
           tone="warn"
           outlined
-          title={t`${upstream} 在冷却：${cause}（${cell.reason}），连续 ${failures} 次失败；冷却期间这个上游的请求直接失败`}
+          title={t`${upstream} 在冷却：${cause}，连续 ${failures} 次失败（${cell.reason}）；冷却期间这个上游的请求直接失败`}
         >
           {cellText(cell)}
         </Tag>

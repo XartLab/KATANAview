@@ -61,7 +61,7 @@ describe('限速排队一格', () => {
     const html = render(<RateQueueCell limiter={cooling} unavailable={null} />)
     expect(textOf(html)).toBe('冷却 · 还 40 秒')
     expect(html).toContain('data-tone="warn"')
-    expect(html).toContain('上游限频（429）（HTTP 429），连续 3 次失败')
+    expect(html).toContain('上游限频，连续 3 次失败（HTTP 429）')
   })
   it('空闲、没对上、读不到都写「—」，悬停分得清是哪一种', () => {
     const idle = render(<RateQueueCell limiter={limiter({ queued: 0, etaMs: 0 })} unavailable={null} />)
@@ -84,7 +84,7 @@ describe('详情里的限速', () => {
   })
   it('冷却：原因的说法加原文、冷却中拒掉几次', () => {
     const text = textOf(render(<RateLimitSection row={row} limiter={cooling} unavailable={null} />))
-    expect(text).toContain('冷却 · 还 40 秒上游限频（429）：HTTP 429，连续 3 次失败')
+    expect(text).toContain('冷却 · 还 40 秒上游限频，连续 3 次失败HTTP 429')
     expect(text).toContain('冷却中拒掉 2 次')
   })
   it('没对上限频器、读不到快照：写原因，不出数', () => {

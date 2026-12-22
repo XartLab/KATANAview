@@ -98,13 +98,13 @@ msgid "{actual} / {expected} 根，缺 {missing} 根"
 msgstr "{actual} / {expected} 根，缺 {missing} 根"
 
 #: src/panels/data-status/RateLimitSection.tsx
-msgid "{cause}：{reason}，连续 {failures} 次失败"
-msgstr "{cause}：{reason}，连续 {failures} 次失败"
+msgid "{cause}，连续 {failures} 次失败"
+msgstr "{cause}，连续 {failures} 次失败"
 
 #. placeholder {0}: cell.reason
 #: src/panels/data-status/RateQueueCell.tsx
-msgid "{upstream} 在冷却：{cause}（{0}），连续 {failures} 次失败；冷却期间这个上游的请求直接失败"
-msgstr "{upstream} 在冷却：{cause}（{0}），连续 {failures} 次失败；冷却期间这个上游的请求直接失败"
+msgid "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
+msgstr "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
 
 #. placeholder {0}: cell.count
 #. placeholder {1}: cell.seconds
@@ -144,12 +144,12 @@ msgid "上游报错"
 msgstr "上游报错"
 
 #: src/panels/data-status/use-rate-text.ts
-msgid "上游拒绝（403，可能被风控）"
-msgstr "上游拒绝（403，可能被风控）"
+msgid "上游拒绝，可能被风控"
+msgstr "上游拒绝，可能被风控"
 
 #: src/panels/data-status/use-rate-text.ts
-msgid "上游限频（429）"
-msgstr "上游限频（429）"
+msgid "上游限频"
+msgstr "上游限频"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "不算坏数据"
