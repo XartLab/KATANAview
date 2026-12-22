@@ -257,6 +257,47 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
 })
 
+test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成草稿', async ({ page, rig: _rig }) => {
+  await openApp(page, '/', { firstScreen: true })
+  const plot = chart(page)
+  await plot.getByRole('button', { name: '连接模拟行情' }).click()
+  await expect(plot.getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
+  await openCryptoPaper(await openConnections(page, '连接'))
+  await closeConnections(page)
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  await expect(ticket).toContainText('练习')
+  const form = ticket.locator('[data-slot="order-ticket"]')
+  const price = form.locator('input[data-slot="ticket-price"]')
+  await form.getByRole('tab', { name: '市价', exact: true }).click()
+  await expect(price).toHaveCount(0)
+  await form.getByRole('textbox', { name: '按数量', exact: true }).fill('0.01')
+
+  // 按 J05 在主图右键。菜单值来自点击时的价轴，不能拿随后变化的最新价作比较。
+  const box = (await plot.locator('.kc-chart-plot').boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3, { button: 'right' })
+  const item = page.getByRole('menuitem', { name: /^在 [\d,.]+ 下单…/ })
+  await expect(item).toBeEnabled()
+  const picked = Number((await item.innerText()).match(/在 ([\d,.]+) 下单…/)![1].replaceAll(',', ''))
+  await item.click()
+  await expect(form.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(price).toBeVisible()
+  await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(picked)
+  // 价轴会随行情重排，按刚选中的价格反查画布坐标，确认命中的是实际绘制的草稿线。
+  await expect
+    .poll(() =>
+      page.evaluate((value) => {
+        const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartApi> }).katanaCharts
+        const api = [...charts.values()][0]!
+        const y = api.priceToCoordinate(value)
+        return y === null ? null : api.hitAt(api.element.clientWidth / 2, y)
+      }, picked),
+    )
+    .toBe('trade:ticket')
+  const account = page.getByRole('region', { name: /^账户（窗格/ })
+  await account.getByRole('tab', { name: '全部委托' }).click()
+  await expect(account).toContainText('还没有订单')
+})
+
 test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓', async ({ page, rig: _rig }) => {
   await openApp(page, '/', { firstScreen: true })
   await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
