@@ -11,7 +11,7 @@ import {
   sellableOfTrades,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
-import { createGateway } from './gateway.ts'
+import { createGateway, type GatewayDeps } from './gateway.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import type { PaperFeed, PaperRules, RawPrint } from './types.ts'
 
@@ -29,7 +29,7 @@ const SPECS: Record<string, InstrumentInput> = {
   [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
 
-async function setup() {
+async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0') {
   let counter = 0
   let now = T0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
@@ -81,16 +81,20 @@ async function setup() {
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
     replay: createFakeReplayPort().port,
     paper: { feed, rules },
-    specFor: (ref) => SPECS[ref] ?? null,
+    decorateVenue,
+    specFor: (ref) => (ref === PERP ? { ...SPECS[ref], qtyStep } : (SPECS[ref] ?? null)),
     newId: () => `g${++counter}`,
     wallNow: () => now,
     riskPollMs: 0,
   })
-  const print = (instrument: string, price: number, step = 1000) => {
-    now += step
-    const raw: RawPrint = { id: `p${now}`, time: now, price, amount: 1e12, side: 'unknown', bid: price, ask: price }
-    for (const listener of tapes.get(instrument) ?? []) listener([raw])
+  const batch = (instrument: string, prices: { price: number; amount?: number }[], step = 1000) => {
+    const raws = prices.map(({ price, amount = 1e12 }): RawPrint => {
+      now += step
+      return { id: `p${now}`, time: now, price, amount, side: 'unknown', bid: price, ask: price }
+    })
+    for (const listener of tapes.get(instrument) ?? []) listener(raws)
   }
+  const print = (instrument: string, price: number, step = 1000) => batch(instrument, [{ price }], step)
   const open = (market: 'ashare' | 'crypto', cash = '100000') => {
     const opened = gateway.openPaperAccount({ name: '模拟', market, initialCash: cash })
     if (!opened.ok) throw new Error(why(opened))
@@ -100,6 +104,7 @@ async function setup() {
     ledger,
     gateway,
     print,
+    batch,
     open,
     setPhase: (next: typeof phase) => {
       phase = next
@@ -124,6 +129,201 @@ const buy = (account: string, instrument: string, qty: string, price?: string) =
 const sell = (account: string, instrument: string, qty: string, price?: string) => ({
   ...buy(account, instrument, qty, price),
   side: 'sell' as const,
+})
+
+describe('模拟盘分档保护', () => {
+  const levels = [
+    { qty: '1', takeProfit: '110', stopLoss: '95' },
+    { qty: '1', takeProfit: '120', stopLoss: '90' },
+  ]
+  async function held(decorate?: GatewayDeps['decorateVenue']) {
+    const env = await setup(decorate, '0.1')
+    const id = env.open('crypto')
+    expect(env.gateway.place(buy(id, PERP, '2'), 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    const active = () => env.orders().filter((order) => order.state === 'working' || order.state === 'partial')
+    const qty = () =>
+      env.ledger
+        .derive()
+        .positions(id)
+        .find((p) => p.instrument === PERP)?.qty ?? '0'
+    const replace = (next = levels, expected = active(), positionQty = '2') =>
+      env.gateway.setProtection(
+        id,
+        PERP,
+        { levels: next, positionQty, expectedExits: expected.map(({ id, rev }) => ({ id, rev })) },
+        'ui',
+      )
+    return { ...env, id, active, qty, replace }
+  }
+
+  it('两组随单保护减仓后同笔穿过两档也不能开反向仓', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    for (const leg of levels) expect(env.gateway.place({ ...buy(id, PERP, '1'), ...leg }, 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    expect(env.gateway.place({ ...sell(id, PERP, '1'), reduceOnly: true }, 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    env.print(PERP, 130)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((p) => !dec(p.qty).isZero()),
+    ).toEqual([])
+  })
+
+  it('每档只在组内互撤，部分止盈后止损按本档剩余量成交，另一档不变', async () => {
+    const env = await held()
+    expect(env.replace()).toMatchObject({ ok: true })
+    expect(env.active()).toHaveLength(4)
+    const first = env.active().find((o) => o.price === '110')!
+    const stop = env.active().find((o) => o.stopPrice === '95')!
+    expect(stop.exchangeOrderId).toBe(`oco:${first.id}`)
+    expect(env.gateway.setProtection(env.id, PERP, { stopLoss: '96' }, 'ui').ok).toBe(false)
+    expect(env.gateway.amend(stop.id, { stopPrice: '101' }, 'ui').ok).toBe(false)
+    expect(env.gateway.amend(stop.id, { stopPrice: '96' }, 'ui').ok).toBe(true)
+    env.batch(PERP, [{ price: 111, amount: 0.4 }, { price: 95 }])
+    expect(env.qty()).toBe('1')
+    expect(
+      env
+        .active()
+        .map((o) => o.price ?? o.stopPrice)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual(['90', '120'])
+    env.print(PERP, 121)
+    expect(env.qty()).toBe('0')
+    expect(env.active()).toEqual([])
+  })
+
+  it('换档需仓位和版本一致，错侧、错步长、超量、松止损全部拒绝且原单不动', async () => {
+    const env = await held()
+    expect(env.replace().ok).toBe(true)
+    const before = env.active()
+    expect(env.replace([], before).ok).toBe(false)
+    expect(env.replace(levels, before, '-2').ok).toBe(false)
+    expect(env.replace(levels, []).ok).toBe(false)
+    expect(
+      env.replace(
+        levels,
+        before.map((o) => ({ ...o, rev: o.rev + 1 })),
+      ).ok,
+    ).toBe(false)
+    for (const patch of [
+      { takeProfit: '100' },
+      { stopLoss: '100' },
+      { qty: '1.1' },
+      { qty: '0.01' },
+      { takeProfit: '110.009' },
+    ])
+      expect(env.replace([levels[0], { ...levels[1], ...patch }]).ok).toBe(false)
+    env.gateway.setLocked(true)
+    expect(env.replace([{ ...levels[0], stopLoss: '93' }, levels[1]])).toMatchObject({ ok: false, code: 'locked' })
+    expect(env.active()).toEqual(before)
+    expect(env.replace([{ ...levels[0], stopLoss: '97' }, levels[1]]).ok).toBe(true)
+  })
+
+  it('持仓保护与只减仓单同批到价，分摊同一份可平量', async () => {
+    const env = await held()
+    expect(env.replace().ok).toBe(true)
+    expect(env.gateway.place({ ...sell(env.id, PERP, '2', '115'), reduceOnly: true }, 'ui').ok).toBe(true)
+    env.batch(PERP, [{ price: 111 }, { price: 121 }])
+    expect(env.qty()).toBe('0')
+    env.print(PERP, 121)
+    expect(env.active()).toEqual([])
+    expect(env.qty()).toBe('0')
+  })
+
+  it('已成交入场的附件随换档撤掉，挂单和对应腿不动；用最新价而非成本判断止损方向', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    expect(env.gateway.place({ ...buy(id, PERP, '2'), takeProfit: '150', stopLoss: '88' }, 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    const old = env.orders().filter((o) => o.state === 'working')
+    expect(old).toHaveLength(2)
+    const pending = env.gateway.place({ ...buy(id, PERP, '1', '80'), takeProfit: '90', stopLoss: '75' }, 'ui')
+    if (!pending.ok) throw new Error(why(pending))
+    env.print(PERP, 120)
+    const input = { levels: [{ qty: '2', takeProfit: '140', stopLoss: '110' }], positionQty: '2', expectedExits: old }
+    expect(env.gateway.setProtection(id, PERP, input, 'ui').ok).toBe(true)
+    expect(
+      env
+        .orders()
+        .filter((o) => old.some((v) => v.id === o.id))
+        .every((o) => o.state === 'canceled'),
+    ).toBe(true)
+    expect(
+      env.orders().filter((o) => o.state === 'working' && (o.id === pending.id || o.parentId === pending.id)),
+    ).toHaveLength(3)
+  })
+
+  it('只撤选中的一腿，禁止单独扩量；手工减仓后同档两腿只占一个份额', async () => {
+    const env = await held()
+    expect(env.replace().ok).toBe(true)
+    const first = env.active().find((order) => order.price === '110')!
+    expect(env.gateway.amend(first.id, { qty: '2' }, 'ui').ok).toBe(false)
+    expect(env.gateway.cancel(first.id, 'ui').ok).toBe(true)
+    expect(env.active()).toHaveLength(3)
+    expect(env.active().some((order) => order.stopPrice === '95')).toBe(true)
+    expect(env.gateway.place({ ...sell(env.id, PERP, '0.5'), reduceOnly: true }, 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    const second = env.active().filter((order) => order.stopPrice === '90' || order.price === '120')
+    expect(second.map((order) => order.qty)).toEqual(['0.5', '0.5'])
+    env.print(PERP, 80)
+    expect(env.qty()).toBe('0')
+  })
+
+  it('拒绝本机股票模拟账户的分档请求和缺少持仓快照的请求', async () => {
+    const env = await held()
+    const stocks = env.open('ashare')
+    expect(
+      env.gateway.setProtection(stocks, STOCK, { levels, positionQty: '2', expectedExits: [] }, 'ui'),
+    ).toMatchObject({ ok: false, code: 'venue' })
+    expect(env.gateway.setProtection(env.id, PERP, { levels }, 'ui').ok).toBe(false)
+    expect(env.active()).toHaveLength(0)
+  })
+
+  it('空头仓位用负数快照和相反的止盈止损方向，四档独立成交', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    expect(env.gateway.place(sell(id, PERP, '4'), 'ui').ok).toBe(true)
+    env.print(PERP, 100)
+    const plan = {
+      positionQty: '-4',
+      expectedExits: [],
+      levels: [1, 2, 3, 4].map((i) => ({ qty: '1', takeProfit: String(100 - i), stopLoss: String(100 + i) })),
+    }
+    expect(env.gateway.setProtection(id, PERP, { ...plan, levels }, 'ui').ok).toBe(false)
+    expect(env.gateway.setProtection(id, PERP, { ...plan, levels: [...plan.levels, plan.levels[0]] }, 'ui').ok).toBe(
+      false,
+    )
+    expect(env.gateway.setProtection(id, PERP, plan, 'ui').ok).toBe(true)
+    env.print(PERP, 98.5)
+    expect(env.orders().filter((o) => o.state === 'working')).toHaveLength(6)
+    env.print(PERP, 105)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((p) => !dec(p.qty).isZero()),
+    ).toEqual([])
+  })
+
+  it('后续腿被场所拒绝时只撤本次新单', async () => {
+    let fail = false
+    const env = await held((venue) => ({
+      ...venue,
+      submit: (order, account) =>
+        fail && order.stopPrice === '90'
+          ? { ok: false, code: 'venue', message: { id: 'test.reject', message: 'reject' } }
+          : venue.submit(order, account),
+    }))
+    expect(env.gateway.setProtection(env.id, PERP, { stopLoss: '88' }, 'ui').ok).toBe(true)
+    const before = env.active()
+    fail = true
+    expect(env.replace()).toMatchObject({ ok: false, code: 'venue' })
+    expect(env.active()).toEqual(before)
+  })
 })
 
 describe('模拟盘账户', () => {

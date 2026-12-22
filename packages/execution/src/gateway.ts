@@ -1624,16 +1624,33 @@ export function createGateway(deps: GatewayDeps) {
     )
     if (live.length === 0) return
     const held = dec(netQty(accountId, instrument))
+    // 同组两腿共用一份仓位。减仓后按创建顺序给仍有效的组分配剩余量，不把净仓重复分给各组。
+    const budgets = new Map<string, Dec>()
+    const grouped = account.source === 'paper' && account.paper?.market === 'crypto'
+    let free = held.abs()
+    if (grouped) {
+      const wanted = new Map<string, Dec>()
+      for (const order of live.sort((a, b) => a.createdAt - b.createdAt)) {
+        if (order.side !== (held.gt(0) ? 'sell' : 'buy')) continue
+        const key = protectionGroup(order)
+        wanted.set(key, D.max(wanted.get(key) ?? 0, dec(order.qty).minus(order.filledQty)))
+      }
+      for (const [key, qty] of wanted) {
+        const allotment = D.min(qty, free)
+        budgets.set(key, allotment)
+        free = free.minus(allotment)
+      }
+    }
     for (const order of live) {
-      const wrongWay = held.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))
-      if (wrongWay) {
+      const cap = grouped ? (budgets.get(protectionGroup(order)) ?? dec('0')) : held.abs()
+      if (cap.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         cancelOrder(order, '仓位已平，保护单撤销')
         continue
       }
       const left = dec(order.qty).minus(dec(order.filledQty))
-      if (left.gt(held.abs())) {
-        const result = target.amend(order.id, { qty: canon(dec(order.filledQty).plus(held.abs())) })
+      if (left.gt(cap)) {
+        const result = target.amend(order.id, { qty: canon(dec(order.filledQty).plus(cap)) })
         if (result.ok && result.update) persist(result.update)
       }
     }
@@ -2429,6 +2446,16 @@ export function createGateway(deps: GatewayDeps) {
           'invalid',
           /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
         )
+      if (
+        account.source === 'paper' &&
+        account.paper?.market === 'crypto' &&
+        protectsPosition(account, order) &&
+        !dec(qty).eq(order.qty)
+      )
+        return reject(
+          'invalid',
+          /*i18n*/ { id: 'execution.levels.pairQty', message: '请在分档保护中一起修改止盈止损数量' },
+        )
       clean.qty = qty
     }
     for (const field of ['price', 'stopPrice'] as const) {
@@ -2993,6 +3020,7 @@ export function createGateway(deps: GatewayDeps) {
 
   // ---- 保护单（持仓上的止盈止损） ----
 
+  type ProtectionLevel = { qty: string; takeProfit: string; stopLoss: string }
   type ProtectionInput = {
     takeProfit?: string | null
     stopLoss?: string | null
@@ -3004,6 +3032,15 @@ export function createGateway(deps: GatewayDeps) {
      * 不由网关代管（代管有入场单成交到腿发出之间的一次往返没保护）。不给是不换，照旧代管。
      */
     nativeAttach?: boolean
+  }
+  type PositionProtection = ProtectionInput & {
+    levels?: readonly ProtectionLevel[]
+    positionQty?: string
+    expectedExits?: readonly { id: string; rev: number }[]
+  }
+
+  function protectionGroup(order: Order) {
+    return order.parentId ?? (order.exchangeOrderId?.startsWith('oco:') ? order.exchangeOrderId.slice(4) : order.id)
   }
 
   /** 输入里给了的触发价类型（按腿）：null 是最新价；没给的腿不在里面。不合法或场所没有的类型拒。 */
@@ -3019,16 +3056,195 @@ export function createGateway(deps: GatewayDeps) {
     return out
   }
 
+  /** 一至四档是模拟盘票据的约定。先验证完整快照与每一档，再挂新单，所有新腿成功才撤旧单。 */
+  function replaceLevels(
+    account: Account,
+    target: Venue,
+    spec: InstrumentSpec,
+    held: Dec,
+    last: string,
+    exits: Order[],
+    input: PositionProtection,
+  ): GatewayResult {
+    const { levels, expectedExits } = input
+    if (
+      !levels ||
+      !Array.isArray(levels) ||
+      levels.length < 1 ||
+      levels.length > 4 ||
+      input.takeProfit !== undefined ||
+      input.stopLoss !== undefined ||
+      input.takeProfitTrigger !== undefined ||
+      input.stopLossTrigger !== undefined
+    )
+      return reject('invalid', /*i18n*/ { id: 'execution.levels.invalid', message: '请单独提交一至四组成对的止盈止损' })
+    if (
+      !parseDec(input.positionQty)?.eq(held) ||
+      !Array.isArray(expectedExits) ||
+      expectedExits.length !== exits.length ||
+      !exits.every((order) => expectedExits.some((expected) => expected?.id === order.id && expected.rev === order.rev))
+    )
+      return reject('position', /*i18n*/ { id: 'execution.levels.stale', message: '持仓或保护单已变化，请刷新后重试' })
+
+    const long = held.gt(0)
+    const checked: ProtectionLevel[] = []
+    let total = dec('0')
+    for (const level of levels) {
+      const qty = parseDec(level?.qty)
+      if (!qty?.gt(0) || !isMultiple(qty, dec(spec.qtyStep)))
+        return reject(
+          'invalid',
+          /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
+        )
+      total = total.plus(qty)
+      if (total.gt(held.abs()))
+        return reject('position', /*i18n*/ { id: 'execution.levels.tooMuch', message: '保护总量不能超过当前持仓' })
+      const takeProfit = priceOf(level.takeProfit, 'takeProfit', spec)
+      if (typeof takeProfit !== 'string') return takeProfit
+      const stopLoss = priceOf(level.stopLoss, 'stopLoss', spec)
+      if (typeof stopLoss !== 'string') return stopLoss
+      const wrong =
+        wrongExitSide('takeProfit', long, takeProfit, last) ?? wrongExitSide('stopLoss', long, stopLoss, last)
+      if (wrong) return wrong
+      checked.push({ qty: canon(qty), takeProfit, stopLoss })
+    }
+    // 锁住时逐个旧止损价比较覆盖量。只要任一价位的保护减弱，就不能用换档绕过交易锁。
+    if (lockEngaged()) {
+      const stops = exits.filter((order) => order.type === 'stop' && order.stopPrice !== null)
+      for (const stop of stops) {
+        const covers = (price: string) =>
+          classifyProtection({ current: dec(stop.stopPrice!), next: dec(price) }, long) !== 'increase'
+        const before = stops
+          .filter((old) => covers(old.stopPrice!))
+          .reduce((sum, old) => sum.plus(old.qty).minus(old.filledQty), dec('0'))
+        const after = checked
+          .filter((level) => covers(level.stopLoss))
+          .reduce((sum, level) => sum.plus(level.qty), dec('0'))
+        if (after.lt(before)) {
+          const locked = lockGate('increase')
+          if (locked) return locked
+        }
+      }
+    }
+    const added: string[] = []
+    for (const level of checked) {
+      let root: string | null = null
+      for (const key of ['takeProfit', 'stopLoss'] as const) {
+        const made = submitProtection(
+          target,
+          account,
+          spec.ref,
+          long ? 'sell' : 'buy',
+          { key, type: legKind(key) },
+          level[key],
+          level.qty,
+          root,
+        )
+        if (!made.ok || !made.id) {
+          for (const id of added) {
+            const order = orderOf(id)
+            if (order && isLiveOrder(order)) cancelOrder(order)
+          }
+          return made
+        }
+        added.push(made.id)
+        root = made.id
+      }
+    }
+    for (const order of exits) {
+      const result = cancelOrder(order)
+      if (!result.ok) return result
+    }
+    bump()
+    return { ok: true }
+  }
+
+  function submitProtection(
+    target: Venue,
+    account: Account,
+    instrument: string,
+    side: Side,
+    leg: { key: ExitLegName; type: OrderType },
+    price: string,
+    qty: string,
+    root: string | null,
+    trigger?: TriggerPxType | null,
+  ): GatewayResult {
+    const accountId = account.id
+    const now = target.now(account)
+    if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
+    const added = write({
+      type: 'order.add',
+      account: accountId,
+      orders: [
+        {
+          instrument,
+          side,
+          type: leg.type,
+          tif: 'GTC',
+          qty,
+          price: leg.type === 'limit' ? price : null,
+          stopPrice: leg.type === 'stop' ? price : null,
+          ...(trigger ? { triggerPxType: trigger } : {}),
+          state: 'working',
+          createdAt: now,
+          ...(root ? { exchangeOrderId: `oco:${root}` } : {}),
+          comment: legComment(PROTECTION_TAG, leg.key),
+        },
+      ],
+    })
+    if (!added.ok || !added.ids)
+      return reject(
+        'ledger',
+        added.ok ? /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' } : added.message,
+      )
+    const id = at(added.ids, 0)
+    deps.inflight?.before([{ id, accountId, venue: target.id }])
+    const sent = target.submit(
+      {
+        id,
+        accountId,
+        instrument,
+        side,
+        type: leg.type,
+        qty,
+        price: leg.type === 'limit' ? price : null,
+        stopPrice: leg.type === 'stop' ? price : null,
+        ...(trigger ? { triggerPxType: trigger } : {}),
+        parentId: root,
+        link: root ? 'oco' : null,
+      },
+      account,
+    )
+    deps.inflight?.after([id])
+    if (!sent.ok) {
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+      const comment = `场所拒绝：${messageText(sent.message)}`
+      write({
+        type: 'order.update',
+        updates: [{ id, patch: { state: 'rejected', endedAt: now, comment } }],
+      })
+      return reject(sent.code, sent.message)
+    }
+    return { ok: true, id }
+  }
+
   /**
    * 给持仓设止盈、止损（照 TradingView 在图上把持仓线上的止盈止损拖出来）：量是现在的持仓量，方向与持仓相反；
    * 止盈是限价单，止损是止损单；两张二选一（一张成交完另一张撤）。字符串是设置（已有的改价，没有的新建），null 是撤掉这一边，不给是不动。
    * 持仓平了、反向了，保护单自己撤（sweepProtection）。持仓后来变大，已有的保护单不跟着变大（待核对：TradingView 怎么处理）。
    */
-  function setProtection(accountId: string, instrument: string, input: ProtectionInput, by: By): GatewayResult {
+  function setProtection(accountId: string, instrument: string, input: PositionProtection, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const target = venueFor(account)
+    const cryptoPaper = account.source === 'paper' && account.paper?.market === 'crypto'
+    if (
+      input.levels !== undefined &&
+      (!cryptoPaper || target !== paperVenue || deps.paper?.rules.market(instrument) !== 'crypto')
+    )
+      return reject('venue', /*i18n*/ { id: 'execution.levels.paperOnly', message: '分档保护仅用于本机加密货币模拟盘' })
     if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
@@ -3053,6 +3269,22 @@ export function createGateway(deps: GatewayDeps) {
     const long = held.gt(0)
     const side: Side = long ? 'sell' : 'buy'
     const last = target.lastPrice(account, instrument)
+    const exits = ordersOf(accountId).filter(
+      (order) => isLiveOrder(order) && order.instrument === instrument && protectsPosition(account, order),
+    )
+    if (input.levels !== undefined) {
+      if (last === null)
+        return reject(
+          'invalid',
+          /*i18n*/ { id: 'execution.levels.noLast', message: '缺少最新价，无法判断分档保护方向' },
+        )
+      return replaceLevels(account, target, spec, held, last, exits, input)
+    }
+    if (cryptoPaper && new Set(exits.map(protectionGroup)).size > 1)
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.multiplePaperExits', message: '同一仓位有多张同类保护单，请在图上逐单修改' },
+      )
     const legs = [
       {
         key: 'takeProfit' as const,
@@ -3063,20 +3295,13 @@ export function createGateway(deps: GatewayDeps) {
         type: 'stop' as const,
       },
     ]
-    const live = ordersOf(accountId).filter(
-      (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
-    )
+    const live = exits.filter(isProtection)
     // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
     const attached =
       account.source === 'paper'
-        ? ordersOf(accountId).filter(
+        ? exits.filter(
             (order) =>
-              isLiveOrder(order) &&
-              order.instrument === instrument &&
-              order.side === side &&
-              !isProtection(order) &&
-              dec(order.qty).minus(order.filledQty).eq(held.abs()) &&
-              protectsPosition(account, order),
+              order.side === side && !isProtection(order) && dec(order.qty).minus(order.filledQty).eq(held.abs()),
           )
         : []
     const existing = (type: OrderType) =>
@@ -3150,8 +3375,6 @@ export function createGateway(deps: GatewayDeps) {
         continue
       }
       if (price === undefined) continue
-      const now = target.now(account)
-      if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
       // 组里已经有一张就接在它后面，没有就自己当组首。
       const sibling = ordersOf(accountId).find(
         (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
@@ -3161,60 +3384,9 @@ export function createGateway(deps: GatewayDeps) {
           ? sibling.exchangeOrderId.slice(4)
           : sibling.id
         : null
-      const qty = canon(held.abs())
-      const added = write({
-        type: 'order.add',
-        account: accountId,
-        orders: [
-          {
-            instrument,
-            side,
-            type: leg.type,
-            tif: 'GTC',
-            qty,
-            price: leg.type === 'limit' ? price : null,
-            stopPrice: leg.type === 'stop' ? price : null,
-            ...(trigger ? { triggerPxType: trigger } : {}),
-            state: 'working',
-            createdAt: now,
-            comment: legComment(PROTECTION_TAG, leg.key),
-          },
-        ],
-      })
-      if (!added.ok || !added.ids)
-        return reject(
-          'ledger',
-          added.ok ? /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' } : added.message,
-        )
-      const id = at(added.ids, 0)
-      if (root) write({ type: 'order.update', updates: [{ id, patch: { exchangeOrderId: `oco:${root}` } }] })
-      deps.inflight?.before([{ id, accountId, venue: target.id }])
-      const sent = target.submit(
-        {
-          id,
-          accountId,
-          instrument,
-          side,
-          type: leg.type,
-          qty,
-          price: leg.type === 'limit' ? price : null,
-          stopPrice: leg.type === 'stop' ? price : null,
-          ...(trigger ? { triggerPxType: trigger } : {}),
-          parentId: root,
-          link: root ? 'oco' : null,
-        },
-        account,
-      )
-      deps.inflight?.after([id])
-      if (!sent.ok) {
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-        const comment = `场所拒绝：${messageText(sent.message)}`
-        write({
-          type: 'order.update',
-          updates: [{ id, patch: { state: 'rejected', endedAt: now, comment } }],
-        })
-        return reject(sent.code, sent.message)
-      }
+      const qty = cryptoPaper && sibling ? dec(sibling.qty).minus(sibling.filledQty) : held.abs()
+      const made = submitProtection(target, account, instrument, side, leg, price, canon(qty), root, trigger)
+      if (!made.ok) return made
     }
     bump()
     return { ok: true }

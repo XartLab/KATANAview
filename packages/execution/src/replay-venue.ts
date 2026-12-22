@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, ZERO, type Dec, type Account, type OrderState, type Side } from '@katanaview/ledger'
+import { canon, dec, D, exitLegOf, ZERO, type Dec, type Account, type OrderState, type Side } from '@katanaview/ledger'
 import {
   matchBar,
   matchPrint,
@@ -52,6 +52,8 @@ type Slot = {
   fillCheck: boolean
   /** 只减仓的挂单：每次撮合前按当时的仓位复核，数量压到仓位以内，没仓位就撤。 */
   reduceOnly: boolean
+  /** 加密模拟盘持仓保护和随单保护共用净仓额度。 */
+  paperExit: boolean
   /** 数量被压过：回报里带上新的数量。 */
   capped: boolean
 }
@@ -311,12 +313,47 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
     }
   }
 
+  // 一批逐笔结束后才写台账。撮合本笔时还要计入本批前几笔和本笔前面订单已经成交的数量。
+  function paperRoom(mine: Slot[], net: Dec) {
+    const before = new Map(mine.map(({ order }) => [order.id, order.filled]))
+    const newlyFilled = (order: EngineOrder) => order.filled.minus(before.get(order.id) ?? order.filled)
+    return (order: EngineOrder): Dec => {
+      const slot = slots.get(order.id)!
+      let cap = room(order)
+      if (!slot.reduceOnly && !slot.paperExit) return cap
+      let held = net
+      for (const item of mine) {
+        const change = newlyFilled(item.order)
+        held = item.order.side === 'buy' ? held.plus(change) : held.minus(change)
+      }
+      // 括号单由 room 扣掉同组已成交量。持仓 OCO 的另一腿同样不能重复平掉本档的数量。
+      if (slot.paperExit && slot.link !== 'bracket')
+        for (const peer of rivals(order)) cap = cap.minus(newlyFilled(peer))
+      return D.min(cap, order.side === 'sell' ? held : held.negated())
+    }
+  }
+
+  function shrinkPeers(hits: EngineFill[], touched: Set<Slot>) {
+    for (const hit of hits) {
+      const slot = slots.get(hit.orderId)!
+      if (!slot.paperExit) continue
+      for (const peer of rivals(slot.order)) {
+        if (remaining(peer).lte(hit.qty)) continue // 全成时由 settleBrackets 撤另一腿
+        const sibling = slots.get(peer.id)!
+        peer.qty = peer.qty.minus(hit.qty)
+        sibling.capped = true
+        touched.add(sibling)
+      }
+    }
+  }
+
   function onPrints(session: number, instrument: string, raws: RawPrint[]) {
     const tape = tapes.get(tapeKey(session, instrument, 'tick'))
     if (!tape || raws.length === 0) return
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
     const taken = new Map<string, Dec>()
+    const balances = new Map<string, Dec>()
     for (const raw of raws) {
       const print = toPrint(raw)
       tape.last = print.price
@@ -337,13 +374,27 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
           touched,
         )
         if (mine.length === 0) continue
+        const net =
+          paper && mine.some((slot) => slot.paperExit || slot.reduceOnly) && paper.rules.market(instrument) === 'crypto'
+            ? (balances.get(accountId) ?? dec(paper.lookup.net(accountId, instrument)))
+            : null
         const hits = matchPrint(
           mine.map((slot) => slot.order),
           print,
           rules,
-          room,
+          net === null ? room : paperRoom(mine, net),
         )
         record(accountId, instrument, hits, fills, touched, taken)
+        if (net !== null) {
+          balances.set(
+            accountId,
+            hits.reduce(
+              (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
+              net,
+            ),
+          )
+          shrinkPeers(hits, touched)
+        }
       }
       settleBrackets(print.time, touched)
     }
@@ -540,6 +591,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
           message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
         }
       seq += 1
+      const row = paper && account.paper?.market === 'crypto' ? paper.lookup.order(order.id) : undefined
       slots.set(order.id, {
         order: {
           id: order.id,
@@ -566,6 +618,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
         comment: undefined,
         fillCheck: order.fillCheck === true,
         reduceOnly: order.reduceOnly === true && order.parentId === null,
+        paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
         capped: false,
       })
       ensureTape(session, order.instrument, fidelityOf(order.accountId))
@@ -712,6 +765,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper, reduc
           comment: undefined,
           fillCheck: false,
           reduceOnly: false,
+          paperExit: false,
           capped: false,
         })
         if (LIVE.includes(order.state)) ensureTape(session, order.instrument, fidelityOf(order.accountId))
