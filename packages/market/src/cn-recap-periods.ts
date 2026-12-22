@@ -294,8 +294,8 @@ const beijingDate = (time: number): string => new Date(time + BEIJING).toISOStri
 /** 这一天收没收盘：到了北京时间 15:00 就算收了（15:00 那一点是收盘价；之后的盘后固定价格交易 cn.intraday 不收）。 */
 export const recapClosed = (date: string, now: number): boolean => now >= Date.parse(`${date}T15:00:00Z`) - BEIJING
 
-/** 一个指数的那一天：名字、日子（北京）与四段读数。 */
-export type IndexRecap = { symbol: string; name: string; date: string; recap: DayRecap }
+/** 一个指数的那一天：名字、日子（北京）、喂进去的分钟点（画迷你走势与分钟明细用）与四段读数。 */
+export type IndexRecap = { symbol: string; name: string; date: string; points: RecapPoint[]; recap: DayRecap }
 
 /**
  * cn.intraday 的行 → 每个要的指数一份四段读数（次序同 symbols；表里没有的指数不给）。一个指数的行该是同一天的；
@@ -319,7 +319,13 @@ export function recapIndexRows(
     }))
     const name = day.find((row) => typeof row.name === 'string')?.name
     return [
-      { symbol, name: typeof name === 'string' ? name : symbol, date, recap: recapPeriods(points, closedAt(date)) },
+      {
+        symbol,
+        name: typeof name === 'string' ? name : symbol,
+        date,
+        points,
+        recap: recapPeriods(points, closedAt(date)),
+      },
     ]
   })
 }
