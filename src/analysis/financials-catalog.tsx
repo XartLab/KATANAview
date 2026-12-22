@@ -53,7 +53,12 @@ export function createFinancialsComponents(): ReactComponentImplementation[] {
       const { t } = useLingui()
       if (props.symbol !== undefined && (typeof props.symbol !== 'string' || props.symbol === ''))
         return <FinancialsView rows={null} reason={t`选一只 A 股股票看它的财务`} date={null} />
-      return <FinancialsView {...financialsProps(props.table)} />
+      return (
+        <FinancialsView
+          {...financialsProps(props.table)}
+          symbol={typeof props.symbol === 'string' ? props.symbol : null}
+        />
+      )
     }),
   ]
 }

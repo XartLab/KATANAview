@@ -1,0 +1,384 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* AI 财务分析（panels/kit/fin-ai，#3009）：财务分析件工具条下面展开的一块。颜色只用 token；同比、环比的数走 --pnl-up / --pnl-down（红涨绿跌，跟设置走），
+   新旧对比的「新」「消失」走发散色（ui.css 的 .k-diffmark）。块与块之间靠细线和留白分开、不描边（decisions.md 2026-11-11）。
+   窄格（容器宽 ≤ 520px：看板 380px 的格、品种详情）对比的两列叠成上下两份。行情类的面不加装饰动效。 */
+
+.kc-finai {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line-200);
+  border-bottom: 1px solid var(--line-200);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-finai.is-collapsed {
+  padding-bottom: var(--space-1);
+}
+
+.kc-finai-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-fin-bar .kc-finai-toggle {
+  margin-left: auto;
+}
+.kc-finai-dot {
+  /* 全圆例外：6px 指示点（有草稿待处理） */
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--signal-amber);
+}
+
+.kc-finai-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-finai-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  font: var(--text-title) var(--font-sans);
+}
+.kc-finai-title svg {
+  width: 14px;
+  height: 14px;
+  color: var(--signal-blue);
+}
+.kc-finai-who {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+.kc-finai-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-finai-code {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-finai-state {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-finai-state.is-draft {
+  color: var(--signal-amber);
+}
+.kc-finai-state.is-accepted {
+  color: var(--signal-blue);
+}
+.kc-finai-state.is-rejected,
+.kc-finai-state.is-superseded {
+  color: var(--ink-300);
+}
+.kc-finai-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  flex: none;
+}
+
+/* 生成前的覆盖说明 */
+.kc-finai-cover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-cover p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kc-finai-cover b {
+  margin-right: var(--space-2);
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-finai-cover .is-missing {
+  color: var(--signal-amber);
+}
+.kc-finai-cover .is-extra {
+  color: var(--ink-300);
+}
+.kc-finai-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.kc-finai-hint,
+.kc-finai-note,
+.kc-finai-empty,
+.kc-finai-disclaimer {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 审稿条 */
+.kc-finai-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-200);
+}
+.kc-finai-draft-text {
+  flex: 1 1 12em;
+  min-width: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-draft input {
+  flex: 0 1 14em;
+  min-width: 8em;
+}
+.kc-finai-problem {
+  flex-basis: 100%;
+  color: var(--k-status-danger-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 稿 */
+.kc-finai-report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-finai-block h5 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+}
+.kc-finai-block ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  list-style: disc;
+}
+.kc-finai-block li::marker {
+  color: var(--ink-400);
+}
+.kc-finai-block.is-platform li {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-by {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-finai-risk {
+  color: var(--signal-amber);
+}
+.kc-finai-period {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-num);
+  letter-spacing: var(--text-micro-tracking);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+/* 同比、环比：红涨绿跌（跟设置走），不用结论句默认的发散色。 */
+.kc-finai .kc-an-headline-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-finai .kc-an-headline-value.is-down {
+  color: var(--pnl-down);
+}
+.kc-finai-gap-text {
+  color: var(--ink-200);
+}
+.kc-finai-gap-why {
+  display: block;
+  color: var(--signal-amber);
+}
+.kc-finai-hidden {
+  margin-top: var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-hidden summary {
+  cursor: pointer;
+}
+
+/* 新旧对比 */
+.kc-finai-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-finai-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-compare-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.kc-finai-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-finai-col + .kc-finai-col {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line-200);
+}
+.kc-finai-col h4 {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 520px) {
+  .kc-finai-compare-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-finai-col + .kc-finai-col {
+    padding-top: var(--space-2);
+    padding-left: 0;
+    border-top: 1px solid var(--line-200);
+    border-left: 0;
+  }
+}
+
+/* 历史 */
+.kc-finai-history {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-history summary {
+  cursor: pointer;
+}
+.kc-finai-history ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-finai-history li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-finai-history li.is-current .kc-finai-history-item b {
+  color: var(--signal-blue);
+}
+.kc-finai-history-item {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-hair) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-finai-history-item:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-finai-history-item b {
+  color: var(--ink-100);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.kc-finai-time {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 口径说明：默认合着，标题行写对齐到哪天。 */
+.kc-finai-basis > summary,
+.kc-finai-hidden > summary,
+.kc-finai-history > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  cursor: pointer;
+  list-style: none;
+}
+.kc-finai-basis > summary::-webkit-details-marker,
+.kc-finai-hidden > summary::-webkit-details-marker,
+.kc-finai-history > summary::-webkit-details-marker {
+  display: none;
+}
+/* 三处开合（口径说明、没显示的句子、历史）用同一个三角，不混用浏览器自带的。 */
+.kc-finai-basis > summary::before,
+.kc-finai-hidden > summary::before,
+.kc-finai-history > summary::before {
+  content: '▸';
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-basis[open] > summary::before,
+.kc-finai-hidden[open] > summary::before,
+.kc-finai-history[open] > summary::before {
+  content: '▾';
+}
+.kc-finai-basis > summary h5 {
+  margin: 0;
+}
+.kc-finai-basis-head {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-finai-basis > ul {
+  margin-top: var(--space-1);
+}
+
+/* 开着时按钮留一层底色：看得出它和下面那一块是一起的。 */
+.kc-fin-bar .kc-finai-toggle[aria-expanded='true'] {
+  background: var(--bg-300);
+}

@@ -59,6 +59,7 @@ import {
 import { useDailyBars, type DailyBars } from './use-daily-bars'
 import { useFinancials } from './use-financials'
 import { FinancialsView } from '../../analysis/adapters/FinancialsView'
+import { FinAiProvider } from '../kit/fin-ai/FinAiProvider'
 
 // 品种详情（#1730）：自选下方的一块，联动组里当前品种的行情摘要。内容和次序照 TradingView 的 Watchlist 下方详情区
 // （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
@@ -178,7 +179,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           </p>
         </section>
       )}
-      {stock && <FinancialsSection symbol={symbol} source={source} />}
+      {stock && <FinancialsSection ctx={ctx} symbol={symbol} source={source} />}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
     </div>
   )
@@ -614,14 +615,26 @@ function BookRow({
   )
 }
 
-/** 财务（#2756）：核心指标卡、三表与报告期对比，按数据源时钟那天的公告日对齐；视图同看板的「财务分析」。 */
-function FinancialsSection({ symbol, source }: { symbol: string; source: DataSource }) {
+/**
+ * 财务（#2756）：核心指标卡、三表与报告期对比，按数据源时钟那天的公告日对齐；视图同看板的「财务分析」。
+ * 工具条上有「AI 财务分析」（#3009，FinAiProvider 放进件的插口）。
+ */
+function FinancialsSection({ ctx, symbol, source }: { ctx: PanelContext; symbol: string; source: DataSource }) {
   const { t } = useLingui()
   const data = useFinancials(symbol, source.now)
   return (
     <section className="kc-sd-section is-financials" aria-label={t`财务`} data-testid="sd-financials">
       <h4>{t`财务`}</h4>
-      <FinancialsView rows={data.rows} reason={data.reason} date={data.date} replay={source.replay} bounded />
+      <FinAiProvider openDialog={ctx.openDialog}>
+        <FinancialsView
+          rows={data.rows}
+          reason={data.reason}
+          date={data.date}
+          replay={source.replay}
+          bounded
+          symbol={symbol}
+        />
+      </FinAiProvider>
     </section>
   )
 }

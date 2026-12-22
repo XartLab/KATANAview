@@ -1063,3 +1063,43 @@
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
 }
+
+/* 带出处的一行（SourcedLine，#3009）：正文 + 行尾出处。出处不折行，跟在正文最后一行后面；标记挂在行首。应搬到 KatanaUI。 */
+.k-sourced {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.k-sourced.is-muted .k-sourced-body {
+  color: var(--ink-300);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-400);
+}
+.k-sourced-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-1);
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+/* 新旧对比的增删标记（DiffMark）：发散色，不用涨跌色。 */
+.k-diffmark {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.k-diffmark.is-added {
+  background: var(--div-pos-100);
+  color: var(--div-pos-safe);
+}
+.k-diffmark.is-removed {
+  background: var(--div-neg-100);
+  color: var(--div-neg-safe);
+}
