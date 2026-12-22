@@ -5,6 +5,15 @@ import { formatSymbolRef } from '@katanaview/market/catalog'
 
 export type { BitFill, BitOrder, BitPosition, BitSnapshot } from '@katanaview/ledger'
 
+/** 工作台与证券接口使用不同后缀，保留 BRK.B 这类股票代码内的点。 */
+export function bitUsSymbol(value: string): string | null {
+  const ticker = value
+    .trim()
+    .toUpperCase()
+    .replace(/\.(US|BIT|XNAS|XNYS|ARCX|XASE|BATS)$/, '')
+  return ticker.length <= 32 && /^[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)?$/.test(ticker) ? ticker + '.US' : null
+}
+
 /** 交易端只给 .US 时，保留 BIT 来源，不猜股票在哪家交易所挂牌。 */
 export function bitRef(symbol: string): string {
   const name = symbol.trim().toUpperCase()

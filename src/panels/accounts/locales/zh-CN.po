@@ -35,6 +35,22 @@ msgstr "{count} 个接近强平"
 msgid "{count} 张委托"
 msgstr "{count} 张委托"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "BIT 只读"
+msgstr "BIT 只读"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "BIT 委托"
+msgstr "BIT 委托"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全"
+msgstr "UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "UTA 股票 API 不提供独立逐笔成交"
+msgstr "UTA 股票 API 不提供独立逐笔成交"
+
 #: src/panels/accounts/account-labels.ts
 msgid "买"
 msgstr "买"
@@ -43,6 +59,14 @@ msgstr "买"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "交易日志"
 msgstr "交易日志"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "今日委托"
+msgstr "今日委托"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "今日成交"
+msgstr "今日成交"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
@@ -134,6 +158,7 @@ msgstr "合计"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/BitOrders.tsx
 msgid "品种"
 msgstr "品种"
 
@@ -141,9 +166,29 @@ msgstr "品种"
 msgid "多"
 msgstr "多"
 
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托价"
+msgstr "委托价"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托数量"
+msgstr "委托数量"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托时间（UTC）"
+msgstr "委托时间（UTC）"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托编号"
+msgstr "委托编号"
+
 #: src/panels/accounts/account-labels.ts
 msgid "安全"
 msgstr "安全"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "尚未收到 BIT 账户快照"
+msgstr "尚未收到 BIT 账户快照"
 
 #: src/panels/accounts/accounts-columns.tsx
 #: src/panels/accounts/AccountsBody.tsx
@@ -159,14 +204,28 @@ msgid "已平盈亏"
 msgstr "已平盈亏"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "已成交"
 msgstr "已成交"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "已拒绝"
+msgstr "已拒绝"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "已撤销"
+msgstr "已撤销"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "已过期"
+msgstr "已过期"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "币种"
 msgstr "币种"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "市价"
 msgstr "市价"
 
@@ -205,6 +264,10 @@ msgstr "当前订单"
 msgid "当前账户暂不可撤单"
 msgstr "当前账户暂不可撤单"
 
+#: src/panels/accounts/BitOrders.tsx
+msgid "待处理"
+msgstr "待处理"
+
 #: src/panels/accounts/account-labels.ts
 msgid "待触发"
 msgstr "待触发"
@@ -222,7 +285,12 @@ msgstr "成交"
 msgid "成交价"
 msgstr "成交价"
 
+#: src/panels/accounts/BitOrders.tsx
+msgid "成交均价"
+msgstr "成交均价"
+
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/BitOrders.tsx
 msgid "成交数量"
 msgstr "成交数量"
 
@@ -239,11 +307,16 @@ msgstr "所选账户暂不可用，请切换账户"
 msgid "手续费"
 msgstr "手续费"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "持仓 / 可用"
+msgstr "持仓 / 可用"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "持仓与交易所不符，以交易所为准"
 msgstr "持仓与交易所不符，以交易所为准"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "挂单"
 msgstr "挂单"
 
@@ -297,6 +370,7 @@ msgstr "数量"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/BitOrders.tsx
 msgid "方向"
 msgstr "方向"
 
@@ -312,9 +386,17 @@ msgstr "更新于 {time}"
 msgid "更新于 {time}；数据可能过期"
 msgstr "更新于 {time}；数据可能过期"
 
+#: src/panels/accounts/BitOrders.tsx
+msgid "更新时间（UTC）"
+msgstr "更新时间（UTC）"
+
 #: src/panels/accounts/account-labels.ts
 msgid "未实现盈亏"
 msgstr "未实现盈亏"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "未知"
+msgstr "未知"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "权益"
@@ -336,11 +418,20 @@ msgstr "条件"
 msgid "极近强平"
 msgstr "极近强平"
 
+#: src/panels/accounts/BitOrders.tsx
+msgid "止损市价"
+msgstr "止损市价"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "止损限价"
+msgstr "止损限价"
+
 #: src/panels/accounts/account-labels.ts
 msgid "止盈止损"
 msgstr "止盈止损"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "没有委托"
 msgstr "没有委托"
 
@@ -354,14 +445,20 @@ msgstr "浮动盈亏"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/BitOrders.tsx
 msgid "状态"
 msgstr "状态"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "现金"
+msgstr "现金"
 
 #: src/panels/accounts/account-labels.ts
 msgid "空"
 msgstr "空"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "类型"
 msgstr "类型"
 
@@ -430,6 +527,10 @@ msgstr "购买力"
 msgid "资产"
 msgstr "资产"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "近 24 小时委托"
+msgstr "近 24 小时委托"
+
 #: src/panels/accounts/account-labels.ts
 msgid "近 48 个周期权益"
 msgstr "近 48 个周期权益"
@@ -451,10 +552,12 @@ msgid "选择账户"
 msgstr "选择账户"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "部分成交"
 msgstr "部分成交"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
 msgid "限价"
 msgstr "限价"
 

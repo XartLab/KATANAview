@@ -32,6 +32,8 @@ import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
+import { createBitManager } from './exchanges/bit/manager.ts'
+import { bitAdapter } from './exchanges/bit/market.ts'
 import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
 import { createQmtManager } from './exchanges/qmt/manager.ts'
@@ -175,6 +177,8 @@ export function createProductionSources({
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
   // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
+  const bit = createBitManager({ vault })
+  const bitMarket = bitAdapter(bit)
   const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
   const runners = createRunnerHost()
   // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
@@ -221,6 +225,7 @@ export function createProductionSources({
         { depth: ashare.sealDepth, log },
       ),
       nasdaqAdapter(),
+      bitMarket,
       alpacaAdapter({
         credentials: alpaca.credentials,
         manager: alpaca,
@@ -243,6 +248,7 @@ export function createProductionSources({
             log,
           })
           qmt.attachLedger(made.reports)
+          bit.attachLedger(made.reports)
           return made
         }
       : undefined,
@@ -251,6 +257,8 @@ export function createProductionSources({
   const engineProcess = createEngineConnections({ dataDir, log })
   const closeSources = sources.close
   sources.close = () => {
+    bitMarket.dispose()
+    bit.close()
     qmt.close()
     engineProcess.close().catch((error: unknown) => log('engine process could not be stopped', error))
     runners.close().catch((error: unknown) => log('runners could not be closed', error))
@@ -306,6 +314,7 @@ export function createProductionSources({
     connections: composeConnectionAdmin({
       okx: sources.connections,
       qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
+      bit: bit.admin,
       alpaca: createAlpacaConnectionAdmin(alpaca, () => vault.status()),
       engine: engineProcess.admin,
     }),
@@ -313,9 +322,15 @@ export function createProductionSources({
       dataDir,
       channel: composeChannels(
         {
-          connections: () => [...(account?.connections() ?? []), ...qmt.connections(), ...alpaca.connections()],
-          connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? account?.connect(id) ?? null,
-          disconnect: (id) => qmt.disconnect(id) ?? alpaca.disconnect(id) ?? account?.disconnect(id) ?? null,
+          connections: () => [
+            ...(account?.connections() ?? []),
+            ...qmt.connections(),
+            ...alpaca.connections(),
+            ...bit.connections(),
+          ],
+          connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? bit.connect(id) ?? account?.connect(id) ?? null,
+          disconnect: (id) =>
+            qmt.disconnect(id) ?? alpaca.disconnect(id) ?? bit.disconnect(id) ?? account?.disconnect(id) ?? null,
         },
         engineProcess.channel,
       ),

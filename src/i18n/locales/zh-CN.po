@@ -249,6 +249,11 @@ msgstr "{0} {1} 的涨停个股"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}，{2} 件"
 
+#. placeholder {0}: testedAt()
+#: src/shell/connections/ConnectionList.tsx
+msgid "{0} BIT 账户已连接，只读同步。"
+msgstr "{0} BIT 账户已连接，只读同步。"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -2344,10 +2349,6 @@ msgstr "1 小时"
 msgid "market.frame.label.Y"
 msgstr "1 年"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "1　证券账户"
-msgstr "1　证券账户"
-
 #: src/analysis/ashare-tools.ts
 msgid "1 进 2 晋级率"
 msgstr "1 进 2 晋级率"
@@ -2406,10 +2407,6 @@ msgstr "2 板及以上"
 msgid "2 行"
 msgstr "2 行"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "2　证券 API"
-msgstr "2　证券 API"
-
 #: src/analysis/ashare-tools.ts
 msgid "2 进 3 晋级率"
 msgstr "2 进 3 晋级率"
@@ -2463,10 +2460,6 @@ msgstr "3 日接近度"
 #: src/analysis/premarket-tools.ts
 msgid "3 日涨幅"
 msgstr "3 日涨幅"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "3　美股行情"
-msgstr "3　美股行情"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 行"
@@ -3071,14 +3064,65 @@ msgstr "Bid/Ask Tape"
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind 绑到页面控件，用输入控件组件"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-#: src/shell/connections/ProviderCards.tsx
+#: src/connections/connect/connection-state.ts
+msgid "BIT 只同步账户、持仓和订单。"
+msgstr "BIT 只同步账户、持仓和订单。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.noQuote"
+msgstr "BIT 未返回有效行情，请检查品种和行情权限"
+
+#: src/connections/connect/connection.ts
 msgid "BIT 美股"
 msgstr "BIT 美股"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "BIT 美股接入指南"
-msgstr "BIT 美股接入指南"
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.noData"
+msgstr "BIT 美股行情源不提供这项数据"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "BIT 美股配置已保存，连接状态见下方。"
+msgstr "BIT 美股配置已保存，连接状态见下方。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.denied"
+msgstr "BIT 行情权限不足，请检查证券账户的行情订阅"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.failed"
+msgstr "BIT 行情请求失败，请检查连接和行情权限"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.quota"
+msgstr "BIT 行情请求超出频率或品种额度"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.sessionChanged"
+msgstr "BIT 行情连接已切换"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.scope"
+msgstr "BIT 证券 · 已配置的美股与 ETF"
+
+#: src/connections/connect/connection-state.ts
+msgid "BIT 账户同步失败。"
+msgstr "BIT 账户同步失败。"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "BIT 账户尚未连接。"
+msgstr "BIT 账户尚未连接。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.accountFailed"
+msgstr "BIT 账户读取失败，请检查证券 API 凭据、访问权限和 IP 白名单"
 
 #: src/analysis/financials-model.ts
 msgid "BPS"
@@ -4386,6 +4430,19 @@ msgid "execution.invalid.badType"
 msgstr "type 不合法"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.utaFailed"
+msgstr "UTA 未能读取 BIT 账户，请检查本机 UTA、股票 API 密钥和访问权限"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "UTA 股票 API"
+msgstr "UTA 股票 API"
+
+#: src/connections/connect/connection-state.ts
+msgid "UTA 行情需另接数据源。"
+msgstr "UTA 行情需另接数据源。"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
 msgstr "venue 要有 link、linkAt、baselined、mismatch"
@@ -4897,6 +4954,10 @@ msgstr "不分组"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "不叠指数"
 msgstr "不叠指数"
+
+#: src/connections/connect/connection-state.ts
+msgid "不可下单"
+msgstr "不可下单"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
@@ -6229,6 +6290,10 @@ msgstr "信息"
 #: src/analysis/cycle-tools.ts
 msgid "修复"
 msgstr "修复"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "修改接口或跟踪列表后，请重新填写密钥。"
+msgstr "修改接口或跟踪列表后，请重新填写密钥。"
 
 #: src/shell/settings/AppSettingsDialog.tsx
 msgctxt "tooltip"
@@ -8517,6 +8582,7 @@ msgid "execution.risk.mode.reduceOnly"
 msgstr "只许减仓"
 
 #: src/connections/agent/agent-permissions.ts
+#: src/connections/connect/connection.ts
 msgid "只读"
 msgstr "只读"
 
@@ -9321,18 +9387,6 @@ msgstr "图表设置 › 价格轴"
 msgid "hotkey.scope.chart"
 msgstr "图表面板"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "在 API 管理里选择 Securities API，设置令牌有效期和出口 IP 白名单。"
-msgstr "在 API 管理里选择 Securities API，设置令牌有效期和出口 IP 白名单。"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "在 BIT App 检查 OpenAPI 行情权限。网页和 App 的行情权限单独计算。"
-msgstr "在 BIT App 检查 OpenAPI 行情权限。网页和 App 的行情权限单独计算。"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "在 BIT 官网登录并开通证券账户，启用邮箱验证和短信或验证器验证。"
-msgstr "在 BIT 官网登录并开通证券账户，启用邮箱验证和短信或验证器验证。"
-
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "在上面挑一条，在这里编辑它的译文。"
@@ -9970,10 +10024,6 @@ msgstr "完整说明"
 msgid "官方"
 msgstr "官方"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "官方接入说明"
-msgstr "官方接入说明"
-
 #: src/analysis/AnalysisSurface.tsx
 #: src/shell/workspace/my-stuff.ts
 msgid "定义不合规"
@@ -10063,6 +10113,11 @@ msgid "密钥"
 msgstr "密钥"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.vault"
+msgstr "密钥保险箱不可用，无法保存 BIT 连接"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.vaultDown"
 msgstr "密钥保险箱用不了，不能保存"
@@ -10075,10 +10130,6 @@ msgstr "密钥保险箱用不了，不能保存：{reason}"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultUnusable"
 msgstr "密钥保险箱用不了：{reason}"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "密钥可能允许交易。请自行保管，不要粘贴到聊天或自定义 API。"
-msgstr "密钥可能允许交易。请自行保管，不要粘贴到聊天或自定义 API。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -11337,6 +11388,11 @@ msgstr "帮助文档"
 msgid "常用"
 msgstr "常用"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.note"
+msgstr "常规时段行情与未复权 K 线。可查询品种和历史范围受 BIT 行情权限限制。"
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "幅度"
 msgstr "幅度"
@@ -11714,10 +11770,6 @@ msgstr "当前格子移到{where}"
 #: src/shell/menus/quick-search-model.ts
 msgid "当前格子跟{where}的格子合并"
 msgstr "当前格子跟{where}的格子合并"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "当前版本只提供开通指南。登录 BIT 官网后，KATANA 仍无法直接读取你的证券账户。"
-msgstr "当前版本只提供开通指南。登录 BIT 官网后，KATANA 仍无法直接读取你的证券账户。"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
@@ -12240,10 +12292,6 @@ msgstr "打开"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.open.name"
 msgstr "打开 Agent 会话"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "打开 BIT 的 API 管理"
-msgstr "打开 BIT 的 API 管理"
 
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
@@ -12794,6 +12842,10 @@ msgstr "接受了 {changed} 条明日验证"
 #: src/analysis/brief/book.ts
 msgid "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "接口"
+msgstr "接口"
 
 #: src/connections/agent/alice-sim.ts
 msgid "接着查。"
@@ -14185,6 +14237,10 @@ msgstr "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgid "服务里没有这个连接的设置：打开设置，重新填一次"
 msgstr "服务里没有这个连接的设置：打开设置，重新填一次"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "服务验证通过，尚未保存。"
+msgstr "服务验证通过，尚未保存。"
+
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "期指会员持仓"
@@ -14246,10 +14302,6 @@ msgstr "未定价"
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "未实装"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "未接入"
-msgstr "未接入"
 
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
@@ -14968,10 +15020,6 @@ msgstr "查看并确认…"
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "查看新版"
 msgstr "查看新版"
-
-#: src/shell/connections/ProviderCards.tsx
-msgid "查看证券 API 开通指南"
-msgstr "查看证券 API 开通指南"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -16704,6 +16752,10 @@ msgstr "测试没通过：{0}"
 #: src/shell/connections/ConnectionList.tsx
 msgid "测试没通过：{reason}"
 msgstr "测试没通过：{reason}"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "测试连接"
+msgstr "测试连接"
 
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
@@ -18747,6 +18799,11 @@ msgstr "美股（Alpaca）"
 msgid "service.alpaca.name"
 msgstr "美股（Alpaca）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.name"
+msgstr "美股（BIT 证券）"
+
 #: src/analysis/ashare-tools.ts
 msgid "美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，每项写自己的报价时刻"
 msgstr "美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，每项写自己的报价时刻"
@@ -18759,6 +18816,14 @@ msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
 #: src/analysis/cn-pending.ts
 msgid "美股主题"
 msgstr "美股主题"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
+msgstr "美股实时行情。账户、持仓和订单只读，不可下单。"
+
+#: src/connections/connect/connection.ts
+msgid "美股行情与账户同步 · 只读"
+msgstr "美股行情与账户同步 · 只读"
 
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
@@ -19273,10 +19338,6 @@ msgstr "行情明细"
 msgid "panel.analysis-tool.cn-quotes.title"
 msgstr "行情明细"
 
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "行情权限"
-msgstr "行情权限"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badFeed"
@@ -19686,6 +19747,10 @@ msgstr "设置页"
 msgid "execution.risk.needsConfirm"
 msgstr "设限额要先确认"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "证券 API"
+msgstr "证券 API"
+
 #: src/analysis/view-switch.ts
 msgid "评级"
 msgstr "评级"
@@ -19732,6 +19797,11 @@ msgstr "试穿"
 msgid "试穿中"
 msgstr "试穿中"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.invalidSymbol"
+msgstr "该美股不在 BIT 行情品种列表内"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "语言"
 msgstr "语言"
@@ -19760,9 +19830,19 @@ msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.notConfigured"
+msgstr "请先在连接中配置 BIT 证券账户"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
 msgid "service.tdxLocal.pathInvalid"
 msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.invalid"
+msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
@@ -19804,6 +19884,10 @@ msgstr "请求口限频（每分钟最多几次）与一次最多几只；本机
 #: src/connections/connect/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "请确认本机服务在运行，再点「重新检查」。"
+
+#: src/connections/connect/connection-state.ts
+msgid "请重新填写 BIT 密钥。"
+msgstr "请重新填写 BIT 密钥。"
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
@@ -19958,6 +20042,10 @@ msgstr "账户"
 msgid "panel.accounts.title"
 msgstr "账户"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.sourceRejectsWrite"
@@ -20079,6 +20167,10 @@ msgstr "账户连接断开，不能下单"
 #: src/connections/connect/connection-state.ts
 msgid "账户通道一次只接一个连接"
 msgstr "账户通道一次只接一个连接"
+
+#: src/connections/connect/connection-state.ts
+msgid "账户通道已被其他连接占用。"
+msgstr "账户通道已被其他连接占用。"
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
@@ -20350,6 +20442,14 @@ msgstr "跟左边的格子合并"
 #: src/time/zone-list.ts
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "跟踪列表最多 200 个字符。"
+msgstr "跟踪列表最多 200 个字符。"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "跟踪美股"
+msgstr "跟踪美股"
 
 #: src/analysis/brief/display.ts
 msgid "跟阈值持平"
@@ -20701,10 +20801,6 @@ msgstr "近几日分时只有 {days} 天，暂不估算"
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "近期成交"
-
-#: src/shell/connections/BitSecuritiesGuide.tsx
-msgid "返回选择"
-msgstr "返回选择"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx

@@ -41,6 +41,7 @@
     "fflate": "0.8.4",
     "hyparquet": "1.35.1",
     "hyparquet-writer": "0.18.9",
+    "longbridge": "5.2.2",
     "lru-cache": "11.6.0",
     "okx-api": "3.2.11",
     "pinyin-pro": "3.29.5",

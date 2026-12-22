@@ -132,7 +132,7 @@ export async function readUtaSnapshot(credentials: Credentials, options: UtaRead
   }
   const at = Date.now()
   const endAt = options.history?.endAt ?? Math.floor(at / 1000)
-  // 用户指定最近一天。按滚动 24 小时查，避免把服务所在时区的午夜当作美股日界。
+  // 与面板的「近 24 小时委托」对应，按滚动 24 小时查，避免把服务所在时区的午夜当作美股日界。
   const startAt = options.history?.startAt ?? endAt - 24 * 60 * 60
   if (!Number.isSafeInteger(startAt) || !Number.isSafeInteger(endAt) || startAt <= 0 || startAt > endAt)
     throw invalidRequest()
