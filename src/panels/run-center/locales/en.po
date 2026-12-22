@@ -385,6 +385,18 @@ msgstr ""
 msgid "关"
 msgstr "Off"
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
+msgstr "Strategies stop running and no longer manage positions. Stops already resting on the exchange stay."
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关闭"
+msgstr "Close"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关闭引擎进程"
+msgstr "Shut down engine process"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "Other"
@@ -579,6 +591,7 @@ msgstr "Send to"
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -657,6 +670,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
 msgstr "Description"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "启动引擎"
+msgstr "Start engine"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -1838,6 +1855,10 @@ msgstr "Confirm changing a live instance's parameters"
 msgid "确认全部已升级的提醒"
 msgstr ""
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "确认关闭引擎进程"
+msgstr "Confirm shutting down the engine process"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"
 msgstr "Confirm loosening"
@@ -2205,6 +2226,26 @@ msgstr "This run wrote no report, so there is nothing to push"
 msgid "这次运行没有调用工具"
 msgstr ""
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程启动中"
+msgstr "Process starting"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程在跑"
+msgstr "Process running"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程已关"
+msgstr "Process off"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程起不来"
+msgstr "Process failed to start"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程重启中"
+msgstr "Process restarting"
+
 #: src/panels/run-center/Channels.tsx
 msgid "连不上 Telegram，稍后再试"
 msgstr "Cannot reach Telegram. Try again later."
@@ -2274,6 +2315,7 @@ msgstr "Notification channels: not set"
 msgid "通知渠道发送失败"
 msgstr ""
 
+#: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
 msgstr "Retry"

@@ -15,12 +15,13 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
-import { PanelHostContext } from '../kit/host'
+import { PanelHostContext, usePanelHost } from '../kit/host'
 import { ListTable } from '../kit/table/ListTable'
 import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
+import { EngineProcessControl } from './EngineProcessControl'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
@@ -71,6 +72,15 @@ function useNow(): number {
     return () => clearInterval(timer)
   }, [])
   return now
+}
+
+/** 配过引擎连接的，起停钮在头上；就地建议只给还没配过的。 */
+function EngineSuggestion({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const configured = useSelector(host.store, (state) =>
+    state.prefs.connections.some((item) => item.provider === 'engine'),
+  )
+  return configured ? null : <ConnectSuggestion provider="engine" ctx={ctx} />
 }
 
 export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
@@ -153,6 +163,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             <span className="kc-run-detail">{light.detail}</span>
           </span>
         )}
+        {hosted && <EngineProcessControl />}
         {snapshot && (
           <span
             className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
@@ -182,7 +193,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       </header>
       <StopLine state={state.stop} />
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && idle && <ConnectSuggestion provider="engine" ctx={ctx} />}
+      {hosted && idle && <EngineSuggestion ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted && (
         <MonitorView

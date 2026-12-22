@@ -9,10 +9,13 @@ import { activateLocale, i18n } from '../../i18n/i18n'
 import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
+import { EngineProcessView } from './EngineProcessControl'
 import { RunCenterBody } from './RunCenterBody'
 import {
   catalogRows,
   engineIdle,
+  engineProcessPhase,
+  type EngineProcessPhase,
   planRows,
   recentFills,
   recentInterventions,
@@ -236,6 +239,23 @@ describe('运行中心', () => {
     const html = render({ view: view({ message: 'connect ECONNREFUSED' }), stop: { status: 'idle' } })
     expect(html).toContain('kc-run-detail')
     expect(html).toContain('找不到 uta')
+  })
+
+  it('引擎进程：关着给「启动引擎」，起不来给「重试」，在跑给「关闭引擎进程」（#3198 判据 5）', () => {
+    expect(engineProcessPhase(false, { link: 'running' })).toBe('off')
+    expect(engineProcessPhase(true, null)).toBe('starting')
+    expect(engineProcessPhase(true, { link: 'stopped' })).toBe('starting')
+    const view = (phase: EngineProcessPhase) =>
+      renderToString(
+        <I18nProvider i18n={i18n}>
+          <EngineProcessView phase={phase} failure="" onStart={() => {}} onStop={() => {}} onRetry={() => {}} />
+        </I18nProvider>,
+      )
+    expect(view('off')).toContain('启动引擎')
+    expect(view('off')).not.toContain('关闭引擎进程')
+    expect(view('failed')).toContain('重试')
+    expect(view('running')).toContain('关闭引擎进程')
+    expect(view('running')).not.toContain('启动引擎')
   })
 
   it('四种情况的纯判断：有快照、协议不匹配不算没引擎', () => {

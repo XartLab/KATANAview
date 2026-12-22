@@ -57,9 +57,10 @@ export async function requestEngineProcess(
   endpoint: ServiceEndpoint | null,
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   now: number = Date.now(),
+  ttl: number = ENGINE_PROCESS_TTL_MS,
 ): Promise<void> {
   if (!endpoint) return publish({ row: null })
-  if (asking || now - askedAt < ENGINE_PROCESS_TTL_MS) return
+  if (asking || now - askedAt < ttl) return
   askedAt = now
   asking = true
   try {
