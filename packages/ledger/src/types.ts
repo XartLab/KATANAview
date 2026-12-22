@@ -73,6 +73,49 @@ export const MARGIN_MODES: readonly MarginMode[] = ['cross', 'isolated']
  */
 export type MarginSetting = { instrument: string; mode: MarginMode; leverage: number }
 
+/** BIT 美股只读回报。持仓和委托是上游快照，成交只能来自独立的成交明细。 */
+export type BitPosition = {
+  symbol: string
+  qty: string
+  available?: string | null
+  avgPrice?: string | null
+}
+
+export type BitOrder = {
+  id: string
+  symbol: string
+  side: Side
+  state: OrderState | 'pending' | 'unknown'
+  type: OrderType | null
+  qty: string
+  price: string | null
+  filledQty: string
+  avgPrice: string | null
+  createdAt?: number | null
+  updatedAt?: number | null
+}
+
+export type BitFill = {
+  id: string
+  orderId: string | null
+  symbol: string
+  side: Side
+  qty: string
+  price: string
+  time: number
+  fee?: string | null
+}
+
+export type BitSnapshot = {
+  at: number
+  cash: string
+  available: string | null
+  equityUsd?: string | null
+  positions: BitPosition[]
+  orders: BitOrder[]
+  fills?: BitFill[]
+}
+
 /**
  * 交易所账户（source 为 sim / live、由适配器经回报写入的那些）的通道状态与对账结果（#1459，决策记录 0006、0029）。
  * 只由适配器写。link 由服务按账户通道的连接状态写（已连 / 断开），不用时间阈值；linkAt 只给人看「从什么时候起」。
@@ -89,6 +132,7 @@ export type VenueMeta = {
   hedge: boolean
   mismatch: { instrument: string; ours: string; theirs: string }[]
   balances?: VenueBalances | null
+  bit?: BitSnapshot
   /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
   level?: string
 }
