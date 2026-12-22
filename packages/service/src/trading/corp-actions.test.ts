@@ -223,9 +223,9 @@ describe('红利税盘后补扣', () => {
       )
     expect(await corp.run(at('2026-06-16T10:00:00'))).toBe(0)
     expect(taxes()).toHaveLength(0)
-    setNow(at('2026-06-16T15:05:00'))
-    expect(await corp.run(at('2026-06-16T15:05:00'))).toBe(1)
-    // 持有不到 1 个月：500 × 20%
-    expect(taxes().map((flow) => [flow.amount, flow.time])).toEqual([['-100', at('2026-06-16T15:05:00')]])
+    setNow(at('2026-06-16T15:06:00'))
+    expect(await corp.run(at('2026-06-16T15:06:00'))).toBe(1)
+    // 持有不到 1 个月：500 × 20%；记在 15:05 定版之后 1 毫秒
+    expect(taxes().map((flow) => [flow.amount, flow.time])).toEqual([['-100', at('2026-06-16T15:05:00') + 1]])
   })
 })

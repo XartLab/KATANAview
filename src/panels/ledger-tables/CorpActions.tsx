@@ -4,7 +4,7 @@ import type { Account, Cashflow, Ledger, Trade } from '@katanaview/ledger'
 import { formatMoneyAmount, formatQty } from '@katanaview/ledger'
 import { useId, useMemo, useState } from 'react'
 import { formatDateTime } from '../../time/format'
-import type { DisplayZone } from '../../time/zone'
+import { zoneOffsetLabel, type DisplayZone } from '../../time/zone'
 import '../../styles/corp-actions.css'
 import { corpEntries, entryStatus, entryTitle, planFacts, sourceText, taxRateText, type CorpEntry } from './corp-view'
 import { instrumentCode } from './ledger-view'
@@ -112,9 +112,12 @@ function CorpItem({
   const title = entryTitle(entry, currency)
   const corp = entry.corp
   const facts = entry.kind === 'plan' ? planFacts(entry, currency, places.qty, places.price) : null
+  // 时刻按交易所的时区写，后面带偏移（「2026-06-16 15:05:00 UTC+8」），跟日期列（登记日、除权日）同一个时区
+  const exchange = exchangeZoneOf(entry.instrument) ?? zone
+  const when = (time: number) => `${formatDateTime(time, exchange)} ${zoneOffsetLabel(exchange, time)}`
   const bought = t`买入`
   const excluded = entry.excluded
-    .map((item) => `${formatDateTime(item.time, zone)} ${bought} ${formatQty(item.qty, places.qty)}`)
+    .map((item) => `${when(item.time)} ${bought} ${formatQty(item.qty, places.qty)}`)
     .join(t`；`)
   return (
     <li className="kc-corp-item" aria-label={`${multi ? `${nameOf(entry.instrument)} ` : ''}${title}`}>
@@ -161,10 +164,10 @@ function CorpItem({
         </dl>
       )}
       {entry.kind === 'unchecked' && (
-        <p className="kc-corp-line">{t`${formatDateTime(entry.time, zone)} 没取到方案，这一天的送转与红利没有记：${corp.reason ?? ''}`}</p>
+        <p className="kc-corp-line">{t`${when(entry.time)} 没取到方案，这一天的送转与红利没有记：${corp.reason ?? ''}`}</p>
       )}
       {entry.kind === 'tax' && (
-        <p className="kc-corp-line">{t`${formatDateTime(entry.time, zone)} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣`}</p>
+        <p className="kc-corp-line">{t`${when(entry.time)} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣`}</p>
       )}
       {entry.excluded.length > 0 && <p className="kc-corp-excluded">{t`不享有：${excluded}（股权登记日之后买入）`}</p>}
       {open && (
@@ -189,7 +192,7 @@ function CorpItem({
           {entry.kind === 'tax' &&
             corp.tax?.lines.map((line, index) => (
               <p key={index}>
-                {t`${formatDateTime(line.openTime, zone)} 买入的 ${formatQty(line.qty, places.qty)} 股，红利 ${formatMoneyAmount(line.income, currency)}，${taxRateText(line.rate)}，税 ${formatMoneyAmount(line.tax, currency)}`}
+                {t`${when(line.openTime)} 买入的 ${formatQty(line.qty, places.qty)} 股，红利 ${formatMoneyAmount(line.income, currency)}，${taxRateText(line.rate)}，税 ${formatMoneyAmount(line.tax, currency)}`}
               </p>
             ))}
           <p>

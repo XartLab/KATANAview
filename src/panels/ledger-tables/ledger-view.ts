@@ -4,7 +4,7 @@ import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { connectionAccountName } from '../../connections/connect/account-names'
 import { translateMessage } from '../../i18n/translate-message'
-import { splitTradeNote } from './corp-view'
+import { exchangeZoneOf, splitTradeNote } from './corp-view'
 import { UNKNOWN_OWNER, intentOwner, orderOwner, ownersByOrder, readIntentStrategies, type Owner } from './attribution'
 import {
   type AccountSummary,
@@ -502,6 +502,8 @@ export type TradeTableRow = {
   places: Places
   /** 公司行为的送转成交（#2984）：一句写法（「送转到账 300 股 · 10 送 3 派 5 元（税前）」）；普通成交是 null。价格列写「—」。 */
   corp?: string | null
+  /** 送转那一笔的时刻按哪个时区写（交易所的，corp-view 的 exchangeZoneOf）；普通成交不给，按显示时区。 */
+  corpZone?: string | null
 }
 
 export function tradeRows(
@@ -530,6 +532,7 @@ export function tradeRows(
     owner: (trade.orderId ? owners.get(trade.orderId) : undefined) ?? UNKNOWN_OWNER,
     places: placesOf(trade.instrument),
     corp: trade.corp ? splitTradeNote(trade.corp, trade.qty, trade.side) : null,
+    corpZone: trade.corp ? exchangeZoneOf(trade.instrument) : null,
   }))
 }
 

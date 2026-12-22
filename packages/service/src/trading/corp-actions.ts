@@ -210,11 +210,14 @@ export function createCorpActions(options: {
     const found = await load(targets, now)
     // 红利税是盘后补扣：15:05 之前跑的这一次只扣前几个交易日的卖出，当天的等盘后那一次
     const today = beijingDayStart(beijingDay(now))
-    const taxBefore = now >= today + SETTLE_MINUTES * 60_000 ? now : today - 1
+    const settle = today + SETTLE_MINUTES * 60_000
+    const taxBefore = now >= settle ? now : today - 1
+    // 盘后那一次记在定版时刻之后 1 毫秒（界面写 15:05:00）：算进下一天的净值，不给当天已定版的点添冲正；上午补跑的记在现在
+    const taxAt = now >= settle ? settle + 1 : now
     let added = 0
     options.transaction(() => {
       for (const target of targets) {
-        const result = recorder.record(target, found.get(target.instrument)!, now, taxBefore)
+        const result = recorder.record(target, found.get(target.instrument)!, now, taxBefore, taxAt)
         if (!result.ok) options.log(`除权与分红没记上 ${target.instrument}：${JSON.stringify(result.message)}`)
         else added += result.added ?? 0
       }

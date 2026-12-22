@@ -3,6 +3,7 @@ import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
+import { zoneOffsetLabel } from '../../time/zone'
 import type { DataColumn } from '../kit/table/DataTable'
 import { AccountBadge } from './AccountBadge'
 import { ownerSort, ownerText } from './attribution'
@@ -62,7 +63,16 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
     text: (row) => (row.corp ? DASH : formatPrice(row.price, row.places.price)),
     sort: (row) => row.price,
   },
-  { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
+  {
+    id: 'time',
+    kind: 'time',
+    // 送转那一笔（#2984）是交易所的除权日零点：按交易所时区写、带偏移，按显示时区写会落到前一天
+    text: (row) =>
+      row.corpZone
+        ? `${formatDateTime(row.time, row.corpZone)} ${zoneOffsetLabel(row.corpZone, row.time)}`
+        : formatDateTime(row.time),
+    sort: (row) => row.time,
+  },
   { id: 'fees', text: (row) => feeText(row.fees) },
   { id: 'note', text: (row) => row.note || DASH, title: (row) => row.note || undefined },
 ]

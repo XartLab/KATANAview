@@ -2,7 +2,7 @@
 import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
 import { beijingDayStart, planCorpActions, type Cashflow, type CorpAction, type Trade } from '@katanaview/ledger'
-import { corpEntries, entryStatus, planFacts, planTitle, splitTradeNote } from './corp-view'
+import { corpEntries, entryStatus, exchangeZoneOf, planFacts, planTitle, splitTradeNote } from './corp-view'
 
 // 公司行为行（#2984）：一次方案的几条记录合成一行，写法「10 送 3 派 5 元（税前）」，除权日（含）到到账日买的批次写「不享有」。
 
@@ -98,5 +98,10 @@ describe('公司行为行', () => {
     const { trades, flows } = ledgerOf(true)
     const [entry] = corpEntries(trades, flows)
     expect(entry!.excluded.map((item) => [item.id, item.qty])).toEqual([['t2', '200']])
+  })
+
+  it('时刻按交易所时区写：A 股是 Asia/Shanghai（除权日零点不落到前一天），加密没有交易所规则', () => {
+    expect(exchangeZoneOf(REF)).toBe('Asia/Shanghai')
+    expect(exchangeZoneOf('BTCUSDT.BINANCE')).toBeNull()
   })
 })

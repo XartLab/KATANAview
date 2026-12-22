@@ -401,7 +401,7 @@ export function planCorpActions(input: CorpPlanInput): CorpPlan {
     const rounded = roundHalfUp(total, CENT)
     if (!rounded.gt(0)) continue
     addFlow({
-      time: input.now,
+      time: input.taxAt ?? input.now,
       amount: canon(rounded.negated()),
       corp: { ...blank(instrument, 'dividendTax', key), cash: canon(rounded), tax: { sellId: sell.sellId, lines } },
     })

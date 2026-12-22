@@ -130,7 +130,7 @@ msgstr "{0} {1} 平仓"
 msgid "{0} → {1}{2}"
 msgstr "{0} → {1}{2}"
 
-#. placeholder {0}: formatDateTime(line.openTime, zone)
+#. placeholder {0}: when(line.openTime)
 #. placeholder {1}: formatQty(line.qty, places.qty)
 #. placeholder {2}: formatMoneyAmount(line.income, currency)
 #. placeholder {3}: taxRateText(line.rate)
@@ -158,7 +158,7 @@ msgstr "{0} 天"
 msgid "{0} 天 · 至 {1}"
 msgstr "{0} 天 · 至 {1}"
 
-#. placeholder {0}: formatDateTime(entry.time, zone)
+#. placeholder {0}: when(entry.time)
 #. placeholder {1}: corp.reason ?? ''
 #: src/panels/ledger-tables/CorpActions.tsx
 msgid "{0} 没取到方案，这一天的送转与红利没有记：{1}"
@@ -172,7 +172,7 @@ msgctxt "tooltip"
 msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} 盈 / {1} 亏 / {2} 平"
 
-#. placeholder {0}: formatDateTime(entry.time, zone)
+#. placeholder {0}: when(entry.time)
 #: src/panels/ledger-tables/CorpActions.tsx
 msgid "{0} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣"
 msgstr "{0} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣"

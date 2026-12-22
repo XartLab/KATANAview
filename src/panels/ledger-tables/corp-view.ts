@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import {
   beijingDay,
   dec,
@@ -105,6 +106,13 @@ export function corpEntries(
   }
   return out.sort((a, b) => b.time - a.time || (a.id < b.id ? 1 : -1))
 }
+
+/**
+ * 公司行为的时刻按交易所的时区写（A 股是 Asia/Shanghai，交易规则表 rules.timeZone，同每日净值的 15:05 定版、交易日历）：除权日零点、
+ * 15:05 的红利税补扣、登记日都是交易所的日子，按显示时区（比如 UTC）写会落到前一天。交易所没有规则的品种（加密）退到显示时区。
+ */
+export const exchangeZoneOf = (instrument: string): string | null =>
+  parseSymbolRef(instrument).venue?.rules?.timeZone ?? null
 
 /** 数字写法：去掉多余的零（「2.50」写「2.5」）。 */
 const plain = (value: string) => dec(value).toFixed()

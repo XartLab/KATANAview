@@ -59,6 +59,8 @@ export function createCorpRecorder(deps: { ledger: Ledger; write: (action: Ledge
     now: number,
     /** 只给这一刻之前的卖出补扣红利税（盘中跑时当天的卖出等盘后再扣）；不给是 now。 */
     taxBefore: number = now,
+    /** 红利税记在哪一刻；不给是 now。 */
+    taxAt: number = now,
   ): LedgerResult | { ok: true; added: 0 } {
     const account = ledger.queryAll({ kind: 'accounts' }).find((item) => (item as Account).id === target.accountId) as
       | Account
@@ -80,6 +82,7 @@ export function createCorpRecorder(deps: { ledger: Ledger; write: (action: Ledge
       prevCloses: found.ok ? found.prevCloses : {},
       now,
       taxBefore,
+      taxAt,
       unavailable: found.ok ? null : { reason: found.reason, source: found.source },
     })
     if (plan.trades.length + plan.flows.length === 0) return { ok: true, added: 0 }
