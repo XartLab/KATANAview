@@ -73,17 +73,18 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
-  it('交易模板将下单独立放在最右侧，账户横跨图表和订单簿下方', () => {
+  it('交易模板三格：主图占满左上，账户在下方，最右侧下单贯穿全高', () => {
     const spec = byId('trading-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
-    const [chart, book, account, ticket] = specCells(spec)
+    const cells = specCells(spec)
+    expect(cells).toHaveLength(3)
+    const [chart, account, ticket] = cells
     expect(ticket.height).toBe(1)
     expect(ticket.width * 1440).toBeCloseTo(316)
     expect(account.height * 900).toBeCloseTo(240)
     expect(account.width).toBeCloseTo(ticket.x)
-    expect(book.width * 1440).toBeCloseTo(332)
-    expect(book.x).toBeCloseTo(chart.width)
-    expect(book.height).toBeCloseTo(chart.height)
+    expect(chart.width).toBeCloseTo(account.width)
+    expect(chart.x).toBe(0)
     expect(account.y).toBeCloseTo(chart.height)
   })
 

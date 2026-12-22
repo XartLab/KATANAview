@@ -116,17 +116,12 @@ const compare = (): WorkspaceSpec => ({
 })
 
 // OpenMarket 交易页（2026-12-22 读取 route-core-BOlF3qot.js）：TRADE_RAIL_WIDTH 为 316，
-// hlAccountPanelHeight 默认 240。按本文件交易所模板的 1440×900 基准换算比例，订单簿沿用盘口盯盘测得的 332。
+// hlAccountPanelHeight 默认 240。按本文件交易所模板的 1440×900 基准换算比例。订单簿与自选留在主图页签，可按需拖出。
 const tradingDesk = (): WorkspaceSpec => {
-  const mainWidth = 1440 - 316
-  const top = row(
-    1 - 332 / mainWidth,
-    cell('chart', 'watchlist', 'symbolDetails'),
-    cell('orderBook', 'depthChart', 'smartTape'),
-  )
+  const top = cell('chart', 'watchlist', 'symbolDetails', 'orderBook', 'depthChart', 'smartTape')
   return {
     name: tradingName(),
-    layout: row(mainWidth / 1440, column(1 - 240 / 900, top, account()), cell('orderTicket')),
+    layout: row(1 - 316 / 1440, column(1 - 240 / 900, top, account()), cell('orderTicket')),
   }
 }
 
@@ -294,7 +289,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`左上图表、自选与品种详情，旁边是订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单`,
+    description: () => t`主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单`,
     spec: tradingDesk,
   },
   {

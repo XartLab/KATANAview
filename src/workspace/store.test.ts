@@ -1981,17 +1981,16 @@ describe('首屏默认工作区（交易布局）', () => {
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
   const tradingPanes = [
-    ['chart', 'watchlist', 'symbolDetails'],
-    ['orderBook', 'depthChart', 'smartTape'],
+    ['chart', 'watchlist', 'symbolDetails', 'orderBook', 'depthChart', 'smartTape'],
     ['accounts'],
     ['orderTicket'],
   ]
 
-  it('新用户第一次打开：图表与订单簿并排，下方账户，最右侧下单', () => {
+  it('新用户第一次打开：图表和订单簿同格，默认显示图表，下方账户，最右侧下单', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(controller.activeWorkspace().market).toBe('all')
@@ -2004,13 +2003,10 @@ describe('首屏默认工作区（交易布局）', () => {
     if (root.kind !== 'split' || root.axis !== 'row') throw new Error('根应是左右分割')
     const [left, right] = root.children
     if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左侧应为上下分割')
-    const [top, bottom] = left.children
-    if (top.kind !== 'split' || top.axis !== 'row') throw new Error('左上应为左右分割')
-    expect([...top.children, bottom, right]).toEqual([
+    expect([...left.children, right]).toEqual([
       { kind: 'pane', instanceId: 'p1' },
       { kind: 'pane', instanceId: 'p2' },
       { kind: 'pane', instanceId: 'p3' },
-      { kind: 'pane', instanceId: 'p4' },
     ])
   })
 
@@ -2052,6 +2048,9 @@ describe('首屏默认工作区（交易布局）', () => {
     expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets.map((item) => item.kind)).toEqual([
       'watchlist',
       'symbolDetails',
+      'orderBook',
+      'depthChart',
+      'smartTape',
     ])
   })
 
