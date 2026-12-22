@@ -47,10 +47,18 @@ body,
   min-width: 320px;
   margin: 0;
 }
-body {
-  background: var(--bg-100);
-  color: var(--ink-100);
+:root {
+  /* 面板内容层（图、表、盘口、看板的底）：深色主题就是 bg-100；浅色主题 Paper 在 graphite.css 里换成更亮的一档（#2734）。
+     画在画布上的面板读这个变量，跟 CSS 的底色同一个值。 */
+  --kc-surface: var(--bg-100);
+  /* 图上十字线标签、浮动按钮的底：深色主题是最亮的 bg-400；Paper 的内容层已经是 bg-400，标签改用 bg-000（graphite.css）。 */
+  --kc-chart-label: var(--bg-400);
+  /* 浏览器自带的滚动条、表单控件按深色画；浅色主题 Paper 在 graphite.css 里改成 light。写在根上不写在 body 上，主题的覆盖才盖得住。 */
   color-scheme: dark;
+}
+body {
+  background: var(--kc-surface);
+  color: var(--ink-100);
 }
 button,
 input,
@@ -94,7 +102,7 @@ textarea {
   width: 100%;
   height: 100dvh;
   min-height: 420px;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   line-height: 1.45;

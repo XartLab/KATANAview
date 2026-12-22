@@ -176,7 +176,7 @@
   gap: 2px;
   min-height: 52px;
   padding: 4px 6px;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-100);
   border-radius: var(--radius-sm);
   font-variant-numeric: tabular-nums;
@@ -274,7 +274,7 @@
 .kc-jr-note:hover,
 .kc-jr-note:focus {
   border-color: var(--line-200);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 
 /* 剧本页 */

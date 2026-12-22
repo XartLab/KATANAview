@@ -300,12 +300,12 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
               ...stepRects(steps, [view.colors.ask, view.colors.bid], window, plot, size.ratio, xOf),
             ],
         bubbles,
-        background: view.colors.background,
+        background: view.colors.light ? paletteById(palette).stops[0][1] : view.colors.background,
         buy: view.colors.buy,
         sell: view.colors.sell,
         camera: view3d,
         paths: deep ? stepPaths(steps, [view.colors.ask, view.colors.bid], window) : [],
-        now: deep && status.ready ? { time, color: view.colors.now } : null,
+        now: deep && status.ready ? { time, color: view.colors.plot.now } : null,
         clock: time,
       })
       // 当前盘口的墙还在升降（3D），下一帧接着画。

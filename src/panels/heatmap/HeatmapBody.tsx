@@ -20,6 +20,7 @@ import {
   HEATMAP_PAINTER,
   HEATMAP_SUMMARY_MS,
   VOLUME_MODES,
+  plotColors,
   type HeatmapColors,
   type HeatmapStatus,
   type HeatmapView,
@@ -57,9 +58,10 @@ const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue
 /** 从元素上读颜色（Worker 读不到 CSS 变量）。 */
 function readColors(element: Element): HeatmapColors {
   const style = getComputedStyle(element)
-  return {
-    background: css(style, '--bg-100'),
-    axis: css(style, '--bg-100'),
+  const light = style.colorScheme === 'light'
+  const outer = {
+    background: css(style, '--kc-surface'),
+    axis: css(style, '--kc-surface'),
     text: css(style, '--ink-100'),
     muted: css(style, '--ink-300'),
     grid: css(style, '--line-100'),
@@ -73,6 +75,8 @@ function readColors(element: Element): HeatmapColors {
     crosshair: css(style, '--ink-200'),
     labelText: css(style, '--bg-000'),
   }
+  const island = light ? { fg: css(style, '--lcd-fg'), bg: css(style, '--lcd-bg') } : null
+  return { ...outer, light, plot: plotColors(outer, island) }
 }
 
 export function HeatmapBody({ ctx }: { ctx: PanelContext }) {

@@ -373,7 +373,7 @@ export function createVolumeFieldPainter(
               ...stepRects(steps, lines, window, plot, size.ratio, xOf),
             ],
         bubbles: [],
-        background: view.colors.background,
+        background: view.colors.light ? paletteById(palette).stops[0][1] : view.colors.background,
         buy: view.colors.buy,
         sell: view.colors.sell,
         camera: view3d,

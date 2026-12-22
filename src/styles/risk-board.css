@@ -97,6 +97,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--series-1);
+  /* 遮罩只看 alpha，#000 是「不透明」的意思，不是颜色，不随主题换。 */
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
   mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
   transition: width var(--dur-gentle, 300ms) ease;

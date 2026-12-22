@@ -69,7 +69,7 @@ export function Select({
             leading={
               swatches?.[id] ? (
                 <span
-                  className="h-[10px] w-14 flex-none rounded-[2px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+                  className="h-[10px] w-14 flex-none rounded-[2px] shadow-[inset_0_0_0_1px_var(--alpha-white-7)]"
                   style={{ background: swatches[id] }}
                   aria-hidden="true"
                 />

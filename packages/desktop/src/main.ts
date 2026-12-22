@@ -16,6 +16,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  nativeTheme,
   net,
   protocol,
   safeStorage,
@@ -26,7 +27,8 @@ import {
 } from 'electron'
 import { generateToken } from '@katanaview/service/access'
 import { APP_ORIGIN, APP_SCHEME, APP_URL, isAppPage, resolveAppFile } from './app-protocol.ts'
-import { IPC_SERVICE, IPC_SERVICE_CHANGED } from './ipc.ts'
+import { IPC_APPEARANCE, IPC_SERVICE, IPC_SERVICE_CHANGED } from './ipc.ts'
+import { DEFAULT_WINDOW_BACKGROUND, parseWindowAppearance } from './window-appearance.ts'
 import { loadVaultInit } from './master-key.ts'
 import { shellLanguage, shellText } from './shell-text.ts'
 import { SYSTEM_PROXY_PROBE_URL, watchSystemProxy, type SystemProxyWatcher } from './system-proxy.ts'
@@ -291,6 +293,9 @@ function trackWindow(window: BrowserWindow) {
   scheduleSaveWindowState()
 }
 
+/** 新开窗口的底色：界面最近一次告诉的地面色（换到浅色主题后再开窗口不闪一下黑）。 */
+let windowBackground = DEFAULT_WINDOW_BACKGROUND
+
 type WindowPlacement = { workspaceId: string | null; bounds: Rect | null; maximized: boolean }
 
 function createWindow(
@@ -301,7 +306,7 @@ function createWindow(
     minWidth: 960,
     minHeight: 600,
     show: false,
-    backgroundColor: '#0b0b0c',
+    backgroundColor: windowBackground,
     title: 'KATANA Console',
     webPreferences,
   })
@@ -379,6 +384,16 @@ async function boot() {
     const frame = event.senderFrame
     if (!frame || frame !== event.sender.mainFrame || !isAppPage(frame.url, appOrigin)) return null
     return endpoint
+  })
+  // 界面换了主题（#2734）：系统标题栏、窗口边框跟着深浅走，所有窗口的底色换成地面色。只收界面主页面发来的、校验过的值。
+  ipcMain.on(IPC_APPEARANCE, (event, value: unknown) => {
+    const frame = event.senderFrame
+    if (!frame || frame !== event.sender.mainFrame || !isAppPage(frame.url, appOrigin)) return
+    const appearance = parseWindowAppearance(value)
+    if (!appearance) return
+    nativeTheme.themeSource = appearance.scheme
+    windowBackground = appearance.background
+    for (const window of BrowserWindow.getAllWindows()) window.setBackgroundColor(appearance.background)
   })
 
   await launchService()
