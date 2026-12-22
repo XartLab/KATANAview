@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
-import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
-import type { MineCell } from './dom-orders'
+import { askBucket, bidBucket, groupSide } from '../toolbar/grouping'
+
+/** 一行上我们的挂单：买、卖各一个数量（同一行两边都有时左右并排写），ids 是这一行所有委托号（拖一行 = 一起拖）。 */
+export type MineCell = { buy: number; sell: number; stop: boolean; ids: string[] }
 
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。
 // 照 OpenMarket 的 Order Book DOM（2026-10-06 读自其用户指南与文档截图）：

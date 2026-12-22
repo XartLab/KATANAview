@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { DomColumnId } from './dom-draw'
-import type { DepthMode, FlowMode } from './dom-model'
+import type { DepthMode, FlowMode } from '../kit/market/dom-model'
 
 // 市场深度的列头提示（鼠标停在列头上看）：每一列写的是挂单还是成交、单位、柱长与颜色按什么画、Delta 的口径与统计范围（#1646）。
 // 话都照 dom-draw.ts 与 dom-model.ts 真实的画法写：挂单列的柱贴着价格列的反方向长、按画面里最大的一档比；

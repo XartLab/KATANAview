@@ -13,7 +13,7 @@ import {
   type FlowDisplay,
 } from './dom-draw'
 import type { DomPosition } from './dom-position'
-import { CANCEL_ZONE, mineByIndex, type DomAction, type DomOrderMark, type MineCell } from './dom-orders'
+import { CANCEL_ZONE, mineByIndex, type DomAction, type DomOrderMark } from './dom-orders'
 import {
   DepthChanges,
   TradeTally,
@@ -29,7 +29,8 @@ import {
   type DepthMode,
   type FlowMode,
   type Units,
-} from './dom-model'
+  type MineCell,
+} from '../kit/market/dom-model'
 
 // 市场深度在画图 Worker 里的那一半：订阅盘口与逐笔、记住翻到哪、按调度器的节奏画（主线程只留列头与输入转发）。
 // 照 OpenMarket：上下滚动看远处的档位，「回到中间」让买一回到中间那一行；没滚过时一直跟着买一走。

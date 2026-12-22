@@ -3,7 +3,7 @@ import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
 import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
 import type { Context2D } from '../kit/paint/paint-protocol'
 import type { ColumnState } from '../kit/types'
-import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from './dom-model'
+import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from '../kit/market/dom-model'
 import { CANCEL_ZONE } from './dom-orders'
 import { levelPnl, positionIndex, type DomPosition } from './dom-position'
 

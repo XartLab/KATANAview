@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { DOM_COLUMN_IDS, LAST_MARK_WIDTH, drawDom, layoutDomColumns, rampColor, type DomPalette } from './dom-draw'
-import type { DomRow } from './dom-model'
+import type { DomRow } from '../kit/market/dom-model'
 
 /** 记下画了什么的假画布：只记矩形和文字。 */
 function recorder() {
