@@ -51,7 +51,7 @@ export function ExecutionsPage({
       defaultSort={EXECUTIONS_SORT}
       menu={rowMenu}
       rowInfo={tradeInfo}
-      panelMenu={() => blankEntries(ctx)}
+      panelMenu={() => (ctx.instance.kind === 'accounts' ? [] : blankEntries(ctx))}
     />
   )
 }

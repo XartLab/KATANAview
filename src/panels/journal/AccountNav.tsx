@@ -198,13 +198,17 @@ export function AccountNav({
   return (
     <div className="kc-jr-nav">
       <div className="kc-jr-nav-bar">
-        <span className="kc-nav-label">{t`账户`}</span>
-        <Select
-          label={t`账户`}
-          value={account.id}
-          options={candidates.map((item) => [item.id, item.name] as const)}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'navAccount', value })}
-        />
+        {ctx.instance.kind !== 'accounts' && (
+          <>
+            <span className="kc-nav-label">{t`账户`}</span>
+            <Select
+              label={t`账户`}
+              value={account.id}
+              options={candidates.map((item) => [item.id, item.name] as const)}
+              onValue={(value) => ctx.dispatch({ type: 'set', key: 'navAccount', value })}
+            />
+          </>
+        )}
         <span className="kc-nav-label">
           {account.source === 'paper'
             ? t`模拟盘 · 初始 ${meta.cash} ${account.currency}`
