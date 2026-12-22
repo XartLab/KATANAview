@@ -1,0 +1,3590 @@
+{
+  "generator": "packages/market/scripts/cn_fin_analysis_reference.py",
+  "symbol": "000000.XSHE",
+  "reports": [
+    {
+      "periodEnd": "2024-03-31",
+      "announceDate": "2024-04-26",
+      "revised": false,
+      "values": {
+        "revenue": 100,
+        "operatingCost": 60,
+        "netIncome": 10,
+        "netIncomeParent": 9,
+        "operatingCashFlow": 4,
+        "totalAssets": 1000,
+        "totalLiabilities": 500,
+        "equityParent": 450,
+        "totalShares": 100,
+        "inventory": 40,
+        "eps": 0.09,
+        "bps": 4.5,
+        "roe": 2.0
+      }
+    },
+    {
+      "periodEnd": "2024-06-30",
+      "announceDate": "2024-08-23",
+      "revised": false,
+      "values": {
+        "revenue": 210,
+        "operatingCost": 128,
+        "netIncome": 22,
+        "netIncomeParent": 20,
+        "operatingCashFlow": 15,
+        "totalAssets": 1040,
+        "totalLiabilities": 520,
+        "equityParent": 460,
+        "totalShares": 100,
+        "inventory": 42,
+        "eps": 0.2,
+        "bps": 4.6,
+        "roe": 4.4
+      }
+    },
+    {
+      "periodEnd": "2024-09-30",
+      "announceDate": "2024-10-25",
+      "revised": false,
+      "values": {
+        "revenue": 330,
+        "operatingCost": 200,
+        "netIncome": 30,
+        "netIncomeParent": 27,
+        "operatingCashFlow": 26,
+        "totalAssets": 1060,
+        "totalLiabilities": 530,
+        "equityParent": 470,
+        "totalShares": 100,
+        "inventory": 45,
+        "eps": 0.27,
+        "bps": 4.7,
+        "roe": 5.8
+      }
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "announceDate": "2025-03-28",
+      "revised": false,
+      "values": {
+        "revenue": 460,
+        "operatingCost": 280,
+        "netIncome": 38,
+        "netIncomeParent": 34,
+        "operatingCashFlow": 41,
+        "totalAssets": 1100,
+        "totalLiabilities": 560,
+        "equityParent": 480,
+        "totalShares": 100,
+        "inventory": null,
+        "eps": 0.34,
+        "bps": 4.8,
+        "roe": 7.1
+      }
+    },
+    {
+      "periodEnd": "2025-03-31",
+      "announceDate": "2025-04-25",
+      "revised": false,
+      "values": {
+        "revenue": 90,
+        "operatingCost": 70,
+        "netIncome": -6,
+        "netIncomeParent": -7,
+        "operatingCashFlow": -3,
+        "totalAssets": 1090,
+        "totalLiabilities": 570,
+        "equityParent": 470,
+        "totalShares": 100,
+        "inventory": 50,
+        "eps": -0.07,
+        "bps": 4.7,
+        "roe": -1.5
+      }
+    },
+    {
+      "periodEnd": "2025-09-30",
+      "announceDate": "2025-10-28",
+      "revised": false,
+      "values": {
+        "revenue": 320,
+        "operatingCost": 215,
+        "netIncome": 8,
+        "netIncomeParent": 6,
+        "operatingCashFlow": 12,
+        "totalAssets": 1120,
+        "totalLiabilities": 600,
+        "equityParent": 476,
+        "totalShares": 100,
+        "inventory": 55,
+        "eps": 0.06,
+        "bps": 4.76,
+        "roe": 1.3
+      }
+    },
+    {
+      "periodEnd": "2025-12-31",
+      "announceDate": "2026-03-27",
+      "revised": false,
+      "values": {
+        "revenue": 450,
+        "operatingCost": 300,
+        "netIncome": 20,
+        "netIncomeParent": 17,
+        "operatingCashFlow": 30,
+        "totalAssets": 1150,
+        "totalLiabilities": 620,
+        "equityParent": 488,
+        "totalShares": 100,
+        "inventory": 52,
+        "eps": 0.17,
+        "bps": 4.88,
+        "roe": 3.5
+      }
+    },
+    {
+      "periodEnd": "2026-03-31",
+      "announceDate": "2026-04-28",
+      "revised": false,
+      "values": {
+        "revenue": 120,
+        "operatingCost": 75,
+        "netIncome": 12,
+        "netIncomeParent": 11,
+        "operatingCashFlow": 6,
+        "totalAssets": 1180,
+        "totalLiabilities": 630,
+        "equityParent": 499,
+        "totalShares": 100,
+        "inventory": 51,
+        "eps": 0.11,
+        "bps": 4.99,
+        "roe": 2.2
+      }
+    },
+    {
+      "periodEnd": "2026-06-30",
+      "announceDate": "2026-08-21",
+      "revised": false,
+      "values": {
+        "revenue": 250,
+        "operatingCost": 150,
+        "netIncome": 26,
+        "netIncomeParent": 24,
+        "operatingCashFlow": 19,
+        "totalAssets": 1210,
+        "totalLiabilities": 640,
+        "equityParent": 512,
+        "totalShares": 100,
+        "inventory": 49,
+        "eps": 0.24,
+        "bps": 5.12,
+        "roe": 4.7
+      }
+    },
+    {
+      "periodEnd": "2026-06-30",
+      "announceDate": "2026-09-15",
+      "revised": true,
+      "values": {
+        "revenue": 245,
+        "operatingCost": 150,
+        "netIncome": 24,
+        "netIncomeParent": 22,
+        "operatingCashFlow": 19,
+        "totalAssets": 1210,
+        "totalLiabilities": 640,
+        "equityParent": 510,
+        "totalShares": 100,
+        "inventory": 49,
+        "eps": 0.22,
+        "bps": 5.1,
+        "roe": 4.3
+      }
+    }
+  ],
+  "facts": [
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "yoy"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "cumulative",
+      "measure": "yoy"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "cumulative",
+      "measure": "qoq"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2026-03-31",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2026-03-31",
+      "basis": "quarter",
+      "measure": "yoy"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-03-31",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-09-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-09-30",
+      "basis": "quarter",
+      "measure": "yoy"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-12-31",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-12-31",
+      "basis": "cumulative",
+      "measure": "yoy"
+    },
+    {
+      "field": "operatingCashFlow",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "totalLiabilities",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "totalLiabilities",
+      "period": "2026-06-30",
+      "measure": "qoq"
+    },
+    {
+      "field": "inventory",
+      "period": "2025-03-31",
+      "measure": "qoq"
+    },
+    {
+      "field": "inventory",
+      "period": "2024-12-31"
+    },
+    {
+      "field": "eps",
+      "period": "2026-06-30",
+      "basis": "quarter"
+    },
+    {
+      "field": "roe",
+      "period": "2026-06-30"
+    },
+    {
+      "field": "roe",
+      "period": "2026-06-30",
+      "measure": "yoy"
+    },
+    {
+      "field": "roe",
+      "period": "2026-06-30",
+      "basis": "quarter"
+    },
+    {
+      "field": "bps",
+      "period": "2026-06-30",
+      "measure": "qoq"
+    },
+    {
+      "field": "totalShares",
+      "period": "2026-06-30"
+    },
+    {
+      "field": "revenue",
+      "period": "2025-06-30"
+    },
+    {
+      "field": "goodwill",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "grossMargin",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "revenueYoy",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "netIncomeParentYoy",
+      "period": "2025-03-31"
+    },
+    {
+      "metric": "cashToProfit",
+      "period": "2025-03-31"
+    },
+    {
+      "metric": "debtRatio",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "eps",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "roe",
+      "period": "2024-03-31"
+    },
+    {
+      "metric": "grossMargin",
+      "period": "2023-12-31"
+    }
+  ],
+  "cases": [
+    {
+      "date": "2024-04-26",
+      "facts": [
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "perShare",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "shares",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "unknownField",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "times",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "perShare",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        }
+      ],
+      "coverage": {
+        "8": {
+          "latest": null,
+          "present": [],
+          "missing": [],
+          "before": 0,
+          "total": 0,
+          "byType": {
+            "q1": 0,
+            "h1": 0,
+            "q3": 0,
+            "annual": 0
+          },
+          "due": "2023-09-30",
+          "stale": false
+        },
+        "4": {
+          "latest": null,
+          "present": [],
+          "missing": [],
+          "before": 0,
+          "total": 0,
+          "byType": {
+            "q1": 0,
+            "h1": 0,
+            "q3": 0,
+            "annual": 0
+          },
+          "due": "2023-09-30",
+          "stale": false
+        },
+        "12": {
+          "latest": null,
+          "present": [],
+          "missing": [],
+          "before": 0,
+          "total": 0,
+          "byType": {
+            "q1": 0,
+            "h1": 0,
+            "q3": 0,
+            "annual": 0
+          },
+          "due": "2023-09-30",
+          "stale": false
+        }
+      }
+    },
+    {
+      "date": "2025-04-30",
+      "facts": [
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": -2.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "perShare",
+          "basis": "quarter",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "shares",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "unknownField",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": []
+        },
+        {
+          "value": -1.7777777777777777,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "times",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "point",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "perShare",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": 0.02,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        }
+      ],
+      "coverage": {
+        "8": {
+          "latest": {
+            "periodEnd": "2025-03-31",
+            "announceDate": "2025-04-25",
+            "revised": false,
+            "reportType": "q1"
+          },
+          "present": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ],
+          "missing": [],
+          "before": 3,
+          "total": 5,
+          "byType": {
+            "q1": 2,
+            "h1": 1,
+            "q3": 1,
+            "annual": 1
+          },
+          "due": "2024-09-30",
+          "stale": false
+        },
+        "4": {
+          "latest": {
+            "periodEnd": "2025-03-31",
+            "announceDate": "2025-04-25",
+            "revised": false,
+            "reportType": "q1"
+          },
+          "present": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ],
+          "missing": [],
+          "before": 0,
+          "total": 5,
+          "byType": {
+            "q1": 2,
+            "h1": 1,
+            "q3": 1,
+            "annual": 1
+          },
+          "due": "2024-09-30",
+          "stale": false
+        },
+        "12": {
+          "latest": {
+            "periodEnd": "2025-03-31",
+            "announceDate": "2025-04-25",
+            "revised": false,
+            "reportType": "q1"
+          },
+          "present": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ],
+          "missing": [],
+          "before": 7,
+          "total": 5,
+          "byType": {
+            "q1": 2,
+            "h1": 1,
+            "q3": 1,
+            "annual": 1
+          },
+          "due": "2024-09-30",
+          "stale": false
+        }
+      }
+    },
+    {
+      "date": "2026-08-25",
+      "facts": [
+        {
+          "value": 130,
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.08333333333333333,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.08333333333333333,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 250,
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": -2.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": -0.5,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": 13,
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 640,
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.015873015873015872,
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": 0.13,
+          "kind": "perShare",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 0.047,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.047,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.02605210420841681,
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 100,
+          "kind": "shares",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "unknownField",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": 0.4,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": -1.7777777777777777,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "times",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 0.5289256198347108,
+          "kind": "ratio",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.24,
+          "kind": "perShare",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.02,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        }
+      ],
+      "coverage": {
+        "8": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-08-21",
+            "revised": false,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ],
+          "missing": ["2025-06-30"],
+          "before": 0,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": "2026-03-31",
+          "stale": false
+        },
+        "4": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-08-21",
+            "revised": false,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ],
+          "missing": [],
+          "before": 0,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": "2026-03-31",
+          "stale": false
+        },
+        "12": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-08-21",
+            "revised": false,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-08-21",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ],
+          "missing": ["2025-06-30"],
+          "before": 2,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": "2026-03-31",
+          "stale": false
+        }
+      }
+    },
+    {
+      "date": "2026-09-16",
+      "facts": [
+        {
+          "value": 125,
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.041666666666666664,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.041666666666666664,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 245,
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": -2.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": -0.5,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": 13,
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 640,
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.015873015873015872,
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": 0.11,
+          "kind": "perShare",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 0.043,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.043,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.022044088176352592,
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 100,
+          "kind": "shares",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "unknownField",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": 0.3877551020408163,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": -1.7777777777777777,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "times",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 0.5289256198347108,
+          "kind": "ratio",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.22,
+          "kind": "perShare",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.02,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        }
+      ],
+      "coverage": {
+        "8": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-09-15",
+            "revised": true,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ],
+          "missing": ["2025-06-30"],
+          "before": 0,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": "2026-06-30",
+          "stale": false
+        },
+        "4": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-09-15",
+            "revised": true,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ],
+          "missing": [],
+          "before": 0,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": "2026-06-30",
+          "stale": false
+        },
+        "12": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-09-15",
+            "revised": true,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ],
+          "missing": ["2025-06-30"],
+          "before": 2,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": "2026-06-30",
+          "stale": false
+        }
+      }
+    },
+    {
+      "date": null,
+      "facts": [
+        {
+          "value": 125,
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.041666666666666664,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.041666666666666664,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 245,
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": -2.0,
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missingPrevious",
+          "kind": "ratio",
+          "basis": "quarter",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ]
+        },
+        {
+          "value": -0.5,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": 13,
+          "kind": "money",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 640,
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.015873015873015872,
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "money",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            }
+          ]
+        },
+        {
+          "value": 0.11,
+          "kind": "perShare",
+          "basis": "quarter",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 0.043,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.043,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.022044088176352592,
+          "kind": "ratio",
+          "basis": "point",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 100,
+          "kind": "shares",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": null,
+          "reason": "unknownField",
+          "kind": "money",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        },
+        {
+          "value": 0.3877551020408163,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "missing",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": -1.7777777777777777,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": true,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "negativeBase",
+          "kind": "times",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": 0.5289256198347108,
+          "kind": "ratio",
+          "basis": "point",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.22,
+          "kind": "perShare",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            }
+          ]
+        },
+        {
+          "value": 0.02,
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": [
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ]
+        },
+        {
+          "value": null,
+          "reason": "noPeriod",
+          "kind": "ratio",
+          "basis": "cumulative",
+          "change": false,
+          "sources": []
+        }
+      ],
+      "coverage": {
+        "8": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-09-15",
+            "revised": true,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ],
+          "missing": ["2025-06-30"],
+          "before": 0,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": null,
+          "stale": false
+        },
+        "4": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-09-15",
+            "revised": true,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            }
+          ],
+          "missing": [],
+          "before": 0,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": null,
+          "stale": false
+        },
+        "12": {
+          "latest": {
+            "periodEnd": "2026-06-30",
+            "announceDate": "2026-09-15",
+            "revised": true,
+            "reportType": "h1"
+          },
+          "present": [
+            {
+              "periodEnd": "2026-06-30",
+              "announceDate": "2026-09-15",
+              "revised": true,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2025-12-31",
+              "announceDate": "2026-03-27",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2025-03-31",
+              "announceDate": "2025-04-25",
+              "revised": false,
+              "reportType": "q1"
+            },
+            {
+              "periodEnd": "2024-12-31",
+              "announceDate": "2025-03-28",
+              "revised": false,
+              "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
+            },
+            {
+              "periodEnd": "2024-03-31",
+              "announceDate": "2024-04-26",
+              "revised": false,
+              "reportType": "q1"
+            }
+          ],
+          "missing": ["2025-06-30"],
+          "before": 2,
+          "total": 9,
+          "byType": {
+            "q1": 3,
+            "h1": 2,
+            "q3": 2,
+            "annual": 2
+          },
+          "due": null,
+          "stale": false
+        }
+      }
+    }
+  ],
+  "risk": [
+    {
+      "name": "ST模拟主板",
+      "risk": "st"
+    },
+    {
+      "name": "*ST海润",
+      "risk": "delist_risk"
+    },
+    {
+      "name": "S*ST前锋",
+      "risk": "delist_risk"
+    },
+    {
+      "name": "SST华新",
+      "risk": "st"
+    },
+    {
+      "name": "st 小写",
+      "risk": "st"
+    },
+    {
+      "name": " ST空格",
+      "risk": "st"
+    },
+    {
+      "name": "模拟沪主板",
+      "risk": null
+    },
+    {
+      "name": "BEST科技",
+      "risk": null
+    },
+    {
+      "name": "退市ST",
+      "risk": null
+    },
+    {
+      "name": "",
+      "risk": null
+    },
+    {
+      "name": null,
+      "risk": null
+    }
+  ],
+  "codes": [
+    {
+      "text": "920999",
+      "security": {
+        "ref": "920999.BJSE",
+        "venue": "BJSE",
+        "board": "bse"
+      }
+    },
+    {
+      "text": "830799",
+      "security": {
+        "ref": "830799.BJSE",
+        "venue": "BJSE",
+        "board": "bse"
+      }
+    },
+    {
+      "text": "430047.BJ",
+      "security": {
+        "ref": "430047.BJSE",
+        "venue": "BJSE",
+        "board": "bse"
+      }
+    },
+    {
+      "text": "BJ872808",
+      "security": {
+        "ref": "872808.BJSE",
+        "venue": "BJSE",
+        "board": "bse"
+      }
+    },
+    {
+      "text": "bj920799",
+      "security": {
+        "ref": "920799.BJSE",
+        "venue": "BJSE",
+        "board": "bse"
+      }
+    },
+    {
+      "text": "870001.BJSE",
+      "security": {
+        "ref": "870001.BJSE",
+        "venue": "BJSE",
+        "board": "bse"
+      }
+    },
+    {
+      "text": "600519",
+      "security": {
+        "ref": "600519.XSHG",
+        "venue": "XSHG",
+        "board": "main"
+      }
+    },
+    {
+      "text": "sh688001",
+      "security": {
+        "ref": "688001.XSHG",
+        "venue": "XSHG",
+        "board": "star"
+      }
+    },
+    {
+      "text": "300750.SZ",
+      "security": {
+        "ref": "300750.XSHE",
+        "venue": "XSHE",
+        "board": "chinext"
+      }
+    },
+    {
+      "text": "000001",
+      "security": {
+        "ref": "000001.XSHE",
+        "venue": "XSHE",
+        "board": "main"
+      }
+    },
+    {
+      "text": "159915",
+      "security": {
+        "ref": "159915.XSHE",
+        "venue": "XSHE",
+        "board": null
+      }
+    },
+    {
+      "text": "510300",
+      "security": {
+        "ref": "510300.XSHG",
+        "venue": "XSHG",
+        "board": null
+      }
+    },
+    {
+      "text": "abc",
+      "security": null
+    },
+    {
+      "text": "12345",
+      "security": null
+    },
+    {
+      "text": "123456",
+      "security": null
+    }
+  ]
+}
