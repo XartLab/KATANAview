@@ -160,4 +160,19 @@ describe('最强题材的池子明细（模拟行情）', () => {
     const a = built.find((card) => card.key === '模拟题材 A')!
     expect(a.bestWindow?.window).toEqual({ days: 3, boards: 3 })
   })
+
+  it('刷新失败留着旧表时写停更（Codex 评审 #3007）：分组与平铺都把 stale 交给表格，显示「停在 … · 原因」', async () => {
+    const rows = await poolRows()
+    const groups = themeGroups(rows, { reasons: 'reason', boards: 'boards', amount: 'amount' })
+    const stale = { at: Date.parse('2026-09-30T06:00:00Z'), reason: { id: 'x', message: '上游超时' } }
+    for (const flat of [undefined, rows]) {
+      const html = renderToStaticMarkup(
+        <I18nProvider i18n={i18n}>
+          <ThemePoolTable columns={columnsOf()} groups={flat ? [] : groups} flat={flat} sort={null} stale={stale} cn />
+        </I18nProvider>,
+      )
+      expect(html).toContain('kc-stale-note')
+      expect(text(html)).toContain('上游超时')
+    }
+  })
 })

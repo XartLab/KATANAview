@@ -4,7 +4,7 @@ import type { SortSpec } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import type { Problem } from '../../i18n/problem'
-import { cnAmountText } from '../format'
+import { cnAmountText, type Stale } from '../format'
 import type { SymbolRowActions } from '../functions'
 import type { CellPick, TableColumn, TableRow } from '../table-rows'
 import { DataTable, type TableSection } from './DataTable'
@@ -24,6 +24,7 @@ export function ThemePoolTable({
   sort,
   onSortChange,
   reason,
+  stale,
   empty,
   cn,
   exchangeZone,
@@ -90,6 +91,7 @@ export function ThemePoolTable({
       columns={columns}
       sections={sections}
       reason={reason}
+      stale={stale}
       empty={empty}
       cn={cn}
       exchangeZone={exchangeZone}
@@ -113,6 +115,8 @@ type ThemePoolTableProps = {
   sort: SortSpec | null
   onSortChange?: (next: SortSpec | null) => void
   reason?: string | Problem | null
+  /** 刷新失败、留着上一次的表：表头上写「停在 … · 原因」（同目录的 Table，分组与平铺都要）。 */
+  stale?: Stale | null
   empty?: string
   cn?: boolean
   exchangeZone?: string | null

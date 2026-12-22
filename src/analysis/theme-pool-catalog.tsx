@@ -129,6 +129,7 @@ export function createThemePoolComponents(env: AnalysisEnv): ReactComponentImple
             sort={sortOfParam(props.sort)}
             onSortChange={setSort ? (next) => setSort(sortParam(next)) : undefined}
             reason={data.reason}
+            stale={data.stale}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             cn={data.cn}
             exchangeZone={data.exchangeZone}
