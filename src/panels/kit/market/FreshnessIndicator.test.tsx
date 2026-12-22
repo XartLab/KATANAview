@@ -78,7 +78,7 @@ describe('FreshnessIndicator', () => {
 })
 
 describe('FreshnessBadge', () => {
-  it('只画传进来的：灯、读数、可点的按钮；悬停卡平时不在页面上', () => {
+  it('只画传进来的：灯、读数、可点的按钮；悬停卡默认隐藏', () => {
     const html = renderToStaticMarkup(
       <I18nProvider i18n={i18n}>
         <FreshnessBadge
@@ -94,6 +94,10 @@ describe('FreshnessBadge', () => {
     expect(html).toContain('class="kc-fresh" data-tone="warn"')
     expect(html).toContain('aria-label="延迟"')
     expect(html).toContain('2 分钟前')
-    expect(html).not.toContain('kc-fresh-card')
+    const card = html.match(/<div [^>]*\bkc-fresh-card"[^>]*>/)?.[0]
+    expect(card).toContain('role="tooltip"')
+    expect(card).toContain('hidden=""')
+    expect(card).toContain('data-state="closed"')
+    expect(html).toContain('<dt>来源</dt><dd>模拟行情</dd>')
   })
 })

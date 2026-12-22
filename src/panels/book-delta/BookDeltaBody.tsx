@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useContext, useState } from 'react'
 import { formatHourMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { textOf } from '../../i18n/text'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
@@ -81,6 +82,7 @@ function DeltaLadder({
   price: number | null
 }) {
   const { t } = useLingui()
+  useDisplayZone()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<BookDeltaStatus>({
     type: 'status',
