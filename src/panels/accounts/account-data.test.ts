@@ -7,7 +7,7 @@ import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
 import { cancelCurrentOrder } from './cancel-order'
-import { manageable, positionVersion } from './position-action'
+import { checkPosition, manageable } from './position-action'
 import type { PanelContext } from '../kit/types'
 import type { PanelHost } from '../kit/host'
 
@@ -159,30 +159,41 @@ describe('账户面板的单账户投影', () => {
       execution: { store: { state }, tradable: () => true },
     } as unknown as PanelHost
     const ctx = { workspaceId: 'ws', instance: widget } as unknown as PanelContext
-    const version = () => positionVersion(host, ctx, leg)
-    const first = version()
+    const first = checkPosition(host, ctx, leg).version!
     expect(first).toBeTruthy()
-    expect(positionVersion(host, ctx, { ...leg, qty: '-1' })).toBeNull()
-    expect(positionVersion(host, ctx, { ...leg, instrument: 'OTHER' })).toBeNull()
+    const current = () => checkPosition(host, ctx, leg, first)
+    expect(checkPosition(host, ctx, { ...leg, qty: '-1' })).toEqual({
+      version: null,
+      error: expect.stringContaining('方向'),
+    })
+    expect(checkPosition(host, ctx, { ...leg, qty: '2' })).toEqual({
+      version: null,
+      error: expect.stringContaining('从 2 变为 1'),
+    })
+    expect(checkPosition(host, ctx, { ...leg, instrument: 'OTHER' })).toEqual({
+      version: null,
+      error: expect.stringContaining('不存在'),
+    })
     settings.account = other.id
-    expect(version()).toBeNull()
+    expect(current()).toEqual({ version: null, error: expect.stringContaining('所选账户') })
     settings.account = ''
-    expect(version()).toBeNull()
+    expect(current().version).toBeNull()
     prefs.tradeAccount = account.id
-    expect(version()).toBe(first)
+    expect(current()).toEqual({ version: first, error: null })
     settings.privacy = true
-    expect(version()).toBeNull()
+    expect(current().version).toBeNull()
     settings.privacy = false
     state.connected = false
-    expect(version()).toBeNull()
+    expect(current()).toEqual({ version: null, error: expect.stringContaining('已断开') })
     state.connected = true
     const amend = (id: string) => apply({ type: 'order.update', updates: [{ id, patch: { price: '115' } }] })
     amend(input.liveOrders.find((o) => o.accountId === other.id)!.id)
-    expect(version()).toBe(first)
+    expect(current()).toEqual({ version: first, error: null })
     amend(input.liveOrders.find((o) => o.accountId === account.id)!.id)
-    const changed = version()
+    expect(current()).toEqual({ version: null, error: expect.stringContaining('挂单已变化') })
+    const changed = checkPosition(host, ctx, leg).version!
     expect(changed).toBeTruthy()
-    expect(changed).not.toBe(first)
+    expect(changed).not.toEqual(first)
     apply({
       type: 'trade.add',
       account: account.id,
@@ -191,8 +202,11 @@ describe('账户面板的单账户投影', () => {
         trade(3, 'buy', '1', '120', { instrument: leg.instrument }),
       ],
     })
-    expect(version()).toBeTruthy()
-    expect(version()).not.toBe(changed)
+    expect(checkPosition(host, ctx, leg, changed)).toEqual({
+      version: null,
+      error: expect.stringContaining('持仓批次'),
+    })
+    expect(checkPosition(host, ctx, leg).version).toBeTruthy()
     expect(manageable({ ...account, source: 'live' })).toBe(false)
     expect(manageable({ ...account, external: { provider: 'bit', ref: 'bit:test' } })).toBe(false)
     expect(manageable({ ...account, positionMode: 'hedge' })).toBe(false)

@@ -22,7 +22,7 @@ import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
-import { manageable, positionVersion } from './position-action'
+import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
 import { bitOrders, type accountDetails, type accountFills } from './account-data'
 
@@ -113,8 +113,9 @@ export function AccountPanel({
     canCancel && manageable(account)
       ? ({ id }: { id: string }) => {
           const leg = positions.find((row) => row.id === id)?.closeLeg
-          const version = leg && positionVersion(host, ctx, leg)
-          if (!leg || !version) return setPositionFailure(t`账户或仓位状态已变化，请核对后重试`)
+          if (!leg) return setPositionFailure(t`该仓位已不存在，请返回仓位列表`)
+          const { version, error } = checkPosition(host, ctx, leg)
+          if (!version) return setPositionFailure(error)
           setPositionFailure(null)
           ctx.openPanelDialog('position', { action, leg, version })
         }
