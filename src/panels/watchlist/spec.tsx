@@ -4,7 +4,7 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
-import { Flame, Plus, Settings, SlidersHorizontal } from 'lucide-react'
+import { ChartCandlestick, Flame, Plus, Settings, SlidersHorizontal } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -104,6 +104,7 @@ const fields: FieldSpec[] = [
     ],
   },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
+  { key: 'miniK', label: msg`迷你 K 线`, tab: 'view', type: 'bool', default: false },
   { key: 'list', label: msg`列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
   // 「全部」「未分组」视图（W12）没有列表可存排序，记在面板上：'column:d' / 'column:a'，空是加进来的顺序。
   { key: 'viewSort', label: msg`视图排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
@@ -194,6 +195,7 @@ const BOARD_TOOLS_FOLD = 8
 const addSymbols = (ctx: PanelContext) =>
   ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
 
+const toggleMiniK = (ctx: PanelContext) => ctx.dispatch({ type: 'set', key: 'miniK', value: !ctx.settings.miniK })
 const tools: ToolSpec[] = [
   groupTool,
   {
@@ -203,6 +205,28 @@ const tools: ToolSpec[] = [
     keep: true,
     render: (ctx) => <WatchlistListTool ctx={ctx} />,
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`列表…`, onSelect: () => ctx.openPanelDialog('lists') }),
+  },
+  {
+    id: 'miniK',
+    label: msg`迷你 K 线`,
+    side: 'left',
+    available: (ctx) => !showingHot(ctx),
+    render: (ctx) => (
+      <ToolButton
+        label={t`迷你 K 线`}
+        title={t`迷你 K 线`}
+        pressed={ctx.settings.miniK === true}
+        onClick={() => toggleMiniK(ctx)}
+      >
+        <ChartCandlestick />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`迷你 K 线`,
+      checked: ctx.settings.miniK === true,
+      onSelect: () => toggleMiniK(ctx),
+    }),
   },
   {
     id: 'hot',

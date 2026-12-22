@@ -411,6 +411,10 @@ msgctxt "tooltip"
 msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 msgstr "Last price: the latest trade price from the 24-hour quote. The chart price is the close of its last bar and the depth ladder shows best bid and ask, so the numbers can differ slightly."
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "最近 {count} 根日 K"
+msgstr "Last {count} daily candles"
+
 #: src/panels/watchlist/fin-columns.ts
 msgid "净利同比"
 msgstr "Net income YoY"
@@ -1101,6 +1105,10 @@ msgstr "Show logo"
 msgid "普通"
 msgstr "Normal"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "暂无日 K"
+msgstr "No daily candles"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "有笔记"
 msgstr "Has note"
@@ -1198,6 +1206,10 @@ msgstr "No other lists"
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
+
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "没有可显示的品种"
+msgstr "No symbols to display"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
@@ -1663,6 +1675,11 @@ msgstr "Streak"
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
 msgstr "limit-up streak"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "迷你 K 线"
+msgstr "Mini candlesticks"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"

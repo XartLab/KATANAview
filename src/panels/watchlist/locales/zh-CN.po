@@ -411,6 +411,10 @@ msgctxt "tooltip"
 msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 msgstr "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "最近 {count} 根日 K"
+msgstr "最近 {count} 根日 K"
+
 #: src/panels/watchlist/fin-columns.ts
 msgid "净利同比"
 msgstr "净利同比"
@@ -1101,6 +1105,10 @@ msgstr "显示图标"
 msgid "普通"
 msgstr "普通"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "暂无日 K"
+msgstr "暂无日 K"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "有笔记"
 msgstr "有笔记"
@@ -1198,6 +1206,10 @@ msgstr "没有别的列表"
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
+
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "没有可显示的品种"
+msgstr "没有可显示的品种"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
@@ -1663,6 +1675,11 @@ msgstr "连板"
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
 msgstr "连板数"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "迷你 K 线"
+msgstr "迷你 K 线"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"

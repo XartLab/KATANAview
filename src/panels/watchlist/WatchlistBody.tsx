@@ -26,6 +26,7 @@ import { useCnColumns } from '../kit/table/use-cn-columns'
 import { useCnFinancials } from '../kit/table/use-cn-financials'
 import { FIN_READING_KEYS } from '@katanaview/market/cn-fin-reading'
 import { finIneligible, finRowState } from './fin-columns'
+import { WatchlistMiniK } from './WatchlistMiniK'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
 import { watchlistName } from '../kit/symbol/watchlist-name'
@@ -127,11 +128,12 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     board: String(ctx.settings.board ?? 'all'),
     ranges,
   }
-  const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated')
+  const miniK = ctx.settings.miniK === true
+  const groups = groupRows(list, rowOf, filter, !miniK && ctx.settings.rowMode === 'aggregated')
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
   const sectioned = watchlistSections(list).length > 0
   const filtered = filterActive(filter)
-  const hidden = filtered && ctx.settings.rowMode !== 'aggregated' && shown > 0 ? refs.length - shown : 0
+  const hidden = filtered && (miniK || ctx.settings.rowMode !== 'aggregated') && shown > 0 ? refs.length - shown : 0
   const listName = watchlistName(list)
   const dailySum = daily.summary(refs)
   const codes = (items: readonly string[]) => items.map((ref) => parseSymbolRef(ref).code).join(t`、`)
@@ -161,7 +163,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     // 往下进表：接着用上下键挑。
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      table.current?.focus()
+      if (miniK) table.current?.querySelector('button')?.focus()
+      else table.current?.focus()
     }
   }
 
@@ -193,6 +196,26 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       <PanelState title={t`没有匹配的品种`} actions={<Button onClick={clearFilters}>{t`清除筛选`}</Button>}>
         <p>{t`列表里有 ${plural(refs.length, { other: '# 个品种' })}，都被搜索或筛选挡住了。`}</p>
       </PanelState>
+    )
+  } else if (miniK) {
+    content = (
+      <WatchlistMiniK
+        key={list.id}
+        frame={table}
+        active={ctx.instance.symbol}
+        stocks={groups.flatMap((group) =>
+          group.section?.collapsed
+            ? []
+            : group.rows.map(({ ref, code, precision }) => ({
+                code: ref,
+                precision,
+                name: directory?.byRef.get(ref)?.name ?? code,
+                source: directory?.byRef.has(ref) ? sourceFor(ref, connections, ctx.instance.id) : null,
+                preparing: daily.of(ref)?.state === 'preparing',
+              })),
+        )}
+        onSelect={(symbol) => ctx.dispatch({ type: 'symbol', symbol })}
+      />
     )
   } else {
     content = (

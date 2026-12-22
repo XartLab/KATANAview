@@ -76,6 +76,7 @@ describe('自选的面板契约', () => {
       summary: true,
       summaryStat: 'avg',
       groupStat: 'avg',
+      miniK: false,
       list: '',
       viewSort: '',
       assetClass: 'all',
@@ -89,6 +90,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.tabs.map(([id]) => id)).toEqual(['table'])
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
       'summaryStat',
+      'miniK',
       'list',
       'viewSort',
       'assetClass',
@@ -105,6 +107,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual([
       'group',
       'list',
+      'miniK',
       'hot',
       'assetClass',
       'venue',
@@ -115,6 +118,20 @@ describe('自选的面板契约', () => {
       'settings',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
+  })
+
+  it('迷你 K 线用面板动作双向切换，不改表格的行样式', () => {
+    const tool = watchlistSpec.tools!.find((item) => item.id === 'miniK')!
+    for (const enabled of [false, true]) {
+      const { ctx, actions } = fakeCtx({ layout: 'standard' })
+      const entry = tool.menu!({ ...ctx, settings: { ...ctx.settings, miniK: enabled } }) as Extract<
+        MenuEntry,
+        { type: 'item' }
+      >
+      expect(entry.checked).toBe(enabled)
+      entry.onSelect()
+      expect(actions).toEqual([{ type: 'set', key: 'miniK', value: !enabled }])
+    }
   })
 
   it('「添加品种」打开品种搜索的加入模式，带上这个面板的列表', () => {
@@ -165,7 +182,7 @@ describe('自选的面板契约', () => {
     expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot', 'ranges', 'import'])
     const available = (id: string, settings: Record<string, string>) =>
       watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
-    for (const id of ['assetClass', 'venue', 'product', 'board', 'ranges', 'add']) {
+    for (const id of ['assetClass', 'venue', 'product', 'board', 'ranges', 'miniK', 'add']) {
       expect(available(id, {})).toBe(true)
       expect(available(id, { hot: 'cn:gain' })).toBe(false)
     }
