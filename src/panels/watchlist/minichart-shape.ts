@@ -164,8 +164,8 @@ export type CandleRect = {
 
 /**
  * 日 K 画进 width × height，按整像素排，一眼看得出是 K 线（#2981 评审：20 根放 150 像素原来像散点短横）：
- * 一格够 4 像素时格宽取整、实体 = 格宽 − 1（至少 3 像素，留 1 像素间距）；不够 4 像素但够 2 像素时格宽 2、实体 2、不留间距（60 根放 120 像素以上）；
- * 再窄（60 根放 84 像素的最窄列）格宽 1、实体 1，只剩轮廓。影线 1 像素、与实体同色（颜色在 CSS），落在实体中间那一列。
+ * 格宽 = 列宽 ÷ 根数（铺满列宽），每根的左沿取整。一格够 4 像素时实体 = 格宽取整 − 1（至少 3 像素，至少留 1 像素间距）；
+ * 不够 4 像素但够 2 像素时实体 2、间距 0 或 1（60 根放 120 像素以上）；再窄（60 根放 84 像素的最窄列）实体 1，只剩轮廓。影线 1 像素、与实体同色（颜色在 CSS），落在实体中间那一列。
  * 纵轴是这些蜡烛的最低到最高（含影线），上下各留 PAD_Y。不够根数时靠右排（最新的在右边）。没有蜡烛返回 null。
  */
 export function candleShape(
@@ -184,12 +184,12 @@ export function candleShape(
   }
   const span = high - low
   const y = (value: number) => (span > 0 ? PAD_Y + (1 - (value - low) / span) * (height - 2 * PAD_Y) : height / 2)
-  const room = width / Math.max(count, candles.length)
-  const slot = room >= 4 ? Math.floor(room) : room >= 2 ? 2 : 1
-  const bodyWidth = slot >= 4 ? slot - 1 : slot
+  const slot = width / Math.max(count, candles.length)
+  const bodyWidth = slot >= 4 ? Math.floor(slot) - 1 : slot >= 2 ? 2 : 1
   const offset = Math.max(0, Math.floor(width - slot * candles.length))
   const rects = candles.map(({ bar, tone }, i) => {
-    const left = offset + slot * i
+    // 格宽可以是小数（铺满列宽），左沿取整：相邻两根的间距是 0 或 1 像素，不会叠在一起。
+    const left = offset + Math.floor(slot * i)
     const top = Math.round(y(Math.max(bar.open, bar.close)))
     const bottom = Math.round(y(Math.min(bar.open, bar.close)))
     return {

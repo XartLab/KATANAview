@@ -99,21 +99,25 @@ describe('日 K 小图的几何', () => {
     expect(shape.rects.every((rect) => rect.bodyHeight >= 1 && rect.high <= rect.top)).toBe(true)
   })
 
-  it('20 根放 150 像素：实体 6 像素、间距 1；60 根放 150 像素：实体 2 像素、不留间距', () => {
+  it('20 根放 150 像素：实体 6 像素、间距至少 1；60 根放 150 像素：实体 2 像素、铺满列宽、不叠', () => {
     const bars = Array.from({ length: 61 }, (_, i) => daily(10 + i * 0.01, 10 + i * 0.01 + 0.005, i))
     const twenty = candleShape(bars, 20, 150, 30)!
-    expect([twenty.slot, twenty.rects[0].bodyWidth]).toEqual([7, 6])
-    expect(twenty.rects[1].left - twenty.rects[0].left - twenty.rects[0].bodyWidth).toBe(1)
+    expect([twenty.slot, twenty.rects[0].bodyWidth]).toEqual([7.5, 6])
+    const gaps = (shape: typeof twenty) =>
+      shape.rects.slice(1).map((rect, i) => rect.left - shape.rects[i].left - shape.rects[i].bodyWidth)
+    expect(Math.min(...gaps(twenty))).toBe(1)
     const sixty = candleShape(bars, 60, 150, 30)!
-    expect([sixty.slot, sixty.rects[0].bodyWidth]).toEqual([2, 2])
-    expect(sixty.rects[1].left - sixty.rects[0].left).toBe(2)
+    expect([sixty.slot, sixty.rects[0].bodyWidth]).toEqual([2.5, 2])
+    expect(Math.min(...gaps(sixty))).toBe(0)
+    expect(sixty.rects[0].left).toBe(0)
+    expect(sixty.rects[59].left + 2).toBeLessThanOrEqual(150)
   })
 
   it('60 根放进 84 像素（最窄列）：一根 1 像素；没有柱返回 null', () => {
     const bars = Array.from({ length: 61 }, (_, i) => daily(10 + i * 0.01, 10 + i * 0.01 + 0.005, i))
     const shape = candleShape(bars, 60, 84, 18)!
     expect(shape.rects).toHaveLength(60)
-    expect(shape.slot).toBe(1)
+    expect(shape.slot).toBeCloseTo(1.4, 5)
     expect(shape.rects[0].bodyWidth).toBe(1)
     expect(candleShape([], 20, 84, 18)).toBeNull()
   })
