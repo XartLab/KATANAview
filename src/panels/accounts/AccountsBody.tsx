@@ -70,7 +70,7 @@ export function AccountsBody({ ctx, journal }: { ctx: PanelContext; journal?: (a
               ))}
             </ToggleGroup>
             <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
-            <Tag>{details?.estimated ? t`保证金估算 · 只读` : t`只读`}</Tag>
+            {details?.estimated && <Tag>{t`保证金估算`}</Tag>}
             <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
           </div>
           {!!account.venue?.mismatch.length && (

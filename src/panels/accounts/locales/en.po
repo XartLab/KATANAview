@@ -71,8 +71,8 @@ msgid "保证金 / 杠杆"
 msgstr "Margin / leverage"
 
 #: src/panels/accounts/AccountsBody.tsx
-msgid "保证金估算 · 只读"
-msgstr "Estimated margin · Read-only"
+msgid "保证金估算"
+msgstr "Estimated margin"
 
 #: src/panels/accounts/account-labels.ts
 msgid "保证金占用率"
@@ -110,10 +110,6 @@ msgstr "Danger"
 msgctxt "tooltip"
 msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
 msgstr "Only connected exchange accounts have this: the ledger cannot work it out for manual and imported accounts, and does not guess"
-
-#: src/panels/accounts/AccountsBody.tsx
-msgid "只读"
-msgstr "Read-only"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
