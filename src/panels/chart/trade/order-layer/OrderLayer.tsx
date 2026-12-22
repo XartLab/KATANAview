@@ -67,7 +67,9 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const legLine = (leg: ExitLegName, entry?: string) => {
     const orderId = entry ? entryLine(entry)?.entry?.orderId : undefined
     return specs.find((item) =>
-      orderId ? item.bracket?.entry === orderId && item.leg === leg : item.protection && item.leg === leg,
+      orderId
+        ? item.bracket?.entry === orderId && item.leg === leg
+        : item.protection && item.draggable && item.leg === leg,
     )
   }
   const undoLine = liveUndo ? (legLine(liveUndo.leg, liveUndo.entry)?.id ?? null) : null

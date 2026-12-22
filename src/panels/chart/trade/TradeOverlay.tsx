@@ -109,6 +109,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         withOrders: !following,
         qtyPlaces: places.qty,
         editable: tradable,
+        paperProtection: paperRow
+          ? {
+              accountId: paperRow.accountId,
+              project: (price) => pnlAt(bracketUnit, paperRow, instrumentSpec, String(price)),
+            }
+          : undefined,
         brackets: { accounts: bracketAccounts, projectEntry },
       })
   // 仓位线的显隐与外观（设置 › 交易，#1732 F5）：隐藏时不画仓位线，止盈止损与挂单线照画
@@ -151,8 +157,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
             id: canEditPosition(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
             editable: canEditPosition(row.accountId),
             dragOut: row === paperRow,
-            hasTakeProfit: idle?.lines.some((line) => line.protection && line.leg === 'takeProfit') ?? false,
-            hasStopLoss: idle?.lines.some((line) => line.protection && line.leg === 'stopLoss') ?? false,
+            hasTakeProfit:
+              idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
+            hasStopLoss:
+              idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'stopLoss') ?? false,
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
             look,
@@ -266,7 +274,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, who, 'close')
     },
   }
-  const last = trading.last === null ? null : Number(trading.last)
+  const latest = trading.last ?? (paperRow ? livePrices.get(symbol) : null)
+  const last = latest == null ? null : Number(latest)
   const protection: ProtectionInput | null =
     protectScope && protectRow?.qty !== undefined
       ? {

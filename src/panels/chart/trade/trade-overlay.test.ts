@@ -100,6 +100,26 @@ describe('委托线', () => {
       body: '2',
       align: 'right',
     })
+    // 同一张真实模拟委托分别经过当前持仓、别的持仓、外部账户和只读路径。
+    const protection = (source: 'paper' | 'live', owner: string, editable = true) =>
+      idleTradePlan({
+        accounts: [{ id: account, source, archivedAt: null }],
+        account: ALL_ACCOUNTS,
+        editable: new Set(editable ? [account] : []),
+        paperProtection: { accountId: owner, project: () => ({ text: '+50', tone: 'up' }) },
+        orders: ordersOf(ledger),
+        trades: [],
+        trips: [],
+        instrument: PERP,
+        withOrders: true,
+        showFills: false,
+        labels: false,
+        qtyPlaces: null,
+      }).lines[0]
+    expect(protection('paper', account)).toMatchObject({ draggable: true, body: '+50' })
+    expect(protection('paper', 'other').draggable).toBe(false)
+    expect(protection('live', account).draggable).toBe(false)
+    expect(protection('paper', account, false).draggable).toBe(false)
     // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
     const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
     expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })

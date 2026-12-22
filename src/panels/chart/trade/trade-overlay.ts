@@ -480,6 +480,8 @@ export type IdleTradeInput = {
   simulation?: string | null
   /** 能下单的交易所账户号（#1700）：它们的委托线能拖、能 ✕；别的账户只画。 */
   editable?: ReadonlySet<string>
+  /** 当前能设保护的模拟持仓。其他账户的保护单仍按交易所规则处理。 */
+  paperProtection?: { accountId: string; project: (price: number) => PnlText | null }
   /** 设置「成交标记」「成交标签」。 */
   showFills: boolean
   labels: boolean
@@ -500,51 +502,36 @@ export function idleTradePlan(input: IdleTradeInput) {
   const picked = (id: string) => input.account === ALL_ACCOUNTS || input.account === id
   const active = new Set(input.accounts.filter((a) => a.archivedAt === null && picked(a.id)).map((a) => a.id))
   const lineAccount = input.account === ALL_ACCOUNTS ? (input.simulation ?? ALL_ACCOUNTS) : input.account
-  const lined = new Set(
-    input.accounts
-      .filter((a) => isPositionLineAccount(a) && (lineAccount === ALL_ACCOUNTS || a.id === lineAccount))
-      .map((a) => a.id),
-  )
   const editable =
     input.simulation && input.simulation !== lineAccount ? new Set<string>() : (input.editable ?? new Set<string>())
-  const lines = input.withOrders
-    ? [
+  const lines: TradeLineSpec[] = []
+  if (input.withOrders) {
+    // 按账户找入场单及保护腿，不能用另一账户的持仓给这条线算盈亏或开放改价。
+    const byAccount = new Map<string, Order[]>()
+    for (const order of input.orders) {
+      const group = byAccount.get(order.accountId) ?? []
+      group.push(order)
+      byAccount.set(order.accountId, group)
+    }
+    for (const account of input.accounts) {
+      if (!isPositionLineAccount(account) || (lineAccount !== ALL_ACCOUNTS && account.id !== lineAccount)) continue
+      const orders = byAccount.get(account.id)
+      if (!orders) continue
+      const canEdit = editable.has(account.id)
+      const paper = canEdit && account.source === 'paper' && input.paperProtection?.accountId === account.id
+      lines.push(
         ...orderLines(
-          input.orders.filter((order) => lined.has(order.accountId) && !editable.has(order.accountId)),
+          orders,
           input.instrument,
-          undefined,
+          paper ? input.paperProtection?.project : undefined,
           input.qtyPlaces,
-          false,
+          canEdit,
+          !paper,
+          canEdit && input.brackets?.accounts.has(account.id) ? input.brackets : undefined,
         ),
-        ...orderLines(
-          input.orders.filter(
-            (order) =>
-              lined.has(order.accountId) &&
-              editable.has(order.accountId) &&
-              !input.brackets?.accounts.has(order.accountId),
-          ),
-          input.instrument,
-          undefined,
-          input.qtyPlaces,
-          true,
-          true,
-        ),
-        ...orderLines(
-          input.orders.filter(
-            (order) =>
-              lined.has(order.accountId) &&
-              editable.has(order.accountId) &&
-              input.brackets?.accounts.has(order.accountId),
-          ),
-          input.instrument,
-          undefined,
-          input.qtyPlaces,
-          true,
-          true,
-          input.brackets,
-        ),
-      ]
-    : []
+      )
+    }
+  }
   const trips = input.showFills ? input.trips.filter((trip) => active.has(trip.accountId)) : []
   const markers = input.showFills
     ? planFillMarkers(
