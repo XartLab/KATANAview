@@ -166,6 +166,45 @@ describe('挂单数没有写死的上限', () => {
 })
 
 describe('模拟盘的只减仓挂单', () => {
+  it('票据减仓和全平同步缩小、撤销已成交入场单的保护腿，不碰未成交挂单', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    const entry = env.gateway.place({ ...buy(id, PERP, '2'), takeProfit: '110', stopLoss: '90' }, 'ui')
+    expect(entry.ok).toBe(true)
+    if (!entry.ok) throw new Error(why(entry))
+    env.print(PERP, 100)
+    const pending = env.gateway.place({ ...buy(id, PERP, '1', '70'), takeProfit: '80', stopLoss: '60' }, 'ui')
+    if (!pending.ok) throw new Error(why(pending))
+    const legs = (parentId: string | undefined) => env.orders().filter((row) => row.parentId === parentId)
+    expect(legs(entry.id)).toHaveLength(2)
+    expect(legs(pending.id)).toHaveLength(2)
+    expect(env.gateway.setProtection(id, PERP, { stopLoss: '100' }, 'ui')).toMatchObject({ ok: false })
+    expect(env.gateway.setProtection(id, PERP, { stopLoss: '92' }, 'ui')).toMatchObject({ ok: true })
+    const stop = legs(entry.id).find((row) => row.type === 'stop')!
+    expect(stop.stopPrice).toBe('92')
+    expect(env.gateway.amend(stop.id, { stopPrice: '101' }, 'ui')).toMatchObject({ ok: false })
+    expect(env.gateway.amend(stop.id, { stopPrice: '93' }, 'ui')).toMatchObject({ ok: true })
+    expect(legs(pending.id).find((row) => row.type === 'stop')?.stopPrice).toBe('60')
+    expect(env.orders().filter((row) => row.type === 'stop')).toHaveLength(2)
+    const reduce = () => {
+      expect(env.gateway.place({ ...sell(id, PERP, '1'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+      env.print(PERP, 100)
+    }
+    reduce()
+    expect(legs(entry.id).map((row) => row.qty)).toEqual(['1', '1'])
+    reduce()
+    expect(legs(entry.id).map((row) => row.state)).toEqual(['canceled', 'canceled'])
+    expect(legs(pending.id).every((row) => row.state !== 'canceled')).toBe(true)
+    env.print(PERP, 111)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((row) => !dec(row.qty).isZero()),
+    ).toEqual([])
+  })
+
   it('挂着的只减仓限价单，成交前仓位被别的单平掉了一部分：数量压到剩下的仓位，不会开出反向仓位', async () => {
     const env = await setup()
     const id = env.open('crypto')

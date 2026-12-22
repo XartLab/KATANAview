@@ -1645,6 +1645,10 @@ msgstr "Never reset"
 msgid "study.cvd.input.session.option.none"
 msgstr "Never reset"
 
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "不能等于入场价"
+msgstr "Must differ from the entry price"
+
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "不认识的单位 {suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月"
 msgstr "Unknown unit {suffix}: s seconds, m minutes, h hours, d days, w weeks, M (uppercase) months"
@@ -2575,6 +2579,10 @@ msgstr "Clone"
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "入场价"
 msgstr "Entry price"
+
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "入场价不能越过止盈止损"
+msgstr "Entry cannot cross an exit"
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 msgid "全局同步"
@@ -5236,6 +5244,10 @@ msgstr "Adjustment: forward adjusted. Click to turn off"
 msgctxt "tooltip"
 msgid "复权：后复权。点一下关"
 msgstr "Adjustment: backward adjusted. Click to turn off"
+
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "多"
+msgstr "Long"
 
 #. placeholder {0}: formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)
 #: src/panels/chart/trade/trade-overlay.ts
@@ -10070,6 +10082,10 @@ msgstr "Remove"
 msgctxt "tooltip"
 msgid "移除"
 msgstr "Remove"
+
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "空"
+msgstr "Short"
 
 #. placeholder {0}: formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)
 #: src/panels/chart/trade/trade-overlay.ts

@@ -8766,6 +8766,11 @@ msgstr "Too many drawings combined to store"
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.multiplePaperExits"
+msgstr "This position has multiple exits of the same kind. Edit each order on the chart."
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 msgstr "Panels in the same group switch symbols together; whether interval, sector, trading day, crosshair and time follow too is switched one by one under Sync within group in the same menu."

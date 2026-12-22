@@ -86,6 +86,11 @@ describe('委托线', () => {
     // 入场单穿过成交后，持仓上再设保护单
     fake.feed(PERP, [rawPrint(t(2), 94, 9)])
     await settle()
+    const filled = orderLines(idleOrders(ledger, PERP), PERP, undefined, null, true, false, undefined, true)
+    expect(filled.map((line) => [line.leg, line.protection, line.align])).toEqual([
+      ['takeProfit', true, 'right'],
+      ['stopLoss', true, 'right'],
+    ])
     await gateway.cancelAll(account, PERP)
     await settle()
     expect(await gateway.setProtection(account, PERP, { takeProfit: '120' })).toMatchObject({ ok: true })

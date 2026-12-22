@@ -1588,13 +1588,39 @@ export function createGateway(deps: GatewayDeps) {
     write({ type: 'order.update', updates: [{ id: leg.id, patch: { state: 'canceled', endedAt: now } }] })
   }
 
+  // 本机模拟盘的随单止盈止损在入场成交后也保护净持仓。尚未成交的入场单仍独立管理。
+  function protectsPosition(account: Account, order: Order) {
+    if (isProtection(order)) return true
+    if (account.source !== 'paper' || !isBracketLeg(order) || !order.parentId) return false
+    const parent = orderOf(order.parentId)
+    return parent && !isLiveOrder(parent) && dec(parent.filledQty).gt(0)
+  }
+
+  function wrongExitSide(key: ExitLegName, long: boolean, price: string, last: string | null) {
+    if (last === null) return null
+    const above = key === 'takeProfit' ? long : !long
+    if (above ? dec(price).gt(last) : dec(price).lt(last)) return null
+    const leg =
+      key === 'takeProfit'
+        ? /*i18n*/ { id: 'execution.leg.takeProfit', message: '止盈' }
+        : /*i18n*/ { id: 'execution.leg.stopLoss', message: '止损' }
+    return reject(
+      'invalid',
+      /*i18n*/ {
+        id: 'execution.invalid.legSide',
+        message: '{leg}价要{direction}最新价 {last}',
+        values: { leg, direction: above ? DIR_ABOVE : DIR_BELOW, last },
+      },
+    )
+  }
+
   /** 持仓上的保护单跟着持仓走：平了或反向了就撤；比持仓大的缩到持仓那么大（不然成交了会反向开仓）。 */
   function sweepProtection(accountId: string, instrument: string) {
     const account = accountOf(accountId)
     const target = account ? venueFor(account) : undefined
     if (!account || !target) return
     const live = ordersOf(accountId).filter(
-      (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
+      (order) => isLiveOrder(order) && order.instrument === instrument && protectsPosition(account, order),
     )
     if (live.length === 0) return
     const held = dec(netQty(accountId, instrument))
@@ -2409,6 +2435,15 @@ export function createGateway(deps: GatewayDeps) {
       if (patch[field] === undefined) continue
       const checked = priceOf(patch[field], field, spec)
       if (typeof checked !== 'string') return checked
+      if (account.source === 'paper' && protectsPosition(account, order)) {
+        const invalid = wrongExitSide(
+          legKeyOf(order),
+          order.side === 'sell',
+          checked,
+          target.lastPrice(account, order.instrument),
+        )
+        if (invalid) return invalid
+      }
       clean[field] = checked
     }
     if (Object.keys(clean).length === 0)
@@ -3022,39 +3057,51 @@ export function createGateway(deps: GatewayDeps) {
       {
         key: 'takeProfit' as const,
         type: 'limit' as const,
-        name: /*i18n*/ { id: 'execution.leg.takeProfit', message: '止盈' },
       },
       {
         key: 'stopLoss' as const,
         type: 'stop' as const,
-        name: /*i18n*/ { id: 'execution.leg.stopLoss', message: '止损' },
       },
     ]
     const live = ordersOf(accountId).filter(
       (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
     )
-    const existing = (type: OrderType) => live.find((order) => order.type === type)
+    // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
+    const attached =
+      account.source === 'paper'
+        ? ordersOf(accountId).filter(
+            (order) =>
+              isLiveOrder(order) &&
+              order.instrument === instrument &&
+              order.side === side &&
+              !isProtection(order) &&
+              dec(order.qty).minus(order.filledQty).eq(held.abs()) &&
+              protectsPosition(account, order),
+          )
+        : []
+    const existing = (type: OrderType) =>
+      live.find((order) => order.type === type) ?? attached.find((order) => order.type === type)
     // 先校验全部，再动手：设两边时第二边不合法，第一边也不留。
     const checked = new Map<string, string>()
     for (const leg of legs) {
       const value = input[leg.key]
-      if (value === undefined || value === null) continue
+      if (value === undefined) continue
+      if (
+        !live.some((order) => order.type === leg.type) &&
+        attached.filter((order) => order.type === leg.type).length > 1
+      )
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.invalid.multiplePaperExits',
+            message: '同一仓位有多张同类保护单，请在图上逐单修改',
+          },
+        )
+      if (value === null) continue
       const price = priceOf(value, leg.key, spec)
       if (typeof price !== 'string') return price
-      if (last !== null) {
-        const above = dec(price).gt(dec(last))
-        // 长仓的止盈在现价上方、止损在下方；空仓反过来
-        const wantAbove = leg.key === 'takeProfit' ? long : !long
-        if (above !== wantAbove)
-          return reject(
-            'invalid',
-            /*i18n*/ {
-              id: 'execution.invalid.legSide',
-              message: '{leg}价要{direction}最新价 {last}',
-              values: { leg: leg.name, direction: wantAbove ? DIR_ABOVE : DIR_BELOW, last },
-            },
-          )
-      }
+      const invalid = wrongExitSide(leg.key, long, price, last)
+      if (invalid) return invalid
       checked.set(leg.key, price)
     }
     if (

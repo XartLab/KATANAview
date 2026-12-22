@@ -53,7 +53,7 @@ export function moveLine(
   price: number,
 ): Promise<ExecutionResult> {
   if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: t`仓位线不能改价` })
-  if (line.protection && line.leg)
+  if (line.protection && !line.bracket && line.leg)
     return execution.setProtection(scope.accountId, scope.instrument, { [line.leg]: priceText(price) })
   return execution.amend(line.target.orderId, { [line.target.field]: priceText(price) })
 }
@@ -131,7 +131,7 @@ export function legMoveHint(
 ): string | null {
   const { leg, bracket } = line
   if (!leg) return null
-  if (bracket) {
+  if (bracket && !line.protection) {
     const matches = (item: TradeLineSpec) => item.entry?.orderId === bracket.entry
     // 止损限价入场单的把手在限价线上，普通止损单只有触发线。
     const host =

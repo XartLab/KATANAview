@@ -173,6 +173,7 @@ export function orderLines(
   exchange = false,
   /** 挂单上能后挂止盈止损（场所没说不能，QMT 不能）；projectEntry 是腿成交在 price 上、按入场价 × 数量算的盈亏。 */
   brackets?: { projectEntry?: (entry: Order, price: number) => PnlText | null },
+  paperPosition = false,
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
   const byId = new Map(orders.map((order) => [order.id, order]))
@@ -188,6 +189,8 @@ export function orderLines(
     const parentId = bracketEntryOf(order)
     const parent = parentId ? byId.get(parentId) : undefined
     const liveParent = parent !== undefined && isLive(parent)
+    // 模拟入场成交后，随单止盈止损跟随持仓。改单仍按原单号定位。
+    const protection = exit?.protection === true || (paperPosition && !!parentId && !liveParent)
     // 入场单：药丸上下给 TP / SL 把手（已经挂了的那一边不给），画在限价那条线上（止损单是触发价）
     const attach = editable && brackets !== undefined && exit === null && parentId === null
     const one = (field: OrderField, name: string) => {
@@ -211,11 +214,11 @@ export function orderLines(
         title: exit ? legTitle(exitLegName(exit.leg), order.triggerPxType) : name,
         body: shown ? shown.text : qtyText(order, qtyPlaces),
         bodyTone: shown ? shown.tone : null,
-        protection: exit?.protection === true,
+        protection,
         leg: exit?.leg ?? (parentId ? (order.type === 'limit' ? 'takeProfit' : 'stopLoss') : null),
         draggable: editable && !(exchange && exit && !liveParent),
         // 持仓上的止盈止损贴右，跟持仓标签条一列（从 TP / SL 把手拖出来的就落在这一列，不左右跳）；挂单与括号单靠左
-        align: exit?.protection === true ? 'right' : 'left',
+        align: protection ? 'right' : 'left',
         chips: handles.map((key) => ({ key, interactive: false, draggable: true })),
         interactive: editable,
         ...(handles.length > 0 || attach
@@ -528,6 +531,7 @@ export function idleTradePlan(input: IdleTradeInput) {
           canEdit,
           !paper,
           canEdit && input.brackets?.accounts.has(account.id) ? input.brackets : undefined,
+          paper,
         ),
       )
     }
