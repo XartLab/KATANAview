@@ -356,6 +356,10 @@ msgstr "保存"
 msgid "先选一个板块"
 msgstr "先选一个板块"
 
+#: src/panels/analysis/RecapPeriodsStrip.tsx
+msgid "全天成交缺"
+msgstr "全天成交缺"
+
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "全天的累计成交额缺（没有 15:00 那一点），不给占比"
 msgstr "全天的累计成交额缺（没有 15:00 那一点），不给占比"
@@ -732,10 +736,6 @@ msgstr "异动太多，只列最近的；更早的在收件箱里。"
 msgid "待核"
 msgstr "待核"
 
-#: src/panels/analysis/RecapPeriodsStrip.tsx
-msgid "成交 —"
-msgstr "成交 —"
-
 #: src/panels/analysis/MonitorTile.tsx
 msgid "成交 {price}"
 msgstr "成交 {price}"
@@ -1031,6 +1031,10 @@ msgstr "段涨跌"
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "段界的分钟缺了，这几分钟的成交分不清属于哪一段，不给"
 msgstr "段界的分钟缺了，这几分钟的成交分不清属于哪一段，不给"
+
+#: src/panels/analysis/RecapPeriodsStrip.tsx
+msgid "段界缺分钟"
+msgstr "段界缺分钟"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "段首"

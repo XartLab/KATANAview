@@ -129,7 +129,9 @@ export function RecapPeriodsStrip({
               : t`至今 ${share}`
             : gaps > 0
               ? t`缺 ${gaps} 分钟`
-              : t`成交 —`,
+              : period.amount === null
+                ? t`段界缺分钟`
+                : t`全天成交缺`,
         muted: !readable,
         description: readable
           ? t`${names[item.symbol]} ${periodName(period.id)} ${period.from} 到 ${period.to}：${change.text}，${word}${share ? t`，成交占 ${share}` : ''}${gaps > 0 ? t`，缺 ${gaps} 分钟` : ''}`
