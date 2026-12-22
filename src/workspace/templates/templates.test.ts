@@ -73,6 +73,20 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
+  it('交易模板将下单独立放在最右侧，账户横跨图表和订单簿下方', () => {
+    const spec = byId('trading-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const [chart, book, account, ticket] = specCells(spec)
+    expect(ticket.height).toBe(1)
+    expect(ticket.width * 1440).toBeCloseTo(316)
+    expect(account.height * 900).toBeCloseTo(240)
+    expect(account.width).toBeCloseTo(ticket.x)
+    expect(book.width * 1440).toBeCloseTo(332)
+    expect(book.x).toBeCloseTo(chart.width)
+    expect(book.height).toBeCloseTo(chart.height)
+    expect(account.y).toBeCloseTo(chart.height)
+  })
+
   it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
     const spec = byId('order-flow-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
@@ -148,8 +162,8 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(cells[3].x).toBeCloseTo(cells[2].x + cells[2].width)
   })
 
-  it('默认首屏：加密与跨市场（首屏）是监控；A 股仍是 A 股复盘；有这份模板', () => {
-    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'monitor', crypto: 'monitor', cn: 'cn-overview' })
+  it('默认首屏：加密与跨市场是交易；A 股仍是 A 股复盘；有这份模板', () => {
+    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'trading-desk', crypto: 'trading-desk', cn: 'cn-overview' })
     for (const id of Object.values(FIRST_SCREEN_TEMPLATE))
       expect(WORKSPACE_TEMPLATES.some((item) => item.id === id)).toBe(true)
     expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview' })

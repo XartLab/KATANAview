@@ -115,39 +115,20 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
-// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、深度曲线和账户。六个面板同在联动组 A，
-// 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
-const tradingDesk = (): WorkspaceSpec => ({
-  name: tradingName(),
-  layout: {
-    split: 'row',
-    ratio: 0.62,
-    children: [
-      { panels: [{ kind: 'chart', group: 'A' }] },
-      {
-        split: 'column',
-        ratio: 0.26,
-        children: [
-          { panels: [{ kind: 'watchlist', group: 'A' }] },
-          {
-            split: 'column',
-            ratio: 0.514,
-            children: [
-              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
-              {
-                panels: [
-                  { kind: 'dom', group: 'A' },
-                  { kind: 'depthChart', group: 'A' },
-                  { kind: 'accounts', group: 'A' },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-})
+// OpenMarket 交易页（2026-12-22 读取 route-core-BOlF3qot.js）：TRADE_RAIL_WIDTH 为 316，
+// hlAccountPanelHeight 默认 240。按本文件交易所模板的 1440×900 基准换算比例，订单簿沿用盘口盯盘测得的 332。
+const tradingDesk = (): WorkspaceSpec => {
+  const mainWidth = 1440 - 316
+  const top = row(
+    1 - 332 / mainWidth,
+    cell('chart', 'watchlist', 'symbolDetails'),
+    cell('orderBook', 'depthChart', 'smartTape'),
+  )
+  return {
+    name: tradingName(),
+    layout: row(mainWidth / 1440, column(1 - 240 / 900, top, account()), cell('orderTicket')),
+  }
+}
 
 // 个股盯盘（复盘吧对照表 Z87，#2168）：左边候选列表（自选），右边上面主图、下面品种详情，三个面板同一联动组：点列表里一行，图与详情一起换。
 // 复盘吧「个股盯盘」页的版式是候选 / 主图 / 详情三块，2026-11-20 对照表里记「候选列表、主图、详情联动」；页面本身没有再读。
@@ -170,21 +151,15 @@ const watch = (): WorkspaceSpec => ({
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
- * 监控（#2355）只管首屏、不管新标签：加密与跨市场的新标签保持原来的空白，见下面的 FIRST_SCREEN_TEMPLATE。
- * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
- * 市场范围里没有「美股」（MarketScope 只有美国期货）：等有了再把它加在这里，不拿美国期货顶。
+ * 加密与跨市场的新标签保持空白。首次打开的布局单独由 FIRST_SCREEN_TEMPLATE 指定。
  */
 export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview' }
 
-/**
- * 第一次打开应用（没有存档、存档坏了重来）的首屏：首屏 = 监控，新标签照旧（用户经审查定，#2358）。
- * 跨市场（新用户的第一个工作区 tab-1 是它）与加密都是监控，A 股仍是 A 股复盘；新标签读的是 DEFAULT_TEMPLATE，
- * 那里只有 A 股，加密和跨市场的新标签保持原来的空白（加面板用），不是监控。
- */
+/** 首次打开（无存档或存档损坏）时，跨市场与加密用交易布局，A 股沿用复盘看板。 */
 export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = {
   cn: 'cn-overview',
-  crypto: 'monitor',
-  all: 'monitor',
+  crypto: 'trading-desk',
+  all: 'trading-desk',
 }
 
 /**
@@ -307,7 +282,7 @@ function specTree(layout: LayoutSpec, next = { n: 0 }): SplitNode {
 export const specCells = (spec: WorkspaceSpec): CellRect[] => splitCells(specTree(spec.layout))
 
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
-  // 「通用」组按任务排：监控在前（默认首屏），交易其次（#2355）。
+  // 「通用」组按任务排：监控在前，交易其次（#2355）。
   {
     id: 'monitor',
     group: 'general',
@@ -319,7 +294,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`图表、自选、品种详情，右下可切换市场深度、深度曲线与账户`,
+    description: () => t`左上图表、自选与品种详情，旁边是订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单`,
     spec: tradingDesk,
   },
   {
