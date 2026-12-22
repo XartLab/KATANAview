@@ -4,6 +4,7 @@ import { createStore } from '@tanstack/react-store'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { T0 } from '@katanaview/ledger/testing'
 import { i18n } from '../../i18n/i18n'
 import { tradingEnv, type TradingEnv } from '../../execution/test-env'
 import { AccountsBody } from '../accounts/AccountsBody'
@@ -126,6 +127,98 @@ describe('台账面板的空态：有账户但没有数据', () => {
     expect(html).not.toContain('data-slot="account-equity"')
     expect(html).toContain('没有持仓')
     expect(html).not.toContain('NaN')
+  })
+
+  // BIT 账户只写场所快照，通用台账里没有持仓、委托或成交。
+  async function mountBit(accountTab: string, securities: boolean, orderHistory = false, privacy = false) {
+    let account = ''
+    return mount(
+      'accounts',
+      (ctx) => (
+        <AccountsBody
+          ctx={{
+            ...ctx,
+            settings: { ...ctx.settings, accountTab, orderHistory, privacy, account, equityExpanded: true },
+          }}
+        />
+      ),
+      false,
+      (env) => {
+        const write = env.ledger.claimAdapter('bit')
+        const created = write({
+          type: 'account.create',
+          source: 'live',
+          currency: 'USD',
+          name: 'BIT',
+          external: { provider: 'bit', ref: 'bit:test:live' },
+        })
+        if (!created.ok || !created.id) throw new Error('创建测试账户失败')
+        account = created.id
+        const symbol = 'AAPL.BIT'
+        const order = {
+          symbol,
+          side: 'buy' as const,
+          qty: '42',
+          filledQty: '0',
+          price: null,
+          avgPrice: null,
+          type: null,
+        }
+        const bit = {
+          at: T0,
+          cash: '1678.90',
+          available: '900.12',
+          equityUsd: '2001.45',
+          positions: [{ symbol, qty: '42', available: '37', avgPrice: '120.40' }],
+          orders: [
+            { ...order, id: 'active', state: 'working' as const },
+            { ...order, id: 'past', state: 'expired' as const },
+          ],
+          ...(securities
+            ? {
+                fills: [
+                  { id: 'trade1', symbol, orderId: null, qty: '3', price: '155.25', side: 'sell' as const, time: T0 },
+                ],
+              }
+            : {}),
+        }
+        const updated = write({
+          type: 'account.update',
+          account,
+          patch: { venue: { bit, link: 'connected', linkAt: T0, hedge: false, baselined: true, mismatch: [] } },
+        })
+        if (!updated.ok) throw new Error('写入 BIT 测试快照失败')
+      },
+    )
+  }
+
+  it('BIT 账户明细展示现金、权益、可用和快照持仓，隐私模式不泄露明细', async () => {
+    const html = await mountBit('positions', true)
+    for (const text of ['BIT 只读', '1,678.90', '2,001.45', '900.12', 'AAPL', '42 / 37', '今日委托', '今日成交'])
+      expect(html).toContain(text)
+    expect(html).not.toMatch(/NaN|平仓 AAPL/)
+    const hidden = await mountBit('positions', true, false, true)
+    expect(hidden).not.toMatch(/AAPL|1,678.90|2,001.45|900.12/)
+  })
+
+  it('BIT 当前委托只列在途，不提供撤单，不替未报的类型和时间填值', async () => {
+    const html = await mountBit('orders', false)
+    expect(html).toContain('AAPL')
+    expect(html).toContain('挂单')
+    expect(html).not.toMatch(/撤单|已过期|市价|1970-|NaN/)
+    const history = await mountBit('orders', false, true)
+    expect(history).toContain('已过期')
+    expect(history).toContain('近 24 小时委托')
+    expect(history).toContain('历史委托可能不全')
+  })
+
+  it('证券逐笔成交与 UTA 不提供逐笔的状态分开', async () => {
+    const html = await mountBit('fills', true)
+    expect(html).toContain('AAPL')
+    expect(html).toContain('155.25')
+    const uta = await mountBit('fills', false)
+    expect(uta).toContain('UTA 股票 API 不提供独立逐笔成交')
+    expect(uta).not.toContain('还没有成交')
   })
 
   it('账户面板：展开权益保留完整卡片，旧存档的全部委托直接进入历史页', async () => {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // BIT 只读快照可能没有报单时间、委托类型，不能把缺项写成 0 或市价再交给 OrdersTable。
 import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'

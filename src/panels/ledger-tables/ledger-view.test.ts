@@ -204,6 +204,40 @@ describe('账户表的行', () => {
     for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(manual!, column)).toBe(DASH)
   })
 
+  it('BIT 账户列表使用只读快照，未报的盈亏、费用和可用不从通用台账估算', async () => {
+    const { ledger } = await populated()
+    const bit = { at: T0, cash: '2135.4', available: '0', equityUsd: '3100', orders: [], positions: [] }
+    const base = {
+      ...readAccounts(ledger)[0],
+      source: 'live' as const,
+      currency: 'USD',
+      external: { provider: 'bit', ref: 'bit:test:live' },
+    }
+    const venue = { link: 'connected' as const, linkAt: T0, baselined: true, hedge: false, mismatch: [] }
+    const [row, missing, waiting] = accountRows({
+      ...snapshot(ledger),
+      prices: new Map(),
+      state: 'ready',
+      privacy: false,
+      accounts: [
+        { ...base, venue: { ...venue, bit } },
+        { ...base, id: 'missing', venue: { ...venue, bit: { ...bit, available: null, equityUsd: null } } },
+        { ...base, id: 'waiting', venue },
+      ],
+    })
+    expect(accountCell(row, 'balance')).toBe('2,135.40')
+    expect(accountCell(row, 'equity')).toBe('3,100.00')
+    expect(accountCell(row, 'available')).toBe('0.00')
+    for (const column of ['equity', 'available', 'balance'] as const) {
+      expect(accountCell({ ...row, privacy: true }, column)).toBe('••••')
+      expect(accountCell(waiting, column)).toBe(DASH)
+    }
+    for (const column of ['holdings', 'closedPnl', 'openPnl', 'fees', 'netPnl'] as const)
+      expect(accountCell(row, column)).toBe(DASH)
+    expect(accountCell(missing, 'available')).toBe(DASH)
+    expect(accountCell(missing, 'equity')).toBe(DASH)
+  })
+
   it('两个仓位都有行情：浮动盈亏按每个仓位各算再加总', async () => {
     const { ledger } = await populated()
     const prices = new Map([
