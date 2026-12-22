@@ -121,13 +121,26 @@ describe('台账面板的空态：有账户但没有数据', () => {
   it('账户面板：默认收起权益，首行包含明细页签与账户选择，空仓不造数据', async () => {
     const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, true)
     expect(html).not.toContain(NO_ACCOUNT)
-    expect(html).toContain('回放A')
+    expect(html).toContain('回放A · 跟随交易账户')
     expect(html).toContain('当前委托')
     expect(html).toContain('全部委托')
     expect(html).toContain('切换账户')
     expect(html).not.toContain('data-slot="account-equity"')
     expect(html).toContain('没有持仓')
     expect(html).not.toContain('NaN')
+  })
+
+  it('账户面板：手选查看后固定该账户，清掉固定值才恢复跟随', async () => {
+    const html = await mount(
+      'accounts',
+      (ctx) => {
+        const [account] = envs[0].ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
+        return <AccountsBody ctx={{ ...ctx, settings: { ...ctx.settings, account: account.id } }} />
+      },
+      true,
+    )
+    expect(html).toContain('回放A')
+    expect(html).not.toContain('跟随交易账户')
   })
 
   it('当前回放账户的持仓行同时提供平仓和止盈止损', async () => {

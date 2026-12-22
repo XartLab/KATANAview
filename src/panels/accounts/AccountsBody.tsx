@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
+import type { Account } from '@katanaview/ledger'
 import { Tag } from '@katana-ui/react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '../../ui/Button'
@@ -28,9 +29,13 @@ export function AccountsBody({
   const { t } = useLingui()
   const privacy = ctx.settings.privacy === true
   const list = ctx.settings.accountList === true
-  const { account, accounts, rows, details, fills } = useAccountData(ctx.settings.account, list, privacy)
+  const { account, accounts, rows, details, fills, follow } = useAccountData(ctx.settings.account, list, privacy)
   const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
   const names = new Set(accounts.map((item) => item.name))
+  // Radix 的空串代表未选择。跟随项只清除本面板的固定账户，不能切换交易目标。
+  const nameOf = (item: Account) => (names.size === accounts.length ? item.name : `${item.name} · ${item.id}`)
+  const options: [string, string][] = accounts.map((item) => ['id:' + item.id, nameOf(item)])
+  if (follow) options.unshift(['follow', t`${nameOf(follow)} · 跟随交易账户`])
   const expanded = ctx.settings.equityExpanded === true
   const assets = ctx.settings.accountTab === 'assets'
   const controls = (
@@ -38,12 +43,11 @@ export function AccountsBody({
       <Select
         label={t`切换账户`}
         placeholder={t`选择账户`}
-        value={account?.id ?? null}
-        options={accounts.map((item) => [
-          item.id,
-          names.size === accounts.length ? item.name : `${item.name} · ${item.id}`,
-        ])}
-        onValue={(value) => ctx.dispatch({ type: 'set', key: 'account', value })}
+        value={!ctx.settings.account && follow ? 'follow' : account ? 'id:' + account.id : null}
+        options={options}
+        onValue={(value) =>
+          ctx.dispatch({ type: 'set', key: 'account', value: value === 'follow' ? '' : value.slice('id:'.length) })
+        }
       />
       {account && <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />}
       {(expanded || assets) && details?.estimated && <Tag>{t`保证金估算`}</Tag>}

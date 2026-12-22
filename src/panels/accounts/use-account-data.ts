@@ -21,7 +21,7 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
   const host = usePanelHost()
   const tradeAccount = useSelector(host.store, (s) => s.prefs.tradeAccount)
   const trading = useSelector(host.execution.store, () =>
-    selectedId ? null : pickTradeAccount(tradableAccounts(host, accounts), tradeAccount),
+    pickTradeAccount(tradableAccounts(host, accounts), tradeAccount),
   )
   const account = selectedAccount(accounts, selectedId, trading)
   const showList = list || !account
@@ -41,5 +41,5 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
     [input, current, summary, snapshot],
   )
   const fills = useMemo(() => (current ? accountFills(trades, current.id, current.venue?.bit) : []), [trades, current])
-  return { account, accounts, rows, details, fills }
+  return { account, accounts, rows, details, fills, follow: trading?.source === 'live' ? null : trading }
 }
