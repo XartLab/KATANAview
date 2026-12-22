@@ -10,12 +10,12 @@ import {
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { closeAutoFocus, useFinalFocus, type FinalFocus } from './focus-return'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
-// 外壳是 @katana-ui/react 的 Dialog（Radix 底座，#1797）：宽 560、圆角 14、标题栏 50 高（照 OpenMarket 高级设置）、升起的入场都在包里；
+// 外壳是 @katana-ui/react 的 Dialog（0.8.0 沿用 Radix 的焦点接口）：宽 560、圆角 14、标题栏 50 高（照 OpenMarket 高级设置）、升起的入场都在包里；
 // 这里加的是 KATANA 自有的：标题前的状态 LED、标题后的 meta、关闭钮的名字、关闭后焦点回到打开它的控件。
 
 export function ConsoleDialog({
@@ -30,6 +30,7 @@ export function ConsoleDialog({
   width,
   height,
   className,
+  initialFocus,
   finalFocus,
   children,
 }: {
@@ -45,7 +46,8 @@ export function ConsoleDialog({
   width?: number
   height?: number
   className?: string
-  /** 关上以后焦点回到哪；不给就回到宿主记下的打开它的控件（FocusReturnContext），宿主没记时是 Radix 的默认（回到打开前拿着焦点的元素）。 */
+  /** 关上以后焦点回到哪；不给就回到宿主记下的打开它的控件（FocusReturnContext），宿主没记时是组件库的默认（回到打开前拿着焦点的元素）。 */
+  initialFocus?: RefObject<HTMLElement | null>
   finalFocus?: FinalFocus
   children: ReactNode
 }) {
@@ -55,6 +57,15 @@ export function ConsoleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={className}
+        onOpenAutoFocus={
+          initialFocus
+            ? (event) => {
+                if (!initialFocus.current) return
+                event.preventDefault()
+                initialFocus.current.focus()
+              }
+            : undefined
+        }
         onCloseAutoFocus={closeAutoFocus(finalFocus ?? returnFocus)}
         style={{
           ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}),
