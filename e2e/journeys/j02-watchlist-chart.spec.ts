@@ -17,6 +17,25 @@ const plot = (page: Page) =>
     return hash
   })
 
+test('J02 十字线在历史与最新行情之间来回时图例继续更新', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = chart(page)
+  const readouts = panel.locator('.kc-legend-row.is-symbol .kc-legend-kv.is-value')
+  const plotArea = panel.locator('.kc-chart-plot')
+  const latest = panel.locator('.kc-legend-row.is-symbol .k-roll')
+  await expect(latest).not.toHaveCount(0)
+  const values = await readouts.allTextContents()
+  for (const fraction of [0.5, 0.3]) {
+    const box = (await plotArea.boundingBox())!
+    await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2)
+    await expect(readouts).not.toHaveCount(0)
+    await expect(readouts).not.toHaveText(values)
+    await panel.getByRole('button', { name: /^品种：/ }).hover()
+    await expect(readouts).toHaveText(values)
+    await expect(latest).not.toHaveCount(0)
+  }
+})
+
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)
