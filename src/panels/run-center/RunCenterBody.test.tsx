@@ -2,8 +2,9 @@
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineState, EngineStore } from '../../connections/service/engine'
+import { requestEngineProcess, resetEngineProcess } from '../../connections/service/engine-process'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
@@ -18,6 +19,7 @@ import {
   subtract,
   workingOrders,
 } from './run-center-model'
+
 import { runCenterSpec } from './spec'
 
 // 运行中心（#409）的结构：没有引擎时的空态、计划卡上的止损与「已上移」、挂单只列没完结的、停止没确认时写明。
@@ -137,6 +139,7 @@ const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
 })
 
 describe('运行中心', () => {
+  afterEach(() => resetEngineProcess())
   it('引擎还在说桥协议 v1：明说要升级到 v2，不是通用的错误或空视图', () => {
     const html = render({
       view: {
@@ -214,6 +217,25 @@ describe('运行中心', () => {
     expect(connecting).toContain('正在连引擎')
     expect(connecting).not.toContain('引擎没在运行')
     expect(connecting).not.toMatch(docLink)
+  })
+
+  it('引擎起不来的原因（看护层的 stderr 尾巴）写在头上的灯旁（#3198 判据 5）', async () => {
+    const view = (over: object) => ({
+      link: 'connecting' as const,
+      url: 'ws://127.0.0.1:47710',
+      snapshot: null,
+      receivedAt: null,
+      budgets: {},
+      ...over,
+    })
+    await requestEngineProcess({ url: 'http://127.0.0.1:1', token: 't' }, () =>
+      Promise.resolve(
+        Response.json({ connections: [{ id: 'e', provider: 'engine', link: 'failed', reason: '找不到 uta: …' }] }),
+      ),
+    )
+    const html = render({ view: view({ message: 'connect ECONNREFUSED' }), stop: { status: 'idle' } })
+    expect(html).toContain('kc-run-detail')
+    expect(html).toContain('找不到 uta')
   })
 
   it('四种情况的纯判断：有快照、协议不匹配不算没引擎', () => {

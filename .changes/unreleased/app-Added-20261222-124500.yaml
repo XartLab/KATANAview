@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**One place for engine credentials.** When you start the strategy engine from KATANAview, the service writes the OKX keys stored in your connection to the folder k-atana reads, so no environment variables are needed. When the engine fails to start, the real reason from its last lines of output now shows next to the status light in the run center." 
+time: 2026-12-22T04:45:00Z
