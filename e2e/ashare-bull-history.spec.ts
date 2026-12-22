@@ -65,19 +65,24 @@ test('ashare-bull-history', async ({ page }) => {
   await expect(detail.getByTestId('bull-peers')).toContainText('同期对照')
   await expect(detail).toContainText(/启动 \d{4}-\d{2}-\d{2}/)
 
-  // 换到 10 日窗口：选中清掉，表里每一段不超过 10 个交易日。
+  // 换到 10 日窗口：选中清掉；点开第一名，区间不超过 10 个交易日。
   await bull.getByLabel('窗口', { exact: true }).getByText('10 日', { exact: true }).click()
   await expect(detail.getByTestId('bull-chart')).toHaveCount(0)
   await expect.poll(() => rows.count()).toBeGreaterThan(2)
-  const days = await bull
-    .locator('[role=row][data-symbol]')
-    .evaluateAll((list) => list.map((row) => Number(row.querySelector('[data-col="days"]')?.textContent ?? 'NaN')))
-  expect(days.length).toBeGreaterThan(2)
-  for (const value of days) expect(value).toBeLessThanOrEqual(10)
+  // 天数列在窄格里会收起来，读点开后详情里写的「N 个交易日」：用户看到的就是这一句。
+  await rows.first().click()
+  await expect(detail.locator('.kc-bull-pick-span')).toContainText('个交易日')
+  const span = await detail.locator('.kc-bull-pick-span').innerText()
+  const days = Number(/(\d+) 个交易日/.exec(span)?.[1])
+  expect(days).toBeGreaterThanOrEqual(1)
+  expect(days).toBeLessThanOrEqual(10)
 
-  // 筛掉 ST：带 ST 标的那只不在表里了；放回来又在。
+  // 回到排行（窄格里详情占满整块，左上角「←」回去），筛掉 ST：带 ST 标的那只不在表里了；放回来又在。
+  await detail.getByRole('button', { name: '返回排行' }).click()
+  await expect(rows.first()).toBeVisible()
   const st = rows.filter({ has: page.locator('[data-kind="st"]') })
   const before = await st.count()
+  expect(before).toBeGreaterThan(0)
   await bull.getByRole('group', { name: '板块标签：点了筛掉' }).getByRole('button', { name: 'ST', exact: true }).click()
   await expect(st).toHaveCount(0)
   await bull.getByRole('group', { name: '板块标签：点了筛掉' }).getByRole('button', { name: 'ST', exact: true }).click()
