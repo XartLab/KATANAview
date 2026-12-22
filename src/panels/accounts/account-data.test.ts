@@ -238,9 +238,28 @@ describe('账户面板的单账户投影', () => {
     }
   })
 
-  it('独立模拟账户读取匹配的服务快照，换账户不串读，仓位保证金不从汇总反推', async () => {
+  it.each(['sim', 'replay'] as const)('%s 只读匹配的保证金快照，不从汇总反推仓位保证金', async (source) => {
     const { input, accounts, summaries } = await book()
-    const btc = accounts.find((a) => a.name === 'BTC')!
+    const local = accounts.find((a) => a.name === 'BTC')!
+    const btc =
+      source === 'sim'
+        ? local
+        : {
+            ...local,
+            source,
+            external: { provider: 'replay', ref: 'session-1' },
+            replay: {
+              instrument: BTC_PERP.ref,
+              start: T0,
+              cash: '8000',
+              commissionRate: '0',
+              commissionPerUnit: '0',
+              slippageTicks: 0,
+              limitTouchFills: true,
+              lastTime: T0,
+              endedAt: null,
+            },
+          }
     const summary = summaries.get(btc.id)
     const snapshot = {
       accountId: btc.id,
@@ -258,6 +277,13 @@ describe('账户面板的单账户投影', () => {
     }
     expect(marginAccountId(btc, summary)).toBe(btc.id)
     expect(marginAccountId({ ...btc, source: 'live' }, summary)).toBeNull()
+    expect(marginAccountId({ ...btc, external: { provider: 'bit', ref: 'bit:test' } }, summary)).toBeNull()
+    if (btc.source === 'replay') {
+      expect(marginAccountId({ ...btc, source: 'paper' }, summary)).toBeNull()
+      expect(marginAccountId({ ...btc, source: 'sim' }, summary)).toBeNull()
+      expect(marginAccountId({ ...btc, replay: { ...btc.replay!, cash: null } }, summary)).toBeNull()
+      expect(marginAccountId({ ...btc, currency: 'CNY' }, summary)).toBeNull()
+    }
     const view = accountDetails(input, btc, summary, snapshot)
     expect(view.equity).toMatchObject({ equity: 8005, available: 7982, usedMargin: 23 })
     expect(view.positions[0].margin).toBeNull()

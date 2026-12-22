@@ -36,7 +36,9 @@ type MarginSnapshot = AccountMarginView & {
 }
 
 export function marginAccountId(account?: Account, summary?: AccountSummary) {
-  if (!account || account.venue || account.external) return null
+  if (!account || account.venue) return null
+  // 网关创建、恢复回放账户时用 external 绑定回放会话，资金仍在本机。
+  if (account.external && !(account.source === 'replay' && account.external.provider === 'replay')) return null
   if (account.source !== 'paper' && account.source !== 'replay' && account.source !== 'sim') return null
   if (account.source === 'replay' && typeof account.replay?.cash !== 'string') return null
   return summary?.cashflows.some((flow) => flow.currency === account.currency) ? account.id : null
