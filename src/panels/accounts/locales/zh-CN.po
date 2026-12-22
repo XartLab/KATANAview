@@ -13,6 +13,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 msgstr "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 
+#. placeholder {0}: nameOf(follow)
+#: src/panels/accounts/AccountsBody.tsx
+msgid "{0} · 跟随交易账户"
+msgstr "{0} · 跟随交易账户"
+
 #. placeholder {0}: order.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "{0} 新价格"
@@ -54,6 +59,10 @@ msgstr "UTA 股票 API 不提供独立逐笔成交"
 #: src/panels/accounts/account-labels.ts
 msgid "买"
 msgstr "买"
+
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "买入"
+msgstr "买入"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
@@ -129,6 +138,10 @@ msgstr "切换账户"
 #: src/panels/accounts/account-labels.ts
 msgid "卖"
 msgstr "卖"
+
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "卖出"
+msgstr "卖出"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "占用保证金"
@@ -267,6 +280,10 @@ msgstr "强平距离"
 msgid "当前委托"
 msgstr "当前委托"
 
+#: src/panels/accounts/order-brackets.ts
+msgid "当前模拟账户不可用，请检查交易连接"
+msgstr "当前模拟账户不可用，请检查交易连接"
+
 #: src/panels/accounts/account-labels.ts
 msgid "当前订单"
 msgstr "当前订单"
@@ -318,6 +335,10 @@ msgstr "成交时间（UTC）"
 msgid "所选账户已变化，请核对账户后重新操作"
 msgstr "所选账户已变化，请核对账户后重新操作"
 
+#: src/panels/accounts/order-brackets.ts
+msgid "所选账户或委托页已变化，请返回当前委托重新操作"
+msgstr "所选账户或委托页已变化，请返回当前委托重新操作"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "所选账户暂不可用，请切换账户"
 msgstr "所选账户暂不可用，请切换账户"
@@ -349,6 +370,10 @@ msgstr "持仓方向已改变，请核对仓位后重新操作"
 #: src/panels/accounts/BitOrders.tsx
 msgid "挂单"
 msgstr "挂单"
+
+#: src/panels/accounts/order-brackets.ts
+msgid "挂单或止盈止损已变化，请核对当前委托后重新操作"
+msgstr "挂单或止盈止损已变化，请核对当前委托后重新操作"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "排序"
@@ -457,6 +482,7 @@ msgid "止损限价"
 msgstr "止损限价"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/OrderBracketsButton.tsx
 msgid "止盈止损"
 msgstr "止盈止损"
 

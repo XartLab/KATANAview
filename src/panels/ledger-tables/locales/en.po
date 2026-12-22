@@ -404,6 +404,7 @@ msgstr "Mid price"
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "买入"
 msgstr "Buy"
@@ -678,6 +679,7 @@ msgstr "Assistant"
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "Sell"
@@ -1471,6 +1473,10 @@ msgstr "Held"
 msgid "挂单"
 msgstr "Working orders"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "挂单止盈止损"
+msgstr "Order exits"
+
 #. placeholder {0}: zoneLabel(zone, openedAt)
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
@@ -1810,6 +1816,10 @@ msgstr "Take profit"
 msgctxt "tooltip"
 msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
 msgstr "Which price take-profit, stop-loss and stop orders trigger on; — when not applicable"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。"
+msgstr "Exits activate when this order fills. Clear a checkbox to remove that exit."
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"

@@ -222,6 +222,26 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
+/* 原装票据自带内边距和字号；工作台只排品种和账户。 */
+.kc-ot.kc-paper-ticket {
+  gap: 0;
+  padding: 0;
+}
+.kc-paper-ticket > .kc-ot-top,
+.kc-paper-ticket > .kc-ot-feedback {
+  align-items: center;
+  padding-inline: var(--space-3);
+}
+.kc-paper-ticket .kc-ot-symbol {
+  flex: 1;
+}
+.kc-paper-ticket .kc-ot-mode {
+  flex: none;
+}
+.kc-paper-ticket > .kc-ot-top > [role='combobox'] {
+  width: auto;
+  max-width: 48%;
+}
 /* OpenMarket 桌面交易栏（2026-12-22 量自 route-core-BOlF3qot.js、HLTradeTicketPanel-CBumpshw.css）：
    初宽 316，字段间距 8，头部至少 40，类型页签至少 30。宽度跟面板走，保留宽松模式原间距。 */
 .kc-ot[data-density='compact'] {

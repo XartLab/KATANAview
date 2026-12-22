@@ -13,6 +13,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 msgstr "{0, plural, one {# position has no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes} other {# positions have no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes}}"
 
+#. placeholder {0}: nameOf(follow)
+#: src/panels/accounts/AccountsBody.tsx
+msgid "{0} · 跟随交易账户"
+msgstr "{0} · Follow trading account"
+
 #. placeholder {0}: order.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "{0} 新价格"
@@ -53,6 +58,10 @@ msgstr ""
 
 #: src/panels/accounts/account-labels.ts
 msgid "买"
+msgstr "Buy"
+
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "买入"
 msgstr "Buy"
 
 #: src/panels/accounts/AccountPanel.tsx
@@ -128,6 +137,10 @@ msgstr "Switch account"
 
 #: src/panels/accounts/account-labels.ts
 msgid "卖"
+msgstr "Sell"
+
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "卖出"
 msgstr "Sell"
 
 #: src/panels/accounts/accounts-columns.tsx
@@ -267,6 +280,10 @@ msgstr "Distance to liquidation"
 msgid "当前委托"
 msgstr "Open orders"
 
+#: src/panels/accounts/order-brackets.ts
+msgid "当前模拟账户不可用，请检查交易连接"
+msgstr "This paper account is unavailable. Check your trading connection."
+
 #: src/panels/accounts/account-labels.ts
 msgid "当前订单"
 msgstr "Open orders"
@@ -318,6 +335,10 @@ msgstr "Fill time (UTC)"
 msgid "所选账户已变化，请核对账户后重新操作"
 msgstr ""
 
+#: src/panels/accounts/order-brackets.ts
+msgid "所选账户或委托页已变化，请返回当前委托重新操作"
+msgstr "The account or tab has changed. Return to open orders and try again."
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "所选账户暂不可用，请切换账户"
 msgstr "The selected account is unavailable. Switch accounts to continue."
@@ -349,6 +370,10 @@ msgstr ""
 #: src/panels/accounts/BitOrders.tsx
 msgid "挂单"
 msgstr "Working orders"
+
+#: src/panels/accounts/order-brackets.ts
+msgid "挂单或止盈止损已变化，请核对当前委托后重新操作"
+msgstr "The order or its exits have changed. Review open orders and try again."
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "排序"
@@ -457,6 +482,7 @@ msgid "止损限价"
 msgstr "Stop limit"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/OrderBracketsButton.tsx
 msgid "止盈止损"
 msgstr "TP/SL"
 

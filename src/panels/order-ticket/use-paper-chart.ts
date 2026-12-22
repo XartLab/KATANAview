@@ -74,18 +74,14 @@ export function usePaperChart(
     const node = root.current
     if (!node) return
     refresh()
-    // 键入与图上拖动走 input；切页、切单位、模板、百分比滑块由库重绘，同步其控件变更。
+    // 只在 React 提交后读字段。抢在组件的 onChange 前同步会用旧值把刚填的数量覆盖。
     const observer = new MutationObserver(refresh)
     observer.observe(node, {
       childList: true,
       subtree: true,
       attributeFilter: ['aria-label', 'aria-checked', 'value', 'hidden'],
     })
-    node.addEventListener('input', refresh)
-    return () => {
-      observer.disconnect()
-      node.removeEventListener('input', refresh)
-    }
+    return () => observer.disconnect()
   }, [])
   const [sent, setSent] = useState<string | null>(null)
   // 市价只跟随最新价，不因一笔新行情让已提交的草稿重新出现。

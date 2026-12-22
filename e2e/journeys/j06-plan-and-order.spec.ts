@@ -72,13 +72,15 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
       }, key)
       await page.mouse.move(point.x, point.y)
       await page.mouse.down()
-      await page.mouse.move(point.x, point.y + 38, { steps: 8 })
+      // 两条保护线向外拖。缩放到能同时看到 K 线和图外交易线时，向内拖可能直接越过入场价。
+      const higher = key === 'takeProfit'
+      await page.mouse.move(point.x, point.y + (higher ? -38 : 38), { steps: 8 })
       await page.mouse.up()
       await expect
         .poll(
           async () => {
             const price = Number((await input.inputValue()).replaceAll(',', ''))
-            return price > 0 && price < Number(original)
+            return price > 0 && (higher ? price > Number(original) : price < Number(original))
           },
           { message: label + '拖价回填' },
         )
@@ -208,16 +210,38 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await account.getByRole('tab', { name: /^当前委托/ }).click()
   const cancel = account.getByRole('button', { name: /^撤单 SIM1USDT/ })
   await expect(cancel).toBeVisible()
+  const exits = account.getByRole('button', { name: '止盈止损', exact: true })
+  await exits.click()
+  const brackets = page.getByRole('dialog', { name: '挂单止盈止损' })
+  for (const [leg, price] of [
+    ['止盈', '120'],
+    ['止损', '90'],
+  ] as const) {
+    await brackets.getByRole('checkbox', { name: leg, exact: true }).check()
+    await brackets.getByRole('textbox', { name: leg + '价' }).fill(price)
+  }
+  await brackets.getByRole('button', { name: '确认', exact: true }).click()
+  await expect(brackets).toHaveCount(0)
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*3/)
+  await exits.click()
+  await expect(brackets.getByRole('textbox', { name: '止损价' })).toHaveValue('90')
+  await expect(brackets.getByRole('textbox', { name: '止盈价' })).toHaveValue('120')
+  await brackets.getByRole('checkbox', { name: '止盈', exact: true }).uncheck()
+  await brackets.getByRole('checkbox', { name: '止损', exact: true }).uncheck()
+  await brackets.getByRole('button', { name: '确认', exact: true }).click()
+  await expect(brackets).toHaveCount(0)
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*1/)
   await cancel.click()
   await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
   await account.getByRole('tab', { name: '全部委托' }).click()
-  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toContainText('撤')
+  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toContainText(['撤', '撤', '撤'])
   await orderTicket.getByRole('tab', { name: '市价', exact: true }).click()
   await amount.fill('0.01')
   await orderTicket.getByRole('button', { name: '开多', exact: true }).click()
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
   await account.getByRole('tab', { name: /^成交/ }).click()
-  await expect(account.getByRole('row').filter({ hasText: 'SIM1USDT' })).toBeVisible()
+  // 模拟撮合可能把这笔市价单分成多笔成交。
+  await expect(account.getByRole('row')).toContainText([/SIM1USDT\.P.*买/])
   await account.getByRole('tab', { name: '资产' }).click()
   await expect(account.locator('.k-acct')).toBeVisible()
   await account.getByRole('tab', { name: '风险管理' }).click()
@@ -290,7 +314,7 @@ test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设�
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
   await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*2/)
   const tradeLines = chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem')
-  await expect(tradeLines).toHaveText([/^多 0\.02 /, '止盈 0.02', '止损 0.02'])
+  await expect(tradeLines).toHaveText([/^模拟 多 0\.02 /, '止盈 0.02', '止损 0.02'])
   await orderTicket.getByRole('button', { name: '平仓', exact: true }).click()
   await expect(orderTicket.getByRole('button', { name: '平空', exact: true })).toBeVisible()
   await amount.fill('0.02')

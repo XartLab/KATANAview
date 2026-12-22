@@ -64,6 +64,7 @@ msgid "下单"
 msgstr "下单"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "下单账户"
 msgstr "下单账户"
 
@@ -71,10 +72,19 @@ msgstr "下单账户"
 msgid "下单面板"
 msgstr "下单面板"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "不用模板"
+msgstr "不用模板"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "不足最小下单量"
+msgstr "不足最小下单量"
+
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "中间价"
 msgstr "中间价"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "买入"
 msgstr "买入"
@@ -84,25 +94,55 @@ msgid "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
 msgstr "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "交易所托管"
+msgstr "交易所托管"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "仓位"
 msgstr "仓位"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "仓位创建器"
+msgstr "仓位创建器"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "价格"
 msgstr "价格"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "价格减一档"
+msgstr "价格减一档"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "价格加一档"
+msgstr "价格加一档"
 
 #: src/panels/order-ticket/PricePicks.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "价格快选"
 msgstr "价格快选"
 
+#: src/panels/order-ticket/paper-draft.ts
+msgid "价格须为正数且符合最小价位"
+msgstr "价格须为正数且符合最小价位"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "份"
 msgstr "份"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "保本价"
+msgstr "保本价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "保证金"
+msgstr "保证金"
 
 #. placeholder {0}: read.estimate ? money(dec(read.estimate.initialMargin)) : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -110,6 +150,7 @@ msgid "保证金 {0}"
 msgstr "保证金 {0}"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "保证金模式"
 msgstr "保证金模式"
 
@@ -119,6 +160,7 @@ msgstr "保证金模式与杠杆"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "全仓"
 msgstr "全仓"
 
@@ -127,15 +169,44 @@ msgstr "全仓"
 msgid "全部 {0}"
 msgstr "全部 {0}"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "最优价"
+msgstr "最优价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "最低卖价"
+msgstr "最低卖价"
+
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "price pick"
 msgid "最新"
 msgstr "最新"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "最新价"
+msgstr "最新价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "最高买价"
+msgstr "最高买价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "出场模板"
+msgstr "出场模板"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "划转资金"
+msgstr "划转资金"
+
 #: src/panels/order-ticket/no-account.ts
 msgid "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
 msgstr "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "单位委托价值"
+msgstr "单位委托价值"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "卖出"
 msgstr "卖出"
@@ -147,6 +218,10 @@ msgstr "占仓位的百分比"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "占可用保证金的百分比"
 msgstr "占可用保证金的百分比"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "占可用的比例"
+msgstr "占可用的比例"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "取消"
@@ -161,6 +236,7 @@ msgid "只减仓"
 msgstr "只减仓"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "只减仓：不会开出反向仓位"
 msgstr "只减仓：不会开出反向仓位"
 
@@ -192,14 +268,17 @@ msgid "可开 {0}"
 msgstr "可开 {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "可开多"
 msgstr "可开多"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "可开空"
 msgstr "可开空"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "可用"
 msgstr "可用"
 
@@ -217,9 +296,23 @@ msgstr "名义价值约 {0} {currency}"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "名义价值约 {0} {currency}（估算）"
 
+#. placeholder {0}: account.currency
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "名义价值约 {value} {0}（估算）"
+msgstr "名义价值约 {value} {0}（估算）"
+
+#. placeholder {0}: account.currency
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "名义价值超过设置里的确认门槛（{confirmAbove} {0}），确认后经执行网关下单。"
+msgstr "名义价值超过设置里的确认门槛（{confirmAbove} {0}），确认后经执行网关下单。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
 msgstr "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
+
+#: src/panels/order-ticket/paper-draft.ts
+msgid "品种规格不完整"
+msgstr "品种规格不完整"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "品种还没就绪"
@@ -242,16 +335,30 @@ msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放�
 msgstr "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "填写止盈或止损价"
 msgstr "填写止盈或止损价"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "填法"
+msgstr "填法"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "多"
 msgstr "多"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "委托价"
 msgstr "委托价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "委托类型"
+msgstr "委托类型"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "委托类型说明"
+msgstr "委托类型说明"
 
 #. placeholder {0}: formatQty(buy.coins.toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -267,6 +374,11 @@ msgctxt "price pick"
 msgid "对手价"
 msgstr "对手价"
 
+#. placeholder {0}: describeRequest(request)
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "已提交：{0}"
+msgstr "已提交：{0}"
+
 #. placeholder {0}: sideName(side)
 #. placeholder {1}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -278,6 +390,7 @@ msgid "币"
 msgstr "币"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "市价"
 msgstr "市价"
 
@@ -287,39 +400,48 @@ msgid "市价 ≈ {0}"
 msgstr "市价 ≈ {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/use-paper-chart.ts
 msgid "市价参考"
 msgstr "市价参考"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "ticket action"
 msgid "平仓"
 msgstr "平仓"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "平多"
 msgstr "平多"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "平空"
 msgstr "平空"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "开 A 股模拟盘账户"
 msgstr "开 A 股模拟盘账户"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "ticket action"
 msgid "开仓"
 msgstr "开仓"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "开仓或平仓"
 msgstr "开仓或平仓"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "开加密模拟盘账户"
 msgstr "开加密模拟盘账户"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "开多"
 msgstr "开多"
@@ -336,6 +458,7 @@ msgstr "开模拟盘账户"
 msgid "开止盈止损、填止损才能按风险金额算数量"
 msgstr "开止盈止损、填止损才能按风险金额算数量"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "开空"
 msgstr "开空"
@@ -345,9 +468,25 @@ msgstr "开空"
 msgid "强平 {0}"
 msgstr "强平 {0}"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "强平价"
+msgstr "强平价"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "当前品种不支持本机模拟下单，仍可查看行情。"
 msgstr "当前品种不支持本机模拟下单，仍可查看行情。"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "总占用"
+msgstr "总占用"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "成交后均价"
+msgstr "成交后均价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "手续费（开 + 平）"
+msgstr "手续费（开 + 平）"
 
 #. placeholder {0}: fee ? `${money(fee)} ${currency}` : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -362,6 +501,10 @@ msgstr "打开回放交易"
 msgid "挂策略：到运行中心"
 msgstr "挂策略：到运行中心"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "指数价格"
+msgstr "指数价格"
+
 #: src/panels/order-ticket/PricePicks.tsx
 msgid "按最小跳动取整，填入 {midpoint}"
 msgstr "按最小跳动取整，填入 {midpoint}"
@@ -370,9 +513,29 @@ msgstr "按最小跳动取整，填入 {midpoint}"
 msgid "按最新价触发；成交后止盈止损只减仓"
 msgstr "按最新价触发；成交后止盈止损只减仓"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "按市价"
+msgstr "按市价"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "按成本"
+msgstr "按成本"
+
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "按所选价触发；成交后止盈止损只减仓"
 msgstr "按所选价触发；成交后止盈止损只减仓"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "按数量"
+msgstr "按数量"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "按风险"
+msgstr "按风险"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "按风险算要先填止损价"
+msgstr "按风险算要先填止损价"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "按风险金额：开多、开空各按自己的止损算"
@@ -391,6 +554,10 @@ msgstr "排队价"
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "撤掉{0}"
 msgstr "撤掉{0}"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "收益率"
+msgstr "收益率"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改保证金模式"
@@ -413,6 +580,7 @@ msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网
 msgid "放弃"
 msgstr "放弃"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "数量"
@@ -428,6 +596,14 @@ msgctxt "tooltip"
 msgid "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
 msgstr "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
 
+#: src/panels/order-ticket/paper-draft.ts
+msgid "数量须为正数且符合数量步长"
+msgstr "数量须为正数且符合数量步长"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "方向"
+msgstr "方向"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "显示"
 msgstr "显示"
@@ -441,12 +617,21 @@ msgid "未设"
 msgstr "未设"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "未连接本机服务，不能下单。"
 msgstr "未连接本机服务，不能下单。"
 
 #: src/panels/order-ticket/no-account.ts
 msgid "本机服务没连上，连不了交易账户：账户都来自本机服务。"
 msgstr "本机服务没连上，连不了交易账户：账户都来自本机服务。"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "本机触发"
+msgstr "本机触发"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "杠杆"
+msgstr "杠杆"
 
 #. placeholder {0}: setting.maxLeverage
 #: src/panels/order-ticket/LeverageDialog.tsx
@@ -462,10 +647,16 @@ msgid "杠杆滑块"
 msgstr "杠杆滑块"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "查看委托"
 msgstr "查看委托"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "标记价格"
+msgstr "标记价格"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "检查止盈止损价格或跳数"
 msgstr "检查止盈止损价格或跳数"
 
@@ -496,15 +687,26 @@ msgstr "止损"
 msgid "止损 {0}"
 msgstr "止损 {0}"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgctxt "ticket exit"
+msgid "止损价"
+msgstr "止损价"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "止损决定数量"
 msgstr "止损决定数量"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "止损在盈利一侧"
+msgstr "止损在盈利一侧"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "止损要低于入场价"
 msgstr "止损要低于入场价"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "止损要高于入场价"
 msgstr "止损要高于入场价"
 
@@ -518,15 +720,26 @@ msgstr "止盈"
 msgid "止盈 {0}"
 msgstr "止盈 {0}"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "止盈价"
+msgstr "止盈价"
+
 #: src/panels/order-ticket/ExitFields.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "止盈止损"
 msgstr "止盈止损"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "止盈止损已改"
 msgstr "止盈止损已改"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "止盈止损的填法"
+msgstr "止盈止损的填法"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "止盈要低于入场价"
 msgstr "止盈要低于入场价"
 
@@ -535,6 +748,7 @@ msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "止盈要高于入场价"
 msgstr "止盈要高于入场价"
 
@@ -558,9 +772,22 @@ msgstr "没有空仓可平"
 msgid "没有能下单的账户"
 msgstr "没有能下单的账户"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "涨跌幅"
+msgstr "涨跌幅"
+
 #: src/panels/order-ticket/QtyBlock.tsx
 msgid "百分比读数"
 msgstr "百分比读数"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgctxt "ticket exit"
+msgid "盈亏比"
+msgstr "盈亏比"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "盈亏额"
+msgstr "盈亏额"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "确定"
@@ -575,7 +802,12 @@ msgstr "确认"
 msgid "确认{0} {code}"
 msgstr "确认{0} {code}"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "确认{action} {code}"
+msgstr "确认{action} {code}"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "空"
 msgstr "空"
 
@@ -587,6 +819,14 @@ msgstr "空着不设"
 msgctxt "tooltip"
 msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
 msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "等待最新价"
+msgstr "等待最新价"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "等待账户资金和保证金设置"
+msgstr "等待账户资金和保证金设置"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "紧凑"
@@ -608,6 +848,7 @@ msgid "触发 {0} 限价 {1}"
 msgstr "触发 {0} 限价 {1}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "触发价"
 msgstr "触发价"
 
@@ -646,6 +887,14 @@ msgstr "计划委托"
 msgid "计划委托不带止盈止损；触发成交后从图上仓位线拖出来"
 msgstr "计划委托不带止盈止损；触发成交后从图上仓位线拖出来"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "计算器"
+msgstr "计算器"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "订单价值"
+msgstr "订单价值"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "订单类型"
@@ -663,6 +912,10 @@ msgstr "请切换到加密模拟盘账户。"
 msgid "账户"
 msgstr "账户"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "费率"
+msgstr "费率"
+
 #. placeholder {0}: formatQty(canClose.toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "超过可减 {0}"
@@ -672,6 +925,10 @@ msgstr "超过可减 {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "超过可平 {0}"
 msgstr "超过可平 {0}"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "超过可用余额"
+msgstr "超过可用余额"
 
 #: src/panels/order-ticket/ExitFields.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -712,6 +969,7 @@ msgstr "选择品种"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "逐仓"
 msgstr "逐仓"
 
@@ -724,10 +982,18 @@ msgstr "金额 {0}"
 msgid "间距"
 msgstr "间距"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "限价"
+msgstr "限价"
+
 #. placeholder {0}: filled(leg.price)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "限价 {0}"
 msgstr "限价 {0}"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "预估"
+msgstr "预估"
 
 #. placeholder {0}: signed(leg.plan.risk!.negated())
 #: src/panels/order-ticket/OrderTicketBody.tsx

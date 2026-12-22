@@ -32,6 +32,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { startReplayFromPanel } from '../kit/replay/start-replay'
 import type { PanelContext } from '../kit/types'
+import { PaperOrderTicket } from './PaperOrderTicket'
 import { AccountModeTag } from './AccountModeTag'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { useTrading, type TradingState } from '../kit/order/use-trading'
@@ -289,8 +290,9 @@ function ExchangeTicket({
       ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
       : null
   const live = quotes.get(symbol) ?? resolved.quote
+  const Ticket = account.source === 'paper' ? PaperOrderTicket : OrderTicketForm
   return (
-    <OrderTicketForm
+    <Ticket
       key={ticketKey(account.id, symbol)}
       ctx={ctx}
       trading={trading}

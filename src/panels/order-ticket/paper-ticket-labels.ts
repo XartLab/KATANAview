@@ -8,7 +8,10 @@ import { t } from '@lingui/core/macro'
 export function paperTicketLabels(): OrderTicketLabels {
   return {
     action: t`开仓或平仓`,
-    actions: { open: t`开仓`, close: t`平仓` },
+    actions: {
+      open: t({ message: '开仓', context: 'ticket action' }),
+      close: t({ message: '平仓', context: 'ticket action' }),
+    },
     side: t`方向`,
     buy: t`买入`,
     sell: t`卖出`,
@@ -29,7 +32,7 @@ export function paperTicketLabels(): OrderTicketLabels {
     exitTemplate: t`出场模板`,
     noTemplate: t`不用模板`,
     takeProfit: t`止盈价`,
-    stopLoss: t`止损价`,
+    stopLoss: t({ message: '止损价', context: 'ticket exit' }),
     custody: { venue: t`交易所托管`, local: t`本机触发` },
     exitUnits: {
       price: t`价格`,
@@ -49,7 +52,7 @@ export function paperTicketLabels(): OrderTicketLabels {
     liquidation: t`强平价`,
     estimate: t`预估`,
     breakeven: t`保本价`,
-    rewardRisk: t`盈亏比`,
+    rewardRisk: t({ message: '盈亏比', context: 'ticket exit' }),
     averageAfter: t`成交后均价`,
     issues: {
       'below-min': t`不足最小下单量`,
