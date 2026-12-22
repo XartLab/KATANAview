@@ -2112,11 +2112,53 @@ describe('首屏默认工作区（交易布局）', () => {
       expect(widgets.some((widget) => widget.kind === trading)).toBe(false)
   })
 
+  it('从交易模板新建沿用焦点页签的品种，整组包括下单面板一起看它，不改原工作区', () => {
+    const controller = fresh()
+    const source = controller.activeWorkspace().id
+    controller.setWorkspaceLayout(source, {
+      layout: {
+        split: 'row',
+        children: [
+          { panels: [{ kind: 'chart', symbol: 'SIM1USDT-PERP.SIM' }] },
+          { panels: [{ kind: 'chart', symbol: 'SIM2USDT-PERP.SIM' }] },
+        ],
+      },
+    })
+    controller.focusPane(source, 'p2')
+    const before = controller.activeWorkspace().layout
+    expect(controller.createWorkspaceFromTemplate('desk', 'trading-desk')).toBe('desk')
+    const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    expect(widgets.find((item) => item.kind === 'orderTicket')?.symbol).toBe('SIM2USDT-PERP.SIM')
+    expect(widgets.every((item) => item.symbol === 'SIM2USDT-PERP.SIM')).toBe(true)
+    expect(controller.store.state.workspace.workspaces.find((item) => item.id === source)?.layout).toEqual(before)
+  })
+
+  it('焦点页签没品种时交易模板取主图品种，监控模板不沿用', () => {
+    const controller = fresh()
+    const source = controller.activeWorkspace().id
+    controller.setWorkspaceLayout(source, {
+      layout: {
+        split: 'row',
+        children: [{ panels: [{ kind: 'runCenter' }] }, { panels: [{ kind: 'chart', symbol: 'SIM1USDT-PERP.SIM' }] }],
+      },
+    })
+    controller.createWorkspaceFromTemplate('desk', 'trading-desk')
+    expect(controller.activeWorkspace().layout.panes[0].widgets[0].symbol).toBe('SIM1USDT-PERP.SIM')
+    controller.createWorkspaceFromTemplate('watch', 'monitor')
+    expect(
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .every((item) => item.symbol === null),
+    ).toBe(true)
+  })
+
   it('从交易模板新建与首屏布局一致，所有页签都在联动组 A', () => {
     const controller = fresh()
     const id = controller.createWorkspaceFromTemplate('tab-desk', 'trading-desk')!
     const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual(tradingPanes)
+    expect(layout.panes.flatMap((pane) => pane.widgets).every((widget) => widget.symbol === null)).toBe(true)
     expect(layout.panes.flatMap((pane) => pane.widgets).every((widget) => widget.group === 'A')).toBe(true)
   })
 })

@@ -135,6 +135,7 @@ import type {
   TemplateLibrary,
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
+import { currentSymbol } from './current-symbol'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
@@ -1654,8 +1655,23 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(named, id), '从模板新建')
     }
+    // 新建会切换活动工作区，先记住正在看的品种。只给新交易布局的 A 组，不向原工作区或别的窗口广播。
+    let symbol: string | null = null
+    if (templateId === 'trading-desk') {
+      const source = activeWorkspace(store.state.workspace)
+      const { panes, focusedPaneId } = source.layout
+      const focus = panes.find((pane) => pane.id === focusedPaneId)
+      const chart = panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)
+      const from = focus?.widgets[focus.activeWidgetIndex] ?? chart
+      symbol = (from && currentSymbol(source, from)) ?? chart?.symbol ?? null
+    }
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
-    buildWorkspace(id, template.spec())
+    buildWorkspace(id, template.spec(), (change) =>
+      update((current) => {
+        const next = change(current)
+        return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
+      }),
+    )
     // 记下来源：「恢复默认布局」回到这份模板（#2278）。
     update((current) => ({
       ...current,
