@@ -149,7 +149,7 @@ export function themeCardsOf(
   memberFields: MemberFields,
   zone: DisplayZone,
   source?: string,
-  /** 成员另带的几样，按代码：给了才画成交额条与迷你线；带几天几板的，成员的连板徽标写它（「3天2板」），卡上补最强的那个。 */
+  /** 成员另带的几样，按代码：给了才画成交额条与迷你线；带几天几板的，卡头补最强的那个。 */
   extras?: ReadonlyMap<string, MemberExtras>,
 ): PoolThemeCard[] {
   const byTheme = new Map<string, TableRow[]>()
@@ -190,10 +190,9 @@ export function themeCardsOf(
             code,
             name: plainText(member[memberFields.name]),
             time: clockAt(member[memberFields.time], zone),
-            // 几天几板（#3004）有就写它（「3天2板」，连板的票天数等于板数照样写「3板」），没有才用涨停原因表的连板写法。
-            streak:
-              windowStreak(extras?.get(code)?.window) ??
-              (memberFields.streak ? streakOf(member[memberFields.streak]) : null),
+            // 成员行的徽标照旧写连板：试过写几天几板（「4天3板」），卡宽 220px 时徽标变宽把名称挤成「模…」（2026-12-23 在浏览器里看到），
+            // 几天几板只在卡头补最强的那个。
+            streak: memberFields.streak ? streakOf(member[memberFields.streak]) : null,
             ...(extras ? { spark: extras.get(code)?.spark ?? null } : {}),
           }
         }),
@@ -209,9 +208,6 @@ export function windowOfRow(row: TableRow): LimitWindow | null {
   const boards = finite(isStaleValue(row.statCount) ? row.statCount.value : row.statCount)
   return days !== null && boards !== null && days >= 1 && boards >= 1 && boards <= days ? { days, boards } : null
 }
-
-const windowStreak = (window: LimitWindow | null | undefined): StreakValue | null =>
-  window ? { boards: window.boards, days: window.days } : null
 
 /** 题材的成交额 = 卡里涨停成员的成交额之和（不是这个题材全部成分股的）；一个成员都没有成交额是 null（卡上写「—」），不拿 0 顶。 */
 function memberAmount(

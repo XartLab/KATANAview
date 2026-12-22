@@ -124,7 +124,7 @@ describe('最强题材的池子明细（模拟行情）', () => {
     expect(sortParam(null)).toBe('')
   })
 
-  it('题材卡跟组头对得上：只看封板时，每个题材组头的成交额合计等于那张卡上的成交额；卡上的成员徽标是几天几板', async () => {
+  it('题材卡跟组头对得上：只看封板时，每个题材组头的成交额合计等于那张卡上的成交额；卡记下最强的几天几板', async () => {
     const { context, component } = open('cn-theme-pool')
     const cards = component('cards') as {
       rows: unknown
@@ -154,7 +154,6 @@ describe('最强题材的池子明细（模拟行情）', () => {
     expect(built.length).toBeGreaterThan(0)
     for (const card of built) expect(groups.find((group) => group.theme === card.key)?.amount).toBe(card.amount)
     const a = built.find((card) => card.key === '模拟题材 A')!
-    expect(a.members.map((member) => member.streak)).toContainEqual({ boards: 2, days: 3 })
     expect(a.bestWindow?.window).toEqual({ days: 3, boards: 3 })
   })
 })

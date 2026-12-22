@@ -459,6 +459,11 @@
   color: var(--ink-200);
   text-align: right;
 }
+/* 跨题材的那一段（淡显）：通用的组尾淡色（.kc-an-grid .is-muted *）压不过条形格里数字的涨跌色（.kc-an-cell-bars.is-up 那一层更具体），
+   2026-12-23 在浏览器里看到跨题材的行涨幅还是亮绿、跟主组分不开；这里把数字也退成辅助色（数前的正负号照样说方向）。 */
+.kc-an-pool .kc-an-grid .is-muted .kc-an-cell-num {
+  color: var(--ink-300);
+}
 /* 几天几板的胶囊：样子是 KatanaUI 的连板徽标（k-cn-streak，按板数升档）；断过板的（天数多于板数）只描边、不铺底，跟连板一眼分开。 */
 .kc-an-window[data-broken] {
   background: none;

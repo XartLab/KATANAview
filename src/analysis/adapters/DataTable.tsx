@@ -285,6 +285,11 @@ function textMeter(): { measure: (text: string, bold?: boolean) => number; em: n
 
 /** 格子左右内距加 2px 余量（字体晚到、等宽数字比画布量的略宽）：看板里各 6px（board.css 收了一档），单放各 8px 再多留 4px。 */
 const CELL_PAD: Readonly<Record<TableDensity, number>> = { compact: 14, default: 20 }
+/**
+ * 排序箭头占的宽：KatanaUI DataGrid 表头的箭头字（▲▼，caption 字号约 10px）加它和字之间的 4px。
+ * 2026-12-23 在浏览器里看到「几天几板」排着时表头被挤成「▼ 几天...」，按这个宽补上后放得下。
+ */
+const SORT_MARK_PX = 14
 /** 条形列里数字最少占几个字符宽（kc-an-cell-num 的 min-width，看板里收到 6ch）。 */
 const NUM_CH: Readonly<Record<TableDensity, number>> = { compact: 6, default: 7 }
 /** 文字列的上限：长文别把别的列挤出去（格子放不下它时靠省略号）。 */
@@ -300,8 +305,11 @@ export function columnWidths(
   grid: readonly GridColumn<Item>[],
   items: readonly Item[],
   density: TableDensity,
+  /** 表头能点着排：排着的那一列表头前多一个箭头，每列表头都留出它的宽（SORT_MARK_PX），点哪列都不把表头的字挤成省略号。 */
+  sortable = false,
 ): number[] {
-  const { measure, em } = textMeter()
+  const { measure: measureText, em } = textMeter()
+  const measure = (text: string, bold?: boolean) => measureText(text, bold) + (bold && sortable ? SORT_MARK_PX : 0)
   const pad = CELL_PAD[density]
   const barPx = density === 'compact' ? 36 : 64
   return columns.map((column, i) => {
@@ -472,6 +480,7 @@ export function DataTable({
     grid,
     all.map((row, index): Item => ({ index, row, muted: false })),
     density,
+    onSortChange !== undefined,
   )
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
