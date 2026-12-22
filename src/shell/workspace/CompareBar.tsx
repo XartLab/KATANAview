@@ -67,7 +67,14 @@ export function CompareBar({ workspace, controller }: { workspace: ConsoleWorksp
         </span>
       </label>
       <span className="kc-compare-bar-day" role="status">
-        {day === null ? <Trans>分时：最近交易日 · 点任一只日 K 换日子</Trans> : <Trans>分时：{day}</Trans>}
+        {/* 点 K 线选日只在日线上能用（use-trade-day-pick.ts）：切到周、月、分钟线时提示换回「日」，不叫人去点点不动的图。 */}
+        {day !== null ? (
+          <Trans>分时：{day}</Trans>
+        ) : state.frame === 'D' ? (
+          <Trans>分时：最近交易日 · 点任一只日 K 换日子</Trans>
+        ) : (
+          <Trans>分时：最近交易日 · 切回「日」可点 K 线换日子</Trans>
+        )}
       </span>
       {day !== null && (
         <Button size="sm" onClick={() => controller.panelAction(first, { type: 'set', key: 'tradeDate', value: '' })}>

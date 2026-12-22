@@ -7194,6 +7194,10 @@ msgid "分时：{day}"
 msgstr "Intraday: {day}"
 
 #: src/shell/workspace/CompareBar.tsx
+msgid "分时：最近交易日 · 切回「日」可点 K 线换日子"
+msgstr "Intraday: latest session · switch back to D to click a candle and change the day"
+
+#: src/shell/workspace/CompareBar.tsx
 msgid "分时：最近交易日 · 点任一只日 K 换日子"
 msgstr "Intraday: latest session · click a daily bar to change the day"
 
