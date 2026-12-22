@@ -113,7 +113,9 @@ export const UNDO_BUTTONS = pillLook({ kind: 'undoable', from: 0, price: 0 }).bu
 
 /** 后复权时（图上的价乘了复权因子）交易线照画、能点 ✕，但都不能拖：拖到的价不是成交价（#460）。 */
 export const pinTradeLines = (specs: readonly TradeLineSpec[], rescaled: boolean): TradeLineSpec[] =>
-  rescaled ? specs.map((spec) => ({ ...spec, draggable: false })) : [...specs]
+  rescaled
+    ? specs.map((spec) => ({ ...spec, draggable: false, chips: spec.chips.filter((chip) => !isLeg(chip.key)) }))
+    : [...specs]
 
 export function syncTradeLines(
   entries: Map<string, TradeLineEntry>,
@@ -137,6 +139,8 @@ export function syncTradeLines(
       const next = inputOf(spec, colors, look.up, look.down)
       const now = existing.line.options()
       const patch: Partial<PriceLineInput> = {}
+      if (now.id !== next.id) patch.id = next.id
+      if (now.closable !== next.closable) patch.closable = next.closable
       if (now.price !== spec.price && !existing.dragging && !existing.hold) patch.price = spec.price
       if (now.title !== next.title) patch.title = next.title
       // 拖着、待定时第二段写的是拖到的价上的盈亏，不被台账的更新顶回数量

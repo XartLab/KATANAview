@@ -21,6 +21,7 @@ import { isPnlUnit, nextPnlUnit } from './position-pnl'
 import { entryPnlAt, pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines } from './order-layer/trade-lines'
 import { OrderLayer } from './order-layer/OrderLayer'
+import { TicketDraftLines } from './TicketDraftLines'
 import type { OrderLayerHandle, OrderLayerPorts, ProtectionInput } from './order-layer/order-layer-contract'
 import {
   ALL_ACCOUNTS,
@@ -273,15 +274,31 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           confirm: needsConfirm(host, notionalOf(protectRow.qty, last ?? Number(protectRow.avgPrice))),
         }
       : null
+  // 与图上交易共用可交易账户。跟随回放时不能把平时交易的草稿投到回放价格轴上。
+  const draftAccount = following && scope?.accountId !== trading.account?.id ? null : scope?.accountId
+  const identity = JSON.stringify([symbol, ctx.instance.group, scope?.accountId ?? liveScope?.accountId])
   return (
-    <OrderLayer
-      ref={layer}
-      api={api}
-      lines={specs}
-      protection={protection}
-      ports={ports}
-      frozen={rescaled}
-      onEdit={(edit) => host.link.publish(chartId, { type: 'orderEdit', symbol, edit })}
-    />
+    <>
+      <OrderLayer
+        key={identity}
+        ref={layer}
+        api={api}
+        lines={specs}
+        protection={protection}
+        ports={ports}
+        frozen={rescaled}
+        onEdit={(edit) => host.link.publish(chartId, { type: 'orderEdit', symbol, edit })}
+      />
+      {draftAccount && ctx.instance.group !== null && !rescaled && (
+        <TicketDraftLines
+          key={identity + ':ticket'}
+          api={api}
+          widgetId={chartId}
+          symbol={symbol}
+          accountId={draftAccount}
+          step={step ?? 0}
+        />
+      )}
+    </>
   )
 }
