@@ -340,6 +340,8 @@ test('J02 自选里正开在图上的那一行，左边的条跟着联动组的�
   await test.step('2. 自选换到组 B：条变成 B 组的颜色，宽度与位置不变', async () => {
     await watchlist.getByRole('button', { name: '联动组 A' }).click()
     await page.getByRole('menuitemcheckbox', { name: '联动组 B' }).click()
+    // 组名会先更新，菜单退场后才还焦点。在旧菜单还没卸载时再次触发会把新菜单关掉。
+    await expect(page.getByRole('menuitemcheckbox', { name: '联动组 B', includeHidden: true })).toHaveCount(0)
     await expect(watchlist.getByRole('button', { name: '联动组 B' })).toBeVisible()
     await expect(opened).toHaveClass(/is-opened/)
     await expect.poll(barColor).toBe(await token('--link-b'))
@@ -373,6 +375,7 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
     await openAndConnect(page)
     await details.getByRole('button', { name: '联动组 A' }).click()
     await page.getByRole('menuitemcheckbox', { name: '不联动' }).click()
+    await expect(page.getByRole('menuitemcheckbox', { name: '不联动', includeHidden: true })).toHaveCount(0)
     await expect(details.getByRole('button', { name: '联动组：不联动' })).toBeVisible()
     // 点品种详情时焦点格子换成了它；F10 从焦点格子取品种，焦点要回到图表那一格。
     await chart(page)
