@@ -216,6 +216,11 @@
   background: var(--kc-surface);
   border-bottom-color: var(--line-100);
 }
+/* 面板本身（KatanaUI PanelFrame 的 surface-raised，Paper 里是 bg-300）也用内容层：面板头已经是 --kc-surface，自己不铺内容层的面板
+   （运行中心、收件箱、下单面板与各处空态）原来头白身灰，跟铺了内容层的面板并排是两种白。图表的坐标轴条自己有底色，不受影响。 */
+:root[data-theme='paper'] .kc-panel {
+  background: var(--kc-surface);
+}
 :root[data-theme='paper'] :is(.k-pop, .k-sel-pop, .kc-ss, .kc-toast, .k-glass) {
   background: var(--bg-400);
   border-color: var(--line-100);
