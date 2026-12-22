@@ -29,6 +29,7 @@ import { finIneligible, finRowState } from './fin-columns'
 import { addWatchlistSymbols, selectWatchlistSymbol } from './watchlist-actions'
 import './watchlist.css'
 import { WatchlistMiniK } from './WatchlistMiniK'
+import { referenceQuotes, sortReferencePrices } from './reference-data'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
 import { watchlistName } from '../kit/symbol/watchlist-name'
@@ -36,7 +37,7 @@ import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
-// 列表不要连接也能看能改：数据源没连时价格都是「—」，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
+// 列表不要连接也能看能改：没接实时源的目录品种只显示标注过的参考值，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
 // 不存。没联动时点一行打不开图，下面一行说明。列表有分组（#468）时按组显示，排序在组内排。
 
 export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
@@ -49,10 +50,12 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const virtual = isVirtualView(list.id)
   const refs = watchlistSymbols(list)
   const directory = useDirectory(connections)
-  const live = useLiveQuotes(refs, connections)
+  const references = referenceQuotes(refs, directory)
+  const liveRefs = refs.filter((ref) => !references.has(ref))
+  const live = useLiveQuotes(liveRefs, connections)
   const anyOn = anyConnected(connections)
   // 缺日 K 按需补齐（W19）：只问这张列表里的品种，没连数据源不问
-  const daily = useDailyPrepare(refs, connections, anyOn)
+  const daily = useDailyPrepare(liveRefs, connections, anyOn)
   const [text, setText] = useState('')
   // 提示记着是哪个列表的：换了列表，上一句就不显示了。
   const [said, setSaid] = useState<{ list: string; text: string; bad: boolean } | null>(null)
@@ -103,7 +106,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   }
   const rowOf = (ref: string): WatchRow => {
     // 数据源断开了，留着的旧价不算。
-    const connected = sourceFor(ref, connections) !== null
+    const connected = !references.has(ref) && sourceFor(ref, connections) !== null
     const row = withAdded(
       watchRow(
         ref,
@@ -131,13 +134,22 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     ranges,
   }
   const miniK = ctx.settings.miniK === true
-  const groups = groupRows(list, rowOf, filter, !miniK && ctx.settings.rowMode === 'aggregated')
+  const byPrice = references.size > 0 && list.sort?.column === 'price'
+  const groups = groupRows(
+    byPrice ? { ...list, sort: null } : list,
+    rowOf,
+    filter,
+    !miniK && ctx.settings.rowMode === 'aggregated',
+  )
+  if (byPrice) {
+    for (const group of groups) group.rows = sortReferencePrices(group.rows, list.sort, references)
+  }
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
   const sectioned = watchlistSections(list).length > 0
   const filtered = filterActive(filter)
   const hidden = filtered && (miniK || ctx.settings.rowMode !== 'aggregated') && shown > 0 ? refs.length - shown : 0
   const listName = watchlistName(list)
-  const dailySum = daily.summary(refs)
+  const dailySum = daily.summary(liveRefs)
   const codes = (items: readonly string[]) => items.map((ref) => parseSymbolRef(ref).code).join(t`、`)
   const dailyTip = [
     dailySum.preparing.length
@@ -220,7 +232,10 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
                 code: ref,
                 precision,
                 name: directory?.byRef.get(ref)?.name ?? code,
-                source: directory?.byRef.has(ref) ? sourceFor(ref, connections, ctx.instance.id) : null,
+                source:
+                  !references.has(ref) && directory?.byRef.has(ref)
+                    ? sourceFor(ref, connections, ctx.instance.id)
+                    : null,
                 preparing: daily.of(ref)?.state === 'preparing',
               })),
         )}
@@ -235,6 +250,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         list={list}
         lists={lists}
         groups={groups}
+        references={references}
         tableRef={table}
         onAdd={addSymbols}
         onOpen={openSymbol}
@@ -271,7 +287,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       </div>
       {!anyOn && refs.length > 0 && (
         <div className="kc-wl-note" role="status">
-          <span>{t`没连数据源，价格都不显示。`}</span>
+          <span>{references.size ? t`未连接实时行情。` : t`没连数据源，价格都不显示。`}</span>
           <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
             {t({ message: '连接…', context: 'button' })}
           </Button>

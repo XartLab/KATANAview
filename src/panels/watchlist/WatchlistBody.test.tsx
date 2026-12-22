@@ -5,27 +5,27 @@ import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import { anyConnected } from '../../connections/sources/data-sources'
+import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { resolveSettings } from '../kit/config'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { DEFAULT_WATCHLISTS, type WatchlistItem } from '../kit/symbol/watchlists'
+import { DEFAULT_WATCHLISTS, type WatchlistItem, type WatchlistSort } from '../kit/symbol/watchlists'
 import { watchlistSpec } from './spec'
 import { WatchlistBody } from './WatchlistBody'
 
-// 实时行情和日 K 订阅不提供服务端快照。这里只测列表为空或被筛掉时仍能从主体添加。
+// 实时行情和日 K 订阅不提供服务端快照。
 vi.mock('../../connections/sources/data-sources', async (original) => ({
   ...(await original<typeof import('../../connections/sources/data-sources')>()),
-  useDirectory: () => null,
-  useLiveQuotes: () => new Map(),
+  useDirectory: vi.fn(() => null),
+  useLiveQuotes: vi.fn(() => new Map()),
   anyConnected: vi.fn(() => false),
 }))
 vi.mock('./use-daily-prepare', () => ({
-  useDailyPrepare: () => ({ summary: () => ({ preparing: [], data: [], config: [] }) }),
+  useDailyPrepare: () => ({ of: () => null, summary: () => ({ preparing: [], data: [], config: [] }) }),
 }))
 
-function render(items: WatchlistItem[], settings: Record<string, string> = {}) {
-  const prefs = { connections: [], watchlists: [{ ...DEFAULT_WATCHLISTS[0], items }] }
+function render(items: WatchlistItem[], settings: Record<string, string> = {}, sort: WatchlistSort | null = null) {
+  const prefs = { connections: [], symbolNotes: {}, watchlists: [{ ...DEFAULT_WATCHLISTS[0], items, sort }] }
   const host = { store: createStore({ prefs }) } as unknown as PanelHost
   const ctx = {
     spec: watchlistSpec,
@@ -58,4 +58,40 @@ it('在列表内筛选无结果时仍可添加品种，也可以清除筛选', (
   expect(html).toContain('清除筛选')
   expect(html).toContain('添加品种')
   expect(html).toContain('筛选自选')
+})
+
+it('未连实时源仍能看到目录收益率和汇率，缺价品种有提示，目录值不冒充 24 小时行情', () => {
+  const refs = ['US10Y.UST', 'CN10Y.CGB', 'EURUSD.FX', 'ABC.NASDAQ']
+  const directory = {
+    status: 'ready' as const,
+    refreshing: false,
+    instruments: [],
+    sources: [],
+    failures: [],
+    loadedAt: 0,
+    referenceRefs: new Set(refs),
+    byRef: new Map(),
+    quotes: new Map(
+      refs.slice(0, 3).map((ref, i) => [ref, { last: [4.12, 1.68, 1.1234][i], changePercent: 0, quoteVolume: 0 }]),
+    ),
+  }
+  vi.mocked(useDirectory).mockReturnValueOnce(directory)
+  const html = render(
+    [...refs, 'BTCUSDT-PERP.BINANCE'].map((ref) => ({ type: 'symbol', ref })),
+    {},
+    { column: 'price', descending: false },
+  )
+  expect(useLiveQuotes).toHaveBeenLastCalledWith(['BTCUSDT-PERP.BINANCE'], [])
+  expect(html).toContain('4.12%')
+  expect(html).toContain('1.68%')
+  expect(html).toContain('1.1234<')
+  expect(html.indexOf('1.1234<')).toBeLessThan(html.indexOf('1.68%'))
+  expect(html.indexOf('1.68%')).toBeLessThan(html.indexOf('4.12%'))
+  expect(html.indexOf('4.12%')).toBeLessThan(html.indexOf('>未接行情<'))
+  expect(html.match(/>参考</g)).toHaveLength(3)
+  expect(html.match(/>未接行情</g)).toHaveLength(1)
+  expect(html).toContain('非实时')
+  expect(html).toMatch(/(?:美国财政部|US10Y\.UST) · 参考值（非实时）/)
+  expect(html).not.toContain('价格都不显示')
+  expect(html).not.toContain('0.00%')
 })

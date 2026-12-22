@@ -7,6 +7,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from '@katana-ui/react'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { plural, t } from '@lingui/core/macro'
 import { i18n } from '@lingui/core'
 import { useLingui } from '@lingui/react'
@@ -140,6 +141,21 @@ const dayText = (time: number): string => {
   const date = new Date(time)
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function referenceCell(
+  row: WatchRow,
+  quote: Quote24h | null,
+  source: string,
+): ReturnType<typeof cell> & { label: string } {
+  if (!quote) return { label: t`未接行情`, text: '—', title: t`未接行情` }
+  const venue = row.venue ?? row.ref.split('.').at(-1)
+  const unit = venue === 'UST' || venue === 'CGB' ? '%' : ''
+  return {
+    label: t`参考`,
+    text: formatPrice(quote.last, row.precision) + unit,
+    title: t`${source} · 参考值（非实时）`,
+  }
 }
 
 /** 一格的字与样子；没有的数写「—」，悬停说为什么。 */
@@ -281,6 +297,7 @@ type Props = {
   lists: readonly Watchlist[]
   /** 按分组切开、筛选排序之后要显示的行（WatchlistBody 用 groupRows 算）。 */
   groups: readonly RowGroup[]
+  references: ReadonlyMap<string, Quote24h | null>
   tableRef: RefObject<HTMLDivElement | null>
   onAdd: () => void
   onOpen: (symbol: string) => void
@@ -300,6 +317,7 @@ export function WatchlistTable({
   list,
   lists,
   groups,
+  references,
   tableRef,
   onAdd,
   onOpen,
@@ -917,6 +935,9 @@ export function WatchlistTable({
   const renderRow = (row: WatchRow, index: number) => {
     const selected = selection.selected.has(row.ref)
     const venue = row.venue ? venueById(row.venue) : undefined
+    const quote = references.get(row.ref)
+    const reference =
+      quote === undefined ? null : referenceCell(row, quote, venue ? translateText(venue.name) : row.ref)
     const flash = flashes.get(row.ref)
     const classes = [
       'kc-wl-row',
@@ -998,15 +1019,21 @@ export function WatchlistTable({
                       )}
                     </span>
                     {/* 永续的 P 已经写在名字后面（.P），不再重复一个字母徽标；别的产品类型照旧。 */}
-                    {row.product && (
-                      <>
-                        {row.product !== 'perp' && (
-                          <i className="kc-wl-type" aria-hidden="true">
-                            {MARKET_LETTER[row.product]}
-                          </i>
-                        )}
-                        <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
-                      </>
+                    {reference ? (
+                      <span className="kc-wl-type" title={reference.title}>
+                        {reference.label}
+                      </span>
+                    ) : (
+                      row.product && (
+                        <>
+                          {row.product !== 'perp' && (
+                            <i className="kc-wl-type" aria-hidden="true">
+                              {MARKET_LETTER[row.product]}
+                            </i>
+                          )}
+                          <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
+                        </>
+                      )
                     )}
                     {rowFlag && (
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
@@ -1079,7 +1106,7 @@ export function WatchlistTable({
               </div>
             )
           }
-          const { text, tone, title } = cell(row, columnId)
+          const { text, tone, title } = reference && columnId === 'price' ? reference : cell(row, columnId)
           const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
           return (
             <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>
