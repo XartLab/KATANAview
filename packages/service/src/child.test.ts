@@ -89,6 +89,13 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       'ashare/XSHG,XSHE,BJSE',
       'nasdaq/macro',
       'bit/BIT',
+      'reference-us/XNAS,XNYS,XASE,ARCX,BATS,TXSE',
+      'reference-hk/XHKG',
+      'reference-fx/FX',
+      'reference-us-yield/UST',
+      'reference-cn-yield/CGB',
+      'reference-us-bonds/UST',
+      'reference-cn-bonds/CGB',
       // 美股 Alpaca 没配密钥也在清单里：状态是 needs_setup（#1995）
       'alpaca/XNAS,XNYS,ARCX,XASE,BATS',
     ])

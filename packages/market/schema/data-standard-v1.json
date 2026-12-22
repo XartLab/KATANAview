@@ -768,7 +768,7 @@
         "x_asset_class": {
           "description": "Extension: asset class of the catalog.",
           "type": "string",
-          "enum": ["crypto", "stocks", "futures", "forex", "commodities", "indices", "options", "economy"]
+          "enum": ["crypto", "stocks", "futures", "forex", "bonds", "commodities", "indices", "options", "economy"]
         },
         "x_product": {
           "description": "Extension: spot, perpetual, future or option.",

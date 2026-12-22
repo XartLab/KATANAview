@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { katanaUIVersion } from './board-version'
 import { compareGroup, compareTickets, tradeFlows } from './TradeExamples'
 import { TRADE_PARTS } from './TradingParts'
 import { CATALOG_ITEMS } from '../../src/panels/catalog'
@@ -45,7 +46,7 @@ const sets = new Map<string, Piece[]>([
     '图上交易',
     [
       ['desk-chart', '模拟图表 · 从持仓价拖出 TP / SL，在挂单线上点 × 撤单', 920, 532, 0, 0],
-      ['desk-orderTicket', '下单 · KatanaUI 0.8.0', 386, 868, 964, 0],
+      ['desk-orderTicket', `下单 · KatanaUI ${katanaUIVersion}`, 386, 868, 964, 0],
       ['desk-accounts', '同一模拟账户 · 当前委托、仓位与成交', 920, 260, 0, 608],
     ],
   ],
