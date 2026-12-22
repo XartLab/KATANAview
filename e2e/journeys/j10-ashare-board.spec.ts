@@ -63,7 +63,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     for (const name of names) await expect(tile(page, name)).toBeVisible()
     // 指数：顶上一条市场状态，上证指数有点位；市场宽度那一格的第二个页签是九只指数的表。
     const strip = tile(page, '市场状态')
-    await expect(strip.getByText('上证指数')).toBeVisible({ timeout: 30_000 })
+    await expect(strip.getByText('上证指数', { exact: true })).toBeVisible({ timeout: 30_000 })
     await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
     // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
     const breadth = tile(page, '市场宽度')

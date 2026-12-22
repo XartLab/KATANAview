@@ -78,7 +78,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tiles.locator('.kc-board-tile-index')).toHaveText(['01', '02', '03', '04', '05', '06'])
 
   // 每格有数（车道的模拟数据），没有一格停在原因铭牌上。
-  await expect(tile(page, '市场状态').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
+  await expect(tile(page, '市场状态').getByText('上证指数', { exact: true })).toBeVisible({ timeout: 30_000 })
   await expect(tile(page, '市场状态').locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
   await expect(tile(page, '热门板块').getByText('模拟概念 A')).toBeVisible()
   const ladder = tile(page, '连板梯队')
@@ -155,7 +155,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('2板')
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   // 只有当天行情的格（市场宽度）不装成往日：照旧是当天的数，数据时间写着 9 月 30 日。
-  await expect(tile(page, '市场宽度').getByText('2026-09-30')).toBeVisible()
+  await expect(tile(page, '市场宽度').getByText(/^数据时间 2026-09-30 /)).toBeVisible()
   // 来源在看板头上写一次（点阵字，各格同源就不重复，#2271）；长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
   await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
   await expect(ladder.locator('.kc-board-source')).toHaveCount(0)

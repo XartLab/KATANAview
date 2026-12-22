@@ -46,11 +46,21 @@ async function dragTab(page: Page, index: number, x: number, y: number) {
   await page.mouse.move(x, y, { steps: 12 })
 }
 
-/** 默认工作区的右下格已经叠着四个面板（市场深度、仓位、订单、账户），格子外还有图表与自选两个单独的格子。 */
+/** 旧布局读入后仓位、订单已归到账户里。给右下格再加两个独立面板，保留四个拖动落点。 */
 async function defaultTabs(page: Page) {
   await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
-  const order = ['市场深度', '仓位', '订单', '账户']
+  const order = ['市场深度', '账户', '图表', 'Smart Tape']
+  await expect(labelsOf(page)).toHaveText(order.slice(0, 2))
+  const depth = tabsOf(page).first()
+  for (const name of order.slice(2)) {
+    await depth.click()
+    await page.getByRole('button', { name: '新建', exact: true }).press('Enter')
+    await page.getByRole('menuitem', { name: '新面板' }).hover()
+    await page.getByRole('menuitem', { name, exact: true }).click()
+    await expect(labelsOf(page).last()).toHaveText(name)
+  }
+  await depth.click()
   await expect(labelsOf(page)).toHaveText(order)
   return {
     order,
