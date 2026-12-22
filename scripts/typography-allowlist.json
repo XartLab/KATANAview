@@ -10,20 +10,8 @@
     {
       "rule": "font-role",
       "file": "@katana-ui/tokens/tokens.json",
-      "match": "font-sans-small",
-      "reason": "KatanaUI 0.5.0 新加的字体角色（#2470）：组件库自己的件样式在用（node_modules/@katana-ui/react/src/theme），这个检查只扫应用的源码，应用还没用到。应用用上了就删掉这一条。"
-    },
-    {
-      "rule": "font-role",
-      "file": "@katana-ui/tokens/tokens.json",
       "match": "font-sans-display",
       "reason": "KatanaUI 0.5.0 新加的字体角色（#2470）：组件库自己的件样式在用（node_modules/@katana-ui/react/src/theme），这个检查只扫应用的源码，应用还没用到。应用用上了就删掉这一条。"
-    },
-    {
-      "rule": "font-role",
-      "file": "@katana-ui/tokens/tokens.json",
-      "match": "font-num",
-      "reason": "（这一条按子串也盖住 font-num-small。）KatanaUI 0.5.0 新加的字体角色（#2470）：组件库自己的件样式在用（node_modules/@katana-ui/react/src/theme），这个检查只扫应用的源码，应用还没用到。应用用上了就删掉这一条。"
     }
   ]
 }

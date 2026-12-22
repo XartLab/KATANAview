@@ -41,6 +41,7 @@ import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
+import { StockPreview } from '../panels/symbol-details/StockPreview'
 import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
 import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
@@ -559,6 +560,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       />
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
+        {/* 个股预览（#2985）：单例浮层，任何列表经 PanelHost.stockPreview 请求打开。 */}
+        <StockPreview openDialog={showDialog} />
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
         <QuickSearch
           open={quickSearch}

@@ -7,6 +7,29 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: symbols.length
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "— / {0}"
+msgstr "— / {0}"
+
+#. placeholder {0}: symbolCode(symbol)
+#. placeholder {1}: series.date
+#. placeholder {2}: formatPrice(base, places)
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "{0} {1} 分时，昨收 {2}"
+msgstr "{0} {1} 分时，昨收 {2}"
+
+#. placeholder {0}: position.index + 1
+#. placeholder {1}: position.total
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "{0} / {1}"
+msgstr "{0} / {1}"
+
+#. placeholder {0}: latest.announceDate
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "{0} 公告"
+msgstr "{0} 公告"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgstr "{board}但没封死：{board}价上还有 {qty} 挂单没清"
@@ -35,18 +58,31 @@ msgstr "{group}下轨"
 msgid "{name} {price}（{group}）：建提醒"
 msgstr "{name} {price}（{group}）：建提醒"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "{value} 根"
+msgstr "{value} 根"
+
+#. placeholder {0}: request.name
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "「{0}」不在联动组里：只换它自己的品种"
+msgstr "「{0}」不在联动组里：只换它自己的品种"
+
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1 个月"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 周"
 msgstr "1 周"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 年"
 msgstr "1 年"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "3 个月"
 msgstr "3 个月"
@@ -59,10 +95,12 @@ msgstr "30 日均量 {averageText}"
 msgid "52 周"
 msgstr "52 周"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "6 个月"
 msgstr "6 个月"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "A 股快照里没有这只品种"
 msgstr "A 股快照里没有这只品种"
@@ -100,6 +138,7 @@ msgid "Keltner 长期"
 msgstr "Keltner 长期"
 
 #: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/StockPreview.tsx
 msgid "上一只"
 msgstr "上一只"
 
@@ -108,12 +147,21 @@ msgid "上一只（[）"
 msgstr "上一只（[）"
 
 #: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/StockPreview.tsx
 msgid "下一只"
 msgstr "下一只"
 
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "下一只（]）"
 msgstr "下一只（]）"
+
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "个股预览"
+msgstr "个股预览"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "个股预览：{symbol}"
+msgstr "个股预览：{symbol}"
 
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -128,29 +176,109 @@ msgstr "五档与封单"
 msgid "五档盘口"
 msgstr "五档盘口"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "交易状态"
+msgstr "交易状态"
+
+#. placeholder {0}: locked.toLocaleString('en-US')
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "今天买入的 {0} 股 T+1 明天才能卖；挂着的卖单占用的已扣掉"
+msgstr "今天买入的 {0} 股 T+1 明天才能卖；挂着的卖单占用的已扣掉"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "今天没有涨停"
 msgstr "今天没有涨停"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "今天的日 K 是零量平价（数据源停牌日给昨收）"
+msgstr "今天的日 K 是零量平价（数据源停牌日给昨收）"
+
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "今年以来"
 msgstr "今年以来"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "今开"
+msgstr "今开"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "今日涨停价"
+msgstr "今日涨停价"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "今日跌停价"
+msgstr "今日跌停价"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "代码写错了、已退市，或这个数据源不提供它。"
+msgstr "代码写错了、已退市，或这个数据源不提供它。"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "价"
+msgstr "价"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "价格"
+msgstr "价格"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "价格区间"
 msgstr "价格区间"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "低"
+msgstr "低"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "停牌"
+msgstr "停牌"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "停牌：今天没有分时"
+msgstr "停牌：今天没有分时"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "关键价位"
 msgstr "关键价位"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "关键统计"
 msgstr "关键统计"
 
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "关闭预览"
+msgstr "关闭预览"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "最低"
+msgstr "最低"
+
+#. placeholder {0}: candles.length
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "最近 {0} 根日 K"
+msgstr "最近 {0} 根日 K"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "最高"
+msgstr "最高"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "写笔记"
 msgstr "写笔记"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "分时"
+msgstr "分时"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "分钟线取不到"
+msgstr "分钟线取不到"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
@@ -181,6 +309,19 @@ msgstr "压力位 {id}"
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
+#. placeholder {0}: candles.length
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "只有 {0} 根"
+msgstr "只有 {0} 根"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "只有 A 股股票有财务报表；ETF、指数与别的市场没有这一块。"
+msgstr "只有 A 股股票有财务报表；ETF、指数与别的市场没有这一块。"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "可卖"
+msgstr "可卖"
+
 #: src/panels/symbol-details/key-level-names.ts
 msgid "向上缺口"
 msgstr "向上缺口"
@@ -188,6 +329,10 @@ msgstr "向上缺口"
 #: src/panels/symbol-details/key-level-names.ts
 msgid "向下缺口"
 msgstr "向下缺口"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "品种目录没取到"
+msgstr "品种目录没取到"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
@@ -197,9 +342,36 @@ msgstr "品种详情不显示任何数字"
 msgid "在 {price} 建价格提醒"
 msgstr "在 {price} 建价格提醒"
 
+#. placeholder {0}: request.name
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "在「{0}」的联动组里换到这只，图表跟着换"
+msgstr "在「{0}」的联动组里换到这只，图表跟着换"
+
+#. placeholder {0}: request.name
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "在「{0}」里切换品种"
+msgstr "在「{0}」里切换品种"
+
+#. placeholder {0}: request.name
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
+msgstr "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
+
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "在「{name}」里切换品种"
 msgstr "在「{name}」里切换品种"
+
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "在图表中打开"
+msgstr "在图表中打开"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "均"
+msgstr "均"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "均价"
+msgstr "均价"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
@@ -229,10 +401,19 @@ msgstr "布林中轨"
 msgid "布林带"
 msgstr "布林带"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "开"
+msgstr "开"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）"
+msgstr "开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "当日"
 msgstr "当日"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
 msgstr "总市值"
@@ -253,6 +434,28 @@ msgstr "成交量"
 msgid "成交量 {volumeText}，30 日均量 {averageText}"
 msgstr "成交量 {volumeText}，30 日均量 {averageText}"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "成交额"
+msgstr "成交额"
+
+#. placeholder {0}: data.date
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "截至 {0} 还没有已公布的财务报告"
+msgstr "截至 {0} 还没有已公布的财务报告"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "持仓"
+msgstr "持仓"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "挂着的卖单占用的已扣掉"
+msgstr "挂着的卖单占用的已扣掉"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "振幅"
+msgstr "振幅"
+
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "换手率"
 msgstr "换手率"
@@ -260,6 +463,18 @@ msgstr "换手率"
 #: src/panels/symbol-details/key-level-names.ts
 msgid "支撑位 {id}"
 msgstr "支撑位 {id}"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "收"
+msgstr "收"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "数据源没给昨收"
+msgstr "数据源没给昨收"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "数据源里没有这只品种"
+msgstr "数据源里没有这只品种"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "整数关口"
@@ -281,6 +496,22 @@ msgstr "新闻"
 msgid "无数据"
 msgstr "无数据"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "日 K"
+msgstr "日 K"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "日 K 取不到"
+msgstr "日 K 取不到"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "日 K 根数"
+msgstr "日 K 根数"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "昨收"
+msgstr "昨收"
+
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
@@ -301,6 +532,7 @@ msgstr "枢轴位 P"
 msgid "枢轴点"
 msgstr "枢轴点"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
 msgstr "正在取 A 股快照…"
@@ -309,10 +541,19 @@ msgstr "正在取 A 股快照…"
 msgid "正在取五档…"
 msgstr "正在取五档…"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "正在取分钟线…"
+msgstr "正在取分钟线…"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "正在取品种信息…"
+msgstr "正在取品种信息…"
+
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "正在取新闻…"
 msgstr "正在取新闻…"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取日 K…"
 msgstr "正在取日 K…"
@@ -321,17 +562,33 @@ msgstr "正在取日 K…"
 msgid "正在取涨停原因…"
 msgstr "正在取涨停原因…"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "正在取财务报表…"
+msgstr "正在取财务报表…"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "没在涨停或跌停价上"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "没有分钟线"
+msgstr "没有分钟线"
 
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"
 msgstr "没有新闻数据源：装新闻包并起新闻服务"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "没有日 K"
+msgstr "没有日 K"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "没有涨停原因"
 msgstr "没有涨停原因"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "没有行情"
+msgstr "没有行情"
 
 #. placeholder {0}: known.spec.name
 #. placeholder {1}: known.source
@@ -343,10 +600,12 @@ msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
 msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 msgstr "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "流通市值"
 msgstr "流通市值"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SealLine.tsx
 msgid "涨停"
 msgstr "涨停"
@@ -395,6 +654,7 @@ msgstr "笔记"
 msgid "第 {at} / {total} 只"
 msgstr "第 {at} / {total} 只"
 
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"
 msgstr "绩效"
@@ -403,10 +663,19 @@ msgstr "绩效"
 msgid "缺口位"
 msgstr "缺口位"
 
+#: src/panels/symbol-details/StockPreview.tsx
+msgid "翻页"
+msgstr "翻页"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "财务"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "财务摘要"
+msgstr "财务摘要"
+
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "跌停"
@@ -427,10 +696,36 @@ msgstr "这个市场的品种没有新闻"
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "这个数据源没给今天的 1 分钟 K 线（盘前、休市日，或源不提供分钟线）。"
+msgstr "这个数据源没给今天的 1 分钟 K 线（盘前、休市日，或源不提供分钟线）。"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "这个数据源没给这只品种的日 K（新股，或源不提供）。"
+msgstr "这个数据源没给这只品种的日 K（新股，或源不提供）。"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "这只今天停牌，开市以后没有成交。"
+msgstr "这只今天停牌，开市以后没有成交。"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "这只品种的数据源还没连接，预览里不显示任何数字。"
+msgstr "这只品种的数据源还没连接，预览里不显示任何数字。"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgctxt "button"
+msgid "连接…"
+msgstr "连接…"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"
 msgstr "选择一个品种看它的行情摘要"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "量"
+msgstr "量"
+
+#: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "量比"
 msgstr "量比"
@@ -443,3 +738,7 @@ msgstr "题材"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "首封 {0}"
 msgstr "首封 {0}"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "高"
+msgstr "高"

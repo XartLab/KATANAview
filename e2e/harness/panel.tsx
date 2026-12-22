@@ -92,6 +92,7 @@ import { PanelToolbar } from '../../src/panels/kit/toolbar/PanelToolbar'
 import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
+import { createStockPreview } from '../../src/panels/kit/symbol/stock-preview'
 import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
 import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint/paint-client'
@@ -786,6 +787,7 @@ const host: PanelHost = {
     return { ok: true }
   },
   link,
+  stockPreview: createStockPreview(),
 }
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []

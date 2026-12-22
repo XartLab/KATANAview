@@ -51,6 +51,9 @@ export const HOTKEY_CATEGORIES = {
   get request() {
     return i18n._({ id: 'hotkey.category.request', message: 'Agent 提问卡' })
   },
+  get preview() {
+    return i18n._({ id: 'hotkey.category.preview', message: '个股预览' })
+  },
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 
@@ -83,6 +86,10 @@ export const HOTKEY_SCOPES = {
   },
   get request() {
     return i18n._({ id: 'hotkey.scope.request', message: 'Agent 提问卡' })
+  },
+  /** 个股预览的浮层开着、焦点在它里面（#2985）；浮层里的按钮、输入框照常收自己的回车。 */
+  get preview() {
+    return i18n._({ id: 'hotkey.scope.preview', message: '个股预览浮层' })
   },
   /** 焦点在格子里的某个面板标签上（格子底部的标签条）。 */
   get paneTabs() {
@@ -931,6 +938,36 @@ const ENTRIES = [
     category: 'request',
     scope: 'request',
     keys: ['Enter'],
+  },
+
+  // 个股预览（#2985，TSP W16）：左右键或 J / K 翻（J 下一只、K 上一只，照 vim 与 Gmail 列表的上下），Enter 在来源的联动组里开图，Esc 关。
+  {
+    id: 'preview.previous',
+    title: () => i18n._({ id: 'hotkey.preview.previous.name', message: '上一只' }),
+    category: 'preview',
+    scope: 'preview',
+    keys: ['ArrowLeft', 'K'],
+  },
+  {
+    id: 'preview.next',
+    title: () => i18n._({ id: 'hotkey.preview.next.name', message: '下一只' }),
+    category: 'preview',
+    scope: 'preview',
+    keys: ['ArrowRight', 'J'],
+  },
+  {
+    id: 'preview.openChart',
+    title: () => i18n._({ id: 'hotkey.preview.openChart.name', message: '在联动图表里打开' }),
+    category: 'preview',
+    scope: 'preview',
+    keys: ['Enter'],
+  },
+  {
+    id: 'preview.close',
+    title: () => i18n._({ id: 'hotkey.preview.close.name', message: '关闭预览' }),
+    category: 'preview',
+    scope: 'preview',
+    keys: ['Escape'],
   },
 ] as const satisfies readonly HotkeyEntry[]
 

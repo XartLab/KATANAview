@@ -4582,6 +4582,11 @@ msgstr "上一个工作区"
 msgid "上一交易日"
 msgstr "上一交易日"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.previous.name"
+msgstr "上一只"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "上一周"
 msgstr "上一周"
@@ -4789,6 +4794,11 @@ msgstr "上面市场全景与预测成交，下面题材卡（家数、最高板
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.next.name"
 msgstr "下一个工作区"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.next.name"
+msgstr "下一只"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "下一周"
@@ -5195,6 +5205,16 @@ msgstr "个股资金"
 #: src/connections/sources/dataset-names.ts
 msgid "个股资金流向"
 msgstr "个股资金流向"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.preview"
+msgstr "个股预览"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.preview"
+msgstr "个股预览浮层"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgctxt "unlock tier"
@@ -6755,6 +6775,11 @@ msgstr "关闭面板"
 #: src/shell/settings/settings-pages.ts
 msgid "关闭面板前确认"
 msgstr "关闭面板前确认"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.close.name"
+msgstr "关闭预览"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -9383,6 +9408,11 @@ msgstr "在终端里运行："
 #: src/shell/settings/McpTokens.tsx
 msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
 msgstr "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.preview.openChart.name"
+msgstr "在联动图表里打开"
 
 #: src/analysis/katana-catalog.tsx
 msgid "在联动组里换到 {value}"
