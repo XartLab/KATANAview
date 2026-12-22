@@ -177,6 +177,11 @@ msgstr "{0} won / {1} lost / {2} flat"
 msgid "{0} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣"
 msgstr "{0} after close: tax on dividends carried by the sold lots, by holding period (nothing was withheld when the dividend was paid)"
 
+#. placeholder {0}: formatDate(row.time, row.corpZone)
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "{0} 除权日"
+msgstr "{0} ex-date"
+
 #. placeholder {0}: plan.accountName
 #. placeholder {1}: plan.reason
 #: src/panels/ledger-tables/CloseDialog.tsx

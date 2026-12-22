@@ -2,7 +2,7 @@
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
-import { formatDateTime } from '../../time/format'
+import { formatDate, formatDateTime } from '../../time/format'
 import { zoneOffsetLabel } from '../../time/zone'
 import type { DataColumn } from '../kit/table/DataTable'
 import { AccountBadge } from './AccountBadge'
@@ -66,11 +66,11 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
   {
     id: 'time',
     kind: 'time',
-    // 送转那一笔（#2984）是交易所的除权日零点：按交易所时区写、带偏移，按显示时区写会落到前一天
-    text: (row) =>
-      row.corpZone
-        ? `${formatDateTime(row.time, row.corpZone)} ${zoneOffsetLabel(row.corpZone, row.time)}`
-        : formatDateTime(row.time),
+    // 送转那一笔（#2984）是交易所的除权日零点：写交易所时区的那一天加「除权日」（按显示时区写会落到前一天；带秒与偏移放不下 160px 的列），
+    // 悬停是交易所时区的完整时刻与偏移
+    text: (row) => (row.corpZone ? t`${formatDate(row.time, row.corpZone)} 除权日` : formatDateTime(row.time)),
+    title: (row) =>
+      row.corpZone ? `${formatDateTime(row.time, row.corpZone)} ${zoneOffsetLabel(row.corpZone, row.time)}` : undefined,
     sort: (row) => row.time,
   },
   { id: 'fees', text: (row) => feeText(row.fees) },
