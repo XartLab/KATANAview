@@ -162,7 +162,7 @@ test('ashare-auction-score-states', async ({ page }) => {
   await expect(page.locator('.kc-as-banner')).toHaveText(/竞价未结束.*2026-09-29/, { timeout: 60_000 })
   const highOpen = page.locator('.kc-as-row .kc-as-chip[data-flag="highOpen"]')
   await expect(highOpen.first()).toBeVisible()
-  await page.getByRole('button', { name: /^更多/ }).click()
+  await page.getByRole('button', { name: /^更多：/ }).click()
   await expect(page.getByRole('menuitem', { name: '导出 CSV' })).toBeVisible()
   await page.getByRole('menuitemcheckbox', { name: '高开波动' }).click()
   await expect(highOpen).toHaveCount(0)
