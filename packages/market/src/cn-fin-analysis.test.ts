@@ -67,6 +67,25 @@ describe('口径的几条要点（单独写出来好读）', () => {
     expect(fixed.sources[0]).toMatchObject({ revised: true, announceDate: '2026-09-15' })
   })
 
+  it('单季的同比、环比：sources 记下相减用到的每一份累计报告（本期、同年上一期、基期、基期的上一期），去重（#3011 评审）', () => {
+    const cumulative = asOf(reports, null)
+    const book = { cumulative, quarter: singleQuarter(cumulative) }
+    const ends = (ref: FinFactRef) => finFact(book, ref).sources.map((source) => source.periodEnd)
+    // 一季报的环比：本季就是一季报，上一季（去年四季度）= 去年年报 − 去年三季报。
+    expect(ends({ field: 'netIncomeParent', period: '2026-03-31', basis: 'quarter', measure: 'qoq' })).toEqual([
+      '2026-03-31',
+      '2025-12-31',
+      '2025-09-30',
+    ])
+    // 四季度的同比：本季 = 年报 − 三季报，去年四季度 = 去年年报 − 去年三季报。
+    expect(ends({ field: 'netIncomeParent', period: '2025-12-31', basis: 'quarter', measure: 'yoy' })).toEqual([
+      '2025-12-31',
+      '2025-09-30',
+      '2024-12-31',
+      '2024-09-30',
+    ])
+  })
+
   it('中间缺一期：缺的那期单列，后一期的单季算不出（原因是缺上一期，不拿更早的凑）', () => {
     const cumulative = asOf(reports, null)
     expect(periodCoverage(cumulative, null).missing).toEqual(['2025-06-30'])

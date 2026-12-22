@@ -96,13 +96,12 @@ function sentenceProblems(sentence: FinDocSentence, facts: Readonly<Record<strin
   return problems
 }
 
-/** 这句引的数里取不到的（槽位里的数为空，或引的那一期看不到）：有就进数据缺口。 */
+/**
+ * 这句引的数里取不到的：槽位里的、只在 facts 里当出处的，一样算（#3011 评审：只当出处的数为空时，这句照样显示并带出处，
+ * 缺口里却写「都取到了」）。有一个取不到，这句就不显示、进数据缺口。
+ */
 function gapFacts(sentence: FinDocSentence, facts: Readonly<Record<string, FrozenFact>>): string[] {
-  const used = new Set(placeholdersOf(sentence.text).map((name) => sentence.slots[name]?.fact))
-  return factsOf(sentence).filter((name) => {
-    const fact = facts[name]
-    return fact && (fact.reason === 'noPeriod' || (used.has(name) && fact.value === null))
-  })
+  return factsOf(sentence).filter((name) => facts[name]?.value === null)
 }
 
 /**

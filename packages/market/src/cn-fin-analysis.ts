@@ -171,7 +171,18 @@ export function finFact(book: FinBook, ref: FinFactRef): FinFact {
   }
   const baseEnd = measure === 'yoy' ? lastYearPeriodEnd(period) : previousQuarterEnd(period)
   const base = baseEnd === null ? undefined : at(reports, baseEnd)
-  const sources = [report, ...(base ? [base] : [])].map(sourceOf)
+  // 单季是两份累计相减：本期与基期各自的同年上一期累计也是用到的报告，一起记下（去重，按 本期、本期的上一期、基期、基期的上一期）。
+  const used = quarterly
+    ? [
+        report,
+        cumulativeOf(previousPeriodEnd(period)),
+        base,
+        base ? cumulativeOf(previousPeriodEnd(base.periodEnd)) : undefined,
+      ]
+    : [report, base]
+  const sources = [...new Map(used.flatMap((item) => (item ? [[item.periodEnd, item] as const] : []))).values()].map(
+    sourceOf,
+  )
   if (quarterly && (report.missingPrevious || base?.missingPrevious))
     return { value: null, reason: 'missingPrevious', kind, basis, change, sources }
   // 变化率按上游的原值算（roe 不先换小数，跟 yoyOf 一样，比出来的率不受单位影响）。

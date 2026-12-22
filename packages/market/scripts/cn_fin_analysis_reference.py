@@ -160,7 +160,19 @@ def fact(cumulative, quarter, ref):
         return {"value": None, "reason": reason, **head, "sources": sources}
     base_end = last_year(period) if measure == "yoy" else previous_quarter(period)
     base = find(reports, base_end)
-    sources = [source(r) for r in [report] + ([base] if base else [])]
+    # 单季是两份累计相减: 本期与基期各自的同年上一期累计也记下 (去重, 按 本期, 本期的上一期, 基期, 基期的上一期).
+    if quarterly:
+        def prev_of(end):
+            prev = previous_period(end)
+            return find(cumulative, prev) if prev else None
+        used = [report, prev_of(period), base, prev_of(base["periodEnd"]) if base else None]
+    else:
+        used = [report, base]
+    seen = {}
+    for item in used:
+        if item is not None and item["periodEnd"] not in seen:
+            seen[item["periodEnd"]] = item
+    sources = [source(r) for r in seen.values()]
     if quarterly and (report.get("missingPrevious") or (base is not None and base.get("missingPrevious"))):
         return {"value": None, "reason": "missingPrevious", **head, "sources": sources}
     current = report["values"].get(field)

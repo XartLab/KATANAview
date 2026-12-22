@@ -784,6 +784,12 @@
               "announceDate": "2025-03-28",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -1218,6 +1224,12 @@
               "announceDate": "2026-08-21",
               "revised": false,
               "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
             }
           ]
         },
@@ -1307,6 +1319,12 @@
               "announceDate": "2026-03-27",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -1348,6 +1366,12 @@
               "announceDate": "2025-03-28",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -1384,6 +1408,12 @@
               "announceDate": "2024-10-25",
               "revised": false,
               "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
             }
           ]
         },
@@ -1967,6 +1997,12 @@
               "announceDate": "2026-09-15",
               "revised": true,
               "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
             }
           ]
         },
@@ -2056,6 +2092,12 @@
               "announceDate": "2026-03-27",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -2097,6 +2139,12 @@
               "announceDate": "2025-03-28",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -2133,6 +2181,12 @@
               "announceDate": "2024-10-25",
               "revised": false,
               "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
             }
           ]
         },
@@ -2716,6 +2770,12 @@
               "announceDate": "2026-09-15",
               "revised": true,
               "reportType": "h1"
+            },
+            {
+              "periodEnd": "2026-03-31",
+              "announceDate": "2026-04-28",
+              "revised": false,
+              "reportType": "q1"
             }
           ]
         },
@@ -2805,6 +2865,12 @@
               "announceDate": "2026-03-27",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2025-09-30",
+              "announceDate": "2025-10-28",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -2846,6 +2912,12 @@
               "announceDate": "2025-03-28",
               "revised": false,
               "reportType": "annual"
+            },
+            {
+              "periodEnd": "2024-09-30",
+              "announceDate": "2024-10-25",
+              "revised": false,
+              "reportType": "q3"
             }
           ]
         },
@@ -2882,6 +2954,12 @@
               "announceDate": "2024-10-25",
               "revised": false,
               "reportType": "q3"
+            },
+            {
+              "periodEnd": "2024-06-30",
+              "announceDate": "2024-08-23",
+              "revised": false,
+              "reportType": "h1"
             }
           ]
         },

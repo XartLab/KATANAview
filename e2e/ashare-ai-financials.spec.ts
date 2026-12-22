@@ -101,7 +101,7 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
     await expect(summary).toContainText(/单季营收 [\d,.]+亿，同比 [+−]\d+\.\d{2}%/)
     await expect(summary).not.toContainText('{')
     // 出处是句末的上标脚注：同一行只编一个号，悬停写「表 · 报告期 · 行」，点了高亮稿末来源清单里那一条。
-    await expect(summary.locator('.kc-finai-fn')).toHaveText(['1', '2', '3'])
+    await expect(summary.locator('.kc-finai-fn')).toHaveText(['1', '2', '3', '4'])
     await expect(summary.locator('.kc-finai-fn').first()).toHaveAttribute(
       'title',
       /财务报表 · 2026 中报 · 605990\.XSHG 2026-06-30 那一行/,

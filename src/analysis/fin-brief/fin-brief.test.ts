@@ -92,7 +92,13 @@ describe('收稿：平台按引用取数、逐句判', () => {
       { field: 'revenue', period: '2026-09-30', basis: 'quarter', measure: 'yoy' },
     )
     expect(entry.facts.revYoy.value).toBe(expected.value)
-    expect(entry.facts.revYoy.sources.map((source) => source.periodEnd)).toEqual(['2026-09-30', '2025-09-30'])
+    // 单季同比用到四份累计报告：本期、同年上一期、去年同期、去年同期的上一期。
+    expect(entry.facts.revYoy.sources.map((source) => source.periodEnd)).toEqual([
+      '2026-09-30',
+      '2026-06-30',
+      '2025-09-30',
+      '2025-06-30',
+    ])
     expect(entry.facts.rev.sources[0]).toMatchObject({ periodEnd: '2026-09-30', announceDate: '2026-10-27' })
     // 句子里的数是平台填的：没有占位、有万 / 亿与百分号。
     const summary = finSentenceText(entry.blocks.summary[0], entry.facts)
@@ -138,6 +144,25 @@ describe('收稿：平台按引用取数、逐句判', () => {
     const coverage = periodCoverage(asOf(reportsOf(table.rows).reports, '2025-05-06'), '2025-05-06')
     expect(coverage.missing).toEqual(['2024-09-30'])
     expect(coverageNotes(coverage).missing).toContain('2024 三季报')
+  })
+
+  it('只在 facts 里引、没放进占位的数取不到，这句也进数据缺口，不带出处照样显示（#3011 评审）', async () => {
+    const book = createFinBook({ lookup: lookupAt(at('2026-10-28T10:00:00')) })
+    const source = JSON.stringify({
+      module: FIN_MODULE,
+      symbol: '920999.BJSE',
+      latestPeriod: '2026-06-30',
+      facts: { ry: { metric: 'revenueYoy', period: '2026-06-30' }, g: { metric: 'grossMargin', period: '2026-06-30' } },
+      summary: [
+        { text: '营收的变化要跟去年比才看得出。', facts: ['ry'] },
+        { text: '毛利率 {g}。', slots: { g: { fact: 'g' } } },
+      ],
+    })
+    await book.receive({ origin: 'bj-explicit', agent: 'a', source })
+    const entry = book.store.state.entries[0]
+    expect(entry.facts.ry.value).toBeNull()
+    expect(entry.gaps).toEqual([{ block: 'summary', text: '营收的变化要跟去年比才看得出。', facts: ['ry'] }])
+    expect(entry.blocks.summary.map((sentence) => sentence.text)).toEqual(['毛利率 {g}。'])
   })
 
   it('没有连接提供 cn.financials：不收，写原因', async () => {
@@ -209,13 +234,14 @@ describe('新旧对比、复制、请求', () => {
     expect(text).toContain('## 数据缺口')
     expect(text).toContain('草稿')
     // 脚注按「行」编号：同一期同一版只编一个号、只列一次；句末是上标编号，不是一句一枚来源。
-    expect(text).toMatch(/^- 单季营收 .+。\[\^1\]\[\^2\]\[\^3\]$/m)
+    expect(text).toMatch(/^- 单季营收 .+。\[\^1\]\[\^2\]\[\^3\]\[\^4\]$/m)
     expect(text).toContain(
       '[^1]: cn.financials · 2026 三季报 · 605990.XSHG 2026-09-30 那一行（2026-10-27 公告） · 引了：营业总收入（单季）、营业总收入 同比（单季）',
     )
     expect(text).toContain('[^2]: cn.financials · 2026 中报 · 605990.XSHG 2026-06-30 那一行')
     expect(text).toContain('[^3]: cn.financials · 2025 三季报 · 605990.XSHG 2025-09-30 那一行')
-    expect(text.match(/^\[\^\d+\]: /gm)).toHaveLength(3)
+    expect(text).toContain('[^4]: cn.financials · 2025 中报 · 605990.XSHG 2025-06-30 那一行')
+    expect(text.match(/^\[\^\d+\]: /gm)).toHaveLength(4)
     expect(text).not.toContain('{a}')
   })
 
@@ -224,8 +250,13 @@ describe('新旧对比、复制、请求', () => {
     await book.receive({ origin: 'o', agent: 'a', source: docOf(MAIN, '2026-09-30') })
     const entry = book.store.state.entries[0]
     const notes = finFootnotes(entry)
-    expect(notes.list.map((note) => note.source.periodEnd)).toEqual(['2026-09-30', '2026-06-30', '2025-09-30'])
-    expect(notes.of(entry.blocks.summary[0])).toEqual([1, 2, 3])
+    expect(notes.list.map((note) => note.source.periodEnd)).toEqual([
+      '2026-09-30',
+      '2026-06-30',
+      '2025-09-30',
+      '2025-06-30',
+    ])
+    expect(notes.of(entry.blocks.summary[0])).toEqual([1, 2, 3, 4])
     expect(notes.of(entry.blocks.focus[0])).toEqual([1])
     expect(notes.of(entry.blocks.risks[0])).toEqual([1])
     expect(notes.list[0].uses).toContain('负债率（期末）')
