@@ -121,7 +121,9 @@ export function EngineProcessView({
           </>
         }
       >
-        <p>{t`关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。`}</p>
+        <div className="kc-run-confirm">
+          <p>{t`关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。`}</p>
+        </div>
       </ConsoleDialog>
     </span>
   )
