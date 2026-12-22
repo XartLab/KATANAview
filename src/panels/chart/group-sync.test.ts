@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { barContaining, barStep, logicalAtTime, rangeToTimes, timeAtLogical, timesToRange } from './group-sync'
+import {
+  barContaining,
+  barStep,
+  latestWindow,
+  logicalAtTime,
+  rangeToTimes,
+  timeAtLogical,
+  timesToRange,
+} from './group-sync'
 
 const MIN = 60_000
 /** 从 start 起每 step 毫秒一根，共 count 根。 */
@@ -119,5 +127,13 @@ describe('可见时间范围跨周期', () => {
     expect(rangeToTimes(series(T0, MIN, 1), null, { from: 0, to: 10 })).toBeNull()
     expect(timesToRange([], MIN, { from: T0, to: T0 + MIN })).toBeNull()
     expect(timesToRange(m5, 5 * MIN, { from: T0 + MIN, to: T0 + MIN })).toBeNull()
+  })
+})
+
+describe('多股对比开页的时间窗（#3005）', () => {
+  it('最新一根右对齐、看最近 N 根、右边留空；不够 N 根从第一根起；没有柱是 null', () => {
+    expect(latestWindow(500, 120, 5)).toEqual({ from: 379.5, to: 504.5 })
+    expect(latestWindow(50, 120, 5)).toEqual({ from: -0.5, to: 54.5 })
+    expect(latestWindow(0, 120, 5)).toBeNull()
   })
 })

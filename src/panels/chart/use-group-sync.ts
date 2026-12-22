@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { isCompareMember } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
 import type { ChartFeatureEnv } from './feature-env'
-import { barContaining, rangeToTimes, timesToRange } from './group-sync'
+import { barContaining, latestWindow, rangeToTimes, timesToRange } from './group-sync'
 import { crosshairOptions } from './shared'
 import { isIntradayMode } from './intraday/intraday-view'
 
@@ -16,6 +16,12 @@ import { isIntradayMode } from './intraday/intraday-view'
 // 也没写不同品种怎么办。这里照 issue #233 的建议套进联动组：同组、两边都开了「链接价格轴」、同品种才联动（不同品种价格不可比），
 // 价格范围（低、高）走同一条短暂通道，不另开一条（ADR 0012）。ATAS 的 Display Price Panel（只留一张图的价格轴）不在这一条里。
 // 防回声：十字线靠引擎事件的 external 标记，别人摆给我的不再发出去；范围靠「摆好之后的样子」，跟它一样的变化不发。
+
+/**
+ * 多股对比开页时日 K 看最近几根：120 根约半年日线（同 TSP 个股日 K 默认的 6 个月，#2662 的注记）；右边留 5 根空，同引擎默认的 rightOffset。
+ */
+const COMPARE_WINDOW_BARS = 120
+const COMPARE_WINDOW_PAD = 5
 
 /** 可见范围现在的样子，只用来认出「没变」（摆给别人的范围引起的变化不该再发回去）。 */
 function viewKey(chart: ChartApi): string {
@@ -40,6 +46,9 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
   // 发出去会把同组的日线图摆成只剩几根。同组的几张分时靠交易日（tradeDate）对齐到同一天，不靠范围。
   const timeOn = linked && ctx.sync.time && !isIntradayMode(ctx.settings)
   const priceAxisOn = linked && ctx.settings.linkPriceAxis === true
+  // 多股对比的日 K（#3005）开页时各自按同一个规则摆（最新一根右对齐、同样的根数），再把这段时间发给同页的别的成员：
+  // 开页就是同一段日子，不用先拖一下。各只默认的可见范围本来就各算各的（价格轴宽度、柱数不同就差开）。
+  const alignOnLoad = timeOn && isCompareMember(ctx.instance)
   const symbol = useEffectEvent(() => ctx.instance.symbol)
 
   useEffect(() => {
@@ -91,7 +100,26 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
     let seen = viewKey(chart)
     let count = chart.mainSeries().bars().length
     let width = plotWidth(chart)
+    // 开页时摆一次：数据到了（柱数从 0 变多，或挂上时已经有柱）就摆，摆完把这段时间发出去；之后只跟着同步走。
+    let aligned = !alignOnLoad
+    const align = () => {
+      const bars = chart.mainSeries().bars()
+      const range = latestWindow(bars.length, COMPARE_WINDOW_BARS, COMPARE_WINDOW_PAD)
+      if (!range) return
+      aligned = true
+      chart.setVisibleLogicalRange(range)
+      seen = viewKey(chart)
+      const times = rangeToTimes(bars, chart.options().intervalMs, range)
+      if (times) host.link.publish(id, { type: 'range', ...times })
+    }
+    if (!aligned && count > 0) align()
     const stopRange = chart.subscribeVisibleRange((event) => {
+      if (!aligned && event.count > 0) {
+        count = event.count
+        width = plotWidth(chart)
+        align()
+        return
+      }
       // 来了新柱、补了历史、绘图区变宽变窄（改了图的大小、价格轴随标签变宽）引起的挪动不发：每张图自己会跟着最新一根走，
       // 发出去只会一次次拨偏，同组的图也会被摆成这张的时间窗。
       const passive = event.count !== count || plotWidth(chart) !== width
@@ -116,7 +144,7 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
       stopRange()
       stopLink()
     }
-  }, [chart, host, id, timeOn])
+  }, [chart, host, id, timeOn, alignOnLoad])
 
   useEffect(() => {
     if (!chart || !priceAxisOn) return

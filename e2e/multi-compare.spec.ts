@@ -86,13 +86,16 @@ test('多股对比：自选多选 4 只一键排出 8 张图，十字线跨品�
       expect(box.width).toBeGreaterThan(200)
       expect(box.height).toBeGreaterThan(120)
     }
+    // 多股对比页的图不画新闻标记，没有「没有新闻数据源…」这种每格一条的状态牌。
+    await expect(page.getByText('没有新闻数据源，不显示新闻标记')).toHaveCount(0)
     await shot('02-page')
   })
 
-  await test.step('3. 悬停第一只的日 K：别的股票的日 K 上也画出十字线，竖线落在同一天（同一个横向位置）', async () => {
+  await test.step('3. 不拖不缩，悬停第一只日 K 靠左的一根：别的股票的日 K 上也画出十字线，竖线在同一个横向位置（开页就是同一段日子）', async () => {
     const [first] = pair(page, 0)
     const plot = (await first.locator('.kc-chart-plot').boundingBox())!
-    await page.mouse.move(plot.x + plot.width * 0.5, plot.y + plot.height * 0.4)
+    // 靠左悬停：各只看的根数或右端不一样时，越往左差得越多。
+    await page.mouse.move(plot.x + plot.width * 0.15, plot.y + plot.height * 0.4)
     await expect.poll(() => crosshairX(first)).not.toBeNull()
     const mine = (await crosshairX(first))!
     for (const index of [1, 2, 3]) {
