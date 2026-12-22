@@ -2806,9 +2806,8 @@ button.kc-object-name:hover {
   box-shadow: none;
   background: none;
 }
-.kc-book-tools .k-seg button[aria-pressed='true'],
-.kc-book-tools .k-seg button[data-state='on'] .k-seg-text,
-.kc-book-tools .k-seg button[data-state='on'] {
+.kc-book-tools .k-seg button[data-pressed] .k-seg-text,
+.kc-book-tools .k-seg button[data-pressed] {
   font-weight: 600;
   color: #dbdbdb;
 }
@@ -5787,8 +5786,8 @@ button.kc-object-name:hover {
   background: rgba(255, 255, 255, 0.1);
 }
 /* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
-.kc-toolbar .k-seg.sm button[data-state='on'],
-.kc-toolbar .k-seg.sm button[data-state='on']:hover {
+.kc-toolbar .k-seg.sm button[data-pressed],
+.kc-toolbar .k-seg.sm button[data-pressed]:hover {
   color: var(--ink-100);
 }
 
