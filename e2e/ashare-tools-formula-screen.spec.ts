@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { querySimCnFormula } from '../packages/market/src/sim/index.ts'
+import { openPanel } from './support'
+
+// 选股公式（#2733，复盘吧 Z94、tick-stock-panel S03 / S09）：左栏选公式、头上看口径与阈值、展开一行看为什么命中、点一行联动品种、
+// 键盘 ↑↓ 换股（联动）与 ← 换交易日、切到卡片视图（迷你日 K）、盯着一条、在策略池里拿掉一条。
+// 数取服务测试车道里的模拟 A 股（packages/market/src/sim/cn-formulas.ts，跟真实源同一份公式），2026-09-30（周三）北京时间 20:00。
+// 期望值用同一份夹具函数算（querySimCnFormula），不手抄数；另有不从夹具来的断言（18 条公式、命中上百只、卡片里有蜡烛），夹具空了会红。
+
+const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
+const sim = { now: () => EVENING }
+
+async function open(page: Page) {
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 1200,
+    height: 900,
+    time: EVENING,
+    settings: { tool: 'cn-formula-screen' },
+  })
+  await expect(page.locator('.kc-fs-rail-item[data-formula]')).toHaveCount(18, { timeout: 60_000 })
+}
+
+const railItem = (page: Page, id: string) => page.locator(`.kc-fs-rail-item[data-formula="${id}"]`)
+const rows = (page: Page) => page.locator('.kc-fs-results [data-row]')
+const symbolActions = (page: Page) =>
+  page.evaluate(() =>
+    window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])),
+  )
+
+test('ashare-tools-formula-screen', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await open(page)
+  const counts = (await querySimCnFormula(sim, 'cn.formulaCounts', {})).rows
+  const hits = (await querySimCnFormula(sim, 'cn.formulaHits', {})).rows
+  expect(hits.length).toBeGreaterThan(100)
+
+  // 左栏：今日命中与比上一交易日跟服务给的一样；增减用中性的「+3」「−2」写。状态胶囊写扫了几只、命中几只。
+  const macd = counts.find((row) => row.formula === 'macd-golden')!
+  await expect(railItem(page, 'macd-golden').locator('[data-slot="formula-count"]')).toHaveText(String(macd.hits))
+  const delta = Number(macd.hits) - Number(macd.prevHits)
+  await expect(railItem(page, 'macd-golden').locator('[data-slot="formula-delta"]')).toHaveText(
+    delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0',
+  )
+  await expect(page.locator('.kc-fs-sum')).toContainText(`命中 ${hits.length} 只`)
+  await expect(page.locator('.kc-fs-status')).toContainText(`扫描 ${counts[0].scanned} 只`)
+  await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-30')
+  // 合并表按命中条数从多到少：第一行就是服务给的头一只；行内有迷你日 K（蜡烛）。
+  await expect(rows(page).first()).toContainText(String(hits[0].name))
+  await expect(rows(page).first().locator('.kc-mk-candle').first()).toBeVisible()
+
+  // 左栏选一条：头上写这条的名字与一句话口径；展开条件与阈值，能就地改；表筛成命中这一条的票（标签列改写「同时命中」的别的公式）。
+  await railItem(page, 'macd-golden').click()
+  await expect(railItem(page, 'macd-golden')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.kc-fs-head-name')).toHaveText('MACD 金叉')
+  await expect(page.locator('.kc-fs-head-basis')).toContainText('DIF 当天上穿 DEA')
+  await page.getByRole('button', { name: /条件与阈值/ }).click()
+  await expect(page.getByRole('list', { name: '要同时满足的条件' }).locator('li')).toHaveCount(3)
+  await expect(page.getByRole('spinbutton', { name: '最低量比' })).toHaveValue('1.5')
+  await expect(page.locator('.kc-fs-sum')).toContainText(`命中 ${macd.hits} 只`)
+  const macdSymbols = hits.filter((row) => String(row.hits).split(',').includes('macd-golden')).map((row) => row.name)
+  await expect(rows(page)).toHaveCount(Number(macd.hits))
+  for (const name of await rows(page).locator('.kc-an-symbol-name').allInnerTexts())
+    expect(macdSymbols).toContain(name.trim())
+
+  // 展开第一行：为什么命中——这条公式的每个条件都写实际值与阈值，命中的全是 ✓。
+  const first = rows(page).first()
+  const name = (await first.locator('.kc-an-symbol-name').innerText()).trim()
+  await first.getByRole('button', { name: `${name} 为什么命中` }).click()
+  const why = page.getByRole('region', { name: 'MACD 金叉 为什么命中' })
+  await expect(why).toBeVisible()
+  await expect(why.locator('tr')).toHaveCount(3)
+  await expect(why.locator('tr').first()).toContainText('今天 DIF > DEA')
+  await expect(why.getByLabel('满足')).toHaveCount(3)
+  await expect(why.locator('.kc-fs-why-num').first()).toHaveText(/^-?\d+\.\d{3}$/)
+  await page.keyboard.press('Escape')
+  await expect(why).toHaveCount(0)
+
+  // 点一行：品种写进联动组（面板发 symbol 动作）；↓ 换到下一只，也联动。
+  const symbolOf = (text: string) => String(hits.find((row) => row.name === text)!.symbol)
+  await first.locator('.kc-fs-chips').click()
+  await expect.poll(() => symbolActions(page)).toContain(symbolOf(name))
+  const second = (await rows(page).nth(1).locator('.kc-an-symbol-name').innerText()).trim()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(async () => (await symbolActions(page)).at(-1)).toBe(symbolOf(second))
+
+  // 卡片视图：一只一张，迷你日 K 带 MA 与量柱，最后一根（命中那天）有标记；点卡片也联动。
+  await page.locator('.kc-fs-toolbar .k-seg').getByRole('button', { name: '卡片' }).click()
+  const cardList = page.getByRole('list', { name: '命中的票（卡片）' })
+  await expect(cardList.locator('.kc-fs-rcard')).toHaveCount(Number(macd.hits))
+  const firstCard = cardList.locator('.kc-fs-rcard').first()
+  await expect(firstCard.locator('.kc-mk-candle').first()).toBeVisible()
+  await expect(firstCard.locator('.kc-mk-ma')).toHaveCount(3)
+  await expect(firstCard.locator('.kc-mk-mark')).toHaveCount(1)
+  await firstCard.locator('.kc-fs-rcard-main').click()
+  await expect
+    .poll(async () => (await symbolActions(page)).at(-1))
+    .toBe(String(await firstCard.getAttribute('data-symbol')))
+  await page.locator('.kc-fs-toolbar .k-seg').getByRole('button', { name: '表格' }).click()
+
+  // 盯着「海龟 20 日突破」：左栏名后出眼睛；今天新命中它的票，标签上标「新」（琥珀色）。
+  await railItem(page, 'turtle-20').click()
+  await page.getByRole('button', { name: '盯着', exact: true }).click()
+  await expect(railItem(page, 'turtle-20').locator('.kc-fs-rail-watched')).toBeVisible()
+  await page.locator('.kc-fs-rail-item.is-all').click()
+  const freshTurtle = hits.filter((row) => String(row.newHits).split(',').includes('turtle-20')).length
+  expect(freshTurtle).toBeGreaterThan(0)
+  await expect(page.locator('.kc-fs-status')).toContainText(`盯着的公式新命中 ${freshTurtle} 只`)
+  await expect(page.locator('.kc-fs-chip.is-watched[data-formula="turtle-20"]').first()).toBeVisible()
+
+  // 策略池：拿掉「MACD 金叉」，左栏少一条，表里不再有它的标签。
+  await page.getByRole('button', { name: /^策略池/ }).click()
+  const pool = page.getByRole('dialog', { name: '策略池' })
+  await pool.getByRole('checkbox', { name: 'MACD 金叉' }).click()
+  await pool.getByRole('button', { name: '完成' }).click()
+  await expect(page.locator('.kc-fs-rail-item[data-formula]')).toHaveCount(17)
+  await expect(page.locator('.kc-fs-chip[data-formula="macd-golden"]')).toHaveCount(0)
+  // 最后：← 换到前一个交易日，联动组的交易日写成 2026-09-29（面板发 set tradeDate），状态胶囊跟着换。
+  await rows(page).first().click()
+  await page.keyboard.press('ArrowLeft')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.panelHarness.actions.some(
+          (action) => action.type === 'set' && action.key === 'tradeDate' && action.value === '2026-09-29',
+        ),
+      ),
+    )
+    .toBe(true)
+
+  await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-29')
+  expect(errors).toEqual([])
+})

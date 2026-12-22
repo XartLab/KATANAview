@@ -15,6 +15,7 @@ import { CN_HISTORY_DATASETS } from './history.ts'
 import { CN_CYCLE_DATASETS } from './cycle.ts'
 import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST } from './digest.ts'
 import { CN_BOARD_INTRADAY_DATASETS } from './board-intraday.ts'
+import { CN_FORMULA_DATASETS } from './formulas.ts'
 import { CN_FINANCIALS } from './financials.ts'
 import { CN_TURNOVER_PROJECTION } from './turnover.ts'
 import { CN_SEALS } from './seals.ts'
@@ -47,6 +48,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_DAILY_DIGEST,
   CN_CLOSE_COMPARE,
   ...CN_BOARD_INTRADAY_DATASETS,
+  ...CN_FORMULA_DATASETS,
   CN_FINANCIALS,
   CN_TURNOVER_PROJECTION,
   CN_SEALS,
