@@ -13,10 +13,11 @@ import { legGhosts } from './trade-lines'
 
 const MAIN = 'trade:ticket'
 
-export function TicketDraftPill({ api, draft, step, onMove }: TicketDraftProps) {
+export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDraftProps) {
   const { t } = useLingui()
   const lines = useRef(new Map<string, { line: PriceLine; stop: () => void; dragging: boolean }>())
   const preview = useRef<PriceLine | null>(null)
+  const arrange = useEffectEvent(() => onLines?.(lines.current))
   const onDrag = useEffectEvent((chart: ChartApi, key: string, event: PriceLineDragEvent) => {
     if (!draft) return
     if (!Number.isFinite(event.price)) return
@@ -103,11 +104,13 @@ export function TicketDraftPill({ api, draft, step, onMove }: TicketDraftProps) 
       const line = chart.createPriceLine(input)
       const entry = { line, dragging: false, stop: () => {} }
       entry.stop = line.subscribeDrag((event) => {
-        entry.dragging = event.phase === 'start' || event.phase === 'move'
+        entry.dragging = !event.handle && (event.phase === 'start' || event.phase === 'move')
         onDrag(chart, key, event)
+        if (!event.handle && event.phase !== 'move') arrange()
       })
       lines.current.set(key, entry)
     }
+    arrange()
   })
   const signature = draft
     ? [
@@ -132,6 +135,7 @@ export function TicketDraftPill({ api, draft, step, onMove }: TicketDraftProps) 
         held.line.remove()
       }
       lines.current.clear()
+      arrange()
       preview.current?.remove()
       preview.current = null
     },

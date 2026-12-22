@@ -294,6 +294,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           widgetId={chartId}
           symbol={symbol}
           accountId={draftAccount}
+          onLines={(lines) => layer.current?.ticketLines(lines)}
           step={step ?? 0}
         />
       )}

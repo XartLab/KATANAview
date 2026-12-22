@@ -14,7 +14,7 @@ export function columnOf(tone: string, align: 'left' | 'right'): 'left' | 'right
 }
 
 /** 每条线的标签要往下挪多少像素（负数往上，整数）；不用挪的不在结果里。 */
-export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP): Map<string, number> {
+export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP, height = Infinity): Map<string, number> {
   const shifts = new Map<string, number>()
   for (const column of ['left', 'right'] as const) {
     const mine = slots.filter((slot) => slot.column === column).sort((a, b) => a.y - b.y)
@@ -30,11 +30,19 @@ export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP): Ma
         index = Math.max(1, index - 1)
       } else index += 1
     }
-    for (const group of groups)
+    // 整簇撞到主图上下边界时往里挪。为同列其余标签预留空间，避免挪完又盖住它们。
+    let index = 0
+    for (const group of groups) {
+      const first = (index + 0.5) * step
+      const last = height - (mine.length - index - 0.5) * step
+      const start =
+        Number.isFinite(height) && last >= first ? Math.max(first, Math.min(last, group.start)) : group.start
       group.members.forEach((member, at) => {
-        const shift = Math.round(group.start + at * step - member.y)
+        const shift = Math.round(start + at * step - member.y)
         if (shift !== 0) shifts.set(member.id, shift)
       })
+      index += group.members.length
+    }
   }
   return shifts
 }

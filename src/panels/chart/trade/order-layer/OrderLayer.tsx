@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import type { ExitLegName } from '@katanaview/ledger'
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react'
+import { Button } from '../../../../ui/Button'
+import '../../../../styles/chart-trade-lines.css'
 import { token } from '../../appearance/css-token'
 import { hasPnl } from '../position-pnl'
 import { entrySideHint, entrySideOk, legSideOk, sideHint } from '../trade-actions'
@@ -18,9 +20,9 @@ import {
   TAG_SUFFIX,
   type TradeLineSpec,
 } from '../trade-overlay'
-import type { OrderLayerProps } from './order-layer-contract'
+import type { OrderLayerProps, TicketLines } from './order-layer-contract'
 import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
-import { columnOf, spreadLabels } from './label-spread'
+import { arrangeLines } from './line-layout'
 import { draftPill, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
 
 // 图上订单层（#253，照 TradingView 2026-12 版图上下单）：委托药丸、持仓标签条与 TP / SL 把手、拖出来的止盈止损草稿药丸。
@@ -88,6 +90,8 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     .join(';')
 
   const entries = useRef(new Map<string, TradeLineEntry>())
+  const ticket = useRef<TicketLines>(new Map())
+  const [outside, setOutside] = useState(0)
   const ghost = useRef<PriceLine | null>(null)
   /** 已经发出去的把手预览线：等那一边的线画出来再摘（不闪一下空），等太久也摘。 */
   const sent = useRef<{
@@ -249,6 +253,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
       const entry = entries.current.get(spec.id)
       // 拖着时标签条第二段换成「放在这个价会赚赔多少」，松手后换回数量
       if (event.phase === 'start') {
+        if (entry?.line.options().tagShift) entry.line.applyOptions({ tagShift: 0 })
         if (spec.id === undoLine) setUndo(null)
         return stepPill(spec.id, { type: 'dragStart', price: event.price })
       }
@@ -448,9 +453,24 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const spec = specs.find((item) => item.id === line)
     if (api && spec) onDrag(api, spec, event)
   })
+  const spread = useEffectEvent((chart: ChartApi) => {
+    setOutside(arrangeLines(chart, entries.current, ticket.current).outside)
+  })
+  const ticketLines = useEffectEvent((next: TicketLines) => {
+    ticket.current = next
+    if (api) spread(api)
+  })
+  const fit = () => {
+    if (!api) return
+    const { range } = arrangeLines(api, entries.current, ticket.current)
+    if (range) api.setVisiblePriceRange(range)
+    // setVisiblePriceRange 不回发变化，主动按新范围重新排标签。
+    setOutside(arrangeLines(api, entries.current, ticket.current).outside)
+  }
   useImperativeHandle(
     ref,
     () => ({
+      ticketLines: (next) => ticketLines(next),
       decide: (line, confirm) => decide(line, confirm),
       step: (line, event) => stepFromOutside(line, event),
       draft: (leg, price, entry) => draftFromOutside(leg, price, entry),
@@ -459,23 +479,14 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     [],
   )
 
-  // 价近的线标签叠在一起：线不动，同一列里叠着的标签沿竖直方向摊开（拖着、待定的那条跟指针走，不参与）
-  const spread = useEffectEvent((chart: ChartApi) => {
-    const slots = []
-    for (const [id, entry] of entries.current) {
-      if (entry.dragging || entry.hold) continue
-      const y = chart.priceToCoordinate(entry.line.options().price)
-      if (y !== null) slots.push({ id, y, column: columnOf(entry.spec.tone, entry.spec.align) })
-    }
-    const shifts = spreadLabels(slots)
-    for (const [id, entry] of entries.current) {
-      const next = entry.dragging || entry.hold ? 0 : (shifts.get(id) ?? 0)
-      if (entry.line.options().tagShift !== next) entry.line.applyOptions({ tagShift: next })
-    }
-  })
   useEffect(() => {
     if (!api) return
-    return api.subscribeVisiblePriceRange(() => spread(api))
+    const stopRange = api.subscribeVisiblePriceRange(() => spread(api))
+    const stopSize = api.subscribePaneChanges(() => spread(api))
+    return () => {
+      stopRange()
+      stopSize()
+    }
   }, [api])
 
   const sync = useEffectEvent((chart: ChartApi) => {
@@ -566,19 +577,33 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const onEditOff = useEffectEvent(() => onEdit?.(null))
   useEffect(() => () => onEditOff(), [])
   // 线是画在画布上的，读屏和测试看不到：同一份文字再放一份在页面里（视觉上隐藏）。
-  return specs.length > 0 ? (
-    <ul ref={list} className="kc-visually-hidden" aria-label={t`图上的交易线`}>
-      {specs.map((item) => (
-        <li key={item.id}>
-          {item.title} {item.body}
-        </li>
-      ))}
-      {liveDraft && <li key="draft">{t`草稿：${draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）`}</li>}
-      {edit && (
-        <li key="edit">{t`改单待确认：${edit.title} ${edit.from} → ${edit.price}（点线上的 ✓ 确认、⟲ 放回）`}</li>
+  return (
+    <>
+      {outside > 0 && (
+        <Button
+          size="sm"
+          className="kc-trade-fit"
+          onClick={fit}
+          title={t`缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放`}
+        >
+          {t`定位图外交易线（${outside}）`}
+        </Button>
       )}
-    </ul>
-  ) : null
+      {specs.length > 0 && (
+        <ul ref={list} className="kc-visually-hidden" aria-label={t`图上的交易线`}>
+          {specs.map((item) => (
+            <li key={item.id}>
+              {item.title} {item.body}
+            </li>
+          ))}
+          {liveDraft && <li key="draft">{t`草稿：${draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）`}</li>}
+          {edit && (
+            <li key="edit">{t`改单待确认：${edit.title} ${edit.from} → ${edit.price}（点线上的 ✓ 确认、⟲ 放回）`}</li>
+          )}
+        </ul>
+      )}
+    </>
+  )
 }
 
 /** 放在最新价错的一边：再淡一些，松手不会发单。 */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 图上订单层（委托药丸、持仓标签条与 TP / SL 把手、止盈止损草稿药丸、下单面板的草稿药丸）的契约：组件只认这几个类型，不读面板上下文与台账。
 // 图表里由 ../TradeOverlay.tsx、../TicketDraftLines.tsx 从 ctx 与台账填，组件工作台用夹具与模拟网关填。
-import type { ChartApi, PriceLineDragEvent } from '@katanaview/chart'
+import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import type { Ref } from 'react'
 import type { ExitLegName } from '@katanaview/ledger'
 import type { OrderDraftLook, OrderEditLook } from '../../../kit/link-bus'
@@ -45,6 +45,8 @@ export type OrderLayerPorts = {
 }
 
 export type OrderLayerHandle = {
+  /** 同图的票据草稿与挂单、持仓共同排标签。 */
+  ticketLines: (lines: TicketLines) => void
   /** 下单面板的改单模式点了确认 / 放弃。 */
   decide: (line: string, confirm: boolean) => void
   /** 不经指针给一颗委托药丸发事件（组件工作台按状态演示用）：状态机、画法、发单跟真拖一样。 */
@@ -71,9 +73,12 @@ export type OrderLayerProps = {
 
 export type TicketDraftField = 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'
 
+export type TicketLines = ReadonlyMap<string, { line: PriceLine; dragging: boolean }>
+
 export type TicketDraftProps = {
   api: ChartApi | null
   draft: OrderDraftLook | null
+  onLines?: (lines: TicketLines) => void
   /** 最小价位（拖到的价吸附到它）；不知道是 0。 */
   step: number
   onMove: (field: TicketDraftField, price: number) => void
