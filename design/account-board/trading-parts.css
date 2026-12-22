@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kb-trading-part {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kb-trading-part:is([data-part='calculator'], [data-part='positions'], [data-part='orders'], [data-part='limits']) {
+  align-items: start;
+  overflow: auto;
+}
