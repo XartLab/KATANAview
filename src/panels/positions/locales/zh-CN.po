@@ -180,10 +180,6 @@ msgstr "保本（止损移到开仓价）"
 msgid "先联动"
 msgstr "先联动"
 
-#: src/panels/positions/CorpBadge.tsx
-msgid "公司行为"
-msgstr "公司行为"
-
 #. placeholder {0}: target?.label ?? ''
 #: src/panels/positions/CorpActionsDialog.tsx
 msgid "公司行为：{0}"
@@ -193,6 +189,12 @@ msgstr "公司行为：{0}"
 #: src/panels/positions/CorpBadge.tsx
 msgid "公司行为：{label}，共 {0} 条"
 msgstr "公司行为：{label}，共 {0} 条"
+
+#. placeholder {0}: corp.exDate
+#. placeholder {1}: corp.count
+#: src/panels/positions/CorpBadge.tsx
+msgid "公司行为：{label}（最近一次除权日 {0}），共 {1} 条"
+msgstr "公司行为：{label}（最近一次除权日 {0}），共 {1} 条"
 
 #: src/panels/positions/CorpActionsDialog.tsx
 #: src/panels/positions/PnlFillsDialog.tsx
@@ -387,6 +389,10 @@ msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
 msgstr "期货、永续的市值是名义值，不进合计市值"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "未核对"
+msgstr "未核对"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "权重"
@@ -498,6 +504,10 @@ msgstr "视角 {view}"
 msgid "空"
 msgstr "空"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "红利税"
+msgstr "红利税"
+
 #: src/panels/positions/ProtectDialog.tsx
 msgctxt "tooltip"
 msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
@@ -577,10 +587,9 @@ msgstr "这里还没有成交。"
 msgid "追踪这笔单"
 msgstr "追踪这笔单"
 
-#. placeholder {0}: corp.exDate.slice(5)
 #: src/panels/positions/CorpBadge.tsx
-msgid "除权 {0}"
-msgstr "除权 {0}"
+msgid "除权"
+msgstr "除权"
 
 #: src/panels/positions/CorpActionsDialog.tsx
 msgctxt "tooltip"

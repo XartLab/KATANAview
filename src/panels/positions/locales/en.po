@@ -180,10 +180,6 @@ msgstr "Breakeven (move stop to entry price)"
 msgid "先联动"
 msgstr "Link first"
 
-#: src/panels/positions/CorpBadge.tsx
-msgid "公司行为"
-msgstr "Corporate actions"
-
 #. placeholder {0}: target?.label ?? ''
 #: src/panels/positions/CorpActionsDialog.tsx
 msgid "公司行为：{0}"
@@ -193,6 +189,12 @@ msgstr "Corporate actions: {0}"
 #: src/panels/positions/CorpBadge.tsx
 msgid "公司行为：{label}，共 {0} 条"
 msgstr "Corporate actions: {label}, {0} records"
+
+#. placeholder {0}: corp.exDate
+#. placeholder {1}: corp.count
+#: src/panels/positions/CorpBadge.tsx
+msgid "公司行为：{label}（最近一次除权日 {0}），共 {1} 条"
+msgstr "Corporate actions: {label} (latest ex-date {0}), {1} records"
 
 #: src/panels/positions/CorpActionsDialog.tsx
 #: src/panels/positions/PnlFillsDialog.tsx
@@ -387,6 +389,10 @@ msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
 msgstr "For futures and perpetuals the market value is notional and is not added to total market value"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "未核对"
+msgstr "Unchecked"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "Weight"
@@ -498,6 +504,10 @@ msgstr "View {view}"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "红利税"
+msgstr "Dividend tax"
+
 #: src/panels/positions/ProtectDialog.tsx
 msgctxt "tooltip"
 msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
@@ -577,10 +587,9 @@ msgstr "No fills here yet."
 msgid "追踪这笔单"
 msgstr "Trace this order"
 
-#. placeholder {0}: corp.exDate.slice(5)
 #: src/panels/positions/CorpBadge.tsx
-msgid "除权 {0}"
-msgstr "Ex {0}"
+msgid "除权"
+msgstr "Ex-rights"
 
 #: src/panels/positions/CorpActionsDialog.tsx
 msgctxt "tooltip"

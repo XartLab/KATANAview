@@ -235,7 +235,16 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     const keys = new Set(row.sources.map((source) => `${source.accountId}|${source.instrument}`))
     const mine = corpAll.filter((entry) => keys.has(`${entry.accountId}|${entry.instrument}`))
     if (mine.length === 0) return null
-    return { exDate: mine.find((entry) => entry.kind === 'plan')?.corp.exDate ?? null, count: mine.length }
+    const plan = mine.find((entry) => entry.kind === 'plan')
+    return {
+      kind: plan
+        ? ('plan' as const)
+        : mine.some((entry) => entry.kind === 'unchecked')
+          ? ('unchecked' as const)
+          : ('tax' as const),
+      exDate: plan?.corp.exDate ?? null,
+      count: mine.length,
+    }
   }
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
