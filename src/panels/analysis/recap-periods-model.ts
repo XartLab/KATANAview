@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import {
+  recapClosed,
   recapPeriodBase,
+  recapTableDate,
   recapPeriodClocks,
   type RecapPeriod,
   type RecapPeriodId,
@@ -55,3 +58,13 @@ export function shareText(share: number | null): string | null {
 
 /** 段里有读数（能展开看明细）：有段首与段尾。 */
 export const hasReading = (period: RecapPeriod): boolean => period.start !== null && period.end !== null
+
+/**
+ * 取到一张 cn.intraday 之后还要不要按刷新周期再取：看**这张表**是哪一天、那天收没收盘，不看复盘格的日子。
+ * 盘中打开昨天的复盘时，复盘的日子早就收了盘，可分时给的是今天、还在走（Codex 在 #2980 指出：原来按复盘日子判，取一次就停，
+ * 15:05 复盘切到今天时还画着早上那一份）。没有行（还没开盘或上游空着）也再取。
+ */
+export function intradayStillMoving(rows: readonly DatasetRow[], now: number): boolean {
+  const date = recapTableDate(rows)
+  return date === null || !recapClosed(date, now)
+}

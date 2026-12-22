@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { percentText, periodWindow, shareText } from './recap-periods-model'
+import { recapClosed } from '@katanaview/market/cn-recap-periods'
+import { intradayStillMoving, percentText, periodWindow, shareText } from './recap-periods-model'
 
 const point = (clock: string, changePercent: number | null) => ({ clock, price: null, changePercent, cumAmount: null })
 
@@ -27,5 +28,29 @@ describe('四段条的画法数据', () => {
     expect(shareText(0.304)).toBe('30%')
     expect(shareText(0.003)).toBe('<1%')
     expect(shareText(null)).toBeNull()
+  })
+})
+
+describe('取到分时后还要不要再取（#2980 Codex 指出的问题）', () => {
+  const BEIJING = 8 * 3_600_000
+  const at = (date: string, clock: string) => Date.parse(`${date}T${clock}:00Z`) - BEIJING
+  const rows = (date: string, until: string) =>
+    ['09:30', '10:00', until].map((clock) => ({
+      symbol: '000001.XSHG',
+      time: at(date, clock),
+      clock,
+      changePercent: 0.1,
+    }))
+
+  it('盘中打开昨天的复盘：复盘的日子早收了盘，可分时是今天、还在走，要接着取', () => {
+    const now = at('2026-09-30', '10:50')
+    // 原来按复盘格的日子（昨天）判收没收盘：昨天早收了，取一次就停，15:05 复盘切到今天时还画着早上的那一份。
+    expect(recapClosed('2026-09-29', now)).toBe(true)
+    expect(intradayStillMoving(rows('2026-09-30', '10:47'), now)).toBe(true)
+  })
+
+  it('分时那天收了盘就不再取；还没有行（开盘前、上游空着）照样再取', () => {
+    expect(intradayStillMoving(rows('2026-09-30', '15:00'), at('2026-09-30', '15:10'))).toBe(false)
+    expect(intradayStillMoving([], at('2026-09-30', '09:00'))).toBe(true)
   })
 })

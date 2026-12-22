@@ -12,6 +12,7 @@ import {
   recapClosed,
   recapIndexRows,
   recapPeriods,
+  recapTableDate,
   type RecapPoint,
 } from './cn-recap-periods'
 import vectors from './cn-recap-periods.vectors.json'
@@ -141,6 +142,12 @@ describe('cn.intraday 的行 → 三个指数', () => {
     const [only] = recapIndexRows(rows, ['000001.XSHG'], () => true)
     expect(only.date).toBe('2026-12-18')
     expect(only.recap).toEqual(sh.recap)
+  })
+
+  it('表是哪一天：行里最新的北京日子；没有行是 null', () => {
+    const rows = rowsOf('000001.XSHG', '上证指数', '2026-12-17', byName('real-000001.XSHG-20261217').points)
+    expect(recapTableDate(rows)).toBe('2026-12-17')
+    expect(recapTableDate([])).toBeNull()
   })
 
   it('收盘时刻：北京 15:00 起算收盘', () => {

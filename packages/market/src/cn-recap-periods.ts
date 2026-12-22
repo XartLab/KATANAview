@@ -294,6 +294,17 @@ const beijingDate = (time: number): string => new Date(time + BEIJING).toISOStri
 /** 这一天收没收盘：到了北京时间 15:00 就算收了（15:00 那一点是收盘价；之后的盘后固定价格交易 cn.intraday 不收）。 */
 export const recapClosed = (date: string, now: number): boolean => now >= Date.parse(`${date}T15:00:00Z`) - BEIJING
 
+/** cn.intraday 这张表是哪一天的（北京日子，行里最新的那天）；没有带时间的行是 null。 */
+export function recapTableDate(rows: readonly DatasetRow[]): string | null {
+  let latest: string | null = null
+  for (const row of rows) {
+    if (!isNum(row.time)) continue
+    const date = beijingDate(row.time)
+    if (latest === null || date > latest) latest = date
+  }
+  return latest
+}
+
 /** 一个指数的那一天：名字、日子（北京）、喂进去的分钟点（画迷你走势与分钟明细用）与四段读数。 */
 export type IndexRecap = { symbol: string; name: string; date: string; points: RecapPoint[]; recap: DayRecap }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { recapClosed, recapIndexRows, type IndexRecap } from '@katanaview/market/cn-recap-periods'
+import { recapClosed, recapIndexRows, recapTableDate, type IndexRecap } from '@katanaview/market/cn-recap-periods'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
@@ -7,9 +7,17 @@ import { InfoIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { PeriodStrip, type PeriodCell } from '../../ui/PeriodStrip'
 import { Segmented } from '../../ui/Segmented'
+import { now } from '../../connections/clock'
 import { reasonText } from '../kit/table/use-cn-columns'
 import { RecapPeriodDetail } from './RecapPeriodDetail'
-import { hasReading, percentText, periodWindow, RECAP_INDICES, shareText } from './recap-periods-model'
+import {
+  hasReading,
+  intradayStillMoving,
+  percentText,
+  periodWindow,
+  RECAP_INDICES,
+  shareText,
+} from './recap-periods-model'
 import { dayPhrase, periodName, periodWord } from './recap-periods-text'
 import '../../styles/recap-periods.css'
 
@@ -48,7 +56,6 @@ export function RecapPeriodsStrip({
   const [view, setView] = useState<string>(RECAP_INDICES[0])
   const [open, setOpen] = useState<{ symbol: string; period: string } | null>(null)
   const currentQuery = useEffectEvent(() => query)
-  const settled = recapClosed(date, time)
 
   useEffect(() => {
     if (!source) return
@@ -61,8 +68,8 @@ export function RecapPeriodsStrip({
         .then((table) => {
           if (controller.signal.aborted) return
           setLoad({ ok: true, table })
-          // 这一天收了盘，分时不会再变，不再取；没收盘按刷新周期重取。
-          if (!settled && seconds !== null) timer = setTimeout(fetchOnce, seconds * 1000)
+          // 按取到的这张分时是哪一天、那天收没收盘定（不按复盘格的日子）：收了盘不会再变，不再取；没收盘按刷新周期重取。
+          if (intradayStillMoving(table.rows, now()) && seconds !== null) timer = setTimeout(fetchOnce, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
@@ -76,13 +83,15 @@ export function RecapPeriodsStrip({
       controller.abort()
       clearTimeout(timer)
     }
-  }, [source, seconds, settled])
+    // 复盘格换了日子（15:05 从昨天切到今天、选了往日）也从头取：手里那张可能是换日子之前取的。
+  }, [source, seconds, date])
 
+  // 手里这张分时的那一天收没收盘（跨过 15:00 要重算四段的状态，平时只跟着表变）。
+  const loadedDay = load?.ok ? recapTableDate(load.table.rows) : null
+  const loadedClosed = loadedDay !== null && recapClosed(loadedDay, time)
   const indices = useMemo<IndexRecap[]>(
-    () => (load?.ok ? recapIndexRows(load.table.rows, RECAP_INDICES, (day) => recapClosed(day, time)) : []),
-    // 时钟每分钟走一次，只在跨过收盘时要重算（收没收盘变了）；平时只跟着表变。
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [load, settled],
+    () => (load?.ok ? recapIndexRows(load.table.rows, RECAP_INDICES, () => loadedClosed) : []),
+    [load, loadedClosed],
   )
 
   const names: Record<string, string> = {
