@@ -55,6 +55,7 @@ export function positionVersion(host: PanelHost, ctx: PanelContext, leg: CloseLe
   if (!held?.lots.length || held.qty !== leg.qty) return null
   const orders = readLiveOrders(host.ledger)
     .filter(matches)
-    .map((o) => [o.id, o.rev])
+    // 适配器批次落库前 rev 可能还没更新，保护价和在途量直接核对。
+    .map((o) => [o.id, o.rev, o.side, o.type, o.state, o.qty, o.filledQty, o.price, o.stopPrice, o.triggerPxType])
   return JSON.stringify([held.lots, orders])
 }

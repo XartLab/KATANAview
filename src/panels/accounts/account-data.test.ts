@@ -7,6 +7,8 @@ import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
 import { cancelCurrentOrder } from './cancel-order'
+import { manageable, positionVersion } from './position-action'
+import type { PanelContext } from '../kit/types'
 import type { PanelHost } from '../kit/host'
 
 async function book() {
@@ -58,7 +60,7 @@ async function book() {
     prices: new Map([[BTC_PERP.ref, '125']]),
     classOf: () => null,
   }
-  return { ledger, input, accounts, summaries: readSummaries(ledger), fills: readFills(ledger) }
+  return { ledger, apply, input, accounts, summaries: readSummaries(ledger), fills: readFills(ledger) }
 }
 
 describe('账户当前委托的单笔撤单', () => {
@@ -138,6 +140,62 @@ describe('账户面板的单账户投影', () => {
     expect(selectedAccount([sim, live], 'missing')).toBeUndefined()
     expect(selectedAccount([sim, live], sim.id)).toBe(sim)
     expect(selectedAccount([], live.id)).toBeUndefined()
+  })
+
+  it('仓位确认只认当前面板的精确账户、品种和原持仓，同品种挂单改价后须重开', async () => {
+    const { ledger, input, accounts, summaries, apply } = await book()
+    const [account, other] = accounts
+    const row = accountDetails(input, account, summaries.get(account.id)).positions[0]
+    const leg = row.closeLeg!
+    expect(leg).toEqual({ accountId: account.id, instrument: row.instrument, leg: 'net', qty: '1' })
+    const settings = { account: account.id, privacy: false }
+    const widget = { id: 'acct', config: { settings } }
+    const workspace = { workspaces: [{ id: 'ws', layout: { panes: [{ widgets: [widget] }] } }] }
+    const prefs = { tradeAccount: other.id }
+    const state = { connected: true }
+    const host = {
+      ledger,
+      store: { get: () => ({ workspace, prefs }) },
+      execution: { store: { state }, tradable: () => true },
+    } as unknown as PanelHost
+    const ctx = { workspaceId: 'ws', instance: widget } as unknown as PanelContext
+    const version = () => positionVersion(host, ctx, leg)
+    const first = version()
+    expect(first).toBeTruthy()
+    expect(positionVersion(host, ctx, { ...leg, qty: '-1' })).toBeNull()
+    expect(positionVersion(host, ctx, { ...leg, instrument: 'OTHER' })).toBeNull()
+    settings.account = other.id
+    expect(version()).toBeNull()
+    settings.account = ''
+    expect(version()).toBeNull()
+    prefs.tradeAccount = account.id
+    expect(version()).toBe(first)
+    settings.privacy = true
+    expect(version()).toBeNull()
+    settings.privacy = false
+    state.connected = false
+    expect(version()).toBeNull()
+    state.connected = true
+    const amend = (id: string) => apply({ type: 'order.update', updates: [{ id, patch: { price: '115' } }] })
+    amend(input.liveOrders.find((o) => o.accountId === other.id)!.id)
+    expect(version()).toBe(first)
+    amend(input.liveOrders.find((o) => o.accountId === account.id)!.id)
+    const changed = version()
+    expect(changed).toBeTruthy()
+    expect(changed).not.toBe(first)
+    apply({
+      type: 'trade.add',
+      account: account.id,
+      trades: [
+        trade(2, 'sell', '1', '125', { instrument: leg.instrument }),
+        trade(3, 'buy', '1', '120', { instrument: leg.instrument }),
+      ],
+    })
+    expect(version()).toBeTruthy()
+    expect(version()).not.toBe(changed)
+    expect(manageable({ ...account, source: 'live' })).toBe(false)
+    expect(manageable({ ...account, external: { provider: 'bit', ref: 'bit:test' } })).toBe(false)
+    expect(manageable({ ...account, positionMode: 'hedge' })).toBe(false)
   })
 
   it('仓位、挂单、成交取同一账户，缺行情仍保留仓位和订单，浮盈缺值', async () => {

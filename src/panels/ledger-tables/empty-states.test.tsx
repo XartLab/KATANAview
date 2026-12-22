@@ -4,9 +4,10 @@ import { createStore } from '@tanstack/react-store'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { rawPrint } from '@katanaview/execution/testing'
 import { T0 } from '@katanaview/ledger/testing'
 import { i18n } from '../../i18n/i18n'
-import { tradingEnv, type TradingEnv } from '../../execution/test-env'
+import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import { AccountsBody } from '../accounts/AccountsBody'
 import { JournalBody } from '../journal/JournalBody'
 import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
@@ -46,12 +47,12 @@ async function mount(
   kind: Parameters<typeof specFor>[0],
   body: (ctx: PanelContext) => ReactElement,
   account: boolean,
-  prepare?: (env: TradingEnv) => void,
+  prepare?: (env: TradingEnv) => void | Promise<void>,
 ) {
   const env = await tradingEnv({ now: () => Date.now() })
   envs.push(env)
   await env.settle()
-  prepare?.(env)
+  await prepare?.(env)
   if (account) await env.openReplay({ name: '回放A', initialCash: '10000' })
   const host = {
     store: createStore({ prefs: { connections: [], targets: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
@@ -129,6 +130,25 @@ describe('台账面板的空态：有账户但没有数据', () => {
     expect(html).not.toContain('NaN')
   })
 
+  it('当前回放账户的持仓行同时提供平仓和止盈止损', async () => {
+    const html = await mount(
+      'accounts',
+      (ctx) => <AccountsBody ctx={ctx} />,
+      false,
+      async (env) => {
+        const account = await env.openReplay({ instrument: PERP })
+        expect((await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '3' })).ok).toBe(
+          true,
+        )
+        env.fake.feed(PERP, [rawPrint(START + 10, 100, 9)])
+        await env.settle()
+      },
+    )
+    expect(html).toContain('data-action="close"')
+    expect(html).toContain('data-action="tpsl"')
+    expect(html).toContain('止盈止损')
+  })
+
   // BIT 账户只写场所快照，通用台账里没有持仓、委托或成交。
   async function mountBit(accountTab: string, securities: boolean, orderHistory = false, privacy = false) {
     let account = ''
@@ -196,7 +216,7 @@ describe('台账面板的空态：有账户但没有数据', () => {
     const html = await mountBit('positions', true)
     for (const text of ['BIT 只读', '1,678.90', '2,001.45', '900.12', 'AAPL', '42 / 37', '今日委托', '今日成交'])
       expect(html).toContain(text)
-    expect(html).not.toMatch(/NaN|平仓 AAPL/)
+    expect(html).not.toMatch(/NaN|平仓 AAPL|data-action="close"|data-action="tpsl"/)
     const hidden = await mountBit('positions', true, false, true)
     expect(hidden).not.toMatch(/AAPL|1,678.90|2,001.45|900.12/)
   })
