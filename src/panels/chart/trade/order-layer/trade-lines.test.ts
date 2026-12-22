@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { pillLook } from './pill-state'
 import { arrangeLines } from './line-layout'
 import { LABEL_STEP } from './label-spread'
-import { draftPill, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { draftPill, legPreview, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { linePrice } from '../trade-overlay'
 import { DRAFT_LINE, orderLineId, type TradeLineSpec } from '../trade-overlay'
 
 // 图上交易线跟台账对上（#253）：多的摘、少的加、变了的改；拖着的线不被台账的更新顶回去。
@@ -372,6 +373,26 @@ describe('图上的交易线', () => {
 })
 
 describe('持仓止盈止损的草稿与撤销：跟委托药丸同一种圆钮', () => {
+  it('拉出预览靠左写反馈，给跟手的右侧把手留位置，预览不接管点击', () => {
+    const preview = legPreview(103, '止盈', LOOK.up)
+    expect(preview).toMatchObject({
+      price: 103,
+      title: '止盈',
+      color: LOOK.up,
+      lineStyle: 'dashed',
+      tag: true,
+      tagStyle: 'bar',
+      tagAlign: 'left',
+    })
+    expect(preview.id).toBeFalsy()
+    expect(preview.draggable).toBeFalsy()
+  })
+
+  it('空白、非法或非正的草稿价不画交易线，也不应占用止盈止损把手', () => {
+    for (const value of [null, '', ' ', '0', '-1', 'abc']) expect(linePrice(value)).toBeNull()
+    expect(linePrice('0.01')).toBe(0.01)
+  })
+
   it('草稿画成待定的药丸：虚框、⟲ ✓ 两颗圆钮（跟改价待定同一组），能再拖，没有文字的「确认」「放弃」', () => {
     const input = draftPill({ price: 105, title: '止盈', color: '#0f0', body: '+15.00', bodyColor: '#0f0', step: 0.5 })
     const pending = pillLook({ kind: 'pending', from: 105, price: 105 })

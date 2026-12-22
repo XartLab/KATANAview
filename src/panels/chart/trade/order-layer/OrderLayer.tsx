@@ -23,7 +23,7 @@ import {
 import type { OrderLayerProps, TicketLines } from './order-layer-contract'
 import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
 import { arrangeLines } from './line-layout'
-import { draftPill, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { draftPill, legPreview, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
 
 // 图上订单层（#253，照 TradingView 2026-12 版图上下单）：委托药丸、持仓标签条与 TP / SL 把手、拖出来的止盈止损草稿药丸。
 // 委托药丸的状态在 pill-state.ts：拖到新价松手，要确认的进待定（⟲ 放回、✓ 确认），不要确认的直接改、留几秒 ⟲ 撤销；在途半透明，没成沿弹簧滑回原价。
@@ -209,16 +209,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const color = leg === 'stopLoss' ? down : up
     if (event.phase === 'start') {
       dropGhost()
-      ghost.current = chart.createPriceLine({
-        price: event.price,
-        color,
-        lineStyle: 'dashed',
-        title: exitLegName(leg),
-        tag: true,
-        tagStyle: 'pill',
-        tagDashed: true,
-        tagAlign: spec.align,
-      })
+      ghost.current = chart.createPriceLine(legPreview(event.price, exitLegName(leg), color))
       return
     }
     if (event.phase === 'move') {
@@ -301,16 +292,9 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const { up, down } = palette(chart).look
     if (event.phase === 'start') {
       dropGhost()
-      // 标签条贴右、跟持仓标签条对齐：从把手上拉出来的就是这块，只是竖着挪了（空间上连得上）
-      ghost.current = chart.createPriceLine({
-        price: event.price,
-        color: handleLeg === 'stopLoss' ? down : up,
-        lineStyle: 'dashed',
-        title: handleLeg ? exitLegName(handleLeg) : '',
-        tag: true,
-        tagAlign: 'right',
-        tagOffset: spec.look?.offset ?? 0,
-      })
+      ghost.current = chart.createPriceLine(
+        legPreview(event.price, handleLeg ? exitLegName(handleLeg) : '', handleLeg === 'stopLoss' ? down : up),
+      )
       return
     }
     if (event.phase === 'move') {

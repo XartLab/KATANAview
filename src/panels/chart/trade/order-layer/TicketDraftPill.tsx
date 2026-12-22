@@ -3,9 +3,9 @@ import { useLingui } from '@lingui/react/macro'
 import type { ChartApi, PriceLine, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { token } from '../../appearance/css-token'
-import { exitLegName } from '../trade-overlay'
+import { exitLegName, linePrice } from '../trade-overlay'
 import type { TicketDraftField, TicketDraftProps } from './order-layer-contract'
-import { legGhosts } from './trade-lines'
+import { legGhosts, legPreview } from './trade-lines'
 
 // 下单面板正在填的那张单画在图上（照 TradingView 新版，用户 2026-12-18 截图 16：开着下单面板时图上一颗草稿药丸，虚线拉到价格轴）。
 // 交互参考 TradingView order projection（2026-12-22 读取 https://www.tradingview.com/support/solutions/43000736178/）。
@@ -28,11 +28,7 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
       if (event.phase === 'start') {
         preview.current?.remove()
         preview.current = chart.createPriceLine({
-          price: event.price,
-          color: leg === 'takeProfit' ? up : down,
-          tag: true,
-          tagStyle: 'pill',
-          title: exitLegName(leg),
+          ...legPreview(event.price, exitLegName(leg), leg === 'takeProfit' ? up : down),
           body: draft.qty,
           step,
         })
@@ -51,10 +47,11 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
   const paint = useEffectEvent((chart: ChartApi) => {
     const { up, down } = chart.options().colors
     const want = new Map<string, PriceLineInput>()
-    if (draft && draft.price.trim() && Number.isFinite(Number(draft.price))) {
-      const free = (['takeProfit', 'stopLoss'] as const).filter((leg) => draft[leg] === null)
+    const mainPrice = linePrice(draft?.price ?? null)
+    if (draft && mainPrice !== null) {
+      const free = (['takeProfit', 'stopLoss'] as const).filter((leg) => linePrice(draft[leg]) === null)
       want.set(MAIN, {
-        price: Number(draft.price),
+        price: mainPrice,
         color: token('--accent', '#ff7a1a'),
         id: MAIN,
         tag: true,
@@ -68,10 +65,10 @@ export function TicketDraftPill({ api, draft, step, onMove, onLines }: TicketDra
         step,
       })
       for (const leg of ['takeProfit', 'stopLoss'] as const) {
-        const price = draft[leg]
-        if (price?.trim() && Number.isFinite(Number(price)))
+        const price = linePrice(draft[leg])
+        if (price !== null)
           want.set(leg, {
-            price: Number(price),
+            price,
             color: leg === 'takeProfit' ? up : down,
             id: `${MAIN}:${leg}`,
             tag: true,

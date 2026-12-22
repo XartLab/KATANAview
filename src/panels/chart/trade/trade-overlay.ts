@@ -154,7 +154,7 @@ const qtyText = (order: Order, qtyPlaces: number | null) =>
     : formatQty(order.qty, qtyPlaces)
 
 /** 价格字符串 → 画线用的数字；不成立（空、非正）是 null。 */
-const linePrice = (value: string | null): number | null => {
+export const linePrice = (value: string | null): number | null => {
   if (value === null) return null
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? number : null

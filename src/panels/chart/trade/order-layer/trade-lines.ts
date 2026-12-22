@@ -44,6 +44,11 @@ export function legGhosts(
   )
 }
 
+/** 图表已经在右边画跟手的 TP / SL 把手；左边只显示当前腿的反馈，避免挡住拖动点。 */
+export function legPreview(price: number, title: string, color: string): PriceLineInput {
+  return { price, title, color, lineStyle: 'dashed', tag: true, tagStyle: 'bar', tagAlign: 'left' }
+}
+
 const ghostsOf = (spec: TradeLineSpec, up: string, down: string) =>
   legGhosts(
     spec.chips.filter((chip) => isLeg(chip.key) && chip.draggable).map((chip) => chip.key as 'takeProfit' | 'stopLoss'),
