@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { apportion, corpAdjustOfTrade } from './corp-actions.ts'
 import { canon, D, dec, ZERO, type Dec } from './num.ts'
+import type { Trade } from './types.ts'
 
 // 可卖数量（TSP P08）：成交按买入交易日记批次、卖出 FIFO，T+1 可卖 = 买入日早于今天的批次，挂着的卖单占额度。口径照 TSP paper.py（MIT，ef7a9c9）的 replay_positions、_available_of。
 // 下单校验与仓位表读这一个函数；规则表、交易日历在市场包（台账包不引它），交收与交易日由调用方交进来（市场包的 settlementBasis）。
@@ -7,7 +9,13 @@ import { canon, D, dec, ZERO, type Dec } from './num.ts'
 export type Settlement = 'T+0' | 'T+1'
 
 /** 一笔记账用的成交：tradeDate 是它所属的交易日（'YYYY-MM-DD'）；空字符串是期初持仓（没有买入日，算早于任何一天）。 */
-export type LotFill = { side: 'buy' | 'sell'; qty: string; tradeDate: string }
+export type LotFill = {
+  side: 'buy' | 'sell'
+  qty: string
+  tradeDate: string
+  /** 送转（#2984）：按前后股数把批次摊大，买入日跟着原批次（送转股跟原持股同一天起可卖）；数量与方向不看。 */
+  split?: { before: string; after: string }
+}
 
 export type SellableInput = {
   /** 同一账户、同一品种的成交，按发生先后排好（先 time 再 seq）。 */
@@ -35,11 +43,15 @@ export type SellableBreakdown = {
 
 /** 一个品种的可卖分解。 */
 export function sellableBreakdown(input: SellableInput): SellableBreakdown {
-  const lots: { date: string; qty: Dec }[] = []
+  let lots: { date: string; qty: Dec; cost: Dec; income: Dec }[] = []
   for (const fill of input.fills) {
+    if (fill.split) {
+      lots = apportion(lots, dec(fill.split.before), dec(fill.split.after), ZERO)
+      continue
+    }
     const qty = dec(fill.qty)
     if (fill.side === 'buy') {
-      lots.push({ date: fill.tradeDate, qty })
+      lots.push({ date: fill.tradeDate, qty, cost: ZERO, income: ZERO })
       continue
     }
     let remain = qty
@@ -75,7 +87,25 @@ export type SettlementBasis = {
 }
 
 /** 台账里的一笔成交（只要这几项）：opening 是期初持仓，没有买入日。 */
-export type SellableTrade = { side: 'buy' | 'sell'; qty: string; time: number; opening?: boolean }
+export type SellableTrade = {
+  side: 'buy' | 'sell'
+  qty: string
+  time: number
+  opening?: boolean
+  split?: { before: string; after: string }
+}
+
+/** 台账成交 → 可卖要的那几项；送转成交带上前后股数（#2984）。 */
+export function sellableTradeOf(trade: Pick<Trade, 'side' | 'qty' | 'time' | 'kind' | 'corp'>): SellableTrade {
+  const corp = corpAdjustOfTrade(trade)
+  return {
+    side: trade.side,
+    qty: trade.qty,
+    time: trade.time,
+    opening: trade.kind === 'opening',
+    ...(corp?.kind === 'split' ? { split: { before: corp.before, after: corp.after } } : {}),
+  }
+}
 
 /** 从台账成交（同一账户、同一品种，按先后排好）与挂单算分解：把成交时刻换成交易日，再交给 sellableBreakdown。 */
 export const sellableOfTrades = (
@@ -88,6 +118,7 @@ export const sellableOfTrades = (
       side: trade.side,
       qty: trade.qty,
       tradeDate: trade.opening ? '' : basis.tradeDateOf(trade.time),
+      ...(trade.split ? { split: trade.split } : {}),
     })),
     pendingSells,
     today: basis.today,

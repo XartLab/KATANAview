@@ -11,6 +11,7 @@ import {
   isMultiple,
   normalize,
   paperFeeItems,
+  sellableTradeOf,
   parseDec,
   ZERO,
   type Dec,
@@ -1633,12 +1634,7 @@ export function createGateway(deps: GatewayDeps) {
     unverified: () => ordersOf().filter((order) => isLiveOrder(order) && deps.isUnverified?.(order.id) === true),
     net: netQty,
     fills: (accountId, instrument) =>
-      (ledger.queryAll({ kind: 'trades', account: accountId, instrument }) as Trade[]).map((trade) => ({
-        side: trade.side,
-        qty: trade.qty,
-        time: trade.time,
-        opening: trade.kind === 'opening',
-      })),
+      (ledger.queryAll({ kind: 'trades', account: accountId, instrument }) as Trade[]).map(sellableTradeOf),
   }
   // 模拟盘场所（#1108）：同回放场所一套撮合，接实时行情；成交经 persist 写台账，下单走同一条网关、锁、风控
   const paperMade = deps.paper

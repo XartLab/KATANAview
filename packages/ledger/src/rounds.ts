@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { dividendTaxRate } from './corp-actions.ts'
 import { dec, ZERO, type Dec } from './num.ts'
 import { pairFills, pnlCurrency, type FillIn, type Leg, type Lot, type Match, type SpecIn } from './pairing.ts'
 import type { PricePoint } from './excursion.ts'
@@ -49,7 +50,13 @@ export type Round = {
   openFee: Dec
   closeFee: Dec
   otherFees: Money[]
-  /** 净盈亏 = 毛盈亏 − 开仓费 − 平仓费。 */
+  /**
+   * 这一段带着的现金红利（税前）与卖出时按持有期补扣的红利税（#2984，P11）：开仓批次在除权日分到的红利按数量拆到这一段，
+   * 税率照 corp-actions.ts 的 dividendTaxRate（开仓日到平仓日）。没有分红是 0。
+   */
+  income: Dec
+  dividendTax: Dec
+  /** 净盈亏 = 毛盈亏 − 开仓费 − 平仓费 + 红利 − 红利税。 */
   net: Dec
   /** 入场成本（盈亏币种）= 开仓价 × 数量 × 合约乘数 + 开仓费（同 TSP 的 cost_part）；币本位合约是 数量 × 面值 ÷ 开仓价 + 开仓费。 */
   cost: Dec
@@ -116,12 +123,14 @@ export function fifoRounds(
     const cost = (spec.kind === 'inverse' ? qty.times(size).div(openPrice) : openPrice.times(qty).times(size)).plus(
       openFee,
     )
-    const net = gross.minus(allFee)
+    const openDay = dayOf(match.openTime)
+    const closeDay = dayOf(match.closeTime)
+    const income = match.income === undefined ? ZERO : dec(match.income)
+    const dividendTax = income.isZero() ? ZERO : income.times(dividendTaxRate(openDay, closeDay))
+    const net = gross.minus(allFee).plus(income).minus(dividendTax)
     const total = lotQty.get(match.openId) ?? qty
     const consumed = (used.get(match.openId) ?? ZERO).plus(qty)
     used.set(match.openId, consumed)
-    const openDay = dayOf(match.openTime)
-    const closeDay = dayOf(match.closeTime)
     rounds.push({
       id: `${match.closeId}>${match.openId}`,
       instrument,
@@ -141,6 +150,8 @@ export function fifoRounds(
       openFee,
       closeFee,
       otherFees: match.fees.filter((money) => money.currency !== currency),
+      income,
+      dividendTax,
       net,
       cost,
       netRatio: cost.isZero() ? null : net.div(cost).toNumber(),

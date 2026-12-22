@@ -178,6 +178,18 @@ export function buildTrips(
   }
 
   for (const raw of [...fills].sort(bySequence)) {
+    if (raw.corp) {
+      // 送转（#2984）：这一笔的持仓按前后股数变，配对那边摊进批次；空仓时没有可调的。不算一步、不算这一笔的成交
+      if (current && raw.corp.kind === 'split') {
+        const before = dec(raw.corp.before)
+        current.position = current.position.eq(before)
+          ? dec(raw.corp.after)
+          : current.position.times(dec(raw.corp.after)).idiv(before)
+        if (current.position.gt(current.maxQty)) current.maxQty = current.position
+        current.pieces.push(raw)
+      } else if (current) current.pieces.push(raw)
+      continue
+    }
     const { price, bag, qty } = prepare(raw, spec)
     const direction: 1 | -1 = raw.side === 'buy' ? 1 : -1
     const opening = current ? (leg === 'net' ? direction === current.direction : canOpen(raw.side)) : canOpen(raw.side)

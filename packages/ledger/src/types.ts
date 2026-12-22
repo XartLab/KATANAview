@@ -186,6 +186,65 @@ export type Trade = Meta & {
   origin: Origin
   /** 去重键（ledger 内唯一）；墓碑上是 null，让同一笔以后还能再导入。 */
   dedupeKey: string | null
+  /**
+   * 公司行为（#2984）：送转股到账记成一笔价格为 0 的成交（买入是送转增加的股数），配对时不开新批次，按比例摊进原有批次（corp-actions.ts）。
+   * 可选字段、不升格式版本：普通成交没有它。
+   */
+  corp?: CorpAction
+}
+
+/** 公司行为记录的种类（照 TSP 的 LedgerEntry：split / dividend_accrual / dividend_payment），加红利税补扣与「没核对上」。 */
+export type CorpKind = 'split' | 'dividendAccrual' | 'dividendPayment' | 'dividendTax' | 'unchecked'
+export const CORP_KINDS: readonly CorpKind[] = [
+  'split',
+  'dividendAccrual',
+  'dividendPayment',
+  'dividendTax',
+  'unchecked',
+]
+
+/** 公司行为数据从哪来：数据源、数据集、上游报表（东方财富 RPT_SHAREBONUS_DET 一类；没有是 null）。 */
+export type CorpSource = { provider: string; dataset: string; report: string | null }
+
+/** 红利税补扣的一段：卖出吃掉的一个批次的一段，它带的红利（税前）与按持有期的税率。 */
+export type CorpTaxLine = { openTime: number; qty: string; income: string; rate: string; tax: string }
+
+/**
+ * 一条公司行为（#2984，TSP P11）：挂在成交（送转，kind split）或资金流水（红利应收、到账、红利税、没核对上）的 corp 上，只追加，不改历史。
+ * 同一次分配方案（品种 + 除权日）的几条共用 key；方案的数、三个日子、前后股数与成本、来源与方案原文每条都带，单独一条也能讲清楚。
+ * 金额、股数是十进制字符串（num.ts）；日子是 YYYY-MM-DD（北京时间）。
+ */
+export type CorpAction = {
+  kind: CorpKind
+  /** 品种@除权日；红利税是 品种#卖出成交号；没核对上是 品种!日子。幂等按（kind, key）。 */
+  key: string
+  instrument: string
+  recordDate: string | null
+  exDate: string | null
+  payDate: string | null
+  /** 每 10 股送转（股）、每 10 股派现（元，税前）；没有是 "0"。 */
+  bonusPer10: string
+  cashPer10: string
+  /** ETF 按复权因子折算份额时的比例（每 1 份变几份）；股票是 null。 */
+  ratio: string | null
+  /** 登记日收盘享有的股数、送转后的股数、享有那几批的总成本（不变）；红利税、没核对上是 null。 */
+  qtyBefore: string | null
+  qtyAfter: string | null
+  cost: string | null
+  /** 红利（税前，按账户舍入到分）；红利税是补扣的税（正数）。 */
+  cash: string
+  /** 登记日收盘价与除权（息）参考价；取不到是 null。 */
+  prevClose: string | null
+  refPrice: string | null
+  /** 不享有的批次：股权登记日之后买的（成交号、股数、时刻）。 */
+  excluded: { id: string; qty: string; time: number }[]
+  /** 方案原文（东方财富 IMPL_PLAN_PROFILE 一类）；没有是 null。 */
+  plan: string | null
+  source: CorpSource | null
+  /** 红利税：哪笔卖出、逐段的税率与税额。 */
+  tax?: { sellId: string; lines: CorpTaxLine[] }
+  /** 没核对上：原因（数据源给的原话）。 */
+  reason?: string
 }
 
 export type OrderType = 'market' | 'limit' | 'stop' | 'stop_limit'
@@ -271,6 +330,11 @@ export type Cashflow = Meta & {
   note: string
   batchId: string
   origin: Origin
+  /**
+   * 公司行为（#2984）：红利应收（金额 0，应收的数在 corp.cash）、红利到账（kind dividend，正数）、红利税补扣（负数）、没核对上（金额 0）。
+   * 可选字段、不升格式版本。
+   */
+  corp?: CorpAction
 }
 
 /**

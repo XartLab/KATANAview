@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { splitPair } from './at.ts'
+import { corpAdjustOfTrade } from './corp-actions.ts'
 import { groupKey, isEffective, type LedgerData } from './data.ts'
 import { canon, dec, ZERO } from './num.ts'
 import {
@@ -43,16 +44,21 @@ export type AccountSummary = {
   cashflows: Money[]
 }
 
-const asFill = (trade: Trade): FillIn => ({
-  id: trade.id,
-  kind: trade.kind,
-  side: trade.side,
-  qty: trade.qty,
-  price: trade.price,
-  time: trade.time,
-  seq: trade.seq,
-  fees: trade.fees,
-})
+const asFill = (trade: Trade): FillIn => {
+  const corp = corpAdjustOfTrade(trade)
+  return {
+    id: trade.id,
+    kind: trade.kind,
+    side: trade.side,
+    qty: trade.qty,
+    price: trade.price,
+    time: trade.time,
+    seq: trade.seq,
+    fees: trade.fees,
+    // 送转成交（#2984）：配对时摊进原有批次，不当成一笔价格为 0 的买入
+    ...(corp ? { corp } : {}),
+  }
+}
 
 /** 分笔要交易所成交号（算一笔交易的稳定 id，见 trips.ts）。 */
 const asTripFill = (trade: Trade): TripFill => ({ ...asFill(trade), execId: trade.execId })
