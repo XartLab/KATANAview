@@ -45,7 +45,7 @@ import {
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { t } = useLingui()
-  const { host, trading, scope } = useTradeScope(ctx)
+  const { host, trading, scope, draftAccount } = useTradeScope(ctx)
   const chartId = ctx.instance.id
   const replay = useReplay()
   const following = replayFollows(replay, chartId)
@@ -274,9 +274,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           confirm: needsConfirm(host, notionalOf(protectRow.qty, last ?? Number(protectRow.avgPrice))),
         }
       : null
-  // 与图上交易共用可交易账户。跟随回放时不能把平时交易的草稿投到回放价格轴上。
-  const draftAccount = following && scope?.accountId !== trading.account?.id ? null : scope?.accountId
-  const identity = JSON.stringify([symbol, ctx.instance.group, scope?.accountId ?? liveScope?.accountId])
+  const identity = JSON.stringify([symbol, ctx.instance.group, scope?.accountId ?? liveScope?.accountId, draftAccount])
   return (
     <>
       <OrderLayer
