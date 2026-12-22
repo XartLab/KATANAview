@@ -245,10 +245,11 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await page.getByRole('menuitem', { name: '设置…' }).click()
     const settings = page.getByRole('dialog', { name: '设置' })
     await expect(settings).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '设置…', includeHidden: true })).toHaveCount(0)
     await recordKey(page)
     await page.keyboard.press('F6')
     await expect.poll(() => keyPrevented(page)).toBe(false)
-    // 模态窗口把卡片的按钮标成了 aria-hidden，按角色找不到，按类名找。
+    // 弹窗持有焦点时，教程仍挂在工作区。
     await expect(page.locator('.kc-tour-next')).not.toBeFocused()
     await expect(settings.locator(':focus')).toHaveCount(1)
     await page.keyboard.press('Escape')

@@ -44,6 +44,7 @@ export function MainMenu({
   onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
+  dialogOpen,
   onOpenPanel,
   onOpenHelp,
   onResetLayout,
@@ -61,6 +62,7 @@ export function MainMenu({
   onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
   openDialog: (dialog: ShellDialog) => void
+  dialogOpen: boolean
   /** 在当前格子里开一个面板（告警、日志）。 */
   onOpenPanel: (kind: 'alerts' | 'logs') => void
   /** 在应用里打开帮助文档（地址写法见 panels/help/help-address.ts）：快速上手、帮助文档。 */
@@ -80,7 +82,7 @@ export function MainMenu({
   return (
     <>
       <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-        <Tooltip label={t({ message: '菜单', context: 'tooltip' })} disabled={menuOpen}>
+        <Tooltip label={t({ message: '菜单', context: 'tooltip' })} disabled={menuOpen || dialogOpen}>
           <DropdownMenuTrigger
             className="kc-menu-trigger"
             aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
@@ -98,6 +100,8 @@ export function MainMenu({
           className="kc-main-menu"
           aria-label={t`主菜单`}
           onCloseAutoFocus={(event) => {
+            // 焦点已转交给弹窗，不能再激活菜单按钮的提示，否则第一次 Esc 只会关提示。
+            if (dialogOpen) event.preventDefault()
             if (!tourPending.current) return
             tourPending.current = false
             event.preventDefault()
