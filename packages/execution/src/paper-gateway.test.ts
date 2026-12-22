@@ -136,10 +136,11 @@ describe('模拟盘分档保护', () => {
     { qty: '1', takeProfit: '110', stopLoss: '95' },
     { qty: '1', takeProfit: '120', stopLoss: '90' },
   ]
-  async function held(decorate?: GatewayDeps['decorateVenue']) {
+  async function held(decorate?: GatewayDeps['decorateVenue'], short = false) {
     const env = await setup(decorate, '0.1')
     const id = env.open('crypto')
-    expect(env.gateway.place(buy(id, PERP, '2'), 'ui').ok).toBe(true)
+    const enter = short ? sell : buy
+    expect(env.gateway.place(enter(id, PERP, '2'), 'ui').ok).toBe(true)
     env.print(PERP, 100)
     const active = () => env.orders().filter((order) => order.state === 'working' || order.state === 'partial')
     const qty = () =>
@@ -195,6 +196,67 @@ describe('模拟盘分档保护', () => {
     expect(env.qty()).toBe('0')
     expect(env.active()).toEqual([])
   })
+
+  it.each([
+    { side: '多头', short: false, last: 80, first: '90', next: '95', stop: '70', other: '65', touch: 91, through: 96 },
+    {
+      side: '空头',
+      short: true,
+      last: 120,
+      first: '110',
+      next: '105',
+      stop: '130',
+      other: '135',
+      touch: 109,
+      through: 104,
+    },
+  ])(
+    '$side浮亏时按最新价判方向，首档部分止盈后保留另一档，跳过两档打平后可反向新开',
+    async ({ short, last, first, next, stop, other, touch, through }) => {
+      const env = await held(undefined, short)
+      // 成本 100。止盈价在最新价与成本之间，即使成交后仍亏损也允许挂。
+      env.print(PERP, last)
+      const pair = { takeProfit: first, stopLoss: stop }
+      expect(env.gateway.setProtection(env.id, PERP, pair, 'ui').ok).toBe(true)
+      const plan = [
+        { qty: '1', ...pair },
+        { qty: '1', takeProfit: next, stopLoss: other },
+      ]
+      expect(env.replace(plan, env.active(), short ? '-2' : '2').ok).toBe(true)
+      const firstId = env.active().find((o) => o.price === first)!.id
+      expect(env.gateway.amend(firstId, { price: String(last) }, 'ui').ok).toBe(false)
+      expect(env.gateway.amend(firstId, { price: String(Number(first) + (short ? 1 : -1)) }, 'ui').ok).toBe(true)
+      expect(env.gateway.amend(firstId, { price: first }, 'ui').ok).toBe(true)
+      const another = () => env.active().filter((o) => o.price === next || o.stopPrice === other)
+      const untouched = another()
+      expect(untouched).toHaveLength(2)
+      env.batch(PERP, [{ price: touch, amount: 0.4 }])
+      expect(env.qty()).toBe(short ? '-1.6' : '1.6')
+      expect(env.active().find((o) => o.price === first)).toMatchObject({
+        state: 'partial',
+        filledQty: '0.4',
+        avgPrice: String(touch),
+      })
+      expect(env.active().find((o) => o.stopPrice === stop)?.qty).toBe('0.6')
+      expect(another()).toEqual(untouched)
+      env.print(PERP, through)
+      expect(env.qty()).toBe('0')
+      expect(env.active()).toEqual([])
+
+      // 单档保护随新仓重新建立，价格穿过原止损不会激活旧单。
+      const reopen = short ? buy : sell
+      expect(env.gateway.place(reopen(env.id, PERP, '1'), 'ui').ok).toBe(true)
+      env.print(PERP, 100)
+      expect(env.qty()).toBe(short ? '1' : '-1')
+      expect(env.gateway.setProtection(env.id, PERP, { takeProfit: stop, stopLoss: next }, 'ui').ok).toBe(false)
+      expect(
+        env.gateway.setProtection(env.id, PERP, { takeProfit: stop, stopLoss: short ? '90' : '110' }, 'ui').ok,
+      ).toBe(true)
+      env.print(PERP, short ? 140 : 60)
+      expect(env.qty()).toBe('0')
+      expect(env.active()).toEqual([])
+    },
+  )
 
   it('换档需仓位和版本一致，错侧、错步长、超量、松止损全部拒绝且原单不动', async () => {
     const env = await held()
