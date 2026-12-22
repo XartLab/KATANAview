@@ -46,6 +46,8 @@ export type DirectoryState = {
   instruments: Instrument[]
   quotes: Map<string, Quote24h>
   byRef: Map<string, Instrument>
+  /** 公开目录或日参考值，不能当作已接入行情。 */
+  referenceRefs?: ReadonlySet<string>
   /** 这份目录是从哪些数据源拉的（数据源 id，含没取到的）；拉失败时还是上次拉到的那些。 */
   sources: readonly string[]
   /** 正在请求的源。首次返回前不算已取得目录，不能据此判定品种不存在。 */

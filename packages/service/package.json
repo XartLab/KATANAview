@@ -44,6 +44,7 @@
     "longbridge": "5.2.2",
     "lru-cache": "11.6.0",
     "okx-api": "3.2.11",
+    "opencc-js": "1.4.2",
     "pinyin-pro": "3.29.5",
     "proxy-agent": "8.0.3",
     "proxy-from-env": "2.1.0",

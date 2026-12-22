@@ -3,7 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { openSourceIds } from '../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { loadDirectory, useDirectory } from '../connections/sources/data-sources'
+import { useSearchDirectory } from '../connections/sources/search-directory'
+import { loadDirectory } from '../connections/sources/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
 import { searchMarket } from '../panels/kit/symbol/search-market'
 import type { ShellDialog } from '../panels/kit/types'
@@ -46,7 +47,10 @@ export function ShellDialogs({
   }
   const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const agent = useSelector(controller.store, (state) => state.prefs.agent)
-  const directory = useDirectory(dialog?.type === 'instruments' ? connections : [])
+  const directory = useSearchDirectory(
+    dialog?.type === 'instruments' ? connections : [],
+    dialog?.type === 'instruments',
+  )
   const instruments = dialog?.type === 'instruments' ? dialog : null
   const lists = useSelector(controller.store, (state) => state.prefs.watchlists)
   const favorites = useSelector(controller.store, (state) => state.prefs.symbolFavorites)

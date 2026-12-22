@@ -216,6 +216,25 @@ describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => 
     expect(first('无此品种')).toEqual([])
   })
 
+  it('港股简繁、短代码和货币对都能直接搜，币种不覆盖外汇', () => {
+    const instruments = [
+      inst('EURUSDT', 'EUR', 'USDT', 'spot'),
+      make('00700', 'XHKG', 'stocks', { name: '騰訊控股', alternateName: '腾讯控股' }),
+      make('EURUSD', 'FX', 'forex', { base: 'EUR', quote: 'USD' }),
+      make('EURJPY', 'FX', 'forex', { base: 'EUR', quote: 'JPY' }),
+      make('US10Y', 'UST', 'bonds'),
+      make('CN10Y', 'CGB', 'bonds'),
+    ]
+    const find = (q: string) =>
+      searchInstruments(instruments, QUOTES, parseSymbolQuery(q), emptyFilter()).map((row) => row.base)
+    for (const q of ['700', '0700.HK', '腾讯', '騰訊']) expect(find(q)[0]).toBe('00700')
+    expect(find('EURUSD')[0]).toBe('EURUSD')
+    expect(find('EUR/USD')).toEqual(['EURUSD'])
+    expect(find('汇率')).toEqual(['EURUSD', 'EURJPY'])
+    expect(find('美国国债')).toEqual(['US10Y'])
+    expect(find('国债')).toEqual(['US10Y', 'CN10Y'])
+  })
+
   it('美股视图覆盖 Alpaca 和 BIT 的股票与 ETF，排除同名的加密货币', () => {
     const venues = ['XNAS', 'XNYS', 'ARCX', 'XASE', 'BATS', 'BIT']
     const symbols = venues.map((venue, index) => make('US' + index, venue, 'stocks', { quote: 'USD' }))

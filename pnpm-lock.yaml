@@ -618,6 +618,9 @@ importers:
       okx-api:
         specifier: 3.2.11
         version: 3.2.11(debug@4.4.3(supports-color@9.4.0))(supports-color@9.4.0)
+      opencc-js:
+        specifier: 1.4.2
+        version: 1.4.2
       pinyin-pro:
         specifier: 3.29.5
         version: 3.29.5
@@ -6016,6 +6019,9 @@ packages:
         optional: true
       zod:
         optional: true
+
+  opencc-js@1.4.2:
+    resolution: {integrity: sha512-EdcspgdROiCCZDM+jZR6Pa670xW+EW2QhctPBQ8gRjg6lrx4IHEl+2s+kt5izk/TkxVRgdWuFgaGkaEdIUfdaw==}
 
   ora@9.4.1:
     resolution: {integrity: sha512-6VlU9MLXbjVQD04AZCMX28hVtA5bUoadvUqO76MUCVA0ilwJbMiHsITRPfyVm6p/BC0Av/BXMujx39WCe1LEqw==}
@@ -12854,6 +12860,8 @@ snapshots:
       undici: 7.30.1
       ws: 8.22.1
       zod: 4.6.7
+
+  opencc-js@1.4.2: {}
 
   ora@9.4.1:
     dependencies:

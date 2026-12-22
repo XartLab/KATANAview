@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '@katana-ui/react'
 import { openSourceIds } from '../../src/connections/connect/connection'
-import { loadDirectory, useDirectory } from '../../src/connections/sources/data-sources'
+import { useSearchDirectory } from '../../src/connections/sources/search-directory'
+import { loadDirectory } from '../../src/connections/sources/data-sources'
 import { watchlistName } from '../../src/panels/kit/symbol/watchlist-name'
 import {
   homeList,
@@ -31,7 +32,7 @@ export function WatchPlan({
   const [target, setTarget] = useState<string | null>(null)
   const [notice, tell] = useState('')
   const sources = useSelector(controller.store, (s) => openSourceIds(s.prefs.connections))
-  const directory = useDirectory(target !== null ? sources : [])
+  const directory = useSearchDirectory(target !== null ? sources : [], target !== null)
   const lists = useSelector(controller.store, (s) => s.prefs.watchlists)
   const favorites = useSelector(controller.store, (s) => s.prefs.symbolFavorites)
   const selected = useSelector(

@@ -12,6 +12,7 @@ export const CATEGORIES = [
   ['crypto', /*i18n*/ { id: 'market.category.crypto', message: '加密货币' }],
   ['stocks', /*i18n*/ { id: 'market.category.stocks', message: '股票' }],
   ['futures', /*i18n*/ { id: 'market.category.futures', message: '期货' }],
+  ['bonds', /*i18n*/ { id: 'market.category.bonds', message: '债券' }],
   ['forex', /*i18n*/ { id: 'market.category.forex', message: '外汇' }],
   ['commodities', /*i18n*/ { id: 'market.category.commodities', message: '大宗商品' }],
   ['indices', /*i18n*/ { id: 'market.category.indices', message: '指数' }],
@@ -168,6 +169,15 @@ export const VENUES: readonly Venue[] = [
     aliases: ['芝商所'],
   },
   {
+    id: 'TXSE',
+    word: 'txse',
+    timeZone: 'America/Chicago',
+    name: 'Texas Stock Exchange',
+    mark: 'TX',
+    classes: ['stocks'],
+    products: ['spot'],
+  },
+  {
     id: 'XNAS',
     word: 'nasdaq',
     timeZone: 'America/New_York',
@@ -273,6 +283,38 @@ export const VENUES: readonly Venue[] = [
     aliases: ['bj', '北京'],
     rules: BSE_RULES,
   },
+  // 公开参考序列按发布方区分。代码的后缀标识数据出处，不是可交易的场所。
+  {
+    id: 'UST',
+    word: 'treasury',
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索别名。
+    aliases: ['美国国债', '美债', '美国国债收益率'],
+    timeZone: 'America/New_York',
+    name: /*i18n*/ { id: 'market.venue.ust.name', message: '美国财政部' },
+    mark: 'US',
+    classes: ['bonds'],
+    products: [],
+  },
+  {
+    id: 'CGB',
+    word: 'cgb',
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索别名。
+    aliases: ['中国国债', '中债', '中国国债收益率'],
+    timeZone: 'Asia/Shanghai',
+    name: /*i18n*/ { id: 'market.venue.cgb.name', message: '中国财政部' },
+    mark: 'CN',
+    classes: ['bonds'],
+    products: [],
+  },
+  {
+    id: 'FX',
+    word: 'ecb',
+    timeZone: 'Europe/Berlin',
+    name: /*i18n*/ { id: 'market.venue.fx.name', message: '欧洲央行' },
+    mark: 'FX',
+    classes: ['forex'],
+    products: ['spot'],
+  },
   {
     id: 'XHKG',
     word: 'hkex',
@@ -339,6 +381,7 @@ const CATEGORY_PRODUCTS: Record<Category, readonly ProductType[]> = {
   crypto: ['spot', 'perp', 'future', 'option'],
   stocks: ['spot', 'perp'],
   futures: ['future', 'option'],
+  bonds: [],
   forex: ['spot', 'future'],
   commodities: ['spot', 'perp', 'future'],
   indices: ['spot', 'perp', 'future'],
@@ -366,7 +409,7 @@ export type CnSegment = (typeof CN_SEGMENTS)[number][0]
 /** 沪深北三家 A 股交易所。 */
 export const CN_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 export const isCnVenue = (venue: string): boolean => CN_VENUES.includes(venue)
-const US_VENUES: readonly string[] = ['XNAS', 'XNYS', 'XCBO', 'ARCX', 'XASE', 'BATS', 'BIT']
+const US_VENUES: readonly string[] = ['XNAS', 'XNYS', 'XCBO', 'ARCX', 'XASE', 'BATS', 'TXSE', 'BIT']
 export const isUsVenue = (venue: string): boolean => US_VENUES.includes(venue)
 
 export function inCnSegment(

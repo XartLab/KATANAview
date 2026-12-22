@@ -130,6 +130,10 @@ msgstr "{product} has no funding rate; only perpetuals do"
 msgid "{selectedCount, plural, other {选了 # 行}}"
 msgstr "{selectedCount, plural, one {# row selected} other {# rows selected}}"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{source} · 参考值（非实时）"
+msgstr "{source} · Reference value (not live)"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "{why}。点一下重试"
@@ -551,6 +555,10 @@ msgstr "Last year's figure is zero, no YoY"
 msgid "去年同期没公告：{missing}"
 msgstr "Same period last year not announced: {missing}"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "参考"
+msgstr "Reference"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "Double-click to rename"
@@ -935,10 +943,6 @@ msgstr "Turnover rate"
 msgid "换榜单…"
 msgstr "Change list…"
 
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "搜索品种…"
-msgstr "Search instruments…"
-
 #: src/panels/watchlist/watchlist-order.ts
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
@@ -1112,6 +1116,14 @@ msgstr "No daily candles"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "有笔记"
 msgstr "Has note"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "未接行情"
+msgstr "No live feed"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "未连接实时行情。"
+msgstr "No live feed connected."
 
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
@@ -1293,17 +1305,10 @@ msgstr "SZ"
 msgid "添加分组"
 msgstr "Add section"
 
-#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
 msgid "添加品种"
 msgstr "Add instrument"
 
-#: src/panels/watchlist/spec.tsx
-msgctxt "tooltip"
-msgid "添加品种：打开品种搜索，点一下加进这个列表"
-msgstr "Add instrument: open the instrument search and click one to add it to this list"
-
-#: src/panels/watchlist/spec.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加品种…"
 msgstr "Add instrument…"
@@ -1418,6 +1423,10 @@ msgstr "Equal-weight average"
 msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "Filter: {label}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "筛选自选"
+msgstr "Filter watchlist"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "筛选隐藏了 {hidden, plural, other {# 只}}"

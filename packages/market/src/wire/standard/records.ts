@@ -379,6 +379,7 @@ export const ASSET_CLASSES = [
   'stocks',
   'futures',
   'forex',
+  'bonds',
   'commodities',
   'indices',
   'options',

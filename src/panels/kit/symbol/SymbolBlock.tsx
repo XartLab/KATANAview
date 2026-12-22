@@ -24,6 +24,7 @@ import { searchInstruments, type AssetRow } from '@katanaview/market/instruments
 import { AssetIcon, rowName } from '../../../ui/AssetIcon'
 import { Badges } from '../../../ui/Badges'
 import { useBadges } from '../../../ui/use-badge-names'
+import { useSearchDirectory } from '../../../connections/sources/search-directory'
 import { loadDirectory, useDirectory } from '../../../connections/sources/data-sources'
 import { VenueLogo } from '../../../ui/VenueLogo'
 import { Button } from '../../../ui/Button'
@@ -132,7 +133,7 @@ function QuickSymbolSearch({
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
-  const directory = useDirectory(connections)
+  const directory = useSearchDirectory(connections)
   const recentRefs = useSelector(host.store, (state) => state.prefs.recentSymbols)
   const recents = useMemo(
     () =>

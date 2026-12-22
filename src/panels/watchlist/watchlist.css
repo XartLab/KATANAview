@@ -16,3 +16,24 @@
 .kc-wl-actions > button {
   flex: none;
 }
+
+/* 标准四列的最小宽度。侧栏先保证第一屏能读全价格与涨跌，成交额仍可横向滚动。 */
+.kc-wl-body {
+  container: kc-watch / inline-size;
+}
+@container kc-watch (max-width: 364px) {
+  .kc-wl-body .kc-wl-grid:not(.is-compact) .kc-wl-row {
+    --wl-row: 36px;
+  }
+  .kc-wl-symbol {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+  .kc-wl-num {
+    padding-inline: var(--space-1);
+  }
+  .kc-wl-type {
+    margin-inline-start: 3px;
+    padding-inline: 2px;
+  }
+}

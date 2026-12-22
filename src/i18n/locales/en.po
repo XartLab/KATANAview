@@ -5295,6 +5295,11 @@ msgstr "China"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "Main indices of China, Asia, the Americas and EMEA, with change and quote time"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.cgb.name"
+msgstr "Ministry of Finance of China"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
@@ -6317,6 +6322,11 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "倍"
 msgstr "×"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.bonds"
+msgstr "Bonds"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
@@ -8171,6 +8181,10 @@ msgstr "Parameter \"{key}\" must be text"
 msgid "参照"
 msgstr "Reference"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "参考"
+msgstr "Reference"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "双击回到最新"
 msgstr "Double-click for latest"
@@ -9286,6 +9300,10 @@ msgstr "Pin to toolbar: {0}"
 #: src/shell/menus/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "Pinned panels"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "国债现券"
+msgstr "Government bond"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -11804,6 +11822,10 @@ msgstr "Merge current pane with neighbour: {where}"
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "当前目录未覆盖这个类别"
+msgstr "No listings in this category yet"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.panel"
@@ -13018,10 +13040,6 @@ msgstr "Search drawing tools, indicators, commands, settings…"
 msgid "搜索"
 msgstr "Search"
 
-#: src/shell/menus/SymbolSearch.tsx
-msgid "搜索，或输入比值，如 SPY/GLD"
-msgstr "Search, or type a ratio such as SPY/GLD"
-
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "搜索、筛选、收藏模板，选一份照它新建工作区"
 msgstr "Search, filter and star templates, then pick one to create a workspace from it"
@@ -13033,6 +13051,10 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "搜索：纽约、new york、北美东部、UTC+8"
 msgstr "Search: New York, new york, US Eastern, UTC+8"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
+msgstr "Search by symbol or name, e.g. 00700, AAPL, US10Y or EURUSD"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "搜索品种"
@@ -13212,6 +13234,11 @@ msgstr "Return distribution: where the latest bar sits"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "Return distribution: where the latest bar sits"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgctxt "国债收益率"
+msgid "收益率"
+msgstr "Yield"
 
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/cycle-tools.ts
@@ -14340,6 +14367,10 @@ msgstr "Not built"
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "No data source yet"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "未接行情"
+msgstr "No live feed"
 
 #: src/ui/AgentMark.tsx
 msgid "未核对"
@@ -15517,6 +15548,11 @@ msgstr "Next-day broken"
 #: src/analysis/history-tools.ts
 msgid "次日炸板（均值）"
 msgstr "Next-day broken (mean)"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.fx.name"
+msgstr "European Central Bank"
 
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
@@ -18829,6 +18865,11 @@ msgstr "The web version cannot store API keys: keys are handed to the local serv
 #: src/panels/catalog.ts
 msgid "market.scope.us_futures.name"
 msgstr "US futures"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.ust.name"
+msgstr "US Treasury"
 
 #: src/analysis/premarket-tools.ts
 msgid "美洲"

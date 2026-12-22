@@ -31,6 +31,7 @@ import {
 } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
+import { useNow } from '../../ui/use-now'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { DailyStatusTag } from './DailyStatusTag'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
@@ -362,9 +363,8 @@ export function WatchlistTable({
   const armed = new Map<string, number>()
   for (const alert of alertBook.alerts)
     if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
-  // 亮不亮看告警触发了多久，要读当下的时间；行情每秒都在重画，过了 3 秒下一次重画就不亮了（亮本身是 CSS 动画，只播 3 秒）。
-  // oxlint-disable-next-line react/purity
-  const now = Date.now()
+  // 按秒检查告警时效，只有参考数据、自选没有行情推送时也能熄灭。
+  const now = useNow(1000)
   const fired = new Set(alertBook.log.filter((item) => now - item.at < FIRED_MS).map((item) => item.symbol))
   /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
   const keyboardMenu = useRef(false)
@@ -906,9 +906,9 @@ export function WatchlistTable({
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
   // 列宽按设置的比例分，每列有放得下自己内容的最小宽度（日期 10 个字、市值带「亿」要宽一些）；总宽超出面板时表横着滚，列不重叠。
-  // 最小宽度按 12px 数字字体下内容的实际宽度加两侧 8px 内边距取整，待定（返工时在 Chrome 里量，无出处）。
+  // 交易工作区右栏实测 295px。代码、最新价和 24h 涨跌合计 288px，成交额等可继续横向滚动。
   const columnMin = (id: string) =>
-    id === 'symbol' ? 140 : id === 'price' ? 88 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
+    id === 'symbol' ? 128 : id === 'price' ? 84 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
   const template = columns.map((column) => `minmax(${columnMin(column.id)}px, ${column.width}fr)`).join(' ')
   const minWidth = columns.reduce((sum, column) => sum + columnMin(column.id), 0)
   const listName = watchlistName(list)
@@ -935,9 +935,12 @@ export function WatchlistTable({
   const renderRow = (row: WatchRow, index: number) => {
     const selected = selection.selected.has(row.ref)
     const venue = row.venue ? venueById(row.venue) : undefined
+    const venueName = venue ? translateText(venue.name) : (row.venue ?? '')
+    const shortName = row.name?.split(/ · |[（(]/, 1)[0]
+    const instrumentLabel = row.name ? row.name + ' · ' + venueName : venueName
     const quote = references.get(row.ref)
-    const reference =
-      quote === undefined ? null : referenceCell(row, quote, venue ? translateText(venue.name) : row.ref)
+    const hasChange = columns.some((column) => column.id === 'change')
+    const reference = quote === undefined ? null : referenceCell(row, quote, instrumentLabel || row.ref)
     const flash = flashes.get(row.ref)
     const classes = [
       'kc-wl-row',
@@ -976,17 +979,20 @@ export function WatchlistTable({
         {columns.map((column) => {
           const columnId = column.id as ColumnId
           if (columnId === 'symbol') {
-            const details = symbolTip(row.ref, row)
+            const details = row.name ? row.name + ' · ' + symbolTip(row.ref, row) : symbolTip(row.ref, row)
+            const useVenueLogo = !!venue && !!row.category && row.category !== 'crypto'
             return (
               <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
                 {showLogo && (
                   <span className="kc-wl-logo">
-                    {row.base ? (
+                    {useVenueLogo ? (
+                      <VenueLogo venue={venue} size={comfortable ? 22 : 16} />
+                    ) : row.base ? (
                       <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
-                    {venue && (
+                    {venue && !useVenueLogo && (
                       <span className="kc-wl-venue-mark">
                         <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
                       </span>
@@ -1019,22 +1025,22 @@ export function WatchlistTable({
                       )}
                     </span>
                     {/* 永续的 P 已经写在名字后面（.P），不再重复一个字母徽标；别的产品类型照旧。 */}
-                    {reference ? (
-                      <span className="kc-wl-type" title={reference.title}>
-                        {reference.label}
-                      </span>
-                    ) : (
-                      row.product && (
-                        <>
-                          {row.product !== 'perp' && (
-                            <i className="kc-wl-type" aria-hidden="true">
-                              {MARKET_LETTER[row.product]}
-                            </i>
-                          )}
-                          <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
-                        </>
-                      )
-                    )}
+                    {reference
+                      ? !hasChange && (
+                          <span className="kc-wl-type" title={reference.title}>
+                            {reference.label}
+                          </span>
+                        )
+                      : row.product && (
+                          <>
+                            {row.product !== 'perp' && (
+                              <i className="kc-wl-type" aria-hidden="true">
+                                {MARKET_LETTER[row.product]}
+                              </i>
+                            )}
+                            <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
+                          </>
+                        )}
                     {rowFlag && (
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
@@ -1068,7 +1074,7 @@ export function WatchlistTable({
                       </span>
                     )}
                   </span>
-                  {comfortable && <small>{venue ? translateText(venue.name) : (row.venue ?? '')}</small>}
+                  {comfortable && <small title={instrumentLabel}>{shortName ?? venueName}</small>}
                 </span>
               </div>
             )
@@ -1103,6 +1109,15 @@ export function WatchlistTable({
                 }}
               >
                 {active ? <PopoverAnchor asChild>{value}</PopoverAnchor> : value}
+              </div>
+            )
+          }
+          if (reference && columnId === 'change') {
+            return (
+              <div key={column.id} role="gridcell" className="kc-wl-num">
+                <span className="kc-wl-type" title={reference.title}>
+                  {reference.label}
+                </span>
               </div>
             )
           }

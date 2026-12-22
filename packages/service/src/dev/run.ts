@@ -73,6 +73,7 @@ import { createAlpacaConnectionAdmin } from '../exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter, type AlpacaTuning } from '../exchanges/alpaca/index.ts'
 import type { AlpacaEndpoints } from '../exchanges/alpaca/endpoints.ts'
 import { createBitManager } from '../exchanges/bit/manager.ts'
+import { referenceAdapters } from '../exchanges/reference/index.ts'
 import { bitAdapter } from '../exchanges/bit/market.ts'
 import { createAlpacaManager } from '../exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
@@ -353,7 +354,7 @@ async function main() {
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
   const bit = createBitManager({ vault: createMemoryVault() })
   const bitMarket = bitAdapter(bit)
-  adapters.push(bitMarket)
+  adapters.push(bitMarket, ...referenceAdapters())
   admins.bit = bit.admin
   const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
   if (alpaca) {

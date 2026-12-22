@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 官方日参考数据（2026-12-22 核对）。只提供目录和最近两次公布值，不是可下单的场所或实时行情。
-import type { AssetClass } from '@katanaview/market/catalog'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import type { Directory } from '@katanaview/market/wire/source'
 
@@ -58,7 +57,7 @@ function bond(venue: 'UST' | 'CGB', term: string): Instrument {
     code,
     symbol: code,
     venue,
-    category: 'bonds' as AssetClass,
+    category: 'bonds',
     product: 'spot',
     base: code,
     quote: '%',

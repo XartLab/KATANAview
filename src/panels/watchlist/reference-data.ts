@@ -5,10 +5,7 @@ import { sortRows, type WatchRow } from '../kit/symbol/watchlist-model'
 import type { WatchlistSort } from '../kit/symbol/watchlists'
 
 // 目录的报价只提供参考值。保留缺价的品种，以便区别于正在等实时推送的品种。
-export function referenceQuotes(
-  refs: readonly string[],
-  directory: (DirectoryState & { referenceRefs?: ReadonlySet<string> }) | null,
-) {
+export function referenceQuotes(refs: readonly string[], directory: DirectoryState | null) {
   const result = new Map<string, Quote24h | null>()
   if (directory?.referenceRefs) {
     for (const ref of refs) {

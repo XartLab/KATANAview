@@ -48,7 +48,9 @@ const CLASS_WORDS: Partial<Record<AssetClass, readonly string[]>> = {
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   stocks: ['stocks', 'stock', 'equities', '股票'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
-  forex: ['forex', 'fx', '外汇'],
+  forex: ['forex', 'fx', '外汇', '汇率'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，搜索别名。
+  bonds: ['bond', 'bonds', '国债', '债券', '国债收益率'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   commodities: ['commodities', '商品', '大宗商品'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
@@ -82,7 +84,7 @@ export const TOKEN_LEGEND: readonly (readonly [Message, readonly string[]])[] = 
 ]
 
 /** 快速下拉里那一行常用词。 */
-export const QUICK_TOKENS = ['perp', 'spot', 'futures', 'cme', 'usdt', 'binance', 'okx', 'ashare'] as const
+export const QUICK_TOKENS = ['ashare', 'hk', 'us', 'fx', 'bonds', 'perp', 'spot', 'futures'] as const
 
 const DICTIONARY = (() => {
   const map = new Map<string, Token>()

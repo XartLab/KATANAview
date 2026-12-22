@@ -38,6 +38,8 @@ export type Instrument = {
   minQty?: number
   /** 中文简称（A 股的「贵州茅台」）；搜索也按它找。 */
   name?: string
+  /** 与交易所原文并列的检索别名，如港股的简体名称。 */
+  alternateName?: string
   /**
    * 简称的拼音（小写、只含字母与数字）：本机服务建目录时按简称生成、随目录下发，前端不再算（#2235）。
    * full 是默认读音的全拼（guizhoumaotai；ST、*ST、N 这类前缀去掉后的写法也收在里面），initials 是首字母（gzmt）；
@@ -117,9 +119,16 @@ function rank(instrument: Instrument, text: string): number | null {
   if (!text) return 7
   // 证券接口的 .US 是市场后缀，不指向某个特定交易所，也不能误选同名数字货币。
   if (text.endsWith('.US')) return isUsVenue(instrument.venue) && instrument.code === text.slice(0, -3) ? 0 : null
+  if (instrument.venue === 'XHKG' && /^(?:HK)?\d{1,5}(?:\.HK)?$/.test(text)) {
+    const code = text.replace(/^HK|\.HK$/g, '').padStart(5, '0')
+    if (instrument.code === code) return 0
+  }
+  if (instrument.category === 'forex' && instrument.code === text) return 0
   if (instrument.ref === text || (text === 'ETF' && instrument.kind === 'fund')) return 0
   const name = instrument.name?.toUpperCase() ?? ''
-  if (instrument.base === text || name === text) return 0
+  if (instrument.base === text || name === text || instrument.alternateName === text) return 0
+  if (instrument.alternateName?.startsWith(text)) return 1
+  if (instrument.alternateName?.includes(text)) return 5
   if (instrument.base.startsWith(text) || name.startsWith(text)) return 1
   if (instrument.code.startsWith(text)) return 2
   const { pinyin } = instrument
@@ -136,6 +145,9 @@ function rank(instrument: Instrument, text: string): number | null {
   return null
 }
 
+export const searchAsset = (instrument: Instrument) =>
+  instrument.category === 'forex' ? instrument.code : instrument.base
+
 export function searchInstruments(
   instruments: readonly Instrument[],
   quotes: ReadonlyMap<string, Quote24h>,
@@ -144,13 +156,16 @@ export function searchInstruments(
   limit = 60,
   order: 'volume' | 'markets' = 'volume',
 ): AssetRow[] {
-  if (query.ratio) return []
+  // 有该货币对时 EUR/USD 可以直接选。其他比值仍留给公式处理。
+  const pair = query.ratio ? query.text.toUpperCase().replace('/', '') : null
+  if (query.ratio && !/^[a-z]{3}\/[a-z]{3}$/i.test(query.text)) return []
   const views = query.views.map(applyView)
   const products = [...new Set([...filter.products, ...query.products])]
   const quote = query.quote ?? filter.quote
-  const text = query.text.trim().toUpperCase()
+  const text = pair ?? query.text.trim().toUpperCase()
   const groups = new Map<string, { rank: number; rows: InstrumentRow[]; category: AssetClass }>()
   for (const instrument of instruments) {
+    if (pair && (instrument.category !== 'forex' || instrument.code !== pair)) continue
     if (filter.category !== 'all' && instrument.category !== filter.category) continue
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
@@ -169,7 +184,7 @@ export function searchInstruments(
     const score = rank(instrument, text)
     if (score === null) continue
     // 上证指数和深市股票都可以叫 000001，美股与币种也会同名；各自保留独立入口。
-    const key = instrument.category + ':' + instrument.base
+    const key = instrument.category + ':' + searchAsset(instrument)
     const group = groups.get(key) ?? { rank: score, rows: [], category: instrument.category }
     group.rank = Math.min(group.rank, score)
     group.rows.push({ instrument, quote: quotes.get(instrument.ref) ?? null })
@@ -181,7 +196,7 @@ export function searchInstruments(
         (a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0),
       )
       return {
-        base: rows[0].instrument.base,
+        base: searchAsset(rows[0].instrument),
         category: group.category,
         rank: group.rank,
         instruments: rows,
@@ -197,7 +212,15 @@ export function searchInstruments(
   if (order === 'markets' && !text) {
     for (const row of ranked) {
       const first = row.instruments[0].instrument
-      const market = isCnVenue(first.venue) ? 'cn' : first.category === 'stocks' ? first.quote : ''
+      const market = isCnVenue(first.venue)
+        ? 'cn'
+        : first.category === 'stocks'
+          ? isUsVenue(first.venue)
+            ? 'us'
+            : first.venue
+          : first.category === 'bonds'
+            ? first.venue + first.quote
+            : ''
       const key = [first.category, market, first.kind ?? ''].join(':')
       if (!leaders.has(key)) leaders.set(key, row)
     }

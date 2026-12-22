@@ -5,7 +5,8 @@ import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
+import { useSearchDirectory } from '../../connections/sources/search-directory'
+import { anyConnected, useLiveQuotes } from '../../connections/sources/data-sources'
 import { resolveSettings } from '../kit/config'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
@@ -16,10 +17,10 @@ import { WatchlistBody } from './WatchlistBody'
 // 实时行情和日 K 订阅不提供服务端快照。
 vi.mock('../../connections/sources/data-sources', async (original) => ({
   ...(await original<typeof import('../../connections/sources/data-sources')>()),
-  useDirectory: vi.fn(() => null),
   useLiveQuotes: vi.fn(() => new Map()),
   anyConnected: vi.fn(() => false),
 }))
+vi.mock('../../connections/sources/search-directory', () => ({ useSearchDirectory: vi.fn(() => null) }))
 vi.mock('./use-daily-prepare', () => ({
   useDailyPrepare: () => ({ of: () => null, summary: () => ({ preparing: [], data: [], config: [] }) }),
 }))
@@ -75,7 +76,7 @@ it('未连实时源仍能看到目录收益率和汇率，缺价品种有提示�
       refs.slice(0, 3).map((ref, i) => [ref, { last: [4.12, 1.68, 1.1234][i], changePercent: 0, quoteVolume: 0 }]),
     ),
   }
-  vi.mocked(useDirectory).mockReturnValueOnce(directory)
+  vi.mocked(useSearchDirectory).mockReturnValueOnce(directory)
   const html = render(
     [...refs, 'BTCUSDT-PERP.BINANCE'].map((ref) => ({ type: 'symbol', ref })),
     {},

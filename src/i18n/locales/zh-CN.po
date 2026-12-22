@@ -5295,6 +5295,11 @@ msgstr "中国"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.cgb.name"
+msgstr "中国财政部"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
@@ -6317,6 +6322,11 @@ msgstr "修改此面板的名称，留空恢复默认名称。"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "倍"
 msgstr "倍"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.bonds"
+msgstr "债券"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
@@ -8171,6 +8181,10 @@ msgstr "参数「{key}」要是文字"
 msgid "参照"
 msgstr "参照"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "参考"
+msgstr "参考"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "双击回到最新"
 msgstr "双击回到最新"
@@ -9286,6 +9300,10 @@ msgstr "固定到工具栏：{0}"
 #: src/shell/menus/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "固定的面板"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "国债现券"
+msgstr "国债现券"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -11804,6 +11822,10 @@ msgstr "当前格子跟{where}的格子合并"
 msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "当前目录未覆盖这个类别"
+msgstr "当前目录未覆盖这个类别"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.panel"
@@ -13018,10 +13040,6 @@ msgstr "搜画图工具、指标、命令、设置…"
 msgid "搜索"
 msgstr "搜索"
 
-#: src/shell/menus/SymbolSearch.tsx
-msgid "搜索，或输入比值，如 SPY/GLD"
-msgstr "搜索，或输入比值，如 SPY/GLD"
-
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "搜索、筛选、收藏模板，选一份照它新建工作区"
 msgstr "搜索、筛选、收藏模板，选一份照它新建工作区"
@@ -13033,6 +13051,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "搜索：纽约、new york、北美东部、UTC+8"
 msgstr "搜索：纽约、new york、北美东部、UTC+8"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
+msgstr "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "搜索品种"
@@ -13212,6 +13234,11 @@ msgstr "收益分布：当前在哪"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgctxt "国债收益率"
+msgid "收益率"
+msgstr "收益率"
 
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/cycle-tools.ts
@@ -14340,6 +14367,10 @@ msgstr "未实装"
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "未接数据源"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "未接行情"
+msgstr "未接行情"
 
 #: src/ui/AgentMark.tsx
 msgid "未核对"
@@ -15517,6 +15548,11 @@ msgstr "次日炸板"
 #: src/analysis/history-tools.ts
 msgid "次日炸板（均值）"
 msgstr "次日炸板（均值）"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.fx.name"
+msgstr "欧洲央行"
 
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
@@ -18829,6 +18865,11 @@ msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。�
 #: src/panels/catalog.ts
 msgid "market.scope.us_futures.name"
 msgstr "美国期货"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.ust.name"
+msgstr "美国财政部"
 
 #: src/analysis/premarket-tools.ts
 msgid "美洲"

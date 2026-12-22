@@ -156,6 +156,23 @@
   color: var(--ink-100);
   font-weight: 600;
 }
+.kc-ss-total,
+.kc-ss-ref,
+.kc-ss-plus {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ss-total {
+  margin-inline-start: 6px;
+}
+.kc-ss-foot:has(.kc-ss-list-pick) {
+  height: auto;
+  min-height: 42px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-block: 6px;
+}
 .kc-ss-cats > .kc-ss-tool {
   display: grid;
   place-items: center;
@@ -363,6 +380,8 @@
   line-height: 1;
 }
 .kc-ss-count {
+  flex: none;
+  white-space: nowrap;
   margin-left: auto;
   color: var(--ink-300);
   font-size: var(--text-caption-size);

@@ -3,6 +3,7 @@
 // Nasdaq Trader https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs
 // 新增 F 场所 https://www.nasdaqtrader.com/TraderNews.aspx?id=DTN2026-10 与 https://www.txse.com/regulations/id-codes
 // 香港交易所 https://www.hkex.com.hk/Services/Trading/Securities/Securities-Lists?sc_lang=zh-HK
+import { Converter } from 'opencc-js/t2cn'
 import { formatSymbolRef } from '@katanaview/market/catalog'
 import type { Instrument } from '@katanaview/market/instruments'
 import { strFromU8, unzipSync } from 'fflate'
@@ -76,6 +77,7 @@ export async function usStocks(signal: AbortSignal): Promise<Instrument[]> {
 const SHEET = 'xl/worksheets/sheet1.xml'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 港交所表格的分类字段，按原文匹配。
 const HK = { equity: '股本', reit: '房地產投資信託基金', etf: '交易所買賣基金' }
+const simplified = Converter({ from: 'hk', to: 'cn' })
 function hkDirectory(bytes: Uint8Array): Instrument[] {
   const sheets = unzipSync(bytes, { filter: (entry) => entry.name === SHEET && entry.originalSize <= 2 * 17_043_367 })
   const file = sheets[SHEET]
@@ -94,7 +96,9 @@ function hkDirectory(bytes: Uint8Array): Instrument[] {
     const currency = values.get('Q')
     if (!code || !/^\d{5}$/.test(code) || !name || !currency || !/^[A-Z]{3}$/.test(currency))
       throw new UpstreamError('HKEX XLSX', 'format_changed')
-    instruments.push(withPinyin(stock(code, name, 'XHKG', currency === 'RMB' ? 'CNY' : currency, etf)))
+    const listed = withPinyin(stock(code, name, 'XHKG', currency === 'RMB' ? 'CNY' : currency, etf))
+    const alternateName = simplified(name)
+    instruments.push(alternateName === name ? listed : { ...listed, alternateName })
   }
   if (!instruments.length) throw new UpstreamError('HKEX XLSX', 'format_changed')
   return instruments

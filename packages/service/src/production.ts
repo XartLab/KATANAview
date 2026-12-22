@@ -33,6 +33,7 @@ import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
 import { createBitManager } from './exchanges/bit/manager.ts'
+import { referenceAdapters } from './exchanges/reference/index.ts'
 import { bitAdapter } from './exchanges/bit/market.ts'
 import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
@@ -226,6 +227,7 @@ export function createProductionSources({
       ),
       nasdaqAdapter(),
       bitMarket,
+      ...referenceAdapters(),
       alpacaAdapter({
         credentials: alpaca.credentials,
         manager: alpaca,

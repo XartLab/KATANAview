@@ -3,7 +3,8 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
+import { useSearchDirectory } from '../../connections/sources/search-directory'
+import { anyConnected, useLiveQuotes } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -49,7 +50,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const list = resolveView(lists, ctx.settings.list, ctx.settings.viewSort)
   const virtual = isVirtualView(list.id)
   const refs = watchlistSymbols(list)
-  const directory = useDirectory(connections)
+  const directory = useSearchDirectory(connections, refs.length > 0)
   const references = referenceQuotes(refs, directory)
   const liveRefs = refs.filter((ref) => !references.has(ref))
   const live = useLiveQuotes(liveRefs, connections)

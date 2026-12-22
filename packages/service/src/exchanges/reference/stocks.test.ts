@@ -58,6 +58,7 @@ it('港股保留前导零、拼音与多币种，排除衍生权证和债券', a
   vi.stubGlobal('fetch', async () => new Response(file))
   const rows = await hkStocks(new AbortController().signal)
   expect(rows.map((row) => row.ref)).toEqual(['00700.XHKG', '80700.XHKG', '09000.XHKG'])
+  expect(rows[0]?.alternateName).toBe('腾讯控股')
   expect(rows[0]?.pinyin?.full).toContain('tengxunkonggu')
   expect(rows[1]?.quote).toBe('CNY')
   expect(rows[2]).toMatchObject({ name: 'A&B', quote: 'USD', kind: 'fund', tickSize: 0 })
