@@ -788,6 +788,24 @@
         "reason": "Power+Drones",
         "boards": 4,
         "amount": 70000000
+      },
+      {
+        "symbol": "600108.XSHG",
+        "reason": "Power+Drones",
+        "boards": 1,
+        "amount": 30000000
+      },
+      {
+        "symbol": "600109.XSHG",
+        "reason": "Robots+Drones",
+        "boards": 2,
+        "amount": 40000000
+      },
+      {
+        "symbol": "600110.XSHG",
+        "reason": "Power+Drones",
+        "boards": null,
+        "amount": 60000000
       }
     ],
     "cases": [
@@ -795,36 +813,36 @@
         "focus": [],
         "groups": [
           {
+            "theme": "Power",
+            "rows": ["600104.XSHG", "600107.XSHG", "600108.XSHG", "600110.XSHG"],
+            "cross": [],
+            "count": 4,
+            "maxBoards": 4,
+            "amount": 160000000
+          },
+          {
+            "theme": "Robots",
+            "rows": ["600100.XSHG", "600101.XSHG", "600109.XSHG"],
+            "cross": ["600103.XSHG"],
+            "count": 4,
+            "maxBoards": 3,
+            "amount": 490000000
+          },
+          {
+            "theme": "Drones",
+            "rows": [],
+            "cross": ["600107.XSHG", "600108.XSHG", "600109.XSHG", "600110.XSHG"],
+            "count": 4,
+            "maxBoards": 4,
+            "amount": 200000000
+          },
+          {
             "theme": "Chips",
             "rows": ["600102.XSHG", "600103.XSHG"],
             "cross": ["600100.XSHG"],
             "count": 3,
             "maxBoards": 3,
             "amount": 550000000
-          },
-          {
-            "theme": "Robots",
-            "rows": ["600100.XSHG", "600101.XSHG"],
-            "cross": ["600103.XSHG"],
-            "count": 3,
-            "maxBoards": 3,
-            "amount": 450000000
-          },
-          {
-            "theme": "Power",
-            "rows": ["600104.XSHG", "600107.XSHG"],
-            "cross": [],
-            "count": 2,
-            "maxBoards": 4,
-            "amount": 70000000
-          },
-          {
-            "theme": "Drones",
-            "rows": [],
-            "cross": ["600107.XSHG"],
-            "count": 1,
-            "maxBoards": 4,
-            "amount": 70000000
           },
           {
             "theme": null,
@@ -841,11 +859,11 @@
         "groups": [
           {
             "theme": "Robots",
-            "rows": ["600100.XSHG", "600101.XSHG"],
+            "rows": ["600100.XSHG", "600101.XSHG", "600109.XSHG"],
             "cross": ["600103.XSHG"],
-            "count": 3,
+            "count": 4,
             "maxBoards": 3,
-            "amount": 450000000
+            "amount": 490000000
           }
         ]
       },
@@ -855,10 +873,10 @@
           {
             "theme": "Drones",
             "rows": [],
-            "cross": ["600107.XSHG"],
-            "count": 1,
+            "cross": ["600107.XSHG", "600108.XSHG", "600109.XSHG", "600110.XSHG"],
+            "count": 4,
             "maxBoards": 4,
-            "amount": 70000000
+            "amount": 200000000
           }
         ]
       }

@@ -12,7 +12,10 @@ type Row = Readonly<Record<string, unknown>>
 // 组头：家数、最高板、成交额合计，都按这一组里看得到的行（主组 + 跨题材）算，跟题材卡同一口径：题材卡的成交额是原因里带这个题材的涨停票之和
 // （src/analysis/cn-pieces.ts 的 memberAmount），所以只看封板时组头的成交额就等于卡上的数。一只跨题材的票会在几个组的合计里各算一次，
 // 这是「这个题材有多少钱」的口径，不是全市场合计。
-// 组的次序：家数多的在前，再按最高板、成交额，再按题材名（码点，不随区域设置变）；没有题材的票归到最后一组（theme 是 null）。
+// 组的次序：家数多的在前，跟题材卡（cn.themes 按原因里带这个题材的涨停只数排）同一个次序，卡与组对得上；同家数主组的票多的在前
+// （只靠跨题材的票撑起来的组排后面），再按最高板、成交额，再按题材名（码点，不随区域设置变）；没有题材的票归到最后一组（theme 是 null）。
+// 2026-12-23 在模拟行情里试过「主组的票多的在前」：模拟源的原因是「细分概念+行业」，主组几乎都是一两只的细分概念，排出几十个一只的组在前、
+// 卡上排第一的题材落到最后，卡和表对不上，所以退回按家数。
 // 参考实现在 packages/market/scripts/cn_limit_window_reference.py（同一份金样例），单测逐项对上。
 
 export type ThemeGroupFields = {
@@ -95,6 +98,7 @@ export function themeGroups<R extends Row>(
       if (a.theme === null || b.theme === null) return a.theme === b.theme ? 0 : a.theme === null ? 1 : -1
       return (
         b.count - a.count ||
+        b.rows.length - a.rows.length ||
         (b.maxBoards ?? 0) - (a.maxBoards ?? 0) ||
         (b.amount ?? 0) - (a.amount ?? 0) ||
         compareText(a.theme, b.theme)

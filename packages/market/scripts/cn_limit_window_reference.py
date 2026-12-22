@@ -8,7 +8,7 @@
 - packages/tivelo-data/src/tivelo_data/legacy/frame.py 的 filter_halt_days: 停牌日 (开盘与最高为零, 或量额全零) 先滤掉再算,
   所以停牌日不断板也不计入天数; 复牌第一天的前收是停牌前最后一个收盘.
 一轮怎么断 (两次涨停之间最多隔 1 个没涨停的交易日)、天数不设上限是 #3004 定的, TSP 没有几天几板, 理由写在 TS 文件头.
-题材分组 (第一个题材是主组, 其余题材的组里标跨题材, 组头家数、最高板、成交额合计按组里看得到的行算) 也照 TS 文件头的口径另写一份.
+题材分组 (第一个题材是主组, 其余题材的组里标跨题材, 组头家数、最高板、成交额合计按组里看得到的行算; 组按家数、主组票数、最高板、成交额、题材名排) 也照 TS 文件头的口径另写一份.
 
 用法 (在仓库根目录):
     python3 packages/market/scripts/cn_limit_window_reference.py
@@ -142,7 +142,7 @@ def groups(rows, focus):
             }
         )
     named = [g for g in out if g["theme"] is not None]
-    named.sort(key=lambda g: (-g["count"], -(g["maxBoards"] or 0), -(g["amount"] or 0), g["theme"].encode("utf-16-be")))
+    named.sort(key=lambda g: (-g["count"], -len(g["rows"]), -(g["maxBoards"] or 0), -(g["amount"] or 0), g["theme"].encode("utf-16-be")))
     return named + [g for g in out if g["theme"] is None]
 
 

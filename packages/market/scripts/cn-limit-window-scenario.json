@@ -7,10 +7,22 @@
       "symbol": "600100.XSHG",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 11.0 },
-        { "date": "2026-03-04", "close": 12.1 },
-        { "date": "2026-03-05", "close": 13.31 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.1
+        },
+        {
+          "date": "2026-03-05",
+          "close": 13.31
+        }
       ]
     },
     {
@@ -18,12 +30,30 @@
       "symbol": "600101.XSHG",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 11.0 },
-        { "date": "2026-03-04", "close": 12.1 },
-        { "date": "2026-03-05", "close": 11.8 },
-        { "date": "2026-03-06", "close": 12.98 },
-        { "date": "2026-03-09", "close": 14.28 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.1
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.8
+        },
+        {
+          "date": "2026-03-06",
+          "close": 12.98
+        },
+        {
+          "date": "2026-03-09",
+          "close": 14.28
+        }
       ]
     },
     {
@@ -31,12 +61,30 @@
       "symbol": "600102.XSHG",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 11.0 },
-        { "date": "2026-03-04", "close": 10.8 },
-        { "date": "2026-03-05", "close": 10.5 },
-        { "date": "2026-03-06", "close": 11.55 },
-        { "date": "2026-03-09", "close": 12.71 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 10.8
+        },
+        {
+          "date": "2026-03-05",
+          "close": 10.5
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.55
+        },
+        {
+          "date": "2026-03-09",
+          "close": 12.71
+        }
       ]
     },
     {
@@ -44,14 +92,41 @@
       "symbol": "000103.XSHE",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 11.0 },
-        { "date": "2026-03-04", "close": 11.0, "halted": true },
-        { "date": "2026-03-05", "close": 11.0, "halted": true },
-        { "date": "2026-03-06", "close": 12.1 },
-        { "date": "2026-03-09", "close": 11.9 },
-        { "date": "2026-03-10", "close": 11.9, "halted": true },
-        { "date": "2026-03-11", "close": 13.09 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 11.0,
+          "halted": true
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.0,
+          "halted": true
+        },
+        {
+          "date": "2026-03-06",
+          "close": 12.1
+        },
+        {
+          "date": "2026-03-09",
+          "close": 11.9
+        },
+        {
+          "date": "2026-03-10",
+          "close": 11.9,
+          "halted": true
+        },
+        {
+          "date": "2026-03-11",
+          "close": 13.09
+        }
       ]
     },
     {
@@ -59,16 +134,46 @@
       "symbol": "000104.XSHE",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 11.0 },
-        { "date": "2026-03-04", "close": 10.9 },
-        { "date": "2026-03-05", "close": 11.99 },
-        { "date": "2026-03-06", "close": 11.7 },
-        { "date": "2026-03-09", "close": 12.87 },
-        { "date": "2026-03-10", "close": 12.5 },
-        { "date": "2026-03-11", "close": 13.75 },
-        { "date": "2026-03-12", "close": 13.2 },
-        { "date": "2026-03-13", "close": 14.52 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 10.9
+        },
+        {
+          "date": "2026-03-05",
+          "close": 11.99
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.7
+        },
+        {
+          "date": "2026-03-09",
+          "close": 12.87
+        },
+        {
+          "date": "2026-03-10",
+          "close": 12.5
+        },
+        {
+          "date": "2026-03-11",
+          "close": 13.75
+        },
+        {
+          "date": "2026-03-12",
+          "close": 13.2
+        },
+        {
+          "date": "2026-03-13",
+          "close": 14.52
+        }
       ]
     },
     {
@@ -76,18 +181,54 @@
       "symbol": "002105.XSHE",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 5.0 },
-        { "date": "2026-03-03", "close": 5.5 },
-        { "date": "2026-03-04", "close": 6.05 },
-        { "date": "2026-03-05", "close": 6.66 },
-        { "date": "2026-03-06", "close": 6.5 },
-        { "date": "2026-03-09", "close": 7.15 },
-        { "date": "2026-03-10", "close": 7.87 },
-        { "date": "2026-03-11", "close": 8.66 },
-        { "date": "2026-03-12", "close": 8.4 },
-        { "date": "2026-03-13", "close": 9.24 },
-        { "date": "2026-03-16", "close": 10.16 },
-        { "date": "2026-03-17", "close": 11.18 }
+        {
+          "date": "2026-03-02",
+          "close": 5.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 5.5
+        },
+        {
+          "date": "2026-03-04",
+          "close": 6.05
+        },
+        {
+          "date": "2026-03-05",
+          "close": 6.66
+        },
+        {
+          "date": "2026-03-06",
+          "close": 6.5
+        },
+        {
+          "date": "2026-03-09",
+          "close": 7.15
+        },
+        {
+          "date": "2026-03-10",
+          "close": 7.87
+        },
+        {
+          "date": "2026-03-11",
+          "close": 8.66
+        },
+        {
+          "date": "2026-03-12",
+          "close": 8.4
+        },
+        {
+          "date": "2026-03-13",
+          "close": 9.24
+        },
+        {
+          "date": "2026-03-16",
+          "close": 10.16
+        },
+        {
+          "date": "2026-03-17",
+          "close": 11.18
+        }
       ]
     },
     {
@@ -95,10 +236,22 @@
       "symbol": "600106.XSHG",
       "st": true,
       "days": [
-        { "date": "2026-03-02", "close": 4.0 },
-        { "date": "2026-03-03", "close": 4.2 },
-        { "date": "2026-03-04", "close": 4.41 },
-        { "date": "2026-03-05", "close": 4.5 }
+        {
+          "date": "2026-03-02",
+          "close": 4.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 4.2
+        },
+        {
+          "date": "2026-03-04",
+          "close": 4.41
+        },
+        {
+          "date": "2026-03-05",
+          "close": 4.5
+        }
       ]
     },
     {
@@ -106,10 +259,22 @@
       "symbol": "300107.XSHE",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 20.0 },
-        { "date": "2026-03-03", "close": 24.0 },
-        { "date": "2026-03-04", "close": 26.4 },
-        { "date": "2026-03-05", "close": 31.68 }
+        {
+          "date": "2026-03-02",
+          "close": 20.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 24.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 26.4
+        },
+        {
+          "date": "2026-03-05",
+          "close": 31.68
+        }
       ]
     },
     {
@@ -117,9 +282,18 @@
       "symbol": "920108.BJ",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 13.0 },
-        { "date": "2026-03-04", "close": 16.9 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 13.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 16.9
+        }
       ]
     },
     {
@@ -127,10 +301,22 @@
       "symbol": "300109.XSHE",
       "st": false,
       "days": [
-        { "date": "2020-08-19", "close": 10.0 },
-        { "date": "2020-08-20", "close": 11.0 },
-        { "date": "2020-08-21", "close": 12.1 },
-        { "date": "2020-08-24", "close": 13.31 }
+        {
+          "date": "2020-08-19",
+          "close": 10.0
+        },
+        {
+          "date": "2020-08-20",
+          "close": 11.0
+        },
+        {
+          "date": "2020-08-21",
+          "close": 12.1
+        },
+        {
+          "date": "2020-08-24",
+          "close": 13.31
+        }
       ]
     },
     {
@@ -138,10 +324,23 @@
       "symbol": "600110.XSHG",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 20.0 },
-        { "date": "2026-03-03", "close": 22.0 },
-        { "date": "2026-03-04", "close": 12.1, "prevClose": 11.0 },
-        { "date": "2026-03-05", "close": 13.31 }
+        {
+          "date": "2026-03-02",
+          "close": 20.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 22.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.1,
+          "prevClose": 11.0
+        },
+        {
+          "date": "2026-03-05",
+          "close": 13.31
+        }
       ]
     },
     {
@@ -149,12 +348,31 @@
       "symbol": "600111.XSHG",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 11.0 },
-        { "date": "2026-03-04", "close": null },
-        { "date": "2026-03-05", "close": 12.1, "prevClose": 11.0 },
-        { "date": "2026-03-06", "close": 11.5 },
-        { "date": "2026-03-09", "close": 11.2 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 11.0
+        },
+        {
+          "date": "2026-03-04",
+          "close": null
+        },
+        {
+          "date": "2026-03-05",
+          "close": 12.1,
+          "prevClose": 11.0
+        },
+        {
+          "date": "2026-03-06",
+          "close": 11.5
+        },
+        {
+          "date": "2026-03-09",
+          "close": 11.2
+        }
       ]
     },
     {
@@ -162,23 +380,90 @@
       "symbol": "600112.XSHG",
       "st": false,
       "days": [
-        { "date": "2026-03-02", "close": 10.0 },
-        { "date": "2026-03-03", "close": 10.996 },
-        { "date": "2026-03-04", "close": 12.09 }
+        {
+          "date": "2026-03-02",
+          "close": 10.0
+        },
+        {
+          "date": "2026-03-03",
+          "close": 10.996
+        },
+        {
+          "date": "2026-03-04",
+          "close": 12.09
+        }
       ]
     }
   ],
   "groups": {
-    "note": "Rows of a pool table: reasons as the limit-up reason text (themes joined by +), boards the streak of a sealed row (null when not sealed), amount the turnover in CNY.",
+    "note": "Rows of a pool table: reasons as the limit-up reason text (themes joined by +), boards the streak of a sealed row (null when not sealed), amount the turnover in CNY. Drones ties Power and Robots on count but all of its rows come from other themes, so it sorts after them (and before Chips, which has fewer rows).",
     "rows": [
-      { "symbol": "600100.XSHG", "reason": "Robots+Chips", "boards": 3, "amount": 300000000 },
-      { "symbol": "600101.XSHG", "reason": "Robots", "boards": 1, "amount": 100000000 },
-      { "symbol": "600102.XSHG", "reason": "Chips", "boards": 2, "amount": 200000000 },
-      { "symbol": "600103.XSHG", "reason": " Chips + Robots + Chips ", "boards": null, "amount": 50000000 },
-      { "symbol": "600104.XSHG", "reason": "Power", "boards": 1, "amount": null },
-      { "symbol": "600105.XSHG", "reason": "", "boards": 1, "amount": 10000000 },
-      { "symbol": "600106.XSHG", "reason": null, "boards": null, "amount": 20000000 },
-      { "symbol": "600107.XSHG", "reason": "Power+Drones", "boards": 4, "amount": 70000000 }
+      {
+        "symbol": "600100.XSHG",
+        "reason": "Robots+Chips",
+        "boards": 3,
+        "amount": 300000000
+      },
+      {
+        "symbol": "600101.XSHG",
+        "reason": "Robots",
+        "boards": 1,
+        "amount": 100000000
+      },
+      {
+        "symbol": "600102.XSHG",
+        "reason": "Chips",
+        "boards": 2,
+        "amount": 200000000
+      },
+      {
+        "symbol": "600103.XSHG",
+        "reason": " Chips + Robots + Chips ",
+        "boards": null,
+        "amount": 50000000
+      },
+      {
+        "symbol": "600104.XSHG",
+        "reason": "Power",
+        "boards": 1,
+        "amount": null
+      },
+      {
+        "symbol": "600105.XSHG",
+        "reason": "",
+        "boards": 1,
+        "amount": 10000000
+      },
+      {
+        "symbol": "600106.XSHG",
+        "reason": null,
+        "boards": null,
+        "amount": 20000000
+      },
+      {
+        "symbol": "600107.XSHG",
+        "reason": "Power+Drones",
+        "boards": 4,
+        "amount": 70000000
+      },
+      {
+        "symbol": "600108.XSHG",
+        "reason": "Power+Drones",
+        "boards": 1,
+        "amount": 30000000
+      },
+      {
+        "symbol": "600109.XSHG",
+        "reason": "Robots+Drones",
+        "boards": 2,
+        "amount": 40000000
+      },
+      {
+        "symbol": "600110.XSHG",
+        "reason": "Power+Drones",
+        "boards": null,
+        "amount": 60000000
+      }
     ],
     "focus": [[], ["Robots"], ["Drones", "Nothing"]]
   }
