@@ -4,8 +4,9 @@ import { QuoteCard } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { DataSource } from '../../connections/sources/sources'
 import { MiniIntraday } from '../../ui/MiniIntraday'
-import { axisMinutes, axisOf, CELL_VIEW, cellView, intradayPoints } from './multi-minute-model'
-import { useIntradayBars } from './use-intraday-bars'
+import { axisMinutes, axisOf, intradayPoints } from '../kit/market/intraday-axis'
+import { CELL_VIEW, cellView } from './multi-minute-model'
+import { useIntradayBars } from '../kit/market/use-intraday-bars'
 
 // 一格：名字与代码、现价、涨跌额与涨跌幅，下面是今天的分时线（昨收为基准的虚线）。整格是一个按钮，点了联动组换到这只。
 // 头部是 KatanaUI 的报价卡（QuoteCard），分时线放在它的 footer 里（MiniIntraday，应搬去 KatanaUI）。
