@@ -88,6 +88,7 @@ import {
   ACTIONS,
   actionName,
   bboPrice,
+  midpointPrice,
   closable,
   isAction,
   layoutOf,
@@ -604,11 +605,13 @@ function OrderTicketForm({
     setByTicks((current) => ({ ...current, [key]: !current[key] }))
   }
   const stepOf = (key: keyof Prices) => (byTicks[key] ? '1' : tick)
+  const midpoint = type === 'limit' ? midpointPrice(book, tick) : null
   const pick = (choice: PricePick) => {
-    if (choice === 'last') {
+    if (choice === 'last' || choice === 'mid') {
+      if (choice === 'mid' && midpoint === null) return
       setBbo(null)
       setByTicks((current) => ({ ...current, price: false }))
-      setPrices((current) => ({ ...current, price: last ?? '' }))
+      setPrices((current) => ({ ...current, price: (choice === 'mid' ? midpoint : last) ?? '' }))
       return
     }
     setBbo((current) => (current === choice ? null : choice))
@@ -763,11 +766,13 @@ function OrderTicketForm({
   }
   const { edit, decide } = useChartDraft(ctx.instance.id, instrument, draftLook, fromChart)
   const plans = planLines()
+  // OpenMarket 的市价、限价、高级三项；高级仍只提供已有的计划委托，不改变请求类型。
+  const [limitTab, marketTab] = textOptions(ENTRY_TABS)
   const disabled = !trading.connected || blocked !== null
   const fee = buy.fee ?? sell.fee
 
   return (
-    <div className="kc-ot">
+    <div className="kc-ot" data-density={ctx.settings.density === 'comfortable' ? 'comfortable' : 'compact'}>
       <header className="kc-ot-top">
         <div className="kc-ot-id">
           <span className="kc-ot-symbol">{code}</span>
@@ -839,13 +844,48 @@ function OrderTicketForm({
               size="sm"
               label={t`订单类型`}
               value={tabOf(type)}
-              options={textOptions(ENTRY_TABS)}
+              options={[marketTab, limitTab, ['conditional', t`高级`]]}
               onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
             />
           </div>
+          {(closing || ctx.settings.showFunds !== false) && (
+            <dl className="kc-ot-reads">
+              <div>
+                <dt>{t`可用`}</dt>
+                <dd>{available ? `${formatMoneyAmount(available, currency)} ${currency}` : '—'}</dd>
+              </div>
+              {closing ? (
+                <>
+                  <div>
+                    <dt>{t`可平多`}</dt>
+                    <dd>{formatQty(sell.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t`可平空`}</dt>
+                    <dd>{formatQty(buy.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
+                  </div>
+                </>
+              ) : (
+                margin && (
+                  <>
+                    <div>
+                      <dt>{t`可开多`}</dt>
+                      <dd>{formatMax(maxOpen(buy), contractSize, qtyPlaces)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t`可开空`}</dt>
+                      <dd>{formatMax(maxOpen(sell), contractSize, qtyPlaces)}</dd>
+                    </div>
+                  </>
+                )
+              )}
+            </dl>
+          )}
           {needsStop(type) && (
             <div className="kc-ot-block">
-              <span className="kc-ot-label">{t`触发价（按最新价）`}</span>
+              <span className="kc-ot-label">
+                {t`计划委托`} · {t`触发价（按最新价）`}
+              </span>
               <StepField
                 label={t`触发价`}
                 value={prices.stopPrice}
@@ -865,7 +905,17 @@ function OrderTicketForm({
           )}
           {needsPrice(type) && (
             <div className="kc-ot-block">
-              <span className="kc-ot-label">{type === 'stop_limit' ? t`委托价` : t`价格`}</span>
+              <div className="kc-ot-price-head">
+                <span className="kc-ot-label">{type === 'stop_limit' ? t`委托价` : t`价格`}</span>
+                {(ctx.settings.showPricePicks !== false || (type === 'limit' && bbo)) && (
+                  <PricePicks
+                    active={type === 'limit' ? bbo : null}
+                    book={type === 'limit' && (book !== null || bbo !== null)}
+                    midpoint={midpoint}
+                    onPick={pick}
+                  />
+                )}
+              </div>
               <StepField
                 label={type === 'stop_limit' ? t`委托价` : t`价格`}
                 value={prices.price}
@@ -881,11 +931,6 @@ function OrderTicketForm({
                 }
                 readout={readout('price')}
                 onFlip={flip('price')}
-              />
-              <PricePicks
-                active={type === 'limit' ? bbo : null}
-                book={type === 'limit' && book !== null}
-                onPick={pick}
               />
             </div>
           )}
@@ -912,37 +957,6 @@ function OrderTicketForm({
             onPct={setPct}
             pctLabel={closing ? t`占仓位的百分比` : t`占可用保证金的百分比`}
           />
-          <dl className="kc-ot-reads">
-            <div>
-              <dt>{t`可用`}</dt>
-              <dd>{available ? `${formatMoneyAmount(available, currency)} ${currency}` : '—'}</dd>
-            </div>
-            {closing ? (
-              <>
-                <div>
-                  <dt>{t`可平多`}</dt>
-                  <dd>{formatQty(sell.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
-                </div>
-                <div>
-                  <dt>{t`可平空`}</dt>
-                  <dd>{formatQty(buy.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)}</dd>
-                </div>
-              </>
-            ) : (
-              margin && (
-                <>
-                  <div>
-                    <dt>{t`可开多`}</dt>
-                    <dd>{formatMax(maxOpen(buy), contractSize, qtyPlaces)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t`可开空`}</dt>
-                    <dd>{formatMax(maxOpen(sell), contractSize, qtyPlaces)}</dd>
-                  </div>
-                </>
-              )
-            )}
-          </dl>
           {!reducing && (
             <ExitFields
               on={exitsOn}
@@ -1008,9 +1022,11 @@ function OrderTicketForm({
               {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
             </p>
           )}
-          <button type="button" className="kc-ot-strategy" onClick={() => host.showPanel('runCenter')}>
-            {t`挂策略：到运行中心`}
-          </button>
+          {ctx.settings.showStrategy !== false && (
+            <button type="button" className="kc-ot-strategy" onClick={() => host.showPanel('runCenter')}>
+              {t`挂策略：到运行中心`}
+            </button>
+          )}
         </>
       )}
       {levering && setting && (

@@ -2,9 +2,28 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
 import { textOf } from '../../i18n/text'
-import { actionName, bboPrice, closable, layoutOf, reduceBlock } from './ticket-actions'
+import { actionName, bboPrice, closable, layoutOf, midpointPrice, reduceBlock } from './ticket-actions'
 
 const book = { bid: 100, ask: 101 }
+
+describe('中间价快选', () => {
+  it('按十进制取买卖中点，半跳照票据跳数四舍五入', () => {
+    expect(midpointPrice(book, '0.1')).toBe('100.5')
+    expect(midpointPrice(book, '1')).toBe('101')
+    expect(midpointPrice({ bid: 0.1, ask: 0.2 }, '0.01')).toBe('0.15')
+    expect(midpointPrice({ bid: 97.5, ask: 102.5 }, '2.5')).toBe('100')
+  })
+  it('缺边、倒挂、非正报价或无效跳动都不填价', () => {
+    expect(midpointPrice(null, '1')).toBeNull()
+    expect(midpointPrice({ bid: null, ask: 100 }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 99, ask: null }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 101, ask: 100 }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 0, ask: 101 }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 100, ask: Infinity }, '1')).toBeNull()
+    expect(midpointPrice(book, '0')).toBeNull()
+    expect(midpointPrice(book, '')).toBeNull()
+  })
+})
 
 describe('对手价 / 排队价', () => {
   it('对手价：买看卖一、卖看买一；排队价反过来', () => {

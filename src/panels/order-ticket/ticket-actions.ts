@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { dec, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
+import { D, dec, parseDec, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
 import type { Text } from '../../i18n/text'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 
@@ -34,14 +34,34 @@ export function reduceBlock(room: Dec, qty: Dec | null): 'none' | 'over' | null 
 }
 
 /** 价格快选：最新价填进框；对手价、排队价是「跟盘口走」的模式，两颗按钮各取自己那一边，框里不写死一个数。 */
-export type PricePick = 'last' | 'counter' | 'queue'
-export type BboMode = Exclude<PricePick, 'last'>
+export type BboMode = 'counter' | 'queue'
+export type PricePick = 'last' | 'mid' | BboMode
 
 export const PRICE_PICKS: readonly (readonly [PricePick, Text])[] = [
   ['last', msg({ message: '最新', context: 'price pick' })],
+  ['mid', msg`中间价`],
   ['counter', msg({ message: '对手价', context: 'price pick' })],
   ['queue', msg({ message: '排队价', context: 'price pick' })],
 ]
+
+/** 点击时取一次买卖中间价，不跟价。按品种最小跳动取最近一档，恰好半跳照订单面板 ticksFrom 四舍五入。 */
+export function midpointPrice(book: TopOfBook | null, tick: string): string | null {
+  const bid = book?.bid
+  const ask = book?.ask
+  const step = parseDec(tick)
+  if (
+    bid == null ||
+    ask == null ||
+    !Number.isFinite(bid) ||
+    !Number.isFinite(ask) ||
+    bid <= 0 ||
+    ask < bid ||
+    !step?.gt(0)
+  )
+    return null
+  const value = dec(String(bid)).plus(String(ask)).div(2).div(step).integerValue(D.ROUND_HALF_UP).times(step)
+  return value.gt(0) ? value.toFixed() : null
+}
 
 /** 对手价 / 排队价落到这一边的价：对手价买看卖一、卖看买一；排队价买看买一、卖看卖一。那一档没有是 null。 */
 export function bboPrice(mode: BboMode, side: Side, book: TopOfBook | null): string | null {

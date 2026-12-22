@@ -222,11 +222,24 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
+/* OpenMarket 桌面交易栏（2026-12-22 量自 route-core-BOlF3qot.js、HLTradeTicketPanel-CBumpshw.css）：
+   初宽 316，字段间距 8，头部至少 40，类型页签至少 30。宽度跟面板走，保留宽松模式原间距。 */
+.kc-ot[data-density='compact'] {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.kc-ot[data-density='compact'] .kc-ot-exits {
+  padding-top: var(--space-2);
+}
+.kc-ot[data-density='compact'] .kc-ot-pick {
+  padding-inline: var(--space-1);
+}
 .kc-ot p {
   margin: 0;
 }
 .kc-ot-top {
   display: flex;
+  min-height: 40px;
   align-items: flex-start;
   gap: var(--space-2);
 }
@@ -244,6 +257,7 @@
   white-space: nowrap;
 }
 .kc-ot-account {
+  overflow-wrap: anywhere;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
@@ -344,6 +358,7 @@
   display: flex;
 }
 .kc-ot-type .k-seg button {
+  min-height: 30px;
   flex: 1;
   justify-content: center;
 }
@@ -411,6 +426,12 @@
   color: var(--bg-000);
   filter: brightness(1.1);
 }
+.kc-ot-submit-main,
+.kc-ot-submit-sub {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .kc-ot-submit-main {
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
@@ -427,8 +448,16 @@
   flex: 1;
   justify-content: center;
 }
+.kc-ot-price-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
 .kc-ot-picks {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 .kc-ot-pick {
@@ -475,7 +504,7 @@
 }
 .kc-ot-reads {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px var(--space-3);
   margin: 0;
   font: var(--text-caption) var(--font-sans);
@@ -489,9 +518,12 @@
   grid-column: 1 / -1;
 }
 .kc-ot-reads dt {
+  flex-shrink: 0;
   color: var(--ink-300);
 }
 .kc-ot-reads dd {
+  overflow-wrap: anywhere;
+  text-align: right;
   margin: 0;
   color: var(--ink-100);
 }
