@@ -6,7 +6,7 @@ import type { LinkMessage } from '../../panels/kit/link-bus'
 import { resolveSettings } from '../../panels/kit/config'
 import { specFor } from '../../panels/registry'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
-import { createConsoleController } from '../store'
+import { createConsoleController, TEMPLATE_STORAGE_KEY } from '../store'
 import { compareBarState } from './compare-bar-model'
 
 // 多股对比（复盘吧 Z97，#3005）在控制器上走一遍：一键排出一页、成员之间跨品种同步十字线 / 范围 / 交易日、周期不跨。
@@ -20,9 +20,10 @@ const memory = (): StoragePort => {
 
 const SYMBOLS = ['605990.XSHG', '000001.XSHE', '300750.XSHE', '688981.XSHG', '600000.XSHG']
 
-function setup() {
+function setup(seed?: (storage: StoragePort) => void) {
   const storage = memory()
   storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+  seed?.(storage)
   const controller = createConsoleController(storage)
   const result = controller.openCompare(SYMBOLS)
   if (!result.ok || !result.id) throw new Error('openCompare failed')
@@ -68,6 +69,37 @@ describe('一键排出一页', () => {
     const result = controller.openCompare(many)
     expect(result).toMatchObject({ ok: true, message: '最多对比 10 只，多的 2 只没放进去' })
     expect(controller.openCompare([])).toMatchObject({ ok: false })
+  })
+})
+
+describe('评审 #3006 的两条（Codex P2）', () => {
+  it('用户把分时存成图表的默认模板：日 K 不跟着成分时（图型、昨收基准、分时天数都显式覆盖）', () => {
+    const { widgets, settings } = setup((storage) =>
+      storage.setItem(
+        TEMPLATE_STORAGE_KEY,
+        JSON.stringify({
+          chart: {
+            items: {
+              分时: {
+                settings: { chartType: 'baseline', baselineAtPrevClose: true, timeframe: 'M1', intradayDays: '5' },
+                columns: [],
+                toolbar: { hidden: [], order: [] },
+                layers: [],
+              },
+            },
+            defaultName: '分时',
+          },
+        }),
+      ),
+    )
+    const [daily, intraday] = widgets()
+    expect(settings(daily.id)).toMatchObject({
+      chartType: 'candles',
+      baselineAtPrevClose: false,
+      timeframe: 'D',
+      intradayDays: '1',
+    })
+    expect(settings(intraday.id)).toMatchObject({ chartType: 'baseline', baselineAtPrevClose: true, timeframe: 'M1' })
   })
 })
 

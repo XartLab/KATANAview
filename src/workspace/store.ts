@@ -1712,7 +1712,16 @@ export function createConsoleController(
       // 分时格子窄，一分钟线上的标记挤成一排。要看新闻在那一张图的设置里打开。
       const settings: Settings =
         role === 'daily'
-          ? { barType: 'time', timeframe: 'D', newsMarks: false, [COMPARE_LINK]: true }
+          ? // 图型与分时相关的几项显式写上：用户把分时存成了图表的默认模板时，新图从模板起，不写就成了分时（评审 #3006）。
+            {
+              barType: 'time',
+              timeframe: 'D',
+              chartType: 'candles',
+              baselineAtPrevClose: false,
+              intradayDays: '1',
+              newsMarks: false,
+              [COMPARE_LINK]: true,
+            }
           : { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true }
       let instance = newInstanceWith('chart', settings) ?? newInstance('chart')
       if (role === 'intraday' && !instance.config.layers.some((layer) => layer.ref === INTRADAY_AVERAGE)) {
