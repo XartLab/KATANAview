@@ -43,6 +43,7 @@ msgstr "，还没回到峰值"
 msgid "、"
 msgstr "、"
 
+#: src/panels/ledger-tables/CorpActions.tsx
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "；"
@@ -129,6 +130,15 @@ msgstr "{0} {1} 平仓"
 msgid "{0} → {1}{2}"
 msgstr "{0} → {1}{2}"
 
+#. placeholder {0}: formatDateTime(line.openTime, zone)
+#. placeholder {1}: formatQty(line.qty, places.qty)
+#. placeholder {2}: formatMoneyAmount(line.income, currency)
+#. placeholder {3}: taxRateText(line.rate)
+#. placeholder {4}: formatMoneyAmount(line.tax, currency)
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "{0} 买入的 {1} 股，红利 {2}，{3}，税 {4}"
+msgstr "{0} 买入的 {1} 股，红利 {2}，{3}，税 {4}"
+
 #. placeholder {0}: point.day
 #. placeholder {1}: point.corrections.length
 #. placeholder {2}: money(point.settledNav)
@@ -148,6 +158,12 @@ msgstr "{0} 天"
 msgid "{0} 天 · 至 {1}"
 msgstr "{0} 天 · 至 {1}"
 
+#. placeholder {0}: formatDateTime(entry.time, zone)
+#. placeholder {1}: corp.reason ?? ''
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "{0} 没取到方案，这一天的送转与红利没有记：{1}"
+msgstr "{0} 没取到方案，这一天的送转与红利没有记：{1}"
+
 #. placeholder {0}: stats.wins
 #. placeholder {1}: stats.losses
 #. placeholder {2}: stats.breakeven
@@ -155,6 +171,11 @@ msgstr "{0} 天 · 至 {1}"
 msgctxt "tooltip"
 msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} 盈 / {1} 亏 / {2} 平"
+
+#. placeholder {0}: formatDateTime(entry.time, zone)
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "{0} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣"
+msgstr "{0} 盘后补扣：卖出的批次带着的红利按持有期计税，到账时没有扣"
 
 #. placeholder {0}: plan.accountName
 #. placeholder {1}: plan.reason
@@ -291,6 +312,22 @@ msgstr "└ 平仓成交 {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ 开仓批次 {0}"
 
+#. placeholder {0}: plain(corp.cashPer10)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "10 派 {0} 元（税前）"
+msgstr "10 派 {0} 元（税前）"
+
+#. placeholder {0}: plain(corp.bonusPer10)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "10 送 {0}"
+msgstr "10 送 {0}"
+
+#. placeholder {0}: plain(corp.bonusPer10)
+#. placeholder {1}: plain(corp.cashPer10)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "10 送 {0} 派 {1} 元（税前）"
+msgstr "10 送 {0} 派 {1} 元（税前）"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Agent 补录"
@@ -353,6 +390,14 @@ msgstr "上证指数"
 msgid "下单策略 {0} 自动下的单"
 msgstr "下单策略 {0} 自动下的单"
 
+#: src/panels/ledger-tables/corp-view.ts
+msgid "不享有"
+msgstr "不享有"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "不享有：{excluded}（股权登记日之后买入）"
+msgstr "不享有：{excluded}（股权登记日之后买入）"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "不会平的仓位"
 msgstr "不会平的仓位"
@@ -398,6 +443,7 @@ msgid "中间价"
 msgstr "中间价"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/CorpActions.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/trades-ask.ts
@@ -427,6 +473,10 @@ msgstr "交易所确认收到"
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "交易账户"
 msgstr "交易账户"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "享有股数"
+msgstr "享有股数"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "人在界面上下的单"
@@ -489,6 +539,12 @@ msgstr "价格要填正数"
 msgid "价格要大于 0"
 msgstr "价格要大于 0"
 
+#. placeholder {0}: plain(qty)
+#. placeholder {1}: planTitle(corp)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "份额折算减少 {0} 份 · {1}"
+msgstr "份额折算减少 {0} 份 · {1}"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "佣金"
 msgstr "佣金"
@@ -535,6 +591,10 @@ msgstr "全部 {0}"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "全部成交"
 msgstr "全部成交"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "公司行为"
+msgstr "公司行为"
 
 #: src/panels/ledger-tables/ExportDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -623,6 +683,10 @@ msgstr "出场时间"
 msgid "列映射"
 msgstr "列映射"
 
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "到账日"
+msgstr "到账日"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "到达价（{name} {value}，{seconds} 秒前）"
 msgstr "到达价（{name} {value}，{seconds} 秒前）"
@@ -672,6 +736,10 @@ msgstr "助手"
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "卖出"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "卖出时按持有期补扣"
+msgstr "卖出时按持有期补扣"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "占用保证金"
@@ -1337,6 +1405,10 @@ msgstr "成交时间"
 msgid "成交量"
 msgstr "成交量"
 
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "成本价"
+msgstr "成本价"
+
 #: src/panels/ledger-tables/attribution.ts
 msgctxt "下单来源"
 msgid "手动"
@@ -1457,6 +1529,18 @@ msgstr "持仓期间的行情还没取到或取不到：不估"
 msgid "持有"
 msgstr "持有"
 
+#: src/panels/ledger-tables/corp-view.ts
+msgid "持有 1 个月至 1 年 · 10%"
+msgstr "持有 1 个月至 1 年 · 10%"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "持有不超过 1 个月 · 20%"
+msgstr "持有不超过 1 个月 · 20%"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "持有超过 1 年 · 免"
+msgstr "持有超过 1 年 · 免"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "挂单"
 msgstr "挂单"
@@ -1466,6 +1550,11 @@ msgstr "挂单"
 msgctxt "tooltip"
 msgid "按 {0}"
 msgstr "按 {0}"
+
+#. placeholder {0}: plain(corp.ratio)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "按复权因子折算 1 : {0}"
+msgstr "按复权因子折算 1 : {0}"
 
 #. placeholder {0}: summary.settledDays
 #. placeholder {1}: nav.yearDays
@@ -1523,6 +1612,10 @@ msgstr "操作"
 msgid "收益率"
 msgstr "收益率"
 
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "收起"
+msgstr "收起"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
 msgstr "改单"
@@ -1546,6 +1639,18 @@ msgstr "数据可能过期"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "数据可能过期：账户通道断开了，这是断开前的记录"
 msgstr "数据可能过期：账户通道断开了，这是断开前的记录"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "数据源只给合起来的复权比例，分不出拆分与派现：份额按比例折算，零碎份额舍去"
+msgstr "数据源只给合起来的复权比例，分不出拆分与派现：份额按比例折算，零碎份额舍去"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "数据源只给复权因子，没有方案原文"
+msgstr "数据源只给复权因子，没有方案原文"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "数据源没给方案原文"
+msgstr "数据源没给方案原文"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "数据源里没有这个品种，取不到日收盘。"
@@ -1659,6 +1764,22 @@ msgstr "方向"
 msgid "方向 / 数量"
 msgstr "方向 / 数量"
 
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "方案原文"
+msgstr "方案原文"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "方案原文与来源"
+msgstr "方案原文与来源"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "方案没取到"
+msgstr "方案没取到"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "无送转无派现"
+msgstr "无送转无派现"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "日志"
 msgstr "日志"
@@ -1691,6 +1812,10 @@ msgstr "时间 {time} · 来源 {origin} · 账户 {account}"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "时间不对：写 年-月-日 时:分:秒"
 msgstr "时间不对：写 年-月-日 时:分:秒"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "明细与来源"
+msgstr "明细与来源"
 
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
@@ -1734,6 +1859,10 @@ msgstr "本机服务没装模拟盘场所，现在不能下单"
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "权益"
 msgstr "权益"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "来源"
+msgstr "来源"
 
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
@@ -1927,6 +2056,14 @@ msgstr "状态"
 msgid "现货"
 msgstr "现货"
 
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "登记日"
+msgstr "登记日"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "登记日收盘 → 除权参考价"
+msgstr "登记日收盘 → 除权参考价"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"
 msgstr "盈亏"
@@ -2004,6 +2141,24 @@ msgstr "策略"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "类型"
 msgstr "类型"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "红利（税前）"
+msgstr "红利（税前）"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "红利已到账"
+msgstr "红利已到账"
+
+#. placeholder {0}: entry.corp.payDate ?? DASH
+#: src/panels/ledger-tables/corp-view.ts
+msgid "红利应收 · {0} 到账"
+msgstr "红利应收 · {0} 到账"
+
+#. placeholder {0}: formatMoneyAmount(entry.corp.cash, currency)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "红利税补扣 {0} 元"
+msgstr "红利税补扣 {0} 元"
 
 #. placeholder {0}: pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''
 #. placeholder {1}: formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)
@@ -2307,6 +2462,24 @@ msgstr "追踪"
 msgid "追踪时间线"
 msgstr "追踪时间线"
 
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "送转"
+msgstr "送转"
+
+#. placeholder {0}: plain(qty)
+#. placeholder {1}: planTitle(corp)
+#: src/panels/ledger-tables/corp-view.ts
+msgid "送转到账 {0} 股 · {1}"
+msgstr "送转到账 {0} 股 · {1}"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "送转已到账"
+msgstr "送转已到账"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "送转按每 10 股的数折算，零碎股舍去；数据源的「送转」把送股与转增合在一起。红利到账时不扣税，卖出时按持有期补扣"
+msgstr "送转按每 10 股的数折算，零碎股舍去；数据源的「送转」把送股与转增合在一起。红利到账时不扣税，卖出时按持有期补扣"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "选择 CSV 文件"
 msgstr "选择 CSV 文件"
@@ -2374,6 +2547,18 @@ msgstr "限价"
 msgctxt "tooltip"
 msgid "限价 / 触发价；没有的一项写「—」"
 msgstr "限价 / 触发价；没有的一项写「—」"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "除权日"
+msgstr "除权日"
+
+#: src/panels/ledger-tables/CorpActions.tsx
+msgid "除权除息、送转、红利与红利税，只追加记录、不改历史成交"
+msgstr "除权除息、送转、红利与红利税，只追加记录、不改历史成交"
+
+#: src/panels/ledger-tables/corp-view.ts
+msgid "除权除息没核对上"
+msgstr "除权除息没核对上"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "隐私模式"

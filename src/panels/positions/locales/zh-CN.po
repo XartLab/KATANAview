@@ -180,6 +180,21 @@ msgstr "保本（止损移到开仓价）"
 msgid "先联动"
 msgstr "先联动"
 
+#: src/panels/positions/CorpBadge.tsx
+msgid "公司行为"
+msgstr "公司行为"
+
+#. placeholder {0}: target?.label ?? ''
+#: src/panels/positions/CorpActionsDialog.tsx
+msgid "公司行为：{0}"
+msgstr "公司行为：{0}"
+
+#. placeholder {0}: corp.count
+#: src/panels/positions/CorpBadge.tsx
+msgid "公司行为：{label}，共 {0} 条"
+msgstr "公司行为：{label}，共 {0} 条"
+
+#: src/panels/positions/CorpActionsDialog.tsx
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "关闭"
 msgstr "关闭"
@@ -545,6 +560,15 @@ msgctxt "tooltip"
 msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
 msgstr "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
 
+#: src/panels/positions/CorpBadge.tsx
+msgctxt "tooltip"
+msgid "这条仓位有除权除息记录：送转、红利、红利税与不享有的批次，点开看明细与方案原文"
+msgstr "这条仓位有除权除息记录：送转、红利、红利税与不享有的批次，点开看明细与方案原文"
+
+#: src/panels/positions/CorpActionsDialog.tsx
+msgid "这条仓位没有公司行为记录。"
+msgstr "这条仓位没有公司行为记录。"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "这里还没有成交。"
 msgstr "这里还没有成交。"
@@ -552,3 +576,13 @@ msgstr "这里还没有成交。"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "追踪这笔单"
 msgstr "追踪这笔单"
+
+#. placeholder {0}: corp.exDate.slice(5)
+#: src/panels/positions/CorpBadge.tsx
+msgid "除权 {0}"
+msgstr "除权 {0}"
+
+#: src/panels/positions/CorpActionsDialog.tsx
+msgctxt "tooltip"
+msgid "除权除息由模拟盘在除权日零点与每天 15:05 核对方案后追加记录，不改历史成交：送转按每 10 股的数折算、成本不变；红利从除权日起计入净值，到账时不扣税，卖出时按持有期补扣。"
+msgstr "除权除息由模拟盘在除权日零点与每天 15:05 核对方案后追加记录，不改历史成交：送转按每 10 股的数折算、成本不变；红利从除权日起计入净值，到账时不扣税，卖出时按持有期补扣。"

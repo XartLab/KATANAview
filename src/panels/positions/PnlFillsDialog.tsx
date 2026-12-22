@@ -69,7 +69,8 @@ export function PnlFillsDialog({ ctx, open, onClose, params }: PanelDialogProps)
     const mine = (item: { accountId: string; instrument: string }) =>
       keys.has(`${item.accountId}\u0000${item.instrument}`)
     const rows = data.trades
-      .filter((trade) => (trade.kind === 'fill' || trade.kind === 'opening') && mine(trade))
+      // 送转（#2984）不是成交：在「除权」的明细里，不列在这里
+      .filter((trade) => (trade.kind === 'fill' || trade.kind === 'opening') && !trade.corp && mine(trade))
       .sort((a, b) => b.time - a.time || b.seq - a.seq)
     const trips = data.trips.filter(mine)
     const closedIds = new Set(trips.filter((trip) => trip.status === 'closed').flatMap((trip) => trip.fillIds))

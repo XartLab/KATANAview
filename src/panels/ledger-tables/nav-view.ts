@@ -9,9 +9,13 @@ import {
   formatMoneyAmount,
   formatSignedMoney,
   roundStats,
+  corpAdjustOfFlow,
+  corpAdjustOfTrade,
+  type Cashflow,
   type DayClose,
   type FillIn,
   type NavFill,
+  type NavIncome,
   type NavInput,
   type NavSeries,
   type Round,
@@ -132,6 +136,8 @@ export type NavModelInstrument = {
   spec: SpecIn
   /** 带记账时刻的成交（模拟盘：批次时刻）；回放不带，定版值等于现值。 */
   fills: readonly NavFill[]
+  /** 公司行为带来的现金（红利应收、红利税，#2984）；没有不给。 */
+  income?: readonly NavIncome[]
   closes: readonly DayClose[]
   /** 最新价（估算点用）；没有是 null。 */
   last: string | null
@@ -336,7 +342,11 @@ export function navEvents(
  * 手续费相加，时刻取第一笔。否则一次平仓会吃出几十个只差在小数位的回合，读不出东西。TSP 的台账一张委托只有一笔成交，口径相同。
  * 只合并连在一起的、同一张委托、同方向的成交；没有委托号的（补录、导入）各自成批。净值不用它，用逐笔成交（精确）。
  */
-export function orderBatches(trades: readonly Trade[], kind: SpecIn['kind']): FillIn[] {
+export function orderBatches(
+  trades: readonly Trade[],
+  kind: SpecIn['kind'],
+  cashflows: readonly Cashflow[] = [],
+): FillIn[] {
   // 币本位（inverse）合约的盈亏随 1 / 价格走：合批的价格要用调和均价（数量 ÷ Σ 数量 ÷ 价格），合出来的那一批盈亏才跟逐笔相加相等；
   // 其余用成交量加权均价（#2716 评审 P2 的同类量纲问题）
   const inverse = kind === 'inverse'
@@ -356,6 +366,7 @@ export function orderBatches(trades: readonly Trade[], kind: SpecIn['kind']): Fi
       out[out.length - 1] = last.fill
       continue
     }
+    const corp = corpAdjustOfTrade(trade)
     const fill: FillIn = {
       id: trade.id,
       kind: trade.kind,
@@ -365,10 +376,12 @@ export function orderBatches(trades: readonly Trade[], kind: SpecIn['kind']): Fi
       time: trade.time,
       seq: trade.seq,
       fees: trade.fees,
+      // 送转（#2984）：配对时摊进原有批次，回合的成本价用调整后的
+      ...(corp ? { corp } : {}),
     }
     out.push(fill)
     last =
-      trade.orderId === null
+      trade.orderId === null || corp
         ? null
         : {
             orderId: trade.orderId,
@@ -377,6 +390,22 @@ export function orderBatches(trades: readonly Trade[], kind: SpecIn['kind']): Fi
             cost: weightOf(trade.qty, trade.price),
             fill,
           }
+  }
+  // 红利应收（#2984）：按登记股数摊进批次，回合带上分到的红利（同一时刻排在送转之前）
+  for (const flow of cashflows) {
+    const corp = corpAdjustOfFlow(flow)
+    if (corp)
+      out.push({
+        id: flow.id,
+        kind: 'fill',
+        side: 'buy',
+        qty: '0',
+        price: '0',
+        time: flow.time,
+        seq: -1,
+        fees: [],
+        corp,
+      })
   }
   return out
 }

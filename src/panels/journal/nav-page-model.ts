@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NAV_YEAR_DAYS, type Account, type Batch, type NavFill, type Trade } from '@katanaview/ledger'
+import {
+  NAV_YEAR_DAYS,
+  corpAdjustOfTrade,
+  type Account,
+  type Batch,
+  type Cashflow,
+  type NavFill,
+  type NavIncome,
+  type Trade,
+} from '@katanaview/ledger'
 import { benchmarkSymbol, isAshare, type BenchmarkChoice } from '../ledger-tables/nav-view'
 
 // 交易日志的「净值」页（#2728）：一个带初始资金的账户（模拟盘、回放交易）的每日定版净值对基准与 FIFO 回合。
@@ -60,13 +69,14 @@ export function navAccountMeta(account: Account, now: number): NavAccountMeta | 
   }
 }
 
-/** 台账成交 → 净值成交；recorded 时带批次的时刻当记账时刻（批次找不到就当成当场记的）。 */
+/** 台账成交 → 净值成交；recorded 时带批次的时刻当记账时刻（批次找不到就当成当场记的）。送转成交带上 corp（配对时摊进批次，#2984）。 */
 export function navFills(
   trades: readonly Trade[],
   batches: ReadonlyMap<string, Pick<Batch, 'time'>>,
   recorded: boolean,
 ) {
   return trades.map((trade): NavFill => {
+    const corp = corpAdjustOfTrade(trade)
     const fill: NavFill = {
       id: trade.id,
       kind: trade.kind,
@@ -76,9 +86,28 @@ export function navFills(
       time: trade.time,
       seq: trade.seq,
       fees: trade.fees,
+      ...(corp ? { corp } : {}),
     }
     const at = batches.get(trade.batchId)?.time
     return recorded && at !== undefined ? { ...fill, recordedAt: at } : fill
+  })
+}
+
+/**
+ * 公司行为带来的现金 → 净值（#2984）：红利应收从除权日零点起计（金额在 corp.cash），红利税补扣从补扣那一刻起减；到账只是应收变现金，不另计。
+ * recorded 同 navFills：收盘后才补记的公司行为记冲正。
+ */
+export function navIncome(
+  cashflows: readonly Cashflow[],
+  batches: ReadonlyMap<string, Pick<Batch, 'time'>>,
+  recorded: boolean,
+): NavIncome[] {
+  return cashflows.flatMap((flow): NavIncome[] => {
+    const corp = flow.corp
+    if (!corp || (corp.kind !== 'dividendAccrual' && corp.kind !== 'dividendTax')) return []
+    const amount = corp.kind === 'dividendAccrual' ? corp.cash : flow.amount
+    const at = batches.get(flow.batchId)?.time
+    return [{ id: flow.id, time: flow.time, amount, ...(recorded && at !== undefined ? { recordedAt: at } : {}) }]
   })
 }
 

@@ -10,6 +10,8 @@ import { readOrderOwners, tradeInfo, tradeRows, type TradeTableRow } from '../le
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { EXECUTIONS_SORT, executionsColumns, executionsColumnSpecs } from '../ledger-tables/journal-columns'
 import type { LedgerOutcome } from '../../ledger/outcome'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { CorpActions, useCorpEntries } from '../ledger-tables/CorpActions'
 
 // 成交页（照 ATAS X Trading Journal 的 Executions 页，#232 实测）：台账里已生效的原始成交，用来核对；列和「交易」表同一套
 // （trades/trades-columns.tsx），成交号、委托号在右键菜单底部。ATAS 的右键有 Remove：这里是右键菜单的「删除」。
@@ -30,6 +32,16 @@ export function ExecutionsPage({
   const places = useInstrumentPlaces()
   const owners = useLedgerRead(readOrderOwners)
   const rows = useMemo(() => tradeRows(trades, accounts, places, owners), [trades, accounts, places, owners])
+  const zone = useDisplayZone()
+  // 公司行为（#2984）：表里这些成交所在的（账户，品种）的送转、红利、红利税，写在表上面；送转那一笔在表里写「送转」、价格写「—」
+  const sources = useMemo(() => {
+    const seen = new Map<string, { accountId: string; instrument: string }>()
+    for (const trade of trades)
+      seen.set(`${trade.accountId}|${trade.instrument}`, { accountId: trade.accountId, instrument: trade.instrument })
+    return [...seen.values()]
+  }, [trades])
+  const corp = useCorpEntries({ sources })
+  const currencyOf = (accountId: string) => accounts.find((account) => account.id === accountId)?.currency ?? ''
   const rowMenu = (picked: TradeTableRow[]): MenuEntry[] => [
     {
       type: 'item',
@@ -38,7 +50,7 @@ export function ExecutionsPage({
     },
   ]
   if (rows.length === 0) return <PanelState title={t`没有成交记录`} />
-  return (
+  const table = (
     <DataTable
       ctx={ctx}
       columns={executionsColumns}
@@ -53,5 +65,14 @@ export function ExecutionsPage({
       rowInfo={tradeInfo}
       panelMenu={() => blankEntries(ctx)}
     />
+  )
+  if (corp.length === 0) return table
+  return (
+    <div className="kc-corp-page">
+      <div className="kc-corp-page-top">
+        <CorpActions entries={corp} currency={currencyOf} zone={zone} multi />
+      </div>
+      {table}
+    </div>
   )
 }

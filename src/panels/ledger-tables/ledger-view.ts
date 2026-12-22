@@ -4,6 +4,7 @@ import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { connectionAccountName } from '../../connections/connect/account-names'
 import { translateMessage } from '../../i18n/translate-message'
+import { splitTradeNote } from './corp-view'
 import { UNKNOWN_OWNER, intentOwner, orderOwner, ownersByOrder, readIntentStrategies, type Owner } from './attribution'
 import {
   type AccountSummary,
@@ -499,6 +500,8 @@ export type TradeTableRow = {
   owner: Owner
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
+  /** 公司行为的送转成交（#2984）：一句写法（「送转到账 300 股 · 10 送 3 派 5 元（税前）」）；普通成交是 null。价格列写「—」。 */
+  corp?: string | null
 }
 
 export function tradeRows(
@@ -522,10 +525,11 @@ export function tradeRows(
     price: trade.price,
     time: trade.time,
     fees: trade.fees,
-    note: trade.note,
+    note: trade.corp ? splitTradeNote(trade.corp, trade.qty, trade.side) : trade.note,
     origin: trade.origin,
     owner: (trade.orderId ? owners.get(trade.orderId) : undefined) ?? UNKNOWN_OWNER,
     places: placesOf(trade.instrument),
+    corp: trade.corp ? splitTradeNote(trade.corp, trade.qty, trade.side) : null,
   }))
 }
 

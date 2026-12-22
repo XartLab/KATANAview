@@ -18,6 +18,7 @@ import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
 import { PnlFillsButton } from './PnlFillsButton'
 import { CloseButton } from './CloseButton'
+import { CorpBadge } from './CorpBadge'
 import {
   BOOK_VIEWS,
   DEFAULT_VIEW,
@@ -238,6 +239,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
             {t`与交易所不符`}
           </span>
         )}
+        <CorpBadge row={row} />
       </>
     ),
   },

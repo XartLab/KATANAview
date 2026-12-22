@@ -43,6 +43,7 @@ import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
+import { useCorpEntries } from '../ledger-tables/CorpActions'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -228,12 +229,22 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   }
   // 盈亏数字（点或右键）：列出构成它的成交，每笔能追踪（#1992）
   const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
+  // 公司行为（#2984）：代码旁写「除权 06-15」，点开是送转、红利、红利税与不享有的批次
+  const corpAll = useCorpEntries({})
+  const corpOf = (row: BookRow) => {
+    const keys = new Set(row.sources.map((source) => `${source.accountId}|${source.instrument}`))
+    const mine = corpAll.filter((entry) => keys.has(`${entry.accountId}|${entry.instrument}`))
+    if (mine.length === 0) return null
+    return { exDate: mine.find((entry) => entry.kind === 'plan')?.corp.exDate ?? null, count: mine.length }
+  }
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
     start: (row, action) => beginClose([row], action),
     protectState,
     protect: beginProtect,
     pnlFills,
+    corp: corpOf,
+    corpActions: (row) => ctx.openPanelDialog('corp', { sources: row.sources, label: row.main }),
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
