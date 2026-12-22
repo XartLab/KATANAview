@@ -92,6 +92,7 @@ import {
   type VenueUpdate,
 } from './types.ts'
 import { at, splitPair } from './at.ts'
+import { createCorpRecorder } from './corp-actions.ts'
 
 // Execution Gateway（决策记录 0006、0016）：仓库里唯一能下单、改单、撤单的地方。界面和 Agent 都只经它：
 // - 全局交易锁：锁上时一切下单、改单、撤单、平仓、反手都拒（已经挂在场所里的单照常撮合：锁拦的是进口，不冻结市场）。
@@ -329,6 +330,8 @@ export function createGateway(deps: GatewayDeps) {
   const token = newId().slice(0, 8)
   // 台账里这些记录只有这个写入口写得了（占不到第二次）。
   const write = ledger.claimAdapter('replay')
+  // 模拟盘的除权与分红（#2984）：公司行为也经这个写入口记
+  const corporate = createCorpRecorder({ ledger, write })
   const specCache = new Map<string, InstrumentSpec>()
   const commissions = new Map<string, { rate: Dec; perUnit: Dec }>()
   const specOfVenue = (instrument: string) => {
@@ -4096,6 +4099,8 @@ export function createGateway(deps: GatewayDeps) {
         triggerPxTypes: [...(item.triggerPxTypes ?? ['last'])],
         ...(item.brackets === 'none' ? { brackets: false as const } : {}),
       })),
+    /** 模拟盘的除权与分红（#2984）：服务取到方案后经它规划、写台账（corp-actions.ts）。 */
+    corporate,
     /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期。 */
     tick() {
       transaction(() => {

@@ -62,6 +62,7 @@ import { createLedger, messageText, type InstrumentInput, type Ledger, type Orde
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
+import { createCorpActions } from './corp-actions.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
@@ -215,6 +216,15 @@ export function createTrading(options: TradingOptions): Trading {
   }
 
   let gateway: ExecutionGateway | null = null
+  // 模拟盘的除权与分红（#2984）：零点与 15:05 各取一次方案，经网关的 corporate 记进台账
+  const corporate = createCorpActions({
+    scope,
+    allowed: options.paperVenues ?? options.replayVenues,
+    recorder: () => (gateway && store.status().state === 'ok' ? gateway.corporate : null),
+    transaction: (run) => store.transaction(run),
+    log: (message) => log(message),
+    changed: () => notify(),
+  })
   let stopTick: (() => void) | null = null
   let stopGateway: (() => void) | null = null
 
@@ -342,6 +352,7 @@ export function createTrading(options: TradingOptions): Trading {
       try {
         gateway.tick()
         store.intents.prune(now() - INTENT_TTL_MS)
+        corporate.tick(now())
       } catch (error) {
         store.fault(
           /*i18n*/ {
