@@ -9672,7 +9672,7 @@ msgstr "声音与提醒"
 msgid "备份"
 msgstr "备份"
 
-#. placeholder {0}: formatMonthDayMinute(createdAt)
+#. placeholder {0}: formatMonthDayMinute(createdAt, zone)
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "备份于 {0}"
 msgstr "备份于 {0}"
