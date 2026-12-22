@@ -95,6 +95,8 @@ describe('引擎进程的看护', () => {
       args: ['-3.13', join('scripts', 'katana.py'), 'engine', '--config', join('/k-atana', 'my.toml')],
     })
     expect(engineCommand(settings, () => false).command).toBe('python')
+    // 完整解释器路径（Windows 常带空格）整段当一条命令，不按空格切
+    expect(engineCommand({ ...settings, python: process.execPath }, () => false).command).toBe(process.execPath)
   })
 
   it('起在 k-atana 文件夹里；活过一段时间才算 running', async () => {

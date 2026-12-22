@@ -106,7 +106,10 @@ export const configPath = (settings: EngineSettings): string | null => {
 
 /** 要起的命令：python 命令 + scripts/katana.py engine --config [<toml>]。 */
 export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
-  const python = splitCommand(settings.python ?? '')
+  // 完整解释器路径（Windows 常带空格，如 C:\Program Files\Python313\python.exe）整段当一条命令；存在这个文件就不按空格切。
+  const pythonRaw = settings.python?.trim()
+  const python =
+    pythonRaw !== undefined && pythonRaw !== '' && existsSync(pythonRaw) ? [pythonRaw] : splitCommand(pythonRaw ?? '')
   const base = python.length > 0 ? python : hasUv() ? ['uv', 'run', 'python'] : ['python']
   const config = configPath(settings)
   return {
