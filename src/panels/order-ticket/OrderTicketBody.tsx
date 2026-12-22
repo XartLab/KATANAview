@@ -91,6 +91,7 @@ import {
   bboPrice,
   midpointPrice,
   paperMarginAvailable,
+  demoMarginAvailable,
   ticketKey,
   closable,
   isAction,
@@ -145,6 +146,7 @@ type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' |
   faceValue?: string
   /** 永续 / 期货（有杠杆和保证金）：数量单位多「张」和「保证金」两个（交易所账户由品种目录的 product 判，回放账户由台账里的品种类别判）。 */
   margin?: boolean
+  demoAvailable?: string | null
 }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
@@ -245,6 +247,7 @@ function ExchangeTicket({
     qtyStep: String(instrument.qtyStep ?? 0),
     base: instrument.base,
     margin: instrument.product !== 'spot',
+    demoAvailable: demoMarginAvailable(account, instrument),
     ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
     ...(faceValue === null ? {} : { faceValue }),
   }
@@ -517,7 +520,7 @@ function OrderTicketForm({
   const available = paperMargin
     ? paperMarginAvailable(account, snapshot)
     : margin
-      ? (buyMargin.availableBefore ?? sellMargin.availableBefore)
+      ? (given?.demoAvailable ?? buyMargin.availableBefore ?? sellMargin.availableBefore)
       : spotAvailable(account, summaries.get(account.id))
   // 滑块与「可开」按一个中性价算（限价框的价，对手价模式与市价用最新价）
   const neutral: QtyBasis = {

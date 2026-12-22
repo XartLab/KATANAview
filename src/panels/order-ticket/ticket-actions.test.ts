@@ -10,6 +10,7 @@ import {
   layoutOf,
   midpointPrice,
   paperMarginAvailable,
+  demoMarginAvailable,
   reduceBlock,
   ticketKey,
 } from './ticket-actions'
@@ -33,6 +34,28 @@ describe('票据的账户边界', () => {
     expect(ticketKey(account.id, instrument)).toBe(before)
     expect(ticketKey('paper-b', instrument)).not.toBe(before)
     expect(ticketKey(account.id, 'ETHUSDT-PERP.BINANCE')).not.toBe(before)
+  })
+  it('交易所模拟盘仅使用同场所同币种的可用资金，不混用权益、断线快照或实盘', () => {
+    const venue = {
+      link: 'connected' as const,
+      linkAt: 0,
+      baselined: true,
+      hedge: false,
+      mismatch: [],
+      balances: {
+        at: 0,
+        equityUsd: null,
+        items: [{ ccy: 'USDT', available: '42', equity: '100', frozen: '58', equityUsd: '100' }],
+      },
+    }
+    const demo = { source: 'sim' as const, currency: 'USDT', external: { provider: 'okx', ref: 'test' }, venue }
+    const market = { venue: 'OKX', quote: 'USDT' }
+    expect(demoMarginAvailable(demo, market)).toBe('42')
+    expect(demoMarginAvailable(demo, { ...market, venue: 'BINANCE' })).toBeNull()
+    expect(demoMarginAvailable(demo, { ...market, quote: 'USDC' })).toBeNull()
+    expect(demoMarginAvailable({ ...demo, source: 'live' }, market)).toBeNull()
+    expect(demoMarginAvailable({ ...demo, venue: { ...venue, link: 'disconnected' } }, market)).toBeNull()
+    expect(demoMarginAvailable({ ...demo, venue: { ...venue, balances: null } }, market)).toBeNull()
   })
   it('无草稿也能按账户的可用保证金计算比例，不按账面余额猜', () => {
     const funds = paperMarginAvailable(account, view)

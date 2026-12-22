@@ -84,6 +84,22 @@ export function actionName(action: TicketAction, side: Side, margin: boolean): T
 /** 表单里的确认、价格、提示只属于这一账户和品种；盘口更新不参与标识。 */
 export const ticketKey = (account: string, instrument: string) => JSON.stringify([account, instrument])
 
+/** 交易所 DEMO 的可用额只从本账户的币种快照读取，网关的本机保证金估算不提供它。 */
+export function demoMarginAvailable(
+  account: Pick<Account, 'currency' | 'external' | 'venue' | 'source'>,
+  instrument: { venue: string; quote: string },
+): string | null {
+  if (
+    account.source !== 'sim' ||
+    account.venue?.link !== 'connected' ||
+    !account.venue.baselined ||
+    account.external?.provider.toUpperCase() !== instrument.venue ||
+    account.currency !== instrument.quote
+  )
+    return null
+  return account.venue.balances?.items.find((item) => item.ccy === account.currency)?.available ?? null
+}
+
 /** 账户保证金已扣掉持仓与挂单占用。缺读数时不以余额或旧单估算代替。 */
 export function paperMarginAvailable(
   account: Pick<Account, 'id' | 'currency'>,
