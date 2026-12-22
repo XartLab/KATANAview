@@ -3,7 +3,7 @@ import type { VenueSnapshot } from '@katanaview/execution'
 import type { BitSnapshot } from '@katanaview/ledger'
 import { formatSymbolRef } from '@katanaview/market/catalog'
 
-export type { BitFill, BitOrder, BitPosition, BitSnapshot } from '@katanaview/ledger'
+export type { BitOrder, BitSnapshot } from '@katanaview/ledger'
 
 /** 工作台与证券接口使用不同后缀，保留 BRK.B 这类股票代码内的点。 */
 export function bitUsSymbol(value: string): string | null {
