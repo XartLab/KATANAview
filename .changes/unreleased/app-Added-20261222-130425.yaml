@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Paper trading handles A-share ex-rights and dividends**: bonus shares, cash dividends and dividend tax on sale are recorded automatically as append-only corporate actions, shown in positions, the trade log and the net value page with the plan text and source; lots bought after the record date are marked as not entitled.'
+time: 2026-12-22T13:04:25.966106963+08:00
