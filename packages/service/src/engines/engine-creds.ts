@@ -9,7 +9,7 @@
 // 状态根跟 k-atana resolve_state_root（backend/app/refdata/paths.py，2026-12-22 读）同一算法：
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { createConnectionStore, type ConnectionStore } from '../exchanges/okx/account/credentials.ts'
+import type { ConnectionStore } from '../exchanges/okx/account/credentials.ts'
 
 /** 连接里的一条 OKX 密钥：环境与三段（保险箱 ConnectionRecord.credentials 的形状）；id 只用于同环境多条时的警告，不是密钥。 */
 export type OkxSecrets = { env: 'demo' | 'live'; apiKey: string; apiSecret: string; apiPassphrase: string; id?: string }
@@ -60,7 +60,9 @@ export function syncOkxSecrets(
     if (mine.length === 0) continue
     // 同一个环境有两个以上连接时选哪个没人能保证（真钱按账户算）：不写，让引擎按「密钥没找到」响亮失败。
     if (mine.length > 1) {
-      log(`OKX ${env} 有 ${mine.length} 个连接 (${mine.map((item) => item.id ?? '?').join(', ')})，说不准该用哪个，没有写约定密钥文件`)
+      log(
+        `OKX ${env} 有 ${mine.length} 个连接 (${mine.map((item) => item.id ?? '?').join(', ')})，说不准该用哪个，没有写约定密钥文件`,
+      )
       continue
     }
     const record = mine[0]!

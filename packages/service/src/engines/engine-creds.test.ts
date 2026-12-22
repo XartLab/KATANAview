@@ -13,7 +13,6 @@ afterEach(() => {
 
 const directory = mkdtempSync(join(tmpdir(), 'katana-engine-creds-'))
 
-
 const SECRETS: OkxSecrets = {
   env: 'demo',
   apiKey: 'key-"quoted"\\value',
