@@ -141,6 +141,9 @@ function RunView({
   const { t } = useLingui()
   const zone = useDisplayZone()
   const exitLabel = useExitLabel()
+  // 日线及更粗的回测只写日期（#3039）：成交按哪一根算，一根就是一个交易日；收盘、开盘写在出场原因里。分钟线照旧写到时刻。
+  const when = (time: number) =>
+    run.cadence === 'daily' || run.cadence === 'coarse' ? formatDate(time, zone) : formatDateTime(time, zone)
   const status = run.status
   const result = status.kind === 'done' ? status.result : null
   const stats = useMemo(
@@ -362,7 +365,7 @@ function RunView({
           id: 'entry',
           label: t`进场`,
           width: 150,
-          text: (trade) => `${signal(trade.signal)} · ${formatDateTime(trade.entryTime, zone)}`,
+          text: (trade) => `${signal(trade.signal)} · ${when(trade.entryTime)}`,
         },
         { id: 'entryPrice', label: t`进场价`, width: 90, align: 'end', text: (trade) => String(trade.entryPrice) },
         {
@@ -370,9 +373,7 @@ function RunView({
           label: t`出场`,
           width: 150,
           text: (trade) =>
-            trade.open || trade.exitTime === null
-              ? t`未平`
-              : `${signal(trade.exitSignal)} · ${formatDateTime(trade.exitTime, zone)}`,
+            trade.open || trade.exitTime === null ? t`未平` : `${signal(trade.exitSignal)} · ${when(trade.exitTime)}`,
         },
         { id: 'exitReason', label: t`出场原因`, width: 110, text: exitLabel },
         {

@@ -70,8 +70,12 @@ msgid "{missing} 笔缺少出场时间或价格，未计入本页，可在交易
 msgstr "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
 
 #: src/panels/backtest/use-exit-labels.ts
-msgid "{reason} · 顺延（{why}）"
-msgstr "{reason} · 顺延（{why}）"
+msgid "{reason} · 收盘"
+msgstr "{reason} · 收盘"
+
+#: src/panels/backtest/use-exit-labels.ts
+msgid "{reason} · 顺延到开盘（{why}）"
+msgstr "{reason} · 顺延到开盘（{why}）"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{width}（{date} 起）"
@@ -700,6 +704,10 @@ msgstr "概览"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "概览读数"
 msgstr "概览读数"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "次数 / 金额"
+msgstr "次数 / 金额"
 
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx

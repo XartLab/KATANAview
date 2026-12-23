@@ -70,8 +70,12 @@ msgid "{missing} 笔缺少出场时间或价格，未计入本页，可在交易
 msgstr "{missing, plural, one {# trade was excluded} other {# trades were excluded}} from this page due to a missing exit time or price. See the Trades list for details."
 
 #: src/panels/backtest/use-exit-labels.ts
-msgid "{reason} · 顺延（{why}）"
-msgstr "{reason} · deferred ({why})"
+msgid "{reason} · 收盘"
+msgstr "{reason} · at close"
+
+#: src/panels/backtest/use-exit-labels.ts
+msgid "{reason} · 顺延到开盘（{why}）"
+msgstr "{reason} · deferred to open ({why})"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{width}（{date} 起）"
@@ -700,6 +704,10 @@ msgstr "Overview"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "概览读数"
 msgstr "Overview readouts"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "次数 / 金额"
+msgstr "Count / amount"
 
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx

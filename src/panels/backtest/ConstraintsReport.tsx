@@ -204,7 +204,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
             rowId={(row) => row.id}
             columns={[
               { id: 'label', label: t`项`, width: 180, text: (row: Line) => row.label },
-              { id: 'value', label: t`这次`, width: 110, align: 'end', text: (row) => row.value },
+              { id: 'value', label: t`次数 / 金额`, width: 110, align: 'end', text: (row) => row.value },
             ]}
           />
         </section>
