@@ -25,11 +25,12 @@ function Executor({ step }: { step: RunStep }) {
   )
 }
 
+/** 不是读屏的实时区域：已等多久每秒变一次，播报会刷屏；读屏读到这一格时读当下的值。 */
 function Waiting({ since }: { since: number }) {
   const { t } = useLingui()
   const at = useNow(WAIT_TICK_MS, now)
   return (
-    <span className="kc-task-wait" role="status">
+    <span className="kc-task-wait">
       {t`等页面打开 · 已等 ${waitedText(at - since)}`}
       <span className="kc-task-wait-note">{t`打开 KATANAview 后会接着跑`}</span>
     </span>
