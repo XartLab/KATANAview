@@ -147,10 +147,18 @@
 /* 复用热力图的三行布局（工具、月历、读数），月历行留出笔数和胜率。 */
 .kc-jr-cal-grid {
   display: grid;
+  container-type: inline-size;
   grid-template-rows: auto auto auto;
   row-gap: 6px;
   overflow-x: auto;
   --jr-cal-columns: max(96px, var(--jr-cal-width)) repeat(7, minmax(max(80px, var(--jr-cal-width)), 1fr));
+}
+/* 窄窗只需横滚月历，保留全月汇总、表格按钮与选日读数。 */
+.kc-jr-cal-grid .k-heat-top,
+.kc-jr-cal-grid .k-plot-readout {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
 }
 .kc-jr-cal-grid .k-heat {
   display: grid;
