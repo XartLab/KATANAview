@@ -2654,3 +2654,31 @@ html.is-pane-dragging * {
   flex-direction: column;
   gap: var(--space-2);
 }
+/* 「设置 › 声音 › 语音播报」（#3048）：跟「按事件」一样的一节；行内提示贴着开关那一行，档的勾选排一行，试听按钮前是会念的那一句。 */
+.kc-voice-note {
+  margin: 4px 0 8px;
+}
+.kc-voice-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 16px;
+}
+.kc-voice-tier-hint {
+  margin-left: 6px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-voice-trial {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.kc-voice-sample {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

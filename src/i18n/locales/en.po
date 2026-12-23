@@ -1047,6 +1047,11 @@ msgstr "{instrument} has no position"
 msgid "execution.protection.noPosition"
 msgstr "{instrument} has no position, so there is nothing to protect"
 
+#. placeholder {0}: notice.items.length
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{joined} 等 {0} 条"
+msgstr "{joined} and others ({0} in all)"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
@@ -5334,6 +5339,11 @@ msgstr "Neutral"
 msgid "中报"
 msgstr "H1"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "中文的排在前面；句子的语言跟着语音走"
+msgstr "Chinese voices are listed first; sentences follow the voice's language"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "中签公布"
 msgstr "Lottery result"
@@ -6111,6 +6121,11 @@ msgstr ""
 msgid "价格告警"
 msgstr "Price alerts"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "价格提醒"
+msgstr "Price alerts"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
@@ -6134,6 +6149,16 @@ msgstr "Price alert: {type}"
 msgctxt "tooltip"
 msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
 msgstr "Price alerts: fire when the price crosses a level, enters or leaves a channel, or moves enough over a period. Judged by the local service, so they fire even when the page is closed."
+
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "价格提醒与 A 股异动来了用语音念出来；念着时来的合成一句「另有几条」"
+msgstr "Reads price alerts and China A-share moves aloud; what arrives while speaking is merged into one “and N more”"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听"
+msgstr "Read price alerts and China A-share moves aloud: on/off, voice, rate, volume, which levels, preview"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -6866,6 +6891,11 @@ msgctxt "tooltip"
 msgid "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
 msgstr "Off: price alerts and Smart Tape alerts make no sound; on-screen notices still show"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "关着：提醒照常弹出与响提示音，只是不念"
+msgstr "Off: alerts still pop up and chime, they just aren't read aloud"
+
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
 msgid "关着时不响"
@@ -6989,6 +7019,10 @@ msgstr "Import another"
 #: src/panels/catalog.ts
 msgid "panel.rebalanceDesk.title"
 msgstr "Rebalance Desk"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "再念一遍"
+msgstr "Read again"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "再来新的，最旧的一条先收起；触发记录照旧留着"
@@ -10164,6 +10198,10 @@ msgstr "Inventory"
 msgid "它永远不能下单、读账户、读密钥。"
 msgstr "It can never place orders, read accounts or read keys."
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
+msgstr "It has no speech synthesis (speechSynthesis). Open KATANA in a recent Chrome, Edge or Safari."
+
 #. placeholder {0}: install.add.pack.id
 #. placeholder {1}: install.add.pack.version
 #: src/shell/settings/PacksSettingsPage.tsx
@@ -11339,6 +11377,10 @@ msgstr "Local service connected"
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "已选的语音在这台电脑上没有（现在用自动）"
+msgstr "The chosen voice isn't on this computer (using Automatic)"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "已隐藏"
 msgstr "Hidden"
@@ -12161,9 +12203,28 @@ msgstr "Quick start"
 msgid "快速反弹"
 msgstr "Quick rebound"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "快速拉升、板块异动"
+msgstr "Rapid rise, sector move"
+
 #: src/analysis/board.ts
 msgid "快速涨跌"
 msgstr "Fast risers and fallers"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "念哪几档"
+msgstr "Levels to read"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "念完了。没听到：看系统音量与上面的音量"
+msgstr "Done. Heard nothing? Check the system volume and the volume above"
+
+#. placeholder {0}: notice.spoken
+#: src/shell/alerts/AlertToasts.tsx
+msgid "念的是「{0}」。这一句包括：{list}"
+msgstr "Said “{0}”. This covered: {list}"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
@@ -12978,6 +13039,11 @@ msgstr "Filter by tag"
 #: src/analysis/ashare-tools.ts
 msgid "按概念或行业聚合当天的涨停梯队，涨停家数、最高板、档位、二板以上加权成主线分，前 30；点一行联动龙头"
 msgstr ""
+
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "按现在的语音、语速、音量念一句"
+msgstr "Reads one sentence with the current voice, rate and volume"
 
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -15942,6 +16008,11 @@ msgstr "Loading financial statements…"
 msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "正在念…"
+msgstr "Speaking…"
+
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
 msgstr "Looking for the local service"
@@ -16316,6 +16387,11 @@ msgstr "Not deleted: the browser storage could not be written. The language is s
 msgid "没办成"
 msgstr "That did not work"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "没勾的档照常进提醒与收件箱，只是不念"
+msgstr "Unchecked levels still go to alerts and the inbox, they just aren't read aloud"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没卸载成：连不上本机服务"
 msgstr "Not uninstalled: cannot reach the local service"
@@ -16354,6 +16430,11 @@ msgstr ""
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "Not created: the browser storage could not be written (full or disabled). You can try again."
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "没念完：被打断了，或浏览器拒绝出声"
+msgstr "Not finished: interrupted, or the browser refused to speak"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "没成功"
 msgstr ""
@@ -16383,6 +16464,10 @@ msgstr "No sectors up"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "没有下跌的板块"
 msgstr "No sectors down"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "没有中文语音"
+msgstr "No Chinese voice"
 
 #: src/analysis/ashare-tools.ts
 msgid "没有主力净流入的来源，不补"
@@ -17134,6 +17219,19 @@ msgstr "Browse all templates…"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#. placeholder {0}: notice.count
+#: src/shell/alerts/AlertToasts.tsx
+msgid "浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 {0} 条没有念。"
+msgstr "The browser only allows sound after the page has been clicked: click anywhere or press any key. The last {0} were not read."
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "浏览器要页面先被点过才让出声（自动播放限制）。在页面任意处点一下或按一个键就行；在那之前来的提醒不补念。"
+msgstr "The browser only allows sound after the page has been clicked (autoplay policy). Click anywhere on the page or press any key; alerts that came before that aren't read afterwards."
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "浏览器还没报来语音列表。一直是空的，说明系统里没装语音：Linux 要装 speech-dispatcher 一类的语音引擎；装好后重开浏览器。"
+msgstr "The browser hasn't reported any voices yet. If the list stays empty, the system has no voices installed: on Linux install a speech engine such as speech-dispatcher, then restart the browser."
+
 #: src/workspace/pane/FloatingPane.tsx
 msgid "浮窗被拦截，请允许此站点打开弹窗"
 msgstr "Popup blocked. Allow popups for this site."
@@ -17207,6 +17305,11 @@ msgstr "Limit-up {sealed} · Broken {broken}"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "涨停 {upCount}"
 msgstr "Limit-up {upCount}"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "涨停、炸板、回封"
+msgstr "Limit up, broken limit, resealed"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
@@ -18761,6 +18864,10 @@ msgstr "System proxy {via}"
 msgid "系统通知"
 msgstr "Desktop notifications"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "系统里没装中文语音，现在念英文句子。要念中文：Windows 在「设置 › 时间和语言 › 语音」添加中文语音，macOS 在「系统设置 › 辅助功能 › 朗读内容」下载中文语音；装好后重开浏览器。"
+msgstr "No Chinese voice is installed, so English sentences are read. For Chinese: on Windows add a Chinese voice in Settings › Time & language › Speech; on macOS download one in System Settings › Accessibility › Spoken Content; then restart the browser."
+
 #. js-lingui-explicit-id
 #: packages/desktop/src/master-key.ts
 msgid "desktop.vault.keychainUnavailable"
@@ -19431,6 +19538,15 @@ msgstr "Public web data from Tencent, East Money, Tonghuashun, Sina and the TDX 
 msgid "自动"
 msgstr "Auto"
 
+#. placeholder {0}: auto.name
+#: src/shell/settings/VoiceSettings.tsx
+msgid "自动（{0}）"
+msgstr "Automatic ({0})"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "自动（浏览器默认）"
+msgstr "Automatic (browser default)"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "自动收起关着，这项不起作用"
 msgstr "Has no effect while auto-hide is off"
@@ -19901,6 +20017,10 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "要处理"
+msgstr "Action"
+
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
 msgstr "Needs hourly or daily bars"
@@ -20100,6 +20220,10 @@ msgstr ""
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "记录"
+msgstr "Record"
+
 #. placeholder {0}: item.schema
 #: src/shell/connections/ImportPreview.tsx
 msgid "记录型 {0}（HTTP）"
@@ -20194,6 +20318,7 @@ msgstr "Try result"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/VoiceSettings.tsx
 msgid "试听"
 msgstr "Preview"
 
@@ -20234,6 +20359,32 @@ msgstr "Language tag"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "语言标签，如 fr、pt-BR"
 msgstr "Language tag, e.g. fr, pt-BR"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "语速"
+msgstr "Rate"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "语音"
+msgstr "Voice"
+
+#. placeholder {0}: notice.items.length
+#: src/shell/alerts/AlertToasts.tsx
+msgid "语音合并念了 {0} 条"
+msgstr "Voice read {0} items as one"
+
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/VoiceSettings.tsx
+msgid "语音播报"
+msgstr "Voice announcements"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "语音播报还不能出声"
+msgstr "Voice announcements can't speak yet"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "语音的音量"
+msgstr "Voice volume"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/tools.ts
@@ -20319,6 +20470,10 @@ msgstr "The request body must be application/json"
 msgctxt "tooltip"
 msgid "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
 msgstr "Request rate limit (calls per minute) and the most symbols per call; local sources have no limit"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "请知悉"
+msgstr "Notice"
 
 #: src/connections/connect/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
@@ -21251,6 +21406,10 @@ msgstr "Back to list"
 msgid "返回看盘"
 msgstr "Back to trading desk"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "还不能出声"
+msgstr "Can't speak yet"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
 #: src/workspace/pane/PaneFrame.tsx
@@ -21336,6 +21495,10 @@ msgstr ""
 #: src/analysis/cycle-tools.ts
 msgid "还没有可判阶段的交易日"
 msgstr ""
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "还没有可用的语音"
+msgstr "No voices available yet"
 
 #: src/shell/workspace/MyStuff.tsx
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
@@ -21740,6 +21903,10 @@ msgstr "This simulated source provides candles only"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "这个浏览器不能语音播报"
+msgstr "This browser can't read alerts aloud"
 
 #: src/shell/gate-model.ts
 msgid "这个浏览器还没登记"
@@ -23088,6 +23255,10 @@ msgstr ""
 msgid "震荡"
 msgstr "Range-bound"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "静音时语音播报也不念；在顶栏的喇叭上取消静音。"
+msgstr "While muted, voice announcements are silent too; unmute with the speaker in the top bar."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.detail.offHours"
@@ -23150,6 +23321,7 @@ msgstr "Panel menu"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/VoiceSettings.tsx
 msgid "音量"
 msgstr "Volume"
 
@@ -23170,6 +23342,10 @@ msgstr "Layout in the top bar arranges charts into 1–9 at once."
 #: src/shell/settings/settings-pages.ts
 msgid "顶栏菜单项"
 msgstr "Top bar items"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "顶栏静音开着"
+msgstr "Top bar mute is on"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx

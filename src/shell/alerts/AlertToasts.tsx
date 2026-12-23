@@ -25,6 +25,7 @@ import { Button } from '../../ui/Button'
 import type { ConsoleController } from '../../workspace/store'
 import { alertText, alertTitle } from './alert-notify'
 import { onConnected } from '../connections/connected-notice'
+import { onVoiceNotice, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from '../toast-queue'
 import { useOkxAccount } from '../connections/use-okx-account'
@@ -148,6 +149,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <AlertFeed show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <VoiceFeed show={show} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
       {createPortal(
         // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
@@ -222,6 +224,42 @@ function ExternalOrderFeed({ show }: { show: Show }) {
 function ConnectedFeed({ show }: { show: Show }) {
   const announce = useEffectEvent((text: string) => show({ title: text, description: '', status: 'success' }, false))
   useEffect(() => onConnected(announce), [])
+  return null
+}
+
+/** 合并提示里最多列几条：再多就写「等 N 条」，提示不撑满屏（同时最多 4 条提示的默认，一条再长也不过十来行）。 */
+const VOICE_LIST_MAX = 8
+
+// 语音播报（#3048）：一句合并了几条时，列出这一句念的是哪几条（先念的那条在前），没单独念的也看得到；
+// 还没解锁就来了要念的事，说一声怎么办。播报器在 Web Locks 选出的那个标签页里，提示也只在那一页弹（念也只在那一页念）。
+function VoiceFeed({ show, sticky }: { show: Show; sticky: boolean }) {
+  const { i18n, t } = useLingui()
+  const announce = useEffectEvent((notice: VoiceNotice) => {
+    if (notice.kind === 'locked') {
+      show(
+        {
+          title: t`语音播报还不能出声`,
+          description: t`浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 ${notice.count} 条没有念。`,
+          status: 'warning',
+        },
+        false,
+      )
+      return
+    }
+    const shown = notice.items.slice(0, VOICE_LIST_MAX)
+    // 中文用顿号、英文用逗号：按界面语言的列表写法。
+    const joined = new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(shown)
+    const list = notice.items.length > shown.length ? t`${joined} 等 ${notice.items.length} 条` : joined
+    show(
+      {
+        title: t`语音合并念了 ${notice.items.length} 条`,
+        description: t`念的是「${notice.spoken}」。这一句包括：${list}`,
+        status: 'info',
+      },
+      sticky,
+    )
+  })
+  useEffect(() => onVoiceNotice(announce), [])
   return null
 }
 
