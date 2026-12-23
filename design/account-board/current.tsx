@@ -31,6 +31,7 @@ import { BTC_PERP } from '@katanaview/ledger/testing'
 import { useLastClose } from '../../src/panels/chart/hud/last-close'
 import { katanaUIVersion } from './board-version'
 import { views, panels, pieceKey } from './pieces'
+import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import { waveExamples } from './wave'
 import { AccountParts } from './AccountParts'
 import { ChartParts } from './ChartParts'
@@ -95,6 +96,7 @@ const accountCards = Promise.all([paper, demo]).then(([book, source]) => ({
 }))
 // 交易画板只消费图上的公开收盘价。这里的账户、撮合和交易锁全部留在本页。
 const deskIds = views.filter((id) => id.startsWith('desk-'))
+const marketDesk = deskIds.includes('desk-orderBook')
 const desk = deskIds.length
   ? createBook(true).then((book) => {
       const { ledger, execution } = isolated(book.ledger)
@@ -222,6 +224,7 @@ for (const id of views) {
     root.append(slot)
     const mount = document.createElement('div')
     mount.className = 'kc-app'
+    if (marketDesk) mount.dataset.marketDesk = id
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
@@ -365,7 +368,9 @@ for (const id of views) {
             : id === 'watch-plan'
               ? 'watchlist'
               : (isDesk ? id.slice(5) : (panel?.kind ?? id)),
-          id === 'watch-plan'
+          marketDesk && id === 'desk-chart'
+            ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
+            : id === 'watch-plan'
             ? { miniK: false, density: 'compact', layout: 'table', summary: false }
             : id === 'watchlist'
               ? { miniK: true }
@@ -375,8 +380,13 @@ for (const id of views) {
         )
         if (!widget) throw new Error('无法载入现用面板 ' + id)
         if (isDesk) controller.panelAction(widget, { type: 'group', group: 'A' })
+        if (id === 'desk-orderBook') {
+          const preset = controller.panelAction(widget, { type: 'template', op: 'preset', name: 'OpenMarket' })
+          if (!preset.ok) throw new Error(preset.message)
+          controller.panelAction(widget, { type: 'set', key: 'ticker', value: false })
+        }
         if (id === 'desk-chart') controller.panelAction(widget, { type: 'set', key: 'orderQty', value: Number(BTC_PERP.qtyStep) })
-        if (id === 'desk-accounts') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: 'orders' })
+        if (id === 'desk-accounts') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: marketDesk ? 'assets' : 'orders' })
         if (detail) controller.panelAction(widget, { type: 'set', key: 'accountTab', value: id.slice(0, -4) })
         if (quotes && !id.startsWith('cn-')) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })

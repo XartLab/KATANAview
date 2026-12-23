@@ -41,7 +41,19 @@ const book: Piece[] = [
   ['unused-book', '五档订单簿 · 示例', 454, 434, 828, 820],
   ['unused-tape', '逐笔成交 · 示例', 410, 434, 1340, 820],
 ]
+// OpenMarket 图表 YxUvClo7，2026-12-23 在 1336px 的视口实测三列 738 / 281 / 317。
+// 放大到下单面板能完整显示的宽度，并为画布拖动柄留出空间。
+const marketLayout = 'OpenMarket 布局'
 const sets = new Map<string, Piece[]>([
+  [
+    marketLayout,
+    [
+      ['desk-chart', '图表 · 模拟交易', 886, 584, 0, 0],
+      ['desk-accounts', '账户', 886, 246, 0, 880 - 246],
+      ['desk-orderBook', '订单簿 · Delta · DOM', 338, 880, 904, 0],
+      ['desk-orderTicket', '交易 · 模拟盘', 380, 880, 1260, 0],
+    ],
+  ],
   ...waveGroups,
   [compareGroup, compareTickets],
   [
@@ -131,6 +143,7 @@ const active = solo
   : sets.get(section)!
 export function pieceKey(id: string) {
   if (solo || id.startsWith('unused-')) return id
+  if (section === marketLayout) return 'market-' + id
   if (id.startsWith('wave-')) return section + '-' + id
   return (section === compareGroup ? 'native-' : section === '自选联动' ? 'watch-' : 'part-') + id
 }
