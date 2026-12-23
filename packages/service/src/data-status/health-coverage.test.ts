@@ -10,6 +10,7 @@ import { readCoverageHealth, type HealthScope } from './health-coverage.ts'
 // 覆盖与停更（#2859）里 #2861 评审指出的两处：
 // 1. 图表刷新走 warehouse.update，当天的日 K 按 UTC 日边界算是暂定帧，不在 coverage() 里；北京 15:30 以后它已定版，最新要算到今天。
 // 2. 龙虎榜北京 18:00 才公布、才存（dragon-tiger.ts 的 PUBLISHED_AFTER），15:05–18:00 之间昨天的榜不算停更；别的存档表 15:05 定。
+// #3027 评审：只有分钟 K 的品种，财务的来源也要从它的分钟序列找到，不能因为没有日 K 就报「来源不给财务报表」。
 
 const INSTRUMENT = '600000.XSHG'
 const ms = (date: string) => Date.parse(`${date}T00:00:00Z`)
@@ -84,5 +85,40 @@ describe('覆盖与停更：#2861 评审的两处', () => {
     clock = beijing('2026-10-16', 18, 30)
     const later = Object.fromEntries((await read(scope(archive))).tables!.items.map((t) => [t.key, t]))
     expect(later['cn.dragonTiger']).toMatchObject({ reference: '2026-10-16', stale: true, behind: 1 })
+  })
+
+  it('只有分钟 K 的品种：财务照样问这个序列的来源，滞后写「没有日 K」', async () => {
+    await warehouse.put({
+      schema: 'ohlcv-1m',
+      instrument: INSTRUMENT,
+      source: 'sim',
+      records: makeBars('ohlcv-1m', INSTRUMENT, ms('2026-10-15') + 90 * 60_000, 30, 1),
+      from: ns('2026-10-15'),
+      to: ns('2026-10-16'),
+    })
+    const asked: string[] = []
+    const withSource: HealthScope & { warehouse: Warehouse } = {
+      ...scope(),
+      health: {
+        archive: async () => [],
+        served: (id) => {
+          asked.push(id)
+          return {
+            id,
+            query: async () => ({
+              dataset: 'cn.financials',
+              asOf: clock,
+              availableAt: clock,
+              source: { provider: id, fallback: false },
+              rows: [{ symbol: INSTRUMENT, periodEnd: ms('2026-06-30'), announceDate: ms('2026-08-20') }],
+            }),
+          } as unknown as ReturnType<NonNullable<NonNullable<HealthScope['health']>['served']>>
+        },
+      },
+    }
+    const one = await readCoverageHealth(withSource, { instrument: INSTRUMENT }, new AbortController().signal)
+    expect(one.lag).toEqual({ state: 'no-daily' })
+    expect(one.financials).toMatchObject({ state: 'checked', source: 'sim' })
+    expect(asked).toContain('sim')
   })
 })

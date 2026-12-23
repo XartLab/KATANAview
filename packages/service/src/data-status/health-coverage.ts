@@ -294,9 +294,16 @@ export async function readCoverageHealth(
   const at = scope.now()
   const today = shanghaiNow(at).date
   const reference = lastSettledDay(at, CLOSE_CUTOFF)
-  const daily = (await warehouse.list()).filter((s) => inHealthScope(s) && s.schema === 'ohlcv-1d')
+  const listed = (await warehouse.list()).filter(inHealthScope)
+  const daily = listed.filter((s) => s.schema === 'ohlcv-1d')
+  // 财务的来源：选中品种已有的任一序列（日 K 优先，只有分钟 K 也行，#3027 评审）；日 K 只用来查停更与滞后
+  const financialSource =
+    filter.instrument === undefined
+      ? null
+      : ([...daily, ...listed].find((s) => s.instrument === filter.instrument && s.source)?.source ?? null)
   const names = new Map<string, { name: string | null; listedOn: string | null }>()
-  for (const sourceId of new Set(daily.map((s) => s.source).filter((s): s is string => !!s)))
+  const sourceIds = [...daily.map((s) => s.source), financialSource].filter((s): s is string => !!s)
+  for (const sourceId of new Set(sourceIds))
     for (const instrument of await directoryOf(scope.health?.served?.(sourceId)))
       names.set(instrument.ref, { name: instrument.name ?? null, listedOn: instrument.listedOn ?? null })
 
@@ -344,7 +351,7 @@ export async function readCoverageHealth(
     ? await checkFinancials(
         scope,
         filter.instrument,
-        picked?.source ?? null,
+        financialSource,
         names.get(filter.instrument)?.listedOn ?? null,
         today,
         signal,
