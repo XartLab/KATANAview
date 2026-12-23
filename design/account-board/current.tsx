@@ -34,6 +34,7 @@ import { views, panels, pieceKey } from './pieces'
 import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import { waveExamples } from './wave'
 import { previewExamples } from './workspace-previews'
+import { DockDesk } from './DockDesk'
 import { Journey } from './Journey'
 import { openJourney, type JourneySession } from './journey-session'
 import { AccountParts } from './AccountParts'
@@ -108,8 +109,10 @@ const desk = deskIds.length
   : null
 const started = new WeakSet<BoardBook>()
 function DemoQuotes({ book, widget, controller }: { book: BoardBook; widget: string; controller: ConsoleController }) {
-  const symbol = useSelector(controller.store, ({ workspace }) =>
-    workspace.workspaces[0]?.layout.panes.flatMap((p) => p.widgets).find((w) => w.id === widget)?.symbol,
+  const symbol = useSelector(
+    controller.store,
+    ({ workspace }) =>
+      workspace.workspaces[0]?.layout.panes.flatMap((p) => p.widgets).find((w) => w.id === widget)?.symbol,
   )
   const price = useLastClose(widget)?.close
   useEffect(() => {
@@ -231,27 +234,44 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
-    if (id === 'journey') {
+    if (id === 'journey' || id === 'dock') {
       mount.dataset.marketDesk = 'journey'
       let session: JourneySession | undefined
-      void ready.then(openJourney).then((workspace) => {
-        if (disposed) return workspace.dispose()
-        session = workspace
-        const { controller, ws } = workspace
-        app.render(
-          <I18nProvider i18n={i18n}>
-            <PanelHostContext value={controller}>
-              <Journey
-                session={workspace}
-                renderPane={(pane, pick) => <CurrentPanel controller={controller} ws={ws} pane={pane} onAdd={pick} />}
-              />
-            </PanelHostContext>
-          </I18nProvider>,
-        )
-      }).catch((error) => {
-        if (!disposed) mount.textContent = String(error)
-        console.error(error)
-      })
+      void ready
+        .then(() => openJourney(id === 'dock'))
+        .then((workspace) => {
+          if (disposed) return workspace.dispose()
+          session = workspace
+          const { controller, ws } = workspace
+          app.render(
+            <I18nProvider i18n={i18n}>
+              <PanelHostContext value={controller}>
+                {id === 'dock' ? (
+                  <PaintContext value={paint}>
+                    <FlowContext value={flow}>
+                      <LogoSources>
+                        <BoardMargin>
+                          <DockDesk session={workspace} />
+                        </BoardMargin>
+                      </LogoSources>
+                    </FlowContext>
+                  </PaintContext>
+                ) : (
+                  <Journey
+                    session={workspace}
+                    renderPane={(pane, pick) => (
+                      <CurrentPanel controller={controller} ws={ws} pane={pane} onAdd={pick} />
+                    )}
+                  />
+                )}
+              </PanelHostContext>
+            </I18nProvider>,
+          )
+        })
+        .catch((error) => {
+          if (!disposed) mount.textContent = String(error)
+          console.error(error)
+        })
       return () => {
         disposed = true
         app.unmount()
@@ -296,12 +316,21 @@ for (const id of views) {
     }
     if (id === 'ticket-reference') {
       app.render(
-        <a href="https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket/"
-          target="_blank" rel="noreferrer" title="打开 TradingView 官方订单面板文档">
-          <img width="315" height="737" referrerPolicy="no-referrer" draggable="false"
+        <a
+          href="https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket/"
+          target="_blank"
+          rel="noreferrer"
+          title="打开 TradingView 官方订单面板文档"
+        >
+          <img
+            width="315"
+            height="737"
+            referrerPolicy="no-referrer"
+            draggable="false"
             alt="TradingView 官方 Order Ticket 图，点击查看官方文档"
-            src="https://www.tradingview.com/charting-library-docs/assets/images/order-ticket-panel-0ca1a0cb71b54f3d3b2dc23b071cabda.png" />
-        </a>
+            src="https://www.tradingview.com/charting-library-docs/assets/images/order-ticket-panel-0ca1a0cb71b54f3d3b2dc23b071cabda.png"
+          />
+        </a>,
       )
       return () => {
         app.unmount()
@@ -337,13 +366,18 @@ for (const id of views) {
         const pane = isDesk ? 'p' + (deskIds.indexOf(id) + 1) : 'p1'
         const createPreview = () => {
           const state = isDesk
-            ? deskIds.slice(1).reduce((prev, _, i) => splitPane(prev, ws, 'p1', 'right', 'p' + (i + 2)),isolatePane(initial, ws, 'p1', true))
+            ? deskIds
+                .slice(1)
+                .reduce(
+                  (prev, _, i) => splitPane(prev, ws, 'p1', 'right', 'p' + (i + 2)),
+                  isolatePane(initial, ws, 'p1', true),
+                )
             : isWatch
-            ? linked.reduce(
-                (state, key) => isolatePane(addWorkspace(state, 'board-' + key), 'board-' + key, 'p1'),
-                initial,
-              )
-            : isolatePane(initial, ws, 'p1')
+              ? linked.reduce(
+                  (state, key) => isolatePane(addWorkspace(state, 'board-' + key), 'board-' + key, 'p1'),
+                  initial,
+                )
+              : isolatePane(initial, ws, 'p1')
           const memory = new Map<string, string>([[WORKSPACE_STORAGE_KEY, serializeWorkspaceState(state)]])
           if (isWatch && sessionLists) memory.set(PREFS_STORAGE_KEY, sessionLists)
           // 交易客户端只持有未连接的独立链路，画布只用内存工作区，绝不打开用户存档。
@@ -399,16 +433,18 @@ for (const id of views) {
             ? 'accounts'
             : id === 'watch-plan'
               ? 'watchlist'
-              : (isDesk ? id.slice(5) : (panel?.kind ?? id)),
+              : isDesk
+                ? id.slice(5)
+                : (panel?.kind ?? id),
           marketDesk && id === 'desk-chart'
             ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
             : id === 'watch-plan'
-            ? { miniK: false, density: 'compact', layout: 'table', summary: false }
-            : id === 'watchlist'
-              ? { miniK: true }
-              : panel?.tool
-                ? { tool: panel.tool }
-                : {},
+              ? { miniK: false, density: 'compact', layout: 'table', summary: false }
+              : id === 'watchlist'
+                ? { miniK: true }
+                : panel?.tool
+                  ? { tool: panel.tool }
+                  : {},
         )
         if (!widget) throw new Error('无法载入现用面板 ' + id)
         if (isDesk) controller.panelAction(widget, { type: 'group', group: 'A' })
@@ -417,8 +453,10 @@ for (const id of views) {
           if (!preset.ok) throw new Error(preset.message)
           controller.panelAction(widget, { type: 'set', key: 'ticker', value: false })
         }
-        if (id === 'desk-chart') controller.panelAction(widget, { type: 'set', key: 'orderQty', value: Number(BTC_PERP.qtyStep) })
-        if (id === 'desk-accounts') controller.panelAction(widget, { type: 'set', key: 'accountTab', value: marketDesk ? 'assets' : 'orders' })
+        if (id === 'desk-chart')
+          controller.panelAction(widget, { type: 'set', key: 'orderQty', value: Number(BTC_PERP.qtyStep) })
+        if (id === 'desk-accounts')
+          controller.panelAction(widget, { type: 'set', key: 'accountTab', value: marketDesk ? 'assets' : 'orders' })
         if (detail) controller.panelAction(widget, { type: 'set', key: 'accountTab', value: id.slice(0, -4) })
         if (quotes && !id.startsWith('cn-')) {
           const choice = controller.panelAction(widget, { type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' })
