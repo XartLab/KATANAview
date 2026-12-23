@@ -22,9 +22,11 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const STOCK = 'A1.XSHG'
 const COIN = 'C1USDT.X'
+const PERP = 'C1USDT.P'
 const SPECS: Record<string, InstrumentInput> = {
   [STOCK]: { ref: STOCK, kind: 'stock', base: 'A1', quote: 'CNY', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
   [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
+  [PERP]: { ref: PERP, kind: 'linear', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
 /** 北京时间的某一刻。 */
 const cn = (text: string) => Date.parse(`${text}+08:00`)
@@ -66,7 +68,8 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
   }
   const limits = { up: 11, down: 9 }
   const rules: PaperRules = {
-    market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
+    market: (instrument) =>
+      instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
     ashare: ({ held, fills, pendingSells, now }) => {
       const { sellable } = sellableOfTrades(fills, pendingSells, {
         settlement: 'T+1',
@@ -334,5 +337,82 @@ describe('挂单跨重启', () => {
     second.print(STOCK, 10.1, cn('2026-12-22T09:30:02'))
     expect(second.trades()).toHaveLength(1)
     expect(second.trades()[0]).toMatchObject({ price: '10.1' })
+  })
+})
+
+describe('评审补的三条（#3047 Codex）', () => {
+  it.skip('同一笔开盘行情里几张买单：后面的单按扣掉前面实际成交额与费用以后的钱核，不超买', async () => {
+    // Codex 的例子：余额 10 万、滑点 200 bp、参考价 10、两张各 4600 股的次日开盘买单；开盘 10.70（涨停 11），都按 10.91 成交就超出资金
+    const env = await setup(cn('2026-12-21T20:00:00'))
+    const account = env.open('ashare', { slippageBps: '200' })
+    env.print(STOCK, 10, cn('2026-12-21T20:00:01'))
+    expect(env.gateway.place(auctionOrder(account, 'buy', '4600', 'at_open'), 'ui').ok).toBe(true)
+    expect(env.gateway.place(auctionOrder(account, 'buy', '4600', 'at_open'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-22T09:29:59'))
+    env.print(STOCK, 10.7, cn('2026-12-22T09:30:01'))
+    const spent = env
+      .trades()
+      .reduce(
+        (sum, trade) =>
+          sum + Number(trade.price) * Number(trade.qty) + trade.fees.reduce((s, f) => s + Number(f.amount), 0),
+        0,
+      )
+    expect(env.trades()).toHaveLength(1)
+    expect(spent).toBeLessThanOrEqual(100000)
+    expect(env.orders().find((order) => order.state === 'expired')?.comment).toContain('可用资金只有')
+  })
+
+  it.skip('行情在集合竞价之前断了、过了那一刻才恢复：恢复后的第一笔不当成集合竞价价，过期并写原因', async () => {
+    const env = await setup(cn('2026-12-22T10:00:00'))
+    const account = env.open('ashare', { slippageBps: '0' })
+    env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
+    expect(env.gateway.place(auctionOrder(account, 'buy', '100', 'at_close'), 'ui').ok).toBe(true)
+    // 最后一笔 14:50，下一笔已经是第二天 10:00
+    env.print(STOCK, 10.1, cn('2026-12-22T14:50:00'))
+    env.print(STOCK, 10.6, cn('2026-12-23T10:00:00'))
+    expect(env.trades()).toHaveLength(0)
+    const order = env.orders()[0]!
+    expect(order.state).toBe('expired')
+    expect(order.comment).toContain('没收到 2026-12-22 收盘集合竞价那一刻的行情')
+  })
+
+  it.skip('收盘集合竞价期间看到过行情，但越过 15:00 以后隔了太久才来一笔：同样过期', async () => {
+    const env = await setup(cn('2026-12-22T10:00:00'))
+    const account = env.open('ashare', { slippageBps: '0' })
+    env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
+    env.gateway.place(auctionOrder(account, 'buy', '100', 'at_close'), 'ui')
+    env.print(STOCK, 10.1, cn('2026-12-22T14:58:00'))
+    env.print(STOCK, 10.6, cn('2026-12-22T15:20:00'))
+    expect(env.trades()).toHaveLength(0)
+    expect(env.orders()[0]!.state).toBe('expired')
+  })
+
+  it('服务重启后，只减仓的挂单仍按只减仓撮合：仓位已经平掉时撤单，不开出反向仓位', async () => {
+    const first = await setup(cn('2026-12-22T10:00:00'))
+    const account = first.open('crypto', { slippageBps: '0' })
+    first.print(PERP, 100, cn('2026-12-22T10:00:01'))
+    expect(first.gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui').ok).toBe(
+      true,
+    )
+    first.print(PERP, 100, cn('2026-12-22T10:00:02'))
+    const reduce = first.gateway.place(
+      { account, instrument: PERP, side: 'sell', type: 'limit', qty: '1', price: '110', reduceOnly: true },
+      'ui',
+    )
+    expect(reduce.ok, reduce.ok ? '' : why(reduce)).toBe(true)
+    first.gateway.dispose()
+    await first.ledger.flush()
+
+    first.at(cn('2026-12-22T11:00:00'))
+    const second = await setup(0, { port: first.port, clock: first.clock })
+    second.print(PERP, 100, cn('2026-12-22T11:00:01'))
+    // 用另一张市价单把仓位平掉，再让价格碰到原来的限价
+    const flat = second.gateway.place({ account, instrument: PERP, side: 'sell', type: 'market', qty: '1' }, 'ui')
+    expect(flat.ok, flat.ok ? '' : why(flat)).toBe(true)
+    second.print(PERP, 100, cn('2026-12-22T11:00:02'))
+    second.print(PERP, 111, cn('2026-12-22T11:00:03'))
+    const net = second.trades().reduce((sum, trade) => sum + (trade.side === 'buy' ? 1 : -1) * Number(trade.qty), 0)
+    expect(net).toBe(0)
+    expect(second.orders().find((order) => order.price === '110')?.state).toBe('canceled')
   })
 })

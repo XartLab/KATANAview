@@ -199,6 +199,8 @@ export type VenueRestoreIn = VenueOrderIn & {
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
   deferrals?: number
   auctionSince?: number
+  /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
+  reduceOnlyKnown?: boolean
 }
 
 export type VenueFill = {

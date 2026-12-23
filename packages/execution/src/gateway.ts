@@ -3941,6 +3941,10 @@ export function createGateway(deps: GatewayDeps) {
   function restoreEntries(accountId: string): VenueRestoreIn[] {
     const all = ordersOf(accountId)
     const trades = ledger.queryAll({ kind: 'trades', account: accountId }) as { orderId: string | null }[]
+    // 只减仓不记在委托上，记在下单意图里（request.reduceOnly）：接回时从意图读，场所撮合前照旧按仓位复核（#3047 评审）
+    const intents = new Map(
+      (ledger.queryAll({ kind: 'intents', account: accountId }) as Intent[]).map((intent) => [intent.id, intent]),
+    )
     const restoreOf = (order: Order): VenueRestoreIn => {
       const link = order.exchangeOrderId?.startsWith('oco:')
         ? 'oco'
@@ -3965,6 +3969,12 @@ export function createGateway(deps: GatewayDeps) {
         avgPrice: order.avgPrice,
         fills: trades.filter((trade) => trade.orderId === order.id).length,
         ...(order.tif ? { tif: order.tif as Tif } : {}),
+        // 顶层的单（不是括号腿、保护单）：意图找得到就带上只减仓；找不到是 reduceOnlyKnown false，调用方决定接不接
+        ...(link === null
+          ? order.intentId && intents.has(order.intentId)
+            ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
+            : { reduceOnlyKnown: false }
+          : {}),
         // 集合竞价单（#3044）：顺延了几次、从哪一刻起算它等的下一次，都从委托的过程里读
         ...(isAuctionTif(order.tif)
           ? {
@@ -4246,7 +4256,26 @@ export function createGateway(deps: GatewayDeps) {
   for (const account of (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
     (item) => item.source === 'paper',
   )) {
-    const entries = restoreEntries(account.id)
+    const every = restoreEntries(account.id)
+    if (every.length === 0) continue
+    // 判断不了是不是只减仓的单（没有下单意图，旧来源）不当普通挂单接着撮合：接回去可能开出反向仓位，撤掉并写原因（#3047 评审）
+    const unknown = every.filter(
+      (entry) => entry.reduceOnlyKnown === false && (entry.state === 'working' || entry.state === 'partial'),
+    )
+    if (unknown.length > 0)
+      write({
+        type: 'order.update',
+        updates: unknown.map((entry) => ({
+          id: entry.id,
+          patch: {
+            state: 'canceled' as const,
+            endedAt: wallNow(),
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+            comment: '服务重启后找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉',
+          },
+        })),
+      })
+    const entries = every.filter((entry) => !unknown.includes(entry))
     if (entries.length === 0) continue
     // 场所按品种规格撮合（价位、数量步长）：重启后的规格缓存是空的，先从台账（或品种目录）补上
     for (const entry of entries) ensureSpec(entry.instrument)
