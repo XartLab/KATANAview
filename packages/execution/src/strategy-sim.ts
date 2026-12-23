@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec, D, ZERO, type Dec, type Side } from '@katanaview/ledger'
-import { matchBar, type BarPrint, type EngineOrder, type MatchRules } from './matching.ts'
+import { barPath, matchBar, type BarPrint, type BarProgress, type EngineOrder, type MatchRules } from './matching.ts'
 import { at } from './at.ts'
 
 // 脚本策略的成交（决策记录 2026-11-15「脚本策略接口」）：脚本只交「意图序列」（第几根、进 / 平 / 全平、信号号、方向、数量），
@@ -41,6 +41,8 @@ import { at } from './at.ts'
 //      买入当天的最低价不算；这里买入当天到了线也算触发、次日开盘卖（#3039 定的口径，更保守）。
 //  X4. 最长持有 N 个交易日（days 数，休市日本来就没有 K 线）：进场那天是第 0 天，第 N 天最后一根按收盘价卖（减滑点，跌停价封底），原因「到期」。
 //      收盘就在跌停价上（封死）卖不出，顺延到下一根开盘（TSP test_close_t_exit_deferred_past_sealed_limit_down）。
+//  X6. 进场与保护单同一根（#3041 审阅）：进场成交以后才挂的保护单，这一根只用进场最后一次成交之后的路径点与剩下的量（matchBar 的 B9），
+//      不把整根重撮一遍；这笔交易开始出场（止损止盈触发、到期、信号出场成交）时，没成交完的进场余单撤掉，不再买进已经在平的那笔。
 //  X5. 每笔交易记出场原因（信号、止损、止盈、到期）；被 T+1 或跌停推迟的记「顺延」与原定的价（止损止盈是线价、信号是第一次被挡那根的开盘、到期是那天的收盘），
 //      报告据此算顺延少卖了多少。
 
@@ -295,6 +297,12 @@ export function simulateStrategy(
     return item
   }
 
+  /** X6：这笔交易开始出场了，没成交完的进场余单撤掉（量记成已成交的量，下一次过滤时去掉）。 */
+  const stopEntries = (trade: number) => {
+    for (const item of pending) if (item.role === 'entry' && item.trade === trade) item.order.qty = item.order.filled
+    pending = pending.filter((item) => item.role !== 'entry' || item.order.filled.lt(item.order.qty))
+  }
+
   /** 这笔交易还有没有「真的要卖」的出场单在场（信号出场、到期顺延、已触发的止损止盈）。 */
   const liveExit = (trade: number) =>
     pending.some((item) => item.role === 'exit' && item.trade === trade && !item.protective)
@@ -483,7 +491,10 @@ export function simulateStrategy(
   /** 止损止盈触发了或开始成交：不再是「挂着的保护单」，另一张撤掉（一个触发，另一个就没用了）。 */
   const settleProtection = () => {
     const fired = pending.filter((item) => item.protective && (item.order.triggered || item.order.filled.gt(0)))
-    for (const item of fired) item.protective = false
+    for (const item of fired) {
+      item.protective = false
+      stopEntries(item.trade)
+    }
     const done = new Set(fired.map((item) => item.trade))
     pending = pending.filter(
       (item) =>
@@ -527,6 +538,11 @@ export function simulateStrategy(
     /** 这一根被挡下、还没触发的保护单（撮合不判它们的触发，X3 在撮合以后自己判）。 */
     const held = new Set<Pending>()
 
+    // B9 / X6：这一根的路径进度，两次撮合共用（第二次只从进场最后一次成交之后的路径点起）。
+    const legs = barPath(bar)
+    const progress: BarProgress = { available: legs.map((leg) => leg.amount), from: 0 }
+    /** 这一根进场最后一次成交在第几个路径点（没有是 -1）。 */
+    let entryLeg = -1
     const match = (list: Pending[]) => {
       if (list.length === 0) return
       // S10、S11：出场卖单这一根能卖多少。
@@ -572,12 +588,21 @@ export function simulateStrategy(
         },
         (order, qty) => {
           const item = byId.get(order.id)!
-          if (item.role === 'exit') closable = closable.minus(qty)
+          if (item.role === 'exit') {
+            closable = closable.minus(qty)
+            stopEntries(item.trade)
+          }
           if (sellable !== null && order.side === 'sell') sellable = sellable.minus(qty)
         },
+        progress,
       )
       for (const fill of matched) {
         const item = byId.get(fill.orderId)!
+        if (item.role === 'entry')
+          entryLeg = Math.max(
+            entryLeg,
+            legs.findIndex((leg) => leg.time === fill.time),
+          )
         const buy = item.order.side === 'buy'
         // S13：滑点封顶在涨跌停价；滑点成本按封顶以后的价算。
         let price = fill.price
@@ -595,8 +620,10 @@ export function simulateStrategy(
 
     protect(index)
     match([...pending])
-    // 这一根才进场的：保护单从进场以后起算，再撮合一遍这一根（T+0 的品种当根就能止损；T+1 的挡下，X3 判）。
-    match(protect(index))
+    // 这一根才进场的：保护单从进场以后起算，只用进场之后的路径点与剩下的量再撮合（X6；T+0 的品种当根就能止损；T+1 的挡下，X3 判）。
+    const fresh = protect(index)
+    progress.from = entryLeg + 1
+    match(fresh)
 
     // X3：被挡下的保护单这一根到了线：记成已触发、改市价，下一根能卖时开盘卖；止损先于止盈。
     const touched = [...held]
@@ -604,13 +631,11 @@ export function simulateStrategy(
       .filter((item) => {
         const line = item.trigger!
         const long = item.order.side === 'sell'
-        return item.reason === 'stop-loss'
-          ? long
-            ? raw.low <= line
-            : raw.high >= line
-          : long
-            ? raw.high > line
-            : raw.low < line
+        // 这一根才挂的只看进场那个路径点及以后（X6），之前就在的看整根。
+        const seen = fresh.includes(item) ? legs.slice(Math.max(entryLeg, 0)).map((leg) => leg.price.toNumber()) : null
+        const low = seen ? Math.min(...seen) : raw.low
+        const high = seen ? Math.max(...seen) : raw.high
+        return item.reason === 'stop-loss' ? (long ? low <= line : high >= line) : long ? high > line : low < line
       })
       .sort((a, b) => Number(b.reason === 'stop-loss') - Number(a.reason === 'stop-loss'))
     const first = touched[0]
@@ -622,6 +647,7 @@ export function simulateStrategy(
       first.deferred = reason
       first.intended = first.trigger
       block(reason)
+      stopEntries(first.trade)
       settleProtection()
     }
 
@@ -635,6 +661,7 @@ export function simulateStrategy(
         let qty = holding.entered.minus(holding.exited)
         if (ashare?.settlement === 'T+1' && long) qty = D.min(qty, position.minus(num(bought.get(day) ?? 0)))
         pending = pending.filter((item) => !(item.protective && item.trade === tradeId))
+        stopEntries(tradeId)
         const sealed = ashare !== undefined && limit !== null && long && raw.close <= limit.down
         const next = bars[index + 1]
         if (sealed || qty.lte(0)) {

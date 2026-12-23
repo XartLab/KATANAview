@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import fc from 'fast-check'
 import { describe, expect, it } from 'vite-plus/test'
+import { dec } from '@katanaview/ledger'
+import { barPath } from './matching.ts'
 import { simulateStrategy, type StrategyBar, type StrategyIntentInput, type StrategySettings } from './strategy-sim.ts'
 
 // 离场规则的性质测试（#3039，fast-check）：随机走出一段守涨跌停的 K 线（价都在前收 ±10% 之内，有一字跌停、有跳空），
@@ -174,6 +176,96 @@ describe('离场规则的性质（fast-check）', () => {
             expect(sold, `第 ${fill.bar} 根卖出，当天开盘前只有 ${opening}`).toBeLessThanOrEqual(opening)
           }
         }
+      }),
+      RUNS,
+    )
+  })
+})
+
+// #3041 审阅的两条：量不够、T+0（不带 A 股约束）时，进场那一根的成交与止损。
+// 进场单只有一张、从这一根的开盘起按路径点吃量（B2），所以从这根买进的总量能算出进场最后一次成交在第几个路径点。
+describe('进场那根的量与路径（fast-check）', () => {
+  const MIN = 60_000
+  const oneBar = fc.record({
+    open: fc.integer({ min: 900, max: 1100 }),
+    up: fc.integer({ min: 0, max: 150 }),
+    down: fc.integer({ min: 0, max: 150 }),
+    close: fc.integer({ min: 0, max: 100 }),
+    volume: fc.integer({ min: 40, max: 1200 }),
+    qty: fc.integer({ min: 1, max: 12 }).map((lots) => lots * 100),
+    stop: fc.integer({ min: 1, max: 15 }),
+  })
+  function make(item: {
+    open: number
+    up: number
+    down: number
+    close: number
+    volume: number
+    qty: number
+    stop: number
+  }) {
+    const open = item.open / 100
+    const high = (item.open + item.up) / 100
+    const low = (item.open - item.down) / 100
+    const close = low + ((high - low) * item.close) / 100
+    const bars: StrategyBar[] = [
+      { time: 0, open, high: open, low: open, close: open, volume: 1_000_000 },
+      { time: MIN, open, high, low, close, volume: item.volume },
+      { time: 2 * MIN, open: close, high: close, low: close, close, volume: 1_000_000 },
+    ]
+    const result = simulateStrategy(bars, [{ bar: 0, kind: 'entry', signal: 0, direction: 1, qty: item.qty }], {
+      initialCapital: 1_000_000,
+      commissionPercent: 0,
+      slippageTicks: 0,
+      tickSize: '0.01',
+      qtyStep: '0',
+      qtyType: 'fixed',
+      qtyValue: item.qty,
+      exits: { stopLossPercent: item.stop, takeProfitPercent: null, maxHoldDays: null },
+    })
+    return { bars, result }
+  }
+
+  it('同一根累计成交（买加卖）不超过这根的成交量', () => {
+    fc.assert(
+      fc.property(oneBar, (item) => {
+        const { bars, result } = make(item)
+        bars.forEach((bar, index) => {
+          const traded = result.fills.filter((fill) => fill.bar === index).reduce((sum, fill) => sum + fill.qty, 0)
+          expect(traded).toBeLessThanOrEqual(bar.volume + 1e-9)
+        })
+      }),
+      RUNS,
+    )
+  })
+
+  it('保护单只用进场之后的路径点：进场那根若止损卖出，从进场最后一次成交那个路径点走到收盘的路上有价到了止损线', () => {
+    fc.assert(
+      fc.property(oneBar, (item) => {
+        const { bars, result } = make(item)
+        const sold = result.fills.filter((fill) => fill.bar === 1 && fill.side === 'sell')
+        if (sold.length === 0) return
+        const bought = result.fills
+          .filter((fill) => fill.bar === 1 && fill.side === 'buy')
+          .reduce((s, f) => s + f.qty, 0)
+        const bar = bars[1]!
+        const legs = barPath({
+          time: bar.time,
+          end: bars[2]!.time,
+          open: dec(String(bar.open)),
+          high: dec(String(bar.high)),
+          low: dec(String(bar.low)),
+          close: dec(String(bar.close)),
+          volume: dec(String(bar.volume)),
+        })
+        // 进场最后一次成交的路径点：累计每个路径点的量，第一次够得上买进总量的那个。
+        let sum = 0
+        const last = legs.findIndex((leg) => (sum += leg.amount.toNumber()) >= bought - 1e-9)
+        // 保护单从下一个路径点起撮合，那一段从进场的那个价走过去（B4 的段起点），所以进场那个路径点的价也算；进场吃到了收盘点就没有下一段。
+        const after = last < legs.length - 1 ? legs.slice(last).map((leg) => leg.price.toNumber()) : []
+        const trigger = result.trades[0]!.exitTrigger!
+        expect(after.length, '进场吃满了这一根，却还在这一根止损').toBeGreaterThan(0)
+        expect(Math.min(...after)).toBeLessThanOrEqual(trigger + 1e-9)
       }),
       RUNS,
     )

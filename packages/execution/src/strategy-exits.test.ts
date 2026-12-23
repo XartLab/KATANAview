@@ -99,3 +99,51 @@ describe('成交时刻按 K 线记', () => {
     for (const fill of simulate(stop).fills) expect(fill.time).toBe(fill.bar * DAY)
   })
 })
+
+describe('进场与保护单同一根里的先后（#3041 审阅）', () => {
+  const MIN = 60_000
+  const bar = (index: number, open: number, high: number, low: number, close: number, volume: number) => ({
+    time: index * MIN,
+    open,
+    high,
+    low,
+    close,
+    volume,
+  })
+  const plain = {
+    initialCapital: 1_000_000,
+    commissionPercent: 0,
+    slippageTicks: 0,
+    tickSize: '0.01',
+    qtyStep: '0',
+    qtyType: 'fixed' as const,
+    qtyValue: 400,
+    exits: { stopLossPercent: 1, takeProfitPercent: null, maxHoldDays: null },
+  }
+
+  it('进场那根：保护单只用进场之后的路径点与剩下的量，同一根累计成交不超过这根的量', () => {
+    // 第 1 根量 400、开 10 高 12 低 10 收 12：进场 400 股吃满四个路径点（均价 11，止损线 10.89），
+    // 这根没有剩下的路径点给止损；修前保护单把整根重撮一遍，开盘 10 就止损卖 400，这根累计 800。
+    const bars = [bar(0, 10, 10, 10, 10, 1000), bar(1, 10, 12, 10, 12, 400), bar(2, 12, 12, 12, 12, 1000)]
+    const result = simulateStrategy(bars, [{ bar: 0, kind: 'entry', signal: 0, direction: 1, qty: 400 }], plain)
+    const onBar = result.fills.filter((fill) => fill.bar === 1)
+    expect(onBar.reduce((sum, fill) => sum + fill.qty, 0)).toBeLessThanOrEqual(400)
+    expect(onBar.filter((fill) => fill.side === 'sell')).toEqual([])
+    expect(result.trades).toMatchObject([{ quantity: 400, open: true }])
+  })
+
+  it('进场只成交了一部分时止损：没成交的进场余单撤掉，不再买进已平掉的那笔', () => {
+    // 第 1 根量 200：400 股只买进 200；第 2 根跳空开 9（低于止损线）量很足：止损卖掉 200，剩下 200 股的进场单不能再买。
+    const bars = [
+      bar(0, 10, 10, 10, 10, 1000),
+      bar(1, 10, 10, 10, 10, 200),
+      bar(2, 9, 9, 9, 9, 1_000_000),
+      bar(3, 9, 9, 9, 9, 1_000_000),
+    ]
+    const result = simulateStrategy(bars, [{ bar: 0, kind: 'entry', signal: 0, direction: 1, qty: 400 }], plain)
+    const net = result.fills.reduce((sum, fill) => sum + (fill.side === 'buy' ? fill.qty : -fill.qty), 0)
+    expect(net).toBe(0)
+    expect(result.fills.filter((fill) => fill.side === 'buy' && fill.bar >= 2)).toEqual([])
+    expect(result.trades).toMatchObject([{ quantity: 200, open: false, exitReason: 'stop-loss', exitBar: 2 }])
+  })
+})
