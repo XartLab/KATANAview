@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Minute Signals for China A-shares**: a built-in tool that shows each finished 1-minute bar''s average price, change vs previous close and open, 1/3/5-minute volume ratios, distance to the day and opening-30-minute highs and lows and to limit up/down, plus a replay that finds when a condition fired across watchlist or typed symbols, with the reading behind each trigger, coverage per symbol and day, a jump to that minute on the chart and CSV export'
+time: 2026-12-24T04:23:06.710715335+08:00
