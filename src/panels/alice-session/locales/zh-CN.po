@@ -579,6 +579,11 @@ msgstr "比如「自选里过去一天波动最大的是哪几个」。它说的
 msgid "没取到，无数据时刻"
 msgstr "没取到，无数据时刻"
 
+#. placeholder {0}: editing.error
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "没改成：{0}"
+msgstr "没改成：{0}"
+
 #. placeholder {0}: query.trim()
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "没有搜到「{0}」"
@@ -679,6 +684,10 @@ msgstr "这个会话在 {name} 里找不到了"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "这个面板正开着它，删掉后换成新对话。"
+msgstr "这个面板正开着它，删掉后换成新对话。"
 
 #: src/panels/alice-session/TurnAdviceNote.tsx
 msgid "这条回答里有 {count} 处像买卖指令的措辞"

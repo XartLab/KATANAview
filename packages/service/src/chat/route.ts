@@ -8,12 +8,12 @@
 //   DELETE /chat/credentials/<slug>        删，回列表
 //   GET  /chat/sessions[?q=<关键字>]        {sessions: [{id, title, titled, createdAt, updatedAt, messages, phase, agent, match}]}：会话历史（#3022），最后更新的在前；q 搜标题与内容，match 是内容里命中的一段
 //   GET  /chat/sessions/<id>               {snapshot}；?revision=N 且没变回 {unchanged: true}；没有这个会话 404
-//   PATCH /chat/sessions/<id>              {title} → {session: 列表的一行}；空白是改回用第一句话；没有这个会话 404
 //   DELETE /chat/sessions/<id>             → {ok: true}：删掉（正在写就先停下），落盘的也删，订着 events 的流随之断开；没有这个会话 404
 //   GET  /chat/sessions/<id>/events        SSE：先发一个当前快照，之后每次变化发一个（data: 快照 JSON）；页面用 fetch 读流（要带 Authorization，EventSource 带不了）
 //                                          每帧是整份快照（不是增量），带 revision：刷新页面或在另一处打开时，第一帧就是写到哪的全貌，之后接着收，不重复、不丢
 //   POST /chat/sessions/<id>/prompt        {message} → {snapshot}
 //   POST /chat/sessions/<id>/abort         → {snapshot}
+//   POST /chat/sessions/<id>/title         {title} → {session: 列表的一行}：改名（#3022），空白是改回用第一句话；没有这个会话 404。用 POST 不用 PATCH：服务的 CORS 只放 GET / POST / PUT / DELETE
 //   POST /chat/sessions/<id>/tool-result   {callId, text, isError} → {snapshot}；没有这个等待中的调用 404
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts）。API key 不经过这里：没有任何响应里带它。
 
@@ -214,7 +214,7 @@ export async function routeChat(
       if (!choice.ok) return reply(503, { error: 'unavailable', reason: choice.reason })
       return reply(200, engine.create(body.prompt, tools, choice.model, credential))
     }
-    const matched = /^\/chat\/sessions\/([^/]+)(?:\/(events|prompt|abort|tool-result))?$/.exec(pathname)
+    const matched = /^\/chat\/sessions\/([^/]+)(?:\/(events|prompt|abort|tool-result|title))?$/.exec(pathname)
     if (!matched) return reply(404, { error: 'not_found' })
     const id = decodeURIComponent(matched[1]!)
     const action = matched[2]
@@ -223,16 +223,12 @@ export async function routeChat(
 
     if (action === undefined && method === 'DELETE')
       return engine.remove(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
-    if (action === undefined && method === 'PATCH') {
-      const body = await readJson(request, MAX_TITLE_BODY)
-      if (!isRecord(body) || typeof body.title !== 'string') return reply(400, { error: 'invalid' })
-      const session = engine.rename(id, body.title)
-      return session ? reply(200, { session }) : reply(404, { error: 'not_found' })
-    }
     if (action === undefined) {
       if (method !== 'GET') return reply(405, { error: 'method_not_allowed' })
       const snapshot = engine.snapshot(id)
-      const revision = Number(new URL(request.url ?? '/', 'http://x').searchParams.get('revision'))
+      // 没带 revision 就一定回快照：Number(null) 是 0，重启后读回的会话 revision 正是 0，不能当成「没变」（#3022 实测撞到）。
+      const asked = new URL(request.url ?? '/', 'http://x').searchParams.get('revision')
+      const revision = asked === null || asked === '' ? Number.NaN : Number(asked)
       if (snapshot && Number.isFinite(revision) && snapshot.revision === revision)
         return reply(200, { unchanged: true })
       return found(snapshot)
@@ -256,6 +252,12 @@ export async function routeChat(
     }
     if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
     if (action === 'abort') return found(engine.abort(id))
+    if (action === 'title') {
+      const body = await readJson(request, MAX_TITLE_BODY)
+      if (!isRecord(body) || typeof body.title !== 'string') return reply(400, { error: 'invalid' })
+      const session = engine.rename(id, body.title)
+      return session ? reply(200, { session }) : reply(404, { error: 'not_found' })
+    }
     const body = await readJson(request, MAX_CHAT_BODY)
     if (!isRecord(body)) return reply(400, { error: 'invalid' })
     if (action === 'prompt') {

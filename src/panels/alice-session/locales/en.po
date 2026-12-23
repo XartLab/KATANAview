@@ -579,6 +579,11 @@ msgstr "For example: \"Which watchlist symbols moved the most in the past day?\"
 msgid "没取到，无数据时刻"
 msgstr "not read, no data time"
 
+#. placeholder {0}: editing.error
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "没改成：{0}"
+msgstr "Not renamed: {0}"
+
 #. placeholder {0}: query.trim()
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "没有搜到「{0}」"
@@ -679,6 +684,10 @@ msgstr "This session can no longer be found in {name}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "这个面板正开着它，删掉后换成新对话。"
+msgstr "This panel has it open; after deleting, it starts a new chat."
 
 #: src/panels/alice-session/TurnAdviceNote.tsx
 msgid "这条回答里有 {count} 处像买卖指令的措辞"

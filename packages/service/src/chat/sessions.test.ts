@@ -186,6 +186,20 @@ describe('落盘与读回', () => {
     expect(snapshot.messages.at(-1)).toMatchObject({ role: 'notice', code: 'interrupted' })
   })
 
+  it('人刚发出的话就落盘：写回答时服务停了，读回时问题还在，后面接 interrupted', async () => {
+    const store = createMemoryChatStore()
+    const engine = createChatEngine({ model: fakeChatModel({ stepMs: 1 }), store })
+    const id = engine.create('hello', []).id
+    await idle(engine, id)
+    engine.prompt(id, '第二个问题 pace:2000')
+    await waitFor(engine, id, (s) => s.streamingMessage !== null)
+    const again = createChatEngine({ store, resolve: () => fakeChatModel({ stepMs: 1 }) })
+    const messages = again.snapshot(id)!.messages
+    expect(messages.at(-2)).toMatchObject({ role: 'user', content: '第二个问题 pace:2000' })
+    expect(messages.at(-1)).toMatchObject({ role: 'notice', code: 'interrupted' })
+    engine.abort(id)
+  })
+
   it('模型取不到了：接着聊停在 failed，写明原因，不编回答', async () => {
     const store = createMemoryChatStore()
     const engine = createChatEngine({ model: fakeChatModel({ stepMs: 1 }), store })
@@ -292,8 +306,9 @@ async function start(chat: ReturnType<typeof createChatService>) {
 }
 
 describe('HTTP 接口', () => {
-  it('GET 列表与搜索、PATCH 改名、DELETE 删除；坏请求 400、没有的会话 404', async () => {
-    const chat = createChatService({ ok: true, model: fakeChatModel({ stepMs: 1 }) })
+  it('GET 列表与搜索、POST …/title 改名、DELETE 删除；坏请求 400、没有的会话 404', async () => {
+    const store = createMemoryChatStore()
+    const chat = createChatService({ ok: true, model: fakeChatModel({ stepMs: 1 }) }, { store })
     const { call } = await start(chat)
     expect((await call('/chat/sessions')).json).toEqual({ sessions: [] })
     const id = (await call('/chat/sessions', 'POST', { prompt: '看看 茅台', tools: [] })).json!.id as string
@@ -302,12 +317,18 @@ describe('HTTP 接口', () => {
     expect((await call(`/chat/sessions?q=${encodeURIComponent('茅台')}`)).json!.sessions.length).toBe(1)
     expect((await call('/chat/sessions?q=nothing')).json!.sessions).toEqual([])
 
-    expect((await call(`/chat/sessions/${id}`, 'PATCH', { title: 1 })).status).toBe(400)
-    expect((await call('/chat/sessions/none', 'PATCH', { title: 'x' })).status).toBe(404)
-    const renamed = await call(`/chat/sessions/${id}`, 'PATCH', { title: '复盘' })
+    expect((await call(`/chat/sessions/${id}/title`, 'POST', { title: 1 })).status).toBe(400)
+    expect((await call('/chat/sessions/none/title', 'POST', { title: 'x' })).status).toBe(404)
+    const renamed = await call(`/chat/sessions/${id}/title`, 'POST', { title: '复盘' })
     expect(renamed.json).toMatchObject({ session: { id, title: '复盘', titled: true } })
 
     expect((await call('/chat/sessions/none', 'DELETE')).status).toBe(404)
+    // 读回的会话 revision 从 0 数：没带 revision 的读也要回快照，不是「没变」。
+    const restored = createChatService({ ok: true, model: fakeChatModel({ stepMs: 1 }) }, { store })
+    const again = await start(restored)
+    expect((await again.call(`/chat/sessions/${id}`)).json!.snapshot.revision).toBe(0)
+    expect((await again.call(`/chat/sessions/${id}?revision=0`)).json).toEqual({ unchanged: true })
+
     expect((await call(`/chat/sessions/${id}`, 'DELETE')).json).toEqual({ ok: true })
     expect((await call(`/chat/sessions/${id}`)).status).toBe(404)
     expect((await call('/chat/sessions')).json).toEqual({ sessions: [] })

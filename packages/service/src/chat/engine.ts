@@ -446,6 +446,8 @@ export function createChatEngine({
     s.messages.push({ role: 'user', content: text, timestamp: now() })
     s.history.push({ role: 'user', content: text })
     void run(s)
+    // 人说的话一发出就落盘：服务在写回答时停了，读回时这句话还在（接一条 interrupted），不会连问题一起丢（#3022 实测撞到）。
+    persist(s)
   }
 
   return {
@@ -457,7 +459,6 @@ export function createChatEngine({
       s.credential = credential
       sessions.set(s.id, s)
       send(s, prompt)
-      persist(s)
       trim()
       return { id: s.id, snapshot: snapshotOf(s) }
     },

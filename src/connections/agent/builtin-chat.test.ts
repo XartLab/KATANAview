@@ -168,7 +168,7 @@ describe('自带对话后端的会话目录与接回', () => {
       const path = url.slice(ENDPOINT.url.length)
       if (path.startsWith('/chat/sessions?') || path === '/chat/sessions')
         return Response.json({ sessions: [row('a', { phase: 'working', match: '…命中…' }), { id: 7 }, row('b')] })
-      if (path === '/chat/sessions/a' && init?.method === 'PATCH') return Response.json({ session: row('a') })
+      if (path === '/chat/sessions/a/title' && init?.method === 'POST') return Response.json({ session: row('a') })
       if (path === '/chat/sessions/a' && init?.method === 'DELETE') return Response.json({ ok: true })
       if (path === '/chat/sessions/gone' && init?.method === 'DELETE')
         return Response.json({ error: 'not_found' }, { status: 404 })
@@ -187,7 +187,8 @@ describe('自带对话后端的会话目录与接回', () => {
     expect(calls.at(-1)!.url).toBe(`${ENDPOINT.url}/chat/sessions`)
 
     await directory.rename({ wsId: 'builtin', sessionId: 'a' }, '复盘')
-    expect(calls.at(-1)!.init?.method).toBe('PATCH')
+    expect(calls.at(-1)!.url).toBe(`${ENDPOINT.url}/chat/sessions/a/title`)
+    expect(calls.at(-1)!.init?.method).toBe('POST')
     expect(JSON.parse(bodyOf(calls.at(-1)!.init))).toEqual({ title: '复盘' })
 
     await directory.remove({ wsId: 'builtin', sessionId: 'a' })

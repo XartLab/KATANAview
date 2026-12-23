@@ -136,13 +136,19 @@ export function createBuiltinChat(
   const request = async (path: string, init: RequestInit = {}): Promise<Response> => {
     const at = await endpoint()
     if (!at) throw new Error(t`没有连上本机服务：自带助手跑在本机服务里`)
-    return fetchImpl(`${at.url}${path}`, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${at.token}`,
-        ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-    })
+    try {
+      return await fetchImpl(`${at.url}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${at.token}`,
+          ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+      })
+    } catch (cause) {
+      // 自己断的（看门狗、换会话）原样抛；别的是连不上（服务停了、网络断了）：说人话，浏览器的原话放在括号里。
+      if (init.signal?.aborted) throw cause
+      throw new Error(t`连不上本机服务（${cause instanceof Error ? cause.message : String(cause)}）`, { cause })
+    }
   }
 
   const failure = async (res: Response, what: string): Promise<Error> => {
@@ -281,7 +287,7 @@ export function createBuiltinChat(
     return ingest(session.sessionId, data.snapshot as unknown as WireSnapshot)
   }
 
-  // 会话目录（#3022）：GET /chat/sessions[?q=]、PATCH / DELETE /chat/sessions/<id>（packages/service/src/chat/route.ts）。
+  // 会话目录（#3022）：GET /chat/sessions[?q=]、POST /chat/sessions/<id>/title、DELETE /chat/sessions/<id>（packages/service/src/chat/route.ts）。
   const directory: ChatDirectory = {
     async list(query, signal) {
       const res = await request(
@@ -295,8 +301,8 @@ export function createBuiltinChat(
       return data.sessions.flatMap((row) => parseSummary(row) ?? [])
     },
     async rename(session, title) {
-      const res = await request(`/chat/sessions/${encodeURIComponent(session.sessionId)}`, {
-        method: 'PATCH',
+      const res = await request(`/chat/sessions/${encodeURIComponent(session.sessionId)}/title`, {
+        method: 'POST',
         body: JSON.stringify({ title }),
       })
       if (res.status === 404) throw new ChatMissing(t`自带助手里没有这个会话了`)

@@ -218,7 +218,7 @@ export function SessionHistory({
                 )}
                 {renaming && editing.error ? (
                   <span className="kc-history-meta kc-history-error" role="alert">
-                    {editing.error}
+                    {t`没改成：${editing.error}`}
                   </span>
                 ) : row.match ? (
                   <span className="kc-history-match">
@@ -230,7 +230,7 @@ export function SessionHistory({
                   <span>{t`${count} 条`}</span>
                   {working && <span className="kc-history-live">{t`正在写`}</span>}
                   {waiting && <span>{t`等你回答`}</span>}
-                  {here && <span>{t`本面板`}</span>}
+                  {here && <span className="kc-history-here">{t`本面板`}</span>}
                 </span>
               </span>
               <span className="kc-history-side">
@@ -295,11 +295,6 @@ export function SessionHistory({
           )}
         </label>
       </div>
-      {list.rows !== null && list.error && (
-        <p className="kc-history-banner" role="alert">
-          {t`列表没刷新：${list.error}`}
-        </p>
-      )}
       <div
         ref={listRef}
         id={listId}
@@ -310,9 +305,16 @@ export function SessionHistory({
       >
         {body}
       </div>
-      <p className="kc-history-foot">
-        <Trans>会话存在本机服务里，换浏览器、换设备也能打开。↑↓ 选，回车打开，F2 改名。</Trans>
-      </p>
+      {/* 第一次以后取不到：原因写在底下这一行（占说明的位置，清单不往下挪），旧清单留着。 */}
+      {list.rows !== null && list.error ? (
+        <p className="kc-history-foot kc-history-stale" role="alert" title={list.error}>
+          {t`列表没刷新：${list.error}`}
+        </p>
+      ) : (
+        <p className="kc-history-foot">
+          <Trans>会话存在本机服务里，换浏览器、换设备也能打开。↑↓ 选，回车打开，F2 改名。</Trans>
+        </p>
+      )}
       <ConsoleDialog
         open={removing !== null}
         onOpenChange={(open) => {
@@ -325,7 +327,7 @@ export function SessionHistory({
         footer={
           <>
             <Button onClick={() => setRemoving(null)} disabled={busy}>{t`取消`}</Button>
-            <Button variant="danger" disabled={busy} onClick={() => removing && void remove(removing)}>
+            <Button variant="danger" pending={busy} onClick={() => removing && void remove(removing)}>
               {t`删除`}
             </Button>
           </>
@@ -338,6 +340,11 @@ export function SessionHistory({
           <p>
             <Trans>删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复。正在写的回答会先停下。</Trans>
           </p>
+          {removing && sameSession(current, removing.session) && (
+            <p>
+              <Trans>这个面板正开着它，删掉后换成新对话。</Trans>
+            </p>
+          )}
           {actionError && (
             <p className="kc-history-error" role="alert">
               {actionError}

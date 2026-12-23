@@ -21656,6 +21656,11 @@ msgstr "Cannot reach the local service; nothing was checked"
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in the desktop app."
 
+#. placeholder {0}: cause instanceof Error ? cause.message : String(cause)
+#: src/connections/agent/builtin-chat.ts
+msgid "连不上本机服务（{0}）"
+msgstr "Cannot reach the local service ({0})"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreachable"

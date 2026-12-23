@@ -674,7 +674,7 @@
   color: var(--ink-300);
 }
 .kc-history-search:focus-within {
-  border-color: var(--accent-edge);
+  border-color: var(--ink-400);
 }
 .kc-history-search > svg {
   flex: none;
@@ -716,13 +716,6 @@
   width: 12px;
   height: 12px;
 }
-.kc-history-banner {
-  flex: none;
-  margin: 0 var(--space-3) var(--space-2);
-  color: var(--signal-amber);
-  font: var(--text-caption) var(--font-sans);
-  overflow-wrap: anywhere;
-}
 .kc-history-list {
   flex: 1;
   min-height: 0;
@@ -741,7 +734,8 @@
   align-items: center;
   gap: var(--space-2);
   padding: 6px var(--space-2) 4px;
-  background: var(--k-surface-base-background);
+  /* 吸顶时盖住下面滚上来的行：用面板的底（shell.css 的 .kc-panel），看不出是另一块。 */
+  background: var(--bg-300);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
@@ -765,9 +759,6 @@
 }
 .kc-history-row[aria-selected='true'] {
   background: var(--k-selectable-background-hover);
-}
-.kc-history-row[aria-current='true'] .kc-history-title {
-  color: var(--accent);
 }
 .kc-history-led {
   display: grid;
@@ -822,6 +813,9 @@
 }
 .kc-history-live {
   color: var(--accent);
+}
+.kc-history-here {
+  color: var(--ink-200);
 }
 .kc-history-error {
   color: var(--signal-red);
@@ -880,9 +874,15 @@
   flex: none;
   margin: 0;
   padding: 6px var(--space-3) 8px;
+  overflow: hidden;
   border-top: 1px solid var(--line-100);
   color: var(--ink-400);
   font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-history-stale {
+  color: var(--signal-amber);
 }
 .kc-history-confirm {
   display: flex;

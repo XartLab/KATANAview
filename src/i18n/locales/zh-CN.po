@@ -21656,6 +21656,11 @@ msgstr "连不上本机服务，没有检测"
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 
+#. placeholder {0}: cause instanceof Error ? cause.message : String(cause)
+#: src/connections/agent/builtin-chat.ts
+msgid "连不上本机服务（{0}）"
+msgstr "连不上本机服务（{0}）"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreachable"
