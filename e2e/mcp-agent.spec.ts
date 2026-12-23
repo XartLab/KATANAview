@@ -171,7 +171,8 @@ test('令牌行改每分钟上限；超限的调用回 429，行里看到被限�
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   const record = row.getByTestId('mcp-limited')
   await expect(record).toContainText(/被限 \d+ 次/)
-  await expect(record).toContainText(/最近 \d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+  // 今天的写「今天 时:分:秒」，别的天写全日期
+  await expect(record).toContainText(/最近 (今天 |\d{4}-\d{2}-\d{2} )\d{2}:\d{2}:\d{2}/)
   // 上限是服务里存着的：重读之后还是 1
   await expect(limit).toHaveAttribute('aria-valuenow', '1')
 })
