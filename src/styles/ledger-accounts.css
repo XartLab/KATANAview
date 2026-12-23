@@ -156,3 +156,12 @@
   background-color: var(--k-surface-raised-background);
   background-image: linear-gradient(var(--dt-tint), var(--dt-tint));
 }
+/* A 股现金账户的权益读数（#3044）：没有保证金风险条，读数一行，「估 / 定版」那一句在读数下面独占一行 */
+.kc-account-panel .k-acct.kc-cash-equity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-cash-equity > .kc-lt-note {
+  margin: 0;
+}

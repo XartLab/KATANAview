@@ -218,11 +218,10 @@ msgstr "{panelName} settings"
 msgid "{said}，点一下重新取数"
 msgstr "{said}, click to fetch again"
 
-#. placeholder {0}: request.qty
-#. placeholder {1}: bracket ? t`（${bracket}）` : ''
+#. placeholder {0}: bracket ? t`（${bracket}）` : ''
 #: src/panels/kit/order/order-ticket-model.ts
-msgid "{side} {0} · {name}{price}{1}"
-msgstr "{side} {0} · {name}{price}{1}"
+msgid "{side} {qty} · {name}{price}{0}"
+msgstr "{side} {qty} · {name}{price}{0}"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "{status}：{reading}"

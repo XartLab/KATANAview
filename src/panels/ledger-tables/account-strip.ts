@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseDec, type Dec } from '@katanaview/ledger'
+import { dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
 import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { AccountRow } from './ledger-view'
@@ -20,6 +20,47 @@ export type StripValues = {
 }
 
 const read = (value: string | null | undefined): Dec | null => (value == null ? null : parseDec(value))
+
+/** 账户条上画哪几格：保证金口径（加密、保证金账户）与现金账户口径（A 股模拟盘，#3044：没有保证金，不画占用保证金与保证金余量）。 */
+export const STRIP_ITEMS = {
+  margin: ['unrealized', 'realized', 'equity', 'margin', 'available', 'buffer'],
+  cash: ['unrealized', 'realized', 'equity', 'cash', 'marketValue', 'available'],
+} as const
+
+/**
+ * 现金账户（A 股模拟盘）的读数：现金 = 记的余额 − 持仓成本，持仓市值 = Σ 数量 × 最新价，权益 = 现金 + 持仓市值，
+ * 可用 = 现金 − 挂着的买单冻结（limit 按限价、市价按最新价；口径同网关的 paperAvailable）。缺价的项是 null。
+ */
+export function cashStripValues(
+  balance: string | null | undefined,
+  positions: readonly { instrument: string; qty: string; avgPrice: string | null }[],
+  liveBuys: readonly { instrument: string; qty: string; filledQty: string; price: string | null }[],
+  priceOf: (instrument: string) => string | null,
+): { equity: Dec | null; cash: Dec | null; marketValue: Dec | null; available: Dec | null } {
+  if (balance == null) return { equity: null, cash: null, marketValue: null, available: null }
+  const cost = positions.reduce(
+    (sum, row) => (row.avgPrice === null ? sum : sum.plus(dec(row.qty).times(dec(row.avgPrice)))),
+    ZERO,
+  )
+  const cash = dec(balance).minus(cost)
+  let marketValue: Dec | null = ZERO
+  for (const row of positions) {
+    const price = priceOf(row.instrument)
+    marketValue = price === null || marketValue === null ? null : marketValue.plus(dec(row.qty).times(dec(price)))
+  }
+  let frozen: Dec | null = ZERO
+  for (const order of liveBuys) {
+    const at = order.price ?? priceOf(order.instrument)
+    frozen =
+      at === null || frozen === null ? null : frozen.plus(dec(order.qty).minus(dec(order.filledQty)).times(dec(at)))
+  }
+  return {
+    equity: marketValue === null ? null : cash.plus(marketValue),
+    cash,
+    marketValue,
+    available: frozen === null ? null : cash.minus(frozen),
+  }
+}
 
 export function stripValues(
   view: AccountMarginView | null,

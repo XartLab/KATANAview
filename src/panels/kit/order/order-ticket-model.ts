@@ -2,7 +2,7 @@
 import { textOf, type Text } from '../../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
 import type { OrderRequest, Tif } from '../../../execution/client'
-import { parseDec, type Dec, type OrderType, type Side, type TriggerPxType } from '@katanaview/ledger'
+import { formatQty, parseDec, type Dec, type OrderType, type Side, type TriggerPxType } from '@katanaview/ledger'
 
 // 下单面板的纯函数（#253）：表单 → 下单请求。字段和订单类型照 TradingView 的下单面板（Order Ticket，2026-10-11 读自帮助中心
 // support/solutions/43000691889：市价、限价、止损、止损限价，数量默认 1，外汇 1000；止盈止损可以跟着入场单一起设）。
@@ -108,7 +108,9 @@ export function describeRequest(request: OrderRequest): string {
         : request.type === 'stop' || request.type === 'stop_limit'
           ? t`计划委托`
           : typeName(request.type)
-  return t`${side} ${request.qty} · ${name}${price}${bracket ? t`（${bracket}）` : ''}`
+  // 数量带千分位（同表里的写法，#3044 评审：「买 12800」与别处的 12,800 不一致）
+  const qty = formatQty(request.qty, null)
+  return t`${side} ${qty} · ${name}${price}${bracket ? t`（${bracket}）` : ''}`
 }
 
 /** 这张单按什么价估：限价单与止损限价单用限价，止损单用触发价，市价单用最新价。 */

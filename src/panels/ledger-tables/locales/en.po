@@ -812,6 +812,10 @@ msgid "只读"
 msgstr "Read-only"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用（扣挂单）"
+msgstr "Available (after open orders)"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
 msgid "可用资金"
 msgstr "Available funds"
 
@@ -1526,6 +1530,10 @@ msgstr "Open interest"
 msgid "持仓区间、回撤区间与冲正"
 msgstr ""
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "持仓市值"
+msgstr "Market value"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "持仓时长"
 msgstr "Holding time"
@@ -2101,6 +2109,10 @@ msgstr "Status"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "Spot"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "现金"
+msgstr "Cash"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"

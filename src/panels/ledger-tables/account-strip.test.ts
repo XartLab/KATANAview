@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
-import { intradayMark, stripValues } from './account-strip'
+import { cashStripValues, intradayMark, STRIP_ITEMS, stripValues } from './account-strip'
 
 const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   accountId: 'a',
@@ -62,5 +62,29 @@ describe('A 股模拟盘的估与定版（#3044）', () => {
     expect(intradayMark(at('2026-09-30T09:00:00'))).toEqual({ kind: 'settled', day: '2026-09-29' })
     // 国庆休市（10-01 至 10-07）：定版停在 09-30
     expect(intradayMark(at('2026-10-03T11:00:00'))).toEqual({ kind: 'settled', day: '2026-09-30' })
+  })
+})
+
+describe('A 股现金账户的账户条（#3044）', () => {
+  it('不画保证金的格：占用保证金、保证金余量换成现金、持仓市值', () => {
+    expect(STRIP_ITEMS.cash).not.toContain('margin')
+    expect(STRIP_ITEMS.cash).not.toContain('buffer')
+    expect(STRIP_ITEMS.cash).toEqual(['unrealized', 'realized', 'equity', 'cash', 'marketValue', 'available'])
+    expect(STRIP_ITEMS.margin).toContain('margin')
+  })
+  it('现金 = 余额 − 持仓成本，权益 = 现金 + 持仓市值，可用扣挂着的买单', () => {
+    const values = cashStripValues(
+      '1000000',
+      [{ instrument: 'A', qty: '1000', avgPrice: '10' }],
+      [{ instrument: 'A', qty: '500', filledQty: '0', price: null }],
+      () => '11',
+    )
+    expect(values.cash?.toFixed()).toBe('990000')
+    expect(values.marketValue?.toFixed()).toBe('11000')
+    expect(values.equity?.toFixed()).toBe('1001000')
+    expect(values.available?.toFixed()).toBe('984500')
+    expect(
+      cashStripValues('1000000', [{ instrument: 'A', qty: '100', avgPrice: '10' }], [], () => null).equity,
+    ).toBeNull()
   })
 })

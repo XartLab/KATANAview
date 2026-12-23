@@ -79,6 +79,7 @@ export function accountDetails(
       positions,
       orders: [],
       estimated: false,
+      cashEquity: null,
       equity: {
         equity: numberOrMissing(bit.equityUsd),
         available: numberOrMissing(bit.available),
@@ -152,23 +153,37 @@ export function accountDetails(
   }))
   // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：权益 = 记的余额 + 持仓浮动盈亏（按最新价），可用 = 余额 − 持仓成本 − 挂着的买单，
   // 跟网关撮合时核的可用资金同一个口径（paperAvailable）；保证金视图只算保证金品种，股票的浮盈不在里面。
-  const cash =
-    account.source === 'paper' && account.paper?.market === 'ashare' && summary
-      ? {
-          equity: Number.isNaN(pnl) ? Number.NaN : dec(summary.balance).plus(pnl).toNumber(),
-          available:
-            paperFreeCash(
-              summary.balance,
-              held.map((p) => ({ qty: p.qty, avgPrice: p.avgPrice })),
-              active.filter((o) => o.side === 'buy' && !o.parentId),
-              (ref) => held.find((p) => p.instrument === ref)?.last ?? null,
-            )?.toNumber() ?? Number.NaN,
-        }
-      : null
+  const cash = account.source === 'paper' && account.paper?.market === 'ashare' && summary ? cashView() : null
+  function cashView() {
+    const cost = held.reduce(
+      (sum, p) => (p.avgPrice === null ? sum : sum.plus(dec(p.qty).times(dec(p.avgPrice)))),
+      dec('0'),
+    )
+    const value = held.some((p) => p.last === null)
+      ? null
+      : held.reduce((sum, p) => sum.plus(dec(p.qty).times(dec(p.last!))), dec('0'))
+    const free = paperFreeCash(
+      summary!.balance,
+      held.map((p) => ({ qty: p.qty, avgPrice: p.avgPrice })),
+      active.filter((o) => o.side === 'buy' && !o.parentId),
+      (ref) => held.find((p) => p.instrument === ref)?.last ?? null,
+    )
+    return {
+      equity: Number.isNaN(pnl) ? Number.NaN : dec(summary!.balance).plus(pnl).toNumber(),
+      /** 现金 = 记的余额 − 持仓成本（买股票花掉的钱）；总权益 = 现金 + 持仓市值。 */
+      cash: dec(summary!.balance).minus(cost).toNumber(),
+      marketValue: value === null ? Number.NaN : value.toNumber(),
+      available: free?.toNumber() ?? Number.NaN,
+      unrealizedPnl: pnl,
+      currency: account.currency,
+    }
+  }
   return {
     orders,
     positions,
-    estimated: margin !== null,
+    // 现金账户（A 股模拟盘）没有保证金：不标「保证金估算」，权益读数换成现金账户的几项（cashEquity）
+    estimated: margin !== null && cash === null,
+    cashEquity: cash,
     equity: {
       equity: cash ? cash.equity : numberOrMissing(venue?.equity ?? margin?.equity),
       available: cash ? cash.available : numberOrMissing(venue?.available ?? margin?.available),

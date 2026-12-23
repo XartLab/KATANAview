@@ -22,6 +22,7 @@ import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
+import { CashEquity } from './CashEquity'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
@@ -193,14 +194,16 @@ export function AccountPanel({
       : accountTab === 'orders' && orderHistory === true
         ? 'history'
         : String(accountTab)
-  const readouts = (
+  const mark =
+    account.source === 'paper' && account.paper?.market === 'ashare' && positions.length > 0 ? (
+      <IntradayMark detail instruments={[...new Set(positions.map((row) => row.instrument))]} />
+    ) : null
+  // A 股模拟盘是现金账户（#3044）：不画保证金口径的几项，换成现金账户的读数
+  const readouts = details.cashEquity ? (
+    <CashEquity values={details.cashEquity} formatAmount={amount} mark={mark} />
+  ) : (
     <>
       <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
-      {account.source === 'paper' && account.paper?.market === 'ashare' && positions.length > 0 && (
-        <p className="kc-lt-note">
-          <IntradayMark detail instruments={[...new Set(positions.map((row) => row.instrument))]} />
-        </p>
-      )}
       {bit && (
         <p className="kc-lt-note">
           {t`现金`} {formatMoneyAmount(bit.cash, account.currency)} {account.currency}

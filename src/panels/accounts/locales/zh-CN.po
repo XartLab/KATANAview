@@ -169,6 +169,10 @@ msgstr "只有连上的交易所账户有这项数据：手工和导入的账户
 msgid "可用"
 msgstr "可用"
 
+#: src/panels/accounts/CashEquity.tsx
+msgid "可用（扣挂单）"
+msgstr "可用（扣挂单）"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "各币种余额"
 msgstr "各币种余额"
@@ -306,6 +310,7 @@ msgid "待触发"
 msgstr "待触发"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/CashEquity.tsx
 msgid "总权益"
 msgstr "总权益"
 
@@ -359,6 +364,10 @@ msgstr "持仓 / 可用"
 #: src/panels/accounts/AccountsBody.tsx
 msgid "持仓与交易所不符，以交易所为准"
 msgstr "持仓与交易所不符，以交易所为准"
+
+#: src/panels/accounts/CashEquity.tsx
+msgid "持仓市值"
+msgstr "持仓市值"
 
 #. placeholder {0}: leg.qty
 #. placeholder {1}: held.qty
@@ -450,6 +459,7 @@ msgid "更新时间（UTC）"
 msgstr "更新时间（UTC）"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/CashEquity.tsx
 msgid "未实现盈亏"
 msgstr "未实现盈亏"
 
@@ -510,8 +520,13 @@ msgid "状态"
 msgstr "状态"
 
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/CashEquity.tsx
 msgid "现金"
 msgstr "现金"
+
+#: src/panels/accounts/CashEquity.tsx
+msgid "现金账户权益"
+msgstr "现金账户权益"
 
 #: src/panels/accounts/account-labels.ts
 msgid "空"

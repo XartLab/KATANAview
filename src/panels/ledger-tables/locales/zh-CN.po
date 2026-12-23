@@ -812,6 +812,10 @@ msgid "只读"
 msgstr "只读"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用（扣挂单）"
+msgstr "可用（扣挂单）"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
 msgid "可用资金"
 msgstr "可用资金"
 
@@ -1526,6 +1530,10 @@ msgstr "持仓"
 msgid "持仓区间、回撤区间与冲正"
 msgstr "持仓区间、回撤区间与冲正"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "持仓市值"
+msgstr "持仓市值"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "持仓时长"
 msgstr "持仓时长"
@@ -2101,6 +2109,10 @@ msgstr "状态"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "现货"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "现金"
+msgstr "现金"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"

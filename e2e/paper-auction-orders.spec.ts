@@ -95,7 +95,7 @@ test('A 股模拟盘：费率可改，按金额下次日开盘单，开盘按集
     ).toBeVisible()
     await page.screenshot({ path: info.outputPath('auction-ticket.png') })
     await form.getByRole('button', { name: /^买入 \d+ 股 · 次日开盘$/ }).click()
-    await expect(ticket.getByText(/已提交：买 \d+ · 次日开盘/)).toBeVisible()
+    await expect(ticket.getByText(/已提交：买 \d{1,3}(,\d{3})+ · 次日开盘/)).toBeVisible()
   })
 
   const account = main.getByRole('region', { name: /^账户/ })
