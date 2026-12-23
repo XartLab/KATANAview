@@ -24,6 +24,10 @@ const examples = [
   'usage/OrdersTableUsage.tsx',
   'usage/PositionsTableUsage.tsx',
   'usage/AccountEquityUsage.tsx',
+  'usage/TickerTapeUsage.tsx',
+  'usage/SystemMonitorUsage.tsx',
+  'usage/StrategyReportUsage.tsx',
+  'usage/TraceWaterfallUsage.tsx',
 ]
 const files = examples.map((path) => {
   const input = execFileSync('git', ['-C', checkout, 'show', sha + ':packages/react/gallery/' + path], {
@@ -31,10 +35,18 @@ const files = examples.map((path) => {
   })
   const code = input
     .replaceAll("from '../../src/blocks'", "from '@katana-ui/react/blocks'")
+    .replaceAll("from '../../src/quotes'", "from '@katana-ui/react/quotes'")
     .replaceAll("from '../../src/index'", "from '@katana-ui/react'")
   // 白板盘口和原例共用同一份输入。只补导出，不改原件树或交易逻辑。
   if (path === 'patterns/order-to-confirmation.tsx') {
     return [path, code + '\nexport { MARKET, BOOK_BIDS, BOOK_ASKS, BOOK_LABELS, TICKET_LABELS }\n']
+  }
+  // 只挂载有数据的画板，直接使用原例的输入、格式化和交互文案。
+  if (path === 'usage/SystemMonitorUsage.tsx') {
+    return [path, code + '\nexport { MON_LINKS, MON_STRATEGIES, MON_EVENTS, MON_KINDS, MON_NOW, MON_LABELS, MON_METRICS }\n']
+  }
+  if (path === 'usage/StrategyReportUsage.tsx') {
+    return [path, code + '\nexport { CAPITAL, benchmark, PROPERTIES, FORMAT, LABELS }\n']
   }
   return [path, code]
 })
