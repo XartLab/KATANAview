@@ -149,3 +149,13 @@
     display: none;
   }
 }
+
+.kc-dock-board .kc-trade-desk .kc-pane-slot .kc-widget-tabs {
+  flex-shrink: 0;
+  max-width: 72%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.kc-dock-board .kc-widget-tab {
+  flex-shrink: 0;
+}

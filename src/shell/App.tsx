@@ -34,6 +34,8 @@ import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isTradingDesk } from '../workspace/templates/trading-desk'
+import { DockSync } from './workspace/DockSync'
+import { DockBook } from './workspace/DockBook'
 import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
@@ -359,7 +361,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   )
 
   return (
-    <div className="console-mode kc-app">
+    <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
       <header className="kc-topbar">
         <h1 className="kc-visually-hidden">KATANA Console</h1>
@@ -559,6 +561,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
         />
+        <DockBook controller={controller} ws={workspaceId} />
+        <DockSync controller={controller} ws={workspaceId} />
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus
           summary={connectionSummary}

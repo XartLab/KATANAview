@@ -34,3 +34,12 @@
   grid-template-columns: 1fr 1fr;
   column-gap: var(--space-4);
 }
+
+.kc-topbar > button:has(.kc-dock-caption) {
+  flex: none;
+}
+@media (width < 960px) {
+  .kc-topbar .kc-dock-caption {
+    display: none;
+  }
+}

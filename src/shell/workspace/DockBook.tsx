@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { Rows2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { resolveSettings } from '../../src/panels/kit/config'
-import { specFor } from '../../src/panels/registry'
-import { buttonClass } from '../../src/ui/Button'
-import type { ConsoleController } from '../../src/workspace/store'
+import { resolveSettings } from '../../panels/kit/config'
+import { specFor } from '../../panels/registry'
+import { buttonClass } from '../../ui/Button'
+import type { ConsoleController } from '../../workspace/store'
 
 export function DockBook({ controller, ws }: { controller: ConsoleController; ws: string }) {
+  const { t } = useLingui()
   const layout = useSelector(controller.store, (s) => s.workspace.workspaces.find((w) => w.id === ws)?.layout)
   const trigger = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState('')
@@ -26,10 +29,16 @@ export function DockBook({ controller, ws }: { controller: ConsoleController; ws
           if (open) setNotice('')
         }}
       >
-        <DropdownMenuTrigger ref={trigger} className={buttonClass({ variant: 'ghost', size: 'sm' })}>
-          拆分盘口
+        <DropdownMenuTrigger
+          ref={trigger}
+          title={t`拆分盘口`}
+          aria-label={t`拆分盘口`}
+          className={buttonClass({ variant: 'ghost', size: 'sm' })}
+        >
+          <Rows2 size={14} />
+          <span className="kc-dock-caption">{t`拆分盘口`}</span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" aria-label="拆分盘口">
+        <DropdownMenuContent align="end" aria-label={t`拆分盘口`}>
           {(['dom', 'bookDelta'] as const).map((kind) => {
             const label = kind === 'dom' ? 'DOM' : 'Delta'
             const existing = tabs.find(
@@ -46,7 +55,7 @@ export function DockBook({ controller, ws }: { controller: ConsoleController; ws
               const options = frame ? { size: { width: frame.clientWidth, height: frame.clientHeight } } : undefined
               if (existing) {
                 if (!controller.movePanel(existing.widget.id, pane.id, zone, options).ok)
-                  setNotice('空间不足，请拖动页签选择停靠位置')
+                  setNotice(t`空间不足，请拖动页签选择停靠位置`)
                 return
               }
               // 与 book-views.ts 的组合规则一致，DOM 仅共享数量单位与聚合档位。
@@ -62,7 +71,7 @@ export function DockBook({ controller, ws }: { controller: ConsoleController; ws
               controller.selectWidgetTab(ws, pane.id, index)
               const id = controller.dropNewWidget(ws, pane.id, zone, kind, settings, options)
               if (!id) {
-                setNotice('无法拆分，请尝试添加为页签')
+                setNotice(t`无法拆分，请尝试添加为页签`)
                 return
               }
               if (!book.group && book.symbol) controller.panelAction(id, { type: 'symbol', symbol: book.symbol })
@@ -72,15 +81,19 @@ export function DockBook({ controller, ws }: { controller: ConsoleController; ws
             if (aggregate && !existing)
               return (
                 <DropdownMenuItem key={kind} disabled>
-                  {label} · 请先切换到单一市场
+                  {label} · {t`请先切换到单一市场`}
                 </DropdownMenuItem>
               )
             return (
               <div key={kind}>
                 <DropdownMenuItem onSelect={() => dock(merge ? 'center' : 'bottom')}>
-                  {label} · {merge ? '并回订单簿' : '拆到下方'}
+                  {label} · {merge ? t`并回订单簿` : t`拆到下方`}
                 </DropdownMenuItem>
-                {!existing && <DropdownMenuItem onSelect={() => dock('center')}>{label} · 添加为页签</DropdownMenuItem>}
+                {!existing && (
+                  <DropdownMenuItem onSelect={() => dock('center')}>
+                    {label} · {t`添加为页签`}
+                  </DropdownMenuItem>
+                )}
               </div>
             )
           })}

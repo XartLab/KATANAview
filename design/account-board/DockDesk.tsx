@@ -8,14 +8,13 @@ import { panelName } from '../../src/panels/registry'
 import { buttonClass } from '../../src/ui/Button'
 import { TradeDesk } from '../../src/shell/TradeDesk'
 import { WorkspaceCanvas } from '../../src/workspace/pane/WorkspaceCanvas'
-import { DockBook } from './DockBook'
-import { DockSync } from './DockSync'
+import { DockBook } from '../../src/shell/workspace/DockBook'
+import { DockSync } from '../../src/shell/workspace/DockSync'
 import { applyDockLayout } from './dock-layout'
 import { saveDock } from './dock-memory'
 import { JourneyPicker, JourneyPrices } from './JourneyWatch'
 import type { JourneySession } from './journey-session'
 
-import './dock-desk.css'
 
 const button = buttonClass({ variant: 'ghost', size: 'sm' })
 export function DockDesk({ session }: { session: JourneySession }) {
