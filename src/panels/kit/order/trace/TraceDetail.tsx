@@ -2,17 +2,10 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { Button } from '../../../../ui/Button'
-import { Lcd } from '../../../../ui/Lcd'
-import { Led, type LedState } from '../../../../ui/Led'
-import { TRACE_TEXT_LIMIT, formatDuration, spanEnd } from './trace-layout'
+import { TRACE_TEXT_LIMIT } from './trace-layout'
 import type { TraceSpan } from './trace-spans'
 
-// 点一条 span 开的详情（#1068）：名字加状态灯，时长、相对开始两个读数，输入与输出原文（mono，超过 2000 字截断并给「复制」）。
-// 版面是 LCD 读数窗的皮肤，外壳是 Base UI 的 Popover（TraceRow 里）。读数格照 Kobra 的 2×3 缩成我们有数据的两格（没有费用与 token）。
-// 参照 kobra.systems/components/trace-waterfall 的信息结构，2026-10-26 实测，只看量，不搬代码。
-
-const LED: Record<TraceSpan['status'], LedState> = { running: 'on', done: 'ok', failed: 'danger' }
-
+// 瀑布图负责步骤与耗时，原文超过上限时仍可复制全文。
 function Block({ label, text, tone }: { label: string; text: string; tone?: 'error' }) {
   const { t } = useLingui()
   const [copied, setCopied] = useState(false)
@@ -44,27 +37,10 @@ function Block({ label, text, tone }: { label: string; text: string; tone?: 'err
   )
 }
 
-export function TraceDetail({ span, origin, now }: { span: TraceSpan; origin: number | null; now: number }) {
+export function TraceDetail({ span }: { span: TraceSpan }) {
   const { t } = useLingui()
-  const end = spanEnd(span, now)
-  const duration = span.startedAt === null || end === null ? null : formatDuration(end - span.startedAt)
-  const relative =
-    span.startedAt === null || origin === null
-      ? null
-      : `${span.startShared ? '≈ ' : ''}+${formatDuration(span.startedAt - origin)}`
-  const state = span.status === 'running' ? t`进行中` : span.status === 'failed' ? t`失败` : t`完成`
-  const name = span.name || (span.kind === 'model' ? t`模型` : span.kind)
   return (
     <div className="kc-trace-detail">
-      <header>
-        <Led state={LED[span.status]} label={state} />
-        <strong>{name}</strong>
-        <span className="kc-trace-state">{state}</span>
-      </header>
-      <div className="kc-trace-read">
-        <Lcd label={t`时长`} value={duration} fill />
-        <Lcd label={t`相对开始`} value={relative} fill />
-      </div>
       {span.startShared && (
         <p className="kc-trace-note">
           <Trans>同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。</Trans>
