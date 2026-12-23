@@ -133,6 +133,11 @@ msgstr "{0} {1} close"
 msgid "{0} → {1}{2}"
 msgstr ""
 
+#. placeholder {0}: mark.day
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "{0} 15:05 已定版，按收盘价"
+msgstr "Settled {0} 15:05 at the close"
+
 #. placeholder {0}: point.day
 #. placeholder {1}: point.corrections.length
 #. placeholder {2}: money(point.settledNav)
@@ -508,7 +513,7 @@ msgstr "Enter a positive price"
 msgid "价格要大于 0"
 msgstr "Price must be greater than 0"
 
-#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/IntradayMark.tsx
 msgid "估"
 msgstr "Est."
 
@@ -1075,7 +1080,7 @@ msgid "定版"
 msgstr "Settled"
 
 #. placeholder {0}: mark.day.slice(5)
-#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/IntradayMark.tsx
 msgid "定版 {0}"
 msgstr "Settled {0}"
 
@@ -1557,6 +1562,10 @@ msgctxt "tooltip"
 msgid "按 {0}"
 msgstr "Time zone: {0}"
 
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "按 {clock} 的最新价，15:05 收盘定版"
+msgstr "at {clock} latest prices; settles at 15:05"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "按{name} {raw} 成交，没有滑点；{fees}"
 msgstr "Filled at the {name} {raw}, no slippage; {fees}"
@@ -1631,7 +1640,7 @@ msgid "收益率"
 msgstr "Return"
 
 #. placeholder {0}: mark.day
-#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/IntradayMark.tsx
 msgid "收盘后按收盘价算，跟 {0} 15:05 的定版点同一个价；净值页里是定版值。"
 msgstr "After the close this uses the closing price, the same as the {0} 15:05 settled point; the NAV page shows the settled value."
 
@@ -1957,7 +1966,7 @@ msgctxt "tooltip"
 msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
 msgstr "How much underlying each unit of quantity represents; for Binance USDT-margined it is 1"
 
-#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/IntradayMark.tsx
 msgid "每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。"
 msgstr "Each trading day settles at 15:05; see the NAV page in the trade journal for the settled value and how it differs from the estimate."
 
@@ -2000,7 +2009,7 @@ msgid "没有仓位"
 msgstr "No positions"
 
 #. placeholder {0}: missing.join('、')
-#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/IntradayMark.tsx
 msgid "没有最新价、没算进去的：{0}。"
 msgstr "No latest price, left out: {0}."
 
@@ -2112,7 +2121,7 @@ msgctxt "tooltip"
 msgid "盈亏和余额按它算"
 msgstr "P&L and balance are computed in this currency"
 
-#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/IntradayMark.tsx
 msgid "盘中估算：按 {clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。"
 msgstr "Intraday estimate: market value and open P&L use the latest prices received at {clock} (Beijing time); a suspended stock has no new trades, so its latest price stays at its last trading day's close."
 

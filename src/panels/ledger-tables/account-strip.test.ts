@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
-import { stripValues } from './account-strip'
+import { intradayMark, stripValues } from './account-strip'
 
 const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   accountId: 'a',
@@ -50,5 +50,17 @@ describe('账户条', () => {
       buffer: null,
     })
     expect(stripValues(view(), { ...row, balance: '100', openPnl: '-150' }).buffer).toBeNull()
+  })
+})
+
+describe('A 股模拟盘的估与定版（#3044）', () => {
+  const at = (text: string) => Date.parse(`${text}+08:00`)
+  it('交易日 09:15 到 15:05 是估；收盘定版以后是当天，开盘前与休市日是上一个交易日', () => {
+    expect(intradayMark(at('2026-09-30T10:00:00'))).toEqual({ kind: 'estimate' })
+    expect(intradayMark(at('2026-09-30T15:04:59'))).toEqual({ kind: 'estimate' })
+    expect(intradayMark(at('2026-09-30T15:05:00'))).toEqual({ kind: 'settled', day: '2026-09-30' })
+    expect(intradayMark(at('2026-09-30T09:00:00'))).toEqual({ kind: 'settled', day: '2026-09-29' })
+    // 国庆休市（10-01 至 10-07）：定版停在 09-30
+    expect(intradayMark(at('2026-10-03T11:00:00'))).toEqual({ kind: 'settled', day: '2026-09-30' })
   })
 })

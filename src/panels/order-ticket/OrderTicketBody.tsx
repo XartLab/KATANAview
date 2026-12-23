@@ -313,9 +313,8 @@ function ExchangeTicket({
   const ashare =
     account.source === 'paper' && account.paper?.market === 'ashare' && paperMarket === 'ashare'
       ? {
-          open: nextAuction(instrument, 'open', now),
-          close: nextAuction(instrument, 'close', now),
-          phase: sessionOf(instrument, now)?.phase ?? null,
+          auction: (kind: 'open' | 'close', at: number) => nextAuction(instrument, kind, at),
+          phase: (at: number) => sessionOf(instrument, at)?.phase ?? null,
         }
       : null
   if (account.source === 'paper')

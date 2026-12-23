@@ -318,6 +318,10 @@ msgstr "Fills"
 msgid "成交价"
 msgstr "Fill price"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "成交价依据"
+msgstr "Fill price basis"
+
 #: src/panels/accounts/BitOrders.tsx
 msgid "成交均价"
 msgstr "Avg fill price"

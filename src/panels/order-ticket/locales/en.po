@@ -87,12 +87,12 @@ msgid "A 股暂不支持手动交易"
 msgstr "Manual trading is unavailable for A-shares"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
-msgid "一字涨停买不进：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
-msgstr "Locked at limit-up, a buy can't fill: it rolls to the next trading day's open, up to 3 trading days, then expires with the reason"
+msgid "一字涨停买不进：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
+msgstr "Locked at limit-up, a buy can't fill: it rolls to the next open, up to 3 days, then expires"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
-msgid "一字跌停卖不出：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
-msgstr "Locked at limit-down, a sell can't fill: it rolls to the next trading day's open, up to 3 trading days, then expires with the reason"
+msgid "一字跌停卖不出：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
+msgstr "Locked at limit-down, a sell can't fill: it rolls to the next open, up to 3 days, then expires"
 
 #. placeholder {0}: per10k(rates.transferRate)
 #: src/panels/order-ticket/AuctionTicket.tsx

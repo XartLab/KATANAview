@@ -198,7 +198,7 @@ export function AccountPanel({
       <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
       {account.source === 'paper' && account.paper?.market === 'ashare' && positions.length > 0 && (
         <p className="kc-lt-note">
-          <IntradayMark instruments={[...new Set(positions.map((row) => row.instrument))]} />
+          <IntradayMark detail instruments={[...new Set(positions.map((row) => row.instrument))]} />
         </p>
       )}
       {bit && (

@@ -11,21 +11,29 @@ import { usePrices } from './use-ledger'
 // 定版值去哪看；收盘定版（15:05）以后写「定版 MM-DD」。账户条（AccountStrip）与账户面板的权益读数下面都用它。
 // 小标记是 KatanaUI 的 EstimateBadge（warn 描边），颜色只用 token。
 
-export function IntradayMark({ instruments }: { instruments: readonly string[] }) {
+export function IntradayMark({
+  instruments,
+  detail = false,
+}: {
+  instruments: readonly string[]
+  /** 多写半句（账户面板的权益读数下面有地方）：「按 HH:MM:SS 的最新价，15:05 收盘定版」。 */
+  detail?: boolean
+}) {
   const { t, i18n } = useLingui()
   const prices = usePrices(instruments)
   // 每次价变记下这一刻：「按哪一刻的价」写的就是它
   const [priced, setPriced] = useState(() => ({ prices, at: clockNow() }))
   if (priced.prices !== prices) setPriced({ prices, at: clockNow() })
-  const now = useNow(30_000, clockNow)
-  const mark = intradayMark(now)
+  // 估还是定版跟着时钟走（15:05 一过几秒内换）；价刚变的那一刻也算「现在」
+  const now = useNow(5_000, clockNow)
+  const mark = intradayMark(Math.max(now, priced.at))
   if (mark.kind === 'settled')
     return (
       <span
         className="kc-lt-estimate"
         title={t`收盘后按收盘价算，跟 ${mark.day} 15:05 的定版点同一个价；净值页里是定版值。`}
       >
-        {t`定版 ${mark.day.slice(5)}`}
+        {detail ? t`${mark.day} 15:05 已定版，按收盘价` : t`定版 ${mark.day.slice(5)}`}
       </span>
     )
   const clock = new Intl.DateTimeFormat(i18n.locale, {
@@ -48,7 +56,7 @@ export function IntradayMark({ instruments }: { instruments: readonly string[] }
         .join('')}
     >
       <EstimateBadge label={t`估`} />
-      {clock}
+      {detail ? t`按 ${clock} 的最新价，15:05 收盘定版` : clock}
     </span>
   )
 }

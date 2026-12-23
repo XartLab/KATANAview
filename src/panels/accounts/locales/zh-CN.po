@@ -318,6 +318,10 @@ msgstr "成交"
 msgid "成交价"
 msgstr "成交价"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "成交价依据"
+msgstr "成交价依据"
+
 #: src/panels/accounts/BitOrders.tsx
 msgid "成交均价"
 msgstr "成交均价"

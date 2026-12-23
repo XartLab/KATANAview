@@ -87,12 +87,12 @@ msgid "A 股暂不支持手动交易"
 msgstr "A 股暂不支持手动交易"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
-msgid "一字涨停买不进：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
-msgstr "一字涨停买不进：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
+msgid "一字涨停买不进：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
+msgstr "一字涨停买不进：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
-msgid "一字跌停卖不出：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
-msgstr "一字跌停卖不出：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
+msgid "一字跌停卖不出：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
+msgstr "一字跌停卖不出：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
 
 #. placeholder {0}: per10k(rates.transferRate)
 #: src/panels/order-ticket/AuctionTicket.tsx

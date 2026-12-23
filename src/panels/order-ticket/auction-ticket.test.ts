@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
-import { auctionRequest, estimateAuction, paperFreeCash } from './auction-ticket'
+import { paperFreeCash } from '../ledger-tables/paper-cash'
+import { auctionRequest, estimateAuction } from './auction-ticket'
 
 // 下单面板的集合竞价单估算（#3044）：按金额折股数、费用逐项、资金与一手的拦截，跟网关同一份算法（台账包 paper-fees.ts）。
 const RATES = {

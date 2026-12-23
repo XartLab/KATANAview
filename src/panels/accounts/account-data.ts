@@ -16,6 +16,7 @@ import {
 } from '@katanaview/ledger'
 import type { CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
+import { paperFreeCash } from '../ledger-tables/paper-cash'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
@@ -149,13 +150,28 @@ export function accountDetails(
     time: o.createdAt,
     pricePrecision: input.pricePlaces?.(o.instrument) ?? undefined,
   }))
+  // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：权益 = 记的余额 + 持仓浮动盈亏（按最新价），可用 = 余额 − 持仓成本 − 挂着的买单，
+  // 跟网关撮合时核的可用资金同一个口径（paperAvailable）；保证金视图只算保证金品种，股票的浮盈不在里面。
+  const cash =
+    account.source === 'paper' && account.paper?.market === 'ashare' && summary
+      ? {
+          equity: Number.isNaN(pnl) ? Number.NaN : dec(summary.balance).plus(pnl).toNumber(),
+          available:
+            paperFreeCash(
+              summary.balance,
+              held.map((p) => ({ qty: p.qty, avgPrice: p.avgPrice })),
+              active.filter((o) => o.side === 'buy' && !o.parentId),
+              (ref) => held.find((p) => p.instrument === ref)?.last ?? null,
+            )?.toNumber() ?? Number.NaN,
+        }
+      : null
   return {
     orders,
     positions,
     estimated: margin !== null,
     equity: {
-      equity: numberOrMissing(venue?.equity ?? margin?.equity),
-      available: numberOrMissing(venue?.available ?? margin?.available),
+      equity: cash ? cash.equity : numberOrMissing(venue?.equity ?? margin?.equity),
+      available: cash ? cash.available : numberOrMissing(venue?.available ?? margin?.available),
       usedMargin,
       unrealizedPnl: pnl,
       currency: account.currency,

@@ -24,8 +24,11 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
 import { AuctionTicket } from './AuctionTicket'
-import { paperFreeCash, type Timing } from './auction-ticket'
+import { type Timing } from './auction-ticket'
+import { paperFreeCash } from '../ledger-tables/paper-cash'
 import { Segmented } from '../../ui/Segmented'
+import { useNow } from '../../ui/use-now'
+import { now as clockNow } from '../../connections/clock'
 import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { paperRequest } from './paper-draft'
@@ -47,9 +50,8 @@ type Props = {
   openMarket: 'crypto' | null
   /** A 股模拟盘账户（#3044）：下一次开盘、收盘集合竞价与现在的时段；别的账户是 null。 */
   ashare?: {
-    open: { day: string; at: number } | null
-    close: { day: string; at: number } | null
-    phase: SessionPhase | null
+    auction: (kind: 'open' | 'close', at: number) => { day: string; at: number } | null
+    phase: (at: number) => SessionPhase | null
   } | null
 }
 
@@ -90,13 +92,16 @@ export function PaperOrderTicket({
   const available = margin ? paperMarginAvailable(account, snapshot) : (summaries.get(account.id)?.balance ?? null)
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
   const [timing, setTiming] = useState<Timing>('now')
+  // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
+  const now = useNow(5_000, clockNow)
+  const phase = ashare?.phase(now) ?? null
   // 今日收盘单只在交易时段收（同网关的 A 股规则）：午休、收盘以后、不开市的日子选不了，悬停写为什么
   const closeBlocked =
     ashare === null
       ? null
-      : ashare.phase === 'break'
+      : phase === 'break'
         ? t`午间休市（11:30–13:00），13:00 以后再下今日收盘单`
-        : ashare.phase === 'open_auction' || ashare.phase === 'continuous' || ashare.phase === 'close_auction'
+        : phase === 'open_auction' || phase === 'continuous' || phase === 'close_auction'
           ? null
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
@@ -365,7 +370,7 @@ export function PaperOrderTicket({
           lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
           available={freeCash}
           held={held ? dec(held.qty) : dec('0')}
-          target={auctionTif === 'at_open' ? ashare!.open : ashare!.close}
+          target={ashare!.auction(auctionTif === 'at_open' ? 'open' : 'close', now)}
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}

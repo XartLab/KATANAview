@@ -2,6 +2,7 @@
 import {
   buyCashNeed,
   canon,
+  D,
   dec,
   isMultiple,
   paperFeeItems,
@@ -92,9 +93,11 @@ export function estimateAuction(input: {
   const feeSum = fees.commission.plus(fees.tax).plus(fees.exchange)
   const total = side === 'buy' ? notional.plus(feeSum) : notional.minus(feeSum)
   if (!issue && qty && side === 'buy' && available !== null) {
-    // 预检同网关（照 TSP create_order）：成交额按滑点放大，再加佣金与过户费
+    // 预检照网关（TSP create_order：成交额按滑点放大，再加佣金与过户费）；面板上要的钱写成跟「合计要付」同一个数
+    // （按价位取整以后的价算，比网关的预检略大，面板拦得不会比网关松）
     const { need } = buyCashNeed(qty, ref, rates)
-    if (need.gt(available)) issue = { kind: 'cash', need, available }
+    const shown = D.max(need, total)
+    if (shown.gt(available)) issue = { kind: 'cash', need: shown, available }
   }
   if (!issue && qty && side === 'sell' && qty.gt(held)) issue = { kind: 'held', held }
   return { qty, price, slippage, notional, fees, total, issue }
@@ -115,25 +118,3 @@ export const auctionRequest = (
   qty: canon(qty),
   tif,
 })
-
-/**
- * 模拟盘现金账户的可用资金（同网关的 paperAvailable）：记的余额减去持仓占的成本与还挂着的买单占的钱（挂单按限价，市价单按最新价）。
- * 余额读不到是 null。
- */
-export function paperFreeCash(
-  balance: string | null | undefined,
-  positions: readonly { qty: string; avgPrice: string | null }[],
-  liveBuys: readonly { qty: string; filledQty: string; price: string | null; instrument: string }[],
-  lastOf: (instrument: string) => string | null,
-): Dec | null {
-  if (balance == null) return null
-  const held = positions.reduce(
-    (sum, row) => (row.avgPrice !== null && dec(row.qty).gt(0) ? sum.plus(dec(row.qty).times(dec(row.avgPrice))) : sum),
-    ZERO,
-  )
-  const resting = liveBuys.reduce((sum, order) => {
-    const at = order.price ?? lastOf(order.instrument)
-    return at === null ? sum : sum.plus(dec(order.qty).minus(dec(order.filledQty)).times(dec(at)))
-  }, ZERO)
-  return dec(balance).minus(held).minus(resting)
-}
