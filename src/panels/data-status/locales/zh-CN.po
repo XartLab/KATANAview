@@ -65,6 +65,11 @@ msgstr "{0} 段确认没有数据（交易日历上没有交易），已记为�
 msgid "{0}，另有 {more} 条判据"
 msgstr "{0}，另有 {more} 条判据"
 
+#. placeholder {0}: row.name
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0}（按配置接，非官方）"
+msgstr "{0}（按配置接，非官方）"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "{actual} / {expected} 根，缺 {missing} 根"
 msgstr "{actual} / {expected} 根，缺 {missing} 根"
@@ -343,6 +348,10 @@ msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分�
 msgstr "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "打开这张表"
+msgstr "打开这张表"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "打开连接"
 msgstr "打开连接"
 
@@ -619,6 +628,11 @@ msgstr "缺的交易日按月分布"
 msgid "股票代码缺失"
 msgstr "股票代码缺失"
 
+#. placeholder {0}: row.how.name
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "自定义扩展表 · {0}"
+msgstr "自定义扩展表 · {0}"
+
 #. placeholder {0}: result.filled.segments
 #. placeholder {1}: result.filled.rows
 #: src/panels/data-status/DataStatusBody.tsx
@@ -683,6 +697,10 @@ msgstr "这个序列正在重新取，等它取完"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列没有取数记录"
 msgstr "这个序列没有取数记录"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这张表按需取数，不进本地仓库，所以没有覆盖与缺口。在分析组件里打开它，看最新的一份。"
+msgstr "这张表按需取数，不进本地仓库，所以没有覆盖与缺口。在分析组件里打开它，看最新的一份。"
 
 #. placeholder {0}: issue.instrument
 #. placeholder {1}: issue.date

@@ -17,10 +17,18 @@ import { type ServedSource } from '@katanaview/market/wire/source'
 import type { AdapterSet, SourceAdapter } from '../../sources.ts'
 import { admit, type AdmissionReport } from './admission.ts'
 import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'
-import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, type ParsedConfig } from './config.ts'
+import {
+  parseConfig,
+  standardOf,
+  tableDatasetId,
+  type ConfigProblem,
+  type CustomSourceConfig,
+  type ParsedConfig,
+} from './config.ts'
 import { isCnDataset } from './datasets.ts'
-import { providerFor, queryCustom } from './query.ts'
+import { providerFor, providerWith, queryCustom } from './query.ts'
 import { createRecordSource, declaredSchemas } from './source.ts'
+import { queryTable, tableNameOf, tableSpecs } from './tables.ts'
 
 /** 管理接口的路径里占了名字的（/data-sources/preview、/data-sources/venues）：连接的 id 不能用，不然 PUT、DELETE 会打到别处。 */
 const ROUTE_IDS = ['preview', 'venues', 'import-preview']
@@ -73,11 +81,13 @@ const hasRecords = (config: CustomSourceConfig) => Object.keys(config.records).l
 /** 本地文件源不许当 dir 的目录：服务自己的数据目录（配置、令牌文件在里面，file-access.ts）。 */
 const protectedDirsOf = (options: { dataDir?: string }): readonly string[] => (options.dataDir ? [options.dataDir] : [])
 
-/** 这个配置的能力声明：datasets 给 query，records 里有 ohlcv-* 给 bars，有 records 给 directory。 */
+const hasTables = (config: CustomSourceConfig) => Object.keys(config.tables).length > 0
+
+/** 这个配置的能力声明：datasets 与扩展表（tables，#3034）给 query，records 里有 ohlcv-* 给 bars，有 records 给 directory。 */
 function capabilitiesOf(config: CustomSourceConfig): SourceInfo['capabilities'] {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) capabilities[id] = unsupported
-  if (Object.keys(config.datasets).length > 0) capabilities.query = { ok: true }
+  if (Object.keys(config.datasets).length > 0 || hasTables(config)) capabilities.query = { ok: true }
   if (hasRecords(config)) capabilities.directory = { ok: true }
   const bars = declaredSchemas(config, 'history').filter((schema) => isOhlcvSchema(schema))
   if (bars.length > 0) capabilities.bars = { ok: true, intervals: { list: nativeIntervals(bars), synthesized: [] } }
@@ -102,7 +112,8 @@ export function customAdapter(
   const venues = [
     ...new Set([
       ...(config.venue ? [config.venue] : []),
-      ...(Object.keys(config.datasets).some(isCnDataset) ? CN_VENUES : []),
+      // 扩展表的代码列统一成沪、深、北的「代码.场所」（写法是 as_is、模板的用配置的 venue）。
+      ...(Object.keys(config.datasets).some(isCnDataset) || hasTables(config) ? CN_VENUES : []),
     ]),
   ]
   const info: SourceInfo = {
@@ -114,12 +125,16 @@ export function customAdapter(
     firstTime: 0,
     state: 'ready',
     capabilities: capabilitiesOf(config),
-    datasets: Object.keys(config.datasets).map((id) =>
-      describeDataset(standardOf(id), {
-        refresh: { kind: 'interval', seconds: 60 },
-        origin: { provider: config.id, official: false, note: config.note ?? '' },
-      }),
-    ),
+    datasets: [
+      ...Object.keys(config.datasets).map((id) =>
+        describeDataset(standardOf(id), {
+          refresh: { kind: 'interval', seconds: 60 },
+          origin: { provider: config.id, official: false, note: config.note ?? '' },
+        }),
+      ),
+      // 扩展表进能力声明：「数据」面板、分析工具、Agent 的 datasets_list / read / lookup 都从这份清单读，不用另配。
+      ...tableSpecs(config),
+    ],
   }
   const barSchemas = declaredSchemas(config, 'history').filter((schema) => isOhlcvSchema(schema))
   const nativeSet = nativeIntervals(barSchemas)
@@ -134,16 +149,27 @@ export function customAdapter(
   const providers = new Map(
     Object.keys(config.datasets).map((id) => [id, providerFor(config, id, { fetch: options.fetch, now: options.now })]),
   )
+  // 扩展表跟数据集一样每张一个请求口（按它自己的 rpm、timeout 排队）。
+  const tableProviders = new Map(
+    Object.entries(config.tables).map(([name, table]) => [
+      name,
+      providerWith(config, table, { fetch: options.fetch, now: options.now }),
+    ]),
+  )
   return {
     info: () => info,
     open: (clock) => {
       const served: ServedSource = {}
-      if (Object.keys(config.datasets).length > 0)
+      if (Object.keys(config.datasets).length > 0 || hasTables(config))
         served.query = async (dataset, params, signal) => {
-          const provider = providers.get(dataset)
+          const table = tableNameOf(config, dataset)
+          const provider = table === null ? providers.get(dataset) : tableProviders.get(table)
           if (!provider) throw new WireError('not_found', `${config.name} has no dataset ${dataset}`)
           const token = config.auth.type === 'none' ? undefined : await options.tokenOf?.(config.id)
-          return queryCustom(config, dataset, params, { provider, token, now: clock.now, signal })
+          const query = { provider, token, now: clock.now, signal }
+          return table === null
+            ? queryCustom(config, dataset, params, query)
+            : (await queryTable(config, table, params, query)).table
         }
       if (hasRecords(config)) {
         const records = createRecordSource(config, {
@@ -194,7 +220,20 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
         ok: false,
         problems: [{ path: ['id'], code: 'reserved_id', detail: parsed.config.id } satisfies ConfigProblem],
       }
-    return parsed
+    if (!parsed.ok) return parsed
+    // 扩展表的编号要全局唯一：连接 id 转小驼峰会撞（a1 与 a-1、my-feed 与 my--feed），撞了的后来者不收，
+    // 不然按编号去重的清单与「第一个能取的来源」会悄悄读成别的连接的表（#3037 Codex 审查 P2）。同一个连接再存不算撞。
+    const taken = new Map<string, string>()
+    for (const entry of entries.values())
+      if (entry.config.id !== parsed.config.id)
+        for (const name of Object.keys(entry.config.tables))
+          taken.set(tableDatasetId(entry.config.id, name), entry.config.id)
+    const clashes = Object.keys(parsed.config.tables).flatMap((name): ConfigProblem[] => {
+      const id = tableDatasetId(parsed.config.id, name)
+      const owner = taken.get(id)
+      return owner === undefined ? [] : [{ path: ['tables', name], code: 'table_id_taken', detail: `${id} ${owner}` }]
+    })
+    return clashes.length > 0 ? { ok: false, problems: clashes } : parsed
   }
 
   const put = (config: CustomSourceConfig, text: string, admission: AdmissionReport | null) =>

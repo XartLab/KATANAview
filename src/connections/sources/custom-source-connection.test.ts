@@ -95,7 +95,7 @@ describe('试取', () => {
     let calls = 0
     const client = clientWith(async (input) => {
       calls++
-      expect(input.dataset).toBe('cn.limitUp')
+      expect('dataset' in input && input.dataset).toBe('cn.limitUp')
       return { ok: true, value: { columns: [], rows: [], total: 7 } }
     })
     const first = probeCustomSource(client, SUMMARY, store, () => 5)

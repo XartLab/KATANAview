@@ -8,7 +8,13 @@ import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_LIMIT_UP } from '@katanaview/market/wire/cn/pools'
 import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
-import { describeDataset, type DatasetDefinition, type DatasetRow } from '@katanaview/market/wire/dataset'
+import {
+  datasetSpecSchema,
+  describeDataset,
+  type DatasetDefinition,
+  type DatasetRow,
+  type DatasetSpec,
+} from '@katanaview/market/wire/dataset'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../i18n/test-locale'
@@ -48,7 +54,12 @@ const spec = (definition: DatasetDefinition) =>
 const FRIDAY_CLOSE = Date.parse('2026-11-27T15:00:00+08:00')
 
 /** 只提供表格的数据源，按数据集编号给表；tables 里没有的编号取数出错。 */
-function provide(tables: Record<string, DatasetRow[] | Error>, definitions: DatasetDefinition[]) {
+function provide(
+  tables: Record<string, DatasetRow[] | Error>,
+  definitions: DatasetDefinition[],
+  /** 不是标准定义的（按配置接的自定义扩展表，#3034）：直接给能力声明里的那一项。 */
+  specs: DatasetSpec[] = [],
+) {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const capability of CAPABILITY_IDS)
     capabilities[capability] =
@@ -63,7 +74,7 @@ function provide(tables: Record<string, DatasetRow[] | Error>, definitions: Data
       firstTime: 0,
       state: 'ready',
       capabilities,
-      datasets: definitions.map(spec),
+      datasets: [...definitions.map(spec), ...specs],
     },
   ])
   const query = vi.fn((id: string) => {
@@ -82,6 +93,54 @@ function provide(tables: Record<string, DatasetRow[] | Error>, definitions: Data
 }
 
 const pool = (symbol: string, name: string) => ({ symbol, name, streak: 2, industry: '白酒' })
+
+/** 按配置接的自定义扩展表（#3034）在能力声明里的样子：编号 ext.<连接>.<表名>，可以不写形状（当 table）。 */
+const extSpec = (id: string, fields: DatasetSpec['fields']): DatasetSpec =>
+  datasetSpecSchema.parse({
+    id,
+    name: '每日因子',
+    params: { type: 'object', properties: { date: { type: 'string' }, symbol: { type: 'string' } } },
+    fields,
+    refresh: { kind: 'interval', seconds: 60 },
+    origin: { provider: 'my-feed', official: false, note: '我的因子（按配置接，非官方）' },
+  })
+const CODE = { name: 'symbol', label: '代码', type: 'text', role: 'key' } as const
+const SCORE = { name: 'score', label: '综合分', type: 'number', role: 'value', unit: '分' } as const
+
+describe('datasets.lookup 扫自定义扩展表（#3034）', () => {
+  it('有代码列、没有别的文本列的扩展表：不用另配，按品种扫得到，来源是那个连接', async () => {
+    provide(
+      {
+        'ext.myFeed.factors': [
+          { symbol: '600519.XSHG', score: 91 },
+          { symbol: '920992.BJSE', score: 60 },
+        ],
+      },
+      [],
+      [extSpec('ext.myFeed.factors', [CODE, SCORE])],
+    )
+    const result = await lookupSymbol(await controller(), '920992')
+    expect(result).toMatchObject({
+      ok: true,
+      symbol: '920992.BJSE',
+      skipped: [],
+      tables: [
+        {
+          dataset: 'ext.myFeed.factors',
+          origin: { provider: 'my-feed', official: false },
+          rows: [{ symbol: '920992.BJSE', score: 60 }],
+        },
+      ],
+    })
+  })
+
+  it('扩展表带名称这类上游写的文字：按外部内容算，不扫、写明原因（要读走 datasets_read）', async () => {
+    const named = extSpec('ext.myFeed.named', [CODE, { name: 'name', label: '名称', type: 'text', role: 'label' }])
+    provide({ 'ext.myFeed.named': [{ symbol: '600519.XSHG', name: '贵州茅台' }] }, [], [named])
+    const result = await lookupSymbol(await controller(), '600519')
+    expect(result).toMatchObject({ ok: true, tables: [], skipped: [{ dataset: 'ext.myFeed.named', why: 'external' }] })
+  })
+})
 
 describe('datasets.lookup：按品种查遍数据集', () => {
   it.each(['600519', 'sh600519', 'SH600519', '600519.SH', '600519.XSHG'])(

@@ -85,6 +85,7 @@ describe('/data-sources', () => {
       name: 'Indices',
       text: CONFIG,
       datasets: ['cn.indices'],
+      tables: [],
       auth: 'bearer',
       tokenStored: false,
       venue: null,

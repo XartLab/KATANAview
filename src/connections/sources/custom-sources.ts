@@ -22,12 +22,17 @@ export type AdmissionView = {
 /** 配置里一个记录型 schema：来自 HTTP 历史还是本地文件（格式），有没有轮询（间隔秒）。 */
 export type CustomSchemaSummary = { schema: string; history: boolean; file: string | null; poll: number | null }
 
+/** 配置里的一张自定义扩展表（#3034，服务的 tables.ts）：表名（配置里的键）、编号 ext.<连接>.<表名>、中文名、形状、是不是市场级。 */
+export type CustomTableSummary = { key: string; id: string; name: string; shape: string; marketLevel: boolean }
+
 export type CustomSourceSummary = {
   id: string
   name: string
   /** 存着的配置原文。 */
   text: string
   datasets: string[]
+  /** 自定义扩展表；老的服务不报是空。 */
+  tables?: CustomTableSummary[]
   auth: 'none' | 'bearer' | 'header' | 'query'
   tokenStored: boolean
   /** 供数的场所（v2 的记录型源）；只有表格数据集的源可以没有。 */
@@ -45,6 +50,7 @@ export type ImportPreview = {
   suggestedId: string | null
   auth: CustomSourceSummary['auth']
   datasets: string[]
+  tables: CustomTableSummary[]
   schemas: Array<{ schema: string; source: 'file' | 'http'; poll: number | null }>
 }
 
@@ -53,7 +59,36 @@ export type CustomVenue = { code: string; name: string; mic?: string; timezone?:
 
 export type ConfigProblem = { path: string[]; code: string; detail?: string }
 
-export type CustomPreview = { columns: DatasetField[]; rows: Record<string, DatasetCell>[]; total: number }
+/** 清洗的原因（服务的 tables.ts 的 CLEAN_REASONS）：丢掉的、改写的、只记一句的。 */
+export type CleanReason =
+  | 'symbol_unrecognized'
+  | 'time_unparsed'
+  | 'value_unparsed'
+  | 'not_object'
+  | 'symbol_normalized'
+  | 'unit_converted'
+  | 'closed_day'
+export type CleanEntry = {
+  reason: CleanReason
+  action: 'dropped' | 'rewritten' | 'noted'
+  rows: number
+  /** 前几条原样：哪一列（整行的问题是 null）、上游的那一格、上游的整行。 */
+  samples: Array<{ field: string | null; value: unknown; row: unknown }>
+}
+export type CleanStats = {
+  input: number
+  output: number
+  entries: CleanEntry[]
+  closedDays: { from: string; to: string; count: number; holidays: string[] } | null
+}
+
+export type CustomPreview = {
+  columns: DatasetField[]
+  rows: Record<string, DatasetCell>[]
+  total: number
+  /** 试的是扩展表时才有：编号、表名、丢了行的说明、清洗统计。 */
+  table?: { dataset: string; name: string; incomplete: string | null; cleaning: CleanStats }
+}
 
 export type CustomFailure =
   /** 配置校验不过：逐项的问题。 */
@@ -92,10 +127,24 @@ export function parseSummary(value: unknown): CustomSourceSummary | null {
     datasets: datasets as string[],
     auth: auth as CustomSourceSummary['auth'],
     tokenStored,
+    tables: parseTables(value.tables),
     venue: typeof value.venue === 'string' ? value.venue : null,
     schemas: parseSchemas(value.schemas),
     admission: parseAdmission(value.admission),
   }
+}
+
+function parseTables(value: unknown): CustomTableSummary[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) =>
+    isRecord(item) &&
+    typeof item.key === 'string' &&
+    typeof item.id === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.shape === 'string'
+      ? [{ key: item.key, id: item.id, name: item.name, shape: item.shape, marketLevel: item.marketLevel === true }]
+      : [],
+  )
 }
 
 function parseSchemas(value: unknown): CustomSchemaSummary[] {
@@ -182,6 +231,7 @@ function parseImportPreview(value: unknown): ImportPreview | null {
     suggestedId: typeof suggestedId === 'string' ? suggestedId : null,
     auth: auth as ImportPreview['auth'],
     datasets: datasets.map(String),
+    tables: parseTables(value.tables),
     schemas: schemas.flatMap((item) =>
       isRecord(item) && typeof item.schema === 'string'
         ? [
@@ -204,13 +254,70 @@ function parsePreview(value: unknown): CustomPreview | null {
       isRecord(column) && typeof column.name === 'string' && typeof column.label === 'string',
   )
   if (columns.length !== value.columns.length || !value.rows.every(isRecord)) return null
-  return { columns, rows: value.rows as Record<string, DatasetCell>[], total: value.total }
+  const preview: CustomPreview = { columns, rows: value.rows as Record<string, DatasetCell>[], total: value.total }
+  const cleaning = parseCleaning(value.cleaning)
+  if (typeof value.dataset === 'string' && typeof value.name === 'string' && cleaning)
+    preview.table = {
+      dataset: value.dataset,
+      name: value.name,
+      incomplete: typeof value.incomplete === 'string' ? value.incomplete : null,
+      cleaning,
+    }
+  return preview
+}
+
+const CLEAN_REASONS: readonly CleanReason[] = [
+  'symbol_unrecognized',
+  'time_unparsed',
+  'value_unparsed',
+  'not_object',
+  'symbol_normalized',
+  'unit_converted',
+  'closed_day',
+]
+
+function parseCleaning(value: unknown): CleanStats | null {
+  if (!isRecord(value) || typeof value.input !== 'number' || typeof value.output !== 'number') return null
+  if (!Array.isArray(value.entries)) return null
+  const entries = value.entries.flatMap((item): CleanEntry[] =>
+    isRecord(item) &&
+    (CLEAN_REASONS as readonly unknown[]).includes(item.reason) &&
+    (item.action === 'dropped' || item.action === 'rewritten' || item.action === 'noted') &&
+    typeof item.rows === 'number'
+      ? [
+          {
+            reason: item.reason as CleanReason,
+            action: item.action,
+            rows: item.rows,
+            samples: Array.isArray(item.samples)
+              ? item.samples.filter(isRecord).map((sample) => ({
+                  field: typeof sample.field === 'string' ? sample.field : null,
+                  value: sample.value,
+                  row: sample.row,
+                }))
+              : [],
+          },
+        ]
+      : [],
+  )
+  const closed = value.closedDays
+  const closedDays =
+    isRecord(closed) &&
+    typeof closed.from === 'string' &&
+    typeof closed.to === 'string' &&
+    typeof closed.count === 'number' &&
+    Array.isArray(closed.holidays)
+      ? { from: closed.from, to: closed.to, count: closed.count, holidays: closed.holidays.map(String) }
+      : null
+  return { input: value.input, output: value.output, entries, closedDays }
 }
 
 /** 一个问题 → 一句话：在哪一项、怎么了。 */
 export function describeProblem(problem: ConfigProblem): string {
   const where = problem.path.join(' › ')
   const detail = problem.detail ?? ''
+  /** 扩展表的字段是自己写的，不是标准数据集的。 */
+  const table = problem.path[0] === 'tables'
   switch (problem.code) {
     case 'yaml':
       return t`YAML 写得不对：${detail}`
@@ -219,15 +326,15 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'unknown_dataset':
       return t`没有标准数据集 ${detail}`
     case 'unknown_field':
-      return t`${where}：标准数据集里没有字段 ${detail}`
+      return table ? t`${where}：这张表的 fields 里没有 ${detail}` : t`${where}：标准数据集里没有字段 ${detail}`
     case 'duplicate_field':
       return t`${where}：${detail} 已经对上了另一个上游字段`
     case 'missing_field':
-      return t`${where}：必须映射 ${detail}`
+      return table ? t`${where}：列 ${detail} 要在 field_map 里对上一个上游字段` : t`${where}：必须映射 ${detail}`
     case 'missing_format':
       return t`${where}：${detail} 要写明上游的写法（单位、时间或代码格式）`
     case 'bad_format':
-      return t`${where}：写法只能是 ${detail}`
+      return detail === '' ? t`${where}：这一列不用写写法，去掉它` : t`${where}：写法只能是 ${detail}`
     case 'unknown_param':
       return t`${where}：标准数据集没有参数 ${detail}`
     case 'reserved_id':
@@ -289,6 +396,24 @@ export function describeProblem(problem: ConfigProblem): string {
       return t`${where}：${detail}`
     case 'admission':
       return t`${where}：没过一致性检查（${detail}）`
+    case 'bad_table_name':
+      return t`${where}：表名要是小驼峰（小写字母开头，字母和数字，最长 24 个字），拼出的编号 ${detail} 用不了`
+    case 'missing_unit':
+      return t`${where}：数值列 ${detail} 要写 unit（单位），不猜`
+    case 'bad_unit':
+      return t`${where}：只有数值列能写单位，${detail} 不是数值列`
+    case 'bad_shape':
+      return t`${where}：表的形状对不上字段（${detail}）。series 要有时间列或键，event 要有时间列，市场级的表要有时间列`
+    case 'table_id_taken': {
+      const [id, owner] = detail.split(' ')
+      return t`${where}：扩展表编号 ${id} 已被连接 ${owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id`
+    }
+    case 'bad_code_column':
+      return detail === 'market_level'
+        ? t`${where}：市场级的表（market_level）没有代码列，去掉 role 是 key 的文本列`
+        : detail === 'many'
+          ? t`${where}：代码列（文本、role 是 key）只能有一个`
+          : t`${where}：要有一个代码列（文本、role 是 key）；整张表一个交易日一行的，写 market_level: true`
     default:
       return where ? `${where}: ${problem.code} ${detail}`.trim() : `${problem.code} ${detail}`.trim()
   }
@@ -300,7 +425,8 @@ export function describeProblem(problem: ConfigProblem): string {
  */
 export function configuredDatasets(text: string): readonly DatasetDefinition[] {
   // 没有 datasets 段（只接记录型 schema 的源）：没有可试取的数据集，保存时由服务做一致性检查。
-  if (!/^datasets\s*:/m.test(text) && /^records\s*:/m.test(text)) return []
+  // 只有 tables（自定义扩展表，#3034）的源同样没有标准数据集可试，扩展表另列（configuredTables）。
+  if (!/^datasets\s*:/m.test(text) && /^(records|tables)\s*:/m.test(text)) return []
   const found = CN_DATASETS.filter((item) =>
     new RegExp(`^\\s+['"]?${item.id.replace('.', '\\.')}['"]?\\s*:`, 'm').test(text),
   )
@@ -309,6 +435,51 @@ export function configuredDatasets(text: string): readonly DatasetDefinition[] {
 
 /** 配置原文有没有 datasets 段（决定界面要不要给「试取一次」）。 */
 export const hasDatasetSection = (text: string) => /^datasets\s*:/m.test(text)
+
+/** 配置原文里的一张扩展表（粗看）：表名、中文名（认得出才有）、是不是市场级、形状。 */
+export type ConfiguredTable = { key: string; name: string | null; marketLevel: boolean; shape: string }
+
+/**
+ * 配置原文里 tables 节下的表（#3034），给「试取的数据集」做选项。同 configuredDatasets，只是粗看、不解析 YAML：
+ * 顶层 tables: 之后、下一个顶层键之前，缩进最浅的那一层键是表名；它下面的 name、market_level、shape 认得出就带上。
+ */
+export function configuredTables(text: string): ConfiguredTable[] {
+  const lines = text.split(/\r?\n/)
+  const start = lines.findIndex((line) => /^tables\s*:\s*(#.*)?$/.test(line))
+  if (start < 0) return []
+  const tables: ConfiguredTable[] = []
+  let indent: number | null = null
+  let current: ConfiguredTable | null = null
+  let depth = 0
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break
+    const match = /^(\s+)(['"]?)([A-Za-z][\w-]*)\2\s*:\s*(.*?)\s*(#.*)?$/.exec(line)
+    if (!match) continue
+    const width = match[1].length
+    if (indent === null) indent = width
+    if (width === indent) {
+      current = { key: match[3], name: null, marketLevel: false, shape: 'table' }
+      depth = 0
+      tables.push(current)
+      continue
+    }
+    if (!current) continue
+    if (depth === 0) depth = width
+    if (width !== depth) continue
+    const value = match[4].replace(/^(['"])(.*)\1$/, '$2')
+    if (match[3] === 'name' && value !== '') current.name = value
+    if (match[3] === 'market_level') current.marketLevel = value === 'true'
+    if (match[3] === 'shape' && value !== '') current.shape = value
+  }
+  return tables
+}
+
+/** 试取扩展表时给的参数：交易日、品种（市场级的表没有）；起止日只有序列表才给。 */
+export const tableParamKeys = (table: Pick<ConfiguredTable, 'marketLevel' | 'shape'>): string[] => [
+  'date',
+  ...(table.marketLevel ? [] : ['symbol']),
+  ...(table.shape === 'series' ? ['startDate', 'endDate'] : []),
+]
 
 /** 标准数据集的参数名（date、symbol、venue……），试取一次时一个参数一个输入框。参数是 zod 对象（market 的 cn/*.ts）。 */
 export function datasetParamKeys(definition: DatasetDefinition): string[] {
@@ -325,12 +496,27 @@ export function previewParams(values: Readonly<Record<string, string>>): Record<
   )
 }
 
-/** 列头：名字加单位（「Change (%)」）。 */
-export const columnLabel = (field: DatasetField) => (field.unit ? `${field.label} (${field.unit})` : field.label)
+/** 单位怎么写给人看：标准单位（服务换算后的元、股）翻成字，别的（用户在扩展表里写的「分」「倍」）原样。 */
+export function unitText(unit: string): string {
+  if (unit === 'CNY') return t`元`
+  if (unit === 'shares') return t`股`
+  return unit
+}
+
+/** 列头：名字加单位（「涨跌幅 (%)」「成交额 (元)」）。 */
+export const columnLabel = (field: DatasetField) =>
+  field.unit ? `${field.label} (${unitText(field.unit)})` : field.label
+
+/** 数值列（右对齐、等宽数字）。 */
+export const isNumericColumn = (field: DatasetField) => field.type === 'number'
 
 /** 预览表的一格：时间按北京时间写，数值按本地写法，缺的是一条横线。 */
 export function formatCell(field: DatasetField, value: DatasetCell | undefined): string {
   if (value === null || value === undefined) return '—'
+  // 只有日期的值（date、compact_date）按约定是那天 UTC 0 点（#193），写成日期，不按北京时间写成「08:00:00」。
+  // 代价：恰好北京时间 08:00:00 的时刻也会写成日期，A 股这一刻不开市，取舍可接受（#3034）。
+  if (field.type === 'time' && typeof value === 'number' && value % 86_400_000 === 0)
+    return new Date(value).toISOString().slice(0, 10)
   if (field.type === 'time' && typeof value === 'number')
     return new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
   if (typeof value === 'number') return value.toLocaleString('en-US', { maximumFractionDigits: 6 })
@@ -345,12 +531,13 @@ export type CustomSourcesClient = {
   update(id: string, text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
   remove(id: string): Promise<CustomResult<null>>
   /** 试取一次：没存的配置也行；token 不给就用服务里存着的。 */
-  preview(input: {
-    text: string
-    dataset: string
-    params: Record<string, unknown>
-    token?: string
-  }): Promise<CustomResult<CustomPreview>>
+  preview(
+    input: { text: string; params: Record<string, unknown>; token?: string } & (
+      | { dataset: string }
+      /** 试一张扩展表（#3034）：配置里的表名。 */
+      | { table: string }
+    ),
+  ): Promise<CustomResult<CustomPreview>>
   saveToken(id: string, token: string): Promise<CustomResult<null>>
   clearToken(id: string): Promise<CustomResult<null>>
   /** 导入前预览：不存。给 id 就按这个标识预览（配置原文的 id 行换掉）。 */

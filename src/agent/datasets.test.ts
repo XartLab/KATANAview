@@ -3,8 +3,10 @@ import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protoco
 import { CN_INDICES } from '@katanaview/market/wire/cn/market'
 import { CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import {
+  datasetSpecSchema,
   describeDataset,
   type DatasetDefinition,
+  type DatasetSpec,
   type DatasetRow,
   type DatasetTable,
 } from '@katanaview/market/wire/dataset'
@@ -62,6 +64,30 @@ describe('Agent 列数据集', () => {
       shape: 'event',
       views: ['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews'],
     })
+  })
+
+  it('自定义扩展表（ext.*，#3034）不用另配就在清单里：带字段单位与来源；只有代码列、数值的算平台数据，有名称这类文字的算外部内容', () => {
+    const ext = (id: string, fields: DatasetSpec['fields']) =>
+      datasetSpecSchema.parse({
+        id,
+        name: '每日因子',
+        params: {},
+        fields,
+        refresh: { kind: 'interval', seconds: 60 },
+        origin: { provider: 'my-feed', official: false, note: '我的因子（按配置接，非官方）' },
+      })
+    const code = { name: 'symbol', label: '代码', type: 'text', role: 'key' } as const
+    const score = { name: 'score', label: '综合分', type: 'number', role: 'value', unit: '分' } as const
+    const name = { name: 'name', label: '名称', type: 'text', role: 'label' } as const
+    serviceSources.set([info([ext('ext.myFeed.factors', [code, score]), ext('ext.myFeed.named', [code, name])])])
+    const byId = Object.fromEntries(listDatasets().map((item) => [item.id, item]))
+    expect(byId['ext.myFeed.factors']).toMatchObject({
+      trust: 'platform',
+      shape: 'table',
+      fields: [code, score],
+      origin: { provider: 'my-feed', official: false, note: '我的因子（按配置接，非官方）' },
+    })
+    expect(byId['ext.myFeed.named'].trust).toBe('external')
   })
 
   it('没写形状的（按配置接的源、运行器）当表格', () => {

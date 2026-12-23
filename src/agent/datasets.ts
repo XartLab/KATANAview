@@ -49,7 +49,7 @@ export function listDatasets(): AgentDataset[] {
         seen.set(spec.id, {
           id: spec.id,
           name: spec.name,
-          trust: datasetTrust(spec.id),
+          trust: datasetTrust(spec.id, spec.fields),
           fields: spec.fields,
           params: spec.params,
           refresh: spec.refresh,
@@ -120,7 +120,7 @@ export async function readDataset(
           }
         : {}),
     }
-    if (datasetTrust(id) === 'platform') return { ok: true, trust: 'platform', ...meta, rows }
+    if (datasetTrust(id, provider.spec.fields) === 'platform') return { ok: true, trust: 'platform', ...meta, rows }
     // 外部内容整张表是一个字符串，按行拼好再用分隔包起来。
     const content = rows.map((row) => JSON.stringify(row)).join('\n')
     return { ok: true, trust: 'external', ...meta, content: wrapExternal(id, content) }

@@ -104,8 +104,24 @@ const known = (id: string): DatasetTrust | undefined =>
 export const ANALYSIS_DEFINITIONS = 'agent.analysisDefinitions'
 const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINITIONS]: msg`分析工具定义` }
 
-/** 这个数据集可信吗：没登记的按 external。 */
-export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'
+/**
+ * 按配置接的数据源的自定义扩展表（ext.<连接>.<表名>，#3034）：表是用户自己建的，没法逐张登记，按字段判。
+ * 只有代码列（文本、角色 key）、数值、时间、布尔的表，里面没有上游写的文字，算 platform；有别的文本列（名称、说明、类别）就是 external，
+ * 同没登记的数据集，宁可多问一次。代码列里没有上游文字靠的是本机服务：扩展表的代码列只收 ref / code / suffix / prefix，
+ * 清洗后一定是「6 位.XSHG / XSHE / BJSE」，认不出的行丢掉；能把任意文字拼成代码的 as_is、模板写法在配置校验时就拒
+ * （packages/service/src/exchanges/custom/config.ts 的 TABLE_SYMBOL_FORMATS，#3037 Codex 审查 P1）。那边放开写法之前先改这里。
+ */
+const EXT_PREFIX = 'ext.'
+type TrustField = { type: string; role: string }
+const extTrust = (fields: readonly TrustField[]): Trust =>
+  fields.every((field) => field.type !== 'text' || field.role === 'key') ? 'platform' : 'external'
+
+/** 这个数据集可信吗：登记过的按登记的；扩展表给了字段说明的按字段判；别的按 external。 */
+export function datasetTrust(id: string, fields?: readonly TrustField[]): Trust {
+  const entry = known(id)
+  if (entry) return entry.trust
+  return id.startsWith(EXT_PREFIX) && fields ? extTrust(fields) : 'external'
+}
 
 /** 写原因用的名字：登记过的用登记的名字，没登记的用数据源报的名字（fallback），再没有就是编号。 */
 export const externalSourceName = (i18n: I18n, id: string, fallback?: string): string => {

@@ -1,0 +1,815 @@
+{
+  "$comment": "自定义扩展表的清洗金样例（#3034）：每条是一份配置（yaml）、要试的表、上游原样的 JSON（payload）→ 期望的标准行与清洗统计。tables.test.ts 逐条对上；e2e/custom-tables.spec.ts 拿第一条当假上游。改了清洗口径要逐条核对再改这里，不整份重生成。",
+  "cases": [
+    {
+      "name": "6 位代码：沪深北按代码段认，北交所 920 / 8 / 4 开头都认；认不出的丢进统计",
+      "yaml": "id: factor-feed\nname: 因子源\ntables:\n  dailyFactors:\n    name: 每日因子\n    fields:\n      - { name: symbol, label: 代码, type: text, role: key }\n      - { name: score, label: 综合分, type: number, role: value, unit: 分 }\n    url: http://127.0.0.1:9/factors\n    response_path: data.list\n    field_map: { code: symbol, score: score }\n    formats: { symbol: code }\n",
+      "table": "dailyFactors",
+      "payload": {
+        "data": {
+          "list": [
+            {
+              "code": "600519",
+              "score": 91
+            },
+            {
+              "code": "000001",
+              "score": 80
+            },
+            {
+              "code": "300750",
+              "score": "77.5"
+            },
+            {
+              "code": "920992",
+              "score": 66
+            },
+            {
+              "code": "830799",
+              "score": 65
+            },
+            {
+              "code": "430047",
+              "score": 64
+            },
+            {
+              "code": 688981,
+              "score": 70
+            },
+            {
+              "code": "12345",
+              "score": 1
+            },
+            {
+              "code": "ABC",
+              "score": 2
+            },
+            {
+              "code": "",
+              "score": 3
+            },
+            "not a row"
+          ]
+        }
+      },
+      "expected": {
+        "rows": [
+          {
+            "symbol": "600519.XSHG",
+            "score": 91
+          },
+          {
+            "symbol": "000001.XSHE",
+            "score": 80
+          },
+          {
+            "symbol": "300750.XSHE",
+            "score": 77.5
+          },
+          {
+            "symbol": "920992.BJSE",
+            "score": 66
+          },
+          {
+            "symbol": "830799.BJSE",
+            "score": 65
+          },
+          {
+            "symbol": "430047.BJSE",
+            "score": 64
+          },
+          {
+            "symbol": "688981.XSHG",
+            "score": 70
+          }
+        ],
+        "stats": {
+          "input": 11,
+          "output": 7,
+          "entries": [
+            {
+              "reason": "symbol_unrecognized",
+              "action": "dropped",
+              "rows": 3,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "12345",
+                  "row": {
+                    "code": "12345",
+                    "score": 1
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "ABC",
+                  "row": {
+                    "code": "ABC",
+                    "score": 2
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "",
+                  "row": {
+                    "code": "",
+                    "score": 3
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "not_object",
+              "action": "dropped",
+              "rows": 1,
+              "samples": [
+                {
+                  "field": null,
+                  "value": "not a row",
+                  "row": "not a row"
+                }
+              ]
+            },
+            {
+              "reason": "symbol_normalized",
+              "action": "rewritten",
+              "rows": 7,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "600519",
+                  "row": {
+                    "code": "600519",
+                    "score": 91
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "000001",
+                  "row": {
+                    "code": "000001",
+                    "score": 80
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "300750",
+                  "row": {
+                    "code": "300750",
+                    "score": "77.5"
+                  }
+                }
+              ]
+            }
+          ],
+          "closedDays": null
+        }
+      }
+    },
+    {
+      "name": "前缀写法：sh / SZ / bj 都认，港股前缀认不出",
+      "yaml": "id: prefix-feed\nname: 前缀源\ntables:\n  heat:\n    name: 热度\n    fields:\n      - { name: symbol, label: 代码, type: text, role: key }\n      - { name: name, label: 名称, type: text, role: label }\n      - { name: heat, label: 热度值, type: number, role: value, unit: 点 }\n    url: http://127.0.0.1:9/heat\n    field_map: { c: symbol, n: name, h: heat }\n    formats: { symbol: prefix }\n",
+      "table": "heat",
+      "payload": [
+        {
+          "c": "sh600519",
+          "n": "贵州茅台",
+          "h": 100
+        },
+        {
+          "c": "SZ000001",
+          "n": "平安银行",
+          "h": 50
+        },
+        {
+          "c": "bj920992",
+          "n": "北交所样例",
+          "h": 10
+        },
+        {
+          "c": "hk00700",
+          "n": "腾讯控股",
+          "h": 99
+        }
+      ],
+      "expected": {
+        "rows": [
+          {
+            "symbol": "600519.XSHG",
+            "name": "贵州茅台",
+            "heat": 100
+          },
+          {
+            "symbol": "000001.XSHE",
+            "name": "平安银行",
+            "heat": 50
+          },
+          {
+            "symbol": "920992.BJSE",
+            "name": "北交所样例",
+            "heat": 10
+          }
+        ],
+        "stats": {
+          "input": 4,
+          "output": 3,
+          "entries": [
+            {
+              "reason": "symbol_unrecognized",
+              "action": "dropped",
+              "rows": 1,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "hk00700",
+                  "row": {
+                    "c": "hk00700",
+                    "n": "腾讯控股",
+                    "h": 99
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "symbol_normalized",
+              "action": "rewritten",
+              "rows": 3,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "sh600519",
+                  "row": {
+                    "c": "sh600519",
+                    "n": "贵州茅台",
+                    "h": 100
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "SZ000001",
+                  "row": {
+                    "c": "SZ000001",
+                    "n": "平安银行",
+                    "h": 50
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "bj920992",
+                  "row": {
+                    "c": "bj920992",
+                    "n": "北交所样例",
+                    "h": 10
+                  }
+                }
+              ]
+            }
+          ],
+          "closedDays": null
+        }
+      }
+    },
+    {
+      "name": "后缀写法：.SH / .sz / .BJ 都认，写成 ref 或 .HK 的认不出（只收声明的那一种）",
+      "yaml": "id: suffix-feed\nname: 后缀源\ntables:\n  flows:\n    name: 资金流\n    fields:\n      - { name: symbol, label: 代码, type: text, role: key }\n      - { name: net, label: 主力净流入, type: number, role: value, unit: CNY }\n    url: http://127.0.0.1:9/flows\n    field_map: { ts_code: symbol, net: net }\n    formats: { symbol: suffix, net: CNY }\n",
+      "table": "flows",
+      "payload": [
+        {
+          "ts_code": "600519.SH",
+          "net": 12000000
+        },
+        {
+          "ts_code": "000001.sz",
+          "net": -3500000
+        },
+        {
+          "ts_code": "830799.BJ",
+          "net": 100
+        },
+        {
+          "ts_code": "600519.XSHG",
+          "net": 1
+        },
+        {
+          "ts_code": "00700.HK",
+          "net": 2
+        }
+      ],
+      "expected": {
+        "rows": [
+          {
+            "symbol": "600519.XSHG",
+            "net": 12000000
+          },
+          {
+            "symbol": "000001.XSHE",
+            "net": -3500000
+          },
+          {
+            "symbol": "830799.BJSE",
+            "net": 100
+          }
+        ],
+        "stats": {
+          "input": 5,
+          "output": 3,
+          "entries": [
+            {
+              "reason": "symbol_unrecognized",
+              "action": "dropped",
+              "rows": 2,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "600519.XSHG",
+                  "row": {
+                    "ts_code": "600519.XSHG",
+                    "net": 1
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "00700.HK",
+                  "row": {
+                    "ts_code": "00700.HK",
+                    "net": 2
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "symbol_normalized",
+              "action": "rewritten",
+              "rows": 3,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "600519.SH",
+                  "row": {
+                    "ts_code": "600519.SH",
+                    "net": 12000000
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "000001.sz",
+                  "row": {
+                    "ts_code": "000001.sz",
+                    "net": -3500000
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "830799.BJ",
+                  "row": {
+                    "ts_code": "830799.BJ",
+                    "net": 100
+                  }
+                }
+              ]
+            }
+          ],
+          "closedDays": null
+        }
+      }
+    },
+    {
+      "name": "单位：万元、亿元成元，手成股，percent 原样、fraction × 100；数值认不出丢进统计",
+      "yaml": "id: unit-feed\nname: 单位源\ntables:\n  quotes:\n    name: 行情摘要\n    fields:\n      - { name: symbol, label: 代码, type: text, role: key }\n      - { name: amount, label: 成交额, type: number, role: value, unit: CNY }\n      - { name: marketCap, label: 总市值, type: number, role: value, unit: CNY }\n      - { name: price, label: 现价, type: number, role: value, unit: CNY }\n      - { name: volume, label: 成交量, type: number, role: value, unit: shares }\n      - { name: floatShares, label: 流通股本, type: number, role: value, unit: shares }\n      - { name: changePercent, label: 涨跌幅, type: number, role: percent, unit: '%' }\n      - { name: turnoverRate, label: 换手率, type: number, role: percent, unit: '%' }\n    url: http://127.0.0.1:9/quotes\n    response_path: data\n    field_map: { code: symbol, amt: amount, mv: marketCap, px: price, vol: volume, fs: floatShares, pct: changePercent, tr: turnoverRate }\n    formats: { symbol: code, amount: 10kCNY, marketCap: 100mCNY, price: CNY, volume: lots, floatShares: shares, changePercent: percent, turnoverRate: fraction }\n",
+      "table": "quotes",
+      "payload": {
+        "data": [
+          {
+            "code": "600519",
+            "amt": "352000.5",
+            "mv": 21000.3,
+            "px": 1650.01,
+            "vol": 12345,
+            "fs": 1256197800,
+            "pct": 3.66,
+            "tr": 0.0366
+          },
+          {
+            "code": "000001",
+            "amt": 15000,
+            "mv": "2100",
+            "px": "11.2",
+            "vol": "0",
+            "fs": "-",
+            "pct": "-1.25",
+            "tr": "0.012"
+          },
+          {
+            "code": "300750",
+            "amt": "n/a",
+            "mv": 1,
+            "px": 1,
+            "vol": 1,
+            "fs": 1,
+            "pct": 1,
+            "tr": 1
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          {
+            "symbol": "600519.XSHG",
+            "amount": 3520005000,
+            "marketCap": 2100030000000,
+            "price": 1650.01,
+            "volume": 1234500,
+            "floatShares": 1256197800,
+            "changePercent": 3.66,
+            "turnoverRate": 3.66
+          },
+          {
+            "symbol": "000001.XSHE",
+            "amount": 150000000,
+            "marketCap": 210000000000,
+            "price": 11.2,
+            "volume": 0,
+            "floatShares": null,
+            "changePercent": -1.25,
+            "turnoverRate": 1.2
+          }
+        ],
+        "stats": {
+          "input": 3,
+          "output": 2,
+          "entries": [
+            {
+              "reason": "value_unparsed",
+              "action": "dropped",
+              "rows": 1,
+              "samples": [
+                {
+                  "field": "amount",
+                  "value": "n/a",
+                  "row": {
+                    "code": "300750",
+                    "amt": "n/a",
+                    "mv": 1,
+                    "px": 1,
+                    "vol": 1,
+                    "fs": 1,
+                    "pct": 1,
+                    "tr": 1
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "symbol_normalized",
+              "action": "rewritten",
+              "rows": 2,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "600519",
+                  "row": {
+                    "code": "600519",
+                    "amt": "352000.5",
+                    "mv": 21000.3,
+                    "px": 1650.01,
+                    "vol": 12345,
+                    "fs": 1256197800,
+                    "pct": 3.66,
+                    "tr": 0.0366
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "000001",
+                  "row": {
+                    "code": "000001",
+                    "amt": 15000,
+                    "mv": "2100",
+                    "px": "11.2",
+                    "vol": "0",
+                    "fs": "-",
+                    "pct": "-1.25",
+                    "tr": "0.012"
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "unit_converted",
+              "action": "rewritten",
+              "rows": 2,
+              "samples": [
+                {
+                  "field": "amount",
+                  "value": "352000.5",
+                  "row": {
+                    "code": "600519",
+                    "amt": "352000.5",
+                    "mv": 21000.3,
+                    "px": 1650.01,
+                    "vol": 12345,
+                    "fs": 1256197800,
+                    "pct": 3.66,
+                    "tr": 0.0366
+                  }
+                },
+                {
+                  "field": "amount",
+                  "value": 15000,
+                  "row": {
+                    "code": "000001",
+                    "amt": 15000,
+                    "mv": "2100",
+                    "px": "11.2",
+                    "vol": "0",
+                    "fs": "-",
+                    "pct": "-1.25",
+                    "tr": "0.012"
+                  }
+                }
+              ]
+            }
+          ],
+          "closedDays": null
+        }
+      }
+    },
+    {
+      "name": "时间：北京时间的日期时刻、紧凑日期成毫秒；认不出的时间丢进统计",
+      "yaml": "id: event-feed\nname: 事件源\ntables:\n  alerts:\n    name: 盘中异动\n    shape: event\n    fields:\n      - { name: symbol, label: 代码, type: text, role: key }\n      - { name: at, label: 时刻, type: time, role: time }\n      - { name: day, label: 交易日, type: time, role: category }\n      - { name: kind, label: 类型, type: text, role: category }\n      - { name: sealed, label: 封板, type: boolean, role: category }\n    url: http://127.0.0.1:9/alerts\n    field_map: { c: symbol, t: at, d: day, k: kind, s: sealed }\n    formats: { symbol: code, at: beijing_datetime, day: compact_date }\n",
+      "table": "alerts",
+      "payload": [
+        {
+          "c": "600519",
+          "t": "2026-12-22 09:30:00",
+          "d": "20261222",
+          "k": "火箭发射",
+          "s": 1
+        },
+        {
+          "c": "000001",
+          "t": "2026-12-22 14:57",
+          "d": 20261222,
+          "k": "大笔买入",
+          "s": "false"
+        },
+        {
+          "c": "300750",
+          "t": "soon",
+          "d": "20261222",
+          "k": "x",
+          "s": true
+        },
+        {
+          "c": "300750",
+          "t": "2026-12-22 10:00",
+          "d": "2026/12/22",
+          "k": "x",
+          "s": true
+        },
+        {
+          "c": "300750",
+          "t": "2026-12-22 10:01",
+          "d": "20261222",
+          "k": "x",
+          "s": "maybe"
+        }
+      ],
+      "expected": {
+        "rows": [
+          {
+            "symbol": "600519.XSHG",
+            "at": 1797903000000,
+            "day": 1797897600000,
+            "kind": "火箭发射",
+            "sealed": true
+          },
+          {
+            "symbol": "000001.XSHE",
+            "at": 1797922620000,
+            "day": 1797897600000,
+            "kind": "大笔买入",
+            "sealed": false
+          }
+        ],
+        "stats": {
+          "input": 5,
+          "output": 2,
+          "entries": [
+            {
+              "reason": "time_unparsed",
+              "action": "dropped",
+              "rows": 2,
+              "samples": [
+                {
+                  "field": "at",
+                  "value": "soon",
+                  "row": {
+                    "c": "300750",
+                    "t": "soon",
+                    "d": "20261222",
+                    "k": "x",
+                    "s": true
+                  }
+                },
+                {
+                  "field": "day",
+                  "value": "2026/12/22",
+                  "row": {
+                    "c": "300750",
+                    "t": "2026-12-22 10:00",
+                    "d": "2026/12/22",
+                    "k": "x",
+                    "s": true
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "value_unparsed",
+              "action": "dropped",
+              "rows": 1,
+              "samples": [
+                {
+                  "field": "sealed",
+                  "value": "maybe",
+                  "row": {
+                    "c": "300750",
+                    "t": "2026-12-22 10:01",
+                    "d": "20261222",
+                    "k": "x",
+                    "s": "maybe"
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "symbol_normalized",
+              "action": "rewritten",
+              "rows": 2,
+              "samples": [
+                {
+                  "field": "symbol",
+                  "value": "600519",
+                  "row": {
+                    "c": "600519",
+                    "t": "2026-12-22 09:30:00",
+                    "d": "20261222",
+                    "k": "火箭发射",
+                    "s": 1
+                  }
+                },
+                {
+                  "field": "symbol",
+                  "value": "000001",
+                  "row": {
+                    "c": "000001",
+                    "t": "2026-12-22 14:57",
+                    "d": 20261222,
+                    "k": "大笔买入",
+                    "s": "false"
+                  }
+                }
+              ]
+            }
+          ],
+          "closedDays": null
+        }
+      }
+    },
+    {
+      "name": "市场级的按日序列：没有代码列；首尾之间的休市日只记一句说明、不插空行，落在休市日的行照留并记一笔",
+      "yaml": "id: timing-feed\nname: 择时源\ntables:\n  timing:\n    name: 择时状态\n    shape: series\n    market_level: true\n    fields:\n      - { name: day, label: 交易日, type: time, role: time }\n      - { name: position, label: 建议仓位, type: number, role: percent, unit: '%' }\n      - { name: state, label: 状态, type: text, role: category }\n    url: http://127.0.0.1:9/timing\n    field_map: { trade_date: day, pos: position, state: state }\n    formats: { day: compact_date, position: fraction }\n",
+      "table": "timing",
+      "payload": [
+        {
+          "trade_date": "20260929",
+          "pos": 0.6,
+          "state": "进攻"
+        },
+        {
+          "trade_date": "20260930",
+          "pos": 0.5,
+          "state": "进攻"
+        },
+        {
+          "trade_date": "20261005",
+          "pos": 0.5,
+          "state": "节中"
+        },
+        {
+          "trade_date": "20261009",
+          "pos": 0.4,
+          "state": "防守"
+        },
+        {
+          "trade_date": "",
+          "pos": 0.4,
+          "state": "防守"
+        }
+      ],
+      "expected": {
+        "rows": [
+          {
+            "day": 1790640000000,
+            "position": 60,
+            "state": "进攻"
+          },
+          {
+            "day": 1790726400000,
+            "position": 50,
+            "state": "进攻"
+          },
+          {
+            "day": 1791158400000,
+            "position": 50,
+            "state": "节中"
+          },
+          {
+            "day": 1791504000000,
+            "position": 40,
+            "state": "防守"
+          }
+        ],
+        "stats": {
+          "input": 5,
+          "output": 4,
+          "entries": [
+            {
+              "reason": "time_unparsed",
+              "action": "dropped",
+              "rows": 1,
+              "samples": [
+                {
+                  "field": "day",
+                  "value": "",
+                  "row": {
+                    "trade_date": "",
+                    "pos": 0.4,
+                    "state": "防守"
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "unit_converted",
+              "action": "rewritten",
+              "rows": 4,
+              "samples": [
+                {
+                  "field": "position",
+                  "value": 0.6,
+                  "row": {
+                    "trade_date": "20260929",
+                    "pos": 0.6,
+                    "state": "进攻"
+                  }
+                },
+                {
+                  "field": "position",
+                  "value": 0.5,
+                  "row": {
+                    "trade_date": "20260930",
+                    "pos": 0.5,
+                    "state": "进攻"
+                  }
+                },
+                {
+                  "field": "position",
+                  "value": 0.5,
+                  "row": {
+                    "trade_date": "20261005",
+                    "pos": 0.5,
+                    "state": "节中"
+                  }
+                }
+              ]
+            },
+            {
+              "reason": "closed_day",
+              "action": "noted",
+              "rows": 1,
+              "samples": [
+                {
+                  "field": "day",
+                  "value": "2026-10-05",
+                  "row": {
+                    "day": 1791158400000,
+                    "position": 50,
+                    "state": "节中"
+                  }
+                }
+              ]
+            }
+          ],
+          "closedDays": {
+            "from": "2026-09-29",
+            "to": "2026-10-09",
+            "count": 7,
+            "holidays": ["2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07"]
+          }
+        }
+      }
+    }
+  ]
+}

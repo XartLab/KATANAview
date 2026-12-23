@@ -347,7 +347,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 |---|---|---|---|---|---|---|
 | X01 | 数据源切换 | 设置里按数据集（日 K、除权因子、实时行情、分钟 K、五档、财务）选数据源，没配的回退 TickFlow | 部分 | 「连接」窗最下面有「数据集来源」，给每个数据集选来源：自动（用第一个能取到的）或选定一个，选定的取不到时停下并写明，不悄悄换源；A 股的 K 线、实时行情等有按能力选源（「连接 › A 股数据源」：品种目录、日K、复权因子、实时行情、分钟K、五档盘口，#1614，候选与可用状态同 TSP 的矩阵），本地通达信文件（`docs/user/tdx-local.md`）与按配置接的行情源都能选；没有财务数据集的选源；选定的取不到报原因、不回退，是有意不同于 TSP（决策记录 2026-11-06） | [#2371] | `docs/features.md:199-203`；`操作说明书.md:898-901, 963-974`；`pages/settings/DataSources.tsx` |
 | X02 | 内置数据源（TickFlow） | 官方 SDK：日 K、分钟 K、指数、财务、实时行情 | 部分 | A 股公开数据已内置（#447）：腾讯、东方财富、同花顺、新浪、通达信官网、巨潮、中金所的公开网页与文件，免 Key、仅供个人研究；有品种目录（带拼音）、日周月线、1 到 60 分钟线（最近约 320 根）、实时行情、指数、涨停池、龙虎榜、全市场日线存档、盘前与场外表等；另可读本地通达信的日线与 1、5 分钟线文件（离线、只读）。没有 TickFlow，没有财务数据，分钟线在线上只有短历史 | [#626] | `docs/features.md:201`；`操作说明书.md:919-929` |
-| X03 | 自定义 HTTP 数据源 | YAML 声明 URL、方法、鉴权、RPM、批量大小、超时、响应路径、字段映射；数据集按源自由组合 | 部分 | 「连接」窗的「按配置接的数据源」：贴 YAML 或导入文件，键名沿用 TSP（`response_path`、`field_map`、`rpm`、`timeout`），可写 URL、方法、鉴权（无、Bearer、请求头、查询串）、参数映射；能映射到全部标准表格数据集（`cn.*` 18 张以上，加 `crypto.*`、`us.*`、`macro.*`）；K 线、逐笔、盘口也能按配置接（`records`，历史加轮询实时，保存前过一致性检查），也能读本地文件（csv、parquet、dbn），可登记自己的场所（#2262）。不能建任意扩展表（数据集形状要先在标准里定义），没有 WebSocket 实时 | [#2371] | `docs/custom-data-source.md:1-102`；`pages/settings/DataSourceEditor.tsx` |
+| X03 | 自定义 HTTP 数据源 | YAML 声明 URL、方法、鉴权、RPM、批量大小、超时、响应路径、字段映射；数据集按源自由组合 | 部分 | 「连接」窗的「按配置接的数据源」：贴 YAML 或导入文件，键名沿用 TSP（`response_path`、`field_map`、`rpm`、`timeout`），可写 URL、方法、鉴权（无、Bearer、请求头、查询串）、参数映射；能映射到全部标准表格数据集（`cn.*` 18 张以上，加 `crypto.*`、`us.*`、`macro.*`）；K 线、逐笔、盘口也能按配置接（`records`，历史加轮询实时，保存前过一致性检查），也能读本地文件（csv、parquet、dbn），可登记自己的场所（#2262）。自定义扩展表（#3034）：同一份 YAML 的 `tables:` 节自己建表（编号 `ext.<连接>.<表名>`，形状 table / series / event，`market_level` 照 TSP），每列带单位与角色、数值列必须写单位；A 股清洗把代码统一成「代码.场所」（6 位、后缀、前缀，北交所 920 / 8 / 4 开头）、万元 / 亿元 / 手 / 百分数换算，认不出的行不静默丢（清洗统计与表的 `incomplete`），按日序列补休市日说明；表进能力声明，「数据」面板、分析工具、Agent 的 `datasets_list` / `read` / `lookup` 不另配就能读，「试取一次」看清洗后的行与「清洗了什么」。还缺：WebSocket 实时（另开票）；带名称这类文字列的扩展表按外部内容算，`datasets.lookup` 不扫（只扫只有代码列与数值的表）；不做定时拉取入库（X08）、matrix 形状 | [#2371] [#3034] | `docs/custom-data-source.md:1-102`；`pages/settings/DataSourceEditor.tsx` |
 | X04 | 数据源插件 | 安装、启用、停用、卸载；TSP 新版支持外部安装包、版本管理（新版暂存、重启后生效、取消、回退）、卸载时受影响的能力恢复默认来源 | 没有 | 【#1642 要做】建议不做：一份接源配置够用，插件体系等有人要 | [#2371] | `操作说明书.md:1051-1061`；`docs/external-data-source-packages.md:1-30` |
 | X05 | 端点测试 | 测数据源地址、鉴权、响应格式、字段映射 | 有 | 「按配置接的数据源」里选一个数据集、填参数点「试取一次」：取到就列前几行（列已换成标准列、带单位），配置不对逐条写哪一项，上游没取到写原因 | — | `操作说明书.md:882-885`；`components/EndpointTestDialog.tsx` |
 | X06 | 令牌桶限流 | 适配各档位 RPM 与批量限制，批量合并、增量拉取 | 部分 | 每个数据集的请求按配置的 `rpm` 排队（默认 60），连续出错先停一会儿；「数据」面板有「限速排队」一列，现在写「—」：各限频器还没有对外的只读计数（待开测量票）；没有批量合并与增量拉取 | [#450] | `docs/features.md:294-296` |
@@ -449,6 +449,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
+[#3034]: https://github.com/XartLab/KATANAview/issues/3034
 [#2851]: https://github.com/XartLab/KATANAview/issues/2851
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2925]: https://github.com/XartLab/KATANAview/issues/2925

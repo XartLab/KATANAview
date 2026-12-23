@@ -9,12 +9,15 @@ import { activateLocale } from '../../i18n/i18n'
 import {
   columnLabel,
   configuredDatasets,
+  configuredTables,
   customSourcesClient,
   datasetParamKeys,
   describeProblem,
   formatCell,
   hasDatasetSection,
   previewParams,
+  tableParamKeys,
+  unitText,
 } from './custom-sources'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -22,7 +25,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const ENDPOINT = { url: 'http://127.0.0.1:4100', token: 'ui-token' }
 const SUMMARY = { id: 'my', name: 'Mine', text: 'id: my', datasets: ['cn.indices'], auth: 'bearer', tokenStored: false }
 /** 服务没给 v2 的字段时界面补的默认值。 */
-const PARSED = { ...SUMMARY, venue: null, schemas: [], admission: null }
+const PARSED = { ...SUMMARY, tables: [], venue: null, schemas: [], admission: null }
 
 function fake(status: number, body: unknown) {
   const calls: { url: string; init: RequestInit }[] = []
@@ -103,6 +106,7 @@ describe('导入预览（#2377）', () => {
     suggestedId: null,
     auth: 'bearer',
     datasets: ['cn.indices'],
+    tables: [{ key: 'factors', id: 'ext.my2.factors', name: '每日因子', shape: 'table', marketLevel: false }],
     schemas: [{ schema: 'trades', source: 'file', poll: null }],
   }
 
@@ -260,5 +264,99 @@ describe('按配置接的数据源：写给人看的', () => {
     expect(formatCell(change, null)).toBe('—')
     const time = CN_ADJUST_FACTORS.fields[0]
     expect(formatCell(time, Date.UTC(2026, 9, 23, 1, 30))).toBe('2026/10/23 09:30:00')
+    // 只有日期的（那天 UTC 0 点）写成日期，不写成北京时间的 08:00:00（#3034）。
+    expect(formatCell(time, Date.UTC(2026, 9, 23))).toBe('2026-10-23')
+  })
+})
+
+describe('自定义扩展表（#3034）', () => {
+  const TEXT = `id: my-feed
+name: 我的因子
+tables:
+  factors:   # 每日因子
+    name: 每日因子
+    fields:
+      - { name: symbol, label: 代码, type: text, role: key }
+    url: https://x.example/a
+  'timing':
+    name: "择时"
+    shape: series
+    market_level: true
+    field_map: { d: day }
+datasets:
+  cn.indices:
+    url: https://x.example/b
+`
+
+  it('从配置原文粗看出扩展表：表名、中文名、市场级、形状；只有 tables 的配置没有标准数据集可试', () => {
+    expect(configuredTables(TEXT)).toEqual([
+      { key: 'factors', name: '每日因子', marketLevel: false, shape: 'table' },
+      { key: 'timing', name: '择时', marketLevel: true, shape: 'series' },
+    ])
+    expect(configuredTables('id: x\ndatasets: {}')).toEqual([])
+    expect(configuredDatasets('id: x\ntables:\n  a:\n    name: A\n')).toEqual([])
+    expect(tableParamKeys({ marketLevel: false, shape: 'table' })).toEqual(['date', 'symbol'])
+    expect(tableParamKeys({ marketLevel: true, shape: 'series' })).toEqual(['date', 'startDate', 'endDate'])
+  })
+
+  it('试一张表：请求带 table；回答里的编号、incomplete 与清洗统计读进来，形状不对的统计不当扩展表', async () => {
+    const cleaning = {
+      input: 3,
+      output: 2,
+      entries: [
+        {
+          reason: 'symbol_unrecognized',
+          action: 'dropped',
+          rows: 1,
+          samples: [{ field: 'symbol', value: 'ABC', row: { code: 'ABC' } }],
+        },
+        { reason: 'mystery', action: 'dropped', rows: 9, samples: [] },
+      ],
+      closedDays: { from: '2026-09-29', to: '2026-10-09', count: 7, holidays: ['2026-10-01'] },
+    }
+    const body = {
+      dataset: 'ext.myFeed.factors',
+      name: '每日因子',
+      columns: [{ name: 'symbol', label: '代码', type: 'text', role: 'key' }],
+      rows: [{ symbol: '600519.XSHG' }],
+      total: 2,
+      incomplete: '清洗时丢了 1 行代码认不出',
+      cleaning,
+    }
+    const { calls, client } = fake(200, body)
+    const reply = await client.preview({ text: TEXT, table: 'factors', params: {} })
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ text: TEXT, table: 'factors', params: {} })
+    expect(reply.ok && reply.value.table).toEqual({
+      dataset: 'ext.myFeed.factors',
+      name: '每日因子',
+      incomplete: '清洗时丢了 1 行代码认不出',
+      cleaning: { ...cleaning, entries: [cleaning.entries[0]] },
+    })
+    const plain = await fake(200, { ...body, cleaning: { input: 'x' } }).client.preview({
+      text: TEXT,
+      table: 'factors',
+      params: {},
+    })
+    expect(plain.ok && plain.value.table).toBeUndefined()
+  })
+
+  it('扩展表的问题代码有一句话；字段说的是这张表的 fields，不是标准数据集；单位翻成字', () => {
+    expect(describeProblem({ path: ['tables', 'q', 'fields', '1'], code: 'missing_unit', detail: 'amount' })).toBe(
+      'tables › q › fields › 1：数值列 amount 要写 unit（单位），不猜',
+    )
+    expect(describeProblem({ path: ['tables', 'q', 'field_map', 'x'], code: 'unknown_field', detail: 'y' })).toBe(
+      'tables › q › field_map › x：这张表的 fields 里没有 y',
+    )
+    expect(describeProblem({ path: ['tables', 'factors'], code: 'table_id_taken', detail: 'ext.a1.factors a1' })).toBe(
+      'tables › factors：扩展表编号 ext.a1.factors 已被连接 a1 用了（连接 id 去掉短横线后撞上），换个表名或连接 id',
+    )
+    for (const code of ['bad_table_name', 'bad_unit', 'bad_shape', 'bad_code_column'])
+      expect(describeProblem({ path: ['tables', 'q'], code, detail: 'none' })).not.toContain(code)
+    expect(unitText('CNY')).toBe('元')
+    expect(unitText('shares')).toBe('股')
+    expect(unitText('分')).toBe('分')
+    expect(columnLabel({ name: 'amount', label: '成交额', type: 'number', role: 'value', unit: 'CNY' })).toBe(
+      '成交额 (元)',
+    )
   })
 })

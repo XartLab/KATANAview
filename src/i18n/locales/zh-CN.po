@@ -110,6 +110,10 @@ msgstr "…还有 {0, plural, other {# 条}}"
 msgid "（{joined}）"
 msgstr "（{joined}）"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "（丢了 {dropped} 行）"
+msgstr "（丢了 {dropped} 行）"
+
 #. placeholder {0}: cnAmountText(event.before)
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
@@ -122,6 +126,10 @@ msgstr "（无）"
 #: src/shell/settings/TranslationEditor.tsx
 msgid "（源文里没有这条）"
 msgstr "（源文里没有这条）"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "（空）"
+msgstr "（空）"
 
 #. placeholder {0}: text ?? ''
 #: src/connections/agent/alice-sim.ts
@@ -191,6 +199,11 @@ msgstr "{0, plural, other {# 笔}}"
 #: src/shell/settings/BackupSection.tsx
 msgid "{0, plural, other {# 组}}"
 msgstr "{0, plural, other {# 组}}"
+
+#. placeholder {0}: entry.rows
+#: src/shell/connections/CleaningCard.tsx
+msgid "{0, plural, other {# 行}}"
+msgstr "{0, plural, other {# 行}}"
 
 #. placeholder {0}: state.count
 #: src/shell/settings/BackupSection.tsx
@@ -447,6 +460,13 @@ msgstr "{0} 缺：{1}"
 msgid "{0} 能碰的工作区"
 msgstr "{0} 能碰的工作区"
 
+#. placeholder {0}: closed.from
+#. placeholder {1}: closed.to
+#. placeholder {2}: closed.count
+#: src/shell/connections/CleaningCard.tsx
+msgid "{0} 至 {1} 之间有 {2} 个休市日（周末与节假日），这些天没有行是正常的，没有插空行。"
+msgstr "{0} 至 {1} 之间有 {2} 个休市日（周末与节假日），这些天没有行是正常的，没有插空行。"
+
 #. placeholder {0}: output.title
 #. placeholder {1}: slot + 1
 #: src/analysis/script/study.ts
@@ -522,6 +542,30 @@ msgstr "{0}：{1}"
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "{0}：{1}，打开设置"
 msgstr "{0}：{1}，打开设置"
+
+#. placeholder {0}: table.name
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：上游回了 0 行（接口这时没有数据，或参数不对）"
+msgstr "{0}：上游回了 0 行（接口这时没有数据，或参数不对）"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: table.cleaning.input
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：上游给了 {1} 行，清洗后一行也没剩，原因见下面「清洗了什么」"
+msgstr "{0}：上游给了 {1} 行，清洗后一行也没剩，原因见下面「清洗了什么」"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: preview.total
+#. placeholder {2}: preview.rows.length
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：清洗后 {1} 行，下面是前 {2} 行"
+msgstr "{0}：清洗后 {1} 行，下面是前 {2} 行"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: preview.total
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：清洗后 {1} 行，全在下面"
+msgstr "{0}：清洗后 {1} 行，全在下面"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
@@ -2015,12 +2059,24 @@ msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址
 msgstr "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
 
 #: src/connections/sources/custom-sources.ts
+msgid "{where}：代码列（文本、role 是 key）只能有一个"
+msgstr "{where}：代码列（文本、role 是 key）只能有一个"
+
+#: src/connections/sources/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}：写法只能是 {detail}"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
 msgstr "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：列 {detail} 要在 field_map 里对上一个上游字段"
+msgstr "{where}：列 {detail} 要在 field_map 里对上一个上游字段"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：只有数值列能写单位，{detail} 不是数值列"
+msgstr "{where}：只有数值列能写单位，{detail} 不是数值列"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2040,6 +2096,10 @@ msgstr "{where}：品种怎么传给上游要写明（partition.param，或 url 
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.hedgeNeedsSide"
 msgstr "{where}：对冲账户的成交要写 positionSide（long 或 short）"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：市场级的表（market_level）没有代码列，去掉 role 是 key 的文本列"
+msgstr "{where}：市场级的表（market_level）没有代码列，去掉 role 是 key 的文本列"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：必须映射 {detail}"
@@ -2065,10 +2125,18 @@ msgstr "{where}：成交时间在未来"
 msgid "ledger.trade.feeInvalid"
 msgstr "{where}：手续费不合法（amount 是十进制字符串，currency 非空）"
 
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：扩展表编号 {id} 已被连接 {owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id"
+msgstr "{where}：扩展表编号 {id} 已被连接 {owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：数值列 {detail} 要写 unit（单位），不猜"
+msgstr "{where}：数值列 {detail} 要写 unit（单位），不猜"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
@@ -2112,6 +2180,14 @@ msgid "ledger.trade.noInstrument"
 msgstr "{where}：缺 instrument"
 
 #: src/connections/sources/custom-sources.ts
+msgid "{where}：表名要是小驼峰（小写字母开头，字母和数字，最长 24 个字），拼出的编号 {detail} 用不了"
+msgstr "{where}：表名要是小驼峰（小写字母开头，字母和数字，最长 24 个字），拼出的编号 {detail} 用不了"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：表的形状对不上字段（{detail}）。series 要有时间列或键，event 要有时间列，市场级的表要有时间列"
+msgstr "{where}：表的形状对不上字段（{detail}）。series 要有时间列或键，event 要有时间列，市场级的表要有时间列"
+
+#: src/connections/sources/custom-sources.ts
 msgid "{where}：要写 history（HTTP）或 file（本地文件）"
 msgstr "{where}：要写 history（HTTP）或 file（本地文件）"
 
@@ -2122,6 +2198,10 @@ msgstr "{where}：要写 venue（供数的场所，内置的或在下面登记�
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 msgstr "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：要有一个代码列（文本、role 是 key）；整张表一个交易日一行的，写 market_level: true"
+msgstr "{where}：要有一个代码列（文本、role 是 key）；整张表一个交易日一行的，写 market_level: true"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
@@ -2147,8 +2227,16 @@ msgid "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次�
 msgstr "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
 
 #: src/connections/sources/custom-sources.ts
+msgid "{where}：这一列不用写写法，去掉它"
+msgstr "{where}：这一列不用写写法，去掉它"
+
+#: src/connections/sources/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr "{where}：这一版不能按配置接 {detail}"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：这张表的 fields 里没有 {detail}"
+msgstr "{where}：这张表的 fields 里没有 {detail}"
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -4780,6 +4868,15 @@ msgstr "上涨家数占全市场的比例"
 msgid "上涨比例"
 msgstr "上涨比例"
 
+#. placeholder {0}: stats.input
+#: src/shell/connections/CleaningCard.tsx
+msgid "上游 {0} 行"
+msgstr "上游 {0} 行"
+
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "上游回了 0 行（接口这时没有数据，或参数不对）"
+msgstr "上游回了 0 行（接口这时没有数据，或参数不对）"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.hint.blocked"
@@ -5222,6 +5319,10 @@ msgstr "东方财富 · 个股公告"
 #: src/analysis/web-page.ts
 msgid "东方财富 · 个股行情"
 msgstr "东方财富 · 个股行情"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "丢掉"
+msgstr "丢掉"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/ashare-tools.ts
@@ -5982,6 +6083,14 @@ msgstr "代码"
 msgid "代码、拼音首字母或名称，如 600519、gzmt"
 msgstr "代码、拼音首字母或名称，如 600519、gzmt"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "代码换成「代码.场所」"
+msgstr "代码换成「代码.场所」"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "代码认不出"
+msgstr "代码认不出"
+
 #: src/shell/settings/packs-model.ts
 msgid "代码部件"
 msgstr "代码部件"
@@ -6412,6 +6521,7 @@ msgid "允许"
 msgstr "允许"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/connections/sources/custom-sources.ts
 msgid "元"
 msgstr "元"
 
@@ -7476,6 +7586,11 @@ msgstr "切换走势"
 msgid "切过去"
 msgstr "切过去"
 
+#. placeholder {0}: sample.field
+#: src/shell/connections/CleaningCard.tsx
+msgid "列 {0}："
+msgstr "列 {0}："
+
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -7668,6 +7783,11 @@ msgstr "刷新周期"
 #: src/analysis/katana-catalog.tsx
 msgid "刻度线"
 msgstr "刻度线"
+
+#. placeholder {0}: entry.samples.length
+#: src/shell/connections/CleaningCard.tsx
+msgid "前 {0} 条原样"
+msgstr "前 {0} 条原样"
 
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
@@ -7969,6 +8089,10 @@ msgstr "协议不匹配"
 #: src/time/zone-list.ts
 msgid "协调世界时"
 msgstr "协调世界时"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "单位换算"
+msgstr "单位换算"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "单图"
@@ -12445,6 +12569,17 @@ msgstr "扩展已卸载：{0}"
 msgid "扩展清单"
 msgstr "扩展清单"
 
+#. placeholder {0}: item.key
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "扩展表 {0}"
+msgstr "扩展表 {0}"
+
+#. placeholder {0}: item.key
+#. placeholder {1}: item.name
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "扩展表 {0} · {1}"
+msgstr "扩展表 {0} · {1}"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: pack.error ?? ''
 #: src/analysis/pack-tools.ts
@@ -13319,6 +13454,10 @@ msgstr "收起未实装（{count}）"
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "改写"
+msgstr "改写"
+
 #: src/agent/ops.ts
 msgid "改列 {id}"
 msgstr "改列 {id}"
@@ -13436,6 +13575,10 @@ msgstr "政策"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "数值"
 msgstr "数值"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "数值或布尔值认不出"
+msgstr "数值或布尔值认不出"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -13985,6 +14128,10 @@ msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请�
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "时间线"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "时间解析失败"
+msgstr "时间解析失败"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "明天"
@@ -16388,6 +16535,10 @@ msgstr "没有要改的"
 msgid "没有要核对的 Agent 标记"
 msgstr "没有要核对的 Agent 标记"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "没有要清洗的：每一行都原样对上了配置。"
+msgstr "没有要清洗的：每一行都原样对上了配置。"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noProtection"
@@ -17198,6 +17349,10 @@ msgstr "添加面板"
 msgid "清 token"
 msgstr "清 token"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "清洗了什么"
+msgstr "清洗了什么"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.clearTrades.name"
@@ -17435,6 +17590,10 @@ msgstr "热门题材"
 msgid "热门题材（涨停只数）"
 msgstr "热门题材（涨停只数）"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "照留"
+msgstr "照留"
+
 #: src/connections/connect/connection-view.ts
 #: src/shell/Gate.tsx
 #: src/shell/settings/AboutSettingsPage.tsx
@@ -17668,6 +17827,11 @@ msgstr "界面里已经没有这条文案"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "界面里没有这条文案"
+
+#. placeholder {0}: stats.output
+#: src/shell/connections/CleaningCard.tsx
+msgid "留下 {0} 行"
+msgstr "留下 {0} 行"
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "留空沿用已存的"
@@ -18413,8 +18577,8 @@ msgid "粘贴 API 信息"
 msgstr "粘贴 API 信息"
 
 #: src/shell/connections/CustomSourceEditor.tsx
-msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
-msgstr "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
+msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、tables 下每张自定义扩展表、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
+msgstr "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、tables 下每张自定义扩展表、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -19025,6 +19189,7 @@ msgid "联动组的板块换到 {value}"
 msgstr "联动组的板块换到 {value}"
 
 #: src/analysis/adapters/SealBookView.tsx
+#: src/connections/sources/custom-sources.ts
 msgid "股"
 msgstr "股"
 
@@ -19139,6 +19304,12 @@ msgstr "自定义代理 {via}"
 msgid "自定义工具条…"
 msgstr "自定义工具条…"
 
+#. placeholder {0}: table.id
+#. placeholder {1}: table.name
+#: src/shell/connections/ImportPreview.tsx
+msgid "自定义扩展表 {0}（{1}）"
+msgstr "自定义扩展表 {0}（{1}）"
+
 #: src/connections/agent/agent-permissions.ts
 #: src/shell/agents/ChatAgents.tsx
 msgid "自带助手"
@@ -19251,6 +19422,10 @@ msgstr "至少对比两期"
 msgid "至少要留一个工作区"
 msgstr "至少要留一个工作区"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "节假日：{holidays}"
+msgstr "节假日：{holidays}"
+
 #: src/time/zone.ts
 msgid "芝加哥"
 msgstr "芝加哥"
@@ -19337,10 +19512,18 @@ msgstr "营收超预期"
 msgid "营收预期"
 msgstr "营收预期"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "落在休市日"
+msgstr "落在休市日"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.saveFailed"
 msgstr "落盘失败，这次改动没有生效（{error}）"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "行不是对象"
+msgstr "行不是对象"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -21610,6 +21793,10 @@ msgstr "这张单还没有 QMT 的委托号（刚发出还没回话，或回话�
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.expired"
 msgstr "这张待确认的订单已经过期，不能再接受"
+
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "这张表不全：清洗时丢了 {dropped} 行，原因见下面「清洗了什么」"
+msgstr "这张表不全：清洗时丢了 {dropped} 行，原因见下面「清洗了什么」"
 
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"

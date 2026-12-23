@@ -210,6 +210,10 @@ msgstr "{name} 已配置，没连上"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}：品种目录没取到（{reason}）"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "{name}（按配置接，非官方）"
+msgstr "{name}（按配置接，非官方）"
+
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "{panelName}设置"
 msgstr "{panelName}设置"

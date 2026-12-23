@@ -12,7 +12,13 @@
 
 import { ASSET_CLASSES, isOhlcvSchema, type SchemaName } from '@katanaview/market/wire/standard/records'
 import { venueCodeSchema, VENUES } from '@katanaview/market/wire/standard/venue'
-import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
+import {
+  FIELD_ROLES,
+  FIELD_TYPES,
+  shapeProblem,
+  type DatasetDefinition,
+  type DatasetField,
+} from '@katanaview/market/wire/dataset'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import { definitionOf, isCnDataset } from './datasets.ts'
@@ -262,6 +268,51 @@ const authSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('query'), param: z.string().min(1).max(64) }).strict(),
 ])
 
+/**
+ * 自定义扩展表（#3034，TSP X03 的「扩展数据」）：不映射到标准数据集，自己建一张表，编号 ext.<连接>.<表名>（tables.ts 的 tableDatasetId）。
+ * 照 TSP 的 CreateExtReq（shy3130/tick-stock-panel backend/app/services/ext_data_schema.py，提交 2eb4920c，2026-12-23 读）：
+ * 一张表有中文名、字段、market_level（没有代码列、一个交易日一行）；TSP 的 mode（snapshot / timeseries）对应我们的 shape（table / series），另加 event。
+ * 跟 TSP 不同：TSP 的 FieldDef 只有 dtype（string/int/float/bool），百分比靠猜，代码靠 symbol_map 一种方法；
+ * 这里每列都写 type、role、unit，数值列必须写单位，代码与单位的上游写法照 formats 明说（checkTable）。
+ * 只做按需取数（跟 datasets 同一套 requester），不做定时拉取入库（X08 不做，用户 2026-11-21 定）；matrix 形状不开（票里定的）。
+ */
+export const TABLE_SHAPES = ['table', 'series', 'event'] as const
+
+/** 表名与字段名：小驼峰（编号 ext.<连接>.<表名> 要过 wire 的 datasetId 正则）。表名最长 24 个字：编号上限 64，ext. 与连接 id（最长 32）占去 37。 */
+const TABLE_NAME = /^[a-z][A-Za-z0-9]{0,23}$/
+const tableFieldSchema = z
+  .object({
+    name: z.string().regex(/^[a-z][A-Za-z0-9_]{0,63}$/),
+    label: z.string().min(1).max(100),
+    type: z.enum(FIELD_TYPES),
+    role: z.enum(FIELD_ROLES),
+    unit: z.string().min(1).max(32).optional(),
+  })
+  .strict()
+
+const tableSchema = z
+  .object({
+    /** 给人看的表名（中文名）。 */
+    name: z.string().min(1).max(100),
+    shape: z.enum(TABLE_SHAPES).default('table'),
+    /** 市场级的表（照 TSP 的 market_level）：没有代码列，一个交易日一行（择时、情绪这类）。 */
+    market_level: z.boolean().default(false),
+    fields: z.array(tableFieldSchema).min(1).max(64),
+    ...requestShape,
+  })
+  .strict()
+export type CustomTableConfig = z.infer<typeof tableSchema>
+export type CustomTableField = z.infer<typeof tableFieldSchema>
+
+/** 扩展表能收的参数（都可不写）：交易日、品种（市场级的表没有）、序列的起止日。 */
+export const TABLE_PARAMS = ['date', 'symbol', 'startDate', 'endDate'] as const
+export const tableParamNames = (table: Pick<CustomTableConfig, 'market_level'>): string[] =>
+  TABLE_PARAMS.filter((name) => !(table.market_level && name === 'symbol'))
+
+/** 代码列：文本、角色是键的字段（一张表最多一个）。清洗把它统一成「代码.场所」。 */
+export const isCodeField = (field: Pick<CustomTableField, 'type' | 'role'>) =>
+  field.type === 'text' && field.role === 'key'
+
 const configSchema = z
   .object({
     /** 连接的 id：小写字母开头，字母、数字、短横线。 */
@@ -277,11 +328,14 @@ const configSchema = z
     instruments: z.array(instrumentSchema).max(5000).default([]),
     datasets: z.record(z.string(), datasetSchema).default({}),
     records: z.record(z.string(), recordSchemaConfig).default({}),
+    tables: z.record(z.string(), tableSchema).default({}),
   })
   .strict()
-  .refine((value) => Object.keys(value.datasets).length + Object.keys(value.records).length > 0, {
-    message: 'no datasets or records',
-  })
+  .refine(
+    (value) =>
+      Object.keys(value.datasets).length + Object.keys(value.records).length + Object.keys(value.tables).length > 0,
+    { message: 'no datasets, records or tables' },
+  )
 
 export type CustomSourceConfig = z.infer<typeof configSchema>
 export type CustomDatasetConfig = z.infer<typeof datasetSchema>
@@ -335,6 +389,21 @@ export type ConfigProblem = {
     | 'bad_probe'
     /** 登记前的一致性准入没过（detail 写规则、哪一行、哪里不对）。 */
     | 'admission'
+    /** 扩展表的表名不对（小驼峰、最长 24 个字），或拼出来的编号过不了 datasetId（detail 是拼出来的编号）。 */
+    | 'bad_table_name'
+    /** 扩展表的数值列没写单位（detail 是字段名）：单位必须写明，不猜。 */
+    | 'missing_unit'
+    /** 单位只能写在数值列上（detail 是字段名）。 */
+    | 'bad_unit'
+    /** 扩展表的形状对字段的最低要求没满足（detail 是 wire 的 shapeProblem 原因）。 */
+    | 'bad_shape'
+    /** 不是市场级的表要有一个代码列（文本、角色 key），市场级的表不能有（detail 是原因）。 */
+    | 'bad_code_column'
+    /**
+     * 扩展表的编号跟别的连接的撞了（detail 是「编号 撞上的连接 id」）：连接 id 转小驼峰不是一一对应（a1 与 a-1 都成 a1），
+     * sources.ts 存的时候查（#3037 Codex 审查 P2）。
+     */
+    | 'table_id_taken'
   detail?: string
 }
 
@@ -353,7 +422,7 @@ const paramNames = (definition: DatasetDefinition): string[] =>
 
 /** 参数的写法：date 参数（交易日）、symbol 参数（代码）、时间窗的参数各有几种；别的参数原样传，不收写法。 */
 const paramFormatsFor = (name: string): readonly string[] | null =>
-  name === 'date'
+  name === 'date' || name === 'startDate' || name === 'endDate'
     ? DATE_PARAM_FORMATS
     : name === 'symbol'
       ? SYMBOL_FORMATS
@@ -425,6 +494,81 @@ function checkDataset(id: string, dataset: CustomDatasetConfig, venue: string | 
     if (!mapped.has(target))
       problems.push({ path: [...base, 'formats', target], code: 'unknown_field', detail: target })
   problems.push(...checkParams(base, dataset.params, paramNames(definition)))
+  return problems
+}
+
+/** wire 的 datasetId 正则（packages/market/src/wire/dataset.ts，那里没导出）：点分的小驼峰，最长 64。 */
+const DATASET_ID = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)+$/
+
+/** 扩展表的编号：ext.<连接 id 的小驼峰写法>.<表名>（连接 id 的短横线去掉、后一个字母大写：my-feed → myFeed）。 */
+export const tableDatasetId = (connection: string, table: string): string =>
+  `ext.${connection.replace(/-+([a-z0-9])/g, (_, next: string) => next.toUpperCase())}.${table}`
+
+/**
+ * 扩展表的代码列只收这几种严格写法：清洗后一定是 A 股的「代码.场所」（6 位数字加 XSHG / XSHE / BJSE），认不出的行丢掉。
+ * as_is 与模板不收：它们把上游的任意文字原样拼成代码，前端的 agent-trust.ts 按「只有代码列与数值」把表判成平台数据，
+ * 靠的就是代码列里不会有上游写的文字（#3037 Codex 审查 P1）。要放开这两种写法，先改那边的判定。
+ */
+export const TABLE_SYMBOL_FORMATS = ['ref', 'code', 'suffix', 'prefix'] as const
+
+function checkTable(name: string, table: CustomTableConfig, config: CustomSourceConfig): ConfigProblem[] {
+  const base = ['tables', name]
+  const problems: ConfigProblem[] = []
+  const id = tableDatasetId(config.id, name)
+  if (!TABLE_NAME.test(name)) problems.push({ path: base, code: 'bad_table_name', detail: name })
+  else if (id.length > 64 || !DATASET_ID.test(id)) problems.push({ path: base, code: 'bad_table_name', detail: id })
+  const fields = new Map<string, CustomTableField>()
+  table.fields.forEach((field, index) => {
+    const path = [...base, 'fields', String(index)]
+    if (fields.has(field.name)) problems.push({ path, code: 'duplicate_field', detail: field.name })
+    fields.set(field.name, field)
+    if (field.type === 'number' && !field.unit) problems.push({ path, code: 'missing_unit', detail: field.name })
+    if (field.type !== 'number' && field.unit) problems.push({ path, code: 'bad_unit', detail: field.name })
+  })
+  const codes = table.fields.filter(isCodeField)
+  if (table.market_level && codes.length > 0)
+    problems.push({ path: [...base, 'fields'], code: 'bad_code_column', detail: 'market_level' })
+  if (!table.market_level && codes.length !== 1)
+    problems.push({ path: [...base, 'fields'], code: 'bad_code_column', detail: codes.length === 0 ? 'none' : 'many' })
+  if (table.market_level && !table.fields.some((field) => field.role === 'time'))
+    problems.push({ path: [...base, 'fields'], code: 'bad_shape', detail: 'market_level needs a time-role field' })
+  const shape = shapeProblem(table.shape, table.fields)
+  if (shape) problems.push({ path: [...base, 'shape'], code: 'bad_shape', detail: shape })
+  const mapped = new Set<string>()
+  for (const [upstream, target] of Object.entries(table.field_map)) {
+    const path = [...base, 'field_map', upstream]
+    if (!fields.has(target)) problems.push({ path, code: 'unknown_field', detail: target })
+    else if (mapped.has(target)) problems.push({ path, code: 'duplicate_field', detail: target })
+    mapped.add(target)
+  }
+  // 自己声明的列都要对上一个上游字段：没对上的列永远是空的，多半是写漏了。
+  for (const field of table.fields)
+    if (!mapped.has(field.name))
+      problems.push({ path: [...base, 'field_map'], code: 'missing_field', detail: field.name })
+  for (const field of table.fields) {
+    if (!mapped.has(field.name)) continue
+    // 要写法的：时间、代码列、能换算的单位（%、元、股）。别的单位写在字段上就是声明，值原样收。
+    const allowed: readonly string[] | null =
+      field.type === 'time'
+        ? TIME_FORMATS
+        : isCodeField(field)
+          ? TABLE_SYMBOL_FORMATS
+          : field.unit && UNIT_FORMATS[field.unit]
+            ? UNIT_FORMATS[field.unit]
+            : null
+    const given = table.formats[field.name]
+    if (!allowed) {
+      if (given) problems.push({ path: [...base, 'formats', field.name], code: 'bad_format', detail: '' })
+      continue
+    }
+    if (!given) problems.push({ path: [...base, 'formats'], code: 'missing_format', detail: field.name })
+    else if (!allowed.includes(given))
+      problems.push({ path: [...base, 'formats', field.name], code: 'bad_format', detail: allowed.join(', ') })
+  }
+  for (const target of Object.keys(table.formats))
+    if (!fields.has(target))
+      problems.push({ path: [...base, 'formats', target], code: 'unknown_field', detail: target })
+  problems.push(...checkParams(base, table.params, tableParamNames(table)))
   return problems
 }
 
@@ -615,6 +759,7 @@ export function parseConfig(text: string, options: ParseOptions = {}): ParsedCon
     ...Object.entries(config.records).flatMap(([schema, record]) =>
       record.history ? [[['records', schema, 'history', 'url'], record.history.url] as const] : [],
     ),
+    ...Object.entries(config.tables).map(([name, table]) => [['tables', name, 'url'], table.url] as const),
   ]
   for (const [path, url] of urls) {
     const blocked = blockedTarget(url)
@@ -622,6 +767,7 @@ export function parseConfig(text: string, options: ParseOptions = {}): ParsedCon
   }
   for (const [id, dataset] of Object.entries(config.datasets)) problems.push(...checkDataset(id, dataset, config.venue))
   for (const [schema, record] of Object.entries(config.records)) problems.push(...checkRecord(schema, record, config))
+  for (const [name, table] of Object.entries(config.tables)) problems.push(...checkTable(name, table, config))
   // 同一个问题可能从几处报出来（venue 缺），去重。
   const seen = new Set<string>()
   const unique = problems.filter((problem) => {

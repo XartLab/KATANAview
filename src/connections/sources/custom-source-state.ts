@@ -108,8 +108,10 @@ export async function probeCustomSource(
   const running = store.probe(summary.id)
   if (running?.kind === 'testing') return running
   const dataset = summary.datasets[0]
+  // 只有自定义扩展表（#3034）的源：试取第一张表（参数都可不写）。
+  const table = dataset === undefined ? summary.tables?.[0]?.key : undefined
   // 只接记录型 schema 的源没有表格可试取：连着的意思是登记时的一致性检查过了（登记过的才在服务里，下面按它存下的结果）。
-  if (dataset === undefined && (summary.schemas?.length ?? 0) > 0) {
+  if (dataset === undefined && table === undefined && (summary.schemas?.length ?? 0) > 0) {
     const admission = summary.admission
     const result: CustomProbe = admission?.ok
       ? { kind: 'ok', at: admission.at, rows: 0 }
@@ -117,13 +119,17 @@ export async function probeCustomSource(
     store.setProbe(summary.id, result)
     return result
   }
-  if (dataset === undefined) {
+  if (dataset === undefined && table === undefined) {
     const result: CustomProbe = { kind: 'fail', message: t`配置里没有写任何数据集` }
     store.setProbe(summary.id, result)
     return result
   }
   store.setProbe(summary.id, { kind: 'testing' })
-  const reply = await client.preview({ text: summary.text, dataset, params: {} })
+  const reply = await client.preview(
+    table !== undefined
+      ? { text: summary.text, table, params: {} }
+      : { text: summary.text, dataset: dataset!, params: {} },
+  )
   const result: CustomProbe = reply.ok
     ? { kind: 'ok', at: now(), rows: reply.value.total }
     : { kind: 'fail', message: probeFailureText(reply) }

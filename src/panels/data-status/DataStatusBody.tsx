@@ -16,6 +16,8 @@ import { Button } from '../../ui/Button'
 import { Led, type LedState } from '../../ui/Led'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { usePanelHost } from '../kit/host'
 import { DatasetDetail } from './DatasetDetail'
 import { declaredRows, storedRows, totalsOf, type Row } from './data-status-model'
 import { useDataStatus } from './use-data-status'
@@ -34,6 +36,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   // 时间按显示时区写：时区变了要重画。
   useDisplayZone()
   const data = useDataStatus()
+  const host = usePanelHost()
   /** 重新取的结果写成一句话。 */
   const describeRefetch = (result: RefetchResult): string => {
     const parts: string[] = []
@@ -57,6 +60,11 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   )
 
   const openConnections = () => ctx.openDialog({ type: 'connections', page: 'connections' })
+  // 扩展表在旁边开一个只含这张表的分析组件（同来源角标的「打开原表」，cite-wiring.ts）。
+  const openTable = (dataset: string, name: string) =>
+    host.placePanel(ctx.instance.id, 'analysis', {
+      definition: JSON.stringify(sourceTableDefinition(name, dataset, {})),
+    })
 
   if (data.status === null)
     return (
@@ -159,12 +167,18 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
                   ? row.how.poll === null
                     ? t`HTTP 历史`
                     : t`HTTP 历史，实时每 ${row.how.poll} 秒轮询`
-                  : t`表格数据集`}
+                  : row.how.type === 'ext'
+                    ? t`自定义扩展表 · ${row.how.name}`
+                    : t`表格数据集`}
             </span>
           </div>
         ),
     },
-    { id: 'source', text: (row) => (row.kind === 'stored' ? (row.status.source ?? dash) : row.name) },
+    {
+      id: 'source',
+      // 按配置接的源写清非官方（#3034 定的来源写法：「<连接名>（按配置接，非官方）」）。
+      text: (row) => (row.kind === 'stored' ? (row.status.source ?? dash) : t`${row.name}（按配置接，非官方）`),
+    },
     {
       id: 'coverage',
       type: 'custom',
@@ -214,8 +228,9 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const layout: GridColumnLayout[] = [
     { id: 'state', label: t`状态`, width: 110, visible: true },
     { id: 'dataset', label: t`数据集`, width: 220, visible: true },
-    { id: 'source', label: t`来源`, width: 100, visible: true },
-    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 190, visible: true },
+    // 来源加宽到 150：按配置接的源写「<连接名>（按配置接，非官方）」（#3034），100 宽要折成三行；从覆盖里让出。
+    { id: 'source', label: t`来源`, width: 150, visible: true },
+    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 140, visible: true },
     { id: 'gaps', label: t`缺口`, width: 60, visible: true },
     { id: 'fetch', label: t`最近一次取数`, width: 240, visible: true },
     { id: 'queue', label: t`限速排队`, width: 80, visible: true },
@@ -259,6 +274,16 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
               notice={notices[row.id] || null}
               onRefetch={(span) => void refetch(row.status, span)}
             />
+          ) : row.how.type === 'ext' ? (
+            <div className="kc-data-detail kc-data-ext">
+              <p className="kc-data-muted">{t`这张表按需取数，不进本地仓库，所以没有覆盖与缺口。在分析组件里打开它，看最新的一份。`}</p>
+              <Button
+                size="sm"
+                onClick={() => openTable(row.schema, row.how.type === 'ext' ? row.how.name : row.schema)}
+              >
+                {t`打开这张表`}
+              </Button>
+            </div>
           ) : (
             <p className="kc-data-muted kc-data-detail">{declaredWhy}</p>
           )

@@ -65,6 +65,11 @@ msgstr "{0} segments confirmed to have no data (no trading on the calendar), rec
 msgid "{0}，另有 {more} 条判据"
 msgstr "{0}, plus {more} more rules"
 
+#. placeholder {0}: row.name
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0}（按配置接，非官方）"
+msgstr "{0} (configured, unofficial)"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "{actual} / {expected} 根，缺 {missing} 根"
 msgstr "{actual} / {expected} bars, {missing} missing"
@@ -343,6 +348,10 @@ msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分�
 msgstr "Open an A-share chart or add the instrument to a watchlist; the service stores its daily and minute bars locally, and then they can be checked."
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "打开这张表"
+msgstr "Open this table"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "打开连接"
 msgstr "Open connections"
 
@@ -619,6 +628,11 @@ msgstr "Missing trading days by month"
 msgid "股票代码缺失"
 msgstr "Symbol is missing"
 
+#. placeholder {0}: row.how.name
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "自定义扩展表 · {0}"
+msgstr "Custom table · {0}"
+
 #. placeholder {0}: result.filled.segments
 #. placeholder {1}: result.filled.rows
 #: src/panels/data-status/DataStatusBody.tsx
@@ -683,6 +697,10 @@ msgstr "This series is being refetched; wait for it to finish"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列没有取数记录"
 msgstr "This series has no fetch record"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这张表按需取数，不进本地仓库，所以没有覆盖与缺口。在分析组件里打开它，看最新的一份。"
+msgstr "This table is fetched on demand and not stored in the local warehouse, so it has no coverage or gaps. Open it in an analysis widget to see the latest copy."
 
 #. placeholder {0}: issue.instrument
 #. placeholder {1}: issue.date

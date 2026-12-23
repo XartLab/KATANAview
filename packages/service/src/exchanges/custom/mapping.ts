@@ -104,7 +104,8 @@ export function writeParam(
       ? String(value)
       : JSON.stringify(value)
   if (values && text in values) return values[text]
-  if (name === 'date' && format === 'compact_date') return text.replaceAll('-', '')
+  if ((name === 'date' || name === 'startDate' || name === 'endDate') && format === 'compact_date')
+    return text.replaceAll('-', '')
   if (name === 'symbol' && format) return writeSymbol(text, format, catalog)
   return text
 }
@@ -149,9 +150,9 @@ export function buildRequest(
 }
 
 // 下面抛的原因都直接写在 new UpstreamError(…) 里（决策记录 0034 只放行这里的中文）。
-const isEmpty = (value: unknown) => value === null || value === undefined || value === '' || value === '-'
+export const isEmpty = (value: unknown) => value === null || value === undefined || value === '' || value === '-'
 
-const NUMBER_SCALE: Readonly<Record<string, number>> = {
+export const NUMBER_SCALE: Readonly<Record<string, number>> = {
   percent: 1,
   fraction: 100,
   CNY: 1,
@@ -161,7 +162,7 @@ const NUMBER_SCALE: Readonly<Record<string, number>> = {
   lots: 100,
 }
 
-function readTime(value: unknown, format: string): number | null {
+export function readTime(value: unknown, format: string): number | null {
   const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
   switch (format) {
     case 'epoch_us':

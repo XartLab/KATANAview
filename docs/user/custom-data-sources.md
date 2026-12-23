@@ -1,6 +1,6 @@
 # 按配置接的数据源
 
-内置的 [A 股公开数据](ashare-public-data.md)不够用（取不到、想用自己买的接口）时，写一份配置把自己的 HTTP 接口接进来。配置把上游返回的字段映射到 KATANA 的**标准数据集**（涨停池、指数、复权因子……），接进来以后分析组件按标准数据集取表，用起来和内置的一样。
+内置的 [A 股公开数据](ashare-public-data.md)不够用（取不到、想用自己买的接口）时，写一份配置把自己的 HTTP 接口接进来。配置把上游返回的字段映射到 KATANA 的**标准数据集**（涨停池、指数、复权因子……），接进来以后分析组件按标准数据集取表，用起来和内置的一样；标准里没有的表，可以写成[自定义扩展表](#自定义扩展表自己建一张表)。
 
 配置的写法沿用 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的自定义数据源（`response_path`、`field_map`、`rpm`、`timeout` 这些键名一样）。和它不一样的地方是：单位、时间、代码的写法必须写明，KATANA 不猜。
 
@@ -115,6 +115,61 @@ datasets:
 | 日期参数 | `date`（`2026-10-23`）、`compact_date`（`20261023`） |
 
 上游的值认不出时（该是数字的给了文字、时间格式不对），整张表报「格式变了」，不会丢行，也不会把认不出的值当成 0。空值（`null`、空串、`-`）是空的。
+
+## 自定义扩展表：自己建一张表
+
+标准数据集里没有的表（自己算的因子、择时状态、自建的榜单），写在同一份配置的 `tables:` 节里，跟 `datasets:` 并列。接进来以后这张表的编号是 `ext.<连接 id>.<表名>`（连接 id 里的短横线去掉、后一个字母大写：`my-feed` 的 `factors` 是 `ext.myFeed.factors`），
+「数据」面板、分析组件、AI 助手不用另配就能读到它，来源写「<连接名>（按配置接，非官方）」。这里只按需取数：打开、刷新时去问一次你的接口，不定时拉取、不存进本地仓库。
+
+```yaml
+id: my-feed
+name: 我的因子
+auth: { type: bearer }
+tables:
+  factors:                       # 表名：小写字母开头的小驼峰，最长 24 个字
+    name: 每日因子                # 给人看的表名
+    shape: table                 # table（一行一只票，默认）、series（一行一个日期）、event（一行一件事）
+    fields:                      # 每列：name、label、type（text / number / time / boolean）、role、unit
+      - { name: symbol, label: 代码, type: text, role: key }        # 代码列：文本、role 是 key，一张表正好一个
+      - { name: score, label: 综合分, type: number, role: value, unit: 分 }
+      - { name: amount, label: 成交额, type: number, role: value, unit: CNY }
+      - { name: pct, label: 涨跌幅, type: number, role: percent, unit: '%' }
+    url: https://api.example.com/v1/factors
+    params:
+      date: { name: trade_date, format: compact_date }
+      symbol: { name: ts_code, format: suffix }
+    response_path: data
+    field_map: { ts_code: symbol, score: score, amt: amount, pct_chg: pct }
+    formats: { symbol: suffix, amount: 10kCNY, pct: fraction }
+    rpm: 30
+  timing:
+    name: 择时状态
+    shape: series
+    market_level: true           # 市场级：没有代码列，一个交易日一行
+    fields:
+      - { name: day, label: 交易日, type: time, role: time }
+      - { name: position, label: 建议仓位, type: number, role: percent, unit: '%' }
+      - { name: state, label: 状态, type: text, role: category }
+    url: https://api.example.com/v1/timing
+    field_map: { trade_date: day, pos: position, state: state }
+    formats: { day: compact_date, position: fraction }
+```
+
+规矩：
+
+- **数值列必须写 `unit`**，没写算配置问题，不猜。单位是 `%`、`CNY`（元）、`shares`（股）的，还要在 `formats` 里写上游怎么写（见上面「写法」：`percent` / `fraction`、`CNY` / `10kCNY` / `100mCNY`、`shares` / `lots`），取回来统一换成百分数、元、股；别的单位（`分`、`倍`）写在列上就是声明，值原样收。
+- **代码列**（文本、`role: key`）要写代码的写法，只能是 `code`（600519）、`suffix`（600519.SH）、`prefix`（sh600519）、`ref`（600519.XSHG，只收 A 股的 6 位代码）；不收 `as_is` 与模板（它们会把上游任意文字原样当成代码）。取回来统一成「代码.场所」：600519、sh600519、600519.SH 都成 600519.XSHG；北交所 920、8、4 开头的都认成 BJSE。不是市场级的表要有正好一个代码列，市场级的表不能有。
+- **时间列**写时间的写法（同上面「写法」）。日期按北京时间的交易日。
+- **参数**只有 `date`（交易日）、`symbol`（品种，市场级的表没有）、`startDate`、`endDate`，都可以不写；上游的参数名与写法照 `params` 映射。
+- `role` 可写 `key`、`label`、`time`、`value`、`percent`、`category`，图表组件按它挑列。`series` 要有时间列，`event` 要有时间列。`matrix` 形状这一版不开。
+
+**清洗**：跟标准数据集不同，扩展表里认不出的行只丢那一行，不整张报错；丢了什么都写出来，不悄悄丢。「试取一次」在「试取的数据集」里选「扩展表 …」，结果下面有一块「清洗了什么」：上游几行、留下几行，
+每类原因（代码认不出、时间解析失败、数值认不出、代码换了写法、单位换算、落在休市日）几行，点开看前三条原样。丢了行的表，来源里带一句「清洗时丢了 N 行代码认不出……」，AI 助手读表时看得到。
+按日的 `series` 表，首尾之间的休市日（周末与节假日，按 A 股交易日历）只记一句说明，不插空行。
+
+**AI 助手怎么读**：`datasets_list` 里有这张表（带列与单位）、`datasets_read` 能读。只有代码列、其余都是数值、时间、布尔的扩展表算平台数据：代码列只收上面四种严格写法，清洗后只会是「6 位代码.场所」，里面混不进上游写的文字；按品种查遍（`datasets_lookup`）只扫这种表。带名称、说明这类文字列的表，文字是上游写的，按外部内容算：不进按品种查遍，读过之后助手的改动要先问你。
+
+**编号撞了**：连接 id 去掉短横线后可能相同（`a1` 与 `a-1`、`my-feed` 与 `my--feed`），两个连接里同名的表就会撞成同一个编号。后存的那个会被拒，问题写在 `tables › <表名>` 上，换个表名或连接 id 就行。
 
 ## token 怎么带
 
