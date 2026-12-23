@@ -20408,6 +20408,10 @@ msgstr "Voice read {0} items as one"
 msgid "语音播报"
 msgstr "Voice announcements"
 
+#: src/workspace/monitors/cn-watch-feed.ts
+msgid "语音播报：A 股异动一轮来了 {pages} 页以上，更早的几条没有念"
+msgstr "Voice announcements: more than {pages} pages of China A-share moves arrived in one round; the earliest ones were not read"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "语音播报还不能出声"
 msgstr "Voice announcements can't speak yet"

@@ -20408,6 +20408,10 @@ msgstr "语音合并念了 {0} 条"
 msgid "语音播报"
 msgstr "语音播报"
 
+#: src/workspace/monitors/cn-watch-feed.ts
+msgid "语音播报：A 股异动一轮来了 {pages} 页以上，更早的几条没有念"
+msgstr "语音播报：A 股异动一轮来了 {pages} 页以上，更早的几条没有念"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "语音播报还不能出声"
 msgstr "语音播报还不能出声"

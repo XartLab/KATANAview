@@ -13,7 +13,8 @@ export type SpeechEngine = {
   getVoices(): SpeechSynthesisVoice[]
 }
 
-export type VoiceOption = { uri: string; name: string; lang: string; zh: boolean }
+/** default：浏览器标的默认语音（SpeechSynthesisVoice.default）。 */
+export type VoiceOption = { uri: string; name: string; lang: string; zh: boolean; default: boolean; order: number }
 
 export type SpeechStatus = {
   /** 浏览器有没有 speechSynthesis。 */
@@ -27,25 +28,40 @@ export type SpeechStatus = {
 const isZh = (lang: string) => /^(zh|cmn|yue)\b/i.test(lang)
 
 /** 语音排序：中文在前（zh-CN 最前），再按语言、名字。纯函数，设置页的下拉与「自动」的挑法共用。 */
-export function sortVoices(voices: readonly Pick<SpeechSynthesisVoice, 'voiceURI' | 'name' | 'lang'>[]): VoiceOption[] {
+type VoiceLike = Pick<SpeechSynthesisVoice, 'voiceURI' | 'name' | 'lang'> & { default?: boolean }
+
+export function sortVoices(voices: readonly VoiceLike[]): VoiceOption[] {
   const rank = (lang: string) => (/^zh-CN$/i.test(lang) ? 0 : isZh(lang) ? 1 : 2)
   return voices
-    .map((voice) => ({ uri: voice.voiceURI, name: voice.name, lang: voice.lang, zh: isZh(voice.lang) }))
+    .map((voice, order) => ({
+      order,
+      uri: voice.voiceURI,
+      name: voice.name,
+      lang: voice.lang,
+      zh: isZh(voice.lang),
+      default: voice.default === true,
+    }))
     .sort((a, b) => rank(a.lang) - rank(b.lang) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name))
 }
 
 /**
- * 用哪个语音：选定的还在就用它；选的是「自动」或选的那个没了（换了电脑、浏览器更新），挑第一个中文语音；都没有交给浏览器默认（null）。
+ * 「自动」挑哪个：第一个中文语音；没有中文的，用浏览器标的默认语音，没标默认就是列表第一个（浏览器不给 voice 时也是念它，
+ * 句子的语言要跟它走，不然英文语音会去念中文句子：Codex 评审 #3051）。列表空的是 undefined（交给浏览器，句子按界面语言）。
+ */
+export function autoVoice(options: readonly VoiceOption[]): VoiceOption | undefined {
+  const first = [...options].sort((a, b) => a.order - b.order)[0]
+  return options.find((voice) => voice.zh) ?? options.find((voice) => voice.default) ?? first
+}
+
+/**
+ * 用哪个语音：选定的还在就用它；选的是「自动」或选的那个没了（换了电脑、浏览器更新），照 autoVoice 挑；列表空的是 null。
  * 跟 TSP 的 resolveVoice 一样先认手选的，不同在于它偏好名字带 Google 的 zh-CN（Chrome 的在线语音）；我们只按语言排，不按厂商。
  */
-export function pickVoice<T extends Pick<SpeechSynthesisVoice, 'voiceURI' | 'name' | 'lang'>>(
-  voices: readonly T[],
-  wanted: string,
-): T | null {
+export function pickVoice<T extends VoiceLike>(voices: readonly T[], wanted: string): T | null {
   const chosen = wanted ? voices.find((voice) => voice.voiceURI === wanted) : undefined
   if (chosen) return chosen
-  const first = sortVoices(voices)[0]
-  return first?.zh ? (voices.find((voice) => voice.voiceURI === first.uri) ?? null) : null
+  const auto = autoVoice(sortVoices(voices))
+  return voices.find((voice) => voice.voiceURI === auto?.uri) ?? null
 }
 
 type Listener = () => void

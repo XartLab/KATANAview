@@ -10,7 +10,13 @@ import { i18n } from '../../i18n/i18n'
 import { label, type VoiceEvent } from '../../panels/kit/alerts/voice-text'
 import { followCnWatchFeed } from '../monitors/cn-watch-feed'
 import { speech } from '../monitors/speech'
-import { createVoiceBroadcaster, silencedIds, type VoiceBroadcaster } from '../monitors/voice-broadcast'
+import {
+  createVoiceBroadcaster,
+  silencedIds,
+  voiceSync,
+  type VoiceBroadcaster,
+  type VoiceSwitches,
+} from '../monitors/voice-broadcast'
 import { announceVoice } from '../monitors/voice-notice'
 import type { ConsoleController } from '../store'
 
@@ -108,16 +114,20 @@ export function followVoice(controller: Host): FollowVoice {
       }),
     )
 
-  // 开着才拉异动；关掉时停拉、停念。
+  // 开着才拉异动；关掉时停拉、停念；打开顶栏静音时停下正在念的、清空排着的（取舍在 voiceSync）。
   let stopFeed: (() => void) | null = null
+  let last: VoiceSwitches | null = null
   const sync = () => {
-    const on = controller.store.state.prefs.voice.on
-    if (on && !stopFeed) stopFeed = followCnWatchFeed(cn)
-    if (!on && stopFeed) {
-      stopFeed()
+    const { voice, sound } = controller.store.state.prefs
+    const next = { on: voice.on, muted: sound.muted }
+    const step = voiceSync(last, next)
+    last = next
+    if (step.startFeed) stopFeed = followCnWatchFeed(cn)
+    if (step.stopFeed) {
+      stopFeed?.()
       stopFeed = null
-      broadcaster.stop()
     }
+    if (step.stopSpeech) broadcaster.stop()
   }
   sync()
   const subscription = controller.store.subscribe(sync)

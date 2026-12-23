@@ -11,7 +11,7 @@ import { Select } from '../../ui/Select'
 import { Slider } from '../../ui/Slider'
 import { Toggle } from '../../ui/Toggle'
 import { activeBroadcaster, createPageBroadcaster } from '../../workspace/follow/follow-voice'
-import { speech } from '../../workspace/monitors/speech'
+import { autoVoice, speech } from '../../workspace/monitors/speech'
 import type { ConsoleController } from '../../workspace/store'
 
 // 「设置 › 声音 › 语音播报」（#3048）：开关、语音、语速、音量、念哪几档、试听。照 TSP（MIT，e86be45）frontend/src/pages/settings/System.tsx 的
@@ -57,7 +57,7 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
   }
 
   const chosen = status.voices.find((voice) => voice.uri === prefs.voice)
-  const auto = status.voices.find((voice) => voice.zh)
+  const auto = autoVoice(status.voices)
   const using = chosen ?? auto ?? null
   const lang = using ? langOfVoice(using.lang) : i18n.locale.startsWith('zh') ? 'zh' : 'en'
   const sample = sentence(SAMPLE, lang)

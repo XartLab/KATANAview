@@ -3,10 +3,16 @@ import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_VOICE_PREFS, type VoicePrefs } from '../../panels/kit/alerts/voice-prefs'
 import type { VoiceEvent } from '../../panels/kit/alerts/voice-text'
 import type { Silence } from '../../connections/service/monitor'
-import { followCnWatchFeed } from './cn-watch-feed'
+import { CN_FEED_MAX_PAGES, followCnWatchFeed } from './cn-watch-feed'
 import { pickVoice, sortVoices } from './speech'
 import { foldMerge } from './voice-notice'
-import { createVoiceBroadcaster, silencedIds, stuckAfterMs, type VoiceBroadcastDeps } from './voice-broadcast'
+import {
+  createVoiceBroadcaster,
+  silencedIds,
+  stuckAfterMs,
+  voiceSync,
+  type VoiceBroadcastDeps,
+} from './voice-broadcast'
 
 type Said = {
   text: string
@@ -242,7 +248,43 @@ describe('语音的挑法', () => {
     expect(pickVoice(VOICES, 'en')?.voiceURI).toBe('en')
     expect(pickVoice(VOICES, 'gone')?.voiceURI).toBe('cn')
     expect(pickVoice(VOICES, '')?.voiceURI).toBe('cn')
-    expect(pickVoice([VOICES[0]!], '')).toBeNull()
+    expect(pickVoice([], '')).toBeNull()
+  })
+
+  it('没有中文语音、选「自动」：用浏览器的默认语音（没标默认就是第一个），句子跟它的语言（Codex 评审 #3051）', async () => {
+    const english = [
+      { voiceURI: 'alex', name: 'Alex', lang: 'en-GB', default: false },
+      { voiceURI: 'samantha', name: 'Samantha', lang: 'en-US', default: true },
+    ] as SpeechSynthesisVoice[]
+    expect(pickVoice(english, '')?.voiceURI).toBe('samantha')
+    expect(pickVoice([english[0]!], '')?.voiceURI).toBe('alex')
+    const engine = { speak: (u: SpeechSynthesisUtterance) => spoken.push(u), cancel() {}, getVoices: () => english }
+    const spoken: SpeechSynthesisUtterance[] = []
+    const b = createVoiceBroadcaster({
+      engine: () => engine,
+      utter: (text) => ({ text }) as SpeechSynthesisUtterance,
+      prefs: () => ({ ...DEFAULT_VOICE_PREFS, on: true }),
+      muted: () => false,
+      unlocked: () => true,
+      uiLang: () => 'zh',
+    })
+    await b.push([ev('cn.limit_up', '模拟沪主板', 1)])
+    expect(spoken[0]).toMatchObject({ text: '6 0 5 9 9 0, hit limit up', lang: 'en-US' })
+  })
+})
+
+describe('跟着设置起停', () => {
+  it('打开顶栏静音：停下正在念的、清空排着的；开关的开与关起停异动轮询（Codex 评审 #3051）', () => {
+    const on = { on: true, muted: false }
+    expect(voiceSync(null, on)).toEqual({ startFeed: true, stopFeed: false, stopSpeech: false })
+    expect(voiceSync(on, { on: true, muted: true })).toEqual({ startFeed: false, stopFeed: false, stopSpeech: true })
+    expect(voiceSync({ on: true, muted: true }, on)).toEqual({ startFeed: false, stopFeed: false, stopSpeech: false })
+    expect(voiceSync(on, { on: false, muted: false })).toEqual({ startFeed: false, stopFeed: true, stopSpeech: true })
+    expect(voiceSync(null, { on: false, muted: true })).toEqual({
+      startFeed: false,
+      stopFeed: false,
+      stopSpeech: false,
+    })
   })
 })
 
@@ -278,17 +320,70 @@ describe('A 股异动的新条目', () => {
       setTimer: (run) => timers.push(run),
       clearTimer: () => {},
     })
-    await Promise.resolve()
-    await Promise.resolve()
+    for (let i = 0; i < 20; i++) await Promise.resolve()
     expect(got).toEqual([])
     timers.shift()!()
-    await Promise.resolve()
-    await Promise.resolve()
+    for (let i = 0; i < 20; i++) await Promise.resolve()
     expect(got).toEqual([['n1', 'n2']])
     timers.shift()!()
-    await Promise.resolve()
-    await Promise.resolve()
+    for (let i = 0; i < 20; i++) await Promise.resolve()
     expect(got).toEqual([['n1', 'n2']])
+    stop()
+  })
+})
+
+describe('A 股异动的新条目：往回翻页（Codex 评审 #3051）', () => {
+  const entry = (id: string, ts: number) => ({ id, ts, facts: { kind: 'cn.limit_up', subject: 'a' } })
+  type Call = { limit: number; before?: string }
+  /** 收件箱按时间倒序、每页 size 条，像服务那样按 before 往旧翻。 */
+  const inbox = (all: () => ReturnType<typeof entry>[], size: number, calls: Call[]) => async (options: Call) => {
+    calls.push(options)
+    const list = all()
+    const from = options.before ? list.findIndex((item) => item.id === options.before) + 1 : 0
+    const entries = list.slice(from, from + Math.min(size, options.limit))
+    return { entries: entries as never, hasMore: from + entries.length < list.length, unreadCount: 0, sources: [] }
+  }
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+  }
+
+  it('两次之间来的比一页多：按 before 往回翻到见过的那条为止，一条不漏', async () => {
+    let all = [entry('old', 1)]
+    const calls: Call[] = []
+    const timers: (() => void)[] = []
+    const got: string[][] = []
+    const stop = followCnWatchFeed((entries) => got.push(entries.map((item) => item.id)), {
+      list: inbox(() => all, 2, calls),
+      setTimer: (run) => timers.push(run),
+      clearTimer: () => {},
+    })
+    await settle()
+    all = [entry('n5', 6), entry('n4', 5), entry('n3', 4), entry('n2', 3), entry('n1', 2), ...all]
+    timers.shift()!()
+    await settle()
+    expect(got).toEqual([['n1', 'n2', 'n3', 'n4', 'n5']])
+    // 第二轮：第一页、按第一页最后一条往回翻，翻到 old（见过的）停。
+    expect(calls.slice(1).map((call) => call.before)).toEqual([undefined, 'n4', 'n2'])
+    stop()
+  })
+
+  it('一直翻不到见过的：翻到页数上限就停，报出被截掉', async () => {
+    let all: ReturnType<typeof entry>[] = []
+    const timers: (() => void)[] = []
+    const got: string[][] = []
+    const truncated: number[] = []
+    const stop = followCnWatchFeed((entries) => got.push(entries.map((item) => item.id)), {
+      list: inbox(() => all, 1, []),
+      setTimer: (run) => timers.push(run),
+      clearTimer: () => {},
+      onTruncated: (pages) => truncated.push(pages),
+    })
+    await settle()
+    all = Array.from({ length: CN_FEED_MAX_PAGES + 5 }, (_, i) => entry(`n${i}`, 1000 - i))
+    timers.shift()!()
+    for (let i = 0; i < 10; i++) await settle()
+    expect(got[0]).toHaveLength(CN_FEED_MAX_PAGES)
+    expect(truncated).toEqual([CN_FEED_MAX_PAGES])
     stop()
   })
 })

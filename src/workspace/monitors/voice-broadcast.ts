@@ -45,6 +45,23 @@ export function silencedIds(events: readonly VoiceEvent[], silences: readonly Si
   )
 }
 
+/** 播报跟着的两个开关：语音播报开没开、顶栏静音了没有。 */
+export type VoiceSwitches = { on: boolean; muted: boolean }
+
+/**
+ * 开关变了该做什么（纯函数，follow-voice.ts 照做）：开着时拉 A 股异动，关掉时停拉；关掉或打开顶栏静音时，停下正在念的那一句、
+ * 清空排着的（静音是「现在别出声」：念到一半的也停，Codex 评审 #3051）。previous 是 null 时是刚开始。
+ */
+export function voiceSync(previous: VoiceSwitches | null, next: VoiceSwitches) {
+  const wasOn = previous?.on === true
+  const wasLoud = previous !== null && previous.on && !previous.muted
+  return {
+    startFeed: next.on && !wasOn,
+    stopFeed: !next.on && wasOn,
+    stopSpeech: wasLoud && (!next.on || next.muted),
+  }
+}
+
 export type VoiceBroadcastDeps = {
   /** 浏览器的引擎；不支持是 null。 */
   engine: () => SpeechEngine | null
@@ -92,7 +109,7 @@ export function createVoiceBroadcaster(deps: VoiceBroadcastDeps): VoiceBroadcast
   let speaking: { abandon: () => void } | null = null
   let lockedReported = false
 
-  /** 按设置造一句：选定的语音（或第一个中文语音），句子的语言跟语音走。 */
+  /** 按设置造一句：选定的语音（或「自动」挑的，speech.ts 的 autoVoice），句子的语言跟语音走；一个语音都没有时按界面语言。 */
   const prepare = (engine: SpeechEngine, prefs: VoicePrefs) => {
     const voice = pickVoice(engine.getVoices(), prefs.voice)
     const lang = voice ? langOfVoice(voice.lang) : deps.uiLang()
