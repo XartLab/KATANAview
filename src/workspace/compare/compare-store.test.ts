@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { isCompareMember } from '../../panels/kit/compare-link'
+import type { LinkMessage } from '../../panels/kit/link-bus'
+import { resolveSettings } from '../../panels/kit/config'
+import { specFor } from '../../panels/registry'
+import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
+import { createConsoleController, TEMPLATE_STORAGE_KEY } from '../store'
+import { compareBarState, setCompareFrame } from './compare-bar-model'
+
+// 多股对比（复盘吧 Z97，#3005）在控制器上走一遍：一键排出一页、成员之间跨品种同步十字线 / 范围 / 交易日、周期不跨。
+
+beforeAll(() => activateLocale('zh-CN'))
+
+const memory = (): StoragePort => {
+  const data = new Map<string, string>()
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
+}
+
+const SYMBOLS = ['605990.XSHG', '000001.XSHE', '300750.XSHE', '688981.XSHG', '600000.XSHG']
+
+function setup(seed?: (storage: StoragePort) => void) {
+  const storage = memory()
+  storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+  seed?.(storage)
+  const controller = createConsoleController(storage)
+  const result = controller.openCompare(SYMBOLS)
+  if (!result.ok || !result.id) throw new Error('openCompare failed')
+  const workspace = () => controller.store.state.workspace.workspaces.find((item) => item.id === result.id)!
+  const widgets = () => workspace().layout.panes.flatMap((pane) => pane.widgets)
+  const settings = (id: string) => {
+    const widget = widgets().find((item) => item.id === id)!
+    return resolveSettings(specFor(widget.kind), widget.config.settings)
+  }
+  return { controller, workspace, widgets, settings }
+}
+
+describe('一键排出一页', () => {
+  it('5 只是 10 张图：每只日 K + 分时，品种对得上；都是成员；前四只的那一对同组，第五只不进组', () => {
+    const { workspace, widgets, settings } = setup()
+    const all = widgets()
+    expect(all).toHaveLength(10)
+    expect(all.every(isCompareMember)).toBe(true)
+    expect(all.map((widget) => widget.symbol)).toEqual(SYMBOLS.flatMap((symbol) => [symbol, symbol]))
+    expect(all.map((widget) => widget.group)).toEqual(['A', 'A', 'B', 'B', 'C', 'C', 'D', 'D', null, null])
+    const [daily, intraday] = all
+    expect(settings(daily.id)).toMatchObject({
+      barType: 'time',
+      timeframe: 'D',
+      chartType: 'candles',
+      newsMarks: false,
+    })
+    expect(settings(intraday.id)).toMatchObject({ timeframe: 'M1', chartType: 'baseline', baselineAtPrevClose: true })
+    // 分时带均价线（不带标准差带），跟点「分时」预设得到的一样。
+    expect(intraday.config.layers).toEqual([
+      expect.objectContaining({ ref: 'vwap-twap', params: { band1: 0, band2: 0 } }),
+    ])
+    expect(workspace().sync).toMatchObject({ crosshair: true, time: true, tradeDate: true, interval: false })
+    expect(workspace().name).toBe('多股对比 · 5 只')
+    expect(workspace().autoName).toBeUndefined()
+  })
+
+  it('超过 10 只只取前 10 只并说一句；一只都没有失败', () => {
+    const storage = memory()
+    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+    const controller = createConsoleController(storage)
+    const many = Array.from({ length: 12 }, (_, index) => `6000${String(index).padStart(2, '0')}.XSHG`)
+    const result = controller.openCompare(many)
+    expect(result).toMatchObject({ ok: true, message: '最多对比 10 只，多的 2 只没放进去' })
+    expect(controller.openCompare([])).toMatchObject({ ok: false })
+  })
+})
+
+describe('评审 #3006 的两条（Codex P2）', () => {
+  it('用户把分时存成图表的默认模板：日 K 不跟着成分时（图型、昨收基准、分时天数都显式覆盖）', () => {
+    const { widgets, settings } = setup((storage) =>
+      storage.setItem(
+        TEMPLATE_STORAGE_KEY,
+        JSON.stringify({
+          chart: {
+            items: {
+              分时: {
+                settings: { chartType: 'baseline', baselineAtPrevClose: true, timeframe: 'M1', intradayDays: '5' },
+                columns: [],
+                toolbar: { hidden: [], order: [] },
+                layers: [],
+              },
+            },
+            defaultName: '分时',
+          },
+        }),
+      ),
+    )
+    const [daily, intraday] = widgets()
+    expect(settings(daily.id)).toMatchObject({
+      chartType: 'candles',
+      baselineAtPrevClose: false,
+      timeframe: 'D',
+      intradayDays: '1',
+    })
+    expect(settings(intraday.id)).toMatchObject({ chartType: 'baseline', baselineAtPrevClose: true, timeframe: 'M1' })
+  })
+
+  it('工作区开着周期同步时条上切「周」：日 K 都是周线、分时都还是 1 分钟，周期同步开关切完照旧开着', () => {
+    const { controller, workspace, widgets, settings } = setup()
+    const first = widgets()[0].id
+    controller.panelAction(first, { type: 'sync', flag: 'interval', value: true })
+    const resolve = (widget: ReturnType<typeof widgets>[number]) =>
+      resolveSettings(specFor(widget.kind), widget.config.settings)
+    setCompareFrame(compareBarState(workspace(), resolve)!, controller.panelAction, 'W', workspace().sync.interval)
+    const all = widgets()
+    for (const [index, widget] of all.entries())
+      expect(settings(widget.id).timeframe, `第 ${index} 张`).toBe(index % 2 === 0 ? 'W' : 'M1')
+    expect(workspace().sync.interval).toBe(true)
+  })
+})
+
+describe('跨品种同步', () => {
+  it('点一只的日 K 写交易日：同页所有图（别的股票的分时、日 K）都换到那天；周期不跨品种', () => {
+    const { controller, widgets, settings } = setup()
+    const [daily, , otherDaily, otherIntraday] = widgets()
+    expect(controller.panelAction(daily.id, { type: 'set', key: 'tradeDate', value: '2026-12-02' })).toEqual({
+      ok: true,
+    })
+    for (const widget of widgets()) expect(settings(widget.id).tradeDate).toBe('2026-12-02')
+    controller.panelAction(otherDaily.id, { type: 'set', key: 'timeframe', value: 'W' })
+    expect(settings(otherDaily.id).timeframe).toBe('W')
+    expect(settings(daily.id).timeframe).toBe('D')
+    expect(settings(otherIntraday.id).timeframe).toBe('M1')
+  })
+
+  it('十字线与可见范围投递给同页别的股票的图；关了工作区的同步开关就不投', () => {
+    const { controller, widgets } = setup()
+    const [daily, intraday, otherDaily, otherIntraday] = widgets()
+    const got = new Map<string, LinkMessage[]>()
+    for (const widget of [intraday, otherDaily, otherIntraday]) {
+      got.set(widget.id, [])
+      controller.link.subscribe(widget.id, (message) => got.get(widget.id)!.push(message))
+    }
+    const crosshair: LinkMessage = { type: 'crosshair', at: { time: 1, symbol: daily.symbol, price: 10 } }
+    controller.link.publish(daily.id, crosshair)
+    controller.link.publish(daily.id, { type: 'range', from: 1, to: 2 })
+    expect(got.get(otherDaily.id)).toEqual([crosshair, { type: 'range', from: 1, to: 2 }])
+    expect(got.get(otherIntraday.id)).toHaveLength(2)
+    controller.panelAction(daily.id, { type: 'sync', flag: 'crosshair', value: false })
+    controller.link.publish(daily.id, crosshair)
+    expect(got.get(otherDaily.id)).toHaveLength(2)
+  })
+
+  it('不是成员的图不跨品种：同页另开一张图收不到成员的十字线', () => {
+    const { controller, workspace, widgets } = setup()
+    // 加在第五只那一格（它不进联动组，新图也就不跟着进组）：只剩多股对比这一条路。
+    const pane = workspace().layout.panes[8].id
+    const extra = controller.addWidget(workspace().id, pane, 'chart')!
+    const got: LinkMessage[] = []
+    controller.link.subscribe(extra, (message) => got.push(message))
+    controller.link.publish(widgets()[8].id, { type: 'crosshair', at: null })
+    expect(got).toEqual([])
+  })
+})
+
+describe('多股对比条', () => {
+  it('读出几只、哪几张是日 K、周期、交易日与同步开关', () => {
+    const { controller, workspace, widgets } = setup()
+    const resolve = (widget: ReturnType<typeof widgets>[number]) =>
+      resolveSettings(specFor(widget.kind), widget.config.settings)
+    const state = compareBarState(workspace(), resolve)!
+    expect(state).toMatchObject({ count: 5, frame: 'D', tradeDate: null, synced: true })
+    expect(state.candles).toHaveLength(5)
+    expect(state.intraday).toHaveLength(5)
+    controller.panelAction(widgets()[0].id, { type: 'set', key: 'tradeDate', value: '2026-12-02' })
+    controller.panelAction(widgets()[2].id, { type: 'set', key: 'timeframe', value: 'W' })
+    expect(compareBarState(workspace(), resolve)).toMatchObject({ frame: null, tradeDate: '2026-12-02' })
+  })
+})

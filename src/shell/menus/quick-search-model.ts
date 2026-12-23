@@ -61,6 +61,8 @@ export type QuickSearchRun =
   | { type: 'layout'; command: LayoutCommand }
   | { type: 'resetLayout' }
   | { type: 'workspace'; id: string }
+  /** 打开「多股对比」的输入框（#3005）：手输几只代码，新开一页日 K + 分时。 */
+  | { type: 'compare' }
 
 export type QuickSearchEntry = {
   /** 稳定的 id（`类别:目录里的 id`），「最近」按它存。 */
@@ -203,6 +205,14 @@ const shellCommands = (): QuickSearchEntry[] => [
     title: t`打开连接`,
     aliases: ['connections', 'data sources', 'open connections'],
     run: { type: 'dialog', dialog: { type: 'connections' } },
+  },
+  // 多股对比（复盘吧 Z97，#3005）：从自选、选股多选之外的第三个入口，手输代码。
+  {
+    id: 'command:multiCompare',
+    kind: 'command',
+    title: t`多股对比…`,
+    aliases: ['multi compare', 'compare stocks', 'duogu', t`多股联动`],
+    run: { type: 'compare' },
   },
 ]
 
@@ -427,6 +437,8 @@ export type QuickSearchDeps = {
   resetLayout: () => ActionResult
   /** 请这个窗口切到那个工作区（controller.requestWorkspace，要先拿到工作区的锁，所以是 Promise）。 */
   openWorkspace: (id: string) => Promise<ActionResult>
+  /** 打开「多股对比」的输入框（框由外壳挂着）。 */
+  compare: () => void
 }
 
 const noChart = (): ActionResult => ({ ok: false, message: t`先打开一张图表` })
@@ -457,5 +469,8 @@ export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): Acti
       return deps.resetLayout()
     case 'workspace':
       return deps.openWorkspace(run.id)
+    case 'compare':
+      deps.compare()
+      return { ok: true }
   }
 }

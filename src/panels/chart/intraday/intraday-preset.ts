@@ -14,15 +14,29 @@ import { chooseTimeframe, set } from '../shared'
 
 /** 均价线用的指标 id。 */
 export const INTRADAY_AVERAGE = 'vwap-twap'
+/** 只要均价线，不要标准差带（两条带倍数设 0 就是关掉）：分时图上的均价线照 TSP、富途只有一条线，带子会挤满价格轴。 */
+export const INTRADAY_AVERAGE_PARAMS = { band1: 0, band2: 0 } as const
+
+/**
+ * 分时图的那几项设置（周期之外）：新建一张就是分时的图时（多股对比一键排版，#3005）直接带上，跟点预设得到的一样。
+ * 周期另给：timeframe M1。
+ */
+export const INTRADAY_SETTINGS = {
+  barType: 'time',
+  timeframe: 'M1',
+  chartType: 'baseline',
+  baselineAtPrevClose: true,
+  axisCountdown: 'off',
+} as const
 
 export function applyIntradayPreset(ctx: PanelContext, days?: 1 | 3 | 5) {
-  set(ctx, 'barType', 'time')
-  set(ctx, 'chartType', 'baseline')
-  set(ctx, 'baselineAtPrevClose', true)
-  set(ctx, 'axisCountdown', 'off')
+  set(ctx, 'barType', INTRADAY_SETTINGS.barType)
+  set(ctx, 'chartType', INTRADAY_SETTINGS.chartType)
+  set(ctx, 'baselineAtPrevClose', INTRADAY_SETTINGS.baselineAtPrevClose)
+  set(ctx, 'axisCountdown', INTRADAY_SETTINGS.axisCountdown)
   const has = ctx.instance.config.layers.some((layer) => layer.ref === INTRADAY_AVERAGE)
-  // 只要均价线，不要标准差带（两条带倍数设 0 就是关掉）：分时图上的均价线照 TSP、富途只有一条线，带子会挤满价格轴。
-  if (!has) ctx.dispatch({ type: 'addLayer', ref: INTRADAY_AVERAGE, params: { band1: 0, band2: 0 } })
+  if (!has) ctx.dispatch({ type: 'addLayer', ref: INTRADAY_AVERAGE, params: { ...INTRADAY_AVERAGE_PARAMS } })
   if (days !== undefined) set(ctx, 'intradayDays', String(days))
-  if (ctx.settings.barType !== 'time' || ctx.settings.timeframe !== 'M1') chooseTimeframe(ctx, 'M1')
+  if (ctx.settings.barType !== 'time' || ctx.settings.timeframe !== INTRADAY_SETTINGS.timeframe)
+    chooseTimeframe(ctx, INTRADAY_SETTINGS.timeframe)
 }

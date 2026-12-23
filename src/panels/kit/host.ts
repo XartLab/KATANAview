@@ -197,6 +197,11 @@ export type PanelHost = {
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
    */
   askAgent: (text: string | null, source?: string) => ActionResult
+  /**
+   * 多股对比（复盘吧 Z97，#3005）：新开一个工作区，每只一对日 K + 分时，跨品种同步十字线、时间范围与交易日，并切过去。
+   * 自选的多选与分组、选股表的多选、命令搜索用；最多 10 只（多的不放，结果的 message 里说）。结果的 id 是新工作区。
+   */
+  openCompare: (symbols: readonly string[]) => ActionResult
   /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */

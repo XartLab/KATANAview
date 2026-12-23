@@ -21,7 +21,8 @@ const bars: Bar[] = dates.map((date) => ({
 function fakeCtx(settings: Record<string, string | boolean>, group: string | null = 'A') {
   const actions: PanelAction[] = []
   const ctx = {
-    instance: { id: 'c1', group },
+    // 存下的覆盖项：多股对比的成员标记（compareLink）就在这里。
+    instance: { id: 'c1', group, config: { settings } },
     settings: resolveSettings(chartSpec, settings),
     dispatch: (action: PanelAction) => {
       actions.push(action)
@@ -45,6 +46,8 @@ describe('能选交易日的图', () => {
   it('进了联动组的日线时间柱图才选；分时、别的周期、不进组的不选', () => {
     expect(picksTradeDay(fakeCtx({ timeframe: 'D' }).ctx)).toBe(true)
     expect(picksTradeDay(fakeCtx({ timeframe: 'D' }, null).ctx)).toBe(false)
+    // 多股对比的成员（#3005）不进联动组也能选：同页所有分时跟着换到那天。
+    expect(picksTradeDay(fakeCtx({ timeframe: 'D', compareLink: true }, null).ctx)).toBe(true)
     expect(picksTradeDay(fakeCtx({ timeframe: 'M5' }).ctx)).toBe(false)
     expect(picksTradeDay(fakeCtx({ timeframe: 'D', chartType: 'baseline', baselineAtPrevClose: true }).ctx)).toBe(false)
   })

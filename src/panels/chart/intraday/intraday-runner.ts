@@ -9,6 +9,7 @@ import {
   dayMinutes,
   daySummaries,
   loadStart,
+  missingDayReason,
   pickDays,
   shortDay,
   stepDate,
@@ -85,6 +86,14 @@ function fitSpacing(chart: RunnerChart, bars: number): number {
   const width = chart.element.clientWidth - (main ? main.left + main.right : 0)
   if (!(width > 0) || bars <= 0) return DEFAULT_MIN_SPACING
   return Math.min(DEFAULT_MIN_SPACING, (width / bars) * 0.95)
+}
+
+/** 那天没有分钟线时限制态写什么：停牌写「停牌」（多股对比里一眼看出哪只停了，#3005），休市写休市，说不清的照原来写。 */
+function missingLimit(day: string, reason: ReturnType<typeof missingDayReason>): { title: string; detail: string } {
+  if (reason === 'suspended')
+    return { title: t`${day} 停牌`, detail: t`交易所这天开市，这只没有成交；也可能是数据源缺这一天` }
+  if (reason === 'closed') return { title: t`${day} 休市`, detail: t`交易所这天不开市` }
+  return { title: t`${day} 没有分钟线`, detail: t`停牌，或数据源缺这一天` }
 }
 
 export class IntradayRunner {
@@ -248,7 +257,7 @@ export class IntradayRunner {
           pick.kind === 'before'
             ? { title: t`${goalText} 的分钟线取不到`, detail: why }
             : pick.kind === 'missing'
-              ? { title: t`${goalText} 没有分钟线`, detail: t`停牌，或数据源缺这一天` }
+              ? missingLimit(goalText, missingDayReason(pick.target, rules?.calendar, rules !== null))
               : null,
       })
       return

@@ -2,6 +2,7 @@
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
+import { COMPARE_LINK } from '../kit/compare-link'
 import {
   CalendarDays,
   Bell,
@@ -428,6 +429,15 @@ const fields: FieldSpec[] = [
     default: '',
     maxLength: 10,
     sync: 'tradeDate',
+  },
+  // 多股对比的成员（复盘吧 Z97，#3005，kit/compare-link.ts）：同一页里的成员跨品种同步十字线时刻、可见时间范围与交易日。
+  // 由「多股对比」一键排出的图带上；设置页里不列（interval 页签不在 tabs 里），在多股对比条上开关时间同步。
+  {
+    key: COMPARE_LINK,
+    label: msg`多股对比成员`,
+    tab: 'interval',
+    type: 'bool',
+    default: false,
   },
   {
     key: 'favoriteChartTypes',

@@ -2654,3 +2654,36 @@ html.is-pane-dragging * {
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* 多股对比条（#3005，shell/workspace/CompareBar.tsx）：画布上面一行，高度同试穿条（32px），中性底，不抢图的颜色。 */
+.kc-compare-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-compare-bar-title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-compare-bar-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ink-200);
+}
+.kc-compare-bar-day {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

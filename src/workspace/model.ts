@@ -32,7 +32,11 @@ import { accountPane, restoreAccountPanes } from './account-pane'
 
 export const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
 export const MAX_WORKSPACES = 8
-export const MAX_PANES = 16
+/**
+ * 一个工作区最多几格：多股对比（复盘吧 Z97 最多 10 只同屏，#3005）每只日 K + 分时两格，10 只是 20 格（推导：10 × 2）。
+ * 原来是 16（四乘四的格子，#706 的排列预设最多 9 图）。
+ */
+export const MAX_PANES = 20
 const MAX_WIDGETS_PER_PANE = 8
 const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000

@@ -42,6 +42,8 @@ import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
+import { CompareBar } from './workspace/CompareBar'
+import { CompareDialog } from './workspace/CompareDialog'
 import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
@@ -95,6 +97,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const myTemplates = useSelector(controller.store, (current) => current.prefs.workspaceTemplates ?? NO_TEMPLATES)
   // 模板库（#2723）开着没有；收藏与最近用过在个人偏好里。
   const [libraryOpen, setLibraryOpen] = useState(false)
+  // 命令搜索「多股对比…」的输入框（#3005）。
+  const [compareOpen, setCompareOpen] = useState(false)
   const templateFavorites = useSelector(controller.store, (current) => current.prefs.templateFavorites ?? NO_IDS)
   const templateRecents = useSelector(controller.store, (current) => current.prefs.templateRecents ?? NO_RECENTS)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
@@ -547,6 +551,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       </header>
       <TrialBar controller={controller} />
       <DerivativesWatchNotice />
+      <CompareBar workspace={workspace} controller={controller} />
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}
@@ -568,7 +573,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           workspace={workspace}
           openDialog={setDialog}
           onResetLayout={setResetId}
+          onCompare={() => setCompareOpen(true)}
         />
+        {compareOpen && (
+          <CompareDialog
+            onCompare={(symbols) => controller.openCompare(symbols)}
+            onClose={() => setCompareOpen(false)}
+          />
+        )}
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>
         <WorkspaceManagerDialog
