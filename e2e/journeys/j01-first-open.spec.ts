@@ -11,28 +11,33 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   test.setTimeout(120_000)
   const main = page.getByRole('main')
   const tabs = main.getByRole('tablist', { name: '格子内的面板' })
+  const watchlist = main.getByRole('region', { name: /^自选/ })
+  const plot = main.getByRole('region', { name: /^图表/ })
   const ticket = main.getByRole('region', { name: /^下单面板/ })
   const accounts = main.getByRole('region', { name: /^账户/ })
-  await test.step('1. 首次打开左上是一整张图，账户在下方，下单栏占满右侧。', async () => {
+  await test.step('1. 首次打开左侧自选、中间主图、右侧下单，账户横跨底部。', async () => {
     await openApp(page, '/', { firstScreen: true })
-    const plot = main.getByRole('region', { name: /^图表/ })
+    await expect(watchlist).toBeVisible()
     await expect(plot).toBeVisible()
     await expect(accounts).toBeVisible()
     await expect(ticket).toBeVisible()
-    await expect(tabs.getByRole('tab')).toHaveText([
-      /^图表/,
-      /^自选/,
-      /^品种详情/,
-      /^订单簿/,
-      /^深度曲线/,
-      /^Smart Tape/,
+    await expect(tabs).toHaveCount(2)
+    await expect(tabs.first().getByRole('tab')).toHaveText([/^自选/, /^订单簿/])
+    await expect(tabs.last().getByRole('tab')).toHaveText([/^图表/, /^品种详情/, /^深度曲线/, /^Smart Tape/])
+    await expect(main.getByRole('region', { name: /^(订单簿|品种详情)/ })).toHaveCount(0)
+    const [left, center, right, bottom] = await Promise.all([
+      watchlist.boundingBox(),
+      plot.boundingBox(),
+      ticket.boundingBox(),
+      accounts.boundingBox(),
     ])
-    await expect(main.getByRole('region', { name: /^(订单簿|自选|品种详情)/ })).toHaveCount(0)
-    const [top, bottom, right] = await Promise.all([plot.boundingBox(), accounts.boundingBox(), ticket.boundingBox()])
-    expect(top!.width).toBeCloseTo(bottom!.width, 0)
-    expect(top!.x + top!.width).toBeLessThanOrEqual(right!.x)
-    expect(top!.y + top!.height).toBeLessThanOrEqual(bottom!.y)
-    expect(right!.height).toBeGreaterThanOrEqual(top!.height + bottom!.height)
+    expect(left!.x + left!.width).toBeLessThanOrEqual(center!.x)
+    expect(center!.x + center!.width).toBeLessThanOrEqual(right!.x)
+    // 交易白板的票据栏下限（design/account-board/journey.css）。
+    expect(right!.width).toBeGreaterThanOrEqual(300)
+    expect(bottom!.x).toBeCloseTo(left!.x, 0)
+    expect(bottom!.x + bottom!.width).toBeCloseTo(right!.x + right!.width, 0)
+    for (const top of [left, center, right]) expect(top!.y + top!.height).toBeLessThanOrEqual(bottom!.y)
     await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
   })
 
@@ -42,14 +47,14 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
       timeout: 20_000,
     })
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
-    await tabs.getByRole('tab', { name: /^自选/ }).click()
-    const watchlist = main.getByRole('region', { name: /^自选/ })
     const row = watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })
     await expect(row).toBeVisible({ timeout: 20_000 })
     expect(await watchlist.getByRole('row').count()).toBeGreaterThan(5)
     await row.click()
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM2USDT-PERP\.SIM/ })).toBeVisible()
     await tabs.getByRole('tab', { name: /^订单簿/ }).click()
     await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
+    await expect(plot).toBeVisible()
     await expect(accounts).toBeVisible()
     await expect(ticket).toBeVisible()
   })
@@ -66,7 +71,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await page.keyboard.press('Escape')
   })
 
-  await test.step('4. 关掉下单格，恢复默认布局后回到交易三格。', async () => {
+  await test.step('4. 关掉下单格，恢复默认布局后回到交易四格。', async () => {
     await ticket.getByRole('button', { name: '关闭', exact: true }).click()
     await expect(ticket).toHaveCount(0)
     await page.getByRole('navigation', { name: '工作区' }).getByRole('link').first().click({ button: 'right' })
@@ -77,7 +82,10 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
       .click()
     await expect(ticket).toBeVisible()
     await expect(accounts).toBeVisible()
-    await expect(tabs.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true')
+    await expect(watchlist).toBeVisible()
+    await expect(plot).toBeVisible()
+    await expect(tabs.getByRole('tab', { name: /^自选/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.getByRole('tab', { name: /^图表/ })).toHaveAttribute('aria-selected', 'true')
     await expect(main.getByRole('region', { name: /^订单簿/ })).toHaveCount(0)
   })
 
@@ -308,14 +316,14 @@ test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲�
     )
   }
 
-  await test.step('1. 无存档打开交易首屏，教程第 1 步框住图表格的头部。', async () => {
+  await test.step('1. 无存档打开交易首屏，教程第 1 步框住自选格的头部。', async () => {
     await openApp(page, '/', { tour: true, firstScreen: true })
     await expect(page.getByRole('main').getByRole('region', { name: /^图表/ })).toBeVisible()
     await expect(tour).toContainText('第 1 步，共 3 步')
     await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
     await expect.poll(() => ringFits('.kc-pane .kc-panel-header')).toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
-    await expect(page.locator('.kc-pane .kc-panel-header').first()).toContainText('图表')
+    await expect(page.locator('.kc-pane .kc-panel-header').first()).toContainText('自选')
   })
 
   await test.step('2. 第 2 步：框套着第一个看得见的联动组色点，卡片贴着框。', async () => {

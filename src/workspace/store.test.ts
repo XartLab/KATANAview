@@ -29,6 +29,7 @@ import { monitorClient } from '../connections/service/monitor'
 import { createFakeAlertService } from '../connections/service/test-alert-service'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
+import { isTradingDesk } from './templates/trading-desk'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { withServiceConnections } from './monitors/test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
@@ -1983,32 +1984,36 @@ describe('首屏默认工作区（交易布局）', () => {
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
   const tradingPanes = [
-    ['chart', 'watchlist', 'symbolDetails', 'orderBook', 'depthChart', 'smartTape'],
-    ['accounts'],
+    ['watchlist', 'orderBook'],
+    ['chart', 'symbolDetails', 'depthChart', 'smartTape'],
     ['orderTicket'],
+    ['accounts'],
   ]
 
-  it('新用户第一次打开：图表和订单簿同格，默认显示图表，下方账户，最右侧下单', () => {
+  it('新用户第一次打开：从左到右是自选、图表、下单，底部账户', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(controller.activeWorkspace().market).toBe('all')
   })
 
-  it('分割树的叶子与格子一一对上，下单贯穿全高，账户只占左侧底栏', () => {
+  it('分割树的叶子与格子一一对上，账户横跨底栏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
-    if (root.kind !== 'split' || root.axis !== 'row') throw new Error('根应是左右分割')
-    const [left, right] = root.children
-    if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左侧应为上下分割')
-    expect([...left.children, right]).toEqual([
+    if (root.kind !== 'split' || root.axis !== 'column') throw new Error('根应是上下分割')
+    const [top, bottom] = root.children
+    if (top.kind !== 'split' || top.axis !== 'row') throw new Error('顶部应为左右分割')
+    const [left, right] = top.children
+    if (left.kind !== 'split' || left.axis !== 'row') throw new Error('自选和图表应为左右分割')
+    expect([...left.children, right, bottom]).toEqual([
       { kind: 'pane', instanceId: 'p1' },
       { kind: 'pane', instanceId: 'p2' },
       { kind: 'pane', instanceId: 'p3' },
+      { kind: 'pane', instanceId: 'p4' },
     ])
   })
 
@@ -2040,20 +2045,45 @@ describe('首屏默认工作区（交易布局）', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
     expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBeUndefined()
-    const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const widget = controller.activeWorkspace().layout.panes[1].widgets[0]
     expect(widget.kind).toBe('chart')
     controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'H1' })
     const saved = storage.data.get(WORKSPACE_STORAGE_KEY)!
     expect(serializeWorkspaceState(decodeWorkspaceState(saved)!)).toBe(saved)
-    controller.closeWidgetTab(controller.activeWorkspace().id, 'p1', 0)
+    controller.closeWidgetTab(controller.activeWorkspace().id, 'p2', 0)
     const reloaded = createConsoleController(storage).activeWorkspace().layout
-    expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets.map((item) => item.kind)).toEqual([
-      'watchlist',
+    expect(reloaded.panes.find((pane) => pane.id === 'p2')!.widgets.map((item) => item.kind)).toEqual([
       'symbolDetails',
-      'orderBook',
       'depthChart',
       'smartTape',
     ])
+  })
+
+  it('重开已存的三格交易工作区仍能识别，不重排、不改写存档', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    controller.setWorkspaceLayout(controller.activeWorkspace().id, {
+      layout: {
+        split: 'row',
+        children: [
+          {
+            split: 'column',
+            children: [
+              { panels: [{ kind: 'chart' }, { kind: 'watchlist' }, { kind: 'orderBook' }] },
+              { panels: [{ kind: 'accounts' }] },
+            ],
+          },
+          { panels: [{ kind: 'orderTicket' }] },
+        ],
+      },
+    })
+    const original = controller.activeWorkspace().layout
+    expect(original.panes).toHaveLength(3)
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    const reopened = createConsoleController(storage).activeWorkspace()
+    expect(isTradingDesk(reopened)).toBe(true)
+    expect(reopened.layout).toEqual(original)
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
   })
 
   it('默认来源的交易布局保留市场深度，明细由账户面板承载', () => {

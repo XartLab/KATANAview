@@ -115,14 +115,15 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
-// OpenMarket 交易页（2026-12-22 读取 route-core-BOlF3qot.js）：TRADE_RAIL_WIDTH 为 316，
-// hlAccountPanelHeight 默认 240。按本文件交易所模板的 1440×900 基准换算比例。订单簿与自选留在主图页签，可按需拖出。
-const tradingDesk = (): WorkspaceSpec => {
-  const top = cell('chart', 'watchlist', 'symbolDetails', 'orderBook', 'depthChart', 'smartTape')
-  return {
-    name: tradingName(),
-    layout: row(1 - 316 / 1440, column(1 - 240 / 900, top, account()), cell('orderTicket')),
-  }
+// #3033，照 design/account-board/journey.css 的窄屏布局（2026-12-23 读）：自选 260px，账户横跨底部占 21%。
+// 按用户 1095px 窗口换算，票据沿用 OpenMarket 的 TRADE_RAIL_WIDTH（2026-12-22 读自 route-core-BOlF3qot.js）。
+const tradingDeskLayout = (): LayoutSpec => {
+  const width = 1095
+  const leftWidth = width - 316
+  const side = cell('watchlist', 'orderBook')
+  const chart = cell('chart', 'symbolDetails', 'depthChart', 'smartTape')
+  const top = row(leftWidth / width, row(260 / leftWidth, side, chart), cell('orderTicket'))
+  return column(1 - 0.21, top, account())
 }
 
 // 个股盯盘（复盘吧对照表 Z87，#2168）：左边候选列表（自选），右边上面主图、下面品种详情，三个面板同一联动组：点列表里一行，图与详情一起换。
@@ -261,20 +262,31 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
 ]
 
 /** 规格的分割树（格子用阅读顺序编号）：跟 workspace-spec.ts 的 buildLayout 一样，没写 ratio 的是对半分。 */
-function specTree(layout: LayoutSpec, next = { n: 0 }): SplitNode {
-  if ('panels' in layout) return { kind: 'pane', instanceId: `c${next.n++}` }
+function specTree(layout: LayoutSpec, nextId: () => string): SplitNode {
+  if ('panels' in layout) return { kind: 'pane', instanceId: nextId() }
   const ratio = layout.ratio ?? 0.5
   return {
     kind: 'split',
     axis: layout.split,
     ratio,
     defaultRatio: ratio,
-    children: [specTree(layout.children[0], next), specTree(layout.children[1], next)],
+    children: [specTree(layout.children[0], nextId), specTree(layout.children[1], nextId)],
   }
 }
 
 /** 模板缩略图的格子（单位正方形里的比例，阅读顺序）：直接由规格的分割树算，跟「布局」菜单的预设图标同一个算法（split-tree.ts 的 splitCells）。 */
-export const specCells = (spec: WorkspaceSpec): CellRect[] => splitCells(specTree(spec.layout))
+export function specCells(spec: WorkspaceSpec): CellRect[] {
+  let index = 0
+  return splitCells(specTree(spec.layout, () => `c${index++}`))
+}
+
+/** 沿用已有格子的编号和面板实例，只按交易模板分格。 */
+export function tradingDeskTree(
+  ids: readonly [side: string, chart: string, ticket: string, account: string],
+): SplitNode {
+  let index = 0
+  return specTree(tradingDeskLayout(), () => ids[index++])
+}
 
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
   // 「通用」组按任务排：监控在前，交易其次（#2355）。
@@ -289,8 +301,8 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单`,
-    spec: tradingDesk,
+    description: () => t`左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户`,
+    spec: () => ({ name: tradingName(), layout: tradingDeskLayout() }),
   },
   {
     id: 'order-flow-desk',

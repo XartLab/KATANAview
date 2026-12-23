@@ -47,7 +47,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
     await expect(page.locator('.kc-pane').getByRole('heading', { name: absent, exact: true })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('cn-first-screen.png') })
 
-  // 交易模板还在：图表、自选、订单簿同格切换，账户和下单面板独立。
+  // 交易模板还在：左侧自选和订单簿切换时，主图、账户和下单面板保持可见。
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
@@ -67,9 +67,10 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await expect(ticket.getByRole('button', { name: '选择品种' })).toBeVisible()
   await expect(ticket.getByRole('button', { name: '开始回放' })).toBeVisible()
   await expect(ticket.getByRole('button', { name: /模拟盘账户|连接交易账户|^买入|^卖出|^开多|^开空/ })).toHaveCount(0)
-  for (const name of [/^自选/, /^订单簿/]) {
+  for (const name of [/^订单簿/, /^自选/]) {
     await panels.getByRole('tab', { name }).click()
     await expect(main.getByRole('region', { name })).toBeVisible()
+    await expect(chart).toBeVisible()
   }
   await expect(main.getByRole('region', { name: /^账户/ })).toBeVisible()
   await expect(ticket).toBeVisible()
