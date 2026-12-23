@@ -131,7 +131,10 @@ export function minuteReplayRows(
 ): DatasetRow[] {
   const live = liveMinute(now)
   const { date: today } = beijingClock(now)
-  const dates = tradingDatesIn(params.start, params.end, today)
+  // 今天 09:31 那一根还没走完时今天还没有柱：不进区间（不然开盘前回放会把今天写成停牌，2026-12-24 接真实源时看到的）。
+  const started = barOpenTime(today, '09:31') + 60_000 <= now
+  const lastDate = started ? today : new Date(Date.parse(`${today}T00:00:00Z`) - DAY).toISOString().slice(0, 10)
+  const dates = tradingDatesIn(params.start, params.end, lastDate)
   const condition = {
     feature: params.feature,
     op: params.op,
