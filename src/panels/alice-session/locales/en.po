@@ -527,6 +527,11 @@ msgstr ""
 msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 msgstr "{shown} sentences shown, {hidden} not shown. The summary is at the top of the chart's range events rail. It can only be copied; it is not saved and takes no effect."
 
+#. placeholder {0}: snapshot.elsewhere
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "有 {0} 个工具调用正在另一个浏览器或设备上执行，这里不重复执行，等那边交回结果"
+msgstr "{0, plural, one {# tool call is} other {# tool calls are}} running in another browser or device; this page will not run {0, plural, one {it} other {them}} again and waits for the result"
+
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "本面板"
 msgstr "This panel"

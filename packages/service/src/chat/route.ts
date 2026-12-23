@@ -14,7 +14,8 @@
 //   POST /chat/sessions/<id>/prompt        {message} → {snapshot}
 //   POST /chat/sessions/<id>/abort         → {snapshot}
 //   POST /chat/sessions/<id>/title         {title} → {session: 列表的一行}：改名（#3022），空白是改回用第一句话；没有这个会话 404。用 POST 不用 PATCH：服务的 CORS 只放 GET / POST / PUT / DELETE
-//   POST /chat/sessions/<id>/tool-result   {callId, text, isError} → {snapshot}；没有这个等待中的调用 404
+//   POST /chat/sessions/<id>/claim         {callId, owner} → {claimed: true}：页面执行工具前先认领（#3023），先到先得；别的页面已认领 409 {error: 'taken'}；没有这个等待中的调用 404
+//   POST /chat/sessions/<id>/tool-result   {callId, text, isError, owner?} → {snapshot}；没有这个等待中的调用 404；owner 不是认领者 409
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts）。API key 不经过这里：没有任何响应里带它。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -214,7 +215,7 @@ export async function routeChat(
       if (!choice.ok) return reply(503, { error: 'unavailable', reason: choice.reason })
       return reply(200, engine.create(body.prompt, tools, choice.model, credential))
     }
-    const matched = /^\/chat\/sessions\/([^/]+)(?:\/(events|prompt|abort|tool-result|title))?$/.exec(pathname)
+    const matched = /^\/chat\/sessions\/([^/]+)(?:\/(events|prompt|abort|tool-result|title|claim))?$/.exec(pathname)
     if (!matched) return reply(404, { error: 'not_found' })
     const id = decodeURIComponent(matched[1]!)
     const action = matched[2]
@@ -264,9 +265,20 @@ export async function routeChat(
       if (typeof body.message !== 'string' || body.message === '') return reply(400, { error: 'invalid' })
       return found(engine.prompt(id, body.message))
     }
+    // 认领与交回的 owner 是页面自己生成的随机标识，只用来分辨是不是同一个页面，长度有上限。
+    const owner =
+      typeof body.owner === 'string' && body.owner !== '' && body.owner.length <= 64 ? body.owner : undefined
+    if (action === 'claim') {
+      if (typeof body.callId !== 'string' || !owner) return reply(400, { error: 'invalid' })
+      const claimed = engine.claim(id, body.callId, owner)
+      if (claimed === null) return reply(404, { error: 'not_found' })
+      return claimed === 'ok' ? reply(200, { claimed: true }) : reply(409, { error: 'taken' })
+    }
     if (typeof body.callId !== 'string' || typeof body.text !== 'string' || typeof body.isError !== 'boolean')
       return reply(400, { error: 'invalid' })
-    return found(engine.toolResult(id, body.callId, { text: body.text, isError: body.isError }))
+    const done = engine.toolResult(id, body.callId, { text: body.text, isError: body.isError }, owner)
+    if (done === 'taken') return reply(409, { error: 'taken' })
+    return found(done)
   } catch (error) {
     if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
     throw error

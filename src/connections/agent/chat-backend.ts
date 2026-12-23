@@ -58,6 +58,8 @@ export type ChatSnapshot = {
   requests: readonly ChatRequest[]
   error: string | null
   revision: number
+  /** 这一轮里有几个工具调用正在另一个浏览器或设备上执行（自带后端，#3023）：这里不重复执行，等那边交回结果。 */
+  elsewhere?: number
 }
 
 /** 面板记住的会话（存在工作区里）：后端里的工作区 id 与会话 id。 */

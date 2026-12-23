@@ -381,3 +381,41 @@ describe('HTTP 接口', () => {
     expect((await watching).ended).toBe(true)
   })
 })
+
+// #3023 评审 P1：两台设备同时开着一个有待执行工具调用的会话，同一个调用只许一处执行。服务原子认领：先认领的执行，别处看到「已被认领」。
+describe('工具调用的认领', () => {
+  it('先认领的拿到，别的页面被拒；同一页面再认领还是它的；快照里标出已被认领；只收认领者交回的结果', async () => {
+    const engine = createChatEngine({ model: fakeChatModel({ stepMs: 1 }) })
+    const id = engine.create('tool:watchlists', [{ name: 'watchlists', description: 'r', inputSchema: {} }]).id
+    const waiting = await waitFor(engine, id, (s) => s.pendingTools.length > 0)
+    const callId = waiting.pendingTools[0]!.id
+    expect(waiting.pendingTools[0]!.claimed).toBe(false)
+    expect(engine.claim(id, callId, 'page-a')).toBe('ok')
+    expect(engine.claim(id, callId, 'page-b')).toBe('taken')
+    expect(engine.claim(id, callId, 'page-a')).toBe('ok')
+    expect(engine.claim(id, 'nope', 'page-a')).toBeNull()
+    expect(engine.snapshot(id)!.pendingTools[0]!.claimed).toBe(true)
+    expect(engine.toolResult(id, callId, { text: '[]', isError: false }, 'page-b')).toBe('taken')
+    expect(engine.toolResult(id, callId, { text: '[]', isError: false }, 'page-a')).not.toBeNull()
+    await idle(engine, id)
+  })
+
+  it('HTTP：POST …/claim 先到 200、后到 409、没有这个调用 404', async () => {
+    const chat = createChatService({ ok: true, model: fakeChatModel({ stepMs: 1 }) })
+    const { call } = await start(chat)
+    const tools = [{ name: 'watchlists', description: 'r', inputSchema: { type: 'object' } }]
+    const id = (await call('/chat/sessions', 'POST', { prompt: 'tool:watchlists', tools })).json!.id as string
+    const waiting = await waitFor(chat.engine, id, (s) => s.pendingTools.length > 0)
+    const callId = waiting.pendingTools[0]!.id
+    expect((await call(`/chat/sessions/${id}/claim`, 'POST', { callId, owner: 'a' })).status).toBe(200)
+    expect((await call(`/chat/sessions/${id}/claim`, 'POST', { callId, owner: 'b' })).status).toBe(409)
+    expect((await call(`/chat/sessions/${id}/claim`, 'POST', { callId: 'zz', owner: 'a' })).status).toBe(404)
+    expect(
+      (await call(`/chat/sessions/${id}/tool-result`, 'POST', { callId, owner: 'b', text: '', isError: false })).status,
+    ).toBe(409)
+    expect(
+      (await call(`/chat/sessions/${id}/tool-result`, 'POST', { callId, owner: 'a', text: '[]', isError: false }))
+        .status,
+    ).toBe(200)
+  })
+})

@@ -527,6 +527,11 @@ msgstr "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格
 msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 msgstr "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 
+#. placeholder {0}: snapshot.elsewhere
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "有 {0} 个工具调用正在另一个浏览器或设备上执行，这里不重复执行，等那边交回结果"
+msgstr "有 {0} 个工具调用正在另一个浏览器或设备上执行，这里不重复执行，等那边交回结果"
+
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "本面板"
 msgstr "本面板"

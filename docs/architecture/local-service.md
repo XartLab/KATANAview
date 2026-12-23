@@ -633,6 +633,8 @@ datasets:
 页面一侧（`src/connections/agent/builtin-chat.ts`）流断了（服务重启、连不上）下一次读不信缓存、重新取；重启后读回的会话 `revision` 从 0 数、比面板收过的小时抛 `ChatGone`，面板重开再收。
 OpenAlice 的 Web 对话接口没有列会话的，`ChatBackend.directory` 是可选的，没有它面板写「不提供会话列表」。
 
+**工具调用先认领再执行**（#3023 评审）：两台设备开着同一个会话时，快照里的 `pendingTools` 两边都收得到。页面执行前先 `POST /chat/sessions/<id>/claim {callId, owner}`（`owner` 是页面自己生成的随机标识），服务先到先得：认领到的执行并带同一个 `owner` 交回结果，别的页面拿到 409，不执行，面板写「有 N 个工具调用正在另一个浏览器或设备上执行」；快照里 `claimed` 标出已被认领的。`owner` 对不上的交回结果回 409。认领的页面执行到一半关了，这个调用会一直等着（跟以前没开页面时一样），没有超时收回。
+
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。

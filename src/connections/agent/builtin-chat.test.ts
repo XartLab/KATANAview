@@ -36,6 +36,8 @@ function rig() {
       })
       return new Response(body, { headers: { 'content-type': 'text/event-stream' } })
     }
+    // 服务的认领（#3023）：这里只有一个页面，总是认领成功。
+    if (path === '/chat/sessions/s1/claim') return Response.json({ claimed: true })
     if (path === '/chat/sessions/s1/tool-result') return Response.json({ snapshot: wire(9) })
     if (path === '/chat/sessions/s1/abort')
       return Response.json({
@@ -102,7 +104,13 @@ describe('自带对话后端', () => {
     expect(ran).toEqual([['anthropic/claude-x', 'watchlists', ['x']]])
     const posted = calls.filter((call) => call.url.endsWith('/tool-result'))
     expect(posted).toHaveLength(1)
-    expect(JSON.parse(bodyOf(posted[0]!.init))).toEqual({ callId: 'c1', text: '["BTC"]', isError: false })
+    // 交回时带上这个页面的标识（认领时用的同一个，#3023）。
+    expect(JSON.parse(bodyOf(posted[0]!.init))).toEqual({
+      callId: 'c1',
+      owner: expect.any(String),
+      text: '["BTC"]',
+      isError: false,
+    })
   })
 
   it('没装工具宿主：工具调用交回错误文字，不卡住模型', async () => {
@@ -315,5 +323,50 @@ describe('自带对话后端：重启期间重取失败也记着收过的 revisi
     revision = 2
     await expect(chat.read(session, 40)).rejects.toBeInstanceOf(ChatGone)
     expect((await chat.open(session)).revision).toBe(2)
+  })
+})
+
+// #3023 评审 P1：两台设备（两个后端实例）收到同一个待执行的工具调用，只有先向服务认领成功的那个执行；另一个在快照里标「在另一处执行」。
+describe('自带对话后端：工具调用先认领再执行', () => {
+  it('两个页面收到同一个调用：工具只跑一次，没认领到的那边快照里 elsewhere 是 1', async () => {
+    const owners: string[] = []
+    const results: string[] = []
+    const pending = wire(3, { pendingTools: [{ id: 'call-1', name: 'watchlists', arguments: { args: [] } }] })
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      const path = url.slice(ENDPOINT.url.length)
+      if (path === '/chat/sessions/s1') return Response.json({ snapshot: pending })
+      if (path === '/chat/sessions/s1/claim') {
+        const owner = (JSON.parse(bodyOf(init)) as { owner: string }).owner
+        if (owners.length === 0) owners.push(owner)
+        return owners[0] === owner
+          ? Response.json({ claimed: true })
+          : Response.json({ error: 'taken' }, { status: 409 })
+      }
+      if (path === '/chat/sessions/s1/tool-result') {
+        results.push(bodyOf(init))
+        return Response.json({ snapshot: wire(4) })
+      }
+      return Response.json({ error: 'not_found' }, { status: 404 })
+    }
+    let runs = 0
+    setBuiltinToolHost({
+      specs: () => [],
+      allSpecs: () => [],
+      run: async () => {
+        runs += 1
+        return { text: '[]', isError: false }
+      },
+    })
+    const a = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const b = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const session = { wsId: 'builtin', sessionId: 's1' }
+    await Promise.all([a.open(session), b.open(session)])
+    await settle()
+    expect(runs).toBe(1)
+    expect(results).toHaveLength(1)
+    expect(JSON.parse(results[0]!)).toMatchObject({ callId: 'call-1', owner: owners[0] })
+    // 没认领到的那一边：再取一次快照，标出有一个调用在别处执行。
+    const snapshots = await Promise.all([a.open(session), b.open(session)])
+    expect(snapshots.map((snapshot) => snapshot.elsewhere ?? 0).sort((x, y) => x - y)).toEqual([0, 1])
   })
 })

@@ -41,7 +41,8 @@ export type ChatMessage =
   // 服务不写界面文字：notice 只带代码，页面按代码翻成当前语言。aborted：人停下的；interrupted：服务在写这一轮时停了（重启后读回）。
   | { role: 'notice'; text: string; code: 'aborted' | 'interrupted'; timestamp: number }
 
-export type PendingTool = { id: string; name: string; arguments: unknown }
+/** claimed：已有页面认领了它在执行（#3023 评审 P1：两台设备开着同一个会话时只许一处执行，别处显示「在另一处执行」）。 */
+export type PendingTool = { id: string; name: string; arguments: unknown; claimed: boolean }
 
 export type ChatSnapshot = {
   agent: string
@@ -90,7 +91,8 @@ const SYSTEM_PROMPT = [
   STATE_NOT_ORDERS,
 ].join(' ')
 
-type Pending = { name: string; args: unknown; resolve: (text: string) => void }
+/** owner：认领了这个调用的页面（页面自己生成的随机标识）；null 是还没人认领。 */
+type Pending = { name: string; args: unknown; resolve: (text: string) => void; owner: string | null }
 
 type Session = {
   id: string
@@ -131,8 +133,15 @@ export type ChatEngine = {
   snapshot(id: string): ChatSnapshot | null
   prompt(id: string, text: string): ChatSnapshot | null
   abort(id: string): ChatSnapshot | null
-  /** 页面把一次工具调用的结果交回来；没有这个等待中的调用回 null。 */
-  toolResult(id: string, callId: string, result: { text: string; isError: boolean }): ChatSnapshot | null
+  /** 页面认领一个等待中的调用（原子的：服务单线程，先到先得）：ok 是归你执行（同一 owner 再认领也是 ok），taken 是别的页面先认领了，没有这个调用回 null。 */
+  claim(id: string, callId: string, owner: string): 'ok' | 'taken' | null
+  /** 页面把一次工具调用的结果交回来；没有这个等待中的调用回 null；调用被别的页面认领了（owner 对不上）回 taken。不给 owner 的照收（没认领过的老页面）。 */
+  toolResult(
+    id: string,
+    callId: string,
+    result: { text: string; isError: boolean },
+    owner?: string,
+  ): ChatSnapshot | 'taken' | null
   /** 订阅快照变化（SSE 用）；会话不在回 null。ended：会话被删了（订阅已经撤掉）。 */
   watch(id: string, listener: (snapshot: ChatSnapshot) => void, ended?: () => void): (() => void) | null
   /** 会话列表，最后更新的在前；给了 query 只留标题或内容里有它的（不分大小写）。 */
@@ -200,7 +209,12 @@ export function createChatEngine({
     requests: [],
     error: s.error,
     revision: s.revision,
-    pendingTools: [...s.pending].map(([id, call]) => ({ id, name: call.name, arguments: call.args })),
+    pendingTools: [...s.pending].map(([id, call]) => ({
+      id,
+      name: call.name,
+      arguments: call.args,
+      claimed: call.owner !== null,
+    })),
   })
 
   const titleOf = (s: Session) => {
@@ -283,7 +297,7 @@ export function createChatEngine({
             const callId = context?.toolCallId ?? newId()
             // 模型这一轮的话（含调用）到这里说完了：收进消息，工具结果接在后面。
             settle(s)
-            s.pending.set(callId, { name: spec.name, args, resolve })
+            s.pending.set(callId, { name: spec.name, args, resolve, owner: null })
             touch(s)
           }),
       ),
@@ -478,10 +492,22 @@ export function createChatEngine({
       abort(s)
       return snapshotOf(s)
     },
-    toolResult(id, callId, result) {
+    claim(id, callId, owner) {
       const s = sessions.get(id)
       const call = s?.pending.get(callId)
       if (!s || !call) return null
+      if (call.owner !== null && call.owner !== owner) return 'taken'
+      if (call.owner === null) {
+        call.owner = owner
+        touch(s)
+      }
+      return 'ok'
+    },
+    toolResult(id, callId, result, owner) {
+      const s = sessions.get(id)
+      const call = s?.pending.get(callId)
+      if (!s || !call) return null
+      if (owner !== undefined && call.owner !== null && call.owner !== owner) return 'taken'
       s.pending.delete(callId)
       s.messages.push({
         role: 'toolResult',

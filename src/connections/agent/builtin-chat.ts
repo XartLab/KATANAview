@@ -53,7 +53,7 @@ export const setBuiltinToolHost = (host: BuiltinToolHost | null) => {
 /** 会话里的工作区 id 固定写这个：自带后端没有工作区的概念，ChatSession 要两个字段。 */
 const WS_ID = 'builtin'
 
-type PendingTool = { id: string; name: string; arguments: unknown }
+type PendingTool = { id: string; name: string; arguments: unknown; claimed?: boolean }
 type WireMessage = ChatMessage | { role: 'notice'; text: string; code?: string; timestamp?: number }
 type WireSnapshot = Omit<ChatSnapshot, 'messages'> & { messages: readonly WireMessage[]; pendingTools?: PendingTool[] }
 
@@ -127,6 +127,11 @@ export function createBuiltinChat(
   }
   const snapshots = new Map<string, ChatSnapshot>()
   const handled = new Set<string>()
+  /** 这个页面的标识（认领工具调用用，#3023 评审 P1）：两台设备开着同一个会话时，向服务先认领成功的那个才执行。 */
+  const owner = crypto.randomUUID()
+  /** 这个页面认领了（或正在认领）的调用；taken 是别的页面先认领了的。 */
+  const mine = new Set<string>()
+  const taken = new Set<string>()
   const streams = new Map<string, AbortController>()
   const lastRead = new Map<string, number>()
   const missing = new Set<string>()
@@ -163,6 +168,35 @@ export function createBuiltinChat(
     // 同一个调用只执行一次：快照一帧接一帧地来，它在 pendingTools 里会留到结果交回去。
     if (handled.has(tool.id)) return
     handled.add(tool.id)
+    // 先向服务认领（原子的，先到先得）：别的页面（另一个浏览器、另一台设备）先认领了就不执行，快照里标「在另一处执行」。
+    mine.add(tool.id)
+    try {
+      const res = await request(`/chat/sessions/${encodeURIComponent(id)}/claim`, {
+        method: 'POST',
+        body: JSON.stringify({ callId: tool.id, owner }),
+      })
+      if (res.status === 409) {
+        mine.delete(tool.id)
+        taken.add(tool.id)
+        const known = snapshots.get(id)
+        if (known) snapshots.set(id, { ...known, elsewhere: (known.elsewhere ?? 0) + 1 })
+        return
+      }
+      // 调用已经不在了（别处交回了结果、被停下）：不执行。
+      if (!res.ok) {
+        mine.delete(tool.id)
+        return
+      }
+    } catch (error) {
+      // 没认领上（连不上）：下一帧再试。
+      mine.delete(tool.id)
+      handled.delete(tool.id)
+      log.warn(
+        'connections.agent',
+        `自带助手的工具调用没认领上：${error instanceof Error ? error.message : String(error)}`,
+      )
+      return
+    }
     const args = isRecord(tool.arguments) && Array.isArray(tool.arguments.args) ? tool.arguments.args : []
     const result = toolHost
       ? await toolHost.run({ kind: 'builtin', name: agent }, tool.name, args)
@@ -170,7 +204,7 @@ export function createBuiltinChat(
     try {
       const res = await request(`/chat/sessions/${encodeURIComponent(id)}/tool-result`, {
         method: 'POST',
-        body: JSON.stringify({ callId: tool.id, text: result.text, isError: result.isError }),
+        body: JSON.stringify({ callId: tool.id, owner, text: result.text, isError: result.isError }),
       })
       if (!res.ok) log.warn('connections.agent', `自带助手的工具结果没交回去：HTTP ${res.status}`)
     } catch (error) {
@@ -184,8 +218,11 @@ export function createBuiltinChat(
   /** 收下一个快照：只收 revision 不更旧的；转成面板认的形状；等页面执行的工具开始执行。 */
   const ingest = (id: string, wire: WireSnapshot): ChatSnapshot => {
     const { pendingTools = [], messages, ...rest } = wire
+    // 在别处执行的调用：别的页面认领了的，或这里认领时被拒的。
+    const elsewhere = pendingTools.filter((tool) => taken.has(tool.id) || (tool.claimed && !mine.has(tool.id))).length
     const snapshot: ChatSnapshot = {
       ...rest,
+      ...(elsewhere > 0 ? { elsewhere } : {}),
       messages: messages.map((message) => {
         const code = message.role === 'notice' && 'code' in message ? message.code : undefined
         const text =

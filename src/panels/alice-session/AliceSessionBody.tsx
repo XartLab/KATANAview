@@ -191,6 +191,11 @@ function LiveChat({
               {note}
             </p>
           )}
+          {snapshot?.elsewhere ? (
+            <p className="kc-chat-status" role="status">
+              {t`有 ${snapshot.elsewhere} 个工具调用正在另一个浏览器或设备上执行，这里不重复执行，等那边交回结果`}
+            </p>
+          ) : null}
           {live.error && (
             <p className="kc-chat-error" role="alert">
               {live.error}
