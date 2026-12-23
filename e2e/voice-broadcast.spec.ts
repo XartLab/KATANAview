@@ -82,13 +82,17 @@ function stubSpeech() {
   Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: StubUtterance, configurable: true })
 }
 
-const spoken = (page: Page) => page.evaluate(() => (window as unknown as { spoken: Spoken[] }).spoken.map((s) => s.text))
-const finishSpeech = (page: Page) => page.evaluate(() => (window as unknown as { finishSpeech: () => void }).finishSpeech())
+const spoken = (page: Page) =>
+  page.evaluate(() => (window as unknown as { spoken: Spoken[] }).spoken.map((s) => s.text))
+const finishSpeech = (page: Page) =>
+  page.evaluate(() => (window as unknown as { finishSpeech: () => void }).finishSpeech())
 
 /** 车道的收件箱里这一类异动有几条：在页面里问本机服务（服务认页面的来源），不经页面的播报器。 */
 async function inboxCount(page: Page, lane: Lane, title: RegExp) {
   const titles = await page.evaluate(async ({ url, token }) => {
-    const response = await fetch(`${url}/inbox?source=cn-watch&limit=50`, { headers: { Authorization: `Bearer ${token}` } })
+    const response = await fetch(`${url}/inbox?source=cn-watch&limit=50`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     const body = (await response.json()) as { entries?: { title?: string }[] }
     return (body.entries ?? []).map((entry) => entry.title ?? '')
   }, lane.endpoint)
@@ -123,7 +127,7 @@ test('语音播报：设置里打开、试听；A 股涨停念出来，念着时
     const dialog = page.getByRole('dialog', { name: '设置' })
     await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '声音' }).click()
     const group = dialog.getByRole('region', { name: '语音播报' })
-    const toggle = group.getByRole('switch', { name: '语音播报' })
+    const toggle = group.getByRole('switch', { name: '用语音念提醒' })
     await expect(toggle).not.toBeChecked()
     await toggle.click()
     await expect(toggle).toBeChecked()
