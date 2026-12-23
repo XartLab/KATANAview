@@ -714,6 +714,10 @@ msgstr ""
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
 msgstr ""
 
+#: src/panels/backtest/TradesTable.tsx
+msgid "这次回测没有成交的交易。策略没发出进场信号，或者进场被挡下了（原因见「成交约束」页）。"
+msgstr "This backtest has no filled trades. The strategy sent no entry signal, or the entries were blocked (see the Constraints tab)."
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
 msgstr "This backtest uses weekly or monthly bars, so there are no daily returns. Daily annualised return, Sharpe and Sortino are not provided; period return and the curve are still available."

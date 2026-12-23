@@ -109,6 +109,10 @@ export function TradeKlineDialog({
       plain
       description={t`这笔交易的 K 线：买卖点、持有区间与成交价线。← → 切上一笔、下一笔（跟交易列表的排序一致），Esc 关闭。`}
       width={880}
+      // 高度定死（矮的视口里收到视口高）：切上一笔 / 下一笔时 A 股标注、「前面只有 N 根」这几行有的有、有的没有，
+      // 高度跟着变的话对话框会上下跳、底栏的按钮跟着挪（重接 #2853 第 1 轮截图看到的）；多出、少掉的高度都由 K 线那块吸收。
+      // 600 是起步值：第 1 轮截图里内容最多的一笔（有标注、有提示）对话框约 580 高、K 线 340 高，留一点余量。
+      height={600}
       className="kc-trade-kline"
       finalFocus={() => finalFocus() ?? true}
       footer={

@@ -125,7 +125,12 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
         maxHeight={360}
         collapseColumns={false}
       />
-      <p className="kc-backtest-note">{t`点一笔（或键盘移到那一行按 Enter）看它的 K 线：买卖点、持有区间、成交价线。`}</p>
+      {/* 一笔都没有时不写「点一笔看 K 线」（没得点），说清是这次回测没有成交，没下单的原因在「成交约束」页。 */}
+      <p className="kc-backtest-note" data-empty={rows.length === 0 || undefined}>
+        {rows.length === 0
+          ? t`这次回测没有成交的交易。策略没发出进场信号，或者进场被挡下了（原因见「成交约束」页）。`
+          : t`点一笔（或键盘移到那一行按 Enter）看它的 K 线：买卖点、持有区间、成交价线。`}
+      </p>
       {shown && (
         <TradeKlineDialog
           open={shown.open}

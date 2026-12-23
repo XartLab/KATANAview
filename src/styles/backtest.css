@@ -73,11 +73,20 @@
   gap: var(--space-2);
   min-height: 0;
 }
+.kc-trade-kline {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+/* 对话框高度定死（TradeKlineDialog），内容这一块占满头尾之间，K 线那块吸收余下的高度；视口太矮时这一块自己滚，底栏的按钮总在。 */
 .kc-trade-kline-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
   padding: var(--space-3) var(--space-4) var(--space-2);
 }
 /* 头部一行：方向、开平价、持有、收益、MFE、MAE。列宽按最长的写法留够（等宽数字），切上一笔 / 下一笔时各格不左右跳。 */
@@ -126,9 +135,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.kc-trade-kline {
-  container-type: inline-size;
-}
 .kc-trade-kline-when,
 .kc-trade-kline-clip,
 .kc-trade-kline-empty {
@@ -153,8 +159,8 @@
   color: var(--ink-200);
 }
 .kc-trade-kline-chart {
-  height: 340px;
-  min-height: 0;
+  flex: 1 0 160px;
+  min-height: 160px;
 }
 .kc-trade-kline-note {
   flex: 1;

@@ -13,7 +13,7 @@ import {
 } from './trade-kline-layers'
 
 // 一笔交易的小 K 线（#2852）：用图表包画（不另起图表库），K 线是回测跑的那一段里截出来的一窗，周期、复权口径都跟回测一样。
-// 图上的东西：买卖箭头（序列标记）、持有区间整段底色、进出场两条成交价线、T+1 细条、MFE / MAE 小圈（trade-kline-layers.ts）。
+// 图上的东西：买卖箭头（序列标记）、持有区间整段底色、进出场两条成交价线、T+1 细条（trade-kline-layers.ts）。
 // 颜色读主题 token（--pnl-up / --pnl-down 跟「设置 › 外观 › 涨跌颜色」走），换主题、换涨跌颜色时重读（useThemeRevision）。
 // 通用件：将来别的地方（回放交易、交易日志的一笔回合）也要「一笔交易的小 K 线」时搬到 KatanaUI，见 PR 的「应搬到 KatanaUI 的件」。
 
@@ -108,6 +108,9 @@ export function TradeKline({ plot, zone, label }: { plot: TradeKlinePlot; zone: 
     current.api.setSeriesMarkers(plot.markers.map(({ tone: which, ...marker }) => ({ ...marker, color: tone[which] })))
     current.layers.set(plot.marks, colors)
     current.api.fitContent()
+    // fit 之后把这段范围钉住：画上去以后价格轴按标签量宽度，绘图区会再窄一点；不钉的话按旧宽度排的柱子左边几根挤出图外，
+    // 进场在头几根的那笔（持有到回测结束的长单）连「买」箭头一起被剪掉（重接 #2853 第 2 轮截图看到的）。
+    return current.api.holdVisibleRange()
   }, [plot, revision, zone])
 
   return <div ref={host} className="kc-trade-kline-chart" role="img" aria-label={label} />
