@@ -7,6 +7,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from '@katana-ui/react'
+import { snappy } from '@katana-ui/react/motion'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { plural, t } from '@lingui/core/macro'
 import { i18n } from '@lingui/core'
@@ -17,6 +18,7 @@ import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useSelector } from '@tanstack/react-store'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
 import { Bell, Flag } from 'lucide-react'
+import { motion } from 'motion/react'
 import { productName, venueById } from '@katanaview/market/catalog'
 import {
   useEffect,
@@ -907,11 +909,14 @@ export function WatchlistTable({
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
   // 列宽按设置的比例分，每列有放得下自己内容的最小宽度（日期 10 个字、市值带「亿」要宽一些）；总宽超出面板时表横着滚，列不重叠。
-  // 交易工作区右栏实测 295px。代码、最新价和 24h 涨跌合计 288px，成交额等可继续横向滚动。
-  const columnMin = (id: string) =>
-    id === 'symbol' ? 128 : id === 'price' ? 84 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
-  const template = columns.map((column) => `minmax(${columnMin(column.id)}px, ${column.width}fr)`).join(' ')
-  const minWidth = columns.reduce((sum, column) => sum + columnMin(column.id), 0)
+  const columnMin = (id: string) => {
+    if (id === 'symbol') return 'var(--wl-symbol-min, 128px)'
+    if (id === 'change') return 'var(--wl-change-min, 76px)'
+    return id === 'price' ? '84px' : id === 'addedAt' ? '96px' : id === 'mcap' || id === 'fmcap' ? '88px' : '76px'
+  }
+  const widths = columns.map((column) => columnMin(column.id))
+  const template = columns.map((column, i) => `minmax(${widths[i]}, ${column.width}fr)`).join(' ')
+  const minWidth = `calc(${widths.join(' + ')})`
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -985,6 +990,16 @@ export function WatchlistTable({
             const useVenueLogo = !!venue && !!row.category && row.category !== 'crypto'
             return (
               <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
+                {row.ref === opened && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="kc-wl-opened-marker"
+                    layoutId={id}
+                    layout="position"
+                    layoutDependency={opened}
+                    transition={snappy}
+                  />
+                )}
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {useVenueLogo ? (

@@ -2,6 +2,7 @@
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, X } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchDirectory } from '../../connections/sources/search-directory'
 import { anyConnected, useLiveQuotes } from '../../connections/sources/data-sources'
@@ -30,6 +31,7 @@ import { finIneligible, finRowState } from './fin-columns'
 import { addWatchlistSymbols, selectWatchlistSymbol } from './watchlist-actions'
 import './watchlist.css'
 import { WatchlistMiniK } from './WatchlistMiniK'
+import { WatchlistQuote } from './WatchlistQuote'
 import { referenceQuotes, sortReferencePrices } from './reference-data'
 import { WatchlistTable } from './WatchlistTable'
 import { useDailyPrepare } from './use-daily-prepare'
@@ -131,6 +133,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     ranges,
   }
   const miniK = ctx.settings.miniK === true
+  // 摘要只用本次订阅的实价，目录快照、盘后参考价都不进走势。
+  const symbol = ctx.instance.symbol
+  const current = !miniK && anyOn && symbol ? live.get(symbol) : undefined
   const byPrice = references.size > 0 && list.sort?.column === 'price'
   const groups = groupRows(
     byPrice ? { ...list, sort: null } : list,
@@ -290,7 +295,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         </div>
       )}
-      <div className="kc-wl-body">{content}</div>
+      <motion.div className="kc-wl-body" layoutScroll>
+        {content}
+      </motion.div>
       {hidden > 0 && (
         <p className="kc-wl-note is-foot kc-wl-hidden" role="status">
           <span>{t`筛选隐藏了 ${plural(hidden, { other: '# 只' })}`}</span>
@@ -323,6 +330,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">
         {message?.text ?? ''}
       </p>
+      {symbol && current && Number.isFinite(current.last) && (
+        <WatchlistQuote key={symbol} row={watchRow(symbol, directory?.byRef.get(symbol), current, at)} quote={current} />
+      )}
       <span className="kc-visually-hidden" role="status">
         {filtered && shown > 0 ? t`显示 ${shown} / ${plural(refs.length, { other: '# 个品种' })}` : ''}
       </span>
