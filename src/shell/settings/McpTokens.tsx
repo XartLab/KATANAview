@@ -12,11 +12,12 @@ import {
   type McpToken,
 } from '../../connections/service/mcp-tokens'
 import { ConfirmButton } from '../../panels/ledger-tables/ConfirmButton'
-import { formatDateTime } from '../../time/format'
+import { formatDateTime, formatTime, sameDay } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { NumberInput } from '../../ui/NumberInput'
+import { useNow } from '../../ui/use-now'
 import { TextInput } from '../../ui/TextInput'
 
 // 「MCP 令牌」（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具。每个 Agent 一个名字、一个令牌；
@@ -203,6 +204,10 @@ function TokenRow({
   onSaved: (next: McpToken | null) => void
 }) {
   const { t } = useLingui()
+  // 时刻：今天的只写「今天 时:分:秒」，别的天写全日期；一行里三个时刻都照这个写，窄的时候少占一半宽。
+  // 「今天」按分钟重读一次就够（跨零点后一分钟内改成全日期）。
+  const now = useNow(60_000)
+  const when = (time: number) => (sameDay(time, now) ? t`今天 ${formatTime(time)}` : formatDateTime(time))
   const [draft, setDraft] = useState(row.perMinute)
   // 服务那边的值变了（重读列表、别的窗口改过）就跟上：渲染时对一下上一次见到的值（React 文档「props 变了调整状态」的写法），不另开 effect。
   const [seen, setSeen] = useState(row.perMinute)
@@ -221,16 +226,15 @@ function TokenRow({
       <span className="kc-cred-name">
         <b title={row.name}>{row.name}</b>
         <small>
-          {t`发放于 ${formatDateTime(row.createdAt)}`} ·{' '}
-          {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${formatDateTime(row.lastUsedAt)}`}
+          {t`发放于 ${when(row.createdAt)}`} ·{' '}
+          {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${when(row.lastUsedAt)}`}
         </small>
       </span>
       <span className="kc-mcp-limit">
         <NumberInput
           size="sm"
-          width={136}
+          width={108}
           label={t`${row.name} 每分钟上限`}
-          caption={t({ message: '上限', context: 'MCP 令牌的每分钟上限' })}
           unit={t`次/分`}
           value={draft}
           min={UNLIMITED}
@@ -247,7 +251,7 @@ function TokenRow({
         ) : (
           <>
             <b>{t`被限 ${count.format(row.limitedCount)} 次`}</b>
-            <small>{t`最近 ${formatDateTime(row.lastLimitedAt)}`}</small>
+            <small>{t`最近 ${when(row.lastLimitedAt)}`}</small>
           </>
         )}
       </span>

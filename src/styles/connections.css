@@ -1181,9 +1181,10 @@
 }
 .kc-mcp-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 136px 11.5em auto;
+  grid-template-columns: minmax(0, 1fr) 108px 9em auto;
   grid-template-areas: 'name limit limited revoke';
   column-gap: var(--space-3);
+  padding-block: var(--space-1);
 }
 .kc-mcp-row .kc-cred-name {
   grid-area: name;
@@ -1208,6 +1209,7 @@
   font-weight: 500;
 }
 .kc-mcp-limited small {
+  color: var(--ink-300);
   white-space: nowrap;
 }
 .kc-mcp-row > :last-child {
@@ -1215,7 +1217,7 @@
 }
 @container (max-width: 520px) {
   .kc-mcp-row {
-    grid-template-columns: 136px minmax(0, 1fr) auto;
+    grid-template-columns: 108px minmax(0, 1fr) auto;
     grid-template-areas:
       'name name name'
       'limit limited revoke';

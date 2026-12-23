@@ -4885,11 +4885,6 @@ msgstr "SSE Composite (%)"
 msgid "上边"
 msgstr "Above"
 
-#: src/shell/settings/McpTokens.tsx
-msgctxt "MCP 令牌的每分钟上限"
-msgid "上限"
-msgstr "Limit"
-
 #: src/analysis/board.ts
 msgid "上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里"
 msgstr "Market overview and turnover forecast on top, theme cards (count, highest board, first boards, broken, catalyst) and the limit-up waterfall below, searchable by stock, theme or reason; the limit-up timeline and ladder are in tabs"
@@ -5795,6 +5790,11 @@ msgstr "Today"
 #: src/analysis/ashare-tools.ts
 msgid "今天"
 msgstr "Today"
+
+#. placeholder {0}: formatTime(time)
+#: src/shell/settings/McpTokens.tsx
+msgid "今天 {0}"
+msgstr "today {0}"
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "今天不再问"
@@ -7147,7 +7147,7 @@ msgstr "Highest tier"
 msgid "最近"
 msgstr "Recent"
 
-#. placeholder {0}: formatDateTime(row.lastLimitedAt)
+#. placeholder {0}: when(row.lastLimitedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近 {0}"
 msgstr "Last {0}"
@@ -7160,7 +7160,7 @@ msgstr "Last {n}"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
 
-#. placeholder {0}: formatDateTime(row.lastUsedAt)
+#. placeholder {0}: when(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
 msgstr ""
@@ -8357,7 +8357,7 @@ msgstr ""
 msgid "发布于 {date}"
 msgstr "Released {date}"
 
-#. placeholder {0}: formatDateTime(row.createdAt)
+#. placeholder {0}: when(row.createdAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "发放于 {0}"
 msgstr ""
