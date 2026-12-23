@@ -6680,6 +6680,10 @@ msgstr "关掉工作区「{workspace}」的格子 {paneId}"
 msgid "关掉这条提示"
 msgstr "关掉这条提示"
 
+#: src/analysis/brief/markdown.ts
+msgid "关注方向：{focus}"
+msgstr "关注方向：{focus}"
+
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
 msgid "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"

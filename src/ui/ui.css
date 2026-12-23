@@ -1063,3 +1063,56 @@
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
 }
+
+/* 带「最近用过」的一行文本框（RecentInput，#3014）：框内右边留出清除钮的位置（有字才显示，不挤动别的）；
+   下面一排 KatanaUI 的 Pill，窄了就换行；很长的一项在芯片里截断，悬停看全文（全局的截断提示，truncation-title.ts）。 */
+.k-recent-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-recent-input-box {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+/* 两个类：压过 Input 带框前小字时自己的 px-0（Tailwind 类排在最后、不分层）。 */
+.k-recent-input-box .k-recent-input-field {
+  padding-inline-end: 20px;
+}
+.k-recent-input-clear {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+  translate: 0 -50%;
+}
+.k-recent-input-clear:hover,
+.k-recent-input-clear:focus-visible {
+  background: var(--k-actionable-background-hover);
+  color: var(--ink-100);
+}
+.k-recent-input-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-recent-input-kicker {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.k-recent-input-chips .k-pill {
+  max-width: min(100%, 14em);
+}

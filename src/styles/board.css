@@ -214,6 +214,13 @@
 .kc-board-tile-head > .kc-fresh + .kc-board-ctls {
   margin-left: 0;
 }
+/* 稿件格存过往日的稿时，「历史」钮常显在格头（#3014 评审）：靠右、在别的控件前面，像新鲜度徽标。 */
+.kc-board-tile-head > .kc-board-ctl.is-pinned {
+  margin-left: auto;
+}
+.kc-board-tile-head > .kc-board-ctl.is-pinned + .kc-board-ctls {
+  margin-left: 0;
+}
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
 .kc-board-ctls {
   display: flex;
@@ -877,6 +884,142 @@
 /* 稿件格（#2165）：状态、条件的来源、没显示的原因都写在 note 里，是正文的一部分，不收进信息按钮。 */
 .kc-board-tile .kc-an-brief .kc-an-text.is-note {
   display: revert;
+}
+/* 稿件格的状态行（灯、一句、按钮）：竖向居中、间距收紧（分析组件的横排默认顶对齐、列距 space-6，是给大字读数的）。 */
+.kc-an-brief > .kc-an-stack.is-row[role='status'] {
+  align-items: center;
+  column-gap: var(--space-2);
+}
+/* 稿件格的关注方向与历史（#3014）。输入是 src/ui 的 RecentInput，自己一行，不跟状态行抢位置；稿头的方向是一行标签，长了截断、悬停看全文。 */
+.kc-an-brief .kc-brief-focus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+.kc-brief-focus-label {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-brief .kc-brief-focus-tag {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+/* 空态里的框：撑满空态的宽（空态本身居中、最宽 440），字靠左。 */
+.kc-an-brief .kc-panel-state-text:has(.kc-brief-focus-field) {
+  align-self: stretch;
+}
+.kc-an-brief .kc-panel-state-text .kc-brief-focus-field {
+  margin-top: var(--space-2);
+  text-align: start;
+}
+/* 有稿时点「重写」展开的一行：框占满剩下的宽，按钮跟在后面，窄了按钮折到下一行。 */
+.kc-brief-rewrite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-brief-rewrite > .kc-brief-focus-field {
+  flex: 1 1 16em;
+}
+.kc-brief-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-brief-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.kc-brief-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  /* 标题行跟格头之间留一点（正文 .kc-an 顶上没有内边距）。 */
+  padding-top: var(--space-2);
+}
+/* 行的悬停底要伸到正文的内边距里：负外边距把行的内边距抵掉，行里的字跟标题、跟格子正文同一条左右边。 */
+.kc-brief-days {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+/* 一天一行，五格对齐：交易日、状态、几版、当前、关注方向（占满剩下的宽，长了截断，悬停看全文）；
+   列表窄于 360px 时方向折到第二行占满，不挤掉前面四格。 */
+.kc-brief-day {
+  display: grid;
+  grid-template-columns: max-content 5em 5em 2.5em minmax(0, 1fr);
+  align-items: center;
+  gap: 2px var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 var(--line-100);
+}
+@container (max-width: 360px) {
+  .kc-brief-day {
+    grid-template-columns: max-content 5em 5em minmax(0, 1fr);
+  }
+  .kc-brief-day-focus {
+    grid-column: 1 / -1;
+  }
+}
+.kc-brief-day:hover,
+.kc-brief-day:focus-visible {
+  background: var(--k-actionable-background-hover);
+}
+.kc-brief-day-date {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-brief-day-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-200);
+}
+.kc-brief-day-count,
+.kc-brief-day-today {
+  /* 「12 条条件」也放得下一行（5em），不折行把这一行撑高。 */
+  white-space: nowrap;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-brief-day-today {
+  color: var(--accent);
+}
+.kc-brief-day-focus {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-brief-day-focus.is-none {
+  color: var(--ink-300);
 }
 .kc-board-tile.is-masthead .kc-an-text.is-note {
   overflow: hidden;

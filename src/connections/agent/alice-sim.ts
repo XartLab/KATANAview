@@ -424,6 +424,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
   /** 模拟的收件箱，新的在前。 */
   const reports: AliceReport[] = []
   let nextId = 0
+  const loaded = Date.now().toString(36)
 
   const snapshot = (state: State): ChatSnapshot => ({
     agent: 'sim',
@@ -620,7 +621,8 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       return { ok: true, version: 'sim' }
     },
     async start(prompt) {
-      const sessionId = `sim-${++nextId}`
+      // 带上这次页面加载的时刻：刷新后编号从 1 重来，会话的键不能跟刷新前的撞上（稿件的来源带会话的键，#3014）。
+      const sessionId = `sim-${loaded}-${++nextId}`
       const state: State = {
         phase: 'idle',
         messages: [],

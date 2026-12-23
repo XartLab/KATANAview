@@ -55,6 +55,8 @@ export function briefRequest(
   provided: (dataset: string) => boolean,
   /** 那一天的新闻比给的行数多几条（news.days 的总数减去给的行数）；0 是没有多出来的，null 是总数没取到。 */
   newsOverflow: number | null = 0,
+  /** 写稿前填的「特别关注的方向」（#3014，已由 analysis/brief/focus.ts 清洗）；null 不加那一行。 */
+  focus: string | null = null,
 ): string {
   const dataDate = module === 'morning' ? morningDataDate(date) : date
   const next = nextTradingDay(date)
@@ -79,6 +81,8 @@ export function briefRequest(
       : t`请写 ${date} 的${name}，放进 KATANA 的 A 股看板。`,
     t`用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。`,
     requestLine(module, date, module === 'recap' ? next : null),
+    // 放在机器行之后：方向是人写的字，不让它排在机器行前面被模拟 Agent 误认。
+    ...(focus ? [t`特别关注：${focus}`] : []),
     t`可以引的数据集与参数：`,
     ...datasets,
     ...newsLines,

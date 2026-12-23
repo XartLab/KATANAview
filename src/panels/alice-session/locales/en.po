@@ -284,7 +284,7 @@ msgstr ""
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "已退回"
-msgstr ""
+msgstr "Rejected"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
