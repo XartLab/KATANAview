@@ -128,7 +128,7 @@ describe('A 股异动事件源', () => {
       return { clock, scope, calls }
     }
 
-    it('cn.changes 只要封涨停、打开涨停、火箭发射三类；cn.boards 取概念与行业两张', async () => {
+    it('cn.changes 只要内置与规则用得到的七类（封 / 开涨停、封 / 开跌停、火箭发射、高台跳水、加速下跌）；cn.boards 取概念与行业两张', async () => {
       const { clock, scope, calls } = spyScope(at('10:00'))
       const watch = createCnWatchService({ scope, inbox: createInboxStore() })
       open.push(watch)
@@ -137,7 +137,15 @@ describe('A 股异动事件源', () => {
       const changes = calls.filter((call) => call.dataset === 'cn.changes')
       expect(changes.length).toBeGreaterThan(0)
       for (const call of changes) expect(call.params).toEqual({ types: [...CN_WATCH_CHANGE_TYPES] })
-      expect(CN_WATCH_CHANGE_TYPES).toEqual(['limit_up_seal', 'limit_up_open', 'rocket_launch'])
+      expect(CN_WATCH_CHANGE_TYPES).toEqual([
+        'limit_up_seal',
+        'limit_up_open',
+        'limit_down_seal',
+        'limit_down_open',
+        'rocket_launch',
+        'high_dive',
+        'accelerate_down',
+      ])
       const boards = calls.filter((call) => call.dataset === 'cn.boards').map((call) => String(call.params.type))
       expect(new Set(boards)).toEqual(new Set(['concept', 'industry']))
     })

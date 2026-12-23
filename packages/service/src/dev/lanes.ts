@@ -6,6 +6,8 @@
 //   POST   /__test/lanes/<lane>/clock {now}    设车道时间；等这条车道上所有连接的出站帧都写出去才回
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
+//   POST   /__test/lanes/<lane>/dataset-override {dataset, params, rows}  这条车道的模拟数据集按这个参数取时回这几行（rows 为 null 撤掉）：
+//          A 股异动规则（#3038）的浏览器测试用它让板块成分的涨跌幅、封板盘口随时间变（模拟源的这两张表一天里不变；封板盘口要 data-engine 的原生模块）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
 //   POST   /__test/packs {dir}                  把一个扩展包目录装进登记表（权限照清单确认，#2061 的浏览器测试装夹具包），回 { id }；dir 不合格回 400 与原因
 //   DELETE /__test/packs/<id>                   卸载
@@ -38,6 +40,9 @@ import type { DataStatusScope } from '../data-status/route.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { parseHealthFixture, seedDataHealth } from './lane-data-health.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
+import type { createCnWatchHub } from '../watch/cn-watch-route.ts'
+import { createCnWatchStore } from '../watch/cn-watch-store.ts'
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
@@ -55,6 +60,37 @@ type Lane = {
   fault: SimFault
   /** A 股异动事件源（#2236）：用这条车道的时钟与收件箱；没有收件箱的车道没有。 */
   watch: CnWatchService | null
+  /** 换掉的模拟数据集（POST /__test/lanes/<lane>/dataset-override）：数据集与参数 → 行。 */
+  overrides: Map<string, DatasetRow[]>
+}
+
+/** 数据集加参数的键：参数按名字排好，跟服务取数时写的参数对得上就命中。 */
+const overrideKey = (dataset: string, params: Record<string, unknown>) =>
+  `${dataset}|${JSON.stringify(
+    Object.keys(params)
+      .sort()
+      .map((key) => [key, params[key]]),
+  )}`
+
+/** 包一层：命中的数据集回换上的行，别的照原样取。 */
+function withOverrides(adapter: SourceAdapter, overrides: ReadonlyMap<string, DatasetRow[]>): SourceAdapter {
+  return {
+    info: () => adapter.info(),
+    open(clock) {
+      const source = adapter.open(clock)
+      const query = source.query
+      if (!query) return source
+      return {
+        ...source,
+        query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+          const rows = overrides.get(overrideKey(dataset, params))
+          if (!rows) return query.call(source, dataset, params, signal)
+          const now = clock.now()
+          return { dataset, asOf: now, availableAt: now, source: { provider: 'sim', fallback: false }, rows }
+        },
+      }
+    },
+  }
 }
 
 /**
@@ -87,13 +123,15 @@ function parseFixture(body: Record<string, unknown> | null): DataStatusFixture |
 const isReasonCode = (value: unknown): value is ReasonCode => REASON_CODES.some((code) => code === value)
 const digest = (value: string) => createHash('sha256').update(value).digest()
 const MAX_BODY = 1024
+/** 换数据集的请求体可以大一些：几十行的板块成分或封板盘口。 */
+const MAX_OVERRIDE_BODY = 256 * 1024
 
-async function readJson(request: IncomingMessage): Promise<Record<string, unknown> | null> {
+async function readJson(request: IncomingMessage, limit = MAX_BODY): Promise<Record<string, unknown> | null> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length
-    if (size > MAX_BODY) return null
+    if (size > limit) return null
     chunks.push(chunk)
   }
   if (size === 0) return {}
@@ -119,6 +157,7 @@ export function createLanes({
   trading,
   engine,
   inbox,
+  cnWatch,
   tasks,
   pageCalls,
   mcp,
@@ -135,6 +174,8 @@ export function createLanes({
   engine?: EngineHost
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
   inbox?: InboxService
+  /** A 股异动规则（#3038）：每条车道的异动源登记在这里（规则接口按车道的 token 找到它），删车道时撤。 */
+  cnWatch?: ReturnType<typeof createCnWatchHub>
   /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
   tasks?: TasksService
   /** 页面待执行队列与 MCP 令牌：每条车道各一份，车道没了就清掉。 */
@@ -161,13 +202,17 @@ export function createLanes({
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
     const fault: SimFault = { reason: null }
+    const overrides = new Map<string, DatasetRow[]>()
     const scope: SourceScope = {
       ...createScope(
         adapterSet(
           adapters.map((adapter) =>
             adapter.info().id === SIM_SOURCE_ID
               ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
-                withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
+                withOverrides(
+                  withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) }),
+                  overrides,
+                )
               : adapter,
           ),
           runners,
@@ -191,7 +236,11 @@ export function createLanes({
     }
     tasks?.attach(id, clock)
     // 异动事件源在车道上跑：拨时钟就取一轮 cn.changes 与 cn.boards（模拟 A 股，按这条车道的时间），事件进这条车道的收件箱。
-    const watch = inbox ? createCnWatchService({ scope, inbox: inbox.of(id) }) : null
+    // 规则存在内存里（每条车道一份内置的五条），时间用车道的钟。测试车道没有通知渠道：需要处理的规则只进收件箱。
+    const watch = inbox
+      ? createCnWatchService({ scope, inbox: inbox.of(id), store: createCnWatchStore({ now: clock.now }) })
+      : null
+    if (watch) cnWatch?.set(id, watch)
     const lane: Lane = {
       id,
       token: generateToken(),
@@ -201,6 +250,7 @@ export function createLanes({
       connections,
       fault,
       watch,
+      overrides,
     }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
@@ -211,6 +261,7 @@ export function createLanes({
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
     lane.watch?.close()
+    cnWatch?.delete(lane.id)
     // 删车道的仓库失败（目录删不干净之类）只记一笔，不能变成未处理的拒绝把整个测试服务带倒（#2653 浏览器测试撞过）
     laneData.remove(lane.id).catch((error: unknown) => console.error(`[lanes] 删车道 ${lane.id} 的仓库失败`, error))
     pageCalls?.detach(lane.id)
@@ -348,6 +399,27 @@ export function createLanes({
         }
         inbox.of(lane.id).publish(backfillInbox(report, lane.clock.now()))
         tasks?.emit(lane.id, 'backfillDone')
+        reply(response, 200, { ok: true })
+        return true
+      }
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'dataset-override') {
+        const body = await readJson(request, MAX_OVERRIDE_BODY)
+        const dataset = body?.dataset
+        const params = body?.params ?? {}
+        const rows = body?.rows
+        if (
+          typeof dataset !== 'string' ||
+          typeof params !== 'object' ||
+          params === null ||
+          Array.isArray(params) ||
+          (rows !== null && !Array.isArray(rows))
+        ) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        const key = overrideKey(dataset, params as Record<string, unknown>)
+        if (rows === null) lane.overrides.delete(key)
+        else lane.overrides.set(key, rows as DatasetRow[])
         reply(response, 200, { ok: true })
         return true
       }

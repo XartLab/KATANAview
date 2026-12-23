@@ -105,7 +105,40 @@ describe('合并与排序', () => {
   it('不是 cn-watch 的条目、没有要点的旧条目、不认识的事件码都不画', () => {
     const other = { ...cn('limit_up', 'A.XSHG', 1), source: 'service' }
     const old = { ...cn('limit_up', 'B.XSHG', 1), facts: undefined }
-    expect(monitorRows([other, old, cn('dive', 'C.XSHG', 1)], [], always)).toEqual([])
+    expect(monitorRows([other, old, cn('spin', 'C.XSHG', 1)], [], always)).toEqual([])
+  })
+
+  it('A 股异动规则（#3038）加的几类：跌停、快速下跌、炸板预警是跌色，翘板与跌停翘板预警是涨色；板块按涨跌幅的正负', () => {
+    const rows = monitorRows(
+      [
+        cn('limit_down', 'A.XSHG', 9 * MIN),
+        cn('limit_down_open', 'A.XSHG', 8 * MIN),
+        cn('dive', 'B.XSHG', 7 * MIN, { changePercent: -6 }),
+        cn('seal_up', 'C.XSHG', 6 * MIN),
+        cn('seal_down', 'D.XSHG', 5 * MIN),
+        cn('board', 'industry:BK1', 4 * MIN, { name: '银行', changePercent: -2.1 }),
+        cn('board', 'industry:BK2', 3 * MIN, { name: '机器人', changePercent: 3.4 }),
+      ],
+      [],
+      always,
+    )
+    expect(rows.map((row) => [row.kind, row.tone])).toEqual([
+      ['limit_down', 'down'],
+      ['limit_down_open', 'up'],
+      ['dive', 'down'],
+      ['seal_up', 'down'],
+      ['seal_down', 'up'],
+      ['board', 'down'],
+      ['board', 'up'],
+    ])
+    expect(kindCounts(rows).map((item) => item.kind)).toEqual([
+      'limit_down',
+      'limit_down_open',
+      'dive',
+      'seal_up',
+      'seal_down',
+      'board',
+    ])
   })
 
   it('告警条件的方向：上穿、高于、上涨是涨，下穿、低于、下跌是跌，穿越与通道没有', () => {

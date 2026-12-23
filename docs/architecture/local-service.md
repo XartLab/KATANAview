@@ -726,11 +726,17 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 规则写成了 `.dependency-cruiser.cjs` 的 `frontend-not-service`、`service-standalone`、`desktop-standalone`，见[边界与不变量](boundaries.md)。
 前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/service/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
 
-## A 股异动事件源（#2236）
+## A 股异动事件源与规则（#2236、#3038）
 
-`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）、只在交易日的盘中（09:15–11:30、13:00–15:00，收盘后多取两个间隔，`inCnWatchHours`）取 `cn.changes`（只要 `limit_up_seal`、`limit_up_open`、`rocket_launch` 三类）与 `cn.boards`（概念、行业各一张），市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`，纯函数）认出 涨停 / 炸板 / 回封 / 快速拉升 / 板块异动，
-每件事当作注意力路由（决策记录 0057，`@katanaview/attention` 的 `decide`）的一条 `attention.source` 输入，决定出的渠道与原因写进收件箱条目的「推送」一行。阈值（5%、3%）与 30 秒间隔待定，测量票 #2240。收件箱条目带一份结构化要点 `facts`（事件码、品种、简称、价格、涨跌幅），看板「监控通知」格按它认类型，不拆正文；`POST /inbox` 校验它的形状，不对整条回 400。去重与「当天」按交易日算：非交易日与 09:15 前上游回的是上一交易日的整张表，只记下、不出事件；个股异动的键留到上游不再给这一行为止，板块的键带交易日。
-状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；这里只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位，打断只写在收件箱里、不推手机；#2226 合后在这个文件里换成它的接线。
+`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）、只在交易日的盘中（09:15–11:30、13:00–15:00，收盘后多取两个间隔，`inCnWatchHours`）按开着的「A 股异动规则」取数：
+有个股规则才取 `cn.changes`（只要 `CN_WATCH_CHANGE_TYPES` 七类），盯「全部板块」的才取 `cn.boards`，选了板块的逐个取 `cn.boardMembers`（并发 4），选了指数的取 `cn.indices`，有封单规则才取 `cn.seals`（`tablesWanted`）。
+市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`）认出新发生的个股异动，`createCnRulesEngine`（`packages/market/src/cn-watch-rules.ts`，纯函数，以后 Rust 化）按规则筛范围、阈值、板块有效性（有效成分 ≥ 5、覆盖 ≥ 80%）、上升沿与冷却（键：规则、对象、事件类型；跨交易日清），回触发的事与每条规则这一轮的结论（`CnRuleCheck`）。
+几条规则命中同一件事合成一条收件箱条目（正文写依据与规则名，`facts` 照旧给看板「监控通知」格）；层级是「需要处理」的经监控服务的 `reports.push`（通知路由的点名发送：静默、渠道隔离、重试、投递记录）推到规则选的渠道，不选是所有开着的；另两档照旧当作注意力路由（决策记录 0057）的一条输入，渠道与原因写进「推送」一行。
+规则存档 `cn-watch-store.ts`：数据目录的 `cn-watch-rules.json`（没有数据目录只在内存），第一次启动写进原来写死的五条；校验与界面同一份（`parseRuleDraft`）。
+接口 `cn-watch-route.ts`：`/watch/cn/rules`（GET 规则与每条规则最近的结论、今日次数、可选渠道；POST 新建；PUT `/<id>` 改；DELETE `/<id>` 删，内置的 409），只给 ui 角色，按主体找各自的一份（`CnWatchHub`：主范围在 `production.ts` 登记，测试车道在 `dev/lanes.ts` 各起一份）。
+测试车道另有 `POST /__test/lanes/<lane>/dataset-override`，把模拟数据集按参数换成给定的行（浏览器测试让板块成分、封板盘口随时间变）。
+起步数字（规则 50 条、一条规则 500 只、板块 20 个、30 秒间隔、成分并发 4）待定，测量票 #2400、#2240。
+状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；请知悉与记录两档只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位。
 
 ## 这一版没做
 

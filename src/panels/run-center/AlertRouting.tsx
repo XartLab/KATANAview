@@ -74,6 +74,7 @@ export function AlertRouting({
         </p>
       )}
       <PriceAlerts view={view} run={run} onNewAlert={onNewAlert} />
+      <CnWatchEntry />
       <Rules view={view} run={run} />
       <Silences view={view} run={run} />
     </section>
@@ -81,6 +82,23 @@ export function AlertRouting({
 }
 
 type Run = (call: Promise<{ ok: boolean; error?: string }>, success?: string) => Promise<void>
+
+/** A 股异动规则（#3038）的入口：规则多、下拉多，在单独的面板里建（cn-watch-rules），这里只放一个打开它的按钮。 */
+function CnWatchEntry() {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  return (
+    <div className="kc-mon-group" role="group" aria-label={t`A 股异动规则`}>
+      <h5>{t`A 股异动规则`}</h5>
+      <p className="kc-mon-empty">{t`涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。`}</p>
+      <div>
+        <Button size="sm" onClick={() => host.showPanel('cnWatchRules')}>
+          {t`打开 A 股异动规则`}
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 /** 控制器回的 ActionResult 转成这里 run 认的形状。 */
 const reply = (call: Promise<ActionResult>) =>
