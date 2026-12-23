@@ -24,11 +24,10 @@ const trip = (id: string, pnl: string): StatTrip => ({
   fromOpening: false,
   playbookId: null,
 })
-const stats = computeStats('USDT', [trip('a', '10'), trip('b', '5')], { clock: utcClock })
-const render = () =>
+const render = (trips = [trip('a', '10'), trip('b', '5')]) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
-      <TradingCalendar stats={stats} now={CLOSE} />
+      <TradingCalendar stats={computeStats('USDT', trips, { clock: utcClock })} now={CLOSE} />
     </I18nProvider>,
   )
 
@@ -36,8 +35,28 @@ beforeAll(() => activateLocale('en'))
 afterAll(() => activateLocale('zh-CN'))
 
 describe('交易日历切到英文', () => {
+  it('空月不写合计，持平日和未交易日分开，前一个月的盈亏不带进来', () => {
+    expect(render([])).not.toContain('data-slot="calendar-total"')
+    const html = render([
+      trip('a', '10'),
+      trip('b', '-10'),
+      { ...trip('c', '-100'), closeTime: Date.UTC(2026, 8, 30, 8) },
+    ])
+    expect(html).toContain('data-slot="calendar-total" data-tone="flat"')
+    expect(html).toContain('data-date="2026-10-07" data-tone="flat"')
+    expect(html).toContain('data-date="2026-10-06" data-tone="none"')
+    expect(html).toContain('width:50%')
+    expect(html).not.toContain('100.00')
+  })
+
   it('星期表头是 Mon…Sun（「日」不跟图表设置里的 Days 混），笔数是 trade 不是 fill', () => {
     const html = render()
+    expect(html).toContain('data-slot="calendar-heatmap"')
+    expect(html).toContain('data-slot="calendar-total" data-tone="up"')
+    expect(html).toContain('+15.00 USDT')
+    expect(html).toContain('data-date="2026-10-07" data-tone="pos1"')
+    expect(html).toContain('data-today="true"')
+    expect(html).toContain('class="kc-jr-cal-hit"')
     const headers = [...html.matchAll(/role="columnheader"[^>]*>([^<]*)</g)].map((match) => match[1])
     expect(headers.slice(-7)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
     expect(html).not.toContain('Days')
