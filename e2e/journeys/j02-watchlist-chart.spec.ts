@@ -412,6 +412,39 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
   })
 })
 
+test('J02 笔记存满后保留失败草稿，右键成功保存后显示新值', async ({ page, lane: _lane }) => {
+  // symbol-notes.ts 的 MAX_NOTES 是 500，给界面留最后一个位置。
+  await page.addInitScript(() => {
+    const symbolNotes = Object.fromEntries(Array.from({ length: 499 }, (_, i) => [`old${i}`, '旧笔记']))
+    localStorage.setItem('katana.console.prefs.v1', JSON.stringify({ symbolNotes }))
+  })
+  await openAndConnect(page)
+  const watchlist = page.getByRole('region', { name: /^自选/ })
+  const row = (symbol: string) => watchlist.getByRole('row').filter({ hasText: symbol })
+  const saveFromMenu = async (symbol: string, text: string) => {
+    await row(symbol).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '笔记…' }).click()
+    const dialog = page.getByRole('dialog', { name: /^笔记 ·/ })
+    await dialog.getByRole('textbox', { name: '笔记内容' }).fill(text)
+    await dialog.getByRole('button', { name: '存', exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await saveFromMenu('SIM1USDT', '占位')
+  const target = row('SIM2USDT')
+  const note = target.locator('[data-slot="symbol-note-trigger"]')
+  await note.click()
+  await target.getByRole('textbox', { name: '笔记' }).fill('暂存草稿')
+  await target.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(target.getByRole('alert')).toContainText('笔记满了')
+  await expect(target.locator('[data-slot="symbol-note-text"]')).toHaveText('暂存草稿')
+  await page.keyboard.press('Escape')
+  await saveFromMenu('SIM1USDT', '')
+  await saveFromMenu('SIM2USDT', '右键更新')
+  await note.click()
+  await expect(target.locator('[data-slot="symbol-note-text"]')).toHaveText('右键更新')
+  await expect(target.getByRole('alert')).toHaveCount(0)
+})
+
 test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })

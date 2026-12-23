@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { usePanelHost } from '../host'
 import { MAX_NOTE_LENGTH } from './symbol-notes'
 
-// 自选与详情共用同一份偏好。合并行的代表市场会随行情变化，只预览，和右键菜单一样不允许直接写。
+// 自选与详情共用同一份偏好。合并行的代表市场会随行情变化，行内只预览，右键菜单仍可编辑代表品种。
 export function InlineSymbolNote({
   symbol,
   value,
@@ -19,10 +19,12 @@ export function InlineSymbolNote({
 }) {
   const { t } = useLingui()
   const host = usePanelHost()
-  const [failure, setFailure] = useState<{ text: string; message: string } | null>(null)
+  const [failure, setFailure] = useState<{ base: string | undefined; text: string; message: string } | null>(null)
+  // 保存失败时保留草稿供重试，直到其他入口更新了这只品种的笔记。
+  if (failure && failure.base !== value) setFailure(null)
   const save = (text: string) => {
     const result = host.setSymbolNote(symbol, text)
-    setFailure(result.ok ? null : { text, message: result.message })
+    setFailure(result.ok ? null : { base: value, text, message: result.message })
   }
   return (
     <SymbolNote
