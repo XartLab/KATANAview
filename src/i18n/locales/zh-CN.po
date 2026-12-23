@@ -17681,6 +17681,10 @@ msgstr "现在不可用"
 msgid "execution.ashare.closed"
 msgstr "现在不是交易时间，不收单：交易日 09:15–11:30、13:00–15:00 才能下"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "现在填 token"
+msgstr "现在填 token"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.afterHours"

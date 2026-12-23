@@ -386,6 +386,8 @@ function ImportCard({
   onToken: (token: string) => void
 }) {
   const { t } = useLingui()
+  // 要 token 的卡默认只给一个「现在填 token」：50 份都摊开输入框太长，导入后在连接里填也一样。
+  const [tokenOpen, setTokenOpen] = useState(card.token !== '')
   const preview = card.preview
   // 预览不出来（读不了、配置有问题）时没有可信的名字与标识：标题用文件名，标识只写清单里记的。
   const name = preview?.name ?? card.listed?.name ?? card.file
@@ -487,7 +489,14 @@ function ImportCard({
             )}
           </div>
         )}
-        {preview && auth !== 'none' && status === 'new' && (
+        {preview && auth !== 'none' && status === 'new' && !tokenOpen && (
+          <div>
+            <Button size="sm" variant="link" disabled={busy} onClick={() => setTokenOpen(true)}>
+              {t`现在填 token`}
+            </Button>
+          </div>
+        )}
+        {preview && auth !== 'none' && status === 'new' && tokenOpen && (
           <div className="kc-src-rename">
             <label htmlFor={tokenId}>{t`Token（可选）`}</label>
             <TextInput
@@ -496,6 +505,7 @@ function ImportCard({
               size="sm"
               autoComplete="off"
               spellCheck={false}
+              autoFocus
               value={card.token}
               disabled={busy}
               placeholder={t`不填也行，导入后再填`}

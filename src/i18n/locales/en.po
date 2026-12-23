@@ -17681,6 +17681,10 @@ msgstr "Unavailable right now"
 msgid "execution.ashare.closed"
 msgstr "Outside trading hours, orders are not accepted: trading days 09:15-11:30 and 13:00-15:00"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "现在填 token"
+msgstr "Enter token now"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.afterHours"
