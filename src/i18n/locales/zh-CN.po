@@ -1569,10 +1569,6 @@ msgstr "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异�
 msgid "{running, plural, other {# 个在运行}}，没有异常"
 msgstr "{running, plural, other {# 个在运行}}，没有异常"
 
-#: src/ui/FreshnessBadge.tsx
-msgid "{said}，点一下重新取数"
-msgstr "{said}，点一下重新取数"
-
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
@@ -1603,10 +1599,6 @@ msgstr "{source} 不提供{capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
-
-#: src/ui/FreshnessBadge.tsx
-msgid "{status}：{reading}"
-msgstr "{status}：{reading}"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -17386,10 +17378,6 @@ msgstr "点一下就连"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
-
-#: src/ui/FreshnessBadge.tsx
-msgid "点一下重新取数"
-msgstr "点一下重新取数"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"

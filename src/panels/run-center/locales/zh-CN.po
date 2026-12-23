@@ -67,11 +67,6 @@ msgstr "{0} 秒前"
 msgid "{0}：{label}"
 msgstr "{0}：{label}"
 
-#. placeholder {0}: component.name
-#: src/panels/run-center/MonitorView.tsx
-msgid "{0}：{state}"
-msgstr "{0}：{state}"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "{actions} 件待处理"
 msgstr "{actions} 件待处理"
@@ -97,10 +92,6 @@ msgstr "{name} {id} 没成功：{message}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name}实例"
 msgstr "{name}实例"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "{p50} / {p95} 毫秒"
-msgstr "{p50} / {p95} 毫秒"
 
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
@@ -146,6 +137,11 @@ msgstr "cron 表达式（分 时 日 月 周）"
 #: src/panels/run-center/Channels.tsx
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
+
+#. placeholder {0}: milliseconds(ms)
+#: src/panels/run-center/MonitorView.tsx
+msgid "P50 {0} 毫秒"
+msgstr "P50 {0} 毫秒"
 
 #: src/panels/run-center/Channels.tsx
 msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
@@ -197,6 +193,10 @@ msgstr "事件"
 msgid "事件流"
 msgstr "事件流"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "事件类别"
+msgstr "事件类别"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
 msgstr "事后守：碰线时暂停，不在下单前拦"
@@ -226,6 +226,7 @@ msgid "今日成交"
 msgstr "今日成交"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 msgid "今日盈亏"
 msgstr "今日盈亏"
 
@@ -345,6 +346,7 @@ msgstr "保护单"
 msgid "保证金"
 msgstr "保证金"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskRuns.tsx
@@ -372,6 +374,10 @@ msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按�
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
 msgstr "入场"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "全部"
+msgstr "全部"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部停止"
@@ -425,6 +431,10 @@ msgstr "最近 {0} 条"
 msgid "最近下单 {lastText}"
 msgstr "最近下单 {lastText}"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "最近成交"
+msgstr "最近成交"
+
 #: src/panels/run-center/Channels.tsx
 msgid "最近的推送"
 msgstr "最近的推送"
@@ -462,6 +472,7 @@ msgstr "冷却已到：可以确认放宽，7 天内不确认就作废"
 msgid "出处：{0}"
 msgstr "出处：{0}"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 #: src/panels/run-center/task-runs-model.ts
@@ -530,7 +541,6 @@ msgid "占用"
 msgstr "占用"
 
 #: src/panels/run-center/InstancesView.tsx
-#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
@@ -658,6 +668,10 @@ msgstr "同步"
 msgid "名称"
 msgstr "名称"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "启动"
+msgstr "启动"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警规则"
@@ -673,6 +687,7 @@ msgstr "命令行"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
 msgstr "品种"
@@ -680,6 +695,10 @@ msgstr "品种"
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "回撤占线"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "回撤占线 {percent}%"
+msgstr "回撤占线 {percent}%"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
@@ -867,6 +886,7 @@ msgstr "已保存，测试消息已发出，去看看有没有收到"
 msgid "已停"
 msgstr "已停"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "已停止"
 msgstr "已停止"
@@ -924,6 +944,10 @@ msgid "已开启"
 msgstr "已开启"
 
 #: src/panels/run-center/MonitorView.tsx
+msgid "已确认"
+msgstr "已确认"
+
+#: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr "已解除"
 
@@ -969,13 +993,13 @@ msgstr "平"
 msgid "平仓"
 msgstr "平仓"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "延迟"
-msgstr "延迟"
-
 #: src/panels/run-center/alert-forms-model.ts
 msgid "延迟 p95"
 msgstr "延迟 p95"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "延迟 P95"
+msgstr "延迟 P95"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "延迟 p95 ≥ {threshold} 毫秒"
@@ -1170,6 +1194,10 @@ msgstr "挂策略"
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "按住确认"
+msgstr "按住确认"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按最近 5 分钟计"
 msgstr "按最近 5 分钟计"
@@ -1262,6 +1290,7 @@ msgid "撤掉的单"
 msgstr "撤掉的单"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 msgid "操作"
 msgstr "操作"
 
@@ -1389,10 +1418,6 @@ msgstr "无人值守任务"
 msgid "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
 msgstr "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "无数据"
-msgstr "无数据"
-
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志"
 msgstr "日志"
@@ -1432,6 +1457,7 @@ msgstr "显示全部 {0} 条"
 msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
 msgstr "暂停"
@@ -1614,6 +1640,7 @@ msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末�
 msgstr "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 
 #: src/panels/run-center/alert-forms-model.ts
+#: src/panels/run-center/MonitorView.tsx
 msgid "毫秒"
 msgstr "毫秒"
 
@@ -1633,6 +1660,10 @@ msgstr "没有仓位"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有历史序列"
+msgstr "没有历史序列"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "没有可用的模型"
@@ -1739,6 +1770,10 @@ msgstr "添加渠道"
 msgid "清空"
 msgstr "清空"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "清除筛选"
+msgstr "清除筛选"
+
 #: src/panels/run-center/Channels.tsx
 msgid "渠道与推送记录"
 msgstr "渠道与推送记录"
@@ -1802,6 +1837,10 @@ msgstr "监控"
 msgid "监控告警"
 msgstr "监控告警"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "监控指标"
+msgstr "监控指标"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "监控规则"
 msgstr "监控规则"
@@ -1863,6 +1902,10 @@ msgstr "等信号"
 msgid "策略"
 msgstr "策略"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "策略实例"
+msgstr "策略实例"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略库"
 msgstr "策略库"
@@ -1886,6 +1929,10 @@ msgstr "类型"
 #: src/panels/run-center/Channels.tsx
 msgid "粘贴机器人地址"
 msgstr "粘贴机器人地址"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "系统监控"
+msgstr "系统监控"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
@@ -2017,6 +2064,7 @@ msgstr "请知悉"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "账户"
@@ -2074,6 +2122,7 @@ msgstr "运行"
 msgid "运行 {0}"
 msgstr "运行 {0}"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
 msgid "运行中"
@@ -2082,6 +2131,10 @@ msgstr "运行中"
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "运行中心"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "运行概况"
+msgstr "运行概况"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "运行记录"
@@ -2210,14 +2263,6 @@ msgid "连不上 Telegram，稍后再试"
 msgstr "连不上 Telegram，稍后再试"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "连接"
-msgstr "连接"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "连接：未连接"
-msgstr "连接：未连接"
-
-#: src/panels/run-center/MonitorView.tsx
 msgid "连接恢复"
 msgstr "连接恢复"
 
@@ -2236,6 +2281,10 @@ msgstr "连接状态"
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接的六个方面"
 msgstr "连接的六个方面"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接详情"
+msgstr "连接详情"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
@@ -2256,6 +2305,10 @@ msgstr "通用 JSON"
 #: src/panels/run-center/Channels.tsx
 msgid "通用 JSON 地址"
 msgstr "通用 JSON 地址"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "通知分级"
+msgstr "通知分级"
 
 #: src/panels/run-center/Channels.tsx
 msgid "通知渠道"

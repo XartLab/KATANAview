@@ -160,6 +160,20 @@
   left: 0;
   width: 100cqi;
 }
+/* 库件默认按整个月历的 50% 定位。横滚后，浮窗跟着可见宽度居中。 */
+.kc-jr-cal-grid .k-heat-stage {
+  display: grid;
+}
+.kc-jr-cal-grid .k-heat-month,
+.kc-jr-cal-grid .k-heat-tip {
+  grid-area: 1 / 1;
+}
+.kc-jr-cal-grid .k-heat-tip {
+  position: sticky;
+  place-self: start;
+  left: 50cqi !important;
+  translate: -50% 0;
+}
 .kc-jr-cal-grid .k-heat {
   display: grid;
   grid-area: 1 / 1 / 4 / 2;

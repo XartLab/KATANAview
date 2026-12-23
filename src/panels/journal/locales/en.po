@@ -57,7 +57,7 @@ msgstr "{0} wins / {1} losses / {2} breakeven"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
-#. placeholder {4}: wins.get(day.day) ?? 0
+#. placeholder {4}: day.wins
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
@@ -171,6 +171,10 @@ msgstr "Trades table sort"
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "Started from an opening position: the entry price comes from the statement, not from a real fill."
 
+#: src/panels/journal/TradingCalendar.tsx
+msgid "休"
+msgstr "Closed"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "佣金合计"
 msgstr "Total commission"
@@ -197,8 +201,15 @@ msgid "先联动：给日志和图表选同一个联动组（面板左上角的�
 msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to open a trade on the chart."
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "全屏"
 msgstr "Full screen"
+
+#. placeholder {0}: formatPnlMoney(total, stats.currency)
+#. placeholder {1}: stats.currency
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全月 {0} {1}"
+msgstr "Monthly total: {0} {1}"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -284,6 +295,7 @@ msgid "净值页的账户"
 msgstr ""
 
 #: src/panels/journal/StatCards.tsx
+#: src/panels/journal/TradingCalendar.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "Net P&L"
@@ -472,6 +484,7 @@ msgid "图标"
 msgstr "Icons"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "图表操作"
 msgstr "Chart actions"
 
@@ -523,6 +536,7 @@ msgid "实时最新价"
 msgstr ""
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "导出 CSV"
 msgstr "Export CSV"
 
@@ -559,6 +573,10 @@ msgstr "Closed"
 #: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
+
+#: src/panels/journal/StatCards.tsx
+msgid "已平仓交易统计"
+msgstr "Closed trade statistics"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
@@ -799,6 +817,7 @@ msgid "日志表排序"
 msgstr "Journal table sort"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "日期"
 msgstr "Date"
 
@@ -1091,6 +1110,7 @@ msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。�
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "表格视图"
 msgstr "Table view"
 

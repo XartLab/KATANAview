@@ -57,7 +57,7 @@ msgstr "{0} 盈 / {1} 亏 / {2} 平"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
-#. placeholder {4}: wins.get(day.day) ?? 0
+#. placeholder {4}: day.wins
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
@@ -171,6 +171,10 @@ msgstr "交易表排序"
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 
+#: src/panels/journal/TradingCalendar.tsx
+msgid "休"
+msgstr "休"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "佣金合计"
 msgstr "佣金合计"
@@ -197,8 +201,15 @@ msgid "先联动：给日志和图表选同一个联动组（面板左上角的�
 msgstr "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "全屏"
 msgstr "全屏"
+
+#. placeholder {0}: formatPnlMoney(total, stats.currency)
+#. placeholder {1}: stats.currency
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全月 {0} {1}"
+msgstr "全月 {0} {1}"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -284,6 +295,7 @@ msgid "净值页的账户"
 msgstr "净值页的账户"
 
 #: src/panels/journal/StatCards.tsx
+#: src/panels/journal/TradingCalendar.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "净盈亏"
@@ -472,6 +484,7 @@ msgid "图标"
 msgstr "图标"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "图表操作"
 msgstr "图表操作"
 
@@ -523,6 +536,7 @@ msgid "实时最新价"
 msgstr "实时最新价"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
 
@@ -559,6 +573,10 @@ msgstr "已平"
 #: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "已平（缺开仓）"
+
+#: src/panels/journal/StatCards.tsx
+msgid "已平仓交易统计"
+msgstr "已平仓交易统计"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
@@ -799,6 +817,7 @@ msgid "日志表排序"
 msgstr "日志表排序"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "日期"
 msgstr "日期"
 
@@ -1091,6 +1110,7 @@ msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。�
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 
 #: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
 msgid "表格视图"
 msgstr "表格视图"
 

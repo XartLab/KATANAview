@@ -27,7 +27,7 @@ import { useResolvedSymbol, type ResolvedSymbol } from '../kit/symbol/resolve-sy
 import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { useMarketStatus } from '../kit/market/use-market-status'
-import { formatChange, formatPrice, limitOf } from '../kit/symbol/watchlist-model'
+import { formatAmount, formatChange, formatFunding, formatPrice, limitOf } from '../kit/symbol/watchlist-model'
 import { missingReason } from '../kit/market/missing-reason'
 import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/table/use-cn-columns'
 import type { CnFields } from '../kit/symbol/watchlist-model'
@@ -203,16 +203,38 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
       {stock ? (
         <StockKeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />
       ) : (
-        <section className="kc-sd-section is-inline" aria-label={t`关键统计`}>
-          <h4>{t`关键统计`}</h4>
-          <p className="kc-sd-empty">
-            <span className="kc-sd-tag">{t`未实装`}</span>
-            {t`市值、财报要基本面数据，还没有数据源`}
-          </p>
-        </section>
+        <QuoteStats instrument={instrument} quote={quote} now={source.now()} />
       )}
       {stock && <FinancialsSection symbol={symbol} source={source} />}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
+    </div>
+  )
+}
+
+function QuoteStats({ instrument, quote, now }: { instrument: Instrument; quote: Quote24h | null; now: number }) {
+  const { t } = useLingui()
+  const precision = pricePrecision(instrument, now)
+  const price = (value: number) => formatPrice(value, precision)
+  const fields = [
+    {
+      id: 'volume',
+      label: t`成交额`,
+      value: formatAmount(quote?.quoteVolume),
+      unit: quote ? instrument.quote : undefined,
+    },
+    { id: 'tick', label: t`最小变动价位`, value: price(tickSizeOf(instrument, now)), unit: instrument.quote },
+  ]
+  if (quote?.prevClose !== undefined)
+    fields.push({ id: 'prevClose', label: t`昨收`, value: price(quote.prevClose), unit: instrument.quote })
+  if (quote?.markPrice !== undefined)
+    fields.push({ id: 'markPrice', label: t`标记价`, value: price(quote.markPrice), unit: instrument.quote })
+  if (quote?.openInterest !== undefined)
+    fields.push({ id: 'openInterest', label: t`持仓量`, value: formatAmount(quote.openInterest), unit: undefined })
+  if (quote?.fundingRate !== undefined)
+    fields.push({ id: 'fundingRate', label: t`资金费率`, value: formatFunding(quote.fundingRate), unit: undefined })
+  return (
+    <div className="kc-sd-section" data-testid="sd-stats">
+      <KeyStats title={t`关键统计`} items={fields.map((field) => ({ ...field, value: <span>{field.value}</span> }))} />
     </div>
   )
 }

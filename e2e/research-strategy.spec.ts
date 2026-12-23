@@ -124,8 +124,10 @@ test('research-strategy-report', async ({ page }) => {
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
   expect(want.thin, '成交那几根的量要够 1 手').toEqual([])
-  // 读数窗里是「名字 数 小字」：数要整个对上（11 不能当成 1）。
-  await expect(report.locator('[data-metric="tradeCount"]')).toHaveText(new RegExp(`^交易笔数${want.count}未平`))
+  // KatanaUI 报告只统计已平仓交易，未平单独显示，笔数要完整匹配。
+  const kpis = report.locator('[data-slot="strategy-report-kpis"]')
+  await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)
+  await expect(report.getByText(/^未平 \d+ 笔/)).toBeVisible()
   await expect(report.locator('[data-metric="netProfit"]')).toHaveText(
     new RegExp(`^净利润${want.net.replace(/[+.]/g, (char) => `\\${char}`)}`),
   )

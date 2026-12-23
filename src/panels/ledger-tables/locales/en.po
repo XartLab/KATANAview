@@ -2356,7 +2356,7 @@ msgstr "Cash flows"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "起点"
-msgstr ""
+msgstr "Start"
 
 #. placeholder {0}: when(start)
 #: src/panels/ledger-tables/NavBenchmark.tsx

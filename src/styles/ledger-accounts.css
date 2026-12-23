@@ -52,6 +52,26 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+.kc-account-switch [data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 实测账户控件、页签最小宽度与内边距共约 490px。再窄时给页签完整的一行。 */
+@container account-panel (width < 490px) {
+  .kc-account-switch.kc-account-bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .kc-account-bar > [role='tablist'] {
+    flex-basis: 100%;
+  }
+  .kc-account-bar .k-sel {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}
 .kc-account-panel .k-acct {
   flex: none;
   overflow-x: auto;

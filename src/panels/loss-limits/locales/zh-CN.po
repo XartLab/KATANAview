@@ -349,6 +349,10 @@ msgstr "重置风控设置"
 msgid "限额"
 msgstr "限额"
 
+#: src/panels/loss-limits/UsageBar.tsx
+msgid "限额 100%"
+msgstr "限额 100%"
+
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "限额值"
 msgstr "限额值"
@@ -360,6 +364,10 @@ msgstr "限额类型"
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
 msgstr "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
+
+#: src/panels/loss-limits/UsageBar.tsx
+msgid "预警 80%"
+msgstr "预警 80%"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgctxt "限额"

@@ -1569,10 +1569,6 @@ msgstr "{running, plural, one {# running} other {# running}}, {0, plural, one {#
 msgid "{running, plural, other {# 个在运行}}，没有异常"
 msgstr "{running, plural, one {# running} other {# running}}, none abnormal"
 
-#: src/ui/FreshnessBadge.tsx
-msgid "{said}，点一下重新取数"
-msgstr "{said}, click to fetch again"
-
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
@@ -1603,10 +1599,6 @@ msgstr "{source} does not provide {capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
-
-#: src/ui/FreshnessBadge.tsx
-msgid "{status}：{reading}"
-msgstr "{status}: {reading}"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -8982,7 +8974,7 @@ msgstr "Includes {0}"
 
 #: src/analysis/cycle-tools.ts
 msgid "启动"
-msgstr ""
+msgstr "Start"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "启动时自动连接"
@@ -17386,10 +17378,6 @@ msgstr "One click to connect"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "Click the water to feed the koi"
-
-#: src/ui/FreshnessBadge.tsx
-msgid "点一下重新取数"
-msgstr "Click to fetch again"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"

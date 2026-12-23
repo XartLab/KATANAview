@@ -40,9 +40,17 @@ msgstr "{0}%（买卖都收）"
 msgid "{0}%（只收卖出）"
 msgstr "{0}%（只收卖出）"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "{from} 到 {to}：{count} 笔"
+msgstr "{from} 到 {to}：{count} 笔"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{limitUp} 次"
 msgstr "{limitUp} 次"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
+msgstr "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{width}（{date} 起）"
@@ -86,12 +94,25 @@ msgid "不设"
 msgstr "不设"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "买入持有"
 msgstr "买入持有"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
 msgstr "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "亏损"
+msgstr "亏损"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "亏损笔平均持仓"
+msgstr "亏损笔平均持仓"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "亏损笔数"
+msgstr "亏损笔数"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交收"
@@ -101,17 +122,29 @@ msgstr "交收"
 msgid "交易"
 msgstr "交易"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "交易分析"
+msgstr "交易分析"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "交易分析读数"
+msgstr "交易分析读数"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易列表"
 msgstr "交易列表"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "交易笔数"
 msgstr "交易笔数"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易笔数（已平加未平）"
 msgstr "交易笔数（已平加未平）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "仅已平仓"
+msgstr "仅已平仓"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "价格口径"
@@ -132,39 +165,88 @@ msgstr "佣金"
 msgid "佣金 {0}，印花税 {1}，过户费 {2}"
 msgstr "佣金 {0}，印花税 {1}，过户费 {2}"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
+msgid "全屏"
+msgstr "全屏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "全部"
+msgstr "全部"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "最大上冲"
+msgstr "最大上冲"
+
+#: src/panels/backtest/use-report-labels.ts
 msgid "最大亏损"
 msgstr "最大亏损"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "最大回撤"
 msgstr "最大回撤"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
+msgid "最大回撤比例"
+msgstr "最大回撤比例"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "最大浮亏"
+msgstr "最大浮亏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "最大浮盈"
+msgstr "最大浮盈"
+
+#: src/panels/backtest/use-report-labels.ts
 msgid "最大盈利"
 msgstr "最大盈利"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "最长回撤时长"
+msgstr "最长回撤时长"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "最长连亏"
+msgstr "最长连亏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "最长连胜"
+msgstr "最长连胜"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "净值曲线"
 msgstr "净值曲线"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "净利润"
 msgstr "净利润"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "净盈亏"
 msgstr "净盈亏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "净盈亏曲线与回撤"
+msgstr "净盈亏曲线与回撤"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "出场"
 msgstr "出场"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "出场价"
 msgstr "出场价"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "出场信号"
+msgstr "出场信号"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "出场时间"
 msgstr "出场时间"
 
@@ -175,6 +257,10 @@ msgstr "分标的"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "分标的统计"
 msgstr "分标的统计"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "初始资金"
+msgstr "初始资金"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgctxt "tooltip"
@@ -188,6 +274,10 @@ msgstr "区间收益"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "区间收益（权益）"
 msgstr "区间收益（权益）"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "卡玛比率"
+msgstr "卡玛比率"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "印花税"
@@ -218,6 +308,7 @@ msgid "哪个策略"
 msgstr "哪个策略"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "回撤"
 msgstr "回撤"
 
@@ -237,6 +328,10 @@ msgstr "图上是不复权价：涨跌停价按前收盘价算"
 msgid "图上是复权价：涨跌停价按复权价算，会偏"
 msgstr "图上是复权价：涨跌停价按复权价算，会偏"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "图工具"
+msgstr "图工具"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
 msgstr "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
@@ -253,9 +348,18 @@ msgstr "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n
 msgid "夏普、索提诺样本"
 msgstr "夏普、索提诺样本"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "夏普比率"
+msgstr "夏普比率"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "多"
 msgstr "多"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "多空"
+msgstr "多空"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "够"
@@ -265,37 +369,83 @@ msgstr "够"
 msgid "太少，只供参考"
 msgstr "太少，只供参考"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "对数"
+msgstr "对数"
+
 #: src/panels/backtest/BacktestBody.tsx
+msgid "对照绩效"
+msgstr "对照绩效"
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "导出 CSV"
 msgstr "导出 CSV"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "属性"
+msgstr "属性"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "已平交易"
 msgstr "已平交易"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "已平仓"
+msgstr "已平仓"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "平仓"
 msgstr "平仓"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "平均每笔"
-msgstr "平均每笔"
+#: src/panels/backtest/use-report-labels.ts
+msgid "平仓明细"
+msgstr "平仓明细"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "平均亏损"
+msgstr "平均亏损"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "平均回撤"
+msgstr "平均回撤"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "平均持仓时长"
+msgstr "平均持仓时长"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "平均盈利"
+msgstr "平均盈利"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "年化收益"
 msgstr "年化收益"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "年化期数"
+msgstr "年化期数"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "序号"
 msgstr "序号"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "总亏损"
 msgstr "总亏损"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
+msgid "总收益率"
+msgstr "总收益率"
+
+#: src/panels/backtest/use-report-labels.ts
 msgid "总盈利"
 msgstr "总盈利"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "恢复因子"
+msgstr "恢复因子"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "成交约束"
@@ -309,6 +459,26 @@ msgstr "手续费"
 msgid "报告页"
 msgstr "报告页"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "报告页签"
+msgstr "报告页签"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "持仓时长"
+msgstr "持仓时长"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "持仓时长分布（笔数）"
+msgstr "持仓时长分布（笔数）"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "持平"
+msgstr "持平"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "持平笔数"
+msgstr "持平笔数"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "指标"
 msgstr "指标"
@@ -318,14 +488,17 @@ msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权�
 msgstr "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "收益率"
 msgstr "收益率"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "数量"
 msgstr "数量"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "方向"
 msgstr "方向"
 
@@ -341,6 +514,10 @@ msgstr "无风险利率 %/年"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。"
 msgstr "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "时刻"
+msgstr "时刻"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "时间"
@@ -359,6 +536,7 @@ msgid "有持仓的观测日数"
 msgstr "有持仓的观测日数"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "期末权益"
 msgstr "期末权益"
 
@@ -366,10 +544,9 @@ msgstr "期末权益"
 msgid "未平"
 msgstr "未平"
 
-#. placeholder {0}: signed(stats.openPnl)
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {0}"
-msgstr "未平 {0}"
+msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
+msgstr "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平盈亏"
@@ -405,7 +582,7 @@ msgstr "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADE
 msgid "概要"
 msgstr "概要"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "概览"
 msgstr "概览"
 
@@ -416,6 +593,18 @@ msgstr "概览读数"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "正在回测…"
 msgstr "正在回测…"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "每平一笔记录一次累计净盈亏"
+msgstr "每平一笔记录一次累计净盈亏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "每笔期望"
+msgstr "每笔期望"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "没有已平仓交易"
+msgstr "没有已平仓交易"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "没有成交约束的记录"
@@ -463,21 +652,67 @@ msgstr "涨跌幅"
 msgid "申报单位"
 msgstr "申报单位"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
+msgid "盈亏"
+msgstr "盈亏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "盈亏分布（笔数）"
+msgstr "盈亏分布（笔数）"
+
+#: src/panels/backtest/use-report-labels.ts
 msgid "盈亏因子"
 msgstr "盈亏因子"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "盈亏比"
+msgstr "盈亏比"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "盈利"
+msgstr "盈利"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "盈利笔平均持仓"
+msgstr "盈利笔平均持仓"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "盈利笔数"
+msgstr "盈利笔数"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "空"
 msgstr "空"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "窗口位置"
+msgstr "窗口位置"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "窗口终点"
+msgstr "窗口终点"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "窗口起点"
+msgstr "窗口起点"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "第 {index} 笔：{name}"
+msgstr "第 {index} 笔：{name}"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "策略"
 msgstr "策略"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略在本机服务里跑：连上本机服务后自动出报告。"
 msgstr "策略在本机服务里跑：连上本机服务后自动出报告。"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "策略报告"
+msgstr "策略报告"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略没跑成"
@@ -487,13 +722,35 @@ msgstr "策略没跑成"
 msgid "索提诺"
 msgstr "索提诺"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "索提诺比率"
+msgstr "索提诺比率"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "纵轴"
+msgstr "纵轴"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "累计盈亏"
+msgstr "累计盈亏"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "线性"
+msgstr "线性"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "绩效"
 msgstr "绩效"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "胜率"
 msgstr "胜率"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "表格视图"
+msgstr "表格视图"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
@@ -508,6 +765,10 @@ msgstr "费用合计"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "起买 {0} 股，之后按 {1} 股递增"
 msgstr "起买 {0} 股，之后按 {1} 股递增"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "起点"
+msgstr "起点"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "超额收益（对沪深 300）"
@@ -538,13 +799,31 @@ msgid "进场"
 msgstr "进场"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "进场价"
 msgstr "进场价"
 
+#: src/panels/backtest/use-report-labels.ts
+msgid "进场信号"
+msgstr "进场信号"
+
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-report-labels.ts
 msgid "进场时间"
 msgstr "进场时间"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "连续盈亏"
+msgstr "连续盈亏"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "逐 K 概览"
+msgstr "逐 K 概览"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "项"
 msgstr "项"
+
+#: src/panels/backtest/use-report-labels.ts
+msgid "风险比率"
+msgstr "风险比率"

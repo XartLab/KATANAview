@@ -76,7 +76,7 @@ test('J05 提醒', async ({ page, setTime }) => {
   const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones)
   const plot = chart(page).locator('.kc-chart-plot')
   const center = page.getByRole('region', { name: /^提醒/ })
-  const rows = center.getByRole('table', { name: '价格提醒' }).getByRole('row')
+  const rows = center.getByRole('grid', { name: '价格提醒' }).getByRole('row')
   const watchlistBell = page.getByRole('region', { name: /^自选/ }).getByText('1 条提醒')
 
   /** 在图上右键、点「添加告警…」，改不动价（价就是点的那一格），点「创建告警」。返回建窗里的价。 */
@@ -135,9 +135,7 @@ test('J05 提醒', async ({ page, setTime }) => {
     await expect.poll(tones).toBeGreaterThan(0)
     await expect(rows.filter({ hasText: 'SIM1USDT.P' })).toContainText(['已触发'])
     await center.getByRole('button', { name: /^触发记录/ }).click()
-    await expect(
-      center.getByRole('table', { name: '触发记录' }).getByRole('row', { name: /SIM1USDT\.P/ }),
-    ).toBeVisible()
+    await expect(center.getByRole('grid', { name: '触发记录' }).getByRole('row', { name: /SIM1USDT\.P/ })).toBeVisible()
     await center.getByRole('button', { name: /^提醒 / }).click()
   })
 
