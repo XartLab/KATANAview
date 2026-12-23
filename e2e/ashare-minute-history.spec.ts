@@ -40,6 +40,27 @@ async function upstreamAll(upstream: FakeAshare): Promise<{ count: number; first
   return { count: lines.length, firstDay: lines[0]!.slice(0, 10) }
 }
 
+/** 图上状态牌有几摞、摞里哪几块的包围盒相交（文字取前 8 个字，方便看是谁压了谁）。 */
+const stackLayout = (page: Page) =>
+  page.evaluate(() => {
+    // 一摞 = 图上一块绝对定位的状态区（role=status）；另起一块浮在图上的说明也算一摞。
+    const stacks = [...document.querySelectorAll('.kc-chart [role=status]')].filter(
+      (element) => getComputedStyle(element).position === 'absolute' && (element.textContent ?? '') !== '',
+    )
+    const items = stacks.flatMap((stack) => [...stack.children])
+    const boxes = items
+      .map((item) => ({ text: (item.textContent ?? '').slice(0, 8), rect: item.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0)
+    const overlaps: string[] = []
+    for (let i = 0; i < boxes.length; i += 1)
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const [a, b] = [boxes[i]!.rect, boxes[j]!.rect]
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+          overlaps.push(`${boxes[i]!.text} × ${boxes[j]!.text}`)
+      }
+    return { stacks: stacks.length, overlaps }
+  })
+
 const barCount = (page: Page) => page.evaluate(() => window.panelHarness.chart()?.mainSeries().bars().length ?? 0)
 
 test('5 分钟图往回拖到东方财富的最早一根：状态牌写明来源与日期、指出可接本地通达信，不补假柱', async ({ page }) => {
@@ -77,6 +98,8 @@ test('5 分钟图往回拖到东方财富的最早一根：状态牌写明来源
   await expect(status).toContainText(`分钟线更早的没有：东方财富最早到 ${shown}`, { timeout: 10_000 })
   await expect(status).toContainText('本地通达信的 1、5 分钟文件')
   await expect(status.getByText(/东方财富最早到/)).toBeVisible()
+  // 状态牌只有一摞（到头的说明与别的状态牌在同一摞里），摞里的牌子互不遮挡。
+  await expect.poll(() => stackLayout(page)).toEqual({ stacks: 1, overlaps: [] })
   // 到头了：图上正好是假上游有的那么多，最早一根是那天北京时间 09:30 开的，没有补假柱。
   await expect.poll(() => barCount(page)).toBe(all.count)
   await expect
