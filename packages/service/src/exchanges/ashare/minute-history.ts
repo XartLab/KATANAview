@@ -52,6 +52,18 @@ const HOLIDAY_PAD_DAYS = 10
 
 type MinutePeriod = Extract<Period, { kind: 'minute' }>
 
+/**
+ * 腾讯窗口之前的那段向东方财富没取到（超时、被拒……）：跟「到头」（回空）不同，这次没取到，过一会儿再往回翻还能取。
+ * 不是 UpstreamError：bars.ts 只在主源失败（UpstreamError）时换备源，这里腾讯好好的，不该再去问一遍东方财富。
+ * 消息只写上游的原因，「更早的这次没取到」由图表的状态牌写（文案进 lingui）。
+ */
+export class OlderHistoryError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause })
+    this.name = 'OlderHistoryError'
+  }
+}
+
 /** [lo, hi] 里上游的柱都在 bars 里（升序）；at 是取回来的时刻。 */
 type Segment = { lo: number; hi: number; bars: Bar[]; at: number }
 type Entry = {
@@ -232,18 +244,27 @@ export function createMinuteHistory(options: {
       ).length
       const enough = request.start !== undefined ? request.start >= first : inside >= request.limit
       if (enough) return window.bars
-      const older = await eastmoneyBack(
-        symbol,
-        period,
-        entry,
-        {
-          start: request.start,
-          end: Math.min(request.end ?? Infinity, first - 1),
-          limit: request.limit - inside,
-          latest: false,
-        },
-        request.signal,
-      )
+      let older: Bar[]
+      try {
+        older = await eastmoneyBack(
+          symbol,
+          period,
+          entry,
+          {
+            start: request.start,
+            end: Math.min(request.end ?? Infinity, first - 1),
+            limit: request.limit - inside,
+            latest: false,
+          },
+          request.signal,
+        )
+      } catch (error) {
+        // 腾讯的窗口取到了，只是往回扩历史没成（PR #3032 上 Codex 的 P1）：不把腾讯的柱一起丢掉，也不让 bars.ts 当成腾讯失败去问备源。
+        // 窗口里有要的柱就照给（更早的那段，图表往回翻时会再问，到时候报原因）；要的整段都在窗口之前，报「更早的这次没取到」，不记到头。
+        if (request.signal?.aborted) throw error
+        if (inside > 0) return window.bars
+        throw new OlderHistoryError(error)
+      }
       return byTime([...older, ...window.bars])
     },
   }
