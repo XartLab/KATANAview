@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Check, Copy } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import {
   claudeAddCommand,
+  MAX_PER_MINUTE,
   mcpTokensClient,
   TOKEN_NAME,
+  UNLIMITED,
   type IssuedToken,
   type McpToken,
 } from '../../connections/service/mcp-tokens'
@@ -14,11 +16,17 @@ import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
+import { NumberInput } from '../../ui/NumberInput'
 import { TextInput } from '../../ui/TextInput'
 
 // 「MCP 令牌」（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具。每个 Agent 一个名字、一个令牌；
 // 令牌明文只在发放后显示这一次（服务只存摘要，之后谁也读不回来），同时给出地址与可复制的登记命令。连上后它在上面「已连上的 Agent」里出现（身份 cli:<名字>），权限在那里设。
 // 作废是二次确认；作废后它再调就是 401，已登记的权限不动（删登记要在上面的 Agent 行里点）。
+// 限流（#3049）：每行一个每分钟上限（数字框，0 = 不限，默认 120），停手 SAVE_DELAY_MS 后交给服务、立即生效；旁边是被限的次数与最近一次的时刻。
+
+/** 数字框每改一下（打字、方向键、拖）都会回调：停手这么久再交给服务，拖一下不发几十个请求。400 毫秒约是两次按键之间的停顿（待定，没有实测）。 */
+const SAVE_DELAY_MS = 400
+const count = new Intl.NumberFormat('en-US')
 
 type Copied = 'idle' | 'token' | 'command' | 'failed'
 
@@ -77,6 +85,10 @@ export function McpTokens({ open }: { open: boolean }) {
       setTokens(next)
       if (issued?.name === target) setIssued(null)
     } else setProblem(t`没有作废成功：本机服务没有答复。`)
+  }
+  const saved = (next: McpToken | null) => {
+    if (!next) return setProblem(t`没有改成上限：本机服务没有答复。`)
+    setTokens((rows) => rows?.map((row) => (row.name === next.name ? next : row)) ?? rows)
   }
   const copy = (text: string, what: 'token' | 'command') => {
     // 不在安全上下文里（或浏览器不让写剪贴板）时没有 navigator.clipboard：如实说没复制上，文字本身点一下全选，能手动复制。
@@ -170,27 +182,78 @@ export function McpTokens({ open }: { open: boolean }) {
           ) : (
             <ul className="kc-mcp-rows">
               {tokens.map((row) => (
-                <li key={row.name} className="kc-mcp-row">
-                  <span className="kc-cred-name">
-                    <b>{row.name}</b>
-                    <small>
-                      {t`发放于 ${formatDateTime(row.createdAt)}`} ·{' '}
-                      {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${formatDateTime(row.lastUsedAt)}`}
-                    </small>
-                  </span>
-                  <ConfirmButton
-                    label={t`作废 ${row.name}`}
-                    confirmLabel={t`确认作废 ${row.name}？`}
-                    onConfirm={() => void revoke(row.name)}
-                  >
-                    {t`作废`}
-                  </ConfirmButton>
-                </li>
+                <TokenRow key={row.name} row={row} onRevoke={() => void revoke(row.name)} onSaved={saved} />
               ))}
             </ul>
           )}
         </>
       )}
     </section>
+  )
+}
+
+/** 令牌列表的一行：名字与发放、使用时间 · 每分钟上限 · 被限记录 · 作废。 */
+function TokenRow({
+  row,
+  onRevoke,
+  onSaved,
+}: {
+  row: McpToken
+  onRevoke: () => void
+  onSaved: (next: McpToken | null) => void
+}) {
+  const { t } = useLingui()
+  const [draft, setDraft] = useState(row.perMinute)
+  // 服务那边的值变了（重读列表、别的窗口改过）就跟上：渲染时对一下上一次见到的值（React 文档「props 变了调整状态」的写法），不另开 effect。
+  const [seen, setSeen] = useState(row.perMinute)
+  if (seen !== row.perMinute) {
+    setSeen(row.perMinute)
+    setDraft(row.perMinute)
+  }
+  const save = useEffectEvent((perMinute: number) => void mcpTokensClient.setLimit(row.name, perMinute).then(onSaved))
+  useEffect(() => {
+    if (draft === row.perMinute) return
+    const timer = setTimeout(() => save(draft), SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [draft, row.perMinute])
+  return (
+    <li className="kc-mcp-row">
+      <span className="kc-cred-name">
+        <b>{row.name}</b>
+        <small>
+          {t`发放于 ${formatDateTime(row.createdAt)}`} ·{' '}
+          {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${formatDateTime(row.lastUsedAt)}`}
+        </small>
+      </span>
+      <span className="kc-mcp-limit">
+        <NumberInput
+          size="sm"
+          width={92}
+          label={t`${row.name} 每分钟上限`}
+          caption={t({ message: '上限', context: 'MCP 令牌的每分钟上限' })}
+          unit={t`次/分`}
+          value={draft}
+          min={UNLIMITED}
+          max={MAX_PER_MINUTE}
+          step={10}
+          autoValue={UNLIMITED}
+          autoText={t({ message: '不限', context: 'MCP 令牌的每分钟上限' })}
+          onValueChange={setDraft}
+        />
+      </span>
+      <span className="kc-mcp-limited" data-testid="mcp-limited">
+        {row.limitedCount === 0 || row.lastLimitedAt === null ? (
+          <small>{t`没被限过`}</small>
+        ) : (
+          <>
+            <b>{t`被限 ${count.format(row.limitedCount)} 次`}</b>
+            <small>{t`最近 ${formatDateTime(row.lastLimitedAt)}`}</small>
+          </>
+        )}
+      </span>
+      <ConfirmButton label={t`作废 ${row.name}`} confirmLabel={t`确认作废 ${row.name}？`} onConfirm={onRevoke}>
+        {t`作废`}
+      </ConfirmButton>
+    </li>
   )
 }

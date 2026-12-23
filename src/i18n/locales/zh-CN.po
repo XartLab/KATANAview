@@ -387,6 +387,11 @@ msgstr "{0} 板"
 msgid "{0} 格：{1}{2}"
 msgstr "{0} 格：{1}{2}"
 
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} 每分钟上限"
+msgstr "{0} 每分钟上限"
+
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "{0} 没有读数"
@@ -4880,6 +4885,11 @@ msgstr "上证指数（%）"
 msgid "上边"
 msgstr "上边"
 
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "上限"
+msgstr "上限"
+
 #: src/analysis/board.ts
 msgid "上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里"
 msgstr "上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里"
@@ -5215,6 +5225,11 @@ msgstr "不过期"
 #: src/connections/connect/connection-state.ts
 msgid "不适用"
 msgstr "不适用"
+
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "不限"
+msgstr "不限"
 
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "不限市场"
@@ -7131,6 +7146,11 @@ msgstr "最新高度"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "最近"
 msgstr "最近"
+
+#. placeholder {0}: formatDateTime(row.lastLimitedAt)
+#: src/shell/settings/McpTokens.tsx
+msgid "最近 {0}"
+msgstr "最近 {0}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
@@ -15794,6 +15814,10 @@ msgstr "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgid "模板要有 name 和 layout"
 msgstr "模板要有 name 和 layout"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "次/分"
+msgstr "次/分"
+
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "次序"
@@ -16596,6 +16620,10 @@ msgstr "没有指标模板「{name}」"
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "没有改成：格子或标签满了，或那一边没有格子"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "没有改成上限：本机服务没有答复。"
+msgstr "没有改成上限：本机服务没有答复。"
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "没有数据"
@@ -16978,6 +17006,10 @@ msgstr "没能拒绝：{0}"
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
 msgstr "没能进入工作台：{enterError}"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "没被限过"
+msgstr "没被限过"
 
 #: src/shell/settings/backup-texts.ts
 msgid "没装，到「扩展」页安装"
@@ -19872,6 +19904,11 @@ msgstr "被上游限频了：过一两分钟再检测，别连着点"
 #: src/connections/connect/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "被本机服务拒绝"
+
+#. placeholder {0}: count.format(row.limitedCount)
+#: src/shell/settings/McpTokens.tsx
+msgid "被限 {0} 次"
+msgstr "被限 {0} 次"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "装载失败"

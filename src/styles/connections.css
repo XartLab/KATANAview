@@ -1179,6 +1179,24 @@
 .kc-mcp-row .kc-cred-name {
   flex: 1;
 }
+/* 每分钟上限与被限记录（#3049）：上限框定宽；被限记录两行（次数、最近时刻），数字等宽，窄的时候整块换到下一行 */
+.kc-mcp-row {
+  flex-wrap: wrap;
+}
+.kc-mcp-limited {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 9.5em;
+  font-variant-numeric: tabular-nums;
+}
+.kc-mcp-limited b {
+  color: var(--signal-amber);
+  font-weight: 500;
+}
+.kc-mcp-limited small {
+  white-space: nowrap;
+}
 .kc-mcp code {
   font-family: var(--font-mono);
   user-select: all;

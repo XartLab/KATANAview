@@ -387,6 +387,11 @@ msgstr "{0}B"
 msgid "{0} 格：{1}{2}"
 msgstr "{0} panes: {1}{2}"
 
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} 每分钟上限"
+msgstr "Per-minute limit for {0}"
+
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "{0} 没有读数"
@@ -4880,6 +4885,11 @@ msgstr "SSE Composite (%)"
 msgid "上边"
 msgstr "Above"
 
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "上限"
+msgstr "Limit"
+
 #: src/analysis/board.ts
 msgid "上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里"
 msgstr "Market overview and turnover forecast on top, theme cards (count, highest board, first boards, broken, catalyst) and the limit-up waterfall below, searchable by stock, theme or reason; the limit-up timeline and ladder are in tabs"
@@ -5215,6 +5225,11 @@ msgstr "Never expires"
 #: src/connections/connect/connection-state.ts
 msgid "不适用"
 msgstr "N/A"
+
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "不限"
+msgstr "No limit"
 
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "不限市场"
@@ -7131,6 +7146,11 @@ msgstr "Highest tier"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "最近"
 msgstr "Recent"
+
+#. placeholder {0}: formatDateTime(row.lastLimitedAt)
+#: src/shell/settings/McpTokens.tsx
+msgid "最近 {0}"
+msgstr "Last {0}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
@@ -15794,6 +15814,10 @@ msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 msgid "模板要有 name 和 layout"
 msgstr "A template needs a name and a layout"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "次/分"
+msgstr "/min"
+
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "Order"
@@ -16596,6 +16620,10 @@ msgstr "No indicator template \"{name}\""
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that side"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "没有改成上限：本机服务没有答复。"
+msgstr "The limit was not changed: the local service did not answer."
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "No data"
@@ -16978,6 +17006,10 @@ msgstr "Couldn't reject: {0}"
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
 msgstr "Could not open the workspace: {enterError}"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "没被限过"
+msgstr "Never limited"
 
 #: src/shell/settings/backup-texts.ts
 msgid "没装，到「扩展」页安装"
@@ -19872,6 +19904,11 @@ msgstr "Rate-limited by the upstream: wait a minute or two before checking again
 #: src/connections/connect/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "Rejected by the local service"
+
+#. placeholder {0}: count.format(row.limitedCount)
+#: src/shell/settings/McpTokens.tsx
+msgid "被限 {0} 次"
+msgstr "Limited {0} times"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "装载失败"
