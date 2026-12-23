@@ -34,6 +34,8 @@ import { views, panels, pieceKey } from './pieces'
 import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import { waveExamples } from './wave'
 import { previewExamples } from './workspace-previews'
+import { Journey } from './Journey'
+import { openJourney, type JourneySession } from './journey-session'
 import { AccountParts } from './AccountParts'
 import { ChartParts } from './ChartParts'
 import { AccountPlan } from './AccountPlan'
@@ -229,6 +231,35 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
+    if (id === 'journey') {
+      mount.dataset.marketDesk = 'journey'
+      let session: JourneySession | undefined
+      void ready.then(openJourney).then((workspace) => {
+        if (disposed) return workspace.dispose()
+        session = workspace
+        const { controller, ws } = workspace
+        app.render(
+          <I18nProvider i18n={i18n}>
+            <PanelHostContext value={controller}>
+              <Journey
+                session={workspace}
+                renderPane={(pane, pick) => <CurrentPanel controller={controller} ws={ws} pane={pane} onAdd={pick} />}
+              />
+            </PanelHostContext>
+          </I18nProvider>,
+        )
+      }).catch((error) => {
+        if (!disposed) mount.textContent = String(error)
+        console.error(error)
+      })
+      return () => {
+        disposed = true
+        app.unmount()
+        session?.dispose()
+        mount.remove()
+        slot.remove()
+      }
+    }
     const Example = previewExamples.get(id) ?? waveExamples.get(id)
     if (Example) {
       mount.dataset.example = id

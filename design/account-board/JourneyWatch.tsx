@@ -35,10 +35,17 @@ const Prices = createContext<{ quotes: ReadonlyMap<string, Quote24h>; ticks: Tic
 export function journeyTape(book: Book, ref: string) {
   let time = -1
   const ids = new Set<string>()
-  return (trades: readonly Pick<Trade, 'id' | 'time' | 'price'>[]) => {
+  return (trades: readonly Pick<Trade, 'id' | 'time' | 'price' | 'amount'>[]) => {
     const prices: number[] = []
     for (const trade of trades) {
-      if (!Number.isFinite(trade.price) || trade.price <= 0 || !Number.isFinite(trade.time) || trade.time < time)
+      if (
+        !Number.isFinite(trade.price) ||
+        trade.price <= 0 ||
+        !Number.isFinite(trade.time) ||
+        trade.time < time ||
+        !Number.isFinite(trade.amount) ||
+        trade.amount <= 0
+      )
         continue
       if (trade.time > time) {
         time = trade.time
@@ -46,7 +53,7 @@ export function journeyTape(book: Book, ref: string) {
       }
       if (ids.has(trade.id)) continue
       ids.add(trade.id)
-      book.print(ref, trade.price, 1)
+      book.print(ref, trade.price, trade.amount)
       prices.push(trade.price)
     }
     return prices

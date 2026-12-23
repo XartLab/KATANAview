@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // #3030，2026-12-23 对照工作台 TripsPage、TripReviewPage 和 ADR 0027。只读本次模拟盘。
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
-import { LayoutGroup, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { Button } from '@katana-ui/react'
 import {
   DataGrid,
@@ -40,10 +40,6 @@ function useClosedTrips(book: BoardBook) {
   return trips.filter((trip) => trip.status === 'closed' && trip.closeTime !== null)
 }
 
-export function useJourneyClosedCount(book: BoardBook): number {
-  return useClosedTrips(book).length
-}
-
 const direction = (trip: Trip) => (trip.direction === 'long' ? '做多' : '做空')
 const signed = (amount: string) => (Number(amount) > 0 ? '+' : '') + formatAmount(amount)
 const pnl = (amount: string) => <PnlText value={amount}>{signed(amount)}</PnlText>
@@ -52,19 +48,31 @@ type Row = { trip: Trip; symbol: string; first: string; entry: string; exit: str
 
 function Shared({ row, field }: { row: Row; field: 'symbol' | 'first' | 'entry' | 'exit' }) {
   return (
-    <motion.span
-      className="jr-shared"
-      layout="position"
-      layoutId={row.trip.id + ':' + field}
-      transition={snappy}
-    >
+    <motion.span className="jr-shared" layout="position" layoutId={row.trip.id + ':' + field} transition={snappy}>
       {row[field]}
     </motion.span>
   )
 }
 
+export function LastExit({ row, onOpen }: { row: Row; onOpen: (id: string) => void }) {
+  return (
+    <Button variant="ghost" size="sm" onClick={() => onOpen(row.trip.id)}>
+      最近平仓
+      <Shared row={row} field="symbol" />
+      <Shared row={row} field="exit" />
+      {row.trip.notionalCurrency}
+      <ChevronRight />
+    </Button>
+  )
+}
+
 const listColumns: GridColumn<Row>[] = [
-  { id: 'symbol', text: (r) => r.symbol, title: (r) => r.trip.instrument, render: (row) => <Shared row={row} field="symbol" /> },
+  {
+    id: 'symbol',
+    text: (r) => r.symbol,
+    title: (r) => r.trip.instrument,
+    render: (row) => <Shared row={row} field="symbol" />,
+  },
   { id: 'first', text: (r) => r.first, render: (row) => <Shared row={row} field="first" /> },
   { id: 'side', text: (r) => direction(r.trip) },
   { id: 'entry', text: (r) => r.entry, render: (row) => <Shared row={row} field="entry" /> },
@@ -73,7 +81,11 @@ const listColumns: GridColumn<Row>[] = [
   {
     id: 'net',
     text: (r) => signed(r.trip.net) + ' ' + r.trip.pnlCurrency,
-    render: ({ trip }) => <>{pnl(trip.net)} {trip.pnlCurrency} <ChevronRight size={13} aria-hidden /></>,
+    render: ({ trip }) => (
+      <>
+        {pnl(trip.net)} {trip.pnlCurrency} <ChevronRight size={13} aria-hidden />
+      </>
+    ),
   },
 ]
 const listLayout: GridColumnLayout[] = [
@@ -89,7 +101,11 @@ const listLayout: GridColumnLayout[] = [
 function fillsOf(book: BoardBook, trip: Trip) {
   const spec = readSpecs(book.ledger).get(trip.instrument)
   const places = placesFor(spec)
-  const trades = book.ledger.queryAll({ kind: 'trades', account: trip.accountId, instrument: trip.instrument }) as Trade[]
+  const trades = book.ledger.queryAll({
+    kind: 'trades',
+    account: trip.accountId,
+    instrument: trip.instrument,
+  }) as Trade[]
   const byId = new Map(trades.map((trade) => [trade.id, trade]))
   // 反手成交会跨两笔，数量和费用以台账分好的段为准，不把整笔成交重复算给两边。
   return trip.steps.map((step, index) => {
@@ -115,8 +131,14 @@ const timelineLabels: EventTimelineLabels = {
   now: '现在',
   count: (n) => `${n} 次成交`,
   cluster: (n) => `合并显示 ${n} 次成交`,
-  buy: '买入', sell: '卖出', time: '时间', kind: '类别', content: '成交明细', ref: '委托号',
-  showTable: '查看明细', showTimeline: '查看时间线',
+  buy: '买入',
+  sell: '卖出',
+  time: '时间',
+  kind: '类别',
+  content: '成交明细',
+  ref: '委托号',
+  showTable: '查看明细',
+  showTimeline: '查看时间线',
   day: (date, count) => `${date} · ${count} 次成交`,
   empty: '没有成交',
 }
@@ -152,7 +174,9 @@ function Summary({ row, recent }: { row: Row; recent: boolean }) {
         { label: '毛盈亏', value: pnl(trip.pnl), unit: trip.pnlCurrency },
         {
           label: '手续费',
-          value: trip.fees.map((fee) => formatAmount(fee.amount) + ' ' + fee.currency).join(' + ') || '0 ' + trip.pnlCurrency,
+          value:
+            trip.fees.map((fee) => formatAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
+            '0 ' + trip.pnlCurrency,
         },
         { label: '持仓时长', value: formatDuration(trip.holdMs) },
       ]}
@@ -160,13 +184,9 @@ function Summary({ row, recent }: { row: Row; recent: boolean }) {
   )
 }
 
-export function JourneyReview({ book, onReturn }: { book: BoardBook; onReturn: () => void }) {
-  const group = useId()
-  const zone = useDisplayZone()
-  const [page, setPage] = useState<{ id: string; detail: boolean } | null>(null)
-  const [highlight, setHighlight] = useState<string | null>(null)
+export function useJourneyRows(book: BoardBook): Row[] {
   const specs = readSpecs(book.ledger)
-  const rows = useClosedTrips(book)
+  return useClosedTrips(book)
     .sort((a, b) => b.closeTime! - a.closeTime!)
     .map((trip) => {
       const { price } = placesFor(specs.get(trip.instrument))
@@ -178,13 +198,29 @@ export function JourneyReview({ book, onReturn }: { book: BoardBook; onReturn: (
         exit: trip.avgExit === null ? '—' : formatAvgPrice(trip.avgExit, price),
       }
     })
+}
+
+type ReviewProps = { book: BoardBook; rows: Row[]; trip?: string; onReturn: () => void }
+
+export function JourneyReview({ book, rows, trip, onReturn }: ReviewProps) {
+  const zone = useDisplayZone()
+  const [page, setPage] = useState(trip ? { id: trip, detail: true } : null)
+  const [highlight, setHighlight] = useState<string | null>(null)
   const row = rows.find((item) => item.trip.id === page?.id) ?? rows[0]
-  const goBack = <Button size="sm" onClick={onReturn}><ArrowLeft />返回看盘</Button>
-  if (!row) return (
-    <div className="journey-review">
-      <EmptyState title="SIM-A 还没有已平仓交易" actions={goBack}>平仓后可在这里核对成交与费用。</EmptyState>
-    </div>
+  const goBack = (
+    <Button size="sm" onClick={onReturn}>
+      <ArrowLeft />
+      返回看盘
+    </Button>
   )
+  if (!row)
+    return (
+      <div className="journey-review">
+        <EmptyState title="SIM-A 还没有已平仓交易" actions={goBack}>
+          平仓后可在这里核对成交与费用。
+        </EmptyState>
+      </div>
+    )
   const detail = page?.detail === true && page.id === row.trip.id
   const fills = fillsOf(book, row.trip)
   const open = (next: Row) => {
@@ -192,73 +228,84 @@ export function JourneyReview({ book, onReturn }: { book: BoardBook; onReturn: (
     setHighlight(null)
   }
   return (
-    <LayoutGroup id={group}>
-      <section className="journey-review" aria-label="交易复盘">
-        <header className="jr-head">
-          {detail && (
-            <Button size="sm" variant="ghost" autoFocus onClick={() => setPage({ id: row.trip.id, detail: false })}>
-              <ArrowLeft />返回列表
-            </Button>
-          )}
-          <h2>{detail ? '单笔复盘' : '交易复盘'}</h2>
-          <span>SIM-A · 本次会话 · 已平仓 {rows.length} 笔</span>
-          {goBack}
-        </header>
-        {detail ? (
-          <div className="jr-detail">
-            <div className="jr-identity">
-              <strong><Shared row={row} field="symbol" /></strong>
-              <span>首笔成交号 <Shared row={row} field="first" /></span>
-              <span>开仓均价 <Shared row={row} field="entry" /> {row.trip.notionalCurrency}</span>
-              <span>平仓均价 <Shared row={row} field="exit" /> {row.trip.notionalCurrency}</span>
-            </div>
-            <EventTimeline
-              label="本笔成交时间线"
-              scope={`成交时间线 · ${formatDate(row.trip.openTime)}`}
-              labels={timelineLabels}
-              timeZone={zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone}
-              session={[[0, 24 * 60]]}
-              events={fills.map((fill) => ({
-                id: fill.fillId, at: fill.time, kind: 'fill', side: fill.side,
-                label: fill.action + ' ' + fill.amount + ' @ ' + fill.value, ref: fill.order,
-              }))}
-              onSelect={(event) => setHighlight(event.id)}
-            />
-          </div>
-        ) : (
-          <div className="jr-list">
-            <DataGrid
-              label="已平仓交易"
-              columns={listColumns}
-              layout={listLayout}
-              rows={rows}
-              rowId={(item) => item.trip.id}
-              onOpen={open}
-              restoreRow={page?.id}
-              isOpened={(item) => item === row}
-              density="relaxed"
-              collapseColumns={false}
-              stretch
-            />
-          </div>
+    <section className="journey-review" aria-label="交易复盘">
+      <header className="jr-head">
+        {detail && (
+          <Button size="sm" variant="ghost" autoFocus onClick={() => setPage({ id: row.trip.id, detail: false })}>
+            <ArrowLeft />
+            返回列表
+          </Button>
         )}
-        <Summary row={row} recent={!detail && row === rows[0]} />
-        <div className="jr-fills">
-          <h3>本笔成交 · {fills.length} 次</h3>
+        <h2>{detail ? '单笔复盘' : '交易复盘'}</h2>
+        <span>SIM-A · 本次会话 · 已平仓 {rows.length} 笔</span>
+        {goBack}
+      </header>
+      {detail ? (
+        <div className="jr-detail">
+          <div className="jr-identity">
+            <strong>
+              <Shared row={row} field="symbol" />
+            </strong>
+            <span>
+              首笔成交号 <Shared row={row} field="first" />
+            </span>
+            <span>
+              开仓均价 <Shared row={row} field="entry" /> {row.trip.notionalCurrency}
+            </span>
+            <span>
+              平仓均价 <Shared row={row} field="exit" /> {row.trip.notionalCurrency}
+            </span>
+          </div>
+          <EventTimeline
+            label="本笔成交时间线"
+            scope={`成交时间线 · ${formatDate(row.trip.openTime)}`}
+            labels={timelineLabels}
+            timeZone={zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone}
+            session={[[0, 24 * 60]]}
+            events={fills.map((fill) => ({
+              id: fill.fillId,
+              at: fill.time,
+              kind: 'fill',
+              side: fill.side,
+              label: fill.action + ' ' + fill.amount + ' @ ' + fill.value,
+              ref: fill.order,
+            }))}
+            onSelect={(event) => setHighlight(event.id)}
+          />
+        </div>
+      ) : (
+        <div className="jr-list">
           <DataGrid
-            label="本笔成交"
-            columns={fillColumns}
-            layout={fillLayout}
-            rows={fills}
-            rowId={(fill) => fill.fillId}
-            isOpened={(fill) => detail && fill.fillId === highlight}
-            interactive={false}
+            label="已平仓交易"
+            columns={listColumns}
+            layout={listLayout}
+            rows={rows}
+            rowId={(item) => item.trip.id}
+            onOpen={open}
+            restoreRow={page?.id}
+            isOpened={(item) => item === row}
             density="relaxed"
             collapseColumns={false}
             stretch
           />
         </div>
-      </section>
-    </LayoutGroup>
+      )}
+      <Summary row={row} recent={!detail && row === rows[0]} />
+      <div className="jr-fills">
+        <h3>本笔成交 · {fills.length} 次</h3>
+        <DataGrid
+          label="本笔成交"
+          columns={fillColumns}
+          layout={fillLayout}
+          rows={fills}
+          rowId={(fill) => fill.fillId}
+          isOpened={(fill) => detail && fill.fillId === highlight}
+          interactive={false}
+          density="relaxed"
+          collapseColumns={false}
+          stretch
+        />
+      </div>
+    </section>
   )
 }

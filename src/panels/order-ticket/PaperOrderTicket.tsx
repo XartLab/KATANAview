@@ -2,7 +2,7 @@
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { dec, formatMoneyAmount, formatPrice, type Account } from '@katanaview/ledger'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -13,7 +13,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { needsConfirm } from '../kit/order/confirm-rule'
-import { rememberedQty, rememberQty } from '../kit/order/last-qty'
+import { PaperQuantityContext } from '../kit/order/last-qty'
 import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
@@ -59,6 +59,7 @@ export function PaperOrderTicket({
 }: Props) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
+  const { rememberedQty, rememberQty } = useContext(PaperQuantityContext)
   const { execution } = host
   const code = instrumentCode(instrument)
   const labels = paperTicketLabels()

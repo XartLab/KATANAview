@@ -7,13 +7,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../src/i18n/i18n'
 import { checkResult, createBook, type BoardBook } from '../design/account-board/book'
-import { JourneyReview, useJourneyClosedCount } from '../design/account-board/JourneyReview'
+import { JourneyReview, useJourneyRows } from '../design/account-board/JourneyReview'
 
 function Page({ book }: { book: BoardBook }) {
+  const rows = useJourneyRows(book)
   return createElement(
     'div',
-    { 'data-closed': useJourneyClosedCount(book) },
-    createElement(JourneyReview, { book, onReturn: () => {} }),
+    { 'data-closed': rows.length },
+    createElement(JourneyReview, { book, rows, onReturn: () => {} }),
   )
 }
 
