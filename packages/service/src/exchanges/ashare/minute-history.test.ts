@@ -83,6 +83,20 @@ describe('分钟线超出腾讯 320 根的窗口', () => {
     expect(eastmoneyMinutes()).toHaveLength(asked)
   })
 
+  it('腾讯窗口取到了、往回向东方财富取更早的失败：照样回腾讯的 320 根；再往回问时报原因（不是空、不当到头），东方财富好了能接着取', async () => {
+    const source = await connect()
+    fake!.fail('eastmoney', 504)
+    const bars = await source.feed!.getBars({ symbol: '300750.XSHE', interval: 'M5', limit: 500, signal })
+    expect(bars).toHaveLength(320)
+    expect(bars.at(-1)!.time).toBe(beijing('2026-10-22T14:55:00'))
+    expect(paths('/tencent/appstock/app/kline/mkline')).toHaveLength(1)
+    const older = { symbol: '300750.XSHE', interval: 'M5', end: bars[0].time - 1, limit: 100, signal }
+    await expect(source.feed!.getBars(older)).rejects.toThrow(/东方财富/)
+    // 不记成到头：东方财富恢复后，同一段照样取得到。
+    fake!.fail('eastmoney', null)
+    expect(await source.feed!.getBars(older)).toHaveLength(100)
+  })
+
   it('北交所本来就只走东方财富：往回一段一段取', async () => {
     const source = await connect()
     const bars = await source.feed!.getBars({ symbol: '920992.BJSE', interval: 'M15', limit: 200, signal })
