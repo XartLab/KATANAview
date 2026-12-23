@@ -23,7 +23,14 @@ import {
   type MatchRules,
   type Print,
 } from './matching.ts'
-import { auctionNotes, auctionOutcome, isAuctionTif, type AuctionKind, type AuctionTif } from './paper-orders.ts'
+import {
+  AUCTION_PRINT_WINDOW_MS,
+  auctionNotes,
+  auctionOutcome,
+  isAuctionTif,
+  type AuctionKind,
+  type AuctionTif,
+} from './paper-orders.ts'
 import {
   DEFAULT_VENUE_CONFIG,
   type AccountVenueConfig,
@@ -79,7 +86,7 @@ type Slot = {
     tif: AuctionTif
     deferrals: number
     seen: number
-    target: { day: string; at: number } | null
+    target: { day: string; at: number; from?: number } | null
     deferNote?: string
   } | null
 }
@@ -412,7 +419,10 @@ export function createReplayVenue({
       return
     }
     const kind = auctionKindOf(auction)
-    if (auction.seen >= target.at) {
+    // 认这一笔是集合竞价价要三样都对（#3047 评审）：上一次看到行情在这一刻之前（亲眼看到越过）、在这一次集合竞价开始以后（竞价期间行情没断）、
+    // 这一笔离那一刻不超过 AUCTION_PRINT_WINDOW_MS（越过以后没断）。少一样就是错过了：没有那一刻的价，过期并写原因
+    const watched = auction.seen < target.at && auction.seen >= (target.from ?? auction.seen)
+    if (!watched || print.time >= target.at + AUCTION_PRINT_WINDOW_MS) {
       end(slot, 'expired', print.time, auctionNotes.missed(kind, target.day))
       touched.add(slot)
       return

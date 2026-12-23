@@ -38,7 +38,7 @@ function auction(kind: 'open' | 'close', after: number) {
     const day = new Date(at).toISOString().slice(0, 10)
     if (!weekday(day)) continue
     const moment = cn(`${day}T${kind === 'open' ? '09:30' : '15:00'}:00`)
-    if (moment > after) return { day, at: moment }
+    if (moment > after) return { day, at: moment, from: cn(`${day}T${kind === 'open' ? '09:15' : '14:57'}:00`) }
   }
 }
 
@@ -154,6 +154,7 @@ describe('次日开盘单', () => {
     expect(placed.ok, placed.ok ? '' : why(placed)).toBe(true)
     env.print(STOCK, 10, cn('2026-12-22T09:29:59'))
     expect(env.trades()).toHaveLength(0)
+    env.print(STOCK, 10, cn('2026-12-22T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 10.2, cn('2026-12-22T09:30:01'))
     const [trade] = env.trades()
     // 默认滑点 5 bps：10.2 × 1.0005 = 10.2051 → 按 0.01 取整 10.21
@@ -167,6 +168,7 @@ describe('次日开盘单', () => {
     const account = env.open('ashare', { slippageBps: '0' })
     env.print(STOCK, 10, cn('2026-12-21T20:00:01'))
     expect(env.gateway.place(auctionOrder(account, 'buy', '500', 'at_open'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-22T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 11, cn('2026-12-22T09:30:01'))
     expect(env.trades()).toHaveLength(0)
     const order = env.orders()[0]!
@@ -177,6 +179,7 @@ describe('次日开盘单', () => {
     env.print(STOCK, 10.5, cn('2026-12-22T10:00:00'))
     expect(env.trades()).toHaveLength(0)
     env.limits.up = 12.1
+    env.print(STOCK, 10, cn('2026-12-23T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 11.5, cn('2026-12-23T09:30:02'))
     expect(env.trades()[0]).toMatchObject({ price: '11.5', qty: '500' })
   })
@@ -187,7 +190,7 @@ describe('次日开盘单', () => {
     env.print(STOCK, 10, cn('2026-12-21T20:00:01'))
     env.gateway.place(auctionOrder(account, 'buy', '300', 'at_open'), 'ui')
     for (const day of ['22', '23', '24', '25']) {
-      env.print(STOCK, 10, cn(`2026-12-${day}T09:00:00`))
+      env.print(STOCK, 10, cn(`2026-12-${day}T09:25:00`))
       env.print(STOCK, 11, cn(`2026-12-${day}T09:30:01`))
     }
     const order = env.orders()[0]!
@@ -208,6 +211,7 @@ describe('次日开盘单', () => {
     expect(sameDay.ok).toBe(false)
     const nextOpen = env.gateway.place(auctionOrder(account, 'sell', '1000', 'at_open'), 'ui')
     expect(nextOpen.ok, nextOpen.ok ? '' : why(nextOpen)).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-23T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 10.4, cn('2026-12-23T09:30:01'))
     const sold = env.trades().find((trade) => trade.side === 'sell')!
     expect(sold).toMatchObject({ price: '10.4', qty: '1000' })
@@ -223,15 +227,18 @@ describe('今日收盘单', () => {
     expect(env.gateway.place(auctionOrder(account, 'buy', '200', 'at_close'), 'ui').ok).toBe(true)
     env.print(STOCK, 10.3, cn('2026-12-22T14:59:59'))
     expect(env.trades()).toHaveLength(0)
+    env.print(STOCK, 10, cn('2026-12-22T14:59:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 10.35, cn('2026-12-22T15:00:01'))
     expect(env.trades()[0]).toMatchObject({ price: '10.35', pricing: { basis: 'close_auction', raw: '10.35' } })
 
     expect(env.gateway.place(auctionOrder(account, 'buy', '100', 'at_close'), 'ui').ok).toBe(false)
     env.print(STOCK, 10.4, cn('2026-12-23T10:00:00'))
     expect(env.gateway.place(auctionOrder(account, 'buy', '100', 'at_close'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-23T14:59:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 11, cn('2026-12-23T15:00:01'))
     expect(env.trades()).toHaveLength(1)
     env.limits.up = 12.1
+    env.print(STOCK, 10, cn('2026-12-24T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 11.2, cn('2026-12-24T09:30:01'))
     expect(env.trades()[1]).toMatchObject({ price: '11.2', pricing: { basis: 'open_auction' } })
   })
@@ -241,6 +248,7 @@ describe('今日收盘单', () => {
     const account = env.open('ashare', { slippageBps: '0' })
     env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
     expect(env.gateway.place(auctionOrder(account, 'buy', '9900', 'at_close'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-22T14:59:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 10.2, cn('2026-12-22T15:00:01'))
     const order = env.orders()[0]!
     expect(order.state).toBe('expired')
@@ -362,7 +370,7 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(env.orders().find((order) => order.state === 'expired')?.comment).toContain('可用资金只有')
   })
 
-  it.skip('行情在集合竞价之前断了、过了那一刻才恢复：恢复后的第一笔不当成集合竞价价，过期并写原因', async () => {
+  it('行情在集合竞价之前断了、过了那一刻才恢复：恢复后的第一笔不当成集合竞价价，过期并写原因', async () => {
     const env = await setup(cn('2026-12-22T10:00:00'))
     const account = env.open('ashare', { slippageBps: '0' })
     env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
@@ -376,7 +384,7 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(order.comment).toContain('没收到 2026-12-22 收盘集合竞价那一刻的行情')
   })
 
-  it.skip('收盘集合竞价期间看到过行情，但越过 15:00 以后隔了太久才来一笔：同样过期', async () => {
+  it('收盘集合竞价期间看到过行情，但越过 15:00 以后隔了太久才来一笔：同样过期', async () => {
     const env = await setup(cn('2026-12-22T10:00:00'))
     const account = env.open('ashare', { slippageBps: '0' })
     env.print(STOCK, 10, cn('2026-12-22T10:00:01'))

@@ -274,12 +274,13 @@ function localMoment(date: string, clock: string, timeZone: string): number {
  * 下一次集合竞价（#3044，模拟盘的次日开盘单、今日收盘单）：after 这一刻之后（不含）的第一个开盘或收盘。
  * 开盘取连续竞价开始那一刻（沪深 9:30：9:25 撮合出的开盘价在 9:30 前不变，模拟行情 9:30 才出第一根）；
  * 收盘取收盘集合竞价结束那一刻（沪深 15:00）。时段与休市日由规则表给（rules-cn.ts），不写死钟点。交易所没有规则（加密）是 null。
+ * from 是这一次集合竞价开始的时刻（开盘 9:15、收盘 14:57）。
  */
 export function nextAuction(
   instrument: PricedInstrument,
   kind: 'open' | 'close',
   after: number,
-): { day: string; at: number } | null {
+): { day: string; at: number; from: number } | null {
   const rules = rulesFor(instrument, after)
   if (!rules) return null
   const span =
@@ -288,12 +289,14 @@ export function nextAuction(
       : [...rules.sessions].reverse().find((item) => item.phase === 'close_auction')
   if (!span) return null
   const clock = kind === 'open' ? span.from : span.to
+  // 这一次集合竞价从什么时候开始（开盘集合竞价 9:15、收盘集合竞价 14:57）：场所要在这之后看到过行情，才认越过 at 的那一笔是它的价
+  const auction = rules.sessions.find((item) => item.phase === (kind === 'open' ? 'open_auction' : 'close_auction'))
   const start = Date.parse(`${localClock(after, rules.timeZone).date}T00:00:00Z`)
   for (let index = 0; index <= AUCTION_LOOKAHEAD_DAYS; index += 1) {
     const day = new Date(start + index * DAY).toISOString().slice(0, 10)
     if (!isTradingDay(day, rules.calendar)) continue
     const at = localMoment(day, clock, rules.timeZone)
-    if (at > after) return { day, at }
+    if (at > after) return { day, at, from: auction ? localMoment(day, auction.from, rules.timeZone) : at }
   }
   return null
 }

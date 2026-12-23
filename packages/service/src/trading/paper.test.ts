@@ -77,15 +77,24 @@ describe('下一次集合竞价（#3044）', () => {
     const { paper } = setup()
     const next = paper.rules.auction!
     // 2026-10-08 周四 10:30：今天的开盘过了，下一个开盘是周五；今天的收盘还没到
-    expect(next(STOCK, 'open', NOW)).toEqual({ day: '2026-10-09', at: at('2026-10-09T09:30:00') })
-    expect(next(STOCK, 'close', NOW)).toEqual({ day: '2026-10-08', at: at('2026-10-08T15:00:00') })
+    expect(next(STOCK, 'open', NOW)).toMatchObject({ day: '2026-10-09', at: at('2026-10-09T09:30:00') })
+    expect(next(STOCK, 'close', NOW)).toMatchObject({ day: '2026-10-08', at: at('2026-10-08T15:00:00') })
     // 周五收盘以后：下一个开盘是周一
-    expect(next(STOCK, 'open', at('2026-10-09T15:30:00'))).toEqual({ day: '2026-10-12', at: at('2026-10-12T09:30:00') })
+    expect(next(STOCK, 'open', at('2026-10-09T15:30:00'))).toMatchObject({
+      day: '2026-10-12',
+      at: at('2026-10-12T09:30:00'),
+    })
     // 国庆休市（2026-10-01 至 10-07）里下的单：等到 10-08 开盘
-    expect(next(STOCK, 'open', at('2026-10-02T20:00:00'))).toEqual({ day: '2026-10-08', at: at('2026-10-08T09:30:00') })
+    expect(next(STOCK, 'open', at('2026-10-02T20:00:00'))).toMatchObject({
+      day: '2026-10-08',
+      at: at('2026-10-08T09:30:00'),
+    })
     // 正好在 9:30 那一刻：等的是下一个（不含这一刻）
     expect(next(STOCK, 'open', at('2026-10-08T09:30:00'))?.day).toBe('2026-10-09')
     expect(next('BTCUSDT.P', 'open', NOW)).toBeNull()
+    // 这一次集合竞价从什么时候开始：开盘 9:15、收盘 14:57
+    expect(next(STOCK, 'open', NOW)?.from).toBe(at('2026-10-09T09:15:00'))
+    expect(next(STOCK, 'close', NOW)?.from).toBe(at('2026-10-08T14:57:00'))
   })
 
   it('涨跌停价从实时行情的昨收算', () => {

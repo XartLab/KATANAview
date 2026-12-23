@@ -298,7 +298,11 @@ export type PaperRules = {
    * 下一次集合竞价（#3044）：after 这一刻之后（不含）的第一个开盘（kind open，连续竞价开始的 9:30）或收盘（close，收盘集合竞价结束的 15:00），
    * day 是那个交易日（交易所当地 YYYY-MM-DD），at 是那一刻。不是 A 股是 null。不给就不收集合竞价单。
    */
-  auction?: (instrument: string, kind: 'open' | 'close', after: number) => { day: string; at: number } | null
+  auction?: (
+    instrument: string,
+    kind: 'open' | 'close',
+    after: number,
+  ) => { day: string; at: number; /** 这一次集合竞价开始的时刻；不给当成 at。 */ from?: number } | null
 }
 
 /** 场所读台账的只读句柄（场所不能写台账：写只有网关经适配器写入口）。 */

@@ -16,6 +16,13 @@ export type AuctionTif = 'at_open' | 'at_close'
 export const isAuctionTif = (tif: string | null | undefined): tif is AuctionTif =>
   tif === 'at_open' || tif === 'at_close'
 
+/**
+ * 越过集合竞价那一刻以后，多久之内收到的第一笔才算集合竞价价（#3047 评审：行情在那一刻前后断了，恢复后的价不是集合竞价价）。
+ * 依据：推导——实时行情每秒推一次（market/src/sim/sim-feed.ts 的 subscribeQuotes），一分钟没有新行情就是断了；一分钟也是最细的 K 线，
+ * 这一分钟里的价属于开盘（收盘）那一根。真实数据源的推送间隔待实测，挂测量票 #2400。
+ */
+export const AUCTION_PRINT_WINDOW_MS = 60_000
+
 /** 一字板顺延的上限：连续这么多个交易日成交不了就过期（TSP MAX_POSTPONE_DAYS = 3，paper.py 65 行）。 */
 export const PAPER_MAX_DEFERRALS = 3
 

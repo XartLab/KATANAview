@@ -11,9 +11,9 @@ import { openApp } from './enter-app'
 
 const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
 const at = (text: string) => Date.parse(`${text}+08:00`)
-/** 周二晚上下单；周三（交易日）开盘成交。 */
+/** 周二晚上下单；周三（交易日）开盘成交。开盘集合竞价期间（9:15 起）要收着行情，场所才认越过 9:30 的那一笔是开盘价（#3047 评审）。 */
 const EVENING = at('2026-09-29T20:00:00')
-const NEXT_OPEN = at('2026-09-30T09:31:00')
+const OPEN_AUCTION = at('2026-09-30T09:29:50')
 
 const test = base.extend<{ lane: Lane }>({
   baseURL: APP_ORIGIN,
@@ -107,9 +107,15 @@ test('A 股模拟盘：费率可改，按金额下次日开盘单，开盘按集
   })
 
   await test.step('4. 拨过第二天 9:30：按开盘集合竞价价加 10 bp 成交，成交表写清依据，悬停价格看到滑点前的价与费用逐项。', async () => {
-    await setTime(page, lane, NEXT_OPEN)
+    // 车道的时钟一步步走过 9:30：行情每秒推一笔（车道时间），集合竞价期间与越过 9:30 那一刻都收得到
     const row = account.getByRole('row', { name: /004998/ })
-    await expect(row).toHaveCount(1, { timeout: 30_000 })
+    let now = OPEN_AUCTION
+    await setTime(page, lane, now)
+    await expect(async () => {
+      now += 2_000
+      await setTime(page, lane, now)
+      await expect(row).toHaveCount(1, { timeout: 1_500 })
+    }).toPass({ timeout: 40_000 })
     await expect(row).toContainText('开盘集合竞价价 · 滑点 10 bp')
     // 成交价格（与「成交价依据」格）的悬停：滑点前的价、挪到多少、每股差、费用逐项
     await expect(
