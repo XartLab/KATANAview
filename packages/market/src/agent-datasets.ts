@@ -515,7 +515,31 @@ export async function agentDatasetHealth(context: AgentDatasetsContext): Promise
   }
 }
 
-// ---- 交给模型的字 ----
+// ---- 工具调用：名字 → 结果 ----
+
+/** 四个只读数据集工具在工具表里的名字（应用 builtin-tools.ts 把 ops.ts 的路径用下划线连：datasets.read → datasets_read）。 */
+export const DATASET_TOOL_NAMES = ['datasets_list', 'datasets_read', 'datasets_lookup', 'datasets_health'] as const
+export type DatasetToolName = (typeof DATASET_TOOL_NAMES)[number]
+export const isDatasetTool = (name: string): name is DatasetToolName =>
+  (DATASET_TOOL_NAMES as readonly string[]).includes(name)
+
+/** 按工具名执行（参数是位置参数，同 ops.ts 的 datasets.*）：服务版用它；页面版经 ops.ts 的 guard 调同样的四个函数。 */
+export function runDatasetTool(
+  context: AgentDatasetsContext,
+  name: DatasetToolName,
+  args: readonly unknown[],
+): Promise<unknown> {
+  switch (name) {
+    case 'datasets_list':
+      return Promise.resolve(listAgentDatasets(context))
+    case 'datasets_read':
+      return readAgentDataset(context, args[0] as string, args[1] as Record<string, unknown> | undefined)
+    case 'datasets_lookup':
+      return lookupAgentSymbol(context, args[0] as string)
+    case 'datasets_health':
+      return agentDatasetHealth(context)
+  }
+}
 
 /** 工具结果写成交给模型的字：JSON，超过一次工具结果的上限就截（同应用 builtin-tools.ts 的 run，读工具的结果不算出错）。 */
 export function toolResultText(result: unknown): string {

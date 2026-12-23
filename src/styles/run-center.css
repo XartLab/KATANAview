@@ -413,6 +413,32 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 每一步谁执行的（#3035）：工具名后一个小标签，轻，不抢工具名；服务执行的用正文色，等页面的用次一级的灰。 */
+.kc-task-tool {
+  white-space: nowrap;
+}
+.kc-task-by {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font-size: var(--text-tag-size);
+  vertical-align: 1px;
+}
+.kc-task-by[data-by='page'] {
+  border-style: dashed;
+  color: var(--ink-300);
+}
+/* 等页面打开（#3035）：warn 色，带已等多久；下面一行小字说打开后会接着跑。 */
+.kc-task-wait {
+  display: inline-flex;
+  flex-direction: column;
+  color: var(--signal-amber);
+}
+.kc-task-wait-note {
+  color: var(--ink-300);
+}
 .kc-task-form {
   display: flex;
   flex-direction: column;

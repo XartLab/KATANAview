@@ -79,3 +79,4 @@
 | [0061](./0061-local-lake-parquet-ducklake-polars.md) | 本机历史数据层：Parquet 按交易日分区、DuckLake 目录（SQLite）、Rust 的 Polars，经 Node 原生模块进服务；ClickHouse 是可选后端 | 已采纳 |
 | [0062](./0062-one-connection-flow.md) | 连接配置只有一个流程：先探测后询问，只问用户才知道的（密钥、身份、真钱限额），一处配置，后台进程由服务托管 | 已采纳 |
 | [0063](./0063-anticipate-then-confirm.md) | 预判，再让人拍板：系统先知道、先备好，在用得着的地方给一个提议，一下确认；钱与不可逆的事仍要人明确拍板 | 已采纳 |
+| [0064](./0064-service-runs-readonly-dataset-tools-headless.md) | 无人值守运行里四个只读数据集工具由本机服务直接执行，结果与页面版同一份纯函数（金样例钉住），来源选择照页面同步的；写操作仍只在页面进待确认 | 已采纳 |
