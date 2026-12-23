@@ -273,13 +273,15 @@ export function createMonitor(
         } else if (instance.state === 'failed') {
           const why = instance.reason ?? 'no reason reported'
           health.fail(id, `attach failed: ${why}`)
-          events.append({
-            tier: 'action',
-            code: 'instance.attachFailed',
-            subject: instance.id,
-            detail: why,
-            key: `instance.attachFailed:${instance.id}`,
-          })
+          // 同名同时只留一条有效告警：上一条没解除就不再叠。
+          if (!events.open(`instance.attachFailed:${instance.id}`))
+            events.append({
+              tier: 'action',
+              code: 'instance.attachFailed',
+              subject: instance.id,
+              detail: why,
+              key: `instance.attachFailed:${instance.id}`,
+            })
         } else if (instance.state === 'risk_paused') {
           events.append({
             tier: 'action',
@@ -334,7 +336,14 @@ export function createMonitor(
       }
     }
     for (const component of health.snapshot())
-      if (component.kind === 'instance' && !ids.has(component.id)) health.forget(component.id)
+      if (component.kind === 'instance' && !ids.has(component.id)) {
+        // 实例从快照里没了（被删、被移除）：它挂着的告警跟着解除，不然会一直亮着；同名再来是新的一条。
+        const name = component.name
+        events.resolve(`instance.error:${name}`)
+        events.resolve(`instance.riskPaused:${name}`)
+        events.resolve(`instance.attachFailed:${name}`)
+        health.forget(component.id)
+      }
   }
 
   if (inputs.engine) {

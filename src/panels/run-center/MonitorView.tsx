@@ -48,6 +48,7 @@ function useTitles() {
     'link.up': t`连接恢复`,
     'instance.error': t`实例报错`,
     'instance.error.report': t`实例报了一条错误`,
+    'instance.attachFailed': t`实例挂载失败`,
     'instance.riskPaused': t`实例回撤到线，已被暂停`,
     'instance.unsynced': t`实例仓位未同步`,
     'instance.state': t`实例状态变了`,
@@ -55,6 +56,7 @@ function useTitles() {
     'alert.health': t`监控告警`,
     'estop.done': t`急停已执行`,
     'channel.failed': t`通知渠道发送失败`,
+    'task.report': t`任务报告`,
   }
   return (code: string) => titles[code] ?? code
 }

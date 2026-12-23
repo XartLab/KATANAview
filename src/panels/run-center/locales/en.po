@@ -280,6 +280,7 @@ msgid "任务名称"
 msgstr ""
 
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/MonitorView.tsx
 msgid "任务报告"
 msgstr "Task report"
 
@@ -823,6 +824,10 @@ msgstr ""
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例报错"
 msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例挂载失败"
+msgstr "Instance attach failed"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例状态"

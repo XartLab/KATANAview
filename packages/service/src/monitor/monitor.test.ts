@@ -185,6 +185,25 @@ describe('monitor', () => {
     ).toBe(false)
   })
 
+  it('挂载失败的实例被删掉（从快照里消失）：它的告警解除；同名再失败只留一条有效告警', () => {
+    const { monitor, push } = rig()
+    const base = (bridgeFrame().instances as Record<string, unknown>[])[0]!
+    const failedFrame = (reason: string) => frame({ instances: [{ ...base, state: 'failed', stage: null, reason }] })
+    const open = () =>
+      monitor.snapshot().events.filter((event) => event.code === 'instance.attachFailed' && event.resolvedAt == null)
+    push(failedFrame('网关没起来'))
+    expect(open()).toHaveLength(1)
+    push(frame({ instances: [] }))
+    expect(open()).toHaveLength(0)
+    push(failedFrame('第二次也没起来'))
+    expect(open().map((event) => event.detail)).toEqual(['第二次也没起来'])
+    const all = monitor.snapshot().events.filter((event) => event.code === 'instance.attachFailed')
+    expect(all).toHaveLength(2)
+    // 同一次失败里状态没变也不重复叠
+    push(failedFrame('第二次也没起来'))
+    expect(open()).toHaveLength(1)
+  })
+
   it('策略报错：每多一条就记一次，错误数读数跟着变', () => {
     const { monitor, push } = rig()
     const withErrors = (errors: string[]) =>
