@@ -71,7 +71,9 @@ test('5 分钟图往回拖到东方财富的最早一根：状态牌写明来源
     await page.mouse.up()
     await page.waitForTimeout(300)
   }
-  await expect(status).toContainText(`分钟线更早的没有：东方财富最早到 ${all.firstDay}`, { timeout: 10_000 })
+  // 日期的连字符是不断行的（U+2011，窄的时候不在连字符处折行）。
+  const shown = all.firstDay.replaceAll('-', '\u2011')
+  await expect(status).toContainText(`分钟线更早的没有：东方财富最早到 ${shown}`, { timeout: 10_000 })
   await expect(status).toContainText('本地通达信的 1、5 分钟文件')
   await expect(status.getByText(/东方财富最早到/)).toBeVisible()
   // 到头了：图上正好是假上游有的那么多，最早一根是那天北京时间 09:30 开的，没有补假柱。

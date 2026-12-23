@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ASHARE_SOURCE, historyEdgeNotes, minuteRoutedAway } from './history-edge'
 
+/** 说明里的日期用不断行的连字符（U+2011）。 */
+const day = (date: string) => date.replaceAll('-', '\u2011')
+
 // 往回翻到头时状态牌上的说明（#3031）：只对内置 A 股公开数据的分钟线说，写东方财富最早到哪天（北京时间的日期）和怎么补。
 
 const note = { id: 'service.ashare.note', message: '腾讯、东方财富……' }
@@ -26,13 +29,13 @@ describe('分钟线往回翻到头的说明', () => {
     const notes = historyEdgeNotes(base)
     expect(notes).toHaveLength(2)
     expect(notes![0]).toContain('东方财富')
-    expect(notes![0]).toContain('2026-09-03')
+    expect(notes![0]).toContain(day('2026-09-03'))
     expect(notes![1]).toContain('通达信')
   })
 
   it('日期按北京时间：北京 08:00 之前的那一刻在 UTC 还是前一天', () => {
     const notes = historyEdgeNotes({ ...base, first: Date.parse('2026-09-03T07:59:00+08:00') })
-    expect(notes![0]).toContain('2026-09-03')
+    expect(notes![0]).toContain(day('2026-09-03'))
   })
 
   it('还没到头、没有柱、日线、别的数据源、非时间柱：不说', () => {

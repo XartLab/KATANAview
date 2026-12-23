@@ -27,8 +27,12 @@ export function minuteRoutedAway(note: unknown): boolean {
   return Object.values(values ?? {}).some(minuteRoutedAway)
 }
 
-/** 北京时间的日期（YYYY-MM-DD）：A 股按交易所当地日期说。 */
-const beijingDate = (time: number) => new Date(time + 8 * 3_600_000).toISOString().slice(0, 10)
+/**
+ * 北京时间的日期（YYYY-MM-DD）：A 股按交易所当地日期说。连字符用不断行的（U+2011）：说明挤在最早那根左边的窄条里时，
+ * 走查（第三轮，英文界面）看到日期在连字符处折成「2026-」「12-08」两行。
+ */
+const beijingDate = (time: number) =>
+  new Date(time + 8 * 3_600_000).toISOString().slice(0, 10).replaceAll('-', '\u2011')
 
 export type HistoryEdgeInput = {
   /** 图的数据源 id（前端的，service: 前缀）与它的能力声明 note。 */

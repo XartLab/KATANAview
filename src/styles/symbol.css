@@ -1922,6 +1922,8 @@
   position: absolute;
   top: 8px;
   right: 72px;
+  /* 窄的图上（420 像素左右）两行的牌子会一直伸到绘图区左边沿：左边至少留 8 像素（72 是右边的价格轴）。 */
+  max-width: calc(100% - 80px);
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -1957,6 +1959,8 @@
   font: var(--text-caption) var(--font-sans);
   line-height: 1.5;
   white-space: pre-line;
+  /* 窄的时候折行少留孤字（「分钟K）」单独一行）。 */
+  text-wrap: pretty;
   pointer-events: none;
 }
 /* 窄的图上新闻标记的说明缩成的图标（news-rail.ts 的 NEWS_NOTE_FULL_MIN）：跟别的牌子一样的底和框，悬停、聚焦出全文，所以接指针。 */

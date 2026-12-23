@@ -8137,7 +8137,7 @@ msgstr "More settings…"
 
 #: src/panels/chart/history-edge.ts
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
-msgstr "For earlier bars, use local TDX 1- and 5-minute files (Connections › China A-share data sources › Minute bars)"
+msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
