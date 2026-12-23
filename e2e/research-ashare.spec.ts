@@ -153,7 +153,10 @@ test('research-ashare-backtest', async ({ page }) => {
   // 成交约束页：规则（ST 的幅度随日期变：2026-07-06 起由 5% 改 10%）、挡了几次。
   await report.getByRole('button', { name: '成交约束' }).click()
   const rules = report.getByRole('table', { name: '成交约束' })
-  await expect(rules.getByRole('row', { name: /涨停开盘买不到/ })).not.toContainText(/ 0 次$/)
+  // 挡了几次在「约束挡下的」那张表（#3039 把成交约束页分成出场原因、约束挡下的、规则与口径三块）。
+  await expect(
+    report.getByRole('table', { name: '约束挡下的' }).getByRole('row', { name: /涨停开盘买不到/ }),
+  ).not.toContainText(/ 0 次$/)
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±5%')
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')
