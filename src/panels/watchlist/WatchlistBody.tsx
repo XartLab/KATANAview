@@ -331,7 +331,11 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         {message?.text ?? ''}
       </p>
       {symbol && current && Number.isFinite(current.last) && (
-        <WatchlistQuote key={symbol} row={watchRow(symbol, directory?.byRef.get(symbol), current, at)} quote={current} />
+        <WatchlistQuote
+          key={symbol}
+          row={watchRow(symbol, directory?.byRef.get(symbol), current, at)}
+          quote={current}
+        />
       )}
       <span className="kc-visually-hidden" role="status">
         {filtered && shown > 0 ? t`显示 ${shown} / ${plural(refs.length, { other: '# 个品种' })}` : ''}
