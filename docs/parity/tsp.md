@@ -377,9 +377,9 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 |---|---|---|---|---|---|---|
 | O01 | 开放接口与 Token | 设置里建 Token（名称加权限），明文只显示一次，可随时吊销；外部程序凭它调读写与任务接口 | 部分 | 连接 › MCP 令牌：每个 Agent 一个名字、一个令牌，明文只在发的那一次显示，可随时吊销，只存摘要（`src/shell/settings/McpTokens.tsx`、`packages/service/src/mcp/tokens.ts`，#451、决策记录 0060）；对外的出口只有 MCP（`POST /mcp`），没有行情读与回测的 HTTP 接口；权限不挂在令牌上，在「连接 › Agent」的六项权限里设（决策记录 0018） | [#2300] | `docs/features.md:298-304`；`pages/settings/ApiTokens.tsx`；`screenshots/开放接口.png` |
 | O02 | 权限分级 | 六个 scope：行情读、扩展读写、分析读、回测、模拟盘 | 有 | Agent 权限 6 项资源，各允许 / 先问 / 拒绝，加工作区范围（`docs/user/agent-permissions.md`）；分项不同 | — | `docs/features.md:306-317` |
-| O03 | 限流 | 每 Token 默认 120 次 / 分钟，超限 429 加 Retry-After | 没有 | 同一范围里同时等着的 MCP 调用最多 200 个（起步值，待定），没有按令牌的每分钟次数限流，也没有 429 与 Retry-After；见 #2300（限流、事件流等后续） | [#2300] | `docs/features.md:319-329` |
+| O03 | 限流 | 每 Token 默认 120 次 / 分钟，超限 429 加 Retry-After | 有 | 本机服务 `/mcp` 按令牌（Agent）的令牌桶限流，默认 120 次 / 分钟（取 TSP），每个令牌在「连接 › MCP 令牌」里单独改（0 = 不限），改了立即生效；超限回 429 加 `Retry-After`、`RateLimit-Policy` / `RateLimit`（IETF 草案 -12）与 `RateLimit-Limit` / `Remaining` / `Reset`，JSON-RPC 错误里写还要等几秒、额度何时回满；界面每行显示被限次数与最近时刻（`packages/service/src/mcp/rate-limit.ts`、`route.ts`）。比 TSP 多：按令牌的上限、被限记录、回满时刻；同时等着的调用另有 200 个的上限 | [#3049] | `docs/features.md:319-329`；`backend/app/services/api_gateway.py` |
 | O04 | 事件流 | 告警触发等事件经一次性短期票据推给外部程序（SSE） | 没有 | 本机服务与前端之间有事件流和续传（`docs/architecture/local-service.md`）；MCP 是请求加回应（无会话，回 JSON），没有对外的事件推送（SSE、WebSocket 推送在 #2300 里） | [#2300] | `docs/features.md:331-346` |
-| O05 | 机器可读契约 | OpenAPI 3，按开放面过滤，契约快照测试守护 | 没有 | MCP 的 `tools/list` 带每个工具的参数 JSON Schema，是机器可读的工具表（工具说明由页面交给服务，#2301）；本机服务的线上约定写在 `docs/architecture/local-service.md`，没有 OpenAPI，也没有契约快照测试 | [#2300] | `docs/features.md:348-354` |
+| O05 | 机器可读契约 | OpenAPI 3，按开放面过滤，契约快照测试守护 | 部分 | MCP 工具契约 `docs/architecture/mcp-tools.contract.json`：从页面的工具表生成（工具说明由页面交给服务，#2301），每个工具的名字、说明、参数 JSON Schema、`readOnlyHint` 与读写、资源；快照测试守着，改了工具不重新生成（`pnpm contract:mcp`）就红。不用 OpenAPI（`/mcp` 只有一个 JSON-RPC 端点）；各工具的参数还都是 `{ args: [...] }`，没有按函数分的参数类型；界面用的 `/mcp/tokens` 等路由不在契约里 | [#3049] | `docs/features.md:348-354` |
 | O06 | MCP 服务器 | 12 个工具：搜索、日 K、指数、总览、环境、策略、告警、扩展表读写、回测，按 scope 暴露 | 部分 | 本机服务有 MCP 端点（`POST /mcp`，Streamable HTTP，令牌按 Agent 发，工具调用转给开着的页面经同一道权限 guard 执行，下单只进待确认；`packages/service/src/mcp/`，#2301，决策记录 0060）；工具表就是自带助手那一张（读界面与自选、告警、台账、订单，`dataset()` 读 A 股表，改面板），没有搜索、日 K、回测这类 TSP 的工具；窗口没开时什么都做不了 | [#2300] | `docs/features.md:356-366`；`mcp-server/README.md:47-60` |
 | O07 | 下单不开放给 AI | 模拟盘下单端点刻意不包装成 MCP 工具 | 有 | Agent 只能提交待确认订单，人接受才发（决策记录 0018）；越界与限额在 Gateway 校验 | — | `mcp-server/README.md:62`；`docs/features.md:366` |
 
@@ -462,3 +462,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2856]: https://github.com/XartLab/KATANAview/issues/2856
 [#2788]: https://github.com/XartLab/KATANAview/issues/2788
 [#2793]: https://github.com/XartLab/KATANAview/issues/2793
+[#3049]: https://github.com/XartLab/KATANAview/issues/3049
