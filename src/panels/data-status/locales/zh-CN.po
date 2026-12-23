@@ -154,16 +154,16 @@ msgid "不算坏数据"
 msgstr "不算坏数据"
 
 #: src/panels/data-status/CoverageSection.tsx
+msgid "个交易日，本机落后来源"
+msgstr "个交易日，本机落后来源"
+
+#: src/panels/data-status/CoverageSection.tsx
 msgid "为什么不算停更"
 msgstr "为什么不算停更"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "为什么算停牌"
 msgstr "为什么算停牌"
-
-#: src/panels/data-status/CoverageSection.tsx
-msgid "交易日，本机比来源"
-msgstr "交易日，本机比来源"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
@@ -981,9 +981,18 @@ msgstr "清除选择"
 msgid "滞后"
 msgstr "滞后"
 
+#. placeholder {0}: lag.behind
 #: src/panels/data-status/CoverageSection.tsx
-msgid "滞后，跳到这一组"
-msgstr "滞后，跳到这一组"
+msgid "滞后：本机落后来源 {0} 个交易日，跳到这一组"
+msgstr "滞后：本机落后来源 {0} 个交易日，跳到这一组"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后：来源没有这一段，不当 0，跳到这一组"
+msgstr "滞后：来源没有这一段，不当 0，跳到这一组"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后：查不了，跳到这一组"
+msgstr "滞后：查不了，跳到这一组"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "滞后（本机比来源）"
@@ -1147,6 +1156,13 @@ msgstr "读不到本机服务。停在 {0}"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期"
 msgstr "财务缺期"
+
+#. placeholder {0}: financial.missing
+#. placeholder {1}: financial.late
+#. placeholder {2}: financial.notDue
+#: src/panels/data-status/CoverageSection.tsx
+msgid "财务缺期 {0}：逾期 {1} · 未到截止 {2}，跳到这一组"
+msgstr "财务缺期 {0}：逾期 {1} · 未到截止 {2}，跳到这一组"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期，跳到这一组"

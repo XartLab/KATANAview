@@ -325,6 +325,12 @@
 .kc-coverage {
   border-top: 1px solid var(--line-200);
 }
+/* 画像格的小字是一句话（「个交易日，本机落后来源」「逾期 1 · 未到截止 2」）：窄格里折行，不用省略号截掉后半句
+   （#3027 评审：420px 下截成「本机比…」）。 */
+.kc-coverage .k-stat-hint {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .kc-coverage-head {
   display: flex;
   flex-wrap: wrap;

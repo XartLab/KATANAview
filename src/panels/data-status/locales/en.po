@@ -154,16 +154,16 @@ msgid "不算坏数据"
 msgstr "Not bad data"
 
 #: src/panels/data-status/CoverageSection.tsx
+msgid "个交易日，本机落后来源"
+msgstr "trading days behind the source"
+
+#: src/panels/data-status/CoverageSection.tsx
 msgid "为什么不算停更"
 msgstr "Why this is not stalled"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "为什么算停牌"
 msgstr "Why this counts as a halt"
-
-#: src/panels/data-status/CoverageSection.tsx
-msgid "交易日，本机比来源"
-msgstr "Trading days behind"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "交易日数"
@@ -981,9 +981,18 @@ msgstr "Clear selection"
 msgid "滞后"
 msgstr "Lag"
 
+#. placeholder {0}: lag.behind
 #: src/panels/data-status/CoverageSection.tsx
-msgid "滞后，跳到这一组"
-msgstr "Lag, jump to this group"
+msgid "滞后：本机落后来源 {0} 个交易日，跳到这一组"
+msgstr "Lag: {0} trading days behind the source, jump to this group"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后：来源没有这一段，不当 0，跳到这一组"
+msgstr "Lag: the source has nothing for this range, not counted as 0, jump to this group"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "滞后：查不了，跳到这一组"
+msgstr "Lag: unavailable, jump to this group"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "滞后（本机比来源）"
@@ -1147,6 +1156,13 @@ msgstr "Cannot reach the local service. Stopped at {0}"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期"
 msgstr "Financial gaps"
+
+#. placeholder {0}: financial.missing
+#. placeholder {1}: financial.late
+#. placeholder {2}: financial.notDue
+#: src/panels/data-status/CoverageSection.tsx
+msgid "财务缺期 {0}：逾期 {1} · 未到截止 {2}，跳到这一组"
+msgstr "Financial gaps {0}: late {1} · not due {2}, jump to this group"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期，跳到这一组"

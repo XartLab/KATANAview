@@ -125,5 +125,27 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   await expect(lag).toContainText('来源这一段回了空：2026-09-30 起没有已定版的日 K，不当成跟上了')
   await expect(stats.locator('[data-stat="financials"] .k-stat-value')).toHaveText('来源没有')
   await expect(financials).toContainText('来源 sim 回了空表：没有这只票的报表，不当成 0 期缺')
+
+  // 面板 420px 宽（#3027 评审）：画像格的小字整句看得见，不被省略号截成「本机比…」；读屏名带上数与整句
+  await openPanel(page, {
+    kind: 'dataStatus',
+    symbol: null,
+    settings: { page: 'health' },
+    toolbar: true,
+    width: 420,
+    height: 900,
+    time: FIXED_TIME,
+  })
+  await page.getByRole('combobox', { name: '体检哪个品种' }).click()
+  await page.getByRole('option', { name: '004998.XSHE' }).click()
+  await expect(stats.locator('[data-stat="lag"] .k-stat-value')).toHaveText('3')
+  await expect(stats.locator('[data-stat="lag"] .k-stat-hint')).toHaveText('个交易日，本机落后来源')
+  await expect(stats.getByRole('button', { name: '滞后：本机落后来源 3 个交易日，跳到这一组' })).toBeVisible()
+  const clipped = await stats
+    .locator('.k-stat-label, .k-stat-hint, .k-stat-value')
+    .evaluateAll((nodes) =>
+      nodes.filter((node) => node.scrollWidth > node.clientWidth).map((node) => node.textContent ?? ''),
+    )
+  expect(clipped).toEqual([])
   expect(errors).toEqual([])
 })

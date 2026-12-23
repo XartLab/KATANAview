@@ -160,9 +160,20 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
             ? t`查不了，见下面`
             : lag.kind === 'source-none'
               ? t`不当 0`
-              : t`交易日，本机比来源`,
+              : t`个交易日，本机落后来源`,
       tone: lag.kind === 'days' && lag.behind > 0 ? 'warn' : 'muted',
-      ...(lag.kind !== 'unchecked' ? { onSelect: () => jump('lag'), ariaLabel: t`滞后，跳到这一组` } : {}),
+      // 读屏名盖掉格里的字：数与整句都写进去，不只念「滞后」（#3027 评审）
+      ...(lag.kind !== 'unchecked'
+        ? {
+            onSelect: () => jump('lag'),
+            ariaLabel:
+              lag.kind === 'days'
+                ? t`滞后：本机落后来源 ${lag.behind} 个交易日，跳到这一组`
+                : lag.kind === 'source-none'
+                  ? t`滞后：来源没有这一段，不当 0，跳到这一组`
+                  : t`滞后：查不了，跳到这一组`,
+          }
+        : {}),
     },
     {
       id: 'financials',
@@ -180,7 +191,13 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
                 : t`逾期 ${financial.late} · 未到截止 ${financial.notDue}`,
       tone: financial.kind === 'count' && financial.missing > 0 ? 'danger' : 'muted',
       ...(financial.kind !== 'unchecked'
-        ? { onSelect: () => jump('financials'), ariaLabel: t`财务缺期，跳到这一组` }
+        ? {
+            onSelect: () => jump('financials'),
+            ariaLabel:
+              financial.kind === 'count'
+                ? t`财务缺期 ${financial.missing}：逾期 ${financial.late} · 未到截止 ${financial.notDue}，跳到这一组`
+                : t`财务缺期，跳到这一组`,
+          }
         : {}),
     },
     {
