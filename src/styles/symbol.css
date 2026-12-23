@@ -1930,6 +1930,8 @@
   pointer-events: none;
 }
 .kc-chart-badges span {
+  /* 一块牌子可以有两行（到头的说明：原因一行、怎么补一行，history-edge.ts），按换行符分行。 */
+  white-space: pre-line;
   padding: 4px 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;

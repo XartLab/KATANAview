@@ -28,6 +28,7 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
+import type { DataSource } from '../../connections/sources/source-types'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
@@ -117,6 +118,8 @@ import {
 import { SelectedToolbar } from './drawings/SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { historyEdgeNotes } from './history-edge'
+import { useSeesFirstBar } from './use-sees-first-bar'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
@@ -1024,7 +1027,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 ) : null}
                 {live && resolved.state === 'ready' && status?.state === 'ready' && <IntradayLimit ctx={ctx} />}
                 {live && (
-                  <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
+                  <ChartBadges ctx={ctx} status={status} source={ready?.source ?? null} onRoot={setBadgesNote} />
                 )}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
@@ -1105,13 +1108,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 function ChartBadges({
   ctx,
   status,
-  nativeBars,
+  source,
   onRoot,
 }: {
   ctx: PanelContext
   status: ChartStatus | null
-  /** 这张图的数据源原生有哪些 K 线周期；没声明是 undefined。 */
-  nativeBars: readonly string[] | undefined
+  /** 这张图的数据源（原生有哪些 K 线周期、能力声明的 note）；品种还没接上是 null。 */
+  source: DataSource | null
   /** 牌子的根节点：图表拿去量，HUD 卡、绘图提示排到它下面，主图例让开它（use-hud-inset.ts）。 */
   onRoot: (element: HTMLDivElement | null) => void
 }) {
@@ -1128,10 +1131,21 @@ function ChartBadges({
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
   // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
+  const nativeBars = source?.nativeBars
   const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
+  // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补；一块牌子两行，只在看得到最早那根时出。
+  const exhausted = status?.state === 'ready' && status.exhausted && !status.loadingHistory
+  const seesFirst = useSeesFirstBar(ctx.instance.id, exhausted)
+  const edge = historyEdgeNotes({
+    source,
+    interval: timeBars ? String(settings.timeframe) : null,
+    exhausted: exhausted && seesFirst,
+    first: liveCharts.get(ctx.instance.id)?.mainSeries().bars()[0]?.time ?? null,
+  })
+  if (edge) notes.push(edge.join('\n'))
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
   if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
