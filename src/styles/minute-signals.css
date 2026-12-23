@@ -473,24 +473,16 @@
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
 }
-.kc-ms-basis b,
 .kc-ms-basis i {
   color: var(--ink-200);
   font: var(--text-caption) var(--font-num);
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
-.kc-ms-basis b.is-now {
-  color: var(--ink-100);
-  font-weight: 600;
-}
 .kc-ms-basis i {
   padding: 0 4px;
   border-radius: var(--radius-sm);
   background: var(--bg-300);
-}
-.kc-ms-basis-prev {
-  margin-left: var(--space-1);
 }
 .kc-ms-h {
   display: flex;

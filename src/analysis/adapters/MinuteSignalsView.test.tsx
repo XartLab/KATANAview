@@ -120,6 +120,12 @@ describe('回放', () => {
     expect(html).toContain('回看到 2026-12-22')
   })
 
+  it('依据格只写判定关系（上穿 阈值），读数与前一根不再写一遍', () => {
+    const html = render(<MinuteReplayView {...props} />)
+    expect(html).toMatch(/class="kc-ms-basis">上穿 <i>\+2\.00%<\/i>/)
+    expect(html).not.toMatch(/class="kc-ms-basis">[^<]*这一根/)
+  })
+
   it('没触发的标的单列写原因（取数出错带原话），覆盖格按状态上色', () => {
     const html = render(<MinuteReplayView {...props} />)
     expect(html).toContain('没触发 · 1 只')

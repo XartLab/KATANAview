@@ -135,11 +135,6 @@ msgstr "（{joined}）"
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
 
-#. placeholder {0}: fmt(parts.prev)
-#: src/analysis/adapters/MinuteReplayView.tsx
-msgid "（前一根 {0}）"
-msgstr "（前一根 {0}）"
-
 #: src/agent/ops.ts
 msgid "（无）"
 msgstr "（无）"
@@ -8002,6 +7997,10 @@ msgstr "前一个交易日在池"
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "前一根"
 msgstr "前一根"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "前一根 {prev} {before} {threshold} {after} 这一根 {value}"
+msgstr "前一根 {prev} {before} {threshold} {after} 这一根 {value}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
@@ -22047,8 +22046,8 @@ msgid "这一条看的是在不在，没有阈值"
 msgstr "这一条看的是在不在，没有阈值"
 
 #: src/analysis/adapters/MinuteReplayView.tsx
-msgid "这一根"
-msgstr "这一根"
+msgid "这一根 {value} {sign} {threshold}（前一根 {prev}）"
+msgstr "这一根 {value} {sign} {threshold}（前一根 {prev}）"
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "这一格放不下了"

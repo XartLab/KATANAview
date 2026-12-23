@@ -42,7 +42,9 @@ test('minute-signals', async ({ page }) => {
   await page.getByRole('button', { name: '回放', exact: true }).last().click()
   const triggers = tool.locator('.kc-ms-triggers [data-row]')
   await expect(triggers.first()).toBeVisible({ timeout: 15_000 })
-  await expect(triggers.first().locator('.kc-ms-basis')).toContainText('≥ 3.00×')
+  // 依据格只写判定关系；带读数的完整一句在行的悬停里。
+  await expect(triggers.first().locator('.kc-ms-basis')).toHaveText('≥ 3.00×')
+  await expect(triggers.first()).toHaveAttribute('title', /^这一根 \d+\.\d\d× ≥ 3\.00×（前一根 /)
   await expect(tool.locator('.kc-ms-summary')).toContainText('回看到 2026-10-16')
   // 覆盖：两只 × 区间里的 5 个交易日，都在能回看的范围里。
   await expect(tool.locator('.kc-ms-cover-grid tbody tr')).toHaveCount(2)

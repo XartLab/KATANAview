@@ -56,25 +56,20 @@ export type MinuteReplayProps = {
   selected: string | null
 }
 
-/** 触发表的列宽（px）：时刻「12-22 10:31」约 72px，标的「贵州茅台 600519」约 120px，读数「+10.00%」约 56px，依据一句约 220px。推导。 */
-const WIDTH = { time: 88, symbol: 150, value: 76, basis: 260 } as const
+/** 触发表的列宽（px）：时刻「12-22 10:31」约 72px，标的「贵州茅台 600519」约 120px，读数「+10.00%」约 56px，依据「上穿 +10.00%」约 96px。推导。 */
+const WIDTH = { time: 88, symbol: 150, value: 76, basis: 112 } as const
 
-function Basis({ view, trigger, labels }: { view: ReplayView; trigger: ReplayTriggerView; labels: MinuteLabels }) {
-  const { t } = useLingui()
-  const parts = basisParts(view.op, view.threshold, trigger.value, trigger.prev)
-  const fmt = (value: number | null) => readingText(view.feature, value)
-  if (parts.kind === 'cross')
-    return (
-      <span className="kc-ms-basis">
-        {t`前一根`} <b>{fmt(parts.prev)}</b> {parts.sign[0]} <i>{fmt(parts.threshold)}</i> {parts.sign[1]} {t`这一根`}{' '}
-        <b className="is-now">{fmt(parts.value)}</b>
-      </span>
-    )
+/**
+ * 依据格只写判定关系本身（「≥ 3.00×」「上穿 3.00×」）：读数与前一根已经各有一列，不再写一遍（评审 2026-12-24）。
+ * 带读数的完整一句放进行的悬停与 CSV（basisSentence）。
+ */
+function Basis({ view, labels }: { view: ReplayView; labels: MinuteLabels }) {
+  const threshold = readingText(view.feature, view.threshold)
+  const cross = view.op === 'crossUp' || view.op === 'crossDown'
+  const sign = { gt: '>', gte: '≥', lt: '<', lte: '≤', crossUp: '', crossDown: '' }[view.op]
   return (
     <span className="kc-ms-basis">
-      {t`这一根`} <b className="is-now">{fmt(parts.value)}</b> {parts.sign} <i>{fmt(parts.threshold)}</i>
-      <span className="kc-ms-basis-prev">{t`（前一根 ${fmt(parts.prev)}）`}</span>
-      <span className="kc-visually-hidden">{labels.op[view.op]}</span>
+      {cross ? labels.op[view.op] : sign} <i>{threshold}</i>
     </span>
   )
 }
@@ -201,6 +196,19 @@ export function MinuteReplayView(props: MinuteReplayProps) {
           : null
   const set = (patch: Partial<ReplayParams>) => props.onParams({ ...params, ...patch })
   const done = props.run.status === 'done' ? props.run.view : null
+  /** 带读数的完整一句（行的悬停与 CSV）：上穿写「前一根 a ≤ 阈值 < 这一根 b」，比较写「这一根 b ≥ 阈值（前一根 a）」。 */
+  const basisSentence = (view: ReplayView, trigger: ReplayTriggerView): string => {
+    const parts = basisParts(view.op, view.threshold, trigger.value, trigger.prev)
+    const prev = readingText(view.feature, parts.prev)
+    const value = readingText(view.feature, parts.value)
+    const threshold = readingText(view.feature, parts.threshold)
+    if (parts.kind === 'cross') {
+      const [before, after] = parts.sign
+      return t`前一根 ${prev} ${before} ${threshold} ${after} 这一根 ${value}`
+    }
+    const sign = parts.sign
+    return t`这一根 ${value} ${sign} ${threshold}（前一根 ${prev}）`
+  }
 
   /* oxlint-disable react-hooks/exhaustive-deps -- 列随语言与这次回放的条件变 */
   const columns = useMemo((): GridColumn<ReplayTriggerView>[] => {
@@ -248,15 +256,12 @@ export function MinuteReplayView(props: MinuteReplayProps) {
       {
         id: 'basis',
         type: 'custom',
-        priority: 3,
-        text: (row) => {
-          const parts = basisParts(done.op, done.threshold, row.value, row.prev)
-          const fmt = (value: number | null) => readingText(done.feature, value)
-          return parts.kind === 'cross'
-            ? `${fmt(parts.prev)} ${parts.sign[0]} ${fmt(parts.threshold)} ${parts.sign[1]} ${fmt(parts.value)}`
-            : `${fmt(parts.value)} ${parts.sign} ${fmt(parts.threshold)}`
-        },
-        cell: (row) => <Basis view={done} trigger={row} labels={labels} />,
+        // 最先收的一列（窄格放不下时先收依据，读数与前一根还在）。
+        priority: 5,
+        text: (row) => basisSentence(done, row),
+        title: (row) => basisSentence(done, row),
+        csv: (row) => basisSentence(done, row),
+        cell: () => <Basis view={done} labels={labels} />,
       },
     ]
   }, [t, done])
@@ -456,6 +461,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
                     collapseColumns
                     onOpen={props.onPick}
                     isOpened={(row) => row.key === props.selected}
+                    rowProps={(row) => ({ title: basisSentence(done, row) })}
                     stretch
                     classNames={{ root: 'kc-an-grid kc-ms-grid kc-ms-triggers' }}
                   />
