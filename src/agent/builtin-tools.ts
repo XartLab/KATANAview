@@ -40,6 +40,32 @@ const specOf = (name: string, { path, spec }: Tool): BuiltinToolSpec => ({
   },
 })
 
+/**
+ * MCP 工具契约（#3049，对齐 TSP O05「机器可读契约」）：`tools/list` 回的那张表（就是 allSpecs，名字、说明、参数 JSON Schema），
+ * 加上每个工具是读还是写。由 src/agent/mcp-contract.test.ts 生成并守住仓库里的 docs/architecture/mcp-tools.contract.json，
+ * 工具改了没重新生成（pnpm contract:mcp）就红。
+ * 读写标记用 MCP 规范的工具注解 readOnlyHint（规范 2025-06-18 的 ToolAnnotations；组织方式参照 QuantDinger mcp_server 的
+ * tool_contract.py 按写工具表给 readOnlyHint，Apache-2.0，3a8289f，2026-12-24 读，只看思路没搬代码）；katana 一栏是我们自己的：
+ * 平台函数的路径、读 / 写、0018 的哪项资源（写的权限按它在「连接 › Agent」里设）。
+ */
+export function mcpToolContract() {
+  return {
+    format: 'katana-mcp-tools',
+    version: 1,
+    endpoint: 'POST /mcp (MCP Streamable HTTP, JSON-RPC 2.0); see docs/architecture/local-service.md',
+    tools: collect(OPS).map((tool) => {
+      const { name, description, inputSchema } = specOf(toolName(tool.path), tool)
+      return {
+        name,
+        description,
+        inputSchema,
+        annotations: { readOnlyHint: tool.spec.kind === 'read' },
+        katana: { function: tool.path.join('.'), access: tool.spec.kind, resource: tool.resource },
+      }
+    }),
+  }
+}
+
 /** 返回 ok:false 的写（被拒、没做成）按错误交回，模型好区分。 */
 const failed = (result: unknown) =>
   typeof result === 'object' && result !== null && 'ok' in result && (result as { ok: unknown }).ok === false

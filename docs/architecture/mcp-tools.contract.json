@@ -1,0 +1,887 @@
+{
+  "format": "katana-mcp-tools",
+  "version": 1,
+  "endpoint": "POST /mcp (MCP Streamable HTTP, JSON-RPC 2.0); see docs/architecture/local-service.md",
+  "tools": [
+    {
+      "name": "describe",
+      "description": "KATANA platform function describe (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "describe",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "catalog",
+      "description": "KATANA platform function catalog (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "catalog",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "schema",
+      "description": "KATANA platform function schema (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "schema",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "widget",
+      "description": "KATANA platform function widget (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "widget",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "whiteboard",
+      "description": "KATANA platform function whiteboard (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "whiteboard",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "whiteboardImage",
+      "description": "KATANA platform function whiteboardImage (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "whiteboardImage",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "watchlists",
+      "description": "KATANA platform function watchlists (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "watchlists",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "symbolFavorites",
+      "description": "KATANA platform function symbolFavorites (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "symbolFavorites",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "displayZone",
+      "description": "KATANA platform function displayZone (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "displayZone",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "replyLanguage",
+      "description": "KATANA platform function replyLanguage (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "replyLanguage",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "alerts",
+      "description": "KATANA platform function alerts (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "alerts",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "i18n_lookup",
+      "description": "KATANA platform function i18n.lookup (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "i18n.lookup",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "packs_list",
+      "description": "KATANA platform function packs.list (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "packs.list",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "packs_get",
+      "description": "KATANA platform function packs.get (read-only, resource state). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "packs.get",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "datasets_list",
+      "description": "KATANA platform function datasets.list (read-only, resource state). Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "datasets.list",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "datasets_read",
+      "description": "KATANA platform function datasets.read (read-only, resource state). Arguments: [datasetId, params?]. Reads one dataset table, for example args [\"cn.ladder\", {\"date\":\"2026-11-26\"}]; params follow the schema from datasets_list. The result carries the dataset id, name, source (provider, fallback), origin, asOf and availableAt (UTC milliseconds, zone gives the display time zone) and the rows (rowCount of totalRows; when truncated it says how many rows are left out). Always name the dataset id, the source and the data time when you answer from it. Never make up a number that is not in the rows. If ok is false, say the data could not be read and why. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "datasets.read",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "datasets_lookup",
+      "description": "KATANA platform function datasets.lookup (read-only, resource state). Arguments: [symbol]. Looks one A-share symbol up in every dataset that has a code column, for example args [\"600519\"]; 600519, sh600519, 600519.SH and 600519.XSHG all work. Returns, per dataset where the symbol appears, its rows (today's limit-up board, dragon-tiger seats, unusual moves, ladder tier and so on) with the dataset id, source and asOf; at most 30 rows per dataset, truncated says how many were left out. skipped lists the datasets not scanned and why (external content, needs params, no connection, read failed); never claim the symbol is absent from a skipped dataset. Cite each dataset id, source and data time you use. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "datasets.lookup",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "datasets_health",
+      "description": "KATANA platform function datasets.health (read-only, resource state). Takes no arguments. For every dataset: data time (asOf), how many A-share trading days it is behind (weekends and exchange holidays do not count; null for non-A-share datasets), row count, source and refresh, or why it could not be read. Problems come first. Use it when data looks stale or missing, and say which day the data is from. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "datasets.health",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "addPanel",
+      "description": "KATANA platform function addPanel (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "addPanel",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "setWorkspace",
+      "description": "KATANA platform function setWorkspace (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "setWorkspace",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "movePanel",
+      "description": "KATANA platform function movePanel (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "movePanel",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "closePanel",
+      "description": "KATANA platform function closePanel (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "closePanel",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "closePane",
+      "description": "KATANA platform function closePane (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "closePane",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "maximizePane",
+      "description": "KATANA platform function maximizePane (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "maximizePane",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "arrangeCharts",
+      "description": "KATANA platform function arrangeCharts (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "arrangeCharts",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "restoreLayout",
+      "description": "KATANA platform function restoreLayout (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "restoreLayout",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "switchWorkspace",
+      "description": "KATANA platform function switchWorkspace (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "switchWorkspace",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "exec",
+      "description": "KATANA platform function exec (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "exec",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "watchlist",
+      "description": "KATANA platform function watchlist (write, resource watch). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "watchlist",
+        "access": "write",
+        "resource": "watch"
+      }
+    },
+    {
+      "name": "symbolFavorite",
+      "description": "KATANA platform function symbolFavorite (write, resource watch). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "symbolFavorite",
+        "access": "write",
+        "resource": "watch"
+      }
+    },
+    {
+      "name": "alert",
+      "description": "KATANA platform function alert (write, resource watch). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "alert",
+        "access": "write",
+        "resource": "watch"
+      }
+    },
+    {
+      "name": "ledger_status",
+      "description": "KATANA platform function ledger.status (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "ledger.status",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "ledger_export",
+      "description": "KATANA platform function ledger.export (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "ledger.export",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "ledger_read",
+      "description": "KATANA platform function ledger.read (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "ledger.read",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "ledger_action",
+      "description": "KATANA platform function ledger.action (write, resource ledgerWrite). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "ledger.action",
+        "access": "write",
+        "resource": "ledgerWrite"
+      }
+    },
+    {
+      "name": "risk_status",
+      "description": "KATANA platform function risk.status (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "risk.status",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "execution_status",
+      "description": "KATANA platform function execution.status (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "execution.status",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "execution_orders",
+      "description": "KATANA platform function execution.orders (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "execution.orders",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "execution_positions",
+      "description": "KATANA platform function execution.positions (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "execution.positions",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
+      "name": "execution_submit",
+      "description": "KATANA platform function execution.submit (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "execution.submit",
+        "access": "write",
+        "resource": "orders"
+      }
+    }
+  ]
+}

@@ -632,6 +632,12 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 
 **工具表**就是自带助手的那一张（`src/agent/builtin-tools.ts`，名字是路径用下划线连，参数是 `{ args: [...] }`），读写全列、不按权限过滤。页面连上服务后用 `PUT /mcp/tools` 把当前说明交过来（只给 ui 角色），服务存进数据目录的 `mcp-tools.json`，下次启动页面没开也回得出 `tools/list`；从没交过回空表，`instructions` 写原因。
 
+**工具契约**（#3049，对齐 TSP O05）：[`mcp-tools.contract.json`](mcp-tools.contract.json) 是 `tools/list` 那张表的机器可读快照：每个工具的名字、说明、参数 JSON Schema，MCP 规范的工具注解 `readOnlyHint`（读为 true、写为 false），以及 `katana` 一栏（平台函数路径、`read` / `write`、0018 的哪项资源）。
+它从工具表的权威来源生成：页面里的 `src/agent/ops.ts` 经 `builtin-tools.ts` 的 `mcpToolContract()`，跟页面 `PUT /mcp/tools` 交给服务的是同一段代码（`src/agent/mcp-contract.test.ts` 也比对两者），不从服务存下的 `mcp-tools.json` 读。
+快照测试守着它：加删、改名、改参数或说明、读写换了而没重新生成就红，失败信息写怎么办；重新生成用 `pnpm contract:mcp`（`scripts/mcp-contract.mjs`，跑那条测试带 `-u`）。
+不用 OpenAPI：`/mcp` 只有一个 `POST` 端点，所有工具都是 JSON-RPC 体里的 `tools/call`，OpenAPI 按路径与方法描述，写出来只有一条，工具表还是得塞进一个大 schema；MCP 自己的 `tools/list` 结构就是业界的工具描述格式，客户端拿来就能对。`/mcp/tokens`、`/mcp/tools` 只给界面用，不是对外的契约，照旧写在本页。
+现在每个工具的参数都是同一个 `{ args: [...] }`（位置参数，不分工具描述类型），所以契约守住的是工具的有无、名字、说明与读写，参数的类型要等工具表给每个函数写参数 schema 之后才进来。
+
 **令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用、每分钟上限、被限次数与最近被限时刻；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
 
 **限流**（#3049，`mcp/rate-limit.ts` 是纯函数令牌桶，不带 Node 与 DOM）：`/mcp` 过了三关、读完请求体之后，按令牌过令牌桶，一次 HTTP 请求算一次（`initialize`、`tools/list`、`tools/call` 都算）。
