@@ -39,7 +39,7 @@ describe('白板单笔复盘读取本次模拟账户的台账', () => {
       const html = render(book)
       expect(html).toContain('data-closed="1"')
       expect(html).toContain('最近平仓')
-      expect(html).toContain('BTCUSDT-PERP')
+      expect(html).toContain('最近平仓 · BTCUSDT.P · 做多')
       expect(html).toContain('96,100.0')
       expect(html).toContain('96,200.0')
       expect(html).toContain('0.003')
@@ -66,7 +66,7 @@ describe('白板单笔复盘读取本次模拟账户的台账', () => {
       const html = render(book)
       expect(html).toContain('data-closed="5"')
       expect(html).not.toContain('SIM-B')
-      expect(html).toContain('ETHUSDT-PERP')
+      expect(html).toContain('ETHUSDT.P')
       expect(html).not.toContain('95,389.4')
       expect(html).toContain('94,025.5')
     } finally {

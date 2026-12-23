@@ -31,12 +31,16 @@
   border-bottom: 1px solid var(--line-100);
 }
 
-.jr-head strong,
+.jr-head h2,
 .jr-identity strong,
 .journey-review .k-keystats-title,
 .jr-fills h3 {
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
+}
+
+.jr-head h2 {
+  margin: 0;
 }
 
 .jr-head > :last-child {
@@ -58,12 +62,18 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 20px 16px;
+  padding-inline: 16px;
   overflow: auto;
 }
 
 .jr-identity {
   gap: 16px 36px;
+  margin-top: 20px;
+}
+
+/* 本笔只含成交，不展示异动、公告等无关的事件筛选器。 */
+.jr-detail .k-tl-kinds {
+  display: none;
 }
 
 .jr-shared {

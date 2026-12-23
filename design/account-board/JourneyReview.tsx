@@ -5,7 +5,14 @@ import { useSelector } from '@tanstack/react-store'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { LayoutGroup, motion } from 'motion/react'
 import { Button } from '@katana-ui/react'
-import { DataGrid, EmptyState, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
+import {
+  DataGrid,
+  EmptyState,
+  EventTimeline,
+  type EventTimelineLabels,
+  type GridColumn,
+  type GridColumnLayout,
+} from '@katana-ui/react/blocks'
 import { snappy } from '@katana-ui/react/motion'
 import { KeyStats, PnlText } from '@katana-ui/react/quotes'
 import {
@@ -17,11 +24,11 @@ import {
   type Trade,
   type Trip,
 } from '@katanaview/ledger'
-import { TimelineStrip } from '../../src/analysis/adapters/TimelineStrip'
 import { formatDuration } from '../../src/panels/ledger-tables/journal-view'
 import { instrumentCode, readSpecs } from '../../src/panels/ledger-tables/ledger-view'
 import { formatDate, formatDateTime, formatTime } from '../../src/time/format'
 import { useDisplayZone } from '../../src/time/use-display-zone'
+import { localZoneName } from '../../src/time/zone-core'
 import type { BoardBook } from './book'
 import './journey-review.css'
 
@@ -57,7 +64,7 @@ function Shared({ row, field }: { row: Row; field: 'symbol' | 'first' | 'entry' 
 }
 
 const listColumns: GridColumn<Row>[] = [
-  { id: 'symbol', text: (r) => r.symbol, render: (row) => <Shared row={row} field="symbol" /> },
+  { id: 'symbol', text: (r) => r.symbol, title: (r) => r.trip.instrument, render: (row) => <Shared row={row} field="symbol" /> },
   { id: 'first', text: (r) => r.first, render: (row) => <Shared row={row} field="first" /> },
   { id: 'side', text: (r) => direction(r.trip) },
   { id: 'entry', text: (r) => r.entry, render: (row) => <Shared row={row} field="entry" /> },
@@ -101,6 +108,19 @@ function fillsOf(book: BoardBook, trip: Trip) {
 }
 
 type Fill = ReturnType<typeof fillsOf>[number]
+
+// 对照工作台 TimelineStrip。已平仓交易只画实际成交日，不传 now，避免回看时附带今天的空轴。
+const timelineLabels: EventTimelineLabels = {
+  kinds: { fill: '成交', anomaly: '异动', notice: '公告', alert: '警报', run: '运行' },
+  now: '现在',
+  count: (n) => `${n} 次成交`,
+  cluster: (n) => `合并显示 ${n} 次成交`,
+  buy: '买入', sell: '卖出', time: '时间', kind: '类别', content: '成交明细', ref: '委托号',
+  showTable: '查看明细', showTimeline: '查看时间线',
+  day: (date, count) => `${date} · ${count} 次成交`,
+  empty: '没有成交',
+}
+
 const fillColumns: GridColumn<Fill>[] = [
   { id: 'time', text: (r) => formatDate(r.time) + ' ' + formatTime(r.time, true) },
   { id: 'action', text: (r) => r.action, render: (r) => <span data-side={r.side}>{r.action}</span> },
@@ -142,7 +162,7 @@ function Summary({ row, recent }: { row: Row; recent: boolean }) {
 
 export function JourneyReview({ book, onReturn }: { book: BoardBook; onReturn: () => void }) {
   const group = useId()
-  useDisplayZone()
+  const zone = useDisplayZone()
   const [page, setPage] = useState<{ id: string; detail: boolean } | null>(null)
   const [highlight, setHighlight] = useState<string | null>(null)
   const specs = readSpecs(book.ledger)
@@ -180,7 +200,7 @@ export function JourneyReview({ book, onReturn }: { book: BoardBook; onReturn: (
               <ArrowLeft />返回列表
             </Button>
           )}
-          <strong>{detail ? '单笔复盘' : '交易复盘'}</strong>
+          <h2>{detail ? '单笔复盘' : '交易复盘'}</h2>
           <span>SIM-A · 本次会话 · 已平仓 {rows.length} 笔</span>
           {goBack}
         </header>
@@ -192,14 +212,17 @@ export function JourneyReview({ book, onReturn }: { book: BoardBook; onReturn: (
               <span>开仓均价 <Shared row={row} field="entry" /> {row.trip.notionalCurrency}</span>
               <span>平仓均价 <Shared row={row} field="exit" /> {row.trip.notionalCurrency}</span>
             </div>
-            <TimelineStrip
+            <EventTimeline
               label="本笔成交时间线"
+              scope={`成交时间线 · ${formatDate(row.trip.openTime)}`}
+              labels={timelineLabels}
+              timeZone={zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone}
               session={[[0, 24 * 60]]}
               events={fills.map((fill) => ({
                 id: fill.fillId, at: fill.time, kind: 'fill', side: fill.side,
                 label: fill.action + ' ' + fill.amount + ' @ ' + fill.value, ref: fill.order,
               }))}
-              onPick={(event) => setHighlight(event.id)}
+              onSelect={(event) => setHighlight(event.id)}
             />
           </div>
         ) : (
