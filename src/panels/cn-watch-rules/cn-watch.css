@@ -1,0 +1,254 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「设置 › A 股异动」（#3038）：规则表与页内编辑器。颜色只读 token；数字等宽右对齐；长名字一行截断、悬停看全文（title）。 */
+
+/* 面板里：列表与编辑器都占满面板、自己滚；编辑器的内容最宽 760，宽面板里不拉成一长条。 */
+.kc-cnw,
+.kc-cnw-editor {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  padding: 12px 14px 16px;
+  container-type: inline-size;
+}
+.kc-cnw {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kc-cnw-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.kc-cnw-lead {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption);
+}
+.kc-cnw-new {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.kc-cnw-note {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-caption);
+}
+.kc-cnw-note.is-warn {
+  color: var(--signal-amber);
+}
+
+/* 表里的格：名字一行、概括一行；概括与原因是次一级的灰字，一行截断。 */
+.kc-cnw-rule,
+.kc-cnw-check,
+.kc-cnw-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 0;
+}
+.kc-cnw-rule-name,
+.kc-cnw-check-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-cnw-rule-name strong {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cnw-rule-name [data-slot='tag'] {
+  flex: none;
+}
+.kc-cnw-builtin {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption);
+}
+.kc-cnw-today {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-cnw-rule.is-compact {
+  gap: 3px;
+  width: 100%;
+}
+.kc-cnw-rule.is-compact .kc-cnw-rule-name {
+  width: 100%;
+}
+.kc-cnw-rule.is-compact .kc-cnw-check {
+  padding: 0;
+}
+.kc-cnw-tier {
+  align-items: flex-start;
+}
+.kc-cnw-sub {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cnw-time {
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-cnw-rule[data-enabled='false'] strong,
+.kc-cnw-rule[data-enabled='false'] .kc-cnw-sub {
+  color: var(--ink-300);
+}
+
+/* 编辑器：四组，组标题在上；每行左名字（与一句说明）、右控件，控件列左对齐，阈值的数字框右对齐带单位。 */
+.kc-cnw-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.kc-cnw-editor > * {
+  max-width: 760px;
+}
+.kc-cnw-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-cnw-editor-title {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 组：组名在卡片上面（照设置页的分组行），卡片里一行一项、行间细线。 */
+.kc-cnw-group {
+  gap: 6px;
+}
+.kc-cnw-legend {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--ink-300);
+  font: var(--text-caption);
+  font-weight: 500;
+}
+.kc-cnw-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-overlay);
+  background: var(--bg-300);
+}
+.kc-cnw-row {
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.kc-cnw-row + .kc-cnw-row {
+  border-top: 1px solid var(--line-100);
+}
+.kc-cnw-label {
+  flex: 0 0 112px;
+  padding-top: 6px;
+  color: var(--ink-100);
+  font: var(--text-body);
+}
+.kc-cnw-hint {
+  color: var(--ink-300);
+  font: var(--text-caption);
+}
+.kc-cnw-control {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-cnw-control [data-slot='field-error'] {
+  font: var(--text-caption);
+}
+.kc-cnw-control .k-in {
+  width: 100%;
+  max-width: 320px;
+}
+.kc-cnw-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-cnw-inline .kc-cnw-symbols {
+  width: 260px;
+}
+.kc-cnw-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 5px;
+}
+.kc-cnw-control input[inputmode='decimal'],
+.kc-cnw-control input[type='number'] {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-cnw-form-error {
+  margin: 0;
+  color: var(--signal-red);
+  font: var(--text-caption);
+}
+/* 底栏贴在面板底：表单长了要滚，保存不跟着滚走。底色跟面板一样（面板本身透明，底下是页面的 --bg-100，base.css）。 */
+.kc-cnw-editor-foot {
+  position: sticky;
+  bottom: -16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -16px;
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--line-100);
+  background: var(--bg-100);
+}
+.kc-cnw-spacer {
+  flex: 1;
+}
+
+/* 窄：名字一栏收窄，说明挪到控件下面也放得下。 */
+/* 窄：名字一栏再收一点。 */
+@container (max-width: 520px) {
+  .kc-cnw-label {
+    flex-basis: 84px;
+  }
+}
+
+/* 推到哪几个渠道：品牌图标加名字，一行排不下就折行。 */
+.kc-cnw-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 5px;
+}
+.kc-cnw-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

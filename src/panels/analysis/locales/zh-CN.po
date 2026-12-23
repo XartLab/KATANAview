@@ -180,6 +180,10 @@ msgstr "上证 50"
 msgid "上证指数"
 msgstr "上证指数"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "下跌"
+msgstr "下跌"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "下跌家数"
 msgstr "下跌家数"
@@ -891,6 +895,10 @@ msgstr "清除板块"
 msgid "炸板"
 msgstr "炸板"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "炸板预警"
+msgstr "炸板预警"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
 msgstr "点"
@@ -1026,6 +1034,14 @@ msgstr "网页：{host}"
 msgid "网页格的网址"
 msgstr "网页格的网址"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "翘板"
+msgstr "翘板"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "翘板预警"
+msgstr "翘板预警"
+
 #: src/panels/analysis/WebPageTile.tsx
 msgid "联动品种对不上"
 msgstr "联动品种对不上"
@@ -1102,6 +1118,10 @@ msgstr "读不到本机服务，列表可能不全"
 #: src/panels/analysis/BoardTile.tsx
 msgid "超时：{0} 秒没有回应"
 msgstr "超时：{0} 秒没有回应"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "跌停"
+msgstr "跌停"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "跌停家数"

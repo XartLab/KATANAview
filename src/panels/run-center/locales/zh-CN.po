@@ -118,6 +118,10 @@ msgstr "5 分钟内错误 ≥ {threshold} 次"
 msgid "A 股复盘模板"
 msgstr "A 股复盘模板"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "A 股异动规则"
+msgstr "A 股异动规则"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股收盘后复盘"
 msgstr "A 股收盘后复盘"
@@ -1148,6 +1152,10 @@ msgstr "手动"
 msgid "手续费"
 msgstr "手续费"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "打开 A 股异动规则"
+msgstr "打开 A 股异动规则"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
@@ -1757,6 +1765,10 @@ msgstr "消息预览"
 #: src/panels/run-center/TaskForm.tsx
 msgid "消息预览（只排版，不发送）"
 msgstr "消息预览（只排版，不发送）"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。"
+msgstr "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"

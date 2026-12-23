@@ -180,6 +180,10 @@ msgstr "SSE 50"
 msgid "上证指数"
 msgstr "SSE Composite"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "下跌"
+msgstr "Down"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "下跌家数"
 msgstr "Decliners"
@@ -202,7 +206,7 @@ msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
-msgstr ""
+msgstr "At or below"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "中证 1000"
@@ -891,6 +895,10 @@ msgstr "Clear sector"
 msgid "炸板"
 msgstr "Broken"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "炸板预警"
+msgstr "Break warn"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
 msgstr "pts"
@@ -1026,6 +1034,14 @@ msgstr ""
 msgid "网页格的网址"
 msgstr ""
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "翘板"
+msgstr "Floor opened"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "翘板预警"
+msgstr "Lift warn"
+
 #: src/panels/analysis/WebPageTile.tsx
 msgid "联动品种对不上"
 msgstr ""
@@ -1102,6 +1118,10 @@ msgstr "Can't reach the local service; the list may be incomplete"
 #: src/panels/analysis/BoardTile.tsx
 msgid "超时：{0} 秒没有回应"
 msgstr "Timed out: no response in {0} s"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "跌停"
+msgstr "Limit down"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "跌停家数"

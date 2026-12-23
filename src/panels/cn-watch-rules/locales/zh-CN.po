@@ -1,0 +1,857 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-24 01:28+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#. placeholder {0}: Math.round(thin.coverage * 100)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "，覆盖 {0}%"
+msgstr "，覆盖 {0}%"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "、"
+msgstr "、"
+
+#. placeholder {0}: thin.count - 1
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "（另 {0} 个也不足）"
+msgstr "（另 {0} 个也不足）"
+
+#. placeholder {0}: formatTime(last.at)
+#. placeholder {1}: last.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. placeholder {0}: i18n(EVENT_NAMES.dive)
+#. placeholder {0}: i18n(EVENT_NAMES.rocket)
+#. placeholder {1}: rule.divePercent
+#. placeholder {1}: rule.rocketPercent
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} ≥ {1}%"
+msgstr "{0} ≥ {1}%"
+
+#. placeholder {0}: rule.window
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} 分钟内 {line}"
+msgstr "{0} 分钟内 {line}"
+
+#. placeholder {0}: thin.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} 有效 {count} 只{share}，要 ≥ 5 只、≥ 80%{more}"
+msgstr "{0} 有效 {count} 只{share}，要 ≥ 5 只、≥ 80%{more}"
+
+#. placeholder {0}: rule.targets .slice(0, 2) .map((target) => target.name) .join('、')
+#. placeholder {1}: rule.targets.length
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} 等 {1} 个"
+msgstr "{0} 等 {1} 个"
+
+#. placeholder {0}: formatTime(check.at)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} 触发"
+msgstr "{0} 触发"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "{minutes} 分钟"
+msgstr "{minutes} 分钟"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{name} 已在线上，回到线下再穿上来才报"
+msgstr "{name} 已在线上，回到线下再穿上来才报"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{name} 已在线下，回到线上再跌破才报"
+msgstr "{name} 已在线下，回到线上再跌破才报"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "%"
+msgstr "%"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "600519, 300750 …"
+msgstr "600519, 300750 …"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+#: src/panels/cn-watch-rules/spec.tsx
+msgid "A 股异动规则"
+msgstr "A 股异动规则"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。"
+msgstr "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "LOADING"
+msgstr "LOADING"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "NO RULES"
+msgstr "NO RULES"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "OFFLINE"
+msgstr "OFFLINE"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "ST"
+msgstr "ST"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "一个都不勾就推到所有开着的渠道"
+msgstr "一个都不勾就推到所有开着的渠道"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "万元"
+msgstr "万元"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "上涨"
+msgstr "上涨"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "上游「火箭发射」，且当日涨幅不低于"
+msgstr "上游「火箭发射」，且当日涨幅不低于"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "上游「高台跳水」「加速下跌」，且当日跌幅不低于"
+msgstr "上游「高台跳水」「加速下跌」，且当日跌幅不低于"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "下跌"
+msgstr "下跌"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "不冷却"
+msgstr "不冷却"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "不在盘中"
+msgstr "不在盘中"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "不填就用规则的概括"
+msgstr "不填就用规则的概括"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "不高于"
+msgstr "不高于"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "个股异动"
+msgstr "个股异动"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "今日"
+msgstr "今日"
+
+#. placeholder {0}: statusOf(rule).today
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "今日 {0}"
+msgstr "今日 {0}"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "保存"
+msgstr "保存"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "全市场"
+msgstr "全市场"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "全部概念与行业"
+msgstr "全部概念与行业"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "关"
+msgstr "关"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "内置"
+msgstr "内置"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "内置的规则不能换种类"
+msgstr "内置的规则不能换种类"
+
+#. placeholder {0}: CN_WATCH_LIMITS.targets
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "最多 {0} 个板块"
+msgstr "最多 {0} 个板块"
+
+#. placeholder {0}: fmt(value)
+#. placeholder {1}: fmt(threshold)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "最接近：{name} {0}，线 {1}"
+msgstr "最接近：{name} {0}，线 {1}"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "最近判定"
+msgstr "最近判定"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "冷却"
+msgstr "冷却"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "冷却中"
+msgstr "冷却中"
+
+#. placeholder {0}: formatTime(check.until)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "冷却到 {0}"
+msgstr "冷却到 {0}"
+
+#. placeholder {0}: check.suppressed
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "冷却里压下 {0} 次"
+msgstr "冷却里压下 {0} 次"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "分钟动量"
+msgstr "分钟动量"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "刚开始判，先记一轮基线"
+msgstr "刚开始判，先记一轮基线"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "删除规则"
+msgstr "删除规则"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "剔除"
+msgstr "剔除"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "动量窗口"
+msgstr "动量窗口"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "北交所"
+msgstr "北交所"
+
+#. placeholder {0}: what[check.missing]
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "取不到{0}，这一轮不判"
+msgstr "取不到{0}，这一轮不判"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "取不到数据"
+msgstr "取不到数据"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "取不到数据，这一轮不判"
+msgstr "取不到数据，这一轮不判"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "取不到板块列表"
+msgstr "取不到板块列表"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "只进收件箱与看板的「监控通知」，不推送"
+msgstr "只进收件箱与看板的「监控通知」，不推送"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "同一规则、同一对象、同一类异动在冷却里不再提醒；换交易日清零"
+msgstr "同一规则、同一对象、同一类异动在冷却里不再提醒；换交易日清零"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgctxt "规则名"
+msgid "名称"
+msgstr "名称"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "启用"
+msgstr "启用"
+
+#. placeholder {0}: ruleName(rule)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "启用「{0}」"
+msgstr "启用「{0}」"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "启用这条规则"
+msgstr "启用这条规则"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "回到规则列表"
+msgstr "回到规则列表"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "回封"
+msgstr "回封"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "填得不对"
+msgstr "填得不对"
+
+#. placeholder {0}: scope.symbols.length
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "存一份分组里的 A 股（{0} 只）；分组改了回这里再存一次"
+msgstr "存一份分组里的 A 股（{0} 只）；分组改了回这里再存一次"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "对象"
+msgstr "对象"
+
+#. placeholder {0}: rule.threshold
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "封单 ≤ 首封的 {0}%"
+msgstr "封单 ≤ 首封的 {0}%"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "封单口径"
+msgstr "封单口径"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "封单量"
+msgstr "封单量"
+
+#. placeholder {0}: grouped(rule.threshold)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "封单量 ≤ {0} {unit}"
+msgstr "封单量 ≤ {0} {unit}"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "封单阈值"
+msgstr "封单阈值"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "封单降到这条线以下就提醒"
+msgstr "封单降到这条线以下就提醒"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "封单预警"
+msgstr "封单预警"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "封单预警要设冷却，否则每 30 秒报一次"
+msgstr "封单预警要设冷却，否则每 30 秒报一次"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "封单额"
+msgstr "封单额"
+
+#. placeholder {0}: grouped(rule.threshold)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "封单额 ≤ {0} {unit}"
+msgstr "封单额 ≤ {0} {unit}"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "封板盘口"
+msgstr "封板盘口"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "层级"
+msgstr "层级"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "层级 · 冷却"
+msgstr "层级 · 冷却"
+
+#. placeholder {0}: result.rule.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "已保存「{0}」"
+msgstr "已保存「{0}」"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "已停用"
+msgstr "已停用"
+
+#: src/panels/cn-watch-rules/ChannelChecks.tsx
+msgid "已停用，不会发"
+msgstr "已停用，不会发"
+
+#. placeholder {0}: rule.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "已停用「{0}」"
+msgstr "已停用「{0}」"
+
+#. placeholder {0}: editing.rule!.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "已删除「{0}」"
+msgstr "已删除「{0}」"
+
+#. placeholder {0}: rule.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "已启用「{0}」"
+msgstr "已启用「{0}」"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "已在线外"
+msgstr "已在线外"
+
+#. placeholder {0}: result.rule.name
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "已新建「{0}」"
+msgstr "已新建「{0}」"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "已触发"
+msgstr "已触发"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。"
+msgstr "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "开"
+msgstr "开"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "异动"
+msgstr "异动"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "异动类型"
+msgstr "异动类型"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "当天一次"
+msgstr "当天一次"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "当日涨跌幅"
+msgstr "当日涨跌幅"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "当日涨跌幅 {line}"
+msgstr "当日涨跌幅 {line}"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "快速下跌"
+msgstr "快速下跌"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "快速下跌"
+msgstr "快速下跌"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "快速下跌的当日跌幅下限"
+msgstr "快速下跌的当日跌幅下限"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "快速拉升"
+msgstr "快速拉升"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "快速拉升"
+msgstr "快速拉升"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "快速拉升的当日涨幅下限"
+msgstr "快速拉升的当日涨幅下限"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "手"
+msgstr "手"
+
+#. placeholder {0}: scope.symbols.length
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "指定 {0} 只"
+msgstr "指定 {0} 只"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "指定标的"
+msgstr "指定标的"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "指数"
+msgstr "指数"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "指数行情"
+msgstr "指数行情"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "按上游的板块指数涨跌幅；涨跌家数不到 5 只的不判"
+msgstr "按上游的板块指数涨跌幅；涨跌家数不到 5 只的不判"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "按成分等权平均；有效成分不到 5 只或行情覆盖不到 80% 不判"
+msgstr "按成分等权平均；有效成分不到 5 只或行情覆盖不到 80% 不判"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "按指数的涨跌幅"
+msgstr "按指数的涨跌幅"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "推到"
+msgstr "推到"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "推到下面选的渠道，也进收件箱"
+msgstr "推到下面选的渠道，也进收件箱"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "推到哪些渠道"
+msgstr "推到哪些渠道"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "改种类请新建一条"
+msgstr "改种类请新建一条"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "新建 A 股异动规则"
+msgstr "新建 A 股异动规则"
+
+#. placeholder {0}: i18n._(KIND_NAMES[kind])
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "新建{0}规则"
+msgstr "新建{0}规则"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "新建规则"
+msgstr "新建规则"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "方向"
+msgstr "方向"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "未判"
+msgstr "未判"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "本机服务暂时连不上，下面是上次读到的"
+msgstr "本机服务暂时连不上，下面是上次读到的"
+
+#. placeholder {0}: view.rules.length
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条。"
+msgstr "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条。"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgctxt "规则的触发条件"
+msgid "条件"
+msgstr "条件"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "条件未到"
+msgstr "条件未到"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "板块异动"
+msgstr "板块异动"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "板块异动"
+msgstr "板块异动"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "板块成分"
+msgstr "板块成分"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "板块成分不够，不判"
+msgstr "板块成分不够，不判"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "板块成分取不到时不判，不会放宽成全市场"
+msgstr "板块成分取不到时不判，不会放宽成全市场"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "板块类别"
+msgstr "板块类别"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "板块行情"
+msgstr "板块行情"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "板块阈值"
+msgstr "板块阈值"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "概念"
+msgstr "概念"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "正在保存…"
+msgstr "正在保存…"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "正在读…"
+msgstr "正在读…"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "正在读规则"
+msgstr "正在读规则"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没存上，再试一次"
+msgstr "没存上，再试一次"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没改成，再试一次"
+msgstr "没改成，再试一次"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没有连上本机服务，没存上"
+msgstr "没有连上本机服务，没存上"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "没连 A 股"
+msgstr "没连 A 股"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "涨停"
+msgstr "涨停"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "涨停炸板"
+msgstr "涨停炸板"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "涨停炸板预警"
+msgstr "涨停炸板预警"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "涨到线以上那一刻提醒（从线下穿上来）"
+msgstr "涨到线以上那一刻提醒（从线下穿上来）"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "涨幅达到"
+msgstr "涨幅达到"
+
+#: src/panels/cn-watch-rules/ChannelChecks.tsx
+msgid "渠道已删除"
+msgstr "渠道已删除"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "炸板"
+msgstr "炸板"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "现在的封单额是首封时的百分之几"
+msgstr "现在的封单额是首封时的百分之几"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "盘口异动"
+msgstr "盘口异动"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "盯谁"
+msgstr "盯谁"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "相对首封"
+msgstr "相对首封"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "看"
+msgstr "看"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "种类"
+msgstr "种类"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "编辑"
+msgstr "编辑"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "编辑 A 股异动规则"
+msgstr "编辑 A 股异动规则"
+
+#. placeholder {0}: ruleName(rule)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "编辑「{0}」"
+msgstr "编辑「{0}」"
+
+#. placeholder {0}: scope.name
+#. placeholder {1}: scope.symbols.length
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "自选「{0}」{1} 只"
+msgstr "自选「{0}」{1} 只"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "自选分组"
+msgstr "自选分组"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "至少选一个"
+msgstr "至少选一个"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "至少选一类异动"
+msgstr "至少选一类异动"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "范围"
+msgstr "范围"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "范围里的板块"
+msgstr "范围里的板块"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "行业"
+msgstr "行业"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "要填"
+msgstr "要填"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "覆盖不足"
+msgstr "覆盖不足"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "规则"
+msgstr "规则"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "规则 · 最近判定"
+msgstr "规则 · 最近判定"
+
+#. placeholder {0}: CN_WATCH_LIMITS.rules
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "规则已满 {0} 条，先停用或删掉几条"
+msgstr "规则已满 {0} 条，先停用或删掉几条"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "规则种类"
+msgstr "规则种类"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "触发"
+msgstr "触发"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "触发方式"
+msgstr "触发方式"
+
+#. placeholder {0}: parsed.unknown.slice(0, 3).join('、')
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "认不出：{0}"
+msgstr "认不出：{0}"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "记基线"
+msgstr "记基线"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "记录"
+msgstr "记录"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "请知悉"
+msgstr "请知悉"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "超出能填的范围"
+msgstr "超出能填的范围"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "跌停"
+msgstr "跌停"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "跌停翘板"
+msgstr "跌停翘板"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgctxt "A 股异动"
+msgid "跌停翘板"
+msgstr "跌停翘板"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "跌停翘板预警"
+msgstr "跌停翘板预警"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "跌到线以下那一刻提醒（从线上穿下来）"
+msgstr "跌到线以下那一刻提醒（从线上穿下来）"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "跌幅达到"
+msgstr "跌幅达到"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "还没判过"
+msgstr "还没判过"
+
+#: src/panels/cn-watch-rules/ChannelChecks.tsx
+msgid "还没有推送渠道：先到「设置 › 推送渠道」添加一个。"
+msgstr "还没有推送渠道：先到「设置 › 推送渠道」添加一个。"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "还没有自选分组"
+msgstr "还没有自选分组"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "还没有规则"
+msgstr "还没有规则"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "这一轮没有符合的对象"
+msgstr "这一轮没有符合的对象"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "这一轮没有符合的异动"
+msgstr "这一轮没有符合的异动"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "这里没有通知渠道：只进收件箱"
+msgstr "这里没有通知渠道：只进收件箱"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "连上 A 股数据源后才判"
+msgstr "连上 A 股数据源后才判"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "连续竞价才判（09:30–11:30、13:00–15:00）"
+msgstr "连续竞价才判（09:30–11:30、13:00–15:00）"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "选一个分组"
+msgstr "选一个分组"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "选板块"
+msgstr "选板块"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "通知"
+msgstr "通知"
+
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "需要处理"
+msgstr "需要处理"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "预警"
+msgstr "预警"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "预警方向"
+msgstr "预警方向"

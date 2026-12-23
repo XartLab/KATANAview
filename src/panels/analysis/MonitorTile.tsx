@@ -92,8 +92,18 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
         return t`炸板`
       case 'resealed':
         return t`回封`
+      case 'limit_down':
+        return t`跌停`
+      case 'limit_down_open':
+        return t`翘板`
       case 'rocket':
         return t`拉升`
+      case 'dive':
+        return t`下跌`
+      case 'seal_up':
+        return t`炸板预警`
+      case 'seal_down':
+        return t`翘板预警`
       case 'board':
         return t`板块异动`
       case 'alert':

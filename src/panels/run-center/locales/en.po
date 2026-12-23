@@ -118,6 +118,10 @@ msgstr "errors in 5 min ≥ {threshold}"
 msgid "A 股复盘模板"
 msgstr "A-share review templates"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "A 股异动规则"
+msgstr "A-share watch rules"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股收盘后复盘"
 msgstr "A-share after-close review"
@@ -1148,6 +1152,10 @@ msgstr "Manual"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "打开 A 股异动规则"
+msgstr "Open A-share watch rules"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "Execution: replay, simulated and live are never mixed"
@@ -1758,6 +1766,10 @@ msgstr "Message preview"
 msgid "消息预览（只排版，不发送）"
 msgstr "Message preview (formatted only, not sent)"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。"
+msgstr "Alerts on limit-ups, broken limits, sector moves and weak seals; checked by the local service, even with the page closed."
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
 msgstr ""
@@ -2021,7 +2033,7 @@ msgstr "Trigger"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "触发方式"
-msgstr ""
+msgstr "Trigger"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "触发日志"
@@ -2042,7 +2054,7 @@ msgstr "Not recognised. Check that the whole address was copied."
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录"
-msgstr ""
+msgstr "Record"
 
 #. placeholder {0}: run.taskName
 #: src/panels/run-center/TaskRuns.tsx
@@ -2060,7 +2072,7 @@ msgstr "Details"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "请知悉"
-msgstr ""
+msgstr "Notice"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -2198,7 +2210,7 @@ msgstr "No channels yet. Items that need attention only go to the notification c
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
-msgstr ""
+msgstr "No rules yet"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有触发过"

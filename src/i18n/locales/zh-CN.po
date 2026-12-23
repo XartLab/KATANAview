@@ -2694,6 +2694,11 @@ msgstr "A 股复权因子"
 msgid "A 股复盘"
 msgstr "A 股复盘"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A 股异动规则"
+
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
@@ -3783,6 +3788,11 @@ msgstr "KATANA 量化 · OpenMarket Strategy Tester"
 #: src/panels/catalog.ts
 msgid "panel.replayTrading.reference"
 msgstr "KATANA 量化 · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA 量化 · 涨停、炸板、板块与封单的服务端提醒"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

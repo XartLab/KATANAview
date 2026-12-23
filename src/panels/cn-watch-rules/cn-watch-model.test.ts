@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { builtinRules } from '@katanaview/market/cn-watch-rules'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  checkDraft,
+  draftFromRule,
+  parseSymbols,
+  problemField,
+  signedPercent,
+  watchlistSymbols,
+} from './cn-watch-model'
+
+describe('A 股异动规则页的纯逻辑（#3038）', () => {
+  it('指定标的：几种写法都认成品种 id，去重；认不出的另列', () => {
+    expect(parseSymbols('600519, sz300750\n600519.SH；abc 830799')).toEqual({
+      symbols: ['600519.XSHG', '300750.XSHE', '830799.BJSE'],
+      unknown: ['abc'],
+    })
+  })
+
+  it('自选分组：只取 A 股品种，分节与别的市场跳过', () => {
+    expect(
+      watchlistSymbols([
+        { type: 'section' },
+        { type: 'symbol', ref: '605990.XSHG' },
+        { type: 'symbol', ref: 'SIM1USDT-PERP.SIM' },
+        { type: 'symbol', ref: '920999.BJSE' },
+      ]),
+    ).toEqual(['605990.XSHG', '920999.BJSE'])
+  })
+
+  it('带符号的百分数用真的减号；内置规则去掉 id 后照样过校验；校验字段落到编辑器那一格', () => {
+    expect([signedPercent(3.125), signedPercent(-1.5), signedPercent(0)]).toEqual(['+3.13%', '\u22121.50%', '0.00%'])
+    for (const rule of builtinRules(0)) expect(checkDraft(draftFromRule(rule)).ok, rule.name).toBe(true)
+    expect(problemField({ field: 'scope.symbols', reason: 'invalid' })).toBe('scope')
+    expect(problemField({ field: 'rule', reason: 'too_many' })).toBe('name')
+  })
+})

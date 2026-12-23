@@ -1064,6 +1064,13 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
       ),
       ours(
+        'cnWatchRules',
+        () => i18n._({ id: 'panel.cnWatchRules.title', message: 'A 股异动规则' }),
+        () =>
+          i18n._({ id: 'panel.cnWatchRules.reference', message: 'KATANA 量化 · 涨停、炸板、板块与封单的服务端提醒' }),
+        ['cn'],
+      ),
+      ours(
         'whiteboard',
         () => i18n._({ id: 'panel.whiteboard.title', message: '研究白板' }),
         () =>
