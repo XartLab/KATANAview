@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Custom tables for configured data sources.** A configured data source can now define its own tables under `tables:`, next to `datasets:`. Each column states its type, role and unit, and numbers must declare a unit. A-share codes in any common form (600519, sh600519, 600519.SH, Beijing 920/8/4 codes) become code.venue, and 10k / 100m CNY, lots and fractions are converted. Rows that cannot be read are not silently dropped: "Try once" shows the cleaned rows with units plus a "What was cleaned" card with counts and raw samples, and the Data panel, analysis widgets and the AI assistant can read the table without extra setup.'
+time: 2026-12-23T22:12:01.588402966+08:00
