@@ -6,7 +6,7 @@ import { simulateStrategy, type StrategyBar, type StrategyIntentInput, type Stra
 // 离场规则的性质测试（#3039，fast-check）：随机走出一段守涨跌停的 K 线（价都在前收 ±10% 之内，有一字跌停、有跳空），
 // 随机的进出场意图、止损止盈与最长持有、滑点跳数、日内分几根，查三条不管什么行情都该成立的事：
 //  1. 没被推迟的止损，成交价不优于触发价（多头：不高于止损线）。推迟的（T+1、跌停）是下一根开盘价，可能更好，不在此列。
-//  2. 不在跌停封死的地方卖出：卖价不低于当天跌停价；一字跌停（最高价也在跌停价上）的那根没有卖出；开盘就在跌停价上的那根，开盘那一刻没有卖出。
+//  2. 不在跌停封死的地方卖出：卖价不低于当天跌停价；一字跌停（最高价也在跌停价上）的那根没有卖出；开盘就在跌停价上的那根，只有收盘已离开跌停价的到期卖出。
 //  3. T+1：同一个交易日里买进的，当天不卖（每天卖出的量不超过那天开盘前的持仓）。
 
 const MINUTE = 60_000
@@ -132,14 +132,19 @@ describe('离场规则的性质（fast-check）', () => {
     fc.assert(
       fc.property(scenario, (input) => {
         const { bars, limits } = input.market
-        for (const fill of run(input).fills) {
+        const result = run(input)
+        for (const fill of result.fills) {
           if (fill.side !== 'sell') continue
           const limit = limits[fill.bar]
           const bar = bars[fill.bar]!
           if (!limit) continue
           expect(fill.price).toBeGreaterThanOrEqual(limit.down - 1e-9)
           expect(bar.high <= limit.down, `第 ${fill.bar} 根一字跌停却卖出了`).toBe(false)
-          if (bar.open <= limit.down) expect(fill.time, `第 ${fill.bar} 根开盘跌停却在开盘卖出`).not.toBe(bar.time)
+          // 开盘就在跌停价上的那根，开盘卖不出；只有到期在收盘（收盘已不在跌停价上）能卖。
+          if (bar.open <= limit.down) {
+            expect(result.trades[fill.trade]?.exitReason, `第 ${fill.bar} 根开盘跌停却卖出了`).toBe('max-hold')
+            expect(bar.close).toBeGreaterThan(limit.down)
+          }
         }
       }),
       RUNS,

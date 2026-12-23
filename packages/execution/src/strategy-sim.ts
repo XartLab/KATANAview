@@ -585,7 +585,9 @@ export function simulateStrategy(
         if (limit) price = buy ? D.min(price, num(limit.up)) : D.max(price, num(limit.down))
         const worse = buy ? price.minus(base) : base.minus(price)
         if (worse.gt(0)) costs.slippage += worse.times(fill.qty).toNumber()
-        apply(item, fill.qty, price.toNumber(), index, fill.time)
+        // 成交时刻记成交的那根 K 线的时刻（#3039）：路径点的时刻（开盘后三分之一根、收盘前一毫秒）只是估算路径的内部刻度，
+        // 日线上会露成 16:00、23:59:59；进场、止损、到期都按「哪一根」记，跟图上的成交标记同一口径。
+        apply(item, fill.qty, price.toNumber(), index, raw.time)
       }
       pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
       settleProtection()
@@ -668,7 +670,7 @@ export function simulateStrategy(
             signal: null,
             reason: 'max-hold',
           }
-          apply(item, qty, price.toNumber(), index, barEnd(index) - 1)
+          apply(item, qty, price.toNumber(), index, raw.time)
           settleProtection()
         }
       }

@@ -86,3 +86,16 @@ describe('离场规则的金样例（Python 参考实现跑出）', () => {
     expect(simulate(stock).costs.stamp).toBeCloseTo(100 * 9.5 * 0.0005, 9)
   })
 })
+
+describe('成交时刻按 K 线记', () => {
+  it('止损（盘中到线）与到期（收盘卖）的出场时刻都是那根 K 线自己的时刻，跟进场同一口径', () => {
+    const stop = vectors.cases.find((item) => item.name === '盘中止损按线价')! as Case
+    const hold = vectors.cases.find((item) => item.name === '到期按收盘价')! as Case
+    for (const item of [stop, hold]) {
+      const [trade] = simulate(item).trades
+      expect(trade.entryTime).toBe(trade.entryBar * DAY)
+      expect(trade.exitTime).toBe(trade.exitBar! * DAY)
+    }
+    for (const fill of simulate(stop).fills) expect(fill.time).toBe(fill.bar * DAY)
+  })
+})
