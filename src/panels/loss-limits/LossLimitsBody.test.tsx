@@ -79,7 +79,7 @@ describe('亏损限额面板', () => {
     expect(out).not.toContain('role="meter"')
   })
 
-  it('越限的日亏：使用度条 100%（红），状态写「已触发」与动作，当前值标估算，账户标题行写锁', async () => {
+  it('越限的日亏：使用度条显示实际 120%（红），状态写「已触发」与动作，当前值标估算，账户标题行写锁', async () => {
     const env = await mount()
     await env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
     await env.loseTo(94)
@@ -89,8 +89,8 @@ describe('亏损限额面板', () => {
     expect(out).toContain('50.00 USDT')
     expect(out).toContain('60.00 USDT')
     expect(out).toContain('估算')
-    expect(out).toMatch(/aria-valuenow="100"/)
-    expect(out).toContain('kc-ll-bar is-breached')
+    expect(out).toMatch(/aria-valuenow="120"/)
+    expect(out).toContain('data-tone="danger" data-state="breach"')
     expect(out).toContain('已触发')
     expect(out).toContain('只许减仓')
     expect(out).toContain('账户被限额锁住')
@@ -115,7 +115,7 @@ describe('亏损限额面板', () => {
     await env.set({ kind: 'dailyLoss', value: '50', action: 'lock' })
     await env.loseTo(96)
     const out = env.html()
-    expect(out).toContain('kc-ll-bar is-near')
+    expect(out).toContain('data-tone="warn" data-state="warn"')
     expect(out).toMatch(/aria-valuenow="80"/)
     expect(out).toContain('>接近<')
     expect(out).not.toContain('账户被限额锁住')

@@ -86,52 +86,13 @@
   font-size: var(--text-caption-size);
 }
 
-/* 点阵纹理条：底是一排淡点，填充用同样的点罩住；预警线 1px 琥珀在 80%，硬限 2px 红在右端 */
-.kc-rb-meter {
-  position: relative;
-  display: block;
-  height: 10px;
-  background: repeating-linear-gradient(90deg, var(--line-100) 0 2px, transparent 2px 4px);
-}
-.kc-rb-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--series-1);
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
-  mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
-  transition: width var(--dur-gentle, 300ms) ease;
-}
-.kc-rb-cell.is-near .kc-rb-fill {
-  background: var(--signal-amber);
-}
-.kc-rb-cell.is-breached .kc-rb-fill {
-  background: var(--signal-red);
-}
-.kc-rb-warn {
-  position: absolute;
-  inset: 0 auto 0 80%;
-  width: 1px;
-  background: var(--signal-amber);
-  opacity: 0.6;
-}
-.kc-rb-hard {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 2px;
-  background: var(--signal-red);
+.kc-rb-meter[data-tone] .k-meter-track {
+  animation: none;
 }
 .kc-rb-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
-}
-.kc-rb-level.is-near {
-  color: var(--signal-amber);
-}
-.kc-rb-level.is-breached {
-  color: var(--signal-red);
+  text-align: right;
 }
 
 /* 底行：交易锁、被限额锁住的账户、计数、口径、账户短码对照 */

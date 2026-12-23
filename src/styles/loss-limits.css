@@ -117,35 +117,18 @@
   margin-right: var(--space-3);
 }
 
-/* 使用度条：< 80% 系列色，80–100% 琥珀，≥ 100% 红（设计卡 LossLimits） */
-.kc-ll-usage {
-  display: inline-flex;
+/* 使用度列已有表头，读数和表条放在同一行，避免撑高表格行。 */
+.k-meter.kc-ll-usage {
+  flex-direction: row-reverse;
   align-items: center;
-  gap: 6px;
+  width: 100%;
 }
-.kc-ll-bar {
-  display: inline-block;
-  width: 72px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line-100);
-  overflow: hidden;
+.kc-ll-usage .k-meter-head {
+  gap: 0;
 }
-.kc-ll-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--series-1);
-}
-.kc-ll-bar.is-near > span {
-  background: var(--signal-amber);
-}
-.kc-ll-bar.is-breached > span {
-  background: var(--signal-red);
-}
-.kc-ll-pct {
-  min-width: 36px;
-  color: var(--ink-200);
-  font-family: var(--font-mono);
+.kc-ll-usage[data-tone] .k-meter-track {
+  flex: 1;
+  animation: none;
 }
 
 .kc-ll-foot-line {
