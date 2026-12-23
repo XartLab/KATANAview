@@ -230,6 +230,7 @@ export function SessionHistory({
                   <span>{t`${count} 条`}</span>
                   {working && <span className="kc-history-live">{t`正在写`}</span>}
                   {waiting && <span>{t`等你回答`}</span>}
+                  {row.phase === 'failed' && <span className="kc-history-error">{t`上一轮出错了`}</span>}
                   {here && <span className="kc-history-here">{t`本面板`}</span>}
                 </span>
               </span>
