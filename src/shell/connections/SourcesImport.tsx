@@ -7,6 +7,7 @@ import { customSourceStore } from '../../connections/sources/custom-source-state
 import {
   cardStatuses,
   importTally,
+  incomingText,
   MAX_SOURCES,
   readSourcesFile,
   SOURCE_ID,
@@ -14,6 +15,7 @@ import {
   type CardStatus,
   type ManifestSource,
   type SourcesManifest,
+  type StrippedField,
 } from '../../connections/sources/custom-source-transfer'
 import {
   describeProblem,
@@ -24,6 +26,7 @@ import {
 import { log } from '../../logging/log'
 import { Button, buttonClass } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
+import { revealInScroller } from './reveal'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
 import { readFailureText, statusLabel, statusTone, strippedSummary } from './sources-transfer-texts'
@@ -47,6 +50,8 @@ type Card = {
   unreadable: CardInput['unreadable']
   listed: ManifestSource | null
   changed: boolean
+  /** 文件里带着凭据、读进来时去掉的（导出时去掉的在清单里）。 */
+  strippedOnRead: StrippedField[]
   /** 配置里原来的标识（预览回来前是清单或原文里的）。 */
   originalId: string
   id: string
@@ -90,7 +95,7 @@ export function SourcesImport({
   // 这一节在连接列表下面：点开、读完文件、导完都把它滚进视野。
   const region = useRef<HTMLElement>(null)
   useEffect(() => {
-    region.current?.scrollIntoView({ block: 'nearest' })
+    revealInScroller(region.current)
   }, [phase.step])
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const live = useRef(true)
@@ -142,7 +147,8 @@ export function SourcesImport({
       return
     }
     const next: Card[] = result.files.map((item, index) => {
-      const original = item.status === 'ok' ? item.text : null
+      const incoming = item.status === 'ok' ? incomingText(item.text) : null
+      const original = incoming?.text ?? null
       const id = item.listed?.id ?? headId(original) ?? item.file.replace(/\.ya?ml$/i, '')
       return {
         key: `${index}:${item.file}`,
@@ -151,6 +157,7 @@ export function SourcesImport({
         unreadable: item.status === 'ok' ? null : item.status,
         listed: item.listed,
         changed: item.status === 'ok' && item.changed,
+        strippedOnRead: incoming?.stripped ?? [],
         originalId: id,
         id,
         preview: item.status === 'ok' ? undefined : null,
@@ -380,7 +387,9 @@ function ImportCard({
 }) {
   const { t } = useLingui()
   const preview = card.preview
-  const name = preview?.name ?? card.listed?.name ?? card.originalId
+  // 预览不出来（读不了、配置有问题）时没有可信的名字与标识：标题用文件名，标识只写清单里记的。
+  const name = preview?.name ?? card.listed?.name ?? card.file
+  const shownId = preview ? card.id : (card.listed?.id ?? null)
   const renameable =
     card.original !== null &&
     (status === 'exists' ||
@@ -393,7 +402,7 @@ function ImportCard({
   const reason = (() => {
     switch (status) {
       case 'exists':
-        return t`已经有 id 为 ${card.id} 的数据源：不会覆盖它，改个标识就能作为新的导入`
+        return t`已有 id 为 ${card.id} 的数据源，不会覆盖它；换个标识就能另存为新的一份`
       case 'reserved':
         return t`${card.id} 是内置数据源的 id，不能用：改个标识`
       case 'duplicate':
@@ -424,7 +433,7 @@ function ImportCard({
         />
         <span className="kc-src-card-title">
           <b>{name}</b>
-          <code>{card.id || card.file}</code>
+          {shownId && <code>{shownId}</code>}
         </span>
         <Tag tone={statusTone(status)} size="sm">
           {status === 'new' && card.id !== card.originalId ? t`改名后新建` : statusLabel(status)}
@@ -432,19 +441,24 @@ function ImportCard({
       </div>
       <div className="kc-src-card-body">
         {preview && (
-          <ul className="kc-src-facts">
-            {preview.datasets.length > 0 && <li>{t`登记表格数据集：${preview.datasets.join('、')}`}</li>}
-            {preview.schemas.length > 0 && (
-              <li>
-                {t`登记记录型：${preview.schemas
-                  .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`)
-                  .join('、')}`}
-              </li>
-            )}
-            <li>{auth === 'none' ? t`不要 token` : t`要 token：文件里不带，导入后在连接里填，或现在填在下面`}</li>
-          </ul>
+          <p className="kc-src-line">
+            {[
+              ...(preview.datasets.length > 0 ? [t`数据集 ${preview.datasets.join('、')}`] : []),
+              ...(preview.schemas.length > 0
+                ? [
+                    t`记录型 ${preview.schemas
+                      .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`)
+                      .join('、')}`,
+                  ]
+                : []),
+              auth === 'none' ? t`不要 token` : t`要 token（文件里不带）`,
+            ].join(' · ')}
+          </p>
         )}
         {stripped.length > 0 && <p className="kc-src-line">{t`导出时去掉了：${strippedSummary(stripped)}`}</p>}
+        {card.strippedOnRead.length > 0 && (
+          <p className="kc-src-line is-warn">{t`文件里带着凭据，导入时去掉了：${strippedSummary(card.strippedOnRead)}`}</p>
+        )}
         {card.changed && <p className="kc-src-line">{t`这份跟导出时不一样（包里的文件后来改过），按现在的内容预览`}</p>}
         {reason && <p className={status === 'unreadable' ? 'kc-src-line is-bad' : 'kc-src-line is-warn'}>{reason}</p>}
         {status === 'invalid' && card.problems.length > 0 && (

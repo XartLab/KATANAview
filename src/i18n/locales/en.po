@@ -11102,6 +11102,11 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entrie
 msgid "已是最新版本 {version}"
 msgstr "You are on the latest version, {version}"
 
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "已有 id 为 {0} 的数据源，不会覆盖它；换个标识就能另存为新的一份"
+msgstr "A source with ID {0} already exists and won't be overwritten. Give this one a new ID to save it as a new source"
+
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
 msgstr "Already added"
@@ -11127,11 +11132,6 @@ msgstr "Already {mode} {leverage}x"
 #: src/shell/connections/ImportPreview.tsx
 msgid "已经有 id 为 {0} 的数据源，载入后保存会提示重名，不会覆盖它"
 msgstr "A source with id {0} already exists. Saving after loading will report the name clash and will not overwrite it"
-
-#. placeholder {0}: card.id
-#: src/shell/connections/SourcesImport.tsx
-msgid "已经有 id 为 {0} 的数据源：不会覆盖它，改个标识就能作为新的导入"
-msgstr "A source with ID {0} already exists and won't be overwritten. Give this one a new ID to import it as a new source"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
@@ -13613,6 +13613,11 @@ msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arg
 msgid "数据集"
 msgstr "Datasets"
 
+#. placeholder {0}: preview.datasets.join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "数据集 {0}"
+msgstr "Datasets {0}"
+
 #. placeholder {0}: subject.dataset
 #: src/analysis/brief/resolve.ts
 msgid "数据集 {0} 不能事后核：它没有按交易日存档，第二天取不回那天的数"
@@ -13695,6 +13700,11 @@ msgstr "File too large: a ZIP can be up to 4 MiB, a single .yaml up to 1 MiB"
 #: src/shell/settings/backup-texts.ts
 msgid "文件是空的"
 msgstr "The file is empty"
+
+#. placeholder {0}: strippedSummary(card.strippedOnRead)
+#: src/shell/connections/SourcesImport.tsx
+msgid "文件里带着凭据，导入时去掉了：{0}"
+msgstr "The file contained credentials; removed on import: {0}"
 
 #: src/ledger/csv.ts
 msgid "文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有"
@@ -17830,16 +17840,6 @@ msgstr ""
 msgid "登记时的一致性检查没有通过"
 msgstr ""
 
-#. placeholder {0}: preview.datasets.join('、')
-#: src/shell/connections/SourcesImport.tsx
-msgid "登记表格数据集：{0}"
-msgstr "Registers datasets: {0}"
-
-#. placeholder {0}: preview.schemas .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`) .join('、')
-#: src/shell/connections/SourcesImport.tsx
-msgid "登记记录型：{0}"
-msgstr "Registers record schemas: {0}"
-
 #: src/agent/ops.ts
 msgid "白板：提建议"
 msgstr "Whiteboard: propose"
@@ -19667,8 +19667,8 @@ msgid "装进数据目录的扩展。"
 msgstr "An extension installed into the data directory."
 
 #: src/shell/connections/SourcesImport.tsx
-msgid "要 token：文件里不带，导入后在连接里填，或现在填在下面"
-msgstr "Needs a token: it's not in the file. Enter it below now, or later in the connection settings"
+msgid "要 token（文件里不带）"
+msgstr "Needs a token (not in the file)"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "要 token（配置里不带，载入后在下面的 Token 框里填）"
@@ -19899,6 +19899,11 @@ msgstr ""
 #: src/shell/menus/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
+
+#. placeholder {0}: preview.schemas .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`) .join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "记录型 {0}"
+msgstr "Record schemas {0}"
 
 #. placeholder {0}: item.schema
 #: src/shell/connections/ImportPreview.tsx

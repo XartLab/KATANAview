@@ -203,6 +203,15 @@ function walk(node: unknown, path: string[], visit: (map: YAMLMap, path: string[
   } else if (isSeq(node)) node.items.forEach((item, index) => walk(item, [...path, String(index)], visit))
 }
 
+/**
+ * 要导入的那份也过一遍剥离（照 TSP：导入时同样去掉凭据，inspect_config 与 import_config 都走 _portable_config）：
+ * 别人用压缩软件自己打的包、手写的 .yaml 里可能带着字面密钥，不该原样存进本机。读不懂的原样交给服务，由服务说哪里写错了。
+ */
+export function incomingText(text: string): { text: string; stripped: StrippedField[] } {
+  const portable = portableSource(text)
+  return portable.ok ? { text: portable.text, stripped: portable.stripped } : { text, stripped: [] }
+}
+
 // ---- 清单 ----
 
 export type ManifestSource = {

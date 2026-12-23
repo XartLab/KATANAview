@@ -1402,6 +1402,8 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  /* 宽窄看的是连接窗右边这一栏，不是整个浏览器窗口：窗口宽、对话框窄时也要换行。 */
+  container-type: inline-size;
 }
 .kc-src-toolbar {
   display: flex;
@@ -1500,7 +1502,8 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
   gap: var(--space-2);
   padding: var(--space-2) 0;
   border-top: 1px solid var(--line-100);
-  background: var(--bg-200);
+  /* 跟连接窗右边的面板同色（shell.css 的 .kc-settings-panel），贴底时不显出一条色带。 */
+  background: var(--bg-400);
 }
 .kc-src-tally {
   min-width: 0;
@@ -1597,12 +1600,15 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
 .kc-src-result .kc-src-actions {
   justify-content: flex-start;
 }
-@media (max-width: 560px) {
+@container (max-width: 520px) {
   .kc-src-card-body {
     padding-left: 0;
   }
   .kc-src-rename {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kc-src-rename label {
+    grid-column: 1 / -1;
   }
   .kc-src-footer .kc-src-actions {
     width: 100%;

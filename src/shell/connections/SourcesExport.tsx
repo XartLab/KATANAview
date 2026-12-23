@@ -13,6 +13,7 @@ import type { CustomSourceSummary } from '../../connections/sources/custom-sourc
 import { log } from '../../logging/log'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
+import { revealInScroller } from './reveal'
 import { APP_VERSION } from '../app-info'
 import { strippedSummary } from './sources-transfer-texts'
 
@@ -54,7 +55,7 @@ export function SourcesExport({
   // 这一节在连接列表下面：点开就把列表滚进视野，不然要自己往下找。
   const region = useRef<HTMLElement>(null)
   useEffect(() => {
-    region.current?.scrollIntoView({ block: 'nearest' })
+    revealInScroller(region.current)
   }, [])
 
   const picked = exportable.filter((source) => chosen.has(source.id))

@@ -10,6 +10,7 @@ import {
   cleanUrl,
   credentialName,
   importTally,
+  incomingText,
   MANIFEST_FILE,
   MAX_SOURCE_BYTES,
   MAX_SOURCES,
@@ -245,6 +246,14 @@ describe('读包', () => {
       ),
     ).toEqual({ ok: false, reason: 'version', version: 9 })
     expect(await readSourcesFile('a.zip', zip({ 'readme.txt': 'hi' }))).toEqual({ ok: false, reason: 'noSources' })
+  })
+
+  it('导入的那份也去掉凭据：手打的包里带着字面密钥不原样存；读不懂的原样交给服务', () => {
+    const incoming = incomingText(QUOTES)
+    expect(incoming.text).not.toContain('abc123')
+    expect(incoming.stripped.map((item) => item.name)).toEqual(['apikey', 'access_token'])
+    expect(incomingText(LIMITS)).toEqual({ text: LIMITS, stripped: [] })
+    expect(incomingText('id: [')).toEqual({ text: 'id: [', stripped: [] })
   })
 
   it('没有清单（自己用压缩软件打的）按包里的 .yaml 读，macOS 的资源叉不算；单个 .yaml 是一份', async () => {
