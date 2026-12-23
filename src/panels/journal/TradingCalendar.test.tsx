@@ -35,6 +35,15 @@ beforeAll(() => activateLocale('en'))
 afterAll(() => activateLocale('zh-CN'))
 
 describe('交易日历切到英文', () => {
+  it.each([
+    ['100.005000000000001', '+100.00'],
+    ['100.014999999999999', '+100.02'],
+  ])('日格与合计按台账精度舍入 %s', (pnl, wrong) => {
+    const html = render([trip('a', pnl)])
+    expect(html).toContain('+100.01')
+    expect(html).not.toContain(wrong)
+  })
+
   it('空月不写合计，持平日和未交易日分开，前一个月的盈亏不带进来', () => {
     expect(render([])).not.toContain('data-slot="calendar-total"')
     const html = render([

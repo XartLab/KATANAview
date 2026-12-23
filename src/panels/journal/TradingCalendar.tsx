@@ -4,7 +4,7 @@ import { CalendarHeatmap } from '@katana-ui/react/quant'
 import { useState } from 'react'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { calendarMonth, dayKey, formatSignedMoney, ZERO, type JournalStats } from '@katanaview/ledger'
+import { calendarMonth, D, dayKey, formatSignedMoney, moneyPlaces, ZERO, type JournalStats } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -46,12 +46,14 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
   const monthKey = `${year}-${String(month).padStart(2, '0')}`
   const byDay = new Map(stats.days.map((day) => [day.day, day]))
   const total = weeks.reduce((sum, week) => sum.plus(week.net), ZERO)
+  // 热力图只收 number。先按台账规则舍入，避免二进制浮点把半分两侧的金额合并。未知币种沿用 formatAmount 的 8 位。
+  const places = moneyPlaces(stats.currency) ?? 8
   const days = weeks.flatMap((week) =>
     week.days
       .filter((day) => day.inMonth)
       .map((day) => ({
         date: day.day,
-        value: day.net?.toNumber() ?? null,
+        value: day.net?.decimalPlaces(places, D.ROUND_HALF_EVEN).toNumber() ?? null,
         events: day.net ? [{ label: t({ message: `${plural(day.trades, { other: '# 笔' })}`, context: '交易' }) }] : [],
       })),
   )
