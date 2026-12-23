@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import fc from 'fast-check'
 import { describe, expect, it } from 'vite-plus/test'
-import { DEFAULT_PER_MINUTE, fullBucket, isPerMinute, take, UNLIMITED, type BucketState } from './rate-limit.ts'
+import { DEFAULT_PER_MINUTE, fullBucket, isPerMinute, retune, take, UNLIMITED, type BucketState } from './rate-limit.ts'
 
 // 令牌桶纯函数（#3049）：突发、回填、时间倒退、改上限立即生效、上限 0 = 不限；再加 fast-check 的性质：
 // 任意一段时间里放行的次数不超过「桶容量 + 这段时间回填的量」，拒绝时给的 Retry-After 到点一定放行、早一秒一定还不放行。
@@ -60,6 +60,17 @@ describe('令牌桶', () => {
     expect(take(used100, T0, 110)).toMatchObject({ allowed: true, remaining: 9 }) // 110 - 100 - 1
     // 调到比已用的还低：没有余量，拒绝；Retry-After 按新上限的回填速度算（60 次 / 分钟 = 每秒 1 次）
     expect(take(used100, T0, 60)).toMatchObject({ allowed: false, remaining: 0, retryAfterSec: 1 })
+  })
+
+  it('改上限前的那段时间按旧上限回填（#3050 审查）：用掉 100、30 秒后改成 200，剩 160；改的那一刻结算过，之后按新上限回填', () => {
+    const used100 = burst(100, null, T0).state
+    // 直接按新上限 take：经过的 30 秒先按旧的 120 / 分钟回 60 次（剩 80，已用 40），新容量 200 - 40 = 160，用掉 1
+    expect(take(used100, T0 + 30_000, 200)).toMatchObject({ allowed: true, remaining: 159 })
+    // 改的那一刻 retune，再过 30 秒才来请求：后 30 秒按 200 / 分钟回 100 次，到顶 200
+    const retuned = retune(used100, T0 + 30_000, 200)!
+    expect(retuned.units / 60_000).toBe(160)
+    expect(take(retuned, T0 + 60_000, 200)).toMatchObject({ remaining: 199 })
+    expect(retune(null, T0, 10)).toBeNull()
   })
 
   it('上限 0 = 不限：一直放行，剩余是 Infinity；从不限改回有限，从满桶开始', () => {

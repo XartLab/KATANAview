@@ -9,7 +9,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { DEFAULT_PER_MINUTE, isPerMinute, take, type BucketState, type Verdict } from './rate-limit.ts'
+import { DEFAULT_PER_MINUTE, isPerMinute, retune, take, type BucketState, type Verdict } from './rate-limit.ts'
 
 export const TOKEN_NAME = /^[a-z0-9-]{1,64}$/
 /** 最多几个令牌：起步值（待定，#2300，没有实测）；发令牌要人在界面里点，条数受人控制，同 0018 的 MAX_AGENTS 理由。 */
@@ -128,6 +128,9 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
       const found = find(name)
       if (!found) return null
       if (!isPerMinute(perMinute)) return 'invalid'
+      // 先在改的这一刻按旧上限结算，再换（#3050 审查：不然改之前那段时间也按新上限回填）
+      const bucket = retune(buckets.get(name) ?? null, now(), perMinute)
+      if (bucket) buckets.set(name, bucket)
       found.perMinute = perMinute
       save()
       return info(found)

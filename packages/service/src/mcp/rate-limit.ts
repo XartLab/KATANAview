@@ -45,16 +45,25 @@ export const fullBucket = (now: number, perMinute: number): BucketState => ({
   perMinute,
 })
 
-/** 结算到 now：按经过的时间回填；时间倒退（系统时钟往回拨）不回填、也不把 at 往回挪；改了上限保留「已用掉的」，余量跟着平移。 */
+/**
+ * 结算到 now：先按结算时用的旧上限把经过的时间回填（时间倒退不回填、也不把 at 往回挪），再换到新上限：保留「已用掉的」，余量跟着平移。
+ * 改上限时要在改的那一刻调一次（retune），否则改之前那段时间会按新上限回填（#3050 审查）。
+ */
 function settle(state: BucketState, now: number, perMinute: number): BucketState {
-  const capacity = perMinute * COST
+  const elapsed = Math.max(0, now - state.at)
+  const at = Math.max(state.at, now)
+  if (state.perMinute === UNLIMITED) return fullBucket(at, perMinute)
+  const oldCapacity = state.perMinute * COST
+  const refilled = Math.min(oldCapacity, state.units + elapsed * state.perMinute)
   // 改上限立即生效：已用掉的（旧容量 - 旧余量）照旧，新余量 = 新容量 - 已用掉的，夹在 [0, 新容量]。
   // 所以调高马上多出额度（被限的 Agent 不用等满一分钟），调低马上收紧。
-  const used = state.perMinute === UNLIMITED ? 0 : state.perMinute * COST - state.units
-  const carried = Math.min(capacity, Math.max(0, capacity - used))
-  const elapsed = Math.max(0, now - state.at)
-  return { units: Math.min(capacity, carried + elapsed * perMinute), at: Math.max(state.at, now), perMinute }
+  const capacity = perMinute * COST
+  return { units: Math.min(capacity, Math.max(0, capacity - (oldCapacity - refilled))), at, perMinute }
 }
+
+/** 改上限的那一刻结算桶：之前的时间按旧上限回填，之后按新上限。state 为 null（还没被计过数）原样回 null。 */
+export const retune = (state: BucketState | null, now: number, perMinute: number): BucketState | null =>
+  state === null ? null : settle(state, now, perMinute)
 
 /**
  * 来了一次调用：放不放行。state 为 null 是这个令牌头一回被计数（桶是满的）。

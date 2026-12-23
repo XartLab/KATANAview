@@ -260,6 +260,17 @@ describe('令牌存储', () => {
     expect(createTokenStore({ path }).list()[0]).toMatchObject({ perMinute: 1, limitedCount: 1, lastLimitedAt: 2000 })
   })
 
+  it('改上限时先按旧上限结算（#3050 审查）：120 的上限同一刻用掉 100，过 30 秒改成 200，下一次剩 159 而不是 199', () => {
+    let at = 1_000_000
+    const store = createTokenStore({ now: () => at })
+    store.issue('a')
+    for (let i = 0; i < 100; i++) store.admit('a')
+    at += 30_000
+    store.setLimit('a', 200)
+    // 30 秒按 120 / 分钟回了 60 次：剩 80，已用 40；新容量 200 - 40 = 160，这次用掉 1
+    expect(store.admit('a')).toMatchObject({ allowed: true, remaining: 159 })
+  })
+
   it('改上限：不合法（负数、小数、超过 10000、不是数）不改；没有这个令牌回 null；换新令牌上限照旧、被限记录清零', () => {
     let at = 0
     const store = createTokenStore({ now: () => at })
