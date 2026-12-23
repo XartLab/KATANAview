@@ -3,7 +3,7 @@
 //   GET    /watch/cn/rules          → CnWatchView：{at, rules, status: {<规则 id>: {check, last, today}}, channels}
 //   POST   /watch/cn/rules          规则草稿（cn-watch-rules.ts 的 CnWatchRuleDraft）→ {rule}；不合格 400 {error: 'invalid', field, reason}
 //   PUT    /watch/cn/rules/<id>     同上，改一条 → {rule}；没有这条 404
-//   DELETE /watch/cn/rules/<id>     → {ok: true}；内置的 409 {error: 'builtin'}（内置的只能停）
+//   DELETE /watch/cn/rules/<id>     → {ok: true}；内置的 409 {error: 'builtin'}（内置的只能停）；写盘失败 500 {error: 'write_failed'}
 // 每个主体一份（主范围存数据目录，测试车道各一份内存的）：CnWatchHub.of(主体)，没有异动源的主体 404。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -78,6 +78,7 @@ export async function routeCnWatch(
     if (method === 'DELETE') {
       const result = service.store.remove(id)
       if (result.ok) return reply(200, { ok: true })
+      if (result.reason === 'write_failed') return reply(500, { error: 'write_failed' })
       return result.reason === 'builtin' ? reply(409, { error: 'builtin' }) : reply(404, { error: 'not_found' })
     }
     return reply(405, { error: 'method_not_allowed' })

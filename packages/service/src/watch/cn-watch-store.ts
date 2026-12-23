@@ -21,7 +21,7 @@ export type CnWatchStore = {
   rules(): readonly CnWatchRule[]
   add(raw: unknown): CnRuleResult
   update(id: string, raw: unknown): CnRuleResult
-  remove(id: string): { ok: true } | { ok: false; reason: 'not_found' | 'builtin' }
+  remove(id: string): { ok: true } | { ok: false; reason: 'not_found' | 'builtin' | 'write_failed' }
   /** 规则变了就通知（服务清掉那条规则的判定状态、再判一轮）。 */
   subscribe(listener: (id: string) => void): () => void
 }
@@ -158,11 +158,13 @@ export function createCnWatchStore(
       const found = rules.find((rule) => rule.id === id)
       if (!found) return { ok: false, reason: 'not_found' }
       if (found.builtin) return { ok: false, reason: 'builtin' }
-      commit(
+      // 写不下去就照实回失败：内存里的那份不动，规则照旧在判，接口不能报成功。
+      return commit(
         rules.filter((rule) => rule.id !== id),
         id,
       )
-      return { ok: true }
+        ? { ok: true }
+        : { ok: false, reason: 'write_failed' }
     },
     subscribe(listener) {
       listeners.add(listener)

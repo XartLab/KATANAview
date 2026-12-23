@@ -106,6 +106,20 @@ describe('存档', () => {
     expect(JSON.parse(readFileSync(path, 'utf8')).rules).toHaveLength(5)
   })
 
+  it('删除时写盘失败：回 write_failed，规则还在（不报成功）', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kc-cn-watch-'))
+    dirs.push(dir)
+    const path = join(dir, 'sub', 'cn-watch-rules.json')
+    const store = createCnWatchStore({ file: path, now: () => 1, log: () => {} })
+    const added = store.add({ ...draftOf('stock'), name: '要删的' })
+    if (!added.ok) throw new Error('add failed')
+    // 存档目录换成同名的普通文件：之后写盘建不了目录，写不下去。
+    rmSync(join(dir, 'sub'), { recursive: true, force: true })
+    writeFileSync(join(dir, 'sub'), 'not a directory')
+    expect(store.remove(added.rule.id)).toEqual({ ok: false, reason: 'write_failed' })
+    expect(store.rules().some((rule) => rule.id === added.rule.id)).toBe(true)
+  })
+
   it('文件坏了：记日志，退回内置五条（不保留兼容层）', () => {
     const path = file()
     writeFileSync(path, JSON.stringify({ version: 0, rules: [{ id: 'x' }] }))

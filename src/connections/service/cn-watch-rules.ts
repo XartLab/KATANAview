@@ -78,7 +78,10 @@ export function createCnWatchClient(
       const res = await call(`/watch/cn/rules/${encodeURIComponent(id)}`, { method: 'DELETE' })
       if (!res) return { ok: false, problem: { reason: 'offline' } }
       if (res.ok) return { ok: true }
-      return { ok: false, problem: { reason: res.status === 409 ? 'builtin' : 'not_found' } }
+      return {
+        ok: false,
+        problem: { reason: res.status === 409 ? 'builtin' : res.status === 404 ? 'not_found' : 'write_failed' },
+      }
     },
   }
 }
