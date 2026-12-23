@@ -370,7 +370,7 @@
     overflow: visible;
   }
   /* 窄格整页滚：触发表给定高（约 14 行），不然 flex 的 0 基准把它压到最小高（第三轮截图只剩 5 行）。 */
-  .kc-ms-triggers {
+  .kc-ms-result .kc-ms-triggers {
     flex: 0 0 auto;
     height: 360px;
   }
@@ -401,6 +401,8 @@
   grid-column: 2;
 }
 .kc-ms-label {
+  align-self: start;
+  padding-top: 6px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }

@@ -6545,7 +6545,7 @@ msgstr "×"
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgctxt "阈值的单位"
 msgid "倍"
-msgstr "x"
+msgstr "times"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
