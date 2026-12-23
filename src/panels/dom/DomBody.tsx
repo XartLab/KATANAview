@@ -123,7 +123,9 @@ function DomLadder({
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
   const lastAlarm = useRef(0)
+  const axisLink = useLadderRange(ctx)
   const onStatus = (next: DomStatus) => {
+    if (next.centerPrice !== undefined) axisLink.center(next.centerPrice)
     if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playSound('tick-mid')
     lastAlarm.current = next.alarm ?? 0
     setStatus(next)
@@ -132,7 +134,6 @@ function DomLadder({
       if (showTrade) trading.act(next.act)
     }
   }
-  const axisLink = useLadderRange(ctx)
   const [height, setHeight] = useState(0)
   const density = domDensity(settings)
   const linked = ladderWindow(axisLink.range, tick, Math.ceil(height / density.rowHeight))

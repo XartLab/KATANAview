@@ -39,5 +39,8 @@ export function useLadderRange(ctx: PanelContext, enabled = true) {
     set({ key, ...next })
     link.publish(id, { type: 'priceRange', symbol, ...next })
   }
-  return { range, pan }
+  const center = (price: number | null | undefined) => {
+    if (range && price != null && Number.isFinite(price)) pan(price - (range.low + range.high) / 2)
+  }
+  return { range, pan, center }
 }

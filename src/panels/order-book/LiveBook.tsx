@@ -51,9 +51,14 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const last = frame?.midPrice ?? frame?.last?.price
   const direction = frame?.direction
   const hasData = !!frame && (frame.asks.length > 0 || frame.bids.length > 0)
+  const recenter = () => {
+    setCursor(null)
+    if (linked) axisLink.center(last ?? quote?.last)
+  }
+  const centerCommand = useEffectEvent(recenter)
   useEffect(() => {
     const id = ctx.instance.id
-    bookCenters.set(id, () => setCursor(null))
+    bookCenters.set(id, () => centerCommand())
     return () => {
       bookCenters.delete(id)
     }
@@ -101,7 +106,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const format = { columns, price, amount, notes, settings: s }
   const scroll = (shift: number) => {
     if (!frame || shift === 0) {
-      setCursor(null)
+      recenter()
       return
     }
     const clipped = Math.max(frame.minOffset, Math.min(frame.maxOffset, shift))
@@ -124,6 +129,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const pick = (r: DomRow) => {
     if (s.click === 'mark') mark(marked === r.index ? null : r.index * step)
     if (s.click === 'center' && frame) {
+      if (linked) return axisLink.center(r.price)
       const rows = frame.asks.includes(r) ? frame.asks : frame.bids
       const pos = rows.indexOf(r)
       if (pos >= 0) {
