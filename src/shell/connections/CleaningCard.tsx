@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { CleanEntry, CleanReason, CleanStats } from '../../connections/sources/custom-sources'
 
@@ -59,7 +60,7 @@ export function CleaningCard({ stats }: { stats: CleanStats }) {
                     {actionName(entry)}
                   </span>
                   <span className="kc-clean-reason">{reasonName[entry.reason]}</span>
-                  <span className="kc-clean-rows">{t`${entry.rows} 行`}</span>
+                  <span className="kc-clean-rows">{plural(entry.rows, { other: '# 行' })}</span>
                 </summary>
                 {entry.samples.length > 0 && (
                   <ol className="kc-clean-samples" aria-label={t`前 ${entry.samples.length} 条原样`}>

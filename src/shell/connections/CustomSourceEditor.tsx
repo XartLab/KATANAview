@@ -376,6 +376,7 @@ function FailureNote({ failure }: { failure: CustomFailure }) {
 function PreviewTable({ preview }: { preview: CustomPreview }) {
   const { t } = useLingui()
   const table = preview.table
+  const dropped = table ? table.cleaning.input - table.cleaning.output : 0
   // 三种结果写清楚：取到了有行；上游回了 0 行；上游有行但清洗后一行也没剩（原因在下面的清洗卡里）。
   const head = table
     ? preview.total === 0
@@ -394,7 +395,10 @@ function PreviewTable({ preview }: { preview: CustomPreview }) {
         {head}
         {table && <code className="kc-custom-preview-id">{table.dataset}</code>}
       </p>
-      {table?.incomplete && <p className="kc-custom-incomplete">{t`这张表不全：${table.incomplete}`}</p>}
+      {/* 服务的 incomplete 是给 Agent 与分析组件的原话（中文）；这里按清洗统计用界面的语言写，原因在下面的清洗卡里。 */}
+      {table?.incomplete && dropped > 0 && (
+        <p className="kc-custom-incomplete">{t`这张表不全：清洗时丢了 ${dropped} 行，原因见下面「清洗了什么」`}</p>
+      )}
       {preview.rows.length > 0 && (
         <div className="kc-custom-preview-scroll">
           <table aria-label={t`试取结果`}>

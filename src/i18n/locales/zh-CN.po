@@ -200,6 +200,11 @@ msgstr "{0, plural, other {# 笔}}"
 msgid "{0, plural, other {# 组}}"
 msgstr "{0, plural, other {# 组}}"
 
+#. placeholder {0}: entry.rows
+#: src/shell/connections/CleaningCard.tsx
+msgid "{0, plural, other {# 行}}"
+msgstr "{0, plural, other {# 行}}"
+
 #. placeholder {0}: state.count
 #: src/shell/settings/BackupSection.tsx
 msgid "{0, plural, other {# 项}}"
@@ -461,11 +466,6 @@ msgstr "{0} 能碰的工作区"
 #: src/shell/connections/CleaningCard.tsx
 msgid "{0} 至 {1} 之间有 {2} 个休市日（周末与节假日），这些天没有行是正常的，没有插空行。"
 msgstr "{0} 至 {1} 之间有 {2} 个休市日（周末与节假日），这些天没有行是正常的，没有插空行。"
-
-#. placeholder {0}: entry.rows
-#: src/shell/connections/CleaningCard.tsx
-msgid "{0} 行"
-msgstr "{0} 行"
 
 #. placeholder {0}: output.title
 #. placeholder {1}: slot + 1
@@ -21790,10 +21790,9 @@ msgstr "这张单还没有 QMT 的委托号（刚发出还没回话，或回话�
 msgid "execution.pending.expired"
 msgstr "这张待确认的订单已经过期，不能再接受"
 
-#. placeholder {0}: table.incomplete
 #: src/shell/connections/CustomSourceEditor.tsx
-msgid "这张表不全：{0}"
-msgstr "这张表不全：{0}"
+msgid "这张表不全：清洗时丢了 {dropped} 行，原因见下面「清洗了什么」"
+msgstr "这张表不全：清洗时丢了 {dropped} 行，原因见下面「清洗了什么」"
 
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"

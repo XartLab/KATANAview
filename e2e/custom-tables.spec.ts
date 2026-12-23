@@ -68,7 +68,7 @@ test('贴一份带 tables 的配置，试取一次：清洗后的行带单位，
   const score = table.getByRole('cell', { name: '91', exact: true })
   await expect(score).toHaveCSS('text-align', 'right')
   await expect(score).toHaveCSS('font-variant-numeric', 'tabular-nums')
-  await expect(editor.getByText('这张表不全：清洗时丢了 3 行代码认不出，1 行不是对象')).toBeVisible()
+  await expect(editor.getByText('这张表不全：清洗时丢了 4 行，原因见下面「清洗了什么」')).toBeVisible()
 
   const cleaning = editor.getByRole('region', { name: '清洗了什么' })
   await expect(cleaning).toContainText('上游 11 行')
