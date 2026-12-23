@@ -4,7 +4,10 @@ import type { MinuteFeature } from '@katanaview/market/cn-minute-features'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
+import { Button } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
+import { StaleNote } from '../../ui/StaleNote'
+import type { Stale } from '../format'
 import { Segmented } from '../../ui/Segmented'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import type { MinuteDayView, MinuteRowView } from '../minute-signals-model'
@@ -34,6 +37,10 @@ export type MinuteSignalsProps = {
   /** 点一行跳图表没成（没进联动组）时写的话。 */
   notice?: string | null
   replay: ReactNode
+  /** 定时重取失败、画的是上一次的读数：停在哪一刻与原因（决策记录 0037）。 */
+  stale?: Stale | null
+  /** 「重试」：宿主整块重建、重新取（env.retry）；没给不画。 */
+  onRetry?: () => void
 }
 
 const HOT = 3
@@ -167,7 +174,14 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
     return <p className="kc-ms-empty">{t`分钟信号只看沪深京 A 股；${props.symbol} 不是。`}</p>
   if (props.status === 'error')
     return (
-      <p className="kc-ms-empty is-error">{props.reason ? <ReasonText reason={props.reason} /> : t`取不到分钟 K。`}</p>
+      <p className="kc-ms-empty is-error">
+        {props.reason ? <ReasonText reason={props.reason} /> : t`取不到分钟 K。`}
+        {props.onRetry && (
+          <Button type="button" variant="link" size="sm" onClick={props.onRetry}>
+            {t`重试`}
+          </Button>
+        )}
+      </p>
     )
   if (props.status === 'loading' || !day) return <p className="kc-ms-empty">{t`正在取分钟 K…`}</p>
   const newest = [...day.rows].reverse()
@@ -188,6 +202,15 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
   ]
   return (
     <>
+      {props.stale && (
+        <StaleNote className="is-inline" at={props.stale.at} reason={props.stale.reason}>
+          {props.onRetry && (
+            <Button type="button" variant="link" size="sm" onClick={props.onRetry}>
+              {t`重试`}
+            </Button>
+          )}
+        </StaleNote>
+      )}
       {day.issues.length > 0 && (
         <p className="kc-ms-issues">
           {day.issues.map((issue) => (

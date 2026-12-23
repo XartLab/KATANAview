@@ -70,6 +70,14 @@ describe('今天', () => {
     expect(html).toContain('kc-ms-chart-price')
   })
 
+  it('定时重取失败、留着上一次的读数时写「停在 … · 原因」并给重试（#3046 评审）', () => {
+    const stale = { at: Date.parse('2026-12-22T10:15:00Z'), reason: { id: 'x', message: '腾讯分时回了空响应' } }
+    const html = render(<MinuteSignalsView {...base} day={view} stale={stale} onRetry={() => {}} />)
+    expect(html).toContain('腾讯分时回了空响应')
+    expect(html).toContain('停在')
+    expect(html).toMatch(/<button[^>]*>重试<\/button>/)
+  })
+
   it('这一天的问题写成小签与一句话', () => {
     const html = render(<MinuteSignalsView {...base} day={{ ...view, issues: ['oneWord'] }} />)
     expect(html).toContain('一字板')

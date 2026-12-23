@@ -12,16 +12,15 @@ import type { AnalysisEnv } from './functions'
 import { plainText } from './format'
 import {
   ashareOnly,
-  minuteDayOf,
   parseCodes,
   replayCsv,
   replayOf,
   replayParamsOf,
+  todayOf,
   type MinuteRowView,
   type ReplayParams,
   type ReplayTriggerView,
 } from './minute-signals-model'
-import { tableData } from './table-rows'
 import { useNow } from '../ui/use-now'
 import { useMinuteReplay } from './use-minute-replay'
 
@@ -62,9 +61,8 @@ function MinuteSignals({
   const page: MinutePage = params.page === 'replay' ? 'replay' : 'today'
   const replayParams = replayParamsOf(params.replay, today)
   const symbol = plainText(props.symbol) || null
-  const table = tableData(props.rows)
-  const loaded = table.reason === null && props.rows !== undefined && props.rows !== null
-  const day = useMemo(() => (loaded ? minuteDayOf(table.rows) : null), [loaded, table.rows])
+  const todayState = useMemo(() => todayOf(props.rows), [props.rows])
+  const day = todayState.day
   const live = day !== null && liveMinute(now)?.today === day.date
   const watchlist = useMemo(() => ashareOnly(strings(props.watchlist)), [props.watchlist])
   const manual = useMemo(() => parseCodes(replayParams.codes), [replayParams.codes])
@@ -119,8 +117,10 @@ function MinuteSignals({
         write({ page: next })
       }}
       symbol={symbol}
-      status={table.reason !== null ? 'error' : loaded ? 'ready' : 'loading'}
-      reason={table.reason}
+      status={todayState.status}
+      reason={todayState.reason}
+      stale={todayState.stale}
+      {...(env.retry ? { onRetry: env.retry } : {})}
       day={day}
       live={live}
       onPick={onPickMinute}

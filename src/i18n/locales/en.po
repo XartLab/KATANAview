@@ -23412,6 +23412,7 @@ msgstr "Key alerts"
 msgid "重要程度 {level}"
 msgstr "Importance {level}"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"

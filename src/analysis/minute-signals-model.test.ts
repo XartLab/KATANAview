@@ -14,6 +14,7 @@ import {
   replayCsv,
   replayOf,
   replayParamsOf,
+  todayOf,
   tradingDaysBack,
 } from './minute-signals-model'
 
@@ -135,5 +136,18 @@ describe('参数与区间', () => {
     expect(rangeProblem('2026-12-22', '2026-12-21')).toBe('order')
     expect(rangeProblem('2026-10-01', '2026-12-22')).toBe('tooLong')
     expect(rangeProblem('2026-11-01', '2026-12-22')).toBeNull()
+  })
+})
+
+describe('今天页的状态（#3046 评审：刷新失败后留着旧数据要标停更）', () => {
+  const rows = [{ symbol: '600001.XSHG', date: '2026-12-22', time: 1, clock: '09:31', price: 10, prevClose: 10 }]
+  it('取到了是 ready；定时重取失败、表还是上一次的：带上停在哪一刻与原因', () => {
+    expect(todayOf({ rows })).toMatchObject({ status: 'ready', stale: null })
+    const reason = { id: 'x', message: '腾讯分时回了空响应' }
+    expect(todayOf({ rows, stale: { at: 5, reason } })).toMatchObject({ status: 'ready', stale: { at: 5, reason } })
+  })
+  it('还没到是 loading；取不到是 error 带原因', () => {
+    expect(todayOf(undefined)).toMatchObject({ status: 'loading', day: null })
+    expect(todayOf({ unavailable: { id: 'y', message: '没有连接' } })).toMatchObject({ status: 'error', day: null })
   })
 })

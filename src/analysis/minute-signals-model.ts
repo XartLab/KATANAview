@@ -4,7 +4,9 @@ import { MINUTE_OPS, REPLAY_LIMITS, type MinuteOp } from '@katanaview/market/cn-
 import { isTradingDay } from '@katanaview/market/rules'
 import { CN_MINUTE_REPLAY, MINUTE_FEATURE_IDS } from '@katanaview/market/wire/cn/minute-signals'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
-import type { TableRow } from './table-rows'
+import type { Problem } from '../i18n/problem'
+import type { Stale } from './format'
+import { tableData, type TableRow } from './table-rows'
 
 // 「分钟信号」件（MinuteSignals，#3043，TSP G03 / G04）的纯计算：cn.minuteFeatures 与 cn.minuteReplay 的行 → 件要画的样子；
 // 手填代码的解析、回放区间的默认值、依据一句话的各段、导出 CSV。读数与触发的算法在市场包（cn-minute-features.ts、cn-minute-replay.ts），这里不重算。
@@ -53,6 +55,22 @@ export function minuteDayOf(rows: readonly TableRow[]): MinuteDayView | null {
     issues: (str(first.issues) ?? '').split(',').filter(Boolean),
     rows: parsed,
   }
+}
+
+/**
+ * 今天页的状态：query 的结果 → 还没到（loading）、取不到（error 带原因）、取到了（ready）。
+ * 定时重取失败时 query 留着上一次的表、另带 stale（停在哪一刻、为什么，决策记录 0037）：照常画上一次的读数，但要标停更（#3046 评审）。
+ */
+export function todayOf(value: unknown): {
+  status: 'loading' | 'ready' | 'error'
+  reason: string | Problem | null
+  day: MinuteDayView | null
+  stale: Stale | null
+} {
+  const table = tableData(value)
+  if (table.reason !== null) return { status: 'error', reason: table.reason, day: null, stale: null }
+  if (value === undefined || value === null) return { status: 'loading', reason: null, day: null, stale: null }
+  return { status: 'ready', reason: null, day: minuteDayOf(table.rows), stale: table.stale }
 }
 
 // ── 回放 ──────────────────────────────────────────────
