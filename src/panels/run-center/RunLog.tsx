@@ -74,7 +74,8 @@ export function RunLog({ run }: { run: Run }) {
               <Executor step={step} />
             </td>
             <td className="kc-task-args">{JSON.stringify(step.args)}</td>
-            <td>{step.ms === null ? '—' : `${step.ms} ms`}</td>
+            {/* 没等到页面的那一步收尾时记成 0 毫秒，它没执行过，不写耗时。 */}
+            <td>{step.ms === null || pageWait(run, step) === 'missed' ? '—' : `${step.ms} ms`}</td>
             <td>{run.turns[step.turn]?.tokens ?? '—'}</td>
             <td>{result(step)}</td>
           </tr>

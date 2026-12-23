@@ -1940,7 +1940,7 @@ msgstr "Waiting for signal"
 #. placeholder {0}: waitedText(at - since)
 #: src/panels/run-center/RunLog.tsx
 msgid "等页面打开 · 已等 {0}"
-msgstr "Waiting for the page · {0} so far"
+msgstr "Waiting for the page · {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
