@@ -47,10 +47,31 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
     await expect(page.locator('.kc-pane').getByRole('heading', { name: absent, exact: true })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('cn-first-screen.png') })
 
-  // 交易模板还在：从模板新建后有图表、自选、盘口梯。
+  // 交易模板还在：图表、自选、订单簿同格切换，账户和下单面板独立。
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
-  await expect(page.locator('.kc-pane').getByRole('heading', { name: '市场深度' })).toBeVisible({ timeout: 30_000 })
+  const main = page.getByRole('main')
+  const panels = main.getByRole('tablist', { name: '格子内的面板' })
+  const chart = main.getByRole('region', { name: /^图表/ })
+  await expect(chart).toBeVisible()
+  // #2396：切到沪市品种后仍可看行情、换品种和开始回放，票据不给手动开户或下单入口。
+  await chart.getByRole('group', { name: '图表', exact: true }).getByRole('button', { name: '选择品种' }).click()
+  const search = page.getByRole('dialog', { name: '品种搜索' })
+  await search.getByRole('textbox', { name: '搜索品种' }).fill('605990')
+  await search.getByRole('row', { name: /605990/ }).click()
+  await expect(main.getByRole('group', { name: '605990 图表' })).toContainText(/现价 \d/)
+  const ticket = main.getByRole('region', { name: /^下单面板/ })
+  await expect(ticket.getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
+  await expect(ticket.getByRole('heading', { name: 'A 股暂不支持手动交易' })).toBeVisible()
+  await expect(ticket.getByRole('button', { name: '选择品种' })).toBeVisible()
+  await expect(ticket.getByRole('button', { name: '开始回放' })).toBeVisible()
+  await expect(ticket.getByRole('button', { name: /模拟盘账户|连接交易账户|^买入|^卖出|^开多|^开空/ })).toHaveCount(0)
+  for (const name of [/^自选/, /^订单簿/]) {
+    await panels.getByRole('tab', { name }).click()
+    await expect(main.getByRole('region', { name })).toBeVisible()
+  }
+  await expect(main.getByRole('region', { name: /^账户/ })).toBeVisible()
+  await expect(ticket).toBeVisible()
   expect(errors).toEqual([])
 })

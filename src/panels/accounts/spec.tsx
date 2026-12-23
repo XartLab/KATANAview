@@ -5,6 +5,8 @@ import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool, privacyTool } from '../ledger-tables/ledger-tools'
 import { accountColumnSpecs, accountFields } from './accounts-columns'
+import { OrderBracketsDialog } from './OrderBracketsDialog'
+import { AccountPositionDialog } from './AccountPositionDialog'
 import { AccountsBody } from './AccountsBody'
 
 // 账户：目录「表格」组的「账户」（ATAS X 新小部件 › 表格 › 账户，#237）。列和隐私开关见 accounts-columns.tsx。
@@ -17,7 +19,7 @@ export const accountsSpec: PanelSpec = {
   columns: accountColumnSpecs,
   tools: [groupTool, privacyTool, addExecutionTool, importCsvTool, tableSettingsTool],
   Body: AccountsBody,
-  dialogs: LEDGER_DIALOGS,
+  dialogs: { ...LEDGER_DIALOGS, position: AccountPositionDialog, brackets: OrderBracketsDialog },
   // 台账不要连接；浮动盈亏才要行情，没有行情那一格写「—」。
   status: () => 'ready',
 }

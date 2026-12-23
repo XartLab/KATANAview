@@ -29,6 +29,7 @@ const scopeWith = (last: string | null) =>
     host: {} as never,
     trading: { last, locked: false, connected: true } as never,
     scope: { accountId: 'a1', instrument: 'SIM1USDT-PERP.SIM' },
+    draftAccount: 'a1',
   })
 
 const tile = (side: 'sell' | 'buy', price: string | null) =>

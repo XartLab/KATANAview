@@ -48,6 +48,8 @@ detach()
 
 ## 价格线
 
+同层命中可以用 `part` 区分横线和按钮。按钮标为 `part: 'button'`，后挂的 `part: 'line'` 横线穿过按钮时，单击仍落在按钮上。其他区域按原叠放顺序命中。
+
 价格线是现成的可画层：
 
 ```ts
@@ -67,6 +69,8 @@ const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') sa
 ```
 
 `phase` 是 `start`（开始挪）、`move`（每一步）、`end`（松手，新价）、`cancel`（放回原处，原来的价）。
+
+委托线上设置 `tag: true`、`tagStyle: 'pill'`、`closable: true` 后，默认悬停显示撤单按钮。加上 `alwaysShowClose: true` 可以常驻显示 ×，单击命中 `${id}:close`。拖动中及确认、撤销按钮占位时会隐藏它。
 
 ### 标签条与往外拖
 

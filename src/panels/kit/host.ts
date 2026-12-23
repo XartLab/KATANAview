@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { createTicketPriceInbox, TicketPrice } from './order/ticket-price'
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent/agent-permissions'
 import type { Connection } from '../../connections/connect/connection'
@@ -91,6 +92,8 @@ export type Prefs = {
   nativeBracketAttach: boolean
   /** 当前交易账户（账户号；空串是没选过）：下单面板与盘口共用这一个选择，改一处另一处跟着变（#1702）。不在能下单的账户里（断了、归档了）就退回第一个。 */
   tradeAccount: string
+  /** 各工作区账户面板共同查看的账户。与下单账户分开，未选时不自动查看实盘。 */
+  viewAccount?: string
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
   displayZone: DisplayZone
   /** 用户改过的快捷键（#239，设置 › 快捷键）：只记改过的动作，没改过的用快捷键表里的默认键。见 0015。 */
@@ -187,6 +190,8 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
+  ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
    * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。

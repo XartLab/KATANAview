@@ -115,11 +115,12 @@ describe('applyAppearance', () => {
 })
 
 describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
-  const css = tokensCss
+  // KatanaUI 0.8.0 把根节点与局部覆盖合并在同一条规则里，仍逐个核对完整选择器。
+  const rules = [...tokensCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   const block = (selector: string) => {
-    const start = css.indexOf(`${selector} {`)
-    expect(start, `${selector} 这一块不在 tokens.css 里`).toBeGreaterThan(-1)
-    return css.slice(start, css.indexOf('}', start))
+    const match = rules.find(([, selectors]) => selectors!.split(',').some((part) => part.trim() === selector))
+    expect(match, `${selector} 这一块不在 tokens.css 里`).toBeDefined()
+    return match![2]!
   }
 
   // 默认主题 Graphite 在 :root，Console 是 [data-theme='console'] 的覆盖块（KatanaUI#58）。

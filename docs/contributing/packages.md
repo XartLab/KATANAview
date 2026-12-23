@@ -177,6 +177,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 - 整仓 AGPL-3.0-only（用户已定，第 2 项已落地）：根目录 `LICENSE`、`NOTICE`，每个包 `license` 字段；发布的包带自己的 `LICENSE` / `NOTICE`（见上）。
 - **例外：组件库 `@katana-ui/react`、`@katana-ui/tokens` 是 MIT**（用户 2026-11-14 定，#1876），源头在独立仓库 XartLab/KatanaUI（KatanaUI#2），本仓库按 git 提交号依赖，不再带源码。
   - 本仓库自己（根目录、`src/`、`packages/*`）：AGPL-3.0-only，`LICENSE` 与根目录逐字节相同。
+  - 行情与统计组件用 KatanaUI 0.8.0 的公开入口 `@katana-ui/react/quotes`。依赖检查只认该入口的 `lib/quotes/index.js` 与类型声明，不允许直接引用内部组件文件。
   - 方向只许 AGPL 的用 MIT 的：KatanaUI 不依赖应用与任何 `@katanaview/*` 包（它自己仓库里管）；应用只从包的出口引入它（`ui-only-via-entry`）。MIT 的包里不许搬进 GPL / AGPL 第三方代码，也不许搬 Commons Clause 或商业许可的代码（rare-ui 是 MIT 加 Commons Clause，kobra 是商业的，只参照、不搬代码）。
   - `scripts/check-license.mjs` 的 `PACKAGE_LICENSES` 按包名定许可证（`ui` 是历史条目，目录已搬走）；包外写了 MIT 头就红；`node scripts/check-license.mjs --fix` 补缺的头，并把写错的改过来（别的分支带进来的新文件头写错了，合并后跑一次它）。
 - SPDX 标识 `AGPL-3.0-only` 只表达许可证本身，表达不了 NOTICE 里的第 7(b) 条附加条款（署名要求），所以署名要求靠随包的 `NOTICE` 传达，README 里写明。

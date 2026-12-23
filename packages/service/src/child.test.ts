@@ -67,7 +67,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => exits.length === 1)
   })
 
-  it('正式运行的数据源是 OKX、内置的币安、A 股公开数据与美股 Alpaca：sources.watch 里只有这几个（加美股 Alpaca，没配密钥时 needs_setup），没有模拟行情（#404、#325、#462、#1995）', async () => {
+  it('正式运行的数据源含 BIT 美股和 Alpaca，未配置时提示设置，不带模拟行情', async () => {
     const { port, sent, emit } = fakePort()
     const exits: number[] = []
     runChild(port, { exit: (code) => void exits.push(code) })
@@ -88,9 +88,18 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       'binance/BINANCE',
       'ashare/XSHG,XSHE,BJSE',
       'nasdaq/macro',
+      'bit/BIT',
+      'reference-us/XNAS,XNYS,XASE,ARCX,BATS,TXSE',
+      'reference-hk/XHKG',
+      'reference-fx/FX',
+      'reference-us-yield/UST',
+      'reference-cn-yield/CGB',
+      'reference-us-bonds/UST',
+      'reference-cn-bonds/CGB',
       // 美股 Alpaca 没配密钥也在清单里：状态是 needs_setup（#1995）
       'alpaca/XNAS,XNYS,ARCX,XASE,BATS',
     ])
+    expect(lists[0].sources.find((source) => source.id === 'bit')).toMatchObject({ state: 'needs_setup' })
     ws.close()
     emit({ type: 'shutdown' })
     await until(() => exits.length === 1)

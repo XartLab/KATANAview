@@ -48,7 +48,9 @@ const CLASS_WORDS: Partial<Record<AssetClass, readonly string[]>> = {
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   stocks: ['stocks', 'stock', 'equities', '股票'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
-  forex: ['forex', 'fx', '外汇'],
+  forex: ['forex', 'fx', '外汇', '汇率'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，搜索别名。
+  bonds: ['bond', 'bonds', '国债', '债券', '国债收益率'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   commodities: ['commodities', '商品', '大宗商品'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
@@ -82,7 +84,7 @@ export const TOKEN_LEGEND: readonly (readonly [Message, readonly string[]])[] = 
 ]
 
 /** 快速下拉里那一行常用词。 */
-export const QUICK_TOKENS = ['perp', 'spot', 'futures', 'cme', 'usdt', 'binance', 'okx', 'ashare'] as const
+export const QUICK_TOKENS = ['ashare', 'hk', 'us', 'fx', 'bonds', 'perp', 'spot', 'futures'] as const
 
 const DICTIONARY = (() => {
   const map = new Map<string, Token>()
@@ -117,7 +119,9 @@ const push = <T>(list: T[], value: T) => {
 export function parseSymbolQuery(input: string): ParsedQuery {
   const parsed: ParsedQuery = { text: '', products: [], venues: [], quote: null, classes: [], views: [], ratio: false }
   const rest: string[] = []
-  for (const word of input.trim().split(/\s+/).filter(Boolean)) {
+  // 允许把界面上显示的「A 股」连同中间空格一起粘贴进来。
+  const normalized = input.trim().replace(/(^|\s)a\s+股(?=\s|$)/gi, '$1ashare')
+  for (const word of normalized.split(/\s+/).filter(Boolean)) {
     if (word.includes('/')) {
       parsed.ratio = true
       rest.push(word)

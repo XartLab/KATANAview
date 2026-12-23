@@ -1093,7 +1093,7 @@ label.kc-run-field {
 }
 .kc-pick-chevron {
   flex: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   transition: transform 120ms ease-out;
 }
 .kc-pick[data-open='true'] .kc-pick-chevron {
@@ -1138,7 +1138,7 @@ label.kc-run-field {
   min-width: 0;
 }
 .kc-pick-option small {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
 .kc-pick-check {

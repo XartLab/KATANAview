@@ -41,7 +41,27 @@ export const accountColumnSpecs: ColumnSpec[] = [
 ]
 
 export const accountFields: FieldSpec[] = [
-  // 下面两项在工具条和表头上改，不进设置窗（view 不在 tabs 里），跟着面板存。
+  // 从面板内改，不进设置窗（view 不在 tabs 里）。账户 ID 和页签独立保存，切账户不重置页签。
+  { key: 'account', label: msg`账户`, tab: 'view', type: 'text', default: '', maxLength: 80, noHistory: true },
+  { key: 'orderHistory', label: msg`全部订单`, tab: 'view', type: 'bool', default: false },
+  { key: 'orderSort', label: msg`订单排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
+  { key: 'accountList', label: msg`账户表`, tab: 'view', type: 'bool', default: false },
+  { key: 'equityExpanded', label: msg`展开账户权益`, tab: 'view', type: 'bool', default: false },
+  {
+    key: 'accountTab',
+    label: msg`账户明细`,
+    tab: 'view',
+    type: 'enum',
+    default: 'positions',
+    options: [
+      ['positions', msg`仓位`],
+      ['orders', msg`订单`],
+      ['fills', msg`成交`],
+      ['journal', msg`交易日志`],
+      ['assets', msg`资产`],
+      ['risk', msg`风险管理`],
+    ],
+  },
   { key: 'privacy', label: msg`隐私模式`, tab: 'view', type: 'bool', default: false },
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
 ]
@@ -70,16 +90,25 @@ const venueCell = (id: 'equity' | 'holdings' | 'available'): DataColumn<AccountR
   text: (row) => accountCell(row, id),
   sort: (row) => {
     const balances = row.venueBalances
-    const raw =
-      id === 'equity' ? balances?.equityUsd : balances?.items.find((item) => item.ccy === row.currency)?.available
+    const raw = row.bit
+      ? id === 'equity'
+        ? row.bit.equityUsd
+        : row.bit.available
+      : id === 'equity'
+        ? balances?.equityUsd
+        : balances?.items.find((item) => item.ccy === row.currency)?.available
     return id === 'holdings' || raw === null || raw === undefined ? undefined : Number(raw)
   },
   title: (row) =>
-    row.venueBalances === null
-      ? i18n._(NO_VENUE_DATA)
-      : id === 'holdings'
-        ? holdingsTitle(row)
-        : balancesAge(row.venueBalances.at, row.stale),
+    row.bit && id !== 'holdings'
+      ? balancesAge(row.bit.at, row.stale)
+      : row.venueBalances === null
+        ? i18n._(NO_VENUE_DATA)
+        : id === 'holdings'
+          ? row.privacy
+            ? undefined
+            : holdingsTitle(row)
+          : balancesAge(row.venueBalances.at, row.stale),
 })
 
 const amount = (
@@ -92,7 +121,7 @@ const amount = (
   sort: (row) => value(row) ?? undefined,
   tone:
     id === 'closedPnl' || id === 'netPnl' ? (row) => (row.privacy ? undefined : sign(value(row) ?? '0')) : undefined,
-  title: (row) => row.otherCurrencies || undefined,
+  title: (row) => (row.privacy ? undefined : row.otherCurrencies || undefined),
 })
 
 export const accountColumns: DataColumn<AccountRow>[] = [
@@ -131,12 +160,14 @@ export const accountColumns: DataColumn<AccountRow>[] = [
     // 正数绿底、负数红底（ATAS 的 Open PnL 整格上色）；隐私模式下不露出正负
     fill: (row) => (row.privacy || row.openPnl === null ? undefined : sign(row.openPnl)),
     title: (row) =>
-      row.openPnl === null
+      row.openPnl === null && row.missingPrices > 0
         ? t({
             message: `${plural(row.missingPrices, { other: '有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有' })}`,
             context: 'tooltip',
           })
-        : row.otherCurrencies || undefined,
+        : row.privacy
+          ? undefined
+          : row.otherCurrencies || undefined,
   },
   amount('fees', (row) => row.fees),
   amount('netPnl', (row) => row.netPnl),

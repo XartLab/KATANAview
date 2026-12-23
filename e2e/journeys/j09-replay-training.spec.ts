@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import { FIXED_TIME } from '../support'
 import { fillDateTime } from '../date-time-input'
-import { chart, expect, openAndConnect, setTime, test } from './app'
+import { chart, expect, openAndConnect, setConfirmAbove, setTime, test } from './app'
 
 // J09 回放与训练（docs/product/journeys.md，产品稿场景 7）：参考 ATAS 回放、TradingView Bar Replay 与 Replay Trading。
 // 从全新浏览器起，连上模拟行情，克隆一张图留作实时图；在另一张图上开回放、跳到前一天，开回放账户、在下单面板下单，
@@ -50,15 +50,17 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
     await expect(replayDesk()).toContainText('初始资金')
+    await setConfirmAbove(page, '100')
+    await ticket().getByRole('button', { name: '市价', exact: true }).click()
     await ticket().getByLabel('数量', { exact: true }).fill('0.01')
     await ticket()
-      .getByRole('button', { name: /^买入 SIM1/ })
+      .getByRole('button', { name: /^买入 0\.01 SIM1 市价/ })
       .click()
     await page
       .getByRole('dialog', { name: /^确认买入/ })
       .getByRole('button', { name: '买入', exact: true })
       .click()
-    await expect(ticket()).toContainText('已提交：买 0.01')
+    await expect(ticket()).toContainText('已提交：买入 买 0.01')
     // 回放往前走一点，市价单成交，回放交易面板头上出现持仓。
     await replayBar(page).getByRole('button', { name: /^播放/ }).click()
     await setTime(page, lane, FIXED_TIME + 30_000)
@@ -78,7 +80,14 @@ test('J09 回放与训练', async ({ page, lane }) => {
     const live = charts(page).nth(1)
     await expect(live.getByRole('group', { name: /图表$/ })).toContainText('2026-10-08')
     // 仓位表里这笔只有一行，账户标着「回放账户」（不是实盘）；跳回实时以后也还是只在回放账户里。
-    await page.getByRole('tab', { name: /^仓位/ }).click()
+    // 拖出独立仓位簿，同时核对所有账户的持仓和行上的回放标识。
+    const target = (await replayDesk().boundingBox())!
+    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+    await page.getByRole('menuitem', { name: '仓位', exact: true }).hover()
+    await page.mouse.down()
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 20 })
+    await page.mouse.up()
     const row = page.getByRole('region', { name: /^仓位/ }).getByRole('row', { name: /SIM1USDT\.P.*0\.01/ })
     await expect(row).toHaveCount(1)
     await expect(row.getByTitle('回放账户，用历史行情撮合，不是实盘')).toBeVisible()

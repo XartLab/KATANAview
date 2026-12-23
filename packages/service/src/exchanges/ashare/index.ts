@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股公开数据连接（#462，决策记录 0030）：一个数据源适配器，供沪、深、北三个交易所（SourceInfo.venues），免 Key、只读。
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
-//   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
+//   品种目录：通达信盘后包（directory.ts）加已上市新股（events.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
 //   东方财富按域名分五个请求口（push2ex、push2 一族、push2delay、datacenter-web、快讯），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
 //   （push2、push2delay、push2his）连接超时、502、回一半断开，push2ex 与 datacenter-web 约 0.4 秒都回；共用一个口时 push2 连败三次的熔断
@@ -17,7 +17,7 @@
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
 // 默认全是内置的这一套；内置的实现（上面这些）只是其中一个 provider，其余 provider 经 AshareOptions.providers 接进来。数据集（query）一直由内置的取，不跟能力路由走。
-// 这一版不给：逐笔、回放（以后各自一票），盘口只有别的数据源（模拟行情、以后的本地源）能给，内置的没有。
+// 内置盘口只有五档快照（depth.ts），没有逐笔和回放。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
@@ -704,7 +704,22 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     open: () => ({
       feed: { ...plain, subscribeDepth: depth.subscribe },
       depthBatch: depth.batch,
-      directory: async () => directoryOf((await packages.latest()).rows),
+      directory: async () => {
+        const day = await packages.latest()
+        const directory = directoryOf(day.rows)
+        try {
+          for (const { symbol, name } of await events.listingsSince(day.date)) {
+            if (directory.quotes.has(symbol)) continue
+            const parsed = parseRef(symbol)
+            const instrument = parsed && toInstrument(parsed, name)
+            if (instrument) directory.instruments.push(instrument)
+          }
+        } catch (error) {
+          // 上市日补查失败不影响已有股票、ETF 与指数；失败结果不缓存。
+          options.log?.('A 股新上市品种增补失败', error)
+        }
+        return directory
+      },
       subscribeQuotes: quotes.subscribe,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),

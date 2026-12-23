@@ -74,6 +74,74 @@ async function setup(stub: Partial<Venue> = {}, hedge = false, initial: Partial<
 const limit = (account: string, extra: Record<string, unknown> = {}) =>
   ({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '60000', ...extra }) as const
 
+describe('BIT 美股只读账户', () => {
+  const identity: ExchangeIdentity = { provider: 'bit', ref: 'bit:readonly', env: 'live', name: 'BIT', currency: 'USD' }
+  const bit = {
+    at: T,
+    cash: '5.01',
+    available: null,
+    positions: [{ symbol: 'AAPL.BIT', qty: '1.25', avgPrice: '90' }],
+    orders: [
+      {
+        id: '001',
+        symbol: 'AAPL.BIT',
+        state: 'partial',
+        type: 'limit',
+        side: 'buy',
+        qty: '2',
+        filledQty: '1.25',
+        price: '100',
+        avgPrice: null,
+      },
+    ],
+  } satisfies NonNullable<VenueSnapshot['bit']>
+
+  it('按连接归属保存快照，不推断成交，断开和重启都保留最后一次数据', async () => {
+    const { ledger, gateway, orders } = await setup()
+    const account = () =>
+      (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((a) => a.external?.provider === 'bit')
+    gateway.reports.link(identity, 'connected', false)
+    expect(account()).toBeUndefined()
+    expect(gateway.reports.snapshot(identity, snapshot({ bit }))).toMatchObject({ ok: true, orders: 0, fills: 0 })
+    expect(account()).toMatchObject({
+      source: 'live',
+      currency: 'USD',
+      external: { provider: 'bit', ref: 'bit:readonly' },
+      venue: { link: 'connected', bit },
+    })
+    expect(account()?.venue?.balances).toBeUndefined()
+    const other = ledger.claimAdapter('other')
+    expect(other({ type: 'account.update', account: account()!.id, patch: { venue: account()!.venue! } }).ok).toBe(
+      false,
+    )
+    expect(orders()).toEqual([])
+    expect(ledger.queryAll({ kind: 'trades' })).toEqual([])
+    gateway.reports.link(identity, 'disconnected', false)
+    expect(account()?.venue).toMatchObject({ link: 'disconnected', bit })
+    gateway.reports.snapshot(identity, snapshot({ bit }))
+    gateway.reports.startup()
+    expect(account()?.venue).toMatchObject({ link: 'disconnected', bit })
+  })
+
+  it('不把 BIT 路由到另一个实盘场所，不收交易增量、残缺快照和倒序快照', async () => {
+    const { ledger, gateway, sent } = await setup({ source: 'live' })
+    const account = () =>
+      (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((a) => a.external?.provider === 'bit')
+    expect(gateway.reports.snapshot(identity, snapshot()).ok).toBe(false)
+    expect(gateway.reports.snapshot(identity, snapshot({ bit: { ...bit, cash: 'NaN' } })).ok).toBe(false)
+    expect(account()).toBeUndefined()
+    expect(gateway.reports.snapshot(identity, snapshot({ bit })).ok).toBe(true)
+    expect(gateway.reports.snapshot(identity, snapshot({ at: T - 1, bit: { ...bit, cash: '0', at: T - 1 } })).ok).toBe(
+      false,
+    )
+    expect(account()?.venue?.bit?.cash).toBe('5.01')
+    expect(gateway.reports.update(identity, { orders: [], fills: [], hedge: false }).ok).toBe(false)
+    expect(gateway.quote(account()!.id, PERP)).toBeNull()
+    expect(gateway.place(limit(account()!.id), 'ui')).toMatchObject({ ok: false })
+    expect(sent).toEqual([])
+  })
+})
+
 describe('有效期 tif', () => {
   it('场所不支持的有效期在写台账之前被拒，原因里说清支持哪些', async () => {
     const { gateway, account, sent, orders } = await setup()

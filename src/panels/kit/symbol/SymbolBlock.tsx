@@ -24,6 +24,7 @@ import { searchInstruments, type AssetRow } from '@katanaview/market/instruments
 import { AssetIcon, rowName } from '../../../ui/AssetIcon'
 import { Badges } from '../../../ui/Badges'
 import { useBadges } from '../../../ui/use-badge-names'
+import { useSearchDirectory, useSearchQuotes } from '../../../connections/sources/search-directory'
 import { loadDirectory, useDirectory } from '../../../connections/sources/data-sources'
 import { VenueLogo } from '../../../ui/VenueLogo'
 import { Button } from '../../../ui/Button'
@@ -132,7 +133,7 @@ function QuickSymbolSearch({
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
-  const directory = useDirectory(connections)
+  const directory = useSearchDirectory(connections)
   const recentRefs = useSelector(host.store, (state) => state.prefs.recentSymbols)
   const recents = useMemo(
     () =>
@@ -142,7 +143,7 @@ function QuickSymbolSearch({
       ),
     [directory, recentRefs],
   )
-  const rows = useMemo(
+  const matches = useMemo(
     () =>
       directory?.status === 'ready'
         ? searchInstruments(
@@ -151,10 +152,12 @@ function QuickSymbolSearch({
             parseSymbolQuery(query),
             cn ? { ...emptyFilter(), venues: [...CN_VENUES], segment } : { ...emptyFilter(), category },
             8,
+            'markets',
           )
         : [],
     [directory, query, category, cn, segment],
   )
+  const rows = useSearchQuotes(matches, connections)
   const pick = (ref: string) => {
     ctx.dispatch({ type: 'symbol', symbol: ref })
     onPicked()
@@ -355,9 +358,10 @@ function QuickRows({
             .filter((row) => row.category === group)
             .map((row) => {
               const lead = row.instruments[0]
-              const open = expanded === row.base
+              const key = row.category + ':' + row.base
+              const open = expanded === key
               return (
-                <div key={row.base} className={`kc-qs-asset${open ? ' is-open' : ''}`}>
+                <div key={key} className={`kc-qs-asset${open ? ' is-open' : ''}`}>
                   <div
                     className="kc-qs-row"
                     role="button"
@@ -382,7 +386,7 @@ function QuickRows({
                       aria-expanded={open}
                       onClick={(event) => {
                         event.stopPropagation()
-                        onExpand(row.base)
+                        onExpand(key)
                       }}
                     >
                       {t`${plural(row.instruments.length, { other: '# 个市场' })}`}

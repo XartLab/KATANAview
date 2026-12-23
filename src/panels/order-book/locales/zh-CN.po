@@ -1,0 +1,721 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 11:42+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/order-book/spec.tsx
+msgid "1 秒"
+msgstr "1 秒"
+
+#: src/panels/order-book/spec.tsx
+msgid "24 小时行情条"
+msgstr "24 小时行情条"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "24h 低"
+msgstr "24h 低"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "24h 成交量"
+msgstr "24h 成交量"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "24h 成交额"
+msgstr "24h 成交额"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "24h 高"
+msgstr "24h 高"
+
+#: src/panels/order-book/spec.tsx
+msgid "30 秒"
+msgstr "30 秒"
+
+#: src/panels/order-book/spec.tsx
+msgid "5 秒"
+msgstr "5 秒"
+
+#: src/panels/order-book/spec.tsx
+msgid "Delta"
+msgstr "Delta"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "L3 优先"
+msgstr "L3 优先"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "MBO 队列"
+msgstr "MBO 队列"
+
+#: src/panels/order-book/spec.tsx
+msgid "上下排列"
+msgstr "上下排列"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "与主图同步"
+msgstr "与主图同步"
+
+#: src/panels/order-book/spec.tsx
+msgid "中心线"
+msgstr "中心线"
+
+#: src/panels/order-book/spec.tsx
+msgid "中心线粗细"
+msgstr "中心线粗细"
+
+#: src/panels/order-book/spec.tsx
+msgid "中心线颜色"
+msgstr "中心线颜色"
+
+#: src/panels/order-book/spec.tsx
+msgid "主动买"
+msgstr "主动买"
+
+#: src/panels/order-book/spec.tsx
+msgid "主动卖"
+msgstr "主动卖"
+
+#: src/panels/order-book/spec.tsx
+msgid "主动成交统计"
+msgstr "主动成交统计"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "买"
+msgstr "买"
+
+#: src/panels/order-book/spec.tsx
+msgid "买卖占比"
+msgstr "买卖占比"
+
+#: src/panels/order-book/spec.tsx
+msgid "买挂单"
+msgstr "买挂单"
+
+#: src/panels/order-book/spec.tsx
+msgid "买盘"
+msgstr "买盘"
+
+#: src/panels/order-book/spec.tsx
+msgid "买盘颜色"
+msgstr "买盘颜色"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "从现在锚定"
+msgstr "从现在锚定"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "以下项目需要交易所逐单标识、排队次序与事件时间。聚合深度只能提供价位和总量。"
+msgstr "以下项目需要交易所逐单标识、排队次序与事件时间。聚合深度只能提供价位和总量。"
+
+#: src/panels/order-book/BookSettings.tsx
+#: src/panels/order-book/spec.tsx
+msgid "价位合并"
+msgstr "价位合并"
+
+#: src/panels/order-book/spec.tsx
+msgid "价位备注"
+msgstr "价位备注"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "价差"
+msgstr "价差"
+
+#: src/panels/order-book/spec.tsx
+msgid "价差内"
+msgstr "价差内"
+
+#: src/panels/order-book/spec.tsx
+msgid "价格"
+msgstr "价格"
+
+#: src/panels/order-book/spec.tsx
+msgid "低于买一"
+msgstr "低于买一"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/BookSettings.tsx
+msgid "信号"
+msgstr "信号"
+
+#: src/panels/order-book/book-views.ts
+msgid "元素配色"
+msgstr "元素配色"
+
+#: src/panels/order-book/spec.tsx
+msgctxt "depth bars"
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "最低置信度、图表徽标、水平线、线和数量、圆点、事件历史"
+msgstr "最低置信度、图表徽标、水平线、线和数量、圆点、事件历史"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "最少订单数、最小挂单年龄、持续秒数、异常倍数、每侧标记上限"
+msgstr "最少订单数、最小挂单年龄、持续秒数、异常倍数、每侧标记上限"
+
+#: src/panels/order-book/spec.tsx
+msgid "最新价字号"
+msgstr "最新价字号"
+
+#: src/panels/order-book/spec.tsx
+msgid "最新价居中"
+msgstr "最新价居中"
+
+#: src/panels/order-book/spec.tsx
+msgid "最新成交"
+msgstr "最新成交"
+
+#: src/panels/order-book/spec.tsx
+msgid "净变化"
+msgstr "净变化"
+
+#: src/panels/order-book/book-views.ts
+msgid "列底色"
+msgstr "列底色"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "列预设只调整 DOM，保留订单簿列宽和顺序。"
+msgstr "列预设只调整 DOM，保留订单簿列宽和顺序。"
+
+#: src/panels/order-book/spec.tsx
+msgid "刷新间隔"
+msgstr "刷新间隔"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/order-book/spec.tsx
+msgid "单档"
+msgstr "单档"
+
+#: src/panels/order-book/spec.tsx
+msgid "单档和累计"
+msgstr "单档和累计"
+
+#: src/panels/order-book/spec.tsx
+msgid "单档条最大宽度"
+msgstr "单档条最大宽度"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "卖"
+msgstr "卖"
+
+#: src/panels/order-book/spec.tsx
+msgid "卖挂单"
+msgstr "卖挂单"
+
+#: src/panels/order-book/spec.tsx
+msgid "卖盘"
+msgstr "卖盘"
+
+#: src/panels/order-book/spec.tsx
+msgid "卖盘颜色"
+msgstr "卖盘颜色"
+
+#: src/panels/order-book/spec.tsx
+msgid "原始数量"
+msgstr "原始数量"
+
+#: src/panels/order-book/spec.tsx
+msgid "双边"
+msgstr "双边"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "回中"
+msgstr "回中"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "回中与成交统计"
+msgstr "回中与成交统计"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "回到中间"
+msgstr "回到中间"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "回到最新价"
+msgstr "回到最新价"
+
+#: src/panels/order-book/spec.tsx
+msgid "固定中线，分开滚动买卖盘"
+msgstr "固定中线，分开滚动买卖盘"
+
+#: src/panels/order-book/spec.tsx
+msgid "增减与成交"
+msgstr "增减与成交"
+
+#: src/panels/order-book/spec.tsx
+msgid "备注"
+msgstr "备注"
+
+#: src/panels/order-book/spec.tsx
+msgid "大单颜色"
+msgstr "大单颜色"
+
+#: src/panels/order-book/spec.tsx
+msgid "大单高亮阈值"
+msgstr "大单高亮阈值"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "失衡"
+msgstr "失衡"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "完整"
+msgstr "完整"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "实时"
+msgstr "实时"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "实时累计"
+msgstr "实时累计"
+
+#: src/panels/order-book/spec.tsx
+msgid "居中查看"
+msgstr "居中查看"
+
+#: src/panels/order-book/spec.tsx
+msgid "左右并列"
+msgstr "左右并列"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "已连"
+msgstr "已连"
+
+#: src/panels/order-book/spec.tsx
+msgid "布局"
+msgstr "布局"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "强价位"
+msgstr "强价位"
+
+#: src/panels/order-book/BookSources.tsx
+msgid "当前交易所"
+msgstr "当前交易所"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "当前没有挂单"
+msgstr "当前没有挂单"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "当前行情没有逐单队列"
+msgstr "当前行情没有逐单队列"
+
+#: src/panels/order-book/spec.tsx
+msgid "总计"
+msgstr "总计"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "总量列"
+msgstr "总量列"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "恢复成交"
+msgstr "恢复成交"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "恢复时段"
+msgstr "恢复时段"
+
+#: src/panels/order-book/spec.tsx
+msgid "悬停高亮"
+msgstr "悬停高亮"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgctxt "depth status"
+msgid "成交"
+msgstr "成交"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交与交互"
+msgstr "成交与交互"
+
+#: src/panels/order-book/book-views.ts
+msgid "成交与交易"
+msgstr "成交与交易"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交保留时长"
+msgstr "成交保留时长"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交分布"
+msgstr "成交分布"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交笔数"
+msgstr "成交笔数"
+
+#: src/panels/order-book/spec.tsx
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/order-book/spec.tsx
+msgid "报价字号"
+msgstr "报价字号"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "持仓量"
+msgstr "持仓量"
+
+#: src/panels/order-book/spec.tsx
+msgid "挂单增减"
+msgstr "挂单增减"
+
+#: src/panels/order-book/spec.tsx
+msgid "挂撤方向色条"
+msgstr "挂撤方向色条"
+
+#: src/panels/order-book/spec.tsx
+msgid "挂撤色条时间窗"
+msgstr "挂撤色条时间窗"
+
+#: src/panels/order-book/spec.tsx
+msgid "按价格折算金额"
+msgstr "按价格折算金额"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "按合约张数显示"
+msgstr "按合约张数显示"
+
+#: src/panels/order-book/spec.tsx
+msgid "按挂单量分级着色"
+msgstr "按挂单量分级着色"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "按挂量或年龄着色、每档色块上限、队列展开与订单明细"
+msgstr "按挂量或年龄着色、每档色块上限、队列展开与订单明细"
+
+#: src/panels/order-book/spec.tsx
+msgid "排列"
+msgstr "排列"
+
+#: src/panels/order-book/spec.tsx
+msgctxt "depth changes"
+msgid "撤单"
+msgstr "撤单"
+
+#: src/panels/order-book/spec.tsx
+msgid "数字缩写"
+msgstr "数字缩写"
+
+#: src/panels/order-book/BookSettings.tsx
+#: src/panels/order-book/spec.tsx
+msgid "数量"
+msgstr "数量"
+
+#: src/panels/order-book/BookSettings.tsx
+#: src/panels/order-book/spec.tsx
+msgid "数量单位"
+msgstr "数量单位"
+
+#: src/panels/order-book/spec.tsx
+msgid "数量变化闪烁"
+msgstr "数量变化闪烁"
+
+#: src/panels/order-book/spec.tsx
+msgid "数量小数位"
+msgstr "数量小数位"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgctxt "depth status"
+msgid "断开"
+msgstr "断开"
+
+#: src/panels/order-book/spec.tsx
+msgid "新增"
+msgstr "新增"
+
+#: src/panels/order-book/spec.tsx
+msgid "无操作"
+msgstr "无操作"
+
+#: src/panels/order-book/BookSources.tsx
+msgid "无法聚合，可取消选择"
+msgstr "无法聚合，可取消选择"
+
+#: src/panels/order-book/spec.tsx
+msgid "日落"
+msgstr "日落"
+
+#: src/panels/order-book/book-views.ts
+msgid "显示"
+msgstr "显示"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示价差"
+msgstr "显示价差"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "显示信号列"
+msgstr "显示信号列"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示列名"
+msgstr "显示列名"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示提示"
+msgstr "显示提示"
+
+#: src/panels/order-book/spec.tsx
+msgid "显示空价位"
+msgstr "显示空价位"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "暂无数据"
+msgstr "暂无数据"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "未连接"
+msgstr "未连接"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "未连接行情源"
+msgstr "未连接行情源"
+
+#: src/panels/order-book/spec.tsx
+msgid "标记价位"
+msgstr "标记价位"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "标记显示在侦测列。挂撤、近期成交和时段分布可在列设置分别打开。"
+msgstr "标记显示在侦测列。挂撤、近期成交和时段分布可在列设置分别打开。"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "正在等订单簿"
+msgstr "正在等订单簿"
+
+#: src/panels/order-book/spec.tsx
+msgid "每侧档数"
+msgstr "每侧档数"
+
+#: src/panels/order-book/spec.tsx
+msgid "每条写成 价格=备注，多条用分号分隔"
+msgstr "每条写成 价格=备注，多条用分号分隔"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "每档订单数、订单年龄、最大挂量与排队位置"
+msgstr "每档订单数、订单年龄、最大挂量与排队位置"
+
+#: src/panels/order-book/BookSources.tsx
+msgid "没有已连接且盘口和成交数量可合并的其他交易所"
+msgstr "没有已连接且盘口和成交数量可合并的其他交易所"
+
+#: src/panels/order-book/spec.tsx
+msgid "流动性热力"
+msgstr "流动性热力"
+
+#: src/panels/order-book/spec.tsx
+msgid "海洋"
+msgstr "海洋"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/spec.tsx
+msgid "深度条"
+msgstr "深度条"
+
+#: src/panels/order-book/spec.tsx
+msgid "深度条不透明度"
+msgstr "深度条不透明度"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "清除当前成交"
+msgstr "清除当前成交"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "清除挂单增减"
+msgstr "清除挂单增减"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "滚动到中间"
+msgstr "滚动到中间"
+
+#: src/panels/order-book/spec.tsx
+msgid "滚动后自动回中"
+msgstr "滚动后自动回中"
+
+#: src/panels/order-book/spec.tsx
+msgid "点击价位"
+msgstr "点击价位"
+
+#: src/panels/order-book/book-views.ts
+msgid "热力图"
+msgstr "热力图"
+
+#: src/panels/order-book/spec.tsx
+msgid "热力图主题"
+msgstr "热力图主题"
+
+#: src/panels/order-book/spec.tsx
+msgid "热力灵敏度"
+msgstr "热力灵敏度"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "盘口"
+msgstr "盘口"
+
+#: src/panels/order-book/spec.tsx
+msgid "盘口方向"
+msgstr "盘口方向"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "空本"
+msgstr "空本"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "等待"
+msgstr "等待"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "紧凑"
+msgstr "紧凑"
+
+#: src/panels/order-book/spec.tsx
+msgid "累计"
+msgstr "累计"
+
+#: src/panels/order-book/spec.tsx
+msgid "累计阶梯线"
+msgstr "累计阶梯线"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "经典"
+msgstr "经典"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "缺整本"
+msgstr "缺整本"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "聚合 · 只读"
+msgstr "聚合 · 只读"
+
+#: src/panels/order-book/spec.tsx
+msgid "聚合交易所"
+msgstr "聚合交易所"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "聚合未就绪"
+msgstr "聚合未就绪"
+
+#: src/panels/order-book/BookSources.tsx
+msgid "聚合盘口仅供观察，Delta 从实时数据开始累计"
+msgstr "聚合盘口仅供观察，Delta 从实时数据开始累计"
+
+#: src/panels/order-book/spec.tsx
+msgid "背景色"
+msgstr "背景色"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "行情缺失或单位不兼容"
+msgstr "行情缺失或单位不兼容"
+
+#: src/panels/order-book/spec.tsx
+msgid "行高"
+msgstr "行高"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "订单事件"
+msgstr "订单事件"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/BookControls.tsx
+#: src/panels/order-book/LiveBook.tsx
+msgid "订单簿"
+msgstr "订单簿"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/BookControls.tsx
+msgid "订单簿视图"
+msgstr "订单簿视图"
+
+#: src/panels/order-book/BookControls.tsx
+msgid "订单簿设置"
+msgstr "订单簿设置"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "订单簿连接已断开"
+msgstr "订单簿连接已断开"
+
+#: src/panels/order-book/BookControls.tsx
+msgid "订单簿预设与模板"
+msgstr "订单簿预设与模板"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "请先给图表选择联动组"
+msgstr "请先给图表选择联动组"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "资金费率"
+msgstr "资金费率"
+
+#: src/panels/order-book/spec.tsx
+msgid "足迹"
+msgstr "足迹"
+
+#: src/panels/order-book/spec.tsx
+msgid "跳"
+msgstr "跳"
+
+#: src/panels/order-book/spec.tsx
+msgid "轮换显示价差和买卖占比"
+msgstr "轮换显示价差和买卖占比"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "这个数据源不提供订单簿"
+msgstr "这个数据源不提供订单簿"
+
+#: src/panels/order-book/OrderBookBody.tsx
+msgid "选择一个品种看它的订单簿"
+msgstr "选择一个品种看它的订单簿"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "逐单统计"
+msgstr "逐单统计"
+
+#: src/panels/order-book/book-views.ts
+#: src/panels/order-book/spec.tsx
+msgid "配色"
+msgstr "配色"
+
+#: src/panels/order-book/LiveBook.tsx
+msgid "重置成交分布"
+msgstr "重置成交分布"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "金额"
+msgstr "金额"
+
+#: src/panels/order-book/BookSettings.tsx
+msgid "锚定于"
+msgstr "锚定于"
+
+#: src/panels/order-book/spec.tsx
+msgid "风暴"
+msgstr "风暴"
+
+#: src/panels/order-book/spec.tsx
+msgid "高于卖一"
+msgstr "高于卖一"
+
+#: src/panels/order-book/BookTicker.tsx
+msgid "高低价与成交量按最近 24 小时已收盘的分钟线统计"
+msgstr "高低价与成交量按最近 24 小时已收盘的分钟线统计"
+
+#: src/panels/order-book/spec.tsx
+msgid "默认"
+msgstr "默认"

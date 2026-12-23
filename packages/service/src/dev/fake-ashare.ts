@@ -359,6 +359,7 @@ export const fakeFutureBase = (symbol: string): number =>
   1000 + `nf_${symbol}`.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0)
 
 export type FakeAshareOptions = {
+  listings?: readonly { code: string; date: string; name: string }[]
   now?: () => number
   publishAt?: number
   /** 行情快照里漏掉这些代码（照腾讯对不认识的代码的回法）。 */
@@ -811,6 +812,15 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
    * 照上游回 code 9201、result 为 null。日榜：茅台两条上榜原因（两行）、宁德一条；席位：茅台买入榜第一是机构专用（营业部代码 0）。原因、席位名这些文字用英文占位。
    */
   function datacenter(query: URLSearchParams) {
+    if (query.get('reportName') === 'RPTA_APP_IPOAPPLY' && options.listings) {
+      const data = options.listings.map(({ code, date, name }) => ({
+        SECURITY_CODE: code,
+        SECURITY_NAME: name,
+        LISTING_DATE: date,
+        ISSUE_PRICE: 15,
+      }))
+      return { code: 0, success: true, result: { pages: 1, count: data.length, data } }
+    }
     const filter = query.get('filter') ?? ''
     const date = /TRADE_DATE[<>]?=?'(\d{4}-\d{2}-\d{2})'/.exec(filter)?.[1] ?? ''
     if (date !== lastDay(9 * 60 + 25) || !isTradingDay(date, 'cn'))

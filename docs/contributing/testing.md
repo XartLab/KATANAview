@@ -112,6 +112,17 @@ CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#�
 - **脚本。** 帮着产出证据的脚本可以写（起服务、开页面、走到某个状态、截图）。替人看结果的脚本不再写：不为一次改动新写一套断言来代替自己看。
 - 没改界面的 PR（纯逻辑、文档、CI）不用贴。
 
+## 工作区组件白板
+
+在 Vite+ 开发服务打开 `/design/account-board/`，首屏是工作区组件预览。顶部可以按五组查看，
+也可用 `?solo=wave-report` 单独看回测报告。原交易面板对照在 `?group=交易面板对照`。
+这些用例使用 KatanaUI 示例数据。品种切换与笔记在同一页联动，刷新页面后还原，不写入工作台。
+
+画板位置和用例入口在 `design/account-board/wave.ts`。升级组件库时按锁文件同步 Gallery，
+运行 `node scripts/sync-board-gallery.mjs <KatanaUI 的 Git 工作树>`，再用
+`pnpm exec vp test run scripts/account-board-wave.test.ts scripts/account-board-version.test.ts scripts/account-board-trade.test.ts`
+检查原件渲染、分组和版本。
+
 ## 浏览器里验证用什么
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。

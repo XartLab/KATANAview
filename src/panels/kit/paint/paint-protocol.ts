@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import type { BookVenue } from '../market/aggregate-book'
 import type { WorkerErrorMessage } from '../../../logging/worker-errors'
 import type { PackageMessage } from '../../../i18n/translate-message'
 
@@ -41,6 +42,7 @@ export type PaintMount = {
   canvas: OffscreenCanvas
   /** 数据源 id（connections/sources.ts）；Worker 按它在自己的线程里建数据源。 */
   source: string
+  bookVenues?: readonly BookVenue[]
   symbol: string
   size: PaintSize
   view: unknown

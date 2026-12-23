@@ -249,8 +249,26 @@ export const TRADING_OPS = {
         stopLoss: optionalDecimal,
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
+        // 对照 TradingView Paper Trading 分批退出（帮助 43000772334，2026-12-22）。每档是独立的一对。
+        levels: z
+          .array(z.object({ qty: decimal, takeProfit: decimal, stopLoss: decimal }).strict())
+          .min(1)
+          .max(4)
+          .optional(),
+        positionQty: decimal.optional(),
+        expectedExits: z.array(z.object({ id: text(128), rev: z.number().int().nonnegative() }).strict()).optional(),
       })
-      .strict(),
+      .strict()
+      .refine((p) =>
+        p.levels === undefined
+          ? p.positionQty === undefined && p.expectedExits === undefined
+          : p.positionQty !== undefined &&
+            p.expectedExits !== undefined &&
+            p.takeProfit === undefined &&
+            p.stopLoss === undefined &&
+            p.takeProfitTrigger === undefined &&
+            p.stopLossTrigger === undefined,
+      ),
   },
   // 挂着的入场单上挂、改、撤止盈止损（图上从委托药丸拖出 TP / SL）：给价是设置，null 撤那一边，不给不动
   'order.brackets': {

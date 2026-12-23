@@ -28,6 +28,8 @@ type FieldBase = {
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
   hint?: Text
   sync?: SyncChannel
+  /** 改变作用范围时，一并还原只对上个范围有效的选择，作为同一次面板操作。 */
+  resetOnChange?: readonly string[]
   /** 这一项的改动不进撤销历史，撤销别的设置时也留眼下的值（浏览位置这类视图状态：帮助面板的文档与章节）。带 sync 的本来就不进。 */
   noHistory?: true
   /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
@@ -233,7 +235,7 @@ export type PanelAction =
   | {
       type: 'template'
       /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */
-      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import' | 'link'
+      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import' | 'link' | 'preset'
       name?: string
       newName?: string
       json?: string
@@ -279,7 +281,12 @@ export type ConnectionsPage = 'connections' | 'agent'
 export type ShellDialog =
   /** page：打开时先显示「连接」窗的哪一块（行情数据源 / 交易账户 / Agent），不给是行情数据源；connection：落在连接列表里这个连接的设置上（顶栏状态药丸，#1651）；
    *  add：打开就进「添加」表单，provider 是预选的提供方（不给是第一个，品种搜索，#1652）。 */
-  | { type: 'connections'; page?: ConnectionsPage; connection?: string; add?: { provider?: string } }
+  | {
+      type: 'connections'
+      page?: ConnectionsPage
+      connection?: string
+      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
+    }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
@@ -398,6 +405,10 @@ export type PanelSpec = {
    */
   compare?: (symbol: string, scale: 'percent' | 'scale' | 'pane', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
+  /** 多视图共用配置时，仅展示当前视图可编辑的列，保留其余视图的宽度与顺序。 */
+  columnInView?: (id: string, config: PanelConfig) => boolean
+  /** 内置预设仅覆盖列出的字段，列省略时保留当前顺序和宽度。不写入用户的模板簿。 */
+  presets?: readonly { name: string; settings: Settings; columns?: readonly string[] }[]
   tools?: readonly ToolSpec[]
   /**
    * 工具条上已经写着认得出这个面板的标题（图表的品种条、自选的「列表」、分析面板的工具或看板下拉）：单独成格时头部不再写一遍名字，只给读屏。

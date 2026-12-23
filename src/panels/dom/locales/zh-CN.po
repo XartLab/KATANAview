@@ -26,14 +26,38 @@ msgid "「挂单增减」列：每个价位从打开（或清空）起加了多�
 msgstr "「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变"
 
 #: src/panels/dom/dom-hints.ts
+msgid "▲ ▼ 失衡，↻ 补单，◆ 大成交，• 单薄成交，● 大单。"
+msgstr "▲ ▼ 失衡，↻ 补单，◆ 大成交，• 单薄成交，● 大单。"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "1 秒"
+msgstr "1 秒"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "30 秒"
+msgstr "30 秒"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "5 秒"
+msgstr "5 秒"
+
+#: src/panels/dom/dom-hints.ts
 msgctxt "tooltip"
 msgid "Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)，从 −100% 到 +100%，正数带 +，主动买多是买色、主动卖多是卖色。一直按成交量算（成交统计改成笔数也不变），统计范围是{range}；只说这一档已成交的买卖谁多"
 msgstr "Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)，从 −100% 到 +100%，正数带 +，主动买多是买色、主动卖多是卖色。一直按成交量算（成交统计改成笔数也不变），统计范围是{range}；只说这一档已成交的买卖谁多"
 
 #: src/panels/dom/spec.tsx
+msgid "MBO 区块"
+msgstr "MBO 区块"
+
+#: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "POC 与价值区边界"
+msgstr "POC 与价值区边界"
 
 #: src/panels/dom/DomQuickTrade.tsx
 msgid "下单数量"
@@ -47,6 +71,10 @@ msgstr "下单账户"
 msgid "不支持"
 msgstr "不支持"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "两端成交量上限"
+msgstr "两端成交量上限"
+
 #: src/panels/dom/spec.tsx
 msgid "中心线"
 msgstr "中心线"
@@ -58,6 +86,10 @@ msgstr "中心线粗细"
 #: src/panels/dom/spec.tsx
 msgid "中心线颜色"
 msgstr "中心线颜色"
+
+#: src/panels/dom/spec.tsx
+msgid "中间行"
+msgstr "中间行"
 
 #: src/panels/dom/spec.tsx
 msgctxt "DOM 列"
@@ -78,6 +110,14 @@ msgstr "主动买、主动卖、成交量只算最近这么多秒的成交，旧
 msgctxt "tooltip"
 msgid "主动买：这一档上主动买入成交的量（已经成交，不是挂单），{flowUnit}，统计范围是{range}。柱贴着列左边往右长、买色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档"
 msgstr "主动买：这一档上主动买入成交的量（已经成交，不是挂单），{flowUnit}，统计范围是{range}。柱贴着列左边往右长、买色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档"
+
+#: src/panels/dom/dom-hints.ts
+msgid "主动买与主动卖并排显示，左侧买入、右侧卖出。"
+msgstr "主动买与主动卖并排显示，左侧买入、右侧卖出。"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "主动买卖分色"
+msgstr "主动买卖分色"
 
 #: src/panels/dom/spec.tsx
 msgctxt "DOM 列"
@@ -109,13 +149,37 @@ msgstr "买 {pressure}%"
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
 
+#: src/panels/dom/spec.tsx
+msgid "买一行显示买卖压力"
+msgstr "买一行显示买卖压力"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "买入"
 msgstr "买入"
 
+#: src/panels/dom/DomBody.tsx
+msgid "买入 / 卖出"
+msgstr "买入 / 卖出"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "买入、卖出与合计"
+msgstr "买入、卖出与合计"
+
+#: src/panels/dom/DomBody.tsx
+msgid "买单"
+msgstr "买单"
+
+#: src/panels/dom/spec.tsx
+msgid "买单列填充"
+msgstr "买单列填充"
+
 #: src/panels/dom/spec.tsx
 msgid "买卖单深度"
 msgstr "买卖单深度"
+
+#: src/panels/dom/spec.tsx
+msgid "买卖成交布局"
+msgstr "买卖成交布局"
 
 #: src/panels/dom/spec.tsx
 msgid "买挂单"
@@ -131,6 +195,18 @@ msgctxt "tooltip"
 msgid "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 
+#: src/panels/dom/dom-hints.ts
+msgid "买方和卖方挂单量共用一列，颜色按买卖方向区分。"
+msgstr "买方和卖方挂单量共用一列，颜色按买卖方向区分。"
+
+#: src/panels/dom/spec.tsx
+msgid "买方强调色"
+msgstr "买方强调色"
+
+#: src/panels/dom/spec.tsx
+msgid "买盘柱条"
+msgstr "买盘柱条"
+
 #. placeholder {0}: bidTotal || '—'
 #: src/panels/dom/DomFooter.tsx
 msgid "买量合计 {0}"
@@ -139,6 +215,10 @@ msgstr "买量合计 {0}"
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
+
+#: src/panels/dom/dom-hints.ts
+msgid "从买一或卖一到本档的累计挂单量。"
+msgstr "从买一或卖一到本档的累计挂单量。"
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"
@@ -170,6 +250,18 @@ msgctxt "tooltip"
 msgid "价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条"
 msgstr "价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条"
 
+#: src/panels/dom/spec.tsx
+msgid "侦测标记"
+msgstr "侦测标记"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "保留时间（秒）"
+msgstr "保留时间（秒）"
+
+#: src/panels/dom/spec.tsx
+msgid "信号"
+msgstr "信号"
+
 #: src/panels/dom/DomFooter.tsx
 msgid "停在这里：点一下回到中间"
 msgstr "停在这里：点一下回到中间"
@@ -179,9 +271,25 @@ msgid "全部回到中间"
 msgstr "全部回到中间"
 
 #: src/panels/dom/spec.tsx
+msgid "最优买价"
+msgstr "最优买价"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "最小估计补量"
+msgstr "最小估计补量"
+
+#: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "最小成交量"
+msgstr "最小成交量"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "最小显示量"
+msgstr "最小显示量"
 
 #: src/panels/dom/dom-summary.ts
 msgid "最新价 {price}"
@@ -209,6 +317,18 @@ msgstr "净买卖压力：买 {pressure}%，卖 {0}%"
 #: src/panels/dom/DomBody.tsx
 msgid "净买卖压力：没有数据"
 msgstr "净买卖压力：没有数据"
+
+#: src/panels/dom/spec.tsx
+msgid "净差模式"
+msgstr "净差模式"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "出现大单时提示音"
+msgstr "出现大单时提示音"
+
+#: src/panels/dom/spec.tsx
+msgid "分列"
+msgstr "分列"
 
 #: src/panels/dom/DomBody.tsx
 msgid "加载中"
@@ -248,6 +368,14 @@ msgstr "卖一 {price}，量 {amount}"
 msgid "卖出"
 msgstr "卖出"
 
+#: src/panels/dom/DomBody.tsx
+msgid "卖单"
+msgstr "卖单"
+
+#: src/panels/dom/spec.tsx
+msgid "卖单列填充"
+msgstr "卖单列填充"
+
 #: src/panels/dom/spec.tsx
 msgid "卖挂单"
 msgstr "卖挂单"
@@ -262,10 +390,22 @@ msgctxt "tooltip"
 msgid "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 msgstr "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
 
+#: src/panels/dom/spec.tsx
+msgid "卖方强调色"
+msgstr "卖方强调色"
+
+#: src/panels/dom/spec.tsx
+msgid "卖盘柱条"
+msgstr "卖盘柱条"
+
 #. placeholder {0}: askTotal || '—'
 #: src/panels/dom/DomFooter.tsx
 msgid "卖量合计 {0}"
 msgstr "卖量合计 {0}"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "原始数量"
+msgstr "原始数量"
 
 #: src/panels/dom/DomQuickTrade.tsx
 msgid "反手"
@@ -287,6 +427,18 @@ msgstr "只看加单"
 msgid "只看撤单"
 msgstr "只看撤单"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "只累计连接后收到的逐笔成交。"
+msgstr "只累计连接后收到的逐笔成交。"
+
+#: src/panels/dom/spec.tsx
+msgid "合并"
+msgstr "合并"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "名义金额"
+msgstr "名义金额"
+
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "回到中间"
@@ -296,10 +448,18 @@ msgctxt "tooltip"
 msgid "回到中间：买一回到中间那一行"
 msgstr "回到中间：买一回到中间那一行"
 
+#: src/panels/dom/DomBody.tsx
+msgid "回到中间并跟随行情"
+msgstr "回到中间并跟随行情"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "在中间那一行上沿画一条线"
 msgstr "在中间那一行上沿画一条线"
+
+#: src/panels/dom/spec.tsx
+msgid "填充不透明度"
+msgstr "填充不透明度"
 
 #: src/panels/dom/use-dom-trading.ts
 msgid "填数量"
@@ -331,6 +491,18 @@ msgctxt "tooltip"
 msgid "大数写成 K / M / B"
 msgstr "大数写成 K / M / B"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "大额成交 ◆"
+msgstr "大额成交 ◆"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "大额挂单 ●"
+msgstr "大额挂单 ●"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "失衡倍数"
+msgstr "失衡倍数"
+
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
 msgid "实时订单簿未连上"
@@ -339,6 +511,18 @@ msgstr "实时订单簿未连上"
 #: src/panels/dom/dom-summary.ts
 msgid "实时订单簿未连接"
 msgstr "实时订单簿未连接"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "对比相邻价位主动买卖量"
+msgstr "对比相邻价位主动买卖量"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "对角失衡 ▲ ▼"
+msgstr "对角失衡 ▲ ▼"
+
+#: src/panels/dom/spec.tsx
+msgid "居中于"
+msgstr "居中于"
 
 #: src/panels/dom/spec.tsx
 msgid "币"
@@ -377,6 +561,10 @@ msgctxt "tooltip"
 msgid "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
 msgstr "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
 
+#: src/panels/dom/DomBody.tsx
+msgid "当前行情未接入逐笔委托，订单数与 MBO 为空"
+msgstr "当前行情未接入逐笔委托，订单数与 MBO 为空"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "往上调小单也亮，往下调只有大墙亮"
@@ -385,6 +573,10 @@ msgstr "往上调小单也亮，往下调只有大墙亮"
 #: src/panels/dom/DomQuickTrade.tsx
 msgid "快捷交易"
 msgstr "快捷交易"
+
+#: src/panels/dom/spec.tsx
+msgid "总量"
+msgstr "总量"
 
 #: src/panels/dom/DomBody.tsx
 msgid "恢复主动买卖"
@@ -419,6 +611,10 @@ msgctxt "tooltip"
 msgid "成交量：主动买 + 主动卖，{flowUnit}，统计范围是{range}。柱长是这一档 ÷ 画面里最大的成交量"
 msgstr "成交量：主动买 + 主动卖，{flowUnit}，统计范围是{range}。柱长是这一档 ÷ 画面里最大的成交量"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "成交量门槛"
+msgstr "成交量门槛"
+
 #: src/panels/dom/spec.tsx
 msgid "我的挂单"
 msgstr "我的挂单"
@@ -433,6 +629,11 @@ msgid "我的挂单：我自己挂在这一档的委托"
 msgstr "我的挂单：我自己挂在这一档的委托"
 
 #: src/panels/dom/spec.tsx
+msgid "报价字号"
+msgstr "报价字号"
+
+#: src/panels/dom/dom-signal-fields.ts
+#: src/panels/dom/spec.tsx
 msgid "挂单增减"
 msgstr "挂单增减"
 
@@ -440,6 +641,34 @@ msgstr "挂单增减"
 msgctxt "tooltip"
 msgid "挂单增减：这一档从打开（或清空）起挂单加了多少、撤了多少，撤单是负数；被成交吃掉的也算撤"
 msgstr "挂单增减：这一档从打开（或清空）起挂单加了多少、撤了多少，撤单是负数；被成交吃掉的也算撤"
+
+#: src/panels/dom/spec.tsx
+msgid "挂单布局"
+msgstr "挂单布局"
+
+#: src/panels/dom/spec.tsx
+msgid "挂单量"
+msgstr "挂单量"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "挂单门槛"
+msgstr "挂单门槛"
+
+#: src/panels/dom/spec.tsx
+msgid "挂撤（买）"
+msgstr "挂撤（买）"
+
+#: src/panels/dom/spec.tsx
+msgid "挂撤（卖）"
+msgstr "挂撤（卖）"
+
+#: src/panels/dom/dom-hints.ts
+msgid "按价位统计的时段成交量。亮线标记最大成交量及价值区边界。"
+msgstr "按价位统计的时段成交量。亮线标记最大成交量及价值区边界。"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "按成交与可见深度变化估计，无法识别订单身份。"
+msgstr "按成交与可见深度变化估计，无法识别订单身份。"
 
 #: src/panels/dom/dom-hints.ts
 msgctxt "tooltip"
@@ -480,14 +709,70 @@ msgctxt "tooltip"
 msgid "数量按币，或按价位折成美元"
 msgstr "数量按币，或按价位折成美元"
 
+#: src/panels/dom/spec.tsx
+msgid "数量贴两侧"
+msgstr "数量贴两侧"
+
+#: src/panels/dom/spec.tsx
+msgid "文字"
+msgstr "文字"
+
 #: src/panels/dom/DomTradeBar.tsx
 msgid "无持仓"
 msgstr "无持仓"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "日切时间（UTC 零点后分钟）"
+msgstr "日切时间（UTC 零点后分钟）"
+
+#: src/panels/dom/spec.tsx
+msgid "日落"
+msgstr "日落"
+
+#: src/panels/dom/dom-hints.ts
+msgid "时段内按价格从低到高累加主动买入量减主动卖出量。"
+msgstr "时段内按价格从低到高累加主动买入量减主动卖出量。"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "时段成交分布"
+msgstr "时段成交分布"
+
+#: src/panels/dom/spec.tsx
+msgid "时段成交量"
+msgstr "时段成交量"
+
+#: src/panels/dom/dom-hints.ts
+msgid "时间窗内买方挂单增减，正数表示新增，负数表示减少。"
+msgstr "时间窗内买方挂单增减，正数表示新增，负数表示减少。"
+
+#: src/panels/dom/dom-hints.ts
+msgid "时间窗内卖方挂单增减，正数表示新增，负数表示减少。"
+msgstr "时间窗内卖方挂单增减，正数表示新增，负数表示减少。"
 
 #: src/panels/dom/spec.tsx
 msgctxt "设置页签"
 msgid "显示"
 msgstr "显示"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "显示两侧挂撤量"
+msgstr "显示两侧挂撤量"
+
+#: src/panels/dom/spec.tsx
+msgid "显示交易条并允许点价交易"
+msgstr "显示交易条并允许点价交易"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "显示最近成交"
+msgstr "显示最近成交"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "显示时段成交量"
+msgstr "显示时段成交量"
+
+#: src/panels/dom/spec.tsx
+msgid "显示资金费率"
+msgstr "显示资金费率"
 
 #: src/panels/dom/spec.tsx
 msgid "未命名"
@@ -496,6 +781,30 @@ msgstr "未命名"
 #: src/panels/dom/use-dom-trading.ts
 msgid "未连接本机服务，不能下单"
 msgstr "未连接本机服务，不能下单"
+
+#: src/panels/dom/dom-hints.ts
+msgid "本档最近成交量，按设置的时间淡出。"
+msgstr "本档最近成交量，按设置的时间淡出。"
+
+#: src/panels/dom/spec.tsx
+msgid "柱条不透明度"
+msgstr "柱条不透明度"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "标记两端低成交量价位 •"
+msgstr "标记两端低成交量价位 •"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "标记估计补单"
+msgstr "标记估计补单"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "标记大额成交"
+msgstr "标记大额成交"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "标记大额挂单"
+msgstr "标记大额挂单"
 
 #: src/panels/dom/spec.tsx
 msgid "模板"
@@ -531,6 +840,10 @@ msgstr "没有卖单"
 #: src/panels/dom/use-dom-trading.ts
 msgid "没有能下单的账户"
 msgstr "没有能下单的账户"
+
+#: src/panels/dom/spec.tsx
+msgid "海洋"
+msgstr "海洋"
 
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx
@@ -590,6 +903,10 @@ msgstr "盘口还没有买卖价，先等行情到"
 msgid "直方 + 数字"
 msgstr "直方 + 数字"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "相对可见挂量的倍数"
+msgstr "相对可见挂量的倍数"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "确认买入 {code}"
 msgstr "确认买入 {code}"
@@ -629,6 +946,14 @@ msgctxt "tooltip"
 msgid "穿卖一：成交价高于成交那一刻卖一的成交（主动买扫穿），{flowUnit}"
 msgstr "穿卖一：成交价高于成交那一刻卖一的成交（主动买扫穿），{flowUnit}"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "窗口（秒）"
+msgstr "窗口（秒）"
+
+#: src/panels/dom/spec.tsx
+msgid "紧凑"
+msgstr "紧凑"
+
 #: src/panels/dom/spec.tsx
 msgid "累计"
 msgstr "累计"
@@ -637,9 +962,17 @@ msgstr "累计"
 msgid "结算中"
 msgstr "结算中"
 
+#: src/panels/dom/dom-signal-fields.ts
+msgid "统计窗口"
+msgstr "统计窗口"
+
 #: src/panels/dom/spec.tsx
 msgid "美元"
 msgstr "美元"
+
+#: src/panels/dom/spec.tsx
+msgid "背景"
+msgstr "背景"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -651,9 +984,41 @@ msgid "自动回中"
 msgstr "自动回中"
 
 #: src/panels/dom/spec.tsx
+msgid "自定义"
+msgstr "自定义"
+
+#: src/panels/dom/spec.tsx
+msgid "舒适"
+msgstr "舒适"
+
+#: src/panels/dom/spec.tsx
 msgctxt "unit"
 msgid "行"
 msgstr "行"
+
+#: src/panels/dom/spec.tsx
+msgid "行分隔线"
+msgstr "行分隔线"
+
+#: src/panels/dom/spec.tsx
+msgid "行密度"
+msgstr "行密度"
+
+#: src/panels/dom/spec.tsx
+msgid "行高"
+msgstr "行高"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "补单估计 ↻"
+msgstr "补单估计 ↻"
+
+#: src/panels/dom/spec.tsx
+msgid "表头与标签"
+msgstr "表头与标签"
+
+#: src/panels/dom/spec.tsx
+msgid "订单数"
+msgstr "订单数"
 
 #: src/panels/dom/spec.tsx
 msgid "设置"
@@ -681,6 +1046,16 @@ msgstr "距结算 {left}"
 msgid "跟着买一走：点一下停在这里"
 msgstr "跟着买一走：点一下停在这里"
 
+#: src/panels/dom/spec.tsx
+msgid "边框"
+msgstr "边框"
+
+#: src/panels/dom/dom-signal-fields.ts
+#: src/panels/dom/spec.tsx
+msgctxt "depth trades"
+msgid "近期成交"
+msgstr "近期成交"
+
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"
 msgstr "这个数据源不提供订单簿或逐笔"
@@ -693,15 +1068,47 @@ msgstr "连接交易账户"
 msgid "选择一个品种看它的订单簿"
 msgstr "选择一个品种看它的订单簿"
 
+#: src/panels/dom/spec.tsx
+msgid "逐行"
+msgstr "逐行"
+
 #: src/panels/dom/DomBody.tsx
 msgid "重置轮廓"
 msgstr "重置轮廓"
+
+#: src/panels/dom/DomBody.tsx
+msgid "锁定行情梯滚动"
+msgstr "锁定行情梯滚动"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "锚定后叠加原时段分布"
+msgstr "锚定后叠加原时段分布"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "锚定起点"
+msgstr "锚定起点"
+
+#: src/panels/dom/dom-signal-fields.ts
+msgid "门槛单位"
+msgstr "门槛单位"
 
 #: src/panels/dom/dom-summary.ts
 msgid "限价"
 msgstr "限价"
 
 #: src/panels/dom/dom-hints.ts
+msgid "需要逐笔委托数据。仅有聚合深度时无法显示。"
+msgstr "需要逐笔委托数据。仅有聚合深度时无法显示。"
+
+#: src/panels/dom/dom-hints.ts
 msgctxt "tooltip"
 msgid "面板打开（或最近一次「清空成交」）起的全部成交"
 msgstr "面板打开（或最近一次「清空成交」）起的全部成交"
+
+#: src/panels/dom/spec.tsx
+msgid "风暴"
+msgstr "风暴"
+
+#: src/panels/dom/spec.tsx
+msgid "默认"
+msgstr "默认"

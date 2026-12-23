@@ -72,6 +72,9 @@ import { composeConnectionAdmin } from '../connections-compose.ts'
 import { createAlpacaConnectionAdmin } from '../exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter, type AlpacaTuning } from '../exchanges/alpaca/index.ts'
 import type { AlpacaEndpoints } from '../exchanges/alpaca/endpoints.ts'
+import { createBitManager } from '../exchanges/bit/manager.ts'
+import { referenceAdapters } from '../exchanges/reference/index.ts'
+import { bitAdapter } from '../exchanges/bit/market.ts'
 import { createAlpacaManager } from '../exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
 import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
@@ -349,6 +352,10 @@ async function main() {
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
+  const bit = createBitManager({ vault: createMemoryVault() })
+  const bitMarket = bitAdapter(bit)
+  adapters.push(bitMarket, ...referenceAdapters())
+  admins.bit = bit.admin
   const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
   if (alpaca) {
     adapters.push(alpaca.adapter)
@@ -397,6 +404,7 @@ async function main() {
         // 连上的交易所账户进台账（#1459）：账户管理器经交易模块的回报入口写
         okxAccount?.attachLedger(made.reports)
         qmt?.attachLedger(made.reports)
+        bit.attachLedger(made.reports)
         return made
       }
     : undefined
@@ -489,21 +497,22 @@ async function main() {
     connectionList: createConnectionList({
       dataDir,
       channel: composeChannels(
-        ...(okxAccount || qmt || alpaca
-          ? [
-              {
-                connections: () => [
-                  ...(okxAccount?.connections() ?? []),
-                  ...(qmt?.connections() ?? []),
-                  ...(alpaca?.channel.connections() ?? []),
-                ],
-                connect: (id: string) =>
-                  qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? okxAccount?.connect(id) ?? null,
-                disconnect: (id: string) =>
-                  qmt?.disconnect(id) ?? alpaca?.channel.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
-              },
-            ]
-          : []),
+        {
+          connections: () => [
+            ...(okxAccount?.connections() ?? []),
+            ...(qmt?.connections() ?? []),
+            ...(alpaca?.channel.connections() ?? []),
+            ...bit.connections(),
+          ],
+          connect: (id: string) =>
+            qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? bit.connect(id) ?? okxAccount?.connect(id) ?? null,
+          disconnect: (id: string) =>
+            qmt?.disconnect(id) ??
+            alpaca?.channel.disconnect(id) ??
+            bit.disconnect(id) ??
+            okxAccount?.disconnect(id) ??
+            null,
+        },
         engineProcess.channel,
       ),
       // 探测在开发入口也开着（KATANA_DETECT=off 关，浏览器测试要确定的空态时用）。
@@ -568,6 +577,8 @@ async function main() {
     await packAdmin.close()
     tasksService.close()
     await fakeOkx?.close()
+    bitMarket.dispose()
+    bit.close()
     qmt?.close()
     await fakeQmt?.close()
     network.close()

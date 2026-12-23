@@ -73,21 +73,43 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
-  it('监控：左上运行中心，左下仓位 / 订单 / 账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
+  it('交易模板三格：主图占满左上，账户在下方，最右侧下单贯穿全高', () => {
+    const spec = byId('trading-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const cells = specCells(spec)
+    expect(cells).toHaveLength(3)
+    const [chart, account, ticket] = cells
+    expect(ticket.height).toBe(1)
+    expect(ticket.width * 1440).toBeCloseTo(316)
+    expect(account.height * 900).toBeCloseTo(240)
+    expect(account.width).toBeCloseTo(ticket.x)
+    expect(chart.width).toBeCloseTo(account.width)
+    expect(chart.x).toBe(0)
+    expect(account.y).toBeCloseTo(chart.height)
+  })
+
+  it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
+    const spec = byId('order-flow-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    expect(kinds(spec.layout)).toEqual(['chart', 'depthChart', 'watchlist', 'accounts', 'orderBook'])
+    const layout = buildLayout(spec, make)
+    expect(layout.panes.at(-1)?.widgets.map((w) => [w.kind, w.group])).toEqual([['orderBook', 'A']])
+    const right = specCells(spec).at(-1)!
+    expect(right.width).toBeCloseTo(0.3)
+    expect(right.height).toBe(1)
+  })
+
+  it('监控：左上运行中心，左下账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
     const spec = byId('monitor').spec()
     expect(spec.name).toBe('监控')
     const parsed = parseWorkspaceSpec(spec)
     expect(parsed.ok ? [] : parsed.problems).toEqual([])
-    expect(kinds(spec.layout)).toEqual(['runCenter', 'positions', 'orders', 'accounts', 'inbox', 'chart'])
+    expect(kinds(spec.layout)).toEqual(['runCenter', 'accounts', 'inbox', 'chart'])
     for (const kind of kinds(spec.layout)) expect([kind, isBuilt(kind as PanelKind)]).toEqual([kind, true])
     const layout = buildLayout(spec, make)
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
       [['runCenter', null]],
-      [
-        ['positions', 'A'],
-        ['orders', 'A'],
-        ['accounts', 'A'],
-      ],
+      [['accounts', 'A']],
       [['inbox', null]],
       [['chart', 'A']],
     ])
@@ -120,7 +142,7 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
   })
 
-  it('策略运行：左边运行中心，右上账户、订单、成交、日志四个页签，右下交易日志（盈亏日历在它的统计页）与下单面板', () => {
+  it('策略运行：左边运行中心，右上账户含交易日志，右下系统日志与下单面板', () => {
     const spec = byId('strategy-run').spec()
     const parsed = parseWorkspaceSpec(spec)
     expect(parsed.ok ? [] : parsed.problems).toEqual([])
@@ -129,8 +151,8 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(byId('strategy-run').group).toBe('general')
     expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['runCenter'],
-      ['accounts', 'orders', 'trades', 'logs'],
-      ['journal'],
+      ['accounts'],
+      ['logs'],
       ['orderTicket'],
     ])
     const cells = splitCells(tree)
@@ -141,8 +163,8 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(cells[3].x).toBeCloseTo(cells[2].x + cells[2].width)
   })
 
-  it('默认首屏：加密与跨市场（首屏）是监控；A 股仍是 A 股复盘；有这份模板', () => {
-    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'monitor', crypto: 'monitor', cn: 'cn-overview' })
+  it('默认首屏：加密与跨市场是交易；A 股仍是 A 股复盘；有这份模板', () => {
+    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'trading-desk', crypto: 'trading-desk', cn: 'cn-overview' })
     for (const id of Object.values(FIRST_SCREEN_TEMPLATE))
       expect(WORKSPACE_TEMPLATES.some((item) => item.id === id)).toBe(true)
     expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview' })
@@ -152,14 +174,14 @@ describe('监控模板与按任务命名（#2355）', () => {
 describe('浏览器测试用的旧交易布局存档（#2355）', () => {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 
-  it('存档读得回来，仍是旧首屏的七个面板；版本变了读不回来就红，重新生成：把 initialWorkspaceState() 过 serializeWorkspaceState 写进 e2e/fixtures/trading-desk-archive.json', () => {
+  it('旧七面板存档可读，市场深度保留，仓位和订单归入原账户面板', () => {
     const state = decodeWorkspaceState(read('../../../e2e/fixtures/trading-desk-archive.json'))
     expect(state?.workspaces).toHaveLength(1)
     expect(state!.workspaces[0].layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
       ['symbolDetails'],
-      ['dom', 'positions', 'orders', 'accounts'],
+      ['dom', 'accounts'],
     ])
   })
 

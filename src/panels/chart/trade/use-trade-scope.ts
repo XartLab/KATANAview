@@ -44,25 +44,48 @@ export const chartScopeOf = (input: {
 }
 
 /** 图上能直接下单的当前交易账户：现在只有模拟盘（账户不绑品种，交易的就是图上的品种）；交易所账户走图上的只读持仓线与它自己的入口。 */
-export const chartPickedAccount = (host: PanelHost, accounts: readonly Account[], picked: unknown): Account | null => {
-  const account = pickTradeAccount(tradableAccounts(host, accounts), picked)
-  return account?.source === 'paper' ? account : null
+const chartPaper = (account: Account | null): Account | null => (account?.source === 'paper' ? account : null)
+export const chartPickedAccount = (host: PanelHost, accounts: readonly Account[], picked: unknown): Account | null =>
+  chartPaper(pickTradeAccount(tradableAccounts(host, accounts), picked))
+
+/** 草稿只改票据。交易所模拟盘净仓可以在开仓前预览，不赋予它图上直接下单的 scope。 */
+export const draftAccountOf = (
+  picked: Pick<Account, 'id' | 'source' | 'positionMode'> | null,
+  following: boolean,
+  scope: TradeScope | null,
+): string | null => {
+  if (!picked) return null
+  if (following) return picked.source === 'replay' && scope?.accountId === picked.id ? picked.id : null
+  if (picked.source === 'sim' && picked.positionMode === 'netting') return picked.id
+  return picked.source === 'paper' && scope?.accountId === picked.id ? picked.id : null
 }
 
-export function useTradeScope(ctx: PanelContext): { host: PanelHost; trading: TradingState; scope: TradeScope | null } {
+export function useTradeScope(ctx: PanelContext): {
+  host: PanelHost
+  trading: TradingState
+  scope: TradeScope | null
+  draftAccount: string | null
+} {
   const host = usePanelHost()
   const trading = useTrading(host)
   const replay = useReplay()
   const accounts = useLedgerRead(readAccounts)
   const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   const close = useLastClose(ctx.instance.id)
+  const picked = pickTradeAccount(tradableAccounts(host, accounts), tradeAccount)
+  const following = replayFollows(replay, ctx.instance.id)
   const scope = chartScopeOf({
     replayAccount: trading.account ?? undefined,
-    following: replayFollows(replay, ctx.instance.id),
+    following,
     symbol: ctx.instance.symbol,
-    picked: chartPickedAccount(host, accounts, tradeAccount),
+    picked: chartPaper(picked),
   })
   // 模拟盘没有回放到的最新价：图上最后一根的收盘价就是参考价（成交价由撮合定）
   const paper = scope !== null && scope.accountId !== trading.account?.id
-  return { host, trading: paper ? { ...trading, last: close ? String(close.close) : null } : trading, scope }
+  return {
+    host,
+    trading: paper ? { ...trading, last: close ? String(close.close) : null } : trading,
+    scope,
+    draftAccount: draftAccountOf(picked, following, scope),
+  }
 }

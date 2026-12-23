@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import { FIXED_TIME } from '../support'
 import { fillDateTime } from '../date-time-input'
-import { clickChartTool, expect, openAndConnect, setTime, test } from './app'
+import { clickChartTool, expect, openAndConnect, setConfirmAbove, setTime, test } from './app'
 
 // J08 复盘一笔交易（docs/product/journeys.md，产品稿场景 9）：参考 ATAS 交易统计与产品稿「复盘像下棋」。
 const replayBar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
@@ -34,15 +34,17 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await page.getByRole('tab', { name: /^市场深度/ }).click()
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
+    await setConfirmAbove(page, '100')
+    await ticket().getByRole('button', { name: '市价', exact: true }).click()
     await ticket().getByLabel('数量', { exact: true }).fill('0.01')
     await ticket()
-      .getByRole('button', { name: /^买入 SIM1/ })
+      .getByRole('button', { name: /^买入 0\.01 SIM1 市价/ })
       .click()
     await page
       .getByRole('dialog', { name: /^确认买入/ })
       .getByRole('button', { name: '买入', exact: true })
       .click()
-    await expect(ticket()).toContainText('已提交：买 0.01')
+    await expect(ticket()).toContainText('已提交：买入 买 0.01')
     await replayBar(page).getByRole('button', { name: /^播放/ }).click()
     await setTime(page, lane, FIXED_TIME + 30_000)
     await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
@@ -62,10 +64,10 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     // 统计页的金额按计价币 2 位写，数字与单位之间有空格（#1684）
     await journal.getByRole('button', { name: '统计', exact: true }).click()
     const net = journal.locator('.kc-jr-card', { hasText: '净盈亏' })
-    await expect(net.locator('.kc-jr-card-main')).toHaveText(/^[+−]?[\d,]+\.\d{2} USDT$/)
-    await expect(journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('.kc-jr-card-main')).toHaveText(
-      /^[−\d,]+\.\d{2} USDT$/,
-    )
+    await expect(net.locator('[data-slot="metric-value"]')).toHaveText(/^[+−]?[\d,]+\.\d{2} USDT$/)
+    await expect(
+      journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('[data-slot="metric-value"]'),
+    ).toHaveText(/^[−\d,]+\.\d{2} USDT$/)
     await journal.getByRole('button', { name: '交易', exact: true }).click()
     await journal
       .getByRole('grid', { name: /^交易表/ })

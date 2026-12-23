@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
-import { Select } from '../../ui/Select'
+import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
 
@@ -15,7 +15,15 @@ import type { ConsoleController } from '../../workspace/store'
 const MARKETS = ['ashare', 'crypto'] as const
 type Market = (typeof MARKETS)[number]
 
-export function PaperAccountsPane({ controller }: { controller: ConsoleController }) {
+export function PaperAccountsPane({
+  controller,
+  initialMarket,
+  onOpened,
+}: {
+  controller: ConsoleController
+  initialMarket?: Market
+  onOpened?: () => void
+}) {
   const { t } = useLingui()
   const { ledger, execution } = controller
   useSelector(ledger.store, (state) => state.version)
@@ -23,15 +31,23 @@ export function PaperAccountsPane({ controller }: { controller: ConsoleControlle
   const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
     (item) => item.source === 'paper' && item.archivedAt === null,
   )
-  const [name, setName] = useState('')
-  const [market, setMarket] = useState<Market>('ashare')
+  const [name, setName] = useState(initialMarket ? t`练习` : '')
+  const [market, setMarket] = useState<Market>(initialMarket ?? 'ashare')
   const [cash, setCash] = useState('1000000')
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const marketName = (value: Market | undefined) => (value === 'crypto' ? t`加密` : t`A 股`)
-  const run = (task: Promise<{ ok: boolean; message?: string }>) => {
+  const run = (task: Promise<{ ok: boolean; message?: string; id?: string }>, opening = false) => {
     setBusy(true)
-    void task.then((result) => setNote(result.ok ? null : (result.message ?? t`没成功`))).finally(() => setBusy(false))
+    void task
+      .then((result) => {
+        setNote(result.ok ? null : (result.message ?? t`没成功`))
+        if (opening && onOpened && result.ok && result.id) {
+          controller.setTradeAccount(result.id)
+          onOpened()
+        }
+      })
+      .finally(() => setBusy(false))
   }
   return (
     <section className="kc-custom kc-paper" aria-label={t`模拟盘`}>
@@ -61,7 +77,8 @@ export function PaperAccountsPane({ controller }: { controller: ConsoleControlle
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Select
+        <Segmented
+          size="sm"
           value={market}
           label={t`模拟盘市场`}
           options={MARKETS.map((value) => [value, marketName(value)] as const)}
@@ -86,6 +103,7 @@ export function PaperAccountsPane({ controller }: { controller: ConsoleControlle
                 initialCash: cash.trim(),
                 currency: market === 'ashare' ? 'CNY' : 'USDT',
               }),
+              true,
             )
           }
         >

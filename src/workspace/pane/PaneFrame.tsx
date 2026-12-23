@@ -208,6 +208,7 @@ export function PaneFrame({
   }
   const tabbed = widgets.length > 1
   // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
+  const heading = widget?.kind === 'orderTicket' && toolbar ? tabLabel(widget) : title
   const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
   const menu = panelMenuEntries(ctx, {
     catalog,
@@ -313,7 +314,7 @@ export function PaneFrame({
             <PanelFrameHeader
               className="kc-panel-header"
               title={title}
-              heading={widget ? title : undefined}
+              heading={widget ? heading : undefined}
               // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
               headingHidden={titleHidden}
               classNames={{

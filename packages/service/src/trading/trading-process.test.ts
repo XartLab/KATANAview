@@ -51,6 +51,12 @@ async function launch(): Promise<Running> {
   const child = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', ENTRY], {
     env: {
       ...process.env,
+      // 崩溃恢复只用 SIM1。交易模块启动会等回放场所的品种规格，不能让公网请求决定测试能否在时限内连上。
+      KATANA_BINANCE: 'off',
+      KATANA_ASHARE: 'off',
+      KATANA_ALPACA: 'off',
+      KATANA_MACRO: 'off',
+      KATANA_OKX: '',
       KATANA_SERVICE_HANDOFF: handoffFile,
       KATANA_SERVICE_ORIGINS: ORIGIN,
       KATANA_DATA_DIR: data,

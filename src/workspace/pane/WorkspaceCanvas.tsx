@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Splitter } from '@katana-ui/react'
+import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
 import { isHotkey } from '../../hotkeys/match'
 import { usePackCatalog } from '../../panels/pack-catalog'
@@ -266,6 +267,7 @@ export function WorkspaceCanvas({
   onOpenWorkspace,
   openDialog,
   catalogHost,
+  embedded = false,
 }: {
   workspace: ConsoleWorkspace
   controller: ConsoleController
@@ -273,6 +275,8 @@ export function WorkspaceCanvas({
   openDialog: (dialog: ShellDialog) => void
   /** 面板目录要的工作区现状写到这里（#2280）：外壳建好、顶栏的「+」也读它；不给就只给画布里的目录用。 */
   catalogHost?: CatalogHostStore
+  /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
+  embedded?: boolean
 }) {
   const { t } = useLingui()
   // 拖面板标题重排布局（#1840）：拖动状态在这个小 store 里，只有 PaneDropOverlay 订阅；落下去后各格子用 FLIP 滑到新位置。
@@ -427,7 +431,7 @@ export function WorkspaceCanvas({
     const widget = pane.widgets[pane.activeWidgetIndex] ?? null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
-      onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
+      onChoose: (kind, settings) => openMenuPanel(controller, workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index, focusAfter) =>
         closing.request(
@@ -544,8 +548,15 @@ export function WorkspaceCanvas({
 
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : t`空白区域`
+  const Container = embedded ? 'section' : 'main'
   return (
-    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main" onKeyDown={onChartTab}>
+    <Container
+      ref={mainRef}
+      id={embedded ? undefined : MAIN_ID}
+      tabIndex={-1}
+      className="kc-main"
+      onKeyDown={onChartTab}
+    >
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label={t`工作区区域`}>
           {layout.panes.map((pane) => (
@@ -579,6 +590,6 @@ export function WorkspaceCanvas({
       </div>
       <PaneDropOverlay store={dragStore} />
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
-    </main>
+    </Container>
   )
 }

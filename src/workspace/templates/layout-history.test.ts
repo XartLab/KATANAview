@@ -246,15 +246,16 @@ describe('控制器里的布局撤销（#2278）', () => {
 })
 
 describe('恢复默认布局（#2278）', () => {
+  const kinds = (layout: WorkspaceLayout) => layout.panes.map((pane) => pane.widgets.map((item) => item.kind))
+
   it('旧存档里的默认工作区（来源是「默认」，交易布局）：恢复成旧首屏的格子与面板，可以撤销', () => {
     const controller = createConsoleController(memory(serializeWorkspaceState(initialWorkspaceState())))
     const workspaceId = controller.store.state.workspace.activeWorkspaceId
-    const kinds = (layout: WorkspaceLayout) => layout.panes.map((pane) => pane.widgets.map((item) => item.kind))
     const fresh = controller.activeWorkspace().layout
     expect(controller.activeWorkspace().origin).toEqual({ kind: 'default' })
     expect(controller.resetLayoutBlocker(workspaceId)).toBeNull()
-    const orders = fresh.panes[3].widgets[2].id
-    controller.movePanel(orders, 'p1', 'left')
+    const accounts = fresh.panes[3].widgets.find((item) => item.kind === 'accounts')!.id
+    controller.movePanel(accounts, 'p1', 'left')
     controller.closePane(workspaceId, 'p2')
     const changed = shape(controller.activeWorkspace().layout)
 
@@ -272,12 +273,17 @@ describe('恢复默认布局（#2278）', () => {
     const first = controller.store.state.workspace.activeWorkspaceId
     const second = controller.cloneWorkspaceTab('ws-clone', first)!
     const at = (id: string) => controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+    const fresh = at(first).layout
     controller.closePane(first, 'p2')
+    expect(at(first).layout.panes).toHaveLength(2)
     controller.closePane(second, 'p3')
     const untouched = structuredClone(at(second))
 
     expect(controller.resetLayout(first)).toEqual({ ok: true })
-    expect(at(first).layout.panes).toHaveLength(4)
+    const reset = at(first).layout
+    expect(reset.panes).toHaveLength(3)
+    expect(reset.tree).toEqual(fresh.tree)
+    expect(kinds(reset)).toEqual(kinds(fresh))
     expect(at(second)).toEqual(untouched)
     expect(controller.store.state.layoutHistory[second]?.undo ?? 0).toBe(1)
   })

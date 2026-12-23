@@ -97,6 +97,31 @@ describe('价格轴选项：锁定比例、只按主图缩放、主价格轴的�
   const span = (model: ChartModel) => top(model) - bottom(model)
   const centre = (model: ChartModel) => (top(model) + bottom(model)) / 2
 
+  it('手动缩放重载后只在没有价格范围时贴合一次，后续缩放时间轴不追价', () => {
+    const model = chart({ autoScale: false })
+    fit(model)
+    expect(model.price.isFitted).toBe(true)
+    expect(span(model)).toBeCloseTo((201 - 99) / 0.9)
+    expect(centre(model)).toBeCloseTo(150)
+    expect(model.price.autoScale).toBe(false)
+    const first = model.price.priceRange()
+    model.time.zoom(2, 200)
+    fit(model)
+    expect(model.price.priceRange()).toEqual(first)
+  })
+
+  it('手动缩放先恢复了价格范围，随后到达的 K 线不覆盖它', () => {
+    const model = chart({ autoScale: false })
+    model.price.setPriceRange(110, 160)
+    fit(model)
+    expect(model.price.priceRange()).toEqual({ low: 110, high: 160 })
+    model.setData(ramp())
+    fit(model)
+    expect(model.price.priceRange()).toEqual({ low: 110, high: 160 })
+    expect(model.price.isFitted).toBe(true)
+    expect(model.price.autoScale).toBe(false)
+  })
+
   it('锁定比例：时间轴缩放时价格范围按 K 线间距反比伸缩、中心不动；不锁则贴合可见的 K 线', () => {
     const free = chart()
     fit(free)

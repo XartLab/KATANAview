@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { retryReference } from '../../../connections/sources/search-directory'
 import { useLingui } from '@lingui/react/macro'
 import type { DirectoryFailure } from '../../../connections/sources/data-sources'
 import { sourceShortName } from '../../../connections/connect/connection-view'
@@ -45,10 +46,17 @@ export function DirectoryFailures({
             <p className="kc-dir-failure">
               <span>{t`${name}：品种目录没取到（${reason}）`}</span>
               <span aria-hidden="true">·</span>
-              <Button variant="link" size="sm" aria-label={t`重试${name}`} onClick={() => onRetry(failure.source)}>
+              <Button
+                variant="link"
+                size="sm"
+                aria-label={t`重试${name}`}
+                onClick={() => {
+                  if (!retryReference(failure.source)) onRetry(failure.source)
+                }}
+              >
                 {t`重试`}
               </Button>
-              {onFix && (
+              {onFix && !failure.source.startsWith('reference:') && (
                 <>
                   <span aria-hidden="true">·</span>
                   <Button variant="link" size="sm" aria-label={t`去连接修${name}`} onClick={onFix}>

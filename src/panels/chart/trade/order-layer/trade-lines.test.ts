@@ -2,7 +2,10 @@
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { pillLook } from './pill-state'
-import { draftPill, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { arrangeLines } from './line-layout'
+import { LABEL_STEP } from './label-spread'
+import { draftPill, legPreview, pinTradeLines, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { linePrice } from '../trade-overlay'
 import { DRAFT_LINE, orderLineId, type TradeLineSpec } from '../trade-overlay'
 
 // 图上交易线跟台账对上（#253）：多的摘、少的加、变了的改；拖着的线不被台账的更新顶回去。
@@ -15,7 +18,7 @@ function fakeChart() {
   const chart = {
     createPriceLine(input: PriceLineInput): PriceLine {
       created.push(input)
-      let options = { ...input } as PriceLineOptions
+      let options = { ghosts: [], ...input } as PriceLineOptions
       return {
         options: () => options,
         applyOptions: (patch) => {
@@ -63,6 +66,84 @@ const spec = (orderId: string, patch: Partial<TradeLineSpec> = {}): TradeLineSpe
 })
 
 describe('图上的交易线', () => {
+  it('订单与票据共用一列，贴近价格轴顶部也能看到两颗完整的标签，拖动时贴回原价', () => {
+    const { chart, applied } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const order = spec('a', { price: 100 })
+    syncTradeLines(entries, [order], chart, COLORS, LOOK, () => {})
+    const draft = { line: chart.createPriceLine({ price: 100, color: LOOK.up }), dragging: false }
+    const ticket = new Map([['main', draft]])
+    const axis = {
+      visiblePriceRange: () => ({ low: 0, high: 100 }),
+      priceToCoordinate: (price: number) => 100 - price,
+      coordinateToPrice: (y: number) => 100 - y,
+    }
+    expect(arrangeLines(axis, entries, ticket)).toEqual({ outside: 0, range: null })
+    expect(entries.get(order.id)?.line.options().tagShift).toBe(LABEL_STEP / 2)
+    expect(draft.line.options().tagShift).toBe(1.5 * LABEL_STEP)
+    expect(draft.line.options().price).toBe(100)
+    applied.length = 0
+    arrangeLines(axis, entries, ticket)
+    expect(applied).toEqual([])
+    draft.dragging = true
+    arrangeLines(axis, entries, ticket)
+    expect(draft.line.options().tagShift).toBe(0)
+  })
+
+  it('票据止盈低于入场价，剩余止损把手在高价方向，倒置后跟着翻转', () => {
+    const { chart } = fakeChart()
+    const main = chart.createPriceLine({
+      price: 100,
+      color: LOOK.up,
+      ghosts: [{ key: 'sl', at: 'below', color: LOOK.down, text: 'SL', always: true }],
+    })
+    const ticket = new Map([
+      ['trade:ticket', { line: main, dragging: false }],
+      ['takeProfit', { line: chart.createPriceLine({ price: 95, color: LOOK.up }), dragging: false }],
+    ])
+    const range = () => ({ low: 0, high: 200 })
+    for (const inverted of [false, true]) {
+      const project = (p: number) => (inverted ? p : 200 - p)
+      arrangeLines(
+        { visiblePriceRange: range, priceToCoordinate: project, coordinateToPrice: project },
+        new Map(),
+        ticket,
+      )
+      expect(main.options().ghosts[0].at).toBe(inverted ? 'below' : 'above')
+    }
+  })
+
+  it('图外订单和票据在倒置轴提示定位，范围保留当前视图；首帧无范围时不误报', () => {
+    const { chart } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    syncTradeLines(entries, [spec('a', { price: 97 })], chart, COLORS, LOOK, () => {})
+    const ticket = new Map([
+      ['main', { line: chart.createPriceLine({ price: 109, color: LOOK.down }), dragging: false }],
+    ])
+    const axis = {
+      visiblePriceRange: () => ({ low: 100, high: 105 }),
+      priceToCoordinate: (price: number) => (price - 100) * 100,
+      coordinateToPrice: (y: number) => y / 100 + 100,
+    }
+    const { outside, range } = arrangeLines(axis, entries, ticket)
+    expect(outside).toBe(2)
+    expect(range?.high).toBeGreaterThan(109)
+    expect(range?.low).toBeLessThan(97)
+    expect(arrangeLines({ ...axis, visiblePriceRange: () => null }, entries, ticket)).toEqual({
+      outside: 0,
+      range: null,
+    })
+  })
+
+  it('同一条线转成只读后立即移除点击标识与关闭按钮；后复权撤掉拖动把手', () => {
+    const { chart, applied } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const line = spec('a', { chips: [{ key: 'takeProfit', interactive: false, draggable: true }] })
+    syncTradeLines(entries, [line], chart, COLORS, LOOK, () => {})
+    syncTradeLines(entries, pinTradeLines([{ ...line, interactive: false }], true), chart, COLORS, LOOK, () => {})
+    expect(applied).toMatchObject([{ id: null, closable: false, draggable: false, ghosts: [] }])
+  })
+
   it('每条计划一条带标签条与 ✕ 的线；委托线虚线能拖，仓位线实线、只能往外拖', () => {
     const { chart, created } = fakeChart()
     const entries = new Map<string, TradeLineEntry>()
@@ -122,6 +203,7 @@ describe('图上的交易线', () => {
       () => {},
     )
     expect(created.map((input) => input.color)).toEqual([LOOK.up, LOOK.down, COLORS.sell])
+    expect(created.map((input) => input.alwaysShowClose)).toEqual([false, false, true])
   })
 
   it('只读的线（手工 / 导入账户的仓位）：没有 id、不能拖、没有 ✕，只画', () => {
@@ -152,7 +234,7 @@ describe('图上的交易线', () => {
     expect(applied).toHaveLength(0)
     syncTradeLines(entries, [held(['reverse', 'stopLoss'])], chart, COLORS, LOOK, () => {})
     expect(applied).toHaveLength(1)
-    expect(applied[0].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below' }])
+    expect(applied[0].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below', always: true }])
     expect(applied[0].chips).toBeUndefined()
   })
 
@@ -168,7 +250,56 @@ describe('图上的交易线', () => {
     syncTradeLines(entries, [held], chart, COLORS, LOOK, () => {})
     expect(created[0].step).toBe(0.5)
     expect(created[0].chips).toEqual([])
-    expect(created[0].ghosts).toEqual([{ key: 'tp', text: 'TP', color: LOOK.up, at: 'above' }])
+    expect(created[0].ghosts).toEqual([{ key: 'tp', text: 'TP', color: LOOK.up, at: 'above', always: true }])
+  })
+
+  it('空仓与卖出挂单的止损在上，止盈在下，首次按下不必等悬停', () => {
+    const { chart, created } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const chips = (['takeProfit', 'stopLoss'] as const).map((key) => ({ key, interactive: false, draggable: true }))
+    const held = spec('p', { tone: 'position', positionSide: 'sell', chips })
+    const sell = spec('e', { entry: { orderId: 'e', side: 'sell', price: 95, qty: '1' }, chips })
+    syncTradeLines(entries, [held, sell], chart, COLORS, LOOK, () => {})
+    for (const line of created) {
+      expect(line.ghosts).toMatchObject([
+        { key: 'tp', at: 'below', always: true },
+        { key: 'sl', at: 'above', always: true },
+      ])
+    }
+  })
+
+  it('药丸靠近顶边，止盈把手不出界，同价的另一标签不压住止损把手', () => {
+    const { chart } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const chips = (['takeProfit', 'stopLoss'] as const).map((key) => ({ key, interactive: false, draggable: true }))
+    const a = spec('a', { chips, price: 100 })
+    const b = spec('b', { price: 100 })
+    syncTradeLines(entries, [a, b], chart, COLORS, LOOK, () => {})
+    arrangeLines(
+      {
+        visiblePriceRange: () => ({ low: 0, high: 100 }),
+        priceToCoordinate: (price) => 100 - price,
+        coordinateToPrice: (y) => 100 - y,
+      },
+      entries,
+      new Map(),
+    )
+    const y = entries.get(a.id)!.line.options().tagShift
+    expect(y).toBeGreaterThanOrEqual(10 + 3 + 15)
+    expect(entries.get(b.id)!.line.options().tagShift - y).toBeGreaterThanOrEqual(20 + 3 + 15)
+    arrangeLines(
+      {
+        visiblePriceRange: () => ({ low: 0, high: 100 }),
+        priceToCoordinate: (price) => price,
+        coordinateToPrice: (y) => y,
+      },
+      entries,
+      new Map(),
+    )
+    expect(entries.get(a.id)!.line.options().ghosts).toMatchObject([
+      { key: 'tp', at: 'below' },
+      { key: 'sl', at: 'above' },
+    ])
   })
 
   it('台账里没了的线摘掉并退订；新出现的加上；没变的不动', () => {
@@ -266,6 +397,26 @@ describe('图上的交易线', () => {
 })
 
 describe('持仓止盈止损的草稿与撤销：跟委托药丸同一种圆钮', () => {
+  it('拉出预览靠左写反馈，给跟手的右侧把手留位置，预览不接管点击', () => {
+    const preview = legPreview(103, '止盈', LOOK.up)
+    expect(preview).toMatchObject({
+      price: 103,
+      title: '止盈',
+      color: LOOK.up,
+      lineStyle: 'dashed',
+      tag: true,
+      tagStyle: 'bar',
+      tagAlign: 'left',
+    })
+    expect(preview.id).toBeFalsy()
+    expect(preview.draggable).toBeFalsy()
+  })
+
+  it('空白、非法或非正的草稿价不画交易线，也不应占用止盈止损把手', () => {
+    for (const value of [null, '', ' ', '0', '-1', 'abc']) expect(linePrice(value)).toBeNull()
+    expect(linePrice('0.01')).toBe(0.01)
+  })
+
   it('草稿画成待定的药丸：虚框、⟲ ✓ 两颗圆钮（跟改价待定同一组），能再拖，没有文字的「确认」「放弃」', () => {
     const input = draftPill({ price: 105, title: '止盈', color: '#0f0', body: '+15.00', bodyColor: '#0f0', step: 0.5 })
     const pending = pillLook({ kind: 'pending', from: 105, price: 105 })

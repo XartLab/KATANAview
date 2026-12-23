@@ -51,6 +51,7 @@ export function focusedPanelOwnsTyping(workspace: ConsoleWorkspace): boolean {
 export const SYMBOL_VIEWS: ReadonlySet<string> = new Set([
   'chart',
   'symbolDetails',
+  'orderBook',
   'dom',
   'depthChart',
   'bookDelta',

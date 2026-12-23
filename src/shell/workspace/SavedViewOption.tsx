@@ -23,12 +23,14 @@ const VIEW_ICONS: Record<string, LucideIcon> = {
 export function SavedViewOption({
   view,
   backed,
+  directoryState,
   selected,
   onSelect,
   onConnect,
 }: {
   view: SavedView
   backed: boolean
+  directoryState?: 'loading' | 'error' | 'empty'
   selected: boolean
   onSelect: () => void
   onConnect: () => void
@@ -56,10 +58,20 @@ export function SavedViewOption({
     <div className="kc-ss-view" role="none">
       {radio}
       <div className="kc-ss-need" role="none">
-        <span id={needId}>{t`缺 ${name} 连接`}</span>
-        <button type="button" className="kc-ss-hint" aria-label={t`去连接：${name}`} onClick={onConnect}>
-          {t`去连接`}
-        </button>
+        <span id={needId}>
+          {directoryState === 'loading'
+            ? t`正在取品种目录`
+            : directoryState === 'error'
+              ? t`品种目录没取到`
+              : directoryState === 'empty'
+                ? t`没有可用的品种`
+                : t`缺 ${name} 连接`}
+        </span>
+        {(!directoryState || directoryState === 'empty') && (
+          <button type="button" className="kc-ss-hint" aria-label={t`去连接：${name}`} onClick={onConnect}>
+            {t`去连接`}
+          </button>
+        )}
       </div>
     </div>
   )

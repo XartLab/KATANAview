@@ -9,11 +9,32 @@ import { rebalanceSpec } from '../rebalance/spec'
 import { replayTradingSpec } from '../replay-trading/spec'
 import { riskBoardSpec } from '../risk-board/spec'
 import { tradesSpec } from '../trades/spec'
+import type { PanelSpec } from '../kit/types'
 import { panelPack } from './define'
+import { TradingAccount } from './TradingAccount'
+
+export const tradingAccountSpec: PanelSpec = {
+  ...accountsSpec,
+  Body: TradingAccount,
+  tabs: [...accountsSpec.tabs, ...journalSpec.tabs],
+  fields: [
+    ...accountsSpec.fields.map((field) =>
+      field.key === 'account'
+        ? { ...field, resetOnChange: ['trip', 'instrument', 'playbook', 'currency', 'source'] }
+        : field,
+    ),
+    ...journalSpec.fields.filter((field) => field.key !== 'account' && field.key !== 'navAccount'),
+  ],
+  columns: [...(accountsSpec.columns ?? []), ...(journalSpec.columns ?? [])],
+  columnInView: (id, { settings }) => {
+    if (settings.accountList) return accountsSpec.columns?.some((column) => column.id === id) ?? false
+    return settings.accountTab === 'journal' && (journalSpec.columns?.some((column) => column.id === id) ?? false)
+  },
+}
 
 export const coreTrading = panelPack('core-trading', [
   orderTicketSpec,
-  accountsSpec,
+  tradingAccountSpec,
   positionsSpec,
   ordersSpec,
   tradesSpec,

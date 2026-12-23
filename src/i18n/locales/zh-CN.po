@@ -249,6 +249,11 @@ msgstr "{0} {1} 的涨停个股"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}，{2} 件"
 
+#. placeholder {0}: testedAt()
+#: src/shell/connections/ConnectionList.tsx
+msgid "{0} BIT 账户已连接，只读同步。"
+msgstr "{0} BIT 账户已连接，只读同步。"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -1564,10 +1569,6 @@ msgstr "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异�
 msgid "{running, plural, other {# 个在运行}}，没有异常"
 msgstr "{running, plural, other {# 个在运行}}，没有异常"
 
-#: src/ui/FreshnessBadge.tsx
-msgid "{said}，点一下重新取数"
-msgstr "{said}，点一下重新取数"
-
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
@@ -1598,10 +1599,6 @@ msgstr "{source} 不提供{capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
-
-#: src/ui/FreshnessBadge.tsx
-msgid "{status}：{reading}"
-msgstr "{status}：{reading}"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -3059,6 +3056,66 @@ msgstr "Bid/Ask Tape"
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind 绑到页面控件，用输入控件组件"
 
+#: src/connections/connect/connection-state.ts
+msgid "BIT 只同步账户、持仓和订单。"
+msgstr "BIT 只同步账户、持仓和订单。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.noQuote"
+msgstr "BIT 未返回有效行情，请检查品种和行情权限"
+
+#: src/connections/connect/connection.ts
+msgid "BIT 美股"
+msgstr "BIT 美股"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.noData"
+msgstr "BIT 美股行情源不提供这项数据"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "BIT 美股配置已保存，连接状态见下方。"
+msgstr "BIT 美股配置已保存，连接状态见下方。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.denied"
+msgstr "BIT 行情权限不足，请检查证券账户的行情订阅"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.failed"
+msgstr "BIT 行情请求失败，请检查连接和行情权限"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.quota"
+msgstr "BIT 行情请求超出频率或品种额度"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.sessionChanged"
+msgstr "BIT 行情连接已切换"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.scope"
+msgstr "BIT 证券 · 已配置的美股与 ETF"
+
+#: src/connections/connect/connection-state.ts
+msgid "BIT 账户同步失败。"
+msgstr "BIT 账户同步失败。"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "BIT 账户尚未连接。"
+msgstr "BIT 账户尚未连接。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.accountFailed"
+msgstr "BIT 账户读取失败，请检查证券 API 凭据、访问权限和 IP 白名单"
+
 #: src/analysis/financials-model.ts
 msgid "BPS"
 msgstr "BPS"
@@ -4365,6 +4422,19 @@ msgid "execution.invalid.badType"
 msgstr "type 不合法"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.utaFailed"
+msgstr "UTA 未能读取 BIT 账户，请检查本机 UTA、股票 API 密钥和访问权限"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "UTA 股票 API"
+msgstr "UTA 股票 API"
+
+#: src/connections/connect/connection-state.ts
+msgid "UTA 行情需另接数据源。"
+msgstr "UTA 行情需另接数据源。"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
 msgstr "venue 要有 link、linkAt、baselined、mismatch"
@@ -4451,8 +4521,8 @@ msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与�
 msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 
 #: src/workspace/templates/templates.ts
-msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
-msgstr "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
+msgid "一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志"
+msgstr "一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志"
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -4877,6 +4947,10 @@ msgstr "不分组"
 msgid "不叠指数"
 msgstr "不叠指数"
 
+#: src/connections/connect/connection-state.ts
+msgid "不可下单"
+msgstr "不可下单"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不可判定"
@@ -5213,6 +5287,11 @@ msgstr "中国"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.cgb.name"
+msgstr "中国财政部"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
@@ -5265,6 +5344,10 @@ msgstr "主力资金净流入或净流出最多的票，带主力占比、涨跌
 #: src/analysis/cycle-tools.ts
 msgid "主升"
 msgstr "主升"
+
+#: src/workspace/templates/templates.ts
+msgid "主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单"
+msgstr "主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -6017,6 +6100,10 @@ msgstr "价格轴：对数"
 msgid "hotkey.chart.priceScalePercent.name"
 msgstr "价格轴：百分比"
 
+#: src/workspace/store.ts
+msgid "价格须为正数"
+msgstr "价格须为正数"
+
 #: src/workspace/backup/backup-entries.ts
 msgid "任务"
 msgstr "任务"
@@ -6146,6 +6233,11 @@ msgstr "保存并下一条"
 msgid "service.qmt.unreadable"
 msgstr "保存的桥地址和 token 读不出来：删掉重新连接"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.tooMuch"
+msgstr "保护总量不能超过当前持仓"
+
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "保留本机"
@@ -6205,6 +6297,10 @@ msgstr "信息"
 msgid "修复"
 msgstr "修复"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "修改接口或跟踪列表后，请重新填写密钥。"
+msgstr "修改接口或跟踪列表后，请重新填写密钥。"
+
 #: src/shell/settings/AppSettingsDialog.tsx
 msgctxt "tooltip"
 msgid "修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
@@ -6218,6 +6314,11 @@ msgstr "修改此面板的名称，留空恢复默认名称。"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "倍"
 msgstr "倍"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.bonds"
+msgstr "债券"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
@@ -7190,6 +7291,11 @@ msgstr "分析工具定义"
 msgid "panel.analysis.title"
 msgstr "分析组件"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.paperOnly"
+msgstr "分档保护仅用于本机加密货币模拟盘"
+
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"
 msgstr "分档分布"
@@ -8067,6 +8173,10 @@ msgstr "参数「{key}」要是文字"
 msgid "参照"
 msgstr "参照"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "参考"
+msgstr "参考"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "双击回到最新"
 msgstr "双击回到最新"
@@ -8492,6 +8602,7 @@ msgid "execution.risk.mode.reduceOnly"
 msgstr "只许减仓"
 
 #: src/connections/agent/agent-permissions.ts
+#: src/connections/connect/connection.ts
 msgid "只读"
 msgstr "只读"
 
@@ -8521,6 +8632,11 @@ msgstr "可得时点"
 #: src/shell/SortableList.tsx
 msgid "可排序项"
 msgstr "可排序项"
+
+#. js-lingui-explicit-id
+#: src/shell/menus/SymbolSearch.tsx
+msgid "symbol.kind.convertible"
+msgstr "可转债"
 
 #: src/logging/log.ts
 msgid "台账"
@@ -8669,6 +8785,11 @@ msgstr "合起来的绘图太多，存不下了"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.multiplePaperExits"
+msgstr "同一仓位有多张同类保护单，请在图上逐单修改"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
@@ -9000,6 +9121,7 @@ msgid "service.ashare.cap.directory"
 msgstr "品种目录"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "品种目录没取到"
 msgstr "品种目录没取到"
 
@@ -9171,6 +9293,10 @@ msgstr "固定到工具栏：{0}"
 msgid "固定的面板"
 msgstr "固定的面板"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "国债现券"
+msgstr "国债现券"
+
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "国内期货主连"
@@ -9260,10 +9386,6 @@ msgstr "图表"
 msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
 
-#: src/workspace/templates/templates.ts
-msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
-msgstr "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
-
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
@@ -9272,6 +9394,10 @@ msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向
 msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
+
+#: src/workspace/store.ts
+msgid "图表品种已变化，请重新选择价格"
+msgstr "图表品种已变化，请重新选择价格"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
@@ -9538,7 +9664,7 @@ msgstr "声音与提醒"
 msgid "备份"
 msgstr "备份"
 
-#. placeholder {0}: formatMonthDayMinute(createdAt)
+#. placeholder {0}: formatMonthDayMinute(createdAt, zone)
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "备份于 {0}"
 msgstr "备份于 {0}"
@@ -10026,6 +10152,11 @@ msgid "密钥"
 msgstr "密钥"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.vault"
+msgstr "密钥保险箱不可用，无法保存 BIT 连接"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.vaultDown"
 msgstr "密钥保险箱用不了，不能保存"
@@ -10469,6 +10600,10 @@ msgstr "左 3 右 1"
 msgid "左上"
 msgstr "左上"
 
+#: src/workspace/templates/templates.ts
+msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
+msgstr "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
 msgstr "左下"
@@ -10482,20 +10617,20 @@ msgid "左边"
 msgstr "左边"
 
 #: src/workspace/templates/templates.ts
-msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgid "左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
+msgstr "左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 
 #: src/workspace/templates/templates.ts
-msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
-msgstr "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
+msgid "左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志"
+msgstr "左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志"
 
 #: src/workspace/templates/templates.ts
-msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
+msgstr "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 
 #: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
-msgstr "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
+msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
+msgstr "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -11292,6 +11427,11 @@ msgstr "帮助文档"
 msgid "常用"
 msgstr "常用"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.note"
+msgstr "常规时段行情与未复权 K 线。可查询品种和历史范围受 BIT 行情权限限制。"
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "幅度"
 msgstr "幅度"
@@ -11673,6 +11813,10 @@ msgstr "当前格子跟{where}的格子合并"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "当前目录未覆盖这个类别"
+msgstr "当前目录未覆盖这个类别"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -12480,6 +12624,11 @@ msgstr "持买"
 msgid "持仓"
 msgstr "持仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.stale"
+msgstr "持仓或保护单已变化，请刷新后重试"
+
 #: src/shell/AccountSummary.tsx
 msgid "持仓模式"
 msgstr "持仓模式"
@@ -12742,6 +12891,10 @@ msgstr "接受了 {changed} 条明日验证"
 msgid "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "接口"
+msgstr "接口"
+
 #: src/connections/agent/alice-sim.ts
 msgid "接着查。"
 msgstr "接着查。"
@@ -12879,10 +13032,6 @@ msgstr "搜画图工具、指标、命令、设置…"
 msgid "搜索"
 msgstr "搜索"
 
-#: src/shell/menus/SymbolSearch.tsx
-msgid "搜索，或输入比值，如 SPY/GLD"
-msgstr "搜索，或输入比值，如 SPY/GLD"
-
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "搜索、筛选、收藏模板，选一份照它新建工作区"
 msgstr "搜索、筛选、收藏模板，选一份照它新建工作区"
@@ -12894,6 +13043,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "搜索：纽约、new york、北美东部、UTC+8"
 msgstr "搜索：纽约、new york、北美东部、UTC+8"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
+msgstr "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "搜索品种"
@@ -13073,6 +13226,11 @@ msgstr "收益分布：当前在哪"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgctxt "国债收益率"
+msgid "收益率"
+msgstr "收益率"
 
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/cycle-tools.ts
@@ -14132,6 +14290,10 @@ msgstr "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgid "服务里没有这个连接的设置：打开设置，重新填一次"
 msgstr "服务里没有这个连接的设置：打开设置，重新填一次"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "服务验证通过，尚未保存。"
+msgstr "服务验证通过，尚未保存。"
+
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "期指会员持仓"
@@ -14197,6 +14359,10 @@ msgstr "未实装"
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "未接数据源"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "未接行情"
+msgstr "未接行情"
 
 #: src/ui/AgentMark.tsx
 msgid "未核对"
@@ -15225,6 +15391,10 @@ msgstr "模拟 EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "模拟、回放、实盘的账户只由适配器创建"
 
+#: src/shell/connections/ConnectionsDialog.tsx
+msgid "模拟交易"
+msgstr "模拟交易"
+
 #: src/connections/service/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
@@ -15302,6 +15472,10 @@ msgstr "模拟行情"
 msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
+#: src/workspace/store.ts
+msgid "模拟账户已变化，请重新选择价格"
+msgstr "模拟账户已变化，请重新选择价格"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "模板"
@@ -15366,6 +15540,11 @@ msgstr "次日炸板"
 #: src/analysis/history-tools.ts
 msgid "次日炸板（均值）"
 msgstr "次日炸板（均值）"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.fx.name"
+msgstr "欧洲央行"
 
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
@@ -15433,6 +15612,7 @@ msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
@@ -16000,6 +16180,7 @@ msgid "service.network.noVault"
 msgstr "没有可用的保险箱：保存代理的用户名和密码需要桌面版"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
 
@@ -16644,6 +16825,10 @@ msgstr "测试没通过：{0}"
 msgid "测试没通过：{reason}"
 msgstr "测试没通过：{reason}"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "测试连接"
+msgstr "测试连接"
+
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
 msgstr "浏览全部模板…"
@@ -17194,10 +17379,6 @@ msgstr "点一下就连"
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
 
-#: src/ui/FreshnessBadge.tsx
-msgid "点一下重新取数"
-msgstr "点一下重新取数"
-
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"
 msgstr "点一个板块看成分"
@@ -17680,6 +17861,10 @@ msgstr "盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上
 #: src/analysis/ashare-tools.ts
 msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
+
+#: src/workspace/templates/templates.ts
+msgid "盘口盯盘"
+msgstr "盘口盯盘"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
@@ -18291,6 +18476,10 @@ msgstr "累计"
 msgid "线协议"
 msgstr "线协议"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "练习"
+msgstr "练习"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"
 msgstr "组"
@@ -18597,6 +18786,11 @@ msgstr "缺品种"
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.noLast"
+msgstr "缺少最新价，无法判断分档保护方向"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
 msgstr "缺数"
@@ -18660,6 +18854,11 @@ msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。�
 msgid "market.scope.us_futures.name"
 msgstr "美国期货"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.ust.name"
+msgstr "美国财政部"
+
 #: src/analysis/premarket-tools.ts
 msgid "美洲"
 msgstr "美洲"
@@ -18682,6 +18881,11 @@ msgstr "美股（Alpaca）"
 msgid "service.alpaca.name"
 msgstr "美股（Alpaca）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.name"
+msgstr "美股（BIT 证券）"
+
 #: src/analysis/ashare-tools.ts
 msgid "美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，每项写自己的报价时刻"
 msgstr "美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，每项写自己的报价时刻"
@@ -18694,6 +18898,14 @@ msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
 #: src/analysis/cn-pending.ts
 msgid "美股主题"
 msgstr "美股主题"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
+msgstr "美股实时行情。账户、持仓和订单只读，不可下单。"
+
+#: src/connections/connect/connection.ts
+msgid "美股行情与账户同步 · 只读"
+msgstr "美股行情与账户同步 · 只读"
 
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
@@ -19490,6 +19702,11 @@ msgstr "订单流 Worker"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.orderBook.title"
+msgstr "订单簿"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.bookDelta.title"
 msgstr "订单簿 Delta"
 
@@ -19612,6 +19829,10 @@ msgstr "设置页"
 msgid "execution.risk.needsConfirm"
 msgstr "设限额要先确认"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "证券 API"
+msgstr "证券 API"
+
 #: src/analysis/view-switch.ts
 msgid "评级"
 msgstr "评级"
@@ -19658,6 +19879,11 @@ msgstr "试穿"
 msgid "试穿中"
 msgstr "试穿中"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.invalidSymbol"
+msgstr "该美股不在 BIT 行情品种列表内"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "语言"
 msgstr "语言"
@@ -19686,9 +19912,33 @@ msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.notConfigured"
+msgstr "请先在连接中配置 BIT 证券账户"
+
+#: src/workspace/store.ts
+msgid "请先把图表和下单面板加入同一联动组"
+msgstr "请先把图表和下单面板加入同一联动组"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.invalid"
+msgstr "请单独提交一至四组成对的止盈止损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.pairQty"
+msgstr "请在分档保护中一起修改止盈止损数量"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
 msgid "service.tdxLocal.pathInvalid"
 msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.invalid"
+msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
@@ -19730,6 +19980,10 @@ msgstr "请求口限频（每分钟最多几次）与一次最多几只；本机
 #: src/connections/connect/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "请确认本机服务在运行，再点「重新检查」。"
+
+#: src/connections/connect/connection-state.ts
+msgid "请重新填写 BIT 密钥。"
+msgstr "请重新填写 BIT 密钥。"
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
@@ -19884,6 +20138,10 @@ msgstr "账户"
 msgid "panel.accounts.title"
 msgstr "账户"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.sourceRejectsWrite"
@@ -20005,6 +20263,10 @@ msgstr "账户连接断开，不能下单"
 #: src/connections/connect/connection-state.ts
 msgid "账户通道一次只接一个连接"
 msgstr "账户通道一次只接一个连接"
+
+#: src/connections/connect/connection-state.ts
+msgid "账户通道已被其他连接占用。"
+msgstr "账户通道已被其他连接占用。"
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
@@ -20277,6 +20539,14 @@ msgstr "跟左边的格子合并"
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "跟踪列表最多 200 个字符。"
+msgstr "跟踪列表最多 200 个字符。"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "跟踪美股"
+msgstr "跟踪美股"
+
 #: src/analysis/brief/display.ts
 msgid "跟阈值持平"
 msgstr "跟阈值持平"
@@ -20505,8 +20775,8 @@ msgid "panel.runCenter.title"
 msgstr "运行中心"
 
 #: src/workspace/templates/templates.ts
-msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
-msgstr "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
+msgid "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
 
 #: src/shell/settings/packs-model.ts
 msgid "运行器"

@@ -5,6 +5,7 @@ import {
   BoardMark,
   LIMIT_STATUS_ORDER,
   LimitStatus,
+  limitStatusText,
   StreakBadge,
   streakSortKey,
   streakText,
@@ -76,7 +77,7 @@ export function cnItemColumn<R extends Item>(
       type: 'custom',
       text: (item) => {
         const value = plainText(read(item))
-        return isLimitStatus(value) ? labels.limitStatus.status[value] : written(item)
+        return isLimitStatus(value) ? limitStatusText(value, labels.limitStatus) : written(item)
       },
       sort: (item) => {
         const value = plainText(read(item))

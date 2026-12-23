@@ -351,6 +351,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
+          dialogOpen={dialog !== null || managerOpen}
           onOpenPanel={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
           onResetLayout={() => setResetId(workspaceId)}

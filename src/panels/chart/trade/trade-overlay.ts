@@ -24,6 +24,7 @@ import { triggerName } from '../../kit/alerts/trigger-names'
 import { typeName } from '../../kit/order/order-ticket-model'
 import { isPositionLineAccount } from '../../kit/order/position-accounts'
 import { hasPnl, type PnlText } from './position-pnl'
+import { orderRemaining } from './trade-inputs'
 
 // 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。
 // 这里是纯函数：台账里的委托、持仓、成交 → 要画哪几条线、哪几个箭头。怎么画在图表包的价格线（标签条、✕）与成交箭头上，
@@ -79,14 +80,18 @@ export type TradeLineSpec = {
   target: TradeTarget
   price: number
   tone: LineTone
+  /** 持仓朝向决定止盈、止损把手的上下顺序，不解析本地化的标题。 */
+  positionSide?: Side
   /** 标签条第一段：「买 限价」「止盈」「多」。 */
   title: string
   /** 标签条第二段：数量，持仓线上是数量加浮动盈亏。 */
   body: string
   /** 第二段的字色：持仓的盈亏涨绿跌红；没有是 null。 */
   bodyTone: 'up' | 'down' | null
-  /** 出场单是不是持仓上的保护单（改价、撤单走 setProtection，才有最新价的一边校验）。 */
+  /** 持仓上的保护单按最新价校验。 */
   protection: boolean
+  /** 模拟持仓的保护腿。qty 是本单未成交量，level 是配对后的档号，单档不编号。 */
+  paperExit?: { qty: string; level?: number }
   /** 出场单是止盈还是止损（不是出场单是 null）。 */
   leg: ExitLegName | null
   draggable: boolean | 'out'
@@ -105,7 +110,7 @@ export type TradeLineSpec = {
    */
   entry?: { orderId: string; side: Side; price: number; qty: string }
   /** 挂在入场单上的止盈止损（括号单的腿）：指着哪张入场单；armed 是入场单已经有成交（腿生效，实线），没成交前虚线。 */
-  bracket?: { entry: string; armed: boolean }
+  bracket?: { entry: string; armed: boolean; remaining?: string }
 }
 
 /**
@@ -152,10 +157,48 @@ const qtyText = (order: Order, qtyPlaces: number | null) =>
     : formatQty(order.qty, qtyPlaces)
 
 /** 价格字符串 → 画线用的数字；不成立（空、非正）是 null。 */
-const linePrice = (value: string | null): number | null => {
+export const linePrice = (value: string | null): number | null => {
   if (value === null) return null
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? number : null
+}
+
+/** 模拟盘的 OCO 组首单 id 即组号，另一腿用 oco:<组首单号>。随入场单成交的两腿共用入场单号。 */
+function paperExits(orders: readonly Order[], instrument: string, byId: ReadonlyMap<string, Order>) {
+  const roots = new Map<string, string>()
+  const created = new Map<string, number>()
+  for (const order of orders) {
+    if (order.instrument !== instrument || !isLive(order)) continue
+    const parent = bracketEntryOf(order)
+    const host = parent ? byId.get(parent) : undefined
+    if (!exitLegOf(order)?.protection && (!parent || (host && isLive(host)))) continue
+    const root = parent ?? (order.exchangeOrderId?.startsWith('oco:') ? order.exchangeOrderId.slice(4) : order.id)
+    roots.set(order.id, root)
+    created.set(root, Math.min(created.get(root) ?? order.createdAt, order.createdAt))
+  }
+  const levels = new Map<string, number>()
+  if (created.size > 1) {
+    const ordered = [...created].sort(([a, at], [b, bt]) => at - bt || a.localeCompare(b, 'en', { numeric: true }))
+    ordered.forEach(([root], index) => levels.set(root, index + 1))
+  }
+  return (order: Order) => {
+    const root = roots.get(order.id)
+    return root ? { qty: orderRemaining(order), level: levels.get(root) } : undefined
+  }
+}
+
+/** 分档后或只剩部分保护时，不能再从持仓主线拖出整仓操作。各单仍能单独改价和撤单。 */
+export function canPullPaper(lines: readonly TradeLineSpec[], heldQty: string): boolean {
+  return !lines.some(
+    ({ paperExit }) => paperExit && (paperExit.level !== undefined || !dec(paperExit.qty).eq(dec(heldQty).abs())),
+  )
+}
+
+/** 仅用于估算。未成交时预览整单，成交后只算保护腿尚未退出的量，且不超过入场成交量。 */
+export function bracketProjection(parent: Order, remaining?: string): Order {
+  if (remaining === undefined || dec(parent.filledQty).isZero()) return parent
+  const qty = dec(remaining).lt(dec(parent.filledQty)) ? remaining : parent.filledQty
+  return { ...parent, price: parent.avgPrice ?? parent.price, qty }
 }
 
 /** 挂着的委托各画一条线（止损限价两条：触发价、限价）；出场单标「止盈」「止损」。 */
@@ -163,7 +206,7 @@ export function orderLines(
   orders: readonly Order[],
   instrument: string,
   /** 止盈止损要成交的价上的盈亏文字（按设置的单位）；没给或算不出，标签里还是写数量。 */
-  project?: (price: number) => PnlText | null,
+  project?: (price: number, remaining?: string) => PnlText | null,
   qtyPlaces: number | null = null,
   /** 能拖、能 ✕（回放账户、能下单的交易所账户）；false 只画（手工、导入账户）。 */
   editable = true,
@@ -171,9 +214,11 @@ export function orderLines(
   exchange = false,
   /** 挂单上能后挂止盈止损（场所没说不能，QMT 不能）；projectEntry 是腿成交在 price 上、按入场价 × 数量算的盈亏。 */
   brackets?: { projectEntry?: (entry: Order, price: number) => PnlText | null },
+  paperPosition = false,
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
   const byId = new Map(orders.map((order) => [order.id, order]))
+  const paperExitOf = paperPosition ? paperExits(orders, instrument, byId) : undefined
   const legsOn = new Map<string, Set<ExitLegName>>()
   for (const order of orders) {
     const entry = bracketEntryOf(order)
@@ -186,17 +231,24 @@ export function orderLines(
     const parentId = bracketEntryOf(order)
     const parent = parentId ? byId.get(parentId) : undefined
     const liveParent = parent !== undefined && isLive(parent)
+    const remaining = parentId ? orderRemaining(order) : undefined
+    // 模拟入场成交后，随单止盈止损跟随持仓。改单仍按原单号定位。
+    const paperExit = paperExitOf?.(order)
+    const protection = exit?.protection === true || !!paperExit
     // 入场单：药丸上下给 TP / SL 把手（已经挂了的那一边不给），画在限价那条线上（止损单是触发价）
     const attach = editable && brackets !== undefined && exit === null && parentId === null
     const one = (field: OrderField, name: string) => {
       const price = linePrice(field === 'price' ? order.price : order.stopPrice)
       if (price === null) return
-      const projected = exit
-        ? parent && brackets?.projectEntry
-          ? brackets.projectEntry(parent, price)
-          : (project?.(price) ?? null)
-        : null
+      const projected = paperExit
+        ? project?.(price, paperExit.qty)
+        : exit
+          ? parent && brackets?.projectEntry
+            ? brackets.projectEntry(bracketProjection(parent, remaining), price)
+            : (project?.(price) ?? null)
+          : null
       const shown = hasPnl(projected) ? projected : null
+      const title = exit ? legTitle(exitLegName(exit.leg), order.triggerPxType) : name
       const handles =
         attach && field === (order.type === 'stop' ? 'stopPrice' : 'price')
           ? (['takeProfit', 'stopLoss'] as const).filter((leg) => !legsOn.get(order.id)?.has(leg))
@@ -206,21 +258,26 @@ export function orderLines(
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
-        title: exit ? legTitle(exitLegName(exit.leg), order.triggerPxType) : name,
-        body: shown ? shown.text : qtyText(order, qtyPlaces),
+        title: paperExit
+          ? `${title}${paperExit.level ? ` #${paperExit.level}` : ''} · ${formatQty(paperExit.qty, qtyPlaces)}`
+          : title,
+        body: shown ? shown.text : paperExit ? '' : qtyText(order, qtyPlaces),
         bodyTone: shown ? shown.tone : null,
-        protection: exit?.protection === true,
+        protection,
+        ...(paperExit ? { paperExit } : {}),
         leg: exit?.leg ?? (parentId ? (order.type === 'limit' ? 'takeProfit' : 'stopLoss') : null),
         draggable: editable && !(exchange && exit && !liveParent),
         // 持仓上的止盈止损贴右，跟持仓标签条一列（从 TP / SL 把手拖出来的就落在这一列，不左右跳）；挂单与括号单靠左
-        align: exit?.protection === true ? 'right' : 'left',
+        align: protection ? 'right' : 'left',
         chips: handles.map((key) => ({ key, interactive: false, draggable: true })),
         interactive: editable,
         ...(handles.length > 0 || attach
           ? { entry: { orderId: order.id, side: order.side, price, qty: order.qty } }
           : {}),
         ...(parentId
-          ? { bracket: { entry: parentId, armed: !parent || !dec(parent.filledQty).isZero() || !liveParent } }
+          ? {
+              bracket: { entry: parentId, remaining, armed: !parent || !dec(parent.filledQty).isZero() || !liveParent },
+            }
           : {}),
       })
     }
@@ -284,6 +341,7 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     target: { kind: 'position' },
     price,
     tone: 'position',
+    positionSide: qty.gt(0) ? 'buy' : 'sell',
     title:
       (options.badge ? `${options.badge} ` : '') +
       (qty.gt(0)
@@ -307,15 +365,26 @@ export function planTradeLines(
   position: PositionInput | null,
   instrument: string,
   options: PositionLineOptions & {
-    project?: (price: number) => PnlText | null
+    project?: (price: number, remaining?: string) => PnlText | null
+    paperPosition?: boolean
     brackets?: { projectEntry?: (entry: Order, price: number) => PnlText | null }
   } = {},
 ): TradeLineSpec[] {
-  const live = orderLines(orders, instrument, options.project, options.qtyPlaces ?? null, true, false, options.brackets)
+  const live = orderLines(
+    orders,
+    instrument,
+    options.project,
+    options.qtyPlaces ?? null,
+    true,
+    false,
+    options.brackets,
+    options.paperPosition,
+  )
   const held = positionLine(position, {
     ...options,
-    hasTakeProfit: live.some((line) => line.leg === 'takeProfit'),
-    hasStopLoss: live.some((line) => line.leg === 'stopLoss'),
+    dragOut: position && options.paperPosition && !canPullPaper(live, position.qty) ? false : options.dragOut,
+    hasTakeProfit: live.some((line) => line.protection && line.leg === 'takeProfit'),
+    hasStopLoss: live.some((line) => line.protection && line.leg === 'stopLoss'),
   })
   return [...(held ? [held] : []), ...live]
 }
@@ -473,8 +542,12 @@ export type IdleTradeInput = {
   instrument: string
   /** 设置「成交与委托账户」：ALL_ACCOUNTS 或一个账户 id。 */
   account: string
+  /** 正在预览的模拟交易所账户。默认只画它的挂单，指定别的账户仍可查阅，不接受操作。 */
+  simulation?: string | null
   /** 能下单的交易所账户号（#1700）：它们的委托线能拖、能 ✕；别的账户只画。 */
   editable?: ReadonlySet<string>
+  /** 当前能设保护的模拟持仓。其他账户的保护单仍按交易所规则处理。 */
+  paperProtection?: { accountId: string; project: (price: number, remaining?: string) => PnlText | null }
   /** 设置「成交标记」「成交标签」。 */
   showFills: boolean
   labels: boolean
@@ -494,46 +567,38 @@ export type IdleTradeInput = {
 export function idleTradePlan(input: IdleTradeInput) {
   const picked = (id: string) => input.account === ALL_ACCOUNTS || input.account === id
   const active = new Set(input.accounts.filter((a) => a.archivedAt === null && picked(a.id)).map((a) => a.id))
-  const lined = new Set(input.accounts.filter((a) => isPositionLineAccount(a) && picked(a.id)).map((a) => a.id))
-  const editable = input.editable ?? new Set<string>()
-  const lines = input.withOrders
-    ? [
+  const lineAccount = input.account === ALL_ACCOUNTS ? (input.simulation ?? ALL_ACCOUNTS) : input.account
+  const editable =
+    input.simulation && input.simulation !== lineAccount ? new Set<string>() : (input.editable ?? new Set<string>())
+  const lines: TradeLineSpec[] = []
+  if (input.withOrders) {
+    // 按账户找入场单及保护腿，不能用另一账户的持仓给这条线算盈亏或开放改价。
+    const byAccount = new Map<string, Order[]>()
+    for (const order of input.orders) {
+      const group = byAccount.get(order.accountId) ?? []
+      group.push(order)
+      byAccount.set(order.accountId, group)
+    }
+    for (const account of input.accounts) {
+      if (!isPositionLineAccount(account) || (lineAccount !== ALL_ACCOUNTS && account.id !== lineAccount)) continue
+      const orders = byAccount.get(account.id)
+      if (!orders) continue
+      const canEdit = editable.has(account.id)
+      const paper = canEdit && account.source === 'paper' && input.paperProtection?.accountId === account.id
+      lines.push(
         ...orderLines(
-          input.orders.filter((order) => lined.has(order.accountId) && !editable.has(order.accountId)),
+          orders,
           input.instrument,
-          undefined,
+          paper ? input.paperProtection?.project : undefined,
           input.qtyPlaces,
-          false,
+          canEdit,
+          !paper,
+          canEdit && input.brackets?.accounts.has(account.id) ? input.brackets : undefined,
+          paper,
         ),
-        ...orderLines(
-          input.orders.filter(
-            (order) =>
-              lined.has(order.accountId) &&
-              editable.has(order.accountId) &&
-              !input.brackets?.accounts.has(order.accountId),
-          ),
-          input.instrument,
-          undefined,
-          input.qtyPlaces,
-          true,
-          true,
-        ),
-        ...orderLines(
-          input.orders.filter(
-            (order) =>
-              lined.has(order.accountId) &&
-              editable.has(order.accountId) &&
-              input.brackets?.accounts.has(order.accountId),
-          ),
-          input.instrument,
-          undefined,
-          input.qtyPlaces,
-          true,
-          true,
-          input.brackets,
-        ),
-      ]
-    : []
+      )
+    }
+  }
   const trips = input.showFills ? input.trips.filter((trip) => active.has(trip.accountId)) : []
   const markers = input.showFills
     ? planFillMarkers(

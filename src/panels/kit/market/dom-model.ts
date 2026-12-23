@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
-import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
-import type { MineCell } from './dom-orders'
+import { askBucket, bidBucket, groupSide } from '../toolbar/grouping'
+
+/** 一行上我们的挂单：买、卖各一个数量（同一行两边都有时左右并排写），ids 是这一行所有委托号（拖一行 = 一起拖）。 */
+export type MineCell = { buy: number; sell: number; stop: boolean; ids: string[] }
 
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。
 // 照 OpenMarket 的 Order Book DOM（2026-10-06 读自其用户指南与文档截图）：
@@ -478,6 +480,8 @@ export type DomRow = {
   price: number
   bid: number | null
   ask: number | null
+  /** 从买一或卖一累计到这一价位，合并档位及折算单位均同挂单。 */
+  total?: number | null
   /** 主动买 / 主动卖 / 合计：按 flow 是量（币或美元）或笔数。 */
   buys: number | null
   sells: number | null
@@ -517,9 +521,12 @@ export type DomInput = {
   /** 最上面一行的档位序号；往下一行减一。 */
   top: number
   count: number
+  /** 折叠空档或双边并列时，调用方只要求这些档位。普通 DOM 不传，仍按连续价格画。 */
+  indices?: readonly number[]
   /** 我们自己的挂单按档位归好的（dom-orders.ts 的 mineByIndex）；没给就没有。 */
   mine?: ReadonlyMap<number, MineCell>
   /** 买单、卖单两列写单档还是累计，默认单档。 */
+  totalColumn?: boolean
   depth?: DepthMode
 }
 
@@ -571,7 +578,9 @@ export function domRows({
   changeMode = 'both',
   top,
   count,
+  indices,
   mine,
+  totalColumn = false,
   depth = 'single',
 }: DomInput): DomRow[] {
   const bidLevels = groupSide(bids, tick, step, 'bid')
@@ -584,8 +593,8 @@ export function domRows({
   }
   const bidUnits = toUnits(bidLevels)
   const askUnits = toUnits(askLevels)
-  const bidTotal = depth === 'cumulative' ? cumulate(bidUnits, 'bid') : null
-  const askTotal = depth === 'cumulative' ? cumulate(askUnits, 'ask') : null
+  const bidTotal = totalColumn || depth === 'cumulative' ? cumulate(bidUnits, 'bid') : null
+  const askTotal = totalColumn || depth === 'cumulative' ? cumulate(askUnits, 'ask') : null
   const trades = tally.grouped(step)
   const changed = changes?.grouped(step, changeMode, units)
   const combined = changes?.combined(step, changeMode, units)
@@ -595,8 +604,8 @@ export function domRows({
   // 最新成交按主动方向归档，跟主动买卖列一样：买往上、卖往下。
   const lastIndex = last && (last.side === 'buy' ? askBucket(last.ticks, step) : bidBucket(last.ticks, step))
   const rows: DomRow[] = []
-  for (let offset = 0; offset < count; offset += 1) {
-    const index = top - offset
+  for (let offset = 0; offset < (indices?.length ?? count); offset += 1) {
+    const index = indices?.[offset] ?? top - offset
     const price = index * step * tick
     const bidLevel = bidUnits.get(index) ?? null
     const askLevel = askUnits.get(index) ?? null
@@ -622,8 +631,9 @@ export function domRows({
     rows.push({
       index,
       price,
-      bid: bidTotal ? bidTotal.get(index) : bidLevel,
-      ask: askTotal ? askTotal.get(index) : askLevel,
+      bid: depth === 'cumulative' && bidTotal ? bidTotal.get(index) : bidLevel,
+      ask: depth === 'cumulative' && askTotal ? askTotal.get(index) : askLevel,
+      ...(totalColumn ? { total: bidTotal?.get(index) ?? askTotal?.get(index) ?? null } : {}),
       bidLevel,
       askLevel,
       buys: buys > 0 ? buys : null,

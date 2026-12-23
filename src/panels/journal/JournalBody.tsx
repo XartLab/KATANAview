@@ -3,18 +3,7 @@ import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  filterBy,
-  filterRows,
-  statsByCurrency,
-  type Account,
-  type Order,
-  type Playbook,
-  type Tag,
-  type Trade,
-  type Trip,
-  type TripReview,
-} from '@katanaview/ledger'
+import { filterBy, filterRows, statsByCurrency } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -27,6 +16,7 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
+import { readJournalData } from './journal-data'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
 import { NavPage } from './NavPage'
@@ -43,8 +33,6 @@ import { NO_FILTER, tripRows } from './trips-view'
 // 数据全从台账来（PanelHost.ledger，订阅它的 version 再读），统计在 ledger/journal-stats.ts 里算；改动一律经 ledgerAction。
 // 过滤和当前页是面板自己的设置（经 ctx.dispatch，跟着面板存、Agent 也能改）。不同币种的盈亏分开算，统计页、剧本页一次看一种币种。
 // 不画假数据：台账里没有成交就是空态。
-
-const READ_ALL = { kind: 'accounts' } as const
 
 export function JournalBody({ ctx }: { ctx: PanelContext }) {
   return (
@@ -67,24 +55,14 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     return () => clearInterval(timer)
   }, [])
 
+  const filter = filterOf(ctx.settings)
+  const fixedAccount = ctx.instance.kind === 'accounts' ? filter.account : undefined
   const data = useMemo(
-    () => ({
-      rows: ledger.journalRows(),
-      accounts: ledger.queryAll(READ_ALL) as Account[],
-      playbooks: ledger.queryAll({ kind: 'playbooks' }) as Playbook[],
-      trips: ledger.queryAll({ kind: 'trips' }) as Trip[],
-      reviews: ledger.queryAll({ kind: 'tripReviews' }) as TripReview[],
-      tags: ledger.queryAll({ kind: 'tags' }) as Tag[],
-      trades: ledger.queryAll({ kind: 'trades' }) as Trade[],
-      pending: ledger.queryAll({ kind: 'trades', pending: true }) as Trade[],
-      orders: ledger.queryAll({ kind: 'orders' }) as Order[],
-      instruments: (ledger.queryAll({ kind: 'instruments' }) as { ref: string }[]).map((s) => s.ref),
-    }),
+    () => readJournalData(ledger, fixedAccount),
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
-    [ledger, version],
+    [ledger, version, fixedAccount],
   )
-  const filter = filterOf(ctx.settings)
   const annualDays = annualDaysOf(ctx.settings)
   const clock = zonedClock(useDisplayZone())
   // 日志页的行（一次平仓对一次开仓一行）；统计页、剧本页按「一笔」算，用下面的 statTrips（#579）

@@ -94,14 +94,11 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     'position.close': (p) => gateway.close(p.account as string, p.instrument as string, 'ui'),
     'position.reverse': (p) => gateway.reverse(p.account as string, p.instrument as string, 'ui'),
     'position.flatten': (p) => gateway.flatten(p.targets as never, 'ui'),
-    'protection.set': (p) =>
+    'protection.set': ({ account, instrument, cid: _cid, ...protection }) =>
       gateway.setProtection(
-        p.account as string,
-        p.instrument as string,
-        {
-          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit as string | null } : {}),
-          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss as string | null } : {}),
-        },
+        account as string,
+        instrument as string,
+        protection as Parameters<typeof gateway.setProtection>[2],
         'ui',
       ),
     'order.brackets': (p) =>

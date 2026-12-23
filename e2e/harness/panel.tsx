@@ -91,6 +91,7 @@ import { PanelMenuContext } from '../../src/panels/kit/toolbar/panel-menu-contex
 import { PanelToolbar } from '../../src/panels/kit/toolbar/PanelToolbar'
 import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
+import { createTicketPriceInbox } from '../../src/panels/kit/order/ticket-price'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
 import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
@@ -565,7 +566,15 @@ const briefs = createBriefBook({
     return provider ? { spec: provider.spec, query: (params, signal) => provider.query(dataset, params, signal) } : null
   },
 })
+const ticketPrices = createTicketPriceInbox()
 const host: PanelHost = {
+  ticketPrices,
+  openOrderTicket: (_, quote) => {
+    shownPanels.push('orderTicket')
+    const ticket = panels.find((panel) => panel.kind === 'orderTicket')
+    if (ticket) ticketPrices.send(ticket.id, quote)
+    return { ok: true, id: ticket?.id }
+  },
   store,
   ledger,
   briefs,

@@ -17,11 +17,31 @@ const plot = (page: Page) =>
     return hash
   })
 
+test('J02 十字线在历史与最新行情之间来回时图例继续更新', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = chart(page)
+  const readouts = panel.locator('.kc-legend-row.is-symbol .kc-legend-kv.is-value')
+  const plotArea = panel.locator('.kc-chart-plot')
+  const latest = panel.locator('.kc-legend-row.is-symbol .k-roll')
+  await expect(latest).not.toHaveCount(0)
+  const values = await readouts.allTextContents()
+  for (const fraction of [0.5, 0.3]) {
+    const box = (await plotArea.boundingBox())!
+    await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2)
+    await expect(readouts).not.toHaveCount(0)
+    await expect(readouts).not.toHaveText(values)
+    await panel.getByRole('button', { name: /^品种：/ }).hover()
+    await expect(readouts).toHaveText(values)
+    await expect(latest).not.toHaveCount(0)
+  }
+})
+
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const rows = watchlist.getByRole('row')
+  const added = rows.filter({ hasText: '920999' })
 
   await test.step('1. 连上模拟行情', async () => {
     await openAndConnect(page)
@@ -29,20 +49,38 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(rows.filter({ hasText: 'SIM2USDT' })).toBeVisible()
   })
 
-  await test.step('2. 搜一个品种，加进自选', async () => {
-    await expect(rows.filter({ hasText: '920999' })).toHaveCount(0)
-    // 自选在宽格子里，「添加品种」直接在工具条上，不收进「更多工具」。
+  await test.step('2. 图表搜索选过加密货币，加入自选仍从全部品种里找北交所股票', async () => {
+    await chart(page)
+      .getByRole('button', { name: /^品种：/ })
+      .click()
+    const search = page.getByRole('dialog', { name: '品种搜索' })
+    const crypto = search
+      .getByRole('navigation', { name: '分类' })
+      .getByRole('button', { name: '加密货币', exact: true })
+    await crypto.click()
+    await expect(crypto).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(search).toHaveCount(0)
+    await expect(added).toHaveCount(0)
+    // 窄栏也应在筛选框旁直接显示「添加品种」。
     await watchlist.getByRole('button', { name: '添加品种' }).click()
-    await page.keyboard.type('920999')
-    const found = page.getByRole('dialog').getByRole('row', { name: /920999/ })
+    const add = page.getByRole('dialog', { name: '加入自选' })
+    const all = add.getByRole('navigation', { name: '分类' }).getByRole('button', { name: '全部', exact: true })
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    const input = add.getByRole('textbox', { name: '搜索品种' })
+    await input.fill('920999')
+    const found = add.getByRole('row', { name: /920999/ })
     await expect(found).toBeVisible()
-    await page.keyboard.press('Enter')
+    await input.press('Enter')
     await expect(found).toContainText('已在列表里')
     await page.keyboard.press('Escape')
-    await expect(rows.filter({ hasText: '920999' })).toBeVisible()
+    await expect(add).toHaveCount(0)
+    await expect(added).toBeVisible()
   })
 
-  await test.step('3. 点自选里的一行，图表换到这个品种', async () => {
+  await test.step('3. 点刚加入的股票联动图表，再从自选切回永续合约', async () => {
+    await added.click()
+    await expect(chart(page).getByRole('button', { name: '品种：920999.BJSE' })).toBeVisible()
     await rows.filter({ hasText: 'SIM2USDT' }).click()
     await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     // 同一个品种在自选、图表（工具条与图例）、市场深度、品种详情里是同一个名字：永续都带 .P（#1645）。
@@ -51,7 +89,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
     await expect(page.getByRole('region', { name: /^市场深度/ }).locator('.kc-symbol-block-code')).toContainText(name)
-    await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.kc-sd-code b')).toHaveText(name)
+    await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.k-syminfo-symbol')).toHaveText(name)
     // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
     await expect(watchlist.getByRole('columnheader', { name: '最新价' })).toBeVisible()
@@ -238,7 +276,8 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     const search = page.getByRole('dialog', { name: '加入自选' })
     await search.getByRole('combobox', { name: '加入到哪个列表' }).click()
     await page.getByRole('option', { name: '自选' }).click()
-    const box = search.getByRole('textbox').first()
+    await expect(search.getByRole('combobox', { name: '加入到哪个列表' })).toContainText('自选')
+    const box = search.getByRole('textbox', { name: '搜索品种' })
     await box.fill('004997')
     const found = search.getByRole('row', { name: /004997/ })
     await expect(found).toBeVisible()
@@ -260,8 +299,10 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await page.keyboard.press('m')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
+    const query = dialog.getByRole('textbox', { name: '搜索品种' })
+    await expect(query).toHaveValue(/^m$/i)
     for (const letter of 'nhzb') await page.keyboard.press(letter)
-    await expect(dialog.getByRole('searchbox').or(dialog.getByRole('textbox')).first()).toHaveValue(/^mnhzb$/i)
+    await expect(query).toHaveValue(/^mnhzb$/i)
     await expect(dialog.getByRole('row').first()).toContainText('605990')
     await page.keyboard.press('Enter')
     await expect(chart(page).getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
@@ -299,6 +340,8 @@ test('J02 自选里正开在图上的那一行，左边的条跟着联动组的�
   await test.step('2. 自选换到组 B：条变成 B 组的颜色，宽度与位置不变', async () => {
     await watchlist.getByRole('button', { name: '联动组 A' }).click()
     await page.getByRole('menuitemcheckbox', { name: '联动组 B' }).click()
+    // 组名会先更新，菜单退场后才还焦点。在旧菜单还没卸载时再次触发会把新菜单关掉。
+    await expect(page.getByRole('menuitemcheckbox', { name: '联动组 B', includeHidden: true })).toHaveCount(0)
     await expect(watchlist.getByRole('button', { name: '联动组 B' })).toBeVisible()
     await expect(opened).toHaveClass(/is-opened/)
     await expect.poll(barColor).toBe(await token('--link-b'))
@@ -332,6 +375,7 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
     await openAndConnect(page)
     await details.getByRole('button', { name: '联动组 A' }).click()
     await page.getByRole('menuitemcheckbox', { name: '不联动' }).click()
+    await expect(page.getByRole('menuitemcheckbox', { name: '不联动', includeHidden: true })).toHaveCount(0)
     await expect(details.getByRole('button', { name: '联动组：不联动' })).toBeVisible()
     // 点品种详情时焦点格子换成了它；F10 从焦点格子取品种，焦点要回到图表那一格。
     await chart(page)
@@ -353,6 +397,7 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
     await page.getByRole('menuitem', { name: '工作区管理…' }).click()
     const manager = page.getByRole('dialog')
     await expect(manager).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '工作区管理…', includeHidden: true })).toHaveCount(0)
     await f10FromBody()
     await expect(manager).toBeVisible()
     await page.keyboard.press('Escape')
@@ -367,11 +412,44 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
   })
 })
 
+test('J02 笔记存满后保留失败草稿，右键成功保存后显示新值', async ({ page, lane: _lane }) => {
+  // symbol-notes.ts 的 MAX_NOTES 是 500，给界面留最后一个位置。
+  await page.addInitScript(() => {
+    const symbolNotes = Object.fromEntries(Array.from({ length: 499 }, (_, i) => [`old${i}`, '旧笔记']))
+    localStorage.setItem('katana.console.prefs.v1', JSON.stringify({ symbolNotes }))
+  })
+  await openAndConnect(page)
+  const watchlist = page.getByRole('region', { name: /^自选/ })
+  const row = (symbol: string) => watchlist.getByRole('row').filter({ hasText: symbol })
+  const saveFromMenu = async (symbol: string, text: string) => {
+    await row(symbol).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '笔记…' }).click()
+    const dialog = page.getByRole('dialog', { name: /^笔记 ·/ })
+    await dialog.getByRole('textbox', { name: '笔记内容' }).fill(text)
+    await dialog.getByRole('button', { name: '存', exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await saveFromMenu('SIM1USDT', '占位')
+  const target = row('SIM2USDT')
+  const note = target.locator('[data-slot="symbol-note-trigger"]')
+  await note.click()
+  await target.getByRole('textbox', { name: '笔记' }).fill('暂存草稿')
+  await target.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(target.getByRole('alert')).toContainText('笔记满了')
+  await expect(target.locator('[data-slot="symbol-note-text"]')).toHaveText('暂存草稿')
+  await page.keyboard.press('Escape')
+  await saveFromMenu('SIM1USDT', '')
+  await saveFromMenu('SIM2USDT', '右键更新')
+  await note.click()
+  await expect(target.locator('[data-slot="symbol-note-text"]')).toHaveText('右键更新')
+  await expect(target.getByRole('alert')).toHaveCount(0)
+})
+
 test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const details = page.getByRole('region', { name: /^品种详情/ })
-  const code = details.locator('.kc-sd-code b')
+  const code = details.locator('.k-syminfo-symbol')
   const nav = details.getByRole('navigation', { name: /里切换品种$/ })
   /** 自选此刻从上到下显示的品种名（跟详情品种头上的名字同一种写法）。 */
   const shown = () => watchlist.locator('.kc-wl-pair-text').allTextContents()
@@ -384,17 +462,38 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
     await expect(nav).toContainText(`第 1 / ${order.length} 只`)
     await expect(nav.getByRole('button', { name: '上一只' })).toBeDisabled()
+    await expect(details.locator('[data-slot="symbol-info-price"]')).toHaveText(/\d/)
+    await expect(details.locator('[data-slot="key-stats"]')).toContainText('最小变动价位')
+    await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
   })
 
   await test.step('2. 焦点在详情里按 ]：换到自选的下一行；按 [ 回来；同组的自选也跟着选中', async () => {
     const order = await shown()
-    await details.locator('.kc-sd-quote').click()
+    await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(code).toHaveText(order[1])
     await expect(nav).toContainText(`第 2 / ${order.length} 只`)
     await expect(watchlist.getByRole('row').filter({ hasText: order[1] }).first()).toHaveClass(/is-opened/)
     await page.keyboard.press('[')
     await expect(code).toHaveText(order[0])
+  })
+
+  await test.step('笔记和当前品种绑定，换行后不串到下一只', async () => {
+    const order = await shown()
+    const note = details.locator('[data-slot="symbol-note-trigger"]')
+    await note.click()
+    await details.getByRole('textbox', { name: '笔记' }).fill('盘后复核')
+    await details.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(details.locator('[data-slot="symbol-note-text"]')).toHaveText('盘后复核')
+    await page.keyboard.press('Escape')
+    await nav.getByRole('button', { name: '下一只' }).click()
+    await expect(code).toHaveText(order[1])
+    await expect(note).toHaveAccessibleName('写笔记')
+    await nav.getByRole('button', { name: '上一只' }).click()
+    await expect(code).toHaveText(order[0])
+    await note.click()
+    await expect(details.locator('[data-slot="symbol-note-text"]')).toHaveText('盘后复核')
+    await page.keyboard.press('Escape')
   })
 
   await test.step('3. 自选按「品种」列排序：顺序跟着变，] 走的是排序后的下一只', async () => {
@@ -405,7 +504,7 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     const at = sorted.indexOf(before[0])
     await expect(nav).toContainText(`第 ${at + 1} / ${sorted.length} 只`)
     expect(at).toBeLessThan(sorted.length - 1)
-    await details.locator('.kc-sd-quote').click()
+    await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(code).toHaveText(sorted[at + 1])
   })
@@ -419,7 +518,7 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
       .click()
     await expect(code).toHaveText(sorted.at(-1)!)
     await expect(nav.getByRole('button', { name: '下一只' })).toBeDisabled()
-    await details.locator('.kc-sd-quote').click()
+    await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(nav).toContainText(`第 ${sorted.length} / ${sorted.length} 只`)
     await expect(code).toHaveText(sorted.at(-1)!)

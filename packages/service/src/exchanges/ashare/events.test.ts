@@ -66,14 +66,18 @@ const ROWS: Record<string, unknown[]> = {
 }
 
 /** 假请求口：按 reportName 回表；fail 里的报表回错误码。记下问过的地址。 */
-function fake(fail: readonly string[] = []): Provider & { urls: string[] } {
+function fake(fail: readonly string[] = [], reports = ROWS): Provider & { urls: string[] } {
   const urls: string[] = []
   return {
     urls,
     async request(url, parse) {
       urls.push(url)
       const report = new URL(url).searchParams.get('reportName')!
-      const body = fail.includes(report) ? { code: 500, message: 'boom' } : ROWS[report] ? page(ROWS[report]) : EMPTY
+      const body = fail.includes(report)
+        ? { code: 500, message: 'boom' }
+        : reports[report]
+          ? page(reports[report])
+          : EMPTY
       return parse(new TextEncoder().encode(JSON.stringify(body)))
     },
     optional: () => Promise.resolve(null),
@@ -133,4 +137,25 @@ describe('cn.events 的解析', () => {
       createEvents(fake(Object.values(REPORTS)), { now: () => NOW }).query(undefined),
     ).rejects.toBeInstanceOf(UpstreamError)
   })
+})
+
+it('盘中目录只增补底包后已经上市的证券，不把申购、未来上市或发行价当行情', async () => {
+  const today = '2026-12-08'
+  const item = { SECURITY_CODE: '301639', SECURITY_NAME: 'IPO', ISSUE_PRICE: 12, APPLY_DATE: today }
+  const upstream = fake([], {
+    [REPORTS.ipo]: [
+      { ...item, LISTING_DATE: today },
+      { ...item, LISTING_DATE: today },
+      { ...item, SECURITY_CODE: '301640', LISTING_DATE: '2026-12-09' },
+      { ...item, SECURITY_CODE: '301641', LISTING_DATE: '2026-12-07' },
+      { ...item, SECURITY_CODE: '301642', LISTING_DATE: null },
+    ],
+  })
+  const events = createEvents(upstream, { now: () => NOW })
+  const listings = await events.listingsSince('2026-12-07')
+  expect(listings).toEqual([{ symbol: '301639.XSHE', name: 'IPO' }])
+  expect(await events.listingsSince(today)).toEqual([])
+  await events.listingsSince('2026-12-07')
+  expect(upstream.urls).toHaveLength(1)
+  expect(new URL(upstream.urls[0]).searchParams.get('filter')).toContain('LISTING_DATE')
 })

@@ -57,7 +57,7 @@ msgstr "{0} 盈 / {1} 亏 / {2} 平"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
-#. placeholder {4}: wins.get(day.day) ?? 0
+#. placeholder {4}: day.wins
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
@@ -171,6 +171,10 @@ msgstr "交易表排序"
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 
+#: src/panels/journal/TradingCalendar.tsx
+msgid "休"
+msgstr "休"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "佣金合计"
 msgstr "佣金合计"
@@ -195,6 +199,17 @@ msgstr "先联动"
 #: src/panels/journal/trip-focus.ts
 msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
 msgstr "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全屏"
+msgstr "全屏"
+
+#. placeholder {0}: formatPnlMoney(total, stats.currency)
+#. placeholder {1}: stats.currency
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全月 {0} {1}"
+msgstr "全月 {0} {1}"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -242,6 +257,7 @@ msgstr "最多连亏"
 msgid "最多连赢"
 msgstr "最多连赢"
 
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/StatCards.tsx
 msgid "最大回撤"
 msgstr "最大回撤"
@@ -262,6 +278,14 @@ msgstr "最好一笔"
 msgid "最差一笔"
 msgstr "最差一笔"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "净值"
+msgstr "净值"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "净值图"
+msgstr "净值图"
+
 #: src/panels/journal/spec.tsx
 msgid "净值的基准"
 msgstr "净值的基准"
@@ -271,6 +295,7 @@ msgid "净值页的账户"
 msgstr "净值页的账户"
 
 #: src/panels/journal/StatCards.tsx
+#: src/panels/journal/TradingCalendar.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "净盈亏"
@@ -329,6 +354,10 @@ msgstr "删除剧本：{0}"
 #: src/panels/journal/ExecutionsPage.tsx
 msgid "删除成交"
 msgstr "删除成交"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "前高到谷底"
+msgstr "前高到谷底"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -432,6 +461,14 @@ msgstr "回合按先进先出批次切（一次平仓吃掉一个开仓批次的
 msgid "回合排序"
 msgstr "回合排序"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "回撤"
+msgstr "回撤"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回撤表"
+msgstr "回撤表"
+
 #. placeholder {0}: meta.cash
 #. placeholder {1}: account.currency
 #: src/panels/journal/AccountNav.tsx
@@ -445,6 +482,11 @@ msgstr "回放最新价"
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
 msgstr "图标"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "图表操作"
+msgstr "图表操作"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
@@ -493,6 +535,11 @@ msgstr "完成"
 msgid "实时最新价"
 msgstr "实时最新价"
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
 msgid "导出当前过滤条件下的成交为 CSV"
@@ -511,6 +558,10 @@ msgstr "导出成交 CSV…"
 msgid "导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。"
 msgstr "导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "尚未恢复"
+msgstr "尚未恢复"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "已保存"
 msgstr "已保存"
@@ -522,6 +573,10 @@ msgstr "已平"
 #: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "已平（缺开仓）"
+
+#: src/panels/journal/StatCards.tsx
+msgid "已平仓交易统计"
+msgstr "已平仓交易统计"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
@@ -761,6 +816,11 @@ msgstr "日志表"
 msgid "日志表排序"
 msgstr "日志表排序"
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "日期"
+msgstr "日期"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "日盈亏的平均 ÷ 样本标准差 × √{annualDays}，无风险利率 0；没有本金，用日盈亏金额代替日收益率；少于 2 个交易日算不出"
@@ -824,6 +884,15 @@ msgstr "正在取行情…"
 msgid "每日"
 msgstr "每日"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "每日定版净值相对历史峰值的回撤率"
+msgstr "每日定版净值相对历史峰值的回撤率"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/spec.tsx
+msgid "水下回撤"
+msgstr "水下回撤"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
 msgstr "没人用"
@@ -832,6 +901,10 @@ msgstr "没人用"
 #: src/panels/journal/PlaybooksPage.tsx
 msgid "没有剧本"
 msgstr "没有剧本"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "没有回撤"
+msgstr "没有回撤"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有已平的交易"
@@ -1009,6 +1082,10 @@ msgstr "编辑剧本"
 msgid "编辑剧本：{0}"
 msgstr "编辑剧本：{0}"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "缺少有效的初始资金或定版净值，无法计算回撤率。"
+msgstr "缺少有效的初始资金或定版净值，无法计算回撤率。"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
 msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
@@ -1032,6 +1109,11 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "表格视图"
+msgstr "表格视图"
+
 #: src/panels/journal/OrdersPage.tsx
 msgid "订单表"
 msgstr "订单表"
@@ -1043,6 +1125,10 @@ msgstr "订单表排序"
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "说明"
 msgstr "说明"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "谷底到恢复"
+msgstr "谷底到恢复"
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx

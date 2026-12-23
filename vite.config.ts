@@ -36,6 +36,8 @@ const ISOLATED = [
   'src/shell/connections/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
+  // 自选的服务端渲染替换订阅和日线准备，不能复用已加载真实订阅的模块。
+  'src/panels/watchlist/WatchlistBody.test.tsx',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -83,6 +85,8 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
+    server: { deps: { inline: ['@katana-ui/react'] } },
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。

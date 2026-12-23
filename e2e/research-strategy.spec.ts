@@ -124,8 +124,10 @@ test('research-strategy-report', async ({ page }) => {
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
   expect(want.thin, '成交那几根的量要够 1 手').toEqual([])
-  // 读数窗里是「名字 数 小字」：数要整个对上（11 不能当成 1）。
-  await expect(report.locator('[data-metric="tradeCount"]')).toHaveText(new RegExp(`^交易笔数${want.count}未平`))
+  // KatanaUI 报告只统计已平仓交易，未平单独显示，笔数要完整匹配。
+  const kpis = report.locator('[data-slot="strategy-report-kpis"]')
+  await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)
+  await expect(report.getByText(/^未平 \d+ 笔/)).toBeVisible()
   await expect(report.locator('[data-metric="netProfit"]')).toHaveText(
     new RegExp(`^净利润${want.net.replace(/[+.]/g, (char) => `\\${char}`)}`),
   )
@@ -161,13 +163,22 @@ test('research-script-scan', async ({ page }) => {
   await scan.click()
   const table = page.getByRole('grid', { name: '扫描结果' })
   await expect(table.getByRole('row')).toHaveCount(4, { timeout: 45_000 })
-  await expect(table.getByRole('columnheader')).toHaveText([
+  // 标题按完整列序及单位核对，排除标题以外的排序箭头和调整列宽手柄。
+  await expect(table.getByRole('columnheader').locator('.k-grid-head-name')).toHaveText([
     '',
-    /^代码/,
+    '代码',
     '名称',
-    '收盘',
-    '涨跌幅',
+    '收盘元',
+    '涨跌幅%',
+    '5日涨幅%',
+    '20日涨幅%',
+    '连板数板',
     '成交额',
+    '换手率%',
+    '量比比前5日',
+    '总市值',
+    '流通市值',
+    'RSI14Wilder',
     'Fast',
     'Slow',
   ])
@@ -176,7 +187,7 @@ test('research-script-scan', async ({ page }) => {
       const cells = [...row.querySelectorAll('[role="gridcell"], [role="rowheader"]')].map(
         (cell) => cell.textContent ?? '',
       )
-      // 前面是勾选、代码、名称、收盘、涨跌幅、成交额；最后两列是脚本的两个输出。
+      // 前两列为勾选和代码，基础行情列后是脚本的两个输出。
       return { symbol: cells[1], fast: Number(cells.at(-2)), slow: Number(cells.at(-1)) }
     }),
   )

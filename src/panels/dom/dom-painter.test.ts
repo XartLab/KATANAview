@@ -42,6 +42,7 @@ function fakeFeed() {
   let depth: ((update: DepthUpdate) => void) | null = null
   let status: ((live: boolean) => void) | null = null
   let trades: ((batch: Trade[]) => void) | null = null
+  let tradeStatus: ((live: boolean) => void) | null = null
   let stopped = 0
   const feed = {
     subscribeDepth: (_request: unknown, onDepth: (update: DepthUpdate) => void, onStatus?: (live: boolean) => void) => {
@@ -51,8 +52,9 @@ function fakeFeed() {
         stopped += 1
       }
     },
-    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
+    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void, onStatus?: (live: boolean) => void) => {
       trades = onTrades
+      tradeStatus = onStatus ?? null
       return () => {
         stopped += 1
       }
@@ -62,6 +64,7 @@ function fakeFeed() {
     feed,
     depth: (update: DepthUpdate) => depth!(update),
     live: (value: boolean) => status!(value),
+    tradeLive: (value: boolean) => tradeStatus!(value),
     trades: (batch: Trade[]) => trades!(batch),
     stopped: () => stopped,
   }
@@ -131,6 +134,17 @@ function setup(patch: Partial<DomView> = {}) {
 }
 
 describe('市场深度的画家（Worker 里那一半）', () => {
+  it('行高和居中基准共用同一个价梯坐标，最新成交优先，滚动一行后停止跟随', () => {
+    const { painter, source, texts } = setup({ rowHeight: 25, centerOn: 'last' })
+    source.depth(book)
+    source.trades([{ id: 'test', price: 101, amount: 1, time: 2, side: 'buy' }])
+    painter.draw()
+    expect(texts.filter((t) => /^\d+$/.test(t))).toEqual(['103', '102', '101', '100'])
+    painter.input({ type: 'wheel', deltaY: 25 })
+    painter.draw()
+    expect(texts.filter((t) => /^\d+$/.test(t))).toEqual(['102', '101', '100', '99'])
+    painter.dispose()
+  })
   it('订单簿来了：标脏、回报已就绪，画出来的价格以买一为中心', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
@@ -235,6 +249,53 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     painter.input({ type: 'wheel', deltaY: 40, x: 0, y: 0 })
     painter.draw()
     expect(statuses.at(-1)?.follow).toBe(false)
+  })
+
+  it('休市时最近成交仍淡出，成交断线清活动，深度断线后等新快照再显示', () => {
+    vi.useFakeTimers()
+    const { painter, source, texts, statuses, dirty } = setup({
+      columns: ['price', 'recent', 'session', 'signals'].map((id) => ({ id, visible: true, width: 100 })),
+      signalSettings: { recentTraded: true, recentTtl: 1, sessionVap: true, sessionVapTotals: true },
+    })
+    const trade: Trade = { id: 'one', price: 101, amount: 4, time: 1, side: 'buy' }
+    try {
+      source.depth(book)
+      source.trades([trade])
+      painter.draw()
+      expect(texts.filter((t) => t === '4.00')).toHaveLength(2)
+      expect(statuses.at(-1)?.signalTotal).toContain('Σ 4.00')
+      const before = dirty()
+      clock = 1500
+      vi.advanceTimersByTime(1500)
+      expect(dirty()).toBeGreaterThan(before)
+      painter.draw()
+      expect(texts.filter((t) => t === '4.00')).toHaveLength(1)
+      source.tradeLive(false)
+      painter.draw()
+      expect(texts).toContain('100')
+      expect(texts).not.toContain('4.00')
+      source.tradeLive(true)
+      source.trades([{ ...trade, id: 'two', time: 1501 }])
+      painter.draw()
+      expect(texts).toContain('4.00')
+      source.live(false)
+      painter.draw()
+      expect(texts).toEqual([])
+      expect(statuses.at(-1)).toMatchObject({ ready: false, summary: null, signalTotal: '', pressure: null })
+      source.live(true)
+      source.depth({ ...book, snapshot: false })
+      source.trades([trade])
+      painter.draw()
+      expect(texts).toEqual([])
+      source.depth({ ...book, time: 2000 })
+      painter.draw()
+      expect(texts).toContain('100')
+      expect(texts).not.toContain('4.00')
+    } finally {
+      painter.dispose()
+      vi.useRealTimers()
+      clock = 0
+    }
   })
 
   it('连接状态变了才回报，同样的状态不重复发', () => {
@@ -477,8 +538,39 @@ describe('点价下单：指针 → 动作（#1700）', () => {
     expect(lastAct(rig)).toBeNull()
   })
 
+  it('新增观察列不响应点价或中键撤单，合并成交列也只读', () => {
+    const observing = [
+      'size',
+      'buys',
+      'total',
+      'bidChanges',
+      'askChanges',
+      'recent',
+      'session',
+      'signals',
+      'orderCount',
+      'mbo',
+    ]
+    const rig = setup({
+      columns: observing.map((id) => ({ id, visible: true, width: 100 })),
+      pairTrades: true,
+      trade: { orders: [mineOrder], interactive: true, placeable: true },
+    })
+    rig.source.depth(book)
+    rig.painter.draw()
+    for (let i = 0; i < observing.length; i++) {
+      const x = ((i + 0.5) * 600) / observing.length
+      pointer(rig, 'down', x, 70)
+      pointer(rig, 'up', x, 70)
+      pointer(rig, 'down', x, 70, { button: 'middle' })
+      expect(lastAct(rig)).toBeNull()
+    }
+    rig.painter.dispose()
+  })
+
   it('没连上：挂单照画但点了没有任何动作', () => {
     const rig = ready([mineOrder], false)
+    expect(rig.texts).not.toContain('×')
     pointer(rig, 'down', 320, 10)
     pointer(rig, 'up', 320, 10)
     pointer(rig, 'down', 595, 70)

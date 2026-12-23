@@ -17,7 +17,7 @@ import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../../i18n/translate-message'
-import { Check, ChevronDown, Coins, Globe, Search, SquareFunction, Star, X } from 'lucide-react'
+import { Check, ChevronDown, Coins, Globe, Plus, Search, SquareFunction, Star, X } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
@@ -39,9 +39,10 @@ import {
   type SymbolFilter,
 } from '@katanaview/market/catalog'
 import { parseSymbolQuery, queryChips } from '@katanaview/market/query'
-import { searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
+import { searchAsset, searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
 import { Badges } from '../../ui/Badges'
 import { AssetIcon, rowName } from '../../ui/AssetIcon'
+import { useSearchQuotes } from '../../connections/sources/search-directory'
 import { useServiceSources, type DirectoryState } from '../../connections/sources/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { PanelState } from '../../panels/kit/PanelState'
@@ -53,7 +54,7 @@ import type { ShellDialog } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
-import { effectiveFilter, providerForView, visibleViews } from '../workspace/saved-views'
+import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from '../workspace/saved-views'
 import { SavedViewOption } from '../workspace/SavedViewOption'
 import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 
@@ -64,6 +65,13 @@ import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 // 往自选里加（mode = watchlist）时照 OpenMarket「tick what you want」：点一下加、再点一下去掉，窗口不关，已在列表里的打勾。
 // 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」「新面板」时选中的品种加到图上比较，不换品种。
 // 只有能对比的面板（图表）出这一栏。
+
+function assetTypeName(row: AssetRow) {
+  const kind = row.instruments[0]?.instrument.kind
+  if (kind === 'fund') return 'ETF'
+  if (kind === 'convertible') return translateText(/*i18n*/ { id: 'symbol.kind.convertible', message: '可转债' })
+  return translateText(categoryName(row.category))
+}
 
 const COMPARE = [
   ['none', msg`无`],
@@ -88,6 +96,7 @@ export function SymbolSearch({
   canCompare,
   onOpenChange,
   onConnect,
+  onEnableAshare,
   onAddConnection,
   onFormula,
   onPick,
@@ -117,6 +126,7 @@ export function SymbolSearch({
   onOpenChange: (open: boolean) => void
   /** 打开「连接」窗（出错的源「去连接修」）。 */
   onConnect: () => void
+  onEnableAshare?: () => void
   /** 打开「连接」窗的「添加」表单；provider 是预选的提供方（没有就不预选）。 */
   onAddConnection: (provider?: string) => void
   onFormula: () => void
@@ -138,8 +148,8 @@ export function SymbolSearch({
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [active, setActive] = useState(0)
   const [note, setNote] = useState<string | null>(null)
-  // 在 A 股语境里点了「其他市场」或别的市场的视图：这一次打开里换回通用的检索入口。
-  const [leftCn, setLeftCn] = useState(false)
+  // 视图选择只改变这次搜索的市场，不改工作区偏好。
+  const [selectedMarket, setSelectedMarket] = useState<SearchMarket | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   // 每次打开（换了 dialog）从头填：跟上一次打开的比，在渲染时调整。
   const [openedFor, setOpenedFor] = useState<typeof dialog>(null)
@@ -150,33 +160,55 @@ export function SymbolSearch({
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
     setActive(0)
     setNote(null)
-    setLeftCn(false)
-    setFilter((value) => (value.segment ? { ...value, segment: null } : value))
+    setSelectedMarket(null)
+    setFilter(emptyFilter())
+    setFavoritesOnly(false)
   }
-  const cn = market === 'cn' && !leftCn
-  // 离开 A 股语境时按钮会被换掉，焦点要还给搜索框，否则这时按 Enter 选不中第一行。
-  const leaveCn = () => {
-    setLeftCn(true)
+  const cn = (selectedMarket ?? market) === 'cn'
+  const selectView = (id: string) => {
+    setFavoritesOnly(false)
+    setSelectedMarket(id === 'ashare' ? 'cn' : 'general')
+    setFilter(applyView(id))
     setActive(0)
     searchInput.current?.focus()
   }
+  // 离开 A 股语境时按钮会被换掉，焦点要还给搜索框，否则这时按 Enter 选不中第一行。
+  const leaveCn = () => {
+    selectView('all')
+  }
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
-  // 正式构建只列已连数据源撑得起的视图（#722）；选着的视图被藏起来时按「全部」搜和显示，存的选择不动（#1285）。
-  const views = useMemo(() => visibleViews(import.meta.env.PROD, directory?.instruments ?? []), [directory])
+  // 按实际可检索的合约数统计，不用当前页的 60 行冒充目录总量。
+  const counts = useMemo(() => {
+    const totals = new Map<Category, number>()
+    for (const item of directory?.instruments ?? []) totals.set(item.category, (totals.get(item.category) ?? 0) + 1)
+    totals.set('all', directory?.instruments.length ?? 0)
+    return totals
+  }, [directory])
+  const categories = [...CATEGORIES].sort(([a], [b]) => Number(counts.has(b)) - Number(counts.has(a)))
+  const views = useMemo(
+    () =>
+      visibleViews(import.meta.env.PROD, directory?.instruments ?? [], undefined, sources).sort(
+        (a, b) => Number(b.backed) - Number(a.backed),
+      ),
+    [directory, sources],
+  )
   const shown = useMemo(() => effectiveFilter(filter, views), [filter, views])
   // 改筛选从眼下生效的那份改起：回落到「全部」时点了别的，接着「全部」改，不接着藏起来的视图改。
   const changeFilter = (change: (value: SymbolFilter) => SymbolFilter) =>
     setFilter((value) => change(effectiveFilter(value, views)))
-  const rows = useMemo(() => {
+  const matches = useMemo(() => {
     if (directory?.status !== 'ready') return []
     // A 股语境：范围就是沪深北，快捷筛选只剩 segment；计价货币、产品类型这些筛选不起作用。
     const scope: SymbolFilter = cn
       ? { category: 'all', venues: [...CN_VENUES], quote: null, products: [], segment: filter.segment }
       : { ...shown, segment: null }
-    const found = searchInstruments(directory.instruments, directory.quotes, parsed, scope)
-    return favoritesOnly ? found.filter((row) => favorites.includes(row.base)) : found
+    const instruments = favoritesOnly
+      ? directory.instruments.filter((instrument) => favorites.includes(searchAsset(instrument)))
+      : directory.instruments
+    return searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
+  const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)
@@ -200,13 +232,21 @@ export function SymbolSearch({
   }
   const chips = queryChips(parsed)
   const view = cn ? 'ashare' : activeView(shown)
-  const setCategory = (category: Category) =>
+  const setCategory = (category: Category) => {
+    if (category === 'all') return selectView('all')
+    if (view && view !== 'all') {
+      setFilter({ ...emptyFilter(), category })
+      setActive(0)
+      return
+    }
+    setActive(0)
     changeFilter((value) => ({
       ...value,
       category,
       venues: value.venues.filter((id) => venuesFor(category).some((venue) => venue.id === id)),
       products: value.products.filter((id) => productsFor(category).includes(id)),
     }))
+  }
   const toggleProduct = (id: ProductType) =>
     changeFilter((value) => ({
       ...value,
@@ -216,7 +256,26 @@ export function SymbolSearch({
 
   return (
     <Dialog open={dialog !== null} onOpenChange={onOpenChange}>
-      <DialogContent bare className="kc-ss" onCloseAutoFocus={closeAutoFocus(returnFocus)}>
+      <DialogContent
+        bare
+        className="kc-ss"
+        onInteractOutside={(event) => {
+          // 列表选择弹层用 Portal 挂在对话框外，换列表时仍要保留搜索和输入焦点。
+          if (event.target instanceof Element && event.target.closest('.k-sel-pop')) event.preventDefault()
+        }}
+        onOpenAutoFocus={(event) => {
+          // 当前品种的移除按钮排在输入框前面，弹窗默认会把焦点给它，吞掉打开后直接敲的代码。
+          if (!searchInput.current) return
+          event.preventDefault()
+          const input = searchInput.current
+          input.focus()
+          // 键盘唤起时首字母已在受控输入框中，后续输入要追加而非覆盖选区。
+          queueMicrotask(() => {
+            if (input === document.activeElement) input.setSelectionRange(input.value.length, input.value.length)
+          })
+        }}
+        onCloseAutoFocus={closeAutoFocus(returnFocus)}
+      >
         <DialogTitle bare className="kc-visually-hidden">
           {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
         </DialogTitle>
@@ -242,7 +301,9 @@ export function SymbolSearch({
               ref={searchInput}
               autoFocus
               aria-label={t`搜索品种`}
-              placeholder={cn ? t`代码、拼音首字母或名称，如 600519、gzmt` : t`搜索，或输入比值，如 SPY/GLD`}
+              placeholder={
+                cn ? t`代码、拼音首字母或名称，如 600519、gzmt` : t`搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD`
+              }
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -268,9 +329,14 @@ export function SymbolSearch({
             />
           ) : (
             <nav className="kc-ss-cats" aria-label={t`分类`}>
-              {CATEGORIES.map(([id, label]) => (
+              {categories.map(([id, label]) => (
                 <button type="button" key={id} aria-pressed={shown.category === id} onClick={() => setCategory(id)}>
                   {translateText(label)}
+                  {!!counts.get(id) && (
+                    <span aria-hidden="true" className="kc-ss-total">
+                      {i18n.number(counts.get(id)!)}
+                    </span>
+                  )}
                 </button>
               ))}
               <button
@@ -285,7 +351,7 @@ export function SymbolSearch({
             </nav>
           )}
         </header>
-        {(directory?.status === 'ready' || directory?.status === 'error') && (
+        {directory && directory.failures.length > 0 && (
           <DirectoryFailures failures={directory.failures} onRetry={onRetry} onFix={onConnect} />
         )}
         <div className="kc-ss-body">
@@ -298,13 +364,22 @@ export function SymbolSearch({
                     key={item.id}
                     view={item}
                     backed={backed}
+                    directoryState={backed ? undefined : viewDirectoryState(item, sources, directory)}
                     selected={view === item.id}
-                    onSelect={() => {
-                      // 别的市场的视图：离开 A 股语境；点 A 股视图是回到 A 股语境。
-                      setLeftCn(item.id !== 'ashare')
-                      setFilter(applyView(item.id))
+                    onSelect={() => selectView(item.id)}
+                    onConnect={() => {
+                      const provider = providerForView(item, sources)
+                      if (
+                        onEnableAshare &&
+                        provider === 'ashare' &&
+                        sources.some((s) => s.id === 'service:ashare' && s.state === 'ready')
+                      ) {
+                        selectView(item.id)
+                        if (directory?.sources.includes('service:ashare')) onRetry('service:ashare')
+                        else onEnableAshare()
+                      } else if (provider) onAddConnection(provider)
+                      else onConnect()
                     }}
-                    onConnect={() => onAddConnection(providerForView(item, sources))}
                   />
                 ))}
               </div>
@@ -317,6 +392,7 @@ export function SymbolSearch({
                 <div className="kc-ss-field">
                   <span>{t`交易所`}</span>
                   <VenueFilter
+                    directory={directory}
                     category={shown.category}
                     value={shown.venues}
                     onValue={(venues) => changeFilter((value) => ({ ...value, venues }))}
@@ -374,7 +450,7 @@ export function SymbolSearch({
           <section className="kc-ss-assets" aria-label={t`资产`}>
             <div className="kc-ss-col-head">
               <b>{t`资产`}</b>
-              {parsed.ratio && <span className="kc-ss-chip">{t`比值`}</span>}
+              {parsed.ratio && rows.length === 0 && <span className="kc-ss-chip">{t`比值`}</span>}
               {chips.map((chip, index) => (
                 <span className="kc-ss-chip" key={index}>
                   {translateText(chip)}
@@ -394,6 +470,9 @@ export function SymbolSearch({
             <div className="kc-ss-list">
               <AssetList
                 directory={directory}
+                unavailable={
+                  !cn && directory?.status === 'ready' && shown.category !== 'all' && !counts.has(shown.category)
+                }
                 rows={rows}
                 active={Math.min(active, rows.length - 1)}
                 picked={picked}
@@ -424,7 +503,7 @@ export function SymbolSearch({
                 <>
                   <b>{activeRow.base}</b>
                   <span className="kc-ss-sub">
-                    {rowName(activeRow)} · {translateText(categoryName(activeRow.category))}
+                    {rowName(activeRow)} · {assetTypeName(activeRow)}
                   </span>
                 </>
               ) : (
@@ -437,7 +516,13 @@ export function SymbolSearch({
             <div className="kc-ss-venue-card">
               {activeRow ? (
                 activeRow.instruments.map((row) => (
-                  <VenueRow key={row.instrument.ref} row={row} picked={picked?.has(row.instrument.ref)} onPick={pick} />
+                  <VenueRow
+                    reference={directory?.referenceRefs?.has(row.instrument.ref) ?? false}
+                    key={row.instrument.ref}
+                    row={row}
+                    picked={picked?.has(row.instrument.ref)}
+                    onPick={pick}
+                  />
                 ))
               ) : (
                 <p>
@@ -456,6 +541,11 @@ export function SymbolSearch({
           </aside>
         </div>
         <footer className="kc-ss-foot">
+          {adding && lists?.length === 1 && (
+            <span className="kc-ss-list-pick">
+              {lists[0][1]} · {picked?.size ?? 0}
+            </span>
+          )}
           {adding && lists && lists.length > 1 && listId !== undefined && onList && (
             <span className="kc-ss-list-pick">
               {t`加入到`}
@@ -474,6 +564,7 @@ export function SymbolSearch({
             <kbd className="k-kbd">Esc</kbd>
             {t`关闭`}
           </span>
+          {adding && <Button size="sm" variant="primary" onClick={() => onOpenChange(false)}>{t`完成`}</Button>}
         </footer>
       </DialogContent>
     </Dialog>
@@ -482,10 +573,12 @@ export function SymbolSearch({
 
 /** 交易所多选下拉（照 OpenMarket scope-filter-menu）：搜索 + 两列勾选 + 全选 / 全部清除 / 完成。按当前分类列出。 */
 function VenueFilter({
+  directory,
   category,
   value,
   onValue,
 }: {
+  directory: DirectoryState | null
   category: Category
   value: string[]
   onValue: (venues: string[]) => void
@@ -494,6 +587,10 @@ function VenueFilter({
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const all = venuesFor(category)
+  const available = useMemo(
+    () => new Set(directory?.status === 'ready' ? directory.instruments.map((instrument) => instrument.venue) : []),
+    [directory],
+  )
   const shown = all.filter(
     (venue) =>
       !search.trim() ||
@@ -543,6 +640,7 @@ function VenueFilter({
           {shown.length === 0 && <p className="kc-venue-empty">{t`没有匹配的交易所`}</p>}
           {shown.map((venue) => {
             const checked = value.includes(venue.id)
+            const connected = available.has(venue.id)
             return (
               <button
                 type="button"
@@ -554,7 +652,11 @@ function VenueFilter({
               >
                 <VenueLogo venue={venue} />
                 <span className="kc-venue-name">{translateText(venue.name)}</span>
-                <Led bare label={t`${translateText(venue.name)} 未连接`} />
+                <Led
+                  bare
+                  state={connected ? 'ok' : 'off'}
+                  label={connected ? t`已连接` : t`${translateText(venue.name)} 未连接`}
+                />
                 <span className="kc-venue-check">{checked && <Check />}</span>
               </button>
             )
@@ -608,6 +710,7 @@ const priceText = (value: number, precision: number) => formatPrice(value, { pre
 function AssetList({
   directory,
   rows,
+  unavailable,
   active,
   picked,
   membership,
@@ -621,6 +724,7 @@ function AssetList({
 }: {
   directory: DirectoryState | null
   rows: AssetRow[]
+  unavailable: boolean
   active: number
   picked?: ReadonlySet<string>
   membership?: {
@@ -660,6 +764,15 @@ function AssetList({
         <p>{t`已连的数据源都没取到，原因在上面。修好连接后点「重试」。`}</p>
       </PanelState>
     )
+  if (rows.length === 0 && unavailable)
+    return directory.refreshing ? (
+      <PanelState title={t`正在取品种目录`} />
+    ) : (
+      <PanelState
+        title={t`当前目录未覆盖这个类别`}
+        actions={<Button onClick={onAddConnection}>{t({ message: '添加连接', context: 'button' })}</Button>}
+      />
+    )
   if (rows.length === 0 && favoritesOnly)
     return (
       <PanelState title={favorites.length === 0 ? t`还没有收藏的品种` : t`收藏里没有匹配的品种`}>
@@ -696,7 +809,7 @@ function AssetList({
         const starred = favorites.includes(row.base)
         return (
           <div
-            key={row.base}
+            key={row.category + ':' + row.base}
             role="row"
             aria-selected={index === active}
             className="kc-ss-asset"
@@ -725,22 +838,30 @@ function AssetList({
                   <Badges instrument={lead.instrument} />
                 </span>
                 <span>
-                  {rowName(row)} · {translateText(categoryName(row.category))}
+                  {rowName(row)} · {assetTypeName(row)}
                 </span>
               </span>
+              {!lead.quote && directory.referenceRefs?.has(lead.instrument.ref) && (
+                <span className="kc-ss-ref">{t`未接行情`}</span>
+              )}
               {lead.quote && (
                 <span className="kc-ss-asset-price">
-                  <b>{priceText(lead.quote.last, pricePrecision(lead.instrument))}</b>
+                  <b>
+                    {priceText(lead.quote.last, pricePrecision(lead.instrument))}
+                    {lead.instrument.quote === '%' && '%'}
+                  </b>
                   <ChangeText value={lead.quote.changePercent} />
                 </span>
               )}
               {picked && (
                 <span className="kc-ss-picked">
-                  {picked.has(lead.instrument.ref) && (
+                  {picked.has(lead.instrument.ref) ? (
                     <>
                       <Check aria-hidden="true" />
                       <span className="kc-visually-hidden">{t`已在列表里`}</span>
                     </>
+                  ) : (
+                    <Plus className="kc-ss-plus" aria-hidden="true" />
                   )}
                 </span>
               )}
@@ -763,7 +884,17 @@ function AssetList({
 }
 
 /** picked：往自选里加时，这个合约在不在列表里（undefined 是换品种）。 */
-function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolean; onPick: (ref: string) => void }) {
+function VenueRow({
+  row,
+  reference,
+  picked,
+  onPick,
+}: {
+  row: InstrumentRow
+  reference: boolean
+  picked?: boolean
+  onPick: (ref: string) => void
+}) {
   const { t } = useLingui()
   const venue = venueById(row.instrument.venue)
   const title =
@@ -782,22 +913,33 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
     >
       {venue && <VenueLogo venue={venue} size={24} />}
       <span className="kc-ss-venue-main">
-        <b>
-          {row.instrument.base}
-          <i>{row.instrument.quote}</i>
-        </b>
+        <b>{row.instrument.code}</b>
         <span>
           {venue ? translateText(venue.name) : row.instrument.venue}
-          <em>{translateText(productName(row.instrument.product))}</em>
+          <em>
+            {row.instrument.quote === '%'
+              ? t({ message: '收益率', context: '国债收益率' })
+              : row.instrument.category === 'bonds'
+                ? t`国债现券`
+                : translateText(productName(row.instrument.product))}
+          </em>
+          {reference && <em>{row.quote ? t`参考` : t`未接行情`}</em>}
         </span>
       </span>
       {row.quote && (
         <span className="kc-ss-asset-price">
-          <b>{priceText(row.quote.last, pricePrecision(row.instrument))}</b>
+          <b>
+            {priceText(row.quote.last, pricePrecision(row.instrument))}
+            {row.instrument.quote === '%' && '%'}
+          </b>
           <ChangeText value={row.quote.changePercent} />
         </span>
       )}
-      {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}
+      {picked !== undefined && (
+        <span className="kc-ss-picked">
+          {picked ? <Check aria-hidden="true" /> : <Plus className="kc-ss-plus" aria-hidden="true" />}
+        </span>
+      )}
     </button>
   )
 }

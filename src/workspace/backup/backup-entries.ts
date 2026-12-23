@@ -368,7 +368,7 @@ export const PREF_GROUPS = {
     'scripts',
     'screens',
   ],
-  trading: ['confirmAbove', 'nativeBracketAttach', 'tradeAccount', 'targets', 'closeMute'],
+  trading: ['confirmAbove', 'nativeBracketAttach', 'tradeAccount', 'viewAccount', 'targets', 'closeMute'],
   notes: ['symbolNotes'],
   datasets: ['datasetSources'],
   panelTemplates: [],

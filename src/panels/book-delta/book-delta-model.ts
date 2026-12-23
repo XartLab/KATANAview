@@ -10,16 +10,17 @@ import { formatQuantity, type QuantityUnits } from '@katana-ui/react/quant/forma
 // 订单簿 Delta（OpenMarket Order Book Delta）的模型：一段时间里每个价位的挂单是多了还是少了。
 // 功能读自 OpenMarket 用户指南，版式与直方图读自指南里的演示视频（2026-10-08，逐帧看的）。
 // - 每个价位一根柱：现在的整本减去时段起点那一本（#37 决定 1）。买卖两侧合在一起算：同一时刻一个价位只会在一侧有单。
-// - 时段分成 12 格（演示里「1 Hour」是 5 分钟一格、12 根，最后一根写 now）。格界按格长对齐（UTC，跟 K 线一样），
+// - 时段按周期分格（1 小时是 5 分钟一格、12 根，最后一根写 now）。格界按格长对齐（UTC，跟 K 线一样），
 //   不随打开的时刻漂；时段从第一格的格初算起，最后一格是还没走完的这一格，所以「1 小时」实际是 55–60 分钟。
-// - 点开一个价位的直方图：每一格是格末减格初（最后一格是现在减格初），12 格加起来正好是那根柱。
+// - 点开一个价位的直方图：每一格是格末减格初（最后一格是现在减格初），所有格加起来正好是那根柱。
 //   格里加了又撤的互相抵掉：盘口历史本来就是按格界采样的（OpenMarket 的热力图接口也是按分辨率采样）。
 // 价位一律用「第几档」（合并后的档位序号）算：档位 × 档宽 = 价格，免得浮点数对不齐。
 
-export type DeltaPeriod = '1h' | '4h' | '12h' | '1d'
+export type DeltaPeriod = '5m' | '1h' | '4h' | '12h' | '1d'
 
-/** 照 OpenMarket 的四个时段。 */
+/** 照 OpenMarket Delta 设置，2026-12-22 核对，含 5 分钟。 */
 export const PERIODS: readonly (readonly [DeltaPeriod, MessageDescriptor])[] = [
+  ['5m', msg`5 分钟`],
   ['1h', msg`1 小时`],
   ['4h', msg`4 小时`],
   ['12h', msg({ message: '12 小时', context: 'period' })],
@@ -27,21 +28,24 @@ export const PERIODS: readonly (readonly [DeltaPeriod, MessageDescriptor])[] = [
 ]
 
 const PERIOD_MS: Record<DeltaPeriod, number> = {
+  '5m': 300_000,
   '1h': 3_600_000,
   '4h': 14_400_000,
   '12h': 43_200_000,
   '1d': 86_400_000,
 }
 
-/** 直方图几格。 */
+/** #2983，2026-12-22 核对 OpenMarket 公开 worker-impl 的 getGranularIntervalsForPrice。 */
 export const BUCKETS = 12
+export const bucketCount = (period: DeltaPeriod) => (period === '5m' ? 5 : period === '4h' ? 8 : BUCKETS)
 
 /** 时段的格：start 是第一格的格初，step 是格长（毫秒）；第 i 格的格初是 start + i × step，最后一格走到现在。 */
 export type DeltaWindow = { start: number; step: number }
 
 export function deltaWindow(period: DeltaPeriod, now: number): DeltaWindow {
-  const step = PERIOD_MS[period] / BUCKETS
-  return { start: Math.floor(now / step) * step - (BUCKETS - 1) * step, step }
+  const count = bucketCount(period)
+  const step = PERIOD_MS[period] / count
+  return { start: Math.floor(now / step) * step - (count - 1) * step, step }
 }
 
 /** 向数据源要历史时每侧最多几档：OpenMarket 热力图接口 maxDepth 的默认值。 */
@@ -121,6 +125,23 @@ export function levelChange(before: Book | null, after: Book | null, index: numb
 export const inUnits = (amount: number, price: number, units: QuantityUnits) =>
   units === 'usd' ? amount * price : amount
 
+/** 只扫两本出现过的价位，避免稀疏盘口把每一个空跳都走一遍。减少包括撤单与成交。 */
+export function deltaTotals(start: Book | null, now: Book | null, width: number, units: QuantityUnits) {
+  if (!start || !now || start.low > now.high || now.low > start.high) return null
+  let added = 0
+  let removed = 0
+  const include = (index: number) => {
+    const change = levelChange(start, now, index)
+    if (!change) return
+    const amount = inUnits(change, index * width, units)
+    if (amount > 0) added += amount
+    else removed -= amount
+  }
+  for (const index of now.levels.keys()) include(index)
+  for (const index of start.levels.keys()) if (!now.levels.has(index)) include(index)
+  return { added, removed }
+}
+
 export type DeltaRow = {
   /** 档位；价格 = index × 档宽。 */
   index: number
@@ -131,6 +152,40 @@ export type DeltaRow = {
   known: boolean
   /** 买一所在的那一行。 */
   best: boolean
+}
+
+/** OpenMarket 的 Delta 只比较两个时点都有量的档。两端可能是截断档，在比较前丢弃。
+ * 5 分钟限现价上下各 5%，空档由显示窗口按需绘制。出处同 bucketCount，computeDeltasBetweenSnapshots。 */
+export function sharedDelta(
+  start: Book | null,
+  now: Book | null,
+  width: number,
+  units: QuantityUnits,
+  period: DeltaPeriod,
+  price: number | null,
+) {
+  const rows: DeltaRow[] = []
+  const totals = { added: 0, removed: 0 }
+  let peak = 0
+  if (!start || !now) return { rows, totals, peak, empty: 'no-baseline' as const }
+  const shared = [...start.levels.keys()].filter((index) => now.levels.has(index)).sort((a, b) => b - a)
+  if (!shared.length) return { rows, totals, peak, empty: 'no-baseline' as const }
+  const current = price ?? shared[Math.floor(shared.length / 2)] * width
+  const best = Math.floor(current / width + (Number.EPSILON * current) / width)
+  const indices = shared.length > 2 ? shared.slice(1, -1) : shared
+  for (const index of indices) {
+    const level = index * width
+    if (period === '5m' && (level < current * (1 - DEPTH_REACH) || level > current * (1 + DEPTH_REACH))) continue
+    const before = start.levels.get(index)!
+    const after = now.levels.get(index)!
+    if (Math.abs(after - before) <= Math.max(before, after) * 1e-9) continue
+    const value = inUnits(after - before, level, units)
+    peak = Math.max(peak, Math.abs(value))
+    if (value > 0) totals.added += value
+    else totals.removed -= value
+    rows.push({ index, price: level, value, known: true, best: index === best })
+  }
+  return { rows, totals, peak, empty: rows.length ? null : ('unchanged' as const) }
 }
 
 export type DeltaRowsInput = {

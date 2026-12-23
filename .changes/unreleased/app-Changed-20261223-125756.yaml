@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Workspace quotes, notes, risk limits, trade reviews, alerts, system monitoring, backtests, and AI traces now use the updated KatanaUI controls.
+time: 2026-12-23T12:57:56.6311689+08:00

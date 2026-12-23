@@ -23,6 +23,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 ## 借用的做法与库
 
+- BIT 证券连接采用 [Longbridge OpenAPI Node.js SDK](https://github.com/longbridge/openapi) 5.2.2（MIT OR Apache-2.0）。
+
 - 看板的网格（[`src/panels/analysis/BoardBody.tsx`](src/panels/analysis/BoardBody.tsx)）用 `react-grid-layout` 2.3.0（MIT，Copyright (c) 2016 Samuel Reed）做拖动与改大小。
 - 接法照 zadescoxp/order-flow-screener 的 `components/GridWorkspace.tsx` 与 `lib/layout/gridPanels.ts`（https://github.com/zadescoxp/order-flow-screener ，Apache-2.0，2026-11-12 读）：
   量容器宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、一屏 24 行、最小行高 16px。代码是照着重写的，没有整段照搬；文件头写了出处。
@@ -37,6 +39,9 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - 本仓库没有其他图像、音频或视频文件。
 
 ## 收录的第三方代码
+
+- 设计用的[账户组件白板](design/account-board/index.html)使用 [XartLab/design-pipeline 的画布与批注](https://github.com/XartLab/design-pipeline/tree/d33252382a63f89a8ec61914e4a435d2d5d9cc9a/skill/vendor/ibelick-skills/upstream/skills/extract-taste/canvas)。`canvas.js` 与 `annotate.js` 仅在原文件前补充 MIT 许可证标识，Copyright (c) 2026 Julien Thibeaut，[MIT](design/account-board/LICENSE)。只供本地设计预览。
+- 白板的交易流程原例（`design/account-board/gallery/`，调整包导入并导出示例配置）、账户面板的组件组合、演示数据和中文标签来自 [KatanaUI 0.8.0 的账户示例](https://github.com/XartLab/KatanaUI/tree/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec/packages/react/gallery)，包括 `patterns/position-monitoring.tsx`、`patterns/order-to-confirmation.tsx` 与 `usage/` 下的账户、仓位、委托、行情、回放和回撤等示例。Copyright (c) 2026 Curry，[MIT](design/account-board/LICENSE-katanaui)。
 
 本仓库收录的第三方材料包括 [`.claude/skills/`](.claude/skills/README.md) 中的一组 Claude Code 技能（以 Markdown 编写的代理指令，不随构建应用分发）：
 
@@ -203,6 +208,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 分析组件里的大数据量散点使用 `@chartgpu/chartgpu` 0.4.0（MIT，Copyright (c) 2026 ChartGPU，零运行时依赖）通过 WebGPU 绘制；只在浏览器支持 WebGPU、且打开了认得的散点图时才加载，不支持时回落到 Vega。
 
 Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Node.js 运行时（MIT，以及 Node.js 所打包库的许可证），相应许可证文本随程序放在 `LICENSE.node.txt`；程序也包含本机服务的依赖，例如用于提供界面的 `sirv`（MIT）。
+
+本机服务用 [opencc-js](https://github.com/nk2028/opencc-js) 1.4.2（MIT，Copyright (c) 2020-2021 The nk2028 Project，OpenCC 词典数据按 Apache-2.0 授权）生成港交所证券原名的简体检索别名。原始名称保留。许可及数据归属见 npm 包中的 LICENSE、THIRD_PARTY_LICENSES.md 和 LICENSES 目录。
 
 本机服务建 A 股等中文简称的品种目录时，用 `pinyin-pro` 3.29.5（MIT，Copyright (c) 2022-present zh-lx，npm 发布于 2026-10-10，零运行时依赖）生成简称的拼音全拼与首字母，随目录下发给界面搜索（#2235）；服务打成单文件时一并打进去。
 

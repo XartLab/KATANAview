@@ -7,6 +7,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from '@katana-ui/react'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { plural, t } from '@lingui/core/macro'
 import { i18n } from '@lingui/core'
 import { useLingui } from '@lingui/react'
@@ -15,7 +16,7 @@ import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useSelector } from '@tanstack/react-store'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
-import { Bell, Flag, StickyNote } from 'lucide-react'
+import { Bell, Flag } from 'lucide-react'
 import { productName, venueById } from '@katanaview/market/catalog'
 import {
   useEffect,
@@ -30,6 +31,7 @@ import {
 } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
+import { useNow } from '../../ui/use-now'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { DailyStatusTag } from './DailyStatusTag'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
@@ -90,6 +92,7 @@ import { BOARD_NAME } from '../kit/table/cn-columns'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
 import { symbolTip } from '../kit/symbol/symbol-identity'
+import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { flagName } from '../kit/symbol/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
@@ -140,6 +143,21 @@ const dayText = (time: number): string => {
   const date = new Date(time)
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function referenceCell(
+  row: WatchRow,
+  quote: Quote24h | null,
+  source: string,
+): ReturnType<typeof cell> & { label: string } {
+  if (!quote) return { label: t`未接行情`, text: '—', title: t`未接行情` }
+  const venue = row.venue ?? row.ref.split('.').at(-1)
+  const unit = venue === 'UST' || venue === 'CGB' ? '%' : ''
+  return {
+    label: t`参考`,
+    text: formatPrice(quote.last, row.precision) + unit,
+    title: t`${source} · 参考值（非实时）`,
+  }
 }
 
 /** 一格的字与样子；没有的数写「—」，悬停说为什么。 */
@@ -281,8 +299,10 @@ type Props = {
   lists: readonly Watchlist[]
   /** 按分组切开、筛选排序之后要显示的行（WatchlistBody 用 groupRows 算）。 */
   groups: readonly RowGroup[]
+  references: ReadonlyMap<string, Quote24h | null>
   tableRef: RefObject<HTMLDivElement | null>
   onAdd: () => void
+  onOpen: (symbol: string) => void
   /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
   onMessage: (message: string, bad: boolean) => void
   /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
@@ -294,7 +314,19 @@ type Props = {
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered, daily }: Props) {
+export function WatchlistTable({
+  ctx,
+  list,
+  lists,
+  groups,
+  references,
+  tableRef,
+  onAdd,
+  onOpen,
+  onMessage,
+  filtered,
+  daily,
+}: Props) {
   useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
@@ -332,9 +364,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const armed = new Map<string, number>()
   for (const alert of alertBook.alerts)
     if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
-  // 亮不亮看告警触发了多久，要读当下的时间；行情每秒都在重画，过了 3 秒下一次重画就不亮了（亮本身是 CSS 动画，只播 3 秒）。
-  // oxlint-disable-next-line react/purity
-  const now = Date.now()
+  // 按秒检查告警时效，只有参考数据、自选没有行情推送时也能熄灭。
+  const now = useNow(1000)
   const fired = new Set(alertBook.log.filter((item) => now - item.at < FIRED_MS).map((item) => item.symbol))
   /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
   const keyboardMenu = useRef(false)
@@ -402,7 +433,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
 
   const open = (ref: string) => {
     touchSequence(panelId)
-    if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
+    if (ref !== opened) onOpen(ref)
   }
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
@@ -876,9 +907,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
   // 列宽按设置的比例分，每列有放得下自己内容的最小宽度（日期 10 个字、市值带「亿」要宽一些）；总宽超出面板时表横着滚，列不重叠。
-  // 最小宽度按 12px 数字字体下内容的实际宽度加两侧 8px 内边距取整，待定（返工时在 Chrome 里量，无出处）。
+  // 交易工作区右栏实测 295px。代码、最新价和 24h 涨跌合计 288px，成交额等可继续横向滚动。
   const columnMin = (id: string) =>
-    id === 'symbol' ? 140 : id === 'price' ? 88 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
+    id === 'symbol' ? 128 : id === 'price' ? 84 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
   const template = columns.map((column) => `minmax(${columnMin(column.id)}px, ${column.width}fr)`).join(' ')
   const minWidth = columns.reduce((sum, column) => sum + columnMin(column.id), 0)
   const listName = watchlistName(list)
@@ -905,9 +936,16 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const renderRow = (row: WatchRow, index: number) => {
     const selected = selection.selected.has(row.ref)
     const venue = row.venue ? venueById(row.venue) : undefined
+    const venueName = venue ? translateText(venue.name) : (row.venue ?? '')
+    const shortName = row.name?.split(/ · |[（(]/, 1)[0]
+    const instrumentLabel = row.name ? row.name + ' · ' + venueName : venueName
+    const quote = references.get(row.ref)
+    const hasChange = columns.some((column) => column.id === 'change')
+    const reference = quote === undefined ? null : referenceCell(row, quote, instrumentLabel || row.ref)
     const flash = flashes.get(row.ref)
     const classes = [
       'kc-wl-row',
+      'k-row-host',
       selected ? 'is-selected' : '',
       row.ref === cursor ? 'is-cursor' : '',
       row.ref === opened ? 'is-opened' : '',
@@ -943,17 +981,20 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         {columns.map((column) => {
           const columnId = column.id as ColumnId
           if (columnId === 'symbol') {
-            const details = symbolTip(row.ref, row)
+            const details = row.name ? row.name + ' · ' + symbolTip(row.ref, row) : symbolTip(row.ref, row)
+            const useVenueLogo = !!venue && !!row.category && row.category !== 'crypto'
             return (
               <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
                 {showLogo && (
                   <span className="kc-wl-logo">
-                    {row.base ? (
+                    {useVenueLogo ? (
+                      <VenueLogo venue={venue} size={comfortable ? 22 : 16} />
+                    ) : row.base ? (
                       <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
-                    {venue && (
+                    {venue && !useVenueLogo && (
                       <span className="kc-wl-venue-mark">
                         <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
                       </span>
@@ -986,16 +1027,22 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       )}
                     </span>
                     {/* 永续的 P 已经写在名字后面（.P），不再重复一个字母徽标；别的产品类型照旧。 */}
-                    {row.product && (
-                      <>
-                        {row.product !== 'perp' && (
-                          <i className="kc-wl-type" aria-hidden="true">
-                            {MARKET_LETTER[row.product]}
-                          </i>
+                    {reference
+                      ? !hasChange && (
+                          <span className="kc-wl-type" title={reference.title}>
+                            {reference.label}
+                          </span>
+                        )
+                      : row.product && (
+                          <>
+                            {row.product !== 'perp' && (
+                              <i className="kc-wl-type" aria-hidden="true">
+                                {MARKET_LETTER[row.product]}
+                              </i>
+                            )}
+                            <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
+                          </>
                         )}
-                        <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
-                      </>
-                    )}
                     {rowFlag && (
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
@@ -1011,10 +1058,23 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         <span className="kc-visually-hidden">{t`也在：${alsoIn}`}</span>
                       </span>
                     )}
-                    {notes[row.ref] !== undefined && (
-                      <span className="kc-wl-note" title={notes[row.ref]}>
-                        <StickyNote aria-hidden="true" />
-                        <span className="kc-visually-hidden">{t`有笔记`}</span>
+                    {(!row.members || notes[row.ref] !== undefined) && (
+                      // 浏览器会从最近的 draggable 祖先起拖，在笔记处截住，避免拖动整行。
+                      <span
+                        draggable
+                        title=""
+                        onDragStart={(event) => {
+                          event.preventDefault()
+                          event.stopPropagation()
+                        }}
+                      >
+                        <InlineSymbolNote
+                          key={row.ref}
+                          symbol={row.ref}
+                          value={notes[row.ref]}
+                          label={t`有笔记`}
+                          readOnly={!!row.members}
+                        />
                       </span>
                     )}
                     {dailyEntry && <DailyStatusTag entry={dailyEntry} onRetry={() => daily?.retry(row.ref)} />}
@@ -1029,7 +1089,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </span>
                     )}
                   </span>
-                  {comfortable && <small>{venue ? translateText(venue.name) : (row.venue ?? '')}</small>}
+                  {comfortable && <small title={instrumentLabel}>{shortName ?? venueName}</small>}
                 </span>
               </div>
             )
@@ -1067,7 +1127,16 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               </div>
             )
           }
-          const { text, tone, title } = cell(row, columnId)
+          if (reference && columnId === 'change') {
+            return (
+              <div key={column.id} role="gridcell" className="kc-wl-num">
+                <span className="kc-wl-type" title={reference.title}>
+                  {reference.label}
+                </span>
+              </div>
+            )
+          }
+          const { text, tone, title } = reference && columnId === 'price' ? reference : cell(row, columnId)
           const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
           return (
             <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>

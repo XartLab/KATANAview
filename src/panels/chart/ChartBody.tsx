@@ -319,9 +319,9 @@ function Legend({
   ] as const
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
-  const rolling = (value: number, text: string) => (
-    <RollingText text={text} value={value} animate={values?.latest === true} />
-  )
+  // KatanaUI 0.8.0 的 RollingText 只在 animate 时调用动效钩子。历史读数直接显示文本，避免同一实例切换钩子顺序。
+  const rolling = (value: number, text: string) =>
+    values?.latest === true ? <RollingText text={text} value={value} animate /> : text
   // 涨跌：这一根比上一根（柱的涨跌），或比昨天最后一根的收盘（比昨天收盘的涨跌）；两项各自开关。
   const changes = [
     { shown: items.barChange, label: t`涨跌`, change: bar.change },

@@ -6,7 +6,7 @@
 /** 一个标签占的竖直间距（CSS 像素）：药丸高 20，再留 2。 */
 export const LABEL_STEP = 22
 
-export type LabelSlot = { id: string; y: number; column: 'left' | 'right' }
+export type LabelSlot = { id: string; y: number; column: 'left' | 'right'; above?: number; below?: number }
 
 /** 标签靠哪一列：药丸一律贴右（tagAlign 只管标签条），所以挂单、括号单的药丸和靠右的持仓条在同一列里叠。 */
 export function columnOf(tone: string, align: 'left' | 'right'): 'left' | 'right' {
@@ -14,10 +14,21 @@ export function columnOf(tone: string, align: 'left' | 'right'): 'left' | 'right
 }
 
 /** 每条线的标签要往下挪多少像素（负数往上，整数）；不用挪的不在结果里。 */
-export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP): Map<string, number> {
+export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP, height = Infinity): Map<string, number> {
   const shifts = new Map<string, number>()
   for (const column of ['left', 'right'] as const) {
-    const mine = slots.filter((slot) => slot.column === column).sort((a, b) => a.y - b.y)
+    const ordered = slots.filter((slot) => slot.column === column).sort((a, b) => a.y - b.y)
+    // 先扣掉把手需要的高度，在剩余空间里按等高标签摊开。屏幕很矮时先保证主体不重叠。
+    const extras = ordered.reduce((sum, slot) => sum + (slot.above ?? 0) + (slot.below ?? 0), 0)
+    const room = Math.max(0, height - ordered.length * step)
+    const scale = extras > room ? room / extras : 1
+    let reserved = 0
+    const mine = ordered.map((slot) => {
+      reserved += (slot.above ?? 0) * scale
+      const y = slot.y - reserved
+      reserved += (slot.below ?? 0) * scale
+      return { ...slot, y }
+    })
     type Group = { members: LabelSlot[]; start: number }
     const startOf = (members: readonly LabelSlot[]) =>
       members.reduce((total, member) => total + member.y, 0) / members.length - ((members.length - 1) * step) / 2
@@ -30,11 +41,19 @@ export function spreadLabels(slots: readonly LabelSlot[], step = LABEL_STEP): Ma
         index = Math.max(1, index - 1)
       } else index += 1
     }
-    for (const group of groups)
+    // 整簇撞到主图上下边界时往里挪。为同列其余标签预留空间，避免挪完又盖住它们。
+    let index = 0
+    for (const group of groups) {
+      const first = (index + 0.5) * step
+      const last = height - reserved - (mine.length - index - 0.5) * step
+      const start =
+        Number.isFinite(height) && last >= first ? Math.max(first, Math.min(last, group.start)) : group.start
       group.members.forEach((member, at) => {
-        const shift = Math.round(group.start + at * step - member.y)
+        const shift = Math.round(start + at * step - member.y)
         if (shift !== 0) shifts.set(member.id, shift)
       })
+      index += group.members.length
+    }
   }
   return shifts
 }

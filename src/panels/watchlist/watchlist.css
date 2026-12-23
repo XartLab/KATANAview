@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 添加按钮不进可折叠的面板工具条。极窄时换行，输入框和添加入口都能聚焦。 */
+.kc-wl-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--inset-x);
+}
+.kc-wl-actions .kc-wl-search {
+  flex: 1 1 7em;
+  min-width: 0;
+  margin: 0;
+}
+.kc-wl-actions > button {
+  flex: none;
+}
+
+/* 标准四列的最小宽度。侧栏先保证第一屏能读全价格与涨跌，成交额仍可横向滚动。 */
+.kc-wl-body {
+  container: kc-watch / inline-size;
+}
+@container kc-watch (max-width: 364px) {
+  .kc-wl-body .kc-wl-grid:not(.is-compact) .kc-wl-row {
+    --wl-row: 36px;
+  }
+  .kc-wl-symbol {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+  .kc-wl-num {
+    padding-inline: var(--space-1);
+  }
+  .kc-wl-type {
+    margin-inline-start: var(--space-1);
+    padding-inline: 2px;
+  }
+}

@@ -50,7 +50,7 @@ export function ConnectionsDialog({
   /** 打开时直接展开这个连接的设置。 */
   connection?: string
   /** 给了就直接打开「添加」表单（provider 预选提供方）。 */
-  add?: { provider?: string }
+  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -95,7 +95,7 @@ function ConnectionsBody({
 }: {
   initial: ConnectionsPage
   connection: string | undefined
-  add?: { provider?: string }
+  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -109,7 +109,8 @@ function ConnectionsBody({
     () => new Set(Object.keys(controller.store.state.prefs.agentPermissions.agents)),
   )
   const found = PAGES.find((item) => item.id === current)
-  const title = found ? i18n._(found.name) : ''
+  const paper = current === 'connections' ? add?.paperMarket : undefined
+  const title = paper ? t`模拟交易` : found ? i18n._(found.name) : ''
   return (
     <div className="kc-settings-body">
       <nav className="kc-settings-nav" aria-label={t`连接分类`}>
@@ -134,7 +135,8 @@ function ConnectionsBody({
           </DialogClose>
         </header>
         <div className="kc-conn-content">
-          {current === 'connections' && (
+          {paper && <PaperAccountsPane controller={controller} initialMarket={paper} onOpened={onClose} />}
+          {current === 'connections' && !paper && (
             <>
               <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
               <PaperAccountsPane controller={controller} />

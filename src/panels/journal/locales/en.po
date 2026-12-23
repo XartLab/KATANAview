@@ -57,7 +57,7 @@ msgstr "{0} wins / {1} losses / {2} breakeven"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
-#. placeholder {4}: wins.get(day.day) ?? 0
+#. placeholder {4}: day.wins
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
@@ -171,6 +171,10 @@ msgstr "Trades table sort"
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "Started from an opening position: the entry price comes from the statement, not from a real fill."
 
+#: src/panels/journal/TradingCalendar.tsx
+msgid "休"
+msgstr "Closed"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "佣金合计"
 msgstr "Total commission"
@@ -195,6 +199,17 @@ msgstr "Link first"
 #: src/panels/journal/trip-focus.ts
 msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
 msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to open a trade on the chart."
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全屏"
+msgstr "Full screen"
+
+#. placeholder {0}: formatPnlMoney(total, stats.currency)
+#. placeholder {1}: stats.currency
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全月 {0} {1}"
+msgstr "Monthly total: {0} {1}"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -242,6 +257,7 @@ msgstr "Max consecutive losses"
 msgid "最多连赢"
 msgstr "Max consecutive wins"
 
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/StatCards.tsx
 msgid "最大回撤"
 msgstr "Max drawdown"
@@ -262,6 +278,14 @@ msgstr "Best trade"
 msgid "最差一笔"
 msgstr "Worst trade"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "净值"
+msgstr "NAV"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "净值图"
+msgstr "NAV chart"
+
 #: src/panels/journal/spec.tsx
 msgid "净值的基准"
 msgstr "NAV benchmark"
@@ -271,6 +295,7 @@ msgid "净值页的账户"
 msgstr ""
 
 #: src/panels/journal/StatCards.tsx
+#: src/panels/journal/TradingCalendar.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "Net P&L"
@@ -329,6 +354,10 @@ msgstr "Delete playbook: {0}"
 #: src/panels/journal/ExecutionsPage.tsx
 msgid "删除成交"
 msgstr "Delete execution"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "前高到谷底"
+msgstr "Peak to trough"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -432,6 +461,14 @@ msgstr ""
 msgid "回合排序"
 msgstr "Round trip sort"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "回撤"
+msgstr "Drawdown"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回撤表"
+msgstr "Drawdown table"
+
 #. placeholder {0}: meta.cash
 #. placeholder {1}: account.currency
 #: src/panels/journal/AccountNav.tsx
@@ -445,6 +482,11 @@ msgstr ""
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
 msgstr "Icons"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "图表操作"
+msgstr "Chart actions"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
@@ -493,6 +535,11 @@ msgstr "Done"
 msgid "实时最新价"
 msgstr ""
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
 msgid "导出当前过滤条件下的成交为 CSV"
@@ -511,6 +558,10 @@ msgstr "Export executions CSV…"
 msgid "导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。"
 msgstr "Exports the executions in the ledger (not the statistics above): KATANA's own CSV format, times in UTC, with commission, notes and playbook, so it can be imported back into the ledger unchanged. Excel opens it directly."
 
+#: src/panels/journal/AccountNav.tsx
+msgid "尚未恢复"
+msgstr "Not yet recovered"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "已保存"
 msgstr "Saved"
@@ -522,6 +573,10 @@ msgstr "Closed"
 #: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
+
+#: src/panels/journal/StatCards.tsx
+msgid "已平仓交易统计"
+msgstr "Closed trade statistics"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
@@ -761,6 +816,11 @@ msgstr "Journal table"
 msgid "日志表排序"
 msgstr "Journal table sort"
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "日期"
+msgstr "Date"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "日盈亏的平均 ÷ 样本标准差 × √{annualDays}，无风险利率 0；没有本金，用日盈亏金额代替日收益率；少于 2 个交易日算不出"
@@ -824,6 +884,15 @@ msgstr "Loading market data…"
 msgid "每日"
 msgstr "Daily"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "每日定版净值相对历史峰值的回撤率"
+msgstr "Daily closing NAV drawdown from its previous peak"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/spec.tsx
+msgid "水下回撤"
+msgstr "Underwater"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
 msgstr "Not used"
@@ -832,6 +901,10 @@ msgstr "Not used"
 #: src/panels/journal/PlaybooksPage.tsx
 msgid "没有剧本"
 msgstr "No playbook"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "没有回撤"
+msgstr "No drawdown"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有已平的交易"
@@ -1009,6 +1082,10 @@ msgstr "Edit playbook"
 msgid "编辑剧本：{0}"
 msgstr "Edit playbook: {0}"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "缺少有效的初始资金或定版净值，无法计算回撤率。"
+msgstr "Drawdown requires valid starting capital and closing NAV."
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L."
@@ -1032,6 +1109,11 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "表格视图"
+msgstr "Table view"
+
 #: src/panels/journal/OrdersPage.tsx
 msgid "订单表"
 msgstr "Orders table"
@@ -1043,6 +1125,10 @@ msgstr "Orders table sort"
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "说明"
 msgstr "Description"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "谷底到恢复"
+msgstr "Trough to recovery"
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx

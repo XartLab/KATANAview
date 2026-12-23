@@ -424,6 +424,20 @@
   padding-left: var(--space-5);
 }
 
+.kc-bit-api,
+.kc-bit-api label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-bit-api {
+  column-gap: var(--space-3);
+}
+.kc-bit-api label {
+  cursor: pointer;
+}
+
 /* 没有内容时：一小段说明，不放灰着的按钮。 */
 .kc-conn-empty {
   display: flex;

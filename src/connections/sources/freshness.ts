@@ -5,7 +5,7 @@ import { isTradingDay, localClock } from '@katanaview/market/rules'
 import type { Problem } from '../../i18n/problem'
 
 // 行情新鲜度（#2720，对齐表 TSP D15）：一份数据现在算实时、延迟、停更，还是收盘数据。纯函数，不碰 React 与时钟。
-// 看板格子与分析面板的徽标（ui/FreshnessBadge.tsx）、日志面板的「行情源」摘要（feed-health.ts 的 stale）、原数视图都读这一份，不各算各的。
+// 看板格子与分析面板的徽标（KatanaUI FreshnessBadge）、日志面板的「行情源」摘要（feed-health.ts 的 stale）、原数视图都读这一份，不各算各的。
 // 思路参照 TSP 仪表盘的行情时延徽标（tick-stock-panel，MIT，提交 51f0929，frontend/src/pages/Dashboard.tsx 约 284–300 行：
 // 「quote_age」写成几秒前，旁边写「实时 / 非实时」，带一个「重载」钮；2026-12-06 读）。TSP 只分实时与否，我们按刷新周期分三档，代码按自己的架构重写。
 

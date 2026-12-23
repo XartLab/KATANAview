@@ -200,6 +200,64 @@ describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => 
     expect(refs('etf').sort()).toEqual(['159915.XSHE', '510300.XSHG'])
     expect(refs(null)).toHaveLength(6)
   })
+
+  it('跨市场空搜索先列出每类已连接资产，稳定币成交额再高也挤不掉股票、指数、ETF 和美股', () => {
+    const markets = [...INSTRUMENTS, ...CATALOG, make('AAPL', 'XNAS', 'stocks', { quote: 'USD' })]
+    const first = (text: string) =>
+      searchInstruments(markets, QUOTES, parseSymbolQuery(text), emptyFilter(), 5, 'markets').map(
+        (row) => row.instruments[0].instrument.ref,
+      )
+    expect(first('')).toEqual(['BTCUSDT-PERP.BINANCE', '600519.XSHG', '000001.XSHG', '510300.XSHG', 'AAPL.XNAS'])
+    expect(first('BTC')).toEqual(['BTCUSDT-PERP.BINANCE', 'WBTCUSDT.BINANCE', 'ETHBTC.BINANCE'])
+    expect(first('ETF')).toEqual(['510300.XSHG', '159915.XSHE'])
+    expect(first('000001.XSHG')).toEqual(['000001.XSHG'])
+    expect(first('000001')).toEqual(['000001.XSHE', '000001.XSHG'])
+    expect(first('AAPL')).toEqual(['AAPL.XNAS'])
+    expect(first('无此品种')).toEqual([])
+  })
+
+  it('港股简繁、短代码和货币对都能直接搜，币种不覆盖外汇', () => {
+    const instruments = [
+      inst('EURUSDT', 'EUR', 'USDT', 'spot'),
+      make('00700', 'XHKG', 'stocks', { name: '騰訊控股', alternateName: '腾讯控股' }),
+      make('EURUSD', 'FX', 'forex', { base: 'EUR', quote: 'USD' }),
+      make('EURJPY', 'FX', 'forex', { base: 'EUR', quote: 'JPY' }),
+      make('US10Y', 'UST', 'bonds'),
+      make('CN10Y', 'CGB', 'bonds'),
+    ]
+    const find = (q: string) =>
+      searchInstruments(instruments, QUOTES, parseSymbolQuery(q), emptyFilter()).map((row) => row.base)
+    for (const q of ['700', '0700.HK', '腾讯', '騰訊']) expect(find(q)[0]).toBe('00700')
+    expect(find('EURUSD')[0]).toBe('EURUSD')
+    expect(find('EUR/USD')).toEqual(['EURUSD'])
+    expect(find('汇率')).toEqual(['EURUSD', 'EURJPY'])
+    expect(find('美国国债')).toEqual(['US10Y'])
+    expect(find('国债')).toEqual(['US10Y', 'CN10Y'])
+  })
+
+  it('美股视图覆盖 Alpaca 和 BIT 的股票与 ETF，排除同名的加密货币', () => {
+    const venues = ['XNAS', 'XNYS', 'ARCX', 'XASE', 'BATS', 'BIT']
+    const symbols = venues.map((venue, index) => make('US' + index, venue, 'stocks', { quote: 'USD' }))
+    const markets = [...symbols, inst('US0USD', 'US0', 'USD', 'spot'), ...CATALOG]
+    const found = searchInstruments(markets, QUOTES, parseSymbolQuery('美股'), emptyFilter())
+    expect(found.flatMap((row) => row.instruments.map((item) => item.instrument.venue))).toEqual(venues)
+  })
+
+  it('市场词与品种类别能组合搜索，带 .US 的代码只命中美股目录', () => {
+    const markets = [
+      ...CATALOG,
+      make('AAPL', 'BIT', 'stocks', { quote: 'USD' }),
+      make('AAPL', 'XNAS', 'stocks', { quote: 'USD' }),
+      inst('AAPLUSDT', 'AAPL', 'USDT', 'spot'),
+    ]
+    const refsOf = (text: string) =>
+      searchInstruments(markets, QUOTES, parseSymbolQuery(text), emptyFilter()).flatMap((row) =>
+        row.instruments.map((item) => item.instrument.ref),
+      )
+    expect(refsOf('A 股 指数')).toEqual(['000001.XSHG'])
+    expect(refsOf('A股 ETF')).toEqual(['510300.XSHG', '159915.XSHE'])
+    expect(refsOf('aapl.us')).toEqual(['AAPL.BIT', 'AAPL.XNAS'])
+  })
 })
 
 describe('contractSize：每张合约折多少标的', () => {

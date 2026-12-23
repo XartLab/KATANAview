@@ -120,6 +120,14 @@ msgstr "导出 CSV"
 msgid "已停止"
 msgstr "已停止"
 
+#: src/panels/alerts/AlertsBody.tsx
+msgid "已停用"
+msgstr "已停用"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "已启用"
+msgstr "已启用"
+
 #: src/panels/alerts/alerts-view.ts
 msgid "已触发"
 msgstr "已触发"
@@ -226,18 +234,16 @@ msgstr "没联动：给提醒面板和图表选同一个联动组，点一行就
 msgid "清空记录"
 msgstr "清空记录"
 
-#. placeholder {0}: item.symbol
-#. placeholder {0}: row.symbol
-#: src/panels/alerts/AlertsBody.tsx
-msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {0}"
-msgstr "点一下在联动的图上打开 {0}"
-
 #. placeholder {0}: alert.symbol
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
 msgid "点一下在联动的图上打开 {0}，双击编辑"
 msgstr "点一下在联动的图上打开 {0}，双击编辑"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "点一下在联动的图上打开 {symbol}"
+msgstr "点一下在联动的图上打开 {symbol}"
 
 #: src/panels/alerts/AlertsBody.tsx
 #: src/panels/alerts/spec.tsx

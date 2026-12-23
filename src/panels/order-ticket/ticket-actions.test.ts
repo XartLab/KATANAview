@@ -2,9 +2,98 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
 import { textOf } from '../../i18n/text'
-import { actionName, bboPrice, closable, layoutOf, reduceBlock } from './ticket-actions'
+import { contractsForPct, pctOfAvailable } from '../kit/order/order-ticket-qty'
+import {
+  actionName,
+  bboPrice,
+  closable,
+  layoutOf,
+  midpointPrice,
+  paperMarginAvailable,
+  demoMarginAvailable,
+  reduceBlock,
+  ticketKey,
+} from './ticket-actions'
 
 const book = { bid: 100, ask: 101 }
+
+describe('票据的账户边界', () => {
+  const account = { id: 'paper-a', currency: 'USDT' }
+  const view = {
+    accountId: account.id,
+    currency: account.currency,
+    fundsKnown: true,
+    available: '1200',
+    balance: '2000',
+  }
+  const basis = { contractSize: '0.01', faceValue: '0.01', margin: true, price: '60000', leverage: 20 }
+
+  it('只有换账户、换品种才创建新表单', () => {
+    const instrument = 'BTCUSDT-PERP.BINANCE'
+    const before = ticketKey(account.id, instrument)
+    expect(ticketKey(account.id, instrument)).toBe(before)
+    expect(ticketKey('paper-b', instrument)).not.toBe(before)
+    expect(ticketKey(account.id, 'ETHUSDT-PERP.BINANCE')).not.toBe(before)
+  })
+  it('交易所模拟盘仅使用同场所同币种的可用资金，不混用权益、断线快照或实盘', () => {
+    const venue = {
+      link: 'connected' as const,
+      linkAt: 0,
+      baselined: true,
+      hedge: false,
+      mismatch: [],
+      balances: {
+        at: 0,
+        equityUsd: null,
+        items: [{ ccy: 'USDT', available: '42', equity: '100', frozen: '58', equityUsd: '100' }],
+      },
+    }
+    const demo = { source: 'sim' as const, currency: 'USDT', external: { provider: 'okx', ref: 'test' }, venue }
+    const market = { venue: 'OKX', quote: 'USDT' }
+    expect(demoMarginAvailable(demo, market)).toBe('42')
+    expect(demoMarginAvailable(demo, { ...market, venue: 'BINANCE' })).toBeNull()
+    expect(demoMarginAvailable(demo, { ...market, quote: 'USDC' })).toBeNull()
+    expect(demoMarginAvailable({ ...demo, source: 'live' }, market)).toBeNull()
+    expect(demoMarginAvailable({ ...demo, venue: { ...venue, link: 'disconnected' } }, market)).toBeNull()
+    expect(demoMarginAvailable({ ...demo, venue: { ...venue, balances: null } }, market)).toBeNull()
+  })
+  it('无草稿也能按账户的可用保证金计算比例，不按账面余额猜', () => {
+    const funds = paperMarginAvailable(account, view)
+    expect(funds).toBe('1200')
+    expect(pctOfAvailable(null, funds, basis)).toBe(0)
+    expect(contractsForPct(25, funds, basis, '1')?.toFixed()).toBe('10')
+    expect(pctOfAvailable(dec('10'), funds, basis)).toBe(25)
+    expect(pctOfAvailable(null, funds, { ...basis, leverage: null })).toBeNull()
+    expect(pctOfAvailable(null, funds, { ...basis, price: null })).toBeNull()
+  })
+  it('别的账户、错币种、资金未知和缺价都不借用余额，真实零值保留', () => {
+    expect(paperMarginAvailable(account, null)).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, accountId: 'paper-b' })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, currency: 'CNY' })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, fundsKnown: false })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, available: null })).toBeNull()
+    expect(paperMarginAvailable(account, { ...view, available: '0' })).toBe('0')
+  })
+})
+
+describe('中间价快选', () => {
+  it('按十进制取买卖中点，半跳照票据跳数四舍五入', () => {
+    expect(midpointPrice(book, '0.1')).toBe('100.5')
+    expect(midpointPrice(book, '1')).toBe('101')
+    expect(midpointPrice({ bid: 0.1, ask: 0.2 }, '0.01')).toBe('0.15')
+    expect(midpointPrice({ bid: 97.5, ask: 102.5 }, '2.5')).toBe('100')
+  })
+  it('缺边、倒挂、非正报价或无效跳动都不填价', () => {
+    expect(midpointPrice(null, '1')).toBeNull()
+    expect(midpointPrice({ bid: null, ask: 100 }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 99, ask: null }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 101, ask: 100 }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 0, ask: 101 }, '1')).toBeNull()
+    expect(midpointPrice({ bid: 100, ask: Infinity }, '1')).toBeNull()
+    expect(midpointPrice(book, '0')).toBeNull()
+    expect(midpointPrice(book, '')).toBeNull()
+  })
+})
 
 describe('对手价 / 排队价', () => {
   it('对手价：买看卖一、卖看买一；排队价反过来', () => {

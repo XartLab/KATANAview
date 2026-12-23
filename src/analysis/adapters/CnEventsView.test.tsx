@@ -50,7 +50,7 @@ describe('A 股事件日历件', () => {
 
   it('类别药丸带同色的色点（窄格周历只剩色点，药丸是图例）：药丸次序与样式表按次序上的色一致', async () => {
     const html = await render([])
-    const pills = [...html.matchAll(/class="k-chip"[^>]*><span>([^<]*)<\/span>/g)].map((m) => m[1])
+    const pills = [...html.matchAll(/<span class="k-chip-label">([^<]*)<\/span>/g)].map((m) => m[1])
     expect(pills).toEqual(['解禁', '新股', '分红送转', '业绩预约', '停复牌'])
     const colors = [...css.matchAll(/\.kc-ev-pills \.k-chip:nth-child\((\d)\) \{\s*--ev-pill: var\(--ev-(\w+)\)/g)].map(
       (m) => [Number(m[1]), m[2]],

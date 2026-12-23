@@ -4,7 +4,7 @@ import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../chart/indicators/ExampleScripts'
-import { equityPoints, reportStats, reportTitle } from './report-model'
+import { closedTrades, equityPoints, reportStats, reportTitle } from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,
@@ -26,6 +26,28 @@ const trade = (pnl: number, open = false): BacktestTrade => ({
 })
 
 describe('策略报告的读数', () => {
+  it('原件只收完整平仓，保留盈亏、浮盈浮亏、信号和精确价格', () => {
+    const closed = { ...trade(-2), id: 4, entryPrice: 0.0000000125, maxRunup: 2, maxDrawdown: -3, exitSignal: 1 }
+    const trades = [closed, trade(200, true), { ...trade(10), exitTime: null }, { ...trade(30), exitPrice: null }]
+    expect(closedTrades(trades, ['买入', '止损'], '平仓')).toEqual([
+      {
+        id: '4',
+        side: 'long',
+        entryTime: 0,
+        exitTime: 1,
+        entryPrice: closed.entryPrice,
+        exitPrice: 98,
+        quantity: 1,
+        pnl: -2,
+        maxRunup: 2,
+        maxDrawdown: -3,
+        entrySignal: '买入',
+        exitSignal: '止损',
+      },
+    ])
+    expect(closedTrades([trade(0)], [], '平仓')[0]).toMatchObject({ entrySignal: '#0', exitSignal: '平仓' })
+  })
+
   it('已平的交易进净盈亏、胜率、盈亏因子；没平的单列', () => {
     // 已平 +30、−10、+5：净 25，总盈利 35，总亏损 −10，因子 3.5，胜率 2/3；未平 +7。
     const stats = reportStats([trade(30), trade(-10), trade(5), trade(7, true)], [1000, 1030, 1020, 1025], 1000)

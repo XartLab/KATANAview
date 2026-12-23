@@ -14,7 +14,10 @@ export type ProviderChoice = { id: string; name: string }
 
 /** 添加表单里能选的提供方：已知的（connection.ts 里声明的）加本机服务报的其他数据源（免 key 的公开行情），去重，已知的在前。 */
 export function providerChoices(extra: readonly ProviderChoice[]): ProviderChoice[] {
-  const known = ['okx', 'binance', 'qmt', 'alpaca', 'tdx-local', 'engine'].map((id) => ({ id, name: providerName(id) }))
+  const known = ['okx', 'binance', 'qmt', 'bit', 'alpaca', 'tdx-local', 'engine'].map((id) => ({
+    id,
+    name: providerName(id),
+  }))
   const seen = new Set(known.map((item) => item.id))
   return [...known, ...extra.filter((item) => !seen.has(item.id) && seen.add(item.id))]
 }

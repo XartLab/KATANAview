@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Connect a BIT US stock account.** Test and save your Securities API or UTA credentials in Connections. Select the account to see cash, positions and orders. The Securities API also supplies quotes, bars and today’s executions.'
+time: 2026-12-22T16:47:35.4659711+08:00

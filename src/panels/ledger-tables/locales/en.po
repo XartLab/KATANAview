@@ -233,6 +233,10 @@ msgstr "{hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# m
 msgid "{instruments, plural, other {个品种}}。"
 msgstr "{instruments, plural, one {instrument.} other {instruments.}}"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}价"
+msgstr "{label} price"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{minutes, plural, other {# 分}}"
 msgstr "{minutes, plural, one {# minute} other {# minutes}}"
@@ -400,6 +404,7 @@ msgstr "Mid price"
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "买入"
 msgstr "Buy"
@@ -461,6 +466,10 @@ msgctxt "tooltip"
 msgid "从谁发起、网关怎么判，到场所回报、逐笔成交、入账和图上标记。"
 msgstr "From who started it and how the gateway ruled, to venue reports, fills, ledger entry and chart marks."
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "仓位已变化，请重新打开保护仓位"
+msgstr "The position changed. Reopen the position protection dialog."
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "代码.场所"
@@ -469,6 +478,7 @@ msgstr "Symbol.venue"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "价格"
 msgstr "Price"
@@ -500,6 +510,10 @@ msgstr "e.g. BTCUSDT-PERP.BINANCE"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "例：币安主账户"
 msgstr "e.g. Binance main account"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "保护仓位"
+msgstr "Protect position"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "保证金余量"
@@ -556,6 +570,10 @@ msgctxt "tooltip"
 msgid "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
 msgstr ""
 
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "最多 4 档，同档止盈止损二选一成交。预估盈亏含开平手续费。"
+msgstr "Up to 4 levels. Each pair cancels its other exit on fill. Estimates include entry and exit fees."
+
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "最大回撤"
 msgstr "Max drawdown"
@@ -582,6 +600,11 @@ msgstr ""
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "最小价位"
 msgstr "Min tick"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "最新价"
+msgstr "Last"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "最新成交"
@@ -619,9 +642,21 @@ msgstr "Average exit price"
 msgid "出场时间"
 msgstr "Exit time"
 
+#: src/panels/ledger-tables/position-levels.ts
+msgid "分档保护需要 1 到 4 档"
+msgstr ""
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "列映射"
 msgstr "Column mapping"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "删除"
+msgstr "Delete"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "删除第{n}档"
+msgstr "Remove level {n}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "到达价（{name} {value}，{seconds} 秒前）"
@@ -656,6 +691,10 @@ msgstr "Playbook: {0}"
 msgid "剩 {0}"
 msgstr "{0} left"
 
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "剩余"
+msgstr "Remaining"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgctxt "status"
 msgid "加载"
@@ -669,6 +708,7 @@ msgstr "Assistant"
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "Sell"
@@ -826,6 +866,14 @@ msgstr "This instrument is not in the ledger yet: add a spec so P&L is right (co
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "合约乘数"
 msgstr "Contract multiplier"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "合计"
+msgstr "Total"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "合计数量超过当前持仓"
+msgstr "Total size exceeds the position"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -988,6 +1036,7 @@ msgstr "External order: placed elsewhere on the exchange"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/round-columns.ts
 msgid "多"
 msgstr "Long"
@@ -1461,6 +1510,10 @@ msgstr "Held"
 msgid "挂单"
 msgstr "Working orders"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "挂单止盈止损"
+msgstr "Order exits"
+
 #. placeholder {0}: zoneLabel(zone, openedAt)
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
@@ -1483,6 +1536,14 @@ msgstr "Close the positions below at market."
 msgctxt "tooltip"
 msgid "按平仓先后，连着亏的回合最多几个（平局断开）"
 msgstr ""
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "按数量"
+msgstr "Quantity"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "按比例"
+msgstr "Percentage"
 
 #: src/panels/ledger-tables/StrategyBar.tsx
 msgid "按策略筛选"
@@ -1527,6 +1588,10 @@ msgstr "Return"
 msgid "改单"
 msgstr "Amended"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "放弃"
+msgstr "Discard"
+
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "放弃数据并重置"
 msgstr "Discard data and reset"
@@ -1559,9 +1624,15 @@ msgstr "The data source does not have this benchmark; not drawn"
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "数量"
 msgstr "Qty"
+
+#. placeholder {0}: row.qty || '—'
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "数量 {0}"
+msgstr "Size {0}"
 
 #. placeholder {0}: formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -1779,14 +1850,35 @@ msgstr "Simulated account, not live"
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "Stop loss"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "止损价"
+msgstr "Stop price"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "Stop limit"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止盈"
+msgstr "Take profit"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "止盈价"
+msgstr "Take profit"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgctxt "tooltip"
 msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
 msgstr "Which price take-profit, stop-loss and stop orders trigger on; — when not applicable"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。"
+msgstr "Exits activate when this order fills. Clear a checkbox to remove that exit."
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
@@ -1818,6 +1910,10 @@ msgstr "Daily settled NAV"
 msgid "每日定版净值与基准"
 msgstr "Daily settled NAV and benchmark"
 
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "比例"
+msgstr "Scale"
+
 #. placeholder {0}: money(row.round, row.round.gross)
 #. placeholder {1}: formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())
 #: src/panels/ledger-tables/round-columns.ts
@@ -1840,6 +1936,7 @@ msgstr "None"
 
 #: src/panels/ledger-tables/position-close.ts
 #: src/panels/ledger-tables/position-protect.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "没有仓位"
 msgstr "No positions"
 
@@ -1898,6 +1995,11 @@ msgstr "Unrealized P&L"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "浮动盈亏 {0} {1}"
 msgstr "Unrealized P&L {0} {1}"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "添加档位"
+msgstr "Add level"
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgctxt "tooltip"
@@ -1965,8 +2067,22 @@ msgstr "See this order from intent to fill and ledger entry"
 msgid "确定要反手 {0} 的 {1} 仓位吗？"
 msgstr "Reverse the {1} position on {0}?"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "确认"
+msgstr "Confirm"
+
+#. placeholder {0}: plan.remaining
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "确认后，剩余 {0} 不受止盈止损保护。"
+msgstr "The remaining {0} will be unprotected."
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
+msgstr "Confirm to replace the existing exits. Any remaining size will be unprotected."
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/round-columns.ts
 msgid "空"
 msgstr "Short"
@@ -1988,6 +2104,42 @@ msgstr "Window end"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "窗口起点"
 msgstr "Window start"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "第{n}档"
+msgstr "Level {n}"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档价格须符合最小价位"
+msgstr "Level {n} prices must align with the tick size"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "第{n}档数量"
+msgstr "Level {n} size"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档数量须为正数并符合最小数量步长"
+msgstr "Level {n} size must be a positive multiple of the size increment"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档止盈须低于最新价，止损须高于最新价"
+msgstr "Level {n} take profit must be below the last price and stop loss above it"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档止盈须高于最新价，止损须低于最新价"
+msgstr "Level {n} take profit must be above the last price and stop loss below it"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "第{n}档比例"
+msgstr "Level {n} percentage"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档需要同时填写止盈价和止损价"
+msgstr "Enter both exit prices for level {n}"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "等待最新价，暂不能确认分档保护"
+msgstr "Waiting for the last price before confirming exits"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/position-book.ts
@@ -2023,6 +2175,11 @@ msgstr "Return"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "线性"
 msgstr "Linear"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgctxt "tooltip"
+msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
+msgstr "Place take profit and stop loss on this position: opposite side, for the current position size."
 
 #: src/panels/ledger-tables/journal-view.ts
 msgid "统计"
@@ -2126,6 +2283,10 @@ msgstr "The format of this file is not recognized (supported: CSV exported by KA
 msgid "记在本机"
 msgstr "Stored on this computer"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "设为开仓价"
+msgstr "Set to entry price"
+
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "设置"
 msgstr "Settings"
@@ -2195,7 +2356,7 @@ msgstr "Cash flows"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "起点"
-msgstr ""
+msgstr "Start"
 
 #. placeholder {0}: when(start)
 #: src/panels/ledger-tables/NavBenchmark.tsx
@@ -2388,3 +2549,7 @@ msgstr "Privacy mode: click to hide amounts"
 msgctxt "tooltip"
 msgid "隐私模式开着：金额已隐藏，点一下显示"
 msgstr "Privacy mode is on: amounts are hidden; click to show"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "预估盈亏含开平手续费"
+msgstr "Estimates include entry and exit fees"

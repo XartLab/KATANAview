@@ -249,6 +249,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         ),
       ),
       om('alerts', () => i18n._({ id: 'panel.alerts.title', message: '提醒' }), 'OpenMarket Terminal › Alerts'),
+      om('orderBook', () => i18n._({ id: 'panel.orderBook.title', message: '订单簿' }), 'OpenMarket Orderbook'),
       om(
         'bookDelta',
         () => i18n._({ id: 'panel.bookDelta.title', message: '订单簿 Delta' }),
@@ -1168,5 +1169,10 @@ export function visibleCatalog(
   isBuilt: (kind: PanelKind) => boolean,
   entries: readonly CatalogEntry[] = CATALOG,
 ): CatalogEntry[] {
-  return isProd ? pruneCatalog(entries, (item) => isBuilt(item.kind)) : [...entries]
+  // #2983 订单簿内切换 Delta 和 DOM。保留原面板登记与已有工作区，新建只给一个入口。
+  const insideBook = isBuilt('orderBook')
+  return pruneCatalog(entries, (item) => {
+    if (insideBook && (item.kind === 'bookDelta' || item.kind === 'dom')) return false
+    return !isProd || isBuilt(item.kind)
+  })
 }

@@ -92,7 +92,7 @@
   outline-offset: 2px;
 }
 .kc-ld-rank {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
 }
 .kc-ld-swatch {

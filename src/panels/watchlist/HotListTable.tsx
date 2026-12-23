@@ -35,6 +35,7 @@ export function HotListTable({
   metricLabel,
   precisionOf,
   listName,
+  onOpen,
 }: {
   ctx: PanelContext
   rows: readonly HotRanked[]
@@ -42,6 +43,7 @@ export function HotListTable({
   /** 一行价格的小数位；null 是按有效数字显示（加密）。 */
   precisionOf: (ref: string) => number | null
   listName: string
+  onOpen: (ref: string) => void
 }) {
   const { t } = useLingui()
   const id = useId()
@@ -55,13 +57,13 @@ export function HotListTable({
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   const open = (ref: string) => {
     setCursor(ref)
-    ctx.dispatch({ type: 'symbol', symbol: ref })
+    onOpen(ref)
   }
   const move = (to: number, andOpen: boolean) => {
     const ref = order[Math.min(order.length - 1, Math.max(0, to))]
     if (ref === undefined) return
     setCursor(ref)
-    if (andOpen) ctx.dispatch({ type: 'symbol', symbol: ref })
+    if (andOpen) onOpen(ref)
     document.getElementById(rowId(ref))?.scrollIntoView({ block: 'nearest' })
   }
   const onKeyDown = (event: KeyboardEvent) => {

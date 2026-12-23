@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { StrategyReport } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { formatDateTime } from '../../time/format'
+import { formatDateTime, formatDate } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { Lcd } from '../../ui/Lcd'
 import { NumberInput } from '../../ui/NumberInput'
@@ -20,17 +21,14 @@ import type { PanelContext } from '../kit/types'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
-import { equityPoints, reportStats, reportTitle } from './report-model'
+import { useReportLabels } from './use-report-labels'
+import { closedTrades, equityPoints, reportStats, reportTitle } from './report-model'
 import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
 import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
-// 页签照 TradingView 策略测试器：概览（读数 + 权益曲线与回撤）、绩效（指标表）、交易列表；结果由图表登在 kit/strategy-runs（同一工作区里的图）。
-// #2170：概览加年化、夏普、索提诺与买入持有、沪深 300 的对照线；绩效页三列（策略 / 买入持有 / 沪深 300）并写明公式口径与无风险利率；
-// 「成交约束」页写 A 股规则（T+1、涨跌停、整手、费用）用没用上、挡了几次；「分标的」页同一策略在各品种上的结果；导出 CSV 四段（概要、净值曲线、交易、分标的）。
-// 这是应用侧的最小版本：KatanaUI 的 StrategyReport（#35、#42）进了应用依赖的版本后整页换掉（交易的形状已照它的 ReportTrade）。
-
-type Tab = 'overview' | 'performance' | 'constraints' | 'symbols' | 'trades'
+// #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
+type Tab = 'closed' | 'overview' | 'performance' | 'constraints' | 'symbols' | 'trades'
 
 const money = (value: number) => (Number.isFinite(value) ? value.toFixed(2) : '—')
 const signed = (value: number) => (value > 0 ? `+${money(value)}` : money(value))
@@ -51,7 +49,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   )
   const runs = useStrategyRuns().filter((run) => charts.has(run.chartId))
   const [chosen, setChosen] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>('closed')
   const run = runs.find((entry) => entry.key === chosen) ?? runs[0] ?? null
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
@@ -81,8 +79,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           value={tab}
           onValue={(value) => setTab(value as Tab)}
           options={[
-            ['overview', t`概览`],
-            ['performance', t`绩效`],
+            ['closed', t`已平仓`],
+            ['overview', t`逐 K 概览`],
+            ['performance', t`对照绩效`],
             ['constraints', t`成交约束`],
             ['symbols', t`分标的`],
             ['trades', t`交易列表`],
@@ -150,6 +149,25 @@ function RunView({
     )
   if (!result || !stats || !analysis) return null
   const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
+  const unfilledNote = result.skipped.some((skip) => skip.reason === 'unfilled') && (
+    <p className="kc-backtest-note">
+      {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
+    </p>
+  )
+  if (tab === 'closed')
+    return (
+      <>
+        {unfilledNote}
+        <SampleNote analysis={analysis} />
+        <ClosedReport
+          run={run}
+          result={result}
+          perYear={analysis.strategy.perYear}
+          riskFree={riskFree}
+          openPnl={stats.openPnl}
+        />
+      </>
+    )
   if (tab === 'overview') {
     const points = equityPoints(run.times, result.equity, run.initialCapital).map((point, index) => ({
       ...point,
@@ -182,23 +200,16 @@ function RunView({
     return (
       <>
         <div className="kc-backtest-kpi" role="group" aria-label={t`概览读数`}>
-          <span data-metric="netProfit">
+          <span data-metric="finalEquity">
             <Lcd
-              label={t`净利润`}
-              value={signed(stats.netProfit)}
-              tone={tone(stats.netProfit)}
-              note={percent(stats.totalReturn)}
+              label={t`期末权益`}
+              value={money(stats.finalEquity)}
+              note={percent(analysis.strategy.totalReturn)}
               fill
             />
           </span>
-          <span data-metric="tradeCount">
-            <Lcd label={t`交易笔数`} value={String(stats.count)} note={t`未平 ${signed(stats.openPnl)}`} fill />
-          </span>
-          <span data-metric="winRate">
-            <Lcd label={t`胜率`} value={percent(stats.winRate)} note={`${stats.wins} / ${stats.losses}`} fill />
-          </span>
-          <span data-metric="profitFactor">
-            <Lcd label={t`盈亏因子`} value={stats.profitFactor === null ? '—' : stats.profitFactor.toFixed(2)} fill />
+          <span data-metric="openPnl">
+            <Lcd label={t`未平盈亏`} value={signed(stats.openPnl)} tone={tone(stats.openPnl)} fill />
           </span>
           <span data-metric="annualReturn">
             <Lcd
@@ -235,11 +246,7 @@ function RunView({
             />
           </span>
         </div>
-        {result.skipped.some((skip) => skip.reason === 'unfilled') && (
-          <p className="kc-backtest-note">
-            {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
-          </p>
-        )}
+        {unfilledNote}
         <DailyMetricsNote analysis={analysis} />
         <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
@@ -265,15 +272,7 @@ function RunView({
       benchmark: bench ? key(bench) : '—',
     })
     const rows: Row[] = [
-      { id: 'netProfit', label: t`净利润`, value: signed(stats.netProfit) },
-      { id: 'grossProfit', label: t`总盈利`, value: signed(stats.grossProfit) },
-      { id: 'grossLoss', label: t`总亏损`, value: signed(stats.grossLoss) },
       { id: 'commission', label: t`手续费`, value: money(stats.commission) },
-      { id: 'tradeCount', label: t`已平交易`, value: String(stats.count) },
-      { id: 'winRate', label: t`胜率`, value: percent(stats.winRate) },
-      { id: 'avgTrade', label: t`平均每笔`, value: stats.avgTrade === null ? '—' : signed(stats.avgTrade) },
-      { id: 'largestWin', label: t`最大盈利`, value: signed(stats.largestWin) },
-      { id: 'largestLoss', label: t`最大亏损`, value: signed(stats.largestLoss) },
       { id: 'openPnl', label: t`未平盈亏`, value: signed(stats.openPnl) },
       { id: 'finalEquity', label: t`期末权益`, value: money(stats.finalEquity) },
       {
@@ -372,6 +371,83 @@ function RunView({
         { id: 'pnl', label: t`净盈亏`, width: 90, align: 'end', text: (trade) => signed(trade.pnl) },
       ]}
     />
+  )
+}
+
+// 显示时长沿用 XartLab/KatanaUI StrategyReportUsage 的分钟、小时和天（MIT，2026-12-23），日内短单保留秒。
+function duration(ms: number) {
+  if (ms < 60_000) return `${ms / 1000}s`
+  const minutes = Math.round(ms / 60_000)
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ${minutes % 60}m`
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`
+}
+
+function ClosedReport({
+  run,
+  result,
+  perYear,
+  riskFree,
+  openPnl,
+}: {
+  run: StrategyRun
+  result: BacktestResult
+  perYear: number
+  riskFree: number
+  openPnl: number
+}) {
+  const { t, i18n } = useLingui()
+  const labels = useReportLabels()
+  const zone = useDisplayZone()
+  const closeLabel = t`平仓`
+  const trades = useMemo(
+    () => closedTrades(result.trades, run.signals, closeLabel),
+    [result.trades, run.signals, closeLabel],
+  )
+  const open = result.trades.filter((trade) => trade.open).length
+  const missing = result.trades.length - trades.length - open
+  const pnl = signed(openPnl)
+  return (
+    <>
+      <p className="kc-backtest-note">
+        {t`未平 ${open} 笔，浮动盈亏 ${pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。`}
+      </p>
+      {missing > 0 && (
+        <p className="kc-backtest-note">{t`${missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。`}</p>
+      )}
+      <StrategyReport
+        key={run.key}
+        trades={trades}
+        initialCapital={run.initialCapital}
+        periodsPerYear={perYear}
+        riskFree={riskFree / 100}
+        badge={t`仅已平仓`}
+        properties={[
+          {
+            id: 'settings',
+            title: t`回测设置`,
+            rows: [
+              { label: t`策略`, value: reportTitle(run, (message) => i18n._(message)) },
+              { label: t`初始资金`, value: money(run.initialCapital) },
+              { label: t`年化期数`, value: String(perYear) },
+              { label: t`无风险利率 %/年`, value: String(riskFree) },
+            ],
+          },
+        ]}
+        format={{
+          money: signed,
+          percent,
+          price: String,
+          quantity: String,
+          time: (time) => formatDateTime(time, zone),
+          axisTime: (time) => formatDate(time, zone),
+          duration,
+        }}
+        labels={labels}
+        onExport={downloadText}
+      />
+    </>
   )
 }
 

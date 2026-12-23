@@ -1485,6 +1485,12 @@ msgstr "下单…"
 msgid "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 msgstr "下单面板的草稿：{0} {1} @ {2}（拖它改价）"
 
+#. placeholder {0}: draft.qty
+#. placeholder {1}: draft.price
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "下单面板的草稿：市价参考 {0} @ {1}（可拖出止盈止损）"
+msgstr "下单面板的草稿：市价参考 {0} @ {1}（可拖出止盈止损）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vwap-twap.plot.lower1"
@@ -1638,6 +1644,10 @@ msgstr "不清零"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cvd.input.session.option.none"
 msgstr "不清零"
+
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "不能等于入场价"
+msgstr "不能等于入场价"
 
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "不认识的单位 {suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月"
@@ -1892,6 +1902,10 @@ msgstr "交易时段"
 #: src/panels/chart/spec.tsx
 msgid "交易面板"
 msgstr "交易面板"
+
+#: src/panels/chart/trade/trade-menu.ts
+msgid "仅本机模拟盘支持从图上打开下单面板"
+msgstr "仅本机模拟盘支持从图上打开下单面板"
 
 #: src/panels/chart/spec.tsx
 msgid "仅横线"
@@ -2569,6 +2583,10 @@ msgstr "克隆"
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "入场价"
 msgstr "入场价"
+
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "入场价不能越过止盈止损"
+msgstr "入场价不能越过止盈止损"
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 msgid "全局同步"
@@ -4913,7 +4931,7 @@ msgstr "圆点标记"
 msgid "在 {0} 下单"
 msgstr "在 {0} 下单"
 
-#. placeholder {0}: priceLabel(price)
+#. placeholder {0}: priceLabel(limit)
 #: src/panels/chart/trade/trade-menu.ts
 msgid "在 {0} 下单…"
 msgstr "在 {0} 下单…"
@@ -5231,6 +5249,10 @@ msgctxt "tooltip"
 msgid "复权：后复权。点一下关"
 msgstr "复权：后复权。点一下关"
 
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "多"
+msgstr "多"
+
 #. placeholder {0}: formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "多 {0}"
@@ -5471,6 +5493,10 @@ msgstr "完成"
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "定义不合规，加到图上后图例写原因"
 msgstr "定义不合规，加到图上后图例写原因"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "定位图外交易线（{outside}）"
+msgstr "定位图外交易线（{outside}）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -5763,6 +5789,10 @@ msgstr "市价卖 {qty}"
 msgctxt "tooltip"
 msgid "市价卖 {qty}（交易已锁定：只许减仓）"
 msgstr "市价卖 {qty}（交易已锁定：只许减仓）"
+
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "市价参考"
+msgstr "市价参考"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -8163,7 +8193,6 @@ msgid "study.unfinished-auction.title"
 msgstr "未完成拍卖"
 
 #: src/panels/chart/drawings/drawing-rail/GroupButton.tsx
-#: src/panels/chart/trade/trade-menu.ts
 msgid "未实装"
 msgstr "未实装"
 
@@ -10057,6 +10086,10 @@ msgctxt "tooltip"
 msgid "移除"
 msgstr "移除"
 
+#: src/panels/chart/trade/order-layer/ticket-drag.ts
+msgid "空"
+msgstr "空"
+
 #. placeholder {0}: formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "空 {0}"
@@ -10614,6 +10647,10 @@ msgctxt "tooltip"
 msgid "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放"
 msgstr "缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放"
 
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放"
+msgstr "缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例"
@@ -11015,6 +11052,15 @@ msgstr "范围图"
 #: src/panels/chart/replay/replay.ts
 msgid "范围图柱不支持回放"
 msgstr "范围图柱不支持回放"
+
+#. placeholder {0}: exitLegName(leg)
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "草稿 · {0}"
+msgstr "草稿 · {0}"
+
+#: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
+msgid "草稿 · {title}"
+msgstr "草稿 · {title}"
 
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"

@@ -8,7 +8,7 @@ import { activateLocale } from '../../i18n/i18n'
 import { alertActionResult } from '../../panels/kit/alerts/alert-result'
 import { workspaceName } from '../../panels/kit/workspace-name'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
-import { createConsoleController } from '../store'
+import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
 import type { BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
 import { loadBatches } from './import-batches'
@@ -115,6 +115,8 @@ const TASK: TaskInput = {
 async function seeded() {
   const source = await machine()
   const { controller } = source
+  source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ viewAccount: 'view-only' }))
+  controller.receivePrefs()
   const id = controller.createWorkspace('ws-review')!
   controller.renameWorkspaceTab(id, '复盘台')
   controller.setConfirmAbove('5000')
@@ -201,6 +203,7 @@ describe('备份与导入中心', () => {
     expect(target.tasks.tasks).toMatchObject([{ name: '盘后复盘', trigger: { kind: 'afterClose' } }])
     expect(liveTrades(target)).toHaveLength(2)
     expect(target.controller.store.state.prefs.confirmAbove).toBe('5000')
+    expect(target.controller.store.state.prefs.viewAccount).toBe('view-only')
     expect(loadBatches(target.storage).map((item) => item.id)).toEqual([batch.id])
 
     const reverted = await revertBatch(target, batch.id, 2000)
@@ -211,6 +214,7 @@ describe('备份与导入中心', () => {
     expect(target.alerts.book.alerts).toEqual([])
     expect(target.tasks.tasks).toEqual([])
     expect(target.controller.store.state.prefs.confirmAbove).toBe('')
+    expect(target.controller.store.state.prefs.viewAccount).toBe('')
     // 台账：成交撤掉（行还在，盖了删除时刻），这一批建的账户归档
     expect(liveTrades(target)).toHaveLength(0)
     expect(loadBatches(target.storage)[0].revertedAt).toBe(2000)

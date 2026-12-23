@@ -65,6 +65,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   packages: '行情包与图表包（工作区成员）',
   public: '静态资源（原样发布）',
   scripts: '构建、门禁与运维脚本',
+  specs: '订单回报状态机的 TLA+ 规格与模型检查配置（#2911）',
   src: '应用源码',
   templates: '扩展包作者模板（MIT，#2060；以后搬去独立仓库，#2124）',
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { LinkMessage } from '../panels/kit/link-bus'
+import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY } from './model'
 import { createWindowsEnv, type TestWindow } from './windows-test-env'
 
 // 联动组跨窗口（决策记录 0028）：窗口 1 看一个工作区，窗口 2 看另一个；两边各有一张联动组 A 的图。
@@ -154,12 +155,15 @@ describe('联动组的板块与交易日', () => {
 
   async function boards() {
     const env = createWindowsEnv()
+    // 联动测试在同一格里加三张分析页，交易首屏的 p1 已有六张，再加三张会超过八张上限。
+    env.data.set(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
     const w1 = env.openWindow()
     const first = w1.controller.store.state.workspace.activeWorkspaceId
     await w1.controller.claimWorkspace(first)
     const board = (pane: string, group: 'A' | 'B' | null) => {
       const id = w1.controller.addWidget(first, pane, 'analysis')!
-      w1.controller.panelAction(id, { type: 'group', group })
+      expect(id).not.toBeNull()
+      expect(w1.controller.panelAction(id, { type: 'group', group })).toEqual({ ok: true })
       return id
     }
     return { env, w1, first, board }

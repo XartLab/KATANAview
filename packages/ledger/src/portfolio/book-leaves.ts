@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { splitPair } from '../at.ts'
 import type { PositionRow } from '../derive.ts'
-import { exitLegOf } from '../legs.ts'
+import { bracketEntryOf, exitLegOf } from '../legs.ts'
 import { qtyPlaces, tickPlaces } from '../format.ts'
 import { canon, dec, ZERO, type Dec } from '../num.ts'
 import { pnlCurrency, type Leg } from '../pairing.ts'
@@ -125,6 +125,19 @@ export function exitPricesOf(
     if (!LIVE_STATES.includes(order.state)) continue
     const exit = exitLegOf(order)
     if (!exit) continue
+    // 未成交挂单的预设止盈止损只归入场单，不能拿来填当前仓位的保护框。
+    const parent = bracketEntryOf(order)
+    if (
+      parent &&
+      orders.some(
+        (row) =>
+          row.id === parent &&
+          row.accountId === accountId &&
+          LIVE_STATES.includes(row.state) &&
+          dec(row.filledQty).isZero(),
+      )
+    )
+      continue
     const price = exit.leg === 'takeProfit' ? (order.price ?? order.stopPrice) : (order.stopPrice ?? order.price)
     const score = exit.protection ? 1 : 0
     if (price === null || score <= rank[exit.leg]) continue

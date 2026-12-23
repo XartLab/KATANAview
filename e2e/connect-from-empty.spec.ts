@@ -93,8 +93,11 @@ test('账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 →
 
   await accounts.getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
-  await dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true }).click()
+  await dialog.getByRole('button', { name: 'OKX 实盘', exact: true }).click()
   const form = dialog.getByRole('form', { name: '添加连接' })
+  const demo = form.getByRole('group', { name: '环境' }).getByRole('button', { name: '模拟盘', exact: true })
+  await demo.click()
+  await expect(demo).toHaveAttribute('aria-pressed', 'true')
   // 「怎么在 OKX 建 API」在表单里原地展开，不跳走、不关窗、不丢已填的内容。
   await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
   const guide = form.locator('details.kc-conn-guide')
@@ -110,6 +113,8 @@ test('账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 →
   // 连上就回到账户面板：窗关了，一条提示，账户在面板里。
   await expect(dialog).toHaveCount(0, { timeout: 20_000 })
   await expect(page.locator('.kc-toast-title', { hasText: '已连上 OKX 模拟盘' })).toBeVisible()
+  await expect(accounts.getByRole('combobox', { name: '切换账户' })).toContainText('OKX 模拟盘')
+  await accounts.getByRole('button', { name: '账户表', exact: true }).click()
   const rows = accounts.getByRole('row').filter({ has: page.getByRole('gridcell') })
   await expect(rows).toHaveCount(1, { timeout: 20_000 })
   await expect(rows.first().locator('.kc-acc-badge')).toHaveText('模拟')

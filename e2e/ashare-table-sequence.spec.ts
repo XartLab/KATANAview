@@ -61,7 +61,7 @@ test('看板里的涨停表：点一行，详情按 ] 换到表里的下一只�
   const ladder = tile(page, '连板梯队')
   const details = page.getByRole('region', { name: /^品种详情/ })
   const nav = details.getByRole('navigation', { name: /里切换品种$/ })
-  const head = details.locator('.kc-sd-code b')
+  const head = details.locator('.k-syminfo-symbol')
 
   await test.step('1. 点连板梯队的第一行：详情是它，写「连板梯队 第 1 / N 只」，上一只禁用', async () => {
     await expect(ladder.locator('.k-grid-row[aria-label]').nth(2)).toBeVisible({ timeout: 30_000 })

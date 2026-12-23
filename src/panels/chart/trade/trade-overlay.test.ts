@@ -83,9 +83,31 @@ describe('委托线', () => {
       ['止损', 'stopLoss', false],
     ])
     expect(orderLines(ordersOf(ledger), PERP).every((line) => line.align === 'left')).toBe(true)
+    // 真实场所会把保护腿改为已经成交的数量，不能再按整笔入场单预估。
+    const partial = ordersOf(ledger).map((order): Order =>
+      order.side === 'buy'
+        ? { ...order, state: 'partial', filledQty: '0.4', avgPrice: '94' }
+        : { ...order, qty: '0.4', filledQty: '0.1' },
+    )
+    const legs = orderLines(partial, PERP, undefined, null, true, true, {
+      projectEntry: (entry) => ({ text: `${entry.price} × ${entry.qty}`, tone: 'up' }),
+    }).filter((line) => line.bracket)
+    expect(legs.map((line) => line.body)).toEqual(['94 × 0.3', '94 × 0.3'])
     // 入场单穿过成交后，持仓上再设保护单
     fake.feed(PERP, [rawPrint(t(2), 94, 9)])
     await settle()
+    const filled = orderLines(idleOrders(ledger, PERP), PERP, undefined, null, true, false, undefined, true)
+    expect(filled.map((line) => [line.leg, line.protection, line.align])).toEqual([
+      ['takeProfit', true, 'right'],
+      ['stopLoss', true, 'right'],
+    ])
+    // 当前模拟账户走 planTradeLines，台账包含已成交的入场单。价格应由持仓投影提供。
+    const current = planTradeLines(ordersOf(ledger), null, PERP, {
+      paperPosition: true,
+      project: (_, qty) => ({ text: `持仓 ${qty}`, tone: 'up' }),
+      brackets: { projectEntry: () => ({ text: '入场单', tone: 'down' }) },
+    })
+    expect(current[0]).toMatchObject({ body: '持仓 2', protection: true, paperExit: { qty: '2' } })
     await gateway.cancelAll(account, PERP)
     await settle()
     expect(await gateway.setProtection(account, PERP, { takeProfit: '120' })).toMatchObject({ ok: true })
@@ -100,9 +122,69 @@ describe('委托线', () => {
       body: '2',
       align: 'right',
     })
+    // 同一张真实模拟委托分别经过当前持仓、别的持仓、外部账户和只读路径。
+    const protection = (source: 'paper' | 'live', owner: string, editable = true) =>
+      idleTradePlan({
+        accounts: [{ id: account, source, archivedAt: null }],
+        account: ALL_ACCOUNTS,
+        editable: new Set(editable ? [account] : []),
+        paperProtection: { accountId: owner, project: () => ({ text: '+50', tone: 'up' }) },
+        orders: ordersOf(ledger),
+        trades: [],
+        trips: [],
+        instrument: PERP,
+        withOrders: true,
+        showFills: false,
+        labels: false,
+        qtyPlaces: null,
+      }).lines[0]
+    expect(protection('paper', account)).toMatchObject({ draggable: true, body: '+50' })
+    expect(protection('paper', 'other').draggable).toBe(false)
+    expect(protection('live', account).draggable).toBe(false)
+    expect(protection('paper', account, false).draggable).toBe(false)
     // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
     const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
     expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
+  })
+
+  it('模拟盘同价多档按 OCO 组编号，部分成交后只显示该单的剩余量和部分盈亏，不让主线整仓改价', async () => {
+    const { ledger, gateway, fake, account, settle } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '5' })
+    fake.feed(PERP, [rawPrint(t(2), 100, 9)])
+    await settle()
+    expect(await gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '90' })).toMatchObject({
+      ok: true,
+    })
+    await settle()
+    const exits = idleOrders(ledger, PERP)
+    const tp = exits.find((order) => order.type === 'limit')!
+    const sl = exits.find((order) => order.type === 'stop')!
+    // 按网关协议补一档，刻意打乱两档顺序。第一档止盈 3 张已成交 1 张。
+    const orders: Order[] = [
+      { ...sl, id: 's2', exchangeOrderId: 'oco:t2', qty: '2', createdAt: sl.createdAt + 1 },
+      { ...tp, qty: '3', filledQty: '1', state: 'partial' },
+      { ...sl, qty: '2' },
+      { ...tp, id: 't2', qty: '2', createdAt: tp.createdAt + 1 },
+    ]
+    const options = {
+      paperPosition: true,
+      project: (price: number, qty?: string) => ({
+        text: String((price - 100) * Number(qty)),
+        tone: price > 100 ? ('up' as const) : ('down' as const),
+      }),
+    }
+    const row = { qty: '4', avgPrice: '100', pnl: null }
+    const [held, secondSl, firstTp, firstSl, secondTp] = planTradeLines(orders, row, PERP, options)
+    expect(held.draggable).toBe(false)
+    expect(held.chips.map((chip) => chip.key)).toEqual(['reverse'])
+    expect(firstTp).toMatchObject({ title: '止盈 #1 · 2', body: '20', paperExit: { qty: '2' } })
+    expect(firstSl).toMatchObject({ title: '止损 #1 · 2', body: '-20' })
+    expect(secondSl).toMatchObject({ title: '止损 #2 · 2', body: '-20' })
+    expect(secondTp).toMatchObject({ title: '止盈 #2 · 2', body: '20' })
+    expect(planTradeLines(orders, row, PERP)[1].paperExit).toBeUndefined()
+    expect(planTradeLines([orders[1]], row, PERP, options)[0].draggable).toBe(false)
   })
 
   it('止盈止损腿看的不是最新价：标题后面跟上它（止盈 · 标记价）；最新价不写', async () => {
@@ -155,7 +237,7 @@ describe('仓位线', () => {
       interactive: true,
     })
     const short = positionLine({ qty: '-2', avgPrice: '100', pnl: pnl('+3.00 USDT', 'up') })!
-    expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up' })
+    expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up', positionSide: 'sell' })
     expect(positionLine({ qty: '1', avgPrice: '100', pnl: null })).toMatchObject({ body: '—', bodyTone: null })
     // 盈亏单位选「隐藏」：标签只留方向与数量
     expect(positionLine({ qty: '3', avgPrice: '100', pnl: pnl('', null) })).toMatchObject({ title: '多 3', body: '' })
@@ -541,6 +623,17 @@ describe('平时的成交与挂单（#716：不只回放账户）', () => {
     expect(off.markers).toEqual([])
     expect(off.trips).toEqual([])
     expect(idleTradePlan({ ...input, withOrders: false }).lines).toEqual([])
+  })
+
+  it('模拟交易所预览时默认委托只跟当前账户，保留成交标记；显式选另一个账户只读', () => {
+    const both = { ...input, simulation: 'okx', editable: new Set(['okx', 'manual']) }
+    const plan = idleTradePlan(both)
+    expect(plan.lines.map((line) => line.id)).toEqual([orderLineId('o2', 'price')])
+    expect(plan.markers.map((marker) => marker.id)).toEqual(['f1', 'f2'])
+    const other = idleTradePlan({ ...both, account: 'manual' })
+    expect(other.lines.map((line) => line.id)).toEqual([readOnlyOrderLineId('manual', 'o1', 'price')])
+    expect(other.lines[0]).toMatchObject({ interactive: false, draggable: false })
+    expect(other.markers.map((marker) => marker.id)).toEqual(['f1'])
   })
 
   it('「成交与委托账户」选一个账户：只画它的成交与挂单', () => {

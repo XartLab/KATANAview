@@ -31,6 +31,13 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **按批升，认标签（2026-11-21 用户定，《人月神话》：团队之间的接口按版本走）。** KatanaUI 一批改动合完打一个标签 `vX.Y.Z`，本仓库只升到标签，一批升一次，不为单个组件 PR 升。本仓库的 PR 被 KatanaUI 一处修复卡住时，可以先升到那个提交号，下一批打标签时换回标签。升级用 `pnpm bump:katanaui <标签或提交号>`。
 - 切换之前开着、碰了 `packages/ui` 的 PR：组件库那部分用 `git format-patch --relative=packages/ui` 加 `git am --directory=packages/react` 搬到 KatanaUI，应用那部分留在这边。
 
+### 交易白板的复用规则
+
+| 规则 | 执行机制 |
+| --- | --- |
+| 交易白板直接用 KatanaUI 完整用例，不再单挂旧工作台票据或另写简化版。 | `design/account-board/TradeExamples.tsx` 把画板位置和原组件放在一起。`scripts/account-board-trade.test.ts` 渲染真实用例，检查开平、保护、挂单和持仓操作。 |
+| 组件库版本和示例必须跟随工作台依赖。 | `board-version.ts` 从安装包读版本。升级后运行 `node scripts/sync-board-gallery.mjs <KatanaUI 的 Git 工作树>`，按锁文件的提交取 Gallery。`scripts/account-board-version.test.ts` 校验版本与来源。 |
+
 ## 产品底线
 
 - 功能以 ATAS 为底账；TradingView / OpenMarket 是功能设计与交互的参照（有哪些功能、交互怎么走），不是必须遵守的样子：

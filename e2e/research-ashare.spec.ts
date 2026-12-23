@@ -87,7 +87,7 @@ test('research-ashare-basic-filters', async ({ page }) => {
   const hits = table.getByRole('rowheader')
   await expect(hits).toHaveCount(6, { timeout: 60_000 })
   const headers = await table.getByRole('columnheader').allTextContents()
-  const column = (name: string) => headers.findIndex((text) => text.startsWith(name))
+  const column = (name: string) => headers.findIndex((text) => text.includes(name))
   const cell = (symbol: string, name: string) =>
     table
       .getByRole('row')

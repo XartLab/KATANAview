@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { dec, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
+import { D, dec, parseDec, type Account, type Dec, type PositionMode, type Side } from '@katanaview/ledger'
+import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { Text } from '../../i18n/text'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 
@@ -34,14 +35,34 @@ export function reduceBlock(room: Dec, qty: Dec | null): 'none' | 'over' | null 
 }
 
 /** 价格快选：最新价填进框；对手价、排队价是「跟盘口走」的模式，两颗按钮各取自己那一边，框里不写死一个数。 */
-export type PricePick = 'last' | 'counter' | 'queue'
-export type BboMode = Exclude<PricePick, 'last'>
+export type BboMode = 'counter' | 'queue'
+export type PricePick = 'last' | 'mid' | BboMode
 
 export const PRICE_PICKS: readonly (readonly [PricePick, Text])[] = [
   ['last', msg({ message: '最新', context: 'price pick' })],
+  ['mid', msg`中间价`],
   ['counter', msg({ message: '对手价', context: 'price pick' })],
   ['queue', msg({ message: '排队价', context: 'price pick' })],
 ]
+
+/** 点击时取一次买卖中间价，不跟价。按品种最小跳动取最近一档，恰好半跳照订单面板 ticksFrom 四舍五入。 */
+export function midpointPrice(book: TopOfBook | null, tick: string): string | null {
+  const bid = book?.bid
+  const ask = book?.ask
+  const step = parseDec(tick)
+  if (
+    bid == null ||
+    ask == null ||
+    !Number.isFinite(bid) ||
+    !Number.isFinite(ask) ||
+    bid <= 0 ||
+    ask < bid ||
+    !step?.gt(0)
+  )
+    return null
+  const value = dec(String(bid)).plus(String(ask)).div(2).div(step).integerValue(D.ROUND_HALF_UP).times(step)
+  return value.gt(0) ? value.toFixed() : null
+}
 
 /** 对手价 / 排队价落到这一边的价：对手价买看卖一、卖看买一；排队价买看买一、卖看卖一。那一档没有是 null。 */
 export function bboPrice(mode: BboMode, side: Side, book: TopOfBook | null): string | null {
@@ -58,6 +79,34 @@ export function actionName(action: TicketAction, side: Side, margin: boolean): T
   if (!margin) return side === 'buy' ? msg`买入` : msg`卖出`
   if (action === 'open') return side === 'buy' ? msg`开多` : msg`开空`
   return side === 'sell' ? msg`平多` : msg`平空`
+}
+
+/** 表单里的确认、价格、提示只属于这一账户和品种；盘口更新不参与标识。 */
+export const ticketKey = (account: string, instrument: string) => JSON.stringify([account, instrument])
+
+/** 交易所 DEMO 的可用额只从本账户的币种快照读取，网关的本机保证金估算不提供它。 */
+export function demoMarginAvailable(
+  account: Pick<Account, 'currency' | 'external' | 'venue' | 'source'>,
+  instrument: { venue: string; quote: string },
+): string | null {
+  if (
+    account.source !== 'sim' ||
+    account.venue?.link !== 'connected' ||
+    !account.venue.baselined ||
+    account.external?.provider.toUpperCase() !== instrument.venue ||
+    account.currency !== instrument.quote
+  )
+    return null
+  return account.venue.balances?.items.find((item) => item.ccy === account.currency)?.available ?? null
+}
+
+/** 账户保证金已扣掉持仓与挂单占用。缺读数时不以余额或旧单估算代替。 */
+export function paperMarginAvailable(
+  account: Pick<Account, 'id' | 'currency'>,
+  snapshot: Pick<AccountMarginView, 'accountId' | 'currency' | 'fundsKnown' | 'available'> | null,
+): string | null {
+  if (!snapshot?.fundsKnown || snapshot.accountId !== account.id || snapshot.currency !== account.currency) return null
+  return snapshot.available
 }
 
 /** 平仓页这一颗按钮能平多少：卖钮平多头、买钮平空头；没有那一边的仓位是 0。held 是净持仓（多正空负）。 */

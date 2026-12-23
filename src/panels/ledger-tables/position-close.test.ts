@@ -12,6 +12,7 @@ import {
   planClose,
   planLeg,
   runClose,
+  runPartial,
   sentText,
   uniqueLegs,
 } from './position-close'
@@ -143,6 +144,22 @@ describe('交给服务里的网关', () => {
     const orders = () => env.ledger.query({ kind: 'orders', account: id }) as Order[]
     return { execution: env.client, settle: env.settle, id, orders }
   }
+
+  it('部分平仓保留挂单，按只减仓交给网关，剩余可平不足不会反手', async () => {
+    const { execution, id, orders, settle } = await setup()
+    const plan = planLeg(leg(id, '3'), 'close', new Map([[id, account(id, 'replay')]]), { accountId: id })
+    expect(
+      (await execution.place({ account: id, instrument: BTC, side: 'sell', type: 'limit', qty: '2', price: '120' })).ok,
+    ).toBe(true)
+    // 仓位 3，其他挂单已占用 2。输入的 2 小于总持仓，但不再有足够的可平量。
+    expect(await runPartial(execution, plan, '2')).toMatchObject({ ok: false, code: 'position' })
+    expect((await runPartial(execution, plan, '1')).ok).toBe(true)
+    await settle()
+    expect(orders().slice(1)).toMatchObject([
+      { accountId: id, instrument: BTC, side: 'sell', type: 'limit', qty: '2', state: 'working' },
+      { accountId: id, instrument: BTC, side: 'sell', type: 'market', qty: '1', state: 'working' },
+    ])
+  })
 
   it('平仓：撤这个品种的挂单、市价卖出仓位那么多；账户不是活着的回放账户就不下', async () => {
     const { execution, id, orders, settle } = await setup()
