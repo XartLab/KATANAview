@@ -186,7 +186,10 @@ function DomLadder({
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。
-  const setGrouping = (value: number) => ctx.dispatch({ type: 'set', key: 'grouping', value })
+  const setGrouping = (value: number) => {
+    if (linked) ctx.dispatch({ type: 'set', key: 'linkPriceAxis', value: false })
+    ctx.dispatch({ type: 'set', key: 'grouping', value })
+  }
   const shiftScale = (by: number) => {
     const at = grouping.options.indexOf(grouping.step)
     const next = grouping.options[Math.min(grouping.options.length - 1, Math.max(0, at + by))]
@@ -386,7 +389,9 @@ function DomLadder({
                           : settings.edgeAmounts && column.id === 'asks'
                             ? t`卖单`
                             : columnLabel(ctx.spec.columns, column.id)}
-                    {column.id === 'price' && settings.edgeAmounts === true && !showTrade && <GroupingTool ctx={ctx} />}
+                    {column.id === 'price' && settings.edgeAmounts === true && !showTrade && (
+                      <GroupingTool ctx={ctx} linkedStep={linked?.step} />
+                    )}
                     {column.id === 'price' && !showTrade && (
                       <IconButton
                         label={status.follow === false ? t`回到中间并跟随行情` : t`锁定行情梯滚动`}

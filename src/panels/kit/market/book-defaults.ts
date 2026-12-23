@@ -13,3 +13,7 @@ export const BOOK_RAMPS: Record<string, string[]> = {
 export const BOOK_SWATCHES = Object.fromEntries(
   Object.entries(BOOK_RAMPS).map(([id, colors]) => [id, 'linear-gradient(to right,' + colors.join(',') + ')']),
 )
+
+// 内嵌和拆出的 DOM 读同一组设置，独有字段才加前缀。
+export const sharedBookKey = (key: string) => key === 'linkPriceAxis' || key === 'units' || key === 'grouping'
+export const domKey = (key: string) => (sharedBookKey(key) ? key : 'dom_' + key)

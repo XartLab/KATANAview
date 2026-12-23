@@ -138,8 +138,9 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     }
   }
   const scale = (by: number) => {
-    const value = options[options.indexOf(step) + by]
+    const value = options[options.indexOf(normalStep) + by]
     if (value !== undefined) {
+      if (linked) ctx.dispatch({ type: 'set', key: 'linkPriceAxis', value: false })
       ctx.dispatch({ type: 'set', key: 'grouping', value })
       scroll(0)
     }
@@ -245,7 +246,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       data-split={s.layout === 'split' && s.mode === 'both'}
     >
       {s.view === 'book' && (
-        <BookControls ctx={ctx}>
+        <BookControls ctx={ctx} linkedStep={linked?.step}>
           <DropdownTool
             title={t`回中与成交统计`}
             label={<Eraser />}

@@ -9,7 +9,15 @@ import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
-export function BookControls({ ctx, children }: { ctx: PanelContext; children?: ReactNode }) {
+export function BookControls({
+  ctx,
+  children,
+  linkedStep,
+}: {
+  ctx: PanelContext
+  linkedStep?: number
+  children?: ReactNode
+}) {
   const { t } = useLingui()
   const view = String(ctx.settings.view)
   const presets: MenuEntry[] = (ctx.spec.presets ?? [])
@@ -32,7 +40,7 @@ export function BookControls({ ctx, children }: { ctx: PanelContext; children?: 
         ]}
         onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
       />
-      <GroupingTool ctx={ctx} />
+      <GroupingTool ctx={ctx} linkedStep={linkedStep} />
       {children}
       <DropdownTool
         title={t`订单簿预设与模板`}

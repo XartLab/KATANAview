@@ -1061,6 +1061,10 @@ msgstr "{label} ← {name}"
 msgid "{label} ← {name}（不能用：{0}）"
 msgstr "{label} ← {name} (unavailable: {0})"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} 价格轴"
+msgstr "{label} price scale"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} 的数据源"
 msgstr "Data source for {label}"
@@ -1068,6 +1072,10 @@ msgstr "Data source for {label}"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} trend, {points} points"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} 联动组"
+msgstr "{label} link group"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
@@ -4898,6 +4906,10 @@ msgstr ""
 msgid "下个月"
 msgstr "Next month"
 
+#: src/workspace/templates/templates.ts
+msgid "下单"
+msgstr "Order"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "下单、账户、密钥：永远没有"
 msgstr "Orders, accounts, keys: never"
@@ -5670,6 +5682,10 @@ msgstr "Exchange account, not imported from files"
 msgid "ledger.account.venueByAdapter"
 msgstr "An exchange account's link state and reconciliation result are written only by adapters, on paper or live accounts"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "交易日"
+msgstr "Trade date"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
@@ -6128,6 +6144,10 @@ msgstr "Price must be greater than 0"
 msgid "价格要大于 0"
 msgstr "Price must be greater than 0"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "价格轴"
+msgstr "Price scale"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "Price scale: {label}"
@@ -6444,6 +6464,10 @@ msgstr "Trading halt"
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
 msgstr "Stop using"
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "停靠回工作区"
+msgstr "Dock in workspace"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "健康"
@@ -7791,6 +7815,10 @@ msgstr "Add to"
 msgid "加入到哪个列表"
 msgstr "Which list to add to"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "加入已有组会跟随该组品种。账户选择不变。"
+msgstr "Joining a group follows its symbol without changing the account."
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入自选"
 msgstr "Add to watchlist"
@@ -8028,6 +8056,10 @@ msgstr ""
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.cross-line.name"
 msgstr "Cross line"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "十字线"
+msgstr "Crosshair"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -8912,6 +8944,14 @@ msgstr "YoY"
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 msgstr "Same as the limit-up ladder, without the highest board and seal rate (for boards whose masthead already shows both); the promotion rates stay"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "同组切换品种"
+msgstr "Link symbols by group"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。"
+msgstr "Enable on each panel with the same group and symbol to sync price ranges. Two-column and single-sided books scroll independently."
+
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
 msgstr "Notional value (USDT)"
@@ -9131,6 +9171,7 @@ msgstr "Sun"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/tools.ts
+#: src/shell/workspace/DockSync.tsx
 msgid "周期"
 msgstr "Interval"
 
@@ -9251,6 +9292,10 @@ msgstr "The four pools do not share all columns: the broken pool has no consecut
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "Four time streams side by side: fast risers, fast fallers, large-order anomalies and all market changes"
+
+#: src/workspace/templates/templates.ts
+msgid "四格交易"
+msgstr "Four-pane trading"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10178,6 +10223,10 @@ msgstr "The definition must be an object with title, components and dataModel"
 msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 msgstr "The definition contains a URL: analysis components do not fetch external addresses; data only goes through platform functions"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "定位浮窗"
+msgstr "Focus window"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.tickFailed"
@@ -10693,6 +10742,10 @@ msgstr "3 on the left, 1 on the right"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左上"
 msgstr "Top left"
+
+#: src/workspace/templates/templates.ts
+msgid "左上主图、左下账户，右侧切换订单簿、下单与自选"
+msgstr "Chart above account, with order book, order entry and watchlist tabs on the right"
 
 #: src/workspace/templates/templates.ts
 msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
@@ -11619,6 +11672,10 @@ msgstr "Unchanged"
 #: src/analysis/financials-model.ts
 msgid "年报"
 msgstr "Annual"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "并回订单簿"
+msgstr "Dock with order book"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -12728,6 +12785,14 @@ msgstr "Cannot split a new pane"
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "Split and merge"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "拆分盘口"
+msgstr "Split order book"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "拆到下方"
+msgstr "Split below"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -14015,6 +14080,10 @@ msgstr "Unattended tasks"
 msgid "无异常"
 msgstr "No issues"
 
+#: src/shell/workspace/DockBook.tsx
+msgid "无法拆分，请尝试添加为页签"
+msgstr "Cannot split here. Try adding a tab."
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
@@ -14154,6 +14223,10 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "Timeline"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "时间范围"
+msgstr "Time range"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "明天"
@@ -15133,6 +15206,7 @@ msgstr "No seal at limit"
 #: src/analysis/history-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
+#: src/shell/workspace/DockSync.tsx
 msgid "板块"
 msgstr "Sector boards"
 
@@ -17060,6 +17134,10 @@ msgstr "Browse all templates…"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "浮窗被拦截，请允许此站点打开弹窗"
+msgstr "Popup blocked. Allow popups for this site."
+
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "Overseas"
@@ -17381,6 +17459,10 @@ msgstr "Add"
 msgctxt "tooltip"
 msgid "添加{name}"
 msgstr "Add {name}"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "添加为页签"
+msgstr "Add as tab"
 
 #: src/shell/menus/QuickSearch.tsx
 msgid "添加指标"
@@ -17711,6 +17793,10 @@ msgstr "Status: none"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.unknown"
 msgstr "in an unknown state"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "独立"
+msgstr "Independent"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "环境"
@@ -18191,6 +18277,10 @@ msgstr "Sealed: the other side is empty at the limit price and orders are queued
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "知道了"
+msgstr "Got it"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
@@ -18354,6 +18444,10 @@ msgstr "Move to the right"
 msgid "移到左边"
 msgstr "Move to the left"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "移到浮窗"
+msgstr "Move to window"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "移动"
 msgstr "Move"
@@ -18407,6 +18501,10 @@ msgstr "Blank"
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "空白区域"
 msgstr "Empty area"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "空间不足，请拖动页签选择停靠位置"
+msgstr "Not enough room. Drag a tab to a docking area."
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -18817,6 +18915,10 @@ msgstr "Component error"
 msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
 msgstr "Too many components (more than {MAX_COMPONENTS})"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "组内同步"
+msgstr "Group sync"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
@@ -19170,6 +19272,10 @@ msgstr "Translate interface"
 msgid "耗时"
 msgstr "Took"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "联动"
+msgstr "Link"
+
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: event.name
 #: src/analysis/adapters/CnEventsView.tsx
@@ -19228,6 +19334,10 @@ msgstr "Linked sector \"{linkedName}\" is not among these sectors"
 #: src/shell/workspace/workspace-tour.ts
 msgid "联动组"
 msgstr "Link group"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "联动组 {group}"
+msgstr "Link group {group}"
 
 #: src/analysis/ashare-tools.ts
 msgid "联动组当前（新浪）板块里的票与最新涨停标记"
@@ -20135,6 +20245,10 @@ msgstr "Description"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "请先切换到单一市场"
+msgstr "Switch to a single market first"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/market.ts
@@ -23016,6 +23130,14 @@ msgstr "The colored dot on the left of a panel toolbar is its link group: click 
 #: src/workspace/backup/backup-entries.ts
 msgid "面板模板"
 msgstr "Panel templates"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "面板联动"
+msgstr "Link panels"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "面板联动设置"
+msgstr "Panel linking"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts

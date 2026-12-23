@@ -52,10 +52,11 @@ function mountWindow(child: Window, host: HTMLElement, home: HTMLElement) {
   observer.observe(source.documentElement, { attributes: true })
   doc.body.className = source.body.className
   const root = doc.createElement('div')
-  root.className = 'kc-app'
+  root.className = 'kc-app kc-dock-board'
   root.style.cssText = 'width:100vw;height:100dvh;display:block'
   const slot = doc.createElement('div')
   slot.className = 'kc-pane-slot'
+  slot.dataset.panelKind = home.parentElement?.dataset.panelKind ?? ''
   root.append(slot)
   doc.body.append(root)
   slot.append(host)

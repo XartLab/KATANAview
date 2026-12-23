@@ -1061,6 +1061,10 @@ msgstr "{label} ← {name}"
 msgid "{label} ← {name}（不能用：{0}）"
 msgstr "{label} ← {name}（不能用：{0}）"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} 价格轴"
+msgstr "{label} 价格轴"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} 的数据源"
 msgstr "{label} 的数据源"
@@ -1068,6 +1072,10 @@ msgstr "{label} 的数据源"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} 的走势，{points} 个点"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} 联动组"
+msgstr "{label} 联动组"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
@@ -4898,6 +4906,10 @@ msgstr "下一段"
 msgid "下个月"
 msgstr "下个月"
 
+#: src/workspace/templates/templates.ts
+msgid "下单"
+msgstr "下单"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "下单、账户、密钥：永远没有"
 msgstr "下单、账户、密钥：永远没有"
@@ -5670,6 +5682,10 @@ msgstr "交易所账户，不从文件导"
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "交易日"
+msgstr "交易日"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
@@ -6128,6 +6144,10 @@ msgstr "价格要大于 0"
 msgid "价格要大于 0"
 msgstr "价格要大于 0"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "价格轴"
+msgstr "价格轴"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "价格轴：{label}"
@@ -6444,6 +6464,10 @@ msgstr "停牌"
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
 msgstr "停用"
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "停靠回工作区"
+msgstr "停靠回工作区"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "健康"
@@ -7791,6 +7815,10 @@ msgstr "加入到"
 msgid "加入到哪个列表"
 msgstr "加入到哪个列表"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "加入已有组会跟随该组品种。账户选择不变。"
+msgstr "加入已有组会跟随该组品种。账户选择不变。"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入自选"
 msgstr "加入自选"
@@ -8027,6 +8055,10 @@ msgstr "区间首日名次"
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.cross-line.name"
+msgstr "十字线"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "十字线"
 msgstr "十字线"
 
 #. js-lingui-explicit-id
@@ -8912,6 +8944,14 @@ msgstr "同比"
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 msgstr "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "同组切换品种"
+msgstr "同组切换品种"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。"
+msgstr "同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。"
+
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
 msgstr "名义价值（USDT）"
@@ -9131,6 +9171,7 @@ msgstr "周日"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/tools.ts
+#: src/shell/workspace/DockSync.tsx
 msgid "周期"
 msgstr "周期"
 
@@ -9251,6 +9292,10 @@ msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
+
+#: src/workspace/templates/templates.ts
+msgid "四格交易"
+msgstr "四格交易"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10178,6 +10223,10 @@ msgstr "定义要是一个对象，有 title、components、dataModel 三项"
 msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 msgstr "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "定位浮窗"
+msgstr "定位浮窗"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.tickFailed"
@@ -10693,6 +10742,10 @@ msgstr "左 3 右 1"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左上"
 msgstr "左上"
+
+#: src/workspace/templates/templates.ts
+msgid "左上主图、左下账户，右侧切换订单簿、下单与自选"
+msgstr "左上主图、左下账户，右侧切换订单簿、下单与自选"
 
 #: src/workspace/templates/templates.ts
 msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
@@ -11619,6 +11672,10 @@ msgstr "平盘"
 #: src/analysis/financials-model.ts
 msgid "年报"
 msgstr "年报"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "并回订单簿"
+msgstr "并回订单簿"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -12728,6 +12785,14 @@ msgstr "拆不出新格子"
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "拆分与合并"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "拆分盘口"
+msgstr "拆分盘口"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "拆到下方"
+msgstr "拆到下方"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -14015,6 +14080,10 @@ msgstr "无人值守任务"
 msgid "无异常"
 msgstr "无异常"
 
+#: src/shell/workspace/DockBook.tsx
+msgid "无法拆分，请尝试添加为页签"
+msgstr "无法拆分，请尝试添加为页签"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
@@ -14154,6 +14223,10 @@ msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请�
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "时间线"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "时间范围"
+msgstr "时间范围"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "明天"
@@ -15133,6 +15206,7 @@ msgstr "板上无单"
 #: src/analysis/history-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
+#: src/shell/workspace/DockSync.tsx
 msgid "板块"
 msgstr "板块"
 
@@ -17060,6 +17134,10 @@ msgstr "浏览全部模板…"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "浮窗被拦截，请允许此站点打开弹窗"
+msgstr "浮窗被拦截，请允许此站点打开弹窗"
+
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "海外"
@@ -17381,6 +17459,10 @@ msgstr "添加"
 msgctxt "tooltip"
 msgid "添加{name}"
 msgstr "添加{name}"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "添加为页签"
+msgstr "添加为页签"
 
 #: src/shell/menus/QuickSearch.tsx
 msgid "添加指标"
@@ -17711,6 +17793,10 @@ msgstr "状态：无"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.unknown"
 msgstr "状态未知"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "独立"
+msgstr "独立"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "环境"
@@ -18191,6 +18277,10 @@ msgstr "真封：对面在板价上清空、本方板价上有封单；否则是
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "真正的分析要连上本机的 OpenAlice。"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "知道了"
+msgstr "知道了"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
@@ -18354,6 +18444,10 @@ msgstr "移到右边"
 msgid "移到左边"
 msgstr "移到左边"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "移到浮窗"
+msgstr "移到浮窗"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "移动"
 msgstr "移动"
@@ -18407,6 +18501,10 @@ msgstr "空白"
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "空白区域"
 msgstr "空白区域"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "空间不足，请拖动页签选择停靠位置"
+msgstr "空间不足，请拖动页签选择停靠位置"
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -18817,6 +18915,10 @@ msgstr "组件出错"
 msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
 msgstr "组件太多（超过 {MAX_COMPONENTS} 个）"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "组内同步"
+msgstr "组内同步"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
@@ -19170,6 +19272,10 @@ msgstr "翻译界面"
 msgid "耗时"
 msgstr "耗时"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "联动"
+msgstr "联动"
+
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: event.name
 #: src/analysis/adapters/CnEventsView.tsx
@@ -19228,6 +19334,10 @@ msgstr "联动板块「{linkedName}」不在这几个板块里"
 #: src/shell/workspace/workspace-tour.ts
 msgid "联动组"
 msgstr "联动组"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "联动组 {group}"
+msgstr "联动组 {group}"
 
 #: src/analysis/ashare-tools.ts
 msgid "联动组当前（新浪）板块里的票与最新涨停标记"
@@ -20135,6 +20245,10 @@ msgstr "说明"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "请先切换到单一市场"
+msgstr "请先切换到单一市场"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/market.ts
@@ -23016,6 +23130,14 @@ msgstr "面板工具条左边的色点是联动组：点它选联动组 A–D，
 #: src/workspace/backup/backup-entries.ts
 msgid "面板模板"
 msgstr "面板模板"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "面板联动"
+msgstr "面板联动"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "面板联动设置"
+msgstr "面板联动设置"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts

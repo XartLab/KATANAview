@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Rows2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { domKey } from '../../panels/kit/market/book-defaults'
 import { resolveSettings } from '../../panels/kit/config'
 import { specFor } from '../../panels/registry'
 import { buttonClass } from '../../ui/Button'
@@ -58,14 +59,11 @@ export function DockBook({ controller, ws }: { controller: ConsoleController; ws
                   setNotice(t`空间不足，请拖动页签选择停靠位置`)
                 return
               }
-              // 与 book-views.ts 的组合规则一致，DOM 仅共享数量单位与聚合档位。
+              // 与 book-views.ts 的组合规则一致，沿用共享价轴、数量单位与聚合档位。
               const settings = Object.fromEntries(
                 specFor(kind)
                   .fields.filter((f) => !f.pref)
-                  .map(({ key }) => [
-                    key,
-                    source[kind === 'dom' && key !== 'units' && key !== 'grouping' ? 'dom_' + key : key],
-                  ])
+                  .map(({ key }) => [key, source[kind === 'dom' ? domKey(key) : key]])
                   .filter(([, value]) => value !== undefined),
               )
               controller.selectWidgetTab(ws, pane.id, index)

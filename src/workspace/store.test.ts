@@ -2002,6 +2002,8 @@ describe('首屏默认工作区（交易布局）', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
+    expect(layout.panes[0].widgets[0].config.settings).toMatchObject({ timeframe: 'H1', background: '#0f0f0f' })
+    expect(layout.panes[2].widgets[0].config.settings.ticker).toBe(false)
     expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()

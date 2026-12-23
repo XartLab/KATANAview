@@ -700,6 +700,10 @@ msgstr "Reset volume profile"
 msgid "金额"
 msgstr "Amount"
 
+#: src/panels/order-book/spec.tsx
+msgid "链接价格轴"
+msgstr "Link price scale"
+
 #: src/panels/order-book/BookSettings.tsx
 msgid "锚定于"
 msgstr "Anchored at"

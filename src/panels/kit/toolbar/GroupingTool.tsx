@@ -14,10 +14,12 @@ import type { MenuEntry, PanelContext } from '../types'
 export function GroupingTool({
   ctx,
   autoStep = null,
+  linkedStep,
   share = GROUPING_SHARE,
 }: {
   ctx: PanelContext
   autoStep?: number | null
+  linkedStep?: number
   share?: number
 }) {
   const { t } = useLingui()
@@ -47,27 +49,33 @@ export function GroupingTool({
   const label = (value: number) => (value * tick).toFixed(priceDecimals(tick, pricePrecision(instrument), value))
   // 存的不是可选档位（0、或换品种后失效的）就是在用自动档，设置窗里也写「自动」。
   const auto = !options.includes(Number(ctx.settings.grouping))
-  const shown = auto && autoStep !== null ? autoStep : step
+  const shown = linkedStep ?? (auto && autoStep !== null ? autoStep : step)
+  const choose = (value: number) => {
+    if (linkedStep !== undefined) ctx.dispatch({ type: 'set', key: 'linkPriceAxis', value: false })
+    ctx.dispatch({ type: 'set', key: 'grouping', value })
+  }
   const entries: MenuEntry[] = [
     {
       type: 'item',
       label: t`自动`,
-      checked: auto,
-      onSelect: () => ctx.dispatch({ type: 'set', key: 'grouping', value: 0 }),
+      checked: linkedStep === undefined && auto,
+      onSelect: () => choose(0),
     },
     ...options.map((value): MenuEntry => ({
       type: 'item',
       label: label(value),
-      checked: !auto && value === step,
-      onSelect: () => ctx.dispatch({ type: 'set', key: 'grouping', value }),
+      checked: linkedStep === undefined && !auto && value === step,
+      onSelect: () => choose(value),
     })),
   ]
   return (
     <DropdownTool
       title={
-        auto
-          ? t({ message: `价位合并：${label(shown)}（自动）`, context: 'tooltip' })
-          : t({ message: `价位合并：${label(shown)}`, context: 'tooltip' })
+        linkedStep !== undefined
+          ? t`联动档距 ${label(shown)}，手动选择后解除价格轴联动`
+          : auto
+            ? t({ message: `价位合并：${label(shown)}（自动）`, context: 'tooltip' })
+            : t({ message: `价位合并：${label(shown)}`, context: 'tooltip' })
       }
       label={
         <>
