@@ -6,6 +6,7 @@ import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'r
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import { accountTabScroll } from './account-tab-scroll'
 import {
   AccountEquity,
   DataGrid,
@@ -200,7 +201,7 @@ export function AccountPanel({
   }
   return (
     <Tabs className="k-pot" value={tab} onValueChange={select}>
-      <div className="kc-account-switch kc-account-bar">
+      <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
         <TabsList variant="line" aria-label={t`账户明细`}>
           <TabsTrigger value="positions">
             {t`仓位`} {positions.length}

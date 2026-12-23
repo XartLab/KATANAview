@@ -17,7 +17,6 @@
   padding: var(--space-2) var(--space-3);
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
   white-space: nowrap;
 }
 .kc-account-switch > * {
@@ -37,14 +36,33 @@
   justify-content: flex-start;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    currentColor var(--tabs-start, 0px),
+    currentColor calc(100% - var(--tabs-end, 0px)),
+    transparent
+  );
   gap: 0;
   border-bottom: 0;
+}
+.kc-account-bar > [role='tablist'][data-more-left] {
+  --tabs-start: var(--space-3);
+}
+.kc-account-bar > [role='tablist'][data-more-right] {
+  --tabs-end: var(--space-3);
 }
 .kc-account-bar [role='tab'] {
   flex: none;
   padding-inline: var(--space-2);
   font-variant-numeric: tabular-nums;
+}
+/* 实测七项页签 439px、账户控件及外边距 333px，放不下时先压缩间距。 */
+@container account-panel (width < 772px) {
+  .kc-account-bar [role='tab'] {
+    padding-inline: var(--space-1);
+  }
 }
 .kc-account-switch .k-sel {
   /* 约十个汉字和下拉箭头，最多半行。完整名称与重名账户的 ID 在下拉中核对。 */
@@ -76,7 +94,6 @@
   flex: none;
   overflow-x: auto;
   white-space: nowrap;
-  scrollbar-width: thin;
 }
 .kc-account-panel .k-acct-readouts {
   display: flex;

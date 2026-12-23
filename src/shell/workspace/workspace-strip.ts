@@ -13,9 +13,13 @@ export function tabLabels(workspaces: readonly ConsoleWorkspace[], nameOf: (item
     const symbol = widgets.find((widget) => widget.kind === 'chart' && widget.symbol)?.symbol
     return symbol ? `${symbolCode(symbol)} · ${name}` : name
   })
-  return labels.map((label, index) =>
-    labels.indexOf(label) === labels.lastIndexOf(label) ? label : `${index + 1} · ${label}`,
-  )
+  return labels.map((label, index) => {
+    if (labels.indexOf(label) === labels.lastIndexOf(label)) return label
+    const sameName = labels.filter((_, i) => names[i] === names[index])
+    const base = sameName.every((other) => other === label) ? names[index] : label
+    const ordinal = labels.slice(0, index + 1).filter((other) => other === label).length
+    return `${ordinal} · ${base}`
+  })
 }
 
 export function useWorkspaceStrip(activeId: string | undefined, order: string) {

@@ -384,9 +384,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 148px;
+  flex: 0 0 auto;
   height: 32px;
   min-width: 112px;
+  max-width: 148px;
   padding: 0 4px 0 8px;
   border-radius: 8px 8px 0 0;
   color: var(--ink-300);

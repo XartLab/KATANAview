@@ -22,7 +22,7 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     await connectOkx(page)
     // 连接窗里每个连接的三盏灯分开写：行情、账户、能否下单。模拟行情只有行情，OKX 模拟盘三盏都亮。
-    await page.getByText(/个连接/).click()
+    await page.getByRole('button', { name: /个连接/ }).click()
     await page.getByRole('button', { name: '管理连接…' }).click()
     const okx = page.getByRole('listitem', { name: 'OKX 模拟盘', exact: true })
     await expect(okx.getByRole('img', { name: '行情：已连接' })).toBeVisible()
@@ -308,6 +308,25 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
   await expect(price).toBeVisible()
   await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(reopened)
   await expect(account).toContainText('还没有订单')
+})
+
+test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', async ({ page, rig: _rig }) => {
+  await openApp(page, '/', { firstScreen: true })
+  await page.getByRole('tab', { name: '下单', exact: true }).click()
+  await page
+    .getByRole('region', { name: /^下单(?:面板|（窗格)/ })
+    .getByRole('button', { name: '开模拟盘账户' })
+    .click()
+  await page.getByRole('region', { name: '模拟盘', exact: true }).getByRole('button', { name: '开模拟盘账户' }).click()
+  await page.setViewportSize({ width: 920, height: 790 })
+  const tabs = page.getByRole('tablist', { name: '账户明细' })
+  await expect(tabs).toHaveAttribute('data-more-right', '')
+  await tabs.hover()
+  await page.mouse.wheel(0, 300)
+  await expect(tabs.getByRole('tab', { name: '风险管理' })).toBeInViewport({ ratio: 1 })
+  await expect(tabs).toHaveAttribute('data-more-left', '')
+  await page.mouse.wheel(0, -300)
+  await expect(tabs.getByRole('tab', { name: /^仓位/ })).toBeInViewport({ ratio: 1 })
 })
 
 test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓', async ({ page, rig: _rig }) => {
