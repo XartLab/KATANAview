@@ -106,8 +106,10 @@ const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINIT
 
 /**
  * 按配置接的数据源的自定义扩展表（ext.<连接>.<表名>，#3034）：表是用户自己建的，没法逐张登记，按字段判。
- * 只有代码列（文本、角色 key：本机服务把它清洗成「代码.场所」，认不出的行丢掉，所以格子里只会是代码）、数值、时间、布尔的表，
- * 里面没有上游写的文字，算 platform；有别的文本列（名称、说明、类别）就是 external，同没登记的数据集，宁可多问一次。
+ * 只有代码列（文本、角色 key）、数值、时间、布尔的表，里面没有上游写的文字，算 platform；有别的文本列（名称、说明、类别）就是 external，
+ * 同没登记的数据集，宁可多问一次。代码列里没有上游文字靠的是本机服务：扩展表的代码列只收 ref / code / suffix / prefix，
+ * 清洗后一定是「6 位.XSHG / XSHE / BJSE」，认不出的行丢掉；能把任意文字拼成代码的 as_is、模板写法在配置校验时就拒
+ * （packages/service/src/exchanges/custom/config.ts 的 TABLE_SYMBOL_FORMATS，#3037 Codex 审查 P1）。那边放开写法之前先改这里。
  */
 const EXT_PREFIX = 'ext.'
 type TrustField = { type: string; role: string }

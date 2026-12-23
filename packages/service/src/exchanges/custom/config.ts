@@ -499,8 +499,12 @@ const DATASET_ID = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)+$/
 export const tableDatasetId = (connection: string, table: string): string =>
   `ext.${connection.replace(/-+([a-z0-9])/g, (_, next: string) => next.toUpperCase())}.${table}`
 
-/** 写法只是代码或者场所固定的（ref、6 位、后缀、前缀），不用配置给场所。 */
-const SELF_VENUE_SYMBOL = new Set(['ref', 'code', 'suffix', 'prefix'])
+/**
+ * 扩展表的代码列只收这几种严格写法：清洗后一定是 A 股的「代码.场所」（6 位数字加 XSHG / XSHE / BJSE），认不出的行丢掉。
+ * as_is 与模板不收：它们把上游的任意文字原样拼成代码，前端的 agent-trust.ts 按「只有代码列与数值」把表判成平台数据，
+ * 靠的就是代码列里不会有上游写的文字（#3037 Codex 审查 P1）。要放开这两种写法，先改那边的判定。
+ */
+export const TABLE_SYMBOL_FORMATS = ['ref', 'code', 'suffix', 'prefix'] as const
 
 function checkTable(name: string, table: CustomTableConfig, config: CustomSourceConfig): ConfigProblem[] {
   const base = ['tables', name]
@@ -539,11 +543,11 @@ function checkTable(name: string, table: CustomTableConfig, config: CustomSource
   for (const field of table.fields) {
     if (!mapped.has(field.name)) continue
     // 要写法的：时间、代码列、能换算的单位（%、元、股）。别的单位写在字段上就是声明，值原样收。
-    const allowed =
+    const allowed: readonly string[] | null =
       field.type === 'time'
         ? TIME_FORMATS
         : isCodeField(field)
-          ? SYMBOL_FORMATS
+          ? TABLE_SYMBOL_FORMATS
           : field.unit && UNIT_FORMATS[field.unit]
             ? UNIT_FORMATS[field.unit]
             : null
@@ -553,10 +557,8 @@ function checkTable(name: string, table: CustomTableConfig, config: CustomSource
       continue
     }
     if (!given) problems.push({ path: [...base, 'formats'], code: 'missing_format', detail: field.name })
-    else if (!formatAllowed(allowed, given, 'read'))
+    else if (!allowed.includes(given))
       problems.push({ path: [...base, 'formats', field.name], code: 'bad_format', detail: allowed.join(', ') })
-    else if (isCodeField(field) && !SELF_VENUE_SYMBOL.has(given) && !config.venue)
-      problems.push({ path: [...base, 'formats', field.name], code: 'missing_venue', detail: given })
   }
   for (const target of Object.keys(table.formats))
     if (!fields.has(target))

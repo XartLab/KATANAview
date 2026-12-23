@@ -22,14 +22,13 @@ import { SH_SZ_RULES } from '@katanaview/market/rules-cn'
 import { z } from 'zod'
 import { decodeJson, UpstreamError } from '../http.ts'
 import {
-  TEMPLATE_PREFIX,
   isCodeField,
   tableDatasetId,
   tableParamNames,
   type CustomSourceConfig,
   type CustomTableConfig,
 } from './config.ts'
-import { buildRequest, isEmpty, NUMBER_SCALE, readSymbol, readTemplateSymbol, readTime } from './mapping.ts'
+import { buildRequest, isEmpty, NUMBER_SCALE, readTime } from './mapping.ts'
 import { catalogOf, type CustomQueryOptions } from './query.ts'
 import { pick } from './records.ts'
 
@@ -87,14 +86,16 @@ const CN_VENUES = new Set(['XSHG', 'XSHE', 'BJSE'])
 
 /**
  * 代码列的值 → 「代码.场所」；认不出是 null。6 位、后缀、前缀按 cn-code.ts 的代码段认交易所（北交所 920 / 8 / 4 开头都认），
- * 只收配置声明的那一种写法（写的是 suffix 就不收 sh600519）；ref 与 as_is 同标准数据集（mapping.ts 的 readSymbol）。
+ * 只收配置声明的那一种写法（写的是 suffix 就不收 sh600519）。ref 只收 A 股的「6 位.XSHG / XSHE / BJSE」（指数沪深重号，000001.XSHG 是上证指数，不按代码段改场所；
+ * 标准数据集的 readSymbol 收任意「文字.场所」，扩展表不用它：代码列里不能混进上游的文字，见 config.ts 的 TABLE_SYMBOL_FORMATS）。
  */
-export function readTableSymbol(text: string, format: string, venue?: string): string | null {
+export function readTableSymbol(text: string, format: string): string | null {
   const value = text.trim()
   if (format === 'code') return /^\d{6}$/.test(value) ? cnRefOf(value) : null
   if (format === 'suffix') return /^\d{6}\.(SH|SS|SZ|BJ)$/i.test(value) ? cnRefOf(value) : null
   if (format === 'prefix') return /^(sh|sz|bj)\d{6}$/i.test(value) ? cnRefOf(value) : null
-  return readSymbol(value, format, venue)
+  if (format === 'ref') return /^\d{6}\.(XSHG|XSHE|BJSE)$/.test(value) ? value : null
+  return null
 }
 
 /** 换算以后去掉浮点尾巴（0.0366 × 100 = 3.6599999999999997）：留 15 位有效数字，双精度能精确表示的上限。 */
@@ -107,19 +108,15 @@ function readTableCell(
   field: CustomTableConfig['fields'][number],
   value: unknown,
   format: string | undefined,
-  context: { venue?: string; row: unknown; rewrites: Map<CleanReason, { field: string; value: unknown }> },
+  context: { rewrites: Map<CleanReason, { field: string; value: unknown }> },
 ): DatasetCell | Problem {
   const fail = (reason: CleanReason): Problem => ({ reason, field: field.name, value })
   if (isCodeField(field)) {
-    const templated = format?.startsWith(TEMPLATE_PREFIX)
-    const ref = templated
-      ? readTemplateSymbol(context.row, format!, context.venue)
-      : typeof value === 'string' || typeof value === 'number'
-        ? readTableSymbol(String(value), format ?? '', context.venue)
-        : null
+    const ref =
+      typeof value === 'string' || typeof value === 'number' ? readTableSymbol(String(value), format ?? '') : null
     // 代码列是这张表的键：空的、认不出的都不能留（留下来就是一行谁也查不到的数）。
     if (!ref) return fail('symbol_unrecognized')
-    if (!templated && ref !== String(value).trim() && !context.rewrites.has('symbol_normalized'))
+    if (ref !== String(value).trim() && !context.rewrites.has('symbol_normalized'))
       context.rewrites.set('symbol_normalized', { field: field.name, value })
     return ref
   }
@@ -208,8 +205,6 @@ export function cleanTable(
         upstream === undefined ? undefined : pick(item, upstream),
         table.formats[field.name],
         {
-          venue,
-          row: item,
           rewrites,
         },
       )

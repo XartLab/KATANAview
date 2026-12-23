@@ -70,7 +70,7 @@ export function readSymbol(text: string, format: string, venue?: string): string
 }
 
 /** 模板写法读上游的一行：{名字} 取这一行的字段，拼成代码，场所用 venue；有字段缺了是 null。 */
-export function readTemplateSymbol(row: unknown, format: string, venue: string | undefined): string | null {
+function readTemplateSymbol(row: unknown, format: string, venue: string | undefined): string | null {
   if (!venue) return null
   let missing = false
   const code = format.slice(TEMPLATE_PREFIX.length).replace(/\{([^{}]+)\}/g, (_, path: string) => {
