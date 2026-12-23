@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.wave-spark {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.wave-spark .spark-bar,
+.wave-spark .spark-bar label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wave-spark strong,
+.wave-spark output {
+  color: var(--k-content-primary-foreground);
+}
+
+.wave-spark .spark-mood {
+  flex: none;
+  height: 62px;
+}
+
+.wave-spark .spark-mood.is-gap {
+  border-inline-end: 1px dashed var(--k-content-secondary-foreground);
+}
+
+.wave-spark .spark-cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.wave-spark .k-quote-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 6px 10px;
+}
+
+.wave-spark .k-quote-card.is-current {
+  border-color: var(--focus-ring);
+}
+
+.wave-spark .k-quote-head,
+.wave-spark .k-quote-footer {
+  grid-column: 1 / -1;
+}
+
+.wave-spark .spark-plot {
+  display: block;
+  box-sizing: border-box;
+}
+
+.wave-spark .spark-plot .k-spark {
+  height: 100%;
+}
