@@ -743,7 +743,7 @@
 .kc-history-closed {
   padding: 0 6px;
   border: 1px solid var(--line-200);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   color: var(--ink-400);
   font: var(--text-micro) var(--font-sans);
   font-weight: 500;
