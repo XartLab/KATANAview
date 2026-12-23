@@ -119,7 +119,7 @@ import { SelectedToolbar } from './drawings/SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { historyEdgeNotes } from './history-edge'
-import { useSeesFirstBar } from './use-sees-first-bar'
+import { useFirstBarX } from './use-first-bar-x'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
@@ -1136,16 +1136,18 @@ function ChartBadges({
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
-  // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补；一块牌子两行，只在看得到最早那根时出。
+  // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补，两行一块，只在看得到最早那根时出。
+  // 往回拖到头时最早那根常在右边、左边是空的：左边空出来够宽就贴着最早那根放在它左边的空白里，不压 K 线；不够宽才进右上角的状态牌。
   const exhausted = status?.state === 'ready' && status.exhausted && !status.loadingHistory
-  const seesFirst = useSeesFirstBar(ctx.instance.id, exhausted)
+  const firstX = useFirstBarX(ctx.instance.id, exhausted)
   const edge = historyEdgeNotes({
     source,
     interval: timeBars ? String(settings.timeframe) : null,
-    exhausted: exhausted && seesFirst,
+    exhausted: exhausted && firstX !== null,
     first: liveCharts.get(ctx.instance.id)?.mainSeries().bars()[0]?.time ?? null,
   })
-  if (edge) notes.push(edge.join('\n'))
+  const aside = edge && firstX !== null && firstX >= EDGE_ASIDE_MIN ? edge.join('\n') : null
+  if (edge && aside === null) notes.push(edge.join('\n'))
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
   if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
@@ -1172,23 +1174,43 @@ function ChartBadges({
   // 买卖量里含补推的方向时写明（设置 › 数据源 › 补推主动方向），不让人把推断当成交易所给的。
   if (settings.inferSide === true && chartRule(settings, ctx.instance.config.layers)) notes.push(t`方向含推断`)
   const newsIcon = newsNote !== null && compact
-  if (notes.length === 0 && !replaying && !newsIcon) return null
-  return (
-    <div className="kc-chart-badges" role="status" ref={attach}>
-      <ReplayStatus panelId={ctx.instance.id} zone={zone} />
-      {notes.map((note) => (
-        <span key={note}>{note}</span>
-      ))}
-      {newsIcon && (
-        <Tooltip label={newsNote} side="bottom">
-          <span className="kc-chart-badge-icon" tabIndex={0} aria-label={newsNote}>
-            <Newspaper aria-hidden />
-          </span>
-        </Tooltip>
-      )}
+  const edgeAside = aside !== null && firstX !== null && (
+    <div
+      className="kc-chart-edge-note"
+      role="status"
+      style={{ left: firstX - EDGE_ASIDE_GAP, maxWidth: firstX - 2 * EDGE_ASIDE_GAP }}
+    >
+      {aside}
     </div>
   )
+  if (notes.length === 0 && !replaying && !newsIcon) return edgeAside || null
+  return (
+    <>
+      {edgeAside}
+      <div className="kc-chart-badges" role="status" ref={attach}>
+        <ReplayStatus panelId={ctx.instance.id} zone={zone} />
+        {notes.map((note) => (
+          <span key={note}>{note}</span>
+        ))}
+        {newsIcon && (
+          <Tooltip label={newsNote} side="bottom">
+            <span className="kc-chart-badge-icon" tabIndex={0} aria-label={newsNote}>
+              <Newspaper aria-hidden />
+            </span>
+          </Tooltip>
+        )}
+      </div>
+    </>
+  )
 }
+
+/**
+ * 到头的说明放进最早那根左边的空白时，那片空白至少多宽（像素）：两行里长的那行约 30 个字、caption 字号 12 像素约 360 像素，
+ * 窄到 240 像素以下就要折成三四行、压到最早那几根上，改放右上角的状态牌。
+ */
+const EDGE_ASIDE_MIN = 240
+/** 说明贴在最早那根左边，离它、离绘图区左边各留多少（像素）。 */
+const EDGE_ASIDE_GAP = 12
 
 /** 比较的品种还接不上时图例上写的原因（照面板的空态说法）；接得上是 null。 */
 function compareNote(resolved: ResolvedSymbol): string | null {
