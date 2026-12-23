@@ -8139,6 +8139,10 @@ msgstr "更多设置…"
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 
+#: src/panels/chart/ChartBody.tsx
+msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
+msgstr "更早的这次没取到（{historyError}），再往回拖可以重试"
+
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
 msgstr "替换"

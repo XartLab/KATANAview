@@ -1148,6 +1148,9 @@ function ChartBadges({
     first: liveCharts.get(ctx.instance.id)?.mainSeries().bars()[0]?.time ?? null,
   })
   if (edge) notes.unshift(edge.join('\n'))
+  // 往左补的这一页没取到（#3032）：跟「到头」不同，写原因、说再往回拖能重试；排在这一摞最前。
+  const historyError = status?.state === 'ready' ? status.historyError : undefined
+  if (historyError) notes.unshift(t`更早的这次没取到（${historyError}），再往回拖可以重试`)
   const aside = edge !== null && firstX !== null && firstX >= EDGE_ASIDE_MIN ? firstX : null
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。

@@ -8139,6 +8139,10 @@ msgstr "More settings…"
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
 
+#: src/panels/chart/ChartBody.tsx
+msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
+msgstr "Earlier bars didn't load this time ({historyError}); drag back again to retry"
+
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
 msgstr "Replace"
