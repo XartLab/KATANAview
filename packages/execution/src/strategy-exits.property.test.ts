@@ -79,7 +79,19 @@ const scenario = fc
   .map(market)
   .chain((m) => fc.record({ market: fc.constant(m), intents: intentArb(m.bars.length), options: settingsArb }))
 
-function run({ market: m, intents, options }: fc.Infer<typeof scenario>) {
+type Scenario = {
+  market: ReturnType<typeof market>
+  intents: StrategyIntentInput[]
+  options: {
+    stopLoss: number | null
+    takeProfit: number | null
+    maxHold: number | null
+    slippage: number
+    settlement: 'T+0' | 'T+1'
+  }
+}
+
+function run({ market: m, intents, options }: Scenario) {
   const settings: StrategySettings = {
     initialCapital: 1_000_000,
     commissionPercent: 0,
