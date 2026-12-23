@@ -79,6 +79,7 @@ msgstr ", "
 
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/connections/CustomVenues.tsx
+#: src/shell/connections/SourcesImport.tsx
 msgid "；"
 msgstr "; "
 
@@ -97,6 +98,11 @@ msgstr "; also {0, plural, one {# entry} other {# entries}} unchanged and {1, pl
 msgid "；运行器命令："
 msgstr "; runner commands: "
 
+#. placeholder {0}: item.message ?? ''
+#: src/shell/connections/SourcesImport.tsx
+msgid "：{0}"
+msgstr ": {0}"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "… (too long, the rest is not shown)"
@@ -110,10 +116,19 @@ msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 msgid "（{joined}）"
 msgstr " ({joined})"
 
+#: src/shell/connections/SourcesExport.tsx
+msgid "（一次最多 {MAX_SOURCES} 份）"
+msgstr " (at most {MAX_SOURCES} at a time)"
+
 #. placeholder {0}: cnAmountText(event.before)
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
 msgstr " (was {0})"
+
+#. placeholder {0}: portable.authParam
+#: src/shell/connections/SourcesExport.tsx
+msgid "（改成按参数 {0} 带 token）"
+msgstr " (token will be sent as the {0} parameter)"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -171,6 +186,11 @@ msgstr "{0, plural, one {# account} other {# accounts}}"
 #: src/connections/connect/connection-summary.ts
 msgid "{0, plural, other {# 个连接中}}"
 msgstr "{0, plural, one {# connecting} other {# connecting}}"
+
+#. placeholder {0}: cards.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0, plural, other {# 份}}（没有清单，按包里的 .yaml 读）"
+msgstr "{0, plural, one {# config} other {# configs}} (no manifest; reading the .yaml files in the archive)"
 
 #. placeholder {0}: open.length
 #: src/shell/AccountSummary.tsx
@@ -286,6 +306,21 @@ msgstr "No reading before {0}"
 msgid "{0} 件"
 msgstr "{0} events"
 
+#. placeholder {0}: sources.length
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "{0} 份"
+msgstr "{0}"
+
+#. placeholder {0}: tally.broken
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0} 份不能导入"
+msgstr "{0} can't be imported"
+
+#. placeholder {0}: tally.clashing
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0} 份撞名待改"
+msgstr "{0} need a new ID"
+
 #. placeholder {0}: event.value.toFixed(2)
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{0} 元"
@@ -348,6 +383,11 @@ msgstr ""
 #: src/shell/connections/ImportPreview.tsx
 msgid "{0} 是内置数据源的 id，不能用"
 msgstr "{0} is the id of a built-in source and cannot be used"
+
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0} 是内置数据源的 id，不能用：改个标识"
+msgstr "{0} belongs to a built-in source. Pick another ID"
 
 #. placeholder {0}: clock(now)
 #: src/analysis/adapters/KeyNewsView.tsx
@@ -1242,6 +1282,10 @@ msgstr "{name} Paper"
 msgid "{name} 的数字徽标"
 msgstr "Count badge for {name}"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "{name} 的问题"
+msgstr "Problems in {name}"
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"
@@ -1339,6 +1383,20 @@ msgstr "{name} must be a decimal number"
 #: packages/service/src/exchanges/custom/sources.ts
 msgid "service.custom.polling"
 msgstr ""
+
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "{owner} 的 URL 参数 {0}"
+msgstr "URL parameter {0} in {owner}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "{owner} 的 URL 用户名与密码"
+msgstr "URL user name and password in {owner}"
+
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "{owner} 的固定参数 {0}"
+msgstr "Fixed parameter {0} in {owner}"
 
 #. placeholder {0}: sub(problem)
 #: src/analysis/transform-steps.ts
@@ -4309,12 +4367,17 @@ msgstr "time_utc \"{timeText}\" is not ISO 8601 (UTC ending in Z)"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title must be a name of 1 to {MAX_TITLE} characters"
 
+#: src/shell/connections/SourcesExport.tsx
+msgid "token 在本机保险箱里，不进文件"
+msgstr "The token stays in the local vault and is not exported"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badToken"
 msgstr "The token must be at least 16 characters"
 
 #: src/shell/connections/CustomSourceEditor.tsx
+#: src/shell/connections/SourcesImport.tsx
 msgid "Token（可选）"
 msgstr "Token (optional)"
 
@@ -4395,6 +4458,14 @@ msgstr "Worker"
 #: src/connections/sources/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
 msgstr "The YAML is invalid: {detail}"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "YAML 读不懂，不能导出：先在编辑器里改好"
+msgstr "Can't read this YAML. Fix it in the editor before exporting"
+
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "YAML 读不懂，先改好再导出"
+msgstr "Can't read this YAML. Fix it before exporting"
 
 #: src/shell/settings/backup-texts.ts
 msgid "ZIP 读不出来，文件可能不完整"
@@ -4490,6 +4561,14 @@ msgstr "At most {MAX_ROWS} records at a time"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.tooManyTrades"
 msgstr "At most {MAX_ROWS} trades at a time"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "一次最多导出 {MAX_SOURCES} 份"
+msgstr "You can export at most {MAX_SOURCES} at a time"
+
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
+msgstr "Export several configs as one ZIP, with tokens and credential-like parameters removed. Imports are previewed one by one and only create new sources; existing ones are never overwritten."
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
@@ -4894,6 +4973,10 @@ msgstr ""
 msgid "不在池"
 msgstr ""
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "不填也行，导入后再填"
+msgstr "Optional. You can add it after importing"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "不填就不更换"
 msgstr "Leave blank to keep the current one"
@@ -5030,6 +5113,10 @@ msgstr "hard-coded data (data.values) is not allowed: data only comes from platf
 msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
 msgstr "datasets cannot be written in the spec: data only comes from platform functions; use the Plot data property to map data.name to a function"
 
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "不能导入"
+msgstr "Can't import"
+
 #: src/analysis/web-page.ts
 msgid "不能嵌本应用自己的页面：同源的页面在格子里不受隔离"
 msgstr ""
@@ -5056,6 +5143,7 @@ msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这�
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
 #: src/shell/connections/ImportPreview.tsx
+#: src/shell/connections/SourcesImport.tsx
 msgid "不要 token"
 msgstr "No token needed"
 
@@ -6037,6 +6125,11 @@ msgstr "Business"
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "This deletes all history stored on this machine and cannot be undone; viewing it again means downloading it from the exchange again. It only happens when you press \"Confirm clear\" a second time."
 
+#. placeholder {0}: stripped.map(strippedText).join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "会去掉：{0}"
+msgstr "Will remove: {0}"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.aliceSession.title"
@@ -6314,6 +6407,10 @@ msgstr "Allow"
 msgid "元"
 msgstr "CNY"
 
+#: src/shell/connections/SourcesExport.tsx
+msgid "先勾要导出的数据源"
+msgstr "Select the sources to export first"
+
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
 msgstr "Click a sector in “Sina sectors” first"
@@ -6478,6 +6575,7 @@ msgstr "Global indices"
 msgid "全球指数、隔夜外盘与国内期货"
 msgstr "Global indices, overnight overseas markets and domestic futures"
 
+#: src/shell/connections/SourcesExport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 msgid "全选"
 msgstr "Select all"
@@ -6625,6 +6723,11 @@ msgstr "Formula instrument"
 msgctxt "星期几的单字"
 msgid "六"
 msgstr "Sat"
+
+#. placeholder {0}: sources.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "共 {0, plural, other {# 份}}"
+msgstr "{0, plural, one {# source} other {# sources}}"
 
 #. placeholder {0}: entries.length
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -6787,6 +6890,10 @@ msgstr "Content can't be read"
 msgid "内置"
 msgstr "Built-in"
 
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "内置 id"
+msgstr "Built-in ID"
+
 #. js-lingui-explicit-id
 #: src/panels/pack-catalog.ts
 msgid "panel.pack.builtin-source"
@@ -6800,6 +6907,7 @@ msgstr "Built-in translation"
 msgid "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
 msgstr "Up to {MAX_OVERRIDES_PER_LOCALE, plural, one {# entry} other {# entries}} can be changed per built-in language, and the import would go over. Use \"New language\" instead; a whole saved set has no such limit."
 
+#: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/ImportCenter.tsx
 msgid "再导一个"
 msgstr "Import another"
@@ -7376,6 +7484,10 @@ msgstr "Switch to it"
 msgid "列表"
 msgstr "List"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "刚刚有人建了同名的数据源，没有覆盖它"
+msgstr "A source with this ID was just created elsewhere; it was not overwritten"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "Just now"
@@ -7706,9 +7818,27 @@ msgstr "Invalid action"
 msgid "募资额"
 msgstr "Deal size"
 
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包内重名"
+msgstr "Duplicate in archive"
+
 #: src/shell/settings/backup-texts.ts
 msgid "包解压后超过 64 MiB，没有读"
 msgstr "The backup is over 64 MiB unpacked; not read"
+
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "包里另一份也叫 {0}：改个标识，或只勾其中一份"
+msgstr "Another config in this archive is also {0}. Rename one, or select only one of them"
+
+#. placeholder {0}: extra.count ?? '?'
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包里有 {0} 份配置，一次最多 {MAX_SOURCES} 份，请分开打包"
+msgstr "The archive has {0} configs; at most {MAX_SOURCES} can be imported at once. Split it into smaller archives"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包里没有数据源配置（.yaml）"
+msgstr "The archive contains no source configs (.yaml)"
 
 #: src/shell/settings/backup-texts.ts
 msgid "包里缺这一类的文件"
@@ -7998,6 +8128,11 @@ msgstr "Raw value"
 msgid "原文"
 msgstr "Source"
 
+#. placeholder {0}: stripped.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "去掉 {0} 项"
+msgstr "{0} removed"
+
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "去连接"
 msgstr "Connect"
@@ -8098,6 +8233,10 @@ msgstr ""
 msgid "hotkey.chart.trade.reverse.name"
 msgstr "Reverse position"
 
+#: src/shell/connections/SourcesExport.tsx
+msgid "反选"
+msgstr "Invert"
+
 #: src/shell/menus/MainMenu.tsx
 msgid "反馈问题"
 msgstr "Report an issue"
@@ -8164,6 +8303,7 @@ msgstr "Fetch status"
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
 #: src/shell/connections/ProviderCards.tsx
+#: src/shell/connections/SourcesExport.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 #: src/shell/settings/ImportBatchRow.tsx
@@ -9918,6 +10058,7 @@ msgid "安装扩展"
 msgstr "Install extension"
 
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
 #: src/shell/workspace/MyStuffDialog.tsx
@@ -10116,10 +10257,20 @@ msgstr "Import"
 msgid "导入 .po"
 msgstr "Import .po"
 
+#. placeholder {0}: tally.ready
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入 {0} 份"
+msgstr "Import {0}"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入 {name}"
+msgstr "Import {name}"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "导入 {steps, plural, other {# 项}}"
 msgstr "Import {steps, plural, one {# item} other {# items}}"
 
+#: src/shell/connections/SourcesTransferPane.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "导入…"
 msgstr "Import…"
@@ -10127,6 +10278,10 @@ msgstr "Import…"
 #: src/shell/settings/settings-pages.ts
 msgid "导入与备份"
 msgstr "Import & backup"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
+msgstr "Each config is previewed before importing. Only new sources are created; existing configs and tokens are left alone. ZIP: up to {MAX_SOURCES} configs, 4 MiB"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10136,6 +10291,10 @@ msgstr "Imports can only go into accounts with the \"Import\" source"
 #: src/workspace/proposals.ts
 msgid "导入成交"
 msgstr "Import trades"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入数据源配置"
+msgstr "Import source configs"
 
 #: src/shell/settings/BackupSection.tsx
 msgid "导入时要用，忘了就解不开"
@@ -10176,9 +10335,29 @@ msgstr "Export CSV"
 msgid "hotkey.table.save.name"
 msgstr "Export CSV"
 
+#: src/shell/connections/SourcesExport.tsx
+msgid "导出 ZIP"
+msgstr "Export ZIP"
+
+#: src/shell/connections/SourcesTransferPane.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "导出…"
 msgstr "Export…"
+
+#. placeholder {0}: new Date(phase.manifest.createdAt).toLocaleString()
+#. placeholder {1}: cards.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "导出于 {0} · {1, plural, other {# 份}}"
+msgstr "Exported {0} · {1, plural, one {# config} other {# configs}}"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "导出数据源配置"
+msgstr "Export source configs"
+
+#. placeholder {0}: stripped.map(strippedText).join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "导出时去掉了：{0}"
+msgstr "Removed on export: {0}"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "导出范围"
@@ -10597,6 +10776,11 @@ msgstr "Deleted account \"{name}\""
 msgid "已删除「{0}」"
 msgstr "Deleted \"{0}\""
 
+#. placeholder {0}: tally.ready
+#: src/shell/connections/SourcesImport.tsx
+msgid "已勾 {0} 份"
+msgstr "{0} selected"
+
 #. placeholder {0}: entry.id
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "已卸载 {0}"
@@ -10697,6 +10881,27 @@ msgstr "Exported {0} stocks; {1} with an unknown exchange were left out"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "已导出 {0} 行"
 msgstr "Exported {0} rows"
+
+#. placeholder {0}: target.id
+#. placeholder {1}: portable.stripped.length
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "已导出 {0}.yaml，去掉了 {1} 项凭据（token 本来就不在文件里）"
+msgstr "Exported {0}.yaml with {1} credential(s) removed (tokens are never in the file)"
+
+#. placeholder {0}: target.id
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "已导出 {0}.yaml（token 不在文件里）"
+msgstr "Exported {0}.yaml (the token is not in the file)"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已导出 {name}：{0, plural, other {# 份}}，去掉了 {strippedCount, plural, other {# 项凭据}}"
+msgstr "Exported {name}: {0, plural, one {# source} other {# sources}}, {strippedCount, plural, one {# credential} other {# credentials}} removed"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已导出 {name}：{0, plural, other {# 份}}，没有要去掉的凭据"
+msgstr "Exported {name}: {0, plural, one {# source} other {# sources}}, no credentials to remove"
 
 #: src/shell/connections/DerivativesWatchNotice.tsx
 msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
@@ -10917,6 +11122,11 @@ msgstr "Already {mode} {leverage}x"
 msgid "已经有 id 为 {0} 的数据源，载入后保存会提示重名，不会覆盖它"
 msgstr "A source with id {0} already exists. Saving after loading will report the name clash and will not overwrite it"
 
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "已经有 id 为 {0} 的数据源：不会覆盖它，改个标识就能作为新的导入"
+msgstr "A source with ID {0} already exists and won't be overwritten. Give this one a new ID to import it as a new source"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
 msgstr "There is already a Local TDX connection: change its path in its Settings."
@@ -11044,6 +11254,16 @@ msgstr "Local service connected"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
+msgstr "{0} selected · {strippedCount} credential(s) will be removed"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已选 {0} 份 · 没有要去掉的凭据"
+msgstr "{0} selected · no credentials to remove"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "已隐藏"
@@ -12348,6 +12568,10 @@ msgstr "Error while looking for the local service"
 msgid "技术评级"
 msgstr "Technical rating"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "把 .zip 或 .yaml 拖到这里"
+msgstr "Drop a .zip or .yaml here"
+
 #: src/agent/ops.ts
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "Move {where} to another cell: {zone}"
@@ -12638,6 +12862,10 @@ msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal ti
 msgid "按配置接"
 msgstr "From a config"
 
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "按配置接的数据源"
+msgstr "Config-based sources"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
 msgstr "Lines without room are not labeled; hover a line or read the crosshair"
@@ -12666,6 +12894,10 @@ msgstr "Try another keyword or loosen the filters on the left."
 #: src/shell/menus/SymbolSearch.tsx
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favorites only\" to see everything."
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "换个文件"
+msgstr "Choose another file"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "换个标识"
@@ -12948,6 +13180,10 @@ msgstr "Search panels"
 msgid "搜股票、代码、题材、原因"
 msgstr "Stock, code, theme or reason"
 
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "撞名"
+msgstr "ID taken"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
@@ -13140,6 +13376,7 @@ msgstr "No favorite instruments match"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/shell/connections/SourcesImport.tsx
 msgid "收起"
 msgstr "Less"
 
@@ -13173,6 +13410,10 @@ msgstr "Rename: {0}"
 #: src/agent/ops.ts
 msgid "改名为 {title}"
 msgstr "Rename to {title}"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "改名后新建"
+msgstr "New (renamed)"
 
 #: src/agent/ops.ts
 msgid "改图层 {id}"
@@ -13434,7 +13675,12 @@ msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and 
 msgid "文件不是 {name} 编码，换一种编码试试"
 msgstr "The file is not {name} encoded; try another encoding"
 
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "文件太大：ZIP 最多 4 MiB，单个 .yaml 最多 1 MiB"
+msgstr "File too large: a ZIP can be up to 4 MiB, a single .yaml up to 1 MiB"
+
 #: src/ledger/csv.ts
+#: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/settings/backup-texts.ts
 msgid "文件是空的"
 msgstr "The file is empty"
@@ -13546,6 +13792,7 @@ msgstr "The new workspace was created, but the panel was not added"
 msgid "新工具的编号不合法"
 msgstr "Invalid new tool ID"
 
+#: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "新建"
@@ -13555,6 +13802,17 @@ msgstr "New"
 msgctxt "tooltip"
 msgid "新建"
 msgstr "New"
+
+#. placeholder {0}: made.length
+#. placeholder {1}: failed.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "新建了 {0, plural, other {# 份}}，{1, plural, other {# 份}}没导入。已有的数据源、配置与 token 都没动"
+msgstr "Created {0, plural, one {# source} other {# sources}}; {1, plural, one {# was} other {# were}} not imported. Existing sources, configs and tokens were not changed"
+
+#. placeholder {0}: made.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "新建了 {0, plural, other {# 份}}。已有的数据源、配置与 token 都没动"
+msgstr "Created {0, plural, one {# source} other {# sources}}. Existing sources, configs and tokens were not changed"
 
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "新建工作区"
@@ -13571,6 +13829,10 @@ msgstr "New alert"
 #: src/analysis/adapters/DataTable.tsx
 msgid "新建提醒…"
 msgstr "New alert…"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "新建的"
+msgstr "Created"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
@@ -13597,6 +13859,10 @@ msgstr ""
 #: src/shell/menus/AddMenu.tsx
 msgid "新标签"
 msgstr "New tab"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "新标识"
+msgstr "New ID"
 
 #: src/shell/workspace/pane-full-notice.ts
 msgid "新格子拆出来了，面板没加进去"
@@ -14279,6 +14545,10 @@ msgstr "Local ({0}, {1})"
 msgid "本地历史数据"
 msgstr "Local history data"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "本地文件"
+msgstr "local file"
+
 #. placeholder {0}: item.file
 #: src/shell/connections/CapabilityTable.tsx
 msgid "本地文件（{0}）"
@@ -14943,6 +15213,14 @@ msgstr "The tag group is {list}"
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "标识不合规"
+msgstr "Invalid ID"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "标识要小写字母开头，只用小写字母、数字、短横线，2 到 32 位"
+msgstr "IDs start with a lowercase letter and use only lowercase letters, digits and hyphens, 2 to 32 characters"
+
 #. placeholder {0}: day.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "校准样本不足（{0} 日）"
@@ -15049,6 +15327,10 @@ msgstr "The ladder can only be filtered by industry, not by concept board"
 #: src/analysis/cycle-tools.ts
 msgid "梯队完整度"
 msgstr ""
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "检查中"
+msgstr "Checking"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -15515,6 +15797,7 @@ msgstr "Waiting for your Agent"
 msgid "正在装进来并读清单…"
 msgstr "Installing and reading the manifest…"
 
+#: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/settings/ImportCenter.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
@@ -15535,6 +15818,10 @@ msgstr "Reading notification channels…"
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "Loading"
+
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "正在载入…"
+msgstr "Loading…"
 
 #: src/analysis/views/TableLoading.tsx
 msgid "正在载入表格"
@@ -15569,6 +15856,10 @@ msgstr "Connecting to the local service…"
 #: src/connections/service/service-link-view.ts
 msgid "正在连接本机服务的行情通道…"
 msgstr "Connecting to the local service's market data channel…"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "正在逐份检查（还剩 {checking} 份）…"
+msgstr "Checking each config ({checking} left)…"
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
@@ -15873,6 +16164,10 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "Days not stored show —; hover the date to see what is missing. Broken rate = broken ÷ (limit-ups + broken); money effect is the average change today of yesterday's limit-ups."
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "没导入的"
+msgstr "Not imported"
+
 #: src/analysis/cycle-tools.ts
 msgid "没封住"
 msgstr ""
@@ -15941,6 +16236,10 @@ msgstr ""
 msgid "service.vault.missing"
 msgstr "Nothing saved"
 
+#: src/shell/connections/SourcesExport.tsx
+msgid "没有凭据，原样导出"
+msgstr "No credentials; exported as is"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有分时"
 msgstr ""
@@ -15981,6 +16280,10 @@ msgstr "No matching panels"
 #: src/shell/menus/QuickSearch.tsx
 msgid "没有匹配的项"
 msgstr "No matches"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "没有可以导入的：每份的原因写在卡上"
+msgstr "Nothing can be imported; each card says why"
 
 #: src/workspace/store.ts
 msgid "没有可撤销的"
@@ -17013,6 +17316,10 @@ msgstr "Add panel"
 msgid "清 token"
 msgstr "Clear token"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "清单里有这份，包里却没有这个文件"
+msgstr "Listed in the manifest but missing from the archive"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.clearTrades.name"
@@ -17417,6 +17724,10 @@ msgstr "The reason is at most {MAX_COMMENT} characters"
 msgid "生成备份"
 msgstr "Create backup"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "用 {suggested}"
+msgstr "Use {suggested}"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "用 12 秒重放当天走势"
 msgstr "Replay the day in 12 seconds"
@@ -17507,6 +17818,16 @@ msgstr ""
 #: src/connections/sources/custom-source-state.ts
 msgid "登记时的一致性检查没有通过"
 msgstr ""
+
+#. placeholder {0}: preview.datasets.join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "登记表格数据集：{0}"
+msgstr "Registers datasets: {0}"
+
+#. placeholder {0}: preview.schemas .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`) .join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "登记记录型：{0}"
+msgstr "Registers record schemas: {0}"
 
 #: src/agent/ops.ts
 msgid "白板：提建议"
@@ -19334,6 +19655,10 @@ msgstr "Failed to load"
 msgid "装进数据目录的扩展。"
 msgstr "An extension installed into the data directory."
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "要 token：文件里不带，导入后在连接里填，或现在填在下面"
+msgstr "Needs a token: it's not in the file. Enter it below now, or later in the connection settings"
+
 #: src/shell/connections/ImportPreview.tsx
 msgid "要 token（配置里不带，载入后在下面的 Token 框里填）"
 msgstr "Needs a token (not in the config; enter it in the Token box below after loading)"
@@ -19353,6 +19678,18 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 #: src/connections/sources/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "要填 token"
+msgstr "needs a token"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "要导入的数据源"
+msgstr "Sources to import"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "要导出的数据源"
+msgstr "Sources to export"
 
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
@@ -19526,6 +19863,10 @@ msgstr "Order book buffer overflow"
 #: src/shell/settings/backup-texts.ts
 msgid "认不出这个文件"
 msgstr "This file isn't recognized"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "认不出这个文件：要 .zip 或 .yaml"
+msgstr "Unrecognized file: use a .zip or .yaml"
 
 #: src/ledger/csv.ts
 msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
@@ -20749,6 +21090,10 @@ msgctxt "tooltip"
 msgid "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
 msgstr "No extension brings a palette yet; install one in Settings › Extensions and it appears here."
 
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
+msgstr "No config-based sources yet. Add one under Add › Custom API… above, or import a shared config archive."
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "No favorite instruments yet"
@@ -20984,6 +21329,10 @@ msgstr ""
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.cidReused"
 msgstr "This cid was already used for a different request"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "这个 ZIP 不是数据源配置包"
+msgstr "This ZIP isn't a source config archive"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -21266,10 +21615,18 @@ msgstr "No templates under these tags"
 msgid "这份「我的工具」已经删了；在工具条上换一份"
 msgstr "This \"My tool\" was deleted; pick another on the toolbar"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "这份不是文本（UTF-8），读不了"
+msgstr "Not UTF-8 text; can't be read"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.notExported"
 msgstr "This ledger has not been exported; export first, or confirm discarding explicitly (discard: true)"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "这份太大（超过 1 MiB），没有读"
+msgstr "Larger than 1 MiB; not read"
 
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
@@ -21294,6 +21651,15 @@ msgstr ""
 #: src/analysis/brief/book.ts
 msgid "这份草稿已经处理过了"
 msgstr ""
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "这份跟导出时不一样（包里的文件后来改过），按现在的内容预览"
+msgstr "Differs from the exported file (edited afterwards); previewing the current content"
+
+#. placeholder {0}: (made.ids ?? []).join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
+msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
@@ -21465,6 +21831,10 @@ msgstr "This is the simulated agent's timeline scenario: this turn called 3 tool
 #: src/connections/agent/alice-sim.ts
 msgid "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
 msgstr "This is a reply from the **simulated agent**, present only in development and tests, to walk through the conversation:"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "这是整包备份，到「设置 › 导入与备份」导入"
+msgstr "This is a full backup. Import it under Settings › Import & backup"
 
 #: src/analysis/tools.ts
 msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
@@ -21912,9 +22282,14 @@ msgstr "Choose a .po file"
 msgid "选择一个面板"
 msgstr "Choose a panel"
 
+#: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/ImportCenter.tsx
 msgid "选择文件…"
 msgstr "Choose file…"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "选择要导入的数据源配置"
+msgstr "Choose source configs to import"
 
 #: src/shell/settings/ImportCenter.tsx
 msgid "选择要导入的文件"
@@ -22106,6 +22481,16 @@ msgstr "Config (YAML)"
 msgid "配置不对"
 msgstr "The config is invalid"
 
+#. placeholder {0}: extra.version ?? '?'
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "配置包的版本是 {0}，这一版只认 1"
+msgstr "This archive is version {0}; this release only reads version 1"
+
+#. placeholder {0}: needToken.map((item) => item.name).join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "配置文件不带 token：{0} 要重新填。在上面的连接列表里点这一行的「设置」，填进 Token 框保存。"
+msgstr "Config files don't carry tokens: {0} need one again. Click Settings on that row in the connection list above, enter the token and save."
+
 #. placeholder {0}: failure.problems.length
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "配置有 {0} 处要改"
@@ -22114,6 +22499,10 @@ msgstr "The config has {0} problems to fix"
 #: src/connections/sources/custom-source-state.ts
 msgid "配置里没有写任何数据集"
 msgstr "The config does not list any dataset"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行"
+msgstr "The config has no separate \"id:\" line, so its ID can't be changed. Put id on its own line in the editor first"
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
@@ -22521,6 +22910,10 @@ msgstr "Panel menu"
 #: src/shell/settings/SoundSettingsPage.tsx
 msgid "音量"
 msgstr "Volume"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "顶层"
+msgstr "top level"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"

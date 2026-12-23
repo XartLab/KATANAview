@@ -14,6 +14,7 @@ import { PaperAccountsPane } from './PaperAccountsPane'
 import { ConnectionList } from './ConnectionList'
 import { AshareRoutingPane } from './AshareRoutingPane'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
+import { SourcesTransferPane } from './SourcesTransferPane'
 
 // 「连接」窗（#380，#1458 换成连接列表）：左边两块导航（连接 · Agent），右边是那一块。
 // 「连接」是 ATAS X 连接管理器那样的列表：一行一个连接，添加、测试、设置、删除、连接 / 断开都在行内（ConnectionList）；
@@ -137,6 +138,7 @@ function ConnectionsBody({
           {current === 'connections' && (
             <>
               <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
+              <SourcesTransferPane controller={controller} />
               <PaperAccountsPane controller={controller} />
               <AshareRoutingPane />
               <DatasetSourcesPane controller={controller} connections={connections} />
