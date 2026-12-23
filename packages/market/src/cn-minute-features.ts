@@ -33,23 +33,12 @@
 //    中间缺了分钟时第 30 根落到 10:00 以后，窗口就混进了 10:00 以后的价；不缺分钟时两者一样。
 // 3. 距涨停 / 距跌停（limitUpDist / limitDownDist）= 收 ÷ 涨停价（跌停价）− 1：A 股特有，TSP 没有。没有涨跌幅限制的票（新股头几天）是 null。
 //
+import { MINUTE_FEATURE_IDS } from './wire/cn/minute-signals'
+
 // 时刻：clock 是柱的收盘钟点（北京时间，照腾讯写法 09:31 是 09:30–09:31 那一分钟），柱的开盘时刻是它减一分钟（barOpenTime）。
 
-export const MINUTE_FEATURES = [
-  'price',
-  'vwap',
-  'pctVsPrevClose',
-  'pctFromOpen',
-  'volRatio1',
-  'volRatio3',
-  'volRatio5',
-  'dayHighDist',
-  'dayLowDist',
-  'open30HighDist',
-  'open30LowDist',
-  'limitUpDist',
-  'limitDownDist',
-] as const
+/** 特征的编号（数据集的列名、条件里的 feature 同一份，定义在 wire/cn/minute-signals.ts）。 */
+export const MINUTE_FEATURES = MINUTE_FEATURE_IDS
 export type MinuteFeature = (typeof MINUTE_FEATURES)[number]
 
 /** 读数的量纲：价（元）、比例（小数，显示成百分数）、倍数（放量比）。阈值与显示照它换算。 */

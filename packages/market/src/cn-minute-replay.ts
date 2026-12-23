@@ -22,15 +22,16 @@ import {
   type MinuteFeature,
   type MinuteFeatureRow,
 } from './cn-minute-features'
+import { MINUTE_OP_IDS, MINUTE_REPLAY_MAX_DAYS, MINUTE_REPLAY_MAX_SYMBOLS } from './wire/cn/minute-signals'
 
-export const MINUTE_OPS = ['gt', 'gte', 'lt', 'lte', 'crossUp', 'crossDown'] as const
+export const MINUTE_OPS = MINUTE_OP_IDS
 export type MinuteOp = (typeof MINUTE_OPS)[number]
 
 /** 一个条件：特征、比较方式、阈值。阈值跟特征同一个量纲（比例是小数，0.02 是 2%；放量比是倍数；价是元）。 */
 export type MinuteCondition = { feature: MinuteFeature; op: MinuteOp; threshold: number }
 
 /** 回放的上限（TSP backend/app/api/signals.py:337 区间 > 60 天报错、:343 标的 > 200 报错）。 */
-export const REPLAY_LIMITS = { days: 60, symbols: 200 } as const
+export const REPLAY_LIMITS = { days: MINUTE_REPLAY_MAX_DAYS, symbols: MINUTE_REPLAY_MAX_SYMBOLS } as const
 
 /** 这一根条件成立不成立：比较类看这一根；上穿下穿看这一根与前一根。null 一律不成立。 */
 export function holds(condition: MinuteCondition, value: number | null, prev: number | null): boolean {

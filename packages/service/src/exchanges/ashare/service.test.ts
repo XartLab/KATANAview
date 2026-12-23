@@ -367,6 +367,8 @@ describe('数据集', () => {
       'cn.stockFlow',
       'cn.hotStocks',
       'cn.intraday',
+      'cn.minuteFeatures',
+      'cn.minuteReplay',
       'cn.turnoverProjection',
       'cn.news',
       'cn.keyNews',

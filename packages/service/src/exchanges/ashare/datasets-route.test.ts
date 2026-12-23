@@ -54,6 +54,12 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.financials', { symbol: '600519.XSHG' }],
   // A 股事件日历（#2699）。
   ['cn.events', {}],
+  // 盘中分钟信号（#3043）：腾讯分时加一分钟 K。
+  ['cn.minuteFeatures', { symbol: '600519.XSHG' }],
+  [
+    'cn.minuteReplay',
+    { feature: 'volRatio1', op: 'gte', threshold: 3, symbols: ['600519.XSHG'], start: '2026-10-20', end: '2026-10-22' },
+  ],
 ]
 
 // 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
@@ -91,9 +97,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（34 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(34)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(34)
+  it('基线名单与能力声明里的数据集一致（36 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(36)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(36)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)
