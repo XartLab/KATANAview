@@ -313,6 +313,30 @@ describe('扩展表进能力声明、取数', () => {
     const table = await scope.resolve('my-feed', clock)!.query!('ext.myFeed.factors', {}, new AbortController().signal)
     expect(table.rows).toEqual([{ symbol: '600519.XSHG', score: 1, pct: 50 }])
   })
+
+  it('连接 id 转成小驼峰会撞（a1 与 a-1）：后存的那个拒绝，写明撞了哪个连接；同一个连接再存不算撞', async () => {
+    const custom = createCustomSources({ reserved: [], fetch: (async () => json([])) as unknown as typeof fetch })
+    const feed = (id: string) => `
+id: ${id}
+name: ${id}
+tables:
+  factors:
+    name: 因子
+    fields: [{ name: symbol, label: 代码, type: text, role: key }]
+    url: https://x.example.com/a
+    field_map: { c: symbol }
+    formats: { symbol: code }
+`
+    expect((await custom.save(feed('a1'))).ok).toBe(true)
+    expect((await custom.save(feed('a1'))).ok).toBe(true)
+    const clash = await custom.save(feed('a-1'))
+    expect(clash).toEqual({
+      ok: false,
+      problems: [{ path: ['tables', 'factors'], code: 'table_id_taken', detail: 'ext.a1.factors a1' }],
+    })
+    expect(custom.validate(feed('a-1')).ok).toBe(false)
+    expect(custom.list().map((adapter) => adapter.info().id)).toEqual(['a1'])
+  })
 })
 
 describe('Codex 审查（#3037）', () => {
@@ -343,5 +367,4 @@ tables:
     expect(readTableSymbol('600519.XSHG', 'ref')).toBe('600519.XSHG')
     expect(readTableSymbol('920992.BJSE', 'ref')).toBe('920992.BJSE')
   })
-
 })

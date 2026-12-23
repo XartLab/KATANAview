@@ -404,6 +404,10 @@ export function describeProblem(problem: ConfigProblem): string {
       return t`${where}：只有数值列能写单位，${detail} 不是数值列`
     case 'bad_shape':
       return t`${where}：表的形状对不上字段（${detail}）。series 要有时间列或键，event 要有时间列，市场级的表要有时间列`
+    case 'table_id_taken': {
+      const [id, owner] = detail.split(' ')
+      return t`${where}：扩展表编号 ${id} 已被连接 ${owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id`
+    }
     case 'bad_code_column':
       return detail === 'market_level'
         ? t`${where}：市场级的表（market_level）没有代码列，去掉 role 是 key 的文本列`

@@ -2125,6 +2125,10 @@ msgstr "{where}：成交时间在未来"
 msgid "ledger.trade.feeInvalid"
 msgstr "{where}：手续费不合法（amount 是十进制字符串，currency 非空）"
 
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：扩展表编号 {id} 已被连接 {owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id"
+msgstr "{where}：扩展表编号 {id} 已被连接 {owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.workingByAdapter"

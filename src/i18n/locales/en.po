@@ -2125,6 +2125,10 @@ msgstr "{where}: the trade time is in the future"
 msgid "ledger.trade.feeInvalid"
 msgstr "{where}: invalid fee (amount is a decimal string, currency is not empty)"
 
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：扩展表编号 {id} 已被连接 {owner} 用了（连接 id 去掉短横线后撞上），换个表名或连接 id"
+msgstr "{where}: custom table id {id} is already used by connection {owner} (the connection ids match once hyphens are removed); rename the table or the connection id"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.workingByAdapter"

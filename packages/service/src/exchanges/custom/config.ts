@@ -399,6 +399,11 @@ export type ConfigProblem = {
     | 'bad_shape'
     /** 不是市场级的表要有一个代码列（文本、角色 key），市场级的表不能有（detail 是原因）。 */
     | 'bad_code_column'
+    /**
+     * 扩展表的编号跟别的连接的撞了（detail 是「编号 撞上的连接 id」）：连接 id 转小驼峰不是一一对应（a1 与 a-1 都成 a1），
+     * sources.ts 存的时候查（#3037 Codex 审查 P2）。
+     */
+    | 'table_id_taken'
   detail?: string
 }
 

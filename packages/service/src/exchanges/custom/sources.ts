@@ -17,7 +17,14 @@ import { type ServedSource } from '@katanaview/market/wire/source'
 import type { AdapterSet, SourceAdapter } from '../../sources.ts'
 import { admit, type AdmissionReport } from './admission.ts'
 import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'
-import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, type ParsedConfig } from './config.ts'
+import {
+  parseConfig,
+  standardOf,
+  tableDatasetId,
+  type ConfigProblem,
+  type CustomSourceConfig,
+  type ParsedConfig,
+} from './config.ts'
 import { isCnDataset } from './datasets.ts'
 import { providerFor, providerWith, queryCustom } from './query.ts'
 import { createRecordSource, declaredSchemas } from './source.ts'
@@ -213,7 +220,20 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
         ok: false,
         problems: [{ path: ['id'], code: 'reserved_id', detail: parsed.config.id } satisfies ConfigProblem],
       }
-    return parsed
+    if (!parsed.ok) return parsed
+    // 扩展表的编号要全局唯一：连接 id 转小驼峰会撞（a1 与 a-1、my-feed 与 my--feed），撞了的后来者不收，
+    // 不然按编号去重的清单与「第一个能取的来源」会悄悄读成别的连接的表（#3037 Codex 审查 P2）。同一个连接再存不算撞。
+    const taken = new Map<string, string>()
+    for (const entry of entries.values())
+      if (entry.config.id !== parsed.config.id)
+        for (const name of Object.keys(entry.config.tables))
+          taken.set(tableDatasetId(entry.config.id, name), entry.config.id)
+    const clashes = Object.keys(parsed.config.tables).flatMap((name): ConfigProblem[] => {
+      const id = tableDatasetId(parsed.config.id, name)
+      const owner = taken.get(id)
+      return owner === undefined ? [] : [{ path: ['tables', name], code: 'table_id_taken', detail: `${id} ${owner}` }]
+    })
+    return clashes.length > 0 ? { ok: false, problems: clashes } : parsed
   }
 
   const put = (config: CustomSourceConfig, text: string, admission: AdmissionReport | null) =>

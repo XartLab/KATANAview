@@ -347,6 +347,9 @@ datasets:
     expect(describeProblem({ path: ['tables', 'q', 'field_map', 'x'], code: 'unknown_field', detail: 'y' })).toBe(
       'tables › q › field_map › x：这张表的 fields 里没有 y',
     )
+    expect(describeProblem({ path: ['tables', 'factors'], code: 'table_id_taken', detail: 'ext.a1.factors a1' })).toBe(
+      'tables › factors：扩展表编号 ext.a1.factors 已被连接 a1 用了（连接 id 去掉短横线后撞上），换个表名或连接 id',
+    )
     for (const code of ['bad_table_name', 'bad_unit', 'bad_shape', 'bad_code_column'])
       expect(describeProblem({ path: ['tables', 'q'], code, detail: 'none' })).not.toContain(code)
     expect(unitText('CNY')).toBe('元')
