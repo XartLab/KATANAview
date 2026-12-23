@@ -15,7 +15,7 @@ import {
   type StrategyRun,
 } from '../../kit/order/strategy-runs'
 import { effectiveAdjust } from '../appearance/adjust-mode'
-import { exampleReportName } from './ExampleScripts'
+import { exampleReportName, exampleSignalNames } from './ExampleScripts'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
@@ -36,6 +36,12 @@ const fingerprint = (bars: readonly Bar[]) =>
 const exampleTitle = (script: string | undefined) => {
   const example = EXAMPLE_SCRIPTS.find((item) => item.script === script)
   return example ? exampleReportName(example.id) : undefined
+}
+
+/** 内置示例（脚本没改过）的信号译名；用户改过的脚本是 undefined，报告写脚本里的原名（#3028 评审）。 */
+const exampleSignals = (script: string | undefined) => {
+  const example = EXAMPLE_SCRIPTS.find((item) => item.script === script)
+  return example ? exampleSignalNames(example.id) : undefined
 }
 
 export function StrategyOverlay({
@@ -99,6 +105,7 @@ export function StrategyOverlay({
           titleMessage: exampleTitle(layer.script),
           initialCapital: definition.strategy.initial_capital,
           signals: definition.strategy.signals,
+          signalMessages: exampleSignals(layer.script),
           times,
           prices,
           bars: snapshot,

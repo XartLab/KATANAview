@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { MessageDescriptor } from '@lingui/core'
 import { limitStreaks } from '@katanaview/market/cn-limit-streak'
 import type { BacktestBlock, BacktestTrade } from '../../connections/sources/research'
 import type { RunConstraints } from '../kit/order/strategy-runs'
@@ -306,13 +307,33 @@ export function tradeTimeText(time: number, intraday: boolean, minute: (time: nu
 }
 
 /**
- * 出场写什么原因：出场是另一个信号触发的（反手进场）写那个信号名；平的是这一笔自己的信号（strategyClose 进场信号）或全部平仓
+ * 出场写什么原因：出场是另一个信号触发的（反手进场）写那个信号（返回它的序号）；平的是这一笔自己的信号（strategyClose 进场信号）或全部平仓
  * （strategyCloseAll，exitSignal 为 null）时没有另外的名字，返回 null，界面不写括号。没平的也是 null。
  */
-export function exitSignalName(
-  trade: Pick<BacktestTrade, 'signal' | 'exitSignal' | 'open'>,
-  signals: readonly string[],
-): string | null {
+export function exitSignalIndex(trade: Pick<BacktestTrade, 'signal' | 'exitSignal' | 'open'>): number | null {
   if (trade.open || trade.exitSignal === null || trade.exitSignal === trade.signal) return null
-  return signals[trade.exitSignal] ?? `#${trade.exitSignal}`
+  return trade.exitSignal
+}
+
+/**
+ * 进出场括号里的信号怎么写（#3028 评审：中文界面里原样写着 Limit-up）。信号名有两种来源，分开处理：
+ * - 内置示例（脚本没改过）：strategy.signals 是我们起的固定英文标识（如打板示例的 Limit-up），
+ *   译名由图表那边按示例给（StrategyRun.signalMessages），按界面语言写；
+ * - 用户脚本、Pine 策略：作者在 strategy.signals / strategy.entry 里起的名字，是用户内容，原样写，界面再标明这是信号名。
+ * 序号在名单外、或名字是空的：写序号。
+ */
+export type SignalLabel =
+  | { kind: 'builtin'; message: MessageDescriptor }
+  | { kind: 'named'; name: string }
+  | { kind: 'numbered'; index: number }
+
+export function signalLabel(
+  index: number,
+  signals: readonly string[],
+  messages?: readonly MessageDescriptor[],
+): SignalLabel {
+  const message = messages?.[index]
+  if (message) return { kind: 'builtin', message }
+  const name = signals[index]
+  return name ? { kind: 'named', name } : { kind: 'numbered', index }
 }

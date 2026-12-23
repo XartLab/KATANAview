@@ -66,6 +66,11 @@ msgstr "{sell} · limit-down day"
 msgid "{width}（{date} 起）"
 msgstr ""
 
+#: src/panels/backtest/use-signal-text.ts
+msgctxt "策略作者起的信号名，原样加引号"
+msgid "「{name}」"
+msgstr "“{name}”"
+
 #: src/panels/backtest/TradeKlineDialog.tsx
 msgid "A 股标注"
 msgstr "A-share notes"
@@ -242,8 +247,8 @@ msgstr "Exit {0}"
 
 #. placeholder {0}: when(trade.exitTime)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "出场 {0}（{exitName}）"
-msgstr "Exit {0} ({exitName})"
+msgid "出场 {0}（信号：{exitSignal}）"
+msgstr "Exit {0} (signal: {exitSignal})"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
@@ -389,10 +394,6 @@ msgstr "This is the last trade"
 #: src/panels/backtest/TradeKlineDialog.tsx
 msgid "已经是第一笔"
 msgstr "This is the first trade"
-
-#: src/panels/backtest/TradeKlineDialog.tsx
-msgid "平仓"
-msgstr "Close"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "平均每笔"
@@ -757,10 +758,9 @@ msgid "进场"
 msgstr "Entry"
 
 #. placeholder {0}: when(trade.entryTime)
-#. placeholder {1}: signal(trade.signal)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "进场 {0}（{1}）"
-msgstr "Entry {0} ({1})"
+msgid "进场 {0}（信号：{entrySignal}）"
+msgstr "Entry {0} (signal: {entrySignal})"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx

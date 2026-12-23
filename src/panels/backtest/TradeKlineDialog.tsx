@@ -14,10 +14,11 @@ import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { showTradeOnChart } from './show-trade'
 import { TradeKline, type PlotMarker, type TradeKlinePlot } from './TradeKline'
+import { useSignalText } from './use-signal-text'
 import {
   ashareMarks,
   excursionFor,
-  exitSignalName,
+  exitSignalIndex,
   showsClock,
   tradeNav,
   tradeReturn,
@@ -176,6 +177,7 @@ function Body({
   onKeyDown: (event: KeyboardEvent) => void
 }) {
   const { t } = useLingui()
+  const signalText = useSignalText(run)
   const box = useRef<HTMLDivElement>(null)
   // ← → 在整个弹层里都算（焦点多半在底栏的按钮上，不在这一块里）：挂在对话框本体上。
   const onKey = useEffectEvent((event: KeyboardEvent) => onKeyDown(event))
@@ -282,12 +284,14 @@ function Body({
   // 周线、月线没有交易日数（tradeSpan 的 days 为 null），只写根数。
   const count = span.bars === 0 ? t`不足 1 根` : plural(span.bars, { other: '# 根' })
   const held = span.days === null ? count : t`${count} · ${plural(span.days, { other: '# 个交易日' })}`
-  const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
   // 交易日（北京时间）的月-日；进出场时刻日线只写交易日、日内写到分（tradeTimeText）。
   const day = (time: number) => tradeTimeText(time, false, () => '').slice(5, 10)
   const when = (time: number) =>
     tradeTimeText(time, showsClock(run.cadence), (at) => formatDateTime(at, zone).slice(0, 16))
-  const exitName = exitSignalName(trade, run.signals)
+  // 信号名：内置示例写译名，用户起的原样加引号（#3028 评审，原来中文界面里写着 Limit-up）
+  const entrySignal = signalText(trade.signal)
+  const exitIndex = exitSignalIndex(trade)
+  const exitSignal = exitIndex === null ? null : signalText(exitIndex)
   const blockedLimit = ashare?.blocked.filter((block) => block.reason === 'limit-down').length ?? 0
   const blockedT1 = ashare?.blocked.filter((block) => block.reason === 't1').length ?? 0
   return (
@@ -323,13 +327,13 @@ function Body({
         </div>
       </dl>
       <p className="kc-trade-kline-when">
-        {t`进场 ${when(trade.entryTime)}（${signal(trade.signal)}）`}
+        {t`进场 ${when(trade.entryTime)}（信号：${entrySignal}）`}
         {' → '}
         {span.open || trade.exitTime === null
           ? t`未平，按最后一根收盘计`
-          : exitName === null
+          : exitSignal === null
             ? t`出场 ${when(trade.exitTime)}`
-            : t`出场 ${when(trade.exitTime)}（${exitName}）`}
+            : t`出场 ${when(trade.exitTime)}（信号：${exitSignal}）`}
       </p>
       {ashare && (
         <ul className="kc-trade-kline-tags" aria-label={t`A 股标注`}>

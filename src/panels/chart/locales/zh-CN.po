@@ -2514,6 +2514,11 @@ msgstr "偏离倍数（Deviation）"
 msgid "study.auto-fib-retracement.input.deviation"
 msgstr "偏离倍数（Deviation）"
 
+#: src/panels/chart/indicators/ExampleScripts.tsx
+msgctxt "内置策略示例的信号名（MA Cross 的 Long）"
+msgid "做多"
+msgstr "做多"
+
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "停牌，或数据源缺这一天"
 msgstr "停牌，或数据源缺这一天"
@@ -9268,6 +9273,11 @@ msgstr "涡旋指标 VI"
 msgid "涨停"
 msgstr "涨停"
 
+#: src/panels/chart/indicators/ExampleScripts.tsx
+msgctxt "内置策略示例的信号名（Limit-up Next Day 的 Limit-up）"
+msgid "涨停"
+msgstr "涨停"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictUp"
@@ -10075,6 +10085,11 @@ msgstr "空头离场"
 #: src/panels/chart/shared.ts
 msgid "空心蜡烛"
 msgstr "空心蜡烛"
+
+#: src/panels/chart/indicators/ExampleScripts.tsx
+msgctxt "内置策略示例的信号名（Turtle 的 Breakout）"
+msgid "突破"
+msgstr "突破"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

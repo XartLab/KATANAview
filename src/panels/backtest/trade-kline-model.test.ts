@@ -5,7 +5,8 @@ import type { RunConstraints } from '../kit/order/strategy-runs'
 import {
   ashareMarks,
   excursionFor,
-  exitSignalName,
+  exitSignalIndex,
+  signalLabel,
   showsClock,
   excursion,
   PAD_AFTER,
@@ -325,12 +326,23 @@ describe('交易时刻与出场原因的写法', () => {
     expect(tradeTimeText(Date.UTC(2026, 1, 3, 2), true, () => '2026-02-03 10:00')).toBe('2026-02-03 10:00')
   })
 
-  it('出场：别的信号触发的写信号名；平自己的、全部平仓、没平的不写', () => {
-    const signals = ['Long', 'Short']
-    expect(exitSignalName({ signal: 0, exitSignal: 1, open: false }, signals)).toBe('Short')
-    expect(exitSignalName({ signal: 0, exitSignal: 0, open: false }, signals)).toBeNull()
-    expect(exitSignalName({ signal: 0, exitSignal: null, open: false }, signals)).toBeNull()
-    expect(exitSignalName({ signal: 0, exitSignal: 1, open: true }, signals)).toBeNull()
+  it('出场：别的信号触发的写那个信号；平自己的、全部平仓、没平的不写', () => {
+    expect(exitSignalIndex({ signal: 0, exitSignal: 1, open: false })).toBe(1)
+    expect(exitSignalIndex({ signal: 0, exitSignal: 0, open: false })).toBeNull()
+    expect(exitSignalIndex({ signal: 0, exitSignal: null, open: false })).toBeNull()
+    expect(exitSignalIndex({ signal: 0, exitSignal: 1, open: true })).toBeNull()
+  })
+
+  it('信号名按来源分：内置示例给译文、用户起的名字原样、没名字写序号（#3028 评审）', () => {
+    const limitUp = { id: '涨停', message: '涨停' }
+    // 内置示例（脚本没改过）：有译文就用译文，不用脚本里的英文标识
+    expect(signalLabel(0, ['Limit-up'], [limitUp])).toEqual({ kind: 'builtin', message: limitUp })
+    // 用户脚本、Pine 策略：作者起的名字，原样
+    expect(signalLabel(0, ['Limit-up'])).toEqual({ kind: 'named', name: 'Limit-up' })
+    expect(signalLabel(1, ['Long', '突破'])).toEqual({ kind: 'named', name: '突破' })
+    // 序号超出名单、名字是空的：写序号
+    expect(signalLabel(2, ['Long'])).toEqual({ kind: 'numbered', index: 2 })
+    expect(signalLabel(0, [''])).toEqual({ kind: 'numbered', index: 0 })
   })
 })
 

@@ -82,8 +82,9 @@ test('backtest-trade-kline', async ({ page }) => {
   await expect(head.nth(4)).toHaveText(/^\+\d+\.\d{2}%$/)
   await expect(head.nth(5)).toHaveText(/^(-\d+\.\d{2}%|—|0\.00%)$/)
   // 第二行：进场写信号名；出场是平这一笔自己的信号，不另写括号。
+  // 打板示例的信号是我们内置的固定标识（脚本里写 Limit-up），中文界面写译名「涨停」，不混英文（#3028 评审）。
   await expect(dialog.locator('.kc-trade-kline-when')).toHaveText(
-    /^进场 \d{4}-\d{2}-\d{2}（Limit-up） → 出场 \d{4}-\d{2}-\d{2}$/,
+    /^进场 \d{4}-\d{2}-\d{2}（信号：涨停） → 出场 \d{4}-\d{2}-\d{2}$/,
   )
   await expect(dialog.getByRole('list', { name: 'A 股标注' })).toContainText('买入的当天不能卖')
   // 画布上：持有区间整段底色（亏了是淡跌色），至少一根柱宽。

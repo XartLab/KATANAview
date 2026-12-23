@@ -53,7 +53,13 @@ export type StrategyRun = {
   /** 内置示例策略在指标库里的中文显示名（跟界面语言走，读时再翻）；用户改过的脚本没有，用 title。 */
   titleMessage?: MessageDescriptor
   initialCapital: number
+  /** 信号号的名字（脚本 strategy.signals、Pine 的 strategy.entry id）：用户脚本里是作者起的，原样显示。 */
   signals: readonly string[]
+  /**
+   * 内置示例策略（脚本没改过）的信号译名，次序同 signals（#3028 评审）：示例里的 signals 是我们起的固定英文标识，
+   * 报告里按界面语言写；用户脚本、Pine 策略没有，写 signals 原文。
+   */
+  signalMessages?: readonly MessageDescriptor[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
   times: readonly number[]
   /** 买入持有的基准要的价格：第一根的开盘、每根的收盘。 */

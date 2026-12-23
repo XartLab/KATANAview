@@ -10,8 +10,9 @@ import { formatSort, parseSort } from '../kit/table/data-table-model'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { TradeKlineDialog, type DialogOrigin } from './TradeKlineDialog'
+import { useSignalText } from './use-signal-text'
 import {
-  exitSignalName,
+  exitSignalIndex,
   showsClock,
   sortTrades,
   tradeTimeText,
@@ -43,7 +44,7 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
   // 关上弹层时重挂表格，让键盘所在的行落到最后看的那一笔上（DataGrid 的 restoreRow 只在挂上那一刻认）。
   const [mount, setMount] = useState(0)
   const box = useRef<HTMLDivElement>(null)
-  const signal = (index: number) => run.signals[index] ?? `#${index}`
+  const signal = useSignalText(run)
   // 日线及更粗只写交易日（北京时间），日内写到分；信号名不占时间列（跟「方向」列重复），放在悬停提示里。
   const intraday = showsClock(run.cadence)
   const when = (time: number) => tradeTimeText(time, intraday, (at) => formatDateTime(at, zone).slice(0, 16))
@@ -69,8 +70,10 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
       type: 'number',
       text: (trade) => (trade.open || trade.exitTime === null ? t`未平` : when(trade.exitTime)),
       title: (trade) => {
-        const name = exitSignalName(trade, run.signals)
-        return name === null ? undefined : t`出场信号：${name}`
+        const exit = exitSignalIndex(trade)
+        if (exit === null) return undefined
+        const name = signal(exit)
+        return t`出场信号：${name}`
       },
     },
     { id: 'exitPrice', type: 'number', text: (trade) => (trade.exitPrice === null ? '—' : price(trade.exitPrice)) },
