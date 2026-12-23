@@ -94,6 +94,7 @@ import { createEngineConnections } from '../engines/engine-process.ts'
 import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
+import { createCnWatchHub } from '../watch/cn-watch-route.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
@@ -439,6 +440,8 @@ async function main() {
   // 不然新闻包装上了、运行器也起了，页面的数据源清单里还是没有它（j13 第 1 步，PR #2433）。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
+  // A 股异动规则（#3038）：开发入口的主范围不跑异动源（同 #2236，主范围用墙钟拨不了时间），测试车道各起一份、登记在这里。
+  const cnWatch = createCnWatchHub()
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
@@ -449,6 +452,7 @@ async function main() {
         trading: { replayVenues, paperVenues, decorateVenue },
         engine,
         inbox,
+        cnWatch,
         tasks: tasksService,
         pageCalls,
         mcp: mcpService,
@@ -541,6 +545,7 @@ async function main() {
     network,
     chat,
     inbox,
+    cnWatch,
     dataStatus: createMainDataStatus({
       warehouse: history.warehouse,
       sourceOf: history.sourceOf,

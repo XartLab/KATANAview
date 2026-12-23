@@ -1,0 +1,642 @@
+{
+  "source": "packages/market/scripts/cn_watch_rules_reference.py 照 tick-stock-panel e86be45 的 sector_monitor.py 与 monitor.py（MIT）的判定思路另写，2026-12-24 跑出；输入见 cn-watch-rules-scenario.json。",
+  "cases": [
+    {
+      "name": "板块覆盖：6 只成分里 4 只有行情（67%）不判，5 只（83%）才判；有效后上升沿触发",
+      "rule": {
+        "id": "r1",
+        "kind": "sector",
+        "targets": [
+          {
+            "kind": "industry",
+            "code": "BK1",
+            "name": "机器人"
+          }
+        ],
+        "trigger": "change",
+        "window": 5,
+        "direction": "up",
+        "percent": 2,
+        "cooldownMinutes": 60
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "members": {
+            "industry:BK1": [3.1, 2.5, null, 1.0, null, 4.2]
+          }
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "members": {
+            "industry:BK1": [1.1, 0.5, null, 1.0, 0.2, 1.2]
+          }
+        },
+        {
+          "at": "2026-10-21T10:01:00",
+          "members": {
+            "industry:BK1": [3.1, 2.5, null, 1.0, 1.9, 4.2]
+          }
+        },
+        {
+          "at": "2026-10-21T10:01:30",
+          "members": {
+            "industry:BK1": [3.3, 2.6, null, 1.1, 2.0, 4.4]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "coverage",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "waiting",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:01:00",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "industry:BK1",
+              "value": 2.54,
+              "change": 2.54,
+              "validCount": 5,
+              "total": 6,
+              "coverage": 0.8333333333333334
+            }
+          ]
+        },
+        {
+          "at": "2026-10-21T10:01:30",
+          "state": "quiet",
+          "hits": []
+        }
+      ]
+    },
+    {
+      "name": "板块成分不到 5 只：全有行情也不判",
+      "rule": {
+        "id": "r2",
+        "kind": "sector",
+        "targets": [
+          {
+            "kind": "concept",
+            "code": "C9",
+            "name": "小概念"
+          }
+        ],
+        "trigger": "change",
+        "window": 5,
+        "direction": "up",
+        "percent": 1,
+        "cooldownMinutes": 0
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "members": {
+            "concept:C9": [0.5, 0.6, 0.7, 0.8]
+          }
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "members": {
+            "concept:C9": [5.5, 5.6, 5.7, 5.8]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "coverage",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "coverage",
+          "hits": []
+        }
+      ]
+    },
+    {
+      "name": "板块当日涨幅：上升沿、冷却 5 分钟里再穿越不报、冷却过后再穿越再报",
+      "rule": {
+        "id": "r3",
+        "kind": "sector",
+        "targets": [
+          {
+            "kind": "industry",
+            "code": "BK2",
+            "name": "半导体"
+          }
+        ],
+        "trigger": "change",
+        "window": 5,
+        "direction": "up",
+        "percent": 2,
+        "cooldownMinutes": 5
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "members": {
+            "industry:BK2": [1.0, 1.2, 1.4, 1.1, 1.3]
+          }
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "members": {
+            "industry:BK2": [2.4, 2.6, 2.5, 2.3, 2.7]
+          }
+        },
+        {
+          "at": "2026-10-21T10:01:00",
+          "members": {
+            "industry:BK2": [2.5, 2.6, 2.5, 2.3, 2.7]
+          }
+        },
+        {
+          "at": "2026-10-21T10:01:30",
+          "members": {
+            "industry:BK2": [1.5, 1.6, 1.5, 1.3, 1.7]
+          }
+        },
+        {
+          "at": "2026-10-21T10:02:00",
+          "members": {
+            "industry:BK2": [2.5, 2.6, 2.5, 2.3, 2.7]
+          }
+        },
+        {
+          "at": "2026-10-21T10:06:00",
+          "members": {
+            "industry:BK2": [1.5, 1.6, 1.5, 1.3, 1.7]
+          }
+        },
+        {
+          "at": "2026-10-21T10:06:30",
+          "members": {
+            "industry:BK2": [2.5, 2.6, 2.5, 2.3, 2.7]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "waiting",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "industry:BK2",
+              "value": 2.5,
+              "change": 2.5,
+              "validCount": 5,
+              "total": 5,
+              "coverage": 1.0
+            }
+          ]
+        },
+        {
+          "at": "2026-10-21T10:01:00",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:01:30",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:02:00",
+          "state": "cooldown",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:06:00",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:06:30",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "industry:BK2",
+              "value": 2.5199999999999996,
+              "change": 2.5199999999999996,
+              "validCount": 5,
+              "total": 5,
+              "coverage": 1.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "板块 3 分钟动量（跌）：30 秒一轮，3 分钟内跌 1.2 个点触发；之后断了 5 分半，窗口里最近的样本早出容差，不判",
+      "rule": {
+        "id": "r4",
+        "kind": "sector",
+        "targets": [
+          {
+            "kind": "industry",
+            "code": "BK3",
+            "name": "银行"
+          }
+        ],
+        "trigger": "momentum",
+        "window": 3,
+        "direction": "down",
+        "percent": 1,
+        "cooldownMinutes": 0
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "members": {
+            "industry:BK3": [0.5, 0.4, 0.6, 0.5, 0.5]
+          }
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "members": {
+            "industry:BK3": [0.4, 0.3, 0.5, 0.4, 0.4]
+          }
+        },
+        {
+          "at": "2026-10-21T10:01:00",
+          "members": {
+            "industry:BK3": [0.2, 0.1, 0.3, 0.2, 0.2]
+          }
+        },
+        {
+          "at": "2026-10-21T10:01:30",
+          "members": {
+            "industry:BK3": [0.0, -0.1, 0.1, 0.0, 0.0]
+          }
+        },
+        {
+          "at": "2026-10-21T10:02:00",
+          "members": {
+            "industry:BK3": [-0.2, -0.3, -0.1, -0.2, -0.2]
+          }
+        },
+        {
+          "at": "2026-10-21T10:02:30",
+          "members": {
+            "industry:BK3": [-0.4, -0.5, -0.3, -0.4, -0.4]
+          }
+        },
+        {
+          "at": "2026-10-21T10:03:00",
+          "members": {
+            "industry:BK3": [-0.7, -0.8, -0.6, -0.7, -0.7]
+          }
+        },
+        {
+          "at": "2026-10-21T10:03:30",
+          "members": {
+            "industry:BK3": [-0.8, -0.9, -0.7, -0.8, -0.8]
+          }
+        },
+        {
+          "at": "2026-10-21T10:09:00",
+          "members": {
+            "industry:BK3": [-2.8, -2.9, -2.7, -2.8, -2.8]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "waiting",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:01:00",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:01:30",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:02:00",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:02:30",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:03:00",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "industry:BK3",
+              "value": -1.2,
+              "change": -0.7,
+              "validCount": 5,
+              "total": 5,
+              "coverage": 1.0
+            }
+          ]
+        },
+        {
+          "at": "2026-10-21T10:03:30",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:09:00",
+          "state": "quiet",
+          "hits": []
+        }
+      ]
+    },
+    {
+      "name": "指数：有涨跌幅就有效，覆盖 1",
+      "rule": {
+        "id": "r5",
+        "kind": "sector",
+        "targets": [
+          {
+            "kind": "index",
+            "code": "000300.XSHG",
+            "name": "沪深 300"
+          }
+        ],
+        "trigger": "change",
+        "window": 5,
+        "direction": "down",
+        "percent": 1.5,
+        "cooldownMinutes": 60
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "indices": [["000300.XSHG", -0.8]]
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "indices": [["000300.XSHG", -1.6]]
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "waiting",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "index:000300.XSHG",
+              "value": -1.6,
+              "change": -1.6,
+              "validCount": 1,
+              "total": 1,
+              "coverage": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "封单额（万元）：低于线报炸板预警；冷却 10 分钟里再低不报；过了冷却还低再报；已开板（none）与没盘口（pending）不判",
+      "rule": {
+        "id": "r6",
+        "kind": "seal",
+        "side": "up",
+        "metric": "amount",
+        "threshold": 1000,
+        "cooldownMinutes": 10
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "seals": [
+            ["600001.XSHG", "up", "real", 1000000, 15000000, null],
+            ["600002.XSHG", "up", "none", 0, 0, null],
+            ["600003.XSHG", "up", "pending", null, null, null]
+          ]
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "seals": [["600001.XSHG", "up", "real", 600000, 9000000, null]]
+        },
+        {
+          "at": "2026-10-21T10:05:00",
+          "seals": [["600001.XSHG", "up", "fake", 500000, 8000000, null]]
+        },
+        {
+          "at": "2026-10-21T10:10:30",
+          "seals": [["600001.XSHG", "up", "real", 450000, 7000000, null]]
+        },
+        {
+          "at": "2026-10-21T10:11:00",
+          "seals": [["600001.XSHG", "down", "real", 1000, 10000, null]]
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "600001.XSHG",
+              "value": 900.0,
+              "amount": 9000000,
+              "qty": 6000.0,
+              "first": null
+            }
+          ]
+        },
+        {
+          "at": "2026-10-21T10:05:00",
+          "state": "cooldown",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:10:30",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "600001.XSHG",
+              "value": 700.0,
+              "amount": 7000000,
+              "qty": 4500.0,
+              "first": null
+            }
+          ]
+        },
+        {
+          "at": "2026-10-21T10:11:00",
+          "state": "quiet",
+          "hits": []
+        }
+      ]
+    },
+    {
+      "name": "封单相对首封（%）与封单量（手）：首封 5000 万、现 2000 万是 40%",
+      "rule": {
+        "id": "r7",
+        "kind": "seal",
+        "side": "up",
+        "metric": "ratio",
+        "threshold": 50,
+        "cooldownMinutes": 10
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "seals": [["600010.XSHG", "up", "real", 4000000, 40000000, 50000000]]
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "seals": [
+            ["600010.XSHG", "up", "real", 2000000, 20000000, 50000000],
+            ["600011.XSHG", "up", "real", 2000000, 20000000, null]
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T10:00:00",
+          "state": "quiet",
+          "hits": []
+        },
+        {
+          "at": "2026-10-21T10:00:30",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "600010.XSHG",
+              "value": 40.0,
+              "amount": 20000000,
+              "qty": 20000.0,
+              "first": 50000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "封单量（手）：股数除以 100",
+      "rule": {
+        "id": "r8",
+        "kind": "seal",
+        "side": "down",
+        "metric": "qty",
+        "threshold": 10000,
+        "cooldownMinutes": 1
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T13:30:00",
+          "seals": [
+            ["000020.XSHE", "down", "real", 1200000, 30000000, null],
+            ["000021.XSHE", "down", "real", 999900, 25000000, null]
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T13:30:00",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "000021.XSHE",
+              "value": 9999.0,
+              "amount": 25000000,
+              "qty": 9999.0,
+              "first": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "封单跨交易日：昨天冷却里，今天开盘第一次照报",
+      "rule": {
+        "id": "r9",
+        "kind": "seal",
+        "side": "up",
+        "metric": "amount",
+        "threshold": 1000,
+        "cooldownMinutes": 1440
+      },
+      "polls": [
+        {
+          "at": "2026-10-21T14:50:00",
+          "seals": [["600030.XSHG", "up", "real", 500000, 5000000, null]]
+        },
+        {
+          "at": "2026-10-21T14:55:00",
+          "seals": [["600030.XSHG", "up", "real", 400000, 4000000, null]]
+        },
+        {
+          "at": "2026-10-22T09:31:00",
+          "seals": [["600030.XSHG", "up", "real", 400000, 4000000, null]]
+        }
+      ],
+      "expected": [
+        {
+          "at": "2026-10-21T14:50:00",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "600030.XSHG",
+              "value": 500.0,
+              "amount": 5000000,
+              "qty": 5000.0,
+              "first": null
+            }
+          ]
+        },
+        {
+          "at": "2026-10-21T14:55:00",
+          "state": "cooldown",
+          "hits": []
+        },
+        {
+          "at": "2026-10-22T09:31:00",
+          "state": "fired",
+          "hits": [
+            {
+              "subject": "600030.XSHG",
+              "value": 400.0,
+              "amount": 4000000,
+              "qty": 4000.0,
+              "first": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
