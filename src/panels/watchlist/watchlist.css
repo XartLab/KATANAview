@@ -57,8 +57,23 @@
   .kc-trade-desk .kc-wl-row > [role='gridcell'] {
     padding-inline: var(--space-1);
   }
+}
+
+/* 最窄四列 112 + 84 + 64 + 76。先让成交额完整露出，再按默认尺寸还给品种与涨跌。 */
+@container kc-watch (336px <= width < 364px) {
+  .kc-trade-desk .kc-wl-grid {
+    --wl-change-min: clamp(64px, 100cqi - 288px, 76px);
+    --wl-symbol-min: calc(100cqi - 160px - var(--wl-change-min));
+  }
+}
+
+@container kc-watch (max-width: 364px) {
   .kc-trade-desk .kc-wl-symbol {
     gap: var(--space-1);
+  }
+  .kc-trade-desk .kc-wl-type {
+    margin-inline-start: var(--space-1);
+    padding-inline: 2px;
   }
   /* 有第二行时笔记放在交易所名后，给合约的 .P 和现货标留出位置。 */
   .kc-trade-desk .kc-wl-name:has(> small) {

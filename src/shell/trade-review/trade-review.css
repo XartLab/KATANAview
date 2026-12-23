@@ -62,8 +62,11 @@
 .jr-detail {
   display: flex;
   flex-direction: column;
+  /* 时间线按内容占高，多余空间给下方可滚动的逐笔成交。 */
+  flex: 0 1 auto;
+  max-height: 50%;
   gap: 20px;
-  padding-inline: 16px;
+  padding: 0 16px 16px;
   overflow: auto;
 }
 

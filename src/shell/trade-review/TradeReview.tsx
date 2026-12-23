@@ -188,8 +188,8 @@ const fillColumns: GridColumn<Fill>[] = [
   { id: 'value', text: (r) => r.value },
   { id: 'amount', text: (r) => r.amount },
   { id: 'position', text: (r) => r.position },
-  { id: 'order', text: (r) => r.order },
-  { id: 'fill', text: (r) => r.fillId },
+  { id: 'order', text: (r) => r.order, title: (r) => r.order },
+  { id: 'fill', text: (r) => r.fillId, title: (r) => r.fillId },
 ]
 const fillLayout = (): GridColumnLayout[] => [
   { id: 'time', label: t`成交时间`, width: 206, visible: true },
@@ -197,8 +197,8 @@ const fillLayout = (): GridColumnLayout[] => [
   { id: 'value', label: t`成交价`, width: 144, align: 'end', visible: true },
   { id: 'amount', label: t`数量`, width: 112, align: 'end', visible: true },
   { id: 'position', label: t`成交后持仓`, width: 98, align: 'end', visible: true },
-  { id: 'order', label: t`委托号`, width: 92, align: 'end', visible: true },
-  { id: 'fill', label: t`成交号`, width: 92, align: 'end', visible: true },
+  { id: 'order', label: t`委托号`, width: 92, visible: true },
+  { id: 'fill', label: t`成交号`, width: 92, visible: true },
 ]
 
 function Summary({ row, recent }: { row: Row; recent: boolean }) {
