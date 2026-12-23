@@ -122,8 +122,11 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   ])
 
   // 格头「历史」：两天倒序；11-12 草稿、当前、新方向；11-11 已接受、2 版、接受的那版的方向。
-  await recap.hover()
+  // 复盘格存过 11-11 的稿：「历史」常显在格头，不在指到才出的控件组里；早报格没存过，照旧藏在控件组里。
   const toggle = recap.getByRole('button', { name: '「复盘总结」的历史' })
+  const inHoverGroup = (button: typeof toggle) => button.evaluate((el) => el.closest('.kc-board-ctls') !== null)
+  expect(await inHoverGroup(toggle)).toBe(false)
+  expect(await inHoverGroup(morning.getByRole('button', { name: '「早报」的历史' }))).toBe(true)
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   const days = recap.getByRole('region', { name: '历史' }).getByRole('listitem')

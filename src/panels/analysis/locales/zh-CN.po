@@ -46,8 +46,8 @@ msgstr "{0} 小时前"
 
 #. placeholder {0}: day.count
 #: src/panels/analysis/BriefHistory.tsx
-msgid "{0} 条"
-msgstr "{0} 条"
+msgid "{0} 条条件"
+msgstr "{0} 条条件"
 
 #. placeholder {0}: hidden.length
 #: src/panels/analysis/NextDayBody.tsx

@@ -287,7 +287,7 @@ function ReadOnlyState({ entry }: { entry: BriefEntry }) {
     const when = formatMonthDayMinute(entry.closedAt ?? entry.receivedAt, zone)
     return (
       <>
-        <Led state="off" label={t`已退回`} />
+        <Led state="off" bare label={t`已退回`} />
         <span className="kc-an-text is-note">
           {entry.reason
             ? t`已退回 · ${when} · ${entry.agent} · 理由：${entry.reason}`

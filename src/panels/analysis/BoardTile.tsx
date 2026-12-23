@@ -67,6 +67,20 @@ export function BoardTile({
   const Icon = boardToolIcon(tool)
   // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
+  // 存过往日的稿时「历史」常显在格头（不藏进指到才出的控件里），用户找得到；没存过时照旧。
+  const [past, setPast] = useState(false)
+  const pinned = brief !== undefined && (history || past)
+  const historyButton = brief ? (
+    <button
+      type="button"
+      className={`kc-board-ctl${history ? ' is-on' : ''}${pinned ? ' is-pinned' : ''}`}
+      aria-label={t`「${name}」的历史`}
+      aria-pressed={history}
+      onClick={() => setHistory((value) => !value)}
+    >
+      <History aria-hidden="true" />
+    </button>
+  ) : null
   // 网页格（#2746）：画专门的格子体，不取数，没有「原数」与换画法（决策记录 0040：只做参考）。
   const web = tool === WEB_PAGE_TOOL
   // 监控通知格：画专门的格子体，读告警镜像与收件箱、不走数据集，同网页格没有「原数」与换画法。
@@ -171,6 +185,7 @@ export function BoardTile({
         {!brief && !pending && fetch.summary && fetch.summary.queries.length > 0 ? (
           <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
         ) : null}
+        {pinned && !edit ? historyButton : null}
         <span className="kc-board-ctls">
           {edit ? (
             <>
@@ -204,17 +219,7 @@ export function BoardTile({
                   }
                 />
               )}
-              {brief && (
-                <button
-                  type="button"
-                  className={`kc-board-ctl${history ? ' is-on' : ''}`}
-                  aria-label={t`「${name}」的历史`}
-                  aria-pressed={history}
-                  onClick={() => setHistory((value) => !value)}
-                >
-                  <History aria-hidden="true" />
-                </button>
-              )}
+              {!pinned && historyButton}
               {!brief && !custom && (
                 <button
                   type="button"
@@ -244,7 +249,14 @@ export function BoardTile({
         <BoardCellContext value>
           <EmphasisProvider value={REGION_EMPHASIS[region]}>
             {brief ? (
-              <BriefTile key={tool} ctx={inner} module={brief} history={history} onHistory={setHistory} />
+              <BriefTile
+                key={tool}
+                ctx={inner}
+                module={brief}
+                history={history}
+                onHistory={setHistory}
+                onPast={setPast}
+              />
             ) : web ? (
               <WebPageTile key={tool} ctx={inner} />
             ) : custom ? (

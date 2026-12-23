@@ -214,6 +214,13 @@
 .kc-board-tile-head > .kc-fresh + .kc-board-ctls {
   margin-left: 0;
 }
+/* 稿件格存过往日的稿时，「历史」钮常显在格头（#3014 评审）：靠右、在别的控件前面，像新鲜度徽标。 */
+.kc-board-tile-head > .kc-board-ctl.is-pinned {
+  margin-left: auto;
+}
+.kc-board-tile-head > .kc-board-ctl.is-pinned + .kc-board-ctls {
+  margin-left: 0;
+}
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
 .kc-board-ctls {
   display: flex;
@@ -939,11 +946,14 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  /* 标题行跟格头之间留一点（正文 .kc-an 顶上没有内边距）。 */
+  padding-top: var(--space-2);
 }
+/* 行的悬停底要伸到正文的内边距里：负外边距把行的内边距抵掉，行里的字跟标题、跟格子正文同一条左右边。 */
 .kc-brief-days {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  margin: 0 calc(-1 * var(--space-1));
   padding: 0;
   list-style: none;
   container-type: inline-size;

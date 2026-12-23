@@ -38,8 +38,9 @@ export function BriefHistory({
     [module, entries, checks],
   )
   const STATE: Record<DayState, string> = { draft: t`草稿`, accepted: t`已接受`, rejected: t`已退回` }
+  // 这一列在复盘、早报是接受过几版，在明日验证是那天留下几条条件（跟版本无关，写全「条件」免得当成版数）；没有就写「—」。
   const countText = (day: BriefDay) =>
-    module === 'nextDay' ? t`${day.count} 条` : day.count > 0 ? t`${day.count} 版` : null
+    day.count === 0 ? '—' : module === 'nextDay' ? t`${day.count} 条条件` : t`${day.count} 版`
   const back = (
     <Button size="sm" onClick={onBack}>
       {t`回到今天`}
@@ -76,7 +77,8 @@ export function BriefHistory({
               >
                 <span className="kc-brief-day-date">{day.date}</span>
                 <span className="kc-brief-day-state">
-                  <Led state={LED[day.state]} label={STATE[day.state]} />
+                  {/* 退回是熄灭的灯：加 bare 画一圈 secondary 文字色的环，深底上也看得见（Graphite / Console 都是）。 */}
+                  <Led state={LED[day.state]} bare={day.state === 'rejected'} label={STATE[day.state]} />
                   {STATE[day.state]}
                 </span>
                 {/* 几版、当前两格一直在（空的也占位），几行的方向才对得齐。 */}

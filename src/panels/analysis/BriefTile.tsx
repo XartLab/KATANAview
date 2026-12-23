@@ -4,6 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { cleanFocus } from '../../analysis/brief/focus'
+import { briefHistory, nextDayHistory } from '../../analysis/brief/history'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { briefToolName } from '../../analysis/tools'
 import { now } from '../../connections/clock'
@@ -42,12 +43,15 @@ export function BriefTile({
   module,
   history = false,
   onHistory,
+  onPast,
 }: {
   ctx: PanelContext
   module: BriefModule
   /** 格头的「历史」开着。 */
   history?: boolean
   onHistory?: (open: boolean) => void
+  /** 这一格存过别的交易日的稿（不止格子现在看的这天）：格头的「历史」按钮常显（BoardTile）。 */
+  onPast?: (past: boolean) => void
 }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
@@ -63,6 +67,13 @@ export function BriefTile({
   }, [])
   const chosen = ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : null
   const date = briefDate(module, chosen, time)
+  // 存过别的交易日的稿：告诉格头让「历史」按钮常显（没存过时照旧只在指到格子上才出）。
+  const past = useSelector(host.briefs.store, (state) =>
+    (module === 'nextDay' ? nextDayHistory(state.entries, state.checks) : briefHistory(state.entries, module)).some(
+      (item) => item.date !== date,
+    ),
+  )
+  useEffect(() => onPast?.(past), [past, onPast])
   // 历史里打开的那一天（只读）；关了历史就回到今天。
   const [day, setDay] = useState<string | null>(null)
   // 输入框里的方向：先填这一天请求时记下的，没有就填这一天稿上的（重写时默认沿用，改了就是新的方向）。
