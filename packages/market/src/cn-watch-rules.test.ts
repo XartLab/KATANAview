@@ -276,6 +276,20 @@ describe('A 股异动规则：板块', () => {
       )
   })
 
+  it('两条规则同一轮命中同一个板块：事件身份一样（服务合成一条推送），冷却各算各的', () => {
+    const engine = createCnRulesEngine()
+    const a = sector({ id: 'a', cooldownMinutes: 0 })
+    const b = sector({ id: 'b', cooldownMinutes: 30 })
+    engine.evaluate([a, b], input('2026-10-21T10:00:00', { boards: [board('BK1', 2)] }))
+    const first = engine.evaluate([a, b], input('2026-10-21T10:00:30', { boards: [board('BK1', 3.5)] }))
+    expect(first.hits.map((hit) => hit.ruleId)).toEqual(['a', 'b'])
+    expect(first.hits[0]!.event).toBe(first.hits[1]!.event)
+    engine.evaluate([a, b], input('2026-10-21T10:01:00', { boards: [board('BK1', 2)] }))
+    const again = engine.evaluate([a, b], input('2026-10-21T10:01:30', { boards: [board('BK1', 3.5)] }))
+    expect(again.hits.map((hit) => hit.ruleId)).toEqual(['a'])
+    expect(again.checks.b?.state).toBe('cooldown')
+  })
+
   it('改了规则（forget）：上升沿从头来，下一轮只记基线', () => {
     const engine = createCnRulesEngine()
     const rule = sector({ cooldownMinutes: 0 })
@@ -295,6 +309,28 @@ describe('A 股异动规则：板块', () => {
       input('2026-10-21T10:00:30', { boards: [board('BK1', 1), board('BK2', 2.5)] }),
     )
     expect(quiet.checks.b).toMatchObject({ state: 'quiet', nearest: { name: '板块BK2', value: 2.5, threshold: 3 } })
+  })
+})
+
+describe('A 股异动规则：封单', () => {
+  it('两条封单规则同一轮命中同一只：事件身份一样，服务合成一条', () => {
+    const engine = createCnRulesEngine()
+    const rule = (id: string, threshold: number): CnSealRule => ({
+      ...base,
+      id,
+      kind: 'seal',
+      side: 'up',
+      metric: 'amount',
+      threshold,
+      scope: { type: 'all' },
+      excludeSt: false,
+      excludeBj: false,
+      cooldownMinutes: 10,
+    })
+    const seals = [{ symbol: '600001.XSHG', name: '甲', side: 'up', status: 'real', qty: 100_000, amount: 5_000_000 }]
+    const { hits } = engine.evaluate([rule('x', 1000), rule('y', 800)], input('2026-10-21T10:00:00', { seals }))
+    expect(hits.map((hit) => hit.ruleId)).toEqual(['x', 'y'])
+    expect(hits[0]!.event).toBe(hits[1]!.event)
   })
 })
 

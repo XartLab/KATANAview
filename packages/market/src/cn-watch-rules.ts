@@ -881,7 +881,8 @@ export function createCnRulesEngine(): CnRulesEngine {
         tier: rule.tier,
         channels: rule.channels,
         code: CN_WATCH_CODES.board,
-        event: `${CN_WATCH_CODES.board}:${snapshot.key}:${rule.id}:${now}`,
+        // 事件身份跨规则共享（同一轮、同一个板块、同一个方向的穿越是同一件事，服务合成一条推送）；冷却键仍是各条规则自己的。
+        event: `${CN_WATCH_CODES.board}:${snapshot.key}:${rule.trigger}:${rule.direction}:${now}`,
         // 对象写代码（BK0475、000300.XSHG），不带类别前缀：收件箱与看板直接显示它。
         subject: snapshot.key.slice(snapshot.key.indexOf(':') + 1),
         name: snapshot.name,
@@ -951,7 +952,8 @@ export function createCnRulesEngine(): CnRulesEngine {
         tier: rule.tier,
         channels: rule.channels,
         code: CN_WATCH_CODES[event],
-        event: `${CN_WATCH_CODES[event]}:${symbol}:${rule.id}:${now}`,
+        // 同上：同一轮同一只的预警是同一件事，几条封单规则合成一条；冷却键带规则 id。
+        event: `${CN_WATCH_CODES[event]}:${symbol}:${now}`,
         subject: symbol,
         name,
         at: now,
