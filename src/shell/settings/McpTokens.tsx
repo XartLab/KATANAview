@@ -219,7 +219,7 @@ function TokenRow({
   return (
     <li className="kc-mcp-row">
       <span className="kc-cred-name">
-        <b>{row.name}</b>
+        <b title={row.name}>{row.name}</b>
         <small>
           {t`发放于 ${formatDateTime(row.createdAt)}`} ·{' '}
           {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${formatDateTime(row.lastUsedAt)}`}
@@ -228,7 +228,7 @@ function TokenRow({
       <span className="kc-mcp-limit">
         <NumberInput
           size="sm"
-          width={92}
+          width={136}
           label={t`${row.name} 每分钟上限`}
           caption={t({ message: '上限', context: 'MCP 令牌的每分钟上限' })}
           unit={t`次/分`}

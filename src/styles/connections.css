@@ -1172,22 +1172,35 @@
   list-style: none;
 }
 .kc-mcp-row {
-  display: flex;
   align-items: center;
-  gap: var(--space-2);
+}
+/* 每分钟上限与被限记录（#3049）：每行是一个四列网格（名字与时间 · 上限框 · 被限记录 · 作废），列宽固定，几行上下对齐；
+   被限记录右对齐、数字等宽。容器窄于 520px 时名字独占一行，下面一行放上限、记录与作废。 */
+.kc-mcp-rows {
+  container-type: inline-size;
+}
+.kc-mcp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 136px 11.5em auto;
+  grid-template-areas: 'name limit limited revoke';
+  column-gap: var(--space-3);
 }
 .kc-mcp-row .kc-cred-name {
-  flex: 1;
+  grid-area: name;
 }
-/* 每分钟上限与被限记录（#3049）：上限框定宽；被限记录两行（次数、最近时刻），数字等宽，窄的时候整块换到下一行 */
-.kc-mcp-row {
-  flex-wrap: wrap;
+.kc-mcp-row .kc-cred-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-mcp-limit {
+  grid-area: limit;
 }
 .kc-mcp-limited {
+  grid-area: limited;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  min-width: 9.5em;
   font-variant-numeric: tabular-nums;
 }
 .kc-mcp-limited b {
@@ -1196,6 +1209,18 @@
 }
 .kc-mcp-limited small {
   white-space: nowrap;
+}
+.kc-mcp-row > :last-child {
+  grid-area: revoke;
+}
+@container (max-width: 520px) {
+  .kc-mcp-row {
+    grid-template-columns: 136px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name name'
+      'limit limited revoke';
+    row-gap: var(--space-1);
+  }
 }
 .kc-mcp code {
   font-family: var(--font-mono);
