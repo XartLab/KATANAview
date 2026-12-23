@@ -38,6 +38,8 @@ const ISOLATED = [
   'src/panels/ledger-tables/empty-states.test.tsx',
   // 自选的服务端渲染替换订阅和日线准备，不能复用已加载真实订阅的模块。
   'src/panels/watchlist/WatchlistBody.test.tsx',
+  // 监控页 vi.mock 了台账的读取（use-ledger）；运行中心的测试一起跑时，共用 worker 里先加载的真模块让 mock 不生效（#3038 改 AlertRouting 后实测，次序变了就红）。
+  'src/panels/run-center/MonitorView.test.tsx',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
