@@ -8,6 +8,13 @@
 .kc-ticker .is-missing [data-slot='change-text'] {
   display: none;
 }
+.kc-ticker .is-missing .k-ticker-quote::after {
+  content: '—';
+}
+/* 滚到副本时，键盘焦点仍在第一份。让原件回到可见区域，移出焦点后继续原来的进度。 */
+.kc-ticker .k-ticker-track:has(.k-ticker-item:focus-visible) {
+  translate: none !important;
+}
 .kc-ticker [data-slot='watch-flash'] {
   animation: none;
   color: inherit;

@@ -52,20 +52,22 @@ function Tape({
     observer.observe(lane)
     return () => observer.disconnect()
   }, [still, repeat, items.length])
-  // 0.8.0 的第二条轨道带 inert，鼠标也点不到。保持副本不进 Tab 和读屏，仍能用鼠标联动。
-  // ChangeText 的值只能是数；断源时由价格显示缺值，不能把缺失的涨跌幅格式化为 NaN%。
+  // 只有换品种、缺值状态改变或增减副本才需要更新 DOM，逐笔报价不重复写属性。
+  const symbols = items.map((item) => item.id).join('\n')
+  const missing = items.map((item) => (Number.isFinite(item.changePct) ? '0' : '1')).join('')
   useLayoutEffect(() => {
     const lanes = host.current?.querySelectorAll<HTMLElement>('.k-ticker-lane')
     lanes?.forEach((lane, index) => {
+      // 0.8.0 的第二条轨道带 inert。允许鼠标联动，副本仍不进 Tab 和读屏。
       if (index > 0) lane.inert = false
       lane.querySelectorAll<HTMLElement>('[data-slot=ticker-item]').forEach((button, i) => {
-        const copy = index > 0 || i >= items.length
+        const copy = index > 0 || i >= missing.length
         button.tabIndex = copy ? -1 : 0
-        button.parentElement?.setAttribute('aria-hidden', String(copy))
-        button.classList.toggle('is-missing', !Number.isFinite(items[i % items.length].changePct))
+        if (index === 0) button.parentElement?.setAttribute('aria-hidden', String(copy))
+        button.classList.toggle('is-missing', missing[i % missing.length] === '1')
       })
     })
-  }, [items, repeat, still])
+  }, [symbols, missing, repeat, still])
   return (
     <div className="kc-ticker" ref={host}>
       <TickerTape
