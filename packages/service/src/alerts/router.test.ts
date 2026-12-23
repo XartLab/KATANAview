@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
-import { createRouter, ESCALATE_AFTER_MS, GROUP_WAIT_MS, type Destination, type Silence } from './router.ts'
+import { createRouter, eventTitle, ESCALATE_AFTER_MS, GROUP_WAIT_MS, type Destination, type Silence } from './router.ts'
 
 function rig(
   options: {
@@ -226,5 +228,33 @@ describe('通知路由', () => {
     router.tick()
     await router.settled()
     expect(sent.length).toBe(base * 2)
+  })
+})
+
+/** 服务端源码里所有 `code: 'x.y'` 的事件码（测试文件不算；channel.test 是投递记录的码，不是事件）。 */
+function eventCodesInSource(root: string): string[] {
+  const found = new Set<string>()
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts'))
+        for (const match of readFileSync(path, 'utf8').matchAll(/\bcode: '([a-z]+(?:\.[A-Za-z]+)+)'/g))
+          found.add(match[1]!)
+    }
+  }
+  walk(root)
+  found.delete('channel.test')
+  return [...found].sort()
+}
+
+describe('事件标题', () => {
+  it('服务端会推送的每个事件码都有中文标题；漏一个就红', () => {
+    const codes = eventCodesInSource(join(import.meta.dirname, '..'))
+    expect(codes).toContain('instance.attachFailed')
+    expect(codes.filter((code) => eventTitle(code) === code)).toEqual([])
+  })
+  it('挂载失败的标题是中文，不是事件码', () => {
+    expect(eventTitle('instance.attachFailed')).toBe('实例挂载失败')
   })
 })

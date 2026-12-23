@@ -269,8 +269,17 @@ export const ENGINE_INSTANCE_STATES = [
   'risk_paused',
   'stopped',
   'error',
+  // 托管的空引擎从面板挂第一个策略（k-atana #3553）：节点要重建，挂载是异步的，引擎把真实进度推进快照。
+  // 旧引擎不发这三个值，也不带下面的 stage / reason，照旧解析。
+  'attaching',
+  'failed',
+  'cancelled',
 ] as const
 export type EngineInstanceState = (typeof ENGINE_INSTANCE_STATES)[number]
+
+// attaching 的阶段：停空节点、拉起 uta 并核对环境、节点带策略启动与启动对账（k-atana app/engine/rebuild.py）。
+export const ENGINE_ATTACH_STAGES = ['stopping_node', 'starting_gateway', 'reconciling'] as const
+export type EngineAttachStage = (typeof ENGINE_ATTACH_STAGES)[number]
 
 const instanceSchema = z
   .object({
@@ -284,6 +293,9 @@ const instanceSchema = z
     // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
+    // 只有挂载中、失败、已取消的行带；未知阶段名当没有（引擎先升级时不拒整帧）。
+    stage: z.enum(ENGINE_ATTACH_STAGES).nullable().catch(null).default(null),
+    reason: z.string().max(2000).nullable().default(null),
   })
   .transform((i) => ({
     id: i.id,
@@ -295,6 +307,8 @@ const instanceSchema = z
     state: i.state,
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
+    attachStage: i.stage,
+    reason: i.reason,
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。

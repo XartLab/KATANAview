@@ -280,6 +280,7 @@ msgid "任务名称"
 msgstr "任务名称"
 
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/MonitorView.tsx
 msgid "任务报告"
 msgstr "任务报告"
 
@@ -363,6 +364,10 @@ msgstr "停止原因"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
 msgstr "停止引擎"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "停空节点"
+msgstr "停空节点"
 
 #: src/panels/run-center/Channels.tsx
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
@@ -658,6 +663,10 @@ msgstr "同步"
 msgid "名称"
 msgstr "名称"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "启动对账"
+msgstr "启动对账"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警规则"
@@ -815,6 +824,10 @@ msgstr "实例报了一条错误"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例报错"
 msgstr "实例报错"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例挂载失败"
+msgstr "实例挂载失败"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例状态"
@@ -1140,6 +1153,10 @@ msgstr "报告先进收件箱再推；静默期里不推。"
 msgid "报告推送"
 msgstr "报告推送"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "拉起网关并核对环境"
+msgstr "拉起网关并核对环境"
+
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "拦在"
 msgstr "拦在"
@@ -1164,6 +1181,18 @@ msgstr "挂单 {working}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂策略"
 msgstr "挂策略"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载中"
+msgstr "挂载中"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载失败"
+msgstr "挂载失败"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载已取消"
+msgstr "挂载已取消"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx

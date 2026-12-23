@@ -56,6 +56,8 @@ const instance = (patch: Partial<EngineInstance>): EngineInstance => ({
   params: { risk: '30', entry_period: 20, mode: 'fast', flip: false },
   state: 'running',
   fillsToday: null,
+  attachStage: null,
+  reason: null,
   pnlToday: null,
   ...patch,
 })
@@ -176,6 +178,30 @@ describe('实例列表', () => {
       'off',
       'danger',
     ])
+  })
+
+  it('挂载中、挂载失败、挂载已取消（k-atana #3553）：不显示成运行，写明阶段与原因，失败和取消只能删', () => {
+    expect((['attaching', 'failed', 'cancelled'] as const).map(instanceStateName)).toEqual([
+      '挂载中',
+      '挂载失败',
+      '挂载已取消',
+    ])
+    expect((['attaching', 'failed', 'cancelled'] as const).map(instanceLed)).toEqual(['warn', 'danger', 'off'])
+    expect(instanceActions('attaching')).toEqual([])
+    expect(instanceActions('failed')).toEqual(['remove'])
+    expect(instanceActions('cancelled')).toEqual(['remove'])
+    const html = render(
+      snapshot([
+        instance({ id: 'a', state: 'attaching', attachStage: 'starting_gateway' }),
+        instance({ id: 'b', state: 'failed', reason: '网关没起来' }),
+      ]),
+    )
+    expect(html).toContain('挂载中')
+    expect(html).toContain('拉起网关并核对环境')
+    expect(html).toContain('网关没起来')
+    expect(html).not.toContain('>运行<')
+    expect(buttons(html, 'a')).not.toContain('停止')
+    expect(buttons(html, 'b')).toContain('删除')
   })
 
   it('按钮只给当下合法的那几个（迁移表）', () => {

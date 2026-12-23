@@ -249,14 +249,15 @@ export function createMonitor(
     for (const instance of snapshot.instances) {
       const id = instanceKey(instance.id)
       ids.add(id)
-      const down = instance.state === 'error' || instance.state === 'risk_paused'
+      // 挂载失败（k-atana #3553）按异常处理并带原因；挂载中还不是健康运行（unknown）；已取消是用户自己取消的，不算异常。
+      const down = instance.state === 'error' || instance.state === 'risk_paused' || instance.state === 'failed'
       const before = health.get(id)?.detail
       health.observe(id, {
         kind: 'instance',
         name: instance.id,
-        state: down ? 'down' : 'up',
+        state: down ? 'down' : instance.state === 'attaching' ? 'unknown' : 'up',
         detail: instance.state,
-        ...(down ? { reason: instance.state } : {}),
+        ...(down ? { reason: instance.state === 'failed' ? (instance.reason ?? instance.state) : instance.state } : {}),
       })
       health.beat(id)
       if (before !== instance.state) {
@@ -269,6 +270,18 @@ export function createMonitor(
             detail: 'instance state: error',
             key: `instance.error:${instance.id}`,
           })
+        } else if (instance.state === 'failed') {
+          const why = instance.reason ?? 'no reason reported'
+          health.fail(id, `attach failed: ${why}`)
+          // 同名同时只留一条有效告警：上一条没解除就不再叠。
+          if (!events.open(`instance.attachFailed:${instance.id}`))
+            events.append({
+              tier: 'action',
+              code: 'instance.attachFailed',
+              subject: instance.id,
+              detail: why,
+              key: `instance.attachFailed:${instance.id}`,
+            })
         } else if (instance.state === 'risk_paused') {
           events.append({
             tier: 'action',
@@ -280,8 +293,12 @@ export function createMonitor(
         } else if (before !== undefined) {
           events.resolve(`instance.error:${instance.id}`)
           events.resolve(`instance.riskPaused:${instance.id}`)
+          events.resolve(`instance.attachFailed:${instance.id}`)
           events.append({
-            tier: instance.state === 'stopped' || instance.state === 'paused' ? 'notice' : 'record',
+            tier:
+              instance.state === 'stopped' || instance.state === 'paused' || instance.state === 'cancelled'
+                ? 'notice'
+                : 'record',
             code: 'instance.state',
             subject: instance.id,
             detail: `${before} -> ${instance.state}`,
@@ -319,7 +336,14 @@ export function createMonitor(
       }
     }
     for (const component of health.snapshot())
-      if (component.kind === 'instance' && !ids.has(component.id)) health.forget(component.id)
+      if (component.kind === 'instance' && !ids.has(component.id)) {
+        // 实例从快照里没了（被删、被移除）：它挂着的告警跟着解除，不然会一直亮着；同名再来是新的一条。
+        const name = component.name
+        events.resolve(`instance.error:${name}`)
+        events.resolve(`instance.riskPaused:${name}`)
+        events.resolve(`instance.attachFailed:${name}`)
+        health.forget(component.id)
+      }
   }
 
   if (inputs.engine) {

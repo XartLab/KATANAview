@@ -50,6 +50,7 @@ const TITLES: Record<string, string> = {
   'link.up': '连接恢复',
   'instance.error': '实例报错',
   'instance.error.report': '实例报了一条错误',
+  'instance.attachFailed': '实例挂载失败',
   'instance.riskPaused': '实例回撤到线，已被暂停',
   'instance.unsynced': '实例仓位未同步',
   'instance.state': '实例状态变了',

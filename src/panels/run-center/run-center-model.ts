@@ -12,6 +12,7 @@ import type {
   EngineInstance,
   EngineInstanceCommand,
   EngineInstanceState,
+  EngineAttachStage,
   EngineFill,
   EngineIntervention,
   EngineOrder,
@@ -293,15 +294,35 @@ export function instanceStateName(state: EngineInstanceState): string {
       return t`已停`
     case 'error':
       return t`出错`
+    case 'attaching':
+      return t`挂载中`
+    case 'failed':
+      return t`挂载失败`
+    case 'cancelled':
+      return t`挂载已取消`
+  }
+}
+
+/** 挂载中的阶段（k-atana 重建节点的三步）；没有阶段名返回空串。 */
+export function attachStageName(stage: EngineAttachStage | null): string {
+  switch (stage) {
+    case 'stopping_node':
+      return t`停空节点`
+    case 'starting_gateway':
+      return t`拉起网关并核对环境`
+    case 'reconciling':
+      return t`启动对账`
+    case null:
+      return ''
   }
 }
 
 export const instanceLed = (state: EngineInstanceState): LedState =>
   state === 'running'
     ? 'ok'
-    : state === 'paused' || state === 'entries_stopped'
+    : state === 'paused' || state === 'entries_stopped' || state === 'attaching'
       ? 'warn'
-      : state === 'stopped'
+      : state === 'stopped' || state === 'cancelled'
         ? 'off'
         : 'danger'
 
@@ -315,7 +336,8 @@ const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
   resume: ['paused', 'entries_stopped', 'risk_paused'],
   stop: ['running', 'paused', 'entries_stopped', 'risk_paused', 'error'],
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
-  remove: ['stopped', 'error'],
+  // 挂载失败、已取消的行引擎留在快照里带原因，面板删掉才清（k-atana #3553）
+  remove: ['stopped', 'error', 'failed', 'cancelled'],
 }
 const ORDER: readonly EngineInstanceCommand[] = ['pause', 'stop_entries', 'resume', 'stop', 'remove']
 
