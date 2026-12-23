@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A 股数据体检的覆盖与停更（#2859）。data-coverage.golden.json 是 tick-stock-panel（MIT，提交 4f4cc5d）tools.py 里
+// A 股数据体检的覆盖与停更（#2859）。data-coverage.golden.json 是 tick-stock-panel（MIT，提交 636be1b，2026-12-23 重跑）tools.py 里
 // _biz_days_behind、_coverage_section、_symbol_coverage、_check_data_coverage 跑出来的（packages/market/scripts/data_coverage_golden.py），
 // 没有手改；data-coverage.cases.json 是 TSP 没有的几项，按 #2859 评论的口径手算。
 import { describe, expect, it } from 'vite-plus/test'

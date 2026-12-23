@@ -4,11 +4,15 @@ import { isTradingDay, localClock } from './rules'
 
 // A 股数据体检的覆盖与停更（#2859，TSP X15）：单标的停更、单标的滞后（本机 vs 来源）、财务缺期、增强表（每日存档）的覆盖与停更。
 // 纯函数，不碰仓库、来源与时钟（「今天」「现在」都由调用方给），方便以后整块搬去 Rust。口径写在 #2859 的评论里（2026-12-15）。
-// 有 TSP 对应实现的，照 tick-stock-panel（MIT，提交 4f4cc5d，2026-12-15 读源码）的 backend/app/custom/assistant/tools.py 重写，没有搬代码：
-// - _biz_days_behind（tools.py:1012）→ tradingDaysBehind：数最新日之后、到参照日（含）为止的交易日；
-// - _coverage_section（tools.py:1032）→ coverageOf：最早、最晚、有几天；
-// - _symbol_coverage（tools.py:1038）的 daily_missing = latest < global_daily_latest → 单标的停更，N = 1 个交易日；
-// - _check_data_coverage（tools.py:1076）的「指标（enriched）停在 X，落后日线 Y」→ 增强表落后参照日。
+// 有 TSP 对应实现的，照 tick-stock-panel（MIT，提交 636be1b，2026-12-23 读源码；初读 4f4cc5d，2026-12-15）的
+// backend/app/custom/assistant/tools.py 重写，没有搬代码（行号是 636be1b 的）：
+// - _biz_days_behind（tools.py:1017）→ tradingDaysBehind：数最新日之后、到参照日（含）为止的交易日；
+// - _coverage_section（tools.py:1037）→ coverageOf：最早、最晚、有几天；
+// - _symbol_coverage（tools.py:1043）的 daily_missing = latest < global_daily_latest（tools.py:1060）→ 单标的停更，N = 1 个交易日；
+// - _check_data_coverage（tools.py:1081）的「指标（enriched）停在 X，落后日线 Y」→ 增强表落后参照日。
+// 4f4cc5d → 636be1b 这几个函数的判定没变（只有 _symbol_coverage 读失败时的提示改了字），金样例用 636be1b 重跑，逐条相同。
+// 同期 TSP 新加了财务读端的公告选版（backend/app/services/financial_versions.py 的 select_reports：同一期留全部公告版本，
+// 按截至日取已公告的最新一版，标 restated）；这跟下面「按公告日、同一期取首次公告」一致，没有要改的口径。
 // 金样例 data-coverage.golden.json 是用 TSP 的这些函数跑出来的（packages/market/scripts/data_coverage_golden.py），data-coverage.test.ts 逐条对；
 // TSP 按周一到周五近似交易日，测试对它时把日历换成周一到周五，我们自己用 A 股休市日历（rules-cn.ts）。
 // TSP 没有的（单标的滞后、财务缺期、存档覆盖、不算停更的几种）按 #2859 评论写定的口径，手算的样例在 data-coverage.cases.json。
@@ -19,7 +23,7 @@ export const cnTradingDay: DayTest = (date) => isTradingDay(date, 'cn')
 
 /**
  * 单标的停更的门槛：落后全市场最新交易日几个交易日算停更。
- * N = 1：TSP _symbol_coverage（tools.py:1055）用 latest < global_daily_latest，差一个交易日就报。
+ * N = 1：TSP _symbol_coverage（tools.py:1060，636be1b）用 latest < global_daily_latest，差一个交易日就报。
  */
 export const STALE_TRADING_DAYS = 1
 
@@ -54,7 +58,7 @@ export function coverageOf(dates: readonly string[]): { from: string; to: string
 
 /**
  * 最近一个已定的交易日：今天是交易日、且北京时间到了 cutoff（'HH:MM'）就是今天，否则往前找上一个交易日。
- * 日 K 的定版线是 15:30（CLOSE_CUTOFF，TSP data_integrity.py）；每日存档是 15:05（service 的 archive.ts settledAt）。
+ * 日 K 的定版线是 15:30（CLOSE_CUTOFF，TSP data_integrity.py 用、636be1b 定义在 tivelo_data/legacy/daily_validation.py）；每日存档是 15:05（service 的 archive.ts settledAt）。
  * TSP 拿「今天」当参照，盘中会把今天还没收盘算成落后一天；这里不会。
  */
 export function lastSettledDay(now: number, cutoff: string = CLOSE_CUTOFF, tradingDay: DayTest = cnTradingDay): string {
@@ -69,7 +73,10 @@ export function lastSettledDay(now: number, cutoff: string = CLOSE_CUTOFF, tradi
 // ---------------------------------------------------------------------------- 单标的停更
 
 /**
- * 退市整理期：简称结尾是「退」或开头是「退市」（沪深上市规则：退市整理期间简称后加「退」标识；条号待核对，2026-12-15）。
+ * 退市整理期：简称开头是「退市」或结尾是「退」。
+ * 开头「退市」：《上海证券交易所股票上市规则（2026 年 4 月修订）》9.6.1「进入退市整理期交易，并在股票简称前冠以“退市”标识」
+ * （sse.com.cn 附件原文，2026-12-23 读）。结尾「退」是更早几版规则的写法（如「XX退」），留着认旧简称；出处待核对。
+ * 深市、北交所的对应条款没读到原文，待核对。
  * 只看简称，不看风险警示（*ST 还在正常交易，停更照样算）。
  */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 交易所给简称加的标识，是数据不是界面文案（同 rules.ts flagsOf 认 ST）
@@ -160,9 +167,12 @@ export function sourceLag(
 export type ReportKind = 'q1' | 'h1' | 'q3' | 'annual'
 
 /**
- * 报告期末与法定截止日（公告不晚于这一天）：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30。
- * 出处：《证券法》（2019）第七十九条（年报四个月内、中报两个月内）；《上市公司信息披露管理办法》（2021）第十三条（季报在第 3、9 个月结束后一个月内）。
- * 条号凭记忆写，待核对（2026-12-15）。北交所同样披露季报（待核对）。
+ * 报告期末与法定截止日（公告不晚于这一天）：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30。出处（2026-12-23 核对原文）：
+ * - 年报、中报：《证券法》（2019 修订）第七十九条「在每一会计年度结束之日起四个月内，报送并公告年度报告」、上半年结束之日起两个月内报中期报告；
+ *   《上市公司信息披露管理办法》（2021，证监会令第 182 号）第十三条同样是年报四个月、中报两个月。
+ * - 季报：《信息披露管理办法》2021 版已不含季报（第十二条定期报告只有年报、中报），季报的期限在交易所上市规则里：
+ *   《上海证券交易所股票上市规则（2026 年 4 月修订）》5.2.2「应当在每个会计年度前3个月、前9个月结束后1个月内披露季度报告」。
+ *   深交所、北交所的对应条款没读到原文，按同样的期限算，待核对。
  */
 export const REPORT_PERIODS: readonly { kind: ReportKind; end: string; due: (year: number) => string }[] = [
   { kind: 'q1', end: '03-31', due: (year) => `${year}-04-30` },

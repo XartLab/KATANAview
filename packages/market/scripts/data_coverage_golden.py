@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""#2859 的金样例：用 tick-stock-panel（MIT）4f4cc5d 的 backend/app/custom/assistant/tools.py 里
+"""#2859 的金样例：用 tick-stock-panel（MIT）636be1b（2026-12-23 读）的 backend/app/custom/assistant/tools.py 里
 _biz_days_behind、_coverage_section、_partition_dates、_symbol_coverage、_check_data_coverage 原样跑出期望值。
+初版用 4f4cc5d（2026-12-15）跑；636be1b 里这几个函数的判定没变，重跑逐条相同。
 
 用法（在仓库根目录，要 polars 1.44.1）：
     python3 -I packages/market/scripts/data_coverage_golden.py <tick-stock-panel 目录> packages/market/src/data-coverage.golden.json
@@ -62,13 +63,13 @@ check_data_coverage = namespace["_check_data_coverage"]
 
 out: dict = {
     "$comment": [
-        "#2859 单标的停更、全市场停在哪、增强表覆盖的金样例：期望值是 tick-stock-panel（MIT）提交 4f4cc5d 的",
+        "#2859 单标的停更、全市场停在哪、增强表覆盖的金样例：期望值是 tick-stock-panel（MIT）提交 636be1b 的",
         "backend/app/custom/assistant/tools.py 里 _biz_days_behind、_coverage_section、_symbol_coverage、_check_data_coverage 跑出来的，没有手改。",
         "生成：python3 -I packages/market/scripts/data_coverage_golden.py <tick-stock-panel> <本文件>（polars 1.44.1）；脚本按源码原样取出这几个函数执行，",
         "函数里 import 的 financial_sync.get_financial_df、pipeline_jobs.job_store 换成只给数据的桩，cn_today 换成每条的 today；",
         "_check_data_coverage 读的 date=YYYY-MM-DD 分区目录写在临时目录里。TSP 按周一到周五近似交易日，所以测试对它时给周一到周五的日历。",
     ],
-    "tsp": "4f4cc5d",
+    "tsp": "636be1b",
 }
 
 # ---- _biz_days_behind：最新日之后、到今天（含）为止的工作日数
