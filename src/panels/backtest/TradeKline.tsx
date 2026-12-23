@@ -13,7 +13,7 @@ import {
 } from './trade-kline-layers'
 
 // 一笔交易的小 K 线（#2852）：用图表包画（不另起图表库），K 线是回测跑的那一段里截出来的一窗，周期、复权口径都跟回测一样。
-// 图上的东西：买卖箭头（序列标记）、持有区间整段底色、进出场两条成交价线、T+1 细条（trade-kline-layers.ts）。
+// 图上的东西：买卖标记、持有区间整段底色、进出场两条成交价线、T+1 细条（trade-kline-layers.ts），被挡下的卖出（序列标记）。
 // 颜色读主题 token（--pnl-up / --pnl-down 跟「设置 › 外观 › 涨跌颜色」走），换主题、换涨跌颜色时重读（useThemeRevision）。
 // 通用件：将来别的地方（回放交易、交易日志的一笔回合）也要「一笔交易的小 K 线」时搬到 KatanaUI，见 PR 的「应搬到 KatanaUI 的件」。
 
@@ -22,7 +22,7 @@ export type PlotMarker = Omit<SeriesMarker, 'color'> & { tone: 'up' | 'down' | '
 export type TradeKlinePlot = {
   bars: readonly Bar[]
   marks: TradeKlineMarks
-  /** 买卖箭头与挡下的卖出（颜色由 tone 定，画之前换成主题色）。 */
+  /** 挡下的卖出（颜色由 tone 定，画之前换成主题色）；买卖标记在 marks.signs。 */
   markers: readonly PlotMarker[]
   /** 多单进场是买（涨色）；空单进场是卖（跌色）。 */
   side: 'long' | 'short'
@@ -76,11 +76,13 @@ export function TradeKline({ plot, zone, label }: { plot: TradeKlinePlot; zone: 
     const layers = tradeKlineLayers()
     const detachBand = api.attachPrimitive(layers.band)
     const detachLines = api.attachPrimitive(layers.lines)
+    const detachSigns = api.attachPrimitive(layers.signs)
     chart.current = { api, layers }
     return () => {
       chart.current = null
       detachBand()
       detachLines()
+      detachSigns()
       api.remove()
     }
   }, [zone])

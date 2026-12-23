@@ -14,6 +14,7 @@ import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { showTradeOnChart } from './show-trade'
 import { TradeKline, type PlotMarker, type TradeKlinePlot } from './TradeKline'
+import type { TradeSign } from './trade-kline-layers'
 import { useSignalText } from './use-signal-text'
 import {
   ashareMarks,
@@ -211,28 +212,26 @@ function Body({
     const long = trade.side === 'long'
     const buy = t`买`
     const sell = t`卖`
-    const markers: PlotMarker[] = [
+    // 买卖标记自己排（trade-kline-layers 的 placeSigns）：买在最低价下方、卖在最高价上方，字不压柱子（#3028 评审）。
+    // 只写买卖（涨停日加一句）：价在价格轴的标签上，写在标记旁边会压到相邻的 K 线和成交价线（第 2 轮截图看到的）。
+    const signs: TradeSign[] = [
       {
         id: 'entry',
-        time: bars[span.entry]!.time,
-        position: long ? 'belowBar' : 'aboveBar',
-        shape: long ? 'arrowUp' : 'arrowDown',
+        index: shift(span.entry),
+        side: long ? 'below' : 'above',
         tone: long ? 'up' : 'down',
-        // 箭头上只写买卖（涨停日加一句）：价在价格轴的标签上，写在箭头旁边会压到相邻的 K 线和成交价线（第 2 轮截图看到的）。
         text: ashare?.limitUpEntry ? t`${buy} · 涨停日` : long ? buy : sell,
-        tooltip: `${long ? buy : sell} ${price(trade.entryPrice)}`,
       },
     ]
     if (!span.open && trade.exitPrice !== null)
-      markers.push({
+      signs.push({
         id: 'exit',
-        time: bars[span.exit]!.time,
-        position: long ? 'aboveBar' : 'belowBar',
-        shape: long ? 'arrowDown' : 'arrowUp',
+        index: shift(span.exit),
+        side: long ? 'above' : 'below',
         tone: long ? 'down' : 'up',
         text: ashare?.limitDownExit ? t`${sell} · 跌停日` : long ? sell : buy,
-        tooltip: `${long ? sell : buy} ${price(trade.exitPrice)}`,
       })
+    const markers: PlotMarker[] = []
     for (const [index, block] of (ashare?.blocked ?? []).entries())
       markers.push({
         id: `block-${index}`,
@@ -257,6 +256,7 @@ function Body({
         profit: trade.pnl >= 0,
         t1: ashare?.t1 ? { from: shift(ashare.t1.from), to: shift(ashare.t1.to) } : null,
         texts: { t1: t`T+1 当天不能卖`, entry: long ? buy : sell, exit: long ? sell : buy },
+        signs,
       },
     }
     // ex、ashare、price 都由 trade、span、bars 推出来
