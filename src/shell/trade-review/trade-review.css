@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.journey-review {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  color: var(--ink-100);
+  background: var(--bg-100);
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-review > .k-empty {
+  flex: 1;
+}
+
+.jr-head,
+.jr-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
+}
+
+.jr-head {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line-100);
+}
+
+.jr-head h2,
+.jr-identity strong,
+.journey-review .k-keystats-title,
+.jr-fills h3 {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+
+.jr-head h2 {
+  margin: 0;
+}
+
+.jr-head > :last-child {
+  margin-inline-start: auto;
+}
+
+.jr-list,
+.jr-detail {
+  min-height: 202px;
+  flex: 1 0 0;
+}
+
+.jr-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.jr-detail {
+  display: flex;
+  flex-direction: column;
+  /* 时间线按内容占高，多余空间给下方可滚动的逐笔成交。 */
+  flex: 0 1 auto;
+  max-height: 50%;
+  gap: 20px;
+  padding: 0 16px 16px;
+  overflow: auto;
+}
+
+.jr-identity {
+  gap: 16px 32px;
+  margin-top: 20px;
+}
+
+/* 本笔只含成交，不展示异动、公告等无关的事件筛选器。 */
+.jr-detail .k-tl-kinds {
+  display: none;
+}
+
+.jr-shared {
+  display: inline-block;
+  color: var(--ink-100);
+  font-family: var(--font-num-small);
+  white-space: nowrap;
+}
+
+.jr-list .k-grid-cell:has(.jr-shared) {
+  overflow: visible;
+}
+
+/* 共享文字需要飞出单元格，长成交号在文字本身截断，避免遮住下一列。 */
+.jr-list .jr-shared {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.jr-identity .jr-shared {
+  white-space: normal;
+}
+
+.journey-review .k-grid-cell {
+  font-family: var(--font-num-small);
+}
+
+.jr-list svg {
+  display: inline;
+  vertical-align: middle;
+  color: var(--ink-300);
+}
+
+.journey-review .k-keystats {
+  padding: 20px 16px;
+  border-block: 1px solid var(--line-100);
+}
+
+.journey-review .k-keystats-value {
+  overflow-wrap: anywhere;
+  font: var(--text-lcd) var(--font-num-small);
+}
+
+.jr-fills {
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  flex: 1 0 0;
+}
+
+.jr-fills h3 {
+  margin: 0;
+  padding: 16px;
+}
+
+.jr-fills [data-side='buy'] {
+  color: var(--bid);
+}
+
+.jr-fills [data-side='sell'] {
+  color: var(--ask);
+}

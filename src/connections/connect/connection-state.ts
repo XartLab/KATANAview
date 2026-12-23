@@ -41,7 +41,7 @@ export type ChannelId = (typeof CHANNELS)[number]
 export type ChannelStatus =
   | { kind: 'idle' }
   | { kind: 'manual' }
-  | { kind: 'unconfigured'; reason: string }
+  | { kind: 'unconfigured'; reason: string; noCredentials?: true }
   | { kind: 'verifying' }
   | { kind: 'connected'; stale: boolean }
   | { kind: 'reconnecting'; reason: string }
@@ -376,7 +376,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   const { server } = context
   const notMine = (reason: string): ConnectionChannels => ({
     market: channel(market),
-    account: channel({ kind: 'unconfigured', reason }),
+    account: channel({ kind: 'unconfigured', reason, ...(server === null ? { noCredentials: true } : {}) }),
     trading: channel({ kind: 'unconfigured', reason }),
   })
   if (server === null) return notMine(t`服务里没有这个连接的密钥：打开设置，重新填一次`)

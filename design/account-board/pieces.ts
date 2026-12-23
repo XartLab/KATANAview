@@ -2,7 +2,8 @@
 import { katanaUIVersion } from './board-version'
 import { compareGroup, compareTickets, tradeFlows } from './TradeExamples'
 import { TRADE_PARTS } from './TradingParts'
-import { waveGroups, waveOverview } from './wave'
+import { waveGroups } from './wave'
+import { previewGroup, previewGroups, previewPieces } from './workspace-previews'
 import { CATALOG_ITEMS } from '../../src/panels/catalog'
 import { isBuilt } from '../../src/panels/registry'
 
@@ -41,7 +42,28 @@ const book: Piece[] = [
   ['unused-book', '五档订单簿 · 示例', 454, 434, 828, 820],
   ['unused-tape', '逐笔成交 · 示例', 410, 434, 1340, 820],
 ]
+// OpenMarket 图表 YxUvClo7，2026-12-23 在 1336px 的视口实测三列 738 / 281 / 317。
+// 放大到下单面板能完整显示的宽度，并为画布拖动柄留出空间。
+const marketLayout = 'OpenMarket 布局'
+const dock = '自由工作区'
+const journey = '交易工作流'
+// 画布 Fit 会在四周各留 56px 并为标题留一行。单独预览则用实际窗口尺寸。
+const deskWidth = Math.max(1160, window.innerWidth - 112)
+const deskHeight = Math.max(780, window.innerHeight - 144)
 const sets = new Map<string, Piece[]>([
+  [dock, [['dock','自由工作区 · 模拟交易',deskWidth,deskHeight,0,0]]],
+  [journey, [['journey', '模拟交易 · 自选、看盘、下单、管仓与复盘', deskWidth, deskHeight, 0, 0]]],
+  [previewGroup, previewPieces],
+  [
+    marketLayout,
+    [
+      ['desk-chart', '图表 · 模拟交易', 886, 584, 0, 0],
+      ['desk-accounts', '账户', 886, 246, 0, 880 - 246],
+      ['desk-orderBook', '订单簿 · Delta · DOM', 338, 880, 904, 0],
+      ['desk-orderTicket', '交易 · 模拟盘', 380, 880, 1260, 0],
+    ],
+  ],
+  ...previewGroups,
   ...waveGroups,
   [compareGroup, compareTickets],
   [
@@ -122,7 +144,7 @@ for (const item of CATALOG_ITEMS) {
 const params = new URLSearchParams(location.search)
 const solo = params.get('solo')
 const group = params.get('group')
-const section = group && sets.has(group) ? group : waveOverview
+const section = group && sets.has(group) ? group : dock
 const active = solo
   ? [...sets.values()]
       .flat()
@@ -131,7 +153,8 @@ const active = solo
   : sets.get(section)!
 export function pieceKey(id: string) {
   if (solo || id.startsWith('unused-')) return id
-  if (id.startsWith('wave-')) return section + '-' + id
+  if (section === marketLayout) return 'market-' + id
+  if (id.startsWith('wave-') || id.startsWith('next-')) return section + '-' + id
   return (section === compareGroup ? 'native-' : section === '自选联动' ? 'watch-' : 'part-') + id
 }
 export const views = active.map(([id]) => id).filter((id) => !id.startsWith('unused-'))
@@ -146,8 +169,8 @@ if (!solo) {
   nav.className = 'parts-nav'
   for (const [key] of sets) {
     const a = document.createElement('a')
-    a.textContent = key === waveOverview ? `${key} · ${katanaUIVersion}` : key
-    a.href = key === waveOverview ? './' : '?group=' + encodeURIComponent(key)
+    a.textContent = key === previewGroup ? `${key} · ${katanaUIVersion}` : key
+    a.href = key === dock ? './' : '?group=' + encodeURIComponent(key)
     if (key === section) a.setAttribute('aria-current', 'page')
     nav.append(a)
   }

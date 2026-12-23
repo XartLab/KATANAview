@@ -16,7 +16,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './settings/keyboard-wizard'
@@ -33,6 +33,10 @@ import { useCloseConfirm } from '../workspace/close/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { isTradingDesk } from '../workspace/templates/trading-desk'
+import { DockSync } from './workspace/DockSync'
+import { DockBook } from './workspace/DockBook'
+import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
 import { WorkspaceManagerDialog } from './workspace/WorkspaceManagerDialog'
@@ -59,6 +63,7 @@ import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
 import { QuickSearch } from './menus/QuickSearch'
 import { TrialBar } from './TrialBar'
+import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
@@ -334,9 +339,29 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (newWindow && controller.saveArchive()) openWindow(id)
     else go(id)
   }
+  // 交易台与普通工作区的画布不在同一个挂载点，只共享上一次的工作区编号与顺序。
+  const sceneHistory = useRef<{ id: string; ids: string } | null>(null)
+  const rememberScene = useCallback((id: string, ids: string) => {
+    const previous = sceneHistory.current
+    sceneHistory.current = { id, ids }
+    return previous
+  }, [])
+  const tradingDesk = isTradingDesk(workspace)
+  const canvas = (hiddenPane: string | null) => (
+    <WorkspaceCanvas
+      workspace={workspace}
+      controller={controller}
+      openDialog={showDialog}
+      onOpenWorkspace={openWorkspace}
+      catalogHost={catalogHost}
+      hiddenPane={hiddenPane}
+      rememberScene={rememberScene}
+      tradingDesk={tradingDesk}
+    />
+  )
 
   return (
-    <div className="console-mode kc-app">
+    <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
       <header className="kc-topbar">
         <h1 className="kc-visually-hidden">KATANA Console</h1>
@@ -536,6 +561,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
         />
+        <DockBook controller={controller} ws={workspaceId} />
+        <DockSync controller={controller} ws={workspaceId} />
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus
           summary={connectionSummary}
@@ -546,14 +573,15 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <TradeLockToggle controller={controller} />
       </header>
       <TrialBar controller={controller} />
+      <WatchlistSubscriptions controller={controller} workspace={workspace} />
       <DerivativesWatchNotice />
-      <WorkspaceCanvas
-        workspace={workspace}
-        controller={controller}
-        openDialog={showDialog}
-        onOpenWorkspace={openWorkspace}
-        catalogHost={catalogHost}
-      />
+      {tradingDesk ? (
+        <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
+          {canvas}
+        </TradeDesk>
+      ) : (
+        canvas(null)
+      )}
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}

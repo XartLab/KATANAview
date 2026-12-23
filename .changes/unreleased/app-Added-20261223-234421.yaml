@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Arrange trading panels across windows, dock them back in place, and link chart, order book and DOM price ranges.
+time: 2026-12-23T23:44:21.3543159+08:00

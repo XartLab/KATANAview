@@ -35,13 +35,14 @@ function render(
   settings: Record<string, string> = {},
   sort: WatchlistSort | null = null,
   symbolNotes: Record<string, string> = {},
+  symbol: string | null = null,
 ) {
   const prefs = { connections: [], symbolNotes, watchlists: [{ ...DEFAULT_WATCHLISTS[0], items, sort }] }
   const host = { store: createStore({ prefs }) } as unknown as PanelHost
   const ctx = {
     spec: watchlistSpec,
     settings: resolveSettings(watchlistSpec, settings),
-    instance: { config: { columns: [] }, group: 'A' },
+    instance: { config: { columns: [] }, group: 'A', symbol },
   } as unknown as PanelContext
   return renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
@@ -139,8 +140,22 @@ it('盘中等行情和断流时都不把盘后包收盘当最新价，收到订�
     vi.mocked(anyConnected).mockReturnValueOnce(true)
     vi.mocked(useSearchDirectory).mockReturnValueOnce(directory)
     vi.mocked(useLiveQuotes).mockReturnValueOnce(live ? new Map([[ref, { ...quote, last: 1300.25 }]]) : new Map())
-    const html = render(items)
+    const html = render(items, {}, null, {}, ref)
     expect(html).not.toContain('1,200.15')
     expect(html.includes('1,300.25')).toBe(live)
+    expect(html.includes('kc-wl-quote')).toBe(live)
+    if (live) expect(html.slice(html.indexOf('kc-wl-quote'))).toContain('1,300.25')
   }
+})
+
+it('选中标记跟着完整品种，另一市场的同名报价不会串进摘要', () => {
+  const ref = 'BTCUSDT-PERP.BYBIT'
+  const other = 'BTCUSDT-PERP.BINANCE'
+  const items: WatchlistItem[] = [other, ref].map((symbol) => ({ type: 'symbol', ref: symbol }))
+  vi.mocked(anyConnected).mockReturnValueOnce(true)
+  vi.mocked(useLiveQuotes).mockReturnValueOnce(new Map([[other, { last: 31, changePercent: 1, quoteVolume: 12 }]]))
+  const html = render(items, {}, null, {}, ref)
+  expect(html.match(/kc-wl-opened-marker/g)).toHaveLength(1)
+  expect(html.split(`data-ref="${ref}"`)[1]).toContain('kc-wl-opened-marker')
+  expect(html).not.toContain('kc-wl-quote')
 })

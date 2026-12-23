@@ -407,6 +407,7 @@ msgstr "最强"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistQuote.tsx
 msgid "最新价"
 msgstr "最新价"
 

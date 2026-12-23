@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Keep watchlist quotes subscribed across panels and switch between charts and trade review in the bottom bar. Market-only OKX connections now show their account status separately.
+time: 2026-12-23T23:06:59.4140381+08:00

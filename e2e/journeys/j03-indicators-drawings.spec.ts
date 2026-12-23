@@ -90,7 +90,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
-    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })
@@ -153,7 +153,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('价位组')).toHaveCount(1)
     await expect.poll(async () => (await linesOfColor(page, EXTREME)).length).toBeGreaterThan(0)
     expect(await linesOfColor(page, FIB)).toHaveLength(0)
-    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })

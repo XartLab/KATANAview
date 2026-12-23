@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
+import { createLedger, createMemoryPort, type Trip } from '@katanaview/ledger'
+import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, it, onTestFinished } from 'vite-plus/test'
+import { i18n } from '../../i18n/i18n'
+import { LastExit, TradeReview, useTradeRows } from './TradeReview'
+
+it('复盘、最近平仓和成交明细只读所选账户，账户清空后不回退到全库', async () => {
+  let next = 0
+  const ledger = createLedger({
+    open: async () => createMemoryPort(),
+    now: () => T0 + 24 * 3600_000,
+    newId: () => 'record-' + ++next,
+  })
+  await ledger.ready
+  onTestFinished(() => ledger.close())
+  ledger.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
+  function account(name: string) {
+    const { id } = ledger.action({ type: 'account.create', name, currency: 'USDT' }, 'ui') as { id: string }
+    return { id, name }
+  }
+  const first = account('甲账户')
+  const second = account('乙账户')
+  const empty = account('丙账户')
+  const close = (id: string, price: string) => {
+    ledger.action(
+      {
+        type: 'trade.add',
+        account: id,
+        trades: [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', price, { fees: [usdt('0.25')] })],
+      },
+      'ui',
+    )
+    return (ledger.queryAll({ kind: 'trips', account: id }) as Trip[])[0]
+  }
+  const one = close(first.id, '127')
+  const two = close(second.id, '143')
+
+  function Page({ selected, trip }: { selected: typeof first | null; trip?: string }) {
+    const rows = useTradeRows(ledger, selected?.id ?? null)
+    return (
+      <>
+        {rows[0] && <LastExit row={rows[0]} onOpen={() => {}} />}
+        <TradeReview ledger={ledger} rows={rows} accountName={selected?.name ?? null} trip={trip} onReturn={() => {}} />
+      </>
+    )
+  }
+  const render = (selected: typeof first | null, trip?: string) =>
+    renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <Page selected={selected} trip={trip} />
+      </I18nProvider>,
+    )
+  const detail = render(first, one.id)
+  for (const label of ['甲账户', '最近平仓', '单笔复盘', '本笔成交时间线', '26.75', '0.25 USDT', ...one.fillIds]) {
+    expect(detail).toContain(label)
+  }
+  const switched = render(second, one.id)
+  expect(switched).toContain('乙账户')
+  expect(switched).toContain('已平仓 1 笔')
+  expect(switched).toContain('42.75')
+  expect(switched).not.toContain('单笔复盘')
+  for (const id of one.fillIds) expect(switched).not.toContain(id)
+  for (const id of two.fillIds) expect(switched).toContain(id)
+  expect(render(empty)).toContain('丙账户还没有已平仓交易')
+  const unselected = render(null, one.id)
+  expect(unselected).toContain('未选择交易账户')
+  expect(unselected).toContain('返回看盘')
+  expect(unselected).not.toContain('最近平仓')
+  expect(render({ id: '', name: '空账户' })).not.toContain('最近平仓')
+})

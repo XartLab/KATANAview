@@ -49,12 +49,14 @@ import {
   MAX_PANES,
   MAX_WORKSPACES,
   type ConsoleWorkspace,
+  type PaneId,
   type WorkspacePane,
 } from '../model'
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from '../templates/catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { FloatingPane } from './FloatingPane'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
@@ -267,6 +269,9 @@ export function WorkspaceCanvas({
   onOpenWorkspace,
   openDialog,
   catalogHost,
+  hiddenPane,
+  rememberScene,
+  tradingDesk = false,
   embedded = false,
 }: {
   workspace: ConsoleWorkspace
@@ -275,6 +280,10 @@ export function WorkspaceCanvas({
   openDialog: (dialog: ShellDialog) => void
   /** 面板目录要的工作区现状写到这里（#2280）：外壳建好、顶栏的「+」也读它；不给就只给画布里的目录用。 */
   catalogHost?: CatalogHostStore
+  /** 收起交易侧栏时只隐藏格子，保留页签状态、订阅和分割比例。 */
+  hiddenPane?: PaneId | null
+  rememberScene?: (id: string, ids: string) => { id: string; ids: string } | null
+  tradingDesk?: boolean
   /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
   embedded?: boolean
 }) {
@@ -314,13 +323,13 @@ export function WorkspaceCanvas({
   const workspaceIds = useSelector(controller.store, (state) =>
     state.workspace.workspaces.map((item) => item.id).join(),
   )
-  const idsRef = useRef(workspaceIds)
-  const shownWorkspace = useRef(workspace.id)
+  const ownHistory = useRef({ id: workspace.id, ids: workspaceIds })
   useLayoutEffect(() => {
-    const previousId = shownWorkspace.current
-    const previousIds = idsRef.current.split(',')
-    shownWorkspace.current = workspace.id
-    idsRef.current = workspaceIds
+    const previous = rememberScene ? rememberScene(workspace.id, workspaceIds) : ownHistory.current
+    ownHistory.current = { id: workspace.id, ids: workspaceIds }
+    if (!previous) return
+    const previousId = previous.id
+    const previousIds = previous.ids.split(',')
     const canvas = canvasRef.current
     const index = workspaceIds.split(',').indexOf(workspace.id)
     const from = previousIds.indexOf(previousId)
@@ -338,10 +347,10 @@ export function WorkspaceCanvas({
       canvas.style.transform = ''
       canvas.style.opacity = ''
     })
-  }, [workspace.id, workspaceIds])
+  }, [workspace.id, workspaceIds, rememberScene])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
-    if (visiblePaneId !== null) return
+    if (event.nativeEvent.view !== window || visiblePaneId !== null) return
     const origin = dragOrigin(event.nativeEvent)
     const pane = layout.panes.find((item) => item.id === origin?.paneId)
     const index = origin?.index ?? pane?.activeWidgetIndex ?? -1
@@ -487,6 +496,7 @@ export function WorkspaceCanvas({
       },
     }
     const frame = {
+      tradePaneId: tradingDesk ? id : undefined,
       widgets: pane.widgets,
       activeWidgetIndex: pane.activeWidgetIndex,
       position: layout.panes.indexOf(pane) + 1,
@@ -506,19 +516,26 @@ export function WorkspaceCanvas({
     }
     return (
       <CatalogHostContext.Provider key={id} value={hostStore}>
-        <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
-          {widget ? (
-            <ActivePanel
-              key={widget.id}
-              workspace={workspace}
-              widget={widget}
-              controller={controller}
-              openDialog={openDialog}
-              frame={frame}
-            />
-          ) : (
-            <PaneFrame {...frame} />
-          )}
+        <div
+          className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
+          data-pane-id={id}
+          data-panel-kind={widget?.kind}
+          hidden={!visiblePaneId && hiddenPane === id}
+        >
+          <FloatingPane title={widget ? widgetLabel(widget) : workspace.name}>
+            {widget ? (
+              <ActivePanel
+                key={widget.id}
+                workspace={workspace}
+                widget={widget}
+                controller={controller}
+                openDialog={openDialog}
+                frame={frame}
+              />
+            ) : (
+              <PaneFrame {...frame} />
+            )}
+          </FloatingPane>
         </div>
       </CatalogHostContext.Provider>
     )

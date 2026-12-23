@@ -8,16 +8,19 @@ import type { MarketScope, PanelKind } from '../../panels/catalog'
 import { emptyConfig } from '../../panels/kit/config'
 import type { PanelInstance } from '../../panels/kit/types'
 import { isBuilt } from '../../panels/registry'
-import { decodeWorkspaceState, WORKSPACE_STORAGE_KEY } from '../model'
-import { splitCells } from '../pane/split-tree'
+import { decodeWorkspaceState, emptyWorkspaceState, WORKSPACE_STORAGE_KEY } from '../model'
+import { splitCells, splitLeaves } from '../pane/split-tree'
 import {
   DEFAULT_TEMPLATE,
   FIRST_SCREEN_TEMPLATE,
   specCells,
   TEMPLATE_GROUPS,
   templateGroupsFor,
+  tradingDeskTree,
   WORKSPACE_TEMPLATES,
 } from './templates'
+import { isTradingDesk } from './trading-desk'
+import { foldedMarket, marketPair, unfoldMarket } from './trade-panes'
 import { buildLayout, parseWorkspaceSpec, type LayoutSpec } from '../workspace-spec'
 
 const make = (kind: PanelKind): PanelInstance => ({
@@ -73,19 +76,80 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
-  it('交易模板三格：主图占满左上，账户在下方，最右侧下单贯穿全高', () => {
+  it('交易模板默认主图在账户上方，订单簿和下单、自选同格占满右列', () => {
     const spec = byId('trading-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const [chart, account, rail] = specCells(spec)
+    expect(chart).toMatchObject({ x: 0, y: 0, width: 0.71, height: 0.72 })
+    expect(account).toMatchObject({ x: 0, y: 0.72, width: 0.71 })
+    expect(rail).toMatchObject({ x: 0.71, y: 0, height: 1 })
+    const layout = buildLayout(spec, make)
+    expect(layout.panes[2].widgets.map((widget) => widget.kind)).toEqual(['orderBook', 'orderTicket', 'watchlist'])
+    const origin = { kind: 'template', template: 'trading-desk' } as const
+    expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], origin })).toBe(true)
+  })
+
+  it('交易模板四格：自选与订单簿同格，主图在中间，右侧下单，账户横跨底部', () => {
+    const spec = byId('trading-desk-wide').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
     const cells = specCells(spec)
-    expect(cells).toHaveLength(3)
-    const [chart, account, ticket] = cells
-    expect(ticket.height).toBe(1)
-    expect(ticket.width * 1440).toBeCloseTo(316)
-    expect(account.height * 900).toBeCloseTo(240)
-    expect(account.width).toBeCloseTo(ticket.x)
-    expect(chart.width).toBeCloseTo(account.width)
-    expect(chart.x).toBe(0)
-    expect(account.y).toBeCloseTo(chart.height)
+    expect(cells).toHaveLength(4)
+    const [side, chart, ticket, account] = cells
+    expect(side.width * 1095).toBeCloseTo(260)
+    expect(chart.x).toBeCloseTo(side.width)
+    expect(ticket.x).toBeCloseTo(chart.x + chart.width)
+    expect(ticket.width * 1095).toBeCloseTo(316)
+    expect(account.width).toBe(1)
+    expect(account.height).toBeCloseTo(0.21)
+    for (const top of [side, chart, ticket]) expect(top.height).toBeCloseTo(account.y)
+  })
+
+  it('重排既有面板沿用模板的分格比例，格子编号由调用方传入', () => {
+    const tree = tradingDeskTree(['side', 'chart', 'ticket', 'account'])
+    expect(splitLeaves(tree)).toEqual(['side', 'chart', 'ticket', 'account'])
+    const spec = byId('trading-desk-wide').spec()
+    expect(tradingDeskTree(['p1', 'p2', 'p3', 'p4'])).toEqual(buildLayout(spec, make).tree)
+  })
+
+  it('旧交易布局展开后，订单簿仍有焦点，主图和每个面板实例都保留，只拆一次', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    const all = [...chart.widgets, ...side.widgets]
+    const folded = {
+      ...layout,
+      panes: [{ ...chart, widgets: all, activeWidgetIndex: all.length - 1 }, ticket, account],
+      focusedPaneId: chart.id,
+    }
+    expect(foldedMarket(folded)?.market).toEqual(side.widgets)
+    expect(unfoldMarket(folded, chart.id)).toBe(folded)
+    const open = unfoldMarket(folded, 'left')
+    expect(marketPair(open)).toEqual({ side: 'left', chart: chart.id })
+    expect(open.focusedPaneId).toBe('left')
+    expect(open.panes[0].widgets[open.panes[0].activeWidgetIndex].kind).toBe('orderBook')
+    expect(open.panes[1].widgets[open.panes[1].activeWidgetIndex].kind).toBe('chart')
+    expect(splitLeaves(open.tree)).toEqual(open.panes.map((pane) => pane.id))
+    const widgets = open.panes.flatMap((pane) => pane.widgets)
+    layout.panes.flatMap((pane) => pane.widgets).forEach((widget, i) => expect(widgets[i]).toBe(widget))
+    expect(unfoldMarket(open, 'again')).toBe(open)
+  })
+
+  it('交易工作区只依赖主图、票据和账户，改名或关掉自选与盘口仍可复盘', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const desk = { ...emptyWorkspaceState().workspaces[0], name: '自用布局', layout }
+    expect(isTradingDesk(desk)).toBe(true)
+    const [side, chart, ticket, account] = layout.panes
+    const stacked = { ...account, widgets: [...account.widgets, ...ticket.widgets] }
+    expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [chart, account] } })).toBe(true)
+    expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [side, chart, stacked] } })).toBe(false)
+    for (const kind of ['watchlist', 'orderBook', 'chart', 'orderTicket', 'accounts']) {
+      const panes = layout.panes.map((pane) => ({
+        ...pane,
+        widgets: pane.widgets.filter((widget) => widget.kind !== kind),
+      }))
+      expect(isTradingDesk({ ...desk, name: '交易', layout: { ...layout, panes } }), kind).toBe(
+        kind === 'watchlist' || kind === 'orderBook',
+      )
+    }
   })
 
   it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {

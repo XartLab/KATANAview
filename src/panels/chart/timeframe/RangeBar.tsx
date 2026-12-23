@@ -6,7 +6,9 @@ import { frameLabel } from '@katanaview/market/frames'
 import { translateText } from '../../../i18n/translate-message'
 import { hotkeyText } from '../../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { TradeRangeSlot } from '../../kit/trade-range-slot'
 import { Select } from '../../../ui/Select'
 import type { PanelContext } from '../../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
@@ -65,6 +67,7 @@ export function RangeBar({
   // 订阅语言：下拉的选项每次渲染现翻，换语言要重渲染。
   const { t } = useLingui()
   const fixed = ctx.settings.chartType === 'orderFlow'
+  const slot = useContext(TradeRangeSlot)
   // 下拉的触发器写最近点的区间（还没点过写「区间」）；不跟着之后的缩放、换周期走。
   const [last, setLast] = useState<RangeId | null>(null)
   const pick = (preset: RangePreset) => {
@@ -73,13 +76,14 @@ export function RangeBar({
   }
   // 分时模式（K16）：换成分时自己的那一条（看几天、换交易日）。
   if (isIntradayMode(ctx.settings)) return <IntradayBar ctx={ctx} />
-  return (
+  const bar = (
     <div className={`kc-range-bar${adjustable ? ' has-adj' : ''}`} role="group" aria-label={t`区间`}>
       <div className="kc-range-presets">
         {RANGE_PRESETS.map((preset) => (
           <button
             type="button"
             key={preset.id}
+            data-range={preset.id}
             className="kc-range-btn"
             title={
               fixed
@@ -120,6 +124,7 @@ export function RangeBar({
       {adjustable && <AdjustToggle ctx={ctx} source={source} />}
     </div>
   )
+  return slot ? createPortal(bar, slot) : bar
 }
 
 function AdjustToggle({ ctx, source }: { ctx: PanelContext; source: string | null }) {

@@ -20,11 +20,14 @@ export function checkResult(result: GatewayResult) {
   return result.id
 }
 
-export async function createBook(chartDemo = false) {
+export async function createBook(mode: boolean | 'journey' = false) {
+  const chartDemo = mode !== false
+  const journey = mode === 'journey'
+  const instruments = mode === true ? [BTC_PERP] : specs
   let serial = 0
   let clock = chartDemo ? Date.now() : T0
-  const quote = createStore({ price: null as string | null })
-  const supports = (ref: string) => (chartDemo ? ref === BTC_PERP.ref : boardPrices.has(ref))
+  const quote = createStore({ instrument: null as string | null, price: null as string | null })
+  const supports = (ref: string) => instruments.some((spec) => spec.ref === ref)
   let watch: ((account: Account, instrument: string) => void) | undefined
   const now = () => clock
   const ledger = createLedger({ open: async () => createMemoryPort(), now, newId: () => 'demo-' + ++serial })
@@ -37,7 +40,7 @@ export async function createBook(chartDemo = false) {
     wallNow: now,
     riskPollMs: 0,
     replay: createFakeReplayPort().port,
-    specFor: (ref) => (supports(ref) ? (specs.find((spec) => spec.ref === ref) ?? null) : null),
+    specFor: (ref) => instruments.find((spec) => spec.ref === ref) ?? null,
     // 首个挂单前也要把实际行情交给本地撮合。只订阅本页注入的逐笔，不连接任何外部场所。
     decorateVenue: (venue) => {
       if (chartDemo && venue.source === 'paper') watch = (account, instrument) => venue.watch(account, instrument)
@@ -62,7 +65,7 @@ export async function createBook(chartDemo = false) {
       },
     },
   })
-  // 图表页只由外部传进来的 BTC 行情推进撮合。账户卡仍沿用下方的演示成交。
+  // 图表和连续交易只由外部逐笔推进。按各自合约判断变价，轮流收到两个相同价格也要通知。
   function print(instrument: string, price: number, amount: number) {
     if (
       chartDemo &&
@@ -70,12 +73,13 @@ export async function createBook(chartDemo = false) {
     )
       return
     clock = chartDemo ? Math.max(Date.now(), clock + 1) : clock + 1
+    const previous = chartDemo ? gateway.quote(accounts[0].id, instrument) : null
     taps.get(instrument)?.([
       { id: 'print-' + ++serial, time: clock, price, amount, side: 'unknown', bid: price, ask: price },
     ])
     if (chartDemo) {
       const last = gateway.quote(accounts[0].id, instrument)
-      if (last !== quote.state.price) quote.setState(() => ({ price: last }))
+      if (last !== previous) quote.setState(() => ({ instrument, price: last }))
     }
   }
   const accounts: { id: string; name: string }[] = []
@@ -88,12 +92,21 @@ export async function createBook(chartDemo = false) {
     for (const fill of fills) history.push({ account: id, fill })
     for (const fill of working) pending.push({ account: id, fill })
   }
-  const book = () => ({ ledger, gateway, print, accounts, selected: createStore({ id: accounts[0].id }), quote })
+  const book = () => ({
+    ledger,
+    gateway,
+    print,
+    accounts,
+    selected: createStore({ id: accounts[0].id }),
+    quote,
+    journey,
+    supports,
+  })
   if (chartDemo) {
     seed('SIM-A', '75000', [], [])
     const account = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((row) => row.id === accounts[0].id)
     if (!account || !watch) throw new Error('白板模拟盘未能订阅图表行情')
-    watch(account, BTC_PERP.ref)
+    for (const spec of instruments) watch(account, spec.ref)
     return book()
   }
   seed(

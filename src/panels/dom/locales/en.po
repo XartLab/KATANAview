@@ -1076,6 +1076,10 @@ msgstr "Row by row"
 msgid "重置轮廓"
 msgstr "Reset profile"
 
+#: src/panels/dom/spec.tsx
+msgid "链接价格轴"
+msgstr "Link price scale"
+
 #: src/panels/dom/DomBody.tsx
 msgid "锁定行情梯滚动"
 msgstr "Lock ladder scrolling"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { LinkGroup } from '../../ui/Led'
 import type { SyncFlag } from './types'
 
 // 联动组内的短暂消息：同一组的图之间同步十字线和可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
@@ -15,6 +16,8 @@ import type { SyncFlag } from './types'
 export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
   | { type: 'range'; from: number; to: number }
+  | { type: 'priceRangeEnd'; group: LinkGroup; symbol: string }
+  | { type: 'priceRangeAsk'; symbol: string }
   | { type: 'priceRange'; symbol: string | null; low: number; high: number }
   /**
    * 把组里的图表摆到某品种的某一段（面板动作 showRange，照 TradingView 点交易列表的一笔、图滚到那一笔）：from、to 是要看的这一段的起止时刻（毫秒），
@@ -82,6 +85,8 @@ export type OrderEditLook = {
 export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   crosshair: 'crosshair',
   range: 'time',
+  priceRangeEnd: null,
+  priceRangeAsk: null,
   priceRange: null,
   show: null,
   drawingTool: null,
@@ -96,6 +101,9 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
 
 /** 发给同组所有面板、不只同类的（下单面板与图表之间的草稿与改单）；其余只发给同组同类的面板。 */
 export const ACROSS_KINDS: ReadonlySet<LinkMessage['type']> = new Set([
+  'priceRangeEnd',
+  'priceRangeAsk',
+  'priceRange',
   'orderDraft',
   'orderDraftAsk',
   'orderDraftDismiss',
@@ -132,7 +140,9 @@ export function createLinkBus(
   }
   return {
     publish(widgetId, message) {
-      send(peers(widgetId, LINK_FLAG[message.type], ACROSS_KINDS.has(message.type)), message, widgetId)
+      // 图表退组或被删除后宿主查不到旧组。只广播失效通知，盘口按旧组和品种重新询问，不广播实际价格。
+      if (message.type === 'priceRangeEnd') send([...listeners.keys()], message, widgetId)
+      else send(peers(widgetId, LINK_FLAG[message.type], ACROSS_KINDS.has(message.type)), message, widgetId)
       outbound?.(widgetId, message)
     },
     deliver: (widgetIds, message) => send(widgetIds, message),

@@ -156,20 +156,18 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
                 ]
               : undefined
           }
-          footer={
-            <span className="kc-sd-meta" title={symbolTip(symbol, instrument)}>
-              {venue && <VenueLogo venue={venue} size={12} />}
-              {translateText(productName(instrument.product))}
-              <Badges instrument={instrument} />
-              {delay !== null && (
-                <span className="kc-sd-delay" title={delay}>
-                  {delay}
-                </span>
-              )}
-              <InlineSymbolNote key={symbol} symbol={symbol} value={note} label={t`笔记`} />
-            </span>
-          }
         />
+        <div className="kc-sd-meta" title={symbolTip(symbol, instrument)}>
+          {venue && <VenueLogo venue={venue} size={12} />}
+          {translateText(productName(instrument.product))}
+          <Badges instrument={instrument} />
+          {delay !== null && (
+            <span className="kc-sd-delay" title={delay}>
+              {delay}
+            </span>
+          )}
+          <InlineSymbolNote key={symbol} symbol={symbol} value={note} label={t`笔记`} />
+        </div>
       </div>
       <VolumeSection daily={daily} />
       {!ranges && (

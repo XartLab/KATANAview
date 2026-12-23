@@ -17,6 +17,12 @@ function sample() {
 
 describe('订单簿可视窗口', () => {
   const settings = { layout: 'vertical', mode: 'both', emptyLevels: true }
+  it('联动价格范围不受盘口回中和行情深度截断影响', () => {
+    for (const top of [101, 102, 112, 96]) {
+      const f = bookFrame(sample(), { ...settings, fixedCenter: true }, 1, 2, 0, null, top)!
+      expect([...f.asks, ...f.bids].map((r) => r.index).sort((a, b) => b - a)).toEqual([top, top - 1, top - 2, top - 3])
+    }
+  })
   it('挂撤按行情时间取秒末快照，整秒边界只结算一次，1/5/30 秒与累计互不覆盖', () => {
     const stream = sample()
     const read = (pullWindow = '5', step = 1) => bookFrame(stream, { ...settings, pullWindow }, step, 1, 0)!

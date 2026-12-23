@@ -8,6 +8,24 @@ const range: LinkMessage = { type: 'range', from: 1, to: 2 }
 const priceRange: LinkMessage = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 }
 
 describe('联动组内的短暂通道', () => {
+  it('已删除的图表仍能让原组盘口释放旧价轴，剩余图表可重新应答', () => {
+    const bus = createLinkBus((id) => (id === 'book' ? ['chart'] : id === 'chart' ? ['book'] : []))
+    const listener = vi.fn()
+    bus.subscribe('book', (m) => {
+      listener(m)
+      if (m.type === 'priceRangeEnd') bus.publish('book', { type: 'priceRangeAsk', symbol: m.symbol })
+    })
+    const off = bus.subscribe('chart', (m) => {
+      if (m.type === 'priceRangeAsk') bus.publish('chart', priceRange)
+    })
+    const end = { type: 'priceRangeEnd', symbol: 'A@x', group: 'A' } as const
+    bus.publish('removed', end)
+    expect(listener.mock.calls).toEqual([[end], [priceRange]])
+    off()
+    listener.mockClear()
+    bus.publish('removed', end)
+    expect(listener.mock.calls).toEqual([[end]])
+  })
   it('发给宿主说的同组面板，发的人自己收不到，别的面板收不到', () => {
     const peers = vi.fn((_from: string, _flag: SyncFlag | null) => ['b', 'c'])
     const bus = createLinkBus(peers)
@@ -36,10 +54,12 @@ describe('联动组内的短暂通道', () => {
     bus.publish('a', crosshair)
     bus.publish('a', range)
     bus.publish('a', priceRange)
+    bus.publish('a', { type: 'priceRangeAsk', symbol: 'A@x' })
     expect(peers.mock.calls).toEqual([
       ['a', 'crosshair', false],
       ['a', 'time', false],
-      ['a', null, false],
+      ['a', null, true],
+      ['a', null, true],
     ])
   })
 

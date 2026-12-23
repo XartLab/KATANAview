@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.wave-shortcut[data-slot='field-group'] {
+  gap: 0;
+}
+
+.wave-shortcut [data-slot='field'] {
+  min-height: 56px;
+}
+
+.wave-shortcut [data-slot='field'] + [data-slot='field'] {
+  border-top: 1px solid var(--k-editable-bold-borderColor);
+}
+
+.wave-shortcut .k-rec {
+  width: 224px;
+}

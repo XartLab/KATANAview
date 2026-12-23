@@ -134,6 +134,16 @@ function setup(patch: Partial<DomView> = {}) {
 }
 
 describe('市场深度的画家（Worker 里那一半）', () => {
+  it('链接价格轴时回中指令和双击各回报一次真实最新价，后续状态不再触发回中', () => {
+    const { painter, source, statuses } = setup({ linkedTop: 300 })
+    source.depth(book)
+    painter.input({ type: 'command', name: DOM_CENTER })
+    source.trades([{ id: 'latest', price: 101, amount: 1, time: 2, side: 'buy' }])
+    painter.input({ type: 'dblclick', x: 0, y: 0 })
+    painter.draw()
+    expect(statuses.map((s) => s.centerPrice).filter((p) => p !== undefined)).toEqual([100, 101])
+    painter.dispose()
+  })
   it('行高和居中基准共用同一个价梯坐标，最新成交优先，滚动一行后停止跟随', () => {
     const { painter, source, texts } = setup({ rowHeight: 25, centerOn: 'last' })
     source.depth(book)

@@ -1076,6 +1076,10 @@ msgstr "逐行"
 msgid "重置轮廓"
 msgstr "重置轮廓"
 
+#: src/panels/dom/spec.tsx
+msgid "链接价格轴"
+msgstr "链接价格轴"
+
 #: src/panels/dom/DomBody.tsx
 msgid "锁定行情梯滚动"
 msgstr "锁定行情梯滚动"

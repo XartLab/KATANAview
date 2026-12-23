@@ -159,7 +159,7 @@ export function DrawingRail({ groups, state, actions, armed, onArm, cursorExtras
       <Tooltip side="right" label={t`收起绘图栏`}>
         <button
           type="button"
-          className="kc-rail-tool"
+          className="kc-rail-tool kc-rail-collapse"
           aria-label={t`收起绘图栏`}
           onClick={() => actions.setCollapsed(true)}
         >

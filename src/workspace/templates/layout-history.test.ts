@@ -275,13 +275,13 @@ describe('恢复默认布局（#2278）', () => {
     const at = (id: string) => controller.store.state.workspace.workspaces.find((item) => item.id === id)!
     const fresh = at(first).layout
     controller.closePane(first, 'p2')
-    expect(at(first).layout.panes).toHaveLength(2)
+    expect(at(first).layout.panes).toHaveLength(fresh.panes.length - 1)
     controller.closePane(second, 'p3')
     const untouched = structuredClone(at(second))
 
     expect(controller.resetLayout(first)).toEqual({ ok: true })
     const reset = at(first).layout
-    expect(reset.panes).toHaveLength(3)
+    expect(reset.panes).toHaveLength(fresh.panes.length)
     expect(reset.tree).toEqual(fresh.tree)
     expect(kinds(reset)).toEqual(kinds(fresh))
     expect(at(second)).toEqual(untouched)

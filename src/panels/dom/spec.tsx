@@ -134,6 +134,7 @@ const fields: FieldSpec[] = [
     unit: 'px',
   },
   { key: 'showFunding', label: msg`显示资金费率`, tab: 'display', type: 'bool', default: true },
+  { key: 'linkPriceAxis', label: msg`链接价格轴`, tab: 'display', type: 'bool', default: false },
   { key: 'rowHeight', label: msg`行高`, tab: 'display', type: 'number', default: 20, min: 1, step: 1, unit: 'px' },
   {
     key: 'centerOn',

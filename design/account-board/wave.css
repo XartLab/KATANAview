@@ -1,4 +1,17 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+@import '../../src/styles/desk-ticket.css';
+/* 2026-12-23 实测 openmarket.xyz/chart/YxUvClo7。仅作用于本轮白板，保留库件的状态色和数字字体。 */
+.tc-preview > .kc-app:is([data-market-desk], [data-example^='next-']) {
+  --bg-100: #0f0f0f;
+  --bg-200: #141414;
+  --bg-300: #1a1a1a;
+  --bg-400: #242424;
+  --ink-100: #dbdbdb;
+  --ticket-field: rgb(255 255 255 / 9%);
+  color: var(--ink-100);
+  background: var(--bg-100);
+}
+
 .tc-preview > .kc-app[data-example] {
   box-sizing: border-box;
   padding: 16px;

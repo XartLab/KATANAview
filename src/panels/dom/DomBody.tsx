@@ -51,6 +51,7 @@ import { centerAllDoms, domViews, type DomCommands } from './dom-views'
 // 热键与右键菜单照 ATAS Smart DOM（Center / Center All / Clear Current Trades / Clear Depth Changes / Apply Auto Scale /
 // Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
 
+import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
@@ -122,7 +123,9 @@ function DomLadder({
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
   const lastAlarm = useRef(0)
+  const axisLink = useLadderRange(ctx)
   const onStatus = (next: DomStatus) => {
+    if (next.centerPrice !== undefined) axisLink.center(next.centerPrice)
     if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playSound('tick-mid')
     lastAlarm.current = next.alarm ?? 0
     setStatus(next)
@@ -131,6 +134,9 @@ function DomLadder({
       if (showTrade) trading.act(next.act)
     }
   }
+  const [height, setHeight] = useState(0)
+  const density = domDensity(settings)
+  const linked = ladderWindow(axisLink.range, tick, Math.ceil(height / density.rowHeight))
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   // 「我的挂单」列只在有交易账户时出现：没有账户的盘口跟以前一样
   const projected = domColumns(
@@ -148,12 +154,14 @@ function DomLadder({
   const view = (element: HTMLElement): DomView => ({
     units: settings.units === 'usd' ? 'usd' : 'base',
     sensitivity: Number(settings.sensitivity),
-    step: grouping.step,
+    step: linked?.step ?? grouping.step,
+    linkedTop: linked?.top,
     tick: grouping.tick,
-    decimals: priceDecimals(tick, precision, grouping.step),
+    decimals: priceDecimals(tick, precision, linked?.step ?? grouping.step),
     columns,
     palette: readPalette(element, theme, settings),
-    ...domDensity(settings),
+    ...density,
+    bestHeight: linked ? density.rowHeight : density.bestHeight,
     signalSettings: settings,
     pairTrades,
     runningDelta,
@@ -179,7 +187,10 @@ function DomLadder({
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。
-  const setGrouping = (value: number) => ctx.dispatch({ type: 'set', key: 'grouping', value })
+  const setGrouping = (value: number) => {
+    if (linked) ctx.dispatch({ type: 'set', key: 'linkPriceAxis', value: false })
+    ctx.dispatch({ type: 'set', key: 'grouping', value })
+  }
   const shiftScale = (by: number) => {
     const at = grouping.options.indexOf(grouping.step)
     const next = grouping.options[Math.min(grouping.options.length - 1, Math.max(0, at + by))]
@@ -203,11 +214,37 @@ function DomLadder({
   // 不让它落到画布上翻档位，也不让浏览器缩放页面；React 的 onWheel 是被动监听，拦不住浏览器缩放，这里用原生监听。
   const frame = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const synced = !!axisLink.range
+  useLayoutEffect(() => {
+    const rows = scroller.current?.querySelector<HTMLElement>('.kc-dom-rows')
+    if (!rows || !synced) return
+    const observer = new ResizeObserver(() => setHeight(rows.clientHeight))
+    observer.observe(rows)
+    return () => observer.disconnect()
+  }, [synced])
+  const panLinked = useEffectEvent((event: WheelEvent) => {
+    if (
+      !linked ||
+      event.shiftKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      !event.deltaY ||
+      Math.abs(event.deltaX) > Math.abs(event.deltaY)
+    )
+      return false
+    axisLink.pan(-Math.sign(event.deltaY) * linked.unit)
+    return true
+  })
   const onScaleWheel = useEffectEvent((by: number) => shiftScale(by))
   useEffect(() => {
     const element = frame.current
     if (!element) return
     const onWheel = (event: WheelEvent) => {
+      if (panLinked(event)) {
+        event.preventDefault()
+        event.stopPropagation()
+        return
+      }
       if (!event.ctrlKey && !event.metaKey) {
         const box = scroller.current
         if (
@@ -353,7 +390,9 @@ function DomLadder({
                           : settings.edgeAmounts && column.id === 'asks'
                             ? t`卖单`
                             : columnLabel(ctx.spec.columns, column.id)}
-                    {column.id === 'price' && settings.edgeAmounts === true && !showTrade && <GroupingTool ctx={ctx} />}
+                    {column.id === 'price' && settings.edgeAmounts === true && !showTrade && (
+                      <GroupingTool ctx={ctx} linkedStep={linked?.step} />
+                    )}
                     {column.id === 'price' && !showTrade && (
                       <IconButton
                         label={status.follow === false ? t`回到中间并跟随行情` : t`锁定行情梯滚动`}

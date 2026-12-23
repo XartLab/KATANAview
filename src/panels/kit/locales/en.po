@@ -2185,6 +2185,11 @@ msgstr "USD"
 msgid "耗时"
 msgstr "Took"
 
+#. placeholder {0}: label(shown)
+#: src/panels/kit/toolbar/GroupingTool.tsx
+msgid "联动档距 {0}，手动选择后解除价格轴联动"
+msgstr "Linked step {0}. Choose a step to unlink the price scale."
+
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "联动组"
 msgstr "Link group"

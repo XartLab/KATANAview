@@ -700,6 +700,10 @@ msgstr "重置成交分布"
 msgid "金额"
 msgstr "金额"
 
+#: src/panels/order-book/spec.tsx
+msgid "链接价格轴"
+msgstr "链接价格轴"
+
 #: src/panels/order-book/BookSettings.tsx
 msgid "锚定于"
 msgstr "锚定于"

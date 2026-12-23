@@ -29,6 +29,7 @@ import { monitorClient } from '../connections/service/monitor'
 import { createFakeAlertService } from '../connections/service/test-alert-service'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
+import { isTradingDesk } from './templates/trading-desk'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { withServiceConnections } from './monitors/test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
@@ -68,6 +69,19 @@ const setup = () => {
 }
 
 describe('控制台状态', () => {
+  it('交易栏逐工作区记忆，重置只影响本栏，不重建原有分格', () => {
+    const { storage, controller, workspaceId } = setup()
+    const other = controller.createWorkspace('ws-other')!
+    const before = controller.store.state.workspace
+    controller.setTradeBar(workspaceId, ['top', 'localRange'])
+    controller.setTradeBar(other, ['hideClock'])
+    expect(controller.store.state.workspace).toBe(before)
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.prefs.tradeBars?.[workspaceId]).toEqual(['top', 'localRange'])
+    reopened.setTradeBar(workspaceId, [])
+    expect(reopened.store.state.prefs.tradeBars).toEqual({ [other]: ['hideClock'] })
+  })
+
   it('按规格搭工作区带了名字：自动名的工作区改成这个名字，界面上显示的也是它', () => {
     const { controller, workspaceId } = setup()
     const before = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)!
@@ -732,11 +746,11 @@ describe('控制台状态', () => {
       expect(got.c).toEqual([range])
     })
 
-    it('价格范围不归工作区开关管：开关全关着，同组同类的面板照收，别的组、不联动、发的人自己仍收不到', () => {
+    it('价格范围不归工作区开关管：开关全关着，同组的图表和盘口照收，别的组、不联动、发的人自己仍收不到', () => {
       const { controller, ids, got } = linked()
       const priceRange = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 } as const
       controller.link.publish(ids.a, priceRange)
-      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [] })
+      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [priceRange] })
       controller.link.publish(ids.e, priceRange)
       expect(got.a).toEqual([])
     })
@@ -1982,23 +1996,21 @@ describe('首屏默认工作区（交易布局）', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  const tradingPanes = [
-    ['chart', 'watchlist', 'symbolDetails', 'orderBook', 'depthChart', 'smartTape'],
-    ['accounts'],
-    ['orderTicket'],
-  ]
+  const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'orderTicket', 'watchlist']]
 
-  it('新用户第一次打开：图表和订单簿同格，默认显示图表，下方账户，最右侧下单', () => {
+  it('新用户第一次打开：主图下方账户，右栏为订单簿、下单、自选', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
+    expect(layout.panes[0].widgets[0].config.settings).toMatchObject({ timeframe: 'H1', background: '#0f0f0f' })
+    expect(layout.panes[2].widgets[0].config.settings.ticker).toBe(false)
     expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(controller.activeWorkspace().market).toBe('all')
   })
 
-  it('分割树的叶子与格子一一对上，下单贯穿全高，账户只占左侧底栏', () => {
+  it('分割树的叶子与格子一一对上，盘口占满右栏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
@@ -2042,18 +2054,42 @@ describe('首屏默认工作区（交易布局）', () => {
     expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBeUndefined()
     const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
     expect(widget.kind).toBe('chart')
-    controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'H1' })
+    controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'M15' })
     const saved = storage.data.get(WORKSPACE_STORAGE_KEY)!
     expect(serializeWorkspaceState(decodeWorkspaceState(saved)!)).toBe(saved)
-    controller.closeWidgetTab(controller.activeWorkspace().id, 'p1', 0)
+    controller.closeWidgetTab(controller.activeWorkspace().id, 'p3', 0)
     const reloaded = createConsoleController(storage).activeWorkspace().layout
-    expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets.map((item) => item.kind)).toEqual([
+    expect(reloaded.panes.find((pane) => pane.id === 'p3')!.widgets.map((item) => item.kind)).toEqual([
+      'orderTicket',
       'watchlist',
-      'symbolDetails',
-      'orderBook',
-      'depthChart',
-      'smartTape',
     ])
+  })
+
+  it('重开已存的三格交易工作区仍能识别，不重排、不改写存档', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    controller.setWorkspaceLayout(controller.activeWorkspace().id, {
+      layout: {
+        split: 'row',
+        children: [
+          {
+            split: 'column',
+            children: [
+              { panels: [{ kind: 'chart' }, { kind: 'watchlist' }, { kind: 'orderBook' }] },
+              { panels: [{ kind: 'accounts' }] },
+            ],
+          },
+          { panels: [{ kind: 'orderTicket' }] },
+        ],
+      },
+    })
+    const original = controller.activeWorkspace().layout
+    expect(original.panes).toHaveLength(3)
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    const reopened = createConsoleController(storage).activeWorkspace()
+    expect(isTradingDesk(reopened)).toBe(true)
+    expect(reopened.layout).toEqual(original)
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
   })
 
   it('默认来源的交易布局保留市场深度，明细由账户面板承载', () => {

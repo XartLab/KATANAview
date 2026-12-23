@@ -223,6 +223,19 @@ function groupBySource(refs: readonly string[], connections: readonly string[], 
   return groups
 }
 
+/** 自选切到后台时维持实时订阅。行情更新不需要触发工作台重画，也不送进回放。 */
+export function useBackgroundQuotes(refs: readonly string[], connections: readonly string[]) {
+  const service = useServiceSources()
+  const refList = refs.join(' ')
+  const connectionList = connections.join(',')
+  useEffect(() => {
+    if (!refList || !connectionList) return
+    const groups = groupBySource(refList.split(' '), connectionList.split(','), true)
+    const stops = [...groups].map(([source, symbols]) => source.subscribeQuotes(symbols, () => {}))
+    return () => stops.forEach((stop) => stop())
+  }, [refList, connectionList, service])
+}
+
 /**
  * 一组品种的实时 24 小时行情（自选这类同时看很多品种的面板用），按品种所属的数据源分别订阅；回放开着时是回放的。
  * liveOnly 时只要实时的（价格告警按实时行情判断，建告警时的现价也要实时的）。

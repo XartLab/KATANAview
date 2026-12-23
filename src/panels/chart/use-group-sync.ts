@@ -118,11 +118,17 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
 
   useEffect(() => {
     if (!chart || !priceAxisOn) return
-    const stopRange = chart.subscribeVisiblePriceRange((range) => {
+    const group = ctx.instance.group
+    const linkedSymbol = ctx.instance.symbol
+    const send = (range: { low: number; high: number } | null) => {
+      if (!range) return
       // 别人摆给我的范围引起的变化引擎不会再发出来，所以不会互相回声。
       host.link.publish(id, { type: 'priceRange', symbol: symbol(), low: range.low, high: range.high })
-    })
+    }
+    const stopRange = chart.subscribeVisiblePriceRange(send)
+    send(chart.visiblePriceRange())
     const stopLink = host.link.subscribe(id, (message) => {
+      if (message.type === 'priceRangeAsk' && message.symbol === symbol()) send(chart.visiblePriceRange())
       if (message.type !== 'priceRange') return
       // 只跟同品种的图：不同品种价格不可比，联动没有意义。
       if (message.symbol === null || message.symbol !== symbol()) return
@@ -131,6 +137,7 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
     return () => {
       stopRange()
       stopLink()
+      if (group && linkedSymbol) host.link.publish(id, { type: 'priceRangeEnd', group, symbol: linkedSymbol })
     }
-  }, [chart, host, id, priceAxisOn])
+  }, [chart, host, id, priceAxisOn, ctx.instance.group, ctx.instance.symbol])
 }

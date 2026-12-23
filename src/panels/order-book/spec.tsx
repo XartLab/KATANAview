@@ -76,6 +76,7 @@ const book: Omit<PanelSpec, 'Body'> = {
     ['flow', msg`成交与交互`],
   ],
   fields: [
+    { key: 'linkPriceAxis', label: msg`链接价格轴`, tab: 'display', type: 'bool', default: false },
     {
       key: 'mode',
       label: msg`盘口方向`,

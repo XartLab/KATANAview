@@ -37,3 +37,95 @@
     padding-inline: 2px;
   }
 }
+
+/* 交易栏沿用白板 JourneyWatch（#3030，2026-12-22）。其余布局保持原来表格的大小。 */
+.kc-trade-desk .kc-wl {
+  container: kc-watch-panel / size;
+}
+.kc-wl .kc-wl-quote,
+.kc-wl-opened-marker {
+  display: none;
+}
+
+/* 默认前三列 128 + 84 + 76。先收紧涨跌的左右留白，再把最新价和涨跌以外的宽度留给品种。 */
+@container kc-watch (width < 288px) {
+  .kc-trade-desk .kc-wl-grid {
+    --wl-change-min: clamp(64px, 100cqi - 212px, 76px);
+    --wl-symbol-min: clamp(96px, 100cqi - 84px - var(--wl-change-min), 128px);
+  }
+  .kc-trade-desk .kc-wl-col button,
+  .kc-trade-desk .kc-wl-row > [role='gridcell'] {
+    padding-inline: var(--space-1);
+  }
+}
+
+/* 最窄四列 112 + 84 + 64 + 76。先让成交额完整露出，再按默认尺寸还给品种与涨跌。 */
+@container kc-watch (336px <= width < 364px) {
+  .kc-trade-desk .kc-wl-grid {
+    --wl-change-min: clamp(64px, 100cqi - 288px, 76px);
+    --wl-symbol-min: calc(100cqi - 160px - var(--wl-change-min));
+  }
+}
+
+@container kc-watch (max-width: 364px) {
+  .kc-trade-desk .kc-wl-symbol {
+    gap: var(--space-1);
+  }
+  .kc-trade-desk .kc-wl-type {
+    margin-inline-start: var(--space-1);
+    padding-inline: 2px;
+  }
+  /* 有第二行时笔记放在交易所名后，给合约的 .P 和现货标留出位置。 */
+  .kc-trade-desk .kc-wl-name:has(> small) {
+    position: relative;
+    flex: 1;
+    & > small {
+      padding-inline-end: 20px;
+    }
+    & .kc-wl-pair > span[draggable] {
+      position: absolute;
+      inset-inline-end: 0;
+      bottom: 0;
+    }
+  }
+}
+
+/* 标记挂在实际品种格上，分组、折叠、排序后无需推算行号。键盘连续移行直接显示组色条。 */
+@container kc-watch (max-width: 364px) {
+  .kc-trade-desk .kc-wl-row.is-opened {
+    position: relative;
+  }
+  .kc-trade-desk .kc-wl-grid:focus-visible .kc-wl-row.is-opened > :first-child {
+    box-shadow: inset 2px 0 var(--opened-bar);
+  }
+  .kc-trade-desk .kc-wl-grid:not(:focus-visible) .kc-wl-opened-marker {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 100cqi;
+    background: var(--alpha-white-5);
+    box-shadow: inset 2px 0 var(--opened-bar);
+    pointer-events: none;
+  }
+}
+
+/* 搜索、表头、两行品种、汇总及状态约占 220px，给报价卡留 140px。 */
+@container kc-watch-panel (max-width: 364px) and (min-height: 360px) {
+  .kc-wl .kc-wl-quote {
+    display: flex;
+    flex: none;
+    border: 0;
+    border-top: 1px solid var(--line-100);
+    border-radius: 0;
+    background: transparent;
+    padding: 8px var(--inset-x) 4px;
+  }
+  .kc-wl-quote .k-quote-spark {
+    height: 38px;
+  }
+  .kc-wl-quote .k-live-flash[data-flash],
+  .kc-wl-quote .k-live-enter {
+    animation: none;
+  }
+}

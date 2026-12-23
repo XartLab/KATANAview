@@ -45,6 +45,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
+  linkedTop?: number | undefined
   signalSettings?: Settings
   bestHeight?: number
   pairTrades?: boolean
@@ -87,6 +88,7 @@ export type DomSummary = { bid: [price: number, amount: number] | null; ask: [pr
  * 最近一个点价动作（点、撤、拖；seq 加一才是新的）。
  */
 export type DomStatus = {
+  centerPrice?: number
   alarm?: number
   signalTotal?: string
   ready: boolean
@@ -189,6 +191,14 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     locked = false
     anchor = null
     wheel = 0
+  }
+
+  const centerCommand = () => {
+    recenter()
+    if (view.linkedTop === undefined) return
+    const price = tally.last ? tally.last.ticks * view.tick : (book.bestBid() ?? book.bestAsk())
+    // 只回报这次指令，不能存进持续回报的状态，否则行情一更新又会把用户拉回去。
+    if (price != null) env.report({ ...status, centerPrice: price })
   }
 
   // ---- 点价下单（#1700）：Worker 只管把指针翻成「哪一档、哪一列」，点哪里下什么单由主线程决定（dom-orders.ts） ----
@@ -349,7 +359,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     view(next) {
       const previous = view
       view = next as DomView
-      if (!view.trade?.interactive || previous.step !== view.step || previous.rowHeight !== view.rowHeight) {
+      if (
+        !view.trade?.interactive ||
+        previous.step !== view.step ||
+        previous.linkedTop !== view.linkedTop ||
+        previous.rowHeight !== view.rowHeight
+      ) {
         pending = null
         drag = null
         hover = null
@@ -366,7 +381,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     },
     input(input: PaintInput) {
       if (input.type === 'command') {
-        if (input.name === DOM_CENTER) recenter()
+        if (input.name === DOM_CENTER) centerCommand()
         else if (input.name === DOM_CLEAR_TRADES) tally.clear()
         else if (input.name === DOM_RESTORE_TRADES) tally.restore()
         else if (input.name === DOM_RESET_PROFILE) {
@@ -382,7 +397,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       }
       if (input.type === 'pointer') return pointer(input)
       if (input.type === 'dblclick') {
-        recenter()
+        centerCommand()
         env.invalidate()
         return
       }
@@ -412,7 +427,8 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         Math.abs(anchor - middle - center) > view.autoCenter
       )
         recenter()
-      if (anchor === null && center !== null) top = topForCenter(center, middle)
+      if (view.linkedTop !== undefined) top = view.linkedTop
+      else if (anchor === null && center !== null) top = topForCenter(center, middle)
       else if (anchor !== null) top = anchor
       grid = domGrid(rowHeight, view.bestHeight ?? rowHeight, best === null ? -1 : top - best)
       const rows = domRows({
