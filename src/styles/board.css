@@ -962,7 +962,7 @@
    列表窄于 360px 时方向折到第二行占满，不挤掉前面四格。 */
 .kc-brief-day {
   display: grid;
-  grid-template-columns: max-content 5em 3.5em 2.5em minmax(0, 1fr);
+  grid-template-columns: max-content 5em 5em 2.5em minmax(0, 1fr);
   align-items: center;
   gap: 2px var(--space-2);
   box-sizing: border-box;
@@ -980,7 +980,7 @@
 }
 @container (max-width: 360px) {
   .kc-brief-day {
-    grid-template-columns: max-content 5em 3.5em minmax(0, 1fr);
+    grid-template-columns: max-content 5em 5em minmax(0, 1fr);
   }
   .kc-brief-day-focus {
     grid-column: 1 / -1;
@@ -1002,6 +1002,8 @@
 }
 .kc-brief-day-count,
 .kc-brief-day-today {
+  /* 「12 条条件」也放得下一行（5em），不折行把这一行撑高。 */
+  white-space: nowrap;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
