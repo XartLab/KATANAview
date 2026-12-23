@@ -5,7 +5,7 @@ import { I18nProvider } from '@lingui/react'
 import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { CN_INDICES } from '@katanaview/market/wire/cn/market'
-import { describeDataset } from '@katanaview/market/wire/dataset'
+import { describeDataset, type DatasetDefinition } from '@katanaview/market/wire/dataset'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -25,7 +25,12 @@ const memory = (): StoragePort => {
   return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
 }
 
-function info(id: string, name: string, bars: boolean, datasets = [CN_INDICES]): SourceInfo {
+function info(
+  id: string,
+  name: string,
+  bars: boolean,
+  datasets: readonly DatasetDefinition[] = [CN_INDICES],
+): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const capability of CAPABILITY_IDS)
     capabilities[capability] =
