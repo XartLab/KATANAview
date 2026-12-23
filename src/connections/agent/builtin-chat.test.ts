@@ -2,7 +2,7 @@
 import '../../i18n/test-locale'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createBuiltinChat, setBuiltinToolHost } from './builtin-chat'
-import { ChatMissing, type ChatSnapshot } from './chat-backend'
+import { ChatGone, ChatMissing, type ChatSnapshot } from './chat-backend'
 
 // 「自带」对话后端（#1915 第二刀）：页面这头只认服务的 HTTP / SSE（形状见 packages/service/src/chat/route.ts）。
 // 服务用假 fetch 代替：SSE 流是手动推的，所以「流一帧、面板读到一帧」「工具执行一次」都能逐步断言。
@@ -143,5 +143,136 @@ describe('自带对话后端', () => {
     await settle()
     const latest: ChatSnapshot | null = await chat.read(session, 0)
     expect(latest?.revision).toBe(4)
+  })
+})
+
+// 会话历史（#3022，TSP H06）：清单、改名、删除走服务；流断了不信缓存；服务重启后 revision 从头数时交给面板重开。
+describe('自带对话后端的会话目录与接回', () => {
+  const row = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    title: `t-${id}`,
+    titled: false,
+    createdAt: 1,
+    updatedAt: 2,
+    messages: 2,
+    phase: 'idle',
+    agent: 'fixture/fixture-1',
+    match: null,
+    ...extra,
+  })
+
+  it('列表带关键字，结构不对的行不认；改名与删除发对的请求；删掉以后读是「没了」', async () => {
+    const calls: { url: string; init?: RequestInit }[] = []
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      const path = url.slice(ENDPOINT.url.length)
+      if (path.startsWith('/chat/sessions?') || path === '/chat/sessions')
+        return Response.json({ sessions: [row('a', { phase: 'working', match: '…命中…' }), { id: 7 }, row('b')] })
+      if (path === '/chat/sessions/a' && init?.method === 'PATCH') return Response.json({ session: row('a') })
+      if (path === '/chat/sessions/a' && init?.method === 'DELETE') return Response.json({ ok: true })
+      if (path === '/chat/sessions/gone' && init?.method === 'DELETE')
+        return Response.json({ error: 'not_found' }, { status: 404 })
+      return Response.json({ error: 'not_found' }, { status: 404 })
+    }
+    const chat = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const directory = chat.directory!
+    const rows = await directory.list(' 茅台 ')
+    expect(calls.at(-1)!.url).toBe(`${ENDPOINT.url}/chat/sessions?q=${encodeURIComponent('茅台')}`)
+    expect(rows.map((item) => item.session)).toEqual([
+      { wsId: 'builtin', sessionId: 'a' },
+      { wsId: 'builtin', sessionId: 'b' },
+    ])
+    expect(rows[0]).toMatchObject({ phase: 'working', match: '…命中…', messages: 2 })
+    await directory.list('')
+    expect(calls.at(-1)!.url).toBe(`${ENDPOINT.url}/chat/sessions`)
+
+    await directory.rename({ wsId: 'builtin', sessionId: 'a' }, '复盘')
+    expect(calls.at(-1)!.init?.method).toBe('PATCH')
+    expect(JSON.parse(bodyOf(calls.at(-1)!.init))).toEqual({ title: '复盘' })
+
+    await directory.remove({ wsId: 'builtin', sessionId: 'a' })
+    expect(calls.at(-1)!.init?.method).toBe('DELETE')
+    await expect(chat.read({ wsId: 'builtin', sessionId: 'a' })).rejects.toBeInstanceOf(ChatMissing)
+    // 另一处先删了（404）也算删掉了。
+    await expect(directory.remove({ wsId: 'builtin', sessionId: 'gone' })).resolves.toBeUndefined()
+  })
+
+  it('流断了：下一次读不信缓存，重新取；服务连不上就把原因抛给面板，不停在旧快照上', async () => {
+    let up = true
+    let close: () => void = () => {}
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      if (!up) throw new TypeError('Failed to fetch')
+      const path = url.slice(ENDPOINT.url.length)
+      if (path === '/chat/sessions/s1') return Response.json({ snapshot: wire(3) })
+      if (path === '/chat/sessions/s1/events') {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            let open = true
+            close = () => {
+              if (open) controller.close()
+              open = false
+            }
+            init?.signal?.addEventListener('abort', close)
+          },
+        })
+        return new Response(body)
+      }
+      return Response.json({ error: 'not_found' }, { status: 404 })
+    }
+    const chat = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const session = { wsId: 'builtin', sessionId: 's1' }
+    expect((await chat.read(session))?.revision).toBe(3)
+    expect(await chat.read(session, 3)).toBeNull()
+    up = false
+    close()
+    await settle()
+    await expect(chat.read(session, 3)).rejects.toThrow('Failed to fetch')
+  })
+
+  it('服务重启过（读回的会话 revision 比面板收过的小）：抛 ChatGone，面板重开后收新的', async () => {
+    let revision = 40
+    let close: () => void = () => {}
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      const path = url.slice(ENDPOINT.url.length)
+      if (path === '/chat/sessions/s1') return Response.json({ snapshot: wire(revision, { phase: 'idle' }) })
+      if (path === '/chat/sessions/s1/events') {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            let open = true
+            close = () => {
+              if (open) controller.close()
+              open = false
+            }
+            init?.signal?.addEventListener('abort', close)
+          },
+        })
+        return new Response(body)
+      }
+      return Response.json({ error: 'not_found' }, { status: 404 })
+    }
+    const chat = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const session = { wsId: 'builtin', sessionId: 's1' }
+    expect((await chat.read(session))?.revision).toBe(40)
+    revision = 2
+    close()
+    await settle()
+    await expect(chat.read(session, 40)).rejects.toBeInstanceOf(ChatGone)
+    expect((await chat.open(session)).revision).toBe(2)
+  })
+
+  it('服务报 interrupted 的提示翻成界面的话', async () => {
+    const fetchImpl = async (url: string) =>
+      url.endsWith('/chat/sessions/s1')
+        ? Response.json({
+            snapshot: wire(1, {
+              phase: 'idle',
+              messages: [{ role: 'notice', text: 'interrupted', code: 'interrupted', timestamp: 5 }],
+            }),
+          })
+        : Response.json({ error: 'not_found' }, { status: 404 })
+    const chat = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const snapshot = await chat.open({ wsId: 'builtin', sessionId: 's1' })
+    expect(snapshot.messages[0]).toMatchObject({ role: 'notice', timestamp: 5 })
+    expect((snapshot.messages[0] as { text: string }).text).toContain('没写完')
   })
 })

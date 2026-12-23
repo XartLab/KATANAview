@@ -14392,6 +14392,10 @@ msgstr "Local service replied {status}"
 msgid "本机服务在交易时段每分钟存一份新浪板块资金流向，没开着的分钟照实断开、不补。涨跌幅是成分平均，净流入是全部成交的流入减流出（不是主力口径）。"
 msgstr "While the market is open the local service saves a Sina sector money-flow snapshot every minute; minutes it was off stay gaps. Change is the constituent average; net inflow is all inflow minus outflow (not the main-force measure)."
 
+#: src/connections/agent/builtin-chat.ts
+msgid "本机服务在写这一轮时停了，这一轮没写完。再发一句接着聊。"
+msgstr "The local service stopped while writing this turn, so it is unfinished. Send another message to carry on."
+
 #: src/connections/connect/connection.ts
 msgid "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。"
 msgstr ""
