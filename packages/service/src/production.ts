@@ -15,6 +15,7 @@ import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from './exchanges/ashare/probe-admin.ts'
 import { createAshareProbe } from './exchanges/ashare/probe.ts'
+import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
 import { customProbeTargets } from './exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
@@ -193,7 +194,8 @@ export function createProductionSources({
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
-    providers: ashareProviderSet([tdxLocal.provider]),
+    // 按配置接的数据源里接了 cn.financials 的，进「财务报表」的候选（#3021）。
+    providers: ashareProviderSet([tdxLocal.provider], customFinancialProviders(custom)),
     polling: pollingOf(refresh),
   })
   const sources = createLiveSources({

@@ -12,13 +12,18 @@ import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AdjustFactor } from '@katanaview/market/adjust'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import type { SealQuote } from '@katanaview/market/wire/cn/seals'
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
 import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 
-/** 能力注册表的顺序就是设置页的顺序：目录在前，后面照 TSP（日K、复权因子、实时行情、分钟K、五档盘口）。 */
+/**
+ * 能力注册表的顺序就是设置页的顺序：目录在前，后面照 TSP（日K、复权因子、实时行情、分钟K、五档盘口、财务）。
+ * 财务报表（financials，#3021）是标准数据集 cn.financials（market wire/cn/financials.ts）的取表，照 TSP capabilities.py 的 `financial`
+ * （d552e7f 读：指标与三大报表）；只有它一个数据集跟能力路由走，别的数据集照旧由内置源取（见 router.ts 的 query）。
+ */
 export const ASHARE_CAPABILITIES = [
   'directory',
   'bars.daily',
@@ -26,6 +31,7 @@ export const ASHARE_CAPABILITIES = [
   'quotes',
   'bars.minute',
   'depth5',
+  'financials',
 ] as const
 export type AshareCapabilityId = (typeof ASHARE_CAPABILITIES)[number]
 
@@ -43,6 +49,7 @@ export const CAPABILITY_LABELS: Readonly<Record<AshareCapabilityId, Message>> = 
   quotes: /*i18n*/ { id: 'service.ashare.cap.quotes', message: '实时行情' },
   'bars.minute': /*i18n*/ { id: 'service.ashare.cap.minute', message: '分钟K' },
   depth5: /*i18n*/ { id: 'service.ashare.cap.depth5', message: '五档盘口' },
+  financials: /*i18n*/ { id: 'service.ashare.cap.financials', message: '财务报表' },
 }
 
 /** 日K 这一类的周期（日、周、月线）与分钟K 这一类（图表包的周期 id，同 periods.ts）。 */
@@ -68,6 +75,8 @@ export type AshareProviderSource = Pick<ServedSource, 'directory' | 'subscribeQu
    * 只有 subscribeDepth 的源不写它：封板盘口那边照实写「选定的五档源不能批量取」。
    */
   depthBatch?: (refs: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, SealQuote>>
+  /** financials：标准数据集 cn.financials 的一张表（参数同它的定义：symbol），行按报告期从新到旧。 */
+  financials?: (params: Record<string, unknown>, signal: AbortSignal) => Promise<DatasetTable>
 }
 
 /** 一个能给 A 股提供能力的数据源。 */
@@ -94,6 +103,11 @@ export type AshareProvider = {
   limits?: Readonly<Partial<Record<AshareCapabilityId, ProbeLimits>>>
   /** 能力之外这个源还能检测的数据集（内置的龙虎榜）：设置页的检测矩阵里多几行。 */
   probes?: readonly ProbeExtra[]
+  /**
+   * 这项能力实际从哪家上游取（内置的 A 股公开数据背后是几家网站：日K 走腾讯、财务走东方财富 F10……）：设置页写在源名后面，
+   * 让人知道「A 股公开数据」这一项到底在问谁。只写真实在用的；不知道的不写。
+   */
+  upstream?: Readonly<Partial<Record<AshareCapabilityId, Text>>>
 }
 
 /** 请求口的限频：rpm 是每分钟最多几次（由请求口的最小间隔推出），batch 是一次请求最多几只；null 是没有这一项或不知道。 */
@@ -252,6 +266,14 @@ export function resolveRoute(
 }
 
 export type RouteCandidate = { id: string; name: Text }
+
+/**
+ * 这项能力最近一次真取数的结果（服务这次启动以来，只在内存里）：哪个源、什么时候、成没成，没成的原因。
+ * 实时行情、五档是订阅：收到第一份算成，订阅时就报错或推送断开带原因算没成。设置页每行写它（TSP 的矩阵没有这一项）。
+ */
+export type LastFetch =
+  | { source: string; at: number; ok: true }
+  | { source: string; at: number; ok: false; error: Text }
 export type RouteRow = {
   id: AshareCapabilityId
   label: Message
@@ -261,6 +283,8 @@ export type RouteRow = {
   /** 生效源的编号与名字（选定的不在了，名字就是编号）。 */
   effective: string
   effectiveName: Text
+  /** 生效源这项能力背后的上游（AshareProvider.upstream）；不知道的没有。 */
+  effectiveUpstream?: Text
   /** 生效源现在能不能真提供这项能力；不能时 reason 写为什么。 */
   usable: boolean
   reason?: Reason
@@ -268,6 +292,8 @@ export type RouteRow = {
   candidates: RouteCandidate[]
   /** 声明了没就绪的：界面置灰带原因。 */
   pending: (RouteCandidate & { reason: Reason })[]
+  /** 最近一次取数；这次启动以来还没取过的没有。 */
+  lastFetch?: LastFetch
 }
 
 /** 一次回全部能力：候选、置灰的候选、生效源、usable（同 TSP 的 build_capability_matrix）。 */
@@ -289,6 +315,7 @@ export function routingMatrix(providers: readonly AshareProvider[], choices: Rou
       defaultName: providers.find((provider) => provider.id === DEFAULT_ROUTE)?.name ?? DEFAULT_ROUTE,
       effective: resolved.effective,
       effectiveName: resolved.ok ? resolved.provider.name : (resolved.provider?.name ?? resolved.effective),
+      ...(resolved.provider?.upstream?.[id] ? { effectiveUpstream: resolved.provider.upstream[id] } : {}),
       usable: resolved.ok,
       ...(resolved.ok ? {} : { reason: resolved.reason }),
       candidates,

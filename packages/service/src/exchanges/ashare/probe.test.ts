@@ -86,6 +86,7 @@ describe('检测', () => {
       'quotes',
       'bars.minute',
       'depth5',
+      'financials',
     ])
     expect(row(report, 'directory').last).toMatchObject({ outcome: 'ok', detail: { values: { count: 2 } } })
     expect(row(report, 'bars.daily').last).toMatchObject({
@@ -102,6 +103,25 @@ describe('检测', () => {
     expect(report.checkedAt).toBe(TRADING)
     expect(report.sample).toBe('600519.XSHG')
     expect(sim.opened).toBe(1)
+  })
+
+  it('财务报表（#3021）：取样本品种的报表，写几期；一期都没有算没成', async () => {
+    const at = { now: TRADING }
+    let rows = [{ periodEnd: 1 }, { periodEnd: 2 }]
+    const fin = provider('fin', ['financials'], {
+      financials: async (params) =>
+        ({ dataset: 'cn.financials', rows: rows.map((item) => ({ ...item, ...params })) }) as never,
+    })
+    const probe = createAshareProbe({ providers: () => [fin], clock: clockAt(at) })
+    const first = (await probe.run('fin'))!
+    expect(row(first, 'financials').last).toMatchObject({
+      outcome: 'ok',
+      detail: { id: 'service.ashare.probe.detail.financials', values: { count: 2 } },
+    })
+    rows = []
+    const second = (await probe.run('fin'))!
+    expect(row(second, 'financials').last).toMatchObject({ outcome: 'failed' })
+    expect(row(second, 'financials').last?.error).toContain('600519.XSHG')
   })
 
   it('非交易时段的实时行情只验连通：取到一次快照就算通，结果上标出来', async () => {

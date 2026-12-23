@@ -507,7 +507,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 
 ### 能力路由（#1614，父规格 #1613）
 
-对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的六种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
+对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的七种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
 
 | 能力编号 | 是什么 | 组合层怎么转 |
 | --- | --- | --- |
@@ -516,9 +516,10 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | `bars.minute` | 分钟K | 周期 `M1`、`M5`、`M15`、`M30`、`H1` |
 | `adjustFactors` | 复权因子 | 复权（见上「复权」）包在组合层最外面，因子从这条路由取，所以日K 与复权因子可以来自不同的源 |
 | `quotes` | 实时行情 | `quotes.subscribe` |
-| `depth5` | 五档盘口 | `depth.subscribe`（内置的没有，只有声明了的别的源能给） |
+| `depth5` | 五档盘口 | `depth.subscribe`（内置的取腾讯行情快照里的五档，#2768） |
+| `financials` | 财务报表 | 数据集 `cn.financials` 的 `query.get`（#3021）：内置的取东方财富 F10；候选还有模拟行情（只在开发与测试入口）和按配置接的数据源里接了 `cn.financials` 的连接（`custom/ashare-financials.ts`） |
 
-数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
+别的数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
 
 - **规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
   候选只列声明了并且就绪的，声明了没就绪的放进 `pending` 带原因（界面置灰）。选定的源被删了（按配置接的源）或不再提供这项能力，路由还指着它，取数回「选定的数据源 … 不在了 / 不提供 …」。
@@ -527,9 +528,10 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
   `note` 在原文后面追加和默认不同的路由：「日K ← 模拟行情、实时行情 ← …」（只列和默认不同的）。路由或 provider 的就绪状态变了，经 `sources.watch` 推给界面。
 - **存哪**：数据目录的 `ashare/routing.json`（`{ "bars.daily": "tdx-local" }`，只存和默认不同的；坏了当没有、丢掉认不得的键、不保留兼容层）；没有数据目录只在内存里。
 - **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
-  `{ id, label, default, defaultName, effective, effectiveName, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }] }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里）；
+  `{ id, label, default, defaultName, effective, effectiveName, effectiveUpstream?, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }], lastFetch? }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里；
+  `effectiveUpstream` 是生效源这项能力背后实际问的上游（`AshareProvider.upstream`，内置的写腾讯、新浪、东方财富 F10……）；`lastFetch` 是这项能力服务这次启动以来最近一次真取数 `{ source, at, ok, error? }`，只在内存里，实时行情与五档收到第一份算成）；
   `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
-  界面是「连接 › A 股数据源」（`src/shell/connections/AshareRoutingPane.tsx`），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
+  界面是「设置 › 数据源」与「连接」窗里的「A 股数据源」（同一个组件 `src/shell/connections/AshareRoutingPane.tsx`，#3021），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
 

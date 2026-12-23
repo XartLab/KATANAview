@@ -8,6 +8,7 @@
 
 import { withAdjustment } from '@katanaview/market/adjust'
 import { withResample } from '@katanaview/market/resample-feed'
+import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { textOf, type Text } from '@katanaview/market/wire/message'
 import {
   CAPABILITY_IDS,
@@ -320,6 +321,8 @@ export function simAshareProvider(
       'quotes',
       'adjustFactors',
       ...(hasCapability(info, 'depth') ? (['depth5'] as const) : []),
+      // 财务报表（#3021）：模拟源自己造 cn.financials（cn-financials.ts），浏览器测试用它认「选了模拟行情，财务就来自模拟行情」。
+      ...(info.datasets?.some((spec) => spec.id === CN_FINANCIALS.id) ? (['financials'] as const) : []),
     ],
     open: (clock) => {
       const source = adapter.open(clock)
@@ -344,6 +347,10 @@ export function simAshareProvider(
           }),
         subscribeQuotes: source.subscribeQuotes,
         factors: async (symbol) => (universe?.has(symbol) ? [] : simFactors(symbol)),
+        financials: async (params, signal) => {
+          if (!source.query) throw new WireError('unsupported', 'sim has no query')
+          return source.query(CN_FINANCIALS.id, params, signal)
+        },
       }
     },
   }

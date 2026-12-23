@@ -1,0 +1,156 @@
+/* 数据源矩阵（#3021）：「A 股数据源」与「数据集来源」两节共用，设置 › 数据源与连接窗里是同一组件。
+   一行三格：数据名 · 选来源 · 状态（现在用谁 + 最近一次取数）。按所在容器的宽度排：宽时三列，中等时状态换到下一行，窄时全部上下排，不按窗口宽度猜。 */
+.kc-src-matrix {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+.kc-src-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(160px, 220px) minmax(0, 1.6fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line-100);
+}
+.kc-src-row.is-head {
+  padding-block: var(--space-1);
+  border-top: none;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-src-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-src-name b {
+  overflow-wrap: anywhere;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 500;
+}
+.kc-src-name small {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-src-pick {
+  min-width: 0;
+}
+.kc-src-pick .k-sel {
+  width: 100%;
+}
+/* 状态两句都换行、不截断：原因要能读全。 */
+.kc-src-state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-src-now {
+  color: var(--ink-200);
+}
+.kc-src-last {
+  color: var(--ink-300);
+}
+.kc-src-last.is-ok {
+  color: var(--ink-100);
+}
+/* 「选定」：改过默认的行，一个小标签。 */
+.kc-src-tag {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 4px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 16px;
+}
+.kc-src-now.is-error,
+.kc-src-last.is-error {
+  color: var(--signal-red);
+}
+/* 中等宽度（连接窗、窄的设置窗）：名字与下拉一行，状态整行在下面，不挤成一条窄列。 */
+@container (max-width: 680px) {
+  .kc-src-row {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  }
+  .kc-src-state {
+    grid-column: 1 / -1;
+  }
+  .kc-src-row.is-head > :last-child {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .kc-src-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .kc-src-row.is-head {
+    display: none;
+  }
+  .kc-src-row:nth-child(2) {
+    border-top: none;
+  }
+}
+
+/* 一节的头：标题、说明、右边的「刷新」。 */
+.kc-src-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-src-section + .kc-src-section {
+  margin-top: var(--space-5);
+}
+.kc-src-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-src-head h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-src-head .k-btn {
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-src-head .k-btn svg {
+  width: 12px;
+  height: 12px;
+}
+/* 三态（没连服务、读取中、读不到）：一行字，读不到的带「重试」。 */
+.kc-src-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px dashed var(--line-100);
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-src-note.is-error {
+  color: var(--signal-red);
+}
+.kc-src-note .k-btn {
+  flex: none;
+}
+.kc-src-more {
+  align-self: flex-start;
+}
+.kc-src-now.is-idle {
+  color: var(--ink-300);
+}

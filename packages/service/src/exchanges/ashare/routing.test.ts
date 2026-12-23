@@ -93,7 +93,7 @@ const reasonOf = async (run: () => Promise<unknown>) => {
 }
 
 describe('默认路由', () => {
-  it('六项能力都指向内置的；note 不加路由；五档内置没有，原因照旧', () => {
+  it('七项能力都指向内置的；note 不加路由；五档、财务这个内置桩没有，原因照旧', () => {
     const { router } = setup([stub('mine', ['bars.daily'], 20)])
     const rows = router.routing.matrix()
     expect(rows.map((row) => row.id)).toEqual([
@@ -103,6 +103,7 @@ describe('默认路由', () => {
       'quotes',
       'bars.minute',
       'depth5',
+      'financials',
     ])
     expect(rows.every((row) => row.effective === 'ashare')).toBe(true)
     expect(rows.filter((row) => row.usable).map((row) => row.id)).toEqual([
@@ -363,6 +364,192 @@ describe('目录与行情', () => {
   })
 })
 
+describe('财务报表（#3021）', () => {
+  const table = (id: string) => ({ dataset: 'cn.financials', rows: [{ symbol: '600519.XSHG', from: id }] }) as never
+  /** 只给财务的 provider：financials 回一张标了来源的表；calls 记下被问过什么。 */
+  function financial(id: string, extra: Partial<AshareProvider> = {}) {
+    const calls: unknown[] = []
+    const provider: AshareProvider = {
+      id,
+      name: `Source ${id}`,
+      provides: ['financials'],
+      open: () => ({
+        financials: async (params) => {
+          calls.push(params)
+          return table(id)
+        },
+      }),
+      ...extra,
+    }
+    return { provider, calls }
+  }
+  function setupFinancials(extras: AshareProvider[]) {
+    const builtinCalls: unknown[] = []
+    const builtin = stub('ashare', [...BUILTIN_PROVIDES, 'financials'], 10, {
+      upstream: { financials: 'Eastmoney F10' },
+    })
+    const opened = builtin.open
+    builtin.open = (c) => ({
+      ...opened(c),
+      financials: async (params) => {
+        builtinCalls.push(params)
+        return table('ashare')
+      },
+    })
+    const datasets: string[] = []
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async (dataset) => {
+        datasets.push(dataset)
+        return { dataset, rows: [] } as never
+      },
+      providers: ashareProviderSet(extras),
+      store: createRoutingStore({}),
+    })
+    return { router, builtinCalls, datasets, source: router.open(clock) }
+  }
+
+  it('默认取内置的；矩阵里这一行写内置背后的上游；别的数据集照旧给内置的 query，不跟路由走', async () => {
+    const mine = financial('mine')
+    const { router, source, builtinCalls, datasets } = setupFinancials([mine.provider])
+    const row = router.routing.matrix().find((item) => item.id === 'financials')!
+    expect(row).toMatchObject({ effective: 'ashare', usable: true, effectiveUpstream: 'Eastmoney F10' })
+    expect(row.candidates.map((item) => item.id)).toEqual(['ashare', 'mine'])
+    const got = await source.query!('cn.financials', { symbol: '600519.XSHG' }, signal)
+    expect(got.rows[0]).toMatchObject({ from: 'ashare' })
+    expect(builtinCalls).toEqual([{ symbol: '600519.XSHG' }])
+    await source.query!('cn.dragonTiger', {}, signal)
+    expect(datasets).toEqual(['cn.dragonTiger'])
+    expect(mine.calls).toEqual([])
+  })
+
+  it('选 mine 取 mine：内置的一次也没被问，note 写「财务报表 ← Source mine」', async () => {
+    const mine = financial('mine')
+    const { router, source, builtinCalls } = setupFinancials([mine.provider])
+    expect(await router.routing.select('financials', 'mine')).toEqual({ ok: true })
+    const got = await source.query!('cn.financials', { symbol: '000001.XSHE' }, signal)
+    expect(got.rows[0]).toMatchObject({ from: 'mine' })
+    expect(mine.calls).toEqual([{ symbol: '000001.XSHE' }])
+    expect(builtinCalls).toEqual([])
+    expect(note(router.info())).toContain('财务报表 ← Source mine')
+  })
+
+  it('选定的没就绪：报它的原因，不退回内置；矩阵里 usable 为假、最近一次取数记下没成与原因', async () => {
+    let ready = true
+    const mine = financial('mine', {
+      unavailable: () => (ready ? null : { code: 'not_configured', text: 'token missing' }),
+    })
+    const { router, source, builtinCalls } = setupFinancials([mine.provider])
+    await router.routing.select('financials', 'mine')
+    ready = false
+    const error = await reasonOf(() => source.query!('cn.financials', { symbol: '600519.XSHG' }, signal))
+    expect(error.reason).toEqual({ code: 'not_configured', text: 'token missing' })
+    expect(builtinCalls).toEqual([])
+    expect(mine.calls).toEqual([])
+    expect(router.routing.matrix().find((item) => item.id === 'financials')).toMatchObject({
+      effective: 'mine',
+      usable: false,
+      reason: { code: 'not_configured', text: 'token missing' },
+      lastFetch: { source: 'mine', ok: false, error: 'token missing' },
+    })
+  })
+
+  it('选定的取数抛错：错误原样传出去，不换源；成了以后最近一次改记成', async () => {
+    let fail = true
+    const flaky: AshareProvider = {
+      id: 'flaky',
+      name: 'Flaky',
+      provides: ['financials'],
+      open: () => ({
+        financials: async () => {
+          if (fail) throw new WireError('source_error', 'upstream 503')
+          return table('flaky')
+        },
+      }),
+    }
+    const { router, source, builtinCalls } = setupFinancials([flaky])
+    await router.routing.select('financials', 'flaky')
+    expect((await reasonOf(() => source.query!('cn.financials', { symbol: '600519.XSHG' }, signal))).message).toBe(
+      'upstream 503',
+    )
+    expect(builtinCalls).toEqual([])
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'flaky',
+      at: 0,
+      ok: false,
+      error: 'upstream 503',
+    })
+    fail = false
+    await source.query!('cn.financials', { symbol: '600519.XSHG' }, signal)
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'flaky',
+      at: 0,
+      ok: true,
+    })
+  })
+
+  it('请求进行中换了源：最近一次记在发起时的源名下，不记到新选的源（Codex P2，#3024）', async () => {
+    let release: () => void = () => {}
+    const slow: AshareProvider = {
+      id: 'slow',
+      name: 'Slow',
+      provides: ['financials'],
+      open: () => ({
+        financials: () =>
+          new Promise((resolve, reject) => {
+            release = () => reject(new WireError('source_error', 'slow 503'))
+          }),
+      }),
+    }
+    const { router, source } = setupFinancials([slow])
+    await router.routing.select('financials', 'slow')
+    const pending = source.query!('cn.financials', { symbol: '600519.XSHG' }, signal).catch(() => null)
+    await router.routing.select('financials', 'ashare')
+    release()
+    await pending
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'slow',
+      at: 0,
+      ok: false,
+      error: 'slow 503',
+    })
+  })
+
+  it('五档订阅建立后换了源：后来的推送仍记在订阅时的源名下', async () => {
+    let push: (levels: number) => void = () => {}
+    const depthSource = (id: string): AshareProvider => ({
+      id,
+      name: id,
+      provides: ['depth5'],
+      open: () => ({
+        feed: {
+          getBars: async () => [],
+          subscribeBars: () => () => {},
+          subscribeDepth: (_request, onDepth) => {
+            push = (levels) => onDepth({ bids: Array(levels).fill([1, 1]), asks: [] } as never)
+            return () => {}
+          },
+        },
+      }),
+    })
+    const { router, source } = setupFinancials([depthSource('book-a'), depthSource('book-b')])
+    await router.routing.select('depth5', 'book-a')
+    source.feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {})
+    await router.routing.select('depth5', 'book-b')
+    push(5)
+    expect(router.routing.matrix().find((item) => item.id === 'depth5')!.lastFetch).toMatchObject({
+      source: 'book-a',
+      ok: true,
+    })
+  })
+
+  it('没声明财务的源选不上', async () => {
+    const { router } = setupFinancials([stub('bars-only', ['bars.daily'], 20)])
+    expect(await router.routing.select('financials', 'bars-only')).toEqual({ ok: false, error: 'not_declared' })
+  })
+})
+
 describe('路由存取', () => {
   let folder: string | undefined
   afterEach(async () => {
@@ -458,6 +645,7 @@ describe('HTTP：/ashare/routing', () => {
       'quotes',
       'bars.minute',
       'depth5',
+      'financials',
     ])
     const picked = await call('PUT', '/ashare/routing/bars.daily', { source: 'mine' })
     expect(picked.status).toBe(200)

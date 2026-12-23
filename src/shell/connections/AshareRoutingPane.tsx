@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import '../../styles/data-sources.css'
 import {
   ashareRoutingClient,
   type AshareRoutingClient,
@@ -12,12 +14,15 @@ import { localService, type LocalServiceMonitor } from '../../connections/servic
 import { serviceSources } from '../../connections/sources/service-sources'
 import { sourceProbeClient, type SourceProbeClient } from '../../connections/sources/source-probe'
 import { translateText } from '../../i18n/translate-message'
+import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { useLocalService } from './LocalServiceStatus'
 import { SourceProbePane } from './SourceProbePane'
+import { SourceMatrix, SourceNote, SourceRow } from './SourceRow'
 
-// 「连接 › A 股数据源」（#1614，父规格 #1613）：A 股的每一种数据（品种目录、日K、复权因子、实时行情、分钟K、五档盘口）单独选用哪个数据源，
-// 一行一个能力：能力名、下拉选源、状态（现在用谁，不能用时写原因）。照 TSP 设置页的能力路由卡片（shy3130/tick-stock-panel，MIT，2026-11-06 读其
+// 「A 股数据源」（#1614，父规格 #1613）：A 股的每一种数据（品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表）单独选用哪个数据源，
+// 一行一个能力：能力名、下拉选源、状态（现在用谁和它背后的上游、最近一次取数成没成，不能用时写原因；SourceRow）。
+// 同一个组件画在两处（#3021）：「设置 › 数据源」（standalone：没连服务、读取中、读不到都写出来）与「连接」窗（这几种情况整节不显示，照旧）。照 TSP 设置页的能力路由卡片（shy3130/tick-stock-panel，MIT，2026-11-06 读其
 // backend/app/data_providers/capabilities.py 的矩阵：能力 × 候选源 × 生效源 × usable）。
 // 候选只列声明了这项能力并且现在就绪的；声明了没就绪的灰着，选项名里写原因；没声明的不出现。选定的取不到时图表、行情写明原因，不换成别的来源。
 // 选择存在本机服务那边（数据目录的 ashare/routing.json），不在个人偏好里：前端只展示与改。服务没连上、或没装配 A 股时这一节不显示。
@@ -32,12 +37,15 @@ export function AshareRoutingPane({
   monitor,
   client: given,
   probe: givenProbe,
+  standalone = false,
 }: {
   monitor?: LocalServiceMonitor
   /** 测试里换成自己的；不给就按本机服务的地址建。 */
   client?: AshareRoutingClient
   /** 「检测」（#2784）的客户端；测试里换成自己的，不给就按本机服务的地址建。 */
   probe?: SourceProbeClient
+  /** 设置 › 数据源里：没连服务、读取中、读不到、没装配 A 股都写一行字，不整节消失。 */
+  standalone?: boolean
 }) {
   const { t } = useLingui()
   const source = monitor ?? localService
@@ -47,6 +55,13 @@ export function AshareRoutingPane({
   // ashare 的能力声明变了（路由改了、provider 就绪了、配置接的源加减了）就重新取一遍：服务会推新的 SourceInfo。
   const info = serviceSources.infos().find((item) => item.id === 'ashare')
   const [rows, setRows] = useState<RouteRow[] | null>(null)
+  // 读矩阵没成的原因（第一次就没读到时 standalone 写出来，带重试）；读到过就留着上次的表。
+  const [loadError, setLoadError] = useState<string | null>(null)
+  // 「刷新」与「重试」：加一次就重新读（最近一次取数只在读矩阵时带回来，服务不推）。
+  const [round, setRound] = useState(0)
+  // 读回来的是第几次：跟 round 不一样就是还在读（不在 effect 里同步地设「读取中」）。
+  const [settled, setSettled] = useState(-1)
+  const loading = settled !== round
   const endpoint = up ? source.endpoint() : null
   // 客户端每次渲染新建也无妨：SourceProbePane 按它的 key（服务地址加接口）判断要不要重新取。
   const probe = givenProbe ?? (endpoint ? sourceProbeClient(endpoint) : null)
@@ -59,18 +74,56 @@ export function AshareRoutingPane({
     let live = true
     void client.get().then((result) => {
       if (!live) return
-      if (result.ok) setRows(result.value)
+      setSettled(round)
+      if (result.ok) {
+        setRows(result.value)
+        setLoadError(null)
+      }
       // unavailable：服务没有这一族接口，这一节就不显示；别的失败留着上次的表。
       else if (result.error === 'unavailable') setRows(null)
+      else setLoadError(result.message)
     })
     return () => {
       live = false
     }
-  }, [up, info, given, source])
+  }, [up, info, given, source, round])
 
-  if (!up || !info || rows === null) return null
   const client = clientFor(given, source)
-  if (!client) return null
+  const head = (
+    <header className="kc-src-head">
+      <h4>{t`A 股数据源`}</h4>
+      {standalone && up && info && rows !== null && (
+        <Button size="sm" onClick={() => setRound((n) => n + 1)} disabled={loading} aria-busy={loading}>
+          <RefreshCw aria-hidden="true" />
+          {t`刷新`}
+        </Button>
+      )}
+    </header>
+  )
+  if (!up || !info || rows === null || !client) {
+    if (!standalone) return null
+    const note = !up
+      ? { text: t`本机服务没连上：连上以后才能看和改 A 股数据源。` }
+      : !info
+        ? { text: t`本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。` }
+        : loadError !== null
+          ? {
+              text: t`没读到 A 股数据源：${loadError}`,
+              tone: 'error' as const,
+              action: (
+                <Button size="sm" onClick={() => setRound((n) => n + 1)} disabled={loading}>
+                  {t`重试`}
+                </Button>
+              ),
+            }
+          : { text: t`正在读 A 股数据源…` }
+    return (
+      <section className="kc-src-section" aria-label={t`A 股数据源`}>
+        {head}
+        <SourceNote {...note} />
+      </section>
+    )
+  }
 
   const choose = async (row: RouteRow, next: string) => {
     setError(null)
@@ -80,19 +133,17 @@ export function AshareRoutingPane({
   }
 
   return (
-    <section className="kc-custom" aria-label={t`A 股数据源`}>
-      <header className="kc-custom-head">
-        <h4>{t`A 股数据源`}</h4>
-      </header>
+    <section className={standalone ? 'kc-src-section' : 'kc-custom'} aria-label={t`A 股数据源`}>
+      {head}
       <p className="k-help">
-        {t`A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。`}
+        {t`A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。`}
       </p>
       {error !== null && (
         <p className="k-help kc-custom-token is-error" role="alert">
           {error}
         </p>
       )}
-      <div className="kc-dataset-sources" role="table" aria-label={t`A 股数据源`}>
+      <SourceMatrix label={t`A 股数据源`}>
         {rows.map((row) => {
           const label = translateText(row.label)
           const name = translateText(row.effectiveName)
@@ -108,16 +159,42 @@ export function AshareRoutingPane({
           if (!options.some(([id]) => id === row.effective)) options.push([row.effective, name])
           const disabledOptions = new Set(row.pending.map((item) => item.id))
           if (!row.candidates.some((item) => item.id === row.effective)) disabledOptions.add(row.effective)
-          const status = row.usable
-            ? t`${label} ← ${name}`
-            : t`${label} ← ${name}（不能用：${row.reason ? translateText(row.reason.text) : ''}）`
+          const isDefault = row.effective === row.default
+          // 下拉里已经写着来源名：状态只补它背后的上游（内置的写腾讯、东方财富 F10……），选了非默认的加「选定」小标签。
+          const upstream = row.effectiveUpstream ? translateText(row.effectiveUpstream) : undefined
+          const reason = row.reason ? translateText(row.reason.text) : ''
+          const problem = row.usable
+            ? undefined
+            : isDefault
+              ? t`默认的 ${name} 取不到：${reason}`
+              : t`选定的 ${name} 取不到：${reason}`
+          const last = row.lastFetch
+          const nameOf = (id: string) => {
+            const found = [...row.candidates, ...row.pending].find((item) => item.id === id)
+            return found ? translateText(found.name) : id
+          }
           return (
-            <div role="row" className="kc-dataset-source" key={row.id} data-capability={row.id}>
-              <span role="cell" className="kc-custom-name">
-                <b>{label}</b>
-                <small>{row.id}</small>
-              </span>
-              <span role="cell">
+            <SourceRow
+              key={row.id}
+              name={label}
+              code={row.id}
+              attrs={{ 'data-capability': row.id, 'data-effective': row.effective }}
+              now={upstream}
+              tag={isDefault ? undefined : t`选定`}
+              problem={problem}
+              never={t`还没取过`}
+              last={
+                last &&
+                (last.ok
+                  ? { at: last.at, ok: true, ...(last.source === row.effective ? {} : { via: nameOf(last.source) }) }
+                  : {
+                      at: last.at,
+                      ok: false,
+                      error: translateText(last.error),
+                      ...(last.source === row.effective ? {} : { via: nameOf(last.source) }),
+                    })
+              }
+              pick={
                 <Select
                   value={row.effective}
                   label={t`${label} 的数据源`}
@@ -126,19 +203,11 @@ export function AshareRoutingPane({
                   disabledOptions={disabledOptions}
                   onValue={(next) => void choose(row, next)}
                 />
-              </span>
-              <span
-                role="cell"
-                className={row.usable ? 'kc-custom-token' : 'kc-custom-token is-error'}
-                title={status}
-                data-usable={row.usable}
-              >
-                {status}
-              </span>
-            </div>
+              }
+            />
           )
         })}
-      </div>
+      </SourceMatrix>
       {probe && <SourceProbePane client={probe} />}
     </section>
   )

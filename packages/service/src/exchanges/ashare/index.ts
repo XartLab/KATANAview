@@ -676,7 +676,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const provider: AshareProvider = {
     id: ASHARE_SOURCE_ID,
     name: info.name,
-    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5'],
+    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5', 'financials'],
+    // 每项能力实际问的是哪家（设置页写在「A 股公开数据」后面）：照下面 open 里各项接的请求口写，改了接法要一起改。
+    upstream: {
+      directory: /*i18n*/ { id: 'service.ashare.upstream.tdx', message: '通达信盘后包' },
+      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
+      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
+      quotes: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+      adjustFactors: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
+      depth5: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+      financials: /*i18n*/ { id: 'service.ashare.upstream.eastmoneyF10', message: '东方财富 F10' },
+    },
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），
     // 行情一次最多 QUOTE_BATCH 只（tencent.ts），复权因子走新浪，品种目录走通达信盘后包。
     limits: {
@@ -685,6 +695,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       'bars.minute': { rpm: rpmOfGap(TENCENT_GAP_MS), batch: null },
       quotes: { rpm: rpmOfGap(TENCENT_GAP_MS), batch: QUOTE_BATCH },
       adjustFactors: { rpm: rpmOfGap(SINA_GAP_MS), batch: null },
+      financials: { rpm: rpmOfGap(EASTMONEY_GAP_MS), batch: null },
     },
     probes: [
       {
@@ -708,6 +719,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       subscribeQuotes: quotes.subscribe,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
+      financials: (params) => withReason(() => financials.query(params)),
     }),
   }
   const query: AshareBuiltin['query'] = async (

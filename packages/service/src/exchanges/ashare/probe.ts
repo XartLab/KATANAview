@@ -32,7 +32,7 @@ export const PROBE_SAMPLE = '600519.XSHG'
  */
 export const PROBE_TIMEOUT_MS = 30_000
 export const DIRECTORY_TIMEOUT_MS = 100_000
-/** 检测日志留最近几条：一次检测最多 7 行，200 条约是近 30 次；设置页一次画得下（另有的写出条数）。 */
+/** 检测日志留最近几条：一次检测最多 8 行（七项能力加龙虎榜），200 条约是近 25 次；设置页一次画得下（另有的写出条数）。 */
 export const PROBE_LOG_LIMIT = 200
 
 export type ProbeOutcome = 'ok' | 'failed'
@@ -296,6 +296,18 @@ async function runCapability(
             detail: /*i18n*/ { id: 'service.ashare.probe.detail.offHours', message: '非交易时段，只验连通' },
             connectivityOnly: true,
           }
+    }
+    case 'financials': {
+      if (!source.financials) throw missing()
+      const table = await source.financials({ symbol: sample }, signal)
+      if (table.rows.length === 0) throw new Error(`no financial reports for ${sample}`)
+      return {
+        detail: /*i18n*/ {
+          id: 'service.ashare.probe.detail.financials',
+          message: '{count} 期报表',
+          values: { count: table.rows.length },
+        },
+      }
     }
   }
 }
