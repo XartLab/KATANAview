@@ -158,10 +158,12 @@ test('语音播报：设置里打开、试听；A 股涨停念出来，念着时
     await finishSpeech(page)
     await expect.poll(() => spoken(page)).toHaveLength(3)
     expect((await spoken(page))[2]).toBe('模拟沪主板回封，另有一条')
-    const toast = page.locator('.kc-toasts').filter({ hasText: '语音合并念了 2 条' })
-    await expect(toast).toBeVisible()
-    await expect(toast).toContainText('念的是「模拟沪主板回封，另有一条」')
-    await expect(toast).toContainText('这一句包括：模拟沪主板 回封、模拟沪主板 炸板')
+    // A 股异动没有自己的弹出提示：合并时弹一条（同一时刻只有一条），写最近那一句和没单独提示的几条。
+    const merged = page.locator('.kc-toasts .kc-toast').filter({ hasText: '语音合并念了' })
+    await expect(merged).toHaveCount(1)
+    await expect(merged).toContainText('语音合并念了 2 条')
+    await expect(merged).toContainText('最近一句是「模拟沪主板回封，另有一条」')
+    await expect(merged).toContainText('没有单独提示的：模拟沪主板 回封、模拟沪主板 炸板')
   })
 
   expect(errors).toEqual([])

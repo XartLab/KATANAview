@@ -5,6 +5,7 @@ import type { VoiceEvent } from '../../panels/kit/alerts/voice-text'
 import type { Silence } from '../../connections/service/monitor'
 import { followCnWatchFeed } from './cn-watch-feed'
 import { pickVoice, sortVoices } from './speech'
+import { foldMerge } from './voice-notice'
 import { createVoiceBroadcaster, silencedIds, stuckAfterMs, type VoiceBroadcastDeps } from './voice-broadcast'
 
 type Said = {
@@ -289,5 +290,55 @@ describe('A 股异动的新条目', () => {
     await Promise.resolve()
     expect(got).toEqual([['n1', 'n2']])
     stop()
+  })
+})
+
+describe('合并之后提示怎么显示', () => {
+  const merged = (spoken: string, items: [string, boolean][]) =>
+    ({ kind: 'merged', spoken, items: items.map(([id, own]) => ({ id, own, label: `行${id}` })) }) as const
+
+  it('全是有自己提示的（价格告警）：只在那几条上加标记，不弹新提示', () => {
+    const { marks, toast } = foldMerge(
+      null,
+      merged('甲，另有两条', [
+        ['a', true],
+        ['b', true],
+        ['c', true],
+      ]),
+    )
+    expect(toast).toBeNull()
+    expect([...marks.keys()]).toEqual(['a', 'b', 'c'])
+    expect(marks.get('b')).toEqual({ others: 2, spoken: '甲，另有两条' })
+  })
+
+  it('含没有自己提示的（A 股异动）：有提示的加标记，再给一条提示列出没提示的那几条', () => {
+    const { marks, toast } = foldMerge(
+      null,
+      merged('乙，另有两条', [
+        ['x', false],
+        ['a', true],
+        ['y', false],
+      ]),
+    )
+    expect([...marks.keys()]).toEqual(['a'])
+    expect(toast).toEqual({ count: 3, spoken: '乙，另有两条', labels: ['行x', '行y'] })
+  })
+
+  it('那一条提示还开着时，后来的合并接着它累加（条数相加，新的排前，句子换成最近的）', () => {
+    const first = foldMerge(
+      null,
+      merged('乙，另有一条', [
+        ['x', false],
+        ['y', false],
+      ]),
+    ).toast
+    const { toast } = foldMerge(
+      first,
+      merged('丙，另有一条', [
+        ['z', false],
+        ['a', true],
+      ]),
+    )
+    expect(toast).toEqual({ count: 4, spoken: '丙，另有一条', labels: ['行z', '行x', '行y'] })
   })
 })

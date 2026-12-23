@@ -52,7 +52,12 @@ export function createPageBroadcaster(controller: Host): VoiceBroadcaster {
       announceVoice({
         kind: 'merged',
         spoken: text,
-        items: [lead, ...events.filter((event) => event !== lead)].map((event) => label(event, lang)),
+        // 价格告警有自己的弹出提示（AlertToasts 按触发记录 id 认）；A 股异动只进收件箱，没有。
+        items: [lead, ...events.filter((event) => event !== lead)].map((event) => ({
+          id: event.id,
+          own: event.kind === 'alert',
+          label: label(event, lang),
+        })),
       }),
     onLocked: (events) => announceVoice({ kind: 'locked', count: events.length }),
   })

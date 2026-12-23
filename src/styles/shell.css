@@ -2692,3 +2692,23 @@ html.is-pane-dragging * {
 .kc-voice-sample q:lang(zh) {
   quotes: '「' '」';
 }
+/* 提示上的「合并念」标记（#3048，主会话评审 #3051）：喇叭加次要字色的短字，跟在说明下面；悬停出这一句合并了哪几条。 */
+.kc-toast-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  width: fit-content;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  cursor: default;
+}
+.kc-toast-voice svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-toast-voice:focus-visible {
+  outline: 1px solid var(--line-200, currentColor);
+  outline-offset: 2px;
+}

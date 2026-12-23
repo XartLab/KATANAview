@@ -1047,7 +1047,7 @@ msgstr "{instrument} 没有仓位"
 msgid "execution.protection.noPosition"
 msgstr "{instrument} 没有仓位，没有可保护的"
 
-#. placeholder {0}: notice.items.length
+#. placeholder {0}: toast.labels.length
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{joined} 等 {0} 条"
 msgstr "{joined} 等 {0} 条"
@@ -7178,6 +7178,11 @@ msgstr "最近 {n} 次"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 
+#. placeholder {0}: toast.spoken
+#: src/shell/alerts/AlertToasts.tsx
+msgid "最近一句是「{0}」。没有单独提示的：{list}"
+msgstr "最近一句是「{0}」。没有单独提示的：{list}"
+
 #. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
@@ -8915,6 +8920,10 @@ msgstr "合并 {n} 条"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
 msgstr "合并后的完整目录"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "合并念"
+msgstr "合并念"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "合并显示 {n} 次成交"
@@ -12224,11 +12233,6 @@ msgstr "念哪几档"
 msgctxt "tooltip"
 msgid "念完了。没听到：看系统音量与上面的音量"
 msgstr "念完了。没听到：看系统音量与上面的音量"
-
-#. placeholder {0}: notice.spoken
-#: src/shell/alerts/AlertToasts.tsx
-msgid "念的是「{0}」。这一句包括：{list}"
-msgstr "念的是「{0}」。这一句包括：{list}"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
@@ -20394,7 +20398,7 @@ msgstr "语速"
 msgid "语音"
 msgstr "语音"
 
-#. placeholder {0}: notice.items.length
+#. placeholder {0}: toast.count
 #: src/shell/alerts/AlertToasts.tsx
 msgid "语音合并念了 {0} 条"
 msgstr "语音合并念了 {0} 条"
@@ -22286,6 +22290,10 @@ msgstr "这是**模拟 Agent** 的回复，只在开发与测试里有，用来�
 #: src/analysis/tools.ts
 msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
 msgstr "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "这条和另外 {others} 条合成一句念了：「{spoken}」"
+msgstr "这条和另外 {others} 条合成一句念了：「{spoken}」"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "这条提醒已经删了"

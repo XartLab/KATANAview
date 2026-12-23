@@ -1047,7 +1047,7 @@ msgstr "{instrument} has no position"
 msgid "execution.protection.noPosition"
 msgstr "{instrument} has no position, so there is nothing to protect"
 
-#. placeholder {0}: notice.items.length
+#. placeholder {0}: toast.labels.length
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{joined} 等 {0} 条"
 msgstr "{joined} and others ({0} in all)"
@@ -7178,6 +7178,11 @@ msgstr "Last {n}"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
 
+#. placeholder {0}: toast.spoken
+#: src/shell/alerts/AlertToasts.tsx
+msgid "最近一句是「{0}」。没有单独提示的：{list}"
+msgstr "Latest: “{0}”. Not shown separately: {list}"
+
 #. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
@@ -8915,6 +8920,10 @@ msgstr "{n} merged"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
 msgstr "Full merged catalog"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "合并念"
+msgstr "Read together"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "合并显示 {n} 次成交"
@@ -12224,11 +12233,6 @@ msgstr "Levels to read"
 msgctxt "tooltip"
 msgid "念完了。没听到：看系统音量与上面的音量"
 msgstr "Done. Heard nothing? Check the system volume and the volume above"
-
-#. placeholder {0}: notice.spoken
-#: src/shell/alerts/AlertToasts.tsx
-msgid "念的是「{0}」。这一句包括：{list}"
-msgstr "Said “{0}”. This covered: {list}"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
@@ -20394,7 +20398,7 @@ msgstr "Rate"
 msgid "语音"
 msgstr "Voice"
 
-#. placeholder {0}: notice.items.length
+#. placeholder {0}: toast.count
 #: src/shell/alerts/AlertToasts.tsx
 msgid "语音合并念了 {0} 条"
 msgstr "Voice read {0} items as one"
@@ -22286,6 +22290,10 @@ msgstr "This is a reply from the **simulated agent**, present only in developmen
 #: src/analysis/tools.ts
 msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
 msgstr "These are historical frequencies within these bars, not predictions. The interval is a 95% Wilson interval and widens as the sample shrinks; a condition picked after looking at the data overstates what it finds. Needs hourly or daily bars; a day is a UTC calendar day. The older and newer halves are shown only with at least 10 days each."
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "这条和另外 {others} 条合成一句念了：「{spoken}」"
+msgstr "Read in one sentence with {others} others: “{spoken}”"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "这条提醒已经删了"
