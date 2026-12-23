@@ -90,8 +90,23 @@ test('backtest-trade-kline', async ({ page }) => {
   await expect.poll(() => bandColumns(page), { message: '持有区间的底色' }).toBeGreaterThanOrEqual(3)
 
   // ← → 切交易：顺序跟表格一样；到头停住，底栏写「已经是最后一笔」，不绕回第一笔。
+  // 切的时候对话框不上下跳：第 1 笔有「前面只有 N 根」一行、第 2 笔没有，高度与底栏按钮的位置都不变。
+  // 量之前等入场动画放完（放的时候对话框带着 scale）。
+  const settled = () => page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running'))
+  const footAt = async () =>
+    (await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /下一笔/ })
+      .boundingBox())!.y
+  await settled()
+  const first = { foot: await footAt(), box: (await page.getByRole('dialog').boundingBox())!.height }
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('dialog', { name: /第 \d+ 笔交易/ })).toContainText('2 / ')
+  await settled()
+  await expect
+    .poll(async () => (await page.getByRole('dialog').boundingBox())!.height, { message: '切交易时对话框高度不变' })
+    .toBe(first.box)
+  await expect.poll(footAt, { message: '切交易时底栏按钮不挪' }).toBe(first.foot)
   const total = Number((await page.getByRole('dialog').textContent())!.match(/2 \/ (\d+)/)![1])
   for (let index = 2; index < total; index += 1) await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
