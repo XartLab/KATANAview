@@ -529,9 +529,6 @@ function ownStatus(card: CardInput): CardStatus {
   return 'new'
 }
 
-/** 能不能勾：只有能新建的才能勾（撞了的改了标识、变成能新建的才能勾）。 */
-export const importable = (status: CardStatus | undefined) => status === 'new'
-
 /** 底部的合计：勾了几份能导、几份不能导（读不了、配置有问题、标识不合规）。 */
 export function importTally(cards: readonly CardInput[], chosen: ReadonlySet<string>) {
   const statuses = cardStatuses(cards, chosen)

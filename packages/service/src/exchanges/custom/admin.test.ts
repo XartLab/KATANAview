@@ -138,7 +138,7 @@ describe('/data-sources', () => {
     await call('POST', '/data-sources', { text: CONFIG.replace('my-indices', long) })
     const longTaken = await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', long) })
     expect(longTaken.body).toMatchObject({ idState: 'exists', suggestedId: 'my-indices-with-a-very-long-id-2' })
-    const suggested = (longTaken.body as { suggestedId: string }).suggestedId
+    const suggested = (longTaken.body as unknown as { suggestedId: string }).suggestedId
     expect(suggested.length).toBeLessThanOrEqual(32)
     expect(
       (await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', long), id: suggested }))
