@@ -100,4 +100,11 @@ describe('稿件格的历史（#3014）', () => {
       { date: '2026-11-10', state: 'rejected', count: 0, focus: null },
     ])
   })
+
+  it('明日验证：Agent 交了稿、条件一条都没收的那天也列，状态照那份稿、0 条', () => {
+    const entries = [entry('2026-11-13', 'draft', { focus: '量能是否放大' }, 'nextDay')]
+    expect(nextDayHistory(entries, [])).toEqual([
+      { date: '2026-11-13', state: 'draft', count: 0, focus: '量能是否放大' },
+    ])
+  })
 })

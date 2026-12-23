@@ -79,8 +79,9 @@ export function BriefHistory({
                   <Led state={LED[day.state]} label={STATE[day.state]} />
                   {STATE[day.state]}
                 </span>
-                {count !== null && <span className="kc-brief-day-count">{count}</span>}
-                {current && <span className="kc-brief-day-today">{t`当前`}</span>}
+                {/* 几版、当前两格一直在（空的也占位），几行的方向才对得齐。 */}
+                <span className="kc-brief-day-count">{count}</span>
+                <span className="kc-brief-day-today">{current ? t`当前` : null}</span>
                 <span className={`kc-brief-day-focus${day.focus ? '' : ' is-none'}`} title={day.focus ?? undefined}>
                   {day.focus ?? t`未填关注方向`}
                 </span>

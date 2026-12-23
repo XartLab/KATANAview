@@ -81,7 +81,7 @@ export function NextDayBody({
   )
   const next = nextTradingDay(date)
 
-  if (readOnly && today.length === 0 && written.length === 0) return <PanelState title={t`${date} 没有写过验证条件`} />
+  if (readOnly && today.length === 0 && written.length === 0 && hidden.length === 0) return <PanelState title={t`${date} 没有写过验证条件`} />
   if (!readOnly && today.length === 0 && tomorrow.length === 0 && !writing)
     return (
       <PanelState
@@ -126,13 +126,16 @@ export function NextDayBody({
 
   return (
     <>
-      <div className="kc-an-stack is-row gap-tight" role="status" aria-label={t`战绩`}>
-        <span className="kc-an-text is-note">{t`命中`}</span>
-        <span className="kc-an-headline-value">{`${hits} / ${total}`}</span>
-        <span className="kc-an-text is-note">
-          {t`Agent ${byAgent.hits} / ${byAgent.total} · 手写 ${byHand.hits} / ${byHand.total}`}
-        </span>
-      </div>
+      {/* 战绩是累计的，不是那一天的：历史里只读看一天时不写，免得当成那天的成绩。 */}
+      {!readOnly && (
+        <div className="kc-an-stack is-row gap-tight" role="status" aria-label={t`战绩`}>
+          <span className="kc-an-text is-note">{t`命中`}</span>
+          <span className="kc-an-headline-value">{`${hits} / ${total}`}</span>
+          <span className="kc-an-text is-note">
+            {t`Agent ${byAgent.hits} / ${byAgent.total} · 手写 ${byHand.hits} / ${byHand.total}`}
+          </span>
+        </div>
+      )}
       {focus && <BriefFocusTag focus={focus} />}
       {today.length > 0 && (
         <section className="kc-an-stack is-column gap-tight" aria-label={t`今天的验证`}>
@@ -195,7 +198,7 @@ export function NextDayBody({
         {tomorrow.length === 0 && !writing && drafts.length === 0 && (
           <p className="kc-an-text is-note">{t`还没有明天要验证的条件。`}</p>
         )}
-        {!readOnly && hidden.length > 0 && (
+        {hidden.length > 0 && (
           <details>
             <summary className="kc-an-text is-note">{t`${hidden.length} 条没收`}</summary>
             <ul>

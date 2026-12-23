@@ -76,7 +76,8 @@ export function briefHistory(entries: readonly BriefEntry[], module: Exclude<Bri
 
 /**
  * 明日验证写过条件的日子（写条件的那天），一天一行：有没处理的草稿算草稿，有接受的算已接受，全退回了算已退回。
- * 手写的条件没有对应的稿，照样算进那一天；关注方向取那天 Agent 交的稿。
+ * 手写的条件没有对应的稿，照样算进那一天；Agent 交了稿、条件却一条都没收（全没显示）的那天也列，状态照那份稿。
+ * 关注方向取那天 Agent 交的稿。
  */
 export function nextDayHistory(entries: readonly BriefEntry[], checks: readonly CheckEntry[]): BriefDay[] {
   const papers = groupByDate(
@@ -84,13 +85,21 @@ export function nextDayHistory(entries: readonly BriefEntry[], checks: readonly 
     (entry) => entry.tradeDate,
   )
   const written = groupByDate(checks, (check) => check.writtenOn)
-  return [...written]
-    .map(([date, items]): BriefDay => {
+  return [...new Set([...written.keys(), ...papers.keys()])]
+    .map((date): BriefDay => {
+      const items = written.get(date) ?? []
       const kept = items.filter((check) => check.state !== 'rejected')
       const paper = papers.get(date) ?? []
+      const shown = shownOf(paper)
       return {
         date,
-        state: kept.some((check) => check.state === 'draft') ? 'draft' : kept.length > 0 ? 'accepted' : 'rejected',
+        state: kept.some((check) => check.state === 'draft')
+          ? 'draft'
+          : kept.length > 0
+            ? 'accepted'
+            : items.length > 0 || !shown
+              ? 'rejected'
+              : stateOf(shown),
         count: kept.length,
         focus: focusOf(paper, undefined),
       }
