@@ -36,3 +36,22 @@ describe('稿件请求里的新闻一节', () => {
     expect(none).not.toContain('没取到')
   })
 })
+
+// 关注方向（#3014）：填了就在机器行后面加一行「特别关注：…」，没填一个字都不多；机器行仍是第三行（模拟 Agent 按它认）。
+describe('稿件请求里的关注方向', () => {
+  it('填了：机器行后面一行写「特别关注：…」；三个模块都带', () => {
+    const lines = briefRequest('recap', '2026-11-26', '复盘总结', all, 0, '半导体能否持续').split('\n')
+    expect(lines[2]).toBe('katana-brief module=recap tradeDate=2026-11-26 nextDay=2026-11-27')
+    expect(lines[3]).toBe('特别关注：半导体能否持续')
+    expect(briefRequest('morning', '2026-11-27', '早报', all, 0, '量能是否放大')).toContain('特别关注：量能是否放大')
+    expect(briefRequest('nextDay', '2026-11-26', '明日验证', all, 0, '量能是否放大')).toContain(
+      '特别关注：量能是否放大',
+    )
+  })
+
+  it('没填（null 或不传）：跟原来一字不差', () => {
+    const before = briefRequest('recap', '2026-11-26', '复盘总结', all, 0)
+    expect(briefRequest('recap', '2026-11-26', '复盘总结', all, 0, null)).toBe(before)
+    expect(before).not.toContain('特别关注')
+  })
+})
