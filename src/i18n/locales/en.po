@@ -976,6 +976,11 @@ msgid "ledger.update.badDecimalOrNull"
 msgstr "{field} is a decimal string or null"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/paper-fees.ts
+msgid "ledger.paper.rateRange"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badDecimal"
 msgstr "{field} must be a decimal string greater than 0"
@@ -1153,6 +1158,10 @@ msgstr "{MAX_MY_TOOL_NAME, plural, one {Name must be 1 to # character} other {Na
 #: src/analysis/tools.ts
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, one {Too many custom tools (max #); delete some first} other {Too many custom tools (max #); delete some first}}"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "{min}–{max}"
+msgstr "{min}–{max}"
 
 #: src/shell/agents/handover-model.ts
 msgid "{minutes, plural, other {离开 # 分钟}}"
@@ -1927,6 +1936,11 @@ msgstr "{where}: price, stopPrice, avgPrice and filledQty must be decimal string
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.trade.badPricing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.trade.qtyStep"
 msgstr "{where}: qty {qty} is not a multiple of the quantity step {qtyStep}"
 
@@ -2260,6 +2274,16 @@ msgstr "{zone} ({0})"
 #: src/shell/settings/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 msgstr ""
+
+#. placeholder {0}: account.name
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "「{0}」的费率"
+msgstr "Fees for “{0}”"
+
+#. placeholder {0}: account.name
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "「{0}」的费率已改：之后的成交按新费率记"
+msgstr "Fees for “{0}” updated: fills from now on use the new rates"
 
 #: src/shell/settings/ConflictRow.tsx
 msgid "「{label}」怎么处理"
@@ -3190,6 +3214,11 @@ msgstr "data may only have name"
 #: src/analysis/definition.ts
 msgid "dataModel 要是一个对象"
 msgstr "dataModel must be an object"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badDeferred"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4617,6 +4646,10 @@ msgstr "1→2 promotion rate"
 #: src/analysis/ashare-tools.ts
 msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
 msgstr "Fear & greed reading from seven sentiment components ranked against their past year, with bands, past comparisons, daily trend and component breakdown"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "万分之"
+msgstr "‱"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 msgctxt "星期几的单字"
@@ -6247,6 +6280,23 @@ msgstr "While you were away"
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "You declined this read; the simulated agent no longer reads the watchlist."
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "佣金、每笔最低、印花税、过户费、比例滑点"
+msgstr "Commission, minimum per fill, stamp duty, transfer fee, slippage"
+
+#. placeholder {0}: rates.commissionRate
+#. placeholder {1}: rates.commissionMin
+#. placeholder {2}: rates.stampRate
+#. placeholder {3}: rates.slippageBps
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
+msgstr "Commission {0}‱ · min {1} {currency} · stamp duty {2}‱ · slippage {3} bp"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "佣金率"
+msgstr "Commission"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badCommission"
@@ -6299,6 +6349,10 @@ msgstr "Save and next"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreadable"
 msgstr "The saved bridge address and token cannot be read: delete the connection and connect again"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "保存费率"
+msgstr "Save fees"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8158,6 +8212,10 @@ msgstr "{0}% of float"
 msgid "卡片"
 msgstr "Cards"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "印花税（卖出）"
+msgstr "Stamp duty (sells)"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "卸载"
 msgstr "Uninstall"
@@ -8386,6 +8444,7 @@ msgstr "Fetch status"
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
+#: src/shell/connections/PaperAccountsPane.tsx
 #: src/shell/connections/ProviderCards.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
@@ -9773,6 +9832,10 @@ msgstr "vipdoc path needed"
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "填费率…"
+msgstr "Set fees…"
 
 #: src/analysis/premarket-tools.ts
 msgid "增减"
@@ -11768,6 +11831,10 @@ msgstr "A demo in the dev build: replies follow a script, not a real model"
 msgid "开始日期"
 msgstr "Start date"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "开户费率"
+msgstr "Fees for the new account"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
@@ -13538,6 +13605,10 @@ msgstr "Collapse"
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "收起，用默认费率"
+msgstr "Hide, use default fees"
+
 #: src/panels/CatalogItems.tsx
 msgid "收起未实装（{count}）"
 msgstr "Hide not built ({count})"
@@ -13549,6 +13620,10 @@ msgstr "Hide watchlist and order book"
 #: src/shell/agents/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
+msgstr "Changes apply to later fills only: recorded fills, fees and NAV are not recalculated."
 
 #: src/agent/ops.ts
 msgid "改列 {id}"
@@ -15806,6 +15881,21 @@ msgstr "Next-day seal rate"
 msgid "次日封板率（均值）"
 msgstr "Next-day seal rate (mean)"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.auctionNoBrackets"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.auctionAshareOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.auctionMarketOnly"
+msgstr ""
+
 #: src/analysis/history-tools.ts
 msgid "次日打板溢价"
 msgstr "Next-day premium"
@@ -16142,6 +16232,10 @@ msgstr "Fires every time"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "Up to {MAX_OVERRIDES_PER_LOCALE, plural, one {# entry} other {# entries}} can be changed per built-in language; {rejected, plural, one {# entry} other {# entries}} weren't saved. For more, use \"New language\"; a whole saved set has no such limit."
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "每笔最低佣金"
+msgstr "Min commission"
+
 #: src/analysis/financials-model.ts
 msgid "每股净资产"
 msgstr "Book value per share"
@@ -16177,6 +16271,10 @@ msgstr "Scale"
 #: src/analysis/view-switch.ts
 msgid "比例条"
 msgstr "Segment bar"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "比例滑点"
+msgstr "Slippage"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "比值"
@@ -17917,8 +18015,8 @@ msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保�
 msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
 
 #: src/shell/connections/PaperAccountsPane.tsx
-msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-msgstr "Practice accounts on live quotes, no real money. Orders use the same order panel and on-chart trading; A-shares follow T+1, price limits and a 100-share minimum."
+msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
+msgstr "Practice accounts on live quotes, no real money. Orders go through the same order panel and chart trading; China A-shares follow T+1, price limits and 100-share lots, with next-open and today's-close orders."
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
@@ -18501,6 +18599,10 @@ msgstr "Blank"
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "空白区域"
 msgstr "Empty area"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
+msgstr "Blank fields use the defaults (you can see and change them under “Fees” on the account row afterwards)."
 
 #: src/shell/workspace/DockBook.tsx
 msgid "空间不足，请拖动页签选择停靠位置"
@@ -19897,6 +19999,10 @@ msgstr "Enter a passphrase first"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "要在 {min} 到 {max} 之间"
+msgstr "Must be between {min} and {max}"
+
 #: src/connections/sources/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
@@ -20646,10 +20752,9 @@ msgstr "Capital expenditure"
 msgid "贸易"
 msgstr "Trade"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.paper.badFees"
-msgstr ""
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "费率"
+msgstr "Fee rate"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "资产"
@@ -21096,6 +21201,10 @@ msgstr "The rail must touch the right edge (x + w = {BOARD_COLS}); this tile end
 #: src/analysis/cycle-tools.ts
 msgid "边缘"
 msgstr ""
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "过户费"
+msgstr "Transfer fee"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "过滤"
@@ -23476,6 +23585,10 @@ msgstr "Advanced"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"
 msgstr "Advanced: data source priority"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "默认"
+msgstr "Default"
 
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
