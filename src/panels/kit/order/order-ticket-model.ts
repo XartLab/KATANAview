@@ -99,7 +99,15 @@ export function describeRequest(request: OrderRequest): string {
   ]
     .filter(Boolean)
     .join(t`，`)
-  const name = request.type === 'stop' || request.type === 'stop_limit' ? t`计划委托` : typeName(request.type)
+  // 次日开盘、今日收盘（#3044）：市价单，按集合竞价价成交
+  const name =
+    request.tif === 'at_open'
+      ? t`次日开盘`
+      : request.tif === 'at_close'
+        ? t`今日收盘`
+        : request.type === 'stop' || request.type === 'stop_limit'
+          ? t`计划委托`
+          : typeName(request.type)
   return t`${side} ${request.qty} · ${name}${price}${bracket ? t`（${bracket}）` : ''}`
 }
 

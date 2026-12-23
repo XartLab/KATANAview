@@ -17,6 +17,11 @@ msgstr "— {baseName}"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
+#. placeholder {0}: shares(held)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "{0} 股"
+msgstr "{0} 股"
+
 #. placeholder {0}: Math.abs(ticks)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{0} 跳"
@@ -55,13 +60,50 @@ msgstr "{label}触发价"
 msgid "{label}触发价类型"
 msgstr "{label}触发价类型"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "{sideName} · {tifName}"
+msgstr "{sideName} · {tifName}"
+
+#. placeholder {0}: shares(estimate.qty)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "{sideName} {0} 股"
+msgstr "{sideName} {0} 股"
+
+#. placeholder {0}: canon(estimate.qty)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "{sideName} {0} 股 · {tifName}"
+msgstr "{sideName} {0} 股 · {tifName}"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "{tifName}单"
+msgstr "{tifName}单"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "A 股暂不支持手动交易"
 msgstr "A 股暂不支持手动交易"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "一字涨停买不进：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
+msgstr "一字涨停买不进：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "一字跌停卖不出：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
+msgstr "一字跌停卖不出：顺延到下一交易日开盘，最多 3 个交易日，仍封板就过期并写原因"
+
+#. placeholder {0}: per10k(rates.transferRate)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "万 {0}"
+msgstr "万 {0}"
+
+#. placeholder {0}: per10k(rates.commissionRate)
+#. placeholder {1}: rates.commissionMin
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "万 {0} · 最低 {1}"
+msgstr "万 {0} · 最低 {1}"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
@@ -88,6 +130,7 @@ msgstr "不足最小下单量"
 msgid "中间价"
 msgstr "中间价"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "买入"
@@ -105,6 +148,15 @@ msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "交易所托管"
 msgstr "交易所托管"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "今天的收盘集合竞价已经过了或今天不开市：用次日开盘单"
+msgstr "今天的收盘集合竞价已经过了或今天不开市：用次日开盘单"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "今日收盘"
+msgstr "今日收盘"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "仓位"
@@ -139,6 +191,14 @@ msgstr "价格须为正数且符合最小价位"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "份"
 msgstr "份"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "估算"
+msgstr "估算"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "佣金"
+msgstr "佣金"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "保本价"
@@ -206,14 +266,28 @@ msgstr "划转资金"
 msgid "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
 msgstr "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "到手约"
+msgstr "到手约"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "午间休市（11:30–13:00），13:00 以后再下今日收盘单"
+msgstr "午间休市（11:30–13:00），13:00 以后再下今日收盘单"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "单位委托价值"
 msgstr "单位委托价值"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "卖出"
 msgstr "卖出"
+
+#. placeholder {0}: per10k(rates.stampRate)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "卖出 万 {0}"
+msgstr "卖出 万 {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "占仓位的百分比"
@@ -226,6 +300,20 @@ msgstr "占可用保证金的百分比"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "占可用的比例"
 msgstr "占可用的比例"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "印花税"
+msgstr "印花税"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "即时"
+msgstr "即时"
+
+#. placeholder {0}: formatPrice(ref.toFixed(), pricePlaces)
+#. placeholder {1}: rates.slippageBps
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "参考价 {0} · 滑点 {1} bp"
+msgstr "参考价 {0} · 滑点 {1} bp"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "取消"
@@ -286,9 +374,23 @@ msgstr "可开空"
 msgid "可用"
 msgstr "可用"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "可用资金"
+msgstr "可用资金"
+
+#. placeholder {0}: money(issue.need)
+#. placeholder {1}: money(issue.available)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "可用资金不足：约需 {0}，可用 {1} {currency}"
+msgstr "可用资金不足：约需 {0}，可用 {1} {currency}"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "可用资金与可开数量"
 msgstr "可用资金与可开数量"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "合计要付"
+msgstr "合计要付"
 
 #. placeholder {0}: money(buy.notional) ?? '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -304,6 +406,11 @@ msgstr "名义价值约 {0} {currency}（估算）"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "名义价值约 {value} {0}（估算）"
 msgstr "名义价值约 {value} {0}（估算）"
+
+#. placeholder {0}: account.currency
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "名义价值约 {value} {0}（按参考价估算）"
+msgstr "名义价值约 {value} {0}（按参考价估算）"
 
 #. placeholder {0}: account.currency
 #: src/panels/order-ticket/PaperOrderTicket.tsx
@@ -483,6 +590,15 @@ msgstr "总占用"
 msgid "成交后均价"
 msgstr "成交后均价"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "成交时机"
+msgstr "成交时机"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "成交额（含滑点）"
+msgstr "成交额（含滑点）"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "手续费（开 + 平）"
 msgstr "手续费（开 + 平）"
@@ -496,6 +612,22 @@ msgstr "手续费约 {0}"
 msgid "打开回放交易"
 msgstr "打开回放交易"
 
+#. placeholder {0}: shares(estimate.qty)
+#. placeholder {1}: formatPrice(ref.toFixed(), pricePlaces)
+#. placeholder {2}: lot.step
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "折 {0} 股：金额 ÷ 参考价 {1}，向下取整到 {2} 股；费用另从现金扣"
+msgstr "折 {0} 股：金额 ÷ 参考价 {1}，向下取整到 {2} 股；费用另从现金扣"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "持仓"
+msgstr "持仓"
+
+#. placeholder {0}: shares(issue.held)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "持仓只有 {0} 股，卖不了这么多"
+msgstr "持仓只有 {0} 股，卖不了这么多"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "挂策略：到运行中心"
 msgstr "挂策略：到运行中心"
@@ -503,6 +635,22 @@ msgstr "挂策略：到运行中心"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "指数价格"
 msgstr "指数价格"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "按 {when} 开盘集合竞价价成交"
+msgstr "按 {when} 开盘集合竞价价成交"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "按 {when} 收盘集合竞价价成交"
+msgstr "按 {when} 收盘集合竞价价成交"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "按下一个交易日的开盘集合竞价价成交"
+msgstr "按下一个交易日的开盘集合竞价价成交"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "按今天的收盘集合竞价价成交"
+msgstr "按今天的收盘集合竞价价成交"
 
 #: src/panels/order-ticket/PricePicks.tsx
 msgid "按最小跳动取整，填入 {midpoint}"
@@ -527,6 +675,10 @@ msgstr "按所选价触发；成交后止盈止损只减仓"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "按数量"
 msgstr "按数量"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "按数量还是按金额下"
+msgstr "按数量还是按金额下"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "按风险"
@@ -579,11 +731,18 @@ msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网
 msgid "放弃"
 msgstr "放弃"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "数量"
+
+#. placeholder {0}: lot.min
+#. placeholder {1}: lot.step
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "数量从 {0} 股起，之后按 {1} 股递增"
+msgstr "数量从 {0} 股起，之后按 {1} 股递增"
 
 #: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
@@ -595,6 +754,11 @@ msgctxt "tooltip"
 msgid "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
 msgstr "数量单位多一个「风险金额」：填打到止损亏多少，按入场价到止损价的距离算数量"
 
+#. placeholder {0}: lot.min
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "数量要是 {0} 股的整数倍"
+msgstr "数量要是 {0} 股的整数倍"
+
 #: src/panels/order-ticket/paper-draft.ts
 msgid "数量须为正数且符合数量步长"
 msgstr "数量须为正数且符合数量步长"
@@ -603,6 +767,7 @@ msgstr "数量须为正数且符合数量步长"
 msgid "新开单的止盈和止损须分列入场价两侧"
 msgstr "新开单的止盈和止损须分列入场价两侧"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "方向"
 msgstr "方向"
@@ -675,6 +840,11 @@ msgstr "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
 msgstr "模拟盘账户：用实时行情在本机撮合，不是实盘"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "次日开盘"
+msgstr "次日开盘"
 
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "止损"
@@ -827,6 +997,7 @@ msgctxt "tooltip"
 msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
 msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "等待最新价"
 msgstr "等待最新价"
@@ -839,6 +1010,7 @@ msgstr "等待账户资金和保证金设置"
 msgid "紧凑"
 msgstr "紧凑"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "股"
 msgstr "股"
@@ -912,8 +1084,16 @@ msgid "请先完成或放弃当前确认，再从图上选价"
 msgstr "请先完成或放弃当前确认，再从图上选价"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "请切换到 A 股模拟盘账户。"
+msgstr "请切换到 A 股模拟盘账户。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "请切换到加密模拟盘账户。"
 msgstr "请切换到加密模拟盘账户。"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "请填数字"
+msgstr "请填数字"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "账户"
@@ -941,6 +1121,10 @@ msgstr "超过可用余额"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "跳数"
 msgstr "跳数"
+
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "过户费"
+msgstr "过户费"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "运行中心入口"
@@ -980,10 +1164,19 @@ msgstr "选择品种"
 msgid "逐仓"
 msgstr "逐仓"
 
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "金额"
+msgstr "金额"
+
 #. placeholder {0}: money(leg.notional) ?? '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "金额 {0}"
 msgstr "金额 {0}"
+
+#. placeholder {0}: money(issue.lotCost)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "金额不够买一手：一手约 {0} {currency}"
+msgstr "金额不够买一手：一手约 {0} {currency}"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "间距"

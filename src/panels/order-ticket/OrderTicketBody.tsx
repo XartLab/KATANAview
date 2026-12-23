@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
 import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
+import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -162,7 +163,8 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
-  if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument))
+  const asharePaper = account?.source === 'paper' && account.paper?.market === 'ashare'
+  if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument, asharePaper))
     return (
       <PanelState
         title={t`A 股暂不支持手动交易`}
@@ -206,8 +208,10 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const storage = useSelector(host.execution.store, (state) => state.storage.state)
   const entry = tradeEntry(trading.connected, venues, storage)
   const resolved = useResolvedSymbol(ctx.instance.symbol ?? null)
-  const paperMarket =
+  const market =
     resolved.state === 'ready' ? paperMarketFor(resolved.instrument) : ctx.instance.symbol ? null : 'crypto'
+  // 这里只开加密模拟盘：A 股品种在上一层就拦下了（没有 A 股模拟盘账户时不出入口，#2396）
+  const paperMarket = market === 'crypto' ? market : null
   return (
     <PanelState
       title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
@@ -298,12 +302,44 @@ function ExchangeTicket({
   const blocked = wrongMarket
     ? paperMarket === null
       ? t`当前品种不支持本机模拟下单，仍可查看行情。`
-      : t`请切换到加密模拟盘账户。`
+      : paperMarket === 'ashare'
+        ? t`请切换到 A 股模拟盘账户。`
+        : t`请切换到加密模拟盘账户。`
     : instrument.product !== 'spot' && account.venue?.level === '1'
       ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
       : null
   const live = quotes.get(symbol) ?? resolved.quote
-  const Ticket = account.source === 'paper' ? PaperOrderTicket : OrderTicketForm
+  // A 股模拟盘（#3044）：次日开盘、今日收盘要的下一次集合竞价与现在的时段（规则表算，跟服务撮合用的同一个函数）
+  const ashare =
+    account.source === 'paper' && account.paper?.market === 'ashare' && paperMarket === 'ashare'
+      ? {
+          open: nextAuction(instrument, 'open', now),
+          close: nextAuction(instrument, 'close', now),
+          phase: sessionOf(instrument, now)?.phase ?? null,
+        }
+      : null
+  if (account.source === 'paper')
+    return (
+      <PaperOrderTicket
+        key={ticketKey(account.id, symbol)}
+        ctx={ctx}
+        trading={trading}
+        account={account}
+        choices={choices}
+        instrument={symbol}
+        last={live ? String(live.last) : null}
+        spec={spec}
+        blocked={blocked}
+        openMarket={
+          wrongMarket && paperMarket === 'crypto' && !choices.some((choice) => choice.paper?.market === paperMarket)
+            ? paperMarket
+            : null
+        }
+        book={book}
+        ashare={ashare}
+      />
+    )
+  const Ticket = OrderTicketForm
   return (
     <Ticket
       key={ticketKey(account.id, symbol)}
@@ -317,7 +353,7 @@ function ExchangeTicket({
       blocked={blocked}
       openMarket={
         wrongMarket &&
-        paperMarket &&
+        paperMarket === 'crypto' &&
         !choices.some((choice) => choice.source === 'paper' && choice.paper?.market === paperMarket)
           ? paperMarket
           : null

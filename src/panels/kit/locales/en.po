@@ -426,6 +426,10 @@ msgstr "Trade date"
 msgid "仅一次"
 msgstr "Only once"
 
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "今日收盘"
+msgstr "Today's close"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "从图上移除"
 msgstr "Remove from chart"
@@ -1798,6 +1802,10 @@ msgstr "Orange"
 msgctxt "newdata"
 msgid "橙旗"
 msgstr "Orange flag"
+
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "次日开盘"
+msgstr "Next open"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损"

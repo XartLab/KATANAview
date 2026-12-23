@@ -426,6 +426,10 @@ msgstr "交易日"
 msgid "仅一次"
 msgstr "仅一次"
 
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "今日收盘"
+msgstr "今日收盘"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "从图上移除"
 msgstr "从图上移除"
@@ -1798,6 +1802,10 @@ msgstr "橙"
 msgctxt "newdata"
 msgid "橙旗"
 msgstr "橙旗"
+
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "次日开盘"
+msgstr "次日开盘"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损"

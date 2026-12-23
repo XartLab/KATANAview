@@ -231,6 +231,119 @@
 .kc-ot :is(.kc-ot-top, .kc-ot-block) > .k-sel [data-slot='select-icon'] {
   flex: none;
 }
+/* A 股模拟盘的成交时机与集合竞价单（#3044）：跟 KatanaUI 票据同一套内边距（左右 16、上 12），读数按数字等宽右对齐；
+   颜色只用 token：方向跟 --pnl-up / --pnl-down（随全局红涨绿跌），说明卡用票据的分组底（--k-container-subtle-background）。 */
+.kc-auction-timing {
+  padding: var(--space-2) var(--space-3) 0;
+}
+.kc-auction-timing .k-seg {
+  display: flex;
+}
+.kc-auction-timing .k-seg button {
+  flex: 1;
+  justify-content: center;
+}
+.kc-auction {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 16px;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-auction p {
+  margin: 0;
+}
+.kc-auction-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-auction-field {
+  flex: 1;
+  min-width: 0;
+  height: var(--k-size-base);
+}
+.kc-auction-field input {
+  font-variant-numeric: tabular-nums;
+}
+.kc-auction-hint {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-inner);
+  background: var(--k-container-subtle-background);
+}
+.kc-auction-when b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-auction-when span {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction-est {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.kc-auction-est > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-auction-est dt {
+  color: var(--ink-300);
+}
+.kc-auction-est dt small {
+  margin-left: 6px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  opacity: 0.8;
+}
+.kc-auction-est dd {
+  margin: 0;
+  color: var(--ink-200);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-auction-est-head {
+  padding-bottom: 2px;
+}
+.kc-auction-est-head dt {
+  color: var(--ink-200);
+  font-weight: 600;
+}
+.kc-auction-est-head dd {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction-est-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+.kc-auction-est-total dt,
+.kc-auction-est-total dd {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-auction-issue {
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction .k-btn.kc-ot-submit {
+  width: 100%;
+}
 /* 品种 96（与标题栏同宽）、选择框 120、模式牌约 40、两处间距各 8。
    放不下时品种由标题栏显示；回放品种和标题不同时必须保留。 */
 @container kc-ticket-heading (max-width: 272px) {
