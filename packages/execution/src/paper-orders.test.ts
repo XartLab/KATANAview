@@ -150,7 +150,12 @@ const day = fc
   .record({
     prevCents: fc.integer({ min: 100, max: 50_000 }),
     percent: fc.constantFrom(10, 20),
-    at: fc.double({ min: 0, max: 1, noNaN: true }),
+    // 一半落在涨跌停价附近（滑点最容易越界的地方）
+    at: fc.oneof(
+      fc.double({ min: 0, max: 1, noNaN: true }),
+      fc.double({ min: 0.97, max: 1, noNaN: true }),
+      fc.double({ min: 0, max: 0.03, noNaN: true }),
+    ),
     seal: fc.constantFrom('none', 'none', 'none', 'up', 'down'),
   })
   .map(({ prevCents, percent, at: where, seal }) => {
