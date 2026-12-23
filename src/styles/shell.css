@@ -624,8 +624,14 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.12s,
-    color 0.12s;
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover);
+}
+.kc-service-status > svg {
+  transition: opacity var(--dur-hover) var(--ease-hover);
+  @starting-style {
+    opacity: 0;
+  }
 }
 .kc-service-led {
   display: inline-flex;
