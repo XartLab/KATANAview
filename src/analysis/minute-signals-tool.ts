@@ -8,7 +8,8 @@ import type { AnalysisDefinition } from './definition'
 
 export const cnMinuteSignals = (): AnalysisDefinition => ({
   title: t`分钟信号`,
-  dataModel: { params: { page: 'today' } },
+  // replay 要在默认参数里声明：面板重开时 mergeParams 只认这里有的键（AnalysisSurface.tsx），不写就丢了回放设置（#3046 评审）。
+  dataModel: { params: { page: 'today', replay: {} } },
   components: [
     { id: 'root', component: 'Column', children: ['signals'] },
     {
