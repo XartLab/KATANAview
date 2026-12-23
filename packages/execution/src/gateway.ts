@@ -742,7 +742,8 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 模拟盘的可用资金：记的余额减去持仓占的成本与还挂着的买单占的钱（dropOrder 那张不算，它自己要成交）。 */
-  function paperAvailable(account: Account, dropOrder?: string): Dec {
+  function paperAvailable(account: Account, dropOrder?: string | readonly string[]): Dec {
+    const dropped = new Set(dropOrder === undefined ? [] : typeof dropOrder === 'string' ? [dropOrder] : dropOrder)
     const held = ledger
       .derive()
       .positions(account.id)
@@ -752,7 +753,7 @@ export function createGateway(deps: GatewayDeps) {
       )
       .reduce((sum, row) => sum.plus(dec(row.qty).times(dec(row.avgPrice!))), ZERO)
     const resting = ordersOf(account.id)
-      .filter((item) => isLiveOrder(item) && item.side === 'buy' && item.id !== dropOrder && exitLegOf(item) === null)
+      .filter((item) => isLiveOrder(item) && item.side === 'buy' && !dropped.has(item.id) && exitLegOf(item) === null)
       .reduce((sum, item) => {
         const at = item.price ?? venueFor(account)?.lastPrice(account, item.instrument) ?? null
         return at === null ? sum : sum.plus(dec(canon(dec(item.qty).minus(dec(item.filledQty)))).times(dec(at)))
@@ -1750,9 +1751,9 @@ export function createGateway(deps: GatewayDeps) {
         fillGuard,
         reduceRoom,
         paper: { rules: deps.paper.rules, lookup },
-        paperCash: ({ accountId, orderId }) => {
+        paperCash: ({ accountId, orderIds }) => {
           const account = accountOf(accountId)
-          return account?.paper ? paperAvailable(account, orderId) : null
+          return account?.paper ? paperAvailable(account, orderIds) : null
         },
       })
     : null

@@ -132,7 +132,8 @@ export type ReplayVenueDeps = {
   /** 只减仓的挂单撮合前问：这个方向现在最多还能减多少（台账里的仓位）；认不得的账户返回 null，放行。 */
   reduceRoom?: (order: { accountId: string; instrument: string; side: Side }) => Dec | null
   /** 模拟盘集合竞价单成交前问（#3044）：这个账户现在的可用资金（不算这张单自己占的）；不知道是 null，不查。 */
-  paperCash?: (order: { accountId: string; orderId: string }) => Dec | null
+  /** orderIds：这几张单自己占的钱不算（这一张，和这一批里已经成交、还没写进台账的），#3047 评审。 */
+  paperCash?: (order: { accountId: string; orderIds: readonly string[] }) => Dec | null
 }
 
 export function createReplayVenue({
@@ -399,7 +400,10 @@ export function createReplayVenue({
    * 一笔行情对一张集合竞价单（#3044）：还没到它等的那一刻，记下看到的时刻；越过那一刻的第一笔就是集合竞价价，按 auctionOutcome 的结论成交、
    * 顺延到下一个开盘，或过期；越过时没亲眼看到（上一次看到的已经在那一刻之后，如服务重启）就是错过了，过期并写原因。
    */
-  function auctionStep(slot: Slot, print: Print, fills: VenueFill[], touched: Set<Slot>) {
+  /** 这一批行情里集合竞价单已经花掉的钱（成交额 + 费用）与成交了的单，按账户记：台账要等整批结束才写（#3047 评审）。 */
+  type BatchSpent = Map<string, { spent: Dec; orders: string[] }>
+
+  function auctionStep(slot: Slot, print: Print, fills: VenueFill[], touched: Set<Slot>, batch: BatchSpent) {
     const auction = slot.auction!
     const target = auction.target
     if (!paper || !target) return
@@ -424,13 +428,7 @@ export function createReplayVenue({
         limits: limitsAt(slot.instrument, print.time),
         tick: dec(specOf(slot.instrument)?.tickSize ?? '0'),
       },
-      {
-        rates,
-        cash:
-          slot.order.side === 'buy'
-            ? (paperCash?.({ accountId: slot.accountId, orderId: slot.order.id }) ?? null)
-            : null,
-      },
+      { rates, cash: slot.order.side === 'buy' ? cashFor(slot, batch) : null },
     )
     if (outcome.kind === 'defer') {
       const note = auctionNotes.defer(kind, target.day, outcome.sealed, print.price, outcome.deferrals)
@@ -454,6 +452,13 @@ export function createReplayVenue({
       return
     }
     const qty = remaining(slot.order)
+    if (slot.order.side === 'buy') {
+      const used = batch.get(slot.accountId) ?? { spent: ZERO, orders: [] }
+      batch.set(slot.accountId, {
+        spent: used.spent.plus(outcome.price.times(qty)).plus(outcome.fees),
+        orders: [...used.orders, slot.order.id],
+      })
+    }
     slot.order.filled = slot.order.filled.plus(qty)
     auctionPrices.set(slot.order.id, {
       basis: kind === 'open' ? 'open_auction' : 'close_auction',
@@ -467,6 +472,16 @@ export function createReplayVenue({
       fills,
       touched,
     )
+  }
+
+  /**
+   * 集合竞价买单成交前的可用资金：台账里的可用（不算这张与这一批已成交的单原来占的），再减去这一批已经实际花掉的成交额与费用。
+   * 同一笔开盘行情里有几张买单时，后面的单按扣掉前面实际支出以后的钱核，不会合起来超出资金（#3047 评审）。
+   */
+  function cashFor(slot: Slot, batch: BatchSpent): Dec | null {
+    const used = batch.get(slot.accountId)
+    const cash = paperCash?.({ accountId: slot.accountId, orderIds: [slot.order.id, ...(used?.orders ?? [])] }) ?? null
+    return cash === null ? null : cash.minus(used?.spent ?? ZERO)
   }
 
   /** 新挂上或接回的集合竞价单：算它等的那一次。 */
@@ -518,6 +533,7 @@ export function createReplayVenue({
     const touched = new Set<Slot>()
     const taken = new Map<string, Dec>()
     const balances = new Map<string, Dec>()
+    const spent: BatchSpent = new Map()
     for (const raw of raws) {
       const print = toPrint(raw)
       tape.last = print.price
@@ -527,7 +543,7 @@ export function createReplayVenue({
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
         // 集合竞价单（#3044）不进连续撮合：只认它等的那一次集合竞价的价
-        for (const slot of every) if (slot.auction) auctionStep(slot, print, fills, touched)
+        for (const slot of every) if (slot.auction) auctionStep(slot, print, fills, touched, spent)
         const all = every.filter((slot) => !slot.auction)
         // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
         const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null
