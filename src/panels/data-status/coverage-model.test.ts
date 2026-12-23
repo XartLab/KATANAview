@@ -58,11 +58,12 @@ describe('覆盖与停更的纯逻辑', () => {
     expect(financialCell(null)).toEqual({ kind: 'unchecked' })
   })
 
-  it('语气：停更 warn、不算停更灰；存档停更 warn、只缺几天 info', () => {
+  it('语气：停更 warn、不算停更灰；存档停更与缺几天都是 warn（同一节只用 warn / danger / 灰，#3027 评审）', () => {
     expect(staleTone('stale')).toBe('warn')
     expect(staleTone('halted')).toBe('neutral')
     expect(tableTone({ stale: true, missing: [] })).toBe('warn')
-    expect(tableTone({ stale: false, missing: [{ date: '2026-10-08', recoverable: true }] })).toBe('info')
+    expect(tableTone({ stale: false, missing: [{ date: '2026-10-08', recoverable: true }] })).toBe('warn')
+    expect(tableTone({ stale: false, missing: [{ date: '2026-09-03', recoverable: false }] })).toBe('warn')
     expect(tableTone({ stale: false, missing: [] })).toBe('neutral')
   })
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { FIXED_TIME, openPanel, seedDataHealth } from './support'
 
 // 「数据 › 体检」的覆盖与停更（#2859）：车道的仓库里写五只模拟 A 股的日 K，停在不同的日子——605990 到 09-30（全市场最新），
@@ -102,6 +102,10 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   await expect(tables.locator('[data-issue="table|cn.dragonTiger"]')).not.toContainText('缺')
   // 09-03 在上游保留期（09-09 起）以前：补不回来，另写
   await expect(tables.locator('[data-issue="table|cn.broken"]')).toContainText('缺 1 天（1 天上游已不留）')
+  // 跟上了、只缺几天（涨停池缺 09-22）：用这一节的提醒色（warn），不用别的蓝（#3027 评审）
+  const limitUp = tables.locator('[data-issue="table|cn.limitUp"]')
+  await expect(limitUp).toContainText('跟上了 · 缺 1 天')
+  expect(await toneOf(limitUp.locator('.kc-health-summary'))).toBe('--k-status-warn-foreground')
 
   // 选 004998：滞后与财务缺期
   await page.getByRole('combobox', { name: '体检哪个品种' }).click()
@@ -149,3 +153,25 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   expect(clipped).toEqual([])
   expect(errors).toEqual([])
 })
+
+/** 元素的字色是哪一个状态色 token（几个都不是回 null）：在元素旁边放探针，读同一个 token 算出来的颜色比。 */
+const toneOf = (locator: Locator) =>
+  locator.evaluate((node) => {
+    const color = getComputedStyle(node).color
+    const tokens = [
+      '--k-status-danger-foreground',
+      '--k-status-warn-foreground',
+      '--k-status-info-foreground',
+      '--k-content-tertiary-foreground',
+    ]
+    return (
+      tokens.find((token) => {
+        const probe = document.createElement('span')
+        probe.style.color = `var(${token})`
+        node.parentElement!.append(probe)
+        const same = getComputedStyle(probe).color === color
+        probe.remove()
+        return same
+      }) ?? null
+    )
+  })

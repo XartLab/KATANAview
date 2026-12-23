@@ -40,9 +40,13 @@ export function orderPeriods(periods: readonly FinancialPeriod[]): {
   }
 }
 
-/** 存档表的语气：停更 warn；只缺几天 info；齐的灰。 */
+/**
+ * 存档表的语气：停更、缺几天都是 warn（本机这份没存全，跟「停更」同一类：数据在上游、该我们补，不是坏数据）；齐的灰。
+ * 这一节只用三种：warn（没跟上、逾期披露）、danger（财务缺期）、灰（不算问题）；原来「只缺几天」用 info（蓝），
+ * 跟这一节别的状态不是一套（#3027 评审）。补不回来的日子也是 warn，摘要里另写「N 天上游已不留」。
+ */
 export const tableTone = (table: Pick<TableCheck, 'stale' | 'missing'>): HealthTone =>
-  table.stale ? 'warn' : table.missing.length > 0 ? 'info' : 'neutral'
+  table.stale || table.missing.length > 0 ? 'warn' : 'neutral'
 
 /** 缺的日子分两种：还能补的（上游保留期里）与补不回来的。 */
 export function splitMissing(missing: TableCheck['missing']): { recoverable: string[]; lost: string[] } {

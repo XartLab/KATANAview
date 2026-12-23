@@ -548,7 +548,8 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
       ) : (
         group(
           'tables',
-          staleTables > 0 ? 'warn' : 'neutral',
+          // 组头的点跟行一样：有一张停更或缺几天就是 warn（同财务一组取行里最重的）
+          tables.items.some((item) => tableTone(item) === 'warn') ? 'warn' : 'neutral',
           t`增强表（每日存档）`,
           t`本机按交易日存下的 cn.* 表：覆盖到哪天、缺哪几天、停更没有`,
           <ul className="kc-health-list">{tables.items.map(tableRow)}</ul>,
