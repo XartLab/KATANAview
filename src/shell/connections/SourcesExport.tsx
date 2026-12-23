@@ -53,7 +53,9 @@ export function SourcesExport({
   const [error, setError] = useState<string | null>(null)
   // 这一节在连接列表下面：点开就把列表滚进视野，不然要自己往下找。
   const region = useRef<HTMLElement>(null)
-  useEffect(() => region.current?.scrollIntoView({ block: 'nearest' }), [])
+  useEffect(() => {
+    region.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
 
   const picked = exportable.filter((source) => chosen.has(source.id))
   const strippedCount = picked.reduce((sum, source) => {

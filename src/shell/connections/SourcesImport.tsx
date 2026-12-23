@@ -89,7 +89,9 @@ export function SourcesImport({
   const [dragging, setDragging] = useState(false)
   // 这一节在连接列表下面：点开、读完文件、导完都把它滚进视野。
   const region = useRef<HTMLElement>(null)
-  useEffect(() => region.current?.scrollIntoView({ block: 'nearest' }), [phase.step])
+  useEffect(() => {
+    region.current?.scrollIntoView({ block: 'nearest' })
+  }, [phase.step])
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const live = useRef(true)
   useEffect(() => {
