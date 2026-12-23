@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { openPanel } from './support'
+
+// 写稿前填「特别关注的方向」、稿件历史按交易日回看（#3014，TSP R03）。Agent 是开发里的「模拟 Agent」（alice-sim），
+// 行情是测试车道里的模拟 A 股池；稿存进真的 IndexedDB（换一天要重开页面，方向得从库里读回来，不是内存）。
+// 走一遍：11-11 复盘填方向 → 请求里带「特别关注」→ 发给模拟 Agent → 放进看板 → 稿头显示方向 → 接受；
+// 同一页里改方向「重写」（新开的会话）→ 新草稿带新方向、接受成第 2 版；
+// 11-12 点「最近」的芯片复用、清掉、换新方向再写 → 稿头是新方向；格头「历史」列出两天（倒序、状态、几版、方向），
+// 打开 11-11 只读看（方向、句子都在，没有接受 / 改 / 重写），「回到今天」回来；早报格没有稿，历史是空态。
+
+const beijing = (iso: string) => Date.parse(`${iso}+08:00`)
+
+const board = JSON.stringify({
+  tiles: [
+    { id: 'recap', x: 0, y: 0, w: 24, h: 24, tools: ['cn-recap'], active: 0 },
+    { id: 'morning', x: 24, y: 0, w: 16, h: 24, tools: ['cn-morning-brief'], active: 0 },
+  ],
+})
+
+async function open(page: Page, time: number) {
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 900,
+    height: 900,
+    time,
+    settings: { board },
+    peer: { kind: 'aliceSession', symbol: null },
+    persistBriefs: true,
+  })
+}
+
+/** 格子里点「让 Agent 写」交给宿主的那段请求（测试台只记下，应用里放进对话输入框）。 */
+const lastAsked = (page: Page) =>
+  page.evaluate(() => {
+    const asked = (window as unknown as { panelHarness: { askedAgent: (string | null)[] } }).panelHarness.askedAgent
+    return asked.at(-1) ?? null
+  })
+
+/** 把请求发给模拟 Agent，等它交稿，点复盘那份的「放进看板」。 */
+async function sendAndPlace(page: Page, request: string) {
+  const box = page.getByRole('textbox', { name: '给 Agent 的话' })
+  await box.fill(request)
+  await box.press('Enter')
+  const card = page.locator('[data-brief="recap"]').last()
+  const place = card.getByRole('button', { name: '放进看板' })
+  await expect(place).toBeEnabled({ timeout: 30_000 })
+  await place.click()
+  await expect(card).toContainText('已放进')
+}
+
+test('复盘总结：填关注方向写稿，稿头显示方向；历史按交易日列出两天，打开前一天只读看，回到今天', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => Object.assign(window, { harnessAgent: { connected: 'sim' } }))
+  await page.setViewportSize({ width: 1800, height: 1000 })
+  await open(page, beijing('2026-11-11T15:20:00'))
+  const recap = page.locator('.kc-board-tile[aria-label="复盘总结"]')
+  const morning = page.locator('.kc-board-tile[aria-label="早报"]')
+  const focus = recap.getByRole('textbox', { name: '特别关注' })
+
+  // 11-11：还没有稿；填一个方向（前后带空白），清除钮出现。
+  await expect(recap.getByText('2026-11-11 还没有稿')).toBeVisible()
+  await expect(focus).toHaveAttribute('placeholder', /半导体能否持续/)
+  await focus.fill('  半导体能否持续 ')
+  await expect(recap.getByRole('button', { name: '清除关注方向' })).toBeVisible()
+  await recap.getByRole('button', { name: '让 Agent 写' }).click()
+  const first = await lastAsked(page)
+  // 请求里机器行后面一行写方向（去了首尾空白）。
+  expect(first).toContain(
+    'katana-brief module=recap tradeDate=2026-11-11 nextDay=2026-11-12\n特别关注：半导体能否持续\n',
+  )
+  await sendAndPlace(page, first!)
+
+  // 稿头：「关注」+ 标签，标签是看得见的一行。
+  await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
+  const tag = recap.locator('.kc-brief-focus-tag')
+  await expect(tag).toHaveText('半导体能否持续')
+  await expect(tag).toBeVisible()
+  await recap.getByRole('button', { name: '接受', exact: true }).click()
+  await expect(recap.getByText(/^已接受 · .* · 第 1 版/)).toBeVisible()
+  await expect(tag).toHaveText('半导体能否持续')
+
+  // 改方向重写：框里默认是这一天的方向，改成新的，「重写」开新会话；新稿是草稿、带新方向，接受成第 2 版。
+  await expect(focus).toHaveValue('半导体能否持续')
+  await focus.fill('半导体与算力能否共振')
+  await recap.getByRole('button', { name: '重写' }).click()
+  const rewrite = await lastAsked(page)
+  expect(rewrite).toContain('特别关注：半导体与算力能否共振')
+  await sendAndPlace(page, rewrite!)
+  await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
+  await expect(tag).toHaveText('半导体与算力能否共振')
+  await recap.getByRole('button', { name: '接受', exact: true }).click()
+  await expect(recap.getByText(/^已接受 · .* · 第 2 版/)).toBeVisible()
+
+  // 11-12：重开页面（方向从库里读回来）。框是空的，「最近」里有上一次的方向，点它填进框；清掉换一个新的再写。
+  await open(page, beijing('2026-11-12T15:20:00'))
+  await expect(recap.getByText('2026-11-12 还没有稿')).toBeVisible()
+  await expect(focus).toHaveValue('')
+  const recent = recap.getByRole('group', { name: '最近' })
+  await recent.getByRole('button', { name: '用「半导体能否持续」' }).click()
+  await expect(focus).toHaveValue('半导体能否持续')
+  await recap.getByRole('button', { name: '清除关注方向' }).click()
+  await expect(focus).toHaveValue('')
+  await focus.fill('量能是否放大')
+  await recap.getByRole('button', { name: '让 Agent 写' }).click()
+  const second = await lastAsked(page)
+  expect(second).toContain('特别关注：量能是否放大')
+  await sendAndPlace(page, second!)
+  await expect(tag).toHaveText('量能是否放大')
+  // 「最近」新的在前。
+  await expect(recent.getByRole('button', { name: /^用「/ })).toHaveText([
+    '量能是否放大',
+    '半导体与算力能否共振',
+    '半导体能否持续',
+  ])
+
+  // 格头「历史」：两天倒序；11-12 草稿、当前、新方向；11-11 已接受、2 版、接受的那版的方向。
+  await recap.hover()
+  const toggle = recap.getByRole('button', { name: '「复盘总结」的历史' })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  const days = recap.getByRole('region', { name: '历史' }).getByRole('listitem')
+  await expect(days).toHaveCount(2)
+  await expect(days.nth(0)).toContainText('2026-11-12')
+  await expect(days.nth(0)).toContainText('草稿')
+  await expect(days.nth(0)).toContainText('当前')
+  await expect(days.nth(0)).toContainText('量能是否放大')
+  await expect(days.nth(1)).toContainText('2026-11-11')
+  await expect(days.nth(1)).toContainText('已接受')
+  await expect(days.nth(1)).toContainText('2 版')
+  await expect(days.nth(1)).toContainText('半导体与算力能否共振')
+
+  // 打开 11-11：只读，方向与句子都在，没有接受、改、重写；输入框也不出。
+  await days.nth(1).getByRole('button').click()
+  await expect(recap.getByRole('status', { name: '在看历史' })).toContainText('2026-11-11 · 历史稿，只读')
+  await expect(tag).toHaveText('半导体与算力能否共振')
+  await expect(recap.getByText(/^已接受 · .* · 第 2 版/)).toBeVisible()
+  await expect(recap.locator('[data-sentence]').first()).toBeVisible()
+  for (const name of ['接受', '改', '重写', '让 Agent 写'])
+    await expect(recap.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await expect(focus).toHaveCount(0)
+
+  // 回到今天：11-12 的草稿与新方向，「历史」关上。
+  await recap.getByRole('button', { name: '回到今天' }).click()
+  await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
+  await expect(tag).toHaveText('量能是否放大')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+  // 早报格没写过稿：历史是空态，写清楚会列什么，也能回到今天。
+  await morning.hover()
+  await morning.getByRole('button', { name: '「早报」的历史' }).click()
+  await expect(morning.getByText('还没有存过的稿')).toBeVisible()
+  await expect(morning).toContainText('按交易日列在这里')
+  await morning.getByRole('button', { name: '回到今天' }).click()
+  await expect(morning.getByText('还没有存过的稿')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
