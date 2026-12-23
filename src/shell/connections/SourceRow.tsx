@@ -79,7 +79,8 @@ export function SourceRow({
           {problem === undefined ? now : problem}
         </span>
         <span
-          className={!last ? 'kc-src-last' : last.ok ? 'kc-src-last is-ok' : 'kc-src-last is-error'}
+          // 别的来源当时没取到（后来换了源）是旧事：淡写，不标红。
+          className={!last ? 'kc-src-last' : last.ok || last.via ? 'kc-src-last is-ok' : 'kc-src-last is-error'}
           data-last={!last ? 'none' : last.ok ? 'ok' : 'failed'}
         >
           {lastText}

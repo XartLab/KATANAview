@@ -1,5 +1,5 @@
 /* 数据源矩阵（#3021）：「A 股数据源」与「数据集来源」两节共用，设置 › 数据源与连接窗里是同一组件。
-   一行三格：数据名 · 选来源 · 现在（现在用谁 + 最近一次取数）。按所在容器的宽度排：宽时三列，窄时上下排，不按窗口宽度猜。 */
+   一行三格：数据名 · 选来源 · 状态（现在用谁 + 最近一次取数）。按所在容器的宽度排：宽时三列，中等时状态换到下一行，窄时全部上下排，不按窗口宽度猜。 */
 .kc-src-matrix {
   container-type: inline-size;
   display: flex;
@@ -62,7 +62,19 @@
 .kc-src-last.is-error {
   color: var(--signal-red);
 }
-@container (max-width: 520px) {
+/* 中等宽度（连接窗、窄的设置窗）：名字与下拉一行，状态整行在下面，不挤成一条窄列。 */
+@container (max-width: 680px) {
+  .kc-src-row {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  }
+  .kc-src-state {
+    grid-column: 1 / -1;
+  }
+  .kc-src-row.is-head > :last-child {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
   .kc-src-row {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
