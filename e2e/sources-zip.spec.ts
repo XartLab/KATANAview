@@ -71,7 +71,7 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
   await pane.getByRole('button', { name: '导出…' }).click()
   const exporting = pane.getByRole('region', { name: '导出数据源配置' })
   await expect(exporting.getByRole('list', { name: '要导出的数据源' }).getByRole('listitem')).toHaveCount(2)
-  await expect(exporting).toContainText('会去掉：cn.indices 的 URL 参数 apikey')
+  await expect(exporting).toContainText('会去掉：cn.indices：URL 参数 apikey')
   await expect(exporting.getByRole('status')).toHaveText('已选 2 份 · 将去掉 1 项凭据')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -81,12 +81,16 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
   const zipPath = await download.path()
   const files = unzipSync(new Uint8Array(readFileSync(zipPath)))
   expect(Object.keys(files).sort()).toEqual(['ashare-limits.yaml', 'ashare-quotes.yaml', 'manifest.json'])
-  const everything = Object.values(files).map((bytes) => strFromU8(bytes)).join('\n')
+  const everything = Object.values(files)
+    .map((bytes) => strFromU8(bytes))
+    .join('\n')
   expect(everything).not.toContain('SECRET123')
   await expect(pane.getByRole('status')).toContainText('去掉了 1 项凭据')
 
   // 删掉其中一份
-  const removed = await page.evaluate(async () => (await window.agentsHarness.customSources()!.remove('ashare-limits')).ok)
+  const removed = await page.evaluate(
+    async () => (await window.agentsHarness.customSources()!.remove('ashare-limits')).ok,
+  )
   expect(removed).toBe(true)
   pane = await openConnections(page)
   await expect(pane).toContainText('1 份')
@@ -95,14 +99,17 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
   await pane.getByRole('button', { name: '导入…' }).click()
   const importing = pane.getByRole('region', { name: '导入数据源配置' })
   await importing.getByLabel('选择要导入的数据源配置').setInputFiles(zipPath)
-  const cards = importing.getByRole('list', { name: '要导入的数据源' }).getByRole('listitem').filter({ has: page.locator('code') })
+  const cards = importing
+    .getByRole('list', { name: '要导入的数据源' })
+    .getByRole('listitem')
+    .filter({ has: page.locator('code') })
   await expect(cards).toHaveCount(2)
   const quotes = cards.filter({ hasText: '自建 A 股行情' })
   const limits = cards.filter({ hasText: '涨跌停池' })
   await expect(limits).toContainText('新建')
   await expect(limits.getByRole('checkbox', { name: '导入 涨跌停池' })).toBeChecked()
   await expect(quotes).toContainText('撞名')
-  await expect(quotes).toContainText('导出时去掉了：cn.indices 的 URL 参数 apikey')
+  await expect(quotes).toContainText('导出时去掉了：cn.indices：URL 参数 apikey')
   await expect(quotes.getByRole('checkbox', { name: '导入 自建 A 股行情' })).toBeDisabled()
   await expect(importing.getByRole('status')).toHaveText('已勾 1 份 · 1 份撞名待改')
 

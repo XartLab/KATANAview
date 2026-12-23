@@ -12,17 +12,29 @@ import {
 /** 键路径里只是层级的那几段（datasets、records、history、url、query）不写，留下数据集或 schema 的名字。 */
 const STRUCTURAL = new Set(['datasets', 'records', 'history', 'url', 'query'])
 
-/** 去掉的一项写成一句短话：cn.indices 的 URL 参数 apikey。 */
-export function strippedText(item: StrippedField): string {
-  const owner = item.path.filter((part) => !STRUCTURAL.has(part)).join(' › ') || t`顶层`
+/** 去掉的一项在它那一组里怎么说：URL 参数 apikey、固定参数 token、URL 用户名与密码。 */
+function strippedItem(item: StrippedField): string {
   switch (item.where) {
     case 'url':
-      return t`${owner} 的 URL 参数 ${item.name}`
+      return t`URL 参数 ${item.name}`
     case 'query':
-      return t`${owner} 的固定参数 ${item.name}`
+      return t`固定参数 ${item.name}`
     default:
-      return t`${owner} 的 URL 用户名与密码`
+      return t`URL 用户名与密码`
   }
+}
+
+/** 去掉的几项按数据集（或记录型 schema）归成一句：cn.indices：URL 参数 apikey、固定参数 token；bars：URL 用户名与密码。 */
+export function strippedSummary(items: readonly StrippedField[]): string {
+  const groups = new Map<string, string[]>()
+  for (const item of items) {
+    const owner = item.path.filter((part) => !STRUCTURAL.has(part)).join(' › ') || t`顶层`
+    const text = strippedItem(item)
+    const list = groups.get(owner) ?? []
+    if (!list.includes(text)) list.push(text)
+    groups.set(owner, list)
+  }
+  return [...groups].map(([owner, list]) => t`${owner}：${list.join('、')}`).join(t`；`)
 }
 
 /** 整个文件读不了的原因。 */

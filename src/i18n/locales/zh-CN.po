@@ -79,6 +79,7 @@ msgstr "、"
 
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/connections/CustomVenues.tsx
+#: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
 msgid "；"
 msgstr "；"
@@ -127,8 +128,8 @@ msgstr "（之前 {0}）"
 
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
-msgid "（改成按参数 {0} 带 token）"
-msgstr "（改成按参数 {0} 带 token）"
+msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
+msgstr "（导入后要填 token，经 URL 参数 {0} 带上）"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -1384,19 +1385,10 @@ msgstr "{name}要是十进制数"
 msgid "service.custom.polling"
 msgstr "{note}实时靠轮询，每 {seconds} 秒取一次"
 
-#. placeholder {0}: item.name
+#. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner} 的 URL 参数 {0}"
-msgstr "{owner} 的 URL 参数 {0}"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner} 的 URL 用户名与密码"
-msgstr "{owner} 的 URL 用户名与密码"
-
-#. placeholder {0}: item.name
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner} 的固定参数 {0}"
-msgstr "{owner} 的固定参数 {0}"
+msgid "{owner}：{0}"
+msgstr "{owner}：{0}"
 
 #. placeholder {0}: sub(problem)
 #: src/analysis/transform-steps.ts
@@ -4427,6 +4419,15 @@ msgstr "tripReviews 里的复盘 {id} 指着不存在的标签"
 msgid "execution.invalid.badType"
 msgstr "type 不合法"
 
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "URL 参数 {0}"
+msgstr "URL 参数 {0}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "URL 用户名与密码"
+msgstr "URL 用户名与密码"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
@@ -6125,7 +6126,7 @@ msgstr "企业"
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 
-#. placeholder {0}: stripped.map(strippedText).join('、')
+#. placeholder {0}: strippedSummary(stripped)
 #: src/shell/connections/SourcesExport.tsx
 msgid "会去掉：{0}"
 msgstr "会去掉：{0}"
@@ -9307,6 +9308,11 @@ msgstr "固定到工具栏"
 msgid "固定到工具栏：{0}"
 msgstr "固定到工具栏：{0}"
 
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "固定参数 {0}"
+msgstr "固定参数 {0}"
+
 #: src/shell/menus/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "固定的面板"
@@ -10354,7 +10360,7 @@ msgstr "导出于 {0} · {1, plural, other {# 份}}"
 msgid "导出数据源配置"
 msgstr "导出数据源配置"
 
-#. placeholder {0}: stripped.map(strippedText).join('、')
+#. placeholder {0}: strippedSummary(stripped)
 #: src/shell/connections/SourcesImport.tsx
 msgid "导出时去掉了：{0}"
 msgstr "导出时去掉了：{0}"
@@ -13629,6 +13635,11 @@ msgstr "数据集 {dataset} 不能事后核：它没有按交易日存档，第�
 #: src/analysis/brief/book.ts
 msgid "数据集 {dataset} 没有字段 {column}"
 msgstr "数据集 {dataset} 没有字段 {column}"
+
+#. placeholder {0}: kinds.join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "数据集：{0}"
+msgstr "数据集：{0}"
 
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"

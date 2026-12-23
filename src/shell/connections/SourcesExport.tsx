@@ -2,7 +2,7 @@
 import { Tag } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   buildSourcesZip,
   exportPlan,
@@ -14,7 +14,7 @@ import { log } from '../../logging/log'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { APP_VERSION } from '../app-info'
-import { strippedText } from './sources-transfer-texts'
+import { strippedSummary } from './sources-transfer-texts'
 
 // 数据源批量导出（#3015，TSP X17）：勾几份 → 一个 ZIP（每份一个 .yaml 加清单），token 与凭据样的参数一律去掉。
 // 跟 TSP 一次导一份不同：这里先列出每份会去掉哪几项，底部合计，导出前就看得到；读不懂的那份不能勾，说清原因。
@@ -51,6 +51,9 @@ export function SourcesExport({
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 这一节在连接列表下面：点开就把列表滚进视野，不然要自己往下找。
+  const region = useRef<HTMLElement>(null)
+  useEffect(() => region.current?.scrollIntoView({ block: 'nearest' }), [])
 
   const picked = exportable.filter((source) => chosen.has(source.id))
   const strippedCount = picked.reduce((sum, source) => {
@@ -95,7 +98,7 @@ export function SourcesExport({
   }
 
   return (
-    <section className="kc-src-transfer" aria-label={t`导出数据源配置`}>
+    <section ref={region} className="kc-src-transfer" aria-label={t`导出数据源配置`}>
       <div className="kc-src-toolbar">
         <Checkbox
           checked={allOn}
@@ -140,15 +143,15 @@ export function SourcesExport({
                     </Tag>
                   )}
                 </div>
-                {kinds.length > 0 && <small className="kc-src-kinds">{kinds.join(' · ')}</small>}
+                {kinds.length > 0 && <small className="kc-src-kinds">{t`数据集：${kinds.join('、')}`}</small>}
                 {!readable ? (
                   <small className="kc-src-line is-bad">{t`YAML 读不懂，不能导出：先在编辑器里改好`}</small>
                 ) : stripped.length > 0 ? (
                   <small className="kc-src-line is-warn">
-                    {t`会去掉：${stripped.map(strippedText).join('、')}`}
+                    {t`会去掉：${strippedSummary(stripped)}`}
                     {portable?.ok &&
                       portable.authParam !== null &&
-                      ` ${t`（改成按参数 ${portable.authParam} 带 token）`}`}
+                      ` ${t`（导入后要填 token，经 URL 参数 ${portable.authParam} 带上）`}`}
                   </small>
                 ) : (
                   <small className="kc-src-line">

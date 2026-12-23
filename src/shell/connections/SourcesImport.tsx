@@ -26,7 +26,7 @@ import { Button, buttonClass } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
-import { readFailureText, statusLabel, statusTone, strippedText } from './sources-transfer-texts'
+import { readFailureText, statusLabel, statusTone, strippedSummary } from './sources-transfer-texts'
 import { addCustomConnection } from './use-custom-sources'
 
 // 数据源批量导入（#3015，TSP X17）：拖入或选一个 .zip / .yaml → 每份一张预览卡（会登记哪些数据集、要不要 token、导出时去掉了什么、撞没撞），
@@ -87,6 +87,9 @@ export function SourcesImport({
   const [cards, setCards] = useState<Card[]>([])
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [dragging, setDragging] = useState(false)
+  // 这一节在连接列表下面：点开、读完文件、导完都把它滚进视野。
+  const region = useRef<HTMLElement>(null)
+  useEffect(() => region.current?.scrollIntoView({ block: 'nearest' }), [phase.step])
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const live = useRef(true)
   useEffect(() => {
@@ -243,6 +246,7 @@ export function SourcesImport({
 
   return (
     <section
+      ref={region}
       className="kc-src-transfer"
       aria-label={t`导入数据源配置`}
       data-dragging={dragging || undefined}
@@ -438,9 +442,7 @@ function ImportCard({
             <li>{auth === 'none' ? t`不要 token` : t`要 token：文件里不带，导入后在连接里填，或现在填在下面`}</li>
           </ul>
         )}
-        {stripped.length > 0 && (
-          <p className="kc-src-line is-warn">{t`导出时去掉了：${stripped.map(strippedText).join('、')}`}</p>
-        )}
+        {stripped.length > 0 && <p className="kc-src-line">{t`导出时去掉了：${strippedSummary(stripped)}`}</p>}
         {card.changed && <p className="kc-src-line">{t`这份跟导出时不一样（包里的文件后来改过），按现在的内容预览`}</p>}
         {reason && <p className={status === 'unreadable' ? 'kc-src-line is-bad' : 'kc-src-line is-warn'}>{reason}</p>}
         {status === 'invalid' && card.problems.length > 0 && (

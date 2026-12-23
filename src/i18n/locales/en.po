@@ -79,6 +79,7 @@ msgstr ", "
 
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/connections/CustomVenues.tsx
+#: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
 msgid "；"
 msgstr "; "
@@ -127,8 +128,8 @@ msgstr " (was {0})"
 
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
-msgid "（改成按参数 {0} 带 token）"
-msgstr " (token will be sent as the {0} parameter)"
+msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
+msgstr " (needs a token after import, sent as URL parameter {0})"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -1384,19 +1385,10 @@ msgstr "{name} must be a decimal number"
 msgid "service.custom.polling"
 msgstr ""
 
-#. placeholder {0}: item.name
+#. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner} 的 URL 参数 {0}"
-msgstr "URL parameter {0} in {owner}"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner} 的 URL 用户名与密码"
-msgstr "URL user name and password in {owner}"
-
-#. placeholder {0}: item.name
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner} 的固定参数 {0}"
-msgstr "Fixed parameter {0} in {owner}"
+msgid "{owner}：{0}"
+msgstr "{owner}: {0}"
 
 #. placeholder {0}: sub(problem)
 #: src/analysis/transform-steps.ts
@@ -4427,6 +4419,15 @@ msgstr "Review {id} in tripReviews points to a tag that does not exist"
 msgid "execution.invalid.badType"
 msgstr "Invalid type"
 
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "URL 参数 {0}"
+msgstr "URL parameter {0}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "URL 用户名与密码"
+msgstr "URL user name and password"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
@@ -6125,7 +6126,7 @@ msgstr "Business"
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "This deletes all history stored on this machine and cannot be undone; viewing it again means downloading it from the exchange again. It only happens when you press \"Confirm clear\" a second time."
 
-#. placeholder {0}: stripped.map(strippedText).join('、')
+#. placeholder {0}: strippedSummary(stripped)
 #: src/shell/connections/SourcesExport.tsx
 msgid "会去掉：{0}"
 msgstr "Will remove: {0}"
@@ -9307,6 +9308,11 @@ msgstr "Pin to toolbar"
 msgid "固定到工具栏：{0}"
 msgstr "Pin to toolbar: {0}"
 
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "固定参数 {0}"
+msgstr "fixed parameter {0}"
+
 #: src/shell/menus/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "Pinned panels"
@@ -10354,7 +10360,7 @@ msgstr "Exported {0} · {1, plural, one {# config} other {# configs}}"
 msgid "导出数据源配置"
 msgstr "Export source configs"
 
-#. placeholder {0}: stripped.map(strippedText).join('、')
+#. placeholder {0}: strippedSummary(stripped)
 #: src/shell/connections/SourcesImport.tsx
 msgid "导出时去掉了：{0}"
 msgstr "Removed on export: {0}"
@@ -13629,6 +13635,11 @@ msgstr ""
 #: src/analysis/brief/book.ts
 msgid "数据集 {dataset} 没有字段 {column}"
 msgstr ""
+
+#. placeholder {0}: kinds.join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "数据集：{0}"
+msgstr "Datasets: {0}"
 
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
