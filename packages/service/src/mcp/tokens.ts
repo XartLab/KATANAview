@@ -82,6 +82,8 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
   }
   /** 令牌桶的状态，按令牌名；只在内存里。 */
   const buckets = new Map<string, BucketState>()
+  /** 被限记录上次落盘的时刻，按令牌名；只在内存里。不能拿 lastLimitedAt 来比：它每次被限都刷新，持续被限时就永远不落盘（#3050 审查）。 */
+  const limitedSavedAt = new Map<string, number>()
   const save = () => {
     if (!path) return
     mkdirSync(dirname(path), { recursive: true })
@@ -112,6 +114,7 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
       }
       if (at < 0) items.push(entry)
       else items[at] = entry
+      limitedSavedAt.delete(name)
       save()
       return { ok: true, token, info: info(entry) }
     },
@@ -121,6 +124,7 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
       if (at < 0) return false
       items.splice(at, 1)
       buckets.delete(name)
+      limitedSavedAt.delete(name)
       save()
       return true
     },
@@ -142,11 +146,14 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
       const verdict = take(buckets.get(name) ?? null, at, found.perMinute)
       buckets.set(name, verdict.state)
       if (!verdict.allowed) {
-        const stale = found.lastLimitedAt === null || at - found.lastLimitedAt >= LAST_USED_SAVE_MS
+        const savedAt = limitedSavedAt.get(name)
         found.limitedCount += 1
         found.lastLimitedAt = at
-        // 同「最近使用」：落盘最多每分钟一次；内存里的次数与时刻一直是准的，界面读的是内存。
-        if (stale) save()
+        // 落盘最多每分钟一次（同「最近使用」）；内存里的次数与时刻一直是准的，界面读的是内存。
+        if (savedAt === undefined || at - savedAt >= LAST_USED_SAVE_MS) {
+          limitedSavedAt.set(name, at)
+          save()
+        }
       }
       return { ...verdict, perMinute: found.perMinute }
     },

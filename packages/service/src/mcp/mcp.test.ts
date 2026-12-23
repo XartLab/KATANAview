@@ -271,6 +271,24 @@ describe('令牌存储', () => {
     expect(store.admit('a')).toMatchObject({ allowed: true, remaining: 159 })
   })
 
+  it('持续被限时被限记录照样每分钟落一次盘（#3050 审查）：每秒一次、上限 1，三分钟后文件里不止 1 次', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-mcp-'))
+    dirs.push(dir)
+    const path = join(dir, 'mcp-tokens.json')
+    let at = 1_000_000
+    const store = createTokenStore({ path, now: () => at })
+    store.issue('a')
+    store.setLimit('a', 1)
+    for (let i = 0; i < 180; i++) {
+      store.admit('a')
+      at += 1000
+    }
+    const memory = store.list()[0]!.limitedCount
+    const saved = createTokenStore({ path }).list()[0]!.limitedCount
+    // 落盘最多每分钟一次：文件里落后内存不超过一分钟的量（60 次）
+    expect(memory - saved).toBeLessThanOrEqual(60)
+  })
+
   it('改上限：不合法（负数、小数、超过 10000、不是数）不改；没有这个令牌回 null；换新令牌上限照旧、被限记录清零', () => {
     let at = 0
     const store = createTokenStore({ now: () => at })
