@@ -878,6 +878,108 @@
 .kc-board-tile .kc-an-brief .kc-an-text.is-note {
   display: revert;
 }
+/* 稿件格的关注方向与历史（#3014）。输入是 src/ui 的 RecentInput，自己一行，不跟状态行抢位置；稿头的方向是一行标签，长了截断、悬停看全文。 */
+.kc-an-brief .kc-brief-focus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+.kc-brief-focus-label {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-brief .kc-brief-focus-tag {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.kc-brief-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-brief-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.kc-brief-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-brief-days {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 一天一行：交易日、状态、几版、关注方向；窄了方向折到下一行占满，不挤掉前面三项。 */
+.kc-brief-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 var(--line-100);
+}
+.kc-brief-day:hover,
+.kc-brief-day:focus-visible {
+  background: var(--k-actionable-background-hover);
+}
+.kc-brief-day-date {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-brief-day-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 4.5em;
+  color: var(--ink-200);
+}
+.kc-brief-day-count,
+.kc-brief-day-today {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-brief-day-today {
+  color: var(--accent);
+}
+.kc-brief-day-focus {
+  overflow: hidden;
+  flex: 1 1 10em;
+  min-width: 0;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-brief-day-focus.is-none {
+  color: var(--ink-300);
+}
 .kc-board-tile.is-masthead .kc-an-text.is-note {
   overflow: hidden;
   font: var(--text-tag-md) var(--font-dot);

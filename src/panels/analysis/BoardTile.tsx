@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
+import { History, Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import { createElement, useCallback, useMemo, useState } from 'react'
@@ -59,6 +59,8 @@ export function BoardTile({
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
+  // 稿件格的「历史」（#3014）：开着时格子正文换成按交易日的历史列表，跟「原数」一样是这一格的看法，只在内存里。
+  const [history, setHistory] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
   const region = regionOf(tile)
   const name = boardToolName(tool)
@@ -202,6 +204,17 @@ export function BoardTile({
                   }
                 />
               )}
+              {brief && (
+                <button
+                  type="button"
+                  className={`kc-board-ctl${history ? ' is-on' : ''}`}
+                  aria-label={t`「${name}」的历史`}
+                  aria-pressed={history}
+                  onClick={() => setHistory((value) => !value)}
+                >
+                  <History aria-hidden="true" />
+                </button>
+              )}
               {!brief && !custom && (
                 <button
                   type="button"
@@ -231,7 +244,7 @@ export function BoardTile({
         <BoardCellContext value>
           <EmphasisProvider value={REGION_EMPHASIS[region]}>
             {brief ? (
-              <BriefTile key={tool} ctx={inner} module={brief} />
+              <BriefTile key={tool} ctx={inner} module={brief} history={history} onHistory={setHistory} />
             ) : web ? (
               <WebPageTile key={tool} ctx={inner} />
             ) : custom ? (

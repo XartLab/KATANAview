@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import { byOrder } from '../../analysis/brief/book'
+import { nextDayHistory } from '../../analysis/brief/history'
 import { nextTradingDay, score, settledAt } from '../../analysis/brief/judge'
 import type { OpenTable } from '../../analysis/functions'
 import { renderProblem } from '../../i18n/problem'
@@ -10,6 +11,7 @@ import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { BriefFocusTag } from './BriefFocusTag'
 import { CheckForm } from './CheckForm'
 import { CheckRow } from './CheckRow'
 
@@ -17,6 +19,7 @@ import { CheckRow } from './CheckRow'
 // 「明天要验证的」是 D 写、下一个交易日判的（Agent 的草稿逐条勾选接受，可改阈值；人也能「手写一条」，写下即生效）。
 // 顶上写累计命中（不算事后与无法核对），后面按来源分开写 Agent 与手写（用户 2026-11-12 定第 5 条）。
 // 到点（目标日北京 15:05）的条件一显示就判；格子开着时每分钟再看一次。
+// readOnly 是历史里只读看的一天（#3014）：不写、不接受，只列那天判的与写下的（没接受的草稿只写个数）；写稿时的关注方向在顶上。
 
 const MINUTE = 60_000
 
@@ -24,6 +27,7 @@ export function NextDayBody({
   date,
   time,
   ready,
+  readOnly = false,
   onAsk,
   onConnect,
   openTable,
@@ -31,6 +35,8 @@ export function NextDayBody({
   date: string
   time: number
   ready: boolean
+  /** 历史里只读看这一天。 */
+  readOnly?: boolean
   onAsk: (note?: string) => void
   onConnect: () => void
   openTable: OpenTable
@@ -54,8 +60,10 @@ export function NextDayBody({
 
   if (!loaded) return null
   const today = checks.filter((check) => check.target === date && check.state === 'accepted').sort(byOrder)
-  const tomorrow = checks.filter((check) => check.writtenOn === date && check.state !== 'rejected').sort(byOrder)
-  const drafts = tomorrow.filter((check) => check.state === 'draft')
+  const written = checks.filter((check) => check.writtenOn === date && check.state !== 'rejected').sort(byOrder)
+  const drafts = written.filter((check) => check.state === 'draft')
+  const tomorrow = readOnly ? written.filter((check) => check.state === 'accepted') : written
+  const focus = nextDayHistory(entries, checks).find((day) => day.date === date)?.focus ?? null
   const hidden = entries
     .filter((entry) => entry.module === 'nextDay' && entry.tradeDate === date && entry.state === 'draft')
     .flatMap((entry) => entry.hidden)
@@ -70,7 +78,8 @@ export function NextDayBody({
   )
   const next = nextTradingDay(date)
 
-  if (today.length === 0 && tomorrow.length === 0 && !writing)
+  if (readOnly && today.length === 0 && written.length === 0) return <PanelState title={t`${date} 没有写过验证条件`} />
+  if (!readOnly && today.length === 0 && tomorrow.length === 0 && !writing)
     return (
       <PanelState
         title={t`${date} 还没有验证条件`}
@@ -120,6 +129,7 @@ export function NextDayBody({
           {t`Agent ${byAgent.hits} / ${byAgent.total} · 手写 ${byHand.hits} / ${byHand.total}`}
         </span>
       </div>
+      {focus && <BriefFocusTag focus={focus} />}
       {today.length > 0 && (
         <section className="kc-an-stack is-column gap-tight" aria-label={t`今天的验证`}>
           <h3 className="kc-an-text is-title">{t`今天的验证（前一交易日写）`}</h3>
@@ -134,10 +144,13 @@ export function NextDayBody({
       <section className="kc-an-stack is-column gap-tight" aria-label={t`明天要验证的`}>
         <div className="kc-an-stack is-row gap-tight">
           <h3 className="kc-an-text is-title">{t`明天要验证的（${next}）`}</h3>
-          {!writing && writeButton}
+          {!writing && !readOnly && writeButton}
         </div>
-        {writing && <CheckForm date={date} onDone={() => setWriting(false)} />}
-        {drafts.length > 0 && (
+        {writing && !readOnly && <CheckForm date={date} onDone={() => setWriting(false)} />}
+        {readOnly && drafts.length > 0 && (
+          <p className="kc-an-text is-note">{t`另有 ${drafts.length} 条草稿没接受，不判。`}</p>
+        )}
+        {!readOnly && drafts.length > 0 && (
           <div className="kc-an-stack is-row gap-tight">
             <Led state="warn" label={t`草稿`} />
             <span className="kc-an-text is-note">{t`${drafts.length} 条草稿 · ${drafts[0].agent} · 未生效`}</span>
@@ -160,19 +173,25 @@ export function NextDayBody({
             </Button>
           </div>
         )}
-        {tomorrow.map((check) => (
-          <CheckRow
-            key={check.id}
-            entry={check}
-            selected={selected.has(check.id)}
-            onSelect={(on) => choose(check.id, on)}
-            onThreshold={(value) => host.briefs.act({ type: 'setThreshold', id: check.id, value })}
-            pending={pending[check.id]}
-            openTable={openTable}
-          />
-        ))}
-        {tomorrow.length === 0 && !writing && <p className="kc-an-text is-note">{t`还没有明天要验证的条件。`}</p>}
-        {hidden.length > 0 && (
+        {tomorrow.map((check) =>
+          readOnly ? (
+            <CheckRow key={check.id} entry={check} pending={pending[check.id]} openTable={openTable} />
+          ) : (
+            <CheckRow
+              key={check.id}
+              entry={check}
+              selected={selected.has(check.id)}
+              onSelect={(on) => choose(check.id, on)}
+              onThreshold={(value) => host.briefs.act({ type: 'setThreshold', id: check.id, value })}
+              pending={pending[check.id]}
+              openTable={openTable}
+            />
+          ),
+        )}
+        {tomorrow.length === 0 && !writing && drafts.length === 0 && (
+          <p className="kc-an-text is-note">{t`还没有明天要验证的条件。`}</p>
+        )}
+        {!readOnly && hidden.length > 0 && (
           <details>
             <summary className="kc-an-text is-note">{t`${hidden.length} 条没收`}</summary>
             <ul>

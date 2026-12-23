@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import type { BriefModule } from '../../analysis/brief/doc'
+import { cleanFocus } from '../../analysis/brief/focus'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { briefToolName } from '../../analysis/tools'
 import { now } from '../../connections/clock'
@@ -16,9 +17,12 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { BriefBody } from './BriefBody'
+import { BriefHistory } from './BriefHistory'
 import { briefDate, briefRequest } from './brief-request'
+import { FocusField } from './FocusField'
 import { NextDayBody } from './NextDayBody'
 import { newsOverflow } from './news-overflow'
+import { rememberFocus } from './recent-focus'
 // 稿件格画的是分析组件的样式（kc-an-*）。那份样式按需加载，平常由同一块看板里的 A2UI 格（AnalysisSurface）带进来；
 // 看板里只有稿件格时没人带，字号、间距全掉回浏览器默认（#2755 截图发现），所以这里自己引一次（同一份 CSS 只进一次）。
 import '../../styles/analysis.css'
@@ -30,7 +34,21 @@ import '../../styles/analysis.css'
 /** 每分钟重读一次时间：默认看哪一天、复盘能不能写、明日验证到没到判的时点，都是按分钟定的（15:05、09:15）。 */
 const MINUTE = 60_000
 
-export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefModule }) {
+// 关注方向与历史（#3014）：「让 Agent 写」前可以填一行「特别关注」，随请求发出、收稿时记到稿上；格头的「历史」开关（BoardTile）
+// 把正文换成按交易日的历史列表，点一天只读看那天的稿，「回到今天」换回来。
+
+export function BriefTile({
+  ctx,
+  module,
+  history = false,
+  onHistory,
+}: {
+  ctx: PanelContext
+  module: BriefModule
+  /** 格头的「历史」开着。 */
+  history?: boolean
+  onHistory?: (open: boolean) => void
+}) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -45,6 +63,22 @@ export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefMod
   }, [])
   const chosen = ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : null
   const date = briefDate(module, chosen, time)
+  // 历史里打开的那一天（只读）；关了历史就回到今天。
+  const [day, setDay] = useState<string | null>(null)
+  // 输入框里的方向：先填这一天请求时记下的，没有就填这一天稿上的（重写时默认沿用，改了就是新的方向）。
+  const [focus, setFocus] = useState(() => {
+    const state = host.briefs.store.state
+    const asked = state.focus[`${module}:${date}`]
+    if (asked) return asked
+    const entries = state.entries.filter((entry) => entry.module === module && entry.tradeDate === date && entry.focus)
+    return entries.reduce(
+      (last, entry) => (entry.receivedAt >= last.at ? { at: entry.receivedAt, focus: entry.focus! } : last),
+      {
+        at: -1,
+        focus: '',
+      },
+    ).focus
+  })
   const provided = (dataset: string) => datasetProvider(dataset, connections, choices) !== null
   if (!provided('cn.sentiment'))
     return (
@@ -68,13 +102,17 @@ export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefMod
             new AbortController().signal,
           )
         : 0
-      const request = briefRequest(module, date, briefToolName(module), provided, overflow)
+      const direction = cleanFocus(focus)
+      const request = briefRequest(module, date, briefToolName(module), provided, overflow, direction)
       const text = note
         ? `${request}
 ${note}`
         : request
       const result = askAgent(host, ctx.openDialog, text)
-      if (ready && result.ok) host.briefs.act({ type: 'wait', module, date })
+      if (ready && result.ok) {
+        host.briefs.act({ type: 'wait', module, date, focus: direction })
+        if (direction) rememberFocus(direction)
+      }
     })()
   }
   const connectAgent = () => ctx.openDialog({ type: 'connections', page: 'agent' })
@@ -85,21 +123,60 @@ ${note}`
         sourceTableDefinition(datasetName(i18n, dataset, knownDataset(dataset)?.spec.name), dataset, params),
       ),
     })
+  const back = () => {
+    setDay(null)
+    onHistory?.(false)
+  }
+  if (history && day === null)
+    return (
+      <div className="kc-an kc-an-brief">
+        <BriefHistory module={module} today={date} onOpen={setDay} onBack={back} />
+      </div>
+    )
+  // 只读看历史里的一天：不能写、不能改，只能看、复制、下载。
+  const readOnly = history && day !== null
+  const shownDate = readOnly ? day : date
+  const body =
+    module === 'nextDay' ? (
+      <NextDayBody
+        date={shownDate}
+        time={time}
+        ready={ready}
+        readOnly={readOnly}
+        onAsk={ask}
+        onConnect={connectAgent}
+        openTable={openTable}
+      />
+    ) : (
+      <BriefBody
+        module={module}
+        date={shownDate}
+        time={time}
+        ready={ready}
+        readOnly={readOnly}
+        onAsk={ask}
+        onConnect={connectAgent}
+        openTable={openTable}
+      />
+    )
   return (
     <div className="kc-an kc-an-brief">
-      {module === 'nextDay' ? (
-        <NextDayBody date={date} time={time} ready={ready} onAsk={ask} onConnect={connectAgent} openTable={openTable} />
+      {readOnly ? (
+        <div className="kc-brief-bar" role="status" aria-label={t`在看历史`}>
+          <span className="kc-an-text is-note">{t`${day} · 历史稿，只读`}</span>
+          <span className="kc-brief-bar-actions">
+            <Button size="sm" onClick={() => setDay(null)}>
+              {t`历史`}
+            </Button>
+            <Button size="sm" variant="primary" onClick={back}>
+              {t`回到今天`}
+            </Button>
+          </span>
+        </div>
       ) : (
-        <BriefBody
-          module={module}
-          date={date}
-          time={time}
-          ready={ready}
-          onAsk={ask}
-          onConnect={connectAgent}
-          openTable={openTable}
-        />
+        ready && <FocusField value={focus} onChange={setFocus} />
       )}
+      {body}
     </div>
   )
 }
