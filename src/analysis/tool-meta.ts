@@ -95,6 +95,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-news': meta('news', { w: 10, h: 11 }),
   // 20 × 16：半宽（40 列网格的 20 列），首屏两行卡片下面再露几行「更多」；起步值，没在不同屏宽下量过，同上表其他格子是取看板里的样子。
   'cn-key-news': meta('news', { w: 20, h: 16 }),
+  // 24 × 20：读数四组一行、分时小图与逐分钟表、回放的三行表单放得下；窄了表自己收列（minute-signals.css）。
+  'cn-minute-signals': meta('rank', { w: 24, h: 20 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
   'cn-reminders': meta('news', { w: 12, h: 11 }),
   // 16 × 14：周视图一行五个交易日格，每格要放得下三四类计数与解禁市值（约 120px 宽），16 列在 1600 宽下约 640px。

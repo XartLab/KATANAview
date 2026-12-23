@@ -190,7 +190,7 @@ msgstr "Download .md"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不低于"
-msgstr ""
+msgstr "at least"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "不在"
@@ -202,7 +202,7 @@ msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
-msgstr ""
+msgstr "at most"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "中证 1000"

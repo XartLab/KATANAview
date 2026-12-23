@@ -212,7 +212,8 @@ export function parseDepth(text: string): Map<string, TencentDepth> {
 export type TencentDay = {
   date: string
   prevClose: number | null
-  points: readonly { clock: string; price: number; cumAmount: number | null }[]
+  /** cumVolume 是到这一分钟的累计量（上游的单位：手，科创板是股；盘中分钟信号 minute-signals.ts 换成股用）。 */
+  points: readonly { clock: string; price: number; cumVolume?: number | null; cumAmount: number | null }[]
 }
 export type TencentDays = { name: string | null; days: readonly TencentDay[] }
 
@@ -246,11 +247,13 @@ export function parseDays(payload: unknown, symbol: AshareSymbol): TencentDays {
       if (clock > '1500') continue
       const price = Number(cells[1])
       const amount = cells.length >= 4 ? Number(cells[3]) : Number.NaN
+      const volume = Number(cells[2])
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       if (!Number.isFinite(price)) throw malformed('腾讯分时')
       points.push({
         clock: `${clock.slice(0, 2)}:${clock.slice(2)}`,
         price,
+        cumVolume: Number.isFinite(volume) ? volume : null,
         cumAmount: Number.isFinite(amount) ? amount : null,
       })
     }

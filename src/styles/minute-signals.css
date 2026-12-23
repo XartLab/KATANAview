@@ -1,0 +1,619 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 分钟信号件（MinuteSignalsView.tsx、MinuteReplayView.tsx、MinuteChart.tsx，#3043）。颜色只用 token：
+   比昨收、比开盘与价线下的面积跟「红涨绿跌」设置（--pnl-up / --pnl-down，面积用 --pnl-up-area / --pnl-down-area），
+   放量比 ≥ 3 倍与「有问题」的日子用琥珀（--signal-amber），分时均价线用 --signal-blue（跟价线分得开、又不是涨跌色），出错用 --signal-red。
+   块与块之间靠细线和留白分开，不加框（docs/agents/invariants.md「版式」）。行情类的面不加装饰动效。
+   尺寸：读数四组在宽格一行排开，窄格（容器查询，< 560px）两组一行；分时小图高 96px（价区）+ 20px（放量比），
+   一格 24 × 20 的默认大小里表还剩十来行（推导，2026-12-24 截图核对）。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格，表在件里滚（同 seal-book.css 的 .kc-sb）。 */
+.kc-an-stack.is-column:has(.kc-ms) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-ms) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-ms) .k-loading-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.kc-ms {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.kc-ms-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-ms-spacer {
+  flex: 1;
+}
+.kc-ms-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-ms-title b {
+  font-weight: 600;
+}
+.kc-ms-title code,
+.kc-ms-sym code {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-ms-asof {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-ms-notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 2px solid var(--signal-amber);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1.6;
+}
+.kc-ms-empty.is-error {
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--signal-amber);
+  color: var(--ink-200);
+}
+
+/* 这一天的问题：几枚小签加一句话。 */
+.kc-ms-issues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-chip {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ms-chip.is-warn {
+  color: var(--signal-amber);
+}
+.kc-ms-chip.is-board {
+  color: var(--pnl-up);
+}
+
+/* 读数四组：组名一行小字，下面几个「名 / 数」。组与组之间一道细竖线。 */
+/* 一组是一个整体：组里的读数排成一行不拆，放不下时整组换行（第一轮截图：四栏定宽时组里拆成两行，读着乱）。 */
+.kc-ms-reads {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line-100);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-ms-group {
+  display: grid;
+  grid-template-columns: max-content;
+  grid-auto-columns: minmax(64px, max-content);
+  grid-auto-flow: column;
+  justify-content: start;
+  grid-template-rows: auto auto;
+  flex: 1 1 auto;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  min-width: 0;
+  box-shadow: -1px 0 0 var(--line-100);
+}
+.kc-ms-group-name {
+  grid-row: 1 / 3;
+  align-self: start;
+  margin: 0;
+  padding-top: 2px;
+  writing-mode: horizontal-tb;
+  min-width: 2.5em;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.kc-ms-read dt {
+  grid-row: 1;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-ms-read dd {
+  grid-row: 2;
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-ms-read dd.is-up,
+.kc-ms-chart-head b.is-up {
+  color: var(--pnl-up);
+}
+.kc-ms-read dd.is-down,
+.kc-ms-chart-head b.is-down {
+  color: var(--pnl-down);
+}
+.kc-ms-read dd.is-hot,
+.kc-ms-chart-head b.is-hot,
+.kc-ms-hot {
+  color: var(--signal-amber);
+}
+.kc-ms-read {
+  display: contents;
+}
+@container (width < 560px) {
+  .kc-ms-group {
+    grid-auto-columns: minmax(76px, 1fr);
+  }
+}
+
+/* 分时小图。 */
+.kc-ms-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-ms-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-height: 18px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-chart-head b {
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-ms-chart-head b.is-vwap {
+  color: var(--signal-blue);
+}
+.kc-ms-chart-clock {
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+}
+.kc-ms-chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-ms-chart-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 0;
+  margin-left: var(--space-2);
+  border-top: 2px solid var(--ink-100);
+}
+.kc-ms-chart-legend i:first-child {
+  margin-left: 0;
+}
+.kc-ms-chart-legend i.is-vwap {
+  border-top: 2px dashed var(--signal-blue);
+}
+.kc-ms-chart-legend i.is-base {
+  border-top: 1px dashed var(--ink-300);
+}
+.kc-ms-chart-plot {
+  display: block;
+  width: 100%;
+  height: 96px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.kc-ms-chart-vol {
+  display: block;
+  width: 100%;
+  height: 20px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-ms-chart-price {
+  fill: none;
+  stroke: var(--ink-100);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.kc-ms-chart-vwap {
+  fill: none;
+  stroke: var(--signal-blue);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+/* 面积只是底色提示涨跌，压到 16%，线才是主角（第一轮截图：整块实色太重）。 */
+.kc-ms-chart-area.is-up {
+  fill: color-mix(in oklab, var(--pnl-up) 16%, transparent);
+}
+.kc-ms-chart-area.is-down {
+  fill: color-mix(in oklab, var(--pnl-down) 16%, transparent);
+}
+.kc-ms-chart-base {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+.kc-ms-chart-noon {
+  stroke: var(--line-200);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.kc-ms-chart-cursor {
+  stroke: var(--ink-200);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.kc-ms-chart-vol rect {
+  fill: var(--ink-400);
+}
+.kc-ms-chart-vol rect.is-hot {
+  fill: var(--signal-amber);
+}
+.kc-ms-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-400);
+  font: var(--text-micro) var(--font-num);
+}
+
+/* 表：铺满剩下的高，自己滚。 */
+.kc-ms-grid {
+  flex: 1 1 0;
+  min-height: 120px;
+}
+.kc-ms-chart-frame {
+  position: relative;
+}
+.kc-ms-chart-scale {
+  position: absolute;
+  right: 2px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg-100) 80%, transparent);
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.kc-ms-chart-scale.is-top {
+  top: 0;
+}
+.kc-ms-chart-scale.is-bottom {
+  bottom: 0;
+}
+
+/* ── 回放 ── */
+.kc-ms-replay {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+/* 结果：宽格左边触发列表铺满剩下的高、右边一栏放没触发与覆盖；窄格（< 760px）上下叠、整页滚（第一轮截图：触发表定高 320、下面大片空着）。 */
+.kc-ms-result {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 34%);
+  gap: var(--space-3);
+  min-height: 0;
+}
+.kc-ms-result-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.kc-ms-result-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding-left: var(--space-3);
+  box-shadow: -1px 0 0 var(--line-100);
+}
+@container (width < 760px) {
+  .kc-ms-replay {
+    overflow: auto;
+  }
+  .kc-ms-result {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+  .kc-ms-result-side {
+    padding-left: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  /* 窄格整页滚：触发表给定高（约 14 行），不然 flex 的 0 基准把它压到最小高（第三轮截图只剩 5 行）。 */
+  .kc-ms-result .kc-ms-triggers {
+    flex: 0 0 auto;
+    height: 360px;
+  }
+}
+.kc-ms-form {
+  row-gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+}
+/* 表单是两列：左边字（按最长的那个定宽，中英都齐，第三轮截图：英文「Condition」顶到下拉框），右边控件一行放不下就换行。 */
+.kc-ms-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.kc-ms-field {
+  display: contents;
+}
+.kc-ms-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ms-form > .kc-ms-hint {
+  grid-column: 2;
+}
+.kc-ms-label {
+  align-self: start;
+  padding-top: 6px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-codes {
+  flex: 1 1 200px;
+  min-width: 160px;
+  max-width: 420px;
+}
+.kc-ms-dash {
+  color: var(--ink-300);
+}
+.kc-ms-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-hint.is-warn {
+  color: var(--signal-amber);
+}
+.kc-ms-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-ms-stat {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ms-stat b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-weight: 600;
+}
+.kc-ms-stat em {
+  color: var(--signal-amber);
+  font-style: normal;
+}
+.kc-ms-lookback {
+  flex-basis: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-triggers {
+  flex: 1 1 0;
+  min-height: 160px;
+}
+.kc-ms-sym {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-ms-sym b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.kc-ms-basis {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-ms-basis i {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.kc-ms-basis i {
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+}
+.kc-ms-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ms-missed ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 2px var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-ms-missed li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--line-100);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ms-reason {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--ink-300);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-ms-reason.is-error {
+  color: var(--signal-red);
+}
+.kc-ms-reason.is-unusable,
+.kc-ms-reason.is-noData {
+  color: var(--signal-amber);
+}
+
+/* 覆盖：标的 × 日的小格。一格 18 × 16：一个两位数放得下（推导），六十天约 1.1k 宽，横向滚。 */
+.kc-ms-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 400;
+}
+/* 图例一项（色块加字）不拆行（第二轮截图：「取数出错」的色块与字分在两行）。 */
+.kc-ms-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-ms-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.kc-ms-cover-scroll {
+  overflow: auto;
+  max-height: 260px;
+}
+.kc-ms-cover-grid {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font: var(--text-micro) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ms-cover-grid th {
+  color: var(--ink-300);
+  font-weight: 400;
+  text-align: center;
+}
+.kc-ms-cover-grid th.kc-ms-cover-name {
+  position: sticky;
+  left: 0;
+  max-width: 120px;
+  padding-right: var(--space-2);
+  overflow: hidden;
+  background: var(--k-container-primary-background);
+  color: var(--ink-200);
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-ms-cover-grid td {
+  width: 22px;
+  min-width: 22px;
+  height: 18px;
+  padding: 0;
+  border-radius: 2px;
+  color: var(--ink-100);
+  font-weight: 600;
+  text-align: center;
+}
+.kc-ms-cover-grid td.is-ok,
+.kc-ms-legend i.is-ok {
+  background: var(--bg-300);
+}
+/* 有触发用蓝（不是涨跌色、也不跟「出错」的红挨着，第一轮截图：强调色在 Graphite 里是棕，跟出错分不开）。 */
+.kc-ms-cover-grid td.is-hit,
+.kc-ms-legend i.is-hit {
+  background: color-mix(in oklab, var(--signal-blue) 45%, transparent);
+}
+.kc-ms-cover-grid td.is-flagged,
+.kc-ms-legend i.is-flagged {
+  background: var(--bg-300);
+  box-shadow: inset 0 0 0 1px var(--signal-amber);
+}
+.kc-ms-cover-grid td.is-suspended,
+.kc-ms-legend i.is-suspended {
+  background: repeating-linear-gradient(135deg, var(--bg-400) 0 2px, transparent 2px 4px);
+}
+.kc-ms-cover-grid td.is-outOfRange,
+.kc-ms-legend i.is-outOfRange {
+  box-shadow: inset 0 0 0 1px var(--line-200);
+}
+.kc-ms-cover-grid td.is-error,
+.kc-ms-legend i.is-error {
+  box-shadow: inset 0 0 0 1px var(--signal-red);
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in oklab, var(--signal-red) 35%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}

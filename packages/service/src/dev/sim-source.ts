@@ -69,6 +69,8 @@ import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
 import { isSimCnEvents, querySimCnEvents, simCnEventsSpecs } from './sim-ashare-events.ts'
+import { createMinuteSignals, minuteSignalSpecs } from '../exchanges/ashare/minute-signals.ts'
+import { SIM_MINUTE_ORIGIN, simMinuteLoader } from './sim-ashare-minute.ts'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -135,6 +137,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
       ...simCnEventsSpecs(),
+      ...minuteSignalSpecs(SIM_MINUTE_ORIGIN),
     ],
   }
 }
@@ -197,12 +200,12 @@ export function simAdapter({
   const source = universe
   return {
     info: () => info,
-    open: (clock) => ({
-      feed: (() => {
+    open: (clock) => {
+      const feed = (() => {
         const base = barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock)
         return universe ? routedFeed(base, universe, clock) : base
-      })(),
-      directory: async () => {
+      })()
+      const directory = async () => {
         // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
         const found = loadSimDirectory(clock)
         if (!universe) return { ...found, instruments: found.instruments.map(withPinyin) }
@@ -212,79 +215,94 @@ export function simAdapter({
         const quotes = new Map([...found.quotes].filter(([ref]) => !refs.has(ref)))
         for (const [ref, quote] of universe.dayQuotes(clock.now())) quotes.set(ref, quote)
         return { instruments, quotes }
-      },
-      subscribeQuotes: (refs, onQuotes) => {
-        if (!universe) return subscribeSimQuotes(refs, onQuotes, clock)
-        const own = refs.filter((ref) => universe.has(ref))
-        const stopBase = subscribeSimQuotes(
-          refs.filter((ref) => !universe.has(ref)),
-          onQuotes,
-          clock,
-        )
-        if (!own.length) return stopBase
-        const push = () => {
-          const now = clock.now()
-          const quotes = new Map<string, Quote24h>()
-          for (const ref of own) {
-            const quote = universe.quote(ref, now)
-            if (quote) quotes.set(ref, quote)
+      }
+      // 盘中分钟信号（#3043）：分钟柱就是这个模拟市场的 K 线，读数与回放跟真实源走同一份（exchanges/ashare/minute-signals.ts）。
+      const minuteSignals = createMinuteSignals({
+        load: simMinuteLoader({
+          feed,
+          instrument: async (symbol) => (await directory()).instruments.find((item) => item.ref === symbol) ?? null,
+        }),
+        now: () => clock.now(),
+        provider: 'sim',
+        origin: SIM_MINUTE_ORIGIN,
+      })
+      return {
+        feed,
+        directory,
+        subscribeQuotes: (refs, onQuotes) => {
+          if (!universe) return subscribeSimQuotes(refs, onQuotes, clock)
+          const own = refs.filter((ref) => universe.has(ref))
+          const stopBase = subscribeSimQuotes(
+            refs.filter((ref) => !universe.has(ref)),
+            onQuotes,
+            clock,
+          )
+          if (!own.length) return stopBase
+          const push = () => {
+            const now = clock.now()
+            const quotes = new Map<string, Quote24h>()
+            for (const ref of own) {
+              const quote = universe.quote(ref, now)
+              if (quote) quotes.set(ref, quote)
+            }
+            if (quotes.size) onQuotes(quotes)
           }
-          if (quotes.size) onQuotes(quotes)
-        }
-        push()
-        const stop = clock.every(3_000, push)
-        return () => {
-          stop()
-          stopBase()
-        }
-      },
-      query: (dataset, params) => {
-        if (fault?.reason) {
-          const { code, text } = fault.reason
-          throw new WireError('source_error', textOf(text), { code, text })
-        }
-        // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
-        if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
-        if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
-        // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
-        if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
-        // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
-        if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
-        // 每日数据汇总与今昨对比（sim-ashare-digest.ts）：合成与比较在 Rust。
-        if (isSimCnDigest(dataset)) return querySimCnDigest(clock, dataset, params)
-        // 重点资讯（sim-ashare-key-news.ts）：模拟快讯与公告，归并在 Rust。
-        if (isSimCnKeyNews(dataset)) return querySimCnKeyNews(clock, params, source)
-        // 情绪曲线（sim-ashare-emotion.ts）：大面、大肉、压力高度与明细在 Rust 的模拟全市场上算。
-        if (isSimCnEmotion(dataset)) return querySimCnEmotion(clock, params)
-        if (dataset === 'cn.sentimentHistory' && hasNativeEngine())
-          return querySimCnHistory(clock, dataset, params).then(withSimEmotion)
-        // 两市预测成交（sim-ashare-turnover.ts）：模拟分时同一份累计成交额，算法在 Rust。
-        if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
-        // 封板盘口（sim-ashare-seals.ts）：按脚本造五档，判定与记录在 Rust。
-        if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
-        // A 股事件日历（sim-ashare-events.ts）：确定性的事件，归一在 Rust。
-        if (isSimCnEvents(dataset)) return querySimCnEvents(clock, dataset, params)
-        return isSimCnPool(dataset)
-          ? querySimCnPool(clock, dataset, params, source)
-          : isSimCnChanges(dataset)
-            ? querySimCnChanges(clock, dataset, params, source)
-            : isSimCnBoards(dataset)
-              ? querySimCnBoards(clock, dataset, params, source)
-              : isSimCnSnapshot(dataset)
-                ? querySimCnSnapshot(clock, params, dataset, source)
-                : isSimCnDragonTiger(dataset)
-                  ? querySimCnDragonTiger(clock, dataset, params)
-                  : isSimCnPremarket(dataset)
-                    ? querySimCnPremarket(clock, dataset, params)
-                    : isSimCnHistory(dataset)
-                      ? querySimCnHistory(clock, dataset, params)
-                      : isSimCnAttention(dataset)
-                        ? querySimCnAttention(clock, dataset, params, source)
-                        : isSimCnIntraday(dataset)
-                          ? querySimCnIntraday(clock, dataset, params, source)
-                          : querySimDataset(clock, dataset, params)
-      },
-    }),
+          push()
+          const stop = clock.every(3_000, push)
+          return () => {
+            stop()
+            stopBase()
+          }
+        },
+        query: (dataset, params) => {
+          if (fault?.reason) {
+            const { code, text } = fault.reason
+            throw new WireError('source_error', textOf(text), { code, text })
+          }
+          if (minuteSignals.handles(dataset)) return minuteSignals.query(dataset, params)
+          // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
+          if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+          if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
+          // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
+          if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
+          // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
+          if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
+          // 每日数据汇总与今昨对比（sim-ashare-digest.ts）：合成与比较在 Rust。
+          if (isSimCnDigest(dataset)) return querySimCnDigest(clock, dataset, params)
+          // 重点资讯（sim-ashare-key-news.ts）：模拟快讯与公告，归并在 Rust。
+          if (isSimCnKeyNews(dataset)) return querySimCnKeyNews(clock, params, source)
+          // 情绪曲线（sim-ashare-emotion.ts）：大面、大肉、压力高度与明细在 Rust 的模拟全市场上算。
+          if (isSimCnEmotion(dataset)) return querySimCnEmotion(clock, params)
+          if (dataset === 'cn.sentimentHistory' && hasNativeEngine())
+            return querySimCnHistory(clock, dataset, params).then(withSimEmotion)
+          // 两市预测成交（sim-ashare-turnover.ts）：模拟分时同一份累计成交额，算法在 Rust。
+          if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
+          // 封板盘口（sim-ashare-seals.ts）：按脚本造五档，判定与记录在 Rust。
+          if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
+          // A 股事件日历（sim-ashare-events.ts）：确定性的事件，归一在 Rust。
+          if (isSimCnEvents(dataset)) return querySimCnEvents(clock, dataset, params)
+          return isSimCnPool(dataset)
+            ? querySimCnPool(clock, dataset, params, source)
+            : isSimCnChanges(dataset)
+              ? querySimCnChanges(clock, dataset, params, source)
+              : isSimCnBoards(dataset)
+                ? querySimCnBoards(clock, dataset, params, source)
+                : isSimCnSnapshot(dataset)
+                  ? querySimCnSnapshot(clock, params, dataset, source)
+                  : isSimCnDragonTiger(dataset)
+                    ? querySimCnDragonTiger(clock, dataset, params)
+                    : isSimCnPremarket(dataset)
+                      ? querySimCnPremarket(clock, dataset, params)
+                      : isSimCnHistory(dataset)
+                        ? querySimCnHistory(clock, dataset, params)
+                        : isSimCnAttention(dataset)
+                          ? querySimCnAttention(clock, dataset, params, source)
+                          : isSimCnIntraday(dataset)
+                            ? querySimCnIntraday(clock, dataset, params, source)
+                            : querySimDataset(clock, dataset, params)
+        },
+      }
+    },
   }
 }
 

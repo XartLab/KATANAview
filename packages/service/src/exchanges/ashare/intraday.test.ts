@@ -30,7 +30,7 @@ describe('腾讯分时 → cn.intraday', () => {
       venue: 'BJSE',
       code: '920992',
     })
-    expect(bj.days[0].points).toEqual([{ clock: '09:30', price: 10.74, cumAmount: null }])
+    expect(bj.days[0].points).toEqual([{ clock: '09:30', price: 10.74, cumVolume: 0, cumAmount: null }])
   })
 
   it('格式不对报格式变了；没有这个品种的节点当被限流的空响应', () => {

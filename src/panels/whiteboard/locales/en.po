@@ -19,7 +19,7 @@ msgstr "AI suggestions"
 
 #: src/panels/whiteboard/BoardNodeView.tsx
 msgid "依据"
-msgstr ""
+msgstr "Basis"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "内容无法转成图"

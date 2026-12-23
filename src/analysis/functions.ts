@@ -60,6 +60,11 @@ export type AnalysisEnv = {
   rowActions?: SymbolRowActions
   /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
   retry?: () => void
+  /**
+   * 让联动组里的图表换到这个品种、摆到 [from, to] 这一段（#3043「分钟信号」点一条触发跳到那一分钟）：同日志的「在图上看」，
+   * 走面板动作 symbol 再 showRange（决策记录 0003）。没进联动组时回原因。只在用户点了之后调。没给就不画这个动作。
+   */
+  showRange?: (symbol: string, from: number, to: number) => { ok: true } | { ok: false; message: string }
 }
 
 export type SymbolRowActions = {

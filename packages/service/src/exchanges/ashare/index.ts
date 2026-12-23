@@ -133,6 +133,7 @@ import {
   type PoolId,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
+import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createQuotes } from './quotes.ts'
@@ -142,7 +143,14 @@ import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
 import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
-import { createTencent, QUOTE_BATCH, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
+import {
+  createTencent,
+  MINUTE_MAX,
+  QUOTE_BATCH,
+  TENCENT_HEADERS,
+  TENCENT_KLINE_HOSTS,
+  TENCENT_QUOTE_URL,
+} from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
 import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
@@ -254,6 +262,7 @@ export function ashareInfo(): SourceInfo {
         sinaFlowSpecs(),
         thsHotSpec(),
         intradaySpec(),
+        ...minuteSignalSpecs(ASHARE_MINUTE_ORIGIN),
         turnoverProjectionSpec(),
         newsSpec(),
         keyNewsSpec('eastmoney+cninfo'),
@@ -428,6 +437,24 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
+  // 盘中分钟信号（#3043）：腾讯分时加一分钟 K（同一套 K 线取数，腾讯失败转东方财富），读数与回放在市场包算。
+  const minuteSignals = createMinuteSignals({
+    load: ashareMinuteLoader({
+      tencent,
+      minuteBars: async (symbol, signal) =>
+        (
+          await bars.getBarsFrom({
+            symbol,
+            interval: 'M1',
+            limit: MINUTE_MAX,
+            signal: signal ?? new AbortController().signal,
+          })
+        ).bars,
+    }),
+    now: options.now,
+    provider: 'tencent',
+    origin: ASHARE_MINUTE_ORIGIN,
+  })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
   const sinaProvider = createProvider({
     ...common,
@@ -731,6 +758,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     signal: AbortSignal,
   ) => {
     if (isMarketDataset(dataset)) return datasets.query(dataset, params)
+    if (minuteSignals.handles(dataset)) return withReason(() => minuteSignals.query(dataset, params, signal))
     if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
     if (dataset === CN_CHANGES.id) {
       const parsed = CN_CHANGES.params.safeParse(params)

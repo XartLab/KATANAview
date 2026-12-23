@@ -86,6 +86,7 @@ describe('A 股的内置工具', () => {
       'cn-limit-desk',
       'cn-turnover-forecast',
       'cn-key-news',
+      'cn-minute-signals',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
