@@ -257,6 +257,7 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 测试里用 [`@uwdata/flechette`](https://github.com/uwdata/flechette) 2.8.1（BSD-3-Clause，只是开发依赖，不随应用分发）解 Arrow IPC，核对 `scanArrow` 的输出。
 
 做法参照 [shy3130/tick-stock-panel](https://github.com/shy3130/tick-stock-panel)（MIT，提交 `4b2d154`，2026-11-30 读）的 `backend/app/tickflow/repository.py` 与 `backend/app/services/kline_sync.py`：
+- **A 股盘中分钟特征与回放**：[`packages/market/src/cn-minute-features.ts`](packages/market/src/cn-minute-features.ts)、[`cn-minute-replay.ts`](packages/market/src/cn-minute-replay.ts) 照 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/strategy/intraday_features.py`（`build_feature_frame`：分时均价、相对昨收 / 开盘涨跌幅、1 / 3 / 5 分钟放量比、距日内与开盘 30 分钟高低点）与 `docs/features.md`、`intraday_signals.py`、`backend/app/api/signals.py` 写下的口径（条件上升沿、当天第一根不触发、回放区间 ≤ 60 天、标的 ≤ 200）用 TypeScript 重写（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-12-24 查阅，提交 `e86be45`）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明；金样例 `cn-minute-features.vectors.json` 由 `packages/market/scripts/cn_minute_features_reference.py` 直接调用其 `build_feature_frame` 跑出。条件判定在 TSP 依赖的 `tivelo-backtest` 包里，该包是 PolyForm Noncommercial 1.0.0 与 MIT 双许可，未读取、未调用、未采用其代码。与上游不同：开盘集合竞价并进 09:31，开盘 30 分钟按钟点，另加距涨停 / 跌停。
 按日分区的 Parquet、先写暂存再整批提交、原子替换。只照做法，没有复制代码。日期与天数互转用 Howard Hinnant 的 `days_from_civil` / `civil_from_days`（公有领域）。
 
 ## 组件框架 `@katana-ui/react` 与 `@katana-ui/tokens`
