@@ -1077,7 +1077,8 @@
   display: block;
   min-width: 0;
 }
-.k-recent-input-field {
+/* 两个类：压过 Input 带框前小字时自己的 px-0（Tailwind 类排在最后、不分层）。 */
+.k-recent-input-box .k-recent-input-field {
   padding-inline-end: 20px;
 }
 .k-recent-input-clear {

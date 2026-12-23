@@ -83,7 +83,10 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await expect(recap.getByText(/^已接受 · .* · 第 1 版/)).toBeVisible()
   await expect(tag).toHaveText('半导体能否持续')
 
-  // 改方向重写：框里默认是这一天的方向，改成新的，「重写」开新会话；新稿是草稿、带新方向，接受成第 2 版。
+  // 有稿时框不常驻；点「重写」展开一行，框里默认是这一天的方向，改成新的再点那一行的「重写」（开新会话）；
+  // 新稿是草稿、带新方向，接受成第 2 版。
+  await expect(focus).toHaveCount(0)
+  await recap.getByRole('button', { name: '重写' }).click()
   await expect(focus).toHaveValue('半导体能否持续')
   await focus.fill('半导体与算力能否共振')
   await recap.getByRole('button', { name: '重写' }).click()
@@ -110,8 +113,9 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   expect(second).toContain('特别关注：量能是否放大')
   await sendAndPlace(page, second!)
   await expect(tag).toHaveText('量能是否放大')
-  // 「最近」新的在前。
-  await expect(recent.getByRole('button', { name: /^用「/ })).toHaveText([
+  // 有稿以后复盘格的框收起；「最近」三格共用，早报格的空态里看得到，新的在前。
+  await expect(focus).toHaveCount(0)
+  await expect(morning.getByRole('group', { name: '最近' }).getByRole('button', { name: /^用「/ })).toHaveText([
     '量能是否放大',
     '半导体与算力能否共振',
     '半导体能否持续',

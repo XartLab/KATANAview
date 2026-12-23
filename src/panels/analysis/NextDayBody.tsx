@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { byOrder } from '../../analysis/brief/book'
 import { nextDayHistory } from '../../analysis/brief/history'
 import { nextTradingDay, score, settledAt } from '../../analysis/brief/judge'
@@ -28,6 +28,7 @@ export function NextDayBody({
   time,
   ready,
   readOnly = false,
+  focusField = null,
   onAsk,
   onConnect,
   openTable,
@@ -37,6 +38,8 @@ export function NextDayBody({
   ready: boolean
   /** 历史里只读看这一天。 */
   readOnly?: boolean
+  /** 「特别关注」的框（BriefTile 给）：空态里放在「让 Agent 写」上面。 */
+  focusField?: ReactNode
   onAsk: (note?: string) => void
   onConnect: () => void
   openTable: OpenTable
@@ -103,6 +106,7 @@ export function NextDayBody({
             ? t`请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」。`
             : t`收盘后写下明天要验证的条件；第二天收盘定稿（15:05）后自动对着数据逐条判，开盘后才接受的不计战绩。`}
         </p>
+        {waitingAt === null && focusField}
       </PanelState>
     )
 

@@ -897,6 +897,25 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
+/* 空态里的框：撑满空态的宽（空态本身居中、最宽 440），字靠左。 */
+.kc-an-brief .kc-panel-state-text:has(.kc-brief-focus-field) {
+  align-self: stretch;
+}
+.kc-an-brief .kc-panel-state-text .kc-brief-focus-field {
+  margin-top: var(--space-2);
+  text-align: start;
+}
+/* 有稿时点「重写」展开的一行：框占满剩下的宽，按钮跟在后面，窄了按钮折到下一行。 */
+.kc-brief-rewrite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-brief-rewrite > .kc-brief-focus-field {
+  flex: 1 1 16em;
+}
 .kc-brief-bar {
   display: flex;
   flex-wrap: wrap;

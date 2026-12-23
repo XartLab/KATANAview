@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { BriefEntry } from '../../analysis/brief/book'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { shownOf } from '../../analysis/brief/history'
@@ -28,7 +28,9 @@ import { BriefSentence } from './BriefSentence'
 // 顶上一行写状态（状态灯 + 一句），旁边是这个状态能做的事：草稿「接受 / 改 / 退回」，已接受「改 / 重写」，等 Agent 时「取消」。
 // 草稿下面折着「n 句没显示」与原因，给审稿的人看；已接受的稿里只有显示出来的句子。
 // 像买卖指令的措辞（#2793，TSP H08）：句子上标出、悬停写理由，审稿条下面一行写个数、点它依次定位；只是提醒，不拦「接受」。
-// 写稿时的关注方向（#3014）在状态行下面一行。readOnly 是历史里只读看的一天：只有状态、稿与复制 / 下载，退回的稿也照样看。
+// 写稿时的关注方向（#3014）在状态行下面一行。「特别关注」的框：空态里放在「让 Agent 写」上面（先填再点）；
+// 有稿时不常驻（读稿时不占地方、不跟稿头的方向重复），点「重写」才展开成一行：框（默认是这一天的方向）+「重写」「取消」。
+// readOnly 是历史里只读看的一天：只有状态、稿与复制 / 下载，退回的稿也照样看。
 
 export function BriefBody({
   module,
@@ -36,6 +38,7 @@ export function BriefBody({
   time,
   ready,
   readOnly = false,
+  focusField = null,
   onAsk,
   onConnect,
   openTable,
@@ -47,6 +50,8 @@ export function BriefBody({
   ready: boolean
   /** 历史里只读看这一天。 */
   readOnly?: boolean
+  /** 「特别关注」的框（BriefTile 给；没连 Agent 或只读时没有）。 */
+  focusField?: ReactNode
   /** 请 Agent 写；note 是附在请求后面的一句（退回的理由）。 */
   onAsk: (note?: string) => void
   onConnect: () => void
@@ -58,7 +63,7 @@ export function BriefBody({
   const entries = useSelector(host.briefs.store, (state) => state.entries)
   const loaded = useSelector(host.briefs.store, (state) => state.ready)
   const waitingAt = useSelector(host.briefs.store, (state) => state.waiting[`${module}:${date}`] ?? null)
-  const [mode, setMode] = useState<'view' | 'edit' | 'reject'>('view')
+  const [mode, setMode] = useState<'view' | 'edit' | 'reject' | 'rewrite'>('view')
   const [reason, setReason] = useState('')
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算理由
   const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
@@ -73,7 +78,8 @@ export function BriefBody({
       size="sm"
       variant={shown ? undefined : 'primary'}
       disabled={early || waitingAt !== null}
-      onClick={() => onAsk()}
+      // 有稿时先展开「特别关注」的框，改好方向再在那一行点「重写」。
+      onClick={() => (shown && focusField ? setMode('rewrite') : onAsk())}
     >
       {shown ? t`重写` : t`让 Agent 写`}
     </Button>
@@ -104,6 +110,7 @@ export function BriefBody({
                 ? t`让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效。`
                 : t`连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。`}
           </p>
+          {!waiting && focusField}
         </PanelState>
       </>
     )
@@ -178,11 +185,32 @@ export function BriefBody({
               >
                 {t`改`}
               </Button>
-              {askButton}
+              {mode !== 'rewrite' && askButton}
             </>
           )
         )}
       </div>
+      {mode === 'rewrite' && accepted && !draft && (
+        <div className="kc-brief-rewrite">
+          {focusField}
+          <span className="kc-brief-bar-actions">
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={early || waitingAt !== null}
+              onClick={() => {
+                setMode('view')
+                onAsk()
+              }}
+            >
+              {t`重写`}
+            </Button>
+            <Button size="sm" onClick={() => setMode('view')}>
+              {t`取消`}
+            </Button>
+          </span>
+        </div>
+      )}
       {shown.focus && <BriefFocusTag focus={shown.focus} />}
       <MarkCounter
         key={shown.id}

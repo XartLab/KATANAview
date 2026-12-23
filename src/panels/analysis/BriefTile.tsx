@@ -138,6 +138,8 @@ ${note}`
   // 只读看历史里的一天：不能写、不能改，只能看、复制、下载。
   const readOnly = history && day !== null
   const shownDate = readOnly ? day : date
+  // 关注方向的框：连着 Agent 才有；空态里放在「让 Agent 写」上面，有稿时点「重写」才展开（BriefBody）。历史里只读，不给。
+  const field = ready && !readOnly ? <FocusField value={focus} onChange={setFocus} /> : null
   const body =
     module === 'nextDay' ? (
       <NextDayBody
@@ -145,6 +147,7 @@ ${note}`
         time={time}
         ready={ready}
         readOnly={readOnly}
+        focusField={field}
         onAsk={ask}
         onConnect={connectAgent}
         openTable={openTable}
@@ -156,6 +159,7 @@ ${note}`
         time={time}
         ready={ready}
         readOnly={readOnly}
+        focusField={field}
         onAsk={ask}
         onConnect={connectAgent}
         openTable={openTable}
@@ -163,7 +167,7 @@ ${note}`
     )
   return (
     <div className="kc-an kc-an-brief">
-      {readOnly ? (
+      {readOnly && (
         <div className="kc-brief-bar" role="status" aria-label={t`在看历史`}>
           <span className="kc-an-text is-note">{t`${day} · 历史稿，只读`}</span>
           <span className="kc-brief-bar-actions">
@@ -175,8 +179,6 @@ ${note}`
             </Button>
           </span>
         </div>
-      ) : (
-        ready && <FocusField value={focus} onChange={setFocus} />
       )}
       {body}
     </div>

@@ -80,7 +80,7 @@ msgstr ""
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已退回"
-msgstr ""
+msgstr "Rejected"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "引用的文件"
