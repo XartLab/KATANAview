@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Focus and history for Agent briefs.** Before asking the Agent to write the morning brief, the recap or next-day checks, you can type one line saying what to pay special attention to, such as a sector or whether volume is expanding; recently used focuses are one click away. The focus is saved with the brief, shown under its status line and included in Markdown exports, and rewriting with a new focus makes a new version while the old one is kept. A History button on each brief tile lists past briefs by trading day with their status, version count and focus, and opens any day read-only.'
+time: 2026-12-23T09:54:24.524279511+08:00
