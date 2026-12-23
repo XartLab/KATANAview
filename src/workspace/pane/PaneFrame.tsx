@@ -8,6 +8,8 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
+import { snappy } from '@katana-ui/react/motion'
+import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
@@ -124,6 +126,7 @@ export type PaneFrameActions = {
 }
 
 export function PaneFrame({
+  tradePaneId,
   widgets,
   activeWidgetIndex,
   position,
@@ -146,6 +149,7 @@ export function PaneFrame({
   children,
 }: {
   widgets: readonly PanelInstance[]
+  tradePaneId?: string
   activeWidgetIndex: number
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
@@ -282,6 +286,14 @@ export function PaneFrame({
               <span className="kc-widget-tab-mark">
                 <Led small state={tone} label={news} />
               </span>
+            )}
+            {active && tradePaneId && (
+              <motion.span
+                aria-hidden="true"
+                className="kc-trade-tab-marker"
+                layoutId={`trade-tab-${tradePaneId}`}
+                transition={snappy}
+              />
             )}
             <span className="kc-widget-tab-label">{tabLabel(item)}</span>
             {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}

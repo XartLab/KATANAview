@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { Button, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
 import { gentle } from '@katana-ui/react/motion'
 import { BookOpen, ChartCandlestick, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
 import { selectedAccount } from '../panels/accounts/account-data'
 import { tradableAccounts, pickTradeAccount } from '../panels/kit/order/trade-accounts'
 import { readAccounts } from '../panels/ledger-tables/ledger-view'
@@ -47,6 +48,28 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   const { t } = useLingui()
   const id = useId()
   const bar = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const previous = useRef(workspace.layout.panes)
+  // 白板的 Scene 常驻，工作台则卸载旧页签。只对切入的内容做同方向进场，避免旧票据、旧订阅同时存在。
+  useLayoutEffect(() => {
+    const before = previous.current
+    previous.current = workspace.layout.panes
+    for (const pane of workspace.layout.panes) {
+      const old = before.find((item) => item.id === pane.id)
+      if (!old || old.activeWidgetIndex === pane.activeWidgetIndex) continue
+      const current = pane.widgets[pane.activeWidgetIndex]
+      if (!current || old.widgets[pane.activeWidgetIndex]?.id !== current.id) continue
+      const body = stage.current?.querySelector<HTMLElement>(`[data-pane-id="${CSS.escape(pane.id)}"] .kc-pane-content`)
+      if (body) {
+        const start = pane.activeWidgetIndex > old.activeWidgetIndex ? '8%' : '-8%'
+        const slide = animate(body, { x: [start, '0%'], opacity: [0.6, 1] }, gentle)
+        void slide.then(() => {
+          body.style.transform = ''
+          body.style.opacity = ''
+        })
+      }
+    }
+  }, [workspace.layout.panes])
   const [review, setReview] = useState<{ trip?: string; account?: string } | null>(null)
   const [collapsed, setCollapsed] = useState<string | null>(null)
   const account = useReviewAccount(controller, workspace)
@@ -124,9 +147,14 @@ export function TradeDesk({ workspace, controller, children }: Props) {
           {!review && rows[0] && (
             <LastExit row={rows[0]} onOpen={(trip) => setReview({ trip, account: account?.id })} />
           )}
-          {account && <span className="kc-trade-account">{account.name}</span>}
+          {account && (
+            <span className="kc-trade-account">
+              <span>{account.name}</span>
+              <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
+            </span>
+          )}
         </div>
-        <div className="kc-trade-stage">
+        <div ref={stage} className="kc-trade-stage">
           <motion.div
             className="kc-trade-scene"
             inert={!!review}
@@ -140,6 +168,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             <AnimatePresence initial={false}>
               {review && (
                 <motion.div
+                  key="review"
                   className="kc-trade-scene"
                   initial={{ opacity: 0, x: '8%' }}
                   animate={{ opacity: 1, x: '0%' }}

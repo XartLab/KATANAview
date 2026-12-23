@@ -5,7 +5,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '@katana-ui/react'
 import {
   DataGrid,
@@ -15,7 +15,7 @@ import {
   type GridColumn,
   type GridColumnLayout,
 } from '@katana-ui/react/blocks'
-import { snappy } from '@katana-ui/react/motion'
+import { gentle, snappy } from '@katana-ui/react/motion'
 import { KeyStats, PnlText } from '@katana-ui/react/quotes'
 import {
   formatAmount,
@@ -279,56 +279,64 @@ export function TradeReview({ ledger, rows, accountName, trip, onReturn }: Revie
         </span>
         {goBack}
       </header>
-      {detail ? (
-        <div className="jr-detail">
-          <div className="jr-identity">
-            <strong>
-              <Shared row={row} field="symbol" />
-            </strong>
-            <span>
-              {t`首笔成交号`} <Shared row={row} field="first" />
-            </span>
-            <span>
-              {t`开仓均价`} <Shared row={row} field="entry" /> {row.trip.notionalCurrency}
-            </span>
-            <span>
-              {t`平仓均价`} <Shared row={row} field="exit" /> {row.trip.notionalCurrency}
-            </span>
-          </div>
-          <EventTimeline
-            label={t`本笔成交时间线`}
-            scope={`${t`成交时间线`} · ${formatDate(row.trip.openTime)}`}
-            labels={timelineLabels()}
-            timeZone={zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone}
-            session={[[0, 24 * 60]]}
-            events={fills.map((fill) => ({
-              id: fill.fillId,
-              at: fill.time,
-              kind: 'fill',
-              side: fill.side,
-              label: fill.action + ' ' + fill.amount + ' @ ' + fill.value,
-              ref: fill.order,
-            }))}
-            onSelect={(event) => setHighlight(event.id)}
-          />
-        </div>
-      ) : (
-        <div className="jr-list">
-          <DataGrid
-            label={t`已平仓交易`}
-            columns={listColumns}
-            layout={listLayout()}
-            rows={rows}
-            rowId={(item) => item.trip.id}
-            onOpen={open}
-            restoreRow={selected?.trip.id}
-            isOpened={(item) => item === row}
-            density="relaxed"
-            collapseColumns={false}
-            stretch
-          />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={detail ? 'detail' : 'list'}
+          className={detail ? 'jr-detail' : 'jr-list'}
+          initial={{ x: detail ? '8%' : '-8%' }}
+          animate={{ x: '0%' }}
+          transition={gentle}
+        >
+          {detail ? (
+            <>
+              <div className="jr-identity">
+                <strong>
+                  <Shared row={row} field="symbol" />
+                </strong>
+                <span>
+                  {t`首笔成交号`} <Shared row={row} field="first" />
+                </span>
+                <span>
+                  {t`开仓均价`} <Shared row={row} field="entry" /> {row.trip.notionalCurrency}
+                </span>
+                <span>
+                  {t`平仓均价`} <Shared row={row} field="exit" /> {row.trip.notionalCurrency}
+                </span>
+              </div>
+              <EventTimeline
+                label={t`本笔成交时间线`}
+                scope={`${t`成交时间线`} · ${formatDate(row.trip.openTime)}`}
+                labels={timelineLabels()}
+                timeZone={zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone}
+                session={[[0, 24 * 60]]}
+                events={fills.map((fill) => ({
+                  id: fill.fillId,
+                  at: fill.time,
+                  kind: 'fill',
+                  side: fill.side,
+                  label: fill.action + ' ' + fill.amount + ' @ ' + fill.value,
+                  ref: fill.order,
+                }))}
+                onSelect={(event) => setHighlight(event.id)}
+              />
+            </>
+          ) : (
+            <DataGrid
+              label={t`已平仓交易`}
+              columns={listColumns}
+              layout={listLayout()}
+              rows={rows}
+              rowId={(item) => item.trip.id}
+              onOpen={open}
+              restoreRow={selected?.trip.id}
+              isOpened={(item) => item === row}
+              density="relaxed"
+              collapseColumns={false}
+              stretch
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
       <Summary row={row} recent={!detail && row === rows[0]} />
       <div className="jr-fills">
         <h3>{t`本笔成交 · ${fills.length} 次`}</h3>

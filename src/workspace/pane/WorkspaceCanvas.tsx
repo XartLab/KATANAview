@@ -269,6 +269,8 @@ export function WorkspaceCanvas({
   openDialog,
   catalogHost,
   hiddenPane,
+  rememberScene,
+  tradingDesk = false,
   embedded = false,
 }: {
   workspace: ConsoleWorkspace
@@ -279,6 +281,8 @@ export function WorkspaceCanvas({
   catalogHost?: CatalogHostStore
   /** 收起交易侧栏时只隐藏格子，保留页签状态、订阅和分割比例。 */
   hiddenPane?: PaneId | null
+  rememberScene?: (id: string, ids: string) => { id: string; ids: string } | null
+  tradingDesk?: boolean
   /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
   embedded?: boolean
 }) {
@@ -318,13 +322,13 @@ export function WorkspaceCanvas({
   const workspaceIds = useSelector(controller.store, (state) =>
     state.workspace.workspaces.map((item) => item.id).join(),
   )
-  const idsRef = useRef(workspaceIds)
-  const shownWorkspace = useRef(workspace.id)
+  const ownHistory = useRef({ id: workspace.id, ids: workspaceIds })
   useLayoutEffect(() => {
-    const previousId = shownWorkspace.current
-    const previousIds = idsRef.current.split(',')
-    shownWorkspace.current = workspace.id
-    idsRef.current = workspaceIds
+    const previous = rememberScene ? rememberScene(workspace.id, workspaceIds) : ownHistory.current
+    ownHistory.current = { id: workspace.id, ids: workspaceIds }
+    if (!previous) return
+    const previousId = previous.id
+    const previousIds = previous.ids.split(',')
     const canvas = canvasRef.current
     const index = workspaceIds.split(',').indexOf(workspace.id)
     const from = previousIds.indexOf(previousId)
@@ -342,7 +346,7 @@ export function WorkspaceCanvas({
       canvas.style.transform = ''
       canvas.style.opacity = ''
     })
-  }, [workspace.id, workspaceIds])
+  }, [workspace.id, workspaceIds, rememberScene])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (visiblePaneId !== null) return
@@ -491,6 +495,7 @@ export function WorkspaceCanvas({
       },
     }
     const frame = {
+      tradePaneId: tradingDesk ? id : undefined,
       widgets: pane.widgets,
       activeWidgetIndex: pane.activeWidgetIndex,
       position: layout.panes.indexOf(pane) + 1,
