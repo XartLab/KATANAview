@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Conversation history follows you across browsers and devices.** The chat panel''s new History view lists every built-in assistant conversation kept by the local service, grouped by Beijing date with market-closed days marked. Search titles and content, see which ones are still being written, rename, and delete with a confirmation. Opening a conversation that is still being written picks up the reply where it is, and conversations survive a local service restart.'
+time: 2026-12-23T12:59:16.38397463+08:00
