@@ -15,7 +15,7 @@ import { serviceSources } from '../connections/sources/service-sources'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { listDatasets, readDataset } from './datasets'
-import { MAX_RESULT_CHARS, rowsThatFit } from './result-limit'
+import { MAX_RESULT_CHARS, rowsThatFit } from '@katanaview/market/agent-result-limit'
 
 afterEach(() => {
   serviceSources.set([])
